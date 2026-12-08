@@ -175,6 +175,42 @@
       },
       {
         "id": "<id:3>",
+        "type": "SCREEN_TIME",
+        "value": 15,
+        "valueMin": null,
+        "valueMax": null,
+        "unit": "min",
+        "measuredAt": "2026-07-02T12:00:00.000Z",
+        "source": "HEALTH_CONNECT",
+        "notes": null,
+        "glucoseContext": null,
+        "sleepStage": null,
+        "rhythmClassification": null,
+        "deviceType": null,
+        "recordingMethod": null,
+        "timeZone": null,
+        "deletedAt": null
+      },
+      {
+        "id": "<id:4>",
+        "type": "SCREEN_TIME",
+        "value": 80,
+        "valueMin": null,
+        "valueMax": null,
+        "unit": "min",
+        "measuredAt": "2026-07-01T12:00:00.000Z",
+        "source": "HEALTH_CONNECT",
+        "notes": null,
+        "glucoseContext": null,
+        "sleepStage": null,
+        "rhythmClassification": null,
+        "deviceType": null,
+        "recordingMethod": null,
+        "timeZone": null,
+        "deletedAt": null
+      },
+      {
+        "id": "<id:5>",
         "type": "WEIGHT",
         "value": 74.2,
         "valueMin": 2.5,
@@ -192,7 +228,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:4>",
+        "id": "<id:6>",
         "type": "IRREGULAR_RHYTHM_NOTIFICATION",
         "value": 1,
         "valueMin": null,
@@ -221,7 +257,7 @@
     ],
     "medications": [
       {
-        "ref": "<id:5>",
+        "ref": "<id:7>",
         "treatmentClass": "GLP1",
         "dosesPerUnit": 3,
         "unitsPerDose": "2.5",
@@ -460,7 +496,7 @@
         ]
       },
       {
-        "ref": "<id:6>",
+        "ref": "<id:8>",
         "treatmentClass": "GENERIC",
         "dosesPerUnit": null,
         "unitsPerDose": "1",
@@ -501,8 +537,8 @@
     ],
     "intakeEvents": [
       {
-        "ref": "<id:7>",
-        "medicationRef": "<id:5>",
+        "ref": "<id:9>",
+        "medicationRef": "<id:7>",
         "medication": "Round-trip tablet",
         "scheduledFor": "2026-07-01T08:00:00.000Z",
         "takenAt": "2026-07-01T08:04:00.000Z",
@@ -516,8 +552,8 @@
         "autoMissed": false
       },
       {
-        "ref": "<id:8>",
-        "medicationRef": "<id:6>",
+        "ref": "<id:10>",
+        "medicationRef": "<id:8>",
         "medication": "Buccal midazolam",
         "scheduledFor": "2026-06-22T07:06:00.000Z",
         "takenAt": "2026-06-22T07:06:00.000Z",
@@ -534,7 +570,7 @@
     "moodEntries": [
       {
         "note": "rt-MoodEntry-noteEncrypted",
-        "id": "<id:9>",
+        "id": "<id:11>",
         "date": "2026-07-01",
         "mood": "GUT",
         "score": 4,
@@ -580,7 +616,7 @@
     ],
     "customMoodTagCategories": [
       {
-        "id": "<id:10>",
+        "id": "<id:12>",
         "key": "round_trip_own_category",
         "labelKey": "mood.category.roundTripOwn",
         "icon": "rt-MoodTagCategory-icon",
@@ -599,7 +635,7 @@
       {
         "key": "round_trip_factor",
         "labelKey": "mood.tag.roundTripFactor",
-        "categoryId": "<id:10>",
+        "categoryId": "<id:12>",
         "kind": "RATED",
         "isActive": false,
         "icon": "rt-MoodTag-icon",
@@ -683,7 +719,7 @@
     ],
     "labResults": [
       {
-        "ref": "<id:11>",
+        "ref": "<id:13>",
         "note": "rt-LabResult-noteEncrypted",
         "panel": "rt-LabResult-panel",
         "analyte": "Ferritin",
@@ -747,13 +783,13 @@
     ],
     "illnessEpisodes": [
       {
-        "id": "<id:12>",
+        "id": "<id:14>",
         "label": "Iron deficiency flare",
         "type": "CHRONIC",
         "lifecycle": "FLARE",
         "onsetAt": "2026-06-25T00:00:00.000Z",
         "resolvedAt": null,
-        "parentConditionId": "<id:13>",
+        "parentConditionId": "<id:15>",
         "note": null,
         "bodySite": null,
         "laterality": null,
@@ -762,7 +798,7 @@
         "dayLogs": []
       },
       {
-        "id": "<id:14>",
+        "id": "<id:16>",
         "label": "Cold",
         "type": "INFECTION",
         "lifecycle": "CHRONIC_ONGOING",
@@ -776,8 +812,8 @@
         "updatedAt": "2026-05-02T20:52:00.000Z",
         "dayLogs": [
           {
-            "id": "<id:15>",
-            "episodeId": "<id:14>",
+            "id": "<id:17>",
+            "episodeId": "<id:16>",
             "date": "2026-06-21",
             "functionalImpact": 3,
             "feverC": 2.5,
@@ -794,7 +830,7 @@
         ]
       },
       {
-        "id": "<id:13>",
+        "id": "<id:15>",
         "label": "Iron deficiency",
         "type": "CHRONIC",
         "lifecycle": "ACUTE",
@@ -811,7 +847,7 @@
     ],
     "allergies": [
       {
-        "id": "<id:16>",
+        "id": "<id:18>",
         "substance": "Penicillin",
         "category": "FOOD",
         "type": "INTOLERANCE",
@@ -826,7 +862,7 @@
     ],
     "familyHistory": [
       {
-        "id": "<id:17>",
+        "id": "<id:19>",
         "relationship": "MOTHER",
         "condition": "Type 2 diabetes",
         "ageAtOnset": 3,
@@ -865,7 +901,7 @@
     ],
     "documents": [
       {
-        "id": "<id:18>",
+        "id": "<id:20>",
         "kind": "LAB_RESULT",
         "title": "June labs",
         "filename": "june-labs.pdf",
@@ -919,7 +955,7 @@
     },
     "healthProfileFacts": [
       {
-        "id": "<id:19>",
+        "id": "<id:21>",
         "kind": "SMOKING_STATUS",
         "value": "NEVER",
         "validFrom": "2026-01-01T00:00:00.000Z",
@@ -1141,7 +1177,7 @@
     },
     "practitioners": [
       {
-        "id": "<id:20>",
+        "id": "<id:22>",
         "name": "Round-trip practice",
         "specialty": "Internal medicine",
         "practice": "rt-Practitioner-practice",
@@ -1154,15 +1190,15 @@
     ],
     "treatmentSeries": [
       {
-        "id": "<id:21>",
+        "id": "<id:23>",
         "kind": "ROUTINE",
         "plannedSessions": 6,
         "startsOn": "2026-06-20",
         "validUntil": "2026-08-31",
         "endedOn": "2026-07-30",
-        "prescriberId": "<id:20>",
-        "performerId": "<id:20>",
-        "episodeId": "<id:14>",
+        "prescriberId": "<id:22>",
+        "performerId": "<id:22>",
+        "episodeId": "<id:16>",
         "title": "Physiotherapy, left knee",
         "note": "bring a towel",
         "createdAt": "2026-05-05T02:12:00.000Z",
@@ -1171,45 +1207,45 @@
     ],
     "encounters": [
       {
-        "id": "<id:22>",
+        "id": "<id:24>",
         "occurredAt": "2026-06-30T08:00:00.000Z",
         "status": "PLANNED",
         "kind": "ROUTINE",
-        "practitionerId": "<id:20>",
+        "practitionerId": "<id:22>",
         "reason": "annual check",
         "outcome": "ferritin back in range, recheck in a year",
         "bodySite": "rt-Encounter-bodySiteEncrypted",
         "laterality": "LEFT",
-        "reminderId": "<id:23>",
-        "seriesId": "<id:21>",
+        "reminderId": "<id:25>",
+        "seriesId": "<id:23>",
         "createdAt": "2026-05-05T03:52:00.000Z",
         "updatedAt": "2026-05-05T03:53:00.000Z"
       }
     ],
     "encounterDocumentLinks": [
       {
-        "encounterId": "<id:22>",
-        "targetId": "<id:18>",
+        "encounterId": "<id:24>",
+        "targetId": "<id:20>",
         "createdAt": "2026-05-05T05:24:00.000Z"
       }
     ],
     "encounterLabLinks": [
       {
-        "encounterId": "<id:22>",
-        "targetId": "<id:11>",
+        "encounterId": "<id:24>",
+        "targetId": "<id:13>",
         "createdAt": "2026-05-05T07:04:00.000Z"
       }
     ],
     "encounterConditionLinks": [
       {
-        "encounterId": "<id:22>",
-        "targetId": "<id:14>",
+        "encounterId": "<id:24>",
+        "targetId": "<id:16>",
         "createdAt": "2026-05-05T08:44:00.000Z"
       }
     ],
     "customVaccines": [
       {
-        "id": "<id:24>",
+        "id": "<id:26>",
         "name": "Round-trip travel combo",
         "components": [
           "typhoid",
@@ -1223,7 +1259,7 @@
     ],
     "vaccinations": [
       {
-        "id": "<id:25>",
+        "id": "<id:27>",
         "occurredAt": "2026-05-14T00:00:00.000Z",
         "antigenSlug": "tdap",
         "vaccineName": "Tetanus, diphtheria and pertussis",
@@ -1231,10 +1267,10 @@
         "seriesDoses": 3,
         "lotNumber": "RT-4471",
         "site": "LEFT_ARM",
-        "practitionerId": "<id:20>",
-        "encounterId": "<id:22>",
-        "reminderId": "<id:23>",
-        "customVaccineId": "<id:24>",
+        "practitionerId": "<id:22>",
+        "encounterId": "<id:24>",
+        "reminderId": "<id:25>",
+        "customVaccineId": "<id:26>",
         "note": "sore arm for a day, nothing else",
         "createdAt": "2026-05-05T10:34:00.000Z",
         "updatedAt": "2026-05-05T10:35:00.000Z"
@@ -1242,14 +1278,14 @@
     ],
     "vaccinationDocumentLinks": [
       {
-        "vaccinationId": "<id:25>",
-        "targetId": "<id:18>",
+        "vaccinationId": "<id:27>",
+        "targetId": "<id:20>",
         "createdAt": "2026-05-05T12:04:00.000Z"
       }
     ],
     "imagingExams": [
       {
-        "id": "<id:26>",
+        "id": "<id:28>",
         "modality": "MRI",
         "performedAt": "2026-05-14T00:00:00.000Z",
         "side": "LEFT",
@@ -1264,7 +1300,7 @@
     "imagingExamDocumentLinks": [],
     "measurementReminders": [
       {
-        "id": "<id:23>",
+        "id": "<id:25>",
         "label": "Blutdruck messen",
         "measurementType": "BLOOD_PRESSURE_SYS",
         "intervalDays": 7,
@@ -1287,8 +1323,8 @@
     ],
     "measurementReminderEvents": [
       {
-        "id": "<id:27>",
-        "reminderId": "<id:23>",
+        "id": "<id:29>",
+        "reminderId": "<id:25>",
         "kind": "SKIPPED",
         "occurredAt": "2026-06-24T06:00:00.000Z",
         "onTime": false,
@@ -1296,8 +1332,8 @@
         "createdAt": "2026-05-05T17:07:01.000Z"
       },
       {
-        "id": "<id:28>",
-        "reminderId": "<id:23>",
+        "id": "<id:30>",
+        "reminderId": "<id:25>",
         "kind": "SATISFIED",
         "occurredAt": "2026-07-01T06:05:00.000Z",
         "onTime": true,
@@ -1307,7 +1343,7 @@
     ],
     "coachConversations": [
       {
-        "id": "<id:29>",
+        "id": "<id:31>",
         "title": "How is my blood pressure trending?",
         "documentScoped": false,
         "summary": "earlier turns: weight trend and evening walks",
@@ -1317,7 +1353,7 @@
         "updatedAt": "2026-05-05T18:45:00.000Z",
         "messages": [
           {
-            "id": "<id:30>",
+            "id": "<id:32>",
             "role": "user",
             "content": "my readings look higher this week, is that real?",
             "metricSourceJson": "rt-CoachMessage-metricSourceJson",
@@ -1330,7 +1366,7 @@
             "createdAt": "2026-07-20T09:58:00.000Z"
           },
           {
-            "id": "<id:31>",
+            "id": "<id:33>",
             "role": "assistant",
             "content": "the last seven mornings average 4 mmHg above the fortnight before",
             "metricSourceJson": null,
@@ -1346,7 +1382,7 @@
         "attachments": []
       },
       {
-        "id": "<id:32>",
+        "id": "<id:34>",
         "title": "About my June labs",
         "documentScoped": true,
         "summary": null,
@@ -1356,7 +1392,7 @@
         "updatedAt": "2026-05-05T18:45:01.000Z",
         "messages": [
           {
-            "id": "<id:33>",
+            "id": "<id:35>",
             "role": "user",
             "content": "What does the ferritin mean?",
             "metricSourceJson": null,
@@ -1371,7 +1407,7 @@
         ],
         "attachments": [
           {
-            "documentId": "<id:18>",
+            "documentId": "<id:20>",
             "addedAt": "2026-07-21T07:59:00.000Z"
           }
         ]
@@ -1379,21 +1415,21 @@
     ],
     "coachFacts": [
       {
-        "id": "<id:34>",
+        "id": "<id:36>",
         "fact": "does not tolerate ACE inhibitors",
         "category": "constraint",
         "confidence": 80,
-        "sourceConversationId": "<id:29>",
+        "sourceConversationId": "<id:31>",
         "source": "user",
         "lastUsedAt": "2026-07-20T10:00:00.000Z",
-        "sourceMessageId": "<id:31>",
+        "sourceMessageId": "<id:33>",
         "createdAt": "2026-05-05T23:46:00.000Z",
         "updatedAt": "2026-05-05T23:47:00.000Z"
       }
     ],
     "coachPlans": [
       {
-        "id": "<id:35>",
+        "id": "<id:37>",
         "metric": "BLOOD_PRESSURE",
         "ifCue": "if the evening reading is over 140",
         "thenAction": "then walk twenty minutes before dinner tomorrow",
@@ -1401,23 +1437,23 @@
         "outcome": "rt-CoachPlan-outcomeEncrypted",
         "status": "active",
         "reviewDate": "2026-10-01T00:00:00.000Z",
-        "sourceConversationId": "<id:29>",
+        "sourceConversationId": "<id:31>",
         "createdAt": "2026-05-06T01:30:00.000Z",
         "updatedAt": "2026-05-06T01:31:00.000Z"
       }
     ],
     "coachReminders": [
       {
-        "id": "<id:36>",
+        "id": "<id:38>",
         "note": "ask how the evening walks are going",
         "metric": "BLOOD_PRESSURE",
-        "relatedPlanId": "<id:35>",
+        "relatedPlanId": "<id:37>",
         "triggerKind": "rt-CoachReminder-triggerKind",
         "dueAt": "2026-09-01T07:00:00.000Z",
         "contextCue": "rt-CoachReminder-contextCue",
         "status": "rt-CoachReminder-status",
         "source": "extractor",
-        "sourceConversationId": "<id:29>",
+        "sourceConversationId": "<id:31>",
         "lastSurfacedAt": "2026-06-30T12:34:56.789Z",
         "surfaceCount": 2,
         "createdAt": "2026-05-06T03:13:00.000Z",
@@ -1428,20 +1464,20 @@
     "consentReceipts": [],
     "documentConditionLinks": [
       {
-        "documentId": "<id:18>",
-        "episodeId": "<id:13>",
+        "documentId": "<id:20>",
+        "episodeId": "<id:15>",
         "createdAt": "2026-07-02T09:00:00.000Z"
       }
     ],
     "extractedFacts": [
       {
-        "id": "<id:37>",
-        "documentId": "<id:18>",
+        "id": "<id:39>",
+        "documentId": "<id:20>",
         "factType": "OBSERVATION",
         "status": "APPROVED",
         "confidence": 0.94,
         "needsReview": false,
-        "committedRecordId": "<id:11>",
+        "committedRecordId": "<id:13>",
         "committedRecordType": "labResult",
         "data": {
           "label": "Ferritin",
@@ -1505,7 +1541,7 @@
         "value": 74.2,
         "unit": "kg",
         "achievedAt": "2026-07-01T07:00:00.000Z",
-        "sourceMeasurementId": "<id:3>",
+        "sourceMeasurementId": "<id:5>",
         "source": "MANUAL",
         "externalId": null,
         "createdAt": "2026-05-06T21:31:00.000Z"
@@ -1641,7 +1677,7 @@
     ],
     "environmentHomes": [
       {
-        "id": "<id:38>",
+        "id": "<id:40>",
         "lat": 53.6,
         "lon": 10,
         "label": "Hamburg",
@@ -1651,7 +1687,7 @@
         "updatedAt": "2026-05-07T04:05:01.000Z"
       },
       {
-        "id": "<id:39>",
+        "id": "<id:41>",
         "lat": 52.5,
         "lon": 13.4,
         "label": "Berlin",
@@ -1664,7 +1700,7 @@
     "environmentHomeDays": [
       {
         "date": "2026-01-01",
-        "homeId": "<id:38>",
+        "homeId": "<id:40>",
         "lat": 53.6,
         "lon": 10,
         "label": "Hamburg",
@@ -1675,7 +1711,7 @@
       },
       {
         "date": "2026-06-21",
-        "homeId": "<id:39>",
+        "homeId": "<id:41>",
         "lat": 52.5,
         "lon": 13.4,
         "label": "Berlin",
@@ -1706,7 +1742,7 @@
         "lead": "I",
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
-        "measurementId": "<id:4>",
+        "measurementId": "<id:6>",
         "createdAt": "2026-05-07T12:33:00.000Z",
         "updatedAt": "2026-05-07T12:34:00.000Z"
       }
@@ -1725,7 +1761,7 @@
             "note": null,
             "occurredAt": "2026-06-21T09:00:00.000Z",
             "intensity": 4,
-            "episodeId": "<id:14>",
+            "episodeId": "<id:16>",
             "endAt": "2026-06-30T12:34:56.789Z",
             "source": "rt-SymptomEvent-source",
             "externalId": "rt-SymptomEvent-externalId",
@@ -1770,12 +1806,12 @@
     ],
     "seizureTypes": [
       {
-        "ref": "<id:40>",
+        "ref": "<id:42>",
         "label": "The big one",
         "rescuePlan": "Midazolam after 5 minutes",
         "ilaeType": "FOCAL_TO_BILATERAL_TC",
         "usualDurationSec": 120,
-        "rescueMedicationId": "<id:6>",
+        "rescueMedicationId": "<id:8>",
         "rescueDoseAmount": 10,
         "rescueDoseUnit": "mg",
         "rescueRoute": "BUCCAL",
@@ -1787,7 +1823,7 @@
     ],
     "seizureEvents": [
       {
-        "typeProfileId": "<id:40>",
+        "typeProfileId": "<id:42>",
         "ilaeType": null,
         "ilaeTypeAtLog": "FOCAL_PRESERVED",
         "onsetAt": "2026-06-22T07:00:00.000Z",
@@ -1830,7 +1866,7 @@
         "updatedAt": "2026-05-03T07:11:00.000Z",
         "rescueDoses": [
           {
-            "medicationId": "<id:6>",
+            "medicationId": "<id:8>",
             "medicationName": "Buccal midazolam",
             "doseAmount": 10,
             "doseUnit": "mg",
@@ -1839,7 +1875,7 @@
             "givenBy": "PARENT",
             "effect": "STOPPED",
             "seizureEndedAt": "2026-06-30T12:34:56.789Z",
-            "intakeEventId": "<id:8>",
+            "intakeEventId": "<id:10>",
             "createdAt": "2026-05-03T08:33:00.000Z",
             "updatedAt": "2026-05-03T08:34:00.000Z"
           }
@@ -1910,42 +1946,42 @@
     ],
     "labResultDocumentLinks": [
       {
-        "labResultId": "<id:11>",
-        "documentId": "<id:18>",
+        "labResultId": "<id:13>",
+        "documentId": "<id:20>",
         "createdAt": "2026-05-07T19:04:00.000Z"
       }
     ],
     "encounterMedicationLinks": [
       {
-        "encounterId": "<id:22>",
-        "medicationId": "<id:5>",
+        "encounterId": "<id:24>",
+        "medicationId": "<id:7>",
         "createdAt": "2026-05-07T20:44:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
-        "encounterId": "<id:22>",
-        "vaccinationId": "<id:25>",
+        "encounterId": "<id:24>",
+        "vaccinationId": "<id:27>",
         "createdAt": "2026-05-07T22:24:00.000Z"
       }
     ],
     "medicationDocumentLinks": [
       {
-        "medicationId": "<id:5>",
-        "documentId": "<id:18>",
+        "medicationId": "<id:7>",
+        "documentId": "<id:20>",
         "createdAt": "2026-05-08T00:04:00.000Z"
       }
     ],
     "medicationConditionLinks": [
       {
-        "medicationId": "<id:5>",
-        "episodeId": "<id:14>",
+        "medicationId": "<id:7>",
+        "episodeId": "<id:16>",
         "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "mealEntries": [
       {
-        "id": "<id:41>",
+        "id": "<id:43>",
         "occurredAt": "2026-07-01T19:00:00.000Z",
         "endedAt": null,
         "name": null,
@@ -1961,7 +1997,7 @@
         "updatedAt": "2026-05-04T16:12:01.000Z"
       },
       {
-        "id": "<id:42>",
+        "id": "<id:44>",
         "occurredAt": "2026-07-01T12:30:00.000Z",
         "endedAt": "2026-06-30T12:34:56.789Z",
         "name": "Lentil soup",
@@ -2049,7 +2085,7 @@
     ]
   },
   "builtCounts": {
-    "measurements": 4,
+    "measurements": 6,
     "medications": 2,
     "intakeEvents": 2,
     "medicationSideEffects": 1,
@@ -2128,7 +2164,7 @@
     "documentFolderSources": 1
   },
   "streamedCounts": {
-    "measurements": 4,
+    "measurements": 6,
     "medications": 2,
     "intakeEvents": 2,
     "medicationSideEffects": 1,
@@ -2382,6 +2418,42 @@
       },
       {
         "id": "<id:3>",
+        "type": "SCREEN_TIME",
+        "value": 15,
+        "valueMin": null,
+        "valueMax": null,
+        "unit": "min",
+        "measuredAt": "2026-07-02T12:00:00.000Z",
+        "source": "HEALTH_CONNECT",
+        "notes": null,
+        "glucoseContext": null,
+        "sleepStage": null,
+        "rhythmClassification": null,
+        "deviceType": null,
+        "recordingMethod": null,
+        "timeZone": null,
+        "deletedAt": null
+      },
+      {
+        "id": "<id:4>",
+        "type": "SCREEN_TIME",
+        "value": 80,
+        "valueMin": null,
+        "valueMax": null,
+        "unit": "min",
+        "measuredAt": "2026-07-01T12:00:00.000Z",
+        "source": "HEALTH_CONNECT",
+        "notes": null,
+        "glucoseContext": null,
+        "sleepStage": null,
+        "rhythmClassification": null,
+        "deviceType": null,
+        "recordingMethod": null,
+        "timeZone": null,
+        "deletedAt": null
+      },
+      {
+        "id": "<id:5>",
         "type": "WEIGHT",
         "value": 74.2,
         "valueMin": 2.5,
@@ -2399,7 +2471,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:4>",
+        "id": "<id:6>",
         "type": "IRREGULAR_RHYTHM_NOTIFICATION",
         "value": 1,
         "valueMin": null,
@@ -2419,7 +2491,7 @@
     ],
     "medications": [
       {
-        "ref": "<id:5>",
+        "ref": "<id:7>",
         "name": "Round-trip tablet",
         "dose": "5 mg",
         "treatmentClass": "GLP1",
@@ -2658,7 +2730,7 @@
         ]
       },
       {
-        "ref": "<id:6>",
+        "ref": "<id:8>",
         "name": "Buccal midazolam",
         "dose": "10 mg",
         "treatmentClass": "GENERIC",
@@ -2708,8 +2780,8 @@
     ],
     "intakeEvents": [
       {
-        "ref": "<id:7>",
-        "medicationRef": "<id:5>",
+        "ref": "<id:9>",
+        "medicationRef": "<id:7>",
         "medication": "Round-trip tablet",
         "scheduledFor": "2026-07-01T08:00:00.000Z",
         "takenAt": "2026-07-01T08:04:00.000Z",
@@ -2723,8 +2795,8 @@
         "doseTaken": "rt-MedicationIntakeEvent-doseTaken"
       },
       {
-        "ref": "<id:8>",
-        "medicationRef": "<id:6>",
+        "ref": "<id:10>",
+        "medicationRef": "<id:8>",
         "medication": "Buccal midazolam",
         "scheduledFor": "2026-06-22T07:06:00.000Z",
         "takenAt": "2026-06-22T07:06:00.000Z",
@@ -2740,7 +2812,7 @@
     ],
     "moodEntries": [
       {
-        "id": "<id:9>",
+        "id": "<id:11>",
         "date": "2026-07-01",
         "mood": "GUT",
         "score": 4,
@@ -2858,7 +2930,7 @@
     ],
     "customMoodTagCategories": [
       {
-        "id": "<id:10>",
+        "id": "<id:12>",
         "key": "round_trip_own_category",
         "labelKey": "mood.category.roundTripOwn",
         "icon": "rt-MoodTagCategory-icon",
@@ -2877,7 +2949,7 @@
       {
         "key": "round_trip_factor",
         "labelKey": "mood.tag.roundTripFactor",
-        "categoryId": "<id:10>",
+        "categoryId": "<id:12>",
         "kind": "RATED",
         "isActive": false,
         "icon": "rt-MoodTag-icon",
@@ -2890,7 +2962,7 @@
     ],
     "labResults": [
       {
-        "ref": "<id:11>",
+        "ref": "<id:13>",
         "panel": "rt-LabResult-panel",
         "analyte": "Ferritin",
         "value": 91,
@@ -2954,13 +3026,13 @@
     ],
     "illnessEpisodes": [
       {
-        "id": "<id:12>",
+        "id": "<id:14>",
         "label": "Iron deficiency flare",
         "type": "CHRONIC",
         "lifecycle": "FLARE",
         "onsetAt": "2026-06-25T00:00:00.000Z",
         "resolvedAt": null,
-        "parentConditionId": "<id:13>",
+        "parentConditionId": "<id:15>",
         "note": null,
         "createdAt": "2026-05-02T20:51:03.000Z",
         "bodySite": null,
@@ -2969,7 +3041,7 @@
         "dayLogs": []
       },
       {
-        "id": "<id:14>",
+        "id": "<id:16>",
         "label": "Cold",
         "type": "INFECTION",
         "lifecycle": "CHRONIC_ONGOING",
@@ -2983,8 +3055,8 @@
         "updatedAt": "2026-05-02T20:52:00.000Z",
         "dayLogs": [
           {
-            "id": "<id:15>",
-            "episodeId": "<id:14>",
+            "id": "<id:17>",
+            "episodeId": "<id:16>",
             "date": "2026-06-21",
             "functionalImpact": 3,
             "feverC": 2.5,
@@ -3001,7 +3073,7 @@
         ]
       },
       {
-        "id": "<id:13>",
+        "id": "<id:15>",
         "label": "Iron deficiency",
         "type": "CHRONIC",
         "lifecycle": "ACUTE",
@@ -3030,7 +3102,7 @@
             "occurredAt": "2026-06-21T09:00:00.000Z",
             "intensity": 4,
             "note": null,
-            "episodeId": "<id:14>",
+            "episodeId": "<id:16>",
             "endAt": "2026-06-30T12:34:56.789Z",
             "source": "rt-SymptomEvent-source",
             "externalId": "rt-SymptomEvent-externalId",
@@ -3097,12 +3169,12 @@
     ],
     "seizureTypes": [
       {
-        "ref": "<id:40>",
+        "ref": "<id:42>",
         "label": "The big one",
         "ilaeType": "FOCAL_TO_BILATERAL_TC",
         "usualDurationSec": 120,
         "rescuePlan": "Midazolam after 5 minutes",
-        "rescueMedicationId": "<id:6>",
+        "rescueMedicationId": "<id:8>",
         "rescueDoseAmount": 10,
         "rescueDoseUnit": "mg",
         "rescueRoute": "BUCCAL",
@@ -3114,7 +3186,7 @@
     ],
     "seizureEvents": [
       {
-        "typeProfileId": "<id:40>",
+        "typeProfileId": "<id:42>",
         "ilaeType": null,
         "ilaeTypeAtLog": "FOCAL_PRESERVED",
         "onsetAt": "2026-06-22T07:00:00.000Z",
@@ -3157,7 +3229,7 @@
         "updatedAt": "2026-05-03T07:11:00.000Z",
         "rescueDoses": [
           {
-            "medicationId": "<id:6>",
+            "medicationId": "<id:8>",
             "medicationName": "Buccal midazolam",
             "doseAmount": 10,
             "doseUnit": "mg",
@@ -3166,7 +3238,7 @@
             "givenBy": "PARENT",
             "effect": "STOPPED",
             "seizureEndedAt": "2026-06-30T12:34:56.789Z",
-            "intakeEventId": "<id:8>",
+            "intakeEventId": "<id:10>",
             "createdAt": "2026-05-03T08:33:00.000Z",
             "updatedAt": "2026-05-03T08:34:00.000Z"
           }
@@ -3215,7 +3287,7 @@
     },
     "imagingExams": [
       {
-        "id": "<id:26>",
+        "id": "<id:28>",
         "modality": "MRI",
         "performedAt": "2026-05-14T00:00:00.000Z",
         "side": "LEFT",
@@ -3230,7 +3302,7 @@
     "imagingExamDocumentLinks": [],
     "allergies": [
       {
-        "id": "<id:16>",
+        "id": "<id:18>",
         "substance": "Penicillin",
         "category": "FOOD",
         "type": "INTOLERANCE",
@@ -3245,7 +3317,7 @@
     ],
     "familyHistory": [
       {
-        "id": "<id:17>",
+        "id": "<id:19>",
         "relationship": "MOTHER",
         "condition": "Type 2 diabetes",
         "ageAtOnset": 3,
@@ -3284,7 +3356,7 @@
     ],
     "documents": [
       {
-        "id": "<id:18>",
+        "id": "<id:20>",
         "kind": "LAB_RESULT",
         "title": "June labs",
         "filename": "june-labs.pdf",
@@ -3302,20 +3374,20 @@
     ],
     "documentConditionLinks": [
       {
-        "documentId": "<id:18>",
-        "episodeId": "<id:13>",
+        "documentId": "<id:20>",
+        "episodeId": "<id:15>",
         "createdAt": "2026-07-02T09:00:00.000Z"
       }
     ],
     "extractedFacts": [
       {
-        "id": "<id:37>",
-        "documentId": "<id:18>",
+        "id": "<id:39>",
+        "documentId": "<id:20>",
         "factType": "OBSERVATION",
         "status": "APPROVED",
         "confidence": 0.94,
         "needsReview": false,
-        "committedRecordId": "<id:11>",
+        "committedRecordId": "<id:13>",
         "committedRecordType": "labResult",
         "data": {
           "label": "Ferritin",
@@ -3360,7 +3432,7 @@
     ],
     "mealEntries": [
       {
-        "id": "<id:41>",
+        "id": "<id:43>",
         "occurredAt": "2026-07-01T19:00:00.000Z",
         "endedAt": null,
         "name": null,
@@ -3376,7 +3448,7 @@
         "updatedAt": "2026-05-04T16:12:01.000Z"
       },
       {
-        "id": "<id:42>",
+        "id": "<id:44>",
         "occurredAt": "2026-07-01T12:30:00.000Z",
         "endedAt": "2026-06-30T12:34:56.789Z",
         "name": "Lentil soup",
@@ -3471,7 +3543,7 @@
     },
     "healthProfileFacts": [
       {
-        "id": "<id:19>",
+        "id": "<id:21>",
         "kind": "SMOKING_STATUS",
         "value": "NEVER",
         "validFrom": "2026-01-01T00:00:00.000Z",
@@ -3692,7 +3764,7 @@
     },
     "practitioners": [
       {
-        "id": "<id:20>",
+        "id": "<id:22>",
         "name": "Round-trip practice",
         "specialty": "Internal medicine",
         "practice": "rt-Practitioner-practice",
@@ -3705,15 +3777,15 @@
     ],
     "treatmentSeries": [
       {
-        "id": "<id:21>",
+        "id": "<id:23>",
         "kind": "ROUTINE",
         "plannedSessions": 6,
         "startsOn": "2026-06-20",
         "validUntil": "2026-08-31",
         "endedOn": "2026-07-30",
-        "prescriberId": "<id:20>",
-        "performerId": "<id:20>",
-        "episodeId": "<id:14>",
+        "prescriberId": "<id:22>",
+        "performerId": "<id:22>",
+        "episodeId": "<id:16>",
         "title": "Physiotherapy, left knee",
         "note": "bring a towel",
         "createdAt": "2026-05-05T02:12:00.000Z",
@@ -3722,45 +3794,45 @@
     ],
     "encounters": [
       {
-        "id": "<id:22>",
+        "id": "<id:24>",
         "occurredAt": "2026-06-30T08:00:00.000Z",
         "status": "PLANNED",
         "kind": "ROUTINE",
-        "practitionerId": "<id:20>",
+        "practitionerId": "<id:22>",
         "reason": "annual check",
         "outcome": "ferritin back in range, recheck in a year",
         "bodySite": "rt-Encounter-bodySiteEncrypted",
         "laterality": "LEFT",
-        "reminderId": "<id:23>",
-        "seriesId": "<id:21>",
+        "reminderId": "<id:25>",
+        "seriesId": "<id:23>",
         "createdAt": "2026-05-05T03:52:00.000Z",
         "updatedAt": "2026-05-05T03:53:00.000Z"
       }
     ],
     "encounterDocumentLinks": [
       {
-        "encounterId": "<id:22>",
-        "targetId": "<id:18>",
+        "encounterId": "<id:24>",
+        "targetId": "<id:20>",
         "createdAt": "2026-05-05T05:24:00.000Z"
       }
     ],
     "encounterLabLinks": [
       {
-        "encounterId": "<id:22>",
-        "targetId": "<id:11>",
+        "encounterId": "<id:24>",
+        "targetId": "<id:13>",
         "createdAt": "2026-05-05T07:04:00.000Z"
       }
     ],
     "encounterConditionLinks": [
       {
-        "encounterId": "<id:22>",
-        "targetId": "<id:14>",
+        "encounterId": "<id:24>",
+        "targetId": "<id:16>",
         "createdAt": "2026-05-05T08:44:00.000Z"
       }
     ],
     "customVaccines": [
       {
-        "id": "<id:24>",
+        "id": "<id:26>",
         "name": "Round-trip travel combo",
         "components": [
           "typhoid",
@@ -3774,7 +3846,7 @@
     ],
     "vaccinations": [
       {
-        "id": "<id:25>",
+        "id": "<id:27>",
         "occurredAt": "2026-05-14T00:00:00.000Z",
         "antigenSlug": "tdap",
         "vaccineName": "Tetanus, diphtheria and pertussis",
@@ -3782,10 +3854,10 @@
         "seriesDoses": 3,
         "lotNumber": "RT-4471",
         "site": "LEFT_ARM",
-        "practitionerId": "<id:20>",
-        "encounterId": "<id:22>",
-        "reminderId": "<id:23>",
-        "customVaccineId": "<id:24>",
+        "practitionerId": "<id:22>",
+        "encounterId": "<id:24>",
+        "reminderId": "<id:25>",
+        "customVaccineId": "<id:26>",
         "note": "sore arm for a day, nothing else",
         "createdAt": "2026-05-05T10:34:00.000Z",
         "updatedAt": "2026-05-05T10:35:00.000Z"
@@ -3793,49 +3865,49 @@
     ],
     "vaccinationDocumentLinks": [
       {
-        "vaccinationId": "<id:25>",
-        "targetId": "<id:18>",
+        "vaccinationId": "<id:27>",
+        "targetId": "<id:20>",
         "createdAt": "2026-05-05T12:04:00.000Z"
       }
     ],
     "labResultDocumentLinks": [
       {
-        "labResultId": "<id:11>",
-        "documentId": "<id:18>",
+        "labResultId": "<id:13>",
+        "documentId": "<id:20>",
         "createdAt": "2026-05-07T19:04:00.000Z"
       }
     ],
     "encounterMedicationLinks": [
       {
-        "encounterId": "<id:22>",
-        "medicationId": "<id:5>",
+        "encounterId": "<id:24>",
+        "medicationId": "<id:7>",
         "createdAt": "2026-05-07T20:44:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
-        "encounterId": "<id:22>",
-        "vaccinationId": "<id:25>",
+        "encounterId": "<id:24>",
+        "vaccinationId": "<id:27>",
         "createdAt": "2026-05-07T22:24:00.000Z"
       }
     ],
     "medicationDocumentLinks": [
       {
-        "medicationId": "<id:5>",
-        "documentId": "<id:18>",
+        "medicationId": "<id:7>",
+        "documentId": "<id:20>",
         "createdAt": "2026-05-08T00:04:00.000Z"
       }
     ],
     "medicationConditionLinks": [
       {
-        "medicationId": "<id:5>",
-        "episodeId": "<id:14>",
+        "medicationId": "<id:7>",
+        "episodeId": "<id:16>",
         "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "coachConversations": [
       {
-        "id": "<id:29>",
+        "id": "<id:31>",
         "title": "How is my blood pressure trending?",
         "documentScoped": false,
         "summary": "earlier turns: weight trend and evening walks",
@@ -3845,7 +3917,7 @@
         "updatedAt": "2026-05-05T18:45:00.000Z",
         "messages": [
           {
-            "id": "<id:30>",
+            "id": "<id:32>",
             "role": "user",
             "content": "my readings look higher this week, is that real?",
             "metricSourceJson": "rt-CoachMessage-metricSourceJson",
@@ -3858,7 +3930,7 @@
             "createdAt": "2026-07-20T09:58:00.000Z"
           },
           {
-            "id": "<id:31>",
+            "id": "<id:33>",
             "role": "assistant",
             "content": "the last seven mornings average 4 mmHg above the fortnight before",
             "metricSourceJson": null,
@@ -3874,7 +3946,7 @@
         "attachments": []
       },
       {
-        "id": "<id:32>",
+        "id": "<id:34>",
         "title": "About my June labs",
         "documentScoped": true,
         "summary": null,
@@ -3884,7 +3956,7 @@
         "updatedAt": "2026-05-05T18:45:01.000Z",
         "messages": [
           {
-            "id": "<id:33>",
+            "id": "<id:35>",
             "role": "user",
             "content": "What does the ferritin mean?",
             "metricSourceJson": null,
@@ -3899,7 +3971,7 @@
         ],
         "attachments": [
           {
-            "documentId": "<id:18>",
+            "documentId": "<id:20>",
             "addedAt": "2026-07-21T07:59:00.000Z"
           }
         ]
@@ -3909,21 +3981,21 @@
     "consentReceipts": [],
     "coachFacts": [
       {
-        "id": "<id:34>",
+        "id": "<id:36>",
         "fact": "does not tolerate ACE inhibitors",
         "category": "constraint",
         "confidence": 80,
-        "sourceConversationId": "<id:29>",
+        "sourceConversationId": "<id:31>",
         "source": "user",
         "lastUsedAt": "2026-07-20T10:00:00.000Z",
-        "sourceMessageId": "<id:31>",
+        "sourceMessageId": "<id:33>",
         "createdAt": "2026-05-05T23:46:00.000Z",
         "updatedAt": "2026-05-05T23:47:00.000Z"
       }
     ],
     "coachPlans": [
       {
-        "id": "<id:35>",
+        "id": "<id:37>",
         "metric": "BLOOD_PRESSURE",
         "ifCue": "if the evening reading is over 140",
         "thenAction": "then walk twenty minutes before dinner tomorrow",
@@ -3931,23 +4003,23 @@
         "outcome": "rt-CoachPlan-outcomeEncrypted",
         "status": "active",
         "reviewDate": "2026-10-01T00:00:00.000Z",
-        "sourceConversationId": "<id:29>",
+        "sourceConversationId": "<id:31>",
         "createdAt": "2026-05-06T01:30:00.000Z",
         "updatedAt": "2026-05-06T01:31:00.000Z"
       }
     ],
     "coachReminders": [
       {
-        "id": "<id:36>",
+        "id": "<id:38>",
         "note": "ask how the evening walks are going",
         "metric": "BLOOD_PRESSURE",
-        "relatedPlanId": "<id:35>",
+        "relatedPlanId": "<id:37>",
         "triggerKind": "rt-CoachReminder-triggerKind",
         "dueAt": "2026-09-01T07:00:00.000Z",
         "contextCue": "rt-CoachReminder-contextCue",
         "status": "rt-CoachReminder-status",
         "source": "extractor",
-        "sourceConversationId": "<id:29>",
+        "sourceConversationId": "<id:31>",
         "lastSurfacedAt": "2026-06-30T12:34:56.789Z",
         "surfaceCount": 2,
         "createdAt": "2026-05-06T03:13:00.000Z",
@@ -3956,7 +4028,7 @@
     ],
     "measurementReminders": [
       {
-        "id": "<id:23>",
+        "id": "<id:25>",
         "label": "Blutdruck messen",
         "measurementType": "BLOOD_PRESSURE_SYS",
         "intervalDays": 7,
@@ -3979,8 +4051,8 @@
     ],
     "measurementReminderEvents": [
       {
-        "id": "<id:27>",
-        "reminderId": "<id:23>",
+        "id": "<id:29>",
+        "reminderId": "<id:25>",
         "kind": "SKIPPED",
         "occurredAt": "2026-06-24T06:00:00.000Z",
         "onTime": false,
@@ -3988,8 +4060,8 @@
         "createdAt": "2026-05-05T17:07:01.000Z"
       },
       {
-        "id": "<id:28>",
-        "reminderId": "<id:23>",
+        "id": "<id:30>",
+        "reminderId": "<id:25>",
         "kind": "SATISFIED",
         "occurredAt": "2026-07-01T06:05:00.000Z",
         "onTime": true,
@@ -4029,7 +4101,7 @@
         "value": 74.2,
         "unit": "kg",
         "achievedAt": "2026-07-01T07:00:00.000Z",
-        "sourceMeasurementId": "<id:3>",
+        "sourceMeasurementId": "<id:5>",
         "source": "MANUAL",
         "externalId": null,
         "createdAt": "2026-05-06T21:31:00.000Z"
@@ -4165,7 +4237,7 @@
     ],
     "environmentHomes": [
       {
-        "id": "<id:38>",
+        "id": "<id:40>",
         "lat": 53.6,
         "lon": 10,
         "label": "Hamburg",
@@ -4175,7 +4247,7 @@
         "updatedAt": "2026-05-07T04:05:01.000Z"
       },
       {
-        "id": "<id:39>",
+        "id": "<id:41>",
         "lat": 52.5,
         "lon": 13.4,
         "label": "Berlin",
@@ -4188,7 +4260,7 @@
     "environmentHomeDays": [
       {
         "date": "2026-01-01",
-        "homeId": "<id:38>",
+        "homeId": "<id:40>",
         "lat": 53.6,
         "lon": 10,
         "label": "Hamburg",
@@ -4199,7 +4271,7 @@
       },
       {
         "date": "2026-06-21",
-        "homeId": "<id:39>",
+        "homeId": "<id:41>",
         "lat": 52.5,
         "lon": 13.4,
         "label": "Berlin",
@@ -4230,7 +4302,7 @@
         "lead": "I",
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
-        "measurementId": "<id:4>",
+        "measurementId": "<id:6>",
         "createdAt": "2026-05-07T12:33:00.000Z",
         "updatedAt": "2026-05-07T12:34:00.000Z"
       }
@@ -4259,7 +4331,7 @@
     "schemaVersion": "2",
     "userId": "round-trip-owner",
     "exportedAt": "2026-08-01T00:00:00.000Z",
-    "measurements": 4,
+    "measurements": 6,
     "medications": 2,
     "intakeEvents": 2,
     "medicationSideEffects": 1,
@@ -4322,7 +4394,7 @@
       "schemaVersion": "2",
       "userId": "round-trip-owner",
       "exportedAt": "2026-08-01T00:00:00.000Z",
-      "measurements": 4,
+      "measurements": 6,
       "medications": 2,
       "intakeEvents": 2,
       "medicationSideEffects": 1,

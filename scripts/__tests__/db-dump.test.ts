@@ -40,7 +40,11 @@ import {
   ClientTooOldError,
   clientServerMismatch,
 } from "../../src/lib/database-backup/dump-core.mjs";
-import { preMigrationDump } from "../db-dump.mjs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { preMigrationDump, recentPreMigrationDump } from "../db-dump.mjs";
 
 const env = {
   DATABASE_URL: "postgresql://u:p@db:5432/healthlog",
@@ -128,5 +132,67 @@ describe("the dump before migrating", () => {
     expect(await preMigrationDump(env, { directoryStatus: kept })).toBe(0);
     expect(assertClientServesServer).toHaveBeenCalledTimes(1);
     expect(errorLines()).toBe("");
+  });
+});
+
+describe("one pre-migration dump per pending set", () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true });
+  });
+
+  function dumpDir(createdAt: Date, over: Record<string, unknown> = {}) {
+    const dir = mkdtempSync(join(tmpdir(), "hl-reuse-"));
+    dirs.push(dir);
+    mkdirSync(dir, { recursive: true });
+    const base = "healthlog-20261205T021600Z-pre-migration";
+    writeFileSync(join(dir, `${base}.dump`), "x");
+    writeFileSync(
+      join(dir, `${base}.manifest.json`),
+      JSON.stringify({
+        kind: "pre-migration",
+        file: `${base}.dump`,
+        createdAt: createdAt.toISOString(),
+        latestMigration: "0488_account_deletion_grace",
+        appVersion: "1.50.0",
+        buildSha: null,
+        ...over,
+      }),
+    );
+    return dir;
+  }
+  const want = {
+    latestMigration: "0488_account_deletion_grace",
+    appVersion: "1.50.0",
+    buildSha: null,
+    hours: 24,
+  };
+
+  it("finds a recent dump of the same state and image", () => {
+    const dir = dumpDir(new Date());
+    expect(recentPreMigrationDump(dir, want)).toMatch(/pre-migration\.dump$/);
+  });
+
+  it("ignores an old one, another image and another applied state", () => {
+    const old = dumpDir(new Date(Date.now() - 30 * 3_600_000));
+    expect(recentPreMigrationDump(old, want)).toBeNull();
+    const other = dumpDir(new Date(), { appVersion: "1.49.0" });
+    expect(recentPreMigrationDump(other, want)).toBeNull();
+    const state = dumpDir(new Date(), { latestMigration: "0400_x" });
+    expect(recentPreMigrationDump(state, want)).toBeNull();
+  });
+
+  it("takes no second dump on a restart into the same pending migrations", async () => {
+    const dir = dumpDir(new Date());
+    pendingMigrations.mockResolvedValue(["0564_wallet_passes"]);
+    const e = {
+      ...env,
+      DB_BACKUP_DIR: dir,
+      NEXT_PUBLIC_APP_VERSION: "1.50.0",
+    };
+    const status = () =>
+      ({ writable: true, persistent: true, reason: "volume" }) as const;
+    expect(await preMigrationDump(e, { directoryStatus: status })).toBe(0);
+    expect(createDatabaseDump).not.toHaveBeenCalled();
   });
 });

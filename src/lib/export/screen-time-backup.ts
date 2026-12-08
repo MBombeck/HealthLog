@@ -17,6 +17,10 @@ import {
 import { recordUnknownKeys } from "@/lib/export/restore-skips";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { SCREEN_TIME_CATEGORIES } from "@/lib/screen-time/categories";
+import {
+  foldScreenTimeFigures,
+  screenTimeDayCounts,
+} from "@/lib/screen-time/day-rule";
 
 const CATEGORY_SET: ReadonlySet<string> = new Set(SCREEN_TIME_CATEGORIES);
 
@@ -37,10 +41,47 @@ function openApps(sealed: Uint8Array | null): unknown[] | null {
 export async function buildScreenTimeBackupPart(
   ctx: BackupExportContext,
 ): Promise<BackupExportPart> {
-  const days = await ctx.prisma.screenTimeDay.findMany({
+  const rows = await ctx.prisma.screenTimeDay.findMany({
     where: { userId: ctx.userId },
     orderBy: [{ day: "desc" }, { id: "asc" }],
   });
+  // One rule with `GET /api/screen-time` (`day-rule.ts`): a day whose
+  // screen time the person deleted leaves the file too, with its categories
+  // and app names; a day whose figure lost its id in a portable restore
+  // still travels.
+  const figures =
+    rows.length === 0
+      ? []
+      : await ctx.prisma.measurement.findMany({
+          where: {
+            userId: ctx.userId,
+            type: "SCREEN_TIME",
+            source: "HEALTH_CONNECT",
+          },
+          // Totally ordered, like every read of the export.
+          orderBy: [{ measuredAt: "asc" }, { id: "asc" }],
+          select: {
+            type: true,
+            value: true,
+            externalId: true,
+            measuredAt: true,
+            timeZone: true,
+            deletedAt: true,
+          },
+        });
+  const timezone =
+    rows.length === 0
+      ? "UTC"
+      : ((
+          await ctx.prisma.user.findUnique({
+            where: { id: ctx.userId },
+            select: { timezone: true },
+          })
+        )?.timezone ?? "UTC");
+  const byDay = foldScreenTimeFigures(figures, timezone);
+  const days = rows.filter((d) =>
+    screenTimeDayCounts(dateOnlyKey(d.day), byDay),
+  );
   return {
     section: {
       screenTimeDays: days.map((d) => ({
