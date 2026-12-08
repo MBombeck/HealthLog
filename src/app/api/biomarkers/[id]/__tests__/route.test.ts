@@ -131,9 +131,9 @@ describe("GET /api/biomarkers/[id] — trend (v1.44)", () => {
     vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(EXISTING as never);
     const t0 = Date.now() - 2 * YEAR_MS;
     vi.mocked(prisma.labResult.findMany).mockResolvedValue([
-      { takenAt: new Date(t0), value: 60 },
-      { takenAt: new Date(t0 + YEAR_MS), value: 70 },
-      { takenAt: new Date(t0 + 2 * YEAR_MS), value: 80 },
+      { takenAt: new Date(t0), value: 60, unit: EXISTING.unit },
+      { takenAt: new Date(t0 + YEAR_MS), value: 70, unit: EXISTING.unit },
+      { takenAt: new Date(t0 + 2 * YEAR_MS), value: 80, unit: EXISTING.unit },
     ] as never);
     const res = await GET(getReq(), params("bm-1"));
     expect(res.status).toBe(200);

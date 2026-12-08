@@ -80,7 +80,7 @@ const biomarkerRow = z
       .array(z.object({ unit: z.string(), factor: z.number() }))
       .optional()
       .describe(
-        "v1.51 — further units readings may arrive in, oldest first, each with the factor the person set: one `unit` is `factor` of the marker's `unit`. A reading in one of them is stored converted by that factor, with the printed value and unit kept as `sourceValue` / `sourceUnit`; readings stored before keep their value. Absent on older servers.",
+        "v1.51 — further units readings may arrive in, oldest first, each with the factor the person set: one `unit` is `factor` of the marker's `unit`. A reading in one of them is stored converted by that factor, with the printed value and unit kept as `sourceValue` / `sourceUnit`; a unit added or a factor corrected writes the marker's stored readings in that unit again from their `sourceValue` (a reading stored as printed in it is converted and keeps the printed figure). Absent on older servers.",
       ),
     createdAt: z.string(),
     updatedAt: z.string(),

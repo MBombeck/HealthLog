@@ -11935,10 +11935,6 @@ model MeasurementFoldRepair {
 
 // ─── v1.43 contract tables ───────────────────────────────────
 
-/// v1.43 — another spelling of a biomarker on one account: a name a
-/// merge folded in, a name chosen at import, or one typed on the marker. The
-/// resolver (`src/lib/labs/biomarker-resolve.ts`) matches a printed name
-/// against `nameFolded` after the marker name and before the catalogue.
 /// A unit the person added to a marker, with the factor that
 /// takes a reading in it into the marker's own unit: one `unit` is `factor`
 /// of `Biomarker.unit`. A reading that arrives in it is stored converted, with
@@ -11946,7 +11942,8 @@ model MeasurementFoldRepair {
 /// same way a conversion from the unit tables is. Read by `convertLabValue`
 /// (`markerUnits`) on every write path, the scan review and the read-time
 /// conversions; carried by the labs backup. Plaintext like `Biomarker.unit`.
-/// Readings already stored keep their value and unit.
+/// Adding or correcting a factor writes the marker's stored readings in
+/// that unit again (`src/lib/labs/marker-unit-reconvert.ts`).
 model BiomarkerUnit {
   id             String   @id @default(cuid())
   userId         String   @map("user_id")
@@ -11955,7 +11952,7 @@ model BiomarkerUnit {
   unit           String   @db.VarChar(32)
   /// `normaliseLabUnit(unit)`, the match key; unique per marker.
   unitNormalised String   @map("unit_normalised") @db.VarChar(64)
-  /// One `unit` in the marker's unit. Positive (CHECK in migration 0630).
+  /// One `unit` in the marker's unit. Positive (CHECK in migration 0640).
   factor         Float
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
@@ -11968,6 +11965,10 @@ model BiomarkerUnit {
   @@map("biomarker_units")
 }
 
+/// v1.43 — another spelling of a biomarker on one account: a name a
+/// merge folded in, a name chosen at import, or one typed on the marker. The
+/// resolver (`src/lib/labs/biomarker-resolve.ts`) matches a printed name
+/// against `nameFolded` after the marker name and before the catalogue.
 model BiomarkerAlias {
   id          String   @id @default(cuid())
   userId      String   @map("user_id")

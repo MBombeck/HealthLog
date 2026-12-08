@@ -8,8 +8,9 @@
  * "mil/mm3" is so many of the marker's unit. A reading that arrives in that
  * unit is then stored converted, with what the report printed kept beside it
  * (`LabResult.sourceValue` / `sourceUnit`), exactly as a conversion from the
- * tables is (`readingInMarkerUnit`). Readings already stored keep their value
- * and unit; the set only shapes what is written from now on.
+ * tables is (`readingInMarkerUnit`). Readings already stored in a unit are
+ * written again when its factor is added or corrected
+ * (`marker-unit-reconvert.ts`).
  *
  * The set is edited as a whole, like the aliases: what a `PUT` lists stays or
  * is added, what it does not list is removed.

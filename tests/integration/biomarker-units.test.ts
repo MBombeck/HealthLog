@@ -2,8 +2,8 @@
  * A marker's further units, each with the factor the person set (#1785),
  * against a real Postgres: the set is stored through the marker's PUT, a
  * reading in one of the units is written converted with what the report
- * printed kept beside it, readings already stored keep their value and unit,
- * and a merge carries the units of a source kept in the target's unit.
+ * printed kept beside it, readings already stored follow a factor that is
+ * added or corrected, and a merge carries the units of a source kept in the target's unit.
  */
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -170,6 +170,113 @@ describe("a marker's further units (#1785)", () => {
       )
     ).json();
     expect(detail.data.units).toEqual([{ unit: "mil/mm3", factor: 1000 }]);
+  });
+
+  it("writes stored readings again when a factor is corrected or added", async () => {
+    const prisma = getPrismaClient();
+    const marker = await seedCount();
+    const { PUT, GET } = await import("@/app/api/biomarkers/[id]/route");
+    const putUnits = (units: { unit: string; factor: number }[]) =>
+      PUT(
+        json({ units }, `http://localhost/api/biomarkers/${marker.id}`, "PUT"),
+        params(marker.id),
+      );
+    // A reading stored as printed under another unit, from before every
+    // reading was converted on write.
+    await prisma.labResult.create({
+      data: {
+        userId: USER_ID,
+        biomarkerId: marker.id,
+        analyte: "Erythrocytes",
+        value: 5,
+        unit: "/pL",
+        takenAt: new Date("2026-11-01T08:00:00.000Z"),
+      },
+    });
+    // And one in a unit nothing converts: it stays, and the trend leaves it out.
+    await prisma.labResult.create({
+      data: {
+        userId: USER_ID,
+        biomarkerId: marker.id,
+        analyte: "Erythrocytes",
+        value: 9,
+        unit: "g/L",
+        takenAt: new Date("2026-09-01T08:00:00.000Z"),
+      },
+    });
+
+    // A factor off by a thousand, then a reading in that unit.
+    expect((await putUnits([{ unit: "mil/mm3", factor: 1 }])).status).toBe(200);
+    expect((await addReading(marker.id, 4.6, "mil/mm3")).status).toBe(201);
+
+    // Corrected, with the other unit added beside it.
+    expect(
+      (
+        await putUnits([
+          { unit: "mil/mm3", factor: 1000 },
+          { unit: "/pL", factor: 1000 },
+        ])
+      ).status,
+    ).toBe(200);
+
+    const rows = await prisma.labResult.findMany({
+      where: { biomarkerId: marker.id },
+      orderBy: { takenAt: "asc" },
+      select: {
+        value: true,
+        unit: true,
+        sourceValue: true,
+        sourceUnit: true,
+        sourceReferenceLow: true,
+        sourceReferenceHigh: true,
+      },
+    });
+    expect(rows).toEqual([
+      {
+        value: 9,
+        unit: "g/L",
+        sourceValue: null,
+        sourceUnit: null,
+        sourceReferenceLow: null,
+        sourceReferenceHigh: null,
+      },
+      // In the marker's unit from the start: untouched.
+      {
+        value: 4800,
+        unit: "10^3/µL",
+        sourceValue: null,
+        sourceUnit: null,
+        sourceReferenceLow: null,
+        sourceReferenceHigh: null,
+      },
+      // Stored as printed: now converted, the printed figure kept.
+      {
+        value: 5000,
+        unit: "10^3/µL",
+        sourceValue: 5,
+        sourceUnit: "/pL",
+        sourceReferenceLow: null,
+        sourceReferenceHigh: null,
+      },
+      // Converted with the wrong factor: written again from what it printed.
+      {
+        value: 4600,
+        unit: "10^3/µL",
+        sourceValue: 4.6,
+        sourceUnit: "mil/mm3",
+        sourceReferenceLow: 4300,
+        sourceReferenceHigh: 5900,
+      },
+    ]);
+
+    // The trend reads the same series as the chart: three readings, not four.
+    const detail = await (
+      await GET(
+        new NextRequest(`http://localhost/api/biomarkers/${marker.id}`),
+        params(marker.id),
+      )
+    ).json();
+    expect(detail.data.trend.n).toBe(3);
   });
 
   it("refuses the marker's own unit and keeps the set as it was", async () => {
