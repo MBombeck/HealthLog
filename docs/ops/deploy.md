@@ -140,6 +140,37 @@ that for you, and each boot retries). Anything else is a session you can
 judge: a stuck client may be ended with `SELECT pg_terminate_backend(<pid>)`.
 You never need to run `migrate resolve` by hand for this case.
 
+### A migration failed
+
+Prisma records a migration that failed and refuses to run anything after it
+(`P3009`) until the failure is cleared. Before the pre-migration dump, the
+entrypoint reads that record (`scripts/migrate-deploy.mjs --precheck`):
+
+- A migration written to be run again (`-- @retry-on-lock-timeout`) whose
+  stored log shows a lock timeout (`55P03`), a deadlock (`40P01`), a lost
+  connection, or no log at all (the run was interrupted, for example by a
+  container stop) is marked rolled back by the entrypoint, once, and the boot
+  carries on. The same migration failing again is left to you.
+- Any other failed migration stops the boot with exit code 4. The log names
+  the migration, the first lines Prisma recorded and the command below. No
+  dump is written, nothing is migrated, and the container waits ten minutes
+  before it exits, so a restart policy does not spin.
+
+Read the cause in the log, fix it, then clear the record and start again:
+
+```sh
+docker compose run --rm --entrypoint sh app -c \
+  'NODE_PATH=/opt/prisma-cli/node_modules node /opt/prisma-cli/node_modules/prisma/build/index.js migrate resolve --rolled-back <migration_name>'
+docker compose up -d
+```
+
+Only mark a migration rolled back when it changed nothing or is safe to run
+again; for any other, restore the pre-migration dump
+([disaster-recovery.md](disaster-recovery.md), "Going back to before a
+migration"). The pre-migration dump itself is written once for a given
+state: a start that finds a dump of the same image and the same newest applied
+migration written within the last day does not write a second one.
+
 ### Accounts that differ only in case
 
 From 1.49.0 an e-mail address and a username are unique regardless of case,
@@ -664,9 +695,10 @@ and the job-queue upgrade on the first boot.
   document reads answer `503 Background worker is not running`) until they
   are restarted after the worker. An old web container left running beside
   the upgraded schema loses its queue the next time it reconnects.
-- The shipped compose file gives the app `stop_grace_period: 45s`, so a
-  redeploy lets running jobs finish instead of cutting them off after
-  Docker's default ten seconds. A forked or older compose file should add the
+- The shipped compose file gives the app `stop_grace_period: 120s`, so a
+  redeploy lets running jobs, and a migration that is running when the image
+  is swapped, finish instead of being cut off after Docker's default ten
+  seconds. A forked or older compose file should add the
   same line to the app and worker services.
 
 ### Job queue schema 46 to 48 (the release after v1.49.1)
