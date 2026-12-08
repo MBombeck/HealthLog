@@ -13,7 +13,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   addedText,
-  ATTRIBUTION_EXEMPT,
   attributionLines,
   baselineRaises,
   checkBaselines,
@@ -1022,47 +1021,68 @@ describe("command line against a real repository", { timeout: 30_000 }, () => {
     expect(body.err).toContain("pull request body");
   });
 
-  it("skips exactly the exempt commits and refuses every other one", () => {
+  it("allows Dependabot and the maintainer as co-author, refuses tools and anyone else", () => {
     const { cwd, run, commit } = repository();
     commit("chore: base", "2026-11-20T10:00:00+01:00");
     const base = run(["rev-parse", "HEAD"]).trim();
-    commit(
-      "build(deps): bump\n\nCo-authored-by: Someone <someone@example.com>",
-      "2026-11-21T10:00:00+01:00",
-    );
-    const exempt = run(["rev-parse", "HEAD"]).trim();
-    const exemptOnly = new Map([[exempt, "on main, immutable"]]);
-    const skipped = main(["attribution", "--base", base, "--head", exempt], {
-      cwd,
-      log: () => {},
-      error: () => {},
-      attributionExempt: exemptOnly,
-    });
-    expect(skipped).toBe(0);
+    const at = (n: number) => `2026-11-2${n}T10:00:00+01:00`;
+    const check = (head: string) => {
+      const err: string[] = [];
+      const code = main(["attribution", "--base", base, "--head", head], {
+        cwd,
+        log: () => {},
+        error: (line: string) => err.push(line),
+      });
+      return { code, err: err.join("\n") };
+    };
 
+    // Allowed bot: GitHub's squash of a Dependabot pull request.
     commit(
-      "fix: tagged\n\nCo-Authored-By: Helper Bot <noreply@example.com>",
-      "2026-11-22T10:00:00+01:00",
+      "build(deps): bump next\n\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      at(1),
     );
-    const tagged = run(["rev-parse", "HEAD"]).trim();
-    const err: string[] = [];
-    const refused = main(["attribution", "--base", base, "--head", tagged], {
-      cwd,
-      log: () => {},
-      error: (line: string) => err.push(line),
-      attributionExempt: exemptOnly,
-    });
-    expect(refused).toBe(1);
-    expect(err.join("\n")).toContain(tagged.slice(0, 9));
-    expect(err.join("\n")).not.toContain(exempt.slice(0, 9));
+    expect(check(run(["rev-parse", "HEAD"]).trim()).code).toBe(0);
 
-    // The real list stays one full SHA per entry, each with its reason.
-    expect([...ATTRIBUTION_EXEMPT.keys()]).toEqual([
-      "9680db4aa850dd75856a6e219469b641927ad0fc",
-    ]);
-    for (const reason of ATTRIBUTION_EXEMPT.values()) {
-      expect(reason).toContain("immutable");
-    }
+    // Allowed self: the maintainer, read from the base's author history
+    // (the fixture's author), in any letter case.
+    commit(
+      "build(deps): bump next\n\nCo-authored-by: Fixture <Fixture@Example.invalid>",
+      at(2),
+    );
+    expect(check(run(["rev-parse", "HEAD"]).trim()).code).toBe(0);
+
+    // Blocked tool name, even at the maintainer's or a noreply address.
+    commit(
+      "fix: tool\n\nCo-authored-by: Claude <fixture@example.invalid>",
+      at(3),
+    );
+    const tool = run(["rev-parse", "HEAD"]).trim();
+    const toolRun = check(tool);
+    expect(toolRun.code).toBe(1);
+    expect(toolRun.err).toContain(tool.slice(0, 9));
+
+    // Blocked unknown person at an ordinary address.
+    run(["reset", "-q", "--hard", "HEAD~1"]);
+    commit(
+      "fix: stranger\n\nCo-authored-by: Someone Else <someone@example.com>",
+      at(4),
+    );
+    const stranger = run(["rev-parse", "HEAD"]).trim();
+    const strangerRun = check(stranger);
+    expect(strangerRun.code).toBe(1);
+    expect(strangerRun.err).toContain("Someone Else");
+  });
+
+  it("reads the maintainer only from the options it is given", () => {
+    const self = "Co-authored-by: Maintainer <me@example.org>";
+    expect(attributionLines(self)).toEqual([self]);
+    expect(
+      attributionLines(self, { maintainerEmail: "ME@example.org" }),
+    ).toEqual([]);
+    const tool = "Co-authored-by: Copilot <me@example.org>";
+    expect(
+      attributionLines(tool, { maintainerEmail: "me@example.org" }),
+    ).toEqual([tool]);
   });
 
   it("fails when a released changelog section differs from its tag, or nothing was compared", () => {

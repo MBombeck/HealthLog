@@ -895,36 +895,31 @@ const TOOL_SIGN_OFF = new RegExp(
 );
 
 /**
- * Commits already on `main` that the attribution check would refuse but that
- * cannot be reworded, because `main` is never rewritten. Each entry is one
- * full SHA with the reason it stays; the check skips exactly these commits
- * and nothing else, so every other commit is held to the rule as before.
- */
-export const ATTRIBUTION_EXEMPT = new Map([
-  [
-    "9680db4aa850dd75856a6e219469b641927ad0fc",
-    "squash merge of a Dependabot pull request (#1895) whose generated co-author trailer names the maintainer's own address; history on main is immutable",
-  ],
-]);
-
-/**
  * The lines of a commit message or pull request body that credit a coding
  * tool: a generator line, a `<Word>-Session:` trailer, a sign-off such as
- * "drafted with <tool>", or a co-author trailer that is not a contributor
- * under a GitHub noreply address or that names a tool. The local
- * `commit-msg` hook in lefthook.yml refuses the same; CI runs this for the
- * commits a fork brings in, which never ran the hook.
+ * "drafted with <tool>", or a co-author trailer that names a tool, or that
+ * is neither a contributor under a GitHub noreply address (Dependabot
+ * included) nor the maintainer's own address. GitHub writes the maintainer
+ * as co-author when it squashes a pull request whose branch the maintainer
+ * updated, so that trailer is a person, not a tool. The local `commit-msg`
+ * hook in lefthook.yml refuses the same; CI runs this for the commits a fork
+ * brings in, which never ran the hook.
  *
  * @param {string} text
+ * @param {{ maintainerEmail?: string }} [options]
  * @returns {string[]}
  */
-export function attributionLines(text) {
+export function attributionLines(text, { maintainerEmail } = {}) {
+  const self = maintainerEmail?.trim().toLowerCase();
   return text
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => {
       if (CO_AUTHOR.test(line)) {
-        return !NOREPLY_ADDRESS.test(line) || TOOL_NAMES.test(line);
+        if (TOOL_NAMES.test(line)) return true;
+        if (NOREPLY_ADDRESS.test(line)) return false;
+        const address = /<([^<>\s]+)>\s*$/.exec(line)?.[1].toLowerCase();
+        return !self || address !== self;
       }
       return (
         GENERATOR_LINE.test(line) ||
@@ -932,6 +927,30 @@ export function attributionLines(text) {
         TOOL_SIGN_OFF.test(line)
       );
     });
+}
+
+/**
+ * The maintainer's address, read from the repository rather than written
+ * down: the most frequent author address in the last 2000 commits of the
+ * base. Returns undefined when the base has no history to read.
+ *
+ * @param {string} base
+ * @param {string} cwd
+ * @returns {string | undefined}
+ */
+export function maintainerEmailOf(base, cwd) {
+  const counts = new Map();
+  for (const address of git(["log", "-n", "2000", "--format=%ae", base], cwd)
+    .split("\n")
+    .map((line) => line.trim().toLowerCase())
+    .filter(Boolean)) {
+    counts.set(address, (counts.get(address) ?? 0) + 1);
+  }
+  let best;
+  for (const [address, count] of counts) {
+    if (!best || count > best[1]) best = [address, count];
+  }
+  return best?.[0];
 }
 
 function git(args, cwd) {
@@ -989,12 +1008,7 @@ function parseArgs(argv) {
 
 export function main(
   argv,
-  {
-    cwd = process.cwd(),
-    log = console.log,
-    error = console.error,
-    attributionExempt = ATTRIBUTION_EXEMPT,
-  } = {},
+  { cwd = process.cwd(), log = console.log, error = console.error } = {},
 ) {
   const { positional, flags } = parseArgs(argv);
   const [command, tagArg] = positional;
@@ -1167,6 +1181,7 @@ export function main(
       return 2;
     }
     let found = 0;
+    const maintainerEmail = maintainerEmailOf(flags.base, cwd);
     // Every commit the head brings, merges included: a merge text carries
     // whatever its author wrote.
     const history = git(
@@ -1176,11 +1191,7 @@ export function main(
     for (const record of history.split("\x1e")) {
       const [sha, message] = record.replace(/^\n/, "").split("\0");
       if (!sha || message === undefined) continue;
-      if (attributionExempt.has(sha)) {
-        log(`Commit ${sha.slice(0, 9)} exempt: ${attributionExempt.get(sha)}.`);
-        continue;
-      }
-      for (const line of attributionLines(message)) {
+      for (const line of attributionLines(message, { maintainerEmail })) {
         found += 1;
         error(
           `::error::Commit ${sha.slice(0, 9)} credits a coding tool: "${line}". Commits carry no tooling attribution; reword the commit (or squash the pull request with a clean message).`,
@@ -1189,7 +1200,7 @@ export function main(
     }
     if (flags["body-file"]) {
       const body = readFileSync(resolve(cwd, flags["body-file"]), "utf8");
-      for (const line of attributionLines(body)) {
+      for (const line of attributionLines(body, { maintainerEmail })) {
         found += 1;
         error(
           `::error::The pull request body credits a coding tool: "${line}". Edit the body; the check runs again.`,
