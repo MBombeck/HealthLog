@@ -760,6 +760,7 @@ describe("get_medication_schedule", () => {
         id: "m-1",
         name: "Ramipril",
         dose: "5 mg",
+        active: true,
         startsOn: null,
         endsOn: null,
         oneShot: false,
