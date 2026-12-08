@@ -11280,10 +11280,7 @@
       "remove": "{unit} 삭제",
       "sameAsMarker": "{unit}은(는) 이미 이 바이오마커의 단위입니다.",
       "duplicate": "{unit}은(는) 이미 목록에 있습니다.",
-      "saveError": "단위를 저장하지 못했습니다. 다시 시도하세요.",
-      "addToMarker": "{name}에 {unit} 추가",
-      "factorQuestion": "1 {unit}은(는) 몇 {markerUnit}인가요?",
-      "preview": "{statedValue} {unit}은(는) {value} {markerUnit}(으)로 저장됩니다"
+      "saveError": "단위를 저장하지 못했습니다. 다시 시도하세요."
     },
     "merge": {
       "open": "합치기",

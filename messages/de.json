@@ -11280,10 +11280,7 @@
       "remove": "{unit} entfernen",
       "sameAsMarker": "{unit} ist schon die Einheit dieses Biomarkers.",
       "duplicate": "{unit} steht schon in der Liste.",
-      "saveError": "Die Einheiten konnten nicht gespeichert werden. Versuche es erneut.",
-      "addToMarker": "{unit} zu {name} hinzufügen",
-      "factorQuestion": "Wie viel {markerUnit} ist 1 {unit}?",
-      "preview": "{statedValue} {unit} wird als {value} {markerUnit} gespeichert"
+      "saveError": "Die Einheiten konnten nicht gespeichert werden. Versuche es erneut."
     },
     "merge": {
       "open": "Zusammenführen",

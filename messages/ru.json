@@ -11280,10 +11280,7 @@
       "remove": "Удалить {unit}",
       "sameAsMarker": "{unit} уже единица этого биомаркера.",
       "duplicate": "{unit} уже есть в списке.",
-      "saveError": "Не удалось сохранить единицы. Попробуйте ещё раз.",
-      "addToMarker": "Добавить {unit} к {name}",
-      "factorQuestion": "Сколько {markerUnit} в 1 {unit}?",
-      "preview": "{statedValue} {unit} сохранится как {value} {markerUnit}"
+      "saveError": "Не удалось сохранить единицы. Попробуйте ещё раз."
     },
     "merge": {
       "open": "Объединить",

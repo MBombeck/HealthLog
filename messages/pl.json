@@ -11280,10 +11280,7 @@
       "remove": "Usuń {unit}",
       "sameAsMarker": "{unit} to już jednostka tego biomarkera.",
       "duplicate": "{unit} jest już na liście.",
-      "saveError": "Nie udało się zapisać jednostek. Spróbuj ponownie.",
-      "addToMarker": "Dodaj {unit} do {name}",
-      "factorQuestion": "Ile {markerUnit} to 1 {unit}?",
-      "preview": "{statedValue} {unit} zostanie zapisane jako {value} {markerUnit}"
+      "saveError": "Nie udało się zapisać jednostek. Spróbuj ponownie."
     },
     "merge": {
       "open": "Scal",

@@ -28,6 +28,7 @@ import {
   isDimensionlessUnit,
   labUnitDisplay,
   labUnitLabel,
+  markerHasNoUnit,
 } from "@/lib/labs/dimensionless";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import {
@@ -38,8 +39,8 @@ import {
 
 import { LabUnitInput } from "./lab-unit-input";
 import { MarkerMatchField } from "./marker-match-field";
-import { AddMarkerUnit } from "./biomarker-units";
 import { chooseMarker, type OcrReviewRow } from "./ocr-review-types";
+import { filedUnder } from "./use-ocr-marker-units";
 import {
   readingConversion,
   readingUnitBlocked,
@@ -113,6 +114,8 @@ export function OcrRowEditor({
   onChange,
   errors,
   markerLookup = () => null,
+  factor = null,
+  onFactor = () => {},
 }: {
   row: OcrReviewRow;
   onChange: (next: OcrReviewRow) => void;
@@ -128,6 +131,9 @@ export function OcrRowEditor({
   } | null;
   /** The blocking fields of this row, once a save has been attempted. */
   errors?: OcrRowErrors;
+  /** The factor typed for the row's unit under its marker, as typed. */
+  factor?: string | null;
+  onFactor?: (raw: string) => void;
 }) {
   const { t } = useTranslations();
   const fieldId = useId();
@@ -227,6 +233,7 @@ export function OcrRowEditor({
               }
               slot="ocr-row-marker"
             />
+            <RowUnitLines row={row} factor={factor} onFactor={onFactor} />
             <div className="flex flex-wrap items-center gap-1.5">
               {row.duplicateOf ? (
                 <Badge variant="secondary">
@@ -234,11 +241,6 @@ export function OcrRowEditor({
                   {t("labs.ocr.duplicateWarning")}
                 </Badge>
               ) : null}
-              <RowUnitBadges
-                row={row}
-                onChange={onChange}
-                markerLookup={markerLookup}
-              />
               {lowRowConfidence ? (
                 <Badge variant="secondary" className="text-muted-foreground">
                   <AlertCircle aria-hidden />
@@ -458,51 +460,56 @@ export function OcrRowEditor({
 
 /**
  * The row's unit against its marker's, stated before Save rather than only
- * after a failed attempt: a reading in another unit is either converted (the
- * badge says what Save will store, and with the person's own factor, names
- * it) or cannot be written yet, with the offer to add the unit to the marker.
+ * after a failed attempt, as meta lines under the name. A reading that
+ * converts shows the value Save will store. One the marker does not take yet
+ * says so, and when the marker exists the row takes the factor right there:
+ * "1 mil/mm³ = [ ] 10³/µL". The factor is shared by every row of the marker in
+ * that unit, and is added to the marker when the review is saved.
  */
-function RowUnitBadges({
+function RowUnitLines({
   row,
-  onChange,
-  markerLookup,
+  factor,
+  onFactor,
 }: {
   row: OcrReviewRow;
-  onChange: (next: OcrReviewRow) => void;
-  markerLookup: (biomarkerId: string) => { name: string } | null;
+  /** The factor typed for this row's unit under its marker, as typed. */
+  factor: string | null;
+  onFactor: (raw: string) => void;
 }) {
   const { t } = useTranslations();
+  const fieldId = useId();
   const labNumber = useLabNumber();
   const unitBlocked = readingUnitBlocked(row);
-  // The marker the row will be filed under, when it already exists.
-  const filedUnder =
-    row.biomarkerMatch === "existing"
-      ? (row.chosenBiomarkerId ?? row.biomarkerId)
-      : null;
   const conversion = readingConversion(row);
+  const takesFactor =
+    filedUnder(row) !== null &&
+    !markerHasNoUnit(row.markerUnit) &&
+    !!row.unit?.trim() &&
+    (unitBlocked || factor !== null);
   return (
     <>
       {unitBlocked ? (
-        <Badge variant="secondary" className="max-w-full">
-          <Ruler aria-hidden />
-          <span className="truncate">{unitDiffersText(row, t)}</span>
-        </Badge>
+        <p className="text-muted-foreground text-xs" data-slot="ocr-row-unit">
+          {unitDiffersText(row, t)}
+        </p>
       ) : null}
-      {/* #1785 — the person who reads the report says what its unit
-        is in the marker's: add it with a factor, see the value it
-        gives, and the row converts. */}
-      {unitBlocked && filedUnder && row.markerUnit && row.unit ? (
-        <AddMarkerUnit
-          biomarkerId={filedUnder}
-          markerName={markerLookup(filedUnder)?.name ?? row.analyte}
-          markerUnit={row.markerUnit}
-          existing={row.markerUnits}
-          unit={row.unit.trim()}
-          value={row.value}
-          onAdded={(markerUnits) =>
-            onChange({ ...row, markerUnits, confirmed: true })
-          }
-        />
+      {takesFactor ? (
+        <div
+          className="text-muted-foreground flex items-center gap-2 text-xs tabular-nums"
+          data-slot="ocr-row-unit-factor"
+        >
+          <Label htmlFor={`${fieldId}-factor`} className="text-xs font-normal">
+            {`1\u00a0${labUnitDisplay(row.unit)} =`}
+          </Label>
+          <Input
+            id={`${fieldId}-factor`}
+            inputMode="decimal"
+            value={factor ?? ""}
+            onChange={(event) => onFactor(event.target.value)}
+            className="w-24"
+          />
+          <span>{labUnitDisplay(row.markerUnit)}</span>
+        </div>
       ) : null}
       {conversion ? (
         <p

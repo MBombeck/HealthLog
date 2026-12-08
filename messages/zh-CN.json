@@ -11280,10 +11280,7 @@
       "remove": "移除 {unit}",
       "sameAsMarker": "{unit} 已是这项生物标志物的单位。",
       "duplicate": "{unit} 已在列表中。",
-      "saveError": "无法保存这些单位，请重试。",
-      "addToMarker": "将 {unit} 添加到 {name}",
-      "factorQuestion": "1 {unit} 等于多少 {markerUnit}？",
-      "preview": "{statedValue} {unit} 将保存为 {value} {markerUnit}"
+      "saveError": "无法保存这些单位，请重试。"
     },
     "merge": {
       "open": "合并",

@@ -254,10 +254,12 @@ describe("<OcrRowEditor> a unit the person adds to the marker (#1785)", () => {
     biomarkerId: "bm-rbc",
   };
 
-  it("offers to add the report's unit to the marker while the row is blocked", () => {
+  it("takes the factor on the row while the row is blocked, no button", () => {
     const html = render(undefined, "en", counted);
-    expect(html).toContain('data-slot="ocr-row-add-unit"');
-    expect(html).toContain("Add mil/mm3 to Erythrocytes");
+    expect(html).toContain('data-slot="ocr-row-unit-factor"');
+    expect(html).toContain("1\u00a0mil/mm3 =");
+    expect(html).not.toContain("ocr-row-add-unit");
+    expect(html).not.toContain('data-slot="badge"');
   });
 
   it("offers nothing for a new marker, which takes the row's unit", () => {
@@ -267,7 +269,7 @@ describe("<OcrRowEditor> a unit the person adds to the marker (#1785)", () => {
       biomarkerId: null,
       markerUnit: null,
     });
-    expect(html).not.toContain("ocr-row-add-unit");
+    expect(html).not.toContain("ocr-row-unit-factor");
   });
 
   it("shows the converted value of a unit the person gave a factor", () => {
@@ -276,7 +278,21 @@ describe("<OcrRowEditor> a unit the person adds to the marker (#1785)", () => {
       markerUnits: [{ unit: "mil/mm3", factor: 1000 }],
     });
     expect(html).toContain("= 4,600\u00a010³/µL");
-    expect(html).not.toContain("ocr-row-add-unit");
+    expect(html).not.toContain("ocr-row-unit-factor");
     expect(html).not.toContain("Tracked in");
+  });
+
+  it("keeps the factor field open once a factor is typed", () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <OcrRowEditor
+          row={{ ...counted, markerUnits: [{ unit: "mil/mm3", factor: 1000 }] }}
+          onChange={() => {}}
+          factor="1000"
+        />
+      </I18nProvider>,
+    );
+    expect(html).toContain('value="1000"');
+    expect(html).toContain("= 4,600\u00a010³/µL");
   });
 });
