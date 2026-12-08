@@ -20,6 +20,16 @@ import {
 
 import { defineJob, type JobDefinition } from "./define-job";
 
+/** The scheduled read of a Google Drive folder or a folder on this server. */
+export const DOCUMENT_FOLDER_READ_QUEUE = "document-folder-read";
+
+/**
+ * Hourly at :41. Each pass reads only the folders that are due, so a folder
+ * is read about every six hours, sooner while it has more to import, and
+ * later after a failure.
+ */
+export const DOCUMENT_FOLDER_READ_CRON = "41 * * * *";
+
 export const MAINTENANCE_FILE_IMPORT_JOBS: readonly JobDefinition[] = [
   // One activity FIT file per job, decoded in the worker.
   defineJob({
@@ -45,5 +55,15 @@ export const MAINTENANCE_FILE_IMPORT_JOBS: readonly JobDefinition[] = [
     load: async () =>
       (await import("@/lib/jobs/health-connect-remote-worker"))
         .handleHealthConnectRemoteFetch,
+  }),
+  // A Google Drive folder or a folder on this server, read for new
+  // documents; each pass reads only the folders that are due.
+  defineJob({
+    queue: DOCUMENT_FOLDER_READ_QUEUE,
+    cron: DOCUMENT_FOLDER_READ_CRON,
+    work: { localConcurrency: 1 },
+    load: async () =>
+      (await import("@/lib/jobs/document-folder-worker"))
+        .handleDocumentFolderRead,
   }),
 ];

@@ -230,6 +230,11 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     documents: [
       "documents.chat.conversationNotFound",
       "documents.chat.invalid",
+      "documents.folders.adminOnly",
+      "documents.folders.browserOnly",
+      "documents.folders.notConfigured",
+      "documents.folders.rate_limited",
+      "documents.folders.serverUnavailable",
       "documents.inbound.alreadyConfirmed",
       "documents.inbound.alreadyPartlyConfirmed",
       "documents.inbound.budgetExceeded",

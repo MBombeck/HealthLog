@@ -7838,6 +7838,64 @@
       "moduleOffExplainer": "Los documentos están desactivados, así que la conexión de abajo no se usa. Aún puedes eliminarla.",
       "tokenNewAddress": "Una dirección nueva necesita de nuevo el token de la API."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Carpeta de Google Drive",
+        "folder": "Carpeta",
+        "folderPlaceholder": "Enlace o ID de la carpeta",
+        "key": "Clave de la cuenta de servicio",
+        "keyChoose": "Elegir archivo de clave",
+        "keySaved": "Clave guardada"
+      },
+      "server": {
+        "title": "Carpeta en este servidor",
+        "folder": "Carpeta",
+        "folderPlaceholder": "Ruta"
+      },
+      "readNow": "Leer ahora",
+      "readStarted": "Leyendo la carpeta ahora.",
+      "saved": "Carpeta guardada.",
+      "removed": "Carpeta eliminada.",
+      "remove": "Eliminar",
+      "removeTitle": "¿Eliminar esta carpeta?",
+      "removeBody": "HealthLog deja de leerla y olvida la clave. Los documentos ya importados se conservan.",
+      "outcome": {
+        "imported": "{count, plural, one {# nuevos} other {# nuevos}}",
+        "nothingNew": "nada nuevo",
+        "morePending": "{count, plural, one {# nuevos, faltan más} other {# nuevos, faltan más}}",
+        "authRefused": "clave rechazada",
+        "apiDisabled": "API de Drive desactivada",
+        "keyMissing": "falta la clave",
+        "folderNotFound": "carpeta no encontrada o no compartida",
+        "notAFolder": "no es una carpeta",
+        "rateLimited": "Google pidió ir más despacio",
+        "upstreamError": "Drive respondió con un error",
+        "unreachable": "Drive no está accesible",
+        "rootMissing": "carpeta no disponible",
+        "quotaExceeded": "almacenamiento de documentos lleno",
+        "unknown": "desconocido"
+      },
+      "error": {
+        "invalidFolder": "Introduce un enlace o ID de carpeta de Drive.",
+        "invalidKey": "Esto no es un archivo de clave de cuenta de servicio.",
+        "keyRequired": "Elige el archivo de clave de la cuenta de servicio.",
+        "authRefused": "Google rechazó esta clave.",
+        "apiDisabled": "La API de Google Drive está desactivada en el proyecto de la clave.",
+        "folderNotFound": "Carpeta no encontrada. Compártela con la cuenta de servicio.",
+        "notAFolder": "Esto es un archivo, no una carpeta.",
+        "rootMissing": "Esta carpeta no está disponible en el servidor.",
+        "rateLimited": "Demasiados intentos. Inténtalo más tarde.",
+        "upstreamError": "Google Drive respondió con un error. Inténtalo más tarde.",
+        "unreachable": "No se pudo acceder a Google Drive.",
+        "saveFailed": "No se pudo guardar la carpeta.",
+        "readFailed": "No se pudo leer la carpeta ahora.",
+        "removeFailed": "No se pudo eliminar la carpeta.",
+        "loadFailed": "No se pudieron cargar las carpetas.",
+        "invalidPath": "Esta carpeta no está dentro de la raíz de carpetas del servidor.",
+        "serverNotFound": "Carpeta no encontrada."
+      },
+      "guide": "Configurar carpetas de documentos"
+    },
     "emailChangePassword": "Contraseña actual (necesaria para cambiar la dirección de correo)",
     "reproof": {
       "description": "Esto comparte o exporta tus datos de salud. Confirma que eres tú para continuar.",
@@ -8080,7 +8138,7 @@
         "nightscout": "Glucosa continua",
         "dawarich": "Lugares y rutas como contexto",
         "healthConnectFolder": "Exportación de Health Connect desde WebDAV o Nextcloud",
-        "documentSources": "Documentos de Paperless-ngx o Papra",
+        "documentSources": "Documentos de Paperless-ngx, Papra, Google Drive o una carpeta del servidor",
         "telegram": "Un chat de Telegram mediante tu bot",
         "ntfy": "Un tema de ntfy",
         "webPush": "Este navegador",
@@ -12828,7 +12886,8 @@
       "share": "Compartir",
       "labValuesLink": "Ver {count, plural, one {# resultado de laboratorio} other {# resultados de laboratorio}}",
       "saved": "Cambios guardados",
-      "saving": "Guardando…"
+      "saving": "Guardando…",
+      "sourceServerFolder": "una carpeta de este servidor"
     },
     "dropOverlay": {
       "title": "Suelta los archivos para subirlos",

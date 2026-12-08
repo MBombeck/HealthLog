@@ -7838,6 +7838,64 @@
       "moduleOffExplainer": "Documenten zijn uitgeschakeld, dus de koppeling hieronder wordt niet gebruikt. Je kunt hem nog wel verwijderen.",
       "tokenNewAddress": "Voor een nieuw adres is het API-token opnieuw nodig."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Google Drive-map",
+        "folder": "Map",
+        "folderPlaceholder": "Maplink of ID",
+        "key": "Sleutel van serviceaccount",
+        "keyChoose": "Sleutelbestand kiezen",
+        "keySaved": "Sleutel opgeslagen"
+      },
+      "server": {
+        "title": "Map op deze server",
+        "folder": "Map",
+        "folderPlaceholder": "Pad"
+      },
+      "readNow": "Nu lezen",
+      "readStarted": "De map wordt nu gelezen.",
+      "saved": "Map opgeslagen.",
+      "removed": "Map verwijderd.",
+      "remove": "Verwijderen",
+      "removeTitle": "Deze map verwijderen?",
+      "removeBody": "HealthLog leest de map niet meer en vergeet de sleutel. Al geïmporteerde documenten blijven.",
+      "outcome": {
+        "imported": "{count, plural, one {# nieuw} other {# nieuw}}",
+        "nothingNew": "niets nieuws",
+        "morePending": "{count, plural, one {# nieuw, er volgt meer} other {# nieuw, er volgt meer}}",
+        "authRefused": "sleutel geweigerd",
+        "apiDisabled": "Drive-API uitgeschakeld",
+        "keyMissing": "sleutel ontbreekt",
+        "folderNotFound": "map niet gevonden of niet gedeeld",
+        "notAFolder": "geen map",
+        "rateLimited": "Google vraagt om te vertragen",
+        "upstreamError": "Drive gaf een fout",
+        "unreachable": "Drive niet bereikbaar",
+        "rootMissing": "map niet beschikbaar",
+        "quotaExceeded": "documentopslag vol",
+        "unknown": "onbekend"
+      },
+      "error": {
+        "invalidFolder": "Voer een Drive-maplink of ID in.",
+        "invalidKey": "Dit is geen sleutelbestand van een serviceaccount.",
+        "keyRequired": "Kies het sleutelbestand van het serviceaccount.",
+        "authRefused": "Google heeft deze sleutel geweigerd.",
+        "apiDisabled": "De Google Drive-API is uitgeschakeld in het project van de sleutel.",
+        "folderNotFound": "Map niet gevonden. Deel hem met het serviceaccount.",
+        "notAFolder": "Dit is een bestand, geen map.",
+        "rootMissing": "Deze map is niet beschikbaar op de server.",
+        "rateLimited": "Te veel pogingen. Probeer het later opnieuw.",
+        "upstreamError": "Google Drive gaf een fout. Probeer het later opnieuw.",
+        "unreachable": "Google Drive is niet bereikbaar.",
+        "saveFailed": "De map kon niet worden opgeslagen.",
+        "readFailed": "De map kon nu niet worden gelezen.",
+        "removeFailed": "De map kon niet worden verwijderd.",
+        "loadFailed": "De mappen konden niet worden geladen.",
+        "invalidPath": "Deze map staat niet in de maproot van de server.",
+        "serverNotFound": "Map niet gevonden."
+      },
+      "guide": "Documentmappen instellen"
+    },
     "emailChangePassword": "Huidig wachtwoord (nodig om het e-mailadres te wijzigen)",
     "reproof": {
       "description": "Hiermee deel of exporteer je je gezondheidsgegevens. Bevestig dat jij het bent om door te gaan.",
@@ -8080,7 +8138,7 @@
         "nightscout": "Continue glucose",
         "dawarich": "Plaatsen en routes als context",
         "healthConnectFolder": "Health Connect-export uit WebDAV of Nextcloud",
-        "documentSources": "Documenten uit Paperless-ngx of Papra",
+        "documentSources": "Documenten uit Paperless-ngx, Papra, Google Drive of een servermap",
         "telegram": "Een Telegram-chat via je bot",
         "ntfy": "Een ntfy-onderwerp",
         "webPush": "Deze browser",
@@ -12828,7 +12886,8 @@
       "share": "Delen",
       "labValuesLink": "{count, plural, one {# labuitslag} other {# labuitslagen}} bekijken",
       "saved": "Wijzigingen opgeslagen",
-      "saving": "Opslaan…"
+      "saving": "Opslaan…",
+      "sourceServerFolder": "een map op deze server"
     },
     "dropOverlay": {
       "title": "Zet bestanden neer om te uploaden",

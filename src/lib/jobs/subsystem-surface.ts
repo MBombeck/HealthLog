@@ -122,6 +122,7 @@ const subsystemSurface = {
   "fit-import": { audience: "account" },
   "record-file-import": { audience: "account" },
   "health-connect-remote-fetch": { audience: "account" },
+  "document-folder-read": { audience: "account" },
   "compaction-tombstone-purge": { audience: "system" },
   "measurement-fold-repair": { audience: "system" },
   "lab-document-date-repair": { audience: "system" },

@@ -134,7 +134,8 @@
         "imagingExams": 0,
         "mealEntries": 0,
         "syncExclusions": 0,
-        "screenTimeDays": 0
+        "screenTimeDays": 0,
+        "documentFolderSources": 0
       }
     }
   },
@@ -363,7 +364,8 @@
           "imagingExams": 0,
           "mealEntries": 0,
           "syncExclusions": 0,
-          "screenTimeDays": 0
+          "screenTimeDays": 0,
+          "documentFolderSources": 0
         },
         "accountSettingsApplied": 0,
         "skipped": {
@@ -965,6 +967,7 @@
     ],
     "MealEntry": [],
     "SyncExclusion": [],
+    "DocumentFolderSource": [],
     "ScreenTimeDay": [],
     "InboundDocument": [],
     "Practitioner": [],
@@ -1983,6 +1986,7 @@
       }
     ],
     "syncExclusions": [],
+    "documentFolderSources": [],
     "screenTimeDays": []
   }
 }

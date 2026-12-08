@@ -7838,6 +7838,64 @@
       "moduleOffExplainer": "文档功能已关闭，因此下方连接不会被使用。你仍可将其移除。",
       "tokenNewAddress": "更换地址后需要重新填写 API 令牌。"
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Google 云端硬盘文件夹",
+        "folder": "文件夹",
+        "folderPlaceholder": "文件夹链接或 ID",
+        "key": "服务账号密钥",
+        "keyChoose": "选择密钥文件",
+        "keySaved": "密钥已保存"
+      },
+      "server": {
+        "title": "此服务器上的文件夹",
+        "folder": "文件夹",
+        "folderPlaceholder": "路径"
+      },
+      "readNow": "立即读取",
+      "readStarted": "正在读取文件夹。",
+      "saved": "文件夹已保存。",
+      "removed": "文件夹已移除。",
+      "remove": "移除",
+      "removeTitle": "移除此文件夹？",
+      "removeBody": "HealthLog 将不再读取它并忘记密钥。已导入的文档会保留。",
+      "outcome": {
+        "imported": "{count, plural, one {新增 #个} other {新增 #个}}",
+        "nothingNew": "没有新内容",
+        "morePending": "{count, plural, one {新增 #个，还有更多} other {新增 #个，还有更多}}",
+        "authRefused": "密钥被拒绝",
+        "apiDisabled": "云端硬盘 API 已关闭",
+        "keyMissing": "缺少密钥",
+        "folderNotFound": "找不到文件夹或未共享",
+        "notAFolder": "不是文件夹",
+        "rateLimited": "Google 要求放慢速度",
+        "upstreamError": "云端硬盘返回错误",
+        "unreachable": "无法连接云端硬盘",
+        "rootMissing": "文件夹不可用",
+        "quotaExceeded": "文档存储已满",
+        "unknown": "未知"
+      },
+      "error": {
+        "invalidFolder": "请输入云端硬盘文件夹链接或 ID。",
+        "invalidKey": "这不是服务账号密钥文件。",
+        "keyRequired": "请选择服务账号密钥文件。",
+        "authRefused": "Google 拒绝了此密钥。",
+        "apiDisabled": "密钥所属项目中的 Google 云端硬盘 API 已关闭。",
+        "folderNotFound": "找不到文件夹。请将其共享给服务账号。",
+        "notAFolder": "这是文件，不是文件夹。",
+        "rootMissing": "此文件夹在服务器上不可用。",
+        "rateLimited": "尝试次数过多，请稍后再试。",
+        "upstreamError": "Google 云端硬盘返回错误，请稍后再试。",
+        "unreachable": "无法连接 Google 云端硬盘。",
+        "saveFailed": "无法保存文件夹。",
+        "readFailed": "现在无法读取文件夹。",
+        "removeFailed": "无法移除文件夹。",
+        "loadFailed": "无法加载文件夹。",
+        "invalidPath": "此文件夹不在服务器的文件夹根目录内。",
+        "serverNotFound": "未找到文件夹。"
+      },
+      "guide": "设置文档文件夹"
+    },
     "emailChangePassword": "当前密码（修改邮箱地址时需要）",
     "reproof": {
       "description": "这会共享或导出你的健康数据。请确认是你本人以继续。",
@@ -8080,7 +8138,7 @@
         "nightscout": "连续血糖",
         "dawarich": "地点和路线作为背景",
         "healthConnectFolder": "来自 WebDAV 或 Nextcloud 的 Health Connect 导出",
-        "documentSources": "来自 Paperless-ngx 或 Papra 的文档",
+        "documentSources": "来自 Paperless-ngx、Papra、Google 云端硬盘或服务器文件夹的文档",
         "telegram": "通过你的机器人发送到 Telegram 聊天",
         "ntfy": "一个 ntfy 主题",
         "webPush": "此浏览器",
@@ -12828,7 +12886,8 @@
       "share": "分享",
       "labValuesLink": "查看 {count, plural, other {#条化验结果}}",
       "saved": "更改已保存",
-      "saving": "正在保存……"
+      "saving": "正在保存……",
+      "sourceServerFolder": "此服务器上的文件夹"
     },
     "dropOverlay": {
       "title": "拖放文件以上传",
