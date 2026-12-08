@@ -895,6 +895,19 @@ const TOOL_SIGN_OFF = new RegExp(
 );
 
 /**
+ * Commits already on `main` that the attribution check would refuse but that
+ * cannot be reworded, because `main` is never rewritten. Each entry is one
+ * full SHA with the reason it stays; the check skips exactly these commits
+ * and nothing else, so every other commit is held to the rule as before.
+ */
+export const ATTRIBUTION_EXEMPT = new Map([
+  [
+    "9680db4aa850dd75856a6e219469b641927ad0fc",
+    "squash merge of a Dependabot pull request (#1895) whose generated co-author trailer names the maintainer's own address; history on main is immutable",
+  ],
+]);
+
+/**
  * The lines of a commit message or pull request body that credit a coding
  * tool: a generator line, a `<Word>-Session:` trailer, a sign-off such as
  * "drafted with <tool>", or a co-author trailer that is not a contributor
@@ -976,7 +989,12 @@ function parseArgs(argv) {
 
 export function main(
   argv,
-  { cwd = process.cwd(), log = console.log, error = console.error } = {},
+  {
+    cwd = process.cwd(),
+    log = console.log,
+    error = console.error,
+    attributionExempt = ATTRIBUTION_EXEMPT,
+  } = {},
 ) {
   const { positional, flags } = parseArgs(argv);
   const [command, tagArg] = positional;
@@ -1158,6 +1176,10 @@ export function main(
     for (const record of history.split("\x1e")) {
       const [sha, message] = record.replace(/^\n/, "").split("\0");
       if (!sha || message === undefined) continue;
+      if (attributionExempt.has(sha)) {
+        log(`Commit ${sha.slice(0, 9)} exempt: ${attributionExempt.get(sha)}.`);
+        continue;
+      }
       for (const line of attributionLines(message)) {
         found += 1;
         error(

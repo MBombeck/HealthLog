@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   addedText,
+  ATTRIBUTION_EXEMPT,
   attributionLines,
   baselineRaises,
   checkBaselines,
@@ -1019,6 +1020,49 @@ describe("command line against a real repository", { timeout: 30_000 }, () => {
     );
     expect(body.code).toBe(1);
     expect(body.err).toContain("pull request body");
+  });
+
+  it("skips exactly the exempt commits and refuses every other one", () => {
+    const { cwd, run, commit } = repository();
+    commit("chore: base", "2026-11-20T10:00:00+01:00");
+    const base = run(["rev-parse", "HEAD"]).trim();
+    commit(
+      "build(deps): bump\n\nCo-authored-by: Someone <someone@example.com>",
+      "2026-11-21T10:00:00+01:00",
+    );
+    const exempt = run(["rev-parse", "HEAD"]).trim();
+    const exemptOnly = new Map([[exempt, "on main, immutable"]]);
+    const skipped = main(["attribution", "--base", base, "--head", exempt], {
+      cwd,
+      log: () => {},
+      error: () => {},
+      attributionExempt: exemptOnly,
+    });
+    expect(skipped).toBe(0);
+
+    commit(
+      "fix: tagged\n\nCo-Authored-By: Helper Bot <noreply@example.com>",
+      "2026-11-22T10:00:00+01:00",
+    );
+    const tagged = run(["rev-parse", "HEAD"]).trim();
+    const err: string[] = [];
+    const refused = main(["attribution", "--base", base, "--head", tagged], {
+      cwd,
+      log: () => {},
+      error: (line: string) => err.push(line),
+      attributionExempt: exemptOnly,
+    });
+    expect(refused).toBe(1);
+    expect(err.join("\n")).toContain(tagged.slice(0, 9));
+    expect(err.join("\n")).not.toContain(exempt.slice(0, 9));
+
+    // The real list stays one full SHA per entry, each with its reason.
+    expect([...ATTRIBUTION_EXEMPT.keys()]).toEqual([
+      "9680db4aa850dd75856a6e219469b641927ad0fc",
+    ]);
+    for (const reason of ATTRIBUTION_EXEMPT.values()) {
+      expect(reason).toContain("immutable");
+    }
   });
 
   it("fails when a released changelog section differs from its tag, or nothing was compared", () => {
