@@ -333,7 +333,11 @@ describe("coarse buckets — canonical source per day", () => {
     const prisma = getPrismaClient();
     const now = Date.now();
     const recent = new Date(now - 2 * DAY_MS);
-    const old = new Date(now - 6 * 365 * DAY_MS);
+    // Noon UTC, so the second reading a minute later stays on the same day
+    // whatever the clock reads when the suite runs.
+    const old = new Date(
+      Math.floor((now - 6 * 365 * DAY_MS) / DAY_MS) * DAY_MS + 12 * 3_600_000,
+    );
     await prisma.measurement.createMany({
       data: [
         {
