@@ -33,10 +33,8 @@ import {
   MEASURED_AT_TOLERANCE_MS,
   valuesMatch,
 } from "@/lib/measurements/cross-source-merge";
-import {
-  reconcileExternalMeasurementsInChunks,
-  type ExternalMeasurementWrite,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-external-measurement";
+import { type ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
 import {
   FOLDED_WINDOW_REASON,
   findFoldedWindowDuplicates,

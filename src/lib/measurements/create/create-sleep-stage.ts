@@ -40,10 +40,8 @@ import {
   toSleepStageSegment,
   type sleepStageEntrySchema,
 } from "@/lib/validations/sleep-stage-entry";
-import {
-  MeasurementReconciliationError,
-  reconcileExternalMeasurement,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurement } from "@/lib/measurements/reconcile-external-measurement";
+import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import {
   MEASURED_AT_TOLERANCE_MS,
   isMergeableSource,

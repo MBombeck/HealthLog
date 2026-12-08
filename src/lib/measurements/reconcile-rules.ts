@@ -14,7 +14,7 @@ import type {
   ExternalMeasurementWrite,
   MeasurementReconciliationVerdict,
   ReconciledMeasurementRow,
-} from "@/lib/measurements/reconcile-external-measurement";
+} from "@/lib/measurements/reconcile-contract";
 
 const AGGREGATION_AUTHORITY: Readonly<
   Record<MeasurementAggregationProvenance, number>

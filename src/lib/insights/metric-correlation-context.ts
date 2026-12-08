@@ -28,12 +28,12 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import type { Locale } from "@/lib/i18n/config";
+import { discoverCorrelations } from "@/lib/insights/correlation-discovery";
 import {
-  discoverCorrelations,
   DISCOVERY_BEHAVIOURS,
   DISCOVERY_OUTCOMES,
   withoutModelFencedPairs,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { assembleDiscoveryMatrix } from "@/lib/insights/discovery-matrix";
 import {

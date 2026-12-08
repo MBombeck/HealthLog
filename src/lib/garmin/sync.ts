@@ -49,10 +49,8 @@ import type { SyncWriteResult } from "@/lib/outcome/written-outcome";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import { walkPages } from "@/lib/integrations/page-walk";
 import { narrowedBackfillWindowDays } from "@/lib/jobs/integration-backfill-retry";
-import {
-  MeasurementReconciliationError,
-  reconcileExternalMeasurements,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
+import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -583,7 +581,7 @@ export async function syncUserGarmin(
 
   let imported = 0;
   const failures: Array<{
-    resource: GarminResource | GarminIntradayResource;
+    resource: GarminResource;
     err: unknown;
   }> = [];
   let insertedSleep: Date[] = [];
@@ -629,9 +627,13 @@ export async function syncUserGarmin(
   }
 
   // The readings through the day, after the summaries, one day per request.
-  // A failure counts like any resource's; a refusal Garmin will repeat is
-  // noted and skipped from then on.
-  const rateLimited = () => failures.some((f) => isGarminRateLimit(f.err));
+  // Best-effort like the cycle and the activity files: a failure is a
+  // warning and never turns the connection red, a refusal Garmin will repeat
+  // is noted and skipped from then on, and a rate limit still stops the run.
+  const intradayFailures: GarminIntradayResource[] = [];
+  let intradayRateLimited = false;
+  const rateLimited = () =>
+    intradayRateLimited || failures.some((f) => isGarminRateLimit(f.err));
   if (!rateLimited()) {
     const days = await resolveGarminIntradayDays(userId, today, (at) =>
       userDayKey(at, tz),
@@ -652,11 +654,14 @@ export async function syncUserGarmin(
             await markGarminResourceUnavailable(userId, resource, code, today);
             continue intraday;
           }
-          failures.push({ resource, err });
+          intradayFailures.push(resource);
           getEvent()?.addWarning(
             `garmin: ${resource} ${day} failed for ${userId}: ${err instanceof Error ? err.message : String(err)}`,
           );
-          if (isGarminRateLimit(err)) break intraday;
+          if (isGarminRateLimit(err)) {
+            intradayRateLimited = true;
+            break intraday;
+          }
           continue intraday;
         }
       }
@@ -665,10 +670,7 @@ export async function syncUserGarmin(
 
   // Best-effort and off the ledger, whatever happens: most accounts track no
   // cycle in Garmin, and a refusal here never parks the connection.
-  if (
-    !unavailable.has("cycle") &&
-    !failures.some((f) => isGarminRateLimit(f.err))
-  ) {
+  if (!unavailable.has("cycle") && !rateLimited()) {
     try {
       await syncGarminCycle(userId, session, today);
     } catch (err) {
@@ -685,10 +687,7 @@ export async function syncUserGarmin(
   // The heart-rate series of new activities, from their original files.
   // Best-effort and off the ledger like the cycle: the summaries are stored,
   // and a refusal here never turns the connection red.
-  if (
-    !unavailable.has("activities") &&
-    !failures.some((f) => isGarminRateLimit(f.err))
-  ) {
+  if (!unavailable.has("activities") && !rateLimited()) {
     try {
       await syncGarminActivityFiles(userId, session);
     } catch (err) {
@@ -718,6 +717,7 @@ export async function syncUserGarmin(
         imported,
         exchanges: session.exchanges,
         failures: failures.map((f) => f.resource),
+        intradayFailures,
         skipped: [...unavailable],
       },
     },

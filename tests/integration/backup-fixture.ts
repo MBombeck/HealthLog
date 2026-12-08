@@ -7,6 +7,7 @@
  * comes back, and `backup-parity.test.ts`, which pins the whole file and the
  * restored account against a golden copy.
  */
+import { hcDailyStatsExternalId } from "@/lib/import/health-connect/mapper";
 import { createHash } from "node:crypto";
 
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -1045,6 +1046,24 @@ export async function seedEveryTwoEndedModel(
       categories: { productivity: 15 },
     },
   });
+  // The day figures the two days hang off, as the phone's sync writes them.
+  // A day travels only beside a live figure.
+  for (const [day, minutes] of [
+    ["2026-07-01", 80],
+    ["2026-07-02", 15],
+  ] as const) {
+    await prisma.measurement.create({
+      data: {
+        userId: OWNER_ID,
+        type: "SCREEN_TIME",
+        value: minutes,
+        unit: "min",
+        measuredAt: AT(`${day}T12:00:00.000Z`),
+        source: "HEALTH_CONNECT",
+        externalId: hcDailyStatsExternalId("SCREEN_TIME", day),
+      },
+    });
+  }
 
   const documentBytes = encryptBytes(Buffer.from("round-trip document bytes"));
   const contentEncrypted = new Uint8Array(

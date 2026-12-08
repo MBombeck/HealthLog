@@ -33,7 +33,7 @@ import {
   type ManagerGroup,
   type SubPageSlug,
 } from "@/lib/insights/sub-page-metric";
-import { SUB_PAGE_TABS } from "@/components/insights/insights-tab-strip";
+import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 
 export type CatalogEntryKind = "metric" | "info";
 

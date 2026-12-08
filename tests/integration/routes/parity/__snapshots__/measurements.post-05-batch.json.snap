@@ -95,7 +95,8 @@
           "BLOOD_PRESSURE_SYS",
           "BLOOD_PRESSURE_DIA",
           "PULSE"
-        ]
+        ],
+        "excluded": 0
       },
       "warnings": null,
       "error": null

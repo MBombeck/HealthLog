@@ -1,0 +1,92 @@
+name: Main head runs
+
+# Every commit on `main` is meant to carry its own Security & Quality,
+# CodeQL, Integration and e2e runs, and to publish `:edge`. All of those
+# start on `push`. A push made with the workflow `GITHUB_TOKEN` starts no
+# workflow at all (a documented GitHub rule against recursive runs), and
+# that is exactly how a Dependabot pull request lands: dependabot-auto-merge.yml
+# enables auto-merge with that token, and the merge GitHub performs later is
+# attributed to it. The merge commit then has no push run, `:edge` stays on
+# the previous commit, and nothing turns red, because nothing ran.
+#
+# This job closes the gap from the other side. It looks at the head of
+# `main`, asks for each push-gated workflow whether a run exists for that
+# exact SHA, and dispatches the missing ones (`workflow_dispatch` is the one
+# event the token may still start). It then fails, so the gap is visible in
+# the run list once; the next run finds the dispatched runs and is green.
+# The repository has no App or personal token to merge with, so dispatching
+# after the fact is the only fix that needs no new secret.
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-head-runs
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Push-gated runs exist for the head of main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch what the head of main is missing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          sha=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          committed=$(gh api "repos/$REPO/commits/$sha" --jq .commit.committer.date)
+          parent=$(gh api "repos/$REPO/commits/$sha" --jq '.parents[0].sha')
+          age=$(( $(date +%s) - $(date -d "$committed" +%s) ))
+          echo "main is at $sha, committed ${age}s ago"
+
+          # A normal push creates its runs within seconds; give it a margin
+          # so this job never races one.
+          if [ "$age" -lt 600 ]; then
+            echo "Head is younger than ten minutes; checking on the next run."
+            exit 0
+          fi
+
+          # edge-image.yml ignores docs-only pushes, so a docs-only head
+          # legitimately has no edge run.
+          code_files=$(gh api "repos/$REPO/compare/$parent...$sha" \
+            --jq '[.files[].filename | select((startswith("docs/") or endswith(".md")) | not)] | length')
+
+          checked=0
+          dispatched=()
+          for wf in security.yml codeql.yml integration.yml e2e.yml edge-image.yml; do
+            if [ "$wf" = "edge-image.yml" ] && [ "$code_files" -eq 0 ]; then
+              echo "$wf: docs-only head, not expected"
+              continue
+            fi
+            # An unknown workflow file answers 404 and stops the job, so a
+            # rename cannot turn this check into one that finds nothing.
+            runs=$(gh api "repos/$REPO/actions/workflows/$wf/runs?head_sha=$sha&per_page=100" \
+              --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch" or .event == "schedule")] | length')
+            checked=$((checked + 1))
+            if [ "$runs" -gt 0 ]; then
+              echo "$wf: $runs run(s) for $sha"
+            else
+              gh workflow run "$wf" --repo "$REPO" --ref main
+              dispatched+=("$wf")
+            fi
+          done
+
+          if [ "$checked" -eq 0 ]; then
+            echo "::error::Checked no workflow; the list above is broken."
+            exit 1
+          fi
+          if [ "${#dispatched[@]}" -gt 0 ]; then
+            echo "::error::$sha on main had no run of: ${dispatched[*]}. Dispatched them now; the push that made this commit started no workflow."
+            exit 1
+          fi

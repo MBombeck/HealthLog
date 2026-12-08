@@ -1,7 +1,20 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import { readFileSync } from "node:fs";
 import healthlogPlugin from "./eslint-plugins/healthlog/index.js";
+
+// Counted allowances live in JSON so the pull-request check in
+// scripts/release-policy.mjs can compare them with the base.
+const NO_FREE_HINT_ALLOWANCE = JSON.parse(
+  readFileSync(
+    new URL(
+      "./eslint-plugins/healthlog/allowances/no-free-hint.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -211,125 +224,14 @@ const eslintConfig = defineConfig([
       // Explanatory text inside a card stands in the sanctioned hint element
       // (InfoPopover or the card's shared hint slot), so it counts against
       // the per-route explainer budget; a muted <p>/<span> with a t() call in
-      // a card body is the same text in a shape nothing counts. The files
-      // below hold the ones that remain, counted: a new one fails, and one
-      // that moves has to take its number down. See the rule header.
+      // a card body is the same text in a shape nothing counts. The files in
+      // allowances/no-free-hint.json hold the ones that remain, counted: a
+      // new one fails, and one that moves has to take its number down. See
+      // the rule header.
       "healthlog/no-free-hint": [
         "error",
         {
-          allow: {
-            "src/app/insights/catalog/page.tsx": 2,
-            "src/components/admin/ai-quality-section.tsx": 1,
-            "src/components/admin/ai-usage-section.tsx": 1,
-            "src/components/admin/api-token-overview-section.tsx": 2,
-            "src/components/admin/backups-section.tsx": 2,
-            "src/components/admin/central-codex-section.tsx": 2,
-            "src/components/admin/coach-feedback-section.tsx": 1,
-            "src/components/admin/encryption-section.tsx": 1,
-            "src/components/admin/general-settings-section.tsx": 2,
-            "src/components/admin/invite-tokens-section.tsx": 2,
-            "src/components/admin/login-overview-section.tsx": 1,
-            "src/components/admin/measurement-maintenance-card.tsx": 4,
-            "src/components/admin/notification-health-card.tsx": 1,
-            "src/components/admin/offhost-backups-section.tsx": 1,
-            "src/components/admin/provider-health-section.tsx": 4,
-            "src/components/admin/pulse-day-mean-card.tsx": 5,
-            "src/components/admin/push-relay-section.tsx": 1,
-            "src/components/admin/recent-audit-preview.tsx": 1,
-            "src/components/admin/recovery-kit-card.tsx": 1,
-            "src/components/admin/reminders-section.tsx": 1,
-            "src/components/admin/system-status-section.tsx": 3,
-            "src/components/admin/system-status-summary.tsx": 1,
-            "src/components/admin/user-management-section.tsx": 2,
-            "src/components/auth/claim-profile.tsx": 6,
-            "src/components/auth/native-return-notice.tsx": 1,
-            "src/components/body-sites/body-sites-section.tsx": 1,
-            "src/components/charts/mood-chart.tsx": 1,
-            "src/components/cycle/bbt-chart.tsx": 1,
-            "src/components/cycle/cycle-pregnancy-banner.tsx": 1,
-            "src/components/cycle/cycle-settings.tsx": 1,
-            "src/components/cycle/cycle-symptom-patterns.tsx": 1,
-            "src/components/cycle/predictions-panel.tsx": 2,
-            "src/components/dashboard/recent-workouts-tile.tsx": 1,
-            "src/components/documents/document-card.tsx": 1,
-            "src/components/gamification/recent-achievements-card.tsx": 1,
-            "src/components/illness/illness-correlation-card.tsx": 1,
-            "src/components/illness/illness-episode-detail.tsx": 1,
-            "src/components/illness/illness-insights-card.tsx": 3,
-            "src/components/insights/breathing-screening-card.tsx": 3,
-            "src/components/insights/correlation-card.tsx": 1,
-            "src/components/insights/device-score-tile.tsx": 1,
-            "src/components/insights/ecg-section.tsx": 1,
-            "src/components/insights/glp1-plateau-note.tsx": 1,
-            "src/components/insights/glucose/glucose-clinical-panel.tsx": 4,
-            "src/components/insights/health-status-card.tsx": 2,
-            "src/components/insights/insights-edit-mode.tsx": 2,
-            "src/components/insights/medication-efficacy-summary.tsx": 1,
-            "src/components/insights/metric-target-summary.tsx": 3,
-            "src/components/insights/mood/mood-in-target-tile.tsx": 1,
-            "src/components/insights/mood/mood-insights-breakdowns.tsx": 1,
-            "src/components/insights/mood/mood-prognosis-card.tsx": 6,
-            "src/components/insights/mood/mood-stability-tile.tsx": 1,
-            "src/components/insights/nutrients/energy-balance-card.tsx": 3,
-            "src/components/insights/nutrients/hydration-card.tsx": 1,
-            "src/components/insights/nutrients/micronutrients-card.tsx": 2,
-            "src/components/insights/nutrients/single-nutrient-card.tsx": 1,
-            "src/components/insights/period-narrative-card.tsx": 1,
-            "src/components/insights/recovery/device-recovery-block.tsx": 1,
-            "src/components/insights/recovery/resilience-tile.tsx": 1,
-            "src/components/insights/rhythm-events-card.tsx": 1,
-            "src/components/insights/sleep-stage-stacked-bar.tsx": 1,
-            "src/components/insights/sleep/average-sleep-card.tsx": 1,
-            "src/components/insights/sleep/chronotype-card.tsx": 4,
-            "src/components/insights/sleep/sleep-debt-card.tsx": 1,
-            "src/components/insights/sleep/sleep-night-card.tsx": 1,
-            "src/components/insights/workout-detail/day-context.tsx": 4,
-            "src/components/insights/workout-detail/hr-section.tsx": 2,
-            "src/components/insights/workout-detail/route-map.tsx": 1,
-            "src/components/insights/workout-detail/stats.tsx": 1,
-            "src/components/insights/workout-detail/zones.tsx": 1,
-            "src/components/labs/lab-biomarker-detail.tsx": 1,
-            "src/components/medications/card-parts/medication-card-body.tsx": 1,
-            "src/components/medications/detail/overview/intake-card.tsx": 1,
-            "src/components/medications/intake-history-list-v2.tsx": 3,
-            "src/components/mental-health/assessment-result.tsx": 6,
-            "src/components/mental-health/crisis-card.tsx": 1,
-            "src/components/provenance/source-provenance-view.tsx": 5,
-            "src/components/records/profile-summary.tsx": 2,
-            "src/components/seizures/quick-log-card.tsx": 1,
-            "src/components/seizures/seizure-summary.tsx": 2,
-            "src/components/seizures/seizures-view.tsx": 1,
-            "src/components/settings/about-section.tsx": 1,
-            "src/components/settings/access/grant-invite-card.tsx": 5,
-            "src/components/settings/account-section/index.tsx": 1,
-            "src/components/settings/ai/ai-consent-card.tsx": 1,
-            "src/components/settings/ai/ai-usage-card.tsx": 4,
-            "src/components/settings/ai/auto-read-card.tsx": 2,
-            "src/components/settings/ai/coach-budget-card.tsx": 1,
-            "src/components/settings/ai/fallback-chain-card.tsx": 1,
-            "src/components/settings/care-calendar-feed-card.tsx": 1,
-            "src/components/settings/coach-conversations-memory-card.tsx": 1,
-            "src/components/settings/coach-memory-section.tsx": 1,
-            "src/components/settings/dashboard-layout-section.tsx": 2,
-            "src/components/settings/environment-section.tsx": 6,
-            "src/components/settings/insights-pill-order-section.tsx": 1,
-            "src/components/settings/mcp-section.tsx": 3,
-            "src/components/settings/medicine-registry-card.tsx": 1,
-            "src/components/settings/nutrient-intake-card.tsx": 1,
-            "src/components/settings/privacy-section.tsx": 1,
-            "src/components/settings/security-section/passkey-list-section.tsx": 1,
-            "src/components/settings/security-section/security-keys-card.tsx": 1,
-            "src/components/settings/security-section/totp-card.tsx": 1,
-            "src/components/settings/security-sessions-card.tsx": 1,
-            "src/components/settings/sharing-section.tsx": 1,
-            "src/components/settings/sources-section.tsx": 1,
-            "src/components/settings/trusted-devices-card.tsx": 1,
-            "src/components/settings/web-push-card.tsx": 2,
-            "src/components/settings/webhook-card.tsx": 1,
-            "src/components/symptoms/symptoms-section.tsx": 2,
-            "src/components/timeline/timeline-chronicle.tsx": 1,
-            "src/components/workouts/training-load-card.tsx": 3,
-          },
+          allow: NO_FREE_HINT_ALLOWANCE.entries,
         },
       ],
       // Text sizes come from the type scale: no arbitrary text-[<length>],
@@ -359,8 +261,6 @@ const eslintConfig = defineConfig([
         "error",
         {
           allow: {
-            "src/lib/insights/metric-catalog.ts":
-              "reads SUB_PAGE_TABS, which is declared inside the client tab strip component together with its labels and order",
             "src/lib/insights/target-adjust-context.tsx":
               "a React provider that renders TargetEditSheet; it belongs under components but has importers across 21 insight pages",
             "src/lib/errors/error-toast.tsx":

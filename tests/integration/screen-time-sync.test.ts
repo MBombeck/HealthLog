@@ -6,7 +6,8 @@
  * later complete send replaces it; an older computation is answered `stale`;
  * the per-app level is sealed at rest, served to the owner only, and cleared
  * on every day by a send with the app switch off, and a restore made while
- * the switch is off brings no app names back; `state` lists the metric;
+ * the switch is off brings no app names back; a day whose figure was
+ * deleted leaves the backup files with its app names; `state` lists the metric;
  * an unknown metric from a newer phone is still skipped, not refused; and
  * deleting the account takes the rows with it.
  */
@@ -426,6 +427,103 @@ describe("screen time over the Android sync", () => {
       auth: p.session,
     });
     expect(read.data.days).toEqual([]);
+  });
+
+  it("leaves a day whose screen time was deleted out of both backup files", async () => {
+    const p = await pairDevice();
+    const yesterday = shiftDateKey(today(), -1);
+    const earlier = shiftDateKey(today(), -2);
+    const apps = [
+      { package: "org.example.gone", category: "social", minutes: 50 },
+    ];
+    await send(p, [
+      day(earlier, { appLevel: true, apps }),
+      day(yesterday, { appLevel: true, apps: [] }),
+    ]);
+    // The person deletes the earlier day's screen time.
+    await getPrismaClient().measurement.updateMany({
+      where: {
+        userId: p.userId,
+        type: "SCREEN_TIME",
+        externalId: { endsWith: earlier },
+      },
+      data: { deletedAt: new Date() },
+    });
+
+    for (const purpose of ["portable-export", "disaster-recovery"] as const) {
+      let json = "";
+      await streamFullBackupJson(
+        getPrismaClient(),
+        p.userId,
+        (chunk) => {
+          json += chunk;
+        },
+        { purpose },
+      );
+      const file = JSON.parse(json) as {
+        screenTimeDays: Array<{ day: string }>;
+      };
+      expect(
+        file.screenTimeDays.map((d) => d.day),
+        purpose,
+      ).toEqual([yesterday]);
+      expect(json, purpose).not.toContain("org.example.gone");
+    }
+  });
+
+  it("keeps the days after a portable restore drops the figures' ids, in the view and the next export", async () => {
+    const p = await pairDevice();
+    const yesterday = shiftDateKey(today(), -1);
+    await send(p, [day(yesterday)]);
+    const exportOf = async () => {
+      let json = "";
+      await streamFullBackupJson(
+        getPrismaClient(),
+        p.userId,
+        (chunk) => {
+          json += chunk;
+        },
+        { purpose: "portable-export" },
+      );
+      return json;
+    };
+    const json = await exportOf();
+    const backup = await getPrismaClient().dataBackup.create({
+      data: {
+        userId: p.userId,
+        type: "SCREEN_TIME_PORTABLE_IDS",
+        data: await legacyStreamedBlobFrom(async (write) => {
+          await write(json);
+        }),
+      },
+      select: STORED_BACKUP_SELECT,
+    });
+    const restored = await restoreBackup({
+      backup,
+      actorUserId: p.userId,
+      ipAddress: null,
+      restoreInstanceSettings: false,
+    });
+    expect(restored).toMatchObject({ ok: true });
+    // The portable file carries no external ids: the figures come back bare.
+    const total = await getPrismaClient().measurement.findFirstOrThrow({
+      where: { userId: p.userId, type: "SCREEN_TIME", deletedAt: null },
+      select: { externalId: true },
+    });
+    expect(total.externalId).toBeNull();
+
+    const read = await callRoute<ScreenTimeResponse>(readScreenTime, {
+      method: "GET",
+      route: "/api/screen-time",
+      auth: p.session,
+    });
+    expect(read.data.days.map((d) => [d.day, d.totalMinutes])).toEqual([
+      [yesterday, 180],
+    ]);
+    const again = JSON.parse(await exportOf()) as {
+      screenTimeDays: Array<{ day: string }>;
+    };
+    expect(again.screenTimeDays.map((d) => d.day)).toEqual([yesterday]);
   });
 
   it("reads an empty list for an account without screen time", async () => {

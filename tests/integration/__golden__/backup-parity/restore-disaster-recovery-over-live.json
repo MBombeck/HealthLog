@@ -7,7 +7,7 @@
         "schemaVersion": "2",
         "userId": "round-trip-owner",
         "exportedAt": "2026-08-01T00:00:00.000Z",
-        "measurements": 5,
+        "measurements": 7,
         "medications": 2,
         "intakeEvents": 3,
         "medicationSideEffects": 1,
@@ -70,7 +70,7 @@
         "links": 0
       },
       "cleared": {
-        "measurements": 5,
+        "measurements": 7,
         "medications": 2,
         "intakeEvents": 3,
         "moodEntries": 2,
@@ -150,133 +150,133 @@
       "phase": "validating",
       "sectionsDone": 0,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "clearing",
       "sectionsDone": 0,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "measurements",
       "sectionsDone": 0,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 0,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 1,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 2,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 3,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 4,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 5,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 6,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 7,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 8,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 9,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 10,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 11,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 12,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 13,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 14,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 15,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 16,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "sections",
       "sectionsDone": 17,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     },
     {
       "phase": "rebuilding",
       "sectionsDone": 17,
       "sectionsTotal": 17,
-      "measurementsTotal": 5
+      "measurementsTotal": 7
     }
   ],
   "audit": [
@@ -300,7 +300,7 @@
         "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": false,
         "cleared": {
-          "measurements": 5,
+          "measurements": 7,
           "medications": 2,
           "intakeEvents": 3,
           "moodEntries": 2,
@@ -373,7 +373,7 @@
           "links": 0
         },
         "restored": {
-          "measurements": 5,
+          "measurements": 7,
           "medications": 2,
           "intakeEvents": 3,
           "moodEntries": 2,

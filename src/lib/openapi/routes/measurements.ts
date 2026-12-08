@@ -21,7 +21,6 @@ import {
   MODULE_DISABLED_DESCRIPTION,
   createMeasurementSchema,
   dataEnvelope,
-  deletedInHealthLogResponse,
   errorEnvelope,
   idempotencyKeyParameter,
   idempotentWrite,
@@ -1318,7 +1317,11 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "A measurement with this data already exists — the `(userId, type, source, externalId)` dedup index rejected the write. Never for a named sleep-stage body, which answers a re-post with 200 instead.",
           content: { "application/json": { schema: errorEnvelope } },
         },
-        ...deletedInHealthLogResponse("measurement.deleted_in_healthlog"),
+        "410": {
+          description:
+            "Nothing was written, and a re-post gets the same answer: treat it as final and drop the entry. `meta.errorCode` = `measurement.deleted_in_healthlog` (`meta.reason` = `deleted_in_healthlog`, `meta.id` = the deleted row) when a named sleep-stage `externalId` names an entry the person deleted in HealthLog; `measurement.excluded` (`meta.reason` = `excluded`) when the person keeps the reading's source and metric out of the sync, for every source but `MANUAL`. An array body answers 410 only when every reading in it is kept out; otherwise the kept-out readings are left out of the write and of the answer.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         // After the spread: `stdResponses` carries a generic 422 that would
         // otherwise overwrite this one.
         ...stdResponses,

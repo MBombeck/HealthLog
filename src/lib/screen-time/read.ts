@@ -10,6 +10,11 @@ import {
   SCREEN_TIME_CATEGORIES,
   type ScreenTimeCategory,
 } from "@/lib/screen-time/categories";
+import {
+  SCREEN_TIME_FIGURES,
+  foldScreenTimeFigures,
+  screenTimeDayCounts,
+} from "@/lib/screen-time/day-rule";
 import { dateOnlyKey, dateOnlyWindow } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -18,11 +23,6 @@ import type {
   ScreenTimeResponse,
 } from "@/lib/validations/screen-time";
 
-const FIGURES = [
-  "SCREEN_TIME",
-  "SCREEN_TIME_EVENING",
-  "PHONE_UNLOCKS",
-] as const;
 const CATEGORY_SET: ReadonlySet<string> = new Set(SCREEN_TIME_CATEGORIES);
 
 type App = NonNullable<ScreenTimeDayDto["apps"]>[number];
@@ -98,36 +98,32 @@ export async function readScreenTimeDays(
     prisma.measurement.findMany({
       where: {
         userId: input.userId,
-        type: { in: [...FIGURES] as MeasurementType[] },
+        type: { in: [...SCREEN_TIME_FIGURES] as MeasurementType[] },
         source: "HEALTH_CONNECT",
-        externalId: { startsWith: "stats:" },
-        deletedAt: null,
         measuredAt: {
           gte: startOfLocalDayKey(fromKey, input.timezone),
           lt: startOfLocalDayKey(shiftDateKey(today, 1), input.timezone),
         },
       },
-      select: { type: true, value: true, externalId: true },
+      select: {
+        type: true,
+        value: true,
+        externalId: true,
+        measuredAt: true,
+        timeZone: true,
+        deletedAt: true,
+      },
     }),
   ]);
-  const byDay = new Map<string, Partial<Record<string, number>>>();
-  for (const m of figures) {
-    // The phone's own day, as the day total's id names it
-    // (`stats:<identifier>:<YYYY-MM-DD>`), never re-derived from the instant.
-    const key = m.externalId?.slice(-10);
-    if (!key || !/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
-    const day = byDay.get(key) ?? {};
-    day[m.type] = Math.round(m.value);
-    byDay.set(key, day);
-  }
-  // A day whose screen time the person deleted is gone here too: its
-  // categories and app names are served only beside a live day figure.
+  // One rule with the backup files (`day-rule.ts`): a day whose screen time
+  // the person deleted is gone here too, with its categories and app names.
+  const byDay = foldScreenTimeFigures(figures, input.timezone);
   return {
     days: rows
-      .filter((row) => byDay.get(dateOnlyKey(row.day))?.SCREEN_TIME != null)
+      .filter((row) => screenTimeDayCounts(dateOnlyKey(row.day), byDay))
       .map((row) => {
         const key = dateOnlyKey(row.day);
-        const fig = byDay.get(key) ?? {};
+        const fig = byDay.live.get(key) ?? {};
         return {
           day: key,
           partial: row.partial,

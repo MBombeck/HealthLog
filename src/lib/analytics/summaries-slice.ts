@@ -80,10 +80,8 @@ import { measurementTypeEnum } from "@/lib/validations/measurement";
 import { annotate } from "@/lib/logging/context";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
 import { readPreFoldRemainder } from "@/lib/analytics/pre-fold-remainder";
-import {
-  ensureUserRollupsFresh,
-  ROLLUP_FOLD_WINDOW_MS,
-} from "@/lib/rollups/measurement-rollups";
+import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
+import { ensureUserRollupsFresh } from "@/lib/rollups/measurement-rollup-reads";
 import {
   collapseRollupRowsBySource,
   composeWindowedTrend,

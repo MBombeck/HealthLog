@@ -48,7 +48,7 @@ import {
   reconstructSleepNights,
   type SleepStageRow,
 } from "@/lib/analytics/sleep-night";
-import { readRollupBuckets } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
   aggregateWmyBuckets,
