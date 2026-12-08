@@ -9,8 +9,11 @@
  *
  * What maps where:
  *
- *   daily summary  steps, step distance, floors, active kcal, resting HR,
- *                  average stress level (STRESS_LEVEL), Body Battery high
+ *   daily summary  steps, step distance, floors, active and resting kcal,
+ *                  resting HR, average stress level (STRESS_LEVEL), Body
+ *                  Battery high. The day's all-day respiration is not read:
+ *                  RESPIRATORY_RATE is the overnight rate every source
+ *                  writes, and the sleep summary carries it
  *   sleep summary  per-stage minutes (light→CORE, deep, REM, awake) stamped
  *                  on the wake instant, the overall sleep score, the night's
  *                  average SpO2 and breathing rate
@@ -143,6 +146,13 @@ export function mapGarminDailySummary(
     active !== null && active >= 0 ? importValue(active) : null,
     "kcal",
     "active_energy",
+  );
+  const resting = num(d.calories?.burnedResting);
+  push(
+    "BASAL_ENERGY_BURNED",
+    resting !== null && resting >= 0 ? importValue(resting) : null,
+    "kcal",
+    "resting_energy",
   );
   const rhr = num(d.heartRate?.restingValue);
   push(

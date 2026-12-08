@@ -27,6 +27,7 @@ import { queryKeys } from "@/lib/query-keys";
 import {
   type AdminAuditEntry,
   AuditActedBy,
+  isFailedAuthAction,
   useAuthActionLabels,
 } from "./_shared";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -108,7 +109,7 @@ export function RecentAuditPreview() {
           // stands for a card that has actually answered.
           <ul data-slot="admin-audit-rows" className="divide-border divide-y">
             {entries.map((entry) => {
-              const isFailed = entry.action === "auth.login.failed";
+              const isFailed = isFailedAuthAction(entry.action);
               // F-31 (v1.4.19): each row links into the full
               // /admin/login-overview viewer so admins can investigate
               // failed logins without re-finding the row by hand.
