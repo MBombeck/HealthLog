@@ -24,10 +24,14 @@ name: Migration immutability
 # a release nobody is reading any more. The check needs the tags, so the
 # checkout fetches full history, and it fails when it compared nothing.
 #
-# The size ratchet's baselines (src/__tests__/baselines/source-*-lines.json)
-# only go down: a pull request may lower or remove an entry, never raise one
-# or add one for a file its base already has. A file over the cap is split,
-# not re-baselined. The check fails when it compared nothing.
+# Ratchet baselines only go down: every file in src/__tests__/baselines/,
+# the page baselines in bundle-budget.json, the page and explainer budgets in
+# e2e/text-budgets.json and the counted lint allowances under
+# eslint-plugins/healthlog/allowances/. A pull request may lower or remove an
+# entry, never raise one or add one; a file over the size cap is split, not
+# re-baselined. A page budget may gain an entry only for a page the base does
+# not serve, named in the reason text the change adds. The check fails when
+# it compared nothing.
 on:
   pull_request:
     branches: [main, "release/**"]
@@ -144,7 +148,7 @@ jobs:
           node scripts/release-policy.mjs released
 
   baselines:
-    name: Size baselines only go down
+    name: Ratchet baselines only go down
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -154,7 +158,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Refuse raised size baselines
+      - name: Refuse raised ratchet baselines
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}

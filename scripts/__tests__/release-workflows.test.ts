@@ -726,7 +726,7 @@ describe("migration immutability", () => {
     ).toContain("node scripts/release-policy.mjs released");
   });
 
-  it("compares the size baselines with the pull request base", () => {
+  it("compares the ratchet baselines with the pull request base", () => {
     const workflow = loadWorkflow("migration-immutability.yml");
     expect(workflow.jobs.baselines?.if).toBe(
       "github.event_name == 'pull_request'",
@@ -734,7 +734,7 @@ describe("migration immutability", () => {
     const script = stepScript(
       workflow,
       "baselines",
-      "Refuse raised size baselines",
+      "Refuse raised ratchet baselines",
     );
     expect(script).toContain(
       'git fetch --no-tags --quiet --depth=1 origin "$PR_BASE" "$PR_HEAD"',

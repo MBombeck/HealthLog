@@ -587,7 +587,7 @@ export function unnamedDeletions(nameStatus, removals, onBase = () => true) {
     .filter((path) => !named(path));
 }
 
-// ── Size baselines only go down ─────────────────────────────────────────
+// ── Ratchet baselines only go down ──────────────────────────────────────
 
 /**
  * The size ratchet's baselines (src/__tests__/source-size-ratchet.test.ts)
@@ -597,6 +597,36 @@ export function unnamedDeletions(nameStatus, removals, onBase = () => true) {
 export const SIZE_BASELINES = [
   { path: "src/__tests__/baselines/source-file-lines.json", cap: 800 },
   { path: "src/__tests__/baselines/source-function-lines.json", cap: 200 },
+];
+
+/**
+ * Every ratchet baseline under this folder is checked, whichever guard
+ * writes it: a baseline added later is covered without a change here.
+ */
+export const RATCHET_DIR = "src/__tests__/baselines";
+
+/**
+ * Baselines kept outside that folder. Each map is per page: a new key is a
+ * new page, allowed only when the page did not exist on the base and the
+ * file's reason text (`comment`) gained a sentence naming it.
+ */
+export const PAGE_BUDGETS = [
+  {
+    path: "bundle-budget.json",
+    map: "routeBaselineKbGz",
+    comment: "$comment",
+  },
+  { path: "e2e/text-budgets.json", map: "pages", comment: "about" },
+  {
+    path: "e2e/text-budgets.json",
+    map: "explainers",
+    comment: "aboutExplainers",
+  },
+];
+
+/** Per-file allowances counted by lint rules, in the ratchet shape. */
+export const LINT_ALLOWANCES = [
+  "eslint-plugins/healthlog/allowances/no-free-hint.json",
 ];
 
 /**
@@ -630,6 +660,210 @@ export function baselineRaises(base, head, cap, fileOnBase) {
       );
   }
   return { compared, raised };
+}
+
+/**
+ * A count ratchet (`as never` per test file, `safeJson` per route, …): every
+ * key is an offender, so a new key is a new offender and a higher value a
+ * grown one. Both are refused; lowering or removing is the point.
+ *
+ * @param {Record<string, number>} base
+ * @param {Record<string, number>} head
+ * @returns {{ compared: number, raised: string[] }}
+ */
+export function countRaises(base, head) {
+  const raised = [];
+  let compared = 0;
+  for (const [key, value] of Object.entries(head)) {
+    if (!(key in base)) {
+      raised.push(`${key}: new entry ${value}`);
+      continue;
+    }
+    compared += 1;
+    if (value > base[key])
+      raised.push(`${key}: ${base[key]} -> ${value} (raised)`);
+  }
+  return { compared, raised };
+}
+
+/**
+ * The import-cycle baseline: the back-edge count may not rise, and every
+ * strongly connected component on the head must sit inside one the base
+ * already has. A new component, or one that gained a member, is a new cycle.
+ *
+ * @param {{ cycles: number, components: string[][] }} base
+ * @param {{ cycles: number, components: string[][] }} head
+ * @returns {{ compared: number, raised: string[] }}
+ */
+export function cycleRaises(base, head) {
+  const raised = [];
+  if (head.cycles > base.cycles)
+    raised.push(`cycles: ${base.cycles} -> ${head.cycles} (raised)`);
+  for (const component of head.components) {
+    const known = base.components.some((b) =>
+      component.every((member) => b.includes(member)),
+    );
+    if (!known) raised.push(`new or grown cycle: ${component.join(", ")}`);
+  }
+  return { compared: 1 + base.components.length, raised };
+}
+
+/**
+ * The route a page key names: `/admin/[section]/page` and `/admin/backups`
+ * both name a route; the bundle keys end in `/page`, the text budgets do not.
+ */
+export function pageRoute(key) {
+  return key.replace(/\/page$/, "") || "/";
+}
+
+/**
+ * Whether a route is served by an app-router page file: `[x]` matches one
+ * segment, `[...x]` one or more, `[[...x]]` none or more, and a route group
+ * `(x)` is not part of the URL.
+ *
+ * @param {string[]} pageFiles  paths under `src/app/` ending in `/page.<ext>`
+ * @param {string} route
+ */
+export function routeHasPage(pageFiles, route) {
+  const want = route.split("/").filter(Boolean);
+  return pageFiles.some((file) => {
+    const pattern = file
+      .replace(/^src\/app\/?/, "")
+      .replace(/\/?page\.[a-z]+$/, "")
+      .split("/")
+      .filter((seg) => seg && !/^\(.*\)$/.test(seg));
+    const match = (i, j) => {
+      if (i === pattern.length) return j === want.length;
+      const seg = pattern[i];
+      if (/^\[\[\.\.\..+\]\]$/.test(seg)) return true;
+      if (/^\[\.\.\..+\]$/.test(seg)) return j < want.length;
+      if (j === want.length) return false;
+      if (/^\[.+\]$/.test(seg) || seg === want[j]) return match(i + 1, j + 1);
+      return false;
+    };
+    return match(0, 0);
+  });
+}
+
+/**
+ * A per-page budget map: no page goes up. A key the base lacks is a new
+ * page, allowed only when no page served that route on the base and the
+ * reason text gained a mention of it in this change.
+ *
+ * @param {Record<string, number>} base
+ * @param {Record<string, number>} head
+ * @param {{ addedReason: string, pageOnBase: (route: string) => boolean }} context
+ * @returns {{ compared: number, raised: string[] }}
+ */
+export function pageRaises(base, head, { addedReason, pageOnBase }) {
+  const raised = [];
+  let compared = 0;
+  for (const [key, value] of Object.entries(head)) {
+    if (key in base) {
+      compared += 1;
+      if (value > base[key])
+        raised.push(`${key}: ${base[key]} -> ${value} (raised)`);
+      continue;
+    }
+    const route = pageRoute(key);
+    if (pageOnBase(route))
+      raised.push(`${key}: new entry ${value} for a page the base already has`);
+    else if (!addedReason.includes(route))
+      raised.push(
+        `${key}: new page without a reason; name ${route} in the file's comment`,
+      );
+  }
+  return { compared, raised };
+}
+
+/** The text the head added to a reason field: all of it when rewritten. */
+export function addedText(base, head) {
+  const before = typeof base === "string" ? base : "";
+  const after = typeof head === "string" ? head : "";
+  return before && after.includes(before) ? after.replace(before, "") : after;
+}
+
+/**
+ * Check every ratchet baseline the base has against the head.
+ *
+ * @param {{
+ *   read: (rev: "base" | "head", path: string) => unknown,
+ *   list: (dir: string) => string[],
+ *   fileOnBase: (path: string) => boolean,
+ *   pageFiles: string[],
+ * }} repo  `read` returns the parsed JSON, or undefined when the file is
+ *   missing or does not parse; `list` names the base's files in a folder;
+ *   `pageFiles` are the base's app-router page files.
+ * @returns {{ compared: number, raised: string[], errors: string[] }}
+ */
+export function checkBaselines(repo) {
+  const raised = [];
+  const errors = [];
+  let compared = 0;
+  const take = (path, result) => {
+    compared += result.compared;
+    for (const line of result.raised) raised.push(`${path}: ${line}`);
+  };
+  const isMap = (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+  const caps = new Map(SIZE_BASELINES.map(({ path, cap }) => [path, cap]));
+
+  const ratchets = repo
+    .list(RATCHET_DIR)
+    .filter((path) => path.endsWith(".json"));
+  for (const path of [...ratchets, ...LINT_ALLOWANCES]) {
+    const base = repo.read("base", path);
+    if (base === undefined) {
+      // A lint allowance file that is new with this change has no base yet.
+      if (!LINT_ALLOWANCES.includes(path))
+        errors.push(`Cannot read ${path} on the base.`);
+      continue;
+    }
+    const head = repo.read("head", path);
+    if (isMap(base.entries)) {
+      const headEntries = isMap(head?.entries) ? head.entries : {};
+      take(
+        path,
+        caps.has(path)
+          ? baselineRaises(base.entries, headEntries, caps.get(path), (file) =>
+              repo.fileOnBase(`src/${file}`),
+            )
+          : countRaises(base.entries, headEntries),
+      );
+    } else if (
+      typeof base.cycles === "number" &&
+      Array.isArray(base.components)
+    ) {
+      take(
+        path,
+        cycleRaises(base, {
+          cycles: typeof head?.cycles === "number" ? head.cycles : 0,
+          components: Array.isArray(head?.components) ? head.components : [],
+        }),
+      );
+    } else {
+      errors.push(
+        `${path} has no shape this check knows (entries, or cycles and components). Teach scripts/release-policy.mjs before adding it.`,
+      );
+    }
+  }
+
+  for (const { path, map, comment } of PAGE_BUDGETS) {
+    const base = repo.read("base", path);
+    if (!isMap(base?.[map])) {
+      errors.push(`Cannot read ${map} in ${path} on the base.`);
+      continue;
+    }
+    const head = repo.read("head", path);
+    take(
+      `${path} ${map}`,
+      pageRaises(base[map], isMap(head?.[map]) ? head[map] : {}, {
+        addedReason: addedText(base[comment], head?.[comment]),
+        pageOnBase: (route) => routeHasPage(repo.pageFiles, route),
+      }),
+    );
+  }
+  return { compared, raised, errors };
 }
 
 // ── CLI ─────────────────────────────────────────────────────────────────
@@ -983,54 +1217,53 @@ export function main(
       error("Usage: release-policy.mjs baselines --base <rev> --head <rev>");
       return 2;
     }
-    // A baseline the base does not have, or that does not parse, is an
-    // error: comparing against nothing would pass everything.
-    const entries = (rev, path) => {
-      try {
-        return JSON.parse(git(["show", `${rev}:${path}`], cwd)).entries;
-      } catch {
-        return undefined;
-      }
-    };
-    const fileOnBase = (file) => {
-      try {
-        git(["cat-file", "-e", `${flags.base}:src/${file}`], cwd);
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    let compared = 0;
-    let raised = 0;
-    for (const { path, cap } of SIZE_BASELINES) {
-      const base = entries(flags.base, path);
-      if (!base) {
-        error(
-          `::error::Cannot read ${path} at ${flags.base}. Fetch the base ref; a check that compares nothing proves nothing.`,
-        );
-        return 1;
-      }
-      const result = baselineRaises(
-        base,
-        entries(flags.head, path) ?? {},
-        cap,
-        fileOnBase,
-      );
-      compared += result.compared;
-      raised += result.raised.length;
-      for (const line of result.raised)
-        error(
-          `::error::${path}: ${line}. A size baseline only goes down; split the file or function instead of raising its number.`,
-        );
-    }
-    if (compared === 0) {
+    const revs = { base: flags.base, head: flags.head };
+    const lines = (args) => git(args, cwd).split("\n").filter(Boolean);
+    const result = checkBaselines({
+      // A baseline that is missing or does not parse reads as undefined;
+      // on the base that is an error, since comparing against nothing
+      // would pass everything.
+      read: (rev, path) => {
+        try {
+          return JSON.parse(git(["show", `${revs[rev]}:${path}`], cwd));
+        } catch {
+          return undefined;
+        }
+      },
+      list: (dir) => lines(["ls-tree", "--name-only", flags.base, `${dir}/`]),
+      fileOnBase: (path) => {
+        try {
+          git(["cat-file", "-e", `${flags.base}:${path}`], cwd);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      pageFiles: lines([
+        "ls-tree",
+        "-r",
+        "--name-only",
+        flags.base,
+        "src/app/",
+      ]).filter((path) => /\/page\.[a-z]+$/.test(path)),
+    });
+    for (const line of result.errors)
       error(
-        "::error::No size baseline entry was compared. Fetch the base ref; a check that compares nothing proves nothing.",
+        `::error::${line} Fetch the base ref; a check that compares nothing proves nothing.`,
+      );
+    for (const line of result.raised)
+      error(
+        `::error::${line}. A ratchet baseline only goes down: split the file, drop the cast, take the page back down, instead of raising its number.`,
+      );
+    if (result.errors.length > 0) return 1;
+    if (result.compared === 0) {
+      error(
+        "::error::No baseline entry was compared. Fetch the base ref; a check that compares nothing proves nothing.",
       );
       return 1;
     }
-    if (raised > 0) return 1;
-    log(`Size baselines: ${compared} entries compared, none raised.`);
+    if (result.raised.length > 0) return 1;
+    log(`Ratchet baselines: ${result.compared} entries compared, none raised.`);
     return 0;
   }
 
