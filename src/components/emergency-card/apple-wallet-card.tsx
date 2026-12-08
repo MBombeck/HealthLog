@@ -225,8 +225,8 @@ function WalletBody({ apple }: { apple: EmergencyWalletApple }) {
     return (
       <>
         <PassFacts pass={pass} />
-        <LiveQrCode pass={pass} />
         <LearnMore apple={apple} />
+        <LiveQrCode pass={pass} />
         {otherDevice}
         {errorLine}
         {proof.dialog}
