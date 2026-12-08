@@ -32,10 +32,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
-import {
-  recomputeUserRollups,
-  readRollupBuckets,
-} from "@/lib/rollups/measurement-rollups";
+import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 
 // `recomputeBucketsForMeasurement` enqueues WEEK/MONTH/YEAR jobs via pg-boss;
 // the DAY-only `recomputeUserRollups` calls here never touch the queue, but the

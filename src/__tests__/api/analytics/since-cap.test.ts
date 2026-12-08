@@ -90,7 +90,7 @@ vi.mock("@/lib/logging/context", async () => {
 // The three fast-paths and the rollup helpers are exercised by their
 // own tests; here we stub them so the route's per-type read is the
 // only Prisma traffic the test observes.
-vi.mock("@/lib/rollups/measurement-rollups", () => ({
+vi.mock("@/lib/rollups/measurement-rollup-reads", () => ({
   ensureUserRollupsFresh: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -168,7 +168,7 @@ beforeEach(async () => {
   // module scope only sets the initial implementation, and the slim
   // slice test must observe a resolved value not `undefined`.
   const { ensureUserRollupsFresh } =
-    await import("@/lib/rollups/measurement-rollups");
+    await import("@/lib/rollups/measurement-rollup-reads");
   const { probeRollupCoverage } =
     await import("@/lib/rollups/measurement-coverage");
   const { computeBpInTargetFastPath } =

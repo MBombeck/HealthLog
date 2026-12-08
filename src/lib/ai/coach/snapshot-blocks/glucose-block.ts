@@ -26,7 +26,8 @@ import {
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { bucketWeekly, buildDailyValueRows } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
-import type { CoachProvenance, CoachProvenanceMetric } from "../types";
+import type { CoachProvenance } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 
 /**
  * v1.17.0 — the glucose clinical panel is a fixed trailing-30-day artifact,

@@ -10,11 +10,8 @@ import { loadNativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
 import { loadFreeWeekdaySpansForPrompt } from "@/lib/profile/life-circumstances";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import type { RegisterBlock } from "../series-condense";
-import type {
-  CoachProvenance,
-  CoachProvenanceMetric,
-  CoachScopeSource,
-} from "../types";
+import type { CoachProvenance, CoachScopeSource } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 import { buildGlucoseBlock } from "./glucose-block";
 import { buildSleepRhythmBlock, buildSleepTimelineBlock } from "./sleep-block";
 import { buildWorkoutsBlock } from "./workouts-block";

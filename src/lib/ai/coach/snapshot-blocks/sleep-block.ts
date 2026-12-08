@@ -31,11 +31,8 @@ import type { NativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { bucketWeekly, tzWeekday } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
-import type {
-  CoachProvenance,
-  CoachProvenanceMetric,
-  CoachScopeSource,
-} from "../types";
+import type { CoachProvenance, CoachScopeSource } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 
 interface SleepTimelineBlockContext {
   sleepRows: SleepStageRow[];

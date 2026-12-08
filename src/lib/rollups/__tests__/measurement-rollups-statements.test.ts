@@ -51,15 +51,17 @@ vi.mock("@/lib/rollups/measurement-read", async (importOriginal) => ({
 import {
   ROLLUP_FOLD_WINDOW_MS,
   ROLLUP_RECOMPUTE_QUEUE,
-  _resetEnsureUserRollupsFreshInFlightForTests,
   applyStatementBudget,
   enqueueRollupRecompute,
-  ensureUserRollupsFresh,
-  readRollupBuckets,
   recomputeBucketsForKeys,
   recomputeBucketsForMeasurement,
   recomputeUserRollups,
 } from "../measurement-rollups";
+import {
+  _resetEnsureUserRollupsFreshInFlightForTests,
+  ensureUserRollupsFresh,
+  readRollupBuckets,
+} from "../measurement-rollup-reads";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

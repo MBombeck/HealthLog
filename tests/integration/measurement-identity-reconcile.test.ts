@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   reconcileExternalMeasurement,
   reconcileExternalMeasurements,
+} from "@/lib/measurements/reconcile-external-measurement";
+import {
   type ExternalMeasurementWrite,
   type MeasurementReconciliationVerdict,
-} from "@/lib/measurements/reconcile-external-measurement";
+} from "@/lib/measurements/reconcile-contract";
 import { countStatements } from "./query-counter";
 import { getPrismaClient, truncateAllTables } from "./setup";
 

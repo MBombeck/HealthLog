@@ -40,7 +40,8 @@ import { INBOUND_DOCUMENT_KINDS } from "@/lib/validations/inbound-documents";
 
 import { SelectionBar } from "../selection-bar";
 import type { SeriesValueFormat } from "../series-format";
-import { PointMark, SpanMark, TimelineChart } from "../timeline-chart";
+import { TimelineChart } from "../timeline-chart";
+import { PointMark, SpanMark } from "../timeline-marks";
 import { TimelineChronicle } from "../timeline-chronicle";
 import { layoutTimeline } from "../timeline-geometry";
 import { useSeriesValueFormat } from "../use-series-value-format";

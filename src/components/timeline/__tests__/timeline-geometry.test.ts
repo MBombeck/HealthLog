@@ -16,15 +16,14 @@ import {
   createScale,
   estimateTextWidth,
   fitText,
-  gridTicks,
   layoutLane,
   layoutTimeline,
-  todayLabelFits,
   windowFor,
   wrapToWidth,
   type LaneLayout,
   type TimelineLayout,
 } from "../timeline-geometry";
+import { gridTicks, todayLabelFits } from "../timeline-grid";
 import {
   dateAtPointer,
   itemsInPeriod,

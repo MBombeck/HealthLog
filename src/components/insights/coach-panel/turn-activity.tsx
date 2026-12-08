@@ -75,10 +75,10 @@ import {
 import type {
   CoachActivity,
   CoachMethod,
-  CoachProvenanceMetric,
   CoachStep,
   CoachTrail,
 } from "@/lib/ai/coach/types";
+import type { CoachProvenanceMetric } from "@/lib/ai/coach/provenance-metric";
 
 import { COACH_FOCUS_RING } from "./focus-ring";
 import { CoachMethodLine } from "./method-line";

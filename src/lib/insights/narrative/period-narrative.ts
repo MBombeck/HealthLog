@@ -47,10 +47,10 @@ import type { Locale } from "@/lib/i18n/config";
 import { annotate } from "@/lib/logging/context";
 import {
   discoverCorrelations,
-  withoutModelFencedPairs,
   type DailySeriesPoint,
   type NamedSeries,
 } from "@/lib/insights/correlation-discovery";
+import { withoutModelFencedPairs } from "@/lib/insights/correlation-channels";
 import { buildBaselineBand } from "@/lib/insights/derived/baseline";
 import { VITALS_BASELINE_TYPES } from "@/lib/insights/derived/registry";
 import { assembleDiscoveryMatrix } from "@/lib/insights/discovery-matrix";
