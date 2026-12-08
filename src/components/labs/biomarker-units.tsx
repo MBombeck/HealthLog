@@ -11,16 +11,24 @@
  * converted one side by side before Save, so a wrong factor shows there.
  *
  * Every change sends the whole set (`PUT /api/biomarkers/{id}` with `units`),
- * the way the aliases next door do. The scan review takes a factor on the row
- * itself (`use-ocr-marker-units.ts`).
+ * the way the aliases next door do. The set shown and the set a change starts
+ * from are the marker's detail read, fetched afresh before the save, so a unit
+ * added in another tab or by a scan review in the meantime is kept rather than
+ * dropped by a set this sheet held since it opened. The scan review takes a
+ * factor on the row itself (`use-ocr-marker-units.ts`).
  */
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { Loader2, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ApiError, apiPut } from "@/lib/api/api-fetch";
+import { ApiError, apiGet, apiPut } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { labUnitDisplay, markerHasNoUnit } from "@/lib/labs/dimensionless";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
@@ -59,21 +67,57 @@ function refusalText(
   return t("labs.units.saveError");
 }
 
-/** Save a marker's whole set of units; refreshes every read of the marker. */
-function useSaveMarkerUnits(
+/** One change to a marker's units: a unit added (or its factor set), or one taken out. */
+export type MarkerUnitEdit = { add: MarkerUnitFactor } | { remove: string };
+
+/** `units` with `edit` applied. */
+export function applyMarkerUnitEdit(
+  units: readonly MarkerUnitFactor[],
+  edit: MarkerUnitEdit,
+): MarkerUnitFactor[] {
+  const unit = "add" in edit ? edit.add.unit : edit.remove;
+  const rest = units.filter((u) => !sameLabUnit(u.unit, unit));
+  return "add" in edit ? [...rest, edit.add] : rest;
+}
+
+function fetchMarker(biomarkerId: string) {
+  return apiGet<BiomarkerDto>(`/api/biomarkers/${biomarkerId}`);
+}
+
+/**
+ * Apply `edit` to the set the server holds now and store the result. The
+ * marker is read afresh first: the set this sheet shows may be older than one
+ * another tab or a scan review stored since.
+ */
+export async function saveMarkerUnitEdit(
+  queryClient: QueryClient,
   biomarkerId: string,
-  onSaved?: (marker: BiomarkerDto) => void,
-) {
+  edit: MarkerUnitEdit,
+): Promise<BiomarkerDto> {
+  const current = await queryClient.fetchQuery({
+    queryKey: queryKeys.biomarkerDetail(biomarkerId),
+    queryFn: () => fetchMarker(biomarkerId),
+    staleTime: 0,
+  });
+  return apiPut<BiomarkerDto>(`/api/biomarkers/${biomarkerId}`, {
+    units: applyMarkerUnitEdit(current.units ?? [], edit),
+  });
+}
+
+/** Save one change to a marker's units; refreshes every read of the marker. */
+function useSaveMarkerUnits(biomarkerId: string, onSaved?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (units: MarkerUnitFactor[]) =>
-      apiPut<BiomarkerDto>(`/api/biomarkers/${biomarkerId}`, { units }),
+    mutationFn: (edit: MarkerUnitEdit) =>
+      saveMarkerUnitEdit(queryClient, biomarkerId, edit),
     onSuccess: (marker) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.biomarkerDetail(biomarkerId),
-      });
+      const key = queryKeys.biomarkerDetail(biomarkerId);
+      queryClient.setQueryData<BiomarkerDto>(key, (old) =>
+        old ? { ...old, units: marker.units } : old,
+      );
+      queryClient.invalidateQueries({ queryKey: key });
       queryClient.invalidateQueries({ queryKey: queryKeys.biomarkers() });
-      onSaved?.(marker);
+      onSaved?.();
     },
   });
 }
@@ -109,16 +153,17 @@ export function BiomarkerUnits({
   canEdit: boolean;
 }) {
   const { t } = useTranslations();
-  // The sheet holds the marker it opened with; the saved set comes back on
-  // the response and is shown from there.
-  const [units, setUnits] = useState<MarkerUnitFactor[]>(
-    () => marker.units ?? [],
-  );
+  // The set shown is the marker's detail read, so it follows a change made
+  // elsewhere; the marker the sheet opened with stands in until it arrives.
+  const { data: current } = useQuery({
+    queryKey: queryKeys.biomarkerDetail(marker.id),
+    queryFn: () => fetchMarker(marker.id),
+  });
+  const units = current?.units ?? marker.units ?? [];
   const [unitDraft, setUnitDraft] = useState("");
   const [factorDraft, setFactorDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const save = useSaveMarkerUnits(marker.id, (saved) => {
-    setUnits(saved.units ?? []);
+  const save = useSaveMarkerUnits(marker.id, () => {
     setUnitDraft("");
     setFactorDraft("");
     setError(null);
@@ -136,8 +181,8 @@ export function BiomarkerUnits({
     (sameLabUnit(unit, marker.unit) ||
       units.some((u) => sameLabUnit(u.unit, unit)));
 
-  const submit = (next: MarkerUnitFactor[]) =>
-    save.mutate(next, { onError: (err) => setError(refusalText(err, t)) });
+  const submit = (edit: MarkerUnitEdit) =>
+    save.mutate(edit, { onError: (err) => setError(refusalText(err, t)) });
 
   return (
     <div className="space-y-2" data-slot="biomarker-units">
@@ -164,9 +209,7 @@ export function BiomarkerUnits({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  onClick={() =>
-                    submit(units.filter((u) => u.unit !== entry.unit))
-                  }
+                  onClick={() => submit({ remove: entry.unit })}
                   disabled={save.isPending}
                   aria-label={t("labs.units.remove", {
                     unit: labUnitDisplay(entry.unit),
@@ -185,7 +228,7 @@ export function BiomarkerUnits({
           onSubmit={(event) => {
             event.preventDefault();
             if (unit === "" || factor === null || clash) return;
-            submit([...units, { unit, factor }]);
+            submit({ add: { unit, factor } });
           }}
         >
           {/* One row, like the spellings above: unit, factor, add. */}

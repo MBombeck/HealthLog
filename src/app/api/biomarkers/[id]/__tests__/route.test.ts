@@ -31,6 +31,8 @@ vi.mock("@/lib/db", () => {
     },
     labResultImportKey: { createMany: vi.fn() },
     auditLog: { create: vi.fn().mockResolvedValue({}) },
+    // The edit holds the marker's row first (`lockMarker`).
+    $queryRaw: vi.fn(async () => []),
   };
   // `$transaction` is set in `beforeEach`: the callback form for the delete
   // and the edit, the batch form where a caller still uses it.

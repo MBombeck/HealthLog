@@ -92,9 +92,24 @@ export async function unitsOf(
 }
 
 /**
+ * Hold the marker's row for the rest of the transaction. Two edits of the
+ * same set then run one after the other: without it, both remove what the
+ * other does not list before either adds its own, and the stored set is the
+ * union of the two, which neither edit sent. Call it first in the edit's
+ * transaction, before the set is read or replaced.
+ */
+export async function lockMarker(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  biomarkerId: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM biomarkers WHERE id = ${biomarkerId} AND user_id = ${userId} FOR UPDATE`;
+}
+
+/**
  * Store `units` as the marker's whole set. A unit already held keeps its row
  * (and its age) and takes the new factor; one no longer listed goes. Called
- * inside the edit's transaction, after `checkMarkerUnits`.
+ * inside the edit's transaction, after `lockMarker` and `checkMarkerUnits`.
  */
 export async function replaceMarkerUnits(
   tx: Prisma.TransactionClient,
