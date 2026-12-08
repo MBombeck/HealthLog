@@ -141,7 +141,7 @@ test.describe("Settings → Export & Import", () => {
     await expect(generate).toBeDisabled();
     await expect(
       page.getByTestId("report-group-row-vitals-export"),
-    ).toContainText("0/11");
+    ).toContainText("0/13");
     await expect(page.getByTestId("report-scope-summary-export")).toContainText(
       "Nothing selected yet",
     );
@@ -154,13 +154,13 @@ test.describe("Settings → Export & Import", () => {
     // template leaves alone.
     await expect(
       page.getByTestId("report-group-row-vitals-export"),
-    ).toContainText("3/11");
+    ).toContainText("3/13");
     await expect(
       page.getByTestId("report-group-row-body-export"),
-    ).toContainText("2/12");
+    ).toContainText("2/23");
     await expect(
       page.getByTestId("report-group-row-cardio-export"),
-    ).toContainText("2/18");
+    ).toContainText("2/19");
     await expect(
       page.getByTestId("report-group-row-mobility-export"),
     ).toContainText("0/11");
