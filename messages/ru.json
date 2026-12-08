@@ -7838,6 +7838,64 @@
       "moduleOffExplainer": "Документы выключены, поэтому подключение ниже не используется. Вы всё ещё можете его убрать.",
       "tokenNewAddress": "Для нового адреса снова нужен токен API."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Папка Google Диска",
+        "folder": "Папка",
+        "folderPlaceholder": "Ссылка или ID папки",
+        "key": "Ключ сервисного аккаунта",
+        "keyChoose": "Выбрать файл ключа",
+        "keySaved": "Ключ сохранён"
+      },
+      "server": {
+        "title": "Папка на этом сервере",
+        "folder": "Папка",
+        "folderPlaceholder": "Путь"
+      },
+      "readNow": "Прочитать сейчас",
+      "readStarted": "Папка читается.",
+      "saved": "Папка сохранена.",
+      "removed": "Папка удалена.",
+      "remove": "Удалить",
+      "removeTitle": "Удалить эту папку?",
+      "removeBody": "HealthLog перестанет её читать и забудет ключ. Уже импортированные документы останутся.",
+      "outcome": {
+        "imported": "{count, plural, one {новых: #} few {новых: #} many {новых: #} other {новых: #}}",
+        "nothingNew": "ничего нового",
+        "morePending": "{count, plural, one {новых: #, будут ещё} few {новых: #, будут ещё} many {новых: #, будут ещё} other {новых: #, будут ещё}}",
+        "authRefused": "ключ отклонён",
+        "apiDisabled": "API Диска выключен",
+        "keyMissing": "нет ключа",
+        "folderNotFound": "папка не найдена или не открыта",
+        "notAFolder": "это не папка",
+        "rateLimited": "Google просит замедлиться",
+        "upstreamError": "Диск ответил ошибкой",
+        "unreachable": "Диск недоступен",
+        "rootMissing": "папка недоступна",
+        "quotaExceeded": "хранилище документов заполнено",
+        "unknown": "неизвестно"
+      },
+      "error": {
+        "invalidFolder": "Введите ссылку или ID папки Диска.",
+        "invalidKey": "Это не файл ключа сервисного аккаунта.",
+        "keyRequired": "Выберите файл ключа сервисного аккаунта.",
+        "authRefused": "Google отклонил этот ключ.",
+        "apiDisabled": "API Google Диска выключен в проекте ключа.",
+        "folderNotFound": "Папка не найдена. Откройте к ней доступ сервисному аккаунту.",
+        "notAFolder": "Это файл, а не папка.",
+        "rootMissing": "Эта папка недоступна на сервере.",
+        "rateLimited": "Слишком много попыток. Попробуйте позже.",
+        "upstreamError": "Google Диск ответил ошибкой. Попробуйте позже.",
+        "unreachable": "Google Диск недоступен.",
+        "saveFailed": "Не удалось сохранить папку.",
+        "readFailed": "Не удалось прочитать папку сейчас.",
+        "removeFailed": "Не удалось удалить папку.",
+        "loadFailed": "Не удалось загрузить папки.",
+        "invalidPath": "Эта папка находится вне корневой папки сервера.",
+        "serverNotFound": "Папка не найдена."
+      },
+      "guide": "Настроить папки документов"
+    },
     "emailChangePassword": "Текущий пароль (нужен для смены адреса электронной почты)",
     "reproof": {
       "description": "Это передаёт или экспортирует ваши данные о здоровье. Подтвердите, что это вы, чтобы продолжить.",
@@ -8080,7 +8138,7 @@
         "nightscout": "Непрерывная глюкоза",
         "dawarich": "Места и маршруты для контекста",
         "healthConnectFolder": "Экспорт Health Connect из WebDAV или Nextcloud",
-        "documentSources": "Документы из Paperless-ngx или Papra",
+        "documentSources": "Документы из Paperless-ngx, Papra, Google Диска или папки сервера",
         "telegram": "Чат Telegram через вашего бота",
         "ntfy": "Тема ntfy",
         "webPush": "Этот браузер",
@@ -12838,7 +12896,8 @@
       "share": "Поделиться",
       "labValuesLink": "Показать {count, plural, one {# результат анализа} few {# результата анализов} many {# результатов анализов} other {# результата анализов}}",
       "saved": "Изменения сохранены",
-      "saving": "Сохранение…"
+      "saving": "Сохранение…",
+      "sourceServerFolder": "папки на этом сервере"
     },
     "dropOverlay": {
       "title": "Перетащите файлы для загрузки",
@@ -15885,7 +15944,10 @@
       "status": "Статус",
       "voidFooter": "QR-код недействителен, данных нет",
       "pregnancyShort": "Срок",
-      "weekShort": "{weeks}+{days} нед."
+      "weekShort": "{weeks}+{days} нед.",
+      "medications": "Лекарства",
+      "contact": "Экстренный контакт",
+      "noteNoCode": "Заполнена владельцем, не является медицинским документом."
     },
     "fields": {
       "NAME": "Имя",
@@ -15913,6 +15975,7 @@
       "withdrawBody": "Её QR-код сразу перестаёт работать, и карта в Wallet показывает это.",
       "fieldsLabel": "Что показывает карта",
       "expiryLabel": "Срок карты",
+      "qrCode": "QR-код на полную карту",
       "otherDevice": "Чтобы добавить эту карту в Wallet, откройте эту страницу на iPhone или Mac.",
       "error": "Не удалось изменить карту. Попробуйте ещё раз.",
       "consentTitle": "Подписано проектом HealthLog",

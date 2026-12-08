@@ -7838,6 +7838,64 @@
       "moduleOffExplainer": "Les documents sont désactivés ; la connexion ci-dessous n'est donc pas utilisée. Vous pouvez toujours la supprimer.",
       "tokenNewAddress": "Une nouvelle adresse demande de saisir à nouveau le jeton d'API."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Dossier Google Drive",
+        "folder": "Dossier",
+        "folderPlaceholder": "Lien ou ID du dossier",
+        "key": "Clé du compte de service",
+        "keyChoose": "Choisir le fichier de clé",
+        "keySaved": "Clé enregistrée"
+      },
+      "server": {
+        "title": "Dossier sur ce serveur",
+        "folder": "Dossier",
+        "folderPlaceholder": "Chemin"
+      },
+      "readNow": "Lire maintenant",
+      "readStarted": "Lecture du dossier en cours.",
+      "saved": "Dossier enregistré.",
+      "removed": "Dossier retiré.",
+      "remove": "Retirer",
+      "removeTitle": "Retirer ce dossier ?",
+      "removeBody": "HealthLog cesse de le lire et oublie la clé. Les documents déjà importés restent.",
+      "outcome": {
+        "imported": "{count, plural, one {# nouveaux} other {# nouveaux}}",
+        "nothingNew": "rien de nouveau",
+        "morePending": "{count, plural, one {# nouveaux, la suite arrive} other {# nouveaux, la suite arrive}}",
+        "authRefused": "clé refusée",
+        "apiDisabled": "API Drive désactivée",
+        "keyMissing": "clé manquante",
+        "folderNotFound": "dossier introuvable ou non partagé",
+        "notAFolder": "pas un dossier",
+        "rateLimited": "Google demande de ralentir",
+        "upstreamError": "Drive a répondu par une erreur",
+        "unreachable": "Drive injoignable",
+        "rootMissing": "dossier indisponible",
+        "quotaExceeded": "stockage des documents plein",
+        "unknown": "inconnu"
+      },
+      "error": {
+        "invalidFolder": "Saisis un lien ou un ID de dossier Drive.",
+        "invalidKey": "Ce n'est pas un fichier de clé de compte de service.",
+        "keyRequired": "Choisis le fichier de clé du compte de service.",
+        "authRefused": "Google a refusé cette clé.",
+        "apiDisabled": "L'API Google Drive est désactivée dans le projet de la clé.",
+        "folderNotFound": "Dossier introuvable. Partage-le avec le compte de service.",
+        "notAFolder": "C'est un fichier, pas un dossier.",
+        "rootMissing": "Ce dossier n'est pas disponible sur le serveur.",
+        "rateLimited": "Trop de tentatives. Réessaie plus tard.",
+        "upstreamError": "Google Drive a répondu par une erreur. Réessaie plus tard.",
+        "unreachable": "Google Drive est injoignable.",
+        "saveFailed": "Le dossier n'a pas pu être enregistré.",
+        "readFailed": "Le dossier n'a pas pu être lu maintenant.",
+        "removeFailed": "Le dossier n'a pas pu être retiré.",
+        "loadFailed": "Les dossiers n'ont pas pu être chargés.",
+        "invalidPath": "Ce dossier n'est pas dans la racine des dossiers du serveur.",
+        "serverNotFound": "Dossier introuvable."
+      },
+      "guide": "Configurer les dossiers de documents"
+    },
     "emailChangePassword": "Mot de passe actuel (nécessaire pour changer l'adresse e-mail)",
     "reproof": {
       "description": "Cette action partage ou exporte vos données de santé. Confirmez qu'il s'agit bien de vous pour continuer.",
@@ -8080,7 +8138,7 @@
         "nightscout": "Glucose en continu",
         "dawarich": "Lieux et trajets pour le contexte",
         "healthConnectFolder": "Export Health Connect depuis WebDAV ou Nextcloud",
-        "documentSources": "Documents depuis Paperless-ngx ou Papra",
+        "documentSources": "Documents depuis Paperless-ngx, Papra, Google Drive ou un dossier du serveur",
         "telegram": "Un chat Telegram via votre bot",
         "ntfy": "Un sujet ntfy",
         "webPush": "Ce navigateur",
@@ -12838,7 +12896,8 @@
       "share": "Partager",
       "labValuesLink": "Voir {count, plural, one {# résultat de laboratoire} other {# résultats de laboratoire}}",
       "saved": "Modifications enregistrées",
-      "saving": "Enregistrement…"
+      "saving": "Enregistrement…",
+      "sourceServerFolder": "un dossier de ce serveur"
     },
     "dropOverlay": {
       "title": "Déposez les fichiers pour les téléverser",
@@ -15885,7 +15944,10 @@
       "status": "Statut",
       "voidFooter": "QR code invalide, plus de données",
       "pregnancyShort": "SA",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Médicaments",
+      "contact": "Contact d'urgence",
+      "noteNoCode": "Saisie par son titulaire, ce n'est pas un document médical."
     },
     "fields": {
       "NAME": "Nom",
@@ -15913,6 +15975,7 @@
       "withdrawBody": "Son code QR cesse aussitôt de fonctionner, et le pass dans Wallet l'indique.",
       "fieldsLabel": "Ce que montre le pass",
       "expiryLabel": "Fin du pass",
+      "qrCode": "Code QR vers la carte complète",
       "otherDevice": "Pour ajouter cette carte à Wallet, ouvrez cette page sur votre iPhone ou votre Mac.",
       "error": "Le pass n'a pas pu être modifié. Réessayez.",
       "consentTitle": "Signé par le projet HealthLog",

@@ -231,6 +231,9 @@ export const WIPE_MODELS = [
   // encrypted API tokens. A wipe that left them would leave a working
   // credential to another system behind an account that erased everything.
   "DocumentSourceConnection",
+  // The folders documents are read from (#1617), with a sealed Google service
+  // account key: a working credential to another system.
+  "DocumentFolderSource",
   "ExtractedFact",
   // v1.40 — background AI runs over a document or a lab scan. A queued scan
   // holds the uploaded report until it is read, and a finished run holds what

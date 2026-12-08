@@ -7838,6 +7838,64 @@
       "moduleOffExplainer": "I documenti sono disattivati, quindi il collegamento qui sotto non viene usato. Puoi comunque rimuoverlo.",
       "tokenNewAddress": "Un nuovo indirizzo richiede di nuovo il token API."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Cartella Google Drive",
+        "folder": "Cartella",
+        "folderPlaceholder": "Link o ID della cartella",
+        "key": "Chiave dell'account di servizio",
+        "keyChoose": "Scegli il file della chiave",
+        "keySaved": "Chiave salvata"
+      },
+      "server": {
+        "title": "Cartella su questo server",
+        "folder": "Cartella",
+        "folderPlaceholder": "Percorso"
+      },
+      "readNow": "Leggi ora",
+      "readStarted": "Lettura della cartella in corso.",
+      "saved": "Cartella salvata.",
+      "removed": "Cartella rimossa.",
+      "remove": "Rimuovi",
+      "removeTitle": "Rimuovere questa cartella?",
+      "removeBody": "HealthLog smette di leggerla e dimentica la chiave. I documenti già importati restano.",
+      "outcome": {
+        "imported": "{count, plural, one {# nuovi} other {# nuovi}}",
+        "nothingNew": "niente di nuovo",
+        "morePending": "{count, plural, one {# nuovi, altri in arrivo} other {# nuovi, altri in arrivo}}",
+        "authRefused": "chiave rifiutata",
+        "apiDisabled": "API di Drive disattivata",
+        "keyMissing": "chiave mancante",
+        "folderNotFound": "cartella non trovata o non condivisa",
+        "notAFolder": "non è una cartella",
+        "rateLimited": "Google chiede di rallentare",
+        "upstreamError": "Drive ha risposto con un errore",
+        "unreachable": "Drive non raggiungibile",
+        "rootMissing": "cartella non disponibile",
+        "quotaExceeded": "spazio documenti esaurito",
+        "unknown": "sconosciuto"
+      },
+      "error": {
+        "invalidFolder": "Inserisci un link o un ID di cartella Drive.",
+        "invalidKey": "Questo non è un file di chiave di un account di servizio.",
+        "keyRequired": "Scegli il file della chiave dell'account di servizio.",
+        "authRefused": "Google ha rifiutato questa chiave.",
+        "apiDisabled": "L'API di Google Drive è disattivata nel progetto della chiave.",
+        "folderNotFound": "Cartella non trovata. Condividila con l'account di servizio.",
+        "notAFolder": "Questo è un file, non una cartella.",
+        "rootMissing": "Questa cartella non è disponibile sul server.",
+        "rateLimited": "Troppi tentativi. Riprova più tardi.",
+        "upstreamError": "Google Drive ha risposto con un errore. Riprova più tardi.",
+        "unreachable": "Google Drive non è raggiungibile.",
+        "saveFailed": "Impossibile salvare la cartella.",
+        "readFailed": "Impossibile leggere la cartella ora.",
+        "removeFailed": "Impossibile rimuovere la cartella.",
+        "loadFailed": "Impossibile caricare le cartelle.",
+        "invalidPath": "Questa cartella non si trova nella radice delle cartelle del server.",
+        "serverNotFound": "Cartella non trovata."
+      },
+      "guide": "Configura le cartelle dei documenti"
+    },
     "emailChangePassword": "Password attuale (necessaria per cambiare l'indirizzo email)",
     "reproof": {
       "description": "Questa azione condivide o esporta i tuoi dati sanitari. Conferma che sei tu per continuare.",
@@ -8080,7 +8138,7 @@
         "nightscout": "Glucosio continuo",
         "dawarich": "Luoghi e percorsi come contesto",
         "healthConnectFolder": "Esportazione Health Connect da WebDAV o Nextcloud",
-        "documentSources": "Documenti da Paperless-ngx o Papra",
+        "documentSources": "Documenti da Paperless-ngx, Papra, Google Drive o una cartella del server",
         "telegram": "Una chat Telegram tramite il tuo bot",
         "ntfy": "Un argomento ntfy",
         "webPush": "Questo browser",
@@ -12838,7 +12896,8 @@
       "share": "Condividi",
       "labValuesLink": "Vedi {count, plural, one {# risultato di laboratorio} other {# risultati di laboratorio}}",
       "saved": "Modifiche salvate",
-      "saving": "Salvataggio…"
+      "saving": "Salvataggio…",
+      "sourceServerFolder": "una cartella di questo server"
     },
     "dropOverlay": {
       "title": "Rilascia i file per caricarli",
@@ -15885,7 +15944,10 @@
       "status": "Stato",
       "voidFooter": "Codice QR annullato, nessun dato",
       "pregnancyShort": "Settimana",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Farmaci",
+      "contact": "Contatto urgente",
+      "noteNoCode": "Compilata dal titolare, non è un documento medico."
     },
     "fields": {
       "NAME": "Nome",
@@ -15913,6 +15975,7 @@
       "withdrawBody": "Il suo codice QR smette subito di funzionare e il pass in Wallet lo indica.",
       "fieldsLabel": "Cosa mostra il pass",
       "expiryLabel": "Il pass scade",
+      "qrCode": "Codice QR per la tessera completa",
       "otherDevice": "Per aggiungere questa tessera a Wallet, apri questa pagina su iPhone o Mac.",
       "error": "Non è stato possibile modificare il pass. Riprova.",
       "consentTitle": "Firmato dal progetto HealthLog",

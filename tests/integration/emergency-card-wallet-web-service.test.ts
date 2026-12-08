@@ -157,6 +157,7 @@ async function ownerWithPass() {
       body: {
         fields: ["NAME", "BLOOD_TYPE", "ALLERGIES"],
         consentTextVersion: WALLET_RELAY_CONSENT_TEXT_VERSION,
+        qrCode: true,
       },
     },
   );
@@ -236,6 +237,7 @@ function passJson(bytes: Uint8Array) {
   ) as {
     voided: boolean;
     barcodes?: unknown[];
+    generic: { secondaryFields: Array<{ key: string }> };
   };
 }
 
@@ -441,6 +443,55 @@ describe("keeping the pass current", () => {
       await serials("DEVICEA", String(before.contentChangedAt.getTime()))
     ).body as { serialNumbers: string[] };
     expect(listed.serialNumbers).toEqual([serial]);
+  });
+
+  it("rebuilds the pass and pushes its devices when the QR code is switched", async () => {
+    const fake = await relayWithWallet();
+    const { session, serial, auth, passId } = await ownerWithPass();
+    await register("DEVICEA", serial, auth, token(20));
+    await pause();
+    const before = await prisma.walletPass.findUniqueOrThrow({
+      where: { id: passId },
+    });
+    expect(
+      passJson((await fetchPass(serial, auth)).bytes).barcodes,
+    ).toHaveLength(1);
+
+    boss.on = true;
+    const { wallet } = await routes();
+    const res = await callRoute(wallet.PATCH, {
+      method: "PATCH",
+      route: "/api/emergency-card/wallet/apple",
+      auth: session,
+      headers: HTTPS,
+      body: { qrCode: false },
+    });
+    expect(res.status).toBe(200);
+    // One refresh is queued for the pass, to push its devices.
+    expect(
+      boss.sends.filter((s) => s.queue === WALLET_PASS_REFRESH_QUEUE),
+    ).toHaveLength(1);
+    const after = await prisma.walletPass.findUniqueOrThrow({
+      where: { id: passId },
+    });
+    expect(after.qrCode).toBe(false);
+    expect(after.contentChangedAt.getTime()).toBeGreaterThan(
+      before.contentChangedAt.getTime(),
+    );
+
+    await handleWalletPassRefresh(asJobs({ walletPassId: passId }));
+    expect(fake.walletPushes.map((p) => p.token)).toEqual([token(20)]);
+    // Wallet lists the pass as changed and fetches it without the code, the
+    // allergy on its front.
+    const listed = (
+      await serials("DEVICEA", String(before.contentChangedAt.getTime()))
+    ).body as { serialNumbers: string[] };
+    expect(listed.serialNumbers).toEqual([serial]);
+    const fetched = passJson((await fetchPass(serial, auth)).bytes);
+    expect(fetched.barcodes).toBeUndefined();
+    expect(fetched.generic.secondaryFields.map((f) => f.key)).toContain(
+      "allergy",
+    );
   });
 
   it("keeps a registration Apple refused for the certificate, drops one whose token is dead", async () => {

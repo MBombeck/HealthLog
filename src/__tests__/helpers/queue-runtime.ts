@@ -516,6 +516,9 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
     },
     why: "One Gadgetbridge database (512 MB) or FHIR Bundle (32 MB); stops at ten minutes or the job's budget, keeps what it wrote and fails for a retry that continues; a one-shot with retryLimit 0.",
   },
+  "document-folder-read": short(
+    "At most 20 due folders per pass and 25 documents per folder, each download with a ten-minute timeout and the vault's per-file cap; the Health Connect import runs on its own queue.",
+  ),
   "health-connect-remote-fetch": short(
     "At most 20 due folders per pass, one GET each with a ten-minute timeout and a 1 GiB cap; the import itself runs on its own queue.",
   ),

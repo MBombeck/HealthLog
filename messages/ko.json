@@ -7838,6 +7838,64 @@
       "moduleOffExplainer": "문서 기능이 꺼져 있어 아래 연결은 사용되지 않습니다. 연결은 여전히 삭제할 수 있습니다.",
       "tokenNewAddress": "새 주소에는 API 토큰을 다시 입력해야 합니다."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Google 드라이브 폴더",
+        "folder": "폴더",
+        "folderPlaceholder": "폴더 링크 또는 ID",
+        "key": "서비스 계정 키",
+        "keyChoose": "키 파일 선택",
+        "keySaved": "키 저장됨"
+      },
+      "server": {
+        "title": "이 서버의 폴더",
+        "folder": "폴더",
+        "folderPlaceholder": "경로"
+      },
+      "readNow": "지금 읽기",
+      "readStarted": "지금 폴더를 읽고 있습니다.",
+      "saved": "폴더를 저장했습니다.",
+      "removed": "폴더를 제거했습니다.",
+      "remove": "제거",
+      "removeTitle": "이 폴더를 제거할까요?",
+      "removeBody": "HealthLog가 더 이상 읽지 않고 키를 잊습니다. 이미 가져온 문서는 그대로 남습니다.",
+      "outcome": {
+        "imported": "{count, plural, one {새 문서 #개} other {새 문서 #개}}",
+        "nothingNew": "새 항목 없음",
+        "morePending": "{count, plural, one {새 문서 #개, 더 있음} other {새 문서 #개, 더 있음}}",
+        "authRefused": "키 거부됨",
+        "apiDisabled": "드라이브 API 꺼짐",
+        "keyMissing": "키 없음",
+        "folderNotFound": "폴더를 찾을 수 없거나 공유되지 않음",
+        "notAFolder": "폴더가 아님",
+        "rateLimited": "Google이 속도를 줄이도록 요청함",
+        "upstreamError": "드라이브 오류 응답",
+        "unreachable": "드라이브에 연결할 수 없음",
+        "rootMissing": "폴더를 사용할 수 없음",
+        "quotaExceeded": "문서 저장 공간 가득 참",
+        "unknown": "알 수 없음"
+      },
+      "error": {
+        "invalidFolder": "드라이브 폴더 링크나 ID를 입력하세요.",
+        "invalidKey": "서비스 계정 키 파일이 아닙니다.",
+        "keyRequired": "서비스 계정 키 파일을 선택하세요.",
+        "authRefused": "Google이 이 키를 거부했습니다.",
+        "apiDisabled": "키의 프로젝트에서 Google 드라이브 API가 꺼져 있습니다.",
+        "folderNotFound": "폴더를 찾을 수 없습니다. 서비스 계정과 공유하세요.",
+        "notAFolder": "폴더가 아니라 파일입니다.",
+        "rootMissing": "이 폴더는 서버에서 사용할 수 없습니다.",
+        "rateLimited": "시도가 너무 많습니다. 나중에 다시 시도하세요.",
+        "upstreamError": "Google 드라이브가 오류로 응답했습니다. 나중에 다시 시도하세요.",
+        "unreachable": "Google 드라이브에 연결할 수 없습니다.",
+        "saveFailed": "폴더를 저장할 수 없습니다.",
+        "readFailed": "지금 폴더를 읽을 수 없습니다.",
+        "removeFailed": "폴더를 제거할 수 없습니다.",
+        "loadFailed": "폴더를 불러오지 못했습니다.",
+        "invalidPath": "이 폴더는 서버의 폴더 루트 안에 있지 않습니다.",
+        "serverNotFound": "폴더를 찾을 수 없습니다."
+      },
+      "guide": "문서 폴더 설정"
+    },
     "emailChangePassword": "현재 비밀번호 (이메일 주소를 변경하려면 필요)",
     "reproof": {
       "description": "건강 데이터를 공유하거나 내보내는 작업입니다. 계속하려면 본인임을 확인하세요.",
@@ -8080,7 +8138,7 @@
         "nightscout": "연속 혈당",
         "dawarich": "맥락을 위한 장소와 경로",
         "healthConnectFolder": "WebDAV 또는 Nextcloud의 Health Connect 내보내기",
-        "documentSources": "Paperless-ngx 또는 Papra의 문서",
+        "documentSources": "Paperless-ngx, Papra, Google 드라이브 또는 서버 폴더의 문서",
         "telegram": "내 봇을 통한 Telegram 채팅",
         "ntfy": "ntfy 토픽",
         "webPush": "이 브라우저",
@@ -12838,7 +12896,8 @@
       "share": "공유",
       "labValuesLink": "검사 결과 {count, plural, other {#개}} 보기",
       "saved": "변경 사항이 저장됨",
-      "saving": "저장 중…"
+      "saving": "저장 중…",
+      "sourceServerFolder": "이 서버의 폴더"
     },
     "dropOverlay": {
       "title": "파일을 놓아 업로드",
@@ -15885,7 +15944,10 @@
       "status": "상태",
       "voidFooter": "QR 코드 무효, 건강 정보 없음",
       "pregnancyShort": "임신",
-      "weekShort": "{weeks}주 {days}일"
+      "weekShort": "{weeks}주 {days}일",
+      "medications": "복용 약",
+      "contact": "비상 연락처",
+      "noteNoCode": "소유자가 직접 입력한 정보이며 의료 문서가 아닙니다."
     },
     "fields": {
       "NAME": "이름",
@@ -15913,6 +15975,7 @@
       "withdrawBody": "QR 코드가 즉시 작동을 멈추고, 지갑의 패스에도 그렇게 표시됩니다.",
       "fieldsLabel": "패스에 표시할 항목",
       "expiryLabel": "패스 종료",
+      "qrCode": "전체 카드로 연결되는 QR 코드",
       "otherDevice": "이 카드를 지갑에 추가하려면 iPhone이나 Mac에서 이 페이지를 여세요.",
       "error": "패스를 변경하지 못했습니다. 다시 시도하세요.",
       "consentTitle": "HealthLog 프로젝트가 서명",
