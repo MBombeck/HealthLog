@@ -919,11 +919,6 @@ async function createPrivateFile(path) {
   await writeFile(path, "", { flag: "wx", mode: 0o600 });
 }
 
-/** `pg_dump (PostgreSQL) 18.6`, or null when it cannot be asked. */
-export async function pgDumpVersion() {
-  return toolVersion("pg_dump");
-}
-
 /**
  * A client tool's `--version` line, or null when it cannot be asked.
  * @param {string} tool
@@ -936,16 +931,25 @@ export async function toolVersion(tool) {
   }
 }
 
-// ── The client's major caps the server's ───────────────────────────────────
+// ── The client's major against the server's ───────────────────────────────
 //
 // `pg_dump` reads servers of its own major and older, and refuses a newer one
-// with a version-mismatch line. So the client major in the image is the
-// highest server major HealthLog can dump, and the dump before migrating
+// with a version-mismatch line. So the newest client major in the image is
+// the highest server major HealthLog can dump, and the dump before migrating
 // gates the boot: a server moved past it took the app down at the next
 // release with a migration, and the nightly dump failed with the same line
 // (#1431). `pg_restore` is held to the same rule. Every path that runs either
 // tool against a server checks the pair first and refuses with one message
 // that names both majors and the way out.
+//
+// Older is not free either. `pg_restore` opens its session with the settings
+// of its own major, and a server that does not know one fails the restore:
+// `pg_restore` 17 and newer set `transaction_timeout`, which Postgres 16
+// rejects, and in one transaction with `--exit-on-error` that is the whole
+// restore. So the image carries more than one client (the newest on PATH,
+// older majors in the directories `PG_CLIENT_BIN_DIRS` names), and each run
+// takes the oldest one whose major is not below the server's: its own major
+// where the image has it.
 
 /**
  * The major in a `--version` line: `pg_dump (PostgreSQL) 19.1` is 19, and so
@@ -1011,27 +1015,93 @@ export class ClientTooOldError extends Error {
 }
 
 /**
- * The check before `tool` runs against the server `client` is connected to:
- * throws `ClientTooOldError` when the server's major is newer than the
- * tool's. Answers both majors, either null when it could not be read.
+ * The copies of `tool` this environment carries, each with its `--version`
+ * line (null when it cannot be asked): the one on PATH first, then one in
+ * each directory `PG_CLIENT_BIN_DIRS` names, separated by `:`. The image
+ * sets it to the older client it ships; elsewhere it is unset and the tool
+ * on PATH is the only one.
+ *
+ * @param {string} tool
+ * @param {Env} [env]
+ * @returns {Promise<{ path: string; versionLine: string | null }[]>}
+ */
+export async function installedClients(tool, env = process.env) {
+  const paths = [
+    tool,
+    ...(env.PG_CLIENT_BIN_DIRS ?? "")
+      .split(":")
+      .map((dir) => dir.trim())
+      .filter(Boolean)
+      .map((dir) => join(dir, tool)),
+  ];
+  return Promise.all(
+    paths.map(async (path) => ({ path, versionLine: await toolVersion(path) })),
+  );
+}
+
+/**
+ * The client to run against a server of `neededMajor`: the oldest major that
+ * is not below it. With none that old enough, or a major that could not be
+ * read, the first one (the tool on PATH), which the mismatch check then
+ * names.
+ *
+ * @template {{ path: string; versionLine: string | null }} T
+ * @param {T[]} clients
+ * @param {number | null} neededMajor
+ * @returns {T & { major: number | null }}
+ */
+export function pickClient(clients, neededMajor) {
+  const known = clients.map((c) => ({
+    ...c,
+    major: clientMajorFromVersionLine(c.versionLine),
+  }));
+  if (neededMajor !== null) {
+    const fitting = known
+      .filter((c) => c.major !== null && c.major >= neededMajor)
+      .sort(
+        (a, b) =>
+          /** @type {number} */ (a.major) - /** @type {number} */ (b.major),
+      );
+    if (fitting.length > 0) return fitting[0];
+  }
+  return known[0];
+}
+
+/**
+ * The check before `tool` runs against the server `client` is connected to,
+ * and the choice of which copy runs: throws `ClientTooOldError` when even the
+ * newest client is older than the server. `atLeast` raises the floor, for an
+ * archive only a client of that major or newer reads. Answers the copy to
+ * run, its `--version` line and both majors, a major null when it could not
+ * be read.
  *
  * @param {Queryable} client
  * @param {string} tool
- * @param {{ versionLine?: () => Promise<string | null> }} [options]
- * @returns {Promise<{ clientMajor: number | null; serverMajor: number | null }>}
+ * @param {{
+ *   clients?: () => Promise<{ path: string; versionLine: string | null }[]>;
+ *   atLeast?: number | null;
+ * }} [options]
+ * @returns {Promise<{ path: string; versionLine: string | null; clientMajor: number | null; serverMajor: number | null }>}
  */
 export async function assertClientServesServer(client, tool, options = {}) {
-  const [line, server] = await Promise.all([
-    (options.versionLine ?? (() => toolVersion(tool)))(),
+  const [clients, server] = await Promise.all([
+    (options.clients ?? (() => installedClients(tool)))(),
     serverVersion(client).catch(() => null),
   ]);
-  const clientMajor = clientMajorFromVersionLine(line);
   const serverMajor = serverMajorFromVersionNum(server?.versionNum ?? null);
+  const floor = Math.max(serverMajor ?? 0, options.atLeast ?? 0);
+  const chosen = pickClient(clients, floor > 0 ? floor : null);
+  const clientMajor = chosen.major;
   const message = clientServerMismatch({ tool, clientMajor, serverMajor });
   if (message !== null && clientMajor !== null && serverMajor !== null) {
     throw new ClientTooOldError(message, { tool, clientMajor, serverMajor });
   }
-  return { clientMajor, serverMajor };
+  return {
+    path: chosen.path,
+    versionLine: chosen.versionLine,
+    clientMajor,
+    serverMajor,
+  };
 }
 
 /**
@@ -1200,7 +1270,7 @@ export async function createDatabaseDump(options) {
     // Before anything is written: a server newer than this image's
     // `pg_dump` is refused with the majors and the way out, not with the
     // tool's own mismatch line.
-    await assertClientServesServer(client, "pg_dump");
+    const pgDump = await assertClientServesServer(client, "pg_dump");
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY");
     const { rows } = await client.query(
       "SELECT pg_export_snapshot() AS snapshot",
@@ -1217,9 +1287,9 @@ export async function createDatabaseDump(options) {
       server: await serverVersion(client),
       migration: await latestMigration(client, connection.schema),
     });
-    const [, { counts, server, migration }, pgDump] = await Promise.all([
+    const [, { counts, server, migration }] = await Promise.all([
       runTool(
-        "pg_dump",
+        pgDump.path,
         [
           "--format=custom",
           "--no-password",
@@ -1230,7 +1300,6 @@ export async function createDatabaseDump(options) {
         { env: connection.pgEnv, deadline: options.deadline },
       ),
       facts(),
-      pgDumpVersion(),
     ]);
     await client.query("COMMIT");
 
@@ -1247,7 +1316,7 @@ export async function createDatabaseDump(options) {
       buildSha: options.buildSha,
       latestMigration: migration,
       server,
-      pgDump,
+      pgDump: pgDump.versionLine,
       archive: { bytes, sha256, entries },
       rowCounts: counts,
       env,
