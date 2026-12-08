@@ -4970,6 +4970,38 @@
         "createdAt": "2026-05-04T17:46:00.000Z"
       }
     ],
-    "screenTimeDays": []
+    "screenTimeDays": [
+      {
+        "day": "2026-07-02",
+        "partial": true,
+        "computedAt": "2026-07-02T18:00:00.000Z",
+        "categories": {
+          "productivity": 15
+        },
+        "apps": null,
+        "createdAt": "2026-05-04T19:27:01.000Z",
+        "updatedAt": "2026-05-04T19:28:01.000Z"
+      },
+      {
+        "day": "2026-07-01",
+        "partial": false,
+        "computedAt": "2026-07-02T06:00:00.000Z",
+        "categories": {
+          "other": 8,
+          "video": 30,
+          "social": 42
+        },
+        "apps": [
+          {
+            "package": "org.example.chat",
+            "label": "Chat",
+            "category": "social",
+            "minutes": 42
+          }
+        ],
+        "createdAt": "2026-05-04T19:27:00.000Z",
+        "updatedAt": "2026-05-04T19:28:00.000Z"
+      }
+    ]
   }
 }

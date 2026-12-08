@@ -41,10 +41,11 @@ export async function buildScreenTimeBackupPart(
     where: { userId: ctx.userId },
     orderBy: [{ day: "desc" }, { id: "asc" }],
   });
-  // A day whose screen time the person deleted leaves the file too, as it
-  // leaves `GET /api/screen-time`: its categories and app names travel only
-  // beside a live day figure, keyed on the phone's own day in the id
-  // (`stats:<identifier>:<YYYY-MM-DD>`).
+  // A day whose screen time the person deleted leaves the file too, with
+  // its categories and app names: its day figure (`stats:<identifier>:
+  // <YYYY-MM-DD>`) is a tombstone and no live one replaced it. Decided by the
+  // deletion, not by the presence of a figure, so a day whose figure lost its
+  // id in a portable restore still travels.
   const figures =
     rows.length === 0
       ? []
@@ -54,12 +55,21 @@ export async function buildScreenTimeBackupPart(
             type: "SCREEN_TIME",
             source: "HEALTH_CONNECT",
             externalId: { startsWith: "stats:" },
-            deletedAt: null,
           },
-          select: { externalId: true },
+          select: { externalId: true, deletedAt: true },
         });
-  const live = new Set(figures.map((m) => m.externalId?.slice(-10)));
-  const days = rows.filter((d) => live.has(dateOnlyKey(d.day)));
+  const live = new Set(
+    figures
+      .filter((m) => m.deletedAt === null)
+      .map((m) => m.externalId?.slice(-10)),
+  );
+  const deleted = new Set(
+    figures
+      .filter((m) => m.deletedAt !== null)
+      .map((m) => m.externalId?.slice(-10))
+      .filter((day) => !live.has(day)),
+  );
+  const days = rows.filter((d) => !deleted.has(dateOnlyKey(d.day)));
   return {
     section: {
       screenTimeDays: days.map((d) => ({
