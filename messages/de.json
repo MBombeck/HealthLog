@@ -16449,5 +16449,18 @@
       "RIGHT": "rechts",
       "BOTH": "beidseits"
     }
+  },
+  "healthCard": {
+    "title": "Gesundheitskarte",
+    "selected": "{selected} von {total}",
+    "create": "Karte erstellen",
+    "download": "Herunterladen",
+    "again": "Neue Karte",
+    "qrAlt": "QR-Code für Apple Health",
+    "error": "Die Karte konnte nicht erstellt werden.",
+    "nameMissing": "Trag zuerst deinen Namen im Profil ein.",
+    "unavailable": "Dieser Server hat keine öffentliche https-Adresse",
+    "docsLink": "In Apple Health importieren",
+    "footLink": "Gesundheitskarte für Apple Health"
   }
 }

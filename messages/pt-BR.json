@@ -16449,5 +16449,18 @@
       "RIGHT": "lado direito",
       "BOTH": "ambos os lados"
     }
+  },
+  "healthCard": {
+    "title": "Cartão de saúde",
+    "selected": "{selected} de {total}",
+    "create": "Criar cartão",
+    "download": "Baixar",
+    "again": "Novo cartão",
+    "qrAlt": "Código QR para o app Saúde",
+    "error": "Não foi possível criar o cartão.",
+    "nameMissing": "Adicione primeiro seu nome no perfil.",
+    "unavailable": "Este servidor não tem um endereço https público",
+    "docsLink": "Importar no app Saúde",
+    "footLink": "Cartão de saúde para o app Saúde"
   }
 }

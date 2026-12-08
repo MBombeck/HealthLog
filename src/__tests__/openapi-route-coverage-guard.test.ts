@@ -394,6 +394,12 @@ const UNPUBLISHED: Readonly<Record<string, Exemption>> = {
     kind: "wellKnown",
     methods: ["GET"],
   },
+  // The SMART Health Card key set (#1437), an RFC 7517 JWK Set that health
+  // card verifiers read; its shape is the specification's, not this API's.
+  "/.well-known/jwks.json": {
+    kind: "wellKnown",
+    methods: ["GET"],
+  },
 };
 
 /** `src/app/api/foo/[id]/route.ts` → `/api/foo/{id}`. */

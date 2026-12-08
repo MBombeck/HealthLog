@@ -16449,5 +16449,18 @@
       "RIGHT": "lato destro",
       "BOTH": "entrambi i lati"
     }
+  },
+  "healthCard": {
+    "title": "Tessera sanitaria",
+    "selected": "{selected} di {total}",
+    "create": "Crea tessera",
+    "download": "Scarica",
+    "again": "Nuova tessera",
+    "qrAlt": "Codice QR per Apple Salute",
+    "error": "Non è stato possibile creare la tessera.",
+    "nameMissing": "Aggiungi prima il tuo nome nel profilo.",
+    "unavailable": "Questo server non ha un indirizzo https pubblico",
+    "docsLink": "Importare in Apple Salute",
+    "footLink": "Tessera sanitaria per Apple Salute"
   }
 }

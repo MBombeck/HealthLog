@@ -117,6 +117,7 @@ export const PUBLIC_PATHS = [
   "/robots.txt",
 ];
 
+const JWKS_PATH = "/.well-known/jwks.json"; // health card keys, #1437
 /**
  * Exact-match allowlist for IETF-registered discovery endpoints
  * (RFC 8615). Apple reads `/.well-known/apple-app-site-association`
@@ -136,6 +137,7 @@ const WELL_KNOWN_PUBLIC_PATHS = new Set<string>([
   // public, deterministic, secret-free discovery documents.
   "/.well-known/oauth-protected-resource",
   "/.well-known/oauth-authorization-server",
+  JWKS_PATH,
 ]);
 
 /**
@@ -685,15 +687,13 @@ export function proxy(request: NextRequest) {
     isPage: !isApiRoute && !isStaticFile && !pathname.startsWith("/i18n/"),
     carriesSession: readSessionCookie(request.cookies) !== null,
   });
-  // COOP isolates this BrowsingContextGroup from cross-origin popups,
-  // closing the Spectre-class side-channel surface a stray
-  // `window.opener` reference would otherwise carry. CORP narrows the
-  // page's resources to same-origin loaders, complementing the
-  // same-origin-only `frame-ancestors` CSP rule for non-document subresources.
-  // The legacy `X-Permitted-Cross-Domain-Policies` line shuts the
-  // Flash/PDF crossdomain.xml channel that some scanners still flag.
+  // COOP isolates this BrowsingContextGroup from cross-origin popups (a stray
+  // `window.opener` is a Spectre-class side channel); CORP keeps resources to
+  // same-origin loaders but the health card key set. The last header shuts
+  // the Flash/PDF crossdomain.xml channel some scanners still flag.
+  const corp = pathname === JWKS_PATH ? "cross-origin" : "same-origin";
   response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  response.headers.set("Cross-Origin-Resource-Policy", corp);
   // COEP `credentialless` completes the cross-origin-isolation triad
   // without the operational hazard of `require-corp`: cross-origin
   // no-CORS subresources load with credentials stripped instead of

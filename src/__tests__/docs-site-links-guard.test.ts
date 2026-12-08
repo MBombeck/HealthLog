@@ -31,6 +31,7 @@ const DOCS_SITE_PAGES: readonly string[] = [
   "getting-started/first-steps/",
   "guides/",
   "guides/ai-providers/",
+  "guides/apple-health-card/",
   "guides/backups/",
   "guides/connect-dawarich/",
   "guides/connect-garmin/",

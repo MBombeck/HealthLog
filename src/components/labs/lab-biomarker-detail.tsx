@@ -42,11 +42,18 @@ import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { importWithRetry } from "@/lib/retry-import";
 
 import { BiomarkerAliases } from "./biomarker-aliases";
-import { BiomarkerUnits } from "./biomarker-units";
 import { BiomarkerHeaderActions } from "./biomarker-header-actions";
+
+// The add-reading form and the marker's edit body open only on a tap; their
+// chunks load the first time a sheet opens, not with the page.
+const LabForm = dynamic(() => import("./lab-form").then((m) => m.LabForm), {
+  ssr: false,
+});
+const BiomarkerEditBody = dynamic(
+  () => import("./biomarker-edit-body").then((m) => m.BiomarkerEditBody),
+  { ssr: false },
+);
 import { LabLatestValues } from "./lab-latest-values";
-import { BiomarkerForm } from "./biomarker-form";
-import { LabForm } from "./lab-form";
 import { LabTrendCard } from "./lab-trend-card";
 import type {
   BiomarkerDto,
@@ -496,16 +503,12 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         }
       >
         {marker ? (
-          <div className="space-y-6">
-            <BiomarkerForm
-              existing={marker}
-              footerSlot={editFooterEl}
-              onSuccess={afterEditMarker}
-              onCancel={() => setEditOpen(false)}
-            />
-            <BiomarkerAliases marker={marker} canEdit />
-            <BiomarkerUnits marker={marker} canEdit />
-          </div>
+          <BiomarkerEditBody
+            marker={marker}
+            footerSlot={editFooterEl}
+            onSuccess={afterEditMarker}
+            onCancel={() => setEditOpen(false)}
+          />
         ) : null}
       </ResponsiveSheet>
     </div>

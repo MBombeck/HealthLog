@@ -85,6 +85,10 @@ export const DAWARICH_DAY_COUNTRY_AAD = "healthlog/dawarich-day-country/v1";
  */
 export const INSIGHTS_CACHED_TEXT_AAD = "healthlog/insights-cached-text/v1";
 
+/** The label the instance's health card signing key is sealed with (#1437). */
+export const HEALTH_CARD_SIGNING_KEY_AAD =
+  "healthlog/health-card-signing-key/v1";
+
 export interface EncryptedColumn {
   /** Prisma model name (PascalCase, as declared in schema.prisma). */
   readonly model: string;
@@ -691,6 +695,15 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
     kind: "bytes",
     codec: "binary2",
     aad: BACKUP_CHUNK_AAD,
+  },
+
+  // The instance's health card ES256 key; NULL (skipped) once retired.
+  {
+    model: "HealthCardSigningKey",
+    field: "privateKeyEncrypted",
+    kind: "bytes",
+    codec: "binary2",
+    aad: HEALTH_CARD_SIGNING_KEY_AAD,
   },
 
   // ───── Idempotent-replay response cache (String, disposable) ─────

@@ -230,6 +230,11 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     pattern: "A",
     textBudget: TEXT_NOT_MEASURED,
   },
+  "/health-card": {
+    pattern: "A",
+    textBudget: TEXT_NOT_MEASURED,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
   "/enroll-mfa": {
     pattern: "G",
     textBudget: TEXT_NOT_MEASURED,

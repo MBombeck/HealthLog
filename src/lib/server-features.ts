@@ -82,6 +82,7 @@ export const SERVER_FEATURES = [
   "health-connect.screen-time",
   "insights.vital-intraday",
   "environment.homes",
+  "records.smart-health-card",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -174,6 +175,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/auth/me carries dismissedHints, the ids of the one-time hints the account has closed (a family such as timeline-readiness, or family.member such as i18n-banner.fr); PATCH /api/auth/me/dismissed-hints with dismiss and/or restore changes it and answers the stored list. Restoring a family restores its members. Show a hint only while neither its id nor its family is listed.",
   "environment.homes":
     "Several saved homes, one active: GET /api/environment carries homes, activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id} removes an inactive one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days keep theirs); POST /api/tokens/environment-home mints a token that can only switch.",
+  "records.smart-health-card":
+    "GET /api/health-cards says whether the instance can issue SMART Health Cards (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and vaccinations (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key set is /.well-known/jwks.json.",
   "daily.morning":
     "GET /api/daily/morning returns the morning read: lead (rank 0 to 10, key, one sentence, language) chosen by fixed rules from the day's own readings, cards night and today_different with ring (score and band null unless fresh, asOfDay), up to three lines and sourceValues (device scores under the vendor's name and scale, no band), and scores.sleep / scores.readiness (ring, one line, href; null when the record has no such score) for the start page's score tiles beside DailyDigest.score.",
   "measurements.series-kinds":

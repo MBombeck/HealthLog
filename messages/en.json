@@ -16449,5 +16449,18 @@
       "RIGHT": "right",
       "BOTH": "both sides"
     }
+  },
+  "healthCard": {
+    "title": "Health card",
+    "selected": "{selected} of {total}",
+    "create": "Create card",
+    "download": "Download",
+    "again": "New card",
+    "qrAlt": "QR code for Apple Health",
+    "error": "The card could not be created.",
+    "nameMissing": "Add your name to your profile first.",
+    "unavailable": "This server has no public https address",
+    "docsLink": "Import into Apple Health",
+    "footLink": "Health card for Apple Health"
   }
 }

@@ -16449,5 +16449,18 @@
       "RIGHT": "lado derecho",
       "BOTH": "ambos lados"
     }
+  },
+  "healthCard": {
+    "title": "Tarjeta de salud",
+    "selected": "{selected} de {total}",
+    "create": "Crear tarjeta",
+    "download": "Descargar",
+    "again": "Nueva tarjeta",
+    "qrAlt": "Código QR para Apple Health",
+    "error": "No se pudo crear la tarjeta.",
+    "nameMissing": "Primero añade tu nombre en el perfil.",
+    "unavailable": "Este servidor no tiene una dirección https pública",
+    "docsLink": "Importar en Apple Health",
+    "footLink": "Tarjeta de salud para Apple Health"
   }
 }

@@ -328,6 +328,14 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     ],
     // The status defaults, derived from the table `apiHandler` applies so the
     // two cannot drift apart.
+    "health-card": [
+      "health-card.empty-result",
+      "health-card.invalid",
+      "health-card.issuer-unavailable",
+      "health-card.item-not-found",
+      "health-card.name-missing",
+      "health-card.rate-limited",
+    ],
     "health-connect": [
       "health-connect.batch.idempotency_key_required",
       "health-connect.batch.invalid",

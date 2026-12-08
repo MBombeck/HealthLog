@@ -16449,5 +16449,18 @@
       "RIGHT": "rechts",
       "BOTH": "beide zijden"
     }
+  },
+  "healthCard": {
+    "title": "Gezondheidskaart",
+    "selected": "{selected} van {total}",
+    "create": "Kaart maken",
+    "download": "Downloaden",
+    "again": "Nieuwe kaart",
+    "qrAlt": "QR-code voor Apple Gezondheid",
+    "error": "De kaart kon niet worden gemaakt.",
+    "nameMissing": "Vul eerst je naam in je profiel in.",
+    "unavailable": "Deze server heeft geen openbaar https-adres",
+    "docsLink": "Importeren in Apple Gezondheid",
+    "footLink": "Gezondheidskaart voor Apple Gezondheid"
   }
 }
