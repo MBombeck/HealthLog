@@ -326,6 +326,13 @@ x-healthlog-env: &healthlog_env
   # link-local, metadata and unspecified addresses stay refused even when
   # listed. See docs/self-hosting/document-sources.md.
   DOCUMENT_SOURCE_ORIGINS: "${DOCUMENT_SOURCE_ORIGINS:-}"
+  # A folder on this server documents are read from (#1617), an absolute path
+  # INSIDE the container. Mount the host folder there (see the `volumes:`
+  # block below); an administrator then picks a folder at or below it in
+  # Settings, Integrations, Document archives. Read only: nothing is written
+  # or deleted. Unset, the server folder source is off.
+  # See docs/self-hosting/document-folders.md.
+  DOCUMENT_FOLDER_ROOT: "${DOCUMENT_FOLDER_ROOT:-}"
   # Open-Meteo endpoints for the environment/weather correlation. Default to
   # the hosted service; point them at your own Open-Meteo deployment to keep
   # the coordinate lookups off a third party.
@@ -604,6 +611,11 @@ services:
     # above, beside the backups line:
     #
     #   - ./geolite2:/opt/geolite2:ro
+    #
+    # A folder on this server documents are read from: mount it read-only and
+    # set DOCUMENT_FOLDER_ROOT to the container path, e.g.
+    #
+    #   - /srv/healthlog-inbox:/srv/healthlog-inbox:ro
     depends_on:
       db:
         condition: service_healthy
@@ -632,7 +644,12 @@ services:
     # requests in flight finish and gives running jobs up to 30 s to end
     # before it exits. Docker's default of 10 s cut that short and left
     # jobs marked active until their expiry, holding exclusive queues.
-    stop_grace_period: 45s
+    # The same window is what a migration that is running at the time of an
+    # image swap gets to finish: the entrypoint (PID 1) does not act on the
+    # stop signal while `migrate deploy` runs, so the migration is cut off
+    # only when the grace period ends. A migration cut off mid-run stays on
+    # record as failed (Prisma P3009).
+    stop_grace_period: 120s
     healthcheck:
       test:
         [

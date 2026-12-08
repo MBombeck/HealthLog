@@ -58,7 +58,9 @@ jobs:
       # patch and minor bumps merge once required checks pass; major
       # bumps get a comment and wait for the maintainer. A major bump
       # routinely carries breaking changes the unit suite alone cannot
-      # vouch for.
+      # vouch for. The merge GitHub performs later runs under this
+      # token and so starts no push workflow on `main`;
+      # main-head-runs.yml dispatches those for the merge commit.
       - name: Fetch Dependabot metadata
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0

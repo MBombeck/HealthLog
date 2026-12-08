@@ -23,6 +23,15 @@ name: Migration immutability
 # shipped it: a branch that merges a stale copy drops headings and lines from
 # a release nobody is reading any more. The check needs the tags, so the
 # checkout fetches full history, and it fails when it compared nothing.
+#
+# Ratchet baselines only go down: every file in src/__tests__/baselines/,
+# the page baselines in bundle-budget.json, the page and explainer budgets in
+# e2e/text-budgets.json and the counted lint allowances under
+# eslint-plugins/healthlog/allowances/. A pull request may lower or remove an
+# entry, never raise one or add one; a file over the size cap is split, not
+# re-baselined. A page budget may gain an entry only for a page the base does
+# not serve, named in the reason text the change adds. The check fails when
+# it compared nothing.
 on:
   pull_request:
     branches: [main, "release/**"]
@@ -137,3 +146,24 @@ jobs:
           set -euo pipefail
           git fetch --tags --force --quiet origin
           node scripts/release-policy.mjs released
+
+  baselines:
+    name: Ratchet baselines only go down
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Refuse raised ratchet baselines
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet --depth=1 origin "$PR_BASE" "$PR_HEAD"
+          echo "Checking ${PR_BASE}...${PR_HEAD}"
+          node scripts/release-policy.mjs baselines --base "$PR_BASE" --head "$PR_HEAD"

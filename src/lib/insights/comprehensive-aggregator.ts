@@ -115,7 +115,7 @@ import type {
   MeasurementSource,
   MeasurementType,
 } from "@/generated/prisma/client";
-import { ensureUserRollupsFresh } from "@/lib/rollups/measurement-rollups";
+import { ensureUserRollupsFresh } from "@/lib/rollups/measurement-rollup-reads";
 import {
   aggregateBuckets,
   collapseRollupRowsBySource,

@@ -48,9 +48,11 @@ vi.mock("next/headers", async () => {
 
 // The reads kick off a background rollup refresh; keep it off so the live
 // user stays on the live path for the whole file.
-vi.mock("@/lib/rollups/measurement-rollups", async (importOriginal) => {
+vi.mock("@/lib/rollups/measurement-rollup-reads", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/rollups/measurement-rollups")>();
+    await importOriginal<
+      typeof import("@/lib/rollups/measurement-rollup-reads")
+    >();
   return { ...actual, ensureUserRollupsFresh: vi.fn(async () => undefined) };
 });
 

@@ -69,6 +69,12 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
 const NO_FEATURE_KEY: Record<string, string> = {
   "/api/auth/password-strength":
     "Advisory only: the web forms' strength meter. A client facing an older server shows no meter and loses nothing, because the password is scored again on submit.",
+  "/api/documents/folders":
+    "Browser-only settings card for the folders documents are read from; cookie session only, and the native apps do not manage them.",
+  "/api/documents/folders/{kind}":
+    "Browser-only settings card for the folders documents are read from; cookie session only, and the native apps do not manage them.",
+  "/api/documents/folders/{kind}/read":
+    "Browser-only settings card for the folders documents are read from; cookie session only, and the native apps do not manage them.",
   "/api/auth/register/setup":
     "Browser-only first-run claim: it sets a cookie for the browser that creates an empty instance's first account; a native client signs in to an instance that already has one.",
   "/api/wallet/apple/v1/devices/{deviceId}/registrations/{passTypeId}/{serial}":

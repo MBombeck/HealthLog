@@ -17,7 +17,10 @@
  * expression among its direct children, when it is lexically nested inside
  * a card element: `Card`, `CardContent`, `CardHeader`, `CardFooter`,
  * `SettingsCard`, `SettingsCardContent`, `InsightSectionCard`, `ListGroup`,
- * or any element whose name ends in `Card`.
+ * or any element whose name ends in `Card`. The text counts when a direct
+ * child is `{t("…")}`, also as a branch of `{cond ? t("…") : …}` or
+ * `{cond && t("…")}` (a chosen sentence is still a sentence; until 1.51 only
+ * the bare call counted, and a hint written as a choice slipped through).
  *
  * NOT FLAGGED: the same paragraph outside a card; a muted element whose
  * children are data (a number, a date, a name) rather than a `t()` call;
@@ -27,7 +30,8 @@
  * the card primitives themselves under `src/components/ui/`.
  *
  * The paragraphs not yet moved over are counted per file in the `allow`
- * option. A file with more than its number fails, and so does a file with
+ * option, which eslint.config.mjs reads from `allowances/no-free-hint.json`.
+ * A file with more than its number fails, and so does a file with
  * fewer, until the number is lowered or the entry removed: the map only
  * shrinks.
  *
@@ -36,7 +40,11 @@
  * A paragraph whose text arrives through a variable (`{hint}`) or a nested
  * element (`<p><span>{t(…)}</span></p>` reports the span, not the p); a card
  * rendered by a component in another file, so the `<p>` sits in a
- * component that is only placed inside a card at its call site; muted
+ * component that is only placed inside a card at its call site; a
+ * hand-rolled shell (`bg-card … border … rounded-xl` on a div: counting those
+ * flags the sign-in, error and first-run screens, whose shell is the point);
+ * a sheet or dialog body (ResponsiveSheet, SheetContent), which are not
+ * cards; muted
  * styling applied through a variable rather than an inline class string; a
  * `<div>` used as a paragraph.
  */
@@ -134,6 +142,23 @@ function isTranslateCall(expr) {
   );
 }
 
+/**
+ * A translated sentence, also when it is chosen: `{cond ? t("a") : t("b")}`
+ * or `{cond && t("a")}`. A branch that is not a `t()` call (a variable, a
+ * number, `null`) does not count; one translated branch is enough.
+ */
+function isTranslated(expr) {
+  if (!expr) return false;
+  if (isTranslateCall(expr)) return true;
+  if (expr.type === "ConditionalExpression") {
+    return isTranslated(expr.consequent) || isTranslated(expr.alternate);
+  }
+  if (expr.type === "LogicalExpression") {
+    return isTranslated(expr.right);
+  }
+  return false;
+}
+
 /** @type {import("eslint").Rule.RuleModule} */
 module.exports = {
   meta: {
@@ -158,7 +183,7 @@ module.exports = {
       freeHint:
         "A muted <{{element}}> with translated text inside <{{card}}>. Explanatory text belongs in the sanctioned hint element (InfoPopover or the shared hint slot of the card) so it counts against the per-route explainer budget; content stays in foreground text.",
       staleAllow:
-        "This file has {{found}} free hint paragraph(s) inside cards and an allowance of {{allowed}}. Lower the number in the rule's `allow` map in eslint.config.mjs, or remove the entry.",
+        "This file has {{found}} free hint paragraph(s) inside cards and an allowance of {{allowed}}. Lower the number in eslint-plugins/healthlog/allowances/no-free-hint.json, or remove the entry.",
     },
   },
   create(context) {
@@ -195,7 +220,7 @@ module.exports = {
         const translated = node.children.some(
           (child) =>
             child.type === "JSXExpressionContainer" &&
-            isTranslateCall(child.expression),
+            isTranslated(child.expression),
         );
         if (!translated) return;
 

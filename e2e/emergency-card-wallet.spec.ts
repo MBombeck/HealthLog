@@ -190,6 +190,13 @@ test.describe("emergency card in Apple Wallet", () => {
     await picker.getByRole("button", { name: "Close" }).click();
     await expect(picker).toBeHidden();
 
+    // This server has no public https URL configured, so the QR code starts
+    // off; the journey wants it, and switches it on in its row.
+    const qr = page.locator("#wallet-qr-code");
+    await expect(qr).toHaveAttribute("aria-checked", "false");
+    await qr.click();
+    await expect(qr).toHaveAttribute("aria-checked", "true");
+
     // The server signs itself, so no signing notice; the re-proof opens, and
     // once it is answered the page makes the pass and starts the download.
     const downloadEvent = page.waitForEvent("download");

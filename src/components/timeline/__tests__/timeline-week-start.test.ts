@@ -13,7 +13,8 @@ import type { IsoWeekday } from "@/lib/week-start";
 
 import { bucketValues } from "../series-format";
 import { bucketStart, dayKey, dayNumber } from "../timeline-dates";
-import { createScale, gridTicks } from "../timeline-geometry";
+import { createScale } from "../timeline-geometry";
+import { gridTicks } from "../timeline-grid";
 
 const FMT = {
   year: (k: string) => k.slice(0, 4),

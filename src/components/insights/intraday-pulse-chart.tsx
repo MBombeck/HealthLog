@@ -198,14 +198,15 @@ function useValueAxis(
 }
 
 /**
- * The one line under the title: the tension or hourly note when there is
- * one, else the coverage of a day with gaps, else how the day is averaged.
+ * The one line under the title, only when the day needs one: the tension or
+ * hourly note, else the coverage of a day with gaps. A full day has none; how
+ * the course is averaged is the docs' job, not a caption.
  */
 function captionLine(
   t: (key: string, values?: Record<string, string | number>) => string,
   data: IntradayPulseDto | undefined,
   coverage: { readingCount: number; hours: number } | null,
-): { text: string; coverage: boolean } {
+): { text: string; coverage: boolean } | null {
   if (data?.tension) {
     return {
       text: t(`insights.intradayPulse.tension.${data.tension.partOfDay}`),
@@ -226,7 +227,7 @@ function captionLine(
       coverage: true,
     };
   }
-  return { text: t("insights.intradayPulse.caption"), coverage: false };
+  return null;
 }
 
 /** Fewest present buckets that make a course worth drawing across 24 h. */
@@ -380,14 +381,14 @@ export function IntradayPulseChart({
           </div>
         }
       />
-      {/* One line under the title: the tension or hourly note when there is
-          one, else the coverage of a day with gaps, else how it is averaged. */}
-      <p
-        data-slot={line.coverage ? "intraday-pulse-coverage" : undefined}
-        className="text-muted-foreground text-xs leading-snug"
-      >
-        {line.text}
-      </p>
+      {line ? (
+        <p
+          data-slot={line.coverage ? "intraday-pulse-coverage" : undefined}
+          className="text-muted-foreground text-xs leading-snug"
+        >
+          {line.text}
+        </p>
+      ) : null}
 
       {isLoading ? (
         <Skeleton className="h-[180px] w-full rounded-lg" />
@@ -402,7 +403,7 @@ export function IntradayPulseChart({
         // A lone reading or two on a 24-hour axis drew a dot in an empty
         // field and called it the course of the day. Below a handful of
         // buckets the card says there is not enough for a course.
-        <ChartEmptyState title={emptyMessage ?? t(view.empty)} height={176} />
+        <ChartEmptyState title={emptyMessage ?? t(view.empty)} height={180} />
       ) : (
         <div className="touch-pan-y">
           <ResponsiveContainer width="100%" height={180}>

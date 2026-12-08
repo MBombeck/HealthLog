@@ -43,6 +43,10 @@ import {
 } from "@/lib/nutrients/catalog";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import {
+  type DailySeriesPoint,
+  type NamedSeries,
+} from "@/lib/insights/correlation-discovery";
+import {
   ALCOHOL_CHANNEL_KEY,
   CAFFEINE_CHANNEL_KEY,
   HYDRATION_CHANNEL_KEY,
@@ -51,9 +55,7 @@ import {
   SYMPTOM_SEVERITY_CHANNEL_KEY,
   TRAINING_LOAD_CHANNEL_KEY,
   WORKOUT_MINUTES_CHANNEL_KEY,
-  type DailySeriesPoint,
-  type NamedSeries,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 
 /**
  * Build the daily MEDICATION_COMPLIANCE behaviour series from the user's pooled

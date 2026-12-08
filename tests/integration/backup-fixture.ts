@@ -970,6 +970,17 @@ export async function seedEveryTwoEndedModel(
       toAt: AT("2026-06-12T23:59:59.999Z"),
     },
   });
+  // A Drive folder documents are read from (#1617). Its key never travels,
+  // so the restore must bring the folder back without one.
+  await prisma.documentFolderSource.create({
+    data: {
+      userId: OWNER_ID,
+      kind: "GOOGLE_DRIVE",
+      folderRef: "1AbCdEfGhIjKlMnOpQrStUv",
+      serviceAccountEmail: "reader@example-project.iam.gserviceaccount.com",
+      enabled: true,
+    },
+  });
   // Meal entries (#1116): one live meal and one tombstone, so a restore that
   // dropped the deleted flag would bring the meal back.
   await prisma.mealEntry.create({
@@ -1699,6 +1710,20 @@ export const COLUMN_EXCLUSIONS: Readonly<Record<string, string>> = {
     "the about-me lock token (migration 0554): a restore creates the row afresh and the token starts there, so no client holds a token nobody read",
   "MeasurementReminder.lastNotifiedAt":
     "operational repeat cursor, documented on the column as not in the backup: a restored reminder re-reminds at most once, on its next notify hour",
+  "DocumentFolderSource.serviceAccountKeyEncrypted":
+    "a credential; a backup file is not a credential store, so a folder restored elsewhere asks for the key again (a stored key for the same folder stays)",
+  "DocumentFolderSource.nextAttemptAt":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.lastAttemptAt":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.lastOutcome":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.lastImportedCount":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.lastExportChecksum":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
+  "DocumentFolderSource.consecutiveFailures":
+    "this host's read bookkeeping (schedule, last outcome, counts, checksum), which starts fresh after a restore",
 };
 
 /**
