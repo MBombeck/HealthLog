@@ -38,11 +38,11 @@ import {
   TABLE_SUMMARY_MAX_VALUES,
   defaultGranularity,
   effectiveGranularity,
-  periodKeys,
   readMetricTable,
   resolveTableRange,
   summariseTable,
 } from "../metric-table-tool";
+import { periodKeys } from "../period-keys";
 
 const TZ = "Pacific/Auckland";
 // 08:00 on 27 September in Auckland, still the 26th in UTC.

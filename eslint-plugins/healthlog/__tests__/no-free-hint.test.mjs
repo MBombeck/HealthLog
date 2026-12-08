@@ -70,6 +70,15 @@ ruleTester.run("no-free-hint", rule, {
       code: '<Card><SettingsCardHeader title={x} status={<span className="text-muted-foreground text-xs">{t("a.window")}</span>} /></Card>',
       filename: FILE,
     },
+    // A fallback for a missing value is data, not a chosen sentence.
+    {
+      code: '<Card><span className="text-muted-foreground">{label ?? t("a.unnamed")}</span></Card>',
+      filename: FILE,
+    },
+    {
+      code: '<Card><span className="text-muted-foreground">{label || t("a.unnamed")}</span></Card>',
+      filename: FILE,
+    },
     // A counted file, exactly as many as counted.
     {
       code: '<Card><p className="text-muted-foreground">{t("a")}</p></Card>',

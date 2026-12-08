@@ -28,6 +28,7 @@
 
 - Lab results and vaccinations as a SMART Health Card for Apple Health (#1437). Labs and Vaccinations have a "Health card for Apple Health" link at the foot of the page; there you pick the results and doses for the card, and the page shows its QR code for the iPhone camera and saves it as a `.smart-health-card` file. Your own server signs the card with its own key, so Apple Health shows it as from an issuer it does not know. The card is not stored, and every issue is in the activity log. It needs the server's public https address in `APP_URL` and the name on your profile. Only the account's owner can make one, not a delegate or a share link. Thanks to @twcau for finding that this is the way into Apple Health.
 - `/.well-known/jwks.json` serves the public keys health cards are signed with, readable from any origin as the specification requires. It is the one route that answers cross-origin. The signing key is created on first use, stored encrypted, and replaced after a year; old public keys stay published so earlier cards keep verifying.
+- Fewer explaining lines on cards. Sentences that only described a card (the energy balance definition, the workout zone caption, the micronutrient count, the dashboard layout's default-or-custom line, the measured AI use, the backup retention note) are gone; the docs keep what needs keeping. A sleep debt's window, and the device behind a device's own figure, sit behind the card's (i). A passkey that was never used shows no date, and an MCP connection or token that was never used shows a dash.
 
 ### Fixed
 

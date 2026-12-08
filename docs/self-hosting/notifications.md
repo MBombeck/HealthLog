@@ -216,7 +216,8 @@ nothing is added to the path or the query. The body depends on the
 Test button sends.
 
 **Generic JSON** is the default, and what every webhook saved before the
-choice existed keeps sending:
+choice existed keeps sending. A Discord or Slack webhook URL is pasted as it
+is:
 
 ```json
 {

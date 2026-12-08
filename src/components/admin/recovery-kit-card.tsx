@@ -488,7 +488,7 @@ export function RecoveryKitCard() {
       <CheckMyCopy kit={kit} />
 
       {!kit.due && kit.confirmedAt && (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-sm">
           {kit.confirmedBy?.email
             ? t("admin.recoveryKit.confirmedAtBy", {
                 date: fmt.dateTime(new Date(kit.confirmedAt)),

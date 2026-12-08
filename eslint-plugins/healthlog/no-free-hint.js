@@ -20,7 +20,10 @@
  * or any element whose name ends in `Card`. The text counts when a direct
  * child is `{t("…")}`, also as a branch of `{cond ? t("…") : …}` or
  * `{cond && t("…")}` (a chosen sentence is still a sentence; until 1.51 only
- * the bare call counted, and a hint written as a choice slipped through).
+ * the bare call counted, and a hint written as a choice slipped through). A
+ * fallback, `{value ?? t("…")}` or `{value || t("…")}`, is not a choice of
+ * sentence: the element shows data, and the translation is the placeholder
+ * for a missing value.
  *
  * NOT FLAGGED: the same paragraph outside a card; a muted element whose
  * children are data (a number, a date, a name) rather than a `t()` call;
@@ -153,7 +156,10 @@ function isTranslated(expr) {
   if (expr.type === "ConditionalExpression") {
     return isTranslated(expr.consequent) || isTranslated(expr.alternate);
   }
-  if (expr.type === "LogicalExpression") {
+  // `{cond && t("a")}` chooses a sentence. `{name ?? t("a")}` (and `||`)
+  // only stands in for a missing value: the element shows data, and the
+  // translated fallback is that data's placeholder, not a hint.
+  if (expr.type === "LogicalExpression" && expr.operator === "&&") {
     return isTranslated(expr.right);
   }
   return false;

@@ -150,10 +150,16 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                   onChange={(e) => setUrl(e.target.value)}
                 />
               </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="webhook-format">
-                  {t("settings.webhookFormat")}
-                </Label>
+              <FieldGroup
+                htmlFor="webhook-format"
+                label={t("settings.webhookFormat")}
+                className="sm:col-span-2"
+                hint={
+                  format === "gotify"
+                    ? t("settings.webhookFormatGotifyHint")
+                    : undefined
+                }
+              >
                 <NativeSelect
                   id="webhook-format"
                   value={format}
@@ -170,12 +176,7 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                     {t("settings.webhookFormatGotify")}
                   </option>
                 </NativeSelect>
-                <p className="text-muted-foreground text-xs">
-                  {format === "gotify"
-                    ? t("settings.webhookFormatGotifyHint")
-                    : t("settings.webhookFormatGenericHint")}
-                </p>
-              </div>
+              </FieldGroup>
               <FieldGroup
                 htmlFor="webhook-header-name"
                 label={t("settings.webhookHeaderName")}

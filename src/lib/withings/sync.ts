@@ -14,6 +14,7 @@ import {
   type WithingsMeasure,
 } from "./client";
 import { measureReadWindow } from "./measure-window";
+import { measureKey, storedMeasuresByKey } from "./stored-measures";
 import {
   isPlanGatedError,
   isPlanReprobeDue,
@@ -301,17 +302,10 @@ export async function syncUserMeasurements(
   let anyRowFailed = false;
   let firstRowError: unknown = null;
 
-  // The run reads a window (the whole history on a full sync) and most of it
-  // is usually stored already. One read of the stored rows in that window
-  // splits it three ways: unchanged (nothing to write, nothing to refold),
-  // changed or tombstoned (an update), and new (one batched insert). The
-  // per-row `findFirst` + `update` this replaced cost two round trips per
-  // reading and marked every re-read day dirty, which is where a full sync's
-  // forty seconds went.
+  // One read of the stored rows in the run's window splits it into unchanged,
+  // changed or tombstoned, and new (`stored-measures.ts`).
   const latest = new Map<string, (typeof measures)[number]>();
-  for (const m of measures) {
-    latest.set(`${m.type}|${m.measuredAt.getTime()}`, m);
-  }
+  for (const m of measures) latest.set(measureKey(m.type, m.measuredAt), m);
   // A reading the person keeps out of the sync is not written.
   const { kept: incoming } = await withoutExcludedReadings(
     prisma,
@@ -323,50 +317,12 @@ export async function syncUserMeasurements(
       measuredAt: m.measuredAt,
     }),
   );
-  const existingByKey = new Map<
-    string,
-    {
-      id: string;
-      value: number;
-      deletedAt: Date | null;
-      deletedByPersonAt: Date | null;
-    }
-  >();
-  if (incoming.length > 0) {
-    let first = incoming[0]!.measuredAt;
-    let last = first;
-    for (const m of incoming) {
-      if (m.measuredAt < first) first = m.measuredAt;
-      if (m.measuredAt > last) last = m.measuredAt;
-    }
-    const stored = await prisma.measurement.findMany({
-      where: {
-        userId,
-        source: "WITHINGS",
-        sleepStage: null,
-        type: {
-          in: [...new Set(incoming.map((m) => m.type as MeasurementType))],
-        },
-        measuredAt: { gte: first, lte: last },
-      },
-      select: {
-        id: true,
-        type: true,
-        measuredAt: true,
-        value: true,
-        deletedAt: true,
-        deletedByPersonAt: true,
-      },
-    });
-    for (const row of stored) {
-      existingByKey.set(`${row.type}|${row.measuredAt.getTime()}`, row);
-    }
-  }
+  const existingByKey = await storedMeasuresByKey(userId, incoming);
 
   const toCreate: typeof incoming = [];
   for (const m of incoming) {
     const measType = m.type as MeasurementType;
-    const existing = existingByKey.get(`${m.type}|${m.measuredAt.getTime()}`);
+    const existing = existingByKey.get(measureKey(m.type, m.measuredAt));
     if (!existing) {
       toCreate.push(m);
       continue;

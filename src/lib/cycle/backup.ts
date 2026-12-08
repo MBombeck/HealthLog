@@ -26,19 +26,9 @@
  * restore's key preflight.
  */
 import type {
-  CervicalMucus,
-  CervixFirmness,
-  CervixOpening,
-  CervixPosition,
-  ContraceptiveKind,
-  CycleTrackingGoal,
-  FlowLevel,
-  HomeTestResult,
   MeasurementSource,
-  OvulationTest,
   Prisma,
   PrismaClient,
-  SecondarySymptom,
 } from "@/generated/prisma/client";
 import {
   openSealedForExport,
@@ -50,6 +40,21 @@ import {
   pregnancyBackupFields,
   restoredPregnancyColumns,
 } from "@/lib/cycle/pregnancy-backup";
+import {
+  FLOW_LEVELS,
+  OVULATION_TESTS,
+  CERVICAL_MUCUS,
+  SECONDARY_SYMPTOMS,
+  CERVIX_POSITIONS,
+  CERVIX_FIRMNESSES,
+  CERVIX_OPENINGS,
+  HOME_TESTS,
+  CONTRACEPTIVES,
+  CYCLE_SOURCES,
+  CYCLE_GOALS,
+  severityOrNull,
+  enumOrNull,
+} from "@/lib/cycle/restore-values";
 import type { BackupPayload } from "@/lib/validations/backup";
 import {
   recordUnknownKeys,
@@ -403,93 +408,6 @@ export interface CycleRestoreCleared {
   cycles: number;
   cycleDayLogs: number;
   cycleProfile: number;
-}
-
-// Closed enum allow-lists. The backup schema is `.passthrough()`, so a
-// malformed enum value would otherwise crash deep in `create()`. Guard the
-// few enum columns up-front (mirrors the measurement-type guard in the
-// restore route). Unknown values are coerced to null rather than failing
-// the whole restore — a single drifted field shouldn't strand the rest.
-const FLOW_LEVELS = new Set<FlowLevel>([
-  "NONE",
-  "SPOTTING",
-  "LIGHT",
-  "MEDIUM",
-  "HEAVY",
-]);
-const OVULATION_TESTS = new Set<OvulationTest>([
-  "NEGATIVE",
-  "POSITIVE_LH_SURGE",
-  "ESTROGEN_SURGE",
-  "INDETERMINATE",
-]);
-const CERVICAL_MUCUS = new Set<CervicalMucus>([
-  "DRY",
-  "STICKY",
-  "CREAMY",
-  "WATERY",
-  "EGG_WHITE",
-]);
-const SECONDARY_SYMPTOMS = new Set<SecondarySymptom>(["MUCUS", "CERVIX"]);
-const CERVIX_POSITIONS = new Set<CervixPosition>(["LOW", "HIGH"]);
-const CERVIX_FIRMNESSES = new Set<CervixFirmness>(["FIRM", "SOFT"]);
-const CERVIX_OPENINGS = new Set<CervixOpening>(["CLOSED", "OPEN"]);
-const HOME_TESTS = new Set<HomeTestResult>([
-  "NEGATIVE",
-  "POSITIVE",
-  "INDETERMINATE",
-]);
-const CONTRACEPTIVES = new Set<ContraceptiveKind>([
-  "NONE",
-  "UNSPECIFIED",
-  "IMPLANT",
-  "INJECTION",
-  "IUD",
-  "INTRAVAGINAL_RING",
-  "ORAL",
-  "PATCH",
-  "EMERGENCY",
-]);
-const CYCLE_SOURCES = new Set<MeasurementSource>([
-  "MANUAL",
-  "WITHINGS",
-  "IMPORT",
-  "APPLE_HEALTH",
-]);
-const CYCLE_GOALS = new Set<CycleTrackingGoal>([
-  "GENERAL_HEALTH",
-  "AVOID_PREGNANCY",
-  "TRYING_TO_CONCEIVE",
-  "PERIMENOPAUSE",
-  "OFF",
-]);
-
-/**
- * A symptom severity is the 1-4 Likert the log-day sheet writes, or nothing.
- *
- * Anything else — a value from a hand-edited file, a wider scale some later
- * release might use, a null — reads as "not rated". It is dropped rather than
- * clamped or rounded into range, because a severity nobody recorded is absent,
- * and inventing a 1 or a 4 for it would be a guess printed next to the person's
- * own numbers. It never fails the restore: refusing the whole file over one
- * unfamiliar intensity would cost far more than the intensity does.
- */
-function severityOrNull(value: number | null | undefined): number | null {
-  return typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= 4
-    ? value
-    : null;
-}
-
-function enumOrNull<T extends string>(
-  value: string | null | undefined,
-  allow: ReadonlySet<T>,
-): T | null {
-  return value != null && (allow as ReadonlySet<string>).has(value)
-    ? (value as T)
-    : null;
 }
 
 /**
