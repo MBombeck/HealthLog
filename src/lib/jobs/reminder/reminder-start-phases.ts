@@ -18,16 +18,17 @@
  * escalation deletes the previous message of the same slot before it sends,
  * so the chat never accumulates four bubbles for one pill.
  *
- * Switch back to the upstream anchoring with REMINDER_PHASE_ANCHOR=end.
+ * Opt in with REMINDER_PHASE_ANCHOR=start; the default is the upstream
+ * end-anchored ladder, so an unconfigured install keeps the shipped contract.
  */
 import { envOr } from "@/lib/env";
 
 export type StartPhaseName = "GREEN" | "YELLOW" | "ORANGE" | "RED";
 
-/** Which anchoring the worker uses. Default: the dose time, not the span end. */
+/** Which anchoring the worker uses. Default: the span end, as upstream. */
 export function reminderPhaseAnchor(): "start" | "end" {
-  const raw = envOr("REMINDER_PHASE_ANCHOR", "start").toLowerCase();
-  return raw === "end" ? "end" : "start";
+  const raw = envOr("REMINDER_PHASE_ANCHOR", "end").toLowerCase();
+  return raw === "start" ? "start" : "end";
 }
 
 interface Escalation {

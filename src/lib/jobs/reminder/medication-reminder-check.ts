@@ -797,7 +797,7 @@ export async function handleReminderCheck(
       // because it already runs every 15 minutes and already cleans up the
       // scheduled Telegram deletions; a second scheduler would only add a
       // window in which the two disagree.
-      await maybeSendEveningDigest(now);
+      if (process.env.TELEGRAM_BOT_TOKEN) await maybeSendEveningDigest(now);
 
       return jobDone({
         medications: medications.length,
