@@ -1,7 +1,6 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
+
+import { readSource, readSourceFolder } from "@/__tests__/helpers/source-files";
 
 import { isFailedAuthAction } from "../_shared";
 
@@ -14,19 +13,6 @@ import { isFailedAuthAction } from "../_shared";
  * export of the same row said "Failed". One predicate now decides for all
  * three, and the sweep below keeps a new failure action from being missed.
  */
-
-const SRC = join(process.cwd(), "src");
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) {
-      if (name === "generated" || name === "__tests__") return [];
-      return sourceFiles(path);
-    }
-    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
-  });
-}
 
 describe("isFailedAuthAction", () => {
   it("marks a refused Bearer token as failed", () => {
@@ -50,8 +36,14 @@ describe("isFailedAuthAction", () => {
 
   it("covers every auth failure action the server writes", () => {
     const written = new Set<string>();
-    for (const file of sourceFiles(SRC)) {
-      const text = readFileSync(file, "utf8");
+    const files = readSourceFolder("src", {
+      floor: 1000,
+      include: (rel) =>
+        !rel.startsWith("generated/") &&
+        !rel.includes("__tests__/") &&
+        !/\.test\.tsx?$/.test(rel),
+    });
+    for (const [, text] of files) {
       for (const match of text.matchAll(
         /auditLog\(\s*"(auth\.[a-z_.]+\.(?:failed|failure))"/g,
       )) {
@@ -67,11 +59,11 @@ describe("isFailedAuthAction", () => {
   });
 
   it("is the only test the admin rows use to mark a failure", () => {
-    for (const name of [
-      "login-overview-section.tsx",
-      "recent-audit-preview.tsx",
-    ]) {
-      const text = readFileSync(join(SRC, "components/admin", name), "utf8");
+    for (const name of ["login-overview-row.tsx", "recent-audit-preview.tsx"]) {
+      const text = readSource(
+        `src/components/admin/${name}`,
+        "isFailedAuthAction",
+      );
       expect(text, name).toContain("isFailedAuthAction(entry.action)");
       expect(text, name).not.toMatch(/entry\.action === "auth\.[a-z_.]+"/);
     }
