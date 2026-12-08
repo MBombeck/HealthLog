@@ -14,6 +14,7 @@ import {
   PATCH_HEADINGS,
   SCHEDULE_STARTS_AFTER,
   attributionLines,
+  baselineRaises,
   describeNext,
   earliestMinorDay,
   evaluatePullRequest,
@@ -553,6 +554,41 @@ describe("merged migrations", () => {
       "prisma/migrations/0561_b/migration.sql deleted",
       "prisma/migrations/migration_lock.toml changed in type",
     ]);
+  });
+});
+
+describe("size baselines", () => {
+  const base = { "a.ts": 900, "b.ts": 850, "c.ts :: fn": 300 };
+  const onBase = (file: string) =>
+    ["a.ts", "b.ts", "c.ts", "d.ts"].includes(file);
+
+  it("lets lowered and removed entries through", () => {
+    expect(baselineRaises(base, { "a.ts": 880 }, 800, onBase)).toEqual({
+      compared: 1,
+      raised: [],
+    });
+  });
+
+  it("refuses a raised entry", () => {
+    expect(
+      baselineRaises(base, { ...base, "b.ts": 851 }, 800, onBase).raised,
+    ).toEqual(["b.ts: 850 -> 851 (raised)"]);
+  });
+
+  it("refuses a new entry for a file the base already has", () => {
+    expect(
+      baselineRaises(base, { ...base, "d.ts :: fn": 210 }, 200, onBase).raised,
+    ).toEqual(["d.ts :: fn: new entry 210 for a file the base already has"]);
+  });
+
+  it("lets a new file start at the cap, not over it", () => {
+    expect(
+      baselineRaises({}, { "e.ts": 800, "f.ts": 801 }, 800, onBase).raised,
+    ).toEqual(["f.ts: new file starts at 801, over the cap of 800"]);
+  });
+
+  it("counts only entries present on both sides", () => {
+    expect(baselineRaises({}, { "e.ts": 700 }, 800, onBase).compared).toBe(0);
   });
 });
 
