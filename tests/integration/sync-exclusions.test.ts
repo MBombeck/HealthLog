@@ -7,6 +7,9 @@
  *     range and a metric switched off, re-scored or not, and writes the rest;
  *   - the bulk insert under the imports and the Health Connect write drop
  *     them too, Health Connect answering `skipped` / `excluded`;
+ *   - `POST /api/measurements` drops a reading that names a synced source
+ *     (410 `measurement.excluded` when nothing is left), while a hand entry
+ *     is the person's own and always lands;
  *   - removing a rule lets new readings through again; what the range hid
  *     stays deleted;
  *   - the list answers the source's metrics with the rules, and another
@@ -16,6 +19,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { GET, POST } from "@/app/api/integrations/sync-exclusions/route";
 import { DELETE } from "@/app/api/integrations/sync-exclusions/[id]/route";
+import { POST as POST_MEASUREMENT } from "@/app/api/measurements/route";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import { HealthConnectSink } from "@/lib/import/health-connect/sink";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-external-measurement";
@@ -221,6 +225,60 @@ describe("sync exclusions", () => {
     );
     expect(twice.status).toBe(200);
     expect(twice.data.id).toBe(res.data.id);
+  });
+
+  it("keeps a singly posted Apple Health reading out, and lets a hand entry in", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    const res = await add<{ id: string }>(
+      { source: "APPLE_HEALTH", type: "PULSE", from: FROM, to: TO },
+      session,
+    );
+    expect(res.status).toBe(201);
+
+    const post = (body: unknown) =>
+      callRoute<unknown[]>(POST_MEASUREMENT, {
+        method: "POST",
+        route: "/api/measurements",
+        body,
+        auth: session,
+      });
+    const reading = (source: "APPLE_HEALTH" | "MANUAL", at: Date) => ({
+      type: "PULSE",
+      value: 61,
+      measuredAt: at.toISOString(),
+      source,
+    });
+
+    const single = await post(reading("APPLE_HEALTH", INSIDE));
+    expect(single.status).toBe(410);
+    expect(single.meta).toMatchObject({
+      errorCode: "measurement.excluded",
+      reason: "excluded",
+    });
+
+    // The array arm leaves the kept-out reading out and writes the rest.
+    const array = await post([
+      reading("APPLE_HEALTH", INSIDE),
+      reading("APPLE_HEALTH", OUTSIDE),
+    ]);
+    expect(array.status).toBe(201);
+    expect(array.data).toHaveLength(1);
+    const onlyInside = await post([reading("APPLE_HEALTH", INSIDE)]);
+    expect(onlyInside.status).toBe(410);
+
+    const manual = await post(reading("MANUAL", INSIDE));
+    expect(manual.status).toBe(201);
+
+    const rows = await prisma.measurement.findMany({
+      where: { userId: user.id, type: "PULSE" },
+      select: { source: true, measuredAt: true },
+      orderBy: { measuredAt: "asc" },
+    });
+    expect(rows).toEqual([
+      { source: "MANUAL", measuredAt: INSIDE },
+      { source: "APPLE_HEALTH", measuredAt: OUTSIDE },
+    ]);
   });
 
   it("lists the source's metrics with the rules, and keeps other accounts out", async () => {

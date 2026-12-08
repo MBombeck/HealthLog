@@ -23,6 +23,7 @@ import {
   type createMeasurementSchema,
 } from "@/lib/validations/measurement";
 import { isP2002 } from "@/lib/prisma-errors";
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
@@ -53,6 +54,32 @@ export interface ReadingWriter {
 
 /** A unique index already holds this reading. */
 export const DUPLICATE_READING = { duplicate: true } as const;
+
+/** Every reading in the write is one the person keeps out of its source's sync. */
+export const EXCLUDED_READING = { excluded: true } as const;
+
+/**
+ * The readings the person's sync exclusions let through, in request order. A
+ * hand-entered reading (`MANUAL`) is the person's own and never matched; any
+ * other source (`APPLE_HEALTH` posted singly, a bridge's `EXTERNAL`) goes
+ * through the same rules as the batch and the provider syncs.
+ */
+async function keptReadings<
+  T extends {
+    source: MeasurementSource;
+    measuredAt: Date;
+    type: MeasurementType;
+  },
+>(userId: string, rows: readonly T[]): Promise<T[]> {
+  if (rows.every((row) => row.source === "MANUAL")) return [...rows];
+  const { kept } = await withoutExcludedReadings(prisma, rows, (row) => ({
+    userId,
+    source: row.source,
+    type: row.type,
+    measuredAt: row.measuredAt,
+  }));
+  return kept;
+}
 
 /** What a hand-entry write stores, for a fresh row or a revived one. */
 type ReadingData = {
@@ -132,8 +159,41 @@ async function writeReading(
 export async function createReadings(
   writer: ReadingWriter,
   input: z.output<typeof createBatchMeasurementSchema>,
-): Promise<{ rows: MeasurementWithMirrorInput[] } | typeof DUPLICATE_READING> {
+): Promise<
+  | { rows: MeasurementWithMirrorInput[] }
+  | typeof DUPLICATE_READING
+  | typeof EXCLUDED_READING
+> {
   const { user, scoped } = writer;
+  const data: ReadingData[] = input.measurements.map((m) => ({
+    userId: user.id,
+    type: m.type as MeasurementType,
+    value: m.value,
+    unit: getUnitForType(m.type),
+    // The array arm too, not just the single create: this is the combined
+    // BP + Pulse path a bridge uses for a two-value reading; missing it here
+    // would leave exactly those rows attributed MANUAL and invisible to the
+    // badge and the source filter. `scoped` already implies `m.source` is
+    // undefined — the route refused otherwise — so this is the resolution,
+    // not an override.
+    source: (scoped
+      ? EXTERNAL_SOURCE
+      : (m.source ?? "MANUAL")) as MeasurementSource,
+    ingestTokenId: scoped ? writer.ingestTokenId : null,
+    measuredAt: m.measuredAt,
+    // The note is sealed at rest; the legacy plaintext column is written
+    // null for new rows.
+    notes: null,
+    notesEncrypted: encryptNote(m.notes ?? null),
+    glucoseContext: (m.glucoseContext as GlucoseContext | undefined) ?? null,
+    // Mirror the single-entry path so the multi-entry batch persists
+    // `deviceType` instead of silently dropping it.
+    deviceType: m.deviceType ?? null,
+  }));
+  // A reading kept out of its source's sync is left out; the rest are
+  // written and answered in request order.
+  const kept = await keptReadings(user.id, data);
+  if (kept.length === 0) return EXCLUDED_READING;
   // The caller has to be told which condition the batch hit. Untouched, a
   // duplicate escaped as an unhandled error and the batch answered 500,
   // which is indistinguishable from a server fault and is what every client
@@ -142,36 +202,7 @@ export async function createReadings(
   try {
     results = await prisma.$transaction(async (tx) => {
       const written: MeasurementWithMirrorInput[] = [];
-      for (const m of input.measurements) {
-        written.push(
-          await writeReading(tx, {
-            userId: user.id,
-            type: m.type as MeasurementType,
-            value: m.value,
-            unit: getUnitForType(m.type),
-            // The array arm too, not just the single create: this is the
-            // combined BP + Pulse path a bridge uses for a two-value reading;
-            // missing it here would leave exactly those rows attributed
-            // MANUAL and invisible to the badge and the source filter.
-            // `scoped` already implies `m.source` is undefined — the route
-            // refused otherwise — so this is the resolution, not an override.
-            source: (scoped
-              ? EXTERNAL_SOURCE
-              : (m.source ?? "MANUAL")) as MeasurementSource,
-            ingestTokenId: scoped ? writer.ingestTokenId : null,
-            measuredAt: m.measuredAt,
-            // The note is sealed at rest; the legacy plaintext column is
-            // written null for new rows.
-            notes: null,
-            notesEncrypted: encryptNote(m.notes ?? null),
-            glucoseContext:
-              (m.glucoseContext as GlucoseContext | undefined) ?? null,
-            // Mirror the single-entry path so the multi-entry batch persists
-            // `deviceType` instead of silently dropping it.
-            deviceType: m.deviceType ?? null,
-          }),
-        );
-      }
+      for (const row of kept) written.push(await writeReading(tx, row));
       return written;
     });
   } catch (err) {
@@ -184,7 +215,7 @@ export async function createReadings(
     ipAddress: writer.ipAddress,
     details: {
       count: results.length,
-      types: input.measurements.map((m) => m.type),
+      types: kept.map((m) => m.type),
     },
   });
 
@@ -192,7 +223,8 @@ export async function createReadings(
     action: { name: "measurement.create.batch" },
     meta: {
       count: results.length,
-      types: input.measurements.map((m) => m.type),
+      types: kept.map((m) => m.type),
+      excluded: data.length - kept.length,
     },
   });
 
@@ -206,7 +238,11 @@ export async function createReadings(
 export async function createReading(
   writer: ReadingWriter,
   input: z.output<typeof createMeasurementSchema>,
-): Promise<{ row: MeasurementWithMirrorInput } | typeof DUPLICATE_READING> {
+): Promise<
+  | { row: MeasurementWithMirrorInput }
+  | typeof DUPLICATE_READING
+  | typeof EXCLUDED_READING
+> {
   const { user, scoped } = writer;
   const {
     type,
@@ -219,30 +255,39 @@ export async function createReading(
     symptomsPresent,
   } = input;
 
+  const data: ReadingData = {
+    userId: user.id,
+    type: type as MeasurementType,
+    value,
+    unit: getUnitForType(type),
+    // Server-resolved under a scoped credential. `source` is necessarily the
+    // schema default here (the route refused any body that named one), so
+    // nothing a caller asserted is being discarded.
+    source: (scoped
+      ? EXTERNAL_SOURCE
+      : (source ?? "MANUAL")) as MeasurementSource,
+    ingestTokenId: scoped ? writer.ingestTokenId : null,
+    measuredAt,
+    // The note is sealed at rest; the legacy plaintext column is nulled.
+    notes: null,
+    notesEncrypted: encryptNote(notes ?? null),
+    glucoseContext: (glucoseContext as GlucoseContext | undefined) ?? null,
+    // The deviceType column already accepts client metadata from the batch
+    // route; the single-entry POST persists the tag too instead of silently
+    // dropping it.
+    deviceType: deviceType ?? null,
+  };
+  if ((await keptReadings(user.id, [data])).length === 0) {
+    annotate({
+      action: { name: "measurement.create" },
+      meta: { outcome: "excluded", type, source: data.source },
+    });
+    return EXCLUDED_READING;
+  }
+
   let measurement;
   try {
-    measurement = await writeReading(prisma, {
-      userId: user.id,
-      type: type as MeasurementType,
-      value,
-      unit: getUnitForType(type),
-      // Server-resolved under a scoped credential. `source` is necessarily
-      // the schema default here (the route refused any body that named
-      // one), so nothing a caller asserted is being discarded.
-      source: (scoped
-        ? EXTERNAL_SOURCE
-        : (source ?? "MANUAL")) as MeasurementSource,
-      ingestTokenId: scoped ? writer.ingestTokenId : null,
-      measuredAt,
-      // The note is sealed at rest; the legacy plaintext column is nulled.
-      notes: null,
-      notesEncrypted: encryptNote(notes ?? null),
-      glucoseContext: (glucoseContext as GlucoseContext | undefined) ?? null,
-      // The deviceType column already accepts client metadata from the
-      // batch route; the single-entry POST persists the tag too instead of
-      // silently dropping it.
-      deviceType: deviceType ?? null,
-    });
+    measurement = await writeReading(prisma, data);
   } catch (err) {
     // `isP2002` rather than `instanceof Prisma.PrismaClientKnownRequestError`.
     // The helper's own docblock says why it exists: the structural check

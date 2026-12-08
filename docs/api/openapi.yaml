@@ -6164,11 +6164,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "410":
-          description: "The `externalId` names an entry the person deleted in HealthLog. Nothing was written, and a re-post gets
-            the same answer: treat it as final and drop the entry from the outbox. `meta.errorCode` =
-            `measurement.deleted_in_healthlog`, `meta.reason` = `deleted_in_healthlog` (the word the bulk routes use per
-            entry), `meta.id` = the deleted row. An entry the app reported deleted in Apple Health (`DELETE
-            …/by-external-ids`) is written again instead."
+          description: "Nothing was written, and a re-post gets the same answer: treat it as final and drop the entry.
+            `meta.errorCode` = `measurement.deleted_in_healthlog` (`meta.reason` = `deleted_in_healthlog`, `meta.id` =
+            the deleted row) when a named sleep-stage `externalId` names an entry the person deleted in HealthLog;
+            `measurement.excluded` (`meta.reason` = `excluded`) when the person keeps the reading's source and metric
+            out of the sync, for every source but `MANUAL`. An array body answers 410 only when every reading in it is
+            kept out; otherwise the kept-out readings are left out of the write and of the answer."
           content:
             application/json:
               schema:
