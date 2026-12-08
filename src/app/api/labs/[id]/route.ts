@@ -95,6 +95,34 @@ export const GET = apiHandler(
   },
 );
 
+/**
+ * v1.18.9 — a row keeps its type. Editing `value` on a qualitative row or
+ * `valueText` on a numeric row would either leave both columns populated or
+ * strand the row in an ambiguous state. The cross-type edit is refused with a
+ * 422; types are switched by deleting and re-adding.
+ */
+function crossTypeRefusal(
+  existing: { valueText: string | null },
+  d: { value?: unknown; valueText?: unknown },
+) {
+  const rowIsQualitative = existing.valueText !== null;
+  if (rowIsQualitative && d.value !== undefined) {
+    return apiError(
+      "This is a qualitative reading. Edit its result text, not a numeric value",
+      422,
+      { errorCode: "labs.update.qualitativeExpected" },
+    );
+  }
+  if (!rowIsQualitative && d.valueText !== undefined) {
+    return apiError(
+      "This is a numeric reading. Edit its value, not a qualitative result",
+      422,
+      { errorCode: "labs.update.numericExpected" },
+    );
+  }
+  return null;
+}
+
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     // v1.37.0 — MANAGE. Correcting a transcribed lab result is the ordinary
@@ -170,25 +198,8 @@ export const PUT = apiHandler(
       );
     }
 
-    // v1.18.9 — a row keeps its type. Editing `value` on a qualitative row or
-    // `valueText` on a numeric row would either leave both columns populated or
-    // strand the row in an ambiguous state. Reject the cross-type edit with a
-    // 422 — switch types by deleting and re-adding.
-    const rowIsQualitative = existing.valueText !== null;
-    if (rowIsQualitative && d.value !== undefined) {
-      return apiError(
-        "This is a qualitative reading. Edit its result text, not a numeric value",
-        422,
-        { errorCode: "labs.update.qualitativeExpected" },
-      );
-    }
-    if (!rowIsQualitative && d.valueText !== undefined) {
-      return apiError(
-        "This is a numeric reading. Edit its value, not a qualitative result",
-        422,
-        { errorCode: "labs.update.numericExpected" },
-      );
-    }
+    const crossType = crossTypeRefusal(existing, d);
+    if (crossType) return crossType;
 
     // Build `data` field-by-field. `undefined` → leave the column untouched;
     // an explicit `null` on `panel` / `note` / a reference bound clears it.

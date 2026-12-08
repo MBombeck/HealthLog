@@ -135,6 +135,71 @@ function legacyActivityMeasuredAt(yyyymmdd: string): Date {
   return new Date(`${yyyymmdd}T12:00:00.000Z`);
 }
 
+/** One per-day activity value the sync wants to land. */
+interface PlannedRow {
+  type: MeasurementType;
+  measuredAt: Date;
+  /** The pre-v1.39.3 noon-UTC anchor of the same date. */
+  legacyMeasuredAt: Date;
+  value: number;
+  externalId: string;
+}
+
+/**
+ * One read for the whole batch: every existing WITHINGS / non-sleep row for a
+ * planned day, found by its stable `externalId` or, for a row written before
+ * it carried one, by the day's old noon-UTC slot. A match is rewritten in
+ * place, including its `measuredAt`, so a row written under the old anchor
+ * moves to local noon on the next sync rather than being duplicated beside it.
+ */
+async function storedActivityMatcher(userId: string, planned: PlannedRow[]) {
+  const slotKey = (type: MeasurementType, measuredAt: Date) =>
+    `${type}|${measuredAt.getTime()}`;
+  const existingRows = await prisma.measurement.findMany({
+    where: {
+      userId,
+      source: "WITHINGS",
+      sleepStage: null,
+      type: { in: [...new Set(planned.map((p) => p.type))] },
+      OR: [
+        { externalId: { in: planned.map((p) => p.externalId) } },
+        {
+          measuredAt: {
+            in: [
+              ...new Map(
+                planned.flatMap((p) => [
+                  [p.measuredAt.getTime(), p.measuredAt],
+                  [p.legacyMeasuredAt.getTime(), p.legacyMeasuredAt],
+                ]),
+              ).values(),
+            ],
+          },
+        },
+      ],
+    },
+    select: {
+      id: true,
+      type: true,
+      measuredAt: true,
+      externalId: true,
+      value: true,
+      deletedAt: true,
+      deletedByPersonAt: true,
+    },
+  });
+  type Existing = (typeof existingRows)[number];
+  const byExternalId = new Map<string, Existing>();
+  const bySlot = new Map<string, Existing>();
+  for (const row of existingRows) {
+    if (row.externalId) byExternalId.set(row.externalId, row);
+    bySlot.set(slotKey(row.type, row.measuredAt), row);
+  }
+  return (p: PlannedRow): Existing | undefined =>
+    byExternalId.get(p.externalId) ??
+    bySlot.get(slotKey(p.type, p.measuredAt)) ??
+    bySlot.get(slotKey(p.type, p.legacyMeasuredAt));
+}
+
 /**
  * Fetch activity entries from Withings for the given user. Returns
  * the raw entries (no DB write) so callers can compose the write
@@ -354,14 +419,6 @@ export async function syncUserActivity(
   // `(type, measuredAt)` slot has its `value` rewritten (the four-column
   // dedup keys on `(userId, type, measuredAt, source, sleepStage=null)`),
   // a fresh slot is inserted with the stable `externalId`.
-  interface PlannedRow {
-    type: MeasurementType;
-    measuredAt: Date;
-    /** The pre-v1.39.3 noon-UTC anchor of the same date. */
-    legacyMeasuredAt: Date;
-    value: number;
-    externalId: string;
-  }
   const collected: PlannedRow[] = [];
   // A day Health Mate holds from another app is that app's data. When the
   // app reaches HealthLog through its own integration (Apple Health, Health
@@ -435,64 +492,13 @@ export async function syncUserActivity(
   );
 
   if (planned.length > 0) {
-    const slotKey = (type: MeasurementType, measuredAt: Date) =>
-      `${type}|${measuredAt.getTime()}`;
-
     try {
-      // One read for the whole batch: every existing WITHINGS / non-sleep
-      // row for a planned day, found by its stable `externalId` or, for a
-      // row written before it carried one, by the day's old noon-UTC slot.
-      // A match is rewritten in place, including its `measuredAt`, so a row
-      // written under the old anchor moves to local noon on the next sync
-      // rather than being duplicated beside it.
-      const distinctTypes = [...new Set(planned.map((p) => p.type))];
-      const existingRows = await prisma.measurement.findMany({
-        where: {
-          userId,
-          source: "WITHINGS",
-          sleepStage: null,
-          type: { in: distinctTypes },
-          OR: [
-            { externalId: { in: planned.map((p) => p.externalId) } },
-            {
-              measuredAt: {
-                in: [
-                  ...new Map(
-                    planned.flatMap((p) => [
-                      [p.measuredAt.getTime(), p.measuredAt],
-                      [p.legacyMeasuredAt.getTime(), p.legacyMeasuredAt],
-                    ]),
-                  ).values(),
-                ],
-              },
-            },
-          ],
-        },
-        select: {
-          id: true,
-          type: true,
-          measuredAt: true,
-          externalId: true,
-          value: true,
-          deletedAt: true,
-          deletedByPersonAt: true,
-        },
-      });
-      type Existing = (typeof existingRows)[number];
-      const byExternalId = new Map<string, Existing>();
-      const bySlot = new Map<string, Existing>();
-      for (const row of existingRows) {
-        if (row.externalId) byExternalId.set(row.externalId, row);
-        bySlot.set(slotKey(row.type, row.measuredAt), row);
-      }
+      const findExisting = await storedActivityMatcher(userId, planned);
 
       const toCreate: PlannedRow[] = [];
       const toUpdate: Array<{ id: string; p: PlannedRow }> = [];
       for (const p of planned) {
-        const existing =
-          byExternalId.get(p.externalId) ??
-          bySlot.get(slotKey(p.type, p.measuredAt)) ??
-          bySlot.get(slotKey(p.type, p.legacyMeasuredAt));
+        const existing = findExisting(p);
         if (existing && deletedByPerson(existing)) {
           // A day the person deleted stays deleted.
           continue;

@@ -30,7 +30,7 @@
  * checked against.
  */
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
-import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
+import type { IsoWeekday } from "@/lib/week-start";
 import { COACH_ALL_TIME_TABLE_DAYS } from "@/lib/ai/coach/history-reach";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -75,8 +75,13 @@ import type {
 } from "@/lib/ai/coach/types";
 
 import { aggregationKind } from "./chart-spec";
+import {
+  dayKeyOfUtc,
+  monthKeyOf,
+  periodKeyOf,
+  periodKeys,
+} from "./period-keys";
 import { RESULT_TABLE_MAX_ROWS } from "./project";
-import { dateOnlyKey } from "@/lib/tz/date-only";
 
 /**
  * Sources the table tool leaves to their own tools: glucose needs its
@@ -174,44 +179,6 @@ export function resolveTableRange(args: {
           startOfLocalDayKey(shiftDateKey(toKey, 1), timeZone).getTime() - 1,
         );
   return { fromKey, toKey, from, to };
-}
-
-// ── Period keys ─────────────────────────────────────────────────────────
-
-/** `YYYY-MM-DD` of a UTC-midnight bucket timestamp (a day label). */
-function dayKeyOfUtc(ms: number): string {
-  return dateOnlyKey(new Date(ms));
-}
-
-function monthKeyOf(dayKey: string): string {
-  return dayKey.slice(0, 7);
-}
-
-function periodKeyOf(
-  dayKey: string,
-  granularity: CoachResultGranularity,
-  weekStart: IsoWeekday,
-): string {
-  if (granularity === "week") return weekStartOfDateKey(dayKey, weekStart);
-  if (granularity === "month") return monthKeyOf(dayKey);
-  return dayKey;
-}
-
-/** Every period key from `fromKey` to `toKey`, in order. */
-export function periodKeys(
-  fromKey: string,
-  toKey: string,
-  granularity: CoachResultGranularity,
-  weekStart: IsoWeekday,
-): string[] {
-  const out: string[] = [];
-  let cursor = fromKey;
-  while (cursor <= toKey) {
-    const key = periodKeyOf(cursor, granularity, weekStart);
-    if (out[out.length - 1] !== key) out.push(key);
-    cursor = shiftDateKey(cursor, 1);
-  }
-  return out;
 }
 
 // ── Series ──────────────────────────────────────────────────────────────
