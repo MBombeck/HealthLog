@@ -15,6 +15,7 @@ import { aliasNamesByMarker } from "@/lib/labs/biomarker-aliases";
 import { serialiseBiomarker } from "@/lib/labs/biomarker-dto";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
 import { matchAnalyteKey } from "@/lib/labs/analyte-match";
+import { unitsByMarker } from "@/lib/labs/biomarker-units";
 import { customPanelSuggestions } from "@/lib/labs/marker-category";
 import { annotate } from "@/lib/logging/context";
 import { createBiomarkerSchema } from "@/lib/validations/biomarkers";
@@ -55,6 +56,12 @@ export const GET = apiHandler(async () => {
 
   // v1.43 — every marker's other spellings, one read for the whole list.
   const aliases = await aliasNamesByMarker(prisma, user.id, rows);
+  // And every marker's further units with their factors.
+  const units = await unitsByMarker(
+    prisma,
+    user.id,
+    rows.map((row) => row.id),
+  );
 
   annotate({
     action: { name: "labs.biomarker.list" },
@@ -63,7 +70,12 @@ export const GET = apiHandler(async () => {
 
   return apiSuccess({
     biomarkers: rows.map((row) =>
-      serialiseBiomarker(row, aliases.get(row.id) ?? [], { soft: true }),
+      serialiseBiomarker(
+        row,
+        aliases.get(row.id) ?? [],
+        units.get(row.id) ?? [],
+        { soft: true },
+      ),
     ),
     // The person's own panel spellings, for the panel suggestions in the
     // marker form; catalog panels are offered there from the bundle.
@@ -142,5 +154,5 @@ async function postBiomarker(request: NextRequest) {
     meta: { biomarkerId: created.id },
   });
 
-  return apiSuccess(serialiseBiomarker(created, [], { soft: true }), 201);
+  return apiSuccess(serialiseBiomarker(created, [], [], { soft: true }), 201);
 }

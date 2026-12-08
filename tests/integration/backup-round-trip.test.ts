@@ -202,6 +202,7 @@ const COUNT_BACK: Record<
   Biomarker: (p, userId) => p.biomarker.count({ where: { userId } }),
   BiomarkerAlias: (p, userId) => p.biomarkerAlias.count({ where: { userId } }),
   BiomarkerMerge: (p, userId) => p.biomarkerMerge.count({ where: { userId } }),
+  BiomarkerUnit: (p, userId) => p.biomarkerUnit.count({ where: { userId } }),
   Allergy: (p, userId) => p.allergy.count({ where: { userId } }),
   FamilyHistoryEntry: (p, userId) =>
     p.familyHistoryEntry.count({ where: { userId } }),
@@ -2902,6 +2903,7 @@ const PORTABLE_COLUMN_ONLY_DR: Readonly<Record<string, string>> = {
     [
       "Biomarker",
       "BiomarkerAlias",
+      "BiomarkerUnit",
       "CustomMetric",
       "CustomMetricEntry",
       "CycleDayLog",

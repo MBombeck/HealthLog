@@ -754,6 +754,12 @@
             "name": "Ferr.",
             "source": "IMPORT_CHOICE"
           }
+        ],
+        "units": [
+          {
+            "unit": "µg/L",
+            "factor": 1
+          }
         ]
       }
     ],
@@ -1948,35 +1954,35 @@
       {
         "labResultId": "<id:13>",
         "documentId": "<id:20>",
-        "createdAt": "2026-05-07T19:04:00.000Z"
+        "createdAt": "2026-05-07T20:44:00.000Z"
       }
     ],
     "encounterMedicationLinks": [
       {
         "encounterId": "<id:24>",
         "medicationId": "<id:7>",
-        "createdAt": "2026-05-07T20:44:00.000Z"
+        "createdAt": "2026-05-07T22:24:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
         "encounterId": "<id:24>",
         "vaccinationId": "<id:27>",
-        "createdAt": "2026-05-07T22:24:00.000Z"
+        "createdAt": "2026-05-08T00:04:00.000Z"
       }
     ],
     "medicationDocumentLinks": [
       {
         "medicationId": "<id:7>",
         "documentId": "<id:20>",
-        "createdAt": "2026-05-08T00:04:00.000Z"
+        "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "medicationConditionLinks": [
       {
         "medicationId": "<id:7>",
         "episodeId": "<id:16>",
-        "createdAt": "2026-05-08T01:44:00.000Z"
+        "createdAt": "2026-05-08T03:24:00.000Z"
       }
     ],
     "mealEntries": [
@@ -2997,6 +3003,12 @@
             "name": "Ferr.",
             "source": "IMPORT_CHOICE"
           }
+        ],
+        "units": [
+          {
+            "unit": "µg/L",
+            "factor": 1
+          }
         ]
       }
     ],
@@ -3874,35 +3886,35 @@
       {
         "labResultId": "<id:13>",
         "documentId": "<id:20>",
-        "createdAt": "2026-05-07T19:04:00.000Z"
+        "createdAt": "2026-05-07T20:44:00.000Z"
       }
     ],
     "encounterMedicationLinks": [
       {
         "encounterId": "<id:24>",
         "medicationId": "<id:7>",
-        "createdAt": "2026-05-07T20:44:00.000Z"
+        "createdAt": "2026-05-07T22:24:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
         "encounterId": "<id:24>",
         "vaccinationId": "<id:27>",
-        "createdAt": "2026-05-07T22:24:00.000Z"
+        "createdAt": "2026-05-08T00:04:00.000Z"
       }
     ],
     "medicationDocumentLinks": [
       {
         "medicationId": "<id:7>",
         "documentId": "<id:20>",
-        "createdAt": "2026-05-08T00:04:00.000Z"
+        "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "medicationConditionLinks": [
       {
         "medicationId": "<id:7>",
         "episodeId": "<id:16>",
-        "createdAt": "2026-05-08T01:44:00.000Z"
+        "createdAt": "2026-05-08T03:24:00.000Z"
       }
     ],
     "coachConversations": [

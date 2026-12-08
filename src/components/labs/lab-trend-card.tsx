@@ -7,7 +7,7 @@ import { TileHeader } from "@/components/insights/tile-header";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
 import type { BiomarkerTrendDto } from "./types";
-import { labUnitText } from "@/lib/labs/dimensionless";
+import { labUnitDisplay } from "@/lib/labs/dimensionless";
 
 /**
  * v1.44 — the marker's slope over all its readings, and where that straight
@@ -36,7 +36,7 @@ export function LabTrendCard({
       : trend.slopePerYear < 0
         ? "falling"
         : "flat";
-  const shownUnit = labUnitText(unit);
+  const shownUnit = labUnitDisplay(unit);
   // A value without a unit fills the {unit} slot with a marker and drops it
   // together with the space before it, so no language keeps the gap ("0.3 .",
   // "0.3 씩").

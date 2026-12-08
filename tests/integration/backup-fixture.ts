@@ -18,6 +18,7 @@ import { sealLocation } from "@/lib/environment/location-cipher";
 import { encryptFactData, encryptFactProvenance } from "@/lib/documents/store";
 import { encryptWaveformToBytes } from "@/lib/withings/ecg-waveform-codec";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
+import { normaliseLabUnit } from "@/lib/labs/unit-normalise";
 import type { AuditColumn, AuditModel } from "./backup-column-audit";
 import { cookieJar } from "./mock-next-headers";
 
@@ -541,6 +542,16 @@ export async function seedEveryTwoEndedModel(
       name: "Ferr.",
       nameFolded: "ferr.",
       source: "IMPORT_CHOICE",
+    },
+  });
+  // A further unit the marker takes, with the factor the person set.
+  await prisma.biomarkerUnit.create({
+    data: {
+      userId: OWNER_ID,
+      biomarkerId: biomarker.id,
+      unit: "µg/L",
+      unitNormalised: normaliseLabUnit("µg/L"),
+      factor: 1,
     },
   });
   await prisma.biomarkerMerge.create({

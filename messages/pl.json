@@ -11269,7 +11269,6 @@
       "errorUnit": "Podaj jednostkę.",
       "errorUnitMismatch": "Ten wskaźnik jest prowadzony w {markerUnit}. Zmień jednostkę, jeśli wynik został źle odczytany, albo odznacz tę wartość.",
       "unitDiffersBadge": "Prowadzony w {markerUnit}; ten wynik podaje {unit}",
-      "unitConvertedBadge": "Zostanie zapisane jako {value} {markerUnit}, przeliczone z {statedValue} {unit}",
       "savedPartialUnitToast": "Zapisano {count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}. Nie zapisano, bo jednostka różni się od jednostki wskaźnika: {analytes}",
       "savedNothingUnitToast": "Nic nie zapisano: jednostka różni się od jednostki wskaźnika dla {analytes}",
       "saveFailed": "Nie udało się zapisać wyników. Spróbuj ponownie.",
@@ -11328,6 +11327,17 @@
       "addLabel": "Inna nazwa tego biomarkera",
       "add": "Dodaj",
       "alsoWritten": "Zapisywany też jako {aliases}"
+    },
+    "units": {
+      "title": "Inne jednostki",
+      "unitLabel": "Jednostka",
+      "factorLabel": "Współczynnik",
+      "factorLine": "1 {unit} = {factor} {markerUnit}",
+      "add": "Dodaj",
+      "remove": "Usuń {unit}",
+      "sameAsMarker": "{unit} to już jednostka tego biomarkera.",
+      "duplicate": "{unit} jest już na liście.",
+      "saveError": "Nie udało się zapisać jednostek. Spróbuj ponownie."
     },
     "merge": {
       "open": "Scal",

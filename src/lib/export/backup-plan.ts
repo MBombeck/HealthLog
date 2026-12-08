@@ -228,6 +228,7 @@ export const BACKED_UP_MODELS = [
   // introduces them (`src/lib/export/relation-links-backup.ts`).
   "BiomarkerAlias",
   "BiomarkerMerge",
+  "BiomarkerUnit", // A marker's unit factors, as `units[]` on the marker.
   "MedicationIngredient",
   "DawarichDay",
   "LabResultDocumentLink",
@@ -633,14 +634,13 @@ export const TWO_ENDED_MODELS = [
   // questionnaire over every module decision taken in Settings since. It is
   // carried and asserted, not defaulted.
   "OnboardingRecord",
-  // v1.43 — a marker's other spellings ride on the marker as
-  // `aliases[]`, and the merge ledger travels as its own list whose target is
-  // resolved by id or by name like a lab result's marker. Without the aliases a
-  // restored account is asked again at the next scan which marker each
-  // spelling belongs to; without the ledger a link to a merged marker reads as
-  // a plain 404 instead of leading to the marker it went into.
+  // A marker's other spellings and unit factors ride on it (`aliases[]`,
+  // `units[]`); without them the next scan asks again. The merge ledger is its
+  // own list, its target found by id or name; without it a merged marker's link
+  // is a plain 404.
   "BiomarkerAlias",
   "BiomarkerMerge",
+  "BiomarkerUnit",
   // v1.43 — the five relation links that close the relation matrix, carried
   // from the release that introduces them. Each is two ids and the instant it
   // was filed, so carrying them cost no more than owing them would have.

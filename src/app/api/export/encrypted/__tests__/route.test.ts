@@ -97,6 +97,7 @@ vi.mock("@/lib/db", () => ({
     labResult: { findMany: vi.fn().mockResolvedValue([]) },
     biomarker: { findMany: vi.fn().mockResolvedValue([]) },
     biomarkerAlias: { findMany: vi.fn().mockResolvedValue([]) },
+    biomarkerUnit: { findMany: vi.fn(async () => []) },
     biomarkerMerge: { findMany: vi.fn().mockResolvedValue([]) },
     labResultImportKey: { findMany: vi.fn().mockResolvedValue([]) },
     fhirImportedResource: { findMany: vi.fn().mockResolvedValue([]) },

@@ -15,6 +15,7 @@
  */
 import { z } from "zod/v4";
 
+import { MARKER_UNIT_LIMIT } from "@/lib/labs/biomarker-units";
 import { LAB_UNIT_DESCRIPTION } from "@/lib/labs/dimensionless";
 
 const requiredText = (max: number) => z.string().trim().min(1).max(max);
@@ -38,6 +39,20 @@ const optionalPanel = z
   .max(120)
   .optional()
   .or(z.literal("").transform(() => undefined));
+
+/**
+ * A further unit a marker takes readings in, with the factor
+ * the person set: one `unit` is `factor` of the marker's own unit.
+ */
+export const markerUnitSchema = z.object({
+  unit: requiredText(32).describe(LAB_UNIT_DESCRIPTION),
+  factor: z
+    .number()
+    .finite()
+    .positive()
+    .max(1e12)
+    .describe("How much of the marker's own unit one of this unit is."),
+});
 
 export const createBiomarkerSchema = z
   .object({
@@ -81,6 +96,17 @@ export const updateBiomarkerSchema = z
     // set: what is listed stays or is added, what is not is removed. Omitted
     // leaves them untouched, so an older client's PUT keeps them.
     aliases: z.array(z.string().trim().min(1).max(120)).max(50).optional(),
+    // The further units the marker takes readings in, as a
+    // whole set like the aliases. Omitted leaves them untouched; a unit
+    // change without them drops them, since each factor points into the old
+    // unit.
+    units: z
+      .array(markerUnitSchema)
+      .max(MARKER_UNIT_LIMIT)
+      .optional()
+      .describe(
+        "The further units readings may arrive in, each with its factor into the marker's unit. Replaces the whole set.",
+      ),
     // The person's yes to giving a marker without a unit its first
     // unit while numbers are linked: they take it and keep it. Without it the
     // edit is answered 409 `biomarkers.unit.confirmStamp` with the count.

@@ -11269,7 +11269,6 @@
       "errorUnit": "请填写单位。",
       "errorUnitMismatch": "这项指标以 {markerUnit} 追踪。若化验单被读错请修改单位，否则取消选择这条读数。",
       "unitDiffersBadge": "以 {markerUnit} 追踪；这份化验单写的是 {unit}",
-      "unitConvertedBadge": "已保存为 {value} {markerUnit}，由 {statedValue} {unit} 换算",
       "savedPartialUnitToast": "{count, plural, other {已保存 #条化验结果。}}未保存，因为单位与该指标不符：{analytes}",
       "savedNothingUnitToast": "没有保存：{analytes} 的单位与该指标不符",
       "saveFailed": "无法保存这些读数，请重试。",
@@ -11328,6 +11327,17 @@
       "addLabel": "这项生物标志物的另一个名称",
       "add": "添加",
       "alsoWritten": "其他写法：{aliases}"
+    },
+    "units": {
+      "title": "其他单位",
+      "unitLabel": "单位",
+      "factorLabel": "系数",
+      "factorLine": "1 {unit} = {factor} {markerUnit}",
+      "add": "添加",
+      "remove": "移除 {unit}",
+      "sameAsMarker": "{unit} 已是这项生物标志物的单位。",
+      "duplicate": "{unit} 已在列表中。",
+      "saveError": "无法保存这些单位，请重试。"
     },
     "merge": {
       "open": "合并",
