@@ -1230,6 +1230,7 @@ export async function seedContractAccount(
       contentHash: "0".repeat(64),
       contentChangedAt: new Date(),
       consentTextVersion: "1",
+      qrCode: true,
     }),
   );
   await prisma.walletPassRegistration.create({

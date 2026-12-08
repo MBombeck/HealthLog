@@ -1387,6 +1387,37 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a4
         "429": *a5
+    patch:
+      tags:
+        - Records
+      summary: Change the Apple Wallet pass
+      description: v1.51. Whether the live pass carries the QR code to the full card. The pass is rebuilt at once and its
+        devices are pushed, so the pass already in Wallet updates. 10 changes per account and hour (429
+        `emergency-card.rateLimited`). Cookie only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmergencyWalletAppleUpdate"
+      responses:
+        "200":
+          description: The pass as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyWalletAppleUpdated"
+        "400": *a11
+        "401": *a1
+        "403": *a17
+        "404":
+          description: No live pass (`emergency-card.wallet.none`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
     delete:
       tags:
         - Records
@@ -34098,9 +34129,19 @@ components:
         consentTextVersion:
           type: string
           maxLength: 20
+        qrCode:
+          type: boolean
       required:
         - fields
         - consentTextVersion
+      additionalProperties: false
+    EmergencyWalletAppleUpdate:
+      type: object
+      properties:
+        qrCode:
+          type: boolean
+      required:
+        - qrCode
       additionalProperties: false
     ReportSchedulePut:
       type: object
@@ -52629,6 +52670,10 @@ components:
           type:
             - string
             - "null"
+        qrCodeDefault:
+          type: boolean
+          description: "v1.51. Whether a new pass starts with the QR code: true when the operator configured a public https URL
+            for the instance. The owner chooses; `qrCode` on creation overrides it."
         pass:
           anyOf:
             - $ref: "#/components/schemas/EmergencyWalletPassSummary"
@@ -52644,6 +52689,7 @@ components:
         - canCreate
         - createPath
         - consentTextVersion
+        - qrCodeDefault
         - pass
       additionalProperties: false
       description: v1.50. The emergency card in Apple Wallet, resolved by the server for the record on screen. Render it; do
@@ -52722,6 +52768,10 @@ components:
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
           description: The last download by a device, Wallet or the app.
+        qrCode:
+          type: boolean
+          description: v1.51. The pass carries the QR code to the full card. Without it, the front shows the allergies, the
+            medications and the emergency contact instead. Changed with `PATCH /api/emergency-card/wallet/apple`.
         downloadPath:
           type: string
           const: /api/emergency-card/wallet/apple/pass
@@ -52735,6 +52785,7 @@ components:
         - voidedAt
         - voidReason
         - lastFetchedAt
+        - qrCode
         - downloadPath
       additionalProperties: false
       description: "The record's Apple Wallet pass without its secrets: never the link, never the authentication token."
@@ -52752,6 +52803,29 @@ components:
           required:
             - pass
             - downloadPath
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    EmergencyWalletAppleUpdated:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            pass:
+              $ref: "#/components/schemas/EmergencyWalletPassSummary"
+          required:
+            - pass
           additionalProperties: false
         error:
           type: "null"

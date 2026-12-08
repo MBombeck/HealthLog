@@ -15890,7 +15890,10 @@
       "status": "Status",
       "voidFooter": "QR-code ongeldig, geen gegevens",
       "pregnancyShort": "Week",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Medicijnen",
+      "contact": "Noodcontact",
+      "noteNoCode": "Ingevuld door de eigenaar, geen medisch document."
     },
     "fields": {
       "NAME": "Naam",
@@ -15918,6 +15921,7 @@
       "withdrawBody": "De QR-code werkt meteen niet meer, en de pas in Wallet laat dat zien.",
       "fieldsLabel": "Wat de pas toont",
       "expiryLabel": "Pas eindigt",
+      "qrCode": "QR-code naar de volledige kaart",
       "otherDevice": "Open deze pagina op je iPhone of Mac om deze kaart aan Wallet toe te voegen.",
       "error": "De pas kon niet worden gewijzigd. Probeer het opnieuw.",
       "consentTitle": "Ondertekend door het HealthLog-project",

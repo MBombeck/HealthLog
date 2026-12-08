@@ -15890,7 +15890,10 @@
       "status": "Statut",
       "voidFooter": "QR code invalide, plus de données",
       "pregnancyShort": "SA",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Médicaments",
+      "contact": "Contact d'urgence",
+      "noteNoCode": "Saisie par son titulaire, ce n'est pas un document médical."
     },
     "fields": {
       "NAME": "Nom",
@@ -15918,6 +15921,7 @@
       "withdrawBody": "Son code QR cesse aussitôt de fonctionner, et le pass dans Wallet l'indique.",
       "fieldsLabel": "Ce que montre le pass",
       "expiryLabel": "Fin du pass",
+      "qrCode": "Code QR vers la carte complète",
       "otherDevice": "Pour ajouter cette carte à Wallet, ouvrez cette page sur votre iPhone ou votre Mac.",
       "error": "Le pass n'a pas pu être modifié. Réessayez.",
       "consentTitle": "Signé par le projet HealthLog",

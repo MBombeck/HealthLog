@@ -15890,7 +15890,10 @@
       "status": "Status",
       "voidFooter": "Kod QR nieważny, brak danych",
       "pregnancyShort": "Tydzień",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Leki",
+      "contact": "Kontakt alarmowy",
+      "noteNoCode": "Wpisana przez właściciela, to nie jest dokument medyczny."
     },
     "fields": {
       "NAME": "Imię i nazwisko",
@@ -15918,6 +15921,7 @@
       "withdrawBody": "Jej kod QR od razu przestaje działać, a przepustka w Wallet to pokazuje.",
       "fieldsLabel": "Co pokazuje przepustka",
       "expiryLabel": "Koniec przepustki",
+      "qrCode": "Kod QR do pełnej karty",
       "otherDevice": "Aby dodać tę kartę do Wallet, otwórz tę stronę na iPhonie lub Macu.",
       "error": "Nie udało się zmienić przepustki. Spróbuj ponownie.",
       "consentTitle": "Podpisane przez projekt HealthLog",

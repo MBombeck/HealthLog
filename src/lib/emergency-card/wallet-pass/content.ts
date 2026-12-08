@@ -23,6 +23,11 @@
  * a phone in that language reads whole rows in its own words while the
  * owner's free text (a substance, a medication name, a note) stays as
  * entered.
+ *
+ * Without the QR code (v1.51, the owner's choice: the code links to this
+ * instance, which may not be reachable from outside), the front uses the
+ * code's room for what a helper needs without it: the medications and the
+ * emergency contact join the name, the short value and the warning.
  */
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { locales, type Locale } from "@/lib/i18n/config";
@@ -32,6 +37,7 @@ import { emergencyCardRows, type Translate } from "../rows";
 
 import {
   assertWalletPassJson,
+  FIELD_LIMITS,
   type PassField,
   type WalletPassJson,
 } from "./pass-json";
@@ -57,6 +63,8 @@ const FIELD_MAX = 22;
 const ALLERGY_MAX = 14;
 /** The poster footer: one whole sentence. */
 export const FOOTER_MAX = 38;
+/** The most characters of the emergency contact on a front without a code. */
+const CONTACT_MAX = 26;
 
 export type WalletSignerIdentity =
   | { kind: "relay" }
@@ -77,6 +85,8 @@ export interface WalletPassContentInput {
   origin: string;
   /** The QR link (`<origin>/e/hlm_…`). Not drawn on a voided pass. */
   linkUrl: string;
+  /** Whether the pass carries the QR code; without it the front says more. */
+  qrCode: boolean;
   /** The owner's calendar day the content last changed. */
   asOfDay: string;
   /** When the link stops working, or null. */
@@ -122,6 +132,44 @@ function cut(text: string, max: number): string {
   return all.length <= max
     ? all.join("")
     : `${all.slice(0, max - 1).join("")}…`;
+}
+
+/**
+ * Whole items, joined, as many as fit in `max`, the rest counted: "Metformin,
+ * Ramipril +2". An item is never cut in the middle without an ellipsis; only
+ * a first item longer than the room is cut, and then it ends in one.
+ */
+export function fitList(items: readonly string[], max: number): string {
+  const names = items.map((i) => i.trim()).filter(Boolean);
+  for (let k = names.length; k >= 1; k -= 1) {
+    const rest = names.length - k;
+    const text = `${names.slice(0, k).join(", ")}${rest > 0 ? ` +${rest}` : ""}`;
+    if (chars(text) <= max) return text;
+  }
+  if (names.length === 0) return "";
+  const plus = names.length > 1 ? ` +${names.length - 1}` : "";
+  return `${cut(names[0], max - chars(plus))}${plus}`;
+}
+
+/**
+ * The emergency contact's first line, or just its phone number when the
+ * line is too long and the number fits: the number is what a helper dials.
+ */
+export function contactValue(contacts: string, max: number): string | null {
+  const line = contacts
+    .split("\n")
+    .map((l) => l.trim())
+    .find(Boolean);
+  if (!line) return null;
+  if (chars(line) <= max) return line;
+  for (const m of line.matchAll(/[+0][\d \t\-/()]*/g)) {
+    const number = m[0].trim();
+    const digits = number.replace(/[ \t\-/()]/g, "");
+    if (/^(?:\+|0)\d{6,15}$/.test(digits) && chars(number) <= max) {
+      return number;
+    }
+  }
+  return cut(line, max);
 }
 
 /** A date field: Wallet formats it in the phone's language. */
@@ -257,6 +305,54 @@ function frontFacts(input: WalletPassContentInput, t: Translate): FrontFacts {
 }
 
 /**
+ * What a front without a QR code adds: the medications, by name, and the
+ * emergency contact. Each only when the card was asked for it.
+ */
+function noCodeDetails(
+  input: WalletPassContentInput,
+  t: Translate,
+): { medications: PassField | null; contact: PassField | null } {
+  const { view } = input;
+  const meds = has(view, "MEDICATIONS") ? (view.medications ?? []) : [];
+  const medsValue = fitList(
+    meds.map((m) => m.name),
+    FIELD_MAX,
+  );
+  const contact =
+    has(view, "CONTACTS") && view.contacts
+      ? contactValue(view.contacts, CONTACT_MAX)
+      : null;
+  return {
+    medications: medsValue
+      ? {
+          key: "medications",
+          label: t("emergencyCard.walletPass.medications"),
+          value: medsValue,
+        }
+      : null,
+    contact: contact
+      ? {
+          key: "contact",
+          label: t("emergencyCard.walletPass.contact"),
+          value: contact,
+        }
+      : null,
+  };
+}
+
+/** The fields in order, each key once. */
+function distinct(list: Array<PassField | null>): PassField[] {
+  const seen = new Set<string>();
+  const out: PassField[] = [];
+  for (const f of list) {
+    if (!f || seen.has(f.key)) continue;
+    seen.add(f.key);
+    out.push(f);
+  }
+  return out;
+}
+
+/**
  * The front's three places, filled by urgency (wallet-design §5.3):
  *
  *   L (left, wide)   the name; without it the most urgent warning; without
@@ -359,7 +455,9 @@ function about(input: WalletPassContentInput, t: Translate): PassField[] {
     {
       key: "m_note",
       label: t("emergencyCard.walletPass.noteLabel"),
-      value: t("emergencyCard.walletPass.note"),
+      value: input.qrCode
+        ? t("emergencyCard.walletPass.note")
+        : t("emergencyCard.walletPass.noteNoCode"),
     },
   ];
 }
@@ -409,6 +507,31 @@ function liveSections(
     facts.blood,
     facts.pregnancy?.generic ?? null,
   ].filter((f): f is PassField => f !== null && f.key !== left.key);
+  if (!input.qrCode) {
+    // The code's room: a second poster row and a full generic row of its own
+    // for the medications and the contact.
+    const { medications, contact } = noCodeDetails(input, t);
+    return {
+      ...common(t),
+      poster: {
+        headerFields: [asOf],
+        primaryFields: distinct([left, right, medications, contact]).slice(
+          0,
+          FIELD_LIMITS.posterNoCode.primaryFields,
+        ),
+        footerFields: footer ? [{ key: "alert", value: footer }] : [],
+        additionalInfoFields: medical,
+        backFields: back,
+      },
+      generic: {
+        headerFields: [asOf],
+        primaryFields: [left],
+        secondaryFields: row,
+        auxiliaryFields: distinct([medications, contact]),
+        backFields: [...medical, ...back],
+      },
+    };
+  }
   return {
     ...common(t),
     poster: {
@@ -540,7 +663,7 @@ export function buildPassContent(
     ...(input.expiresAt ? { expirationDate: w3c(input.expiresAt) } : {}),
     voided,
     ...WALLET_COLOURS,
-    ...(voided
+    ...(voided || !input.qrCode
       ? {}
       : {
           barcodes: [

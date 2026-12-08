@@ -12,6 +12,9 @@
  *            An expired pass is replaced: withdrawn in the same transaction,
  *            so its devices fetch the withdrawn version. A live one is 409.
  *            Cookie only, with a fresh proof of the person at the keyboard.
+ *   PATCH  → whether the live pass carries its QR code (v1.51). The pass is
+ *            rebuilt at once and its devices are pushed, so the pass in
+ *            Wallet follows without being added again. Cookie only.
  *   DELETE → withdraw it: the link stops answering, the pass is stamped and
  *            from then on downloads in its withdrawn version. Cookie only.
  *
@@ -37,6 +40,7 @@ import { EMERGENCY_WALLET_ASK_KEY } from "@/lib/daily/ask-intents";
 import { prisma } from "@/lib/db";
 import {
   emergencyWalletAppleCreateSchema,
+  emergencyWalletAppleUpdateSchema,
   normaliseFields,
 } from "@/lib/emergency-card/fields";
 import { cardCookieOnlyRefusal } from "@/lib/emergency-card/manage";
@@ -50,6 +54,7 @@ import {
   buildWalletPassFiles,
   hasLiveWalletPass,
   latestWalletPass,
+  refreshWalletPass,
   signerIdentityFor,
   toWalletPassSummary,
   voidWalletPass,
@@ -58,12 +63,16 @@ import {
 } from "@/lib/emergency-card/wallet-pass/service";
 import { WALLET_DOWNLOAD_PATH } from "@/lib/emergency-card/wallet-pass/constants";
 import {
+  enqueueWalletPassRefresh,
   enqueueWalletReadyPush,
   enqueueWalletVoidPush,
 } from "@/lib/emergency-card/wallet-pass/queues";
-import { voidExpiredWalletPasses } from "@/lib/emergency-card/wallet-pass/void";
+import {
+  livePassWhere,
+  voidExpiredWalletPasses,
+} from "@/lib/emergency-card/wallet-pass/void";
 import { createWalletPass } from "@/lib/emergency-card/wallet-pass/store";
-import { resolveOrigin } from "@/lib/http/origin";
+import { hasPublicHttpsAppUrl, resolveOrigin } from "@/lib/http/origin";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { withIdempotency } from "@/lib/idempotency";
 import { annotate } from "@/lib/logging/context";
@@ -170,6 +179,7 @@ export const POST = apiHandler(
       typeof parsed.data.expiresInDays === "number"
         ? new Date(now.getTime() + parsed.data.expiresInDays * DAY_MS)
         : null;
+    const qrCode = parsed.data.qrCode ?? hasPublicHttpsAppUrl();
     const minted = mintCardToken();
     const serialNumber = randomUUID();
     const { contentHash } = await buildWalletPassFiles({
@@ -185,6 +195,7 @@ export const POST = apiHandler(
       serialNumber,
       rawLinkToken: minted.raw,
       origin,
+      qrCode,
       contentChangedAt: now,
       expiresAt,
       voidedAt: null,
@@ -225,6 +236,7 @@ export const POST = apiHandler(
             readiness.signer === "RELAY"
               ? WALLET_RELAY_CONSENT_TEXT_VERSION
               : "local",
+          qrCode,
         });
       });
     } catch (err) {
@@ -241,6 +253,7 @@ export const POST = apiHandler(
         fields,
         expiresAt: expiresAt?.toISOString() ?? null,
         signer: readiness.signer,
+        qrCode,
       },
     });
 
@@ -259,6 +272,61 @@ export const POST = apiHandler(
     );
   }),
 );
+
+export const PATCH = apiHandler(async (request: NextRequest) => {
+  const auth = await requireGuardianAuth();
+  if (auth.authMethod !== "cookie") return cardCookieOnlyRefusal();
+  const { user, actor } = auth;
+  annotate({ action: { name: "emergency-card.wallet.update" } });
+
+  const rl = await checkRateLimit(
+    `emergency-card:wallet-update:${actor.id}`,
+    WALLET_MINT_LIMIT_PER_HOUR,
+    WALLET_WINDOW_MS,
+  );
+  if (!rl.allowed) {
+    return apiError("Too many Wallet pass changes, try again later", 429, {
+      errorCode: "emergency-card.rateLimited",
+    });
+  }
+
+  const parsed = await parseJsonBody(
+    request,
+    emergencyWalletAppleUpdateSchema,
+    { maxBytes: 1024 },
+  );
+  if (!parsed.ok) return parsed.error;
+  const { qrCode } = parsed.data;
+
+  const now = new Date();
+  const live = await prisma.walletPass.findFirst({
+    where: { userId: user.id, ...livePassWhere(now) },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, serialNumber: true, qrCode: true },
+  });
+  if (!live) return noWalletPass();
+
+  if (live.qrCode !== qrCode) {
+    await prisma.walletPass.update({
+      where: { id: live.id },
+      data: { qrCode },
+    });
+    // The new content now, so a download right after is the new pass and
+    // the web service lists it as changed; the refresh job pushes the
+    // devices, throttled like every other change.
+    await refreshWalletPass(live.id, now);
+    await enqueueWalletPassRefresh(live.id, 1);
+    await auditLog("emergency-card.wallet.update", {
+      userId: user.id,
+      details: { serialNumber: live.serialNumber, qrCode },
+    });
+  }
+  annotate({ meta: { wallet_qr_code: qrCode } });
+
+  const pass = await latestWalletPass(user.id);
+  if (!pass) throw new Error("the wallet pass is not there");
+  return apiSuccess({ pass: toWalletPassSummary(pass, now) });
+});
 
 export const DELETE = apiHandler(async () => {
   const auth = await requireGuardianAuth();

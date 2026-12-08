@@ -15890,7 +15890,10 @@
       "status": "Status",
       "voidFooter": "QR code void, no health data",
       "pregnancyShort": "Week",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Medications",
+      "contact": "Emergency contact",
+      "noteNoCode": "Entered by its owner, not a medical document."
     },
     "fields": {
       "NAME": "Name",
@@ -15918,6 +15921,7 @@
       "withdrawBody": "Its QR code stops working at once, and the pass in Wallet says so.",
       "fieldsLabel": "What the pass shows",
       "expiryLabel": "Pass ends",
+      "qrCode": "QR code to the full card",
       "otherDevice": "To add this card to Wallet, open this page on your iPhone or Mac.",
       "error": "The pass could not be changed. Try again.",
       "consentTitle": "Signed by the HealthLog project",
