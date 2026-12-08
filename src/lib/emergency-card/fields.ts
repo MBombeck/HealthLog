@@ -57,5 +57,15 @@ export const emergencyWalletAppleCreateSchema = z
      * value when the operator signs with their own Pass Type ID.
      */
     consentTextVersion: z.string().max(20),
+    /**
+     * Whether the pass carries the QR code to the full card. Omitted: the
+     * server's default (`EmergencyWalletApple.qrCodeDefault`).
+     */
+    qrCode: z.boolean().optional(),
   })
+  .strict();
+
+/** A change to the live pass: whether it carries the QR code (v1.51). */
+export const emergencyWalletAppleUpdateSchema = z
+  .object({ qrCode: z.boolean() })
   .strict();

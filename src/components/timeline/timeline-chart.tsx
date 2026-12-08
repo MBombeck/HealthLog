@@ -56,7 +56,8 @@ import type {
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useTranslations } from "@/lib/i18n/context";
 
-import { useItemWords, type ItemWordsFn } from "./item-words";
+import { useItemWords } from "./item-words";
+import { PointMark, SpanMark } from "./timeline-marks";
 import {
   LabLines,
   LabSeriesTable,
@@ -67,7 +68,6 @@ import { SeriesTable, TimelineTable, bucketText } from "./timeline-tables";
 import { TIMELINE_LANE_LABEL_KEY } from "./label-keys";
 import {
   bucketStart,
-  formatAtPrecision,
   formatMonthShort,
   formatMonthYear,
   timelineWeekStart,
@@ -77,23 +77,16 @@ import {
   LANE_COLOR,
   estimateTextWidth,
   fitText,
-  gridTicks,
-  todayLabelFits,
   wrapToWidth,
   layoutTimeline,
   zoomShape,
-  type PlacedPoint,
-  type PlacedSpan,
   type TimeWindow,
 } from "./timeline-geometry";
+import { gridTicks, type GridTick, todayLabelFits } from "./timeline-grid";
 import { dateAtPointer, stepSelection } from "./timeline-interaction";
 import { SERIES_HEIGHT } from "./series-geometry";
 import { SeriesRowLabel } from "./series-row-label";
-import {
-  formatSeriesValue,
-  type MeanPart,
-  type SeriesValueFormat,
-} from "./series-format";
+import { formatSeriesValue, type SeriesValueFormat } from "./series-format";
 
 export const LANE_ICON: Readonly<Record<TimelineLaneKey, LucideIcon>> = {
   life: Flag,
@@ -470,30 +463,7 @@ function ChartBody({
         />
       )}
 
-      {/* Grid and axis labels. */}
-      {ticks.map((tick) => (
-        <g key={tick.key}>
-          <line
-            x1={tick.x}
-            x2={tick.x}
-            y1={tick.major ? AXIS_HEIGHT - 6 : AXIS_HEIGHT}
-            y2={height}
-            stroke="var(--border)"
-            strokeOpacity={tick.major ? 0.9 : 0.45}
-          />
-          {tick.label && (
-            <text
-              x={tick.x + 6}
-              y={14}
-              fontSize={12}
-              fontWeight={500}
-              fill="var(--muted-foreground)"
-            >
-              {tick.label}
-            </text>
-          )}
-        </g>
-      ))}
+      <GridLines ticks={ticks} height={height} />
 
       {/* Lanes. */}
       {layout.lanes.map((lane, index) => {
@@ -648,6 +618,39 @@ function ChartBody({
       </g>
     </g>
   );
+}
+
+/** The grid: a line per tick down the whole chart, a label on the labelled ones. */
+function GridLines({
+  ticks,
+  height,
+}: {
+  ticks: readonly GridTick[];
+  height: number;
+}) {
+  return ticks.map((tick) => (
+    <g key={tick.key}>
+      <line
+        x1={tick.x}
+        x2={tick.x}
+        y1={tick.major ? AXIS_HEIGHT - 6 : AXIS_HEIGHT}
+        y2={height}
+        stroke="var(--border)"
+        strokeOpacity={tick.major ? 0.9 : 0.45}
+      />
+      {tick.label && (
+        <text
+          x={tick.x + 6}
+          y={14}
+          fontSize={12}
+          fontWeight={500}
+          fill="var(--muted-foreground)"
+        >
+          {tick.label}
+        </text>
+      )}
+    </g>
+  ));
 }
 
 /**
@@ -805,276 +808,4 @@ export function SeriesLines({
       })}
     </>
   );
-}
-
-/**
- * A bar's hover title: "Ramipril 5 mg: 12 Aug 2020 to 1 Jun 2021", or
- * "since 12 Aug 2020" while it runs on. A dose's piece of a medication's
- * bar names that dose and its own days.
- */
-function spanTitle(
-  span: PlacedSpan,
-  intl: string,
-  t: ReturnType<typeof useTranslations>["t"],
-  words: ItemWordsFn,
-): string {
-  const { item, segment } = span;
-  const { label, sub, tag } = words(item);
-  const name = [label, segment ? segment.dose : sub, tag ? `(${tag})` : null]
-    .filter(Boolean)
-    .join(" ");
-  const start = segment?.start ?? item.start;
-  const end = segment ? segment.end : item.open ? null : item.end;
-  const from = formatAtPrecision(start, item.precision, intl);
-  const when =
-    end === null
-      ? t("timeline.selection.since", { date: from })
-      : t("timeline.selection.range", {
-          from,
-          to: formatAtPrecision(end, item.precision, intl),
-        });
-  return `${name}: ${when}`;
-}
-
-export function SpanMark({
-  span,
-  color,
-  x0,
-  intl,
-  t,
-}: {
-  span: PlacedSpan;
-  color: string;
-  x0: number;
-  intl: string;
-  t: ReturnType<typeof useTranslations>["t"];
-}) {
-  const { item, xStart, xEnd, y } = span;
-  const words = useItemWords();
-  const title = spanTitle(span, intl, t, words);
-  if (span.pause) {
-    return (
-      <g data-kind="pause" data-item={item.id} data-row={span.row}>
-        <title>{title}</title>
-        <rect
-          x={xStart}
-          y={y - 4.5}
-          width={xEnd - xStart}
-          height={9}
-          rx={2}
-          fill="var(--card)"
-          stroke={color}
-          strokeDasharray="2 2"
-        />
-      </g>
-    );
-  }
-  const thick = item.open ? 3 : 7;
-  // Only a bar's first piece draws an unknown start, only its last an open
-  // end; a bar that is not cut is both.
-  const first = span.segment?.first ?? true;
-  const last = span.segment?.last ?? true;
-  return (
-    <g
-      data-kind={item.kind}
-      data-item={item.id}
-      data-dose={span.segment?.dose ?? undefined}
-      data-row={span.row}
-    >
-      <title>{title}</title>
-      {!item.startKnown && first && (
-        <line
-          x1={Math.max(x0, xStart - 28)}
-          x2={xStart}
-          y1={y}
-          y2={y}
-          stroke={color}
-          strokeWidth={3}
-          strokeDasharray="3 4"
-          opacity={0.6}
-        />
-      )}
-      <rect
-        x={xStart}
-        y={y - thick / 2}
-        width={Math.max(xEnd - xStart, 4)}
-        height={thick}
-        rx={thick / 2}
-        fill={color}
-        opacity={item.open ? 0.75 : 0.9}
-      />
-      {item.open && last && (
-        <path
-          d={`M${xEnd + 1} ${y - 4} l6 4 l-6 4z`}
-          fill={color}
-          opacity={0.75}
-        />
-      )}
-      {span.clippedLeft && item.startKnown && (
-        <rect
-          x={x0}
-          y={y - 4}
-          width={22}
-          height={8}
-          fill="url(#timeline-fade)"
-        />
-      )}
-    </g>
-  );
-}
-
-export function PointMark({
-  point,
-  color,
-  intl,
-}: {
-  point: PlacedPoint;
-  color: string;
-  intl: string;
-}) {
-  const { x, y, item, shape } = point;
-  const { label, sub, tag } = useItemWords()(item);
-  const title = `${[label, sub, tag ? `(${tag})` : null].filter(Boolean).join(" ")}: ${formatAtPrecision(item.start, item.precision, intl)}`;
-  let glyph: React.ReactNode;
-  switch (shape) {
-    case "diamond":
-      glyph = (
-        <rect
-          x={x - 5}
-          y={y - 5}
-          width={10}
-          height={10}
-          transform={`rotate(45 ${x} ${y})`}
-          fill="var(--card)"
-          stroke={color}
-          strokeWidth={1.6}
-        />
-      );
-      break;
-    case "square":
-      glyph = (
-        <rect
-          x={x - 4.5}
-          y={y - 4.5}
-          width={9}
-          height={9}
-          rx={2}
-          fill={color}
-        />
-      );
-      break;
-    case "tick":
-      glyph = (
-        <rect
-          x={x - 1}
-          y={y - 6}
-          width={2}
-          height={12}
-          rx={1}
-          fill={color}
-          opacity={0.7}
-        />
-      );
-      break;
-    case "ring":
-      glyph = (
-        <circle
-          cx={x}
-          cy={y}
-          r={3.5}
-          fill="var(--card)"
-          stroke={color}
-          strokeWidth={1.6}
-        />
-      );
-      break;
-    case "doseMark":
-      glyph = (
-        <line
-          x1={x}
-          x2={x}
-          y1={y - 6}
-          y2={y + 6}
-          stroke={color}
-          strokeWidth={2}
-        />
-      );
-      break;
-    default:
-      glyph = (
-        <circle
-          cx={x}
-          cy={y}
-          r={4}
-          fill={color}
-          stroke="var(--card)"
-          strokeWidth={1.5}
-        />
-      );
-  }
-  return (
-    <g data-kind={item.kind} data-item={item.id} data-row={point.row}>
-      <title>{title}</title>
-      {glyph}
-    </g>
-  );
-}
-
-/**
- * A means line with each value marked by its line's colour: "● 129/82 mmHg
- * ● 82,6 kg". The values stand apart by space, not by a separator glyph;
- * a screen reader hears a comma between them. The dot is decoration; the
- * text reads the same without it.
- *
- * Each dot and its value are one unit that never breaks: a line wraps only
- * between units (the caller's container is a wrapping flex row), so a dot
- * cannot stay behind at the end of a line while its value moves to the
- * next. The dot sits on the middle of the text line, and a name too long for
- * the row is cut short inside its unit. `lead` (the "Ø" in front of the
- * selection bar's means) rides in the first unit for the same reason.
- */
-export function MeanPartsLine({
-  parts,
-  seriesColor,
-  lead,
-}: {
-  parts: readonly MeanPart[];
-  seriesColor: (key: string) => string;
-  lead?: React.ReactNode;
-}) {
-  return parts.map((part, i) => (
-    <span
-      key={part.key}
-      data-series={part.key}
-      data-slot="timeline-mean-part"
-      // The readings behind a mean: a hover title, and the same words for a
-      // screen reader, but not on the line itself.
-      title={part.detail}
-      className="inline-flex max-w-full min-w-0 items-center gap-1 whitespace-nowrap"
-    >
-      {i === 0 && lead ? <span className="shrink-0">{lead}</span> : null}
-      {i > 0 ? <span className="sr-only">, </span> : null}
-      <span
-        data-slot="timeline-series-dot"
-        className="size-2 shrink-0 rounded-full"
-        style={{ background: seriesColor(part.key) }}
-        aria-hidden="true"
-      />
-      <span className="min-w-0 truncate">{part.text}</span>
-      {part.detail ? (
-        <span className="sr-only" data-slot="timeline-mean-detail">
-          {`, ${part.detail}`}
-        </span>
-      ) : null}
-    </span>
-  ));
-}
-
-/** The row the units of a `MeanPartsLine` wrap in: breaks only between them. */
-export const MEAN_PARTS_ROW =
-  "text-muted-foreground inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums";
-
-/** Inline style for a lane colour dot in HTML (chips, chronicle rails). */
-export function laneDotStyle(lane: TimelineLaneKey): React.CSSProperties {
-  return { background: LANE_COLOR[lane] };
 }

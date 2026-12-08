@@ -78,7 +78,16 @@
       "running": "Running",
       "done": "Done"
     },
-    "optionalMark": "(optional)"
+    "optionalMark": "(optional)",
+    "pagination": {
+      "label": "Pages",
+      "pageNumber": "Page number",
+      "pageOfTotal": "of {total}",
+      "first": "First page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "last": "Last page"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,13 +1078,6 @@
     "deleteConfirmTitle": "Delete measurement?",
     "deleteConfirmDescription": "This measurement will be deleted. You can undo this for a short moment afterwards.",
     "deleteConfirmDescriptionSynced": "This measurement will be deleted. It came from a connected service, so the next sync brings it back unless it is deleted there too. You can undo this for a short moment afterwards.",
-    "previousPage": "Previous page",
-    "nextPage": "Next page",
-    "firstPage": "First page",
-    "lastPage": "Last page",
-    "pageNumber": "Page number",
-    "pageOfTotal": "of {total}",
-    "pagination": "Pages",
     "dailyTotalCaption": "({count, plural, one {# sample} other {# samples}})",
     "openMetricInsights": "Open {type} insights",
     "sleepNapCaption": "incl. {count, plural, one {# nap} other {# naps}}",
@@ -1243,12 +1245,6 @@
     "shortTypeHeartRateVariability": "HRV (SDNN)",
     "deleteMatchingAction": "Delete all matching",
     "deleteMatchingConsequence": "Deleted measurements stay deleted, and no sync brings them back.",
-    "deleteMatchingType": "Type",
-    "deleteMatchingSource": "Source",
-    "deleteMatchingPeriod": "Period",
-    "deleteMatchingPeriodValue": "{from} to {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# types}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# source} other {# sources}}",
     "deleteMatchingNone": "Nothing here can be deleted.",
     "deleteMatchingChanged": "The matching measurements changed. Check the new count.",
     "deleteMatchingError": "The measurements could not be deleted",
@@ -1316,9 +1312,6 @@
     "invalidTimestamp": "Please select a valid time.",
     "deleteConfirmTitle": "Delete entry?",
     "deleteConfirmDescription": "This mood entry will be deleted. You can undo this for a short moment afterwards.",
-    "pageInfo": "Page {page} of {total}",
-    "previousPage": "Previous page",
-    "nextPage": "Next page",
     "loginRequired": "Please sign in to view mood entries.",
     "noteCollapse": "Collapse note",
     "noteExpand": "Show full note",
@@ -4226,7 +4219,7 @@
         "saveError": "The workout could not be saved",
         "deleteLabel": "Delete workout",
         "deleteConfirmTitle": "Delete this workout?",
-        "deleteConfirmDescription": "This workout will be removed for good, and a later sync will not bring it back.",
+        "deleteConfirmDescription": "This workout stays deleted, and no sync brings it back.",
         "deleted": "Workout deleted",
         "deleteError": "The workout could not be deleted",
         "errors": {
@@ -5291,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Pulse over the day",
-      "caption": "Averaged in 10-minute steps.",
       "hourlyNote": "Showing this day's hourly average; recent days show the full 10-minute detail.",
       "empty": "Not enough heart-rate readings for this day to show its shape yet.",
       "coverageOne": "Based on 1 reading across {hours} h.",
@@ -5427,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Last 7 days",
-        "source": "From Android usage data. Digital Wellbeing may count slightly differently.",
         "evening": "After 21:00, per day",
         "unlocks": "Unlocks per day",
         "categories": "By category",
@@ -6402,7 +6393,6 @@
           "title": "Homes",
           "description": "A coarse, city-level location, never a precise track. Weather and daylight are fetched for this place on days no location period applies, from the date you set it onward.",
           "none": "No home saved yet.",
-          "since": "Weather tracked from {date} onward. Earlier days stay empty until you add a location period.",
           "activeSince": "Active since {date}",
           "activate": "Make active",
           "activated": "Active home switched",
@@ -6519,7 +6509,7 @@
       "saveError": "Saving the date format failed."
     },
     "weekStart": {
-      "title": "Week starts on",
+      "title": "Week start",
       "auto": "Automatic (region)",
       "saved": "First day of the week saved",
       "saveError": "Saving the first day of the week failed."
@@ -7848,6 +7838,64 @@
       "moduleOffExplainer": "Documents are switched off, so the connection below is not used. You can still remove it.",
       "tokenNewAddress": "A new address needs the API token again."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Google Drive folder",
+        "folder": "Folder",
+        "folderPlaceholder": "Folder link or ID",
+        "key": "Service account key",
+        "keyChoose": "Choose key file",
+        "keySaved": "Key saved"
+      },
+      "server": {
+        "title": "Folder on this server",
+        "folder": "Folder",
+        "folderPlaceholder": "Path"
+      },
+      "readNow": "Read now",
+      "readStarted": "Reading the folder now.",
+      "saved": "Folder saved.",
+      "removed": "Folder removed.",
+      "remove": "Remove",
+      "removeTitle": "Remove this folder?",
+      "removeBody": "HealthLog stops reading it and forgets the key. Documents already imported stay.",
+      "outcome": {
+        "imported": "{count, plural, one {# new} other {# new}}",
+        "nothingNew": "nothing new",
+        "morePending": "{count, plural, one {# new, more to follow} other {# new, more to follow}}",
+        "authRefused": "key refused",
+        "apiDisabled": "Drive API switched off",
+        "keyMissing": "key missing",
+        "folderNotFound": "folder not found or not shared",
+        "notAFolder": "not a folder",
+        "rateLimited": "Google asked to slow down",
+        "upstreamError": "Drive answered with an error",
+        "unreachable": "Drive not reachable",
+        "rootMissing": "folder not available",
+        "quotaExceeded": "document storage full",
+        "unknown": "unknown"
+      },
+      "error": {
+        "invalidFolder": "Enter a Drive folder link or ID.",
+        "invalidKey": "This is not a service account key file.",
+        "keyRequired": "Choose the service account key file.",
+        "authRefused": "Google refused this key.",
+        "apiDisabled": "The Google Drive API is switched off in the key's project.",
+        "folderNotFound": "Folder not found. Share it with the service account.",
+        "notAFolder": "This is a file, not a folder.",
+        "rootMissing": "This folder is not available on the server.",
+        "rateLimited": "Too many attempts. Try again later.",
+        "upstreamError": "Google Drive answered with an error. Try again later.",
+        "unreachable": "Google Drive could not be reached.",
+        "saveFailed": "The folder could not be saved.",
+        "readFailed": "The folder could not be read now.",
+        "removeFailed": "The folder could not be removed.",
+        "loadFailed": "The folders could not be loaded.",
+        "invalidPath": "This folder is not inside the server's folder root.",
+        "serverNotFound": "Folder not found."
+      },
+      "guide": "Set up document folders"
+    },
     "emailChangePassword": "Current password (needed to change the email address)",
     "reproof": {
       "description": "This shares or exports your health data. Confirm it's you to continue.",
@@ -8090,7 +8138,7 @@
         "nightscout": "Continuous glucose",
         "dawarich": "Places and routes for context",
         "healthConnectFolder": "Health Connect export from WebDAV or Nextcloud",
-        "documentSources": "Documents from Paperless-ngx or Papra",
+        "documentSources": "Documents from Paperless-ngx, Papra, Google Drive or a server folder",
         "telegram": "A Telegram chat through your bot",
         "ntfy": "An ntfy topic",
         "webPush": "This browser",
@@ -11266,13 +11314,9 @@
       "printed": "as given in {unit}: {range}"
     },
     "match": {
-      "viaAlias": "by a name you chose before",
-      "viaCatalog": "recognized as a common abbreviation",
       "chooseLabel": "Belongs to",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "A new biomarker",
-      "rememberHint": "This name will be remembered for the next report.",
-      "chooseHint": "Pick a biomarker if this is one you already track."
+      "newMarkerOption": "A new biomarker"
     },
     "aliases": {
       "title": "Also written as",
@@ -11336,8 +11380,7 @@
       "interval": "95% interval of the yearly change: {lo} to {hi} {unit}."
     },
     "unit": {
-      "none": "No unit",
-      "noneHint": "For a ratio or an index such as INR or cholesterol/HDL."
+      "none": "No unit"
     },
     "filter": {
       "searchPlaceholder": "Search biomarkers…",
@@ -12843,7 +12886,8 @@
       "share": "Share",
       "labValuesLink": "View {count, plural, one {# lab result} other {# lab results}}",
       "saved": "Changes saved",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "sourceServerFolder": "a folder on this server"
     },
     "dropOverlay": {
       "title": "Drop files to upload",
@@ -15890,7 +15934,10 @@
       "status": "Status",
       "voidFooter": "QR code void, no health data",
       "pregnancyShort": "Week",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Medications",
+      "contact": "Emergency contact",
+      "noteNoCode": "Entered by its owner, not a medical document."
     },
     "fields": {
       "NAME": "Name",
@@ -15918,6 +15965,7 @@
       "withdrawBody": "Its QR code stops working at once, and the pass in Wallet says so.",
       "fieldsLabel": "What the pass shows",
       "expiryLabel": "Pass ends",
+      "qrCode": "QR code to the full card",
       "otherDevice": "To add this card to Wallet, open this page on your iPhone or Mac.",
       "error": "The pass could not be changed. Try again.",
       "consentTitle": "Signed by the HealthLog project",

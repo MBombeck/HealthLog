@@ -443,6 +443,17 @@
       ]
     },
     {
+      "name": "Document folder on this server",
+      "description": "The folder root an administrator may pick a document folder below. Unset, the server folder source is off. Optional.",
+      "required": false,
+      "variables": [
+        {
+          "name": "DOCUMENT_FOLDER_ROOT",
+          "purpose": "Absolute path inside the container, e.g. \"/srv/healthlog-inbox\" (mount the host folder there read-only). New PDFs and images in the chosen folder are imported every six hours; paths are resolved on real paths and a symlink out of the root is never followed; nothing is written or deleted."
+        }
+      ]
+    },
+    {
       "name": "Off-host backups",
       "description": "Required ALL-OR-NONE: any of these without the rest disables backups silently.",
       "required": false,

@@ -17,7 +17,10 @@
  * expression among its direct children, when it is lexically nested inside
  * a card element: `Card`, `CardContent`, `CardHeader`, `CardFooter`,
  * `SettingsCard`, `SettingsCardContent`, `InsightSectionCard`, `ListGroup`,
- * or any element whose name ends in `Card`.
+ * or any element whose name ends in `Card`. The text counts when a direct
+ * child is `{t("…")}`, also as a branch of `{cond ? t("…") : …}` or
+ * `{cond && t("…")}` (a chosen sentence is still a sentence; until 1.51 only
+ * the bare call counted, and a hint written as a choice slipped through).
  *
  * NOT FLAGGED: the same paragraph outside a card; a muted element whose
  * children are data (a number, a date, a name) rather than a `t()` call;
@@ -36,7 +39,11 @@
  * A paragraph whose text arrives through a variable (`{hint}`) or a nested
  * element (`<p><span>{t(…)}</span></p>` reports the span, not the p); a card
  * rendered by a component in another file, so the `<p>` sits in a
- * component that is only placed inside a card at its call site; muted
+ * component that is only placed inside a card at its call site; a
+ * hand-rolled shell (`bg-card … border … rounded-xl` on a div: counting those
+ * flags the sign-in, error and first-run screens, whose shell is the point);
+ * a sheet or dialog body (ResponsiveSheet, SheetContent), which are not
+ * cards; muted
  * styling applied through a variable rather than an inline class string; a
  * `<div>` used as a paragraph.
  */
@@ -134,6 +141,23 @@ function isTranslateCall(expr) {
   );
 }
 
+/**
+ * A translated sentence, also when it is chosen: `{cond ? t("a") : t("b")}`
+ * or `{cond && t("a")}`. A branch that is not a `t()` call (a variable, a
+ * number, `null`) does not count; one translated branch is enough.
+ */
+function isTranslated(expr) {
+  if (!expr) return false;
+  if (isTranslateCall(expr)) return true;
+  if (expr.type === "ConditionalExpression") {
+    return isTranslated(expr.consequent) || isTranslated(expr.alternate);
+  }
+  if (expr.type === "LogicalExpression") {
+    return isTranslated(expr.right);
+  }
+  return false;
+}
+
 /** @type {import("eslint").Rule.RuleModule} */
 module.exports = {
   meta: {
@@ -195,7 +219,7 @@ module.exports = {
         const translated = node.children.some(
           (child) =>
             child.type === "JSXExpressionContainer" &&
-            isTranslateCall(child.expression),
+            isTranslated(child.expression),
         );
         if (!translated) return;
 

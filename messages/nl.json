@@ -78,7 +78,16 @@
       "running": "Bezig",
       "done": "Klaar"
     },
-    "optionalMark": "(optioneel)"
+    "optionalMark": "(optioneel)",
+    "pagination": {
+      "label": "Pagina's",
+      "pageNumber": "Paginanummer",
+      "pageOfTotal": "van {total}",
+      "first": "Eerste pagina",
+      "previous": "Vorige pagina",
+      "next": "Volgende pagina",
+      "last": "Laatste pagina"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,13 +1078,6 @@
     "deleteConfirmTitle": "Meting verwijderen?",
     "deleteConfirmDescription": "Deze meting wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
     "deleteConfirmDescriptionSynced": "Deze meting wordt verwijderd. Ze komt van een gekoppelde dienst, dus de volgende synchronisatie haalt haar terug tenzij ze daar ook wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
-    "previousPage": "Vorige pagina",
-    "nextPage": "Volgende pagina",
-    "firstPage": "Eerste pagina",
-    "lastPage": "Laatste pagina",
-    "pageNumber": "Paginanummer",
-    "pageOfTotal": "van {total}",
-    "pagination": "Pagina's",
     "dailyTotalCaption": "({count, plural, one {# meting} other {# metingen}})",
     "openMetricInsights": "Inzichten voor {type} openen",
     "sleepNapCaption": "incl. {count, plural, one {# dutje} other {# dutjes}}",
@@ -1243,12 +1245,6 @@
     "shortTypeHeartRateVariability": "HRV (SDNN)",
     "deleteMatchingAction": "Alle resultaten verwijderen",
     "deleteMatchingConsequence": "Verwijderde metingen blijven verwijderd, en geen synchronisatie brengt ze terug.",
-    "deleteMatchingType": "Type",
-    "deleteMatchingSource": "Bron",
-    "deleteMatchingPeriod": "Periode",
-    "deleteMatchingPeriodValue": "{from} tot {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# typen}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# bron} other {# bronnen}}",
     "deleteMatchingNone": "Hier valt niets te verwijderen.",
     "deleteMatchingChanged": "De resultaten zijn veranderd. Controleer het nieuwe aantal.",
     "deleteMatchingError": "De metingen konden niet worden verwijderd",
@@ -1316,9 +1312,6 @@
     "invalidTimestamp": "Kies een geldig tijdstip.",
     "deleteConfirmTitle": "Registratie verwijderen?",
     "deleteConfirmDescription": "Deze stemmingsregistratie wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
-    "pageInfo": "Pagina {page} van {total}",
-    "previousPage": "Vorige pagina",
-    "nextPage": "Volgende pagina",
     "loginRequired": "Log in om stemmingsregistraties te bekijken.",
     "noteCollapse": "Notitie inklappen",
     "noteExpand": "Volledige notitie tonen",
@@ -5291,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Hartslag die dag",
-      "caption": "Gemiddeld in stappen van 10 minuten.",
       "hourlyNote": "Je ziet het uurgemiddelde van deze dag; recente dagen tonen het volledige detail per 10 minuten.",
       "empty": "Nog niet genoeg hartslagmetingen voor deze dag om het verloop te tonen.",
       "coverageOne": "Gebaseerd op 1 meting over {hours} u.",
@@ -5427,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Laatste 7 dagen",
-        "source": "Volgens de gebruiksgegevens van Android. Digitaal welzijn kan iets anders tellen.",
         "evening": "Na 21:00, per dag",
         "unlocks": "Ontgrendelingen per dag",
         "categories": "Per categorie",
@@ -6402,7 +6393,6 @@
           "title": "Thuislocaties",
           "description": "Een grove locatie op stadsniveau, nooit een exact spoor. Weer en daglicht worden voor deze plaats opgehaald op dagen waarvoor geen locatieperiode geldt, vanaf de datum waarop je de locatie instelt.",
           "none": "Nog geen thuislocatie opgeslagen.",
-          "since": "Weer wordt bijgehouden vanaf {date}. Eerdere dagen blijven leeg tot je een locatieperiode toevoegt.",
           "activeSince": "Actief sinds {date}",
           "activate": "Activeren",
           "activated": "Actieve thuislocatie gewisseld",
@@ -7848,6 +7838,64 @@
       "moduleOffExplainer": "Documenten zijn uitgeschakeld, dus de koppeling hieronder wordt niet gebruikt. Je kunt hem nog wel verwijderen.",
       "tokenNewAddress": "Voor een nieuw adres is het API-token opnieuw nodig."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Google Drive-map",
+        "folder": "Map",
+        "folderPlaceholder": "Maplink of ID",
+        "key": "Sleutel van serviceaccount",
+        "keyChoose": "Sleutelbestand kiezen",
+        "keySaved": "Sleutel opgeslagen"
+      },
+      "server": {
+        "title": "Map op deze server",
+        "folder": "Map",
+        "folderPlaceholder": "Pad"
+      },
+      "readNow": "Nu lezen",
+      "readStarted": "De map wordt nu gelezen.",
+      "saved": "Map opgeslagen.",
+      "removed": "Map verwijderd.",
+      "remove": "Verwijderen",
+      "removeTitle": "Deze map verwijderen?",
+      "removeBody": "HealthLog leest de map niet meer en vergeet de sleutel. Al geïmporteerde documenten blijven.",
+      "outcome": {
+        "imported": "{count, plural, one {# nieuw} other {# nieuw}}",
+        "nothingNew": "niets nieuws",
+        "morePending": "{count, plural, one {# nieuw, er volgt meer} other {# nieuw, er volgt meer}}",
+        "authRefused": "sleutel geweigerd",
+        "apiDisabled": "Drive-API uitgeschakeld",
+        "keyMissing": "sleutel ontbreekt",
+        "folderNotFound": "map niet gevonden of niet gedeeld",
+        "notAFolder": "geen map",
+        "rateLimited": "Google vraagt om te vertragen",
+        "upstreamError": "Drive gaf een fout",
+        "unreachable": "Drive niet bereikbaar",
+        "rootMissing": "map niet beschikbaar",
+        "quotaExceeded": "documentopslag vol",
+        "unknown": "onbekend"
+      },
+      "error": {
+        "invalidFolder": "Voer een Drive-maplink of ID in.",
+        "invalidKey": "Dit is geen sleutelbestand van een serviceaccount.",
+        "keyRequired": "Kies het sleutelbestand van het serviceaccount.",
+        "authRefused": "Google heeft deze sleutel geweigerd.",
+        "apiDisabled": "De Google Drive-API is uitgeschakeld in het project van de sleutel.",
+        "folderNotFound": "Map niet gevonden. Deel hem met het serviceaccount.",
+        "notAFolder": "Dit is een bestand, geen map.",
+        "rootMissing": "Deze map is niet beschikbaar op de server.",
+        "rateLimited": "Te veel pogingen. Probeer het later opnieuw.",
+        "upstreamError": "Google Drive gaf een fout. Probeer het later opnieuw.",
+        "unreachable": "Google Drive is niet bereikbaar.",
+        "saveFailed": "De map kon niet worden opgeslagen.",
+        "readFailed": "De map kon nu niet worden gelezen.",
+        "removeFailed": "De map kon niet worden verwijderd.",
+        "loadFailed": "De mappen konden niet worden geladen.",
+        "invalidPath": "Deze map staat niet in de maproot van de server.",
+        "serverNotFound": "Map niet gevonden."
+      },
+      "guide": "Documentmappen instellen"
+    },
     "emailChangePassword": "Huidig wachtwoord (nodig om het e-mailadres te wijzigen)",
     "reproof": {
       "description": "Hiermee deel of exporteer je je gezondheidsgegevens. Bevestig dat jij het bent om door te gaan.",
@@ -8090,7 +8138,7 @@
         "nightscout": "Continue glucose",
         "dawarich": "Plaatsen en routes als context",
         "healthConnectFolder": "Health Connect-export uit WebDAV of Nextcloud",
-        "documentSources": "Documenten uit Paperless-ngx of Papra",
+        "documentSources": "Documenten uit Paperless-ngx, Papra, Google Drive of een servermap",
         "telegram": "Een Telegram-chat via je bot",
         "ntfy": "Een ntfy-onderwerp",
         "webPush": "Deze browser",
@@ -11266,13 +11314,9 @@
       "printed": "zoals opgegeven in {unit}: {range}"
     },
     "match": {
-      "viaAlias": "via een naam die je eerder hebt gekozen",
-      "viaCatalog": "herkend als gangbare afkorting",
       "chooseLabel": "Hoort bij",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Een nieuwe biomarker",
-      "rememberHint": "Deze naam wordt onthouden voor het volgende rapport.",
-      "chooseHint": "Kies een biomarker als je deze al bijhoudt."
+      "newMarkerOption": "Een nieuwe biomarker"
     },
     "aliases": {
       "title": "Ook geschreven als",
@@ -11336,8 +11380,7 @@
       "interval": "95%-interval van de jaarlijkse verandering: {lo} tot {hi} {unit}."
     },
     "unit": {
-      "none": "Geen eenheid",
-      "noneHint": "Voor een verhouding of index zoals INR of cholesterol/HDL."
+      "none": "Geen eenheid"
     },
     "filter": {
       "searchPlaceholder": "Biomarkers zoeken…",
@@ -12843,7 +12886,8 @@
       "share": "Delen",
       "labValuesLink": "{count, plural, one {# labuitslag} other {# labuitslagen}} bekijken",
       "saved": "Wijzigingen opgeslagen",
-      "saving": "Opslaan…"
+      "saving": "Opslaan…",
+      "sourceServerFolder": "een map op deze server"
     },
     "dropOverlay": {
       "title": "Zet bestanden neer om te uploaden",
@@ -15890,7 +15934,10 @@
       "status": "Status",
       "voidFooter": "QR-code ongeldig, geen gegevens",
       "pregnancyShort": "Week",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Medicijnen",
+      "contact": "Noodcontact",
+      "noteNoCode": "Ingevuld door de eigenaar, geen medisch document."
     },
     "fields": {
       "NAME": "Naam",
@@ -15918,6 +15965,7 @@
       "withdrawBody": "De QR-code werkt meteen niet meer, en de pas in Wallet laat dat zien.",
       "fieldsLabel": "Wat de pas toont",
       "expiryLabel": "Pas eindigt",
+      "qrCode": "QR-code naar de volledige kaart",
       "otherDevice": "Open deze pagina op je iPhone of Mac om deze kaart aan Wallet toe te voegen.",
       "error": "De pas kon niet worden gewijzigd. Probeer het opnieuw.",
       "consentTitle": "Ondertekend door het HealthLog-project",

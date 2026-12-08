@@ -1,0 +1,279 @@
+{
+  "formatVersion": 1,
+  "passTypeIdentifier": "pass.dev.healthlog.emergency",
+  "teamIdentifier": "ABCDE12345",
+  "serialNumber": "3b2f8a5e-6c1d-4f7a-9b0e-2d4c6a8e1f35",
+  "authenticationToken": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "webServiceURL": "https://health.example.org/api/wallet/apple/",
+  "organizationName": "HealthLog",
+  "description": "Emergency card",
+  "logoText": "Emergency card",
+  "sharingProhibited": true,
+  "expirationDate": "2027-11-24T10:00:00Z",
+  "voided": false,
+  "backgroundColor": "rgb(138, 14, 36)",
+  "foregroundColor": "rgb(255, 255, 255)",
+  "labelColor": "rgb(255, 204, 211)",
+  "footerBackgroundColor": "rgb(58, 6, 16)",
+  "featuredActions": [
+    {
+      "identifier": "ice",
+      "type": "call",
+      "url": "tel:+491700000000"
+    }
+  ],
+  "posterGeneric": {
+    "headerFields": [
+      {
+        "key": "as_of",
+        "label": "As of",
+        "value": "2026-11-24T12:00:00Z",
+        "dateStyle": "PKDateStyleMedium",
+        "ignoresTimeZone": true
+      }
+    ],
+    "primaryFields": [
+      {
+        "key": "name",
+        "label": "Name",
+        "value": "Alex Example"
+      },
+      {
+        "key": "pregnancy",
+        "label": "Pregnancy",
+        "value": "Week 23+4"
+      },
+      {
+        "key": "medications",
+        "label": "Medications",
+        "value": "Insulin glargine +1"
+      },
+      {
+        "key": "contact",
+        "label": "Emergency contact",
+        "value": "+49 170 0000000"
+      }
+    ],
+    "footerFields": [
+      {
+        "key": "alert",
+        "value": "Severe allergy: Penicillin"
+      }
+    ],
+    "additionalInfoFields": [
+      {
+        "key": "f_blood_type",
+        "label": "Blood type",
+        "value": "A positive"
+      },
+      {
+        "key": "f_allergies",
+        "label": "Allergies",
+        "value": "Penicillin (severe): Hives\nPeanuts (moderate)\nLatex"
+      },
+      {
+        "key": "f_conditions",
+        "label": "Chronic conditions",
+        "value": "Type 1 diabetes"
+      },
+      {
+        "key": "f_medications",
+        "label": "Current medications",
+        "value": "Insulin glargine 20 IU at night\nRamipril 5 mg"
+      },
+      {
+        "key": "f_pregnancy",
+        "label": "Pregnancy",
+        "value": "Pregnant, week 23+4. Due date March 20, 2027"
+      },
+      {
+        "key": "f_implants",
+        "label": "Implants and devices",
+        "value": "Insulin pump"
+      },
+      {
+        "key": "f_contacts",
+        "label": "Emergency contacts",
+        "value": "Sam Example (partner) +49 170 0000000\nRiver Example 030 / 000 000",
+        "dataDetectorTypes": [
+          "PKDataDetectorTypePhoneNumber"
+        ]
+      },
+      {
+        "key": "f_advance_directive",
+        "label": "Advance directive",
+        "value": "Exists"
+      },
+      {
+        "key": "f_organ_donor",
+        "label": "Organ donor",
+        "value": "Yes"
+      },
+      {
+        "key": "f_note",
+        "label": "Additional notes",
+        "value": "Carries glucose tablets in the \"left\" pocket"
+      },
+      {
+        "key": "f_date_of_birth",
+        "label": "Date of birth",
+        "value": "May 17, 1990"
+      }
+    ],
+    "backFields": [
+      {
+        "key": "m_valid",
+        "label": "Valid until",
+        "value": "2027-11-24T12:00:00Z",
+        "dateStyle": "PKDateStyleMedium",
+        "ignoresTimeZone": true
+      },
+      {
+        "key": "m_issuer",
+        "label": "Issued by",
+        "value": "health.example.org",
+        "attributedValue": "<a href=\"https://health.example.org\">health.example.org</a>"
+      },
+      {
+        "key": "m_signer",
+        "label": "Signed by",
+        "value": "HealthLog project, healthlog.dev"
+      },
+      {
+        "key": "m_note",
+        "label": "Please note",
+        "value": "Entered by its owner, not a medical document."
+      }
+    ]
+  },
+  "generic": {
+    "headerFields": [
+      {
+        "key": "as_of",
+        "label": "As of",
+        "value": "2026-11-24T12:00:00Z",
+        "dateStyle": "PKDateStyleMedium",
+        "ignoresTimeZone": true
+      }
+    ],
+    "primaryFields": [
+      {
+        "key": "name",
+        "label": "Name",
+        "value": "Alex Example"
+      }
+    ],
+    "secondaryFields": [
+      {
+        "key": "allergy",
+        "label": "Severe allergy",
+        "value": "Penicillin"
+      },
+      {
+        "key": "blood",
+        "label": "Blood type",
+        "value": "A positive"
+      },
+      {
+        "key": "pregnancy",
+        "label": "Week",
+        "value": "23+4"
+      }
+    ],
+    "auxiliaryFields": [
+      {
+        "key": "medications",
+        "label": "Medications",
+        "value": "Insulin glargine +1"
+      },
+      {
+        "key": "contact",
+        "label": "Emergency contact",
+        "value": "+49 170 0000000"
+      }
+    ],
+    "backFields": [
+      {
+        "key": "f_blood_type",
+        "label": "Blood type",
+        "value": "A positive"
+      },
+      {
+        "key": "f_allergies",
+        "label": "Allergies",
+        "value": "Penicillin (severe): Hives\nPeanuts (moderate)\nLatex"
+      },
+      {
+        "key": "f_conditions",
+        "label": "Chronic conditions",
+        "value": "Type 1 diabetes"
+      },
+      {
+        "key": "f_medications",
+        "label": "Current medications",
+        "value": "Insulin glargine 20 IU at night\nRamipril 5 mg"
+      },
+      {
+        "key": "f_pregnancy",
+        "label": "Pregnancy",
+        "value": "Pregnant, week 23+4. Due date March 20, 2027"
+      },
+      {
+        "key": "f_implants",
+        "label": "Implants and devices",
+        "value": "Insulin pump"
+      },
+      {
+        "key": "f_contacts",
+        "label": "Emergency contacts",
+        "value": "Sam Example (partner) +49 170 0000000\nRiver Example 030 / 000 000",
+        "dataDetectorTypes": [
+          "PKDataDetectorTypePhoneNumber"
+        ]
+      },
+      {
+        "key": "f_advance_directive",
+        "label": "Advance directive",
+        "value": "Exists"
+      },
+      {
+        "key": "f_organ_donor",
+        "label": "Organ donor",
+        "value": "Yes"
+      },
+      {
+        "key": "f_note",
+        "label": "Additional notes",
+        "value": "Carries glucose tablets in the \"left\" pocket"
+      },
+      {
+        "key": "f_date_of_birth",
+        "label": "Date of birth",
+        "value": "May 17, 1990"
+      },
+      {
+        "key": "m_valid",
+        "label": "Valid until",
+        "value": "2027-11-24T12:00:00Z",
+        "dateStyle": "PKDateStyleMedium",
+        "ignoresTimeZone": true
+      },
+      {
+        "key": "m_issuer",
+        "label": "Issued by",
+        "value": "health.example.org",
+        "attributedValue": "<a href=\"https://health.example.org\">health.example.org</a>"
+      },
+      {
+        "key": "m_signer",
+        "label": "Signed by",
+        "value": "HealthLog project, healthlog.dev"
+      },
+      {
+        "key": "m_note",
+        "label": "Please note",
+        "value": "Entered by its owner, not a medical document."
+      }
+    ]
+  }
+}

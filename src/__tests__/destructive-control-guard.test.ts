@@ -340,7 +340,7 @@ const REGISTRY: DestructiveEntry[] = [
     destroys:
       "a saved home that is not active; the days it counted for keep their own copy of the place",
     recovery: "permanent",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/web-push-card.tsx",
@@ -894,6 +894,13 @@ const REGISTRY: DestructiveEntry[] = [
       "the stored Paperless-ngx or Papra address and API token; documents already imported stay in the vault — reconnecting means typing the token again",
     recovery: "permanent",
     confirm: ["AlertDialog"],
+  },
+  {
+    file: "components/settings/integrations/document-folders-card.tsx",
+    destroys:
+      "the chosen Google Drive or server folder and the stored service account key; documents already imported stay in the vault, and the key file has to be chosen again",
+    recovery: "permanent",
+    confirm: ["ConfirmButton"],
   },
 ];
 

@@ -366,6 +366,17 @@ async function main() {
     ),
   );
 
+  // ───── Folder sources (String, nullable) ─────
+  // Column: "serviceAccountKeyEncrypted" — a Google service account key. A
+  // server folder carries NULL and is skipped by `shouldRotate`.
+  results.push(
+    await rotateStringColumn(
+      "DocumentFolderSource",
+      "serviceAccountKeyEncrypted",
+      prisma.documentFolderSource,
+    ),
+  );
+
   // ───── Apple Wallet passes (String) ─────
   // A WALLET link's raw token, and a device's pass push token. CARD links
   // carry NULL and are skipped by `shouldRotate`.

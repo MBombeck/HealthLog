@@ -11,13 +11,12 @@
  * A choice is remembered by the server as another spelling of the marker, so
  * the next report from the same lab matches on its own.
  *
- * Nothing is computed here: the match, its kind and the suggestions all come
- * from the review DTO.
+ * Nothing is computed here: the match and the suggestions come from the
+ * review DTO. A match under the printed name says nothing (the field above
+ * shows it); one under another name, and a new marker, are one meta line.
  */
 import { useId } from "react";
-import { FilePlus2, Link2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useTranslations } from "@/lib/i18n/context";
@@ -33,9 +32,15 @@ export interface MarkerSuggestionDto {
 /** The value for "a new marker" in the choice. */
 const NEW_MARKER = "";
 
+/** Whether two names read the same, case and spacing aside. */
+function sameName(a: string, b: string): boolean {
+  const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+  return norm(a) === norm(b);
+}
+
 export function MarkerMatchField({
   matchedName,
-  matchKind,
+  analyte,
   suggestions,
   chosenId,
   onChoose,
@@ -43,7 +48,8 @@ export function MarkerMatchField({
 }: {
   /** The marker the server matched, by name; null when nothing matched. */
   matchedName: string | null;
-  matchKind: "name" | "alias" | "catalog" | null;
+  /** The name as the report prints it, shown in the field above. */
+  analyte: string;
   suggestions: readonly MarkerSuggestionDto[];
   /** The suggestion the person picked, or null for a new marker. */
   chosenId: string | null;
@@ -55,40 +61,25 @@ export function MarkerMatchField({
   const selectId = useId();
 
   if (matchedName !== null) {
+    // The analyte field already shows the name; a line only when the value
+    // goes to a marker under another name, as a meta line, not a chip.
+    if (sameName(matchedName, analyte)) return null;
     return (
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge
-          variant="outline"
-          className="text-muted-foreground max-w-full"
-          title={t("labs.ocr.linksExisting", { name: matchedName })}
-          data-slot={`${slot}-matched`}
-        >
-          <Link2 aria-hidden />
-          <span className="truncate">
-            {t("labs.ocr.linksExisting", { name: matchedName })}
-          </span>
-        </Badge>
-        {matchKind === "alias" || matchKind === "catalog" ? (
-          <span className="text-muted-foreground text-xs">
-            {matchKind === "alias"
-              ? t("labs.match.viaAlias")
-              : t("labs.match.viaCatalog")}
-          </span>
-        ) : null}
-      </div>
+      <p
+        className="text-muted-foreground truncate text-xs"
+        title={matchedName}
+        data-slot={`${slot}-matched`}
+      >
+        {t("labs.ocr.linksExisting", { name: matchedName })}
+      </p>
     );
   }
 
   if (suggestions.length === 0) {
     return (
-      <Badge
-        variant="outline"
-        className="text-muted-foreground"
-        data-slot={`${slot}-new`}
-      >
-        <FilePlus2 aria-hidden />
+      <p className="text-muted-foreground text-xs" data-slot={`${slot}-new`}>
         {t("labs.ocr.newBiomarker")}
-      </Badge>
+      </p>
     );
   }
 
@@ -117,9 +108,6 @@ export function MarkerMatchField({
         ))}
         <option value={NEW_MARKER}>{t("labs.match.newMarkerOption")}</option>
       </NativeSelect>
-      <p className="text-muted-foreground text-xs">
-        {chosenId ? t("labs.match.rememberHint") : t("labs.match.chooseHint")}
-      </p>
     </div>
   );
 }

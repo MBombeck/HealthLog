@@ -78,7 +78,16 @@
       "running": "Läuft",
       "done": "Fertig"
     },
-    "optionalMark": "(optional)"
+    "optionalMark": "(optional)",
+    "pagination": {
+      "label": "Seiten",
+      "pageNumber": "Seitenzahl",
+      "pageOfTotal": "von {total}",
+      "first": "Erste Seite",
+      "previous": "Vorherige Seite",
+      "next": "Nächste Seite",
+      "last": "Letzte Seite"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,13 +1078,6 @@
     "deleteConfirmTitle": "Messwert löschen?",
     "deleteConfirmDescription": "Dieser Messwert wird gelöscht. Direkt danach kannst du das kurz rückgängig machen.",
     "deleteConfirmDescriptionSynced": "Dieser Messwert wird gelöscht. Er stammt aus einem verbundenen Dienst, deshalb holt ihn die nächste Synchronisierung zurück, wenn er dort nicht ebenfalls gelöscht wird. Direkt danach kannst du das kurz rückgängig machen.",
-    "previousPage": "Vorherige Seite",
-    "nextPage": "Nächste Seite",
-    "firstPage": "Erste Seite",
-    "lastPage": "Letzte Seite",
-    "pageNumber": "Seitenzahl",
-    "pageOfTotal": "von {total}",
-    "pagination": "Seiten",
     "dailyTotalCaption": "({count, plural, one {# Einzelwert} other {# Einzelwerte}})",
     "openMetricInsights": "{type} in Insights öffnen",
     "sleepNapCaption": "inkl. {count, plural, one {# Nickerchen} other {# Nickerchen}}",
@@ -1243,12 +1245,6 @@
     "shortTypeHeartRateVariability": "HRV (SDNN)",
     "deleteMatchingAction": "Alle Treffer löschen",
     "deleteMatchingConsequence": "Gelöschte Messwerte bleiben gelöscht, auch ein Sync bringt sie nicht zurück.",
-    "deleteMatchingType": "Typ",
-    "deleteMatchingSource": "Quelle",
-    "deleteMatchingPeriod": "Zeitraum",
-    "deleteMatchingPeriodValue": "{from} bis {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# Typ} other {# Typen}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# Quelle} other {# Quellen}}",
     "deleteMatchingNone": "Hier lässt sich nichts löschen.",
     "deleteMatchingChanged": "Die Treffer haben sich geändert. Bitte die neue Anzahl prüfen.",
     "deleteMatchingError": "Die Messwerte konnten nicht gelöscht werden",
@@ -1316,9 +1312,6 @@
     "invalidTimestamp": "Wähle einen gültigen Zeitpunkt.",
     "deleteConfirmTitle": "Eintrag löschen?",
     "deleteConfirmDescription": "Dieser Stimmungseintrag wird gelöscht. Direkt danach kannst du das kurz rückgängig machen.",
-    "pageInfo": "Seite {page} von {total}",
-    "previousPage": "Vorherige Seite",
-    "nextPage": "Nächste Seite",
     "loginRequired": "Bitte anmelden, um Stimmungseinträge zu sehen.",
     "noteCollapse": "Notiz einklappen",
     "noteExpand": "Notiz vollständig anzeigen",
@@ -4226,7 +4219,7 @@
         "saveError": "Das Training konnte nicht gespeichert werden",
         "deleteLabel": "Training löschen",
         "deleteConfirmTitle": "Dieses Training löschen?",
-        "deleteConfirmDescription": "Das Training wird endgültig entfernt, und auch ein späterer Sync bringt es nicht zurück.",
+        "deleteConfirmDescription": "Das Training bleibt gelöscht, auch ein Sync bringt es nicht zurück.",
         "deleted": "Training gelöscht",
         "deleteError": "Das Training konnte nicht gelöscht werden",
         "errors": {
@@ -5291,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Puls über den Tag",
-      "caption": "Gemittelt in 10-Minuten-Schritten.",
       "hourlyNote": "Stündlicher Durchschnitt für diesen Tag; aktuelle Tage zeigen das volle 10-Minuten-Detail.",
       "empty": "Für diesen Tag noch nicht genug Pulswerte, um den Tagesverlauf zu zeigen.",
       "coverageOne": "Basierend auf 1 Messung über {hours} h.",
@@ -5427,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Letzte 7 Tage",
-        "source": "Nach Android-Nutzungsdaten. Digital Wellbeing zählt teils etwas anders.",
         "evening": "Nach 21 Uhr, pro Tag",
         "unlocks": "Entsperrungen pro Tag",
         "categories": "Nach Kategorie",
@@ -6402,7 +6393,6 @@
           "title": "Heimatorte",
           "description": "Ein grober Standort auf Stadtebene, niemals eine genaue Spur. Wetter und Tageslicht werden für diesen Ort an Tagen ohne Ortszeitraum abgerufen, ab dem Tag der Festlegung.",
           "none": "Noch kein Heimatort gespeichert.",
-          "since": "Wetter wird ab {date} erfasst. Frühere Tage bleiben leer, bis du einen Ortszeitraum hinzufügst.",
           "activeSince": "Aktiv seit {date}",
           "activate": "Aktivieren",
           "activated": "Aktiver Heimatort gewechselt",
@@ -7848,6 +7838,64 @@
       "moduleOffExplainer": "Dokumente sind ausgeschaltet, die Verbindung unten wird daher nicht genutzt. Du kannst sie weiterhin entfernen.",
       "tokenNewAddress": "Für eine neue Adresse wird das API-Token erneut gebraucht."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Google-Drive-Ordner",
+        "folder": "Ordner",
+        "folderPlaceholder": "Ordnerlink oder ID",
+        "key": "Dienstkonto-Schlüssel",
+        "keyChoose": "Schlüsseldatei wählen",
+        "keySaved": "Schlüssel gespeichert"
+      },
+      "server": {
+        "title": "Ordner auf diesem Server",
+        "folder": "Ordner",
+        "folderPlaceholder": "Pfad"
+      },
+      "readNow": "Jetzt lesen",
+      "readStarted": "Der Ordner wird jetzt gelesen.",
+      "saved": "Ordner gespeichert.",
+      "removed": "Ordner entfernt.",
+      "remove": "Entfernen",
+      "removeTitle": "Diesen Ordner entfernen?",
+      "removeBody": "HealthLog liest ihn nicht mehr und vergisst den Schlüssel. Bereits importierte Dokumente bleiben.",
+      "outcome": {
+        "imported": "{count, plural, one {# neu} other {# neu}}",
+        "nothingNew": "nichts Neues",
+        "morePending": "{count, plural, one {# neu, weitere folgen} other {# neu, weitere folgen}}",
+        "authRefused": "Schlüssel abgelehnt",
+        "apiDisabled": "Drive-API ausgeschaltet",
+        "keyMissing": "Schlüssel fehlt",
+        "folderNotFound": "Ordner nicht gefunden oder nicht freigegeben",
+        "notAFolder": "kein Ordner",
+        "rateLimited": "Google bremst",
+        "upstreamError": "Drive meldet einen Fehler",
+        "unreachable": "Drive nicht erreichbar",
+        "rootMissing": "Ordner nicht verfügbar",
+        "quotaExceeded": "Dokumentenspeicher voll",
+        "unknown": "unbekannt"
+      },
+      "error": {
+        "invalidFolder": "Gib einen Drive-Ordnerlink oder eine ID ein.",
+        "invalidKey": "Das ist keine Schlüsseldatei eines Dienstkontos.",
+        "keyRequired": "Wähle die Schlüsseldatei des Dienstkontos.",
+        "authRefused": "Google hat diesen Schlüssel abgelehnt.",
+        "apiDisabled": "Die Google-Drive-API ist im Projekt des Schlüssels ausgeschaltet.",
+        "folderNotFound": "Ordner nicht gefunden. Gib ihn für das Dienstkonto frei.",
+        "notAFolder": "Das ist eine Datei, kein Ordner.",
+        "rootMissing": "Dieser Ordner ist auf dem Server nicht verfügbar.",
+        "rateLimited": "Zu viele Versuche. Versuch es später noch einmal.",
+        "upstreamError": "Google Drive meldet einen Fehler. Versuch es später noch einmal.",
+        "unreachable": "Google Drive ist nicht erreichbar.",
+        "saveFailed": "Der Ordner konnte nicht gespeichert werden.",
+        "readFailed": "Der Ordner konnte gerade nicht gelesen werden.",
+        "removeFailed": "Der Ordner konnte nicht entfernt werden.",
+        "loadFailed": "Die Ordner konnten nicht geladen werden.",
+        "invalidPath": "Dieser Ordner liegt nicht im Ordner-Stamm des Servers.",
+        "serverNotFound": "Ordner nicht gefunden."
+      },
+      "guide": "Dokumentordner einrichten"
+    },
     "emailChangePassword": "Aktuelles Passwort (nötig, um die E-Mail-Adresse zu ändern)",
     "reproof": {
       "description": "Damit werden deine Gesundheitsdaten weitergegeben oder exportiert. Bestätige, dass du es bist, um fortzufahren.",
@@ -8090,7 +8138,7 @@
         "nightscout": "Kontinuierliche Glukose",
         "dawarich": "Orte und Wege für den Kontext",
         "healthConnectFolder": "Health-Connect-Export aus WebDAV oder Nextcloud",
-        "documentSources": "Dokumente aus Paperless-ngx oder Papra",
+        "documentSources": "Dokumente aus Paperless-ngx, Papra, Google Drive oder einem Server-Ordner",
         "telegram": "Ein Telegram-Chat über deinen Bot",
         "ntfy": "Ein ntfy-Thema",
         "webPush": "Dieser Browser",
@@ -11266,13 +11314,9 @@
       "printed": "angegeben in {unit}: {range}"
     },
     "match": {
-      "viaAlias": "über einen Namen, den du früher zugeordnet hast",
-      "viaCatalog": "als übliche Abkürzung erkannt",
       "chooseLabel": "Gehört zu",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Ein neuer Biomarker",
-      "rememberHint": "Der Name wird für den nächsten Befund gemerkt.",
-      "chooseHint": "Wähle einen Biomarker, wenn du ihn schon erfasst."
+      "newMarkerOption": "Ein neuer Biomarker"
     },
     "aliases": {
       "title": "Auch geschrieben als",
@@ -11336,8 +11380,7 @@
       "interval": "95-%-Intervall der jährlichen Veränderung: {lo} bis {hi} {unit}."
     },
     "unit": {
-      "none": "Keine Einheit",
-      "noneHint": "Für einen Quotienten oder Index wie INR oder Cholesterin/HDL."
+      "none": "Keine Einheit"
     },
     "filter": {
       "searchPlaceholder": "Biomarker suchen…",
@@ -12843,7 +12886,8 @@
       "share": "Teilen",
       "labValuesLink": "{count, plural, one {# Laborwert} other {# Laborwerte}} ansehen",
       "saved": "Änderungen gespeichert",
-      "saving": "Wird gespeichert…"
+      "saving": "Wird gespeichert…",
+      "sourceServerFolder": "einem Ordner auf diesem Server"
     },
     "dropOverlay": {
       "title": "Zum Hochladen ablegen",
@@ -15890,7 +15934,10 @@
       "status": "Status",
       "voidFooter": "QR-Code ungültig, keine Daten mehr",
       "pregnancyShort": "SSW",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Medikamente",
+      "contact": "Notfallkontakt",
+      "noteNoCode": "Vom Besitzer selbst eingetragen, kein ärztliches Dokument."
     },
     "fields": {
       "NAME": "Name",
@@ -15918,6 +15965,7 @@
       "withdrawBody": "Sein QR-Code funktioniert sofort nicht mehr, und der Pass im Wallet zeigt das an.",
       "fieldsLabel": "Was der Pass zeigt",
       "expiryLabel": "Pass endet",
+      "qrCode": "QR-Code zur ganzen Karte",
       "otherDevice": "Um diese Karte zu Wallet hinzuzufügen, öffne diese Seite auf deinem iPhone oder Mac.",
       "error": "Der Pass ließ sich nicht ändern. Versuch es noch einmal.",
       "consentTitle": "Vom HealthLog-Projekt signiert",

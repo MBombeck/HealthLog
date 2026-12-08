@@ -48,7 +48,8 @@ import { translateOrNull } from "@/lib/i18n/translate-code";
 // per-message actions live in `chat-bubble.tsx`, the read-aloud stack in
 // `read-aloud.tsx`. The previously public names re-export from here so
 // external call sites are unchanged.
-export { TypingDots, selectCoachChartTokens } from "./chat-bubble";
+export { TypingDots } from "./chat-bubble";
+export { selectCoachChartTokens } from "./coach-chart-tokens";
 export { errorCodeToI18nKey } from "./coach-error-key";
 
 /**

@@ -45,6 +45,7 @@ const PROPER_NAMES = new Set([
   "Strava",
   "Dawarich",
   "Garmin",
+  "Drive",
   "Fitbit",
   "Gadgetbridge",
   "Umami",

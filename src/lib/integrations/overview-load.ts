@@ -7,7 +7,6 @@
  */
 import { prisma } from "@/lib/db";
 import { getGlobalServiceAvailability } from "@/lib/app-settings";
-import { documentSourcesAvailable } from "@/lib/documents/sources/origins";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { isEmailConfigured } from "@/lib/notifications/senders/email-config";
 import { getOuraClientCredentials } from "@/lib/oura/credentials";
@@ -35,6 +34,7 @@ export async function loadIntegrationOverview(
     user,
     folder,
     documentConnections,
+    documentFolders,
     channelRows,
     services,
     polarAvailable,
@@ -61,6 +61,7 @@ export async function loadIntegrationOverview(
       select: { enabled: true },
     }),
     prisma.documentSourceConnection.count({ where: { userId } }),
+    prisma.documentFolderSource.count({ where: { userId } }),
     prisma.notificationChannel.findMany({
       where: { userId },
       select: {
@@ -98,12 +99,16 @@ export async function loadIntegrationOverview(
 
   const sources = OVERVIEW_SOURCE_KEYS.map((key) => {
     if (key === "document-sources") {
+      // The archives (Paperless-ngx, Papra) need the operator's list; a
+      // Google Drive folder (#1617) needs only the documents module, so the
+      // row is offered wherever Documents are on.
+      const stored = documentConnections + documentFolders;
       return resolveSourceItem({
         key,
-        connected: documentConnections > 0,
-        configured: documentConnections > 0,
+        connected: stored > 0,
+        configured: stored > 0,
         health: null,
-        offered: documentsOn && documentSourcesAvailable(),
+        offered: documentsOn,
       });
     }
     const fact = facts.get(key);

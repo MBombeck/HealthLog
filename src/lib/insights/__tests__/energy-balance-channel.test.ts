@@ -18,10 +18,8 @@ vi.mock("@/lib/nutrients/energy-balance", async (importOriginal) => ({
     readEnergyBalanceForUser(...args),
 }));
 
-import {
-  ENERGY_BALANCE_CHANNEL_KEY,
-  metricFamily,
-} from "@/lib/insights/correlation-discovery";
+import { metricFamily } from "@/lib/insights/correlation-discovery";
+import { ENERGY_BALANCE_CHANNEL_KEY } from "@/lib/insights/correlation-channels";
 import {
   ENERGY_BALANCE_SCAN_MAX_DAYS,
   energyBalanceScanDays,
