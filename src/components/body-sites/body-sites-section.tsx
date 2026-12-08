@@ -319,7 +319,6 @@ function ConditionRow({
   t: Translate;
   condition: BodySiteConditionDTO;
 }) {
-  const format = useFormatters();
   const site = bodySiteText(t, condition.bodySite, condition.laterality);
   return (
     <Card
@@ -336,16 +335,6 @@ function ConditionRow({
             >
               {condition.label}
             </Link>
-            <p className="text-muted-foreground text-xs">
-              {condition.resolvedAt
-                ? t("bodySites.conditionDates", {
-                    onset: format.date(condition.onsetAt),
-                    resolved: format.date(condition.resolvedAt),
-                  })
-                : t("bodySites.conditionSince", {
-                    onset: format.date(condition.onsetAt),
-                  })}
-            </p>
           </div>
           <Badge variant="outline" className="shrink-0">
             {t(`illness.type.${condition.type}`)}

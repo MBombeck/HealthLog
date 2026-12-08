@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { keepNonOverlapping } from "../import";
+import { keepNonOverlapping } from "../overlap";
 import { mapHealthConnectSleepStage } from "../sleep-stage-map";
 
 describe("mapHealthConnectSleepStage", () => {

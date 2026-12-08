@@ -421,7 +421,13 @@ function ConditionChips({
 }
 
 /** SVG progress ring for the in-flight upload card (0..1). */
-function ProgressRing({ fraction }: { fraction: number }) {
+function ProgressRing({
+  fraction,
+  label,
+}: {
+  fraction: number;
+  label: string;
+}) {
   const clamped = Math.min(1, Math.max(0, fraction));
   const r = 13;
   const circumference = 2 * Math.PI * r;
@@ -430,6 +436,7 @@ function ProgressRing({ fraction }: { fraction: number }) {
       viewBox="0 0 32 32"
       className="size-8 shrink-0 -rotate-90"
       role="progressbar"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped * 100)}
@@ -519,14 +526,15 @@ export function UploadStateCard({
       <CardContent className="flex h-full flex-col gap-2 px-4">
         <div className="flex items-center gap-3">
           {item.status === "uploading" ? (
-            <ProgressRing fraction={item.progress} />
+            <ProgressRing
+              fraction={item.progress}
+              label={t("documents.card.uploading")}
+            />
           ) : null}
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{item.fileName}</p>
             <p className="text-muted-foreground text-xs">
-              {item.status === "uploading"
-                ? t("documents.card.uploading")
-                : formatBytes(item.byteSize, locale)}
+              {formatBytes(item.byteSize, locale)}
             </p>
           </div>
           {item.status === "error" ? (

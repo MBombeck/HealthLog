@@ -6,6 +6,8 @@ import { MessagesSquare, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -83,12 +85,10 @@ export function CoachConversationsMemoryCard({
           error={history.error}
           onRetry={() => void history.refetch()}
         />
+      ) : history.isLoading ? (
+        <Skeleton className="h-24 w-full rounded-lg" />
       ) : visible.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {history.isLoading
-            ? t("common.loading")
-            : t("insights.coach.historyEmpty")}
-        </p>
+        <EmptyState variant="plain" title={t("insights.coach.historyEmpty")} />
       ) : (
         <ul className="divide-border/70 divide-y">
           {visible.map((c) => (

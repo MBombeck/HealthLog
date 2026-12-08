@@ -109,7 +109,10 @@ Guards: `acting-account-boundary-guard.test.ts`, `sharing-surface-guard.test.ts`
 calendar feeds each open a fixed, read-only selection of one record to
 whoever holds the link ([the list](authentication.md#url-credentials)). They
 are created only by the owner (or a guardian, for a managed profile), behind a
-fresh proof, and are revocable.
+fresh proof, and are revocable. A clinician share link written before its
+owner picked the sections it opens served a selection nobody chose, so it
+was closed. Settings lists it as needing a new selection; the owner creates
+a new link and picks what it should contain.
 
 ## Modules and AI
 

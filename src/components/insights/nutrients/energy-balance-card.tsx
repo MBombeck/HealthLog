@@ -109,13 +109,6 @@ export function EnergyBalanceCard() {
             >
               {t("nutrients.energyBalance.perDay", { value: kcal(headline) })}
             </p>
-            <p className="text-muted-foreground text-xs">
-              {latestTrend != null
-                ? t("nutrients.energyBalance.trendMeta")
-                : t("nutrients.energyBalance.meanMeta", {
-                    days: data.summary.daysWithBalance,
-                  })}
-            </p>
             {data.summary.meanIntakeKcal !== null &&
             data.summary.meanExpenditureKcal !== null ? (
               <p className="text-muted-foreground text-xs">

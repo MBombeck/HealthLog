@@ -354,21 +354,7 @@ export async function syncUserEcg(
   }
 
   const now = new Date();
-  const defaultStartUnix = Math.floor(
-    (now.getTime() - ECG_BACKFILL_DAYS * 24 * 60 * 60 * 1000) / 1000,
-  );
-  const defaultEndUnix = Math.floor(now.getTime() / 1000);
-  const hasProviderWindow =
-    Number.isSafeInteger(options.startdate) &&
-    Number.isSafeInteger(options.enddate) &&
-    options.startdate! >= 0 &&
-    options.startdate! <= options.enddate!;
-  const startUnix = hasProviderWindow
-    ? Math.min(defaultStartUnix, options.startdate!)
-    : defaultStartUnix;
-  const endUnix = hasProviderWindow
-    ? Math.max(defaultEndUnix, options.enddate!)
-    : defaultEndUnix;
+  const { startUnix, endUnix } = ecgReadWindow(options, now);
 
   // Withings API plans (2026-10-12): ECG signals and the AFib verdicts are
   // Advanced Biomarkers. On the free plan the Heart endpoints answer 277; that
@@ -543,6 +529,34 @@ export async function syncUserEcg(
 
   await recordSyncSuccess(userId, "withings", { leg: WITHINGS_LEG_ECG });
   return imported;
+}
+
+/**
+ * The Unix-second window the Heart List is read over: the backfill window up
+ * to now, widened to a provider-named window (a webhook's `startdate` /
+ * `enddate`) when that one is well-formed.
+ */
+function ecgReadWindow(
+  options: { startdate?: number; enddate?: number },
+  now: Date,
+): { startUnix: number; endUnix: number } {
+  const defaultStartUnix = Math.floor(
+    (now.getTime() - ECG_BACKFILL_DAYS * 24 * 60 * 60 * 1000) / 1000,
+  );
+  const defaultEndUnix = Math.floor(now.getTime() / 1000);
+  const hasProviderWindow =
+    Number.isSafeInteger(options.startdate) &&
+    Number.isSafeInteger(options.enddate) &&
+    options.startdate! >= 0 &&
+    options.startdate! <= options.enddate!;
+  return {
+    startUnix: hasProviderWindow
+      ? Math.min(defaultStartUnix, options.startdate!)
+      : defaultStartUnix,
+    endUnix: hasProviderWindow
+      ? Math.max(defaultEndUnix, options.enddate!)
+      : defaultEndUnix,
+  };
 }
 
 async function rememberEcgPlan(

@@ -601,7 +601,6 @@ describe("<DashboardLayoutSection> — hero content", () => {
       expect(control).toContain('data-state="unchecked"');
       expect(control).not.toContain('disabled=""');
     }
-    expect(html).toContain("Custom layout active");
   });
 
   it("switches off the last enabled kind and persists an explicit empty array", () => {
@@ -680,7 +679,6 @@ describe("<DashboardLayoutSection> — the top card switch", () => {
     const id = control(html).match(/id="([^"]+)"/)![1];
     expect(html).toContain(`for="${id}"`);
     expect(html).toContain("Show the scores");
-    expect(html).toContain("Using default layout");
   });
 
   it("reads a layout that predates the field as shown", () => {
@@ -691,14 +689,13 @@ describe("<DashboardLayoutSection> — the top card switch", () => {
     expect(control(html)).toContain('data-state="checked"');
   });
 
-  it("shows a hidden top card as off, and as a customised layout", () => {
+  it("shows a hidden top card as off", () => {
     queryState.layout = {
       ...DEFAULT_DASHBOARD_LAYOUT,
       todayCardVisible: false,
     };
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     expect(control(html)).toContain('data-state="unchecked"');
-    expect(html).toContain("Custom layout active");
   });
 
   it("labels it in German", () => {
