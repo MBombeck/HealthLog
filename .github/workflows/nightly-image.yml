@@ -9,8 +9,9 @@ name: Nightly image
 # a `v*` tag, `:edge` from edge-image.yml on every push to `main`.
 #
 # Only a green head is built: Security & Quality, Integration tests and e2e
-# must have passed on a push run for exactly that commit. Otherwise the
-# previous `:nightly` stays where it is and the run says why. A night on
+# must have passed on a push run for exactly that commit; a gate still queued
+# or running is waited for, up to 45 minutes. Otherwise the previous
+# `:nightly` stays where it is and the run says why. A night on
 # which the branch head has not moved since the last nightly builds nothing
 # either: the `:nightly` index carries the commit it was built from as an
 # annotation, and the resolve job compares against it. Migrations on `main`
@@ -43,7 +44,8 @@ jobs:
   resolve:
     name: Resolve the next minor's branch
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # The gate check below may wait up to 45 minutes for a running gate.
+    timeout-minutes: 55
     permissions:
       actions: read
       contents: read
@@ -116,22 +118,35 @@ jobs:
             exit 0
           fi
 
-          # The newest push run of each gate on exactly this commit.
-          runs="$(
-            gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${sha}&event=push&per_page=100" \
-              --jq '.workflow_runs[] | select(.head_branch == "'"$branch"'") | "\(.created_at)\t\(.name)\t\(.status)\t\(.conclusion)"'
-          )"
-          red=()
-          for gate in "Security & Quality" "Integration tests" "e2e"; do
-            latest="$(printf '%s\n' "$runs" | awk -F'\t' -v g="$gate" '$2 == g' | sort | tail -n 1)"
-            if [ -z "$latest" ]; then
-              red+=("$gate has no push run")
-            elif [ "$(cut -f3 <<< "$latest")" != "completed" ]; then
-              red+=("$gate is still $(cut -f3 <<< "$latest")")
-            elif [ "$(cut -f4 <<< "$latest")" != "success" ]; then
-              red+=("$gate ended $(cut -f4 <<< "$latest")")
+          # The newest push run of each gate on exactly this commit. A gate
+          # still queued or running (a merge minutes before the schedule) is
+          # waited for, up to 45 minutes, polled once a minute; a gate that
+          # ended red or never ran ends the wait at once.
+          deadline=$(( $(date +%s) + 45 * 60 ))
+          while :; do
+            runs="$(
+              gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${sha}&event=push&per_page=100" \
+                --jq '.workflow_runs[] | select(.head_branch == "'"$branch"'") | "\(.created_at)\t\(.name)\t\(.status)\t\(.conclusion)"'
+            )"
+            red=()
+            pending=()
+            for gate in "Security & Quality" "Integration tests" "e2e"; do
+              latest="$(printf '%s\n' "$runs" | awk -F'\t' -v g="$gate" '$2 == g' | sort | tail -n 1)"
+              if [ -z "$latest" ]; then
+                red+=("$gate has no push run")
+              elif [ "$(cut -f3 <<< "$latest")" != "completed" ]; then
+                pending+=("$gate is still $(cut -f3 <<< "$latest")")
+              elif [ "$(cut -f4 <<< "$latest")" != "success" ]; then
+                red+=("$gate ended $(cut -f4 <<< "$latest")")
+              fi
+            done
+            if [ "${#red[@]}" -gt 0 ] || [ "${#pending[@]}" -eq 0 ] || [ "$(date +%s)" -ge "$deadline" ]; then
+              break
             fi
+            echo "Waiting for ${sha::12}: $(printf '%s; ' "${pending[@]}")"
+            sleep 60
           done
+          red+=("${pending[@]}")
           if [ "${#red[@]}" -gt 0 ]; then
             reason="$(printf '%s; ' "${red[@]}")"
             echo "::warning::$branch at ${sha::12} is not green (${reason%; }). The previous :nightly stays."
