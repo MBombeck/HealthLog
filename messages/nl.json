@@ -4376,8 +4376,7 @@
       "description": "Je extracellulair water in de loop van de tijd, in kilogram.",
       "chartTitle": "Extracellulair water",
       "emptyState": {
-        "title": "Nog geen gegevens over extracellulair water",
-        "description": "Metingen van extracellulair water verschijnen hier zodra een compatibel Withings-apparaat synchroniseert."
+        "title": "Nog geen gegevens over extracellulair water"
       }
     },
     "intracellularWater": {
@@ -4385,8 +4384,7 @@
       "description": "Je intracellulair water in de loop van de tijd, in kilogram.",
       "chartTitle": "Intracellulair water",
       "emptyState": {
-        "title": "Nog geen gegevens over intracellulair water",
-        "description": "Metingen van intracellulair water verschijnen hier zodra een compatibel Withings-apparaat synchroniseert."
+        "title": "Nog geen gegevens over intracellulair water"
       }
     },
     "nerveResponseScore": {
@@ -4394,8 +4392,7 @@
       "description": "Je zenuwresponsscore in de loop van de tijd.",
       "chartTitle": "Zenuwresponsscore",
       "emptyState": {
-        "title": "Nog geen gegevens over de zenuwresponsscore",
-        "description": "Metingen van de zenuwresponsscore verschijnen hier zodra een compatibel Withings-apparaat synchroniseert."
+        "title": "Nog geen gegevens over de zenuwresponsscore"
       }
     },
     "navTotalBodyWater": "Lichaamswater",

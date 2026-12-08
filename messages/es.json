@@ -4376,8 +4376,7 @@
       "description": "Tu agua extracelular en el tiempo, en kilogramos.",
       "chartTitle": "Agua extracelular",
       "emptyState": {
-        "title": "Aún no hay datos",
-        "description": "Las lecturas aparecen aquí cuando un dispositivo Withings compatible se sincroniza."
+        "title": "Aún no hay datos"
       }
     },
     "intracellularWater": {
@@ -4385,8 +4384,7 @@
       "description": "Tu agua intracelular en el tiempo, en kilogramos.",
       "chartTitle": "Agua intracelular",
       "emptyState": {
-        "title": "Aún no hay datos",
-        "description": "Las lecturas aparecen aquí cuando un dispositivo Withings compatible se sincroniza."
+        "title": "Aún no hay datos"
       }
     },
     "nerveResponseScore": {
@@ -4394,8 +4392,7 @@
       "description": "Tu puntuación de respuesta nerviosa en el tiempo.",
       "chartTitle": "Puntuación de respuesta nerviosa",
       "emptyState": {
-        "title": "Aún no hay datos",
-        "description": "Las lecturas aparecen aquí cuando un dispositivo Withings compatible se sincroniza."
+        "title": "Aún no hay datos"
       }
     },
     "navTotalBodyWater": "Agua corporal",

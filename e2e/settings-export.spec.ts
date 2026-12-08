@@ -157,7 +157,7 @@ test.describe("Settings → Export & Import", () => {
     ).toContainText("3/11");
     await expect(
       page.getByTestId("report-group-row-body-export"),
-    ).toContainText("2/12");
+    ).toContainText("2/15");
     await expect(
       page.getByTestId("report-group-row-cardio-export"),
     ).toContainText("2/18");

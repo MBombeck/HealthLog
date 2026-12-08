@@ -4376,8 +4376,7 @@
       "description": "시간에 따른 세포외 수분이에요(kg).",
       "chartTitle": "세포외 수분",
       "emptyState": {
-        "title": "아직 세포외 수분 데이터가 없어요",
-        "description": "호환되는 Withings 기기가 동기화되면 세포외 수분 측정값이 여기에 나타나요."
+        "title": "아직 세포외 수분 데이터가 없어요"
       }
     },
     "intracellularWater": {
@@ -4385,8 +4384,7 @@
       "description": "시간에 따른 세포내 수분이에요(kg).",
       "chartTitle": "세포내 수분",
       "emptyState": {
-        "title": "아직 세포내 수분 데이터가 없어요",
-        "description": "호환되는 Withings 기기가 동기화되면 세포내 수분 측정값이 여기에 나타나요."
+        "title": "아직 세포내 수분 데이터가 없어요"
       }
     },
     "nerveResponseScore": {
@@ -4394,8 +4392,7 @@
       "description": "시간에 따른 신경 반응 점수예요.",
       "chartTitle": "신경 반응 점수",
       "emptyState": {
-        "title": "아직 신경 반응 점수 데이터가 없어요",
-        "description": "호환되는 Withings 기기가 동기화되면 신경 반응 점수 측정값이 여기에 나타나요."
+        "title": "아직 신경 반응 점수 데이터가 없어요"
       }
     },
     "navTotalBodyWater": "체수분",

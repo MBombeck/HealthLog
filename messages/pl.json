@@ -4376,8 +4376,7 @@
       "description": "Twoja woda zewnątrzkomórkowa w czasie, w kilogramach.",
       "chartTitle": "Woda zewnątrzkomórkowa",
       "emptyState": {
-        "title": "Brak danych",
-        "description": "Odczyty pojawią się tutaj po synchronizacji zgodnego urządzenia Withings."
+        "title": "Brak danych"
       }
     },
     "intracellularWater": {
@@ -4385,8 +4384,7 @@
       "description": "Twoja woda wewnątrzkomórkowa w czasie, w kilogramach.",
       "chartTitle": "Woda wewnątrzkomórkowa",
       "emptyState": {
-        "title": "Brak danych",
-        "description": "Odczyty pojawią się tutaj po synchronizacji zgodnego urządzenia Withings."
+        "title": "Brak danych"
       }
     },
     "nerveResponseScore": {
@@ -4394,8 +4392,7 @@
       "description": "Twoja ocena reakcji nerwowej w czasie.",
       "chartTitle": "Ocena reakcji nerwowej",
       "emptyState": {
-        "title": "Brak danych",
-        "description": "Odczyty pojawią się tutaj po synchronizacji zgodnego urządzenia Withings."
+        "title": "Brak danych"
       }
     },
     "navTotalBodyWater": "Woda w organizmie",

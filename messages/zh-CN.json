@@ -4376,8 +4376,7 @@
       "description": "你的细胞外水分随时间的变化，单位为千克。",
       "chartTitle": "细胞外水分",
       "emptyState": {
-        "title": "还没有细胞外水分数据",
-        "description": "兼容的 Withings 设备同步后，细胞外水分读数就会出现在这里。"
+        "title": "还没有细胞外水分数据"
       }
     },
     "intracellularWater": {
@@ -4385,8 +4384,7 @@
       "description": "你的细胞内水分随时间的变化，单位为千克。",
       "chartTitle": "细胞内水分",
       "emptyState": {
-        "title": "还没有细胞内水分数据",
-        "description": "兼容的 Withings 设备同步后，细胞内水分读数就会出现在这里。"
+        "title": "还没有细胞内水分数据"
       }
     },
     "nerveResponseScore": {
@@ -4394,8 +4392,7 @@
       "description": "你的神经反应评分随时间的变化。",
       "chartTitle": "神经反应评分",
       "emptyState": {
-        "title": "还没有神经反应评分数据",
-        "description": "兼容的 Withings 设备同步后，神经反应评分读数就会出现在这里。"
+        "title": "还没有神经反应评分数据"
       }
     },
     "navTotalBodyWater": "总体水分",

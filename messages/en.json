@@ -4376,8 +4376,7 @@
       "description": "Your extracellular water over time, in kilograms.",
       "chartTitle": "Extracellular water",
       "emptyState": {
-        "title": "No extracellular-water data yet",
-        "description": "Extracellular-water readings appear here once a compatible Withings device syncs."
+        "title": "No extracellular-water data yet"
       }
     },
     "intracellularWater": {
@@ -4385,8 +4384,7 @@
       "description": "Your intracellular water over time, in kilograms.",
       "chartTitle": "Intracellular water",
       "emptyState": {
-        "title": "No intracellular-water data yet",
-        "description": "Intracellular-water readings appear here once a compatible Withings device syncs."
+        "title": "No intracellular-water data yet"
       }
     },
     "nerveResponseScore": {
@@ -4394,8 +4392,7 @@
       "description": "Your nerve response score over time.",
       "chartTitle": "Nerve response score",
       "emptyState": {
-        "title": "No nerve-response data yet",
-        "description": "Nerve-response readings appear here once a compatible Withings device syncs."
+        "title": "No nerve-response data yet"
       }
     },
     "navTotalBodyWater": "Body water",

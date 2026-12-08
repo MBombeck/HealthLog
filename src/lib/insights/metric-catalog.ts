@@ -173,9 +173,15 @@ function camelFromNavLabelKey(labelKey: string): string {
 /**
  * Rows without a source line. Screen time comes from the Android sync app,
  * whose setup the connect action and the app itself explain; a line here
- * would only repeat that.
+ * would only repeat that. The Body Scan's body-water split and nerve reading
+ * sit beside body water, whose row already names the scale.
  */
-const NO_SOURCE_LINE: ReadonlySet<SubPageSlug> = new Set(["screen-time"]);
+const NO_SOURCE_LINE: ReadonlySet<SubPageSlug> = new Set([
+  "screen-time",
+  "extracellular-water",
+  "intracellular-water",
+  "nerve-response",
+]);
 
 function buildMetricEntries(): CatalogEntry[] {
   return SUB_PAGE_SLUGS.map((slug) => {
