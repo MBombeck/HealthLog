@@ -6,6 +6,7 @@ import { iconForSport } from "@/lib/workouts/sport-icons";
 import type { WorkoutDetailPayload } from "@/hooks/use-workouts";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 
+import { InlineAction } from "@/components/ui/inline-action";
 import { formatDuration, formatDistance } from "./format";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 
@@ -92,12 +93,11 @@ export function WorkoutDetailHeader({ workout }: WorkoutDetailHeaderProps) {
             {/* Garmin keeps the device's own upload; the file is fetched on
                 demand and never stored. */}
             {workout.source === "GARMIN" && workout.externalId ? (
-              <a
-                href={`/api/workouts/${workout.id}/fit`}
-                className="text-muted-foreground hover:text-foreground inline-block text-xs underline underline-offset-2"
-              >
-                {t("insights.workouts.downloadFit")}
-              </a>
+              <InlineAction asChild tone="muted" size="xs">
+                <a href={`/api/workouts/${workout.id}/fit`}>
+                  {t("insights.workouts.downloadFit")}
+                </a>
+              </InlineAction>
             ) : null}
           </div>
         </div>
