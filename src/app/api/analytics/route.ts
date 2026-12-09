@@ -4,6 +4,7 @@ import { apiSuccess, returnAllZodIssues } from "@/lib/api-response";
 import { analyticsQuerySchema } from "@/lib/validations/analytics";
 import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
 import { readSummariesSlice } from "@/lib/analytics/summaries-slice";
+import { withReadingsOnly } from "@/lib/analytics/served-summaries";
 import { loadRecoveryEmpty } from "@/lib/insights/recovery-empty-read";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { gateSummariesByModules } from "@/lib/dashboard/widget-modules";
@@ -94,7 +95,7 @@ export const GET = apiHandler(async (request?: Request) => {
     );
     return apiSuccess({
       ...slim,
-      summaries: slimGated.summaries,
+      summaries: withReadingsOnly(slimGated.summaries),
       lastSeenByType: slimGated.lastSeenByType,
       // Resolved here, from the gated summaries and the Oura connection, so
       // a client renders the recovery page's empty note without deciding it.
@@ -133,5 +134,5 @@ export const GET = apiHandler(async (request?: Request) => {
   // type and stays on the hot path's Map-lookup side of the cache.
   const body = enrichLastSeenDaysAgo(cachedBody);
 
-  return apiSuccess(body);
+  return apiSuccess({ ...body, summaries: withReadingsOnly(body.summaries) });
 });
