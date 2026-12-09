@@ -15856,8 +15856,7 @@
     "status": {
       "planned": "Non iniziato",
       "active": "In corso",
-      "completed": "Concluso",
-      "expired": "Scaduto"
+      "completed": "Concluso"
     },
     "next": "Prossima {date}",
     "validUntil": "Valido fino al {date}",
