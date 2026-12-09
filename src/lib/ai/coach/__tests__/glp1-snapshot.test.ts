@@ -20,6 +20,7 @@ function fakeMedication(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     id: "med-1",
     name: "Mounjaro",
+    active: true,
     dosesPerUnit: 4,
     schedules: [],
     doseChanges: [

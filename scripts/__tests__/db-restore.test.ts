@@ -39,6 +39,13 @@ vi.mock("../../src/lib/database-backup/dump-core.mjs", async (original) => ({
   }),
   listUserTables: () => tablesInTarget(),
   runTool: (...args: unknown[]) => runTool(...(args as [])),
+  installedClients: async (tool: string) => [
+    {
+      path: tool,
+      versionLine:
+        String((await runTool(tool, ["--version"])) ?? "").trim() || null,
+    },
+  ],
   openBucket: async () => ({
     list: () => bucketKeys(),
     download: (key: string) => downloads(key),

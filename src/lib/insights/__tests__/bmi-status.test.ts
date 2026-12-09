@@ -102,6 +102,15 @@ beforeEach(() => {
   vi.mocked(prisma.measurement.groupBy).mockResolvedValue([] as never);
 });
 
+/** The profile height and the weight rows the BMI snapshot reads. */
+function mockBmiInputs(
+  heightCm: number,
+  weights: Array<{ value: number; measuredAt: Date }>,
+) {
+  vi.mocked(prisma.user.findUnique).mockResolvedValue({ heightCm } as never);
+  vi.mocked(prisma.measurement.findMany).mockResolvedValue(weights as never);
+}
+
 describe("generateBmiStatusForUser — graded payload", () => {
   it("emits a graded {recent, weekly, monthly} BMI series, not the full daily array", async () => {
     const now = new Date();
@@ -113,10 +122,7 @@ describe("generateBmiStatusForUser — graded payload", () => {
       });
     }
 
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({
-      heightCm: 175,
-    } as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue(records as never);
+    mockBmiInputs(175, records);
 
     const captured: { userPrompt: string | null } = { userPrompt: null };
     stubCompletion('{"summary":"OK"}', captured);
@@ -141,6 +147,28 @@ describe("generateBmiStatusForUser — graded payload", () => {
       bmi.monthly.length +
       bmi.yearly.length;
     expect(total).toBeLessThanOrEqual(50);
+  });
+
+  it("dates the latest day the way the weight snapshot does", async () => {
+    // Without the day the assessment could only say "the latest value", and
+    // read next to a headline dated by its reading that looked like a third
+    // BMI.
+    const now = new Date();
+    mockBmiInputs(180, [
+      { value: 81, measuredAt: new Date(now.getTime() - 60_000) },
+      { value: 82, measuredAt: new Date(now.getTime() - dayMs) },
+    ]);
+
+    const captured: { userPrompt: string | null } = { userPrompt: null };
+    stubCompletion('{"summary":"OK"}', captured);
+
+    await generateBmiStatusForUser("user-1", { locale: "en" });
+
+    const snapshot = JSON.parse(captured.userPrompt!.match(/\{[\s\S]*\}/)![0]);
+    const focus = snapshot.bmi.latestDayFocus;
+    expect(focus.dayOffset).toBe(0);
+    expect(focus.day).toBe(snapshot.bmi.series.recent.at(-1).date);
+    expect(focus.value).toBe(25);
   });
 });
 

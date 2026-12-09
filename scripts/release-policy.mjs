@@ -10,6 +10,7 @@
 //   node scripts/release-policy.mjs deletions --base <rev> --head <rev> [--body-file <file>]
 //   node scripts/release-policy.mjs attribution --base <rev> --head <rev> [--body-file <file>]
 //   node scripts/release-policy.mjs released [--changelog <file>]
+//   node scripts/release-policy.mjs baselines --base <rev> --head <rev>
 //
 // `check` runs in the release-policy job of docker-publish.yml. It exits 1 on
 // a hard error and writes `off_schedule=true|false` to the GitHub output. An
@@ -17,7 +18,7 @@
 // and the maintainer's approval on the `off-schedule-release` environment.
 
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -586,6 +587,304 @@ export function unnamedDeletions(nameStatus, removals, onBase = () => true) {
     .filter((path) => !named(path));
 }
 
+// ── Ratchet baselines only go down ──────────────────────────────────────
+
+/**
+ * The size ratchet's baselines (src/__tests__/source-size-ratchet.test.ts)
+ * and the cap each one records excess over. Keys are paths under `src/`; a
+ * function key is `file :: name`.
+ */
+export const SIZE_BASELINES = [
+  { path: "src/__tests__/baselines/source-file-lines.json", cap: 800 },
+  { path: "src/__tests__/baselines/source-function-lines.json", cap: 200 },
+];
+
+/**
+ * Every ratchet baseline under this folder is checked, whichever guard
+ * writes it: a baseline added later is covered without a change here.
+ */
+export const RATCHET_DIR = "src/__tests__/baselines";
+
+/**
+ * Baselines kept outside that folder. Each map is per page: a new key is a
+ * new page, allowed only when the page did not exist on the base and the
+ * file's reason text (`comment`) gained a sentence naming it.
+ */
+export const PAGE_BUDGETS = [
+  {
+    path: "bundle-budget.json",
+    map: "routeBaselineKbGz",
+    comment: "$comment",
+  },
+  { path: "e2e/text-budgets.json", map: "pages", comment: "about" },
+  {
+    path: "e2e/text-budgets.json",
+    map: "explainers",
+    comment: "aboutExplainers",
+  },
+  // Each page holds `{ budget, target }`; the ceiling is `budget`.
+  {
+    path: "e2e/mobile-height-budgets.json",
+    map: "pages",
+    comment: "about",
+    field: "budget",
+  },
+];
+
+/** A page map with each entry narrowed to `field` when the entries are objects. */
+function pageValues(map, field) {
+  if (!field) return map;
+  return Object.fromEntries(
+    Object.entries(map).map(([key, entry]) => [key, entry?.[field]]),
+  );
+}
+
+/** Per-file allowances counted by lint rules, in the ratchet shape. */
+export const LINT_ALLOWANCES = [
+  "eslint-plugins/healthlog/allowances/no-free-hint.json",
+];
+
+/**
+ * Entries of a size baseline that the head raised, or added for a file the
+ * base already has. A new file may start with an entry only at or below the
+ * cap. Lowering or removing an entry is the point of the ratchet.
+ *
+ * @param {Record<string, number>} base  `entries` on the base
+ * @param {Record<string, number>} head  `entries` on the head
+ * @param {number} cap
+ * @param {(file: string) => boolean} fileOnBase  whether `src/<file>` exists on the base
+ * @returns {{ compared: number, raised: string[] }} `compared` counts the
+ *   entries present on both sides; zero means the base was not read.
+ */
+export function baselineRaises(base, head, cap, fileOnBase) {
+  const raised = [];
+  let compared = 0;
+  for (const [key, value] of Object.entries(head)) {
+    if (key in base) {
+      compared += 1;
+      if (value > base[key])
+        raised.push(`${key}: ${base[key]} -> ${value} (raised)`);
+      continue;
+    }
+    const file = key.split(" :: ")[0];
+    if (fileOnBase(file))
+      raised.push(`${key}: new entry ${value} for a file the base already has`);
+    else if (value > cap)
+      raised.push(
+        `${key}: new file starts at ${value}, over the cap of ${cap}`,
+      );
+  }
+  return { compared, raised };
+}
+
+/**
+ * A count ratchet (`as never` per test file, `safeJson` per route, …): every
+ * key is an offender, so a new key is a new offender and a higher value a
+ * grown one. Both are refused; lowering or removing is the point.
+ *
+ * @param {Record<string, number>} base
+ * @param {Record<string, number>} head
+ * @returns {{ compared: number, raised: string[] }}
+ */
+export function countRaises(base, head) {
+  const raised = [];
+  let compared = 0;
+  for (const [key, value] of Object.entries(head)) {
+    if (!(key in base)) {
+      raised.push(`${key}: new entry ${value}`);
+      continue;
+    }
+    compared += 1;
+    if (value > base[key])
+      raised.push(`${key}: ${base[key]} -> ${value} (raised)`);
+  }
+  return { compared, raised };
+}
+
+/**
+ * The import-cycle baseline: the back-edge count may not rise, and every
+ * strongly connected component on the head must sit inside one the base
+ * already has. A new component, or one that gained a member, is a new cycle.
+ *
+ * @param {{ cycles: number, components: string[][] }} base
+ * @param {{ cycles: number, components: string[][] }} head
+ * @returns {{ compared: number, raised: string[] }}
+ */
+export function cycleRaises(base, head) {
+  const raised = [];
+  if (head.cycles > base.cycles)
+    raised.push(`cycles: ${base.cycles} -> ${head.cycles} (raised)`);
+  for (const component of head.components) {
+    const known = base.components.some((b) =>
+      component.every((member) => b.includes(member)),
+    );
+    if (!known) raised.push(`new or grown cycle: ${component.join(", ")}`);
+  }
+  return { compared: 1 + base.components.length, raised };
+}
+
+/**
+ * The route a page key names: `/admin/[section]/page` and `/admin/backups`
+ * both name a route; the bundle keys end in `/page`, the text budgets do not.
+ */
+export function pageRoute(key) {
+  return key.replace(/\/page$/, "") || "/";
+}
+
+/**
+ * Whether a route is served by an app-router page file: `[x]` matches one
+ * segment, `[...x]` one or more, `[[...x]]` none or more, and a route group
+ * `(x)` is not part of the URL.
+ *
+ * @param {string[]} pageFiles  paths under `src/app/` ending in `/page.<ext>`
+ * @param {string} route
+ */
+export function routeHasPage(pageFiles, route) {
+  const want = route.split("/").filter(Boolean);
+  return pageFiles.some((file) => {
+    const pattern = file
+      .replace(/^src\/app\/?/, "")
+      .replace(/\/?page\.[a-z]+$/, "")
+      .split("/")
+      .filter((seg) => seg && !/^\(.*\)$/.test(seg));
+    const match = (i, j) => {
+      if (i === pattern.length) return j === want.length;
+      const seg = pattern[i];
+      if (/^\[\[\.\.\..+\]\]$/.test(seg)) return true;
+      if (/^\[\.\.\..+\]$/.test(seg)) return j < want.length;
+      if (j === want.length) return false;
+      if (/^\[.+\]$/.test(seg) || seg === want[j]) return match(i + 1, j + 1);
+      return false;
+    };
+    return match(0, 0);
+  });
+}
+
+/**
+ * A per-page budget map: no page goes up. A key the base lacks is a new
+ * page, allowed only when no page served that route on the base and the
+ * reason text gained a mention of it in this change.
+ *
+ * @param {Record<string, number>} base
+ * @param {Record<string, number>} head
+ * @param {{ addedReason: string, pageOnBase: (route: string) => boolean }} context
+ * @returns {{ compared: number, raised: string[] }}
+ */
+export function pageRaises(base, head, { addedReason, pageOnBase }) {
+  const raised = [];
+  let compared = 0;
+  for (const [key, value] of Object.entries(head)) {
+    if (key in base) {
+      compared += 1;
+      if (value > base[key])
+        raised.push(`${key}: ${base[key]} -> ${value} (raised)`);
+      continue;
+    }
+    const route = pageRoute(key);
+    if (pageOnBase(route))
+      raised.push(`${key}: new entry ${value} for a page the base already has`);
+    else if (!addedReason.includes(route))
+      raised.push(
+        `${key}: new page without a reason; name ${route} in the file's comment`,
+      );
+  }
+  return { compared, raised };
+}
+
+/** The text the head added to a reason field: all of it when rewritten. */
+export function addedText(base, head) {
+  const before = typeof base === "string" ? base : "";
+  const after = typeof head === "string" ? head : "";
+  return before && after.includes(before) ? after.replace(before, "") : after;
+}
+
+/**
+ * Check every ratchet baseline the base has against the head.
+ *
+ * @param {{
+ *   read: (rev: "base" | "head", path: string) => unknown,
+ *   list: (dir: string) => string[],
+ *   fileOnBase: (path: string) => boolean,
+ *   pageFiles: string[],
+ * }} repo  `read` returns the parsed JSON, or undefined when the file is
+ *   missing or does not parse; `list` names the base's files in a folder;
+ *   `pageFiles` are the base's app-router page files.
+ * @returns {{ compared: number, raised: string[], errors: string[] }}
+ */
+export function checkBaselines(repo) {
+  const raised = [];
+  const errors = [];
+  let compared = 0;
+  const take = (path, result) => {
+    compared += result.compared;
+    for (const line of result.raised) raised.push(`${path}: ${line}`);
+  };
+  const isMap = (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+  const caps = new Map(SIZE_BASELINES.map(({ path, cap }) => [path, cap]));
+
+  const ratchets = repo
+    .list(RATCHET_DIR)
+    .filter((path) => path.endsWith(".json"));
+  for (const path of [...ratchets, ...LINT_ALLOWANCES]) {
+    const base = repo.read("base", path);
+    if (base === undefined) {
+      // A lint allowance file that is new with this change has no base yet.
+      if (!LINT_ALLOWANCES.includes(path))
+        errors.push(`Cannot read ${path} on the base.`);
+      continue;
+    }
+    const head = repo.read("head", path);
+    if (isMap(base.entries)) {
+      const headEntries = isMap(head?.entries) ? head.entries : {};
+      take(
+        path,
+        caps.has(path)
+          ? baselineRaises(base.entries, headEntries, caps.get(path), (file) =>
+              repo.fileOnBase(`src/${file}`),
+            )
+          : countRaises(base.entries, headEntries),
+      );
+    } else if (
+      typeof base.cycles === "number" &&
+      Array.isArray(base.components)
+    ) {
+      take(
+        path,
+        cycleRaises(base, {
+          cycles: typeof head?.cycles === "number" ? head.cycles : 0,
+          components: Array.isArray(head?.components) ? head.components : [],
+        }),
+      );
+    } else {
+      errors.push(
+        `${path} has no shape this check knows (entries, or cycles and components). Teach scripts/release-policy.mjs before adding it.`,
+      );
+    }
+  }
+
+  for (const { path, map, comment, field } of PAGE_BUDGETS) {
+    const base = repo.read("base", path);
+    if (!isMap(base?.[map])) {
+      errors.push(`Cannot read ${map} in ${path} on the base.`);
+      continue;
+    }
+    const head = repo.read("head", path);
+    take(
+      `${path} ${map}`,
+      pageRaises(
+        pageValues(base[map], field),
+        pageValues(isMap(head?.[map]) ? head[map] : {}, field),
+        {
+          addedReason: addedText(base[comment], head?.[comment]),
+          pageOnBase: (route) => routeHasPage(repo.pageFiles, route),
+        },
+      ),
+    );
+  }
+  return { compared, raised, errors };
+}
+
 // ── CLI ─────────────────────────────────────────────────────────────────
 
 export function parseNow(value) {
@@ -617,21 +916,29 @@ const TOOL_SIGN_OFF = new RegExp(
 /**
  * The lines of a commit message or pull request body that credit a coding
  * tool: a generator line, a `<Word>-Session:` trailer, a sign-off such as
- * "drafted with <tool>", or a co-author trailer that is not a contributor
- * under a GitHub noreply address or that names a tool. The local
- * `commit-msg` hook in lefthook.yml refuses the same; CI runs this for the
- * commits a fork brings in, which never ran the hook.
+ * "drafted with <tool>", or a co-author trailer that names a tool, or that
+ * is neither a contributor under a GitHub noreply address (Dependabot
+ * included) nor the maintainer's own address. GitHub writes the maintainer
+ * as co-author when it squashes a pull request whose branch the maintainer
+ * updated, so that trailer is a person, not a tool. The local `commit-msg`
+ * hook in lefthook.yml refuses the same; CI runs this for the commits a fork
+ * brings in, which never ran the hook.
  *
  * @param {string} text
+ * @param {{ maintainerEmail?: string }} [options]
  * @returns {string[]}
  */
-export function attributionLines(text) {
+export function attributionLines(text, { maintainerEmail } = {}) {
+  const self = maintainerEmail?.trim().toLowerCase();
   return text
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => {
       if (CO_AUTHOR.test(line)) {
-        return !NOREPLY_ADDRESS.test(line) || TOOL_NAMES.test(line);
+        if (TOOL_NAMES.test(line)) return true;
+        if (NOREPLY_ADDRESS.test(line)) return false;
+        const address = /<([^<>\s]+)>\s*$/.exec(line)?.[1].toLowerCase();
+        return !self || address !== self;
       }
       return (
         GENERATOR_LINE.test(line) ||
@@ -639,6 +946,30 @@ export function attributionLines(text) {
         TOOL_SIGN_OFF.test(line)
       );
     });
+}
+
+/**
+ * The maintainer's address, read from the repository rather than written
+ * down: the most frequent author address in the last 2000 commits of the
+ * base. Returns undefined when the base has no history to read.
+ *
+ * @param {string} base
+ * @param {string} cwd
+ * @returns {string | undefined}
+ */
+export function maintainerEmailOf(base, cwd) {
+  const counts = new Map();
+  for (const address of git(["log", "-n", "2000", "--format=%ae", base], cwd)
+    .split("\n")
+    .map((line) => line.trim().toLowerCase())
+    .filter(Boolean)) {
+    counts.set(address, (counts.get(address) ?? 0) + 1);
+  }
+  let best;
+  for (const [address, count] of counts) {
+    if (!best || count > best[1]) best = [address, count];
+  }
+  return best?.[0];
 }
 
 function git(args, cwd) {
@@ -869,6 +1200,7 @@ export function main(
       return 2;
     }
     let found = 0;
+    const maintainerEmail = maintainerEmailOf(flags.base, cwd);
     // Every commit the head brings, merges included: a merge text carries
     // whatever its author wrote.
     const history = git(
@@ -878,7 +1210,7 @@ export function main(
     for (const record of history.split("\x1e")) {
       const [sha, message] = record.replace(/^\n/, "").split("\0");
       if (!sha || message === undefined) continue;
-      for (const line of attributionLines(message)) {
+      for (const line of attributionLines(message, { maintainerEmail })) {
         found += 1;
         error(
           `::error::Commit ${sha.slice(0, 9)} credits a coding tool: "${line}". Commits carry no tooling attribution; reword the commit (or squash the pull request with a clean message).`,
@@ -887,7 +1219,7 @@ export function main(
     }
     if (flags["body-file"]) {
       const body = readFileSync(resolve(cwd, flags["body-file"]), "utf8");
-      for (const line of attributionLines(body)) {
+      for (const line of attributionLines(body, { maintainerEmail })) {
         found += 1;
         error(
           `::error::The pull request body credits a coding tool: "${line}". Edit the body; the check runs again.`,
@@ -932,12 +1264,82 @@ export function main(
     return 0;
   }
 
+  if (command === "baselines") {
+    if (!flags.base || !flags.head) {
+      error("Usage: release-policy.mjs baselines --base <rev> --head <rev>");
+      return 2;
+    }
+    const revs = { base: flags.base, head: flags.head };
+    const lines = (args) => git(args, cwd).split("\n").filter(Boolean);
+    const result = checkBaselines({
+      // A baseline that is missing or does not parse reads as undefined;
+      // on the base that is an error, since comparing against nothing
+      // would pass everything.
+      read: (rev, path) => {
+        try {
+          return JSON.parse(git(["show", `${revs[rev]}:${path}`], cwd));
+        } catch {
+          return undefined;
+        }
+      },
+      list: (dir) => lines(["ls-tree", "--name-only", flags.base, `${dir}/`]),
+      fileOnBase: (path) => {
+        try {
+          git(["cat-file", "-e", `${flags.base}:${path}`], cwd);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      pageFiles: lines([
+        "ls-tree",
+        "-r",
+        "--name-only",
+        flags.base,
+        "src/app/",
+      ]).filter((path) => /\/page\.[a-z]+$/.test(path)),
+    });
+    for (const line of result.errors)
+      error(
+        `::error::${line} Fetch the base ref; a check that compares nothing proves nothing.`,
+      );
+    for (const line of result.raised)
+      error(
+        `::error::${line}. A ratchet baseline only goes down: split the file, drop the cast, take the page back down, instead of raising its number.`,
+      );
+    if (result.errors.length > 0) return 1;
+    if (result.compared === 0) {
+      error(
+        "::error::No baseline entry was compared. Fetch the base ref; a check that compares nothing proves nothing.",
+      );
+      return 1;
+    }
+    if (result.raised.length > 0) return 1;
+    log(`Ratchet baselines: ${result.compared} entries compared, none raised.`);
+    return 0;
+  }
+
   error(
-    "Usage: release-policy.mjs <check|next|pr|migrations|deletions|attribution|released> ...",
+    "Usage: release-policy.mjs <check|next|pr|migrations|deletions|attribution|released|baselines> ...",
   );
   return 2;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// Node loads the entry by its real path, so the path it was started with is
+// resolved too: started through a symlinked folder (macOS's temp folder is
+// one), the comparison would otherwise fail and every check would exit 0
+// without running.
+function startedDirectly() {
+  try {
+    return (
+      import.meta.url ===
+      pathToFileURL(realpathSync(process.argv[1] ?? "")).href
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   process.exitCode = main(process.argv.slice(2));
 }

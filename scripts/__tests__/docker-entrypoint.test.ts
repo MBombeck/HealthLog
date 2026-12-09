@@ -35,7 +35,11 @@ writeFileSync(
   join(bin, "node"),
   `#!/bin/sh
 case "$*" in
+  *scripts/migrate-deploy.mjs*--precheck*)
+    [ "$PRECHECK_EXIT" = 4 ] && echo "HealthLog: ERROR — migration 0564_wallet_passes failed on an earlier start" >&2
+    exit "\${PRECHECK_EXIT:-0}" ;;
   *scripts/db-dump.mjs*)
+    : > "$DUMPED_MARK"
     [ "$DUMP_EXIT" = 3 ] && echo "HealthLog: ERROR — This image's PostgreSQL client (pg_dump) is 19; your server is 20." >&2
     exit "$DUMP_EXIT" ;;
   *scripts/migrate-deploy.mjs*) : > "$MIGRATED_MARK"; exit 0 ;;
@@ -53,6 +57,7 @@ interface Run {
   stderr: string;
   stdout: string;
   migrated: boolean;
+  dumped: boolean;
   ms: number;
 }
 
@@ -61,7 +66,11 @@ interface Run {
  * SIGTERM is sent that many ms after the wait message appears, as
  * `docker stop` would.
  */
-function boot(dumpExit: number, stopAfter?: number): Promise<Run> {
+function boot(
+  dumpExit: number,
+  stopAfter?: number,
+  precheckExit = 0,
+): Promise<Run> {
   const mark = join(work, `migrated-${dumpExit}-${Date.now()}`);
   return new Promise((resolve, reject) => {
     const started = Date.now();
@@ -73,6 +82,8 @@ function boot(dumpExit: number, stopAfter?: number): Promise<Run> {
         ENCRYPTION_KEY: "a".repeat(64),
         DUMP_EXIT: String(dumpExit),
         MIGRATED_MARK: mark,
+        DUMPED_MARK: `${mark}-dump`,
+        PRECHECK_EXIT: String(precheckExit),
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -99,6 +110,7 @@ function boot(dumpExit: number, stopAfter?: number): Promise<Run> {
         stderr,
         stdout,
         migrated: existsSync(mark),
+        dumped: existsSync(`${mark}-dump`),
         ms: Date.now() - started,
       });
     });
@@ -132,5 +144,23 @@ describe("the entrypoint when the dump before migrating fails", () => {
     expect(run.stderr).toContain("cannot dump this database server");
     expect(run.stderr).toContain("DB_BACKUP_BEFORE_MIGRATE=false");
     expect(run.stderr).not.toContain("Free disk space");
+  });
+});
+
+describe("the entrypoint when a failed migration is on record", () => {
+  it("writes no dump, does not migrate, names the migration and ends with exit 4", async () => {
+    const run = await boot(0, 1000, 4);
+    expect(run.code).toBe(4);
+    expect(run.dumped).toBe(false);
+    expect(run.migrated).toBe(false);
+    expect(run.stderr).toContain("0564_wallet_passes");
+    expect(run.stderr).toContain("waiting 10 minutes");
+  });
+
+  it("goes on to the dump and the migration when the precheck passes", async () => {
+    const run = await boot(0);
+    expect(run.code, run.stderr).toBe(0);
+    expect(run.dumped).toBe(true);
+    expect(run.migrated).toBe(true);
   });
 });

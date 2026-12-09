@@ -148,6 +148,44 @@ export function lockTimeoutInReport(text) {
   return name && code !== null && LOCK_FAILURES.has(code) ? name : null;
 }
 
+/** Exit code of `--precheck` when a failed migration needs the operator. */
+export const FAILED_MIGRATION_EXIT = 4;
+
+/**
+ * How long `--precheck` waits for another start's migration lock before it
+ * stops the boot. A connection that died without the server noticing (a
+ * container killed hard) keeps holding the lock until its TCP session is
+ * reaped; without a bound the start would wait on it forever.
+ */
+export const MIGRATE_LOCK_WAIT_MS = 10 * 60 * 1000;
+
+/**
+ * Connection-loss signatures in what Prisma stored: the server went away
+ * under the migration (restart, stop, network), so it never finished.
+ */
+const CONNECTION_LOSS =
+  /terminating connection|server closed the connection|connection (?:reset|refused|terminated)|Connection to server|ECONNRESET|EPIPE|\b(?:57P01|57P02|57P03|08003|08006|08001)\b|Can't reach database server|kind: Closed/i;
+
+/**
+ * The retryable cause stored on a failed row: a lock failure's SQLSTATE, a
+ * connection loss, or an interrupted run (a row Prisma never got to write a
+ * failure into, which is what a stopped container leaves). Null otherwise.
+ *
+ * @param {string | null | undefined} logs
+ * @returns {string | null}
+ */
+export function storedFailureCause(logs) {
+  if (typeof logs !== "string" || logs.trim() === "") return "interrupted";
+  if (lockTimeoutInReport(logs)) return errorCodeInReport(logs);
+  const code = errorCodeInReport(logs);
+  if (code === null && /canceling statement due to lock timeout/i.test(logs)) {
+    return "55P03";
+  }
+  if (code === null && /deadlock detected/i.test(logs)) return "40P01";
+  if (CONNECTION_LOSS.test(logs)) return "connection-lost";
+  return null;
+}
+
 /** Whether Prisma refused to start because a failed migration is on record. */
 function isFailedMigrationOnRecord(output) {
   return /\bP3009\b/.test(output);
@@ -171,8 +209,8 @@ export function decideLockRetry({ output, failedRows, readMigration }) {
   if (!migration && isFailedMigrationOnRecord(output) && failedRows) {
     // More than one failed row is not a state this boot can reason about.
     if (failedRows.length === 1) {
-      migration = lockTimeoutInReport(failedRows[0].logs);
-      code = migration ? errorCodeInReport(failedRows[0].logs) : null;
+      code = storedFailureCause(failedRows[0].logs);
+      migration = code ? failedRows[0].migration_name : null;
     }
   }
   if (!migration) {
@@ -455,26 +493,44 @@ function runPrisma(cli, args) {
   });
 }
 
+/** A client on the database of a Prisma URL, and the schema it names. */
+async function openClient(connectionString, options = {}) {
+  const { default: pg } = await import("pg");
+  const url = new URL(connectionString);
+  const schema = url.searchParams.get("schema") || "public";
+  url.searchParams.delete("schema");
+  const client = new pg.Client({
+    connectionString: url.toString(),
+    connectionTimeoutMillis: 5_000,
+    ...options,
+  });
+  await client.connect();
+  return { client, schema };
+}
+
+/** The unfinished, not-rolled-back rows of `_prisma_migrations`. */
+async function queryFailedRows(client, schema) {
+  const table = `${client.escapeIdentifier(schema)}._prisma_migrations`;
+  const { rows } = await client.query(
+    `SELECT id, migration_name, logs,
+            (SELECT count(*)::int FROM ${table} r
+              WHERE r.migration_name = m.migration_name
+                AND r.rolled_back_at IS NOT NULL) AS rolled_back_before
+       FROM ${table} m
+      WHERE finished_at IS NULL AND rolled_back_at IS NULL`,
+  );
+  return rows;
+}
+
 /** The failed rows of `_prisma_migrations`, or null when they cannot be read. */
 async function readFailedRows(connectionString) {
   if (!connectionString) return null;
   try {
-    const { default: pg } = await import("pg");
-    const url = new URL(connectionString);
-    const schema = url.searchParams.get("schema") || "public";
-    url.searchParams.delete("schema");
-    const client = new pg.Client({
-      connectionString: url.toString(),
-      connectionTimeoutMillis: 5_000,
+    const { client, schema } = await openClient(connectionString, {
       statement_timeout: 5_000,
     });
-    await client.connect();
     try {
-      const { rows } = await client.query(
-        `SELECT migration_name, logs FROM ${client.escapeIdentifier(schema)}._prisma_migrations
-         WHERE finished_at IS NULL AND rolled_back_at IS NULL`,
-      );
-      return rows;
+      return await queryFailedRows(client, schema);
     } finally {
       await client.end().catch(() => {});
     }
@@ -493,7 +549,193 @@ function migrationReader(dir) {
   };
 }
 
+/** One sentence for the boot log: why a migration is being tried again. */
+function causeText(code) {
+  if (code === "40P01") return "was cancelled in a deadlock (40P01)";
+  if (code === "connection-lost") return "lost its database connection";
+  if (code === "interrupted") return "was interrupted before it finished";
+  return "timed out waiting for a lock (55P03)";
+}
+
+/** The first lines of a stored log, for an operator message. */
+function excerpt(logs) {
+  const lines = String(logs ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 6)
+    .join(" | ");
+  return lines === ""
+    ? "(no log was recorded: the run was interrupted)"
+    : lines.slice(0, 600);
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The command that clears a failed migration, for the operator message. */
+export function resolveCommand(name) {
+  return (
+    "docker compose run --rm --entrypoint sh app -c " +
+    `'NODE_PATH=/opt/prisma-cli/node_modules node /opt/prisma-cli/node_modules/prisma/build/index.js ` +
+    `migrate resolve --rolled-back ${name}'`
+  );
+}
+
+/**
+ * Before the pre-migration dump: is a failed migration on record, and can the
+ * boot clear it by itself? `migrate deploy` refuses everything after a failed
+ * row (P3009), so a dump taken first is written for nothing, and under a
+ * restart policy it is written on every boot.
+ *
+ * - none on record: 0, the boot goes on;
+ * - one that is marked safe to re-run, whose stored log shows a lock
+ *   timeout, a deadlock or a lost connection (or none, an interrupted run),
+ *   and that was not marked rolled back before: it is marked rolled back
+ *   here, once, and the boot goes on (the deploy that follows applies it);
+ * - anything else: the operator message and FAILED_MIGRATION_EXIT.
+ *
+ * All of it runs in one transaction that first takes Prisma's migration lock
+ * without waiting. A migration that another start (the web and worker roles
+ * run this script in two containers) is applying right now looks exactly
+ * like an interrupted one: started, never finished, no log. Read without the
+ * lock, it would be marked rolled back under the running deploy and applied
+ * a second time by the deploy that follows. So when the lock is held, this
+ * start waits until the other has finished, heals nothing, and leaves what
+ * is then on record to its own `migrate deploy`, for at most
+ * `MIGRATE_LOCK_WAIT_MS`: a lock still held then ends the boot with
+ * FAILED_MIGRATION_EXIT and a message of its own. While the transaction holds
+ * the lock, no migration starts, and the row is marked rolled back in it
+ * (what `migrate resolve --rolled-back` writes) rather than through a Prisma
+ * call that would wait on the same lock.
+ *
+ * A database that cannot be read is left to `migrate deploy`.
+ *
+ * @returns {Promise<number>}
+ */
+export async function precheckFailedMigration({
+  connectionString = process.env.DATABASE_URL,
+  migrationsDir = process.env.HEALTHLOG_MIGRATIONS_DIR ||
+    join(process.cwd(), "prisma", "migrations"),
+  lockWaitMs = MIGRATE_LOCK_WAIT_MS,
+  lockPollMs = 2_000,
+} = {}) {
+  if (!connectionString) return 0;
+  let opened;
+  try {
+    opened = await openClient(connectionString);
+  } catch {
+    return 0;
+  }
+  const { client, schema } = opened;
+
+  const stop = (name, why, logs) => {
+    console.error(
+      `HealthLog: ERROR — migration ${name} failed on an earlier start and is still on record as failed, ` +
+        `so no migration can run after it and nothing was changed by this start.\n` +
+        `HealthLog: why: ${why}. Recorded: ${excerpt(logs)}\n` +
+        `HealthLog: look at the cause above. When it is gone, mark the migration rolled back and start again:\n` +
+        `HealthLog:   ${resolveCommand(name)}\n` +
+        `HealthLog: docs/ops/deploy.md, "A migration failed".`,
+    );
+    return FAILED_MIGRATION_EXIT;
+  };
+
+  try {
+    await client.query("BEGIN");
+    const locked = await client.query(
+      "SELECT pg_try_advisory_xact_lock($1) AS ok",
+      [PRISMA_MIGRATE_LOCK],
+    );
+    if (!locked.rows[0]?.ok) {
+      await client.query("ROLLBACK");
+      const minutes = Math.round(lockWaitMs / 60_000);
+      console.log(
+        "HealthLog: another start is migrating this database; waiting up to " +
+          `${minutes} minutes for it to finish, then migrating without touching its rows.`,
+      );
+      const deadline = Date.now() + lockWaitMs;
+      for (;;) {
+        const free = await client.query(
+          "SELECT pg_try_advisory_lock($1) AS ok",
+          [PRISMA_MIGRATE_LOCK],
+        );
+        if (free.rows[0]?.ok) {
+          await client.query("SELECT pg_advisory_unlock($1)", [
+            PRISMA_MIGRATE_LOCK,
+          ]);
+          return 0;
+        }
+        if (Date.now() >= deadline) {
+          console.error(
+            `HealthLog: ERROR — Prisma's migration lock (advisory lock ${PRISMA_MIGRATE_LOCK}) was still held ` +
+              `after ${minutes} minutes, so nothing was migrated and nothing was changed by this start.\n` +
+              "HealthLog: either another start is still migrating, or a connection that is gone still holds the lock.\n" +
+              'HealthLog: docs/ops/deploy.md, "The migration lock is held".',
+          );
+          return FAILED_MIGRATION_EXIT;
+        }
+        await sleep(Math.min(lockPollMs, Math.max(0, deadline - Date.now())));
+      }
+    }
+    await client.query("SET LOCAL statement_timeout = '5s'");
+    const rows = await queryFailedRows(client, schema);
+    if (rows.length === 0) {
+      await client.query("ROLLBACK");
+      return 0;
+    }
+    if (rows.length > 1) {
+      await client.query("ROLLBACK");
+      return stop(
+        rows.map((r) => r.migration_name).join(", "),
+        "more than one migration is on record as failed",
+        rows[0].logs,
+      );
+    }
+    const [row] = rows;
+    const decision = decideLockRetry({
+      output: "P3009",
+      failedRows: rows,
+      readMigration: migrationReader(migrationsDir),
+    });
+    if (!decision.retry) {
+      await client.query("ROLLBACK");
+      return stop(
+        row.migration_name,
+        decision.reason === "not a lock timeout"
+          ? "its log shows neither a lock timeout, a deadlock nor a lost connection"
+          : decision.reason,
+        row.logs,
+      );
+    }
+    if ((row.rolled_back_before ?? 0) > 0) {
+      await client.query("ROLLBACK");
+      return stop(
+        row.migration_name,
+        "it was already marked rolled back by an earlier start and failed again",
+        row.logs,
+      );
+    }
+    console.log(
+      `HealthLog: migration ${row.migration_name} ${causeText(decision.code)} on an earlier start ` +
+        "and is marked safe to re-run; marking it rolled back, once, before migrating.",
+    );
+    await client.query(
+      `UPDATE ${client.escapeIdentifier(schema)}._prisma_migrations
+          SET rolled_back_at = now()
+        WHERE id = $1 AND finished_at IS NULL AND rolled_back_at IS NULL`,
+      [row.id],
+    );
+    await client.query("COMMIT");
+    return 0;
+  } catch {
+    // No migrations table yet, or a database this start cannot read:
+    // `migrate deploy` reports its own errors.
+    await client.query("ROLLBACK").catch(() => {});
+    return 0;
+  } finally {
+    await client.end().catch(() => {});
+  }
+}
 
 async function main({
   cli = process.env.HEALTHLOG_PRISMA_CLI ||
@@ -538,10 +780,7 @@ async function main({
       return deploy.code;
     }
     const delay = delays[attempt];
-    const cause =
-      decision.code === "40P01"
-        ? "was cancelled in a deadlock (40P01)"
-        : "timed out waiting for a lock (55P03)";
+    const cause = causeText(decision.code);
     console.log(
       `HealthLog: migration ${decision.migration} ${cause} ` +
         `and changed nothing; marking it rolled back and retrying in ` +
@@ -560,5 +799,8 @@ async function main({
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  process.exitCode = await main();
+  process.exitCode =
+    process.argv[2] === "--precheck"
+      ? await precheckFailedMigration()
+      : await main();
 }

@@ -22,7 +22,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "pg";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  FAILED_MIGRATION_EXIT,
+  PRISMA_MIGRATE_LOCK,
+  precheckFailedMigration,
+} from "../../scripts/migrate-deploy.mjs";
 
 const SCHEMA = "lock_retry_probe";
 const NAME = "0412_measurement_hot_updates";
@@ -304,5 +310,229 @@ describe("migration 0412 under a held lock", () => {
       finished: true,
       rolled_back: false,
     });
+  }, 90_000);
+});
+
+/** `migrate-deploy.mjs --precheck`, the step the entrypoint runs before the dump. */
+function precheck(
+  dir: string,
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(
+      process.execPath,
+      [
+        join(ROOT, "scripts", "migrate-deploy.mjs"),
+        "--precheck",
+        "--schema",
+        join(dir, "schema.prisma"),
+      ],
+      {
+        cwd: ROOT,
+        env: {
+          ...process.env,
+          DATABASE_URL: probeUrl(),
+          HEALTHLOG_PRISMA_CLI: join(
+            ROOT,
+            "node_modules",
+            "prisma",
+            "build",
+            "index.js",
+          ),
+          HEALTHLOG_MIGRATIONS_DIR: join(dir, "migrations"),
+        },
+      },
+    );
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.on("data", (chunk) => (stderr += chunk));
+    child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
+  });
+}
+
+/** A failed 0412 on record: unmarked, it timed out on a held lock. */
+async function failedOnRecord(dir: string): Promise<void> {
+  add0412(dir, { marked: false });
+  const holder = await holdLock();
+  try {
+    const failed = await migrateDeploy(dir);
+    expect(failed.code).not.toBe(0);
+  } finally {
+    await holder.query("ROLLBACK").catch(() => {});
+    await holder.end();
+  }
+}
+
+describe("a failed migration found at boot (P3009)", () => {
+  it("is marked rolled back once before the dump when it is marked safe and its log shows a lock timeout", async () => {
+    const dir = await migrationsDir();
+    await failedOnRecord(dir);
+    add0412(dir, { marked: true });
+
+    const result = await precheck(dir);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain("marking it rolled back, once");
+
+    const db = await connect();
+    const after = await state(db);
+    await db.end();
+    expect(after.migrations.at(-1)).toMatchObject({
+      migration_name: NAME,
+      rolled_back: true,
+    });
+    // Nothing failed is left on record, so the deploy that follows applies it.
+    const deploy = await migrateDeploy(dir);
+    expect(deploy.code, deploy.stderr).toBe(0);
+    expect(deploy.stderr).not.toContain("P3009");
+  }, 90_000);
+
+  it("heals a run that was interrupted and left no log", async () => {
+    const dir = await migrationsDir();
+    await failedOnRecord(dir);
+    const db = await connect();
+    await db.query(
+      `UPDATE ${SCHEMA}._prisma_migrations SET logs = NULL WHERE migration_name = $1`,
+      [NAME],
+    );
+    await db.end();
+    add0412(dir, { marked: true });
+
+    const result = await precheck(dir);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain("was interrupted before it finished");
+  }, 90_000);
+
+  it("heals the row a stopped container leaves: started, never finished, empty log", async () => {
+    const dir = await migrationsDir();
+    add0412(dir, { marked: true });
+    const db = await connect();
+    await db.query(
+      `INSERT INTO ${SCHEMA}._prisma_migrations
+         (id, checksum, migration_name, started_at, finished_at, rolled_back_at, logs, applied_steps_count)
+       VALUES (gen_random_uuid()::text, 'x', $1, now(), NULL, NULL, '', 0)`,
+      [NAME],
+    );
+    await db.end();
+
+    const result = await precheck(dir);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain("was interrupted before it finished");
+    const deploy = await migrateDeploy(dir);
+    expect(deploy.code, deploy.stderr).toBe(0);
+  }, 90_000);
+
+  it("stops with exit 4, the cause and the command when the migration is not marked", async () => {
+    const dir = await migrationsDir();
+    await failedOnRecord(dir);
+
+    const result = await precheck(dir);
+    expect(result.code).toBe(4);
+    expect(result.stderr).toContain(`migration ${NAME} failed`);
+    expect(result.stderr).toContain("55P03");
+    expect(result.stderr).toContain(`migrate resolve --rolled-back ${NAME}`);
+    expect(result.stderr).toContain("docs/ops/deploy.md");
+
+    const db = await connect();
+    const after = await state(db);
+    await db.end();
+    expect(after.migrations.at(-1)).toMatchObject({ rolled_back: false });
+  }, 90_000);
+
+  it("does not mark it a second time", async () => {
+    const dir = await migrationsDir();
+    await failedOnRecord(dir);
+    const db = await connect();
+    await db.query(
+      `INSERT INTO ${SCHEMA}._prisma_migrations
+         (id, checksum, migration_name, started_at, rolled_back_at, applied_steps_count)
+       VALUES (gen_random_uuid()::text, 'x', $1, now(), now(), 0)`,
+      [NAME],
+    );
+    await db.end();
+    add0412(dir, { marked: true });
+
+    const result = await precheck(dir);
+    expect(result.code).toBe(4);
+    expect(result.stderr).toContain("already marked rolled back");
+  }, 90_000);
+
+  it("waits for a migration another start is running and clears nothing", async () => {
+    // Web and worker start from one image at once. The first is applying a
+    // migration (started, not finished, no log yet: what an interrupted run
+    // leaves too) when the second reaches its check.
+    const dir = await migrationsDir();
+    const slow = "0002_slow_probe";
+    mkdirSync(join(dir, "migrations", slow), { recursive: true });
+    writeFileSync(
+      join(dir, "migrations", slow, "migration.sql"),
+      "-- @retry-on-lock-timeout\nSELECT pg_sleep(4);\n",
+    );
+    const first = migrateDeploy(dir);
+    const db = await connect();
+    try {
+      const deadline = Date.now() + 30_000;
+      for (;;) {
+        const running = await db
+          .query(
+            `SELECT 1 FROM ${SCHEMA}._prisma_migrations
+              WHERE migration_name = $1 AND finished_at IS NULL`,
+            [slow],
+          )
+          .catch(() => ({ rowCount: 0 }));
+        if (running.rowCount) break;
+        if (Date.now() > deadline) throw new Error(`${slow} never started`);
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+
+      const second = await precheck(dir);
+      const firstResult = await first;
+      expect(firstResult.code, firstResult.stderr).toBe(0);
+      expect(second.code, second.stderr).toBe(0);
+      expect(second.stdout).toContain("another start is migrating");
+      expect(second.stdout).not.toContain("marking it rolled back");
+
+      const { rows } = await db.query(
+        `SELECT finished_at IS NOT NULL AS finished,
+                rolled_back_at IS NOT NULL AS rolled_back
+           FROM ${SCHEMA}._prisma_migrations WHERE migration_name = $1`,
+        [slow],
+      );
+      expect(rows).toEqual([{ finished: true, rolled_back: false }]);
+    } finally {
+      await db.end();
+    }
+  }, 90_000);
+
+  it("stops with exit 4 instead of waiting forever on a lock nobody releases", async () => {
+    // A connection that is gone but not yet reaped holds the lock the way a
+    // killed container's session does: it never lets go.
+    const holder = await connect();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await holder.query("SELECT pg_advisory_lock($1)", [PRISMA_MIGRATE_LOCK]);
+      const started = Date.now();
+      const code = await precheckFailedMigration({
+        connectionString: probeUrl(),
+        lockWaitMs: 1_500,
+        lockPollMs: 100,
+      });
+      expect(code).toBe(FAILED_MIGRATION_EXIT);
+      expect(Date.now() - started).toBeLessThan(15_000);
+      expect(error.mock.calls.flat().join("\n")).toContain(
+        "The migration lock is held",
+      );
+    } finally {
+      error.mockRestore();
+      log.mockRestore();
+      await holder.end();
+    }
+  }, 30_000);
+
+  it("does nothing when no migration failed", async () => {
+    const dir = await migrationsDir();
+    const result = await precheck(dir);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toBe("");
   }, 90_000);
 });

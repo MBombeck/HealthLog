@@ -5,8 +5,9 @@
  * Resources, each read over a window of the user's calendar days and chunked
  * to the resource's documented maximum (`GARMIN_RANGE_DAYS`):
  *
- *   daily       `v2/dailysummaries`      steps, distance, floors, active kcal,
- *                                        resting HR, stress level, Body Battery
+ *   daily       `v2/dailysummaries`      steps, distance, floors, active and
+ *                                        resting kcal, resting HR, stress
+ *                                        level, Body Battery
  *   sleep       sleep summaries          stage minutes, sleep score, SpO2,
  *                                        breathing rate
  *   hrv         HRV daily summaries      overnight RMSSD

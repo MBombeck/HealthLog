@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -11,20 +12,28 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  PATCH_HEADINGS,
-  SCHEDULE_STARTS_AFTER,
+  addedText,
   attributionLines,
+  baselineRaises,
+  checkBaselines,
+  countRaises,
+  cycleRaises,
   describeNext,
   earliestMinorDay,
   evaluatePullRequest,
   evaluateRelease,
   formatDay,
+  LINT_ALLOWANCES,
   main,
   migrationEdits,
   namedRemovals,
   outOfScheduleLine,
+  pageRaises,
+  PATCH_HEADINGS,
   readTags,
   releaseWindow,
+  routeHasPage,
+  SCHEDULE_STARTS_AFTER,
   tagCommand,
   unnamedDeletions,
 } from "../release-policy.mjs";
@@ -556,6 +565,272 @@ describe("merged migrations", () => {
   });
 });
 
+describe("size baselines", () => {
+  const base = { "a.ts": 900, "b.ts": 850, "c.ts :: fn": 300 };
+  const onBase = (file: string) =>
+    ["a.ts", "b.ts", "c.ts", "d.ts"].includes(file);
+
+  it("lets lowered and removed entries through", () => {
+    expect(baselineRaises(base, { "a.ts": 880 }, 800, onBase)).toEqual({
+      compared: 1,
+      raised: [],
+    });
+  });
+
+  it("refuses a raised entry", () => {
+    expect(
+      baselineRaises(base, { ...base, "b.ts": 851 }, 800, onBase).raised,
+    ).toEqual(["b.ts: 850 -> 851 (raised)"]);
+  });
+
+  it("refuses a new entry for a file the base already has", () => {
+    expect(
+      baselineRaises(base, { ...base, "d.ts :: fn": 210 }, 200, onBase).raised,
+    ).toEqual(["d.ts :: fn: new entry 210 for a file the base already has"]);
+  });
+
+  it("lets a new file start at the cap, not over it", () => {
+    expect(
+      baselineRaises({}, { "e.ts": 800, "f.ts": 801 }, 800, onBase).raised,
+    ).toEqual(["f.ts: new file starts at 801, over the cap of 800"]);
+  });
+
+  it("counts only entries present on both sides", () => {
+    expect(baselineRaises({}, { "e.ts": 700 }, 800, onBase).compared).toBe(0);
+  });
+});
+
+describe("count baselines", () => {
+  const base = { "a.test.ts": 4, "b.test.ts": 1 };
+
+  it("lets lowered and removed entries through", () => {
+    expect(countRaises(base, { "a.test.ts": 3 })).toEqual({
+      compared: 1,
+      raised: [],
+    });
+  });
+
+  it("refuses a raised entry and a new one", () => {
+    expect(
+      countRaises(base, { ...base, "b.test.ts": 2, "c.test.ts": 1 }).raised,
+    ).toEqual(["b.test.ts: 1 -> 2 (raised)", "c.test.ts: new entry 1"]);
+  });
+});
+
+describe("import-cycle baseline", () => {
+  const base = { cycles: 2, components: [["a.ts", "b.ts", "c.ts"]] };
+
+  it("lets a smaller component and a lower count through", () => {
+    expect(
+      cycleRaises(base, { cycles: 1, components: [["a.ts", "b.ts"]] }).raised,
+    ).toEqual([]);
+  });
+
+  it("refuses a higher count, a new component and a grown one", () => {
+    expect(
+      cycleRaises(base, {
+        cycles: 3,
+        components: [
+          ["a.ts", "b.ts", "c.ts", "d.ts"],
+          ["e.ts", "f.ts"],
+        ],
+      }).raised,
+    ).toEqual([
+      "cycles: 2 -> 3 (raised)",
+      "new or grown cycle: a.ts, b.ts, c.ts, d.ts",
+      "new or grown cycle: e.ts, f.ts",
+    ]);
+  });
+});
+
+describe("page budgets", () => {
+  const pages = [
+    "src/app/page.tsx",
+    "src/app/admin/[section]/page.tsx",
+    "src/app/(shell)/insights/ecg/[id]/page.tsx",
+    "src/app/docs/[[...slug]]/page.tsx",
+  ];
+
+  it("resolves a route through dynamic segments and route groups", () => {
+    expect(routeHasPage(pages, "/")).toBe(true);
+    expect(routeHasPage(pages, "/admin/backups")).toBe(true);
+    expect(routeHasPage(pages, "/admin/[section]")).toBe(true);
+    expect(routeHasPage(pages, "/insights/ecg/7")).toBe(true);
+    expect(routeHasPage(pages, "/docs")).toBe(true);
+    expect(routeHasPage(pages, "/docs/a/b")).toBe(true);
+    expect(routeHasPage(pages, "/imaging")).toBe(false);
+    expect(routeHasPage(pages, "/admin")).toBe(false);
+  });
+
+  const context = (addedReason: string) => ({
+    addedReason,
+    pageOnBase: (route: string) => routeHasPage(pages, route),
+  });
+
+  it("refuses a raised page", () => {
+    expect(
+      pageRaises(
+        { "/admin/[section]/page": 306 },
+        {
+          "/admin/[section]/page": 307,
+        },
+        context(""),
+      ).raised,
+    ).toEqual(["/admin/[section]/page: 306 -> 307 (raised)"]);
+  });
+
+  it("refuses a new entry for a page the base already serves", () => {
+    expect(
+      pageRaises({}, { "/admin/backups": 3 }, context("/admin/backups is new"))
+        .raised,
+    ).toEqual(["/admin/backups: new entry 3 for a page the base already has"]);
+  });
+
+  it("lets a new page in only with a reason naming it", () => {
+    expect(
+      pageRaises({}, { "/imaging/page": 363 }, context("")).raised,
+    ).toEqual([
+      "/imaging/page: new page without a reason; name /imaging in the file's comment",
+    ]);
+    expect(
+      pageRaises(
+        {},
+        { "/imaging/page": 363 },
+        context(" The imaging page (/imaging) gets 363 KB gz."),
+      ).raised,
+    ).toEqual([]);
+  });
+
+  it("reads the reason from the text the head added", () => {
+    expect(addedText("Old.", "Old. New /imaging.")).toBe(" New /imaging.");
+    expect(addedText("Old /imaging.", "Old /imaging.")).toBe("");
+    expect(addedText("Old.", "Rewritten /imaging.")).toBe(
+      "Rewritten /imaging.",
+    );
+  });
+});
+
+describe("every ratchet baseline", () => {
+  const files: Record<string, Record<string, unknown>> = {
+    "src/__tests__/baselines/source-file-lines.json": {
+      entries: { "lib/a.ts": 900 },
+    },
+    "src/__tests__/baselines/test-as-never.json": {
+      entries: { "a.test.ts": 2 },
+    },
+    "src/__tests__/baselines/import-cycles.json": {
+      cycles: 1,
+      components: [["a.ts", "b.ts"]],
+    },
+    "bundle-budget.json": {
+      $comment: "Budgets.",
+      routeBaselineKbGz: { "/page": 300 },
+    },
+    "e2e/text-budgets.json": {
+      about: "Words.",
+      aboutExplainers: "Explainers.",
+      pages: { "/": 100 },
+      explainers: { "/": 1 },
+    },
+    "e2e/mobile-height-budgets.json": {
+      about: "Heights.",
+      pages: { "/": { budget: 2000, target: 1500 } },
+    },
+    [LINT_ALLOWANCES[0]]: { entries: { "src/components/a.tsx": 1 } },
+  };
+  const repo = (head: Record<string, Record<string, unknown>>) => ({
+    read: (rev: "base" | "head", path: string) =>
+      structuredClone(
+        rev === "base" ? files[path] : (head[path] ?? files[path]),
+      ),
+    list: () =>
+      Object.keys(files).filter((path) =>
+        path.startsWith("src/__tests__/baselines/"),
+      ),
+    fileOnBase: (path: string) => path === "src/lib/a.ts",
+    pageFiles: ["src/app/page.tsx"],
+  });
+
+  it("passes an unchanged head and counts what it compared", () => {
+    expect(checkBaselines(repo({}))).toEqual({
+      compared: 9,
+      raised: [],
+      errors: [],
+    });
+  });
+
+  it("refuses a raise in each kind of baseline", () => {
+    const result = checkBaselines(
+      repo({
+        "src/__tests__/baselines/source-file-lines.json": {
+          entries: { "lib/a.ts": 901 },
+        },
+        "src/__tests__/baselines/test-as-never.json": {
+          entries: { "a.test.ts": 3 },
+        },
+        "src/__tests__/baselines/import-cycles.json": {
+          cycles: 2,
+          components: [["a.ts", "b.ts"]],
+        },
+        "bundle-budget.json": {
+          $comment: "Budgets.",
+          routeBaselineKbGz: { "/page": 301 },
+        },
+        "e2e/text-budgets.json": {
+          about: "Words.",
+          aboutExplainers: "Explainers.",
+          pages: { "/": 101 },
+          explainers: { "/": 2 },
+        },
+        "e2e/mobile-height-budgets.json": {
+          about: "Heights.",
+          // The target may move either way; only the budget is a ceiling.
+          pages: { "/": { budget: 2100, target: 1200 } },
+        },
+        [LINT_ALLOWANCES[0]]: { entries: { "src/components/a.tsx": 2 } },
+      }),
+    );
+    expect(result.errors).toEqual([]);
+    expect(result.raised).toEqual([
+      "src/__tests__/baselines/source-file-lines.json: lib/a.ts: 900 -> 901 (raised)",
+      "src/__tests__/baselines/test-as-never.json: a.test.ts: 2 -> 3 (raised)",
+      "src/__tests__/baselines/import-cycles.json: cycles: 1 -> 2 (raised)",
+      `${LINT_ALLOWANCES[0]}: src/components/a.tsx: 1 -> 2 (raised)`,
+      "bundle-budget.json routeBaselineKbGz: /page: 300 -> 301 (raised)",
+      "e2e/text-budgets.json pages: /: 100 -> 101 (raised)",
+      "e2e/text-budgets.json explainers: /: 1 -> 2 (raised)",
+      "e2e/mobile-height-budgets.json pages: /: 2000 -> 2100 (raised)",
+    ]);
+  });
+
+  it("names a baseline whose shape it does not know", () => {
+    files["src/__tests__/baselines/new.json"] = { rows: [] };
+    try {
+      expect(checkBaselines(repo({})).errors).toEqual([
+        "src/__tests__/baselines/new.json has no shape this check knows (entries, or cycles and components). Teach scripts/release-policy.mjs before adding it.",
+      ]);
+    } finally {
+      delete files["src/__tests__/baselines/new.json"];
+    }
+  });
+
+  it("covers every baseline the repository has today", () => {
+    const dir = "src/__tests__/baselines";
+    const kinds = readdirSync(dir)
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => {
+        const json = JSON.parse(readFileSync(`${dir}/${name}`, "utf8"));
+        return json.entries || Array.isArray(json.components) ? "known" : name;
+      });
+    expect(kinds.filter((kind) => kind !== "known")).toEqual([]);
+    expect(kinds.length).toBeGreaterThanOrEqual(12);
+    for (const path of LINT_ALLOWANCES)
+      expect(JSON.parse(readFileSync(path, "utf8")).entries).toBeTypeOf(
+        "object",
+      );
+  });
+});
+
 describe("deleted base files", () => {
   const status = [
     "D\t.github/workflows/nightly-image.yml",
@@ -754,6 +1029,70 @@ describe("command line against a real repository", { timeout: 30_000 }, () => {
     );
     expect(body.code).toBe(1);
     expect(body.err).toContain("pull request body");
+  });
+
+  it("allows Dependabot and the maintainer as co-author, refuses tools and anyone else", () => {
+    const { cwd, run, commit } = repository();
+    commit("chore: base", "2026-11-20T10:00:00+01:00");
+    const base = run(["rev-parse", "HEAD"]).trim();
+    const at = (n: number) => `2026-11-2${n}T10:00:00+01:00`;
+    const check = (head: string) => {
+      const err: string[] = [];
+      const code = main(["attribution", "--base", base, "--head", head], {
+        cwd,
+        log: () => {},
+        error: (line: string) => err.push(line),
+      });
+      return { code, err: err.join("\n") };
+    };
+
+    // Allowed bot: GitHub's squash of a Dependabot pull request.
+    commit(
+      "build(deps): bump next\n\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+      at(1),
+    );
+    expect(check(run(["rev-parse", "HEAD"]).trim()).code).toBe(0);
+
+    // Allowed self: the maintainer, read from the base's author history
+    // (the fixture's author), in any letter case.
+    commit(
+      "build(deps): bump next\n\nCo-authored-by: Fixture <Fixture@Example.invalid>",
+      at(2),
+    );
+    expect(check(run(["rev-parse", "HEAD"]).trim()).code).toBe(0);
+
+    // Blocked tool name, even at the maintainer's or a noreply address.
+    commit(
+      "fix: tool\n\nCo-authored-by: Claude <fixture@example.invalid>",
+      at(3),
+    );
+    const tool = run(["rev-parse", "HEAD"]).trim();
+    const toolRun = check(tool);
+    expect(toolRun.code).toBe(1);
+    expect(toolRun.err).toContain(tool.slice(0, 9));
+
+    // Blocked unknown person at an ordinary address.
+    run(["reset", "-q", "--hard", "HEAD~1"]);
+    commit(
+      "fix: stranger\n\nCo-authored-by: Someone Else <someone@example.com>",
+      at(4),
+    );
+    const stranger = run(["rev-parse", "HEAD"]).trim();
+    const strangerRun = check(stranger);
+    expect(strangerRun.code).toBe(1);
+    expect(strangerRun.err).toContain("Someone Else");
+  });
+
+  it("reads the maintainer only from the options it is given", () => {
+    const self = "Co-authored-by: Maintainer <me@example.org>";
+    expect(attributionLines(self)).toEqual([self]);
+    expect(
+      attributionLines(self, { maintainerEmail: "ME@example.org" }),
+    ).toEqual([]);
+    const tool = "Co-authored-by: Copilot <me@example.org>";
+    expect(
+      attributionLines(tool, { maintainerEmail: "me@example.org" }),
+    ).toEqual([tool]);
   });
 
   it("fails when a released changelog section differs from its tag, or nothing was compared", () => {

@@ -443,6 +443,60 @@ describe("pairing", () => {
     );
   });
 
+  it("marks the device seen on every state read, without a delivery stamp", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    const long = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    await db.device.update({
+      where: { id: p.deviceId },
+      data: { lastSeen: long },
+    });
+    const state = await callRoute(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    expect(state.status).toBe(200);
+    const device = await db.device.findUniqueOrThrow({
+      where: { id: p.deviceId },
+    });
+    expect(device.lastSeen.getTime()).toBeGreaterThan(long.getTime());
+    expect(device.healthIngestAt).toBeNull();
+  });
+
+  it("keeps the card stale while the phone checks in and every batch is refused", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    const delivered = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+    await db.device.update({
+      where: { id: p.deviceId },
+      data: { lastSeen: delivered, healthIngestAt: delivered },
+    });
+    const state = await callRoute(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    expect(state.status).toBe(200);
+    const refused = await send(p, { phase: "live", records: "not a list" });
+    expect(refused.status).toBe(422);
+
+    const device = await db.device.findUniqueOrThrow({
+      where: { id: p.deviceId },
+    });
+    expect(device.lastSeen.getTime()).toBeGreaterThan(delivered.getTime());
+    expect(device.healthIngestAt?.getTime()).toBe(delivered.getTime());
+
+    const facts = (
+      await loadConnectionFacts(p.userId, ["health-connect-app"], new Date())
+    ).get("health-connect-app");
+    expect(facts?.syncHealth.verdict).toBe("stale");
+    expect(facts?.health?.lastSuccessAt).toBe(delivered.toISOString());
+    expect(facts?.health?.diagnostics.lastAttemptAt).toBe(
+      device.lastSeen.toISOString(),
+    );
+  });
+
   it("locks the phone out once the device is removed", async () => {
     const p = await pairDevice();
     const session = await makeSession({ id: p.userId });

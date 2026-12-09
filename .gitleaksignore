@@ -1,0 +1,9 @@
+# Reviewed false positives: a local variable named complianceSourceTokens in old
+# revisions of the analytics code. Only a full-history scan (a dispatched run) reaches them.
+17b8d8d2c262ecf0af3463a705a9d2a7810d1574:src/app/api/analytics/route.ts:generic-api-key:898
+86737fd6a5b1e6fad389ff9a4383dd83e9c93907:src/app/api/analytics/route.ts:generic-api-key:872
+88028fa082085f595e5ee423839c4561c21a11c9:src/lib/analytics/health-score-fast-path.ts:generic-api-key:336
+ae794369c316692455b7ffa212f2a6c33fdfd99c:src/lib/analytics/health-score-fast-path.ts:generic-api-key:510
+cc37e4bdcdcae156a4e5b9c0000df61b0dbb3455:src/lib/analytics/health-score-fast-path.ts:generic-api-key:336
+cd17607d5736bacfa9e2e4cfbbe8dc3676821a38:src/lib/analytics/health-score-fast-path.ts:generic-api-key:510
+d8d7fcb27920fc49e4c0785061af498afc9e46e3:src/lib/analytics/health-score-fast-path.ts:generic-api-key:510

@@ -195,6 +195,18 @@ RUN set -eu; \
     [ -n "$LIBPQ" ] || { echo "ERROR: pg_dump links no libpq.so.5"; exit 1; }; \
     cp -L "$LIBPQ" /out/lib/libpq.so.5
 
+# pg_dump and pg_restore of PostgreSQL 16, the oldest major an install may
+# run its own database on. The newer client reads a 16 server, but its
+# pg_restore opens the session with `SET transaction_timeout`, a setting 16
+# does not have, and the restore stops there (#1431). The dump and restore
+# code takes the oldest client whose major is not below the server's, so a
+# 16 server is dumped and restored by this one. It links the same libraries
+# as the newer client and uses that client's libpq.
+FROM postgres:16.16-trixie@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a AS pgclient16
+RUN set -eu; \
+    mkdir -p /out/bin; \
+    cp /usr/lib/postgresql/16/bin/pg_dump /usr/lib/postgresql/16/bin/pg_restore /out/bin/
+
 # ── Stage 5: Production runner ─────────────────────────────
 FROM node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 AS runner
 # The package managers the base ships (npm, npx, corepack, yarn) go first.
@@ -230,9 +242,10 @@ FROM node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdb
 # pre-migration dump in the entrypoint and the `db-restore` service
 # (docs/ops/disaster-recovery.md). Major 19 is the newest major the project
 # supports; a client reads servers of its own major and older, so one client
-# serves the bundled database on 18, an install still on its own Postgres 16,
+# serves the bundled database on 18, an install on its own Postgres 17,
 # and an install that has moved its own server to 19 — which an 18 client
-# refuses, taking that install down. The two binaries and their libpq come
+# refuses, taking that install down. A server on 16 gets the 16 client from
+# the `pgclient16` stage, because the newer pg_restore cannot restore into it. The two binaries and their libpq come
 # from the `pgclient` stage above; the Debian libraries libpq links
 # (Kerberos, LDAP, SASL) come from apt below, so the build-time upgrade and
 # the image scan see them. The copied binaries are outside dpkg: the scan
@@ -261,10 +274,15 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /root/.npm /root/.cache
 COPY --from=pgclient /out/bin/ /usr/lib/postgresql/19/bin/
 COPY --from=pgclient /out/lib/libpq.so.5 /usr/lib/postgresql/19/lib/libpq.so.5
+COPY --from=pgclient16 /out/bin/ /usr/lib/postgresql/16/bin/
 RUN echo /usr/lib/postgresql/19/lib > /etc/ld.so.conf.d/postgresql-19.conf && \
     ldconfig && \
-    ! ldd /usr/lib/postgresql/19/bin/pg_dump /usr/lib/postgresql/19/bin/pg_restore | grep -q "not found"
+    ! ldd /usr/lib/postgresql/19/bin/pg_dump /usr/lib/postgresql/19/bin/pg_restore \
+      /usr/lib/postgresql/16/bin/pg_dump /usr/lib/postgresql/16/bin/pg_restore | grep -q "not found"
 ENV PATH=/usr/lib/postgresql/19/bin:$PATH
+# The older clients beside the one on PATH (src/lib/database-backup/dump-core.mjs,
+# `installedClients`).
+ENV PG_CLIENT_BIN_DIRS=/usr/lib/postgresql/16/bin
 # The builder and the runner start from the same image, so the two agree
 # today. The check stays: it fails the build the day one of them moves to
 # another base or another Node major without the other.
@@ -497,7 +515,9 @@ RUN node scripts/db-dump.mjs 2>&1 | grep -q "db-dump: usage:" && \
     node --input-type=module -e "import { createRequire } from 'node:module'; createRequire('/app/src/lib/database-backup/dump-core.mjs').resolve('@aws-sdk/client-s3')" && \
     node scripts/db-restore.mjs 2>&1 | grep -q "db-restore: usage:" && \
     pg_dump --version | grep -q "(PostgreSQL) 19\." && \
-    pg_restore --version | grep -q "(PostgreSQL) 19\."
+    pg_restore --version | grep -q "(PostgreSQL) 19\." && \
+    /usr/lib/postgresql/16/bin/pg_dump --version | grep -q "(PostgreSQL) 16\." && \
+    /usr/lib/postgresql/16/bin/pg_restore --version | grep -q "(PostgreSQL) 16\."
 
 # The migration CLI from the `prisma-cli` stage. The Prisma config loads
 # dotenv from /app, so expose the isolated copy there. /opt/prisma-cli is

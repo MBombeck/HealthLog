@@ -11,6 +11,7 @@ const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
 
 function evidence(extra: Partial<IntakeSyncEvidence> = {}): IntakeSyncEvidence {
   return {
+    remindersActive: true,
     relayOk: true,
     envelopeReportedAt: now,
     lastRecorded: null,
@@ -110,5 +111,28 @@ describe("judgeIntakeSync", () => {
         evidence({ lastRecorded: { status: "accepted", createdAt: ago(60) } }),
       ).state,
     ).toBe("ok");
+  });
+
+  it("reads ok for an account that is reminded of no dose, whatever the ledger holds", () => {
+    expect(
+      judgeIntakeSync(
+        evidence({
+          remindersActive: false,
+          relayOk: false,
+          lastRecorded: { status: "dropped", createdAt: ago(60) },
+          lastAcceptedAlert: { acceptedAt: ago(60), confirmedAt: null },
+        }),
+      ),
+    ).toEqual({ state: "ok", reason: null });
+  });
+
+  it("still degrades a reminded account on a delivered alert never opened", () => {
+    expect(
+      judgeIntakeSync(
+        evidence({
+          lastAcceptedAlert: { acceptedAt: ago(60), confirmedAt: null },
+        }),
+      ),
+    ).toEqual({ state: "degraded", reason: "alert_unconfirmed" });
   });
 });
