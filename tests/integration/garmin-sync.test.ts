@@ -2000,15 +2000,25 @@ describe("Garmin readings through the day", () => {
     });
     const { runGarminBackfillForUser } =
       await import("@/lib/jobs/garmin-backfill");
-    await runGarminBackfillForUser(USER_ID, () => false, 0, {
-      intradayPaceMs: 150,
-    });
-    // Every day back to a week before the history start, per kind.
-    expect(fake.intradayAt.length).toBeGreaterThan(20);
-    const gaps = fake.intradayAt
-      .slice(1)
-      .map((t, i) => t - fake.intradayAt[i]!);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(140);
+    // The pacing is real time, so a wall-clock gap check is at the mercy of
+    // timer granularity and runner load. Freeze `Date` instead: the pacing code
+    // then sees no time pass between two requests and must ask `setTimeout` for
+    // the full configured spacing before every request after the first. The
+    // scheduled delays are asserted exactly.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const timeout = vi.spyOn(globalThis, "setTimeout");
+    try {
+      await runGarminBackfillForUser(USER_ID, () => false, 0, {
+        intradayPaceMs: 150,
+      });
+      // Every day back to a week before the history start, per kind.
+      expect(fake.intradayAt.length).toBeGreaterThan(20);
+      const paced = timeout.mock.calls.filter(([, ms]) => ms === 150);
+      expect(paced).toHaveLength(fake.intradayAt.length - 1);
+    } finally {
+      timeout.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("stops at a rate limit between two days and resumes at the refused day", async () => {
