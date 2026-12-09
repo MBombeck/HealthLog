@@ -3473,8 +3473,7 @@
     {
       "queue": "database-backup",
       "options": {
-        "localConcurrency": 1,
-        "pollingIntervalSeconds": 30
+        "localConcurrency": 1
       }
     },
     {
