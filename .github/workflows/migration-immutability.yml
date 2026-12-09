@@ -32,6 +32,12 @@ name: Migration immutability
 # re-baselined. A page budget may gain an entry only for a page the base does
 # not serve, named in the reason text the change adds. The check fails when
 # it compared nothing.
+#
+# Every check that compares against a base runs scripts/release-policy.mjs as
+# the base has it, not as the change has it. The rules and the lists of
+# guarded files live in that script, so a pull request that loosened them
+# would otherwise be judged by its own looser copy and pass. A change to the
+# script takes effect for the pull requests after it is merged.
 on:
   pull_request:
     branches: [main, "release/**"]
@@ -80,7 +86,9 @@ jobs:
             fi
           fi
           echo "Checking ${base}...${head}"
-          node scripts/release-policy.mjs migrations --base "$base" --head "$head"
+          policy="$RUNNER_TEMP/release-policy.mjs"
+          git show "${base}:scripts/release-policy.mjs" > "$policy"
+          node "$policy" migrations --base "$base" --head "$head"
 
   deletions:
     name: Deleted files are named
@@ -104,7 +112,9 @@ jobs:
           body_file="$RUNNER_TEMP/pull-request-body.md"
           printf '%s\n' "$PR_BODY" > "$body_file"
           echo "Checking ${PR_BASE}...${PR_HEAD}"
-          node scripts/release-policy.mjs deletions --base "$PR_BASE" --head "$PR_HEAD" --body-file "$body_file"
+          policy="$RUNNER_TEMP/release-policy.mjs"
+          git show "${PR_BASE}:scripts/release-policy.mjs" > "$policy"
+          node "$policy" deletions --base "$PR_BASE" --head "$PR_HEAD" --body-file "$body_file"
 
   attribution:
     name: No tooling attribution
@@ -128,7 +138,9 @@ jobs:
           body_file="$RUNNER_TEMP/pull-request-body.md"
           printf '%s\n' "$PR_BODY" > "$body_file"
           echo "Checking ${PR_BASE}..${PR_HEAD}"
-          node scripts/release-policy.mjs attribution --base "$PR_BASE" --head "$PR_HEAD" --body-file "$body_file"
+          policy="$RUNNER_TEMP/release-policy.mjs"
+          git show "${PR_BASE}:scripts/release-policy.mjs" > "$policy"
+          node "$policy" attribution --base "$PR_BASE" --head "$PR_HEAD" --body-file "$body_file"
 
   changelog:
     name: Released changelog sections stay unchanged
@@ -166,4 +178,6 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --quiet --depth=1 origin "$PR_BASE" "$PR_HEAD"
           echo "Checking ${PR_BASE}...${PR_HEAD}"
-          node scripts/release-policy.mjs baselines --base "$PR_BASE" --head "$PR_HEAD"
+          policy="$RUNNER_TEMP/release-policy.mjs"
+          git show "${PR_BASE}:scripts/release-policy.mjs" > "$policy"
+          node "$policy" baselines --base "$PR_BASE" --head "$PR_HEAD"
