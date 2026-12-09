@@ -97,7 +97,7 @@ const dataSummary = z
 const summariesByType = z
   .record(z.string(), dataSummary)
   .describe(
-    "Keyed by `MeasurementType`. Only types the account has data for are present.",
+    "Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads as `count` 0. Earlier servers sent an empty summary for every type.",
   );
 
 const lastSeenByType = z

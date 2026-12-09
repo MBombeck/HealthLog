@@ -2893,7 +2893,10 @@
       "savedToast": "Link da bula salvo",
       "removedToast": "Link da bula removido",
       "saveError": "Não foi possível salvar o link da bula.",
-      "searchShort": "Buscar"
+      "searchShort": "Buscar",
+      "savePdf": "Salvar a bula em PDF em Documentos",
+      "pdfSaved": "Bula salva em Documentos",
+      "pdfError": "Não foi possível salvar a bula em Documentos."
     },
     "backfillRange": {
       "action": "Registrar um período",
@@ -14474,7 +14477,8 @@
         "document": "Documento",
         "conditionEpisode": "Condição",
         "medication": "Medicamento",
-        "vaccination": "Vacina"
+        "vaccination": "Vacina",
+        "imagingExam": "Exame de imagem"
       },
       "via": {
         "encounter": "por meio de uma consulta",
@@ -16447,6 +16451,7 @@
     "fileCount": "{count, plural, one {# arquivo} other {# arquivos}}",
     "form": {
       "modality": "Tipo",
+      "modalityAll": "Todos os tipos",
       "date": "Data",
       "bodyPart": "Parte do corpo",
       "side": "Lado",

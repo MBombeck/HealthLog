@@ -2893,7 +2893,10 @@
       "savedToast": "Leaflet link saved",
       "removedToast": "Leaflet link removed",
       "saveError": "The leaflet link could not be saved",
-      "searchShort": "Search"
+      "searchShort": "Search",
+      "savePdf": "Save a leaflet PDF to Documents",
+      "pdfSaved": "Leaflet saved to Documents",
+      "pdfError": "The leaflet could not be saved to Documents."
     },
     "backfillRange": {
       "action": "Log past doses",
@@ -14474,7 +14477,8 @@
         "document": "Document",
         "conditionEpisode": "Condition",
         "medication": "Medication",
-        "vaccination": "Vaccination"
+        "vaccination": "Vaccination",
+        "imagingExam": "Imaging exam"
       },
       "via": {
         "encounter": "through a visit",
@@ -16447,6 +16451,7 @@
     "fileCount": "{count, plural, one {# file} other {# files}}",
     "form": {
       "modality": "Type",
+      "modalityAll": "All types",
       "date": "Date",
       "bodyPart": "Body part",
       "side": "Side",

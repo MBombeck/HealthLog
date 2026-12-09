@@ -10,7 +10,7 @@
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
-import { imagingRegionLabel } from "@/lib/imaging/shared";
+import { imagingRegionLabel } from "@/lib/imaging/labels";
 
 import { PDF_FONT_FAMILY } from "./fonts";
 import type { DoctorReportPdfRenderContext } from "./render-context";
