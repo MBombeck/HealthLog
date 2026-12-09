@@ -29,6 +29,7 @@ import { loadPregnancyFields } from "@/lib/cycle/pregnancy-store";
 import { prisma } from "@/lib/db";
 import { decryptAllergyReaction } from "@/lib/doctor-report-helpers";
 import { getEvent } from "@/lib/logging/context";
+import { medicationActiveWhere } from "@/lib/medications/medication-active";
 import { readEmergencyProfile } from "@/lib/profile/emergency-profile";
 import { dateOfBirthKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import type {
@@ -171,7 +172,9 @@ async function readMedications(
   const rows = await prisma.medication.findMany({
     where: {
       userId,
-      active: true,
+      // The one active rule; it also drops a course ended with "End course"
+      // earlier today, which the date checks below keep to the day's end.
+      ...medicationActiveWhere(new Date(), today),
       pausedAt: null,
       // Taken today: inside a course that covers today, or, for a drug
       // without courses, inside its own window. A drug between two courses,

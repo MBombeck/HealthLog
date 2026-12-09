@@ -71,6 +71,7 @@ function medication(
   return {
     id: "med-1",
     name: "Testmittel",
+    active: true,
     startsOn: null,
     endsOn: null,
     oneShot: false,
@@ -549,7 +550,8 @@ describe("buildMedsTodayBlock — next due (dose resolver)", () => {
 
     const block = await buildMedsTodayBlock(fakePrisma, "user-1", BERLIN, NOW);
 
-    expect(block.activeCount).toBe(1);
+    // An ended course is not an active medication, whatever its switch says.
+    expect(block.activeCount).toBe(0);
     expect(block.nextDueAt).toBeNull();
     expect(block.nextDueOverdue).toBe(false);
     expect(block.nextDueMedicationName).toBeNull();

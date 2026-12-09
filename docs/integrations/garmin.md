@@ -56,6 +56,7 @@ refusal that passes on its own clears without you doing anything.
 | Step distance                                                         | `WALKING_RUNNING_DISTANCE` | m             |
 | Floors climbed                                                        | `FLIGHTS_CLIMBED`          | flights       |
 | Active calories                                                       | `ACTIVE_ENERGY_BURNED`     | kcal          |
+| Resting calories                                                      | `BASAL_ENERGY_BURNED`      | kcal          |
 | Resting heart rate                                                    | `RESTING_HEART_RATE`       | bpm           |
 | All-day average stress level                                          | `STRESS_LEVEL`             | 0–100         |
 | Body Battery (the day's high)                                         | `BODY_BATTERY`             | 0–100         |
@@ -76,10 +77,13 @@ Notes:
 - Stress and Body Battery are Garmin's own scores and keep types of their own.
   They are not mixed into HealthLog's computed stress score.
 - Days you did not wear the watch import nothing, not zeros.
-- Steps, floors, distance and active calories arrive as one total per day;
-  the Personal API has no hourly figures for them. "Today so far" on
-  Insights therefore sets today's total, as last synced, against your
+- Steps, floors, distance, active and resting calories arrive as one total
+  per day; the Personal API has no hourly figures for them. "Today so far"
+  on Insights therefore sets today's total, as last synced, against your
   usual full day instead of what is usual by this hour.
+- The breathing rate is the night's average from the sleep summary. Garmin's
+  all-day respiration is not imported, so daytime breathing never mixes into
+  the overnight rate the sleep views show.
 - Period days are only added on days you have not logged yourself; your own
   entries are never changed. Cycles Garmin only predicts are not imported.
 - Weigh-ins are read back to the start of Garmin Connect, also from before

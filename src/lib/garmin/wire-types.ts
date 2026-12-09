@@ -19,7 +19,10 @@ export interface GarminDailySummary {
     steps?: { value?: number | null; distanceInMeters?: number | null } | null;
     floorsAscended?: { value?: number | null } | null;
   } | null;
-  calories?: { burnedActive?: number | null } | null;
+  calories?: {
+    burnedActive?: number | null;
+    burnedResting?: number | null;
+  } | null;
   heartRate?: { restingValue?: number | null } | null;
   stress?: { avgLevel?: number | null } | null;
   bodyBattery?: { maxValue?: number | null } | null;

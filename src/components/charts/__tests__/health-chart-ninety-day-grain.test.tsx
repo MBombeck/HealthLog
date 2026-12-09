@@ -167,6 +167,7 @@ describe("useHealthChartView on weekly points", () => {
     rangePoints: 30 | 90,
     data: ChartDataPoint[],
     compare: "none" | "lastMonth" = "none",
+    showBands = false,
   ) {
     const { useHealthChartView } =
       await import("../health-chart/use-health-chart-view");
@@ -180,6 +181,7 @@ describe("useHealthChartView on weekly points", () => {
         tzFmt: fmt,
         showMA: true,
         showTrend: true,
+        showBands,
         effectiveCompareBaseline: compare,
         mini: false,
         isLoading: false,
@@ -209,6 +211,20 @@ describe("useHealthChartView on weekly points", () => {
     const { chartData } = await view(90, data);
     const fullWeek = chartData![1];
     expect(fullWeek.PULSE__range).toEqual([50, 76]);
+  });
+
+  it("grows the axis to the range band while the band is drawn", async () => {
+    // Means sit at 60, the spread of the readings reaches 40 to 150.
+    const data = dailySeries(120).map((p) => ({
+      ...p,
+      PULSE__range: [40, 150] as [number, number],
+    }));
+    const off = await view(90, data);
+    expect(off.yDomain![1]).toBeLessThan(150);
+    const on = await view(90, data, "none", true);
+    expect(on.yDomain![0]).toBeLessThanOrEqual(40);
+    expect(on.yDomain![1]).toBeGreaterThanOrEqual(150);
+    expect(on.yTicks![on.yTicks!.length - 1]).toBeGreaterThanOrEqual(150);
   });
 
   it("compares a week with the shifted week's mean, not with its Monday", async () => {

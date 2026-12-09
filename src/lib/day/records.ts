@@ -33,6 +33,7 @@ import { SCREENER_INSTRUMENTS } from "@/lib/validations/mental-health";
 import { listTargetsBySource } from "@/lib/links/link-service";
 import { getEvent } from "@/lib/logging/context";
 import { readTakenIntakeEvents } from "@/lib/day/taken-intakes";
+import { pauseEraSpan } from "@/lib/medications/medication-active";
 import { lastDayCovered } from "@/lib/life-events/dates";
 import { phaseForDate } from "@/lib/cycle/engine-adapter";
 import { LUTEAL_DEFAULT } from "@/lib/cycle/types";
@@ -195,7 +196,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           medicationId: true,
           pausedAt: true,
           resumedAt: true,
-          medication: { select: { name: true } },
+          medication: { select: { name: true, endsOn: true, endedAt: true } },
         },
       }),
       readTakenIntakeEvents(userId, [
@@ -351,10 +352,9 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
     }
   }
   for (const pause of pauses) {
-    const since = userDayKey(pause.pausedAt, frame.tz);
-    const until = pause.resumedAt
-      ? userDayKey(pause.resumedAt, frame.tz)
-      : null;
+    const span = pauseEraSpan(pause, frame.tz);
+    if (span === null || (span.end !== null && span.end < day)) continue;
+    const { start: since, end: until } = span;
     const href = recordHref("medication", pause.medicationId);
     takeRunning(
       pause.medicationId,

@@ -154,6 +154,14 @@ describe("cumulativeMetricKey", () => {
     expect(cumulativeMetricKey("FLIGHTS_CLIMBED")).toBe("flightsClimbed");
   });
 
+  it("puts resting energy on the active-energy ladder", () => {
+    // Garmin and Apple Health both write a day total of resting energy;
+    // without a ladder every day reader added the two.
+    expect(cumulativeMetricKey("BASAL_ENERGY_BURNED")).toBe("activeEnergy");
+    expect(metricKeyForType("BASAL_ENERGY_BURNED")).toBe("activeEnergy");
+    expect(RANKED_TYPES).toContain("BASAL_ENERGY_BURNED");
+  });
+
   it("returns null for TIME_IN_DAYLIGHT (no clinical competitor today)", () => {
     expect(cumulativeMetricKey("TIME_IN_DAYLIGHT")).toBeNull();
   });

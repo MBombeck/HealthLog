@@ -18,7 +18,7 @@
 // and the maintainer's approval on the `off-schedule-release` environment.
 
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -622,7 +622,22 @@ export const PAGE_BUDGETS = [
     map: "explainers",
     comment: "aboutExplainers",
   },
+  // Each page holds `{ budget, target }`; the ceiling is `budget`.
+  {
+    path: "e2e/mobile-height-budgets.json",
+    map: "pages",
+    comment: "about",
+    field: "budget",
+  },
 ];
+
+/** A page map with each entry narrowed to `field` when the entries are objects. */
+function pageValues(map, field) {
+  if (!field) return map;
+  return Object.fromEntries(
+    Object.entries(map).map(([key, entry]) => [key, entry?.[field]]),
+  );
+}
 
 /** Per-file allowances counted by lint rules, in the ratchet shape. */
 export const LINT_ALLOWANCES = [
@@ -848,7 +863,7 @@ export function checkBaselines(repo) {
     }
   }
 
-  for (const { path, map, comment } of PAGE_BUDGETS) {
+  for (const { path, map, comment, field } of PAGE_BUDGETS) {
     const base = repo.read("base", path);
     if (!isMap(base?.[map])) {
       errors.push(`Cannot read ${map} in ${path} on the base.`);
@@ -857,10 +872,14 @@ export function checkBaselines(repo) {
     const head = repo.read("head", path);
     take(
       `${path} ${map}`,
-      pageRaises(base[map], isMap(head?.[map]) ? head[map] : {}, {
-        addedReason: addedText(base[comment], head?.[comment]),
-        pageOnBase: (route) => routeHasPage(repo.pageFiles, route),
-      }),
+      pageRaises(
+        pageValues(base[map], field),
+        pageValues(isMap(head?.[map]) ? head[map] : {}, field),
+        {
+          addedReason: addedText(base[comment], head?.[comment]),
+          pageOnBase: (route) => routeHasPage(repo.pageFiles, route),
+        },
+      ),
     );
   }
   return { compared, raised, errors };
@@ -1306,6 +1325,21 @@ export function main(
   return 2;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// Node loads the entry by its real path, so the path it was started with is
+// resolved too: started through a symlinked folder (macOS's temp folder is
+// one), the comparison would otherwise fail and every check would exit 0
+// without running.
+function startedDirectly() {
+  try {
+    return (
+      import.meta.url ===
+      pathToFileURL(realpathSync(process.argv[1] ?? "")).href
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   process.exitCode = main(process.argv.slice(2));
 }

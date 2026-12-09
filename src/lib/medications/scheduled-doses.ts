@@ -13,6 +13,9 @@
  * Server-only; a cheap indexed read over the user's active medications.
  */
 import { prisma } from "@/lib/db";
+import { medicationActiveWhere } from "@/lib/medications/medication-active";
+import { userDayKey } from "@/lib/tz/format";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 /** Split on a leading number — mirrors `format-dose.ts` / `wizard-payload.ts`. */
 const DOSE_EXPR_RE = /^\s*([+-]?\d+(?:[.,]\d+)?)/;
@@ -41,8 +44,12 @@ export interface ScheduledDose {
 export async function getScheduledDosePlan(
   userId: string,
 ): Promise<ScheduledDose[]> {
+  // Active by the one rule: the dose of a course past its end is no longer
+  // on the schedule, whatever its switch says.
+  const now = new Date();
+  const today = userDayKey(now, await resolveUserTimezone(userId));
   const rows = await prisma.medication.findMany({
-    where: { userId, active: true },
+    where: { userId, ...medicationActiveWhere(now, today) },
     select: { name: true, dose: true },
   });
   const plan: ScheduledDose[] = [];

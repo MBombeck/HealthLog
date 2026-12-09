@@ -31,7 +31,7 @@ import {
   randomBytes,
 } from "node:crypto";
 
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { E2E_USER } from "./global-setup";
@@ -40,14 +40,29 @@ import { E2E_USER } from "./global-setup";
  * Opens the document sheet's "⋯" and returns the menu: the AI reads, the
  * Coach, the original in a new tab and Delete live there. The menu renders
  * outside the dialog, so its entries are found on the page.
+ *
+ * The sheet comes to rest first. On a phone it slides up from the bottom,
+ * and the "⋯" in its header travels with it. A mouse press opens the menu
+ * on pointerdown; if the header is still moving, the menu opens under the
+ * pointer and the release selects whatever entry landed there ("Read with
+ * AI", the first one), which closes the menu again before the test reaches
+ * its entry.
  */
 export async function openDocumentMenu(
   page: Page,
   sheet: Locator,
 ): Promise<Locator> {
+  await expect(sheet).toHaveAttribute("data-state", "open");
+  await expect
+    .poll(() =>
+      sheet.evaluate((el) =>
+        el.getAnimations().every((a) => a.playState !== "running"),
+      ),
+    )
+    .toBe(true);
   await sheet.locator('[data-slot="document-detail-more"]').click();
   const menu = page.getByRole("menu");
-  await menu.waitFor();
+  await expect(menu).toHaveAttribute("data-state", "open");
   return menu;
 }
 

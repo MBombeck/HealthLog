@@ -134,6 +134,8 @@ const LADDER_TYPES = [
   "SLEEP_DURATION",
   "ACTIVITY_STEPS",
   "ACTIVE_ENERGY_BURNED",
+  // Resting energy rides the active-energy ladder.
+  "BASAL_ENERGY_BURNED",
   "WALKING_RUNNING_DISTANCE",
   "FLIGHTS_CLIMBED",
 ] as const;

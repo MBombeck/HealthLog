@@ -91,10 +91,8 @@ import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { isModuleEnabled } from "@/lib/modules/gate";
-import {
-  MEDICATION_WINDOW_SELECT,
-  courseStatusAt,
-} from "@/lib/medications/course-window";
+import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
+import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 /**
@@ -475,8 +473,8 @@ export async function runMedicationLowStockTick(
 
       const timeZone = user.timezone || DEFAULT_TIMEZONE;
       for (const med of medications) {
-        // Nothing consumes the stock of an ended course any more.
-        if (courseStatusAt(med, now, timeZone) === "ENDED") {
+        // Nothing consumes the stock of an ended course (the query: switch on).
+        if (!isMedicationActiveAt({ ...med, active: true }, now, timeZone)) {
           summary.skippedCourseEnded += 1;
           continue;
         }
