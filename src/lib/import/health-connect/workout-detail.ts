@@ -16,6 +16,7 @@ import {
   encryptRouteGeometry,
   readRouteGeometry,
 } from "@/lib/workouts/route-geometry-cipher";
+import { EDGE_SLACK_MS } from "@/lib/garmin/intraday";
 import { isStableExternalId } from "@/lib/validations/external-id";
 import type { HcRecord } from "@/lib/validations/health-connect-sync";
 
@@ -53,6 +54,14 @@ export function mapWorkoutDetail(
     return undefined;
   }
   const detail: HcWorkoutDetail = {};
+  // Points outside the session window, with the edge slack Garmin's
+  // intraday window uses, belong to something else and are dropped.
+  const from = Date.parse(record.start) - EDGE_SLACK_MS;
+  const to = Date.parse(record.end) + EDGE_SLACK_MS;
+  const inWindow = (time: string) => {
+    const ms = Date.parse(time);
+    return ms >= from && ms <= to;
+  };
   if (t !== undefined) {
     const round = (v: number | undefined) =>
       v === undefined ? undefined : Math.round(v);
@@ -72,21 +81,25 @@ export function mapWorkoutDetail(
   }
   if (samples !== undefined) {
     detail.samples = samples
+      .filter((s) => inWindow(s.time))
       .map((s) => ({ ms: Date.parse(s.time), hr: Math.round(s.bpm) }))
       .filter((s) => s.hr >= SERIES_MIN_BPM)
       .sort((a, b) => a.ms - b.ms)
       .map((s) => ({ t: new Date(s.ms).toISOString(), hr: s.hr }));
   }
   if (route !== undefined) {
-    const points = [...route].sort(
-      (a, b) => Date.parse(a.time) - Date.parse(b.time),
-    );
-    detail.route = trackToRoute({
-      lon: points.map((p) => p.lon),
-      lat: points.map((p) => p.lat),
-      ele: points.map((p) => p.alt ?? Number.NaN),
-      time: points.map((p) => Date.parse(p.time)),
-    });
+    const points = route
+      .filter((p) => inWindow(p.time))
+      .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+    detail.route =
+      points.length === 0
+        ? undefined
+        : trackToRoute({
+            lon: points.map((p) => p.lon),
+            lat: points.map((p) => p.lat),
+            ele: points.map((p) => p.alt ?? Number.NaN),
+            time: points.map((p) => Date.parse(p.time)),
+          });
   }
   return detail;
 }
