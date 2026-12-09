@@ -82,6 +82,7 @@ import {
 } from "./clinical-records";
 import { loadSeizureReport } from "@/lib/seizures/report";
 import { dateOfBirthKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
@@ -388,7 +389,7 @@ export async function collectDoctorReportData(
       createdAt: m.createdAt,
       schedules: m.schedules,
       scheduleRevisions: m.scheduleRevisions,
-      pauseEras: m.pauseEras,
+      pauseEras: pauseErasInCourse(m.pauseEras, m, reportTz),
       courses: m.courses,
     })),
     intakeEvents.map((e) => ({
