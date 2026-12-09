@@ -28,12 +28,14 @@ export async function readHealthScoreBlock(args: {
     labsEnabled,
     sleepEnabled,
     mentalHealthEnabled,
+    workoutsEnabled,
     scoreSourcePriority,
   ] = await Promise.all([
     isModuleEnabled(user.id, "glucose"),
     isModuleEnabled(user.id, "labs"),
     isModuleEnabled(user.id, "sleep"),
     isModuleEnabled(user.id, "mentalHealth"),
+    isModuleEnabled(user.id, "workouts"),
     loadUserSourcePriority(user.id),
   ]);
   const scoredAt = new Date();
@@ -53,6 +55,7 @@ export async function readHealthScoreBlock(args: {
       labs: labsEnabled,
       sleep: sleepEnabled,
       mentalHealth: mentalHealthEnabled,
+      workouts: workoutsEnabled,
     },
     healthScoreConfigJson: user.healthScoreConfigJson,
     bpTargets: clinicalBpTargets,

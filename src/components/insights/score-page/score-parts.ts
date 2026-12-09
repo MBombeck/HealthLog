@@ -84,6 +84,12 @@ const HEALTH: Record<string, ScorePartLook> = {
   },
   GLYCAEMIA: { labelKey: SCORE_PILLAR_LABEL_KEYS.GLYCAEMIA, icon: Droplet },
   ACTIVITY: { labelKey: SCORE_PILLAR_LABEL_KEYS.ACTIVITY, icon: Footprints },
+  // The activity pillar's two parts, named as their measurements are.
+  ACTIVITY_STEPS: { labelKey: "measurements.typeSteps", icon: Footprints },
+  ACTIVITY_EXERCISE: {
+    labelKey: "measurements.typeExerciseMinutes",
+    icon: Dumbbell,
+  },
   SLEEP: { labelKey: SCORE_PILLAR_LABEL_KEYS.SLEEP, icon: Moon },
   ADIPOSITY: { labelKey: SCORE_PILLAR_LABEL_KEYS.ADIPOSITY, icon: Ruler },
   WELLBEING: { labelKey: SCORE_PILLAR_LABEL_KEYS.WELLBEING, icon: Smile },

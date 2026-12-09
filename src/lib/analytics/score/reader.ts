@@ -17,13 +17,17 @@ import type { BpTargets } from "@/lib/analytics/bp-targets";
 import { resolveWeightTargetOverride } from "@/lib/analytics/effective-range";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { reconstructNights } from "@/lib/insights/derived/sleep-score";
-import { pickCumulativeDaySum } from "@/lib/measurements/cumulative-day-sum";
 import { ageInYears } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import { healthScoreNoticeItemKey } from "@/lib/daily/priority-item-key";
 import { annotate, getEvent } from "@/lib/logging/context";
 
 import { ACTIVITY_WINDOW_DAYS, activityWindowKeys } from "./activity";
+import {
+  EMPTY_ACTIVITY_READ,
+  readActivityDays,
+  type ActivityRead,
+} from "./activity-read";
 import { SLEEP_WINDOW_DAYS } from "./sleep";
 import { attachScoreDelta, SCORE_DELTA_READ_DAYS } from "./composite";
 import {
@@ -36,7 +40,11 @@ import {
   resolveScoreConfigured,
   scoreConfigBoundary,
 } from "./config";
-import { pillarsWithModuleData, type ScoreReaderModules } from "./modules";
+import {
+  pillarsWithModuleData,
+  type ScorePartModules,
+  type ScoreReaderModules,
+} from "./modules";
 import { computeHealthScore } from "./index";
 import type { HealthScoreReport, PillarInputs, ScorePillarId } from "./types";
 import { computeWeightGoal } from "./weight-goal";
@@ -71,7 +79,7 @@ export interface UserHealthScoreInput {
   userId: string;
   now: Date;
   profile: ScoreReaderProfile;
-  modules: ScoreReaderModules;
+  modules: ScoreReaderModules & ScorePartModules;
   /**
    * The raw `User.healthScoreConfigJson` blob. Required, and deliberately
    * not defaulted: a caller that forgets it would silently score the
@@ -97,13 +105,6 @@ type MeasurementRow = {
 };
 
 type Settled<T> = { ok: true; value: T } | { ok: false; value: T };
-
-interface ActivityRead {
-  days: Array<{ day: string; value: number }>;
-  sources: string[];
-  sourceDays: Array<{ day: string; source: string }>;
-  path: "rollup" | "live";
-}
 
 interface ScoreBpEnvelope {
   path: "rollup" | "live" | undefined;
@@ -214,57 +215,6 @@ export function readFastingGlucoseMeasurements(
     new Date(now.getTime() - (90 + HISTORY_OFFSET_DAYS) * DAY_MS),
     "FASTING",
   );
-}
-
-export async function readActivityDays(args: {
-  db: PrismaClient;
-  userId: string;
-  since: Date;
-  priority: unknown;
-  timezone: string;
-  asOf: Date;
-}): Promise<ActivityRead> {
-  // DAY rollups are UTC buckets and have already summed all devices for a
-  // source. Neither the user's local-day boundary nor Watch/phone
-  // canonicalisation can be recovered from that aggregate, so score parity
-  // requires the raw canonical path for every timezone.
-  const rows = await readMeasurements(
-    args.db,
-    args.userId,
-    ["ACTIVITY_STEPS"],
-    args.since,
-  );
-  const canonical = pickCanonicalSourceRows(
-    rows,
-    "steps",
-    args.priority,
-    (date) => userDayKey(date, args.timezone),
-  ).canonicalRows;
-  return {
-    days: pickCumulativeDaySum(canonical, (date) =>
-      userDayKey(date, args.timezone),
-    ).map((point) => ({
-      day: userDayKey(point.date, args.timezone),
-      value: point.value,
-    })),
-    sources: uniqueSources(
-      canonical
-        .filter((row) => {
-          const day = userDayKey(row.measuredAt, args.timezone);
-          const { startDay, endDay } = activityWindowKeys(
-            args.asOf,
-            args.timezone,
-          );
-          return day >= startDay && day <= endDay;
-        })
-        .map((row) => row.source),
-    ),
-    sourceDays: canonical.map((row) => ({
-      day: userDayKey(row.measuredAt, args.timezone),
-      source: row.source,
-    })),
-    path: "live",
-  };
 }
 
 function normaliseAnalyte(value: string): string {
@@ -556,6 +506,7 @@ function scoreInputsFor(args: {
       asOf,
       ageYears,
       days: args.activity.value.days,
+      exercise: args.activity.value.exercise ?? null,
       sources: uniqueSources(
         args.activity.value.sourceDays
           .filter(
@@ -666,12 +617,12 @@ export async function computeUserHealthScore(
       readActivityDays({
         db,
         userId: input.userId,
-        since: activitySince,
         priority: input.profile.sourcePriorityJson,
         asOf: input.now,
         timezone: input.profile.timezone,
+        workouts: input.modules.workouts,
       }),
-      { days: [], sources: [], sourceDays: [], path: "live" as const },
+      EMPTY_ACTIVITY_READ,
       "ACTIVITY",
     ),
     input.modules.sleep

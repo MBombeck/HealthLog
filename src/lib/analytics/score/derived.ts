@@ -105,6 +105,7 @@ async function computeHealthScoreReportFor(
       labs: modules.labs !== false,
       sleep: modules.sleep !== false,
       mentalHealth: modules.mentalHealth !== false,
+      workouts: modules.workouts !== false,
     },
     healthScoreConfigJson: user.healthScoreConfigJson,
     bpTargets,
