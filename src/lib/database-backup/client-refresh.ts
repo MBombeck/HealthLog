@@ -46,7 +46,12 @@ import {
   serverMajorFromVersionNum,
 } from "./dump-core.mjs";
 
-/** One key, so a run still queued absorbs the send of a second boot. */
+/**
+ * One key and an hour's slot, so the send of a second instance booting in the
+ * same hour is absorbed. The queue keeps pg-boss's `standard` policy, under
+ * which a key alone deduplicates nothing; only the slot (`singletonSeconds`)
+ * carries a unique index there.
+ */
 export const CLIENT_REFRESH_SINGLETON_KEY = "client-refresh";
 
 /**
@@ -145,6 +150,7 @@ export async function enqueueDumpWithFittingClient(
     {
       ...DATABASE_BACKUP_SEND_OPTIONS,
       singletonKey: CLIENT_REFRESH_SINGLETON_KEY,
+      singletonSeconds: 3600,
     },
   );
   return { enqueued: id !== null, reason: "client_newer_than_server" };

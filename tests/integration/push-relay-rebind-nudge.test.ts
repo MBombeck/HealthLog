@@ -63,6 +63,7 @@ import {
 import { tokenTagHex } from "@/lib/push-relay/encoding";
 import { NUDGE_KIND, runRelayRebindNudge } from "@/lib/push-relay/rebind-nudge";
 import { bindText, signText } from "@/lib/push-relay/statements";
+import { silentWindow } from "@/lib/push-relay/wakes";
 
 const HOUR = 3600_000;
 
@@ -218,6 +219,23 @@ describe("the rebind nudge", () => {
     const facts = await runRelayRebindNudge(new Date(t0.getTime() + 50 * HOUR));
     expect(facts.candidates).toBe(0);
     expect(nudged()).toEqual([]);
+  });
+
+  it("spends none of the relay's silent budget", async () => {
+    const { deviceId } = await deviceIn("a1".repeat(32), {
+      state: "none",
+      consent: true,
+    });
+    const now = new Date();
+    expect((await runRelayRebindNudge(now)).sent).toBe(1);
+    await getPrismaClient().pushWake.create({
+      data: { deviceId, kind: "DATA_CHANGED", createdAt: now },
+    });
+    const window = await silentWindow(
+      deviceId,
+      new Date(now.getTime() + 60_000),
+    );
+    expect(window.map((r) => r.kind)).toEqual(["DATA_CHANGED"]);
   });
 
   it("leaves an account whose APNs channel is off alone", async () => {

@@ -68,7 +68,15 @@ export const RECENT_SEEN_MS = 30 * 24 * HOUR_MS;
 /** A nudge Apple has not delivered within an hour is dropped. */
 const NUDGE_LIFETIME_S = 3600;
 /** Devices nudged per pass, most recently seen first. */
-export const NUDGE_BATCH = 200;
+export const NUDGE_BATCH = 100;
+/**
+ * Nudges in flight at once. Each send is bounded by the APNs provider
+ * timeout (`apns.ts`), so a pass takes at most `NUDGE_BATCH / NUDGE_PARALLEL`
+ * of those, and it runs inside the five-minute Live Activity job.
+ */
+export const NUDGE_PARALLEL = 10;
+/** Send outcomes that say APNs itself is unreachable, not the device. */
+const APNS_UNREACHABLE = new Set(["apns_timeout", "apns_network_error"]);
 
 export interface RebindNudgeFacts {
   candidates: number;
@@ -117,33 +125,56 @@ export async function runRelayRebindNudge(
     take: NUDGE_BATCH,
   });
   facts.candidates = devices.length;
-  for (const device of devices) {
-    // Recorded first: whatever Apple answers, the next nudge waits a day.
-    await prisma.pushWake.create({
-      data: { deviceId: device.id, kind: NUDGE_KIND, createdAt: now },
-    });
-    const result = await sendApnsRawPush({
-      deviceToken: device.apnsToken as string,
-      environment:
-        device.apnsEnvironment === "production" ? "production" : "sandbox",
-      pushType: "background",
-      priority: 5,
-      payload: { ...NUDGE_PAYLOAD },
-      collapseId: "relay-rebind",
-      expiry: Math.floor(now.getTime() / 1000) + NUDGE_LIFETIME_S,
-    });
-    recordPushAttempt({
-      userId: device.userId,
-      channel: "APNS",
-      eventType: NUDGE_KIND,
-      result: result.ok ? "ok" : "error",
-      reason: result.ok ? null : (result.reason ?? "apns_send_failed"),
-    });
-    if (result.ok) facts.sent += 1;
-    // A token Apple calls gone is dropped by the next sealed push to the
-    // device (`route-device.ts`), the one place that deletes on it; until
-    // then this refusal repeats at most once a day.
-    else facts.failed += 1;
+  for (let i = 0; i < devices.length; i += NUDGE_PARALLEL) {
+    const results = await Promise.all(
+      devices.slice(i, i + NUDGE_PARALLEL).map((device) => nudge(device, now)),
+    );
+    for (const result of results) {
+      if (result.ok) facts.sent += 1;
+      // A token Apple calls gone is dropped by the next sealed push to the
+      // device (`route-device.ts`), the one place that deletes on it; until
+      // then this refusal repeats at most once a day.
+      else facts.failed += 1;
+    }
+    // APNs unreachable for a whole group: the rest wait for the next pass
+    // rather than holding the Live Activity job up. They carry no ledger
+    // row yet, so nothing of their daily nudge is spent.
+    if (results.every((r) => !r.ok && APNS_UNREACHABLE.has(r.reason ?? ""))) {
+      break;
+    }
   }
   return facts;
+}
+
+async function nudge(
+  device: {
+    id: string;
+    userId: string;
+    apnsToken: string | null;
+    apnsEnvironment: string | null;
+  },
+  now: Date,
+) {
+  // Recorded first: whatever Apple answers, the next nudge waits a day.
+  await prisma.pushWake.create({
+    data: { deviceId: device.id, kind: NUDGE_KIND, createdAt: now },
+  });
+  const result = await sendApnsRawPush({
+    deviceToken: device.apnsToken as string,
+    environment:
+      device.apnsEnvironment === "production" ? "production" : "sandbox",
+    pushType: "background",
+    priority: 5,
+    payload: { ...NUDGE_PAYLOAD },
+    collapseId: "relay-rebind",
+    expiry: Math.floor(now.getTime() / 1000) + NUDGE_LIFETIME_S,
+  });
+  recordPushAttempt({
+    userId: device.userId,
+    channel: "APNS",
+    eventType: NUDGE_KIND,
+    result: result.ok ? "ok" : "error",
+    reason: result.ok ? null : (result.reason ?? "apns_send_failed"),
+  });
+  return result;
 }

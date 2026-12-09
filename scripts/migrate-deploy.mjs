@@ -152,6 +152,14 @@ export function lockTimeoutInReport(text) {
 export const FAILED_MIGRATION_EXIT = 4;
 
 /**
+ * How long `--precheck` waits for another start's migration lock before it
+ * stops the boot. A connection that died without the server noticing (a
+ * container killed hard) keeps holding the lock until its TCP session is
+ * reaped; without a bound the start would wait on it forever.
+ */
+export const MIGRATE_LOCK_WAIT_MS = 10 * 60 * 1000;
+
+/**
  * Connection-loss signatures in what Prisma stored: the server went away
  * under the migration (restart, stop, network), so it never finished.
  */
@@ -562,6 +570,8 @@ function excerpt(logs) {
     : lines.slice(0, 600);
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** The command that clears a failed migration, for the operator message. */
 export function resolveCommand(name) {
   return (
@@ -591,7 +601,9 @@ export function resolveCommand(name) {
  * lock, it would be marked rolled back under the running deploy and applied
  * a second time by the deploy that follows. So when the lock is held, this
  * start waits until the other has finished, heals nothing, and leaves what
- * is then on record to its own `migrate deploy`. While the transaction holds
+ * is then on record to its own `migrate deploy`, for at most
+ * `MIGRATE_LOCK_WAIT_MS`: a lock still held then ends the boot with
+ * FAILED_MIGRATION_EXIT and a message of its own. While the transaction holds
  * the lock, no migration starts, and the row is marked rolled back in it
  * (what `migrate resolve --rolled-back` writes) rather than through a Prisma
  * call that would wait on the same lock.
@@ -604,6 +616,8 @@ export async function precheckFailedMigration({
   connectionString = process.env.DATABASE_URL,
   migrationsDir = process.env.HEALTHLOG_MIGRATIONS_DIR ||
     join(process.cwd(), "prisma", "migrations"),
+  lockWaitMs = MIGRATE_LOCK_WAIT_MS,
+  lockPollMs = 2_000,
 } = {}) {
   if (!connectionString) return 0;
   let opened;
@@ -634,15 +648,34 @@ export async function precheckFailedMigration({
     );
     if (!locked.rows[0]?.ok) {
       await client.query("ROLLBACK");
+      const minutes = Math.round(lockWaitMs / 60_000);
       console.log(
-        "HealthLog: another start is migrating this database; waiting for it " +
-          "to finish, then migrating without touching its rows.",
+        "HealthLog: another start is migrating this database; waiting up to " +
+          `${minutes} minutes for it to finish, then migrating without touching its rows.`,
       );
-      await client.query("SELECT pg_advisory_lock($1)", [PRISMA_MIGRATE_LOCK]);
-      await client.query("SELECT pg_advisory_unlock($1)", [
-        PRISMA_MIGRATE_LOCK,
-      ]);
-      return 0;
+      const deadline = Date.now() + lockWaitMs;
+      for (;;) {
+        const free = await client.query(
+          "SELECT pg_try_advisory_lock($1) AS ok",
+          [PRISMA_MIGRATE_LOCK],
+        );
+        if (free.rows[0]?.ok) {
+          await client.query("SELECT pg_advisory_unlock($1)", [
+            PRISMA_MIGRATE_LOCK,
+          ]);
+          return 0;
+        }
+        if (Date.now() >= deadline) {
+          console.error(
+            `HealthLog: ERROR — Prisma's migration lock (advisory lock ${PRISMA_MIGRATE_LOCK}) was still held ` +
+              `after ${minutes} minutes, so nothing was migrated and nothing was changed by this start.\n` +
+              "HealthLog: either another start is still migrating, or a connection that is gone still holds the lock.\n" +
+              'HealthLog: docs/ops/deploy.md, "The migration lock is held".',
+          );
+          return FAILED_MIGRATION_EXIT;
+        }
+        await sleep(Math.min(lockPollMs, Math.max(0, deadline - Date.now())));
+      }
     }
     await client.query("SET LOCAL statement_timeout = '5s'");
     const rows = await queryFailedRows(client, schema);
@@ -703,8 +736,6 @@ export async function precheckFailedMigration({
     await client.end().catch(() => {});
   }
 }
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function main({
   cli = process.env.HEALTHLOG_PRISMA_CLI ||

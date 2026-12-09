@@ -116,7 +116,11 @@ describe("enqueueDumpWithFittingClient", () => {
     expect(send).toHaveBeenCalledWith(
       DATABASE_BACKUP_QUEUE,
       {},
-      expect.objectContaining({ singletonKey: CLIENT_REFRESH_SINGLETON_KEY }),
+      expect.objectContaining({
+        singletonKey: CLIENT_REFRESH_SINGLETON_KEY,
+        // A key alone deduplicates nothing on a `standard` queue.
+        singletonSeconds: 3600,
+      }),
     );
   });
 

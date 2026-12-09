@@ -22,7 +22,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "pg";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  FAILED_MIGRATION_EXIT,
+  PRISMA_MIGRATE_LOCK,
+  precheckFailedMigration,
+} from "../../scripts/migrate-deploy.mjs";
 
 const SCHEMA = "lock_retry_probe";
 const NAME = "0412_measurement_hot_updates";
@@ -496,6 +502,32 @@ describe("a failed migration found at boot (P3009)", () => {
       await db.end();
     }
   }, 90_000);
+
+  it("stops with exit 4 instead of waiting forever on a lock nobody releases", async () => {
+    // A connection that is gone but not yet reaped holds the lock the way a
+    // killed container's session does: it never lets go.
+    const holder = await connect();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await holder.query("SELECT pg_advisory_lock($1)", [PRISMA_MIGRATE_LOCK]);
+      const started = Date.now();
+      const code = await precheckFailedMigration({
+        connectionString: probeUrl(),
+        lockWaitMs: 1_500,
+        lockPollMs: 100,
+      });
+      expect(code).toBe(FAILED_MIGRATION_EXIT);
+      expect(Date.now() - started).toBeLessThan(15_000);
+      expect(error.mock.calls.flat().join("\n")).toContain(
+        "The migration lock is held",
+      );
+    } finally {
+      error.mockRestore();
+      log.mockRestore();
+      await holder.end();
+    }
+  }, 30_000);
 
   it("does nothing when no migration failed", async () => {
     const dir = await migrationsDir();

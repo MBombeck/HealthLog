@@ -162,7 +162,8 @@ entrypoint reads that record (`scripts/migrate-deploy.mjs --precheck`):
 The check holds Prisma's migration lock while it reads and clears. A web and
 a worker container that start together would otherwise each see the other's
 running migration as interrupted; the second one now waits until the first
-has finished migrating and clears nothing.
+has finished migrating and clears nothing. It waits ten minutes at most (see
+below).
 
 Read the cause in the log, fix it, then clear the record and start again:
 
@@ -178,6 +179,32 @@ again; for any other, restore the pre-migration dump
 migration"). The pre-migration dump itself is written once for a given
 state: a start that finds a dump of the same image and the same newest applied
 migration written within the last day does not write a second one.
+
+### The migration lock is held
+
+A start that finds Prisma's migration lock taken waits up to ten minutes for
+it. When the lock is still held after that, the boot stops with exit code 4
+and the log says
+
+```
+HealthLog: ERROR — Prisma's migration lock (advisory lock 72707369) was still held after 10 minutes, ...
+```
+
+Nothing was dumped or migrated. Either another container is still in a long
+migration (its log shows it; let it finish), or a session that is gone still
+holds the lock, typically after a container was killed and the database has
+not noticed yet. Find the holder:
+
+```sh
+docker compose exec db psql -U healthlog -c "
+  SELECT a.pid, a.state, a.client_addr, now() - a.backend_start AS connected
+    FROM pg_locks l JOIN pg_stat_activity a USING (pid)
+   WHERE l.locktype = 'advisory' AND l.objid = 72707369"
+```
+
+A session that belongs to no running container may be ended with
+`SELECT pg_terminate_backend(<pid>)`. The container waits ten minutes before
+it exits, and the restart that follows migrates as usual.
 
 ### Accounts that differ only in case
 

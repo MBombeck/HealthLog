@@ -34,6 +34,7 @@ vi.mock("@/lib/push-relay/route-device", () => ({
 import {
   NUDGE_INTERVAL_MS,
   NUDGE_KIND,
+  NUDGE_PARALLEL,
   nudgeWhere,
   runRelayRebindNudge,
 } from "../rebind-nudge";
@@ -140,6 +141,49 @@ describe("the rebind nudge", () => {
     expect(mocks.record).toHaveBeenCalledWith(
       expect.objectContaining({ result: "error", reason: "BadDeviceToken" }),
     );
+  });
+
+  it("sends in parallel groups and stops once APNs is unreachable for a whole group", async () => {
+    const devices = Array.from({ length: NUDGE_PARALLEL * 2 + 5 }, (_, i) => ({
+      ...DEVICE,
+      id: `dev-${i}`,
+    }));
+    mocks.findMany.mockResolvedValue(devices);
+    let inFlight = 0;
+    let peak = 0;
+    mocks.send.mockImplementation(async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      return { ok: false, reason: "apns_timeout" };
+    });
+    expect(await runRelayRebindNudge(NOW)).toEqual({
+      candidates: devices.length,
+      sent: 0,
+      failed: NUDGE_PARALLEL,
+    });
+    expect(peak).toBe(NUDGE_PARALLEL);
+    // The devices left for the next pass spent nothing of their daily nudge.
+    expect(mocks.createWake).toHaveBeenCalledTimes(NUDGE_PARALLEL);
+  });
+
+  it("goes on past a group of device refusals", async () => {
+    const devices = Array.from({ length: NUDGE_PARALLEL + 3 }, (_, i) => ({
+      ...DEVICE,
+      id: `dev-${i}`,
+    }));
+    mocks.findMany.mockResolvedValue(devices);
+    mocks.send.mockResolvedValue({
+      ok: false,
+      status: 400,
+      reason: "BadDeviceToken",
+    });
+    expect(await runRelayRebindNudge(NOW)).toEqual({
+      candidates: devices.length,
+      sent: 0,
+      failed: devices.length,
+    });
   });
 
   it("does nothing without the Live Activity switch, an own key or a routing relay", async () => {
