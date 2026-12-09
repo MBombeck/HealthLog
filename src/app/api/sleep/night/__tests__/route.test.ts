@@ -186,7 +186,7 @@ describe("GET /api/sleep/night", () => {
     expect(main.asleepMinutes).toBe(385);
   });
 
-  it("serves the measured copy of a night another source sent as totals (#1419)", async () => {
+  it("serves the top-ranked totals and draws the measured copy beside them (#1419, #1940)", async () => {
     signedInWithNight([
       stage("2026-06-04T05:00:00.000Z", "CORE", 250, "GARMIN"),
       stage("2026-06-04T05:00:00.000Z", "DEEP", 40, "GARMIN"),
@@ -200,10 +200,14 @@ describe("GET /api/sleep/night", () => {
     ]);
     const res = await GET(req("date=2026-06-04"));
     const { main } = (await res.json()).data;
-    expect(main.source).toBe("APPLE_HEALTH");
-    expect(main.reconstructed).toBe(false);
-    expect(main.awakenings).toBe(1);
-    expect(main.segments).toHaveLength(6);
+    // GARMIN outranks APPLE_HEALTH on the default sleep ladder, so its
+    // totals carry the night; the measured copy is the order it is drawn in.
+    expect(main.source).toBe("GARMIN");
+    expect(main.reconstructed).toBe(true);
+    expect(main.asleepMinutes).toBe(385);
+    expect(main.timeline.source).toBe("APPLE_HEALTH");
+    expect(main.timeline.awakenings).toBe(1);
+    expect(main.timeline.segments).toHaveLength(6);
   });
 
   it("rounds asleep / awake minutes to whole numbers", async () => {
