@@ -179,7 +179,10 @@ import {
   type PrDetectionPayload,
 } from "@/lib/jobs/pr-detection";
 import { PULSE_DAY_MEAN_QUEUE } from "@/lib/jobs/pulse-day-mean";
-import { cronIsTheRetry } from "@/lib/jobs/reminder/registrar-shared";
+import {
+  CRON_FED_POLL_SECONDS,
+  cronIsTheRetry,
+} from "@/lib/jobs/reminder/registrar-shared";
 import {
   RECOVERY_READINESS_CRON,
   RECOVERY_READINESS_QUEUE,
@@ -319,12 +322,17 @@ const jobs: readonly JobDefinition[] = [
     load: async () => (await backups()).handleDataBackup,
   }),
   // The whole-database dump: the copy that rebuilds a lost server. Locked, so
-  // a retry that starts while a run is still dumping waits its turn.
+  // a retry that starts while a run is still dumping waits its turn. Its one
+  // send besides the cron is the rare boot refresh (`client-refresh.ts`),
+  // which can wait a poll, so it keeps the cron-fed poll.
   defineJob({
     queue: DATABASE_BACKUP_QUEUE,
     cron: DATABASE_BACKUP_CRON,
     scheduleOptions: DATABASE_BACKUP_SEND_OPTIONS,
-    work: { localConcurrency: 1 },
+    work: {
+      localConcurrency: 1,
+      pollingIntervalSeconds: CRON_FED_POLL_SECONDS,
+    },
     lock: () => WHOLE_PASS,
     load: async () => (await backups()).handleDatabaseBackup,
   }),
