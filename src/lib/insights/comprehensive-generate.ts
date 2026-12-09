@@ -109,6 +109,7 @@ import {
   screenAndRepairOutbound,
   tryUnchangedSnapshot,
 } from "@/lib/insights/comprehensive-steps";
+import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
 // Scope invalidation + refill moved to a sibling module; re-exported so
 // every existing call site keeps importing from here.
@@ -330,16 +331,7 @@ export async function buildComparisonSnapshotForUser(
                 measuredAt: { gte: sleepSinceMeasuredAt },
               },
               orderBy: { measuredAt: "asc" },
-              select: {
-                measuredAt: true,
-                value: true,
-                sleepStage: true,
-                externalId: true,
-                source: true,
-                // Writer-level collapse: two HealthKit apps behind one
-                // source (watch stages vs phone in-bed) must not blend.
-                deviceType: true,
-              },
+              select: SLEEP_STAGE_ROW_SELECT,
             }),
             resolveUserTimezone(userId),
             loadUserSourcePriority(userId),

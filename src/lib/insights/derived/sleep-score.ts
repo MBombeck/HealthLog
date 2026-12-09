@@ -534,6 +534,7 @@ export async function computeSleepScore(
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
       timeZone: true,
     },
   })) as SleepRow[];
@@ -775,6 +776,7 @@ export async function computeSleepScoreHistory(
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
     },
   })) as SleepRow[];
   if (rows.length === 0) return [];

@@ -156,6 +156,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
           externalId: true,
           source: true,
           deviceType: true,
+          ingestTokenId: true,
         },
       }),
     ),

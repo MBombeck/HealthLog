@@ -229,6 +229,7 @@ async function readSummaryInputs(
           externalId: true,
           source: true,
           deviceType: true,
+          ingestTokenId: true,
         },
       }),
     ),

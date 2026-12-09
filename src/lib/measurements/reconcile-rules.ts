@@ -5,6 +5,7 @@
  * `stats:` total was computed before the stored one.
  */
 import { hasOwnKey, ownValue } from "@/lib/own-key";
+import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
 import type {
   Prisma,
   Measurement,
@@ -40,6 +41,52 @@ export function sameNaturalIdentity(
     row.measuredAt.getTime() === desired.measuredAt.getTime() &&
     row.sleepStage === (desired.sleepStage ?? null)
   );
+}
+
+/** The advisory-lock keys of an entry's two identities, in lock order. */
+export function lockKeys(desired: ExternalMeasurementWrite): string[] {
+  const prefix = [desired.userId, desired.type, desired.source];
+  return [
+    JSON.stringify([...prefix, "external", desired.externalId]),
+    JSON.stringify([
+      ...prefix,
+      "natural",
+      desired.measuredAt.toISOString(),
+      desired.sleepStage ?? null,
+    ]),
+  ].sort();
+}
+
+/** Whether the token that wrote a row can still write (`heldByAnotherToken`). */
+export const TOKEN_HOLDER_SELECT = {
+  ingestToken: { select: { revoked: true, expiresAt: true } },
+} satisfies Prisma.MeasurementSelect;
+
+/**
+ * The stored `EXTERNAL` row belongs to another bridge: it was written through
+ * a different access token, and that token can still write. Such a row is
+ * that bridge's reading, so another token's write never overwrites, moves or
+ * retires it; the write is answered as a duplicate instead. A row without a
+ * token (written before the column existed) and a row whose token was revoked
+ * or has expired have no other writer left to protect and reconcile as
+ * before, as does a deleted row.
+ */
+export function heldByAnotherToken(
+  stored: Pick<Measurement, "deletedAt" | "ingestTokenId"> & {
+    ingestToken?: { revoked: boolean; expiresAt: Date | null } | null;
+  },
+  desired: ExternalMeasurementWrite,
+  now: Date = new Date(),
+): boolean {
+  if (desired.source !== EXTERNAL_SOURCE) return false;
+  if (stored.deletedAt != null || stored.ingestTokenId == null) return false;
+  if (stored.ingestTokenId === (desired.ingestTokenId ?? null)) return false;
+  const token = stored.ingestToken;
+  if (token?.revoked) return false;
+  if (token?.expiresAt && token.expiresAt.getTime() <= now.getTime()) {
+    return false;
+  }
+  return true;
 }
 
 /**

@@ -93,6 +93,7 @@ import {
   findReportMedications,
   toReportMedicationRows,
 } from "./collect-medications";
+import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
 const DENSE_REPORT_RAW_WINDOW_DAYS = 90;
 
@@ -254,13 +255,8 @@ export async function collectDoctorReportData(
         // Narrow select: the full-width read pulled every column, encrypted
         // notes included, across up to 730 days of rows.
         select: {
+          ...SLEEP_STAGE_ROW_SELECT,
           type: true,
-          value: true,
-          measuredAt: true,
-          source: true,
-          deviceType: true,
-          sleepStage: true,
-          externalId: true,
           glucoseContext: true,
         },
       }),

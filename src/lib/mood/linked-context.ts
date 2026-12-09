@@ -335,6 +335,7 @@ export async function resolveLinkedDayContext(
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
     },
     // The canonical-source picker's determinism precondition: it keeps
     // insertion order inside a bucket, so a stable read order is what makes
@@ -508,6 +509,7 @@ export async function resolveLinkedDayFigures(
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
     },
     // The canonical-source picker keeps insertion order inside a bucket, so a
     // stable read order is what makes its device-type tie-break reproducible
@@ -688,6 +690,7 @@ export async function resolveDayReadings(
             externalId: true,
             source: true,
             deviceType: true,
+            ingestTokenId: true,
             timeZone: true,
           },
           orderBy: [{ measuredAt: "asc" }, { id: "asc" }],

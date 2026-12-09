@@ -237,6 +237,7 @@ async function readNightlySleep(
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
     },
   })) as SleepStageRow[];
   if (rows.length === 0) return [];
