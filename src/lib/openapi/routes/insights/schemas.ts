@@ -1858,7 +1858,9 @@ export const dashboardSnapshotResponse = z
         .describe(
           "v1.43 — per measurement type, which way a change counts. `weightTrend` stays.",
         ),
-      summaries: dataSummaryRecord,
+      summaries: dataSummaryRecord.describe(
+        "Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads as `count` 0. Earlier servers sent an empty summary for every type.",
+      ),
       lastSeenByType: z.record(z.string(), z.unknown()),
       mood: z.object({
         summary: dataSummaryRecord.nullable(),

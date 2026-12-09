@@ -18,11 +18,16 @@ import {
 const state = vi.hoisted(() => ({
   registry: "PL" as string,
   canManage: true,
+  inSharedRecord: false,
+  documentsOn: true,
 }));
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
-    user: { medicineRegistry: state.registry },
+    user: {
+      medicineRegistry: state.registry,
+      modules: { inboundDocuments: state.documentsOn },
+    },
     isAuthenticated: true,
   }),
 }));
@@ -30,8 +35,20 @@ vi.mock("@/hooks/use-auth", () => ({
 vi.mock("@/hooks/use-record-capabilities", () => ({
   useRecordCapabilities: () => ({
     canManageDomain: () => state.canManage,
-    inSharedRecord: false,
+    inSharedRecord: state.inSharedRecord,
   }),
+}));
+
+const vault = vi.hoisted(() => ({
+  upload: vi.fn(),
+  post: vi.fn(),
+}));
+vi.mock("@/components/documents/vault-upload", () => ({
+  uploadToVault: vault.upload,
+}));
+vi.mock("@/lib/api/api-fetch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/api-fetch")>()),
+  apiPost: vault.post,
 }));
 
 // The menu's content only mounts when open; render it flat so the items can
@@ -61,6 +78,7 @@ vi.mock("@/components/ui/popover", () => ({
 }));
 
 import { MedicationLeafletRow } from "@/components/medications/detail/medication-leaflet-section";
+import { fileLeafletPdf } from "@/components/medications/detail/medication-leaflet-pdf";
 import { MedicationCardMenu } from "@/components/medications/medication-card-menu";
 
 const SAVED =
@@ -83,6 +101,10 @@ function anchor(html: string, slot: string): string {
 beforeEach(() => {
   state.registry = "PL";
   state.canManage = true;
+  state.inSharedRecord = false;
+  state.documentsOn = true;
+  vault.upload.mockReset();
+  vault.post.mockReset();
 });
 
 describe("MedicationLeafletRow", () => {
@@ -221,5 +243,69 @@ describe("MedicationCardMenu leaflet items", () => {
     const html = menu("NONE", null);
     expect(html).not.toContain("medication-card-menu-leaflet-saved");
     expect(html).not.toContain("medication-card-menu-leaflet-find");
+  });
+});
+
+describe("leaflet PDF into Documents", () => {
+  const medication = { id: "med-1", name: "Ramipril", dose: "5mg" };
+
+  it("offers the PDF beside the link for someone who manages their own record", () => {
+    const html = render(<MedicationLeafletRow medication={medication} />);
+    expect(html).toContain('data-slot="medication-leaflet-pdf"');
+    expect(html).toContain('accept="application/pdf"');
+  });
+
+  it("offers no PDF without manage access, inside a shared record, or with Documents off", () => {
+    state.canManage = false;
+    expect(
+      render(<MedicationLeafletRow medication={medication} />),
+    ).not.toContain('data-slot="medication-leaflet-pdf"');
+    state.canManage = true;
+    state.inSharedRecord = true;
+    expect(
+      render(<MedicationLeafletRow medication={medication} />),
+    ).not.toContain('data-slot="medication-leaflet-pdf"');
+    state.inSharedRecord = false;
+    state.documentsOn = false;
+    expect(
+      render(<MedicationLeafletRow medication={medication} />),
+    ).not.toContain('data-slot="medication-leaflet-pdf"');
+  });
+
+  it("uploads the PDF and files it against the medication", async () => {
+    vault.upload.mockResolvedValue({ ok: true, document: { id: "doc-9" } });
+    vault.post.mockResolvedValue({ changed: 1, unknown: [] });
+    const file = new File(["%PDF"], "leaflet.pdf", { type: "application/pdf" });
+
+    await expect(
+      fileLeafletPdf(file, "med 1", "Leaflet: Ramipril"),
+    ).resolves.toBe("doc-9");
+    expect(vault.upload).toHaveBeenCalledWith(file, {
+      kind: "OTHER",
+      title: "Leaflet: Ramipril",
+    });
+    expect(vault.post).toHaveBeenCalledWith("/api/medications/med%201/links", {
+      targetKind: "document",
+      targetIds: ["doc-9"],
+    });
+  });
+
+  it("files a PDF the vault already holds instead of failing", async () => {
+    vault.upload.mockResolvedValue({
+      ok: false,
+      reason: "duplicate",
+      existingId: "doc-1",
+    });
+    vault.post.mockResolvedValue({ changed: 1, unknown: [] });
+    const file = new File(["%PDF"], "leaflet.pdf", { type: "application/pdf" });
+    await expect(fileLeafletPdf(file, "med-1", "x")).resolves.toBe("doc-1");
+    expect(vault.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("files nothing when the upload is refused", async () => {
+    vault.upload.mockResolvedValue({ ok: false, reason: "fileTooLarge" });
+    const file = new File(["%PDF"], "leaflet.pdf", { type: "application/pdf" });
+    await expect(fileLeafletPdf(file, "med-1", "x")).rejects.toThrow();
+    expect(vault.post).not.toHaveBeenCalled();
   });
 });

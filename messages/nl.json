@@ -2893,7 +2893,10 @@
       "savedToast": "Link naar bijsluiter opgeslagen",
       "removedToast": "Link naar bijsluiter verwijderd",
       "saveError": "De link naar de bijsluiter kon niet worden opgeslagen.",
-      "searchShort": "Zoeken"
+      "searchShort": "Zoeken",
+      "savePdf": "Bijsluiter als pdf in Documenten bewaren",
+      "pdfSaved": "Bijsluiter in Documenten bewaard",
+      "pdfError": "De bijsluiter kon niet in Documenten worden bewaard."
     },
     "backfillRange": {
       "action": "Periode achteraf invoeren",
@@ -14474,7 +14477,8 @@
         "document": "Document",
         "conditionEpisode": "Aandoening",
         "medication": "Medicatie",
-        "vaccination": "Vaccinatie"
+        "vaccination": "Vaccinatie",
+        "imagingExam": "Beeldvormend onderzoek"
       },
       "via": {
         "encounter": "via een bezoek",
@@ -16447,6 +16451,7 @@
     "fileCount": "{count, plural, one {# bestand} other {# bestanden}}",
     "form": {
       "modality": "Soort",
+      "modalityAll": "Alle soorten",
       "date": "Datum",
       "bodyPart": "Lichaamsdeel",
       "side": "Zijde",

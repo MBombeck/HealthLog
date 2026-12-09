@@ -85652,6 +85652,8 @@ components:
               propertyNames:
                 type: string
               additionalProperties: {}
+              description: Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads
+                as `count` 0. Earlier servers sent an empty summary for every type.
             lastSeenByType:
               type: object
               propertyNames:
@@ -87292,7 +87294,8 @@ components:
             type: string
           additionalProperties:
             $ref: "#/components/schemas/MetricDataSummary"
-          description: Keyed by `MeasurementType`. Only types the account has data for are present.
+          description: Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads
+            as `count` 0. Earlier servers sent an empty summary for every type.
         bmi:
           description: Derived from `summaries.WEIGHT.latest` and the profile height; null when either is missing.
           type:
@@ -88484,7 +88487,8 @@ components:
             type: string
           additionalProperties:
             $ref: "#/components/schemas/MetricDataSummary"
-          description: Keyed by `MeasurementType`. Only types the account has data for are present.
+          description: Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads
+            as `count` 0. Earlier servers sent an empty summary for every type.
         bmi:
           type: "null"
           description: Always null on this slice — BMI needs the profile height the slim path does not load. Re-derive it
@@ -103327,6 +103331,20 @@ components:
                   items:
                     $ref: "#/components/schemas/RelatedLink"
               additionalProperties: false
+            - type: object
+              properties:
+                imagingLinks:
+                  anyOf:
+                    - type: array
+                      items:
+                        $ref: "#/components/schemas/DocumentImagingLink"
+                    - type: "null"
+                  description: v1.51 — the imaging exams this document belongs to, oldest exam first. Null under a grant that does not
+                    cover the labs section the exams live in. Present on this read only; absent on servers older than
+                    v1.51.
+              required:
+                - imagingLinks
+              additionalProperties: false
         error:
           type: "null"
         meta:
@@ -103777,6 +103795,35 @@ components:
       description: Why the latest background AI work of one kind stopped (v1.49). Recorded by the server from closed codes
         only; no provider message or payload is stored. A later success removes it; it is no longer served thirty days
         after its last failure.
+    DocumentImagingLink:
+      type: object
+      properties:
+        examId:
+          type: string
+        modality:
+          type: string
+        bodyPart:
+          type:
+            - string
+            - "null"
+        side:
+          type:
+            - string
+            - "null"
+        performedAt:
+          type: string
+      required:
+        - examId
+        - modality
+        - bodyPart
+        - side
+        - performedAt
+      additionalProperties: false
+      description: v1.51 — an imaging exam this document is filed against, "this is that exam's report or picture". `modality`
+        (`MRI`, `CT`, `X_RAY`, `ULTRASOUND`, `MAMMOGRAPHY`, `OTHER`) and `side` (`LEFT`, `RIGHT`, `BOTH`) are enum
+        constants for the reader's own bundle; treat an unknown modality as OTHER. `bodyPart` is the person's own
+        wording. `performedAt` is the exam day at UTC midnight. Written from the exam's side
+        (`imagingExam.documentIds`); the document only reads it.
     InboundDocumentUpdateEnvelope:
       type: object
       properties:

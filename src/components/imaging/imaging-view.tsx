@@ -8,12 +8,14 @@
  * A row is the exam (modality, body part, side) over one meta line (day and
  * clinic); the trailing value is how many files are filed against it.
  * Tapping a row opens its sheet; an empty page is one group's single add
- * row. No summary zone, no hint text.
+ * row. No summary zone, no hint text. With exams of more than one modality,
+ * the list rail's one pill narrows the rows to a modality.
  */
 import { useState } from "react";
 import { Paperclip, Plus, ScanLine } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FilterBar, FilterBarSelect } from "@/components/ui/filter-bar";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -24,7 +26,8 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { formatDate as formatCalendarDate } from "@/lib/date-format";
 import { useDateFormatPreference, useTranslations } from "@/lib/i18n/context";
 
-import { imagingRegionLabel } from "@/lib/imaging/shared";
+import { imagingRegionLabel } from "@/lib/imaging/labels";
+import { IMAGING_MODALITIES, type ImagingModality } from "@/lib/imaging/shared";
 
 import { ImagingSheet } from "./imaging-sheet";
 import { useImagingExams, type ImagingExam } from "./use-imaging";
@@ -47,6 +50,14 @@ export function groupExamsByYear(
   return groups;
 }
 
+/** The modalities the exams use, in the form's order. */
+export function presentModalities(
+  exams: readonly ImagingExam[],
+): ImagingModality[] {
+  const used = new Set(exams.map((exam) => exam.modality));
+  return IMAGING_MODALITIES.filter((modality) => used.has(modality));
+}
+
 export function ImagingView() {
   const { t, locale } = useTranslations();
   const dateFormat = useDateFormatPreference();
@@ -57,7 +68,18 @@ export function ImagingView() {
   const canManage = canManageDomain("labs");
   const documentsEnabled = user?.modules?.inboundDocuments !== false;
   const { data, isLoading, isError, error, refetch } = useImagingExams();
-  const exams = data?.exams ?? [];
+  const allExams = data?.exams ?? [];
+  const modalities = presentModalities(allExams);
+  const [modalityFilter, setModalityFilter] = useState<string>("ALL");
+  // A filter on a modality the last exam of which was just deleted or
+  // changed falls back to every exam rather than an empty list.
+  const activeModality = modalities.includes(modalityFilter as ImagingModality)
+    ? modalityFilter
+    : "ALL";
+  const exams =
+    activeModality === "ALL"
+      ? allExams
+      : allExams.filter((exam) => exam.modality === activeModality);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ImagingExam | null>(null);
@@ -97,7 +119,7 @@ export function ImagingView() {
       <PageHeader
         title={t("imaging.title")}
         actions={
-          canAdd && exams.length > 0 ? (
+          canAdd && allExams.length > 0 ? (
             <Button
               className="min-h-11 sm:min-h-9"
               data-slot="imaging-add"
@@ -123,6 +145,23 @@ export function ImagingView() {
         />
       ) : (
         <div className="space-y-6">
+          {modalities.length > 1 ? (
+            <FilterBar
+              isFiltered={activeModality !== "ALL"}
+              onReset={() => setModalityFilter("ALL")}
+            >
+              <FilterBarSelect
+                label={t("imaging.form.modality")}
+                value={activeModality}
+                onValueChange={setModalityFilter}
+                allLabel={t("imaging.form.modalityAll")}
+                options={modalities.map((modality) => ({
+                  value: modality,
+                  label: t(`imaging.modality.${modality}`),
+                }))}
+              />
+            </FilterBar>
+          ) : null}
           {exams.length === 0 ? (
             <ListGroup
               empty={
