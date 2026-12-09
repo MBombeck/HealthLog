@@ -137,6 +137,26 @@ describe("GET /api/dashboard/snapshot", () => {
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
+  it("leaves the types without a reading off the wire", async () => {
+    vi.mocked(getSession).mockResolvedValue(
+      SESSION_OK as unknown as Awaited<ReturnType<typeof getSession>>,
+    );
+    buildDashboardSnapshot.mockResolvedValue({
+      ...SNAPSHOT_BODY,
+      tiles: {
+        ...SNAPSHOT_BODY.tiles,
+        summaries: {
+          WEIGHT: { count: 3, latest: 80 },
+          PULSE: { count: 0, latest: null },
+        },
+      },
+    });
+    const json = await (await callGet(makeReq())).json();
+    expect(json.data.tiles.summaries).toEqual({
+      WEIGHT: { count: 3, latest: 80 },
+    });
+  });
+
   it("serves the second call from cache (builder runs once)", async () => {
     vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
     await callGet(makeReq());

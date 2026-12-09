@@ -29,7 +29,7 @@
         "timezone": "UTC",
         "composite": 86,
         "band": "green",
-        "scoreVersion": 4,
+        "scoreVersion": 5,
         "composition": [
           "BLOOD_PRESSURE",
           "GLYCAEMIA",
@@ -42,7 +42,7 @@
           "GLYCAEMIA": 100,
           "BLOOD_PRESSURE": 73
         },
-        "inputFingerprint": "5653cd8c051404182d6c6f813a48b1c2ebc3abe1116901466ab7cc1ab70cb276",
+        "inputFingerprint": "6c71def942989c7084a068bdbb0a1fbbda521f1f6c4c96b2e2066ea5d6e1ab0a",
         "computedAt": "anchor+0d+12:00:00"
       }
     ],

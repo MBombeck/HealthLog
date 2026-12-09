@@ -83,6 +83,7 @@ export const SERVER_FEATURES = [
   "insights.vital-intraday",
   "environment.homes",
   "records.smart-health-card",
+  "insights.score-activity-parts",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -175,6 +176,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/auth/me carries dismissedHints, the ids of the one-time hints the account has closed (a family such as timeline-readiness, or family.member such as i18n-banner.fr); PATCH /api/auth/me/dismissed-hints with dismiss and/or restore changes it and answers the stored list. Restoring a family restores its members. Show a hint only while neither its id nor its family is listed.",
   "environment.homes":
     "Several saved homes, one active: GET /api/environment carries homes, activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id} removes an inactive one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days keep theirs); POST /api/tokens/environment-home mints a token that can only switch.",
+  "insights.score-activity-parts":
+    "The health score's ACTIVITY pillar value (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null. The pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the deciding part's. Show the parts as given, never recompute them.",
   "records.smart-health-card":
     "GET /api/health-cards says whether the instance can issue SMART Health Cards (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and vaccinations (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key set is /.well-known/jwks.json.",
   "daily.morning":

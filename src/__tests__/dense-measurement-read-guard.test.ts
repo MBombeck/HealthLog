@@ -135,6 +135,8 @@ const ALLOWED: Record<string, string> = {
  * stays bounded.
  */
 const ALLOWED_SQL: Record<string, string> = {
+  "lib/analytics/score/activity-read.ts::1":
+    "The activity pillar's 42 days of steps (drained to one row per day nightly) and of the device's daily exercise, moderate and vigorous minutes, one row per day and source, read in one statement with the account's workouts.",
   "lib/setup/resolve.ts::1":
     "One `EXISTS` probe per setup row: whether the account holds any reading at all, answered by the first index hit.",
   "lib/analytics/bp-in-target-fast-path.ts::1":

@@ -42,6 +42,20 @@ export interface ScoreReaderModules {
 
 export type ScoreModuleKey = keyof ScoreReaderModules;
 
+/**
+ * 1.51 — modules that withdraw one PART of a pillar, never a pillar.
+ *
+ * `workouts` feeds the activity pillar's exercise part. Turning it off
+ * removes the workouts from that part and nothing else: the device's own
+ * exercise minutes are core movement data with no module switch, and the
+ * steps part carries the pillar on its own. So ACTIVITY stays out of
+ * `MODULE_SCORE_PILLARS`, and the test that pins it as ungated still holds.
+ * A missing key reads as ON, like every other gate.
+ */
+export interface ScorePartModules {
+  workouts?: boolean;
+}
+
 /** Which pillars each module feeds. Registry ids, checked by the tests. */
 export const MODULE_SCORE_PILLARS: Record<
   ScoreModuleKey,

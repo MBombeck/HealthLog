@@ -45,6 +45,9 @@ const STRESS_BASELINE_DAYS = 7;
 /** The strain anchor's chronic window. */
 const STRAIN_CHRONIC_DAYS = 42;
 
+/** The activity pillar's two parts: unweighted, read over the pillar's window. */
+const ACTIVITY_PARTS = ["ACTIVITY_STEPS", "ACTIVITY_EXERCISE"] as const;
+
 /** The three bands of a score kind, best first. */
 export function scoreCriteria(
   kind: HealthLogScoreKind,
@@ -175,15 +178,20 @@ export function scoreMethod(
     case "HEALTH_SCORE":
       return {
         origin,
-        inputs: (options.healthWeights ?? []).map((w) => ({
-          key: w.id,
-          weight: w.weight,
-          window: {
-            unit: "day",
+        inputs: (options.healthWeights ?? []).flatMap((w) => {
+          const window = {
+            unit: "day" as const,
             count: options.healthWindows?.get(w.id) ?? 30,
             against: null,
-          },
-        })),
+          };
+          // The activity pillar is the higher of two parts, not a blend of
+          // them, so the parts carry no weight of their own.
+          const parts = w.id === "ACTIVITY" ? ACTIVITY_PARTS : [];
+          return [
+            { key: w.id, weight: w.weight, window },
+            ...parts.map((key) => ({ key, weight: null, window })),
+          ];
+        }),
         criteria,
         minimum: null,
         standard,
