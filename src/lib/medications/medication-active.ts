@@ -22,8 +22,10 @@ import {
   courseStatusAt,
   type CourseStatus,
 } from "@/lib/medications/course-window";
-import { dateOnlyKey } from "@/lib/tz/date-only";
-import { userDayKey } from "@/lib/tz/format";
+import type { Prisma } from "@/generated/prisma/client";
+import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 /** The rule over the switch and the server-resolved course position. */
 export function isMedicationActive(medication: {
@@ -48,6 +50,32 @@ export function isMedicationActiveAt(
     active: medication.active,
     courseStatus: courseStatusAt(medication, now, timeZone),
   });
+}
+
+/**
+ * {@link isMedicationActiveAt} as a Prisma filter, for a read that selects
+ * the active medications in the query rather than after it: the switch on,
+ * not ended by "End course" (`endedAt` still ahead of `now`), and `endsOn`
+ * not before `today`, the person's calendar day at `now`
+ * (`userDayKey(now, timeZone)`). The same three conditions `courseStatusAt`
+ * reads as ENDED, so the query and the row rule agree on every row.
+ *
+ * Returned as one `AND` member so a caller can sit it beside its own `AND`
+ * or `OR` without one overwriting the other.
+ */
+export function medicationActiveWhere(
+  now: Date,
+  today: string,
+): Prisma.MedicationWhereInput {
+  return {
+    AND: [
+      { active: true },
+      { OR: [{ endedAt: null }, { endedAt: { gt: now } }] },
+      {
+        OR: [{ endsOn: null }, { endsOn: { gte: dayKeyAsUtcMidnight(today) } }],
+      },
+    ],
+  };
 }
 
 /**
@@ -80,4 +108,46 @@ export function pauseEraSpan(
   if (over === null) return { start, end: resumed };
   if (start > over) return null;
   return { start, end: resumed === null || resumed > over ? over : resumed };
+}
+
+/**
+ * {@link pauseEraSpan} for a reader that works in instants (the compliance
+ * ledger): the era itself while the course runs, the era resumed at the
+ * start of the day after the course's last one when it outlasts the course,
+ * and null for one set after the course ended.
+ */
+export function pauseEraInCourse<
+  E extends { pausedAt: Date; resumedAt: Date | null },
+>(
+  era: E,
+  medication: { endsOn: Date | null; endedAt?: Date | null },
+  timeZone: string,
+  now: Date = new Date(),
+): E | null {
+  const span = pauseEraSpan({ ...era, medication }, timeZone, now);
+  if (span === null) return null;
+  const resumed = era.resumedAt ? userDayKey(era.resumedAt, timeZone) : null;
+  if (span.end === resumed) return era;
+  return {
+    ...era,
+    resumedAt: startOfLocalDayKey(
+      shiftDateKey(span.end as string, 1),
+      timeZone,
+    ),
+  };
+}
+
+/** {@link pauseEraInCourse} over a medication's eras, the dropped ones left out. */
+export function pauseErasInCourse<
+  E extends { pausedAt: Date; resumedAt: Date | null },
+>(
+  eras: readonly E[],
+  medication: { endsOn: Date | null; endedAt?: Date | null },
+  timeZone: string,
+  now: Date = new Date(),
+): E[] {
+  return eras.flatMap((era) => {
+    const kept = pauseEraInCourse(era, medication, timeZone, now);
+    return kept ? [kept] : [];
+  });
 }
