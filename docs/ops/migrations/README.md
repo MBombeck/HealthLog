@@ -33,7 +33,10 @@ of them are the first kind.
   The boot then retries a lock timeout or a deadlock (55P03, 40P01) up to five
   times. A one-transaction file is safe to retry by construction; a file split
   by statement may carry the marker only when every statement is harmless to
-  run twice.
+  run twice. From 0585 on every file carries it, apart from a lone
+  `CONCURRENTLY` build: the marker is also what lets the next start apply
+  again a migration that a container stop cut off, so a short
+  `stop_grace_period` never leaves the boot waiting for an operator.
 - **A `CONCURRENTLY` statement stands alone in its file.** It refuses to run
   inside a transaction (SQLSTATE 25001). Such a file needs no marker: a failed
   build leaves only an INVALID index, which the boot drops before the attempt
