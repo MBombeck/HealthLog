@@ -2893,7 +2893,10 @@
       "savedToast": "Link al foglietto illustrativo salvato",
       "removedToast": "Link al foglietto illustrativo rimosso",
       "saveError": "Impossibile salvare il link al foglietto illustrativo.",
-      "searchShort": "Cerca"
+      "searchShort": "Cerca",
+      "savePdf": "Salva il foglietto illustrativo in PDF nei Documenti",
+      "pdfSaved": "Foglietto illustrativo salvato nei Documenti",
+      "pdfError": "Impossibile salvare il foglietto illustrativo nei Documenti."
     },
     "backfillRange": {
       "action": "Registra un periodo",

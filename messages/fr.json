@@ -2893,7 +2893,10 @@
       "savedToast": "Lien vers la notice enregistré",
       "removedToast": "Lien vers la notice supprimé",
       "saveError": "Impossible d’enregistrer le lien vers la notice.",
-      "searchShort": "Rechercher"
+      "searchShort": "Rechercher",
+      "savePdf": "Enregistrer la notice en PDF dans Documents",
+      "pdfSaved": "Notice enregistrée dans Documents",
+      "pdfError": "Impossible d’enregistrer la notice dans Documents."
     },
     "backfillRange": {
       "action": "Rattraper une période",

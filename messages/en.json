@@ -2893,7 +2893,10 @@
       "savedToast": "Leaflet link saved",
       "removedToast": "Leaflet link removed",
       "saveError": "The leaflet link could not be saved",
-      "searchShort": "Search"
+      "searchShort": "Search",
+      "savePdf": "Save a leaflet PDF to Documents",
+      "pdfSaved": "Leaflet saved to Documents",
+      "pdfError": "The leaflet could not be saved to Documents."
     },
     "backfillRange": {
       "action": "Log past doses",
