@@ -36,12 +36,14 @@ describe("cross-source priority — WHOOP + Apple Health", () => {
       {
         measuredAt: new Date("2026-06-03T06:00:00Z"),
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "RESTING_HEART_RATE" as const,
         value: 54,
       },
       {
         measuredAt: new Date("2026-06-03T05:30:00Z"),
         source: "WHOOP" as const,
+        ingestTokenId: null,
         type: "RESTING_HEART_RATE" as const,
         value: 51,
       },
@@ -70,12 +72,14 @@ describe("cross-source priority — WHOOP + Apple Health", () => {
         {
           measuredAt: new Date("2026-06-03T06:00:00Z"),
           source: "APPLE_HEALTH" as const,
+          ingestTokenId: null,
           type,
           value: 42,
         },
         {
           measuredAt: new Date("2026-06-03T05:30:00Z"),
           source: "WHOOP" as const,
+          ingestTokenId: null,
           type,
           value: 58,
         },
@@ -91,12 +95,14 @@ describe("cross-source priority — WHOOP + Apple Health", () => {
       {
         measuredAt: new Date("2026-06-03T07:00:00Z"),
         source: "WHOOP" as const,
+        ingestTokenId: null,
         type: "WEIGHT" as const,
         value: 80.5,
       },
       {
         measuredAt: new Date("2026-06-03T07:05:00Z"),
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "WEIGHT" as const,
         value: 79.9,
       },
@@ -115,12 +121,14 @@ describe("cross-source priority — WHOOP + Apple Health", () => {
       {
         measuredAt: new Date("2026-06-03T05:30:00Z"),
         source: "COMPUTED" as const,
+        ingestTokenId: null,
         type: "RECOVERY_SCORE" as const,
         value: 62,
       },
       {
         measuredAt: new Date("2026-06-03T05:30:00Z"),
         source: "WHOOP" as const,
+        ingestTokenId: null,
         type: "RECOVERY_SCORE" as const,
         value: 71,
       },

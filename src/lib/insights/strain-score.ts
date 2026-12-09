@@ -406,19 +406,25 @@ export async function computeStrainScore(
   // energy every few seconds holds more rows a day than any cap that used to
   // stand here, and a capped read ended the day's total mid-afternoon.
   const energyGroups = await prisma.measurement.groupBy({
-    by: ["source", "deviceType"],
+    // Per token too: two bridges' day totals are two writers (#1940).
+    by: ["source", "deviceType", "ingestTokenId"],
     where: {
       userId,
       type: "ACTIVE_ENERGY_BURNED" as MeasurementType,
       deletedAt: null,
       measuredAt: { gte: dayStart, lt: dayEnd },
     },
-    orderBy: [{ source: "asc" }, { deviceType: "asc" }],
+    orderBy: [
+      { source: "asc" },
+      { deviceType: "asc" },
+      { ingestTokenId: "asc" },
+    ],
     _sum: { value: true },
   });
   const energyRows = energyGroups.map((g) => ({
     source: g.source,
     deviceType: g.deviceType,
+    ingestTokenId: g.ingestTokenId,
     measuredAt: dayStart,
     type: "ACTIVE_ENERGY_BURNED" as MeasurementType,
     value: g._sum.value ?? 0,

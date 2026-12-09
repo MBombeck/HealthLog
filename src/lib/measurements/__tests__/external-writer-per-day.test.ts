@@ -27,7 +27,7 @@ function row(
 }
 
 const sum = (rows: ExternalWriterRow[]) =>
-  rows.reduce((t, r) => t + r.value, 0);
+  rows.reduce((t, r) => t + (r.value ?? 0), 0);
 
 describe("keepOneExternalWriterPerDay", () => {
   it("keeps the token with the larger day total", () => {

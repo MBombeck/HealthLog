@@ -62,7 +62,10 @@ import {
 } from "@/lib/insights/correlation-series-builders";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  keepOneExternalWriterPerDay,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import {
   reconstructSleepSessions,
@@ -539,6 +542,7 @@ export async function fetchMeasurementWindowSeries(
       at: m.measuredAt,
       source: m.source,
       deviceType: m.deviceType,
+      ingestTokenId: m.ingestTokenId,
       sleepStage: m.sleepStage,
       externalId: m.externalId ?? null,
     });
@@ -744,6 +748,7 @@ export interface MeasurementSeriesRow {
   at: Date;
   source: MeasurementSource;
   deviceType: string | null;
+  ingestTokenId: string | null;
   /** Only populated (and only consulted) for SLEEP_DURATION rows. */
   sleepStage: SleepStageRow["sleepStage"] | null;
   /** A sleep row's externalId, for the session mark (`sleep/session-mark.ts`). */
@@ -836,20 +841,13 @@ function buildCumulativeDailySeries(
   priorityJson: unknown,
 ): DailySeriesPoint[] {
   const metricKey = metricKeyForType(type);
+  const picked = rows.map((r) => ({ ...r, measuredAt: r.at, type }));
+  const dayOf = (d: Date) => userDayKey(d, tz);
+  // No ladder: every source counts, one EXTERNAL token a day (#1940).
   const canonicalRows = metricKey
-    ? pickCanonicalSourceRows(
-        rows.map((r) => ({
-          measuredAt: r.at,
-          source: r.source,
-          deviceType: r.deviceType,
-          type,
-          value: r.value,
-        })),
-        metricKey,
-        priorityJson,
-        (d) => userDayKey(d, tz),
-      ).canonicalRows
-    : rows.map((r) => ({ measuredAt: r.at, value: r.value }));
+    ? pickCanonicalSourceRows(picked, metricKey, priorityJson, dayOf)
+        .canonicalRows
+    : keepOneExternalWriterPerDay(picked, dayOf);
 
   const byDay = new Map<string, number>();
   for (const row of canonicalRows) {

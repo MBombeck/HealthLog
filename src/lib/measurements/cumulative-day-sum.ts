@@ -212,28 +212,39 @@ export function metricKeyForType(
 
 /** The fields the in-memory pick reads. */
 export interface ExternalWriterRow {
-  type: MeasurementType;
+  /** Absent on rows of a one-type read; `untypedIsSummed` decides then. */
+  type?: MeasurementType | null;
   source: MeasurementSource;
-  ingestTokenId?: string | null;
+  /** Required, so a reader cannot forget to select it. */
+  ingestTokenId: string | null;
   measuredAt: Date;
-  value: number;
+  /** A row without a value adds nothing to its token's day total. */
+  value?: number | null;
 }
 
 /**
  * The in-memory twin of `oneExternalWriterPerDaySql`, for readers that hold
  * raw rows: drops the readings of every `EXTERNAL` token but the kept one per
  * type and `dayKey` day. Order of the kept rows is preserved.
+ *
+ * The kept token is the one with the larger day total, then the smaller token
+ * id. Two tokens of one source have no priority between them (the ladder ranks
+ * sources, not tokens), and a bridge that missed part of the day reports less
+ * than one that saw all of it, so the larger total is the one that does not
+ * undercount. `pickCanonicalSourceRows` runs this first, so every reader that
+ * picks a source per day gets it.
  */
 export function keepOneExternalWriterPerDay<T extends ExternalWriterRow>(
   rows: readonly T[],
   dayKey: (d: Date) => string,
+  untypedIsSummed = false,
 ): T[] {
   const totals = new Map<string, Map<string, number>>();
   const slotOf = (r: T): string | null =>
     r.source === "EXTERNAL" &&
     r.ingestTokenId != null &&
-    CUMULATIVE_HK_TYPES.has(r.type)
-      ? `${r.type}|${dayKey(r.measuredAt)}`
+    (r.type ? CUMULATIVE_HK_TYPES.has(r.type) : untypedIsSummed)
+      ? `${r.type ?? ""}|${dayKey(r.measuredAt)}`
       : null;
   for (const r of rows) {
     const slot = slotOf(r);
@@ -241,12 +252,14 @@ export function keepOneExternalWriterPerDay<T extends ExternalWriterRow>(
     const perToken = totals.get(slot) ?? new Map<string, number>();
     perToken.set(
       r.ingestTokenId!,
-      (perToken.get(r.ingestTokenId!) ?? 0) + r.value,
+      (perToken.get(r.ingestTokenId!) ?? 0) + Number(r.value ?? 0),
     );
     totals.set(slot, perToken);
   }
+  // A day with one token keeps it; only a contested day needs a winner.
   const kept = new Map<string, string>();
   for (const [slot, perToken] of totals) {
+    if (perToken.size < 2) continue;
     let best: [string, number] | null = null;
     for (const entry of perToken) {
       if (
@@ -262,6 +275,7 @@ export function keepOneExternalWriterPerDay<T extends ExternalWriterRow>(
   if (kept.size === 0) return [...rows];
   return rows.filter((r) => {
     const slot = slotOf(r);
-    return slot === null || kept.get(slot) === r.ingestTokenId;
+    const keep = slot === null ? undefined : kept.get(slot);
+    return keep === undefined || keep === r.ingestTokenId;
   });
 }

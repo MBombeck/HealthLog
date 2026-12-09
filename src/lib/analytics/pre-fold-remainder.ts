@@ -32,6 +32,7 @@ import { closedBlockKeyPart } from "@/lib/cache/closed-block";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
 import { prisma } from "@/lib/db";
 import { dayWeightedRowsSql, foldMeanSql } from "@/lib/measurements/day-mean";
+import { oneExternalWriterPerDaySql } from "@/lib/analytics/source-rank-sql";
 
 export type PreFoldRemainderRow = {
   type: string;
@@ -58,6 +59,11 @@ export function readPreFoldRemainderLive(
         WHERE m."user_id" = ${userId}
           AND m."deleted_at" IS NULL
           AND m."measured_at" < ${foldSplit}
+          AND ${oneExternalWriterPerDaySql({
+            alias: "m",
+            day: Prisma.sql`date_trunc('day', m."measured_at")`,
+            scope: Prisma.sql`m."user_id" = ${userId} AND m."measured_at" < ${foldSplit}`,
+          })}
       ),
       per_source AS (
         SELECT

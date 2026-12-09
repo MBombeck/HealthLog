@@ -18,7 +18,10 @@ import {
   buildSourceRankCase,
   canonicalMeasurementsFrom,
 } from "@/lib/analytics/source-rank-sql";
+import { readActivityDays } from "@/lib/analytics/score/activity-read";
 import { readLocalDailyStats } from "@/lib/day/daily-stats";
+import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
+import { readHourCells } from "@/lib/measurements/dense-bucket-read";
 import { readDayAggregates } from "@/lib/measurements/day-aggregates";
 import { readLiveBuckets } from "@/lib/measurements/daily-series-read";
 import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
@@ -139,7 +142,37 @@ async function dayTotals(): Promise<Record<string, number>> {
     priorityJson: null,
   });
 
+  const dayTotals = await readCanonicalCumulativeDayTotals({
+    userId,
+    type: "ACTIVITY_STEPS",
+    timeZone: "UTC",
+    fromDateKey: DAY,
+    toDateKey: DAY,
+    priorityJson: null,
+  });
+
+  const cells = await readHourCells({
+    userId,
+    type: "ACTIVITY_STEPS",
+    since: WINDOW_FROM,
+    timeZone: "UTC",
+    summed: true,
+    bySource: true,
+  });
+
+  const activity = await readActivityDays({
+    db: prisma,
+    userId,
+    priority: null,
+    timezone: "UTC",
+    asOf: new Date(`${DAY}T23:00:00.000Z`),
+    workouts: false,
+  });
+
   return {
+    cumulativeDayTotals: dayTotals[0]?.total ?? NaN,
+    hourCells: cells.reduce((t, c) => t + c.value, 0),
+    activityPillar: activity.days.find((d) => d.day === DAY)?.value ?? NaN,
     rollupDay: rollupDay[0]?.sumValue ?? NaN,
     rollupMonth: rollupMonth[0]?.sumValue ?? NaN,
     canonicalCte: Number(canonical?.total),

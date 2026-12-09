@@ -22,6 +22,7 @@ import { prisma } from "@/lib/db";
 import {
   RANKED_TYPES,
   buildSourceRankCase,
+  oneExternalWriterPerDayText,
 } from "@/lib/analytics/source-rank-sql";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
@@ -182,12 +183,18 @@ async function readSourceDays(
       MAX("measured_at")                                    AS last_at,
       MIN("unit")                                           AS unit,
       ARRAY_AGG(DISTINCT COALESCE("device_type", 'unknown')) AS devices
-    FROM measurements
+    FROM measurements m
     WHERE "user_id" = $1
       AND "type" = '${type}'::"measurement_type"
       AND "deleted_at" IS NULL
       AND "measured_at" >= $2
       AND "measured_at" < $3
+      AND ${oneExternalWriterPerDayText({
+        alias: "m",
+        day: `date_trunc('day', m."measured_at")`,
+        scope: `m."user_id" = $1 AND m."type" = '${type}'::"measurement_type" AND m."measured_at" >= $2 AND m."measured_at" < $3`,
+        types: [type],
+      })}
     GROUP BY date_trunc('day', "measured_at"), "type", "source"
     ORDER BY date_trunc('day', "measured_at"), (${rank}), "source"::text
     `,

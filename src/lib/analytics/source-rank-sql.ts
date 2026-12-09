@@ -281,8 +281,12 @@ export function canonicalMeasurementsFrom(
  * source with the kept one.
  *
  * The kept token is the one with the larger total for the day, then the
- * smaller token id, the same tiebreak the sleep writer pick uses once the
- * ladders cannot separate two writers. The pick looks at the day's rows only,
+ * smaller token id. Two tokens of one source have no priority between them
+ * (the ladder ranks sources, not tokens), and a bridge that missed part of the
+ * day (offline, started late, a phone left at home) reports less than one that
+ * saw all of it, so the larger total is the one that does not undercount. It
+ * is the sleep writer's tiebreak too, once the ladders cannot separate two
+ * writers. The pick looks at the day's rows only,
  * so a reader that cuts the day the same way makes the same pick, and the
  * rollup tier (UTC days) and the live reads cut in UTC agree.
  *
@@ -338,6 +342,7 @@ export function oneExternalWriterPerDaySql(opts: {
         SELECT w."type", w.day, w.token,
           ROW_NUMBER() OVER (
             PARTITION BY w."type", w.day
+            -- Larger day total first: see the rule above.
             ORDER BY w.total DESC, w.token COLLATE "C"
           ) AS rn
         FROM (

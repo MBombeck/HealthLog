@@ -57,7 +57,10 @@ import {
   type SleepStageRow,
 } from "@/lib/analytics/sleep-night";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  keepOneExternalWriterPerDay,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 
 /** A figure that either exists or honestly does not. */
@@ -149,6 +152,7 @@ interface LinkedRow {
   measuredAt: Date;
   source: MeasurementSource;
   deviceType: string | null;
+  ingestTokenId: string | null;
 }
 
 /**
@@ -171,7 +175,9 @@ export function canonicalRowsOfDay(
   const matching = rows.filter((r) => r.type === type);
   if (matching.length === 0) return [];
   const metricKey = metricKeyForType(type);
-  if (metricKey === null) return matching;
+  // A summed type without a ladder still keeps one EXTERNAL token (#1940).
+  if (metricKey === null)
+    return keepOneExternalWriterPerDay(matching, () => day);
   // The rows are already narrowed to one local day, so the picker's day key
   // is that day. It is not re-derived from the instant in `tz`: a reading
   // filed under this day by its own zone (iOS #181) would otherwise land
@@ -335,6 +341,7 @@ export async function resolveLinkedDayContext(
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
     },
     // The canonical-source picker's determinism precondition: it keeps
     // insertion order inside a bucket, so a stable read order is what makes
@@ -508,6 +515,7 @@ export async function resolveLinkedDayFigures(
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
     },
     // The canonical-source picker keeps insertion order inside a bucket, so a
     // stable read order is what makes its device-type tie-break reproducible
@@ -668,6 +676,7 @@ export async function resolveDayReadings(
         measuredAt: true,
         source: true,
         deviceType: true,
+        ingestTokenId: true,
         timeZone: true,
       },
       // Same determinism precondition as the linked block above.
@@ -688,6 +697,7 @@ export async function resolveDayReadings(
             externalId: true,
             source: true,
             deviceType: true,
+            ingestTokenId: true,
             timeZone: true,
           },
           orderBy: [{ measuredAt: "asc" }, { id: "asc" }],

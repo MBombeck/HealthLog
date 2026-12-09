@@ -29,6 +29,7 @@ import { utcBucketEnd } from "@/lib/rollups/measurement-read";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { readTierCoveredTypes } from "@/lib/rollups/tier-coverage";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
+import { oneExternalWriterPerDaySql } from "@/lib/analytics/source-rank-sql";
 import { closedBlockKeyPart } from "@/lib/cache/closed-block";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
 
@@ -43,14 +44,28 @@ import { caches, type ServerCache } from "@/lib/cache/server-cache";
  */
 function countOf(
   userId: string,
+  types: readonly MeasurementType[],
   since: Date | null,
   until: Date | null,
 ): Prisma.Sql {
+  // The tier keeps one EXTERNAL token per summed day (#1940), so a live count
+  // beside it does too. The pick reads whole UTC days of the listed types,
+  // uncorrelated, so it runs once for the statement.
   return Prisma.sql`(SELECT COUNT(*) FROM (
-      SELECT 1 FROM measurements m
+      SELECT m."type", m."source", m."measured_at", m."ingest_token_id"
+      FROM measurements m
       ${liveTypeDescent(userId, Prisma.sql`mt."type"::measurement_type`, "newest", since, until)}
       LIMIT (SELECT 2147483647::int)
-    ) x)`;
+    ) x
+    WHERE ${oneExternalWriterPerDaySql({
+      alias: "x",
+      day: Prisma.sql`date_trunc('day', x."measured_at")`,
+      scope: Prisma.sql`x."user_id" = ${userId}
+        AND x."type" = ANY(${[...types]}::measurement_type[])
+        ${since === null ? Prisma.empty : Prisma.sql`AND x."measured_at" >= date_trunc('day', ${since}::timestamp)`}
+        ${until === null ? Prisma.empty : Prisma.sql`AND x."measured_at" <= ${until}`}`,
+      types,
+    })})`;
 }
 
 /** A closed block's lifetime when no write reaches it. */
@@ -75,7 +90,7 @@ async function readPreTierCounts(
       (
         await prisma.$queryRaw<Array<{ type: string; n: bigint | number }>>`
           SELECT mt."type" AS type,
-                 ${countOf(userId, null, new Date(tierFrom.getTime() - 1))} AS n
+                 ${countOf(userId, sorted, null, new Date(tierFrom.getTime() - 1))} AS n
           FROM unnest(${sorted}::text[]) AS mt("type")`
       ).map((r): [string, number] => [r.type, Number(r.n)]),
     PRE_TIER_COUNT_TTL_MS,
@@ -112,14 +127,14 @@ export async function countLiveReadings(
     >`
       SELECT
         mt."type" AS type,
-        ${since === null ? Prisma.sql`0` : countOf(userId, since, beforeTier)} AS head,
+        ${since === null ? Prisma.sql`0` : countOf(userId, list, since, beforeTier)} AS head,
         CASE WHEN mt."type" = ANY(${covered}::text[])
           THEN (SELECT COALESCE(SUM(r."count"), 0) FROM measurement_rollups r
                  WHERE r."user_id" = ${userId}
                    AND r."type" = ${type}
                    AND r."granularity" = 'DAY'
                    AND r."bucket_start" >= ${tierFrom})
-          ELSE ${countOf(userId, tierFrom, null)}
+          ELSE ${countOf(userId, list, tierFrom, null)}
         END AS rest
       FROM unnest(${list}::text[]) AS mt("type")
     `,

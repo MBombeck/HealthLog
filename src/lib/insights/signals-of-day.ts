@@ -25,7 +25,10 @@ import type {
 } from "@/generated/prisma/client";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  keepOneExternalWriterPerDay,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { dayValue } from "@/lib/measurements/day-mean";
 import { isPlausibleMetricValue } from "@/lib/measurements/value-domain";
 import {
@@ -392,6 +395,7 @@ export function canonicalSignalRows<
     source: MeasurementSource;
     deviceType?: string | null;
     type?: MeasurementType | null;
+    ingestTokenId: string | null;
   },
 >(
   byType: (type: string) => T[],
@@ -402,7 +406,11 @@ export function canonicalSignalRows<
     const rows = byType(type);
     const metricKey = metricKeyForType(type as MeasurementType);
     if (!metricKey || !isSourceRankedType(type as MeasurementType)) {
-      return rows;
+      // No ladder: every source counts, one EXTERNAL token a day (#1940).
+      return keepOneExternalWriterPerDay(
+        rows.map((r) => ({ ...r, type: type as MeasurementType })),
+        (d) => userDayKey(d, tz),
+      );
     }
     return pickCanonicalSourceRows(rows, metricKey, sourcePriority, (d) =>
       userDayKey(d, tz),
