@@ -101,6 +101,30 @@ describe("crisisResourcesForLocale", () => {
     ).toContain("109");
   });
 
+  it("gives mainland China 120, Taiwan 119, Hong Kong and Macao 999, never 112", () => {
+    const cases: Array<[string, string]> = [
+      ["zh-CN", "120"],
+      ["zh_CN", "120"],
+      ["zh-Hans-CN", "120"],
+      ["en-CN", "120"],
+      ["zh-TW", "119"],
+      ["zh-Hant-TW", "119"],
+      ["zh-HK", "999"],
+      ["zh-Hant-HK", "999"],
+      ["en-HK", "999"],
+      ["zh-MO", "999"],
+      ["pt-MO", "999"],
+    ];
+    for (const [locale, emergency] of cases) {
+      const set = crisisResourcesForLocale(locale);
+      expect(set.emergencyNumber, locale).toBe(emergency);
+      expect(
+        set.resources.map((r) => r.id),
+        locale,
+      ).toEqual(["findahelpline"]);
+    }
+  });
+
   it("resolves the country from the region subtag whatever the language", () => {
     const cases: Array<[string, string]> = [
       ["en-BE", "zelfmoordlijn1813"],
