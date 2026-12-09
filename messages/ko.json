@@ -2893,7 +2893,10 @@
       "savedToast": "첨부문서 링크를 저장했습니다",
       "removedToast": "첨부문서 링크를 삭제했습니다",
       "saveError": "첨부문서 링크를 저장하지 못했습니다.",
-      "searchShort": "검색"
+      "searchShort": "검색",
+      "savePdf": "첨부문서 PDF를 문서에 저장",
+      "pdfSaved": "첨부문서를 문서에 저장했습니다",
+      "pdfError": "첨부문서를 문서에 저장하지 못했습니다."
     },
     "backfillRange": {
       "action": "기간 나중에 기록",

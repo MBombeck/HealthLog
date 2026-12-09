@@ -2893,7 +2893,10 @@
       "savedToast": "Link zum Beipackzettel gespeichert",
       "removedToast": "Link zum Beipackzettel entfernt",
       "saveError": "Der Link zum Beipackzettel konnte nicht gespeichert werden.",
-      "searchShort": "Suchen"
+      "searchShort": "Suchen",
+      "savePdf": "Beipackzettel als PDF in Dokumente legen",
+      "pdfSaved": "Beipackzettel in Dokumente gelegt",
+      "pdfError": "Der Beipackzettel konnte nicht in Dokumente gelegt werden."
     },
     "backfillRange": {
       "action": "Zeitraum nachtragen",

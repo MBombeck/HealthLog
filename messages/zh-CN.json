@@ -2893,7 +2893,10 @@
       "savedToast": "说明书链接已保存",
       "removedToast": "说明书链接已移除",
       "saveError": "无法保存该说明书链接",
-      "searchShort": "搜索"
+      "searchShort": "搜索",
+      "savePdf": "将说明书 PDF 保存到文档",
+      "pdfSaved": "说明书已保存到文档",
+      "pdfError": "无法将说明书保存到文档。"
     },
     "backfillRange": {
       "action": "补记一段时间",

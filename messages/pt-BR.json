@@ -2893,7 +2893,10 @@
       "savedToast": "Link da bula salvo",
       "removedToast": "Link da bula removido",
       "saveError": "Não foi possível salvar o link da bula.",
-      "searchShort": "Buscar"
+      "searchShort": "Buscar",
+      "savePdf": "Salvar a bula em PDF em Documentos",
+      "pdfSaved": "Bula salva em Documentos",
+      "pdfError": "Não foi possível salvar a bula em Documentos."
     },
     "backfillRange": {
       "action": "Registrar um período",
