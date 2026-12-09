@@ -9,6 +9,7 @@ import {
   EXERCISE_LIFT_CAP,
 } from "../activity";
 import { readActivityDays } from "../activity-read";
+import { activityUnionRows } from "./fixtures/activity-union";
 import {
   exerciseWeek,
   SPORT_INTENSITY,
@@ -452,10 +453,13 @@ describe("the activity read", () => {
     };
   }
 
-  function db(rows: unknown[], workouts: unknown[] = []) {
+  function db(
+    rows: Parameters<typeof activityUnionRows>[0],
+    workouts: Parameters<typeof activityUnionRows>[1] = [],
+  ) {
     return {
-      measurement: { findMany: vi.fn().mockResolvedValue(rows) },
-      workout: { findMany: vi.fn().mockResolvedValue(workouts) },
+      $queryRaw: vi.fn().mockResolvedValue(activityUnionRows(rows, workouts)),
+      workout: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaClient;
   }
 
@@ -502,18 +506,40 @@ describe("the activity read", () => {
     expect(result.exercise).toBeNull();
   });
 
-  it("reads no workouts while the workouts module is off", async () => {
-    const client = db([]);
+  it("leaves workouts out while the workouts module is off", async () => {
     const result = await readActivityDays({
-      db: client,
+      db: db(
+        [],
+        [
+          {
+            id: "a",
+            source: "APPLE_HEALTH",
+            sportType: "running",
+            startedAt: new Date("2026-07-20T08:00:00.000Z"),
+            durationSec: 2_400,
+          },
+        ],
+      ),
       userId: "user-1",
       priority: null,
       timezone: TZ,
       asOf: NOW,
       workouts: false,
     });
-    expect(client.workout.findMany).not.toHaveBeenCalled();
     expect(result.exercise).toBeNull();
+  });
+
+  it("reads steps, minutes and workouts in one statement", async () => {
+    const client = db([]);
+    await readActivityDays({
+      db: client,
+      userId: "user-1",
+      priority: null,
+      timezone: TZ,
+      asOf: NOW,
+    });
+    expect(client.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(client.workout.findMany).not.toHaveBeenCalled();
   });
 
   it("collapses one session two sources recorded", async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 import { readActivityDays } from "../activity-read";
+import { activityUnionRows } from "./fixtures/activity-union";
 import {
   computeUserHealthScore,
   readFastingGlucoseMeasurements,
@@ -11,6 +12,11 @@ function dbWithRows(rows: unknown[]) {
   return {
     measurement: { findMany: vi.fn().mockResolvedValue(rows) },
     workout: { findMany: vi.fn().mockResolvedValue([]) },
+    $queryRaw: vi
+      .fn()
+      .mockResolvedValue(
+        activityUnionRows(rows as Parameters<typeof activityUnionRows>[0]),
+      ),
   } as unknown as PrismaClient;
 }
 

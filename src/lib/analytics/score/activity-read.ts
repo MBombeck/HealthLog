@@ -8,19 +8,22 @@
  * and vigorous minutes are never mixed on one day. Workouts follow the
  * canonical workout read, the same collapse the list and the calendar use.
  */
-import type {
-  MeasurementSource,
-  MeasurementType,
-  PrismaClient,
+import {
+  Prisma,
+  type MeasurementSource,
+  type MeasurementType,
+  type PrismaClient,
 } from "@/generated/prisma/client";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { pickCumulativeDaySum } from "@/lib/measurements/cumulative-day-sum";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
+import { WORKOUT_DUPLICATE_WINDOW_MS } from "@/lib/measurements/pick-canonical-workout-rows";
 import {
   canonicalWorkoutsInRange,
   readWorkoutsAroundRange,
   WORKOUT_PICK_SELECT,
+  type CanonicalReadRow,
 } from "@/lib/workouts/canonical-read";
 
 import { activityWindowKeys } from "./activity";
@@ -73,33 +76,7 @@ export async function readActivityDays(args: {
 }): Promise<ActivityRead> {
   const dayOf = (date: Date) => userDayKey(date, args.timezone);
   const window = activityWindowKeys(args.asOf, args.timezone);
-  const [rows, workouts] = await Promise.all([
-    args.db.measurement.findMany({
-      where: {
-        userId: args.userId,
-        type: { in: ["ACTIVITY_STEPS", ...MINUTE_TYPES] },
-        // Two weeks before the window, so a device minute just before it
-        // still marks when the account's training record starts.
-        measuredAt: {
-          gte: startOfLocalDayKey(
-            shiftDateKey(window.startDay, -MINUTE_LEAD_DAYS),
-            args.timezone,
-          ),
-        },
-        deletedAt: null,
-      },
-      orderBy: [{ measuredAt: "asc" }, { id: "asc" }],
-      select: {
-        type: true,
-        value: true,
-        unit: true,
-        source: true,
-        measuredAt: true,
-        deviceType: true,
-      },
-    }),
-    args.workouts === false ? null : readWorkouts(args, window.endDay),
-  ]);
+  const { rows, workouts } = await readActivityRows(args, window);
 
   // DAY rollups are UTC buckets and have already summed all devices for a
   // source. Neither the user's local-day boundary nor Watch/phone
@@ -144,34 +121,136 @@ export async function readActivityDays(args: {
   };
 }
 
-type WorkoutRow = Awaited<ReturnType<typeof readWorkouts>>[number];
+type WorkoutRow = CanonicalReadRow & {
+  durationSec: number;
+  pauseDurationSec: number | null;
+  avgHeartRate: number | null;
+};
 
-async function readWorkouts(
+interface UnionRow {
+  kind: "m" | "w";
+  id: string;
+  type: MeasurementType | null;
+  value: number | null;
+  source: MeasurementSource;
+  at: Date;
+  deviceType: string | null;
+  sportType: string | null;
+  durationSec: number | null;
+  pauseDurationSec: number | null;
+  avgHeartRate: number | null;
+}
+
+const WORKOUT_COLUMNS = {
+  ...WORKOUT_PICK_SELECT,
+  pauseDurationSec: true,
+  avgHeartRate: true,
+} as const;
+
+/**
+ * Steps, the device's exercise minutes and the workouts the exercise part
+ * reads, in ONE statement: the measurement rows and the workout rows of the
+ * canonical read's first bound, side by side under a `kind` column. The
+ * pillar added a part, not a round trip, so the score routes keep their
+ * statement budgets (`query-budget-hot-routes.test.ts`). Only when the
+ * canonical read has to reach further back for a cluster anchor (a workout
+ * a few minutes after the 90-day edge) does it read again.
+ */
+async function readActivityRows(
   args: {
     db: PrismaClient;
     userId: string;
     priority: unknown;
     timezone: string;
+    workouts?: boolean;
   },
-  endDay: string,
-) {
-  const from = startOfLocalDayKey(
-    shiftDateKey(endDay, 1 - EXERCISE_TRACE_DAYS),
+  window: { startDay: string; endDay: string },
+): Promise<{ rows: MinuteRow[]; workouts: WorkoutRow[] }> {
+  // Two weeks before the window, so a device minute just before it still
+  // marks when the account's training record starts.
+  const since = startOfLocalDayKey(
+    shiftDateKey(window.startDay, -MINUTE_LEAD_DAYS),
     args.timezone,
   );
-  const to = startOfLocalDayKey(shiftDateKey(endDay, 1), args.timezone);
-  const windowed = await readWorkoutsAroundRange({ from, to }, (bounds) =>
-    args.db.workout.findMany({
-      where: { userId: args.userId, startedAt: bounds },
-      select: {
-        ...WORKOUT_PICK_SELECT,
-        pauseDurationSec: true,
-        avgHeartRate: true,
-      },
-      orderBy: [{ startedAt: "asc" }, { id: "asc" }],
-    }),
+  const from = startOfLocalDayKey(
+    shiftDateKey(window.endDay, 1 - EXERCISE_TRACE_DAYS),
+    args.timezone,
   );
-  return canonicalWorkoutsInRange(windowed, args.priority);
+  const to = startOfLocalDayKey(shiftDateKey(window.endDay, 1), args.timezone);
+  // The canonical read's first bound: one duplicate window either side.
+  const first = {
+    gte: new Date(from.getTime() - WORKOUT_DUPLICATE_WINDOW_MS),
+    lt: new Date(to.getTime() + WORKOUT_DUPLICATE_WINDOW_MS),
+  };
+  const withWorkouts = args.workouts !== false;
+  const types = Prisma.join(
+    ["ACTIVITY_STEPS", ...MINUTE_TYPES].map(
+      (t) => Prisma.sql`${t}::measurement_type`,
+    ),
+  );
+  const union = await args.db.$queryRaw<UnionRow[]>`
+    SELECT 'm' AS kind, m.id, m.type::text AS type, m.value,
+           m.source::text AS source, m.measured_at AS at,
+           m.device_type AS "deviceType", NULL::text AS "sportType",
+           NULL::int AS "durationSec", NULL::int AS "pauseDurationSec",
+           NULL::int AS "avgHeartRate"
+      FROM measurements m
+     WHERE m.user_id = ${args.userId}
+       AND m.type IN (${types})
+       AND m.measured_at >= ${since}
+       AND m.deleted_at IS NULL
+    UNION ALL
+    SELECT 'w', w.id, NULL, NULL, w.source::text, w.started_at, NULL,
+           w.sport_type, w.duration_sec, w.pause_duration_sec, w.avg_heart_rate
+      FROM workouts w
+     WHERE ${withWorkouts}
+       AND w.user_id = ${args.userId}
+       AND w.started_at >= ${first.gte}
+       AND w.started_at < ${first.lt}
+     ORDER BY at ASC, id ASC`;
+
+  const rows: MinuteRow[] = [];
+  const prefetched: WorkoutRow[] = [];
+  for (const row of union) {
+    if (row.kind === "m") {
+      rows.push({
+        type: row.type!,
+        value: Number(row.value),
+        source: row.source,
+        measuredAt: row.at,
+        deviceType: row.deviceType,
+      });
+    } else {
+      prefetched.push({
+        id: row.id,
+        source: row.source,
+        sportType: row.sportType!,
+        startedAt: row.at,
+        durationSec: Number(row.durationSec),
+        pauseDurationSec: row.pauseDurationSec,
+        avgHeartRate: row.avgHeartRate,
+      });
+    }
+  }
+  if (!withWorkouts) return { rows, workouts: [] };
+
+  let served = false;
+  const windowed = await readWorkoutsAroundRange(
+    { from, to },
+    async (bounds): Promise<WorkoutRow[]> => {
+      // The first bound is the one the union above already read.
+      if (!served) {
+        served = true;
+        return prefetched;
+      }
+      return args.db.workout.findMany({
+        where: { userId: args.userId, startedAt: bounds },
+        select: WORKOUT_COLUMNS,
+        orderBy: [{ startedAt: "asc" }, { id: "asc" }],
+      });
+    },
+  );
+  return { rows, workouts: canonicalWorkoutsInRange(windowed, args.priority) };
 }
 
 /**
