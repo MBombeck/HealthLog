@@ -39,6 +39,7 @@ import { prisma } from "@/lib/db";
 import { pendingDeletionOf } from "@/lib/account-deletion/pending";
 import type { EnvelopeMessage } from "@/lib/push-relay/envelope";
 import { relaySilentHold } from "@/lib/push-relay/owed-silent";
+import { NUDGE_KIND } from "@/lib/push-relay/rebind-nudge";
 import {
   loadPushContext,
   ROUTABLE_DEVICE_SELECT,
@@ -120,7 +121,12 @@ export interface SilentWindowRow {
 /** The budget window, in minutes: every limit counts the last hour. */
 export const SILENT_WINDOW_MINUTES = HOUR_MS / 60_000;
 
-/** The silent pushes `deviceId` got in the hour before `now`, oldest first. */
+/**
+ * The silent pushes `deviceId` got in the hour before `now`, oldest first.
+ * The rebind nudge leaves its daily row in the same ledger, but it goes over
+ * this server's own APNs key, never the relay, so it spends none of the
+ * budget.
+ */
 export function silentWindow(
   deviceId: string,
   now: Date,
@@ -129,6 +135,7 @@ export function silentWindow(
     where: {
       deviceId,
       createdAt: { gte: new Date(now.getTime() - HOUR_MS) },
+      kind: { not: NUDGE_KIND },
     },
     select: { kind: true, createdAt: true },
     orderBy: { createdAt: "asc" },
