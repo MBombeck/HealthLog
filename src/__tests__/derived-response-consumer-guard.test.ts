@@ -1017,6 +1017,22 @@ const CONSUMERS: Readonly<Record<string, ConsumerBinding>> = {
     file: SCORE_PAGE,
     accesses: ["method.standard.url"],
   },
+  "detail.method.references.key": {
+    file: SCORE_PAGE,
+    accesses: ["source.key"],
+  },
+  "detail.method.references.name": {
+    file: SCORE_PAGE,
+    accesses: ["source.name"],
+  },
+  "detail.method.references.url": {
+    file: SCORE_PAGE,
+    accesses: ["source.url"],
+  },
+  "detail.method.revised": {
+    file: SCORE_PAGE,
+    accesses: ["method.revised"],
+  },
   shortLabel: {
     file: join(DERIVED_COMPONENTS, "wellness-scores.tsx"),
     accesses: ["r.shortLabel"],
@@ -1085,6 +1101,7 @@ describe("derived response consumer guard", () => {
       "detail.days",
       "detail.method.criteria",
       "detail.method.inputs",
+      "detail.method.references",
       "detail.withheld",
       "provenance.inputs",
     ]);

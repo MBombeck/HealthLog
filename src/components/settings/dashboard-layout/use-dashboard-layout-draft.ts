@@ -13,6 +13,7 @@ import type {
   DashboardLayoutWithToken,
   DashboardWidgetCatalogueId,
   DashboardWidgetId,
+  ScoreRingId,
 } from "@/lib/dashboard-layout";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
@@ -274,6 +275,16 @@ function layoutEdits(
     setDraft({ ...layout, todayCardVisible: visible });
   }
 
+  /** One optional ring in the score row (the server clamps the list). */
+  function toggleScoreRing(id: ScoreRingId, enabled: boolean) {
+    if (!layout) return;
+    const rings = (layout.selectedScoreRings ?? []).filter((r) => r !== id);
+    setDraft({
+      ...layout,
+      selectedScoreRings: enabled ? [...rings, id] : rings,
+    });
+  }
+
   /**
    * The arrow buttons now delegate to `reorderWidgets()`
    * so the swap-and-renumber logic lives in exactly one place. The
@@ -327,6 +338,7 @@ function layoutEdits(
     togglePin,
     toggleHeroItem,
     setTodayCardVisible,
+    toggleScoreRing,
     move,
     handleDragEnd,
   };

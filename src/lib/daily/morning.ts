@@ -43,6 +43,7 @@ import {
   type SignalFamily,
 } from "@/lib/insights/derived/coincident-deviation";
 import type { ModuleKey } from "@/lib/modules/registry";
+import type { ReadinessComponentKey } from "@/lib/insights/derived/readiness";
 import type { MorningFloor } from "@/lib/daily/morning-floor";
 import { pageHref } from "@/lib/links/hrefs";
 import { metricHref } from "@/lib/links/metric-hrefs";
@@ -70,6 +71,7 @@ import {
   CONTRIBUTOR_LABEL_KEY,
   heaviestDeductions,
   lastNightScored,
+  type MorningScores,
 } from "@/lib/daily/morning-scores";
 
 export { heaviestDeductions };
@@ -192,16 +194,8 @@ export interface DailyMorningScore {
 
 export interface DailyMorning {
   lead: DailyMorningLead;
-  /**
-   * The start page's score tiles beside the Health score (which is the
-   * digest's): last night's sleep score and today's readiness. A score whose
-   * module is off, or that this record never produces, is null and has no
-   * tile. Additive since 1.50.
-   */
-  scores: {
-    sleep: DailyMorningScore | null;
-    readiness: DailyMorningScore | null;
-  };
+  /** The start page's score tiles beside the Health score (`MorningScores`). */
+  scores: MorningScores;
   /** Night first, then what is different today; never padded. */
   cards: DailyMorningCard[];
   /**
@@ -223,7 +217,7 @@ export interface MorningQuietSource {
 }
 
 export interface MorningReadinessComponent {
-  key: "rhr" | "hrv" | "sleep" | "respiratory" | "mood";
+  key: ReadinessComponentKey;
   value: number | null;
   weight: number;
 }
@@ -285,6 +279,8 @@ export interface MorningInput {
   visitToday: { timeLabel: string } | null;
   /** Short local date of `readiness.asOfDay` ("Nov 24"), for "Last 81 on". */
   readinessAsOfLabel: string | null;
+  /** The snapshot's strain ring, when the score row is set to show it. */
+  strainRing?: { score: number; fresh: boolean; asOfDay: string | null } | null;
   /**
    * What the Health score flags (`healthScoreFlag`), read from the fields
    * that word its `bandSetterLine`. Null when nothing is.
@@ -623,6 +619,10 @@ const CONTRIBUTOR_METRIC: Record<MorningReadinessComponent["key"], string> = {
   sleep: "sleep_score",
   respiratory: "RESPIRATORY_RATE",
   mood: "mood",
+  load: "strain_score",
+  sleepDebt: "sleep",
+  temperature: "WRIST_TEMPERATURE",
+  spo2: "OXYGEN_SATURATION",
 };
 
 function cardTitle(

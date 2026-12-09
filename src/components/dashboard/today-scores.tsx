@@ -2,14 +2,15 @@
 
 /**
  * The score row on the start page: the Health score, last night's sleep
- * score and today's readiness, each one link to its page.
+ * score and today's readiness, each one link to its page, and the last
+ * scored day's strain when the row is set to show it.
  *
  * Wide (the tile strip below fits four or more columns): one tile per score,
- * each two strip columns wide, so at six columns its edges sit on the strip's
- * gutters; each is a `ScoreRingTile` (wide): the ring, the short name, the
- * band word and one line. Narrow (the strip is two or three columns): one
- * tile with the three rings side by side, their names and band words under
- * them, no dividers. Every ring is coloured by its band (concept B).
+ * sharing the row evenly (three tiles sit on the six-column strip's gutters);
+ * each is a `ScoreRingTile` (wide): the ring, the short name, the band word
+ * and one line. Narrow (the strip is two or three columns): one tile with
+ * the rings side by side (four two by two), names under them, no dividers. Every ring is
+ * coloured by its band (concept B); strain has none and stays neutral.
  * Both faces are in the markup; the one not shown is `display: none`, out of
  * the accessibility tree.
  *
@@ -24,7 +25,13 @@
  * record does not produce has no tile.
  */
 import Link from "next/link";
-import { Gauge, HeartPulse, Moon, type LucideIcon } from "lucide-react";
+import {
+  Dumbbell,
+  Gauge,
+  HeartPulse,
+  Moon,
+  type LucideIcon,
+} from "lucide-react";
 
 import { ScoreRing } from "@/components/insights/derived/score-ring";
 import { ScoreRingTile } from "@/components/insights/derived/score-ring-tile";
@@ -43,7 +50,7 @@ import type { DailyMorning, DailyMorningScore } from "@/lib/daily/morning";
 
 /** One tile, resolved for display. */
 export interface ScoreTileView {
-  id: "health" | "sleep" | "readiness";
+  id: "health" | "sleep" | "readiness" | "strain";
   label: string;
   /** The name under a ring in the narrow tile, three to a row. */
   shortLabel: string;
@@ -95,8 +102,10 @@ function healthLine(
   return null;
 }
 
+const TILE_ICON = { sleep: Moon, readiness: Gauge, strain: Dumbbell } as const;
+
 function morningTile(
-  id: "sleep" | "readiness",
+  id: "sleep" | "readiness" | "strain",
   tile: DailyMorningScore,
   label: string,
   fallbackShort: string,
@@ -108,7 +117,7 @@ function morningTile(
     // The server's short name; a morning cached before it falls back to
     // the registry, which is where the server takes it from.
     shortLabel: tile.shortLabel ?? fallbackShort,
-    icon: id === "sleep" ? Moon : Gauge,
+    icon: TILE_ICON[id],
     href: tile.href,
     score: fresh ? tile.ring.score : null,
     band: fresh && tile.ring.band ? (tile.ring.band as ScoreBand) : undefined,
@@ -160,23 +169,35 @@ export function scoreTiles(
       ),
     );
   }
+  if (scores?.strain) {
+    tiles.push(
+      morningTile(
+        "strain",
+        scores.strain,
+        t("insights.derived.scores.strain"),
+        scoreShortLabel("STRAIN_SCORE", t),
+      ),
+    );
+  }
   // No band word beside a ring: its colour and number say the band, and its
   // accessible name says it in words.
   return tiles;
 }
 
-/** The grid span of one wide tile: the row is six strip columns. */
+/** The grid span of one wide tile: the row is twelve columns. */
 const WIDE_SPAN: Record<number, string> = {
-  1: "col-span-6",
-  2: "col-span-3",
-  3: "col-span-2",
+  1: "col-span-12",
+  2: "col-span-6",
+  3: "col-span-4",
+  4: "col-span-3",
 };
 
-/** The narrow tile's columns, one per ring. */
+/** The narrow tile's columns: one per ring, four rings two by two. */
 const COMPACT_COLS: Record<number, string> = {
   1: "grid-cols-1",
   2: "grid-cols-2",
   3: "grid-cols-3",
+  4: "grid-cols-2",
 };
 
 function compactRing(tile: ScoreTileView) {
@@ -210,7 +231,7 @@ export function TodayScores({
       className="@container"
     >
       {/* Wide: one tile per score on the strip's six columns. */}
-      <div className="hidden gap-3 @min-[44.25rem]:grid @min-[44.25rem]:grid-cols-6">
+      <div className="hidden gap-3 @min-[44.25rem]:grid @min-[44.25rem]:grid-cols-12">
         {tiles.map((tile) => (
           <div
             key={tile.id}

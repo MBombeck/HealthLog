@@ -415,8 +415,20 @@ export const readinessValue = z
       .array(
         z.object({
           key: z
-            .enum(["rhr", "hrv", "sleep", "respiratory", "mood"])
-            .describe("Contributor id."),
+            .enum([
+              "rhr",
+              "hrv",
+              "sleep",
+              "respiratory",
+              "mood",
+              "load",
+              "sleepDebt",
+              "temperature",
+              "spo2",
+            ])
+            .describe(
+              "Contributor id. 1.51 adds `load` (the 7-day against the 42-day training load), `sleepDebt` (the five-night balance) and the two dampers `temperature` and `spo2`, which carry weight 0 and only take points off the blend when outside the person's band. A client renders an id it does not know with a plain glyph.",
+            ),
           value: z
             .number()
             .nullable()
@@ -426,13 +438,13 @@ export const readinessValue = z
           weight: z
             .number()
             .describe(
-              "Effective weight after redistributing missing contributors.",
+              "Effective weight after redistributing missing contributors; 0 on a damper.",
             ),
           ...scorePartReadingFields,
         }),
       )
       .describe(
-        "All five contributors, present and dropped. When `fresh` is false none carries a value: the stored day keeps no breakdown.",
+        "Every contributor, present and dropped: the seven weighted parts, then the two dampers. When `fresh` is false none carries a value: the stored day keeps no breakdown.",
       ),
     series: z
       .array(z.number())
@@ -843,6 +855,23 @@ export const scoreDetail = z
           .object({ name: z.string(), url: z.string() })
           .nullable()
           .describe("The cited standard."),
+        references: z
+          .array(
+            z.object({
+              key: z.string().describe("The input the reference backs."),
+              name: z.string(),
+              url: z.string(),
+            }),
+          )
+          .describe(
+            "1.51 — the study or guideline behind each input that has one of its own, listed as rows under the standard.",
+          ),
+        revised: z
+          .string()
+          .nullable()
+          .describe(
+            "1.51 — the day (YYYY-MM-DD) the calculation last changed, shown as a row; null when it never has.",
+          ),
       })
       .describe(
         "How the score is made, as criteria rows. Replaces the method prose; render the rows, write no sentence around them.",
@@ -2053,6 +2082,7 @@ export const dashboardSnapshotResponse = z
             "RECOVERY_SCORE",
             "SLEEP_SCORE",
             "MED_COMPLIANCE",
+            "STRAIN_SCORE",
           ]),
           score: z
             .number()
@@ -2064,19 +2094,19 @@ export const dashboardSnapshotResponse = z
             .enum(["green", "yellow", "red"])
             .nullable()
             .describe(
-              "The server's band; render it as given. Null only on a READINESS or SLEEP_SCORE ring that is not `fresh` (1.50): a band is a statement about today. A RECOVERY_SCORE ring from a device keeps the colour it has always had until the ring is rebuilt on the vendor's thresholds (1.51).",
+              "The server's band; render it as given. Null on a READINESS or SLEEP_SCORE ring that is not `fresh` (1.50): a band is a statement about today; always null on STRAIN_SCORE (1.51), which is progress and drawn neutral. A RECOVERY_SCORE ring from a device keeps the colour it has always had until the ring is rebuilt on the vendor's thresholds (1.51).",
             ),
           fresh: z
             .boolean()
             .optional()
             .describe(
-              "1.50, READINESS and SLEEP_SCORE only: true when the value describes today (`ReadinessValue.fresh`, `SleepScoreValue.fresh`: the night that ended this morning). False: show an empty ring face, no band, no sentence, at most 'last {score} on {asOfDay}'.",
+              "1.50, READINESS and SLEEP_SCORE: true when the value describes today (`ReadinessValue.fresh`, `SleepScoreValue.fresh`: the night that ended this morning). 1.51, STRAIN_SCORE: true when the last scored day's row is at most 48 hours old. False: show an empty ring face, no band, no sentence, at most 'last {score} on {asOfDay}'.",
             ),
           asOfDay: z
             .string()
             .optional()
             .describe(
-              "1.50, READINESS and SLEEP_SCORE only: the local day (YYYY-MM-DD) the score belongs to (`ReadinessValue.asOfDay`, or the wake day `SleepScoreValue.night`).",
+              "1.50, READINESS and SLEEP_SCORE: the local day (YYYY-MM-DD) the score belongs to (`ReadinessValue.asOfDay`, or the wake day `SleepScoreValue.night`). 1.51, STRAIN_SCORE: the scored day.",
             ),
           source: z
             .string()
@@ -2104,7 +2134,7 @@ export const dashboardSnapshotResponse = z
       )
       .optional()
       .describe(
-        "User-selected hero score rings (max 3, `selectedScoreRings` on the dashboard layout), resolved server-side: READINESS / RECOVERY_SCORE / SLEEP_SCORE via the derived engines (module-gated like `/api/insights/derived`); MED_COMPLIANCE is TODAY's dose progress off the snapshot's medsToday tally — `score` is the rounded 0..100 progress, `doses` carries the taken/scheduled pair, the band is progress semantics (green once every scheduled dose is taken, yellow while doses remain, never red), and the ring is absent when no dose is scheduled today. Only rings with data appear, in selection order — a missing entry means no data or a disabled module, never zero; since 1.50 a RECOVERY_SCORE ring whose `source` is `COMPUTED` is also left out when a fresh READINESS ring (non-null band) is present (the same blend twice), but kept beside a stale one. Clients render what arrives and never recompute.",
+        "User-selected hero score rings (max 3, `selectedScoreRings` on the dashboard layout), resolved server-side: READINESS / RECOVERY_SCORE / SLEEP_SCORE / STRAIN_SCORE (1.51) via the derived engines (module-gated like `/api/insights/derived`); MED_COMPLIANCE is TODAY's dose progress off the snapshot's medsToday tally — `score` is the rounded 0..100 progress, `doses` carries the taken/scheduled pair, the band is progress semantics (green once every scheduled dose is taken, yellow while doses remain, never red), and the ring is absent when no dose is scheduled today. Only rings with data appear, in selection order — a missing entry means no data or a disabled module, never zero; since 1.50 a RECOVERY_SCORE ring whose `source` is `COMPUTED` is also left out when a fresh READINESS ring (non-null band) is present (the same blend twice), but kept beside a stale one. Clients render what arrives and never recompute.",
       ),
     briefing: z.record(z.string(), z.unknown()).nullable(),
     // v1.21.2 — server-resolved recall + forward-look for the

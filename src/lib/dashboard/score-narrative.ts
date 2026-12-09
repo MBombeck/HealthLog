@@ -56,9 +56,19 @@ import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
  */
 export interface ScoreTensionDto {
   band: "green" | "yellow" | "red";
-  positive: ReadinessComponentKey[];
-  negative: ReadinessComponentKey[];
+  positive: TensionKey[];
+  negative: TensionKey[];
 }
+
+/**
+ * The contributor keys the tension DTO speaks: the closed set its clients
+ * map to labels. Parts added to readiness later stay out of it until the
+ * contract names them.
+ */
+const TENSION_KEYS = ["rhr", "hrv", "sleep", "respiratory", "mood"] as const;
+type TensionKey = (typeof TENSION_KEYS)[number];
+const isTensionKey = (key: ReadinessComponentKey): key is TensionKey =>
+  (TENSION_KEYS as readonly string[]).includes(key);
 
 /**
  * The return-to-baseline event in its locale-agnostic DTO shape. `metricType`
@@ -156,7 +166,9 @@ async function buildTension(
 
   if (!isDerivedOk(readiness)) return null;
 
-  const components = readiness.value.components;
+  const components = readiness.value.components.flatMap((c) =>
+    isTensionKey(c.key) ? [{ key: c.key, value: c.value }] : [],
+  );
   const band = narrowBand(readiness.value.band);
 
   const coincidentFired =
@@ -184,8 +196,8 @@ async function buildTension(
   );
   if (!decision) return null;
 
-  const positive: ReadinessComponentKey[] = [];
-  const negative: ReadinessComponentKey[] = [];
+  const positive: TensionKey[] = [];
+  const negative: TensionKey[] = [];
   for (const c of components) {
     if (c.value === null) continue;
     if (c.value >= TENSION_HIGH_SCORE) positive.push(c.key);

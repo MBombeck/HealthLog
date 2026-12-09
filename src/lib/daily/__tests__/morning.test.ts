@@ -819,7 +819,7 @@ describe("floor readings", () => {
 describe("morning scores: the start page's sleep and readiness tiles", () => {
   it("has no tile for a score the record does not produce", () => {
     const m = buildDailyMorning(input(), t);
-    expect(m.scores).toEqual({ sleep: null, readiness: null });
+    expect(m.scores).toEqual({ sleep: null, readiness: null, strain: null });
     const off = buildDailyMorning(
       input({
         modules: { sleep: false, recovery: false },
@@ -828,7 +828,7 @@ describe("morning scores: the start page's sleep and readiness tiles", () => {
       }),
       t,
     );
-    expect(off.scores).toEqual({ sleep: null, readiness: null });
+    expect(off.scores).toEqual({ sleep: null, readiness: null, strain: null });
   });
 
   it("scores last night with its time asleep", () => {

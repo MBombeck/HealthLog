@@ -42,7 +42,7 @@ import {
   blendReadinessComponents,
   scoreDeviation,
   READINESS_MIN_COMPONENTS,
-  type ReadinessComponentKey,
+  type ReadinessBlendKey,
 } from "../readiness";
 
 const PROFILE = { ageYears: 40, sex: "MALE" as const };
@@ -82,12 +82,14 @@ describe("scoreDeviation", () => {
 
 describe("blendReadinessComponents reweighting", () => {
   it("renormalises over present components and drops missing ones", () => {
-    const raw: Record<ReadinessComponentKey, number | null> = {
+    const raw: Record<ReadinessBlendKey, number | null> = {
       rhr: 80,
       hrv: 70,
       sleep: null,
       respiratory: null,
       mood: 60,
+      load: null,
+      sleepDebt: null,
     };
     const { score, components } = blendReadinessComponents(raw);
     const sleep = components.find((c) => c.key === "sleep")!;
@@ -142,11 +144,10 @@ describe("computeReadiness gating", () => {
     }
   });
 
-  it("renormalises over the other components for an account whose only HRV is RMSSD", async () => {
-    // Fitbit and Google Health file nightly HRV as `HRV_RMSSD` (migration
-    // 0420). Readiness stays on SDNN by design, so such an account has no
-    // HRV component: it must drop out with weight 0 and the rest carry the
-    // score, never an error and never an RMSSD value read as SDNN.
+  it("scores HRV from RMSSD for an account whose only HRV is RMSSD", async () => {
+    // Fitbit, Google Health, WHOOP and Oura file nightly HRV as `HRV_RMSSD`.
+    // Readiness prefers RMSSD over SDNN and never mixes the two, so such an
+    // account gets its HRV part from RMSSD against an RMSSD baseline.
     const days = (type: string, base: number) =>
       Array.from({ length: 10 }, (_, i) => ({
         value: base,
@@ -168,12 +169,15 @@ describe("computeReadiness gating", () => {
     expect(result.status).toBe("ok");
     if (result.status !== "ok") return;
     const hrv = result.value.components.find((c) => c.key === "hrv");
-    expect(hrv).toMatchObject({ value: null, weight: 0 });
+    expect(hrv).toMatchObject({ value: 100, measure: "HRV_RMSSD" });
     const present = result.value.components.filter((c) => c.value !== null);
-    expect(present.map((c) => c.key).sort()).toEqual(["respiratory", "rhr"]);
+    expect(present.map((c) => c.key).sort()).toEqual([
+      "hrv",
+      "respiratory",
+      "rhr",
+    ]);
     const total = present.reduce((sum, c) => sum + c.weight, 0);
     expect(total).toBeCloseTo(1, 10);
-    expect(Number.isFinite(result.value.score)).toBe(true);
   });
 
   it("reports confidence reflecting REAL history depth, not the constant window", async () => {

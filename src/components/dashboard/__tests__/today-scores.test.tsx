@@ -105,8 +105,38 @@ describe("<TodayScores>", () => {
     expect(html.match(/data-slot="today-score-compact"/g)).toHaveLength(3);
     expect(html).toContain('href="/insights/scores/health"');
     expect(html).toContain('href="/insights/scores/readiness"');
-    // Each wide tile spans two of the strip's six columns.
-    expect(html.match(/col-span-2/g)).toHaveLength(3);
+    // Three wide tiles share the twelve-column row evenly.
+    expect(html.match(/col-span-4/g)).toHaveLength(3);
+  });
+
+  it("adds the strain ring as a fourth tile when the row is set to show it", () => {
+    const withStrain = {
+      scores: {
+        ...MORNING.scores,
+        strain: {
+          ring: { score: 64, band: null, fresh: true, asOfDay: "2026-11-25" },
+          line: null,
+          href: "/insights/scores/strain",
+        },
+      },
+    } as unknown as DailyMorning;
+    const tiles = scoreTiles(DIGEST, withStrain, t, "en");
+    expect(tiles.map((x) => [x.id, x.score, x.band])).toEqual([
+      ["health", 82, "green"],
+      ["sleep", 76, "green"],
+      ["readiness", null, undefined],
+      // Progress, never banded: the ring stays neutral.
+      ["strain", 64, undefined],
+    ]);
+    const html = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <TodayScores digest={DIGEST} morning={withStrain} />
+      </I18nProvider>,
+    );
+    expect(html.match(/col-span-3/g)).toHaveLength(4);
+    // Four rings do not fit one phone row: two by two.
+    expect(html).toContain("grid-cols-2");
+    expect(html).toContain('href="/insights/scores/strain"');
   });
 
   it("paints only the number and the name on either face: no line, no band word", () => {

@@ -7,17 +7,25 @@
  * deviation-from-baseline components:
  *
  *   - **RHR deviation**   — resting HR below/at baseline scores high;
- *                           an elevation suppresses the score.
- *   - **HRV deviation**   — SDNN at/above baseline scores high; a drop
- *                           suppresses it. (Surfaced as "HRV (SDNN)" — it
- *                           is NEVER relabelled RMSSD, and this is never
- *                           called "Recovery".)
+ *                           an elevation suppresses the score. Read from
+ *                           the night (`readiness-night.ts`) when the
+ *                           device has a baseline of nights, else the day.
+ *   - **HRV deviation**   — HRV at/above baseline scores high; a drop
+ *                           suppresses it. RMSSD before SDNN, never mixed
+ *                           in one baseline, from the night when it can.
  *   - **Sleep adequacy**  — the Sleep Score (#6) folded in as a 0..100
  *                           component (stubbed behind coverage so this
  *                           builds independently and lights up when sleep
  *                           data exists).
  *   - **Respiratory-rate stability** — closeness to the personal baseline.
  *   - **Mood stability**  — the existing mood-aggregate stability score.
+ *   - **Load** and **sleep debt** — the last days' training load against
+ *                           the longer load, and the five-night sleep debt
+ *                           (`readiness-factors.ts`).
+ *
+ * Two dampers sit outside the weights: wrist temperature and blood oxygen
+ * take up to ten points each off the blend when they fall outside the
+ * person's band, and never add any.
  *
  * Each component is 0..100; weights renormalise over the PRESENT components
  * (exactly as the health score redistributes a null pillar). Below the
@@ -51,8 +59,21 @@ import {
   deriveCoverage,
   nowProvenanceTimestamp,
 } from "./coverage";
-import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
-import { readLatestDayMean } from "./coincident-deviation";
+import type { BaselineProfile } from "./baseline";
+import {
+  damperDeduction,
+  readDampers,
+  readLoadFactor,
+  scoreDeviation,
+  scoreVitalAgainstBaseline,
+  sleepDebtFactor,
+  type FactorRead,
+} from "./readiness-factors";
+import {
+  readNightVitals,
+  type NightReads,
+  type NightVital,
+} from "./readiness-night";
 import { wakeDayKeyOf } from "./recovery-resolve";
 import { computeSleepScore } from "./sleep-score";
 import { withReadings } from "./readiness-readings";
@@ -63,28 +84,47 @@ import {
   type ScorePartReading,
 } from "./types";
 
+export { scoreDeviation };
+
 const DEFAULT_WINDOW_DAYS = 30;
 /** Minimum present components before a headline is produced (no 1-of-N). */
 export const READINESS_MIN_COMPONENTS = 2;
 
-/** Transparent component weights (renormalised over present components). */
+/**
+ * Transparent component weights (renormalised over present components).
+ * HRV leads, as in every published recovery method (WHOOP, Athlytic weigh
+ * it above resting pulse); load and sleep debt are small additions.
+ */
 export const READINESS_WEIGHTS = {
-  rhr: 0.25,
+  rhr: 0.2,
   hrv: 0.25,
-  sleep: 0.25,
+  sleep: 0.2,
   respiratory: 0.1,
-  mood: 0.15,
+  mood: 0.1,
+  load: 0.08,
+  sleepDebt: 0.07,
 } as const;
 
-export type ReadinessComponentKey = keyof typeof READINESS_WEIGHTS;
+export type ReadinessBlendKey = keyof typeof READINESS_WEIGHTS;
+
+/** The parts that only ever take points off, outside the weights. */
+export const READINESS_DAMPER_KEYS = ["temperature", "spo2"] as const;
+export type ReadinessDamperKey = (typeof READINESS_DAMPER_KEYS)[number];
+
+export type ReadinessComponentKey = ReadinessBlendKey | ReadinessDamperKey;
+
+/** The day the readiness calculation last changed (shown in its method). */
+export const READINESS_METHOD_REVISED = "2027-01-02";
 
 /** One readiness contributor the anatomy view ranks by impact. */
 export interface ReadinessComponent extends ScorePartReading {
   key: ReadinessComponentKey;
   /** 0..100, or null when the input is missing (drops from the blend). */
   value: number | null;
-  /** Effective weight after null-redistribution, 0..1. */
+  /** Effective weight after null-redistribution, 0..1; 0 for a damper. */
   weight: number;
+  /** The measurement the part read, when it is one (its value list). */
+  measure?: MeasurementType;
 }
 
 export interface ReadinessValue {
@@ -152,41 +192,9 @@ export async function readReadinessHistory(
   return rows.map((row) => Math.round(row.value)).reverse();
 }
 
-// ── pure deviation scorers (exported for tests) ────────────────────────
-
 function clamp100(v: number): number {
   if (!Number.isFinite(v)) return 0;
   return Math.max(0, Math.min(100, Math.round(v)));
-}
-
-/**
- * Map a today-vs-baseline deviation to a 0..100 component score. `spread`
- * is the band half-width (k·MAD·σ-scale from the baseline engine); a value
- * one spread in the "bad" direction lands near 50, two spreads near 0.
- *
- * `direction = "lower-better"` (RHR, respiratory rate): a value above
- * baseline suppresses the score. `direction = "higher-better"` (HRV): a
- * value below baseline suppresses it. On-baseline (or in the good
- * direction) scores 100.
- */
-export function scoreDeviation(
-  today: number,
-  center: number,
-  spread: number,
-  direction: "lower-better" | "higher-better",
-): number {
-  if (!Number.isFinite(spread) || spread <= 0) {
-    // No usable spread → degrade to a coarse same/above/below.
-    if (today === center) return 100;
-    const worse =
-      direction === "lower-better" ? today > center : today < center;
-    return worse ? 50 : 100;
-  }
-  const worseDelta =
-    direction === "lower-better" ? today - center : center - today;
-  if (worseDelta <= 0) return 100; // at or in the good direction.
-  // 1 spread worse → 50, 2 spreads → 0 (linear).
-  return clamp100(100 - (worseDelta / spread) * 50);
 }
 
 /**
@@ -195,9 +203,9 @@ export function scoreDeviation(
  * effective weights for the anatomy view. Pure.
  */
 export function blendReadinessComponents(
-  raw: Record<ReadinessComponentKey, number | null>,
+  raw: Record<ReadinessBlendKey, number | null>,
 ): { score: number; components: ReadinessComponent[] } {
-  const keys = Object.keys(READINESS_WEIGHTS) as ReadinessComponentKey[];
+  const keys = Object.keys(READINESS_WEIGHTS) as ReadinessBlendKey[];
   const present = keys.filter((k) => raw[k] !== null);
   const totalBaseWeight = present.reduce((s, k) => s + READINESS_WEIGHTS[k], 0);
   const components: ReadinessComponent[] = keys.map((k) => ({
@@ -217,94 +225,31 @@ export function blendReadinessComponents(
 
 // ── helpers ─────────────────────────────────────────────────────────────
 
-/**
- * Score one baseline-deviation vital component (RHR / HRV / respiratory).
- *
- * null-vs-0 contract (iOS v0.14.3)
- * -----------------------------------
- * A contributor is `null` ONLY when there is no usable signal: the baseline
- * is not established (insufficient history / band failed), there is no recent
- * reading, or the inputs are non-finite. A `null` contributor drops from the
- * blend and the client hides it. A FINITE number — including a genuine `0` —
- * means the baseline IS established and the latest reading really does deviate
- * that far (≥ 2 spreads in the unfavourable direction maps to 0; see
- * `scoreDeviation`). We deliberately never emit `0` as a "missing data"
- * sentinel: the previous behaviour of letting a non-finite `today`/`center`
- * fall through `clamp100` could surface a misleading 0 for an account that had
- * the metric but no scorable baseline — that case is now `null`.
- */
-async function scoreVitalDeviation(
-  userId: string,
-  profile: BaselineProfile,
-  type: MeasurementType,
+/** A night vital as a scored part. */
+function nightPart(
+  v: NightVital,
   direction: "lower-better" | "higher-better",
-  windowDays: number,
-  now: Date,
-  coverage: RollupCoverageMap,
-  tz: string,
-  untilNow = false,
-): Promise<{
-  value: number | null;
-  source: DerivedProvenanceSource;
-  /** Distinct history days backing this component's baseline (0 when gated). */
-  historyDays: number;
-  /** Local day of the day mean that was scored; null when nothing scored. */
-  day: string | null;
-  reading: { today: number; lastAt: Date; center: number } | null;
-}> {
-  const baseline = await computeVitalsBaseline(userId, profile, {
-    type,
-    windowDays,
-    now,
-    coverage,
-    untilNow,
-  });
-  if (baseline.status !== "ok") {
-    return {
-      value: null,
-      source: baseline.provenance.source,
-      historyDays: baseline.coverage.historyDays,
-      day: null,
-      reading: null,
-    };
-  }
-  const latest = await readLatestDayMean(userId, type, windowDays, now, tz, {
-    plausibleOnly: false,
-    untilNow,
-  });
-  const today = latest?.value ?? null;
-  // No recent reading, or a non-finite baseline center / today value: there
-  // is no scorable deviation. Return null (hidden) rather than letting a NaN
-  // fall through `scoreDeviation` → `clamp100`, which would surface a
-  // misleading 0 for an account that actually has the metric (iOS F2).
-  if (
-    today == null ||
-    !Number.isFinite(today) ||
-    !Number.isFinite(baseline.value.center)
-  ) {
-    return {
-      value: null,
-      source: baseline.provenance.source,
-      historyDays: baseline.coverage.historyDays,
-      day: null,
-      reading: null,
-    };
-  }
-  const value = scoreDeviation(
-    today,
-    baseline.value.center,
-    baseline.value.spread,
-    direction,
-  );
+): FactorRead {
   return {
-    value,
-    source: baseline.provenance.source,
-    historyDays: baseline.coverage.historyDays,
-    day: latest?.day ?? null,
-    reading: latest
-      ? { today, lastAt: latest.lastAt, center: baseline.value.center }
-      : null,
+    value: scoreDeviation(v.today, v.center, v.spread, direction),
+    day: v.day,
+    reading: { today: v.today, lastAt: v.lastAt, center: v.center },
+    type: v.measure,
+    source: "live",
+    historyDays: v.historyNights,
   };
+}
+
+/** The first scored part of a ladder, read in order; the last read when none. */
+async function firstScored(
+  reads: ReadonlyArray<() => Promise<FactorRead>>,
+): Promise<FactorRead> {
+  let last: FactorRead = { value: null, day: null, reading: null };
+  for (const read of reads) {
+    last = await read();
+    if (last.value !== null) return last;
+  }
+  return last;
 }
 
 // ── compute ─────────────────────────────────────────────────────────────
@@ -349,119 +294,62 @@ export async function computeReadiness(
   const untilNow = opts.untilNow === true;
   const blendOnly = opts.blendOnly === true || untilNow;
 
-  const inputNames = [
-    "RESTING_HEART_RATE",
-    "HEART_RATE_VARIABILITY",
-    "SLEEP_DURATION",
-    "RESPIRATORY_RATE",
-    "MOOD",
-  ];
-
-  // Vital deviations (shared coverage map → one probe per request).
-  const vital = (
-    type: MeasurementType,
-    direction: "lower-better" | "higher-better",
-  ) =>
-    scoreVitalDeviation(
-      userId,
-      profile,
-      type,
-      direction,
-      windowDays,
-      now,
-      coverage,
-      tz,
-      untilNow,
-    );
-  const [rhr, hrv, resp] = await Promise.all([
-    vital("RESTING_HEART_RATE", "lower-better"),
-    vital("HEART_RATE_VARIABILITY", "higher-better"),
-    vital("RESPIRATORY_RATE", "lower-better"),
-  ]);
-
-  // Sleep adequacy — folds the Sleep Score in (stubbed behind coverage:
-  // null when there is no scorable night, dropping the component).
-  const sleep = await computeSleepScore(userId, profile, {
+  const parts = await readReadinessParts(userId, profile, {
     windowDays,
     now,
+    coverage,
     tz,
-    ...(untilNow ? { until: now } : {}),
+    untilNow,
   });
-
-  const todayKey = userDayKey(now, tz);
+  const { rhr, hrv, resp, sleep, sleepNight, todayKey } = parts;
+  const inputNames = parts.inputs.map((p) => p.input);
   const past = () => storedReadiness(userId, now, windowDays, tz, components);
-  const sleepNight = dropQuietInputs(
-    [rhr, hrv, resp],
-    sleep.status === "ok" ? sleep.value.night : null,
-    todayKey,
-    hourInTz(now, tz),
+
+  const raw = parts.raw;
+  const { score: blended, components: blendParts } =
+    blendReadinessComponents(raw);
+  const dampers: ReadinessComponent[] = READINESS_DAMPER_KEYS.map((key) => ({
+    key,
+    value: parts[key].value,
+    weight: 0,
+  }));
+  // A damper takes points off a blend and never adds any.
+  const score = clamp100(
+    blended - damperDeduction(dampers.map((d) => d.value)),
   );
-  const sleepValue =
-    sleep.status === "ok" && sleepNight !== null ? sleep.value.score : null;
-  const sleepHistoryDays =
-    sleep.status === "ok" && sleepNight !== null
-      ? sleep.coverage.historyDays
-      : 0;
-
-  // Mood stability — reuse the shipped mood-aggregate stability score over
-  // the window's daily means.
-  const mood = await readMoodStability(userId, windowDays, now, untilNow);
-  const moodValue = mood.value;
-
-  const raw: Record<ReadinessComponentKey, number | null> = {
-    rhr: rhr.value,
-    hrv: hrv.value,
-    sleep: sleepValue,
-    respiratory: resp.value,
-    mood: moodValue,
-  };
-
-  const { score, components: parts } = blendReadinessComponents(raw);
-  const components: ReadinessComponent[] = withReadings(parts, {
-    rhr,
-    hrv,
-    respiratory: resp,
-    sleep: sleep.status === "ok" ? sleep.value : null,
-    sleepNight,
-    mood: moodValue,
-    today: todayKey,
+  const components: ReadinessComponent[] = withReadings(
+    [...blendParts, ...dampers],
+    {
+      reads: {
+        rhr,
+        hrv,
+        respiratory: resp,
+        load: parts.load,
+        sleepDebt: parts.sleepDebt,
+        temperature: parts.temperature,
+        spo2: parts.spo2,
+      },
+      sleep: sleep.status === "ok" ? sleep.value : null,
+      sleepNight,
+      mood: raw.mood,
+      today: todayKey,
+    },
+  ).map((c) => {
+    const type = parts.measureOf[c.key];
+    return type ? { ...c, measure: type } : c;
   });
-  const presentCount = components.filter((c) => c.value !== null).length;
-  const missing = components.filter((c) => c.value === null).map((c) => c.key);
-
-  // The REAL history depth backing the composite. v1.10.0 QA: this used to be
-  // pinned to `windowDays` (the constant), so `historyFraction` was always 1
-  // and a 7-day blend reported the same confidence as a 30-day one. Take the
-  // history of the deepest PRESENT component — the blend is at least as
-  // well-backed as its best-supported contributor — so confidence reflects
-  // actual depth.
-  const presentHistories: number[] = [];
-  if (rhr.value !== null) presentHistories.push(rhr.historyDays);
-  if (hrv.value !== null) presentHistories.push(hrv.historyDays);
-  if (resp.value !== null) presentHistories.push(resp.historyDays);
-  if (sleepValue !== null) presentHistories.push(sleepHistoryDays);
-  if (moodValue !== null) presentHistories.push(mood.historyDays);
-  const compositeHistoryDays =
-    presentHistories.length > 0 ? Math.max(...presentHistories) : 0;
-
-  // Provenance source (#6): DAY when any PRESENT input read the rollup tier,
-  // else live. The previous form looked only at RHR/HRV/resp; a blend backed
-  // solely by sleep + mood (both live reads) mislabelled as DAY whenever one
-  // of the three gated vitals happened to resolve to DAY despite contributing
-  // nothing. Fold sleep + mood provenance in so the chip matches what
-  // actually backed the headline.
-  const presentSources: DerivedProvenanceSource[] = [];
-  if (rhr.value !== null) presentSources.push(rhr.source);
-  if (hrv.value !== null) presentSources.push(hrv.source);
-  if (resp.value !== null) presentSources.push(resp.source);
-  // Sleep + mood are live-SQL reads (no rollup tier for per-stage sleep rows
-  // or mood entries), so a present sleep/mood component contributes "live".
-  if (sleepValue !== null) presentSources.push(sleep.provenance.source);
-  if (moodValue !== null) presentSources.push("live");
+  const blendCount = blendParts.length;
+  const present = parts.inputs.filter((p) => p.value !== null);
+  const presentCount = present.length;
+  const missing = blendParts.filter((c) => c.value === null).map((c) => c.key);
+  // The history depth of the deepest PRESENT part: the blend is at least as
+  // well-backed as its best-supported contributor.
+  const compositeHistoryDays = Math.max(0, ...present.map((p) => p.history));
+  // DAY when any present input read the rollup tier, else live.
   const source: DerivedProvenanceSource =
     presentCount === 0
       ? "none"
-      : presentSources.includes("DAY")
+      : present.some((p) => p.source === "DAY")
         ? "DAY"
         : "live";
 
@@ -469,7 +357,7 @@ export async function computeReadiness(
     return tooFewInputs(
       blendOnly ? null : await past(),
       deriveCoverage({
-        requiredInputs: components.length,
+        requiredInputs: blendCount,
         presentInputs: presentCount,
         historyDays: 0,
         missing,
@@ -480,19 +368,13 @@ export async function computeReadiness(
   }
 
   const { coverage: cov, confidence } = deriveCoverage({
-    requiredInputs: components.length,
+    requiredInputs: blendCount,
     presentInputs: presentCount,
     historyDays: compositeHistoryDays,
     missing,
     fullHistoryDays: windowDays,
   });
-
-  const presentInputNames = inputNames.filter((_, i) => {
-    const key = (
-      ["rhr", "hrv", "sleep", "respiratory", "mood"] as ReadinessComponentKey[]
-    )[i];
-    return raw[key] !== null;
-  });
+  const presentInputNames = present.map((p) => p.input);
 
   const blendDay = readinessFreshness({
     vitalDays: [rhr, hrv, resp]
@@ -535,6 +417,145 @@ export async function computeReadiness(
       computedAt,
     },
   });
+}
+
+interface PartsContext {
+  windowDays: number;
+  now: Date;
+  coverage: RollupCoverageMap;
+  tz: string;
+  untilNow: boolean;
+}
+
+/** One blended part's provenance: what it read and how deep its history is. */
+interface PartInput {
+  key: ReadinessBlendKey;
+  input: string;
+  value: number | null;
+  history: number;
+  source: DerivedProvenanceSource;
+}
+
+/**
+ * Read every readiness part for one day. Resting pulse and HRV come from the
+ * night when the device has a baseline of nights and the night is current,
+ * else from the day (HRV: RMSSD, then SDNN). A part that has gone quiet is
+ * left out like a missing one.
+ */
+async function readReadinessParts(
+  userId: string,
+  profile: BaselineProfile,
+  ctx: PartsContext,
+) {
+  const { windowDays, now, coverage, tz, untilNow } = ctx;
+  const todayKey = userDayKey(now, tz);
+  const hour = hourInTz(now, tz);
+  const day =
+    (type: MeasurementType, direction: "lower-better" | "higher-better") =>
+    () =>
+      scoreVitalAgainstBaseline(userId, profile, type, {
+        windowDays,
+        now,
+        coverage,
+        tz,
+        untilNow,
+        score: (t, c, s) => scoreDeviation(t, c, s, direction),
+      });
+  // The night and load reads are additions to the blend: a failed read
+  // leaves their parts out (the day values stand in), never the score.
+  const [night, resp, sleep, mood, load, dampers] = await Promise.all([
+    readNightVitals(userId, tz, now).catch((): NightReads => ({
+      nights: [],
+      hrv: null,
+      rhr: null,
+    })),
+    day("RESPIRATORY_RATE", "lower-better")(),
+    computeSleepScore(userId, profile, {
+      windowDays,
+      now,
+      tz,
+      ...(untilNow ? { until: now } : {}),
+    }),
+    readMoodStability(userId, windowDays, now, untilNow),
+    readLoadFactor(userId, now, todayKey).catch((): FactorRead => ({
+      value: null,
+      day: null,
+      reading: null,
+    })),
+    readDampers(userId, profile, ctx),
+  ]);
+  const current = (v: NightVital | null) =>
+    v !== null && readinessInputAge(v.day, todayKey, hour) !== "quiet";
+  const rhr = current(night.rhr)
+    ? nightPart(night.rhr!, "lower-better")
+    : await day("RESTING_HEART_RATE", "lower-better")();
+  const hrv = current(night.hrv)
+    ? nightPart(night.hrv!, "higher-better")
+    : await firstScored([
+        day("HRV_RMSSD", "higher-better"),
+        day("HEART_RATE_VARIABILITY", "higher-better"),
+      ]);
+  const sleepNight = dropQuietInputs(
+    [rhr, hrv, resp, dampers.temperature, dampers.spo2],
+    sleep.status === "ok" ? sleep.value.night : null,
+    todayKey,
+    hour,
+  );
+  const sleepDebt = sleepDebtFactor(night.nights, profile.ageYears, todayKey);
+  const sleepValue =
+    sleep.status === "ok" && sleepNight !== null ? sleep.value.score : null;
+  const vital = (key: ReadinessBlendKey, read: FactorRead, input: string) => ({
+    key,
+    input: read.type ?? input,
+    value: read.value,
+    history: read.historyDays ?? 0,
+    source: read.source ?? "live",
+  });
+  const inputs: PartInput[] = [
+    vital("rhr", rhr, "RESTING_HEART_RATE"),
+    vital("hrv", hrv, "HEART_RATE_VARIABILITY"),
+    {
+      key: "sleep",
+      input: "SLEEP_DURATION",
+      value: sleepValue,
+      history: sleep.status === "ok" ? sleep.coverage.historyDays : 0,
+      source: sleep.provenance.source,
+    },
+    vital("respiratory", resp, "RESPIRATORY_RATE"),
+    {
+      key: "mood",
+      input: "MOOD",
+      value: mood.value,
+      history: mood.historyDays,
+      source: "live",
+    },
+    vital("load", load, "TRAINING_LOAD"),
+    vital("sleepDebt", sleepDebt, "SLEEP_DEBT"),
+  ];
+  const raw = Object.fromEntries(inputs.map((p) => [p.key, p.value])) as Record<
+    ReadinessBlendKey,
+    number | null
+  >;
+  const measureOf: Partial<Record<ReadinessComponentKey, MeasurementType>> = {
+    rhr: rhr.type,
+    hrv: hrv.type,
+    temperature: dampers.temperature.type,
+  };
+  return {
+    todayKey,
+    rhr,
+    hrv,
+    resp,
+    sleep,
+    sleepNight,
+    load,
+    sleepDebt,
+    temperature: dampers.temperature,
+    spo2: dampers.spo2,
+    raw,
+    inputs,
+    measureOf,
+  };
 }
 
 /**

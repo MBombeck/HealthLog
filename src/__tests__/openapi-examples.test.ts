@@ -114,10 +114,10 @@ describe("published response examples", () => {
       expect(data.value.score).toBe(shown.score);
       expect(data.value.asOfDay).toBe(shown.day);
       expect(data.value.band).toBe(bandForScoreKind("readiness", shown.score));
+      // The dampers follow the weighted parts; they carry no weight.
+      const all = [...components, ...input.dampers];
       expect(data.value.components).toEqual(
-        fresh
-          ? components
-          : components.map((c) => ({ key: c.key, value: null, weight: 0 })),
+        fresh ? all : all.map((c) => ({ key: c.key, value: null, weight: 0 })),
       );
       const missing = components
         .filter((c) => c.value === null)

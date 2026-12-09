@@ -1,0 +1,279 @@
+/**
+ * The readiness parts beyond the morning vitals: the load of the last days,
+ * the sleep debt, and the two vitals that only ever pull the score down
+ * (wrist temperature and blood oxygen). Each is scored 0 to 100 like every
+ * other part; the pure scorers are exported for tests.
+ *
+ *   - Load: the 7-day training load against the 42-day load (`readTrainingLoad`,
+ *     the acute:chronic ratio). At or below 1 the part is 100; a ratio of 1.5,
+ *     the edge Gabbett 2016 names for a sharp rise in injury risk, scores 50;
+ *     2 or more scores 0.
+ *   - Sleep debt: the running balance of the last five nights against the
+ *     age-based need (`computeSleepDebt`, the WHOOP-style balance). No debt
+ *     scores 100, two hours 50, four hours or more 0 (Van Dongen et al. 2003:
+ *     the cost of restricted sleep accumulates night over night).
+ *   - Dampers: the newest wrist (or skin) temperature and blood oxygen against
+ *     the person's own band. Inside the band the damper is 100 and takes
+ *     nothing; past it, it falls to 0 at twice the band's half-width, and the
+ *     blend loses up to {@link READINESS_DAMPER_MAX_POINTS} points for it. A
+ *     normal value never lifts the score: Apple's Vitals flags outliers the
+ *     same way.
+ *
+ * Server-only (the reads); the scorers are pure.
+ */
+import type { MeasurementType } from "@/generated/prisma/client";
+import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
+import { readTrainingLoad } from "@/lib/insights/training-load";
+import { shiftDateKey } from "@/lib/tz/format";
+
+import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
+import { readLatestDayMean } from "./coincident-deviation";
+import { computeSleepDebt } from "./sleep-debt";
+import { sleepNeedMinutes } from "./sleep-score";
+import type { DerivedProvenanceSource } from "./types";
+
+/** Points one damper can take off the blend at most. */
+export const READINESS_DAMPER_MAX_POINTS = 10;
+
+/** Temperature first from the wrist, then the skin, then a device's deviation. */
+export const TEMPERATURE_DAMPER_LADDER: readonly MeasurementType[] = [
+  "WRIST_TEMPERATURE",
+  "SKIN_TEMPERATURE",
+  "BODY_TEMPERATURE_DEVIATION",
+];
+
+/** How long a training load stays today's input: its day or the day before. */
+const LOAD_MAX_AGE_DAYS = 2;
+
+function clamp100(v: number): number {
+  if (!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(100, Math.round(v)));
+}
+
+/**
+ * Map a today-vs-baseline deviation to a 0..100 part score. `spread` is the
+ * band half-width; a value one spread in the "bad" direction lands near 50,
+ * two spreads near 0. On-baseline or in the good direction scores 100.
+ */
+export function scoreDeviation(
+  today: number,
+  center: number,
+  spread: number,
+  direction: "lower-better" | "higher-better",
+): number {
+  if (!Number.isFinite(spread) || spread <= 0) {
+    // No usable spread: degrade to a coarse same/above/below.
+    if (today === center) return 100;
+    const worse =
+      direction === "lower-better" ? today > center : today < center;
+    return worse ? 50 : 100;
+  }
+  const worseDelta =
+    direction === "lower-better" ? today - center : center - today;
+  if (worseDelta <= 0) return 100;
+  return clamp100(100 - (worseDelta / spread) * 50);
+}
+
+/** The 7:42-day load ratio as a part: 100 up to 1, 50 at 1.5, 0 from 2. */
+export function scoreLoadRatio(atl: number, ctl: number): number | null {
+  if (!(ctl > 0) || !Number.isFinite(atl)) return null;
+  const ratio = atl / ctl;
+  return clamp100(100 - Math.max(0, ratio - 1) * 100);
+}
+
+/** Sleep debt in minutes as a part: 100 at none, 50 at two hours, 0 at four. */
+export function scoreSleepDebt(debtMinutes: number): number {
+  return clamp100(100 - (Math.max(0, debtMinutes) / 240) * 100);
+}
+
+/** A damper: 100 inside the band, 0 at twice its half-width outside. */
+export function scoreDamper(
+  today: number,
+  center: number,
+  spread: number,
+  direction: "lower-better" | "higher-better",
+): number {
+  if (!(spread > 0)) return 100;
+  const worseDelta =
+    direction === "lower-better" ? today - center : center - today;
+  if (worseDelta <= spread) return 100;
+  return clamp100(100 - ((worseDelta - spread) / spread) * 100);
+}
+
+/** Points the dampers take off a blend. */
+export function damperDeduction(values: readonly (number | null)[]): number {
+  let points = 0;
+  for (const v of values) {
+    if (v !== null) points += ((100 - v) / 100) * READINESS_DAMPER_MAX_POINTS;
+  }
+  return points;
+}
+
+/** A scored part with the reading behind it. */
+export interface FactorRead {
+  value: number | null;
+  day: string | null;
+  reading: { today: number; lastAt: Date; center: number | null } | null;
+  /** The measurement type read, when the part is one measurement. */
+  type?: MeasurementType;
+  source?: DerivedProvenanceSource;
+  historyDays?: number;
+}
+
+const NONE: FactorRead = { value: null, day: null, reading: null };
+
+/**
+ * The load part, from the training load as of the day before `now` (the
+ * strain run's day). Null without an established load, or when its last
+ * rated day is older than two days.
+ */
+export async function readLoadFactor(
+  userId: string,
+  now: Date,
+  todayKey: string,
+): Promise<FactorRead> {
+  const load = await readTrainingLoad(userId, now);
+  if (load.status !== "ok") return NONE;
+  if (load.asOf < shiftDateKey(todayKey, -LOAD_MAX_AGE_DAYS)) return NONE;
+  const value = scoreLoadRatio(load.atl, load.ctl);
+  if (value === null) return NONE;
+  return {
+    value,
+    day: load.asOf,
+    reading: {
+      today: load.atl,
+      lastAt: new Date(`${load.asOf}T12:00:00.000Z`),
+      center: load.ctl,
+    },
+  };
+}
+
+/** The sleep debt part from the nights already read for the night vitals. */
+export function sleepDebtFactor(
+  nights: readonly {
+    night: string;
+    asleepMinutes: number;
+    dayAsleepMinutes?: number;
+  }[],
+  ageYears: number | null,
+  todayKey: string,
+): FactorRead {
+  const debtNights = nights
+    .map((n) => ({
+      night: n.night,
+      asleepMinutes: n.dayAsleepMinutes ?? n.asleepMinutes,
+    }))
+    .filter((n) => n.asleepMinutes > 0);
+  const newest = debtNights.at(-1)?.night ?? null;
+  // The debt says what is owed tonight, so it needs last night in.
+  if (newest !== todayKey) return NONE;
+  const debt = computeSleepDebt(debtNights, sleepNeedMinutes(ageYears));
+  if (debt.state !== "ready") return NONE;
+  return {
+    value: scoreSleepDebt(debt.debtMinutes),
+    day: newest,
+    reading: {
+      today: debt.debtMinutes,
+      lastAt: new Date(`${newest}T12:00:00.000Z`),
+      center: null,
+    },
+  };
+}
+
+/**
+ * Score one vital against its baseline. A part is null only when there is
+ * no usable signal: no established baseline, no recent reading, or
+ * non-finite inputs. A finite number, a genuine 0 included, means the
+ * baseline is established and the reading deviates that far.
+ */
+export async function scoreVitalAgainstBaseline(
+  userId: string,
+  profile: BaselineProfile,
+  type: MeasurementType,
+  opts: {
+    windowDays: number;
+    now: Date;
+    coverage: RollupCoverageMap;
+    tz: string;
+    untilNow: boolean;
+    score: (today: number, center: number, spread: number) => number;
+  },
+): Promise<
+  FactorRead & { source: DerivedProvenanceSource; historyDays: number }
+> {
+  const baseline = await computeVitalsBaseline(userId, profile, {
+    type,
+    windowDays: opts.windowDays,
+    now: opts.now,
+    coverage: opts.coverage,
+    untilNow: opts.untilNow,
+  });
+  const gated = {
+    ...NONE,
+    type,
+    source: baseline.provenance.source,
+    historyDays: baseline.coverage.historyDays,
+  };
+  if (baseline.status !== "ok") return gated;
+  const latest = await readLatestDayMean(
+    userId,
+    type,
+    opts.windowDays,
+    opts.now,
+    opts.tz,
+    { plausibleOnly: false, untilNow: opts.untilNow },
+  );
+  if (
+    latest == null ||
+    !Number.isFinite(latest.value) ||
+    !Number.isFinite(baseline.value.center)
+  ) {
+    return gated;
+  }
+  return {
+    ...gated,
+    value: opts.score(
+      latest.value,
+      baseline.value.center,
+      baseline.value.spread,
+    ),
+    day: latest.day,
+    reading: {
+      today: latest.value,
+      lastAt: latest.lastAt,
+      center: baseline.value.center,
+    },
+  };
+}
+
+/**
+ * The two dampers: the first temperature on the ladder with a scorable
+ * reading (a rise is the outlier), and blood oxygen (a drop is).
+ */
+export async function readDampers(
+  userId: string,
+  profile: BaselineProfile,
+  opts: {
+    windowDays: number;
+    now: Date;
+    coverage: RollupCoverageMap;
+    tz: string;
+    untilNow: boolean;
+  },
+): Promise<{ temperature: FactorRead; spo2: FactorRead }> {
+  let temperature: FactorRead = NONE;
+  for (const type of TEMPERATURE_DAMPER_LADDER) {
+    temperature = await scoreVitalAgainstBaseline(userId, profile, type, {
+      ...opts,
+      score: (t, c, s) => scoreDamper(t, c, s, "lower-better"),
+    });
+    if (temperature.value !== null) break;
+  }
+  const spo2 = await scoreVitalAgainstBaseline(
+    userId,
+    profile,
+    "OXYGEN_SATURATION",
+    { ...opts, score: (t, c, s) => scoreDamper(t, c, s, "higher-better") },
+  );
+  return { temperature, spo2 };
+}

@@ -44,6 +44,7 @@ const MORNING: DailyMorning = {
       line: "Last 81 on Nov 24",
       href: "/insights/scores/readiness",
     },
+    strain: null,
   },
   toDo: { titleKey: "daily.morningCard.title.toDo", title: "To do today" },
   generatedAt: new Date().toISOString(),

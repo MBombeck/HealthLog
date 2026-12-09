@@ -952,6 +952,7 @@
     },
     "quickAddSymptom": "Log symptom",
     "scoreRowVisible": "Show the scores",
+    "scoreRowStrain": "Show strain",
     "asksAlwaysShown": "Overdue doses and questions about the server always show.",
     "recoveryKitBanner": {
       "title": "Save your recovery kit",
@@ -4896,13 +4897,17 @@
         "READINESS": {
           "title": "Readiness",
           "description": "A daily wellness proxy from how your signals sit against your own baseline.",
-          "method": "A 0–100 blend of resting-HR deviation, HRV (SDNN) deviation, sleep adequacy, respiratory-rate stability and mood stability, each measured against your personal baseline. Weights renormalize over the components your data supports. A wellness proxy, not a recovery or clinical score.",
+          "method": "A 0–100 blend of resting heart rate and HRV from the night, sleep, respiratory rate, mood stability, the last week's training load and sleep debt, each against your own baseline. Temperature and blood oxygen outside your usual range take points off. Weights renormalize over the parts your data supports. A wellness proxy, not a clinical score.",
           "component": {
             "rhr": "Resting heart rate",
-            "hrv": "HRV (SDNN)",
+            "hrv": "HRV",
             "sleep": "Sleep",
             "respiratory": "Respiratory rate",
-            "mood": "Mood stability"
+            "mood": "Mood stability",
+            "load": "Training load",
+            "sleepDebt": "Sleep debt",
+            "temperature": "Temperature",
+            "spo2": "Blood oxygen"
           }
         },
         "VITALS_BASELINE": {
@@ -5439,8 +5444,12 @@
         "lastDayAgainst": "Latest day against {days, plural, one {# day} other {# days}}",
         "lastNightAgainst": "Last night against {days, plural, one {# night} other {# nights}}",
         "days": "{count, plural, one {# day} other {# days}}",
-        "nights": "{count, plural, one {# night} other {# nights}}"
-      }
+        "nights": "{count, plural, one {# night} other {# nights}}",
+        "daysAgainst": "{count, plural, one {# day} other {# days}} against {days, plural, one {# day} other {# days}}",
+        "nightsAgainst": "{count, plural, one {# night} other {# nights}} against {days, plural, one {# night} other {# nights}}"
+      },
+      "effort": "Effort",
+      "methodRevised": "Calculation changed"
     },
     "navScreenTime": "Screen time",
     "screenTime": {

@@ -54,6 +54,7 @@ import {
   loadBaselineProfile,
 } from "@/lib/insights/derived";
 import type { ReadinessValue } from "@/lib/insights/derived/readiness";
+import type { DashboardScoreRing } from "@/lib/dashboard/score-rings";
 import type { SleepScoreValue } from "@/lib/insights/derived/sleep-score";
 import { moduleForMeasurementType } from "@/lib/modules/measurement-scope";
 import {
@@ -678,6 +679,7 @@ export async function loadDailyMorning(
     readinessAsOfLabel: readiness?.asOfDay
       ? shortDate(readiness.asOfDay, locale)
       : null,
+    strainRing: strainRingOf(snapshot.scoreRings),
     scoreFlag: healthScoreFlag(snapshot.healthScore),
   };
 
@@ -691,6 +693,19 @@ export async function loadDailyMorning(
     },
   });
   return morning;
+}
+
+/** The snapshot's strain ring, which it serves only when the row shows it. */
+function strainRingOf(
+  rings: readonly DashboardScoreRing[] | undefined,
+): MorningInput["strainRing"] {
+  const ring = rings?.find((r) => r.id === "STRAIN_SCORE");
+  if (!ring) return null;
+  return {
+    score: ring.score,
+    fresh: ring.fresh === true,
+    asOfDay: ring.asOfDay ?? null,
+  };
 }
 
 /**

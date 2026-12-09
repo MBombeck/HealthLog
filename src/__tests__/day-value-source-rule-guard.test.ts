@@ -84,6 +84,10 @@ const READERS_WITHOUT_RULE: Record<string, { reason: Reason; why: string }> = {
     reason: "single-producer",
     why: "reads RECOVERY_SCORE filtered to source COMPUTED, HealthLog's own readiness rows",
   },
+  "lib/insights/strain-effort.ts": {
+    reason: "per-source",
+    why: "a workout's own effort ratings stamped within its span; the logged rating wins over the watch's estimate, and no day value is formed",
+  },
   "lib/daily/morning-load.ts": {
     reason: "per-source",
     why: "device scores of the last nights with their source on every row; the card names each device's own score",

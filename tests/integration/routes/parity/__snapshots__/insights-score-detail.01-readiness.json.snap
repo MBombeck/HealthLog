@@ -4,11 +4,11 @@
     "metric": "READINESS",
     "day": "day+0",
     "today": "day+0",
-    "score": 77,
+    "score": 76,
     "band": "green",
     "coverage": {
-      "present": 4,
-      "required": 5
+      "present": 5,
+      "required": 7
     },
     "comparison": {
       "mean30": 75
@@ -16,24 +16,9 @@
     "withheld": [],
     "components": [
       {
-        "key": "rhr",
-        "value": 100,
-        "weight": 0.2777777777777778,
-        "observed": {
-          "value": 58,
-          "unit": "bpm",
-          "asOf": "anchor+0d+05:00:00",
-          "label": null
-        },
-        "usual": {
-          "value": 59
-        },
-        "valuesRoute": "/insights/resting-pulse"
-      },
-      {
         "key": "hrv",
         "value": 83,
-        "weight": 0.2777777777777778,
+        "weight": 0.3048780487804878,
         "observed": {
           "value": 45,
           "unit": "ms",
@@ -46,9 +31,24 @@
         "valuesRoute": "/insights/hrv"
       },
       {
+        "key": "rhr",
+        "value": 100,
+        "weight": 0.24390243902439024,
+        "observed": {
+          "value": 58,
+          "unit": "bpm",
+          "asOf": "anchor+0d+05:00:00",
+          "label": null
+        },
+        "usual": {
+          "value": 59
+        },
+        "valuesRoute": "/insights/resting-pulse"
+      },
+      {
         "key": "sleep",
         "value": 91,
-        "weight": 0.2777777777777778,
+        "weight": 0.24390243902439024,
         "observed": {
           "value": 91,
           "unit": "score",
@@ -63,7 +63,7 @@
       {
         "key": "mood",
         "value": 6,
-        "weight": 0.16666666666666666,
+        "weight": 0.12195121951219512,
         "observed": {
           "value": 6,
           "unit": "score",
@@ -72,6 +72,34 @@
         },
         "usual": null,
         "valuesRoute": "/insights/mood"
+      },
+      {
+        "key": "sleepDebt",
+        "value": 40,
+        "weight": 0.08536585365853659,
+        "observed": {
+          "value": 145,
+          "unit": "min",
+          "asOf": "anchor+0d+12:00:00",
+          "label": null
+        },
+        "usual": null,
+        "valuesRoute": "/insights/sleep"
+      },
+      {
+        "key": "spo2",
+        "value": 100,
+        "weight": null,
+        "observed": {
+          "value": 96,
+          "unit": "%",
+          "asOf": "anchor+0d+04:40:00",
+          "label": null
+        },
+        "usual": {
+          "value": 97
+        },
+        "valuesRoute": "/insights/oxygen"
       }
     ],
     "days": [
@@ -157,7 +185,7 @@
       },
       {
         "day": "day+0",
-        "value": 77
+        "value": 76
       }
     ],
     "method": {
@@ -165,25 +193,25 @@
       "inputs": [
         {
           "key": "rhr",
-          "weight": 0.25,
+          "weight": 0.2,
           "window": {
-            "unit": "day",
+            "unit": "night",
             "count": 1,
-            "against": 30
+            "against": 60
           }
         },
         {
           "key": "hrv",
           "weight": 0.25,
           "window": {
-            "unit": "day",
+            "unit": "night",
             "count": 1,
-            "against": 30
+            "against": 60
           }
         },
         {
           "key": "sleep",
-          "weight": 0.25,
+          "weight": 0.2,
           "window": {
             "unit": "night",
             "count": 1,
@@ -192,7 +220,7 @@
         },
         {
           "key": "mood",
-          "weight": 0.15,
+          "weight": 0.1,
           "window": {
             "unit": "day",
             "count": 30,
@@ -202,6 +230,42 @@
         {
           "key": "respiratory",
           "weight": 0.1,
+          "window": {
+            "unit": "day",
+            "count": 1,
+            "against": 30
+          }
+        },
+        {
+          "key": "load",
+          "weight": 0.08,
+          "window": {
+            "unit": "day",
+            "count": 7,
+            "against": 42
+          }
+        },
+        {
+          "key": "sleepDebt",
+          "weight": 0.07,
+          "window": {
+            "unit": "night",
+            "count": 5,
+            "against": null
+          }
+        },
+        {
+          "key": "temperature",
+          "weight": null,
+          "window": {
+            "unit": "day",
+            "count": 1,
+            "against": 30
+          }
+        },
+        {
+          "key": "spo2",
+          "weight": null,
           "window": {
             "unit": "day",
             "count": 1,
@@ -234,12 +298,40 @@
       ],
       "minimum": {
         "count": 2,
-        "of": 5
+        "of": 7
       },
       "standard": {
         "name": "Plews et al. 2013, Sports Medicine",
         "url": "https://doi.org/10.1007/s40279-013-0071-8"
-      }
+      },
+      "references": [
+        {
+          "key": "hrv",
+          "name": "Plews et al. 2012, Eur J Appl Physiol (RMSSD)",
+          "url": "https://doi.org/10.1007/s00421-012-2354-4"
+        },
+        {
+          "key": "load",
+          "name": "Gabbett 2016, Br J Sports Med",
+          "url": "https://doi.org/10.1136/bjsports-2015-095788"
+        },
+        {
+          "key": "sleepDebt",
+          "name": "Van Dongen et al. 2003, Sleep",
+          "url": "https://doi.org/10.1093/sleep/26.2.117"
+        },
+        {
+          "key": "temperature",
+          "name": "Smarr et al. 2020, Sci Rep",
+          "url": "https://doi.org/10.1038/s41598-020-78355-6"
+        },
+        {
+          "key": "spo2",
+          "name": "O'Driscoll et al. 2017, BTS oxygen guideline",
+          "url": "https://doi.org/10.1136/thoraxjnl-2016-209729"
+        }
+      ],
+      "revised": "day+71"
     }
   }
 }

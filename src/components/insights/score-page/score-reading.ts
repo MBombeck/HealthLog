@@ -125,7 +125,9 @@ export function scorePartMeta(
   const usual =
     observed.unit === "breaths/min"
       ? fmt.number(part.usual.value, 1)
-      : observed.unit === "bpm" || observed.unit === "ms"
+      : observed.unit === "bpm" ||
+          observed.unit === "ms" ||
+          observed.unit === "TRIMP"
         ? fmt.number(part.usual.value)
         : formatValue(part.usual.value, observed.unit, t, fmt);
   return t("insights.scorePage.againstUsual", { reading, usual });

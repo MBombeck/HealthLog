@@ -26,8 +26,12 @@
  *     the morning are not an alert state.
  *
  * Module gating reads the surface map (`score-ring:<id>` in
- * `@/lib/modules/surface`): readiness/recovery → recovery, sleep score →
- * sleep, MED_COMPLIANCE → medications. The derived scores are data, so the
+ * `@/lib/modules/surface`): readiness/recovery/strain → recovery, sleep
+ * score → sleep, MED_COMPLIANCE → medications.
+ *
+ * STRAIN_SCORE is the last scored day's load. It is progress, not a
+ * judgement, so it never carries a band; `fresh` says whether that day is
+ * the reader's yesterday or today (scored within the last 48 hours). The derived scores are data, so the
  * `insights` key (AI analysis) gates no ring.
  *
  * Every ring resolves fail-soft: a throwing engine drops its ring, never
@@ -75,14 +79,14 @@ export interface DashboardScoreRing {
   /** The 0..100 score (rounded). For `MED_COMPLIANCE`: today's dose progress. */
   score: number;
   /**
-   * The server's band. `null` only on a READINESS or SLEEP_SCORE ring that
-   * is not fresh:
-   * a band is a statement about today, an old blend makes none.
+   * The server's band. `null` on a READINESS or SLEEP_SCORE ring that is
+   * not fresh (a band is a statement about today, an old blend makes none)
+   * and always on STRAIN_SCORE, which is progress, not a judgement.
    */
   band: ScoreRingBand | null;
-  /** READINESS and SLEEP_SCORE only (1.50): true when it describes today. */
+  /** READINESS, SLEEP_SCORE and STRAIN_SCORE: true when it is current. */
   fresh?: boolean;
-  /** READINESS and SLEEP_SCORE only (1.50): the local day it rests on. */
+  /** READINESS, SLEEP_SCORE and STRAIN_SCORE: the day it rests on. */
   asOfDay?: string;
   /**
    * RECOVERY_SCORE only (1.50): the source of the row the ring shows.
@@ -114,7 +118,11 @@ const DERIVED_RING_METRIC: Partial<Record<ScoreRingId, DerivedMetricId>> = {
   READINESS: "READINESS",
   RECOVERY_SCORE: "RECOVERY_SCORE",
   SLEEP_SCORE: "SLEEP_SCORE",
+  STRAIN_SCORE: "STRAIN_SCORE",
 };
+
+/** How old the last scored strain day may be and still be current. */
+const STRAIN_FRESH_MS = 48 * 60 * 60 * 1000;
 
 /** The compute payload slice every derived score ring reads. */
 interface ScoreBandValue {
@@ -126,6 +134,30 @@ interface ScoreBandValue {
   asOfDay?: string;
   /** SLEEP_SCORE only: the wake day of the scored night. */
   night?: string;
+  /** STRAIN_SCORE only: the ISO instant of the scored day's row. */
+  asOf?: string;
+}
+
+/** The strain ring: the last scored day, no band, current within 48 hours. */
+export function strainRing(
+  score: number,
+  asOf: string | undefined,
+  now: Date,
+): DashboardScoreRing {
+  const at = asOf ? Date.parse(asOf) : Number.NaN;
+  const fresh = Number.isFinite(at) && now.getTime() - at <= STRAIN_FRESH_MS;
+  return {
+    id: "STRAIN_SCORE",
+    score,
+    band: null,
+    fresh,
+    ...(Number.isFinite(at)
+      ? {
+          // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the strain row is stamped at noon UTC of its UTC score day
+          asOfDay: new Date(at).toISOString().slice(0, 10),
+        }
+      : {}),
+  };
 }
 
 /**
@@ -225,6 +257,7 @@ export async function buildScoreRingsBlock(
               : {}),
           };
         }
+        if (id === "STRAIN_SCORE") return strainRing(score, value.asOf, now);
         if (id === "RECOVERY_SCORE") {
           const row = await readCurrentCanonicalRecovery(prisma, userId, now);
           if (row === null) return null;

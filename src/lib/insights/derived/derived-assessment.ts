@@ -89,6 +89,10 @@ const READINESS_COMPONENT_LABELS: Record<
   sleep: { de: "dein Schlaf", en: "your sleep" },
   respiratory: { de: "deine Atemfrequenz", en: "your respiratory rate" },
   mood: { de: "deine Stimmung", en: "your mood" },
+  load: { de: "deine Trainingslast", en: "your training load" },
+  sleepDebt: { de: "deine Schlafschuld", en: "your sleep debt" },
+  temperature: { de: "deine Temperatur", en: "your temperature" },
+  spo2: { de: "deine Sauerstoffsättigung", en: "your blood oxygen" },
 };
 
 /** Sleep sub-score labels (its `subScores[].key`). */

@@ -211,6 +211,7 @@ const STATIC_SURFACE_MODULE = {
   "score-ring:RECOVERY_SCORE": "recovery",
   "score-ring:SLEEP_SCORE": "sleep",
   "score-ring:MED_COMPLIANCE": "medications",
+  "score-ring:STRAIN_SCORE": "recovery",
 
   // ── Settings sections ──
   "settings:environment": "environment",

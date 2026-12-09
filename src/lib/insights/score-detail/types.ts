@@ -90,6 +90,13 @@ export interface ScoreMethod {
   minimum: { count: number; of: number } | null;
   /** The cited standard. */
   standard: { name: string; url: string } | null;
+  /**
+   * The study or guideline behind each input that has one of its own,
+   * listed under the standard: `key` is the input's key.
+   */
+  references: Array<{ key: string; name: string; url: string }>;
+  /** The local day the calculation last changed, `YYYY-MM-DD`; null when never. */
+  revised: string | null;
 }
 
 export interface ScoreDetail {

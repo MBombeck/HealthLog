@@ -223,8 +223,8 @@ export interface DashboardWidgetConfig {
  * v1.27.7 — selectable hero score rings. The closed id set the hero's
  * ring row can render next to the health score:
  *
- *   - `READINESS` / `RECOVERY_SCORE` / `SLEEP_SCORE` resolve through the
- *     derived registry's engines (module-gated like the derived routes);
+ *   - `READINESS` / `RECOVERY_SCORE` / `SLEEP_SCORE` / `STRAIN_SCORE`
+ *     resolve through the derived engines (module-gated);
  *   - `MED_COMPLIANCE` is TODAY's dose progress (taken of scheduled) from
  *     the snapshot's own `medsToday` block — the ring that absorbs the
  *     retired hero dose row's information role. The v1.27.7 first cut put
@@ -244,6 +244,7 @@ export const SCORE_RING_IDS = [
   "RECOVERY_SCORE",
   "SLEEP_SCORE",
   "MED_COMPLIANCE",
+  "STRAIN_SCORE",
 ] as const;
 export type ScoreRingId = (typeof SCORE_RING_IDS)[number];
 

@@ -82,6 +82,15 @@
           }
         },
         {
+          "key": "effort",
+          "weight": null,
+          "window": {
+            "unit": "day",
+            "count": 1,
+            "against": 42
+          }
+        },
+        {
           "key": "resting_hr",
           "weight": null,
           "window": {
@@ -96,7 +105,15 @@
       "standard": {
         "name": "Banister 1991, TRIMP model",
         "url": "https://en.wikipedia.org/wiki/Training_Impulse"
-      }
+      },
+      "references": [
+        {
+          "key": "effort",
+          "name": "Foster et al. 2001, J Strength Cond Res",
+          "url": "https://doi.org/10.1519/00124278-200102000-00019"
+        }
+      ],
+      "revised": null
     }
   }
 }

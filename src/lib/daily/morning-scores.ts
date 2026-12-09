@@ -1,7 +1,7 @@
 /**
- * The start page's sleep and readiness tiles (`DailyMorning.scores`), and
- * the two readings they share with the morning's cards: whether last night
- * is scored, and what holds readiness back. Pure; worded through `t`.
+ * The start page's sleep, readiness and strain tiles (`DailyMorning.scores`),
+ * and the two readings they share with the morning's cards: whether last
+ * night is scored, and what holds readiness back. Pure; worded through `t`.
  */
 import { isLastNight } from "@/lib/sleep/last-night";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
@@ -10,13 +10,24 @@ import { metricHref } from "@/lib/links/metric-hrefs";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { scoreShortLabel } from "@/lib/scores/registry";
 import type {
-  DailyMorning,
   DailyMorningRing,
   DailyMorningScore,
   Facts,
   MorningInput,
   MorningReadinessComponent,
 } from "@/lib/daily/morning";
+
+/**
+ * The score tiles beside the Health score (which is the digest's): last
+ * night's sleep score, today's readiness, and the last scored day's strain
+ * when the score row is set to show it. A score whose module is off, or that
+ * this record never produces, is null and has no tile. `strain` since 1.51.
+ */
+export interface MorningScores {
+  sleep: DailyMorningScore | null;
+  readiness: DailyMorningScore | null;
+  strain: DailyMorningScore | null;
+}
 
 type Translate = (
   key: string,
@@ -37,6 +48,10 @@ export const CONTRIBUTOR_LABEL_KEY: Record<
   sleep: "insights.derived.composite.SLEEP_SCORE.title",
   respiratory: "insights.derived.composite.READINESS.component.respiratory",
   mood: "insights.derived.composite.READINESS.component.mood",
+  load: "insights.derived.composite.READINESS.component.load",
+  sleepDebt: "insights.derived.composite.READINESS.component.sleepDebt",
+  temperature: "insights.derived.composite.READINESS.component.temperature",
+  spo2: "insights.derived.composite.READINESS.component.spo2",
 };
 
 /**
@@ -178,14 +193,38 @@ function readinessScoreTile(
   };
 }
 
-/** Both score tiles, from the morning's one set of facts. */
+/**
+ * The strain tile: the last scored day's load as progress, never banded. A
+ * day older than yesterday keeps the bare ring.
+ */
+function strainScoreTile(
+  input: MorningInput,
+  t: Translate,
+): DailyMorningScore | null {
+  const ring = input.strainRing;
+  if (!ring || input.modules.recovery === false) return null;
+  return {
+    shortLabel: scoreShortLabel("STRAIN_SCORE", t),
+    ring: {
+      score: ring.fresh ? ring.score : null,
+      band: null,
+      fresh: ring.fresh,
+      asOfDay: ring.asOfDay,
+    },
+    line: null,
+    href: metricHref("strain_score") ?? pageHref("insights"),
+  };
+}
+
+/** The score tiles, from the morning's one set of facts. */
 export function buildMorningScores(
   input: MorningInput,
   facts: Facts,
   t: Translate,
-): DailyMorning["scores"] {
+): MorningScores {
   return {
     sleep: sleepScoreTile(input, facts, t),
     readiness: readinessScoreTile(input, facts, t),
+    strain: strainScoreTile(input, t),
   };
 }

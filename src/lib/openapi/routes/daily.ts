@@ -561,6 +561,11 @@ export const dailyMorningResponse = z
           .describe(
             "Today's readiness: fresh only when every input is from today. Null when the recovery module is off or there is none.",
           ),
+        strain: morningScoreSchema
+          .nullable()
+          .describe(
+            "1.51 — the last scored day's strain, only when the dashboard layout selects `STRAIN_SCORE` (`selectedScoreRings`). Its ring never carries a band (progress, drawn neutral); fresh while the scored day is at most 48 hours old. Null when not selected, the recovery module is off, or there is no strain.",
+          ),
       })
       .describe(
         "The start page's score tiles beside the Health score (`DailyDigest.score`). A tile whose score is null is not shown. Additive since 1.50.",

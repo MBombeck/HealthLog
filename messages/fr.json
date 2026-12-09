@@ -952,6 +952,7 @@
     },
     "quickAddSymptom": "Noter un symptôme",
     "scoreRowVisible": "Afficher les scores",
+    "scoreRowStrain": "Afficher l’effort",
     "asksAlwaysShown": "Les doses en retard et les questions sur le serveur s’affichent toujours.",
     "recoveryKitBanner": {
       "title": "Sauvegardez votre kit de récupération",
@@ -4896,13 +4897,17 @@
         "READINESS": {
           "title": "Disponibilité",
           "description": "Un indicateur quotidien de bien-être selon la position de vos signaux par rapport à votre propre référence.",
-          "method": "Un mélange de 0–100 entre l’écart de la fréquence cardiaque au repos, l’écart de la VFC (SDNN), la qualité du sommeil, la stabilité de la fréquence respiratoire et la stabilité de l’humeur, chacun mesuré par rapport à votre référence personnelle. Les poids sont renormalisés sur les composantes que vos données étayent. Un indicateur de bien-être, pas un score de récupération ni clinique.",
+          "method": "Un mélange de 0 à 100 du pouls au repos et de la VFC de la nuit, du sommeil, de la fréquence respiratoire, de la stabilité de l’humeur, de la charge d’entraînement de la dernière semaine et de la dette de sommeil, chacun comparé à votre propre référence. Une température ou un oxygène sanguin hors de votre plage habituelle retirent des points. Les poids se répartissent sur les parties que vos données couvrent. Un indicateur de bien-être, pas un score clinique.",
           "component": {
             "rhr": "Fréquence cardiaque au repos",
-            "hrv": "VFC (SDNN)",
+            "hrv": "VFC",
             "sleep": "Sommeil",
             "respiratory": "Fréquence respiratoire",
-            "mood": "Stabilité de l’humeur"
+            "mood": "Stabilité de l’humeur",
+            "load": "Charge d’entraînement",
+            "sleepDebt": "Dette de sommeil",
+            "temperature": "Température",
+            "spo2": "Oxygène sanguin"
           }
         },
         "VITALS_BASELINE": {
@@ -5439,8 +5444,12 @@
         "lastDayAgainst": "Dernier jour comparé à {days, plural, one {# jour} other {# jours}}",
         "lastNightAgainst": "Dernière nuit comparée à {days, plural, one {# nuit} other {# nuits}}",
         "days": "{count, plural, one {# jour} other {# jours}}",
-        "nights": "{count, plural, one {# nuit} other {# nuits}}"
-      }
+        "nights": "{count, plural, one {# nuit} other {# nuits}}",
+        "daysAgainst": "{count, plural, one {# jour} other {# jours}} comparés à {days, plural, one {# jour} other {# jours}}",
+        "nightsAgainst": "{count, plural, one {# nuit} other {# nuits}} comparées à {days, plural, one {# nuit} other {# nuits}}"
+      },
+      "effort": "Effort perçu",
+      "methodRevised": "Calcul modifié"
     },
     "navScreenTime": "Temps d'écran",
     "screenTime": {

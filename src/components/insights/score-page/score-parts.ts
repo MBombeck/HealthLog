@@ -4,6 +4,7 @@ import {
   BedDouble,
   Clock,
   Droplet,
+  Droplets,
   Dumbbell,
   FlaskConical,
   Footprints,
@@ -14,6 +15,7 @@ import {
   Repeat,
   Ruler,
   Smile,
+  Thermometer,
   Wind,
   type LucideIcon,
 } from "lucide-react";
@@ -51,6 +53,22 @@ const READINESS: Record<string, ScorePartLook> = {
   mood: {
     labelKey: "insights.derived.composite.READINESS.component.mood",
     icon: Smile,
+  },
+  load: {
+    labelKey: "insights.derived.composite.READINESS.component.load",
+    icon: Dumbbell,
+  },
+  sleepDebt: {
+    labelKey: "insights.derived.composite.READINESS.component.sleepDebt",
+    icon: BedDouble,
+  },
+  temperature: {
+    labelKey: "insights.derived.composite.READINESS.component.temperature",
+    icon: Thermometer,
+  },
+  spo2: {
+    labelKey: "insights.derived.composite.READINESS.component.spo2",
+    icon: Droplets,
   },
 };
 
@@ -95,6 +113,7 @@ const LOAD_INPUTS: Record<string, ScorePartLook> = {
   hrv: READINESS.hrv!,
   resting_hr: READINESS.rhr!,
   workouts: { labelKey: "insights.scorePage.workouts", icon: Dumbbell },
+  effort: { labelKey: "insights.scorePage.effort", icon: Gauge },
 };
 
 const BY_METRIC: Record<ScoreDetailId, Record<string, ScorePartLook>> = {
