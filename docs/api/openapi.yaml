@@ -85646,6 +85646,8 @@ components:
               propertyNames:
                 type: string
               additionalProperties: {}
+              description: Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads
+                as `count` 0. Earlier servers sent an empty summary for every type.
             lastSeenByType:
               type: object
               propertyNames:
@@ -87286,7 +87288,8 @@ components:
             type: string
           additionalProperties:
             $ref: "#/components/schemas/MetricDataSummary"
-          description: Keyed by `MeasurementType`. Only types the account has data for are present.
+          description: Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads
+            as `count` 0. Earlier servers sent an empty summary for every type.
         bmi:
           description: Derived from `summaries.WEIGHT.latest` and the profile height; null when either is missing.
           type:
@@ -88390,7 +88393,8 @@ components:
             type: string
           additionalProperties:
             $ref: "#/components/schemas/MetricDataSummary"
-          description: Keyed by `MeasurementType`. Only types the account has data for are present.
+          description: Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads
+            as `count` 0. Earlier servers sent an empty summary for every type.
         bmi:
           type: "null"
           description: Always null on this slice — BMI needs the profile height the slim path does not load. Re-derive it
