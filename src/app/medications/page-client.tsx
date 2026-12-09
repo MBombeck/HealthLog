@@ -1,5 +1,6 @@
 "use client";
 
+import { isMedicationActive } from "@/lib/medications/medication-active";
 import type { MedicationCourseFields } from "@/components/medications/course-fields";
 import {
   useRecordCapabilities,
@@ -352,14 +353,10 @@ export default function MedicationsPageClient() {
   // v1.16.10 — the user-defined manual order applies to BOTH views
   // (cards and table). Medications not in the saved order keep the
   // alphabetical default, appended after the ordered block.
-  const activeMeds = applyMedicationOrder(
-    medsArray.filter((m) => m.active),
-    layout.order,
-  );
-  const inactiveMeds = applyMedicationOrder(
-    medsArray.filter((m) => !m.active),
-    layout.order,
-  );
+  // #1952 — active by the one rule: switched on and its course not over.
+  const orderedMeds = applyMedicationOrder(medsArray, layout.order);
+  const activeMeds = orderedMeds.filter((m) => isMedicationActive(m));
+  const inactiveMeds = orderedMeds.filter((m) => !isMedicationActive(m));
 
   const {
     setCategoryFilter,
@@ -700,7 +697,8 @@ export default function MedicationsPageClient() {
         <LogIntakeDialog
           open={logIntakeOpen}
           onOpenChange={setLogIntakeOpen}
-          medications={activeMeds
+          medications={orderedMeds
+            .filter((m) => m.active)
             .filter((m) => m.trackIntake !== false)
             .map((m) => ({
               id: m.id,

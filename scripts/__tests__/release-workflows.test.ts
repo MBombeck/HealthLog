@@ -464,6 +464,10 @@ function runNightlyResolve(fixture: {
   force?: boolean;
   /** `created_at<TAB>name<TAB>status<TAB>conclusion`, as the --jq prints. */
   runs?: string[];
+  /** What the runs read as from the second poll on, while a gate is waited for. */
+  laterRuns?: string[];
+  /** How long a gate still running is waited for; none by default. */
+  waitSeconds?: number;
 }): { result: SpawnSyncReturns<string>; output: Record<string, string> } {
   const directory = mkdtempSync(join(tmpdir(), "healthlog-nightly-"));
   temporaryDirectories.push(directory);
@@ -473,6 +477,9 @@ function runNightlyResolve(fixture: {
     join(directory, "runs"),
     (fixture.runs ?? GREEN_RUNS).join("\n"),
   );
+  if (fixture.laterRuns) {
+    writeFileSync(join(directory, "later-runs"), fixture.laterRuns.join("\n"));
+  }
   writeFileSync(
     join(directory, "gh"),
     `#!/bin/sh
@@ -480,11 +487,16 @@ case "$*" in
   *matching-refs/heads/release/v*) cat "$FIXTURE_DIR/branches" ;;
   *matching-refs/tags/v*) cat "$FIXTURE_DIR/tags" ;;
   *contents/package.json*) printf '{"version":"1.49.0"}' ;;
-  *actions/runs?head_sha=*event=push*) cat "$FIXTURE_DIR/runs" ;;
+  *actions/runs?head_sha=*event=push*)
+    cat "$FIXTURE_DIR/runs"
+    if [ -f "$FIXTURE_DIR/later-runs" ]; then mv "$FIXTURE_DIR/later-runs" "$FIXTURE_DIR/runs"; fi ;;
   *) exit 1 ;;
 esac
 `,
   );
+  // The wait between polls is the fixture's, not a real minute.
+  writeFileSync(join(directory, "sleep"), "#!/bin/sh\nexit 0\n");
+  chmodSync(join(directory, "sleep"), 0o755);
   writeFileSync(
     join(directory, "docker"),
     `#!/bin/sh
@@ -520,7 +532,10 @@ printf '{"annotations":{"org.opencontainers.image.revision":"%s"}}' "$FIXTURE_LA
         FORCE: fixture.force ? "true" : "false",
         FIXTURE_DIR: directory,
         FIXTURE_LAST_REVISION: fixture.lastRevision ?? "",
+        GATE_WAIT_SECONDS: String(fixture.waitSeconds ?? 0),
       },
+      // A wait that never ends fails here instead of holding the suite.
+      timeout: 30_000,
     },
   );
   const values = Object.fromEntries(
@@ -628,6 +643,25 @@ describe("nightly image", () => {
     expect(output).toEqual({ build: "false" });
     expect(result.stdout).toContain(reason);
     expect(result.stdout).toContain("The previous :nightly stays");
+  });
+
+  it("waits for a gate still running and builds once it ends green", () => {
+    const running = GREEN_RUNS.map((r) =>
+      r.includes("Integration")
+        ? "2026-11-24T07:00:01Z\tIntegration tests\tin_progress\t"
+        : r,
+    );
+    const { result, output } = runNightlyResolve({
+      branches,
+      tags,
+      runs: running,
+      laterRuns: GREEN_RUNS,
+      waitSeconds: 600,
+      force: true,
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Waiting for");
+    expect(output.build).toBe("true");
   });
 
   it("builds once a failed gate went green on a re-run", () => {

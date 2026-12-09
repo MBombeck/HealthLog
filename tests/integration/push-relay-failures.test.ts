@@ -49,6 +49,7 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 import { callRoute } from "../kit/call-route";
 import {
   makeAdmin,
+  makeMedication,
   makeSession,
   makeUser,
   type SessionFixture,
@@ -176,6 +177,9 @@ describe("push relay failures", () => {
     const instanceId = await enable();
     const token = "a1".repeat(32);
     const { user, session, deviceId } = await boundDevice(instanceId, token);
+    // intakeSync is judged only for an account reminded of a dose; a stock
+    // alert is about a medication, which reminds on its schedule.
+    await makeMedication(user);
     fake.down = true;
     for (let i = 0; i < 6; i++) await stockAlert(user.id);
     const prisma = getPrismaClient();
@@ -247,7 +251,10 @@ describe("push relay failures", () => {
   it("drops a push past its deadline and reports the device degraded", async () => {
     const instanceId = await enable();
     const token = "e5".repeat(32);
-    const { session, deviceId } = await boundDevice(instanceId, token);
+    const { user, session, deviceId } = await boundDevice(instanceId, token);
+    // A dose confirmation is about a medication that reminds on its
+    // schedule; intakeSync is judged only for an account reminded of a dose.
+    await makeMedication(user);
     const prisma = getPrismaClient();
     await prisma.pushRelayDelivery.create({
       data: {

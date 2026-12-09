@@ -7,7 +7,7 @@
  * keeps the owner's whole set, and a save that sends the served tiles back
  * leaves the account on the default set.
  */
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -137,6 +137,15 @@ async function storedLayout() {
 }
 
 describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
+  // Several cases rewrite the stored layout; each starts from the one another
+  // client wrote, so the cases hold in any order.
+  beforeEach(async () => {
+    await prisma.user.update({
+      where: { id: USER },
+      data: { dashboardWidgetsJson: toJson(foreignLayout) },
+    });
+  });
+
   it("serves at most six current tiles and switches the rest off", async () => {
     const { layout, tiles } = await snapshotTiles();
     expect(tiles.defaultTiles).toEqual([
@@ -202,10 +211,6 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
   });
 
   it("leaves the default set alone when a save sends the served tiles back", async () => {
-    await prisma.user.update({
-      where: { id: USER },
-      data: { dashboardWidgetsJson: toJson(foreignLayout) },
-    });
     const served = await snapshotTiles();
     expect(served.tiles.defaultTiles).toHaveLength(6);
     // The served layout, sent back unchanged and unmarked, as a client that
@@ -221,10 +226,6 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
   });
 
   it("keeps a tile hidden from the served six by an unmarked save", async () => {
-    await prisma.user.update({
-      where: { id: USER },
-      data: { dashboardWidgetsJson: toJson(foreignLayout) },
-    });
     const served = await snapshotTiles();
     const six = served.tiles.defaultTiles ?? [];
     expect(six).toHaveLength(6);
@@ -246,10 +247,6 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
   });
 
   it("marks a tile switched off in an unmarked save as the owner's choice", async () => {
-    await prisma.user.update({
-      where: { id: USER },
-      data: { dashboardWidgetsJson: toJson(foreignLayout) },
-    });
     await putWidgets({
       version: 1,
       widgets: foreignLayout.widgets.map((w) =>

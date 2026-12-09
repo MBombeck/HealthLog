@@ -388,6 +388,27 @@ export function useAuthActionLabels(): Record<string, string> {
 }
 
 /**
+ * The audit actions that record a refused credential. One list for every
+ * surface that marks a row as failed (the login overview table, the recent
+ * activity card on the admin overview, the CSV export), so a refused Bearer
+ * token or refresh cannot read as a success on one of them while another
+ * calls it failed.
+ */
+const FAILED_AUTH_ACTIONS: ReadonlySet<string> = new Set([
+  "auth.login.failed",
+  "auth.mfa.failed",
+  "auth.bearer.failure",
+  "auth.token.refresh.failed",
+  "auth.refresh.reuse",
+  "auth.stepup.mint.failed",
+]);
+
+/** Whether an audit row records a refused credential. */
+export function isFailedAuthAction(action: string): boolean {
+  return FAILED_AUTH_ACTIONS.has(action);
+}
+
+/**
  * v1.4.25 — Provider column for the Login-Übersicht.
  *
  * The audit log doesn't have a dedicated `provider` field; the action
@@ -578,10 +599,7 @@ export function buildAuditLogCsvRecords(
 ): AuditCsvRecord[] {
   return entries.map((entry) => {
     const provider = providerForAction(entry.action);
-    const isFailed =
-      entry.action === "auth.login.failed" ||
-      entry.action === "auth.bearer.failure" ||
-      entry.action === "auth.token.refresh.failed";
+    const isFailed = isFailedAuthAction(entry.action);
     return {
       timestamp: formatTimestamp(entry.createdAt),
       user: entry.user?.username ?? labels.unknownUser,
