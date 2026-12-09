@@ -46,13 +46,17 @@ export const POST = apiHandler(
   withIngestAdmission(withIdempotency<[NextRequest]>(postBatch)),
 );
 
-/** Heart-rate samples in the raw records, without trusting their shape. */
+/**
+ * Samples in the raw records, without trusting their shape: heart-rate
+ * samples, and a session's curve and route points.
+ */
 function countSamples(records: readonly unknown[]): number {
   let n = 0;
   for (const r of records) {
     if (typeof r !== "object" || r === null) continue;
-    const samples = (r as { samples?: unknown }).samples;
+    const { samples, route } = r as { samples?: unknown; route?: unknown };
     if (Array.isArray(samples)) n += samples.length;
+    if (Array.isArray(route)) n += route.length;
   }
   return n;
 }
@@ -108,7 +112,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
     countSamples(body.records) > HC_SYNC_MAX_SAMPLES
   ) {
     return apiError(
-      `A batch holds at most ${HC_SYNC_MAX_ITEMS} items and ${HC_SYNC_MAX_SAMPLES} heart-rate samples`,
+      `A batch holds at most ${HC_SYNC_MAX_ITEMS} items and ${HC_SYNC_MAX_SAMPLES} samples`,
       422,
       { errorCode: "health-connect.batch.too_large" },
     );

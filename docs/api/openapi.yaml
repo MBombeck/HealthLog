@@ -20449,9 +20449,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422":
-          description: "`health-connect.batch.too_large`: more than 500 items or 5,000 heart-rate samples.
-            `health-connect.batch.invalid`: the envelope is malformed (a malformed single item is answered `rejected` at
-            its index instead). Nothing was written."
+          description: "`health-connect.batch.too_large`: more than 500 items or 5,000 samples (heart-rate samples, and a
+            session's curve and route points together). `health-connect.batch.invalid`: the envelope is malformed (a
+            malformed single item is answered `rejected` at its index instead). Nothing was written."
           content:
             application/json:
               schema:
@@ -41636,7 +41636,8 @@ components:
       required:
         - phase
       additionalProperties: false
-      description: At most 500 items over records, aggregates and deletes together, 5000 heart-rate samples, and 4194304 bytes.
+      description: At most 500 items over records, aggregates and deletes together, 5000 samples (heart-rate samples, and a
+        session's curve and route points together), and 4194304 bytes.
     HealthConnectRecord:
       oneOf:
         - $ref: "#/components/schemas/HealthConnectInstantRecord"
@@ -42034,6 +42035,102 @@ components:
           minimum: 0
           maximum: 10000
           description: "`ExerciseSessionRecord.EXERCISE_TYPE_*`."
+        totals:
+          description: Health Connect's `aggregate()` over the session window, each key only when Health Connect has it. Sent only
+            when `state` lists `workout-detail`. A session sent again updates the keys it carries.
+          type: object
+          properties:
+            energyKcal:
+              description: Energy burned over the session, kcal.
+              type: number
+              minimum: 0
+              maximum: 100000
+            distanceM:
+              description: Distance over the session, metres.
+              type: number
+              minimum: 0
+              maximum: 1000000
+            steps:
+              description: Steps over the session.
+              type: integer
+              minimum: 0
+              maximum: 1000000
+            elevationM:
+              description: Elevation gained over the session, metres.
+              type: number
+              minimum: 0
+              maximum: 20000
+            heartRateMin:
+              description: Lowest heart rate, beats per minute.
+              type: number
+              minimum: 0
+              maximum: 300
+            heartRateAvg:
+              description: Mean heart rate, beats per minute.
+              type: number
+              minimum: 0
+              maximum: 300
+            heartRateMax:
+              description: Highest heart rate, beats per minute.
+              type: number
+              minimum: 0
+              maximum: 300
+            pauseSec:
+              description: The session's pause segments summed, seconds.
+              type: integer
+              minimum: 0
+              maximum: 604800
+          additionalProperties: false
+        samples:
+          description: The session's heart-rate curve, downsampled on the phone. Sent only when `state` lists `workout-detail`.
+            Replaces the stored curve; counts toward the batch's sample cap.
+          maxItems: 2500
+          type: array
+          items:
+            type: object
+            properties:
+              time:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              bpm:
+                type: number
+                minimum: 0
+                maximum: 300
+            required:
+              - time
+              - bpm
+            additionalProperties: false
+        route:
+          description: The session's route, downsampled on the phone. Sent only when `state` lists `workout-detail`. Stored
+            encrypted, and only while the account keeps routes (`storeWorkoutRoutes`); otherwise dropped and the session
+            still lands. Replaces the stored route; counts toward the batch's sample cap.
+          maxItems: 2500
+          type: array
+          items:
+            type: object
+            properties:
+              time:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              lat:
+                type: number
+                minimum: -90
+                maximum: 90
+              lon:
+                type: number
+                minimum: -180
+                maximum: 180
+              alt:
+                type: number
+                minimum: -1000
+                maximum: 10000
+            required:
+              - time
+              - lat
+              - lon
+            additionalProperties: false
       required:
         - id
         - type
@@ -96423,7 +96520,8 @@ components:
             type: string
           description: "What this server understands beyond the first contract, so an app can send a newer field without an older
             server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry
-            `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`."
+            `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an
+            exercise session may carry `totals`, `samples` and `route`."
         types:
           type: object
           propertyNames:

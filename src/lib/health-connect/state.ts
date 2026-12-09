@@ -32,7 +32,11 @@ import {
  * Request fields added after the first contract. The batch parses strictly,
  * so the app sends such a field only to a server that lists it here.
  */
-export const HC_SYNC_CAPABILITIES = ["record-origin", "record-detail"] as const;
+export const HC_SYNC_CAPABILITIES = [
+  "record-origin",
+  "record-detail",
+  "workout-detail",
+] as const;
 
 /** Batches per account per minute, the bucket the batch route enforces. */
 export const HC_BATCHES_PER_MINUTE = 60;
