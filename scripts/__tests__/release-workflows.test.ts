@@ -875,6 +875,10 @@ exec "${realGit}" "$@"
     aboutExplainers: "Budgets.",
     explainers: {},
   });
+  write("e2e/mobile-height-budgets.json", {
+    about: "Heights.",
+    pages: {},
+  });
   git("add", "-A");
   git("commit", "--quiet", "-m", "base");
   const base = git("rev-parse", "HEAD");
