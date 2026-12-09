@@ -88,7 +88,7 @@ export function garminIntradayExternalId(
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const HOUR_MS = 3_600_000;
 /** Slack on the answer's own window, for a reading stamped on its edge. */
-const EDGE_SLACK_MS = 60_000;
+export const EDGE_SLACK_MS = 60_000;
 
 function num(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
