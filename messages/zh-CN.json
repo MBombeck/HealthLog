@@ -2893,7 +2893,10 @@
       "savedToast": "说明书链接已保存",
       "removedToast": "说明书链接已移除",
       "saveError": "无法保存该说明书链接",
-      "searchShort": "搜索"
+      "searchShort": "搜索",
+      "savePdf": "将说明书 PDF 保存到文档",
+      "pdfSaved": "说明书已保存到文档",
+      "pdfError": "无法将说明书保存到文档。"
     },
     "backfillRange": {
       "action": "补记一段时间",
@@ -14474,7 +14477,8 @@
         "document": "文档",
         "conditionEpisode": "病症",
         "medication": "药物",
-        "vaccination": "疫苗接种"
+        "vaccination": "疫苗接种",
+        "imagingExam": "影像检查"
       },
       "via": {
         "encounter": "通过一次就诊",
@@ -16447,6 +16451,7 @@
     "fileCount": "{count, plural, other {#个文件}}",
     "form": {
       "modality": "类型",
+      "modalityAll": "全部类型",
       "date": "日期",
       "bodyPart": "部位",
       "side": "侧别",

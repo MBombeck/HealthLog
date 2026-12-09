@@ -9,6 +9,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { decryptField } from "@/lib/encounters/dto";
 import { MAX_PROCEDURES } from "@/lib/encounters/procedures";
+import type { DocumentImagingLinkDto } from "@/lib/documents/document-link-dtos";
+import { openImagingText } from "@/lib/imaging/server";
 import { listTargetsBySource, replaceTargets } from "@/lib/links";
 import type {
   DocumentConditionLinkDto,
@@ -307,4 +309,45 @@ export async function replaceVaccinationLinks(
     targetKind: "vaccination",
     targetIds: vaccinationIds,
   });
+}
+
+/**
+ * The imaging exams each document is filed against, oldest exam first, in one
+ * query. The link is written from the exam's sheet only; the document reads it
+ * so a report says which exam it belongs to.
+ */
+export async function loadDocumentImagingLinks(
+  userId: string,
+  documentIds: string[],
+): Promise<Map<string, DocumentImagingLinkDto[]>> {
+  const map = new Map<string, DocumentImagingLinkDto[]>();
+  if (documentIds.length === 0) return map;
+  const rows = await prisma.imagingExamDocumentLink.findMany({
+    where: { userId, documentId: { in: documentIds }, exam: { userId } },
+    orderBy: [{ exam: { performedAt: "asc" } }, { createdAt: "asc" }],
+    select: {
+      documentId: true,
+      exam: {
+        select: {
+          id: true,
+          modality: true,
+          side: true,
+          bodyPartEncrypted: true,
+          performedAt: true,
+        },
+      },
+    },
+  });
+  for (const { documentId, exam } of rows) {
+    const list = map.get(documentId) ?? [];
+    list.push({
+      examId: exam.id,
+      modality: exam.modality,
+      bodyPart: openImagingText(exam.bodyPartEncrypted, "bodyPart"),
+      side: exam.side,
+      performedAt: exam.performedAt.toISOString(),
+    });
+    map.set(documentId, list);
+  }
+  return map;
 }

@@ -2893,7 +2893,10 @@
       "savedToast": "Link zum Beipackzettel gespeichert",
       "removedToast": "Link zum Beipackzettel entfernt",
       "saveError": "Der Link zum Beipackzettel konnte nicht gespeichert werden.",
-      "searchShort": "Suchen"
+      "searchShort": "Suchen",
+      "savePdf": "Beipackzettel als PDF in Dokumente legen",
+      "pdfSaved": "Beipackzettel in Dokumente gelegt",
+      "pdfError": "Der Beipackzettel konnte nicht in Dokumente gelegt werden."
     },
     "backfillRange": {
       "action": "Zeitraum nachtragen",
@@ -14474,7 +14477,8 @@
         "document": "Dokument",
         "conditionEpisode": "Erkrankung",
         "medication": "Medikament",
-        "vaccination": "Impfung"
+        "vaccination": "Impfung",
+        "imagingExam": "Bildgebung"
       },
       "via": {
         "encounter": "über einen Termin",
@@ -16447,6 +16451,7 @@
     "fileCount": "{count, plural, one {# Datei} other {# Dateien}}",
     "form": {
       "modality": "Art",
+      "modalityAll": "Alle Arten",
       "date": "Datum",
       "bodyPart": "Körperregion",
       "side": "Seite",

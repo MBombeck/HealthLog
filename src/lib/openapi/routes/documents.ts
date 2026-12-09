@@ -296,6 +296,20 @@ const vaccinationLink = z
       "A link to one of the caller's vaccination doses — \"this page records that dose\". `catalogSlug` is the catalogue entry when this release still knows the dose's slug, for the reader's own bundle to name; null is the signal to show `vaccineName`, the person's own wording. The same table the dose's own `/api/vaccinations/{id}/links` writes from the other end.",
   });
 
+const imagingLink = z
+  .object({
+    examId: z.string(),
+    modality: z.string(),
+    bodyPart: z.string().nullable(),
+    side: z.string().nullable(),
+    performedAt: z.string(),
+  })
+  .meta({
+    id: "DocumentImagingLink",
+    description:
+      "v1.51 — an imaging exam this document is filed against, \"this is that exam's report or picture\". `modality` (`MRI`, `CT`, `X_RAY`, `ULTRASOUND`, `MAMMOGRAPHY`, `OTHER`) and `side` (`LEFT`, `RIGHT`, `BOTH`) are enum constants for the reader's own bundle; treat an unknown modality as OTHER. `bodyPart` is the person's own wording. `performedAt` is the exam day at UTC midnight. Written from the exam's side (`imagingExam.documentIds`); the document only reads it.",
+  });
+
 const inboundDocument = z
   .object({
     id: z.string(),
@@ -1043,7 +1057,15 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: {
             "application/json": {
               schema: dataEnvelope(
-                withRelated(inboundDocumentDetail),
+                z.intersection(
+                  withRelated(inboundDocumentDetail),
+                  z.object({
+                    imagingLinks: z.array(imagingLink).nullable().meta({
+                      description:
+                        "v1.51 — the imaging exams this document belongs to, oldest exam first. Null under a grant that does not cover the labs section the exams live in. Present on this read only; absent on servers older than v1.51.",
+                    }),
+                  }),
+                ),
                 "InboundDocumentDetailEnvelope",
               ),
             },
