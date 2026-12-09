@@ -13,6 +13,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { randomBytes } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { countStatements } from "./query-counter";
@@ -38,7 +40,8 @@ import { loadConnectionFacts } from "@/lib/integrations/connection-health-load";
 import { runDeviceStallPass } from "@/lib/sync-stall/devices";
 import { writeNutrientDayTotals } from "@/lib/nutrients/day-total-write";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
-import { userDayKey } from "@/lib/tz/format";
+import { tzOffsetMinutes, userDayKey } from "@/lib/tz/format";
+import { runDenseIntradayRetention } from "@/lib/measurements/dense-intraday-retention";
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
 import { readWorkoutDetail } from "@/lib/workouts/detail";
@@ -2955,5 +2958,275 @@ describe("energy: the day totals the nutrients page balances", () => {
       expect(byDay.get(d.key)?.balanceKcal).not.toBeNull();
     }
     expect(read.data.summary.daysWithBalance).toBe(3);
+  });
+});
+
+describe("hourly SpO2 before rawDenseFrom", () => {
+  const TZ = "Europe/Berlin";
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-5555-4bbb-8ccc-${n.toString(16).padStart(12, "0")}`;
+  /** Local 03:00 of a Berlin day well past the window, as UTC and offset. */
+  function pastHour(daysBack: number) {
+    const dayKey = userDayKey(new Date(Date.now() - daysBack * DAY), TZ);
+    const guess = Date.parse(`${dayKey}T03:00:00Z`);
+    const offsetSeconds = tzOffsetMinutes(new Date(guess), TZ) * 60;
+    return { dayKey, start: guess - offsetSeconds * 1000, offsetSeconds };
+  }
+  const reading = (n: number, at: number, offset: number, pct: number) => ({
+    id: uuid(n),
+    type: "OxygenSaturationRecord",
+    time: new Date(at).toISOString(),
+    zoneOffsetSeconds: offset,
+    fields: { percentage: pct },
+  });
+  const SELECT = {
+    type: true,
+    source: true,
+    unit: true,
+    externalId: true,
+    value: true,
+    valueMin: true,
+    valueMax: true,
+    measuredAt: true,
+  } as const;
+
+  it("asks for it with the boundary the fold uses", async () => {
+    const p = await pairDevice();
+    const res = await callRoute<{
+      wantedTypes: string[];
+      wantedAggregates: string[];
+      rawHeartRateFrom: string;
+      rawDenseFrom: string;
+      capabilities: string[];
+    }>(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.wantedTypes).toContain("OxygenSaturationRecord");
+    expect(res.data.wantedAggregates).toContain("OXYGEN_SATURATION_PCT");
+    expect(res.data.rawDenseFrom).toBe(res.data.rawHeartRateFrom);
+    expect(res.data.capabilities).toContain("gzip");
+  });
+
+  it("writes the row the nightly fold writes for the same readings", async () => {
+    const db = getPrismaClient();
+    const { dayKey, start, offsetSeconds } = pastHour(120);
+    const values = [95, 96, 98];
+    const times = [5, 20, 45].map((m) => start + m * 60_000);
+
+    // An older app: raw readings, folded by the nightly pass.
+    const raw = await pairDevice("install-raw-000000000001");
+    const sent = await send(raw, {
+      phase: "backfill",
+      records: values.map((v, i) =>
+        reading(i + 1, times[i]!, offsetSeconds, v),
+      ),
+    });
+    expect(sent.data.results.every((r) => r.status === "inserted")).toBe(true);
+    await runDenseIntradayRetention(db, { userId: raw.userId, log: () => {} });
+    const folded = await db.measurement.findMany({
+      where: { userId: raw.userId, type: "OXYGEN_SATURATION", deletedAt: null },
+      select: SELECT,
+    });
+
+    // A current app: the hour as one aggregate.
+    const agg = await pairDevice("install-agg-000000000002");
+    const res = await send(agg, {
+      phase: "backfill",
+      aggregates: [
+        {
+          metric: "OXYGEN_SATURATION_PCT",
+          hour: `${dayKey}T03`,
+          zoneOffsetSeconds: offsetSeconds,
+          avg: values.reduce((a, b) => a + b, 0) / values.length,
+          min: Math.min(...values),
+          max: Math.max(...values),
+        },
+      ],
+    });
+    expect(res.data.results).toEqual([
+      { kind: "aggregate", index: 0, status: "inserted" },
+    ]);
+    const stored = await db.measurement.findMany({
+      where: { userId: agg.userId, type: "OXYGEN_SATURATION", deletedAt: null },
+      select: SELECT,
+    });
+
+    expect(folded).toHaveLength(1);
+    expect(stored).toHaveLength(1);
+    expect(folded[0]!.externalId).toBe(
+      `stats:HKQuantityTypeIdentifierOxygenSaturation:${dayKey}T03`,
+    );
+    const { valueMin, valueMax, ...same } = stored[0]!;
+    const { valueMin: foldMin, valueMax: foldMax, ...foldSame } = folded[0]!;
+    expect(same).toEqual(foldSame);
+    // The fold keeps the hour's extremes on the day rollup it takes from the
+    // raw readings, not on the hourly row; the aggregate carries them.
+    expect([foldMin, foldMax]).toEqual([null, null]);
+    expect([valueMin, valueMax]).toEqual([95, 98]);
+
+    // The aggregate's row is a folded hour: a late raw reading of it is
+    // refused, and the aggregate re-sent overwrites as the heart-rate one.
+    const late = await send(agg, {
+      phase: "backfill",
+      records: [reading(9, times[1]!, offsetSeconds, 90)],
+    });
+    expect(late.data.results[0]).toMatchObject({
+      status: "skipped",
+      reason: "folded_window",
+    });
+    const again = await send(agg, {
+      phase: "backfill",
+      aggregates: [
+        {
+          metric: "OXYGEN_SATURATION_PCT",
+          hour: `${dayKey}T03`,
+          zoneOffsetSeconds: offsetSeconds,
+          avg: 97,
+          min: 95,
+          max: 99,
+        },
+      ],
+    });
+    expect(again.data.results[0]).toMatchObject({ status: "updated" });
+    expect(
+      await db.measurement.count({
+        where: { userId: agg.userId, type: "OXYGEN_SATURATION" },
+      }),
+    ).toBe(1);
+  });
+
+  it("leaves an hour that already holds raw readings alone", async () => {
+    const { dayKey, start, offsetSeconds } = pastHour(100);
+    const p = await pairDevice();
+    await send(p, {
+      phase: "backfill",
+      records: [reading(1, start + 10 * 60_000, offsetSeconds, 97)],
+    });
+    const res = await send(p, {
+      phase: "backfill",
+      aggregates: [
+        {
+          metric: "OXYGEN_SATURATION_PCT",
+          hour: `${dayKey}T03`,
+          zoneOffsetSeconds: offsetSeconds,
+          avg: 96,
+          min: 95,
+          max: 97,
+        },
+        { metric: "OXYGEN_SATURATION_PCT", hour: `${dayKey}T04` },
+      ],
+    });
+    expect(res.data.results).toEqual([
+      {
+        kind: "aggregate",
+        index: 0,
+        status: "skipped",
+        reason: "hour_already_raw",
+      },
+      { kind: "aggregate", index: 1, status: "rejected", reason: "malformed" },
+    ]);
+  });
+});
+
+describe("batch: gzip bodies", () => {
+  const MAX = 4 * 1024 * 1024;
+  const t0 = Date.now() - 2 * DAY;
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-6666-4bbb-8ccc-${n.toString(16).padStart(12, "0")}`;
+  const batch = {
+    phase: "live",
+    records: Array.from({ length: 20 }, (_, i) => ({
+      id: uuid(i + 1),
+      type: "WeightRecord",
+      time: new Date(t0 + i * 60_000).toISOString(),
+      zoneOffsetSeconds: 3600,
+      fields: { weight: 80_000 + i * 100 },
+    })),
+  };
+
+  function sendBytes(
+    p: Paired,
+    bytes: Uint8Array,
+    encoding = "gzip",
+    key = `gzip-key-${++keySeq}-${Date.now()}`,
+  ) {
+    return callRoute<{ accepted: number; results: Result[] }>(postBatch, {
+      method: "POST",
+      route: "/api/health-connect/batch",
+      auth: p.auth,
+      headers: {
+        "Idempotency-Key": key,
+        "content-type": "application/json",
+        "content-encoding": encoding,
+      },
+      bytes,
+    });
+  }
+
+  it("answers a gzipped batch as the plain one, and replays its retry", async () => {
+    const plain = await send(
+      await pairDevice("install-plain-00000000001"),
+      batch,
+    );
+    const p = await pairDevice("install-gzip-000000000002");
+    const bytes = gzipSync(JSON.stringify(batch));
+    const zipped = await sendBytes(p, bytes, "gzip", "gzip-retry-key-1");
+    expect(zipped.status).toBe(200);
+    expect(zipped.data).toEqual(plain.data);
+    expect(
+      await getPrismaClient().measurement.count({
+        where: { userId: p.userId },
+      }),
+    ).toBe(20);
+
+    const retry = await sendBytes(p, bytes, "gzip", "gzip-retry-key-1");
+    expect(retry.status).toBe(200);
+    expect(retry.headers.get("x-idempotent-replay")).toBe("true");
+    expect(retry.data).toEqual(zipped.data);
+  });
+
+  it("refuses a body that inflates past the cap without inflating it", async () => {
+    const p = await pairDevice();
+    // 64 MiB of zeros packs to about 64 KiB.
+    const bomb = gzipSync(Buffer.alloc(64 * 1024 * 1024));
+    expect(bomb.byteLength).toBeLessThan(MAX / 16);
+    const res = await sendBytes(p, bomb);
+    expect(res.status).toBe(413);
+
+    // Valid JSON padded past the cap: refused before it is parsed.
+    const padded = gzipSync(`{"phase":"live","records":[]${" ".repeat(MAX)}}`);
+    expect((await sendBytes(p, padded)).status).toBe(413);
+    expect(
+      await getPrismaClient().measurement.count({
+        where: { userId: p.userId },
+      }),
+    ).toBe(0);
+  });
+
+  it("refuses a compressed body over the cap", async () => {
+    const p = await pairDevice();
+    const res = await sendBytes(p, randomBytes(MAX + 1));
+    expect(res.status).toBe(413);
+  });
+
+  it("refuses a cut-short or corrupt stream and an unknown encoding", async () => {
+    const p = await pairDevice();
+    const bytes = gzipSync(JSON.stringify(batch));
+    const cut = await sendBytes(p, bytes.subarray(0, bytes.byteLength - 20));
+    expect(cut.status).toBe(400);
+    expect(cut.meta?.errorCode).toBe("health-connect.batch.gzip_invalid");
+    const junk = await sendBytes(p, new TextEncoder().encode("not gzip"));
+    expect(junk.status).toBe(400);
+    const br = await sendBytes(p, bytes, "br");
+    expect(br.status).toBe(415);
+    expect(br.meta?.errorCode).toBe(
+      "health-connect.batch.encoding_unsupported",
+    );
+    // A gzip body that is not JSON is answered as a plain one would be.
+    const notJson = await sendBytes(p, gzipSync("{not json"));
+    expect(notJson.status).toBe(400);
   });
 });

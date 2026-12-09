@@ -155,8 +155,8 @@ export class HealthConnectSink {
 
   /**
    * Write one batch of rows. `sameReadingCheck` leaves out a reading another
-   * source already holds; `hourlyPulse` marks hourly heart-rate means, which
-   * stay out of an hour that holds raw samples.
+   * source already holds; `hourlyPulse` marks hourly means (heart rate,
+   * SpO2), which stay out of an hour that holds raw samples.
    */
   async writeRows(
     rows: readonly PendingRow[],
@@ -424,10 +424,10 @@ export class HealthConnectSink {
   }
 
   /**
-   * An hourly mean is left out for an hour that already holds raw samples of
-   * this source. A sample written raw while it was recent falls past the
-   * 90-day window by the next import; folding it then would put the mean
-   * beside the samples it summarises.
+   * An hourly mean (heart rate, SpO2) is left out for an hour that already
+   * holds raw samples of its type from this source. A sample written raw
+   * while it was recent falls past the 90-day window by the next import;
+   * folding it then would put the mean beside the samples it summarises.
    */
   private async withoutRawPulseHours(
     rows: readonly PendingRow[],
@@ -442,24 +442,27 @@ export class HealthConnectSink {
       if (t < from) from = t;
       if (t > to) to = t;
     }
-    const hours = await this.prisma.$queryRaw<Array<{ h: bigint }>>`
-      SELECT DISTINCT floor(extract(epoch FROM measured_at) / 3600)::bigint AS h
+    const types = [...new Set(indexes.map((i) => rows[i]!.type))];
+    const hours = await this.prisma.$queryRaw<Array<{ t: string; h: bigint }>>`
+      SELECT DISTINCT type::text AS t,
+             floor(extract(epoch FROM measured_at) / 3600)::bigint AS h
       FROM measurements
       WHERE user_id = ${this.userId}
-        AND type = 'PULSE'::measurement_type
+        AND type = ANY(${types}::text[]::measurement_type[])
         AND source = 'HEALTH_CONNECT'::measurement_source
         AND external_id LIKE 'hc:%'
         AND deleted_at IS NULL
         AND measured_at >= ${new Date(from - HOUR_MS)}
         AND measured_at < ${new Date(to + HOUR_MS)}`;
     if (hours.length === 0) return indexes;
-    const taken = new Set(hours.map((r) => Number(r.h)));
+    const taken = new Set(hours.map((r) => `${r.t}|${Number(r.h)}`));
     return indexes.filter((i) => {
       // The mean sits mid-hour; its hour spans half an hour either side.
       const start = rows[i]!.measuredAt.getTime() - HOUR_MS / 2;
+      const type = rows[i]!.type;
       const clash =
-        taken.has(Math.floor(start / HOUR_MS)) ||
-        taken.has(Math.floor((start + HOUR_MS - 1) / HOUR_MS));
+        taken.has(`${type}|${Math.floor(start / HOUR_MS)}`) ||
+        taken.has(`${type}|${Math.floor((start + HOUR_MS - 1) / HOUR_MS)}`);
       if (clash)
         outcomes[i] = { status: "skipped", reason: "hour_already_raw" };
       return !clash;

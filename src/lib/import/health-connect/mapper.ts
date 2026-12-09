@@ -26,7 +26,10 @@ import type {
   RecordingMethod,
 } from "@/generated/prisma/client";
 import { mmolToMgdl } from "@/lib/glucose";
-import { dailyStatsExternalId } from "@/lib/measurements/apple-health-mapping";
+import {
+  dailyStatsExternalId,
+  hkIdentifierForType,
+} from "@/lib/measurements/apple-health-mapping";
 import { hourlyStatsExternalId } from "@/lib/measurements/dense-intraday-retention";
 import { getUnitForType } from "@/lib/validations/measurement";
 import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
@@ -95,6 +98,21 @@ export function hcDailyStatsExternalId(
 /** `stats:<identifier>:<YYYY-MM-DD>T<HH>` for an hourly heart-rate mean. */
 export function hcHourlyPulseExternalId(dayKey: string, hour: number): string {
   return hourlyStatsExternalId(STATS_IDENTIFIER.PULSE!, dayKey, hour);
+}
+
+/**
+ * The hourly SpO2 id, spelled as the nightly fold spells it: the fold takes
+ * its identifier from `hkIdentifierForType`, so this does too.
+ */
+export function hcHourlyOxygenSaturationExternalId(
+  dayKey: string,
+  hour: number,
+): string {
+  return hourlyStatsExternalId(
+    hkIdentifierForType("OXYGEN_SATURATION")!,
+    dayKey,
+    hour,
+  );
 }
 
 /**

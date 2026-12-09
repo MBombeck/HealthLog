@@ -20394,14 +20394,15 @@ paths:
         - Integrations
       summary: Post one batch of Health Connect records
       description: "Records (spot readings with the export's column names and units, heart-rate series, sleep and exercise
-        sessions), day totals and hourly heart rate, and deletes by record id. Written as source `HEALTH_CONNECT` with
-        the export import's own mapping and rules, so a record lands on the row an export of it writes. One result per
-        item; neither `rejected` nor a skip should hold a change token back, only a non-2xx answer does. The
-        `Idempotency-Key` is required here (400 `health-connect.batch.idempotency_key_required` without it). A 429 from
-        the account's bucket or the ingest admission carries `Retry-After`; resend the same batch with the same key
-        after it. Bearer with the scope `health-connect:write`, the token a paired Android device holds; a session or
-        any other token is refused 403 `health-connect.device_token_required`. 401 `health-connect.device_unpaired` when
-        the device was removed in Settings: the app stops and asks to reconnect, as for any 401."
+        sessions), day totals, hourly heart rate and hourly SpO2, and deletes by record id. Written as source
+        `HEALTH_CONNECT` with the export import's own mapping and rules, so a record lands on the row an export of it
+        writes. One result per item; neither `rejected` nor a skip should hold a change token back, only a non-2xx
+        answer does. The `Idempotency-Key` is required here (400 `health-connect.batch.idempotency_key_required` without
+        it). A 429 from the account's bucket or the ingest admission carries `Retry-After`; resend the same batch with
+        the same key after it. Bearer with the scope `health-connect:write`, the token a paired Android device holds; a
+        session or any other token is refused 403 `health-connect.device_token_required`. 401
+        `health-connect.device_unpaired` when the device was removed in Settings: the app stops and asks to reconnect,
+        as for any 401."
       parameters:
         - name: Idempotency-Key
           in: header
@@ -20415,6 +20416,18 @@ paths:
             request that carried no key, so validate the key on your side. Scoped per user and per (method, path): the
             same key on a different route is a different key. While a first request under this key is still in flight, a
             second with the same body is refused with 409 rather than queued."
+        - name: Content-Encoding
+          in: header
+          required: false
+          description: "`gzip` to send the body compressed, once `state.capabilities` lists `gzip`; the decompressed body is held
+            to the same 4 MiB as a plain one. Absent or `identity` for a plain body. Any other value is refused 415
+            `health-connect.batch.encoding_unsupported`. The `Idempotency-Key` names the batch as before: a retry
+            resends the same compressed bytes."
+          schema:
+            type: string
+            enum:
+              - gzip
+              - identity
       requestBody:
         required: true
         content:
@@ -20429,7 +20442,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthConnectBatchResponse"
         "400":
-          description: "`health-connect.batch.idempotency_key_required`: no usable `Idempotency-Key`."
+          description: "`health-connect.batch.idempotency_key_required`: no usable `Idempotency-Key`.
+            `health-connect.batch.gzip_invalid`: a `gzip` body that is not gzip, cut short or corrupt."
           content:
             application/json:
               schema:
@@ -20443,7 +20457,14 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "409": *a7
         "413":
-          description: The body exceeds 4 MiB.
+          description: The body exceeds 4 MiB, or a `gzip` body inflates past 4 MiB (refused as soon as it passes the cap).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "415":
+          description: "`health-connect.batch.encoding_unsupported`: a `Content-Encoding` other than `gzip`. Without a code: a
+            `Content-Type` other than JSON."
           content:
             application/json:
               schema:
@@ -42987,6 +43008,7 @@ components:
             - value
           additionalProperties: false
         - $ref: "#/components/schemas/HealthConnectHourlyHeartRate"
+        - $ref: "#/components/schemas/HealthConnectHourlyOxygenSaturation"
         - $ref: "#/components/schemas/HealthConnectScreenTimeDay"
       type: object
     HealthConnectHourlyHeartRate:
@@ -43015,6 +43037,41 @@ components:
           type: number
           minimum: 0
           maximum: 1000
+      required:
+        - metric
+        - hour
+        - zoneOffsetSeconds
+        - avg
+        - min
+        - max
+      additionalProperties: false
+    HealthConnectHourlyOxygenSaturation:
+      type: object
+      properties:
+        metric:
+          type: string
+          const: OXYGEN_SATURATION_PCT
+        hour:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}T\d{2}$
+          description: The local hour, `YYYY-MM-DDTHH`.
+        zoneOffsetSeconds:
+          type: integer
+          minimum: -64800
+          maximum: 64800
+        avg:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Mean of the hour's readings, in percent.
+        min:
+          type: number
+          minimum: 0
+          maximum: 100
+        max:
+          type: number
+          minimum: 0
+          maximum: 100
       required:
         - metric
         - hour
@@ -50513,6 +50570,7 @@ components:
                 health_score_config — health_score_config.invalid, health_score_config.too_narrow; health-card —
                 health-card.empty-result, health-card.invalid, health-card.issuer-unavailable,
                 health-card.item-not-found, health-card.name-missing, health-card.rate-limited; health-connect —
+                health-connect.batch.encoding_unsupported, health-connect.batch.gzip_invalid,
                 health-connect.batch.idempotency_key_required, health-connect.batch.invalid,
                 health-connect.batch.too_large, health-connect.device_token_required, health-connect.device_unpaired,
                 health-connect.pair.api_disabled, health-connect.pair.code_invalid, health-connect.pair.install_taken,
@@ -96395,6 +96453,8 @@ components:
             type: string
           description: Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's
             nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage.
+            `OXYGEN_SATURATION_PCT` (hourly SpO2 before `rawDenseFrom`) is listed whenever `OxygenSaturationRecord` is a
+            wanted type.
         skipPackages:
           type: array
           items:
@@ -96410,6 +96470,12 @@ components:
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
           description: Heart rate before this instant is sent as `HEART_RATE_BPM` hourly aggregates, from it on as samples.
+        rawDenseFrom:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: "SpO2 before this instant is sent as `OXYGEN_SATURATION_PCT` hourly aggregates, from it on as raw records:
+            the boundary the nightly fold folds older readings at. Read only by an app that sends that aggregate."
         historyFrom:
           anyOf:
             - type: string
@@ -96423,7 +96489,8 @@ components:
             type: string
           description: "What this server understands beyond the first contract, so an app can send a newer field without an older
             server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry
-            `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`."
+            `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `gzip`: a batch may be
+            sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`."
         types:
           type: object
           propertyNames:
@@ -96484,6 +96551,7 @@ components:
         - skipPackages
         - rawHeartRateDays
         - rawHeartRateFrom
+        - rawDenseFrom
         - historyFrom
         - capabilities
         - types

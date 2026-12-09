@@ -37,6 +37,7 @@ import {
   hcExternalId,
   hcRecordingMethod,
   hcSessionNote,
+  hcHourlyOxygenSaturationExternalId,
   hcHourlyPulseExternalId,
 } from "./mapper";
 import {
@@ -383,6 +384,21 @@ export const DAILY_METRIC_TYPE = {
   WHEELCHAIR_PUSHES_COUNT_TOTAL: { type: "WHEELCHAIR_PUSHES", factor: 1 },
 } as const satisfies Record<string, { type: MeasurementType; factor: number }>;
 
+/** The middle of a local hour as an instant, from the hour's own offset. */
+function hourMiddle(hourKey: string, zoneOffsetSeconds: number) {
+  const dayKey = hourKey.slice(0, 10);
+  const hour = Number(hourKey.slice(11, 13));
+  // The local wall clock counted on the UTC axis, as the export's hourly
+  // fold counts `epoch + offset`; the offset is taken off below.
+  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the local wall clock counted on the UTC axis, never a day boundary
+  const localHourStart = Date.parse(`${dayKey}T00:00:00Z`) + hour * HOUR_MS;
+  return {
+    dayKey,
+    hour,
+    at: new Date(localHourStart + HOUR_MS / 2 - zoneOffsetSeconds * 1000),
+  };
+}
+
 /**
  * An hourly heart-rate aggregate onto the row the export's hourly fold
  * writes: the mean at the middle of the local hour, min and max beside it.
@@ -390,22 +406,38 @@ export const DAILY_METRIC_TYPE = {
 export function mapHourlyPulse(
   agg: Extract<HcAggregate, { metric: "HEART_RATE_BPM" }>,
 ): PendingRow {
-  const dayKey = agg.hour.slice(0, 10);
-  const hour = Number(agg.hour.slice(11, 13));
-  // The local wall clock counted on the UTC axis, as the export's hourly
-  // fold counts `epoch + offset`; the offset is taken off below.
-  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the local wall clock counted on the UTC axis, never a day boundary
-  const localHourStart = Date.parse(`${dayKey}T00:00:00Z`) + hour * HOUR_MS;
+  const { dayKey, hour, at } = hourMiddle(agg.hour, agg.zoneOffsetSeconds);
   return roundPendingRow({
     type: "PULSE",
     value: importValue(agg.avg, 1),
     valueMin: agg.min,
     valueMax: agg.max,
-    measuredAt: new Date(
-      localHourStart + HOUR_MS / 2 - agg.zoneOffsetSeconds * 1000,
-    ),
+    measuredAt: at,
     externalId: hcHourlyPulseExternalId(dayKey, hour),
     sleepStage: null,
     deviceType: null,
   });
+}
+
+/**
+ * An hourly SpO2 aggregate onto the row the nightly fold writes for the raw
+ * readings of that hour: the same id, the mean unrounded at the middle of the
+ * local hour, as the fold stores it. Min and max ride beside it, so the day's
+ * low (the overnight nadir) survives on the rollup as it does when the fold
+ * takes the day from raw readings.
+ */
+export function mapHourlyOxygenSaturation(
+  agg: Extract<HcAggregate, { metric: "OXYGEN_SATURATION_PCT" }>,
+): PendingRow {
+  const { dayKey, hour, at } = hourMiddle(agg.hour, agg.zoneOffsetSeconds);
+  return {
+    type: "OXYGEN_SATURATION",
+    value: agg.avg,
+    valueMin: agg.min,
+    valueMax: agg.max,
+    measuredAt: at,
+    externalId: hcHourlyOxygenSaturationExternalId(dayKey, hour),
+    sleepStage: null,
+    deviceType: null,
+  };
 }

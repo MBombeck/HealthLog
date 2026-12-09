@@ -70,6 +70,11 @@ export interface CallRouteOptions {
    * with `body`.
    */
   text?: string;
+  /**
+   * Raw bytes sent as they are (a gzip body), with the content type and
+   * encoding `headers` names. Not combined with `body` or `text`.
+   */
+  bytes?: Uint8Array;
   auth: RouteAuth;
   headers?: Record<string, string>;
   contract?: { skip: string };
@@ -144,13 +149,15 @@ export async function callRoute<T = unknown>(
       method: options.method,
       headers,
       body:
-        options.text !== undefined
-          ? options.text
-          : options.body === undefined
-            ? undefined
-            : options.body instanceof FormData
-              ? options.body
-              : JSON.stringify(options.body),
+        options.bytes !== undefined
+          ? new Uint8Array(options.bytes)
+          : options.text !== undefined
+            ? options.text
+            : options.body === undefined
+              ? undefined
+              : options.body instanceof FormData
+                ? options.body
+                : JSON.stringify(options.body),
     });
     response = await handler(request, {
       params: Promise.resolve(options.params ?? {}),

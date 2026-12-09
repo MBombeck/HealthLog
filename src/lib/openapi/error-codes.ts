@@ -342,6 +342,8 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "health-card.rate-limited",
     ],
     "health-connect": [
+      "health-connect.batch.encoding_unsupported",
+      "health-connect.batch.gzip_invalid",
       "health-connect.batch.idempotency_key_required",
       "health-connect.batch.invalid",
       "health-connect.batch.too_large",

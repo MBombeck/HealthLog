@@ -32,7 +32,11 @@ import {
  * Request fields added after the first contract. The batch parses strictly,
  * so the app sends such a field only to a server that lists it here.
  */
-export const HC_SYNC_CAPABILITIES = ["record-origin", "record-detail"] as const;
+export const HC_SYNC_CAPABILITIES = [
+  "record-origin",
+  "record-detail",
+  "gzip",
+] as const;
 
 /** Batches per account per minute, the bucket the batch route enforces. */
 export const HC_BATCHES_PER_MINUTE = 60;
@@ -82,20 +86,25 @@ async function wantedNow(userId: string) {
     isCycleAvailableForUser(userId),
   ]);
   const cycleTypes: ReadonlySet<string> = new Set(HC_CYCLE_RECORD_TYPES);
+  const types = HC_SYNC_RECORD_TYPES.filter((type) =>
+    type === "NutritionRecord"
+      ? nutrients
+      : cycleTypes.has(type)
+        ? cycle
+        : true,
+  );
   return {
-    types: HC_SYNC_RECORD_TYPES.filter((type) =>
-      type === "NutritionRecord"
-        ? nutrients
-        : cycleTypes.has(type)
-          ? cycle
-          : true,
-    ),
+    types,
     aggregates: [
       ...HC_DAILY_METRICS.filter(
         (metric) => metric !== "HYDRATION_VOLUME_TOTAL" || nutrients,
       ),
       "HEART_RATE_BPM",
       SCREEN_TIME_DAY_METRIC,
+      // Hourly SpO2 before `rawDenseFrom`, for as long as SpO2 is asked for.
+      ...(types.includes("OxygenSaturationRecord")
+        ? ["OXYGEN_SATURATION_PCT"]
+        : []),
     ],
   };
 }
@@ -149,6 +158,7 @@ export async function buildHealthConnectState(
   const cycleTypes: ReadonlySet<string> = new Set(HC_CYCLE_RECORD_TYPES);
   const byType = new Map(newest.map((r) => [r.type, r.at]));
   const typesOut: Record<string, { newestAt: string | null }> = {};
+  const rawFrom = foldBoundary(now, HC_RAW_PULSE_WINDOW_MS, tz).toISOString();
   for (const recordType of HC_SYNC_RECORD_TYPES) {
     const at =
       recordType === "ExerciseSessionRecord"
@@ -174,12 +184,10 @@ export async function buildHealthConnectState(
     skipPackages: [...packagesToSkip(integrations)].sort(),
     rawHeartRateDays: Math.round(HC_RAW_PULSE_WINDOW_MS / 86_400_000),
     // The instant the export import and the nightly fold split heart rate
-    // at: day-aligned in the account's zone, so a day is never half raw.
-    rawHeartRateFrom: foldBoundary(
-      now,
-      HC_RAW_PULSE_WINDOW_MS,
-      tz,
-    ).toISOString(),
+    // and SpO2 at: day-aligned in the account's zone, so a day is never half
+    // raw. The fold takes both at the same age (`DENSE_INTRADAY_RETENTION_DAYS`).
+    rawHeartRateFrom: rawFrom,
+    rawDenseFrom: rawFrom,
     historyFrom: null,
     capabilities: [...HC_SYNC_CAPABILITIES],
     types: typesOut,

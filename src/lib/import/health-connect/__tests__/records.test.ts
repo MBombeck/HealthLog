@@ -1,13 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { mapHourlyPulse, mapLiveRecord } from "../records";
+import {
+  mapHourlyOxygenSaturation,
+  mapHourlyPulse,
+  mapLiveRecord,
+} from "../records";
+import { HC_RAW_PULSE_WINDOW_MS } from "../mapper";
+import { DENSE_INTRADAY_RETENTION_DAYS } from "@/lib/measurements/dense-intraday-retention";
 import {
   hcFlowLevel,
   hcHydrationMl,
   hcPeriodEpochDays,
   isHeavierFlow,
 } from "../mapper";
-import { hcRecordSchema } from "@/lib/validations/health-connect-sync";
+import {
+  hcAggregateSchema,
+  hcRecordSchema,
+} from "@/lib/validations/health-connect-sync";
 
 const ID = "6b1f0c2e-1a2b-4c3d-8e9f-0123456789ab";
 
@@ -333,5 +342,54 @@ describe("types added after the first contract", () => {
         externalId: `hc:${ID}`,
       },
     ]);
+  });
+});
+
+describe("mapHourlyOxygenSaturation", () => {
+  it("writes the fold's hourly row: its id, the mean unrounded, mid-hour", () => {
+    const row = mapHourlyOxygenSaturation({
+      metric: "OXYGEN_SATURATION_PCT",
+      hour: "2026-07-14T03",
+      zoneOffsetSeconds: 7200,
+      avg: 289 / 3,
+      min: 95,
+      max: 98,
+    });
+    expect(row).toMatchObject({
+      type: "OXYGEN_SATURATION",
+      value: 289 / 3,
+      valueMin: 95,
+      valueMax: 98,
+      // 03:30 local at UTC+2 is 01:30Z.
+      measuredAt: new Date("2026-07-14T01:30:00Z"),
+      externalId:
+        "stats:HKQuantityTypeIdentifierOxygenSaturation:2026-07-14T03",
+    });
+  });
+
+  it("takes percent only, and the aggregate's fields only", () => {
+    const base = {
+      metric: "OXYGEN_SATURATION_PCT",
+      hour: "2026-07-14T03",
+      zoneOffsetSeconds: 0,
+      avg: 96,
+      min: 95,
+      max: 97,
+    };
+    expect(hcAggregateSchema.safeParse(base).success).toBe(true);
+    expect(hcAggregateSchema.safeParse({ ...base, max: 101 }).success).toBe(
+      false,
+    );
+    expect(
+      hcAggregateSchema.safeParse({ ...base, avg: 0.96, extra: 1 }).success,
+    ).toBe(false);
+  });
+
+  it("splits at the age the nightly fold takes SpO2 at", () => {
+    // `rawDenseFrom` is computed from the heart-rate window; the fold's own
+    // window is what it has to equal.
+    expect(HC_RAW_PULSE_WINDOW_MS).toBe(
+      DENSE_INTRADAY_RETENTION_DAYS * 86_400_000,
+    );
   });
 });

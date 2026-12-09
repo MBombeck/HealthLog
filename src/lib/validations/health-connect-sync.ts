@@ -512,6 +512,28 @@ export const hcHourlyHeartRateSchema = z
   .strict()
   .meta({ id: "HealthConnectHourlyHeartRate" });
 
+/**
+ * SpO2 of one local hour, before `rawDenseFrom`, computed on the phone from
+ * the hour's readings (Health Connect has no SpO2 aggregate). Written as the
+ * hourly row the nightly fold writes for raw readings of that age.
+ */
+export const hcHourlyOxygenSaturationSchema = z
+  .object({
+    metric: z.literal("OXYGEN_SATURATION_PCT"),
+    hour: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
+      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
+    zoneOffsetSeconds: zoneOffset,
+    avg: z.number().min(0).max(100).meta({
+      description: "Mean of the hour's readings, in percent.",
+    }),
+    min: z.number().min(0).max(100),
+    max: z.number().min(0).max(100),
+  })
+  .strict()
+  .meta({ id: "HealthConnectHourlyOxygenSaturation" });
+
 export const hcAggregateSchema = z
   .discriminatedUnion("metric", [
     hcDailyAggregateSchema.extend({ metric: z.literal("STEPS_COUNT_TOTAL") }),
@@ -532,6 +554,7 @@ export const hcAggregateSchema = z
       metric: z.literal("WHEELCHAIR_PUSHES_COUNT_TOTAL"),
     }),
     hcHourlyHeartRateSchema,
+    hcHourlyOxygenSaturationSchema,
     hcScreenTimeDaySchema,
   ])
   .meta({ id: "HealthConnectAggregate" });
@@ -704,7 +727,7 @@ export const hcStateResultSchema = z
     }),
     wantedAggregates: z.array(z.string()).meta({
       description:
-        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage.",
+        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage. `OXYGEN_SATURATION_PCT` (hourly SpO2 before `rawDenseFrom`) is listed whenever `OxygenSaturationRecord` is a wanted type.",
     }),
     skipPackages: z.array(z.string()).meta({
       description:
@@ -715,12 +738,16 @@ export const hcStateResultSchema = z
       description:
         "Heart rate before this instant is sent as `HEART_RATE_BPM` hourly aggregates, from it on as samples.",
     }),
+    rawDenseFrom: isoDateTime().meta({
+      description:
+        "SpO2 before this instant is sent as `OXYGEN_SATURATION_PCT` hourly aggregates, from it on as raw records: the boundary the nightly fold folds older readings at. Read only by an app that sends that aggregate.",
+    }),
     historyFrom: isoDateTime().nullable().meta({
       description: "How far back to read; null is the whole history.",
     }),
     capabilities: z.array(z.string()).meta({
       description:
-        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`.",
+        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`.",
     }),
     types: z
       .record(
