@@ -44,6 +44,7 @@ import {
   WORKOUT_INSIGHT_PROMPT_VERSION,
 } from "@/lib/ai/prompts/workout-insight";
 import { prisma } from "@/lib/db";
+import { resolveUnitPreference } from "@/lib/measurements/display-transform";
 import {
   canonicalWorkoutsInRange,
   readWorkoutsAroundRange,
@@ -222,6 +223,30 @@ export async function claimWorkoutInsightGeneration({
 }
 
 /**
+ * The profile fields the evidence reads. `unitPreference` is there so lengths
+ * reach the model in the reader's units, the same miles or kilometres the page
+ * shows; the unit rides the evidence and therefore the input hash.
+ */
+const PROFILE_SELECT = {
+  dateOfBirth: true,
+  locale: true,
+  sourcePriorityJson: true,
+  unitPreference: true,
+} as const;
+
+/** The fields of an earlier same-sport session the own-history median reads. */
+const HISTORY_SELECT = {
+  id: true,
+  source: true,
+  startedAt: true,
+  sportType: true,
+  durationSec: true,
+  avgHeartRate: true,
+  totalDistanceM: true,
+  totalEnergyKcal: true,
+} as const;
+
+/**
  * What one run did. `skipped` is a SUCCESS — the distinction is observability.
  */
 export type WorkoutInsightOutcome =
@@ -339,7 +364,7 @@ export async function runWorkoutInsightGenerate(
     // ── Evidence: deterministic, numbers-only, no free text ────────────────
     const profile = await prisma.user.findUnique({
       where: { id: userId },
-      select: { dateOfBirth: true, locale: true, sourcePriorityJson: true },
+      select: PROFILE_SELECT,
     });
 
     const hrSeries = await buildWorkoutHrSeries({
@@ -373,16 +398,7 @@ export async function runWorkoutInsightGenerate(
           where: { userId, sportType: row.sportType, startedAt: bounds },
           orderBy: [{ startedAt: "desc" }, { id: "asc" }],
           take: OWN_HISTORY_MAX_ROWS,
-          select: {
-            id: true,
-            source: true,
-            startedAt: true,
-            sportType: true,
-            durationSec: true,
-            avgHeartRate: true,
-            totalDistanceM: true,
-            totalEnergyKcal: true,
-          },
+          select: HISTORY_SELECT,
         }),
     );
     const history = canonicalWorkoutsInRange(
@@ -397,6 +413,7 @@ export async function runWorkoutInsightGenerate(
       hrSeries,
       zones,
       history,
+      unitPreference: resolveUnitPreference(profile?.unitPreference),
     });
     const inputHash = workoutInsightInputHash(
       evidence,
