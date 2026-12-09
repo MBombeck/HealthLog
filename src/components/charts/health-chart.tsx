@@ -215,6 +215,7 @@ export function HealthChart({
     tzFmt,
     showMA: overlayPrefs.prefs.showTrendIndicator,
     showTrend,
+    showBands,
     effectiveCompareBaseline,
     mini,
     isLoading,

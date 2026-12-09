@@ -27,7 +27,11 @@ import type {
   ChartRangePoints,
   ComparisonBaseline,
 } from "@/lib/dashboard/chart-overlay-prefs";
-import { computePaddedYDomain, niceYAxis } from "@/lib/insights/chart-y-domain";
+import {
+  collectDomainValues,
+  computePaddedYDomain,
+  niceYAxis,
+} from "@/lib/insights/chart-y-domain";
 import { trendLineByTime } from "@/lib/stats/linear-fit";
 
 import { movingAverageByPoints, readingsKey } from "./series-math";
@@ -268,6 +272,7 @@ export function useHealthChartView({
   tzFmt,
   showMA,
   showTrend,
+  showBands,
   effectiveCompareBaseline,
   mini,
   isLoading,
@@ -281,6 +286,8 @@ export function useHealthChartView({
   tzFmt: ReturnType<typeof makeBucketLabelFormatters>;
   showMA: boolean;
   showTrend: boolean;
+  /** The range toggle: the min-max band is drawn, so the axis holds it. */
+  showBands: boolean;
   effectiveCompareBaseline: ComparisonBaseline;
   mini: boolean;
   isLoading: boolean;
@@ -420,11 +427,12 @@ export function useHealthChartView({
       keys.push(...types.map((type) => `${type}_compare`));
     }
 
-    const values = chartDataWithCompare
-      .flatMap((point) => keys.map((key) => point[key]))
-      .filter((value): value is number => typeof value === "number")
-      .filter((value) => Number.isFinite(value));
+    // The range band is drawn only off mini mode and with the toggle on
+    // (`seriesLayers`); the axis holds it exactly when it is drawn.
+    const bandKeys =
+      showBands && !mini ? types.map((type) => `${type}__range`) : [];
 
+    const values = collectDomainValues(chartDataWithCompare, keys, bandKeys);
     const padded = computePaddedYDomain(values, types);
     return padded ? niceYAxis(padded) : undefined;
   }, [
@@ -432,6 +440,8 @@ export function useHealthChartView({
     effectiveCompareBaseline,
     showMA,
     showTrend,
+    showBands,
+    mini,
     types,
   ]);
 

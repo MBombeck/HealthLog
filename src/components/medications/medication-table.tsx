@@ -1,5 +1,6 @@
 "use client";
 
+import { isMedicationActive } from "@/lib/medications/medication-active";
 import type { MedicationCourseFields } from "@/components/medications/course-fields";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useEffect, useReducer, useState } from "react";
@@ -693,7 +694,7 @@ function MedicationTableRowItem({
     <TableRow
       data-medication-id={medication.id}
       className={cn(
-        !medication.active && "opacity-60",
+        !isMedicationActive(medication) && "opacity-60",
         // v1.29.x — mirrors the card grid's transient highlight ring for
         // the Today digest's "Log dose" deep-link target.
         highlighted && "ring-primary ring-2",
@@ -711,7 +712,7 @@ function MedicationTableRowItem({
           </span>
           <span className="text-muted-foreground block text-xs">
             {formatDose(medication.dose, t, locale)}
-            {!medication.active && <>, {t("common.inactive")}</>}
+            {!isMedicationActive(medication) && <>, {t("common.inactive")}</>}
           </span>
           <span className="sr-only">{t("medications.openDetailPage")}</span>
         </Link>
