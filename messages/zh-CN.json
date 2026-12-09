@@ -15856,8 +15856,7 @@
     "status": {
       "planned": "未开始",
       "active": "进行中",
-      "completed": "已完成",
-      "expired": "已过期"
+      "completed": "已完成"
     },
     "next": "下次 {date}",
     "validUntil": "有效期至 {date}",
