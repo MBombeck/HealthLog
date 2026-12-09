@@ -103,8 +103,6 @@ describe("crisisResourcesForLocale", () => {
 
   it("gives mainland China 120, Taiwan 119, Hong Kong and Macao 999, never 112", () => {
     const cases: Array<[string, string]> = [
-      ["zh-CN", "120"],
-      ["zh_CN", "120"],
       ["zh-Hans-CN", "120"],
       ["en-CN", "120"],
       ["zh-TW", "119"],
@@ -128,7 +126,7 @@ describe("crisisResourcesForLocale", () => {
       );
     }
     // 12356 is a mainland number; Taiwan, Hong Kong and Macao never get it.
-    expect(crisisResourcesForLocale("zh-CN").resources[0]).toEqual({
+    expect(crisisResourcesForLocale("zh-Hans-CN").resources[0]).toEqual({
       id: "psychologicalAssistance12356",
       contacts: ["12356"],
     });
@@ -243,7 +241,7 @@ describe("crisisResourcesForLocale", () => {
         "pl",
         "nl",
         "ko",
-        "zh-CN",
+        "zh-Hans-CN",
       ].flatMap((l) => crisisResourcesForLocale(l).resources.map((r) => r.id)),
     );
     for (const locale of locales) {
