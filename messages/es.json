@@ -14474,7 +14474,8 @@
         "document": "Documento",
         "conditionEpisode": "Enfermedad",
         "medication": "Medicamento",
-        "vaccination": "Vacuna"
+        "vaccination": "Vacuna",
+        "imagingExam": "Estudio de imagen"
       },
       "via": {
         "encounter": "a través de una cita",
@@ -16447,6 +16448,7 @@
     "fileCount": "{count, plural, one {# archivo} other {# archivos}}",
     "form": {
       "modality": "Tipo",
+      "modalityAll": "Todos los tipos",
       "date": "Fecha",
       "bodyPart": "Zona del cuerpo",
       "side": "Lado",

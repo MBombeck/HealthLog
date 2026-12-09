@@ -14474,7 +14474,8 @@
         "document": "Dokument",
         "conditionEpisode": "Choroba",
         "medication": "Lek",
-        "vaccination": "Szczepienie"
+        "vaccination": "Szczepienie",
+        "imagingExam": "Badanie obrazowe"
       },
       "via": {
         "encounter": "przez wizytę",
@@ -16447,6 +16448,7 @@
     "fileCount": "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}",
     "form": {
       "modality": "Rodzaj",
+      "modalityAll": "Wszystkie rodzaje",
       "date": "Data",
       "bodyPart": "Okolica ciała",
       "side": "Strona",

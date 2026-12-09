@@ -14474,7 +14474,8 @@
         "document": "文档",
         "conditionEpisode": "病症",
         "medication": "药物",
-        "vaccination": "疫苗接种"
+        "vaccination": "疫苗接种",
+        "imagingExam": "影像检查"
       },
       "via": {
         "encounter": "通过一次就诊",
@@ -16447,6 +16448,7 @@
     "fileCount": "{count, plural, other {#个文件}}",
     "form": {
       "modality": "类型",
+      "modalityAll": "全部类型",
       "date": "日期",
       "bodyPart": "部位",
       "side": "侧别",

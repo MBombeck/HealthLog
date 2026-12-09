@@ -14474,7 +14474,8 @@
         "document": "Document",
         "conditionEpisode": "Aandoening",
         "medication": "Medicatie",
-        "vaccination": "Vaccinatie"
+        "vaccination": "Vaccinatie",
+        "imagingExam": "Beeldvormend onderzoek"
       },
       "via": {
         "encounter": "via een bezoek",
@@ -16447,6 +16448,7 @@
     "fileCount": "{count, plural, one {# bestand} other {# bestanden}}",
     "form": {
       "modality": "Soort",
+      "modalityAll": "Alle soorten",
       "date": "Datum",
       "bodyPart": "Lichaamsdeel",
       "side": "Zijde",

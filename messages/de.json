@@ -14474,7 +14474,8 @@
         "document": "Dokument",
         "conditionEpisode": "Erkrankung",
         "medication": "Medikament",
-        "vaccination": "Impfung"
+        "vaccination": "Impfung",
+        "imagingExam": "Bildgebung"
       },
       "via": {
         "encounter": "über einen Termin",
@@ -16447,6 +16448,7 @@
     "fileCount": "{count, plural, one {# Datei} other {# Dateien}}",
     "form": {
       "modality": "Art",
+      "modalityAll": "Alle Arten",
       "date": "Datum",
       "bodyPart": "Körperregion",
       "side": "Seite",

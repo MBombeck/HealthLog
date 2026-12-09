@@ -14474,7 +14474,8 @@
         "document": "Document",
         "conditionEpisode": "Maladie",
         "medication": "Médicament",
-        "vaccination": "Vaccination"
+        "vaccination": "Vaccination",
+        "imagingExam": "Examen d’imagerie"
       },
       "via": {
         "encounter": "via un rendez-vous",
@@ -16447,6 +16448,7 @@
     "fileCount": "{count, plural, one {# fichier} other {# fichiers}}",
     "form": {
       "modality": "Type",
+      "modalityAll": "Tous les types",
       "date": "Date",
       "bodyPart": "Région du corps",
       "side": "Côté",
