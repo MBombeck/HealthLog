@@ -41,6 +41,7 @@ import { RETIRED_MEASUREMENT_INDEXES } from "@/lib/jobs/measurement-maintenance"
 
 import {
   RETRY_MARKER,
+  isLoneConcurrentBuild,
   runsAsOneTransaction,
   topLevelStatements,
 } from "../../scripts/migrate-deploy.mjs";
@@ -344,6 +345,65 @@ describe("table locks since 0475", () => {
     // History is not re-run.
     expect(
       unboundedLockViolations("0100_e", 'ALTER TABLE "t" ADD COLUMN "c" INT;'),
+    ).toEqual([]);
+  });
+});
+
+/**
+ * From 0585 on, every migration can be run again after a start that was cut
+ * off: it carries the `-- @retry-on-lock-timeout` marker, or it is one
+ * concurrent index build alone. A migration still running when the container
+ * is stopped is killed at the end of the stop grace period and stays on
+ * record as failed with no log; the next start marks exactly such a file
+ * rolled back once and applies it (`precheckFailedMigration`). An unmarked
+ * file stopped that start with exit code 4 instead, so a compose file with a
+ * grace period shorter than the migration needed the operator. With every
+ * file re-runnable, the length of the grace period decides only how long the
+ * migration takes, never whether the next start comes up. Since 0504 every
+ * file but 0580 and 0584 (one statement each, both written to be repeatable)
+ * was marked anyway; the rule makes that the standing contract.
+ */
+const RERUNNABLE_FROM = 585;
+
+function notRerunnable(name: string, sql: string): string[] {
+  const number = Number.parseInt(name.slice(0, 4), 10);
+  if (!(number >= RERUNNABLE_FROM)) return [];
+  if (RETRY_MARKER.test(sql) || isLoneConcurrentBuild(sql)) return [];
+  return [
+    `${name}: lacks -- @retry-on-lock-timeout, so a start cut off while it runs needs the operator`,
+  ];
+}
+
+describe("migrations since 0585", () => {
+  it("can be run again after a start that was cut off", () => {
+    const found = migrations().flatMap(({ name, sql }) =>
+      notRerunnable(name, sql),
+    );
+    expect(found, found.join("\n")).toEqual([]);
+  });
+
+  it("catches each shape it exists to refuse", () => {
+    expect(
+      notRerunnable(
+        "0999_a",
+        "DO $m$ BEGIN PERFORM set_config('lock_timeout', '5s', true); END $m$;",
+      ),
+    ).toHaveLength(1);
+    expect(
+      notRerunnable(
+        "0999_b",
+        "-- @retry-on-lock-timeout\nDO $m$ BEGIN PERFORM set_config('lock_timeout', '5s', true); END $m$;",
+      ),
+    ).toEqual([]);
+    expect(
+      notRerunnable(
+        "0999_c",
+        'CREATE INDEX CONCURRENTLY IF NOT EXISTS "i" ON "t" ("c");',
+      ),
+    ).toEqual([]);
+    // History is not re-run.
+    expect(
+      notRerunnable("0584_d", "ALTER TYPE \"t\" ADD VALUE IF NOT EXISTS 'X';"),
     ).toEqual([]);
   });
 });
