@@ -12,8 +12,10 @@
  *    removable. It renders only as an external link, never embedded.
  *  - Under both, the plain reminder that the leaflet comes from the national
  *    registry and must match the medication's name, strength and form.
+ *  - The leaflet's PDF, saved from the registry page, goes into Documents
+ *    filed against the medication (`LeafletPdfAction`).
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
@@ -42,6 +44,8 @@ import {
   isAcceptableLeafletUrl,
 } from "@/lib/medications/leaflet-url";
 import { invalidateMedicationReads } from "@/lib/query-keys";
+
+import { LeafletPdfAction } from "./medication-leaflet-pdf";
 
 export interface LeafletSectionMedication {
   id: string;
@@ -81,9 +85,12 @@ export function MedicationLeafletRow({
   className?: string;
 }) {
   const { t } = useTranslations();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { canManageDomain, inSharedRecord } = useRecordCapabilities();
   const canEdit = canManageDomain("medications");
+  // The link route files against the signed-in account only.
+  const canFilePdf =
+    canEdit && !inSharedRecord && user?.modules?.inboundDocuments !== false;
   const search = medication.leafletSearch ?? null;
   const saved = medication.leafletUrl ?? null;
 
@@ -189,6 +196,14 @@ export function MedicationLeafletRow({
                 <SavedLeafletEditor
                   medicationId={medication.id}
                   saved={saved}
+                  pdf={
+                    canFilePdf ? (
+                      <LeafletPdfAction
+                        medicationId={medication.id}
+                        name={medication.name}
+                      />
+                    ) : null
+                  }
                 />
               )}
             </PopoverContent>
@@ -239,9 +254,12 @@ function FindLeaflet({
 function SavedLeafletEditor({
   medicationId,
   saved,
+  pdf,
 }: {
   medicationId: string;
   saved: string | null;
+  /** The PDF action, beside the link's own. */
+  pdf: ReactNode;
 }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
@@ -296,6 +314,7 @@ function SavedLeafletEditor({
             {t("medications.leaflet.remove")}
           </InlineAction>
         )}
+        {pdf}
       </div>
     );
   }
