@@ -45,6 +45,7 @@ import {
 } from "@/lib/validations/document-source-systems";
 import type {
   DocumentEncounterLinkDto,
+  DocumentImagingLinkDto,
   DocumentVaccinationLinkDto,
 } from "@/lib/documents/document-link-dtos";
 
@@ -368,12 +369,13 @@ export interface InboundDocumentDto {
 export interface InboundDocumentDetailDto extends InboundDocumentDto {
   facts: ExtractedFactDto[];
   /**
-   * Doses this document is filed against, newest link last. `null` when the
-   * caller acts inside somebody else's record under a grant that does not
-   * cover the health background the doses live in: the page is shared, the
-   * doses are not, and an empty list would claim the page records none.
+   * Doses this document is filed against, newest link last. `null` under a
+   * grant that does not cover the health background: an empty list would
+   * claim the page records none.
    */
   vaccinationLinks: DocumentVaccinationLinkDto[] | null;
+  /** Imaging exams it belongs to (GET only); null outside the labs grant. */
+  imagingLinks?: DocumentImagingLinkDto[] | null;
   /**
    * Short (3-4 sentence) plain-language summary of WHAT the document is,
    * generated once in the background after upload when the `documentsAutoAiRead`
@@ -383,10 +385,7 @@ export interface InboundDocumentDetailDto extends InboundDocumentDto {
   summary: string | null;
   /** When the background summary was generated (ISO 8601), or null. */
   summaryGeneratedAt: string | null;
-  /**
-   * What became of the summary: a null `summary` alone cannot tell never
-   * attempted, mid-flight, withheld and could-not-produce apart.
-   */
+  /** What became of the summary; a null `summary` alone is ambiguous. */
   summaryState: DocumentSummaryStateValue;
   /** The staged facts may leave part of the document out (last extraction). */
   extractionIncomplete: boolean;

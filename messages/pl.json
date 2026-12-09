@@ -2893,7 +2893,10 @@
       "savedToast": "Zapisano link do ulotki",
       "removedToast": "Usunięto link do ulotki",
       "saveError": "Nie udało się zapisać linku do ulotki.",
-      "searchShort": "Szukaj"
+      "searchShort": "Szukaj",
+      "savePdf": "Zapisz ulotkę w PDF w Dokumentach",
+      "pdfSaved": "Zapisano ulotkę w Dokumentach",
+      "pdfError": "Nie udało się zapisać ulotki w Dokumentach."
     },
     "backfillRange": {
       "action": "Uzupełnij okres",
@@ -14474,7 +14477,8 @@
         "document": "Dokument",
         "conditionEpisode": "Choroba",
         "medication": "Lek",
-        "vaccination": "Szczepienie"
+        "vaccination": "Szczepienie",
+        "imagingExam": "Badanie obrazowe"
       },
       "via": {
         "encounter": "przez wizytę",
@@ -16447,6 +16451,7 @@
     "fileCount": "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}",
     "form": {
       "modality": "Rodzaj",
+      "modalityAll": "Wszystkie rodzaje",
       "date": "Data",
       "bodyPart": "Okolica ciała",
       "side": "Strona",

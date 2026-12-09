@@ -31,7 +31,11 @@ vi.mock("@/hooks/use-record-capabilities", () => ({
 vi.mock("../imaging-sheet", () => ({ ImagingSheet: () => null }));
 
 import { I18nProvider } from "@/lib/i18n/context";
-import { groupExamsByYear, ImagingView } from "../imaging-view";
+import {
+  groupExamsByYear,
+  ImagingView,
+  presentModalities,
+} from "../imaging-view";
 
 function exam(id: string, day: string): ImagingExamDTO {
   return {
@@ -105,5 +109,31 @@ describe("imaging list grouped by year", () => {
         (g) => [g.year, g.exams.map((e) => e.id)],
       ),
     ).toEqual([["2024", ["x", "y"]]]);
+  });
+
+  it("offers the modality filter only when the exams use more than one", () => {
+    state.exams = SERVED;
+    expect(render()).not.toContain('data-slot="filter-bar"');
+
+    state.exams = [
+      { ...exam("a", "2026-09-14"), modality: "CT" },
+      exam("b", "2026-01-02"),
+      { ...exam("c", "2025-12-31"), modality: "CT" },
+    ];
+    const html = render();
+    expect(html).toContain('data-slot="filter-bar"');
+    expect(html).toContain('aria-label="Type"');
+    // Every exam shows while no modality is picked.
+    expect([...html.matchAll(/data-exam-id="([^"]+)"/g)].length).toBe(3);
+  });
+
+  it("lists the modalities in use in the form's order", () => {
+    expect(
+      presentModalities([
+        { ...exam("a", "2026-01-01"), modality: "ULTRASOUND" },
+        exam("b", "2026-01-01"),
+        { ...exam("c", "2026-01-01"), modality: "ULTRASOUND" },
+      ]),
+    ).toEqual(["MRI", "ULTRASOUND"]);
   });
 });

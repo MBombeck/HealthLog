@@ -10,7 +10,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import { imagingRegionLabel } from "@/lib/imaging/shared";
+import { imagingRegionLabel } from "@/lib/imaging/labels";
 import { recordHref } from "@/lib/links/hrefs";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 

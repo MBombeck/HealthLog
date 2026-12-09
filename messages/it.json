@@ -2893,7 +2893,10 @@
       "savedToast": "Link al foglietto illustrativo salvato",
       "removedToast": "Link al foglietto illustrativo rimosso",
       "saveError": "Impossibile salvare il link al foglietto illustrativo.",
-      "searchShort": "Cerca"
+      "searchShort": "Cerca",
+      "savePdf": "Salva il foglietto illustrativo in PDF nei Documenti",
+      "pdfSaved": "Foglietto illustrativo salvato nei Documenti",
+      "pdfError": "Impossibile salvare il foglietto illustrativo nei Documenti."
     },
     "backfillRange": {
       "action": "Registra un periodo",
@@ -14474,7 +14477,8 @@
         "document": "Documento",
         "conditionEpisode": "Malattia",
         "medication": "Farmaco",
-        "vaccination": "Vaccinazione"
+        "vaccination": "Vaccinazione",
+        "imagingExam": "Esame di imaging"
       },
       "via": {
         "encounter": "tramite una visita",
@@ -16447,6 +16451,7 @@
     "fileCount": "{count, plural, one {# file} other {# file}}",
     "form": {
       "modality": "Tipo",
+      "modalityAll": "Tutti i tipi",
       "date": "Data",
       "bodyPart": "Parte del corpo",
       "side": "Lato",

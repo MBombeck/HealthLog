@@ -2893,7 +2893,10 @@
       "savedToast": "Ссылка на инструкцию сохранена",
       "removedToast": "Ссылка на инструкцию удалена",
       "saveError": "Не удалось сохранить ссылку на инструкцию.",
-      "searchShort": "Найти"
+      "searchShort": "Найти",
+      "savePdf": "Сохранить инструкцию в PDF в Документы",
+      "pdfSaved": "Инструкция сохранена в Документы",
+      "pdfError": "Не удалось сохранить инструкцию в Документы."
     },
     "backfillRange": {
       "action": "Добавить период задним числом",
@@ -14474,7 +14477,8 @@
         "document": "Документ",
         "conditionEpisode": "Состояние",
         "medication": "Лекарство",
-        "vaccination": "Вакцинация"
+        "vaccination": "Вакцинация",
+        "imagingExam": "Исследование"
       },
       "via": {
         "encounter": "через визит",
@@ -16447,6 +16451,7 @@
     "fileCount": "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}",
     "form": {
       "modality": "Вид",
+      "modalityAll": "Все виды",
       "date": "Дата",
       "bodyPart": "Область тела",
       "side": "Сторона",
