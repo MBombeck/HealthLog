@@ -26,7 +26,8 @@ name: Migration immutability
 #
 # Ratchet baselines only go down: every file in src/__tests__/baselines/,
 # the page baselines in bundle-budget.json, the page and explainer budgets in
-# e2e/text-budgets.json and the counted lint allowances under
+# e2e/text-budgets.json, the phone page heights in
+# e2e/mobile-height-budgets.json and the counted lint allowances under
 # eslint-plugins/healthlog/allowances/. A pull request may lower or remove an
 # entry, never raise one or add one; a file over the size cap is split, not
 # re-baselined. A page budget may gain an entry only for a page the base does
