@@ -20,7 +20,6 @@
  * that" differently keeps exactly the same per-row partition.
  */
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
-import { oneExternalWriterPerDaySql } from "@/lib/measurements/external-writer-pick";
 import type {
   MeasurementSource,
   MeasurementType,
@@ -33,7 +32,10 @@ import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import { MS_PER_DAY } from "@/lib/time-constants";
 import { dayWeightedRowsSql } from "@/lib/measurements/day-mean";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
-import { sourceRankOfTypeSql } from "@/lib/analytics/source-rank-sql";
+import {
+  oneExternalWriterPerDaySql,
+  sourceRankOfTypeSql,
+} from "@/lib/analytics/source-rank-sql";
 
 export interface DayAggregateRow {
   /** Calendar day in the requested zone, `YYYY-MM-DD`. */
@@ -219,6 +221,7 @@ export async function readDayAggregates(
             AND m."measured_at" >= ${opts.since}
             ${until}
             ${range}`,
+          types: [opts.type],
         })}
     )
     SELECT
@@ -389,6 +392,7 @@ export async function readSourceDayAggregates(opts: {
           scope: Prisma.sql`m."user_id" = ${opts.userId}
             AND m."type" IN (${types})
             AND m."measured_at" >= ${opts.since}`,
+          types: opts.types,
         })}
     )
     SELECT

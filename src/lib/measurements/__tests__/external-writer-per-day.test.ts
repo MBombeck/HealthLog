@@ -4,9 +4,9 @@ import type { MeasurementType } from "@/generated/prisma/client";
 
 import {
   keepOneExternalWriterPerDay,
-  oneExternalWriterPerDayText,
   type ExternalWriterRow,
-} from "../external-writer-pick";
+} from "../cumulative-day-sum";
+import { oneExternalWriterPerDayText } from "@/lib/analytics/source-rank-sql";
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
 

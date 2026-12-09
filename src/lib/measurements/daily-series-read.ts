@@ -19,14 +19,16 @@ import {
   type AggregateGrain,
 } from "@/lib/measurements/range-aggregation";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
-import { oneExternalWriterPerDaySql } from "@/lib/measurements/external-writer-pick";
 import {
   hourWeightSql,
   weightedHourMeanSql,
 } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
 import { readTieredRollupSeries } from "@/lib/rollups/measurement-read-wmy";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import {
+  buildSourceRankCase,
+  oneExternalWriterPerDaySql,
+} from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
 import { isValidTimezone } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -484,6 +486,7 @@ export async function readLiveBuckets(opts: {
             ${typeFilter}
             ${sourceFilter}
             ${clock.filter}`,
+          types: type ? [type] : null,
         })}
       GROUP BY m."type", m."source", 3, 4
     ),

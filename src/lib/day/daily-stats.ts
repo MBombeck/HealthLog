@@ -23,9 +23,9 @@ import {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
+import { oneExternalWriterPerDaySql } from "@/lib/analytics/source-rank-sql";
 import { combineHourCells } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
-import { oneExternalWriterPerDaySql } from "@/lib/measurements/external-writer-pick";
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
 import { dateOnlyAtNoonUtc, dateOnlyKey } from "@/lib/tz/date-only";
 import { collapseRollupRowsBySource } from "@/lib/rollups/measurement-read";
@@ -119,6 +119,7 @@ export async function readLocalDailyCells(args: {
           AND m."type" = ANY(${[...args.types]}::"measurement_type"[])
           AND m."measured_at" >= ${args.from}
           AND m."measured_at" < ${args.to}`,
+        types: args.types,
       })}
     GROUP BY 1, 2, 3, 4
   `;

@@ -15,8 +15,10 @@ import {
   type PrismaClient,
 } from "@/generated/prisma/client";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
-import { pickCumulativeDaySum } from "@/lib/measurements/cumulative-day-sum";
-import { keepOneExternalWriterPerDay } from "@/lib/measurements/external-writer-pick";
+import {
+  keepOneExternalWriterPerDay,
+  pickCumulativeDaySum,
+} from "@/lib/measurements/cumulative-day-sum";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { WORKOUT_DUPLICATE_WINDOW_MS } from "@/lib/measurements/pick-canonical-workout-rows";

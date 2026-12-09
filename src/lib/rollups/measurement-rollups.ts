@@ -45,7 +45,7 @@ import {
   weightedHourMeanSql,
 } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
-import { oneExternalWriterPerDayText } from "@/lib/measurements/external-writer-pick";
+import { oneExternalWriterPerDayText } from "@/lib/analytics/source-rank-sql";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import type {
   MeasurementType,
@@ -682,7 +682,7 @@ async function runRollupAggregate(
       AND m."deleted_at" IS NULL
       -- Summed day totals keep one EXTERNAL token per UTC day (#1940), the
       -- day every tier is built from, so a WEEK row sums its DAY rows.
-      AND ${oneExternalWriterPerDayText({ alias: "m", day: `date_trunc('day', m."measured_at")`, scope })}
+      AND ${oneExternalWriterPerDayText({ alias: "m", day: `date_trunc('day', m."measured_at")`, scope, types: input.types })}
     GROUP BY m."type", m."source", ${dateTrunc}
   `;
   return applyHourlyMeanDay(

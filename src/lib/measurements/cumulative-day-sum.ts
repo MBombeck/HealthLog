@@ -62,7 +62,10 @@ export function pickCumulativeDaySum<T extends CumulativeRow>(
   return out;
 }
 
-import type { MeasurementType } from "@/generated/prisma/client";
+import type {
+  MeasurementSource,
+  MeasurementType,
+} from "@/generated/prisma/client";
 import type { SourcePriorityMetricKey } from "@/lib/validations/source-priority";
 import { CUMULATIVE_HK_TYPES } from "./apple-health-mapping";
 
@@ -196,4 +199,69 @@ export function metricKeyForType(
     default:
       return cumulativeMetricKey(type);
   }
+}
+
+// ─── one EXTERNAL writer per day ─────────────────────────────
+
+/**
+ * Two bridges sending one day's sum through two access tokens are two
+ * writers of one total (#1940). The SQL readers keep one of them per day
+ * through `oneExternalWriterPerDaySql` (`src/lib/analytics/source-rank-sql.ts`),
+ * which holds the rule; this is its in-memory twin.
+ */
+
+/** The fields the in-memory pick reads. */
+export interface ExternalWriterRow {
+  type: MeasurementType;
+  source: MeasurementSource;
+  ingestTokenId?: string | null;
+  measuredAt: Date;
+  value: number;
+}
+
+/**
+ * The in-memory twin of `oneExternalWriterPerDaySql`, for readers that hold
+ * raw rows: drops the readings of every `EXTERNAL` token but the kept one per
+ * type and `dayKey` day. Order of the kept rows is preserved.
+ */
+export function keepOneExternalWriterPerDay<T extends ExternalWriterRow>(
+  rows: readonly T[],
+  dayKey: (d: Date) => string,
+): T[] {
+  const totals = new Map<string, Map<string, number>>();
+  const slotOf = (r: T): string | null =>
+    r.source === "EXTERNAL" &&
+    r.ingestTokenId != null &&
+    CUMULATIVE_HK_TYPES.has(r.type)
+      ? `${r.type}|${dayKey(r.measuredAt)}`
+      : null;
+  for (const r of rows) {
+    const slot = slotOf(r);
+    if (slot === null) continue;
+    const perToken = totals.get(slot) ?? new Map<string, number>();
+    perToken.set(
+      r.ingestTokenId!,
+      (perToken.get(r.ingestTokenId!) ?? 0) + r.value,
+    );
+    totals.set(slot, perToken);
+  }
+  const kept = new Map<string, string>();
+  for (const [slot, perToken] of totals) {
+    let best: [string, number] | null = null;
+    for (const entry of perToken) {
+      if (
+        best === null ||
+        entry[1] > best[1] ||
+        (entry[1] === best[1] && entry[0] < best[0])
+      ) {
+        best = entry;
+      }
+    }
+    if (best) kept.set(slot, best[0]);
+  }
+  if (kept.size === 0) return [...rows];
+  return rows.filter((r) => {
+    const slot = slotOf(r);
+    return slot === null || kept.get(slot) === r.ingestTokenId;
+  });
 }

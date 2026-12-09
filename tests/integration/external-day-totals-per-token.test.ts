@@ -242,7 +242,9 @@ describe("migration 0670", () => {
       ),
       "utf8",
     );
-    await prisma.$executeRawUnsafe(sql);
+    // The DO block alone: the file's `SET LOCAL` needs the migrate runner's
+    // transaction.
+    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf("DO $migration$")));
 
     const rows = await prisma.measurementRollup.findMany({
       where: { userId, type: "ACTIVITY_STEPS", granularity: "DAY" },
