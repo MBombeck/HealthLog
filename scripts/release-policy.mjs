@@ -18,7 +18,7 @@
 // and the maintainer's approval on the `off-schedule-release` environment.
 
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -1306,6 +1306,21 @@ export function main(
   return 2;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// Node loads the entry by its real path, so the path it was started with is
+// resolved too: started through a symlinked folder (macOS's temp folder is
+// one), the comparison would otherwise fail and every check would exit 0
+// without running.
+function startedDirectly() {
+  try {
+    return (
+      import.meta.url ===
+      pathToFileURL(realpathSync(process.argv[1] ?? "")).href
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   process.exitCode = main(process.argv.slice(2));
 }
