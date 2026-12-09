@@ -31,8 +31,9 @@
  * carries nothing a nudge would bring back. At most one nudge per device in
  * {@link NUDGE_INTERVAL_MS}, read from the silent push ledger
  * (`push_wakes`, kind {@link NUDGE_KIND}), which is written before the send
- * so a refused or failed push counts too. Every send leaves a `push_attempts`
- * row with the same event type.
+ * so a refused or failed push counts too. Every send leaves a
+ * `push_attempts` row with the same event type. A refusal deletes nothing
+ * here: only the sealed send and the relay drop a device Apple calls gone.
  *
  * What. `apns-push-type: background`, `apns-priority: 5`, no alert, sound or
  * badge, and one custom key: {@link NUDGE_PAYLOAD}. It carries no content, so
@@ -42,10 +43,12 @@
  */
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { forgetGoneRegistrations } from "@/lib/notifications/gone-registrations";
 import { sendApnsRawPush } from "@/lib/notifications/senders/apns";
 import { recordPushAttempt } from "@/lib/notifications/senders/push-attempt-record";
-import { liveActivityRelayEnabled } from "@/lib/push-relay/config";
+import {
+  LA_REBIND_DEVICE_WHERE,
+  laRebindWanted,
+} from "@/lib/push-relay/live-activity-eligibility";
 import { relayRoutes } from "@/lib/push-relay/relay-state";
 import { loadPushContext } from "@/lib/push-relay/route-device";
 
@@ -76,17 +79,15 @@ export interface RebindNudgeFacts {
 /** The devices due a nudge at `now` (see the module doc). */
 export function nudgeWhere(now: Date): Prisma.DeviceWhereInput {
   return {
+    ...LA_REBIND_DEVICE_WHERE,
     apnsToken: { not: null },
     apnsEnvironment: { in: ["sandbox", "production"] },
     pushKeyPublic: { not: null },
-    relayBoundAt: null,
     lastSeen: { gte: new Date(now.getTime() - RECENT_SEEN_MS) },
     user: {
       deletionRequestedAt: null,
       notificationChannels: { some: { type: "APNS", enabled: true } },
     },
-    liveActivityConsentAt: { not: null },
-    relayState: { in: ["none", "rebind_needed"] },
     pushWakes: {
       none: {
         kind: NUDGE_KIND,
@@ -101,7 +102,7 @@ export async function runRelayRebindNudge(
   now: Date = new Date(),
 ): Promise<RebindNudgeFacts> {
   const facts: RebindNudgeFacts = { candidates: 0, sent: 0, failed: 0 };
-  if (!liveActivityRelayEnabled()) return facts;
+  if (!laRebindWanted()) return facts;
   const ctx = await loadPushContext();
   if (!ctx.apnsConfigured || !relayRoutes(ctx.registration)) return facts;
   const devices = await prisma.device.findMany({
@@ -138,16 +139,11 @@ export async function runRelayRebindNudge(
       result: result.ok ? "ok" : "error",
       reason: result.ok ? null : (result.reason ?? "apns_send_failed"),
     });
-    if (result.ok) {
-      facts.sent += 1;
-      continue;
-    }
-    facts.failed += 1;
-    // As for every push to a device with a push key, only Apple's word that
-    // the install is gone drops the row (`route-device.ts`).
-    if (result.status === 410 || result.reason === "Unregistered") {
-      await forgetGoneRegistrations("device", [device.id]);
-    }
+    if (result.ok) facts.sent += 1;
+    // A token Apple calls gone is dropped by the next sealed push to the
+    // device (`route-device.ts`), the one place that deletes on it; until
+    // then this refusal repeats at most once a day.
+    else facts.failed += 1;
   }
   return facts;
 }

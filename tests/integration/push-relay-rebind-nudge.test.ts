@@ -11,7 +11,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-import { FakeRelay, RELAY_PUBLIC_KEY, RELAY_URL } from "./push-relay-fake";
+import {
+  FakeRelay,
+  RELAY_HOST,
+  RELAY_PUBLIC_KEY,
+  RELAY_URL,
+} from "./push-relay-fake";
 
 const relay = vi.hoisted(() => ({
   current: null as null | {
@@ -55,7 +60,9 @@ import {
   enableRelay,
   registerDevice,
 } from "./push-relay-kit";
+import { tokenTagHex } from "@/lib/push-relay/encoding";
 import { NUDGE_KIND, runRelayRebindNudge } from "@/lib/push-relay/rebind-nudge";
+import { bindText, signText } from "@/lib/push-relay/statements";
 
 const HOUR = 3600_000;
 
@@ -169,7 +176,7 @@ describe("the rebind nudge", () => {
 
   it("sends at most one a day and stops once the device is bound", async () => {
     const token = "b2".repeat(32);
-    const { session } = await deviceIn(token, {
+    const { session, binding } = await deviceIn(token, {
       state: "rebind_needed",
       consent: true,
     });
@@ -184,11 +191,27 @@ describe("the rebind nudge", () => {
     await runRelayRebindNudge(new Date(t0.getTime() + 25 * HOUR));
     expect(nudged()).toEqual([token, token]);
 
-    // The app wakes and registers with a fresh binding.
-    const res = await registerDevice(
-      session,
-      deviceBody(instanceId, token).body,
-    );
+    // The app wakes and registers with a fresh statement by the key it
+    // holds, as it answers `rebind_needed`.
+    const statement = {
+      instanceId,
+      tokenTag: tokenTagHex(token) as string,
+      kind: "device" as const,
+      seq: 2,
+      iat: Math.floor(Date.now() / 1000),
+    };
+    const { body } = deviceBody(instanceId, token);
+    const res = await registerDevice(session, {
+      ...body,
+      relayBinding: {
+        bindingKey: binding.publicKey.toString("base64url"),
+        statement,
+        signature: signText(
+          binding.seed,
+          bindText({ host: RELAY_HOST, ...statement }),
+        ).toString("base64url"),
+      },
+    });
     expect(res.data.push.relayState).toBe("bound");
     apnsSendMock.mockClear();
 

@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   createWake: vi.fn(),
   send: vi.fn(),
   record: vi.fn(),
-  forget: vi.fn(),
   ctx: vi.fn(),
   order: [] as string[],
 }));
@@ -27,9 +26,6 @@ vi.mock("@/lib/notifications/senders/apns", () => ({
 }));
 vi.mock("@/lib/notifications/senders/push-attempt-record", () => ({
   recordPushAttempt: mocks.record,
-}));
-vi.mock("@/lib/notifications/gone-registrations", () => ({
-  forgetGoneRegistrations: mocks.forget,
 }));
 vi.mock("@/lib/push-relay/route-device", () => ({
   loadPushContext: mocks.ctx,
@@ -130,7 +126,7 @@ describe("the rebind nudge", () => {
     });
   });
 
-  it("records a refusal and drops the row only when Apple says it is gone", async () => {
+  it("records a refusal and deletes nothing", async () => {
     mocks.send.mockResolvedValueOnce({
       ok: false,
       status: 400,
@@ -141,18 +137,9 @@ describe("the rebind nudge", () => {
       sent: 0,
       failed: 1,
     });
-    expect(mocks.forget).not.toHaveBeenCalled();
     expect(mocks.record).toHaveBeenCalledWith(
       expect.objectContaining({ result: "error", reason: "BadDeviceToken" }),
     );
-
-    mocks.send.mockResolvedValueOnce({
-      ok: false,
-      status: 410,
-      reason: "Unregistered",
-    });
-    await runRelayRebindNudge(NOW);
-    expect(mocks.forget).toHaveBeenCalledWith("device", ["dev-1"]);
   });
 
   it("does nothing without the Live Activity switch, an own key or a routing relay", async () => {
