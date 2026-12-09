@@ -361,7 +361,10 @@ async function writeRecords(run: BatchRun): Promise<void> {
       });
       if (o.status !== "skipped") run.delivered = true;
     });
-    if (outcomes.some((o) => o.status === "inserted")) {
+    // A session sent again with new totals, curve or route reads anew too.
+    if (
+      outcomes.some((o) => o.status === "inserted" || o.status === "updated")
+    ) {
       invalidateUserMeasurements(run.input.userId);
     }
   }

@@ -48,7 +48,6 @@ import {
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
 import { noteRefusedValues } from "./refused-values";
-import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
 import {
   WORKOUT_NOTES_MAX,
@@ -56,6 +55,13 @@ import {
   clipText,
   updateWorkoutText,
 } from "./workout-text";
+import { OriginCompletions } from "./origin-completions";
+import {
+  keepsRoutes,
+  workoutTotalsColumns,
+  writeWorkoutDetails,
+  type HcWorkoutDetail,
+} from "./workout-detail";
 import {
   hcDailyStatsExternalId,
   hcUnit,
@@ -130,6 +136,8 @@ export interface PendingWorkout {
    */
   title?: string | null;
   notes?: string | null;
+  /** Totals, curve and route (`workout-detail`); absent when not sent. */
+  detail?: HcWorkoutDetail;
 }
 
 /** One account's writer. Holds the fold zone once it was needed. */
@@ -603,7 +611,8 @@ export class HealthConnectSink {
   }
 
   /**
-   * Workouts, first write wins: a session written before is `unchanged`.
+   * Workouts, first write wins: a session written before is `unchanged`,
+   * unless its text or its detail changed (`updated`).
    * The raw Health Connect type rides the metadata, so the sport mapping
    * stays reversible. A session the person deleted in HealthLog is
    * `skipped` with `deleted_in_healthlog` and never written again.
@@ -634,7 +643,9 @@ export class HealthConnectSink {
     sessions: readonly PendingWorkout[],
   ): Promise<RowOutcome[]> {
     if (sessions.length === 0) return [];
+    const keepRoutes = await keepsRoutes(this.prisma, this.userId, sessions);
     const data: Prisma.WorkoutCreateManyInput[] = sessions.map((s) => ({
+      ...workoutTotalsColumns(s.detail, keepRoutes),
       userId: this.userId,
       sportType: mapHealthConnectSportType(s.exerciseType),
       startedAt: new Date(s.start),
@@ -657,6 +668,13 @@ export class HealthConnectSink {
       this.prisma,
       this.userId,
       sessions.filter((s) => !landed.has(s.externalId)),
+    );
+    const detailed = await writeWorkoutDetails(
+      this.prisma,
+      this.userId,
+      sessions,
+      landed,
+      keepRoutes,
     );
     // A session stored before the origin was kept, or before the app sent
     // the device, learns it now.
@@ -697,7 +715,7 @@ export class HealthConnectSink {
     return sessions.map((s) =>
       landed.has(s.externalId)
         ? { status: "inserted" as const }
-        : retitled.has(s.externalId)
+        : retitled.has(s.externalId) || detailed.has(s.externalId)
           ? { status: "updated" as const }
           : { status: "unchanged" as const },
     );
@@ -752,39 +770,6 @@ async function updateValues(
       chunk.map((c) => c.valueMax),
       now,
     );
-  }
-}
-
-/**
- * Stored rows whose origin a record arriving again completes
- * (`completedHealthConnectOrigin`), grouped by the origin they take. `from`
- * holds the stored values being completed, so the write only touches a row
- * still holding one of them (or none).
- */
-class OriginCompletions implements Iterable<
-  [string, { ids: string[]; from: string[] }]
-> {
-  private readonly byOrigin = new Map<
-    string,
-    { ids: string[]; from: string[] }
-  >();
-
-  add(
-    id: string,
-    stored: string | null,
-    incoming: string | null | undefined,
-  ): void {
-    const origin = completedHealthConnectOrigin(stored, incoming);
-    if (origin === null) return;
-    const group = this.byOrigin.get(origin) ?? { ids: [], from: [] };
-    group.ids.push(id);
-    if (stored !== null && !group.from.includes(stored))
-      group.from.push(stored);
-    this.byOrigin.set(origin, group);
-  }
-
-  [Symbol.iterator]() {
-    return this.byOrigin[Symbol.iterator]();
   }
 }
 
