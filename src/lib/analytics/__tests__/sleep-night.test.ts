@@ -9,6 +9,10 @@ import {
   summarizeSleepNights,
   type SleepStageRow,
 } from "@/lib/analytics/sleep-night";
+import {
+  getSourceLadder,
+  parseSourcePriority,
+} from "@/lib/validations/source-priority";
 import { mapSleep } from "@/lib/whoop/map";
 import type { WhoopSleep } from "@/lib/whoop/wire-types";
 
@@ -319,6 +323,56 @@ describe("reconstructSleepNights", () => {
     expect(nights[0].stages.CORE).toBe(240);
     // The coarse source's bare ASLEEP blocks must not blend in.
     expect(nights[0].stages.ASLEEP).toBeUndefined();
+  });
+
+  describe("a bridge's night next to Health Connect's", () => {
+    // Equally rich, both with a measured stage order, so the ladder decides.
+    const rows: SleepStageRow[] = [
+      srcRow("2026-06-04T01:00:00.000Z", "CORE", 240, "HEALTH_CONNECT"),
+      srcRow("2026-06-04T03:00:00.000Z", "DEEP", 90, "HEALTH_CONNECT"),
+      srcRow("2026-06-04T01:05:00.000Z", "CORE", 230, "EXTERNAL"),
+      srcRow("2026-06-04T03:05:00.000Z", "DEEP", 80, "EXTERNAL"),
+    ];
+
+    it("goes to Health Connect on the default ladder", () => {
+      const nights = reconstructSleepNights(rows, "UTC", null);
+      expect(nights[0].asleepMinutes).toBe(330);
+      expect(reconstructSleepSessions(rows, "UTC", null)[0].source).toBe(
+        "HEALTH_CONNECT",
+      );
+    });
+
+    it("goes to the bridge once the person ranks it above Health Connect", () => {
+      // A ladder saved before the bridge was named on it. The editor lists
+      // what the resolved ladder holds, so the bridge has to be on it to be
+      // moved at all.
+      const stored = {
+        metricPriority: { sleep: ["GARMIN", "HEALTH_CONNECT"] },
+      };
+      const resolved = parseSourcePriority(stored).metricPriority.sleep;
+      expect(resolved).toContain("EXTERNAL");
+
+      // The editor's move to the top, saved.
+      const priorityJson = {
+        metricPriority: {
+          sleep: ["EXTERNAL", ...resolved.filter((s) => s !== "EXTERNAL")],
+        },
+      };
+      const nights = reconstructSleepNights(rows, "UTC", priorityJson);
+      expect(nights).toHaveLength(1);
+      expect(nights[0].asleepMinutes).toBe(310);
+      const sessions = reconstructSleepSessions(rows, "UTC", priorityJson);
+      expect(sessions[0].source).toBe("EXTERNAL");
+      expect(sessions[0].asleepMinutes).toBe(310);
+      // The SQL readers rank by the same resolved ladder.
+      const ladder = getSourceLadder(
+        parseSourcePriority(priorityJson),
+        "sleep",
+      );
+      expect(ladder.indexOf("EXTERNAL")).toBeLessThan(
+        ladder.indexOf("HEALTH_CONNECT"),
+      );
+    });
   });
 
   it("keeps the coarse source as fallback when no granular source exists", () => {
