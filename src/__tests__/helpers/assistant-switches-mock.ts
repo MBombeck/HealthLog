@@ -40,15 +40,6 @@ export const ALL_SWITCHES_ON: AssistantFlagSet = Object.freeze({
   documentAi: true,
 });
 
-/** Every switch off, as an operator who turned the assistant off has it. */
-export const ALL_SWITCHES_OFF: AssistantFlagSet = Object.freeze({
-  enabled: false,
-  coach: false,
-  briefing: false,
-  insightStatus: false,
-  documentAi: false,
-});
-
 type SwitchReader = (...args: never[]) => unknown | Promise<unknown>;
 
 export function mockAssistantSwitches(
