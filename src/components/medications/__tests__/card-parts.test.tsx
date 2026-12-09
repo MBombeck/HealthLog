@@ -280,6 +280,9 @@ describe("an ended course on its card (#1952)", () => {
       expect(html).toContain('data-slot="medication-course-ended-badge"');
       expect(html).toContain("opacity-60");
       expect(html).not.toContain("Paused");
+      // No next intake on an ended course; the last one stays.
+      expect(html).not.toContain("Next intake");
+      expect(html).toContain("Last intake");
     }
   });
 
