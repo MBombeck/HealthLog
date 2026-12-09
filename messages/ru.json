@@ -14477,7 +14477,8 @@
         "document": "Документ",
         "conditionEpisode": "Состояние",
         "medication": "Лекарство",
-        "vaccination": "Вакцинация"
+        "vaccination": "Вакцинация",
+        "imagingExam": "Исследование"
       },
       "via": {
         "encounter": "через визит",
@@ -16450,6 +16451,7 @@
     "fileCount": "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}",
     "form": {
       "modality": "Вид",
+      "modalityAll": "Все виды",
       "date": "Дата",
       "bodyPart": "Область тела",
       "side": "Сторона",

@@ -31,7 +31,7 @@ import {
   type LeafScope,
   type Translate,
 } from "./report-sections";
-import { imagingRegionLabel } from "@/lib/imaging/shared";
+import { imagingRegionLabel } from "@/lib/imaging/labels";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 
 /** Join the parts of a composed value, dropping the ones with nothing in. */

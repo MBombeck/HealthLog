@@ -65,6 +65,7 @@ import type { IllnessEpisodeDTO } from "@/lib/illness/dto";
 import type { RelatedLink } from "@/lib/links/related";
 import { careVisitPath } from "@/lib/encounters/visit-links";
 import { recordHref } from "@/lib/links/hrefs";
+import { imagingRegionLabel } from "@/lib/imaging/labels";
 
 type Translate = ReturnType<typeof useTranslations>["t"];
 
@@ -205,6 +206,7 @@ function documentChips(
   calendarDate: (iso: string) => string,
   doc: InboundDocumentDetailDto,
   showDoses: boolean,
+  showExams: boolean,
 ): RecordLinkChipData[] {
   return [
     ...doc.conditionLinks.map((link) => ({
@@ -226,6 +228,20 @@ function documentChips(
       label: doseName(t, link.catalogSlug, link.vaccineName),
       dateLabel: link.occurredAt ? calendarDate(link.occurredAt) : null,
       href: doseHref(link.vaccinationId),
+    })),
+    // The imaging exams it is a report or picture of, written from the
+    // exam's sheet, so read-only here.
+    ...(showExams ? (doc.imagingLinks ?? []) : []).map((link) => ({
+      kind: "imagingExam" as const,
+      id: link.examId,
+      label: [
+        t(`imaging.modality.${link.modality}`),
+        imagingRegionLabel(t, link.bodyPart, link.side),
+      ]
+        .filter(Boolean)
+        .join(", "),
+      dateLabel: calendarDate(link.performedAt),
+      href: recordHref("imagingExam", link.examId),
     })),
     // The lab results read from this page and the medications it belongs
     // to; the three families above are the document's own.
@@ -346,7 +362,8 @@ export function DocumentRecordLinks({
     [doc.conditionLinks],
   );
 
-  const chips = documentChips(t, format, calendarDate, doc, showDoses);
+  const exams = user?.modules?.imaging !== false;
+  const chips = documentChips(t, format, calendarDate, doc, showDoses, exams);
 
   const addOptions: RecordLinkAddOption[] = [];
   if (canManage) {

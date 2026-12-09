@@ -14477,7 +14477,8 @@
         "document": "문서",
         "conditionEpisode": "질환",
         "medication": "약",
-        "vaccination": "예방접종"
+        "vaccination": "예방접종",
+        "imagingExam": "영상 검사"
       },
       "via": {
         "encounter": "진료를 통해",
@@ -16450,6 +16451,7 @@
     "fileCount": "{count, plural, other {파일 #개}}",
     "form": {
       "modality": "종류",
+      "modalityAll": "모든 종류",
       "date": "날짜",
       "bodyPart": "부위",
       "side": "방향",
