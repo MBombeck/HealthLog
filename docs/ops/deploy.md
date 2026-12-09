@@ -150,7 +150,10 @@ entrypoint reads that record (`scripts/migrate-deploy.mjs --precheck`):
   stored log shows a lock timeout (`55P03`), a deadlock (`40P01`), a lost
   connection, or no log at all (the run was interrupted, for example by a
   container stop) is marked rolled back by the entrypoint, once, and the boot
-  carries on. The same migration failing again is left to you.
+  carries on. The same migration failing again is left to you. Every
+  migration from 0585 on carries that line or is a lone concurrent index
+  build, which the start also runs again (a guard test holds the rule), so a
+  stop that cuts one off never needs you.
 - Any other failed migration stops the boot with exit code 4. The log names
   the migration, the first lines Prisma recorded and the command below. No
   dump is written, nothing is migrated, and the container waits ten minutes
@@ -703,8 +706,10 @@ and the job-queue upgrade on the first boot.
 - The shipped compose file gives the app `stop_grace_period: 120s`, so a
   redeploy lets running jobs, and a migration that is running when the image
   is swapped, finish instead of being cut off after Docker's default ten
-  seconds. A forked or older compose file should add the
-  same line to the app and worker services.
+  seconds. A forked or older compose file with a shorter period loses
+  nothing: a migration cut off by the stop is marked rolled back and applied
+  again on the next start, since every migration from 0585 on is written to
+  be run again (see "A migration failed").
 
 ### Job queue schema 46 to 48 (the release after v1.49.1)
 

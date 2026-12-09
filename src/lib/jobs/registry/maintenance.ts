@@ -49,11 +49,6 @@ import {
   DATA_BACKUP_SEND_OPTIONS,
 } from "@/lib/jobs/data-backup-policy";
 import {
-  DATABASE_BACKUP_CRON,
-  DATABASE_BACKUP_QUEUE,
-  DATABASE_BACKUP_SEND_OPTIONS,
-} from "@/lib/jobs/database-backup-queue";
-import {
   DAWARICH_SYNC_CRON,
   DAWARICH_SYNC_QUEUE,
 } from "@/lib/jobs/dawarich-sync-queue";
@@ -205,6 +200,7 @@ import {
 import { MAINTENANCE_DISCOVERY } from "./maintenance-discovery";
 import { MAINTENANCE_FILE_IMPORT_JOBS } from "./maintenance-file-imports";
 import { MAINTENANCE_REPAIR_JOBS } from "./maintenance-repairs";
+import { MAINTENANCE_DATABASE_BACKUP_JOBS } from "./maintenance-database-backup";
 import { MAINTENANCE_RETENTION_JOBS } from "./maintenance-retention";
 import {
   defineJob,
@@ -318,16 +314,7 @@ const jobs: readonly JobDefinition[] = [
     lane: true,
     load: async () => (await backups()).handleDataBackup,
   }),
-  // The whole-database dump: the copy that rebuilds a lost server. Locked, so
-  // a retry that starts while a run is still dumping waits its turn.
-  defineJob({
-    queue: DATABASE_BACKUP_QUEUE,
-    cron: DATABASE_BACKUP_CRON,
-    scheduleOptions: DATABASE_BACKUP_SEND_OPTIONS,
-    work: { localConcurrency: 1 },
-    lock: () => WHOLE_PASS,
-    load: async () => (await backups()).handleDatabaseBackup,
-  }),
+  ...MAINTENANCE_DATABASE_BACKUP_JOBS,
   prune(
     RATE_LIMIT_CLEANUP_QUEUE,
     RATE_LIMIT_CLEANUP_CRON,
