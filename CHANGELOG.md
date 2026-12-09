@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- A menu entry is chosen only by a press that starts on it. A mouse or pen press that opened a menu on a surface still moving, such as a document's sheet sliding up in a narrow window, could land its release on the first entry and start it, an AI read among them. A release that began elsewhere now does nothing; a click, a tap and the keyboard choose entries as before.
 - The login overview marks failed token sign-ins as failures. The table and the recent activity card on the admin overview counted only a failed password sign-in as failed, so a refused Bearer token or token refresh showed the success tick while the CSV export of the same row said "Failed". One list of failure actions now decides for all three.
 - Every row in the login overview opens its detail. The table had none, so the reason a refused token records (`details.reason`) could only be read from the CSV export. A click on a row, or on its action, now opens the row with its details. Thanks to @VocAddict for the report (#1945).
 - The app log detail scrolls. A long entry was cut off at the dialog's height in Chromium browsers with no way down. The detail now opens in the same sheet as other details, whose body scrolls, and so does the new login overview detail. Thanks to @VocAddict for the report and the screenshot (#1945).
