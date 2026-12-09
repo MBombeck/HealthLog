@@ -443,6 +443,27 @@ describe("pairing", () => {
     );
   });
 
+  it("marks the device seen on every state read, without a delivery stamp", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    const long = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    await db.device.update({
+      where: { id: p.deviceId },
+      data: { lastSeen: long },
+    });
+    const state = await callRoute(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    expect(state.status).toBe(200);
+    const device = await db.device.findUniqueOrThrow({
+      where: { id: p.deviceId },
+    });
+    expect(device.lastSeen.getTime()).toBeGreaterThan(long.getTime());
+    expect(device.healthIngestAt).toBeNull();
+  });
+
   it("locks the phone out once the device is removed", async () => {
     const p = await pairDevice();
     const session = await makeSession({ id: p.userId });
