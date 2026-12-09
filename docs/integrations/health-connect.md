@@ -415,12 +415,12 @@ Limits worth knowing:
 
 The QR code holds `healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
 
-| Route                              | Auth                                     | What it does                                                                                                        |
-| ---------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                 |
-| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                  |
-| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom`, newest reading per type, limits, `capabilities` |
-| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                   |
+| Route                              | Auth                                     | What it does                                                                                                                           |
+| ---------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                                    |
+| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                                     |
+| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom` and `rawDenseFrom`, newest reading per type, limits, `capabilities` |
+| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                                      |
 
 Every record may name its origin: `package` (`metadata.dataOrigin.packageName`),
 `deviceType` (`metadata.device.type`) and `device` with `manufacturer` and
@@ -523,6 +523,14 @@ seconds; instants carry `zoneOffsetSeconds`, sessions and series
       "avg": 64,
       "min": 51,
       "max": 92
+    },
+    {
+      "metric": "OXYGEN_SATURATION_PCT",
+      "hour": "2026-03-01T03",
+      "zoneOffsetSeconds": 3600,
+      "avg": 96.3,
+      "min": 94,
+      "max": 98
     }
   ],
   "deletes": ["…"]
@@ -537,3 +545,20 @@ a minute, or too many heavy batches at once on the server, answer 429 with
 `Retry-After`; the app waits and sends the same batch with the same key. Any
 401 means the phone was disconnected and has to be paired again. The full
 contract is in the OpenAPI document under these four paths.
+
+SpO2 older than `rawDenseFrom` in `state` (the same instant as
+`rawHeartRateFrom`) is sent as one `OXYGEN_SATURATION_PCT` aggregate per local
+hour: the mean, minimum and maximum of the hour's readings, which the phone
+computes itself because Health Connect has no SpO2 aggregate. The server
+stores it as exactly the hourly row its nightly fold writes when the readings
+arrive raw, so an older app that still sends every reading ends up with the
+same row, minus the hour's minimum and maximum, which the fold keeps on the
+day's figures instead. An hour that already holds raw readings keeps them,
+and the aggregate is answered `skipped`, reason `hour_already_raw`.
+
+When `state` lists `gzip` under `capabilities`, the app may send a batch with
+`Content-Encoding: gzip`. The 4 MiB cap then holds for the decompressed body,
+and a body that inflates past it is refused 413 as soon as it does. A
+`Content-Encoding` other than `gzip` is refused 415, and a stream that is not
+gzip or is cut short 400. The `Idempotency-Key` stays the key of the batch,
+and a retry sends the same compressed bytes.

@@ -7,7 +7,7 @@
  * it writes. Around it the measurement batch's posture: the ingest admission
  * (429 with `Retry-After` when the process or the caller is saturated), a
  * required `Idempotency-Key`, the account's own bucket, a body cap, and one
- * result per item.
+ * result per item. The body may come gzip-compressed (`gzip-body.ts`).
  *
  * Bearer with `health-connect:write`, the paired device's own token only. An
  * accepted batch extends the token a year once less than a month is left,
@@ -26,6 +26,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { requirePairedDevice } from "@/lib/health-connect/device-auth";
 import { extendTokenOnUse } from "@/lib/health-connect/pairing";
 import { ingestHealthConnectBatch } from "@/lib/health-connect/batch";
+import { decodeGzipBody } from "@/lib/health-connect/gzip-body";
 import { countBatchResults } from "@/lib/health-connect/batch-log";
 import { HC_BATCHES_PER_MINUTE } from "@/lib/health-connect/state";
 import {
@@ -97,9 +98,13 @@ async function postBatch(request: NextRequest): Promise<Response> {
     return response;
   }
 
+  // `Content-Encoding: gzip` (capability `gzip`) is decompressed first, under
+  // the same cap on what it inflates to.
+  const decoded = await decodeGzipBody(request, HC_SYNC_MAX_BYTES);
+  if (!decoded.ok) return decoded.error;
   // No array caps in the schema: the caps are answered below with their own
   // code, so the phone can tell "split the batch" from "malformed".
-  const parsed = await parseJsonBody(request, hcBatchEnvelopeSchema, {
+  const parsed = await parseJsonBody(decoded.request, hcBatchEnvelopeSchema, {
     maxBytes: HC_SYNC_MAX_BYTES,
     errorCode: "health-connect.batch.invalid",
   });

@@ -127,10 +127,20 @@ export const healthConnectPaths: ZodOpenApiObject["paths"] = {
   },
   "/api/health-connect/batch": {
     post: {
-      parameters: [{ ...idempotencyKeyParameter, required: true }],
+      parameters: [
+        { ...idempotencyKeyParameter, required: true },
+        {
+          name: "Content-Encoding",
+          in: "header",
+          required: false,
+          description:
+            "`gzip` to send the body compressed, once `state.capabilities` lists `gzip`; the decompressed body is held to the same 4 MiB as a plain one. Absent or `identity` for a plain body. Any other value is refused 415 `health-connect.batch.encoding_unsupported`. The `Idempotency-Key` names the batch as before: a retry resends the same compressed bytes.",
+          schema: { type: "string" as const, enum: ["gzip", "identity"] },
+        },
+      ],
       tags: ["Integrations"],
       summary: "Post one batch of Health Connect records",
-      description: `Records (spot readings with the export's column names and units, heart-rate series, sleep and exercise sessions), day totals and hourly heart rate, and deletes by record id. Written as source \`HEALTH_CONNECT\` with the export import's own mapping and rules, so a record lands on the row an export of it writes. One result per item; neither \`rejected\` nor a skip should hold a change token back, only a non-2xx answer does. The \`Idempotency-Key\` is required here (400 \`health-connect.batch.idempotency_key_required\` without it). A 429 from the account's bucket or the ingest admission carries \`Retry-After\`; resend the same batch with the same key after it. ${DEVICE_TOKEN}`,
+      description: `Records (spot readings with the export's column names and units, heart-rate series, sleep and exercise sessions), day totals, hourly heart rate and hourly SpO2, and deletes by record id. Written as source \`HEALTH_CONNECT\` with the export import's own mapping and rules, so a record lands on the row an export of it writes. One result per item; neither \`rejected\` nor a skip should hold a change token back, only a non-2xx answer does. The \`Idempotency-Key\` is required here (400 \`health-connect.batch.idempotency_key_required\` without it). A 429 from the account's bucket or the ingest admission carries \`Retry-After\`; resend the same batch with the same key after it. ${DEVICE_TOKEN}`,
       requestBody: {
         required: true,
         content: { "application/json": { schema: hcBatchRequestSchema } },
@@ -150,7 +160,7 @@ export const healthConnectPaths: ZodOpenApiObject["paths"] = {
         },
         "400": {
           description:
-            "`health-connect.batch.idempotency_key_required`: no usable `Idempotency-Key`.",
+            "`health-connect.batch.idempotency_key_required`: no usable `Idempotency-Key`. `health-connect.batch.gzip_invalid`: a `gzip` body that is not gzip, cut short or corrupt.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "403": {
@@ -159,7 +169,13 @@ export const healthConnectPaths: ZodOpenApiObject["paths"] = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         "413": {
-          description: "The body exceeds 4 MiB.",
+          description:
+            "The body exceeds 4 MiB, or a `gzip` body inflates past 4 MiB (refused as soon as it passes the cap).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "415": {
+          description:
+            "`health-connect.batch.encoding_unsupported`: a `Content-Encoding` other than `gzip`. Without a code: a `Content-Type` other than JSON.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
