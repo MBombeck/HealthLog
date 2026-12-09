@@ -362,14 +362,8 @@ export function DocumentRecordLinks({
     [doc.conditionLinks],
   );
 
-  const chips = documentChips(
-    t,
-    format,
-    calendarDate,
-    doc,
-    showDoses,
-    user?.modules?.imaging !== false,
-  );
+  const exams = user?.modules?.imaging !== false;
+  const chips = documentChips(t, format, calendarDate, doc, showDoses, exams);
 
   const addOptions: RecordLinkAddOption[] = [];
   if (canManage) {
