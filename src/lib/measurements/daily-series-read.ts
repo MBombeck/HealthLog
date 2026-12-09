@@ -19,6 +19,7 @@ import {
   type AggregateGrain,
 } from "@/lib/measurements/range-aggregation";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { oneExternalWriterPerDaySql } from "@/lib/measurements/external-writer-pick";
 import {
   hourWeightSql,
   weightedHourMeanSql,
@@ -474,6 +475,16 @@ export async function readLiveBuckets(opts: {
         ${typeFilter}
         ${sourceFilter}
         ${clock.filter}
+        AND ${oneExternalWriterPerDaySql({
+          alias: "m",
+          day: Prisma.sql`date_trunc('day', ${clock.local})`,
+          scope: Prisma.sql`m."user_id" = ${userId}
+            AND m."measured_at" >= ${from}
+            AND m."measured_at" <= ${to}
+            ${typeFilter}
+            ${sourceFilter}
+            ${clock.filter}`,
+        })}
       GROUP BY m."type", m."source", 3, 4
     ),
     per_source AS (

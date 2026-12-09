@@ -25,6 +25,8 @@ import { prisma } from "@/lib/db";
 import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import { combineHourCells } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
+import { oneExternalWriterPerDaySql } from "@/lib/measurements/external-writer-pick";
+import { readingWallSql } from "@/lib/tz/reading-zone-sql";
 import { dateOnlyAtNoonUtc, dateOnlyKey } from "@/lib/tz/date-only";
 import { collapseRollupRowsBySource } from "@/lib/rollups/measurement-read";
 
@@ -104,12 +106,20 @@ export async function readLocalDailyCells(args: {
            ${hourExpr} AS "hour",
            SUM("value")::float8 AS "total",
            COUNT(*)::int AS "count"
-    FROM "measurements"
+    FROM "measurements" m
     WHERE "user_id" = ${args.userId}
       AND "deleted_at" IS NULL
       AND "type" = ANY(${[...args.types]}::"measurement_type"[])
       AND "measured_at" >= ${args.from}
       AND "measured_at" < ${args.to}
+      AND ${oneExternalWriterPerDaySql({
+        alias: "m",
+        day: Prisma.sql`to_char(${readingWallSql("m", args.tz)}, 'YYYY-MM-DD')`,
+        scope: Prisma.sql`m."user_id" = ${args.userId}
+          AND m."type" = ANY(${[...args.types]}::"measurement_type"[])
+          AND m."measured_at" >= ${args.from}
+          AND m."measured_at" < ${args.to}`,
+      })}
     GROUP BY 1, 2, 3, 4
   `;
   return foldDailyCells(rows, args.priorityJson);

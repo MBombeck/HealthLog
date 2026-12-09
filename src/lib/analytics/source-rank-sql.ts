@@ -24,6 +24,7 @@ import type {
 } from "@/generated/prisma/client";
 import { assertInstantSql } from "@/lib/analytics/request-clock-sql";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import { oneExternalWriterPerDayText } from "@/lib/measurements/external-writer-pick";
 import {
   getSourceLadder,
   parseSourcePriority,
@@ -238,6 +239,11 @@ export function canonicalMeasurementsCte(
             AND mm."deleted_at" IS NULL
             ${since}
             ${typeOnly}
+            AND ${oneExternalWriterPerDayText({
+              alias: "mm",
+              day: `date_trunc('day', mm."measured_at")`,
+              scope: `mm."user_id" = $1 ${since} ${typeOnly}`,
+            })}
         ) w
         WHERE w."source" = w.canonical_source`;
 }

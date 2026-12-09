@@ -16,6 +16,7 @@ import {
 } from "@/generated/prisma/client";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { pickCumulativeDaySum } from "@/lib/measurements/cumulative-day-sum";
+import { keepOneExternalWriterPerDay } from "@/lib/measurements/external-writer-pick";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { WORKOUT_DUPLICATE_WINDOW_MS } from "@/lib/measurements/pick-canonical-workout-rows";
@@ -63,6 +64,7 @@ interface MinuteRow {
   source: MeasurementSource;
   measuredAt: Date;
   deviceType: string | null;
+  ingestTokenId: string | null;
 }
 
 export async function readActivityDays(args: {
@@ -76,7 +78,11 @@ export async function readActivityDays(args: {
 }): Promise<ActivityRead> {
   const dayOf = (date: Date) => userDayKey(date, args.timezone);
   const window = activityWindowKeys(args.asOf, args.timezone);
-  const { rows, workouts } = await readActivityRows(args, window);
+  const read = await readActivityRows(args, window);
+  const workouts = read.workouts;
+  // Two bridges sending one day's steps keep one of them (#1940), the pick
+  // the SQL day readers and the rollup tier make.
+  const rows = keepOneExternalWriterPerDay(read.rows, dayOf);
 
   // DAY rollups are UTC buckets and have already summed all devices for a
   // source. Neither the user's local-day boundary nor Watch/phone
@@ -135,6 +141,7 @@ interface UnionRow {
   source: MeasurementSource;
   at: Date;
   deviceType: string | null;
+  ingestTokenId: string | null;
   sportType: string | null;
   durationSec: number | null;
   pauseDurationSec: number | null;
@@ -191,7 +198,8 @@ async function readActivityRows(
   const union = await args.db.$queryRaw<UnionRow[]>`
     SELECT 'm' AS kind, m.id, m.type::text AS type, m.value,
            m.source::text AS source, m.measured_at AS at,
-           m.device_type AS "deviceType", NULL::text AS "sportType",
+           m.device_type AS "deviceType", m.ingest_token_id AS "ingestTokenId",
+           NULL::text AS "sportType",
            NULL::int AS "durationSec", NULL::int AS "pauseDurationSec",
            NULL::int AS "avgHeartRate"
       FROM measurements m
@@ -200,7 +208,7 @@ async function readActivityRows(
        AND m.measured_at >= ${since}
        AND m.deleted_at IS NULL
     UNION ALL
-    SELECT 'w', w.id, NULL, NULL, w.source::text, w.started_at, NULL,
+    SELECT 'w', w.id, NULL, NULL, w.source::text, w.started_at, NULL, NULL,
            w.sport_type, w.duration_sec, w.pause_duration_sec, w.avg_heart_rate
       FROM workouts w
      WHERE ${withWorkouts}
@@ -219,6 +227,7 @@ async function readActivityRows(
         source: row.source,
         measuredAt: row.at,
         deviceType: row.deviceType,
+        ingestTokenId: row.ingestTokenId,
       });
     } else {
       prefetched.push({

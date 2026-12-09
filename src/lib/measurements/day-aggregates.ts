@@ -20,6 +20,7 @@
  * that" differently keeps exactly the same per-row partition.
  */
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
+import { oneExternalWriterPerDaySql } from "@/lib/measurements/external-writer-pick";
 import type {
   MeasurementSource,
   MeasurementType,
@@ -210,6 +211,15 @@ export async function readDayAggregates(
         AND m."measured_at" >= ${opts.since}
         ${until}
         ${range}
+        AND ${oneExternalWriterPerDaySql({
+          alias: "m",
+          day: Prisma.sql`to_char(${readingWallSql("m", timeZone)}, 'YYYY-MM-DD')`,
+          scope: Prisma.sql`m."user_id" = ${opts.userId}
+            AND m."type" = ${opts.type}::measurement_type
+            AND m."measured_at" >= ${opts.since}
+            ${until}
+            ${range}`,
+        })}
     )
     SELECT
       day,
@@ -373,6 +383,13 @@ export async function readSourceDayAggregates(opts: {
         AND m."type" IN (${types})
         AND m."deleted_at" IS NULL
         AND m."measured_at" >= ${opts.since}
+        AND ${oneExternalWriterPerDaySql({
+          alias: "m",
+          day: Prisma.sql`to_char(${readingWallSql("m", timeZone)}, 'YYYY-MM-DD')`,
+          scope: Prisma.sql`m."user_id" = ${opts.userId}
+            AND m."type" IN (${types})
+            AND m."measured_at" >= ${opts.since}`,
+        })}
     )
     SELECT
       type, day, source, device_type,
