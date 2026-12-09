@@ -1972,7 +1972,7 @@
         ],
         "delta": null,
         "deltaReason": "no_current_score",
-        "scoreVersion": 4,
+        "scoreVersion": 5,
         "weightGoal": {
           "status": "insufficient",
           "coverage": {
@@ -1996,7 +1996,7 @@
           "reason": "no_personal_goal"
         },
         "algorithmNotice": {
-          "itemKey": "health_score_algorithm:4",
+          "itemKey": "health_score_algorithm:5",
           "dismissed": false
         },
         "compositionNotice": null,

@@ -30,6 +30,7 @@ import {
   HEALTH_SCORE_BAND_DESCRIPTION,
   HEALTH_SCORE_BAND_SETTER_DESCRIPTION,
   HEALTH_SCORE_NUMBER_BAND_DESCRIPTION,
+  healthScoreActivityParts,
   healthScoreBasis,
   healthScoreWeights,
   SCORE_SHORT_LABEL_DESCRIPTION,
@@ -307,6 +308,7 @@ const pillarValue = z.object({
     .describe(
       "Blood pressure only, and only because that pillar takes the WORSE of two axes — the number alone cannot say which one produced it. A pillar with nothing of the kind to say omits the key.",
     ),
+  activityParts: healthScoreActivityParts.optional(),
   noiseFloor: z
     .number()
     .describe("Score points a weekly move must clear before it is narrated."),

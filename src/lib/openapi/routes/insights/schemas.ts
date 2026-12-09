@@ -142,7 +142,7 @@ export const scoreObserved = z
     unit: z
       .string()
       .describe(
-        "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`, `min/night`, `ratio`).",
+        "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`, `min/week`, `min/night`, `ratio`).",
       ),
     asOf: z
       .string()
@@ -611,6 +611,66 @@ export const healthScoreWeights = z
     id: "HealthScoreWeights",
     description:
       "1.50 (feature `insights.score-origin`) — one entry per counted pillar, in `composition` order, with the weight the scorer gave it. The score is the plain mean of the counted pillars, so every weight is 1 / the number counted; a pillar that did not count has no entry. Optional so a composite cached before 1.50 stays valid; the live scorer always sets it.",
+  });
+
+export const healthScoreActivityParts = z
+  .object({
+    decidedBy: z
+      .enum(["steps", "exercise"])
+      .describe(
+        "The part the pillar's score, `observed` and `reference` come from: the higher of the two after the cap.",
+      ),
+    capped: z
+      .boolean()
+      .describe(
+        "True when the exercise part was held to 50 points above the steps part.",
+      ),
+    steps: z
+      .object({
+        score: z.number().int().min(0).max(100),
+        stepsPerDay: z.number().int(),
+        plateau: z
+          .number()
+          .int()
+          .describe("10,000 steps a day, 8,000 from age 60 (Paluch 2022)."),
+      })
+      .nullable()
+      .describe("Null when fewer than 21 of the 28 days carry steps."),
+    exercise: z
+      .object({
+        score: z
+          .number()
+          .int()
+          .min(0)
+          .max(100)
+          .describe("0.75 × aerobicScore + 0.25 × strengthScore."),
+        aerobicScore: z
+          .number()
+          .int()
+          .min(0)
+          .max(100)
+          .describe(
+            "Moderate plus twice the vigorous minutes a week, against the WHO 2020 150.",
+          ),
+        strengthScore: z
+          .number()
+          .int()
+          .min(0)
+          .max(100)
+          .describe("Strength days a week against the WHO 2020 two."),
+        moderateMinPerWeek: z.number().int(),
+        vigorousMinPerWeek: z.number().int(),
+        strengthDaysPerWeek: z.number(),
+      })
+      .nullable()
+      .describe(
+        "Null when no training source covers the window: no device exercise minutes in it and no workout in the last 90 days, or a first record later than the window's eighth day.",
+      ),
+  })
+  .meta({
+    id: "HealthScoreActivityParts",
+    description:
+      "1.51 (feature `insights.score-activity-parts`) — the activity pillar's two parts, resolved on the server. The pillar is the higher of the steps part and the exercise part, the exercise part held to 50 points above the steps part, so the number alone cannot say which part it came from. ACTIVITY only; every other pillar omits the key. Render as given, never recompute.",
   });
 
 export const healthScoreBasis = z
@@ -2957,6 +3017,7 @@ const healthScorePillar = z.object({
             .describe(
               "Which input set the score and by how much. Blood pressure only today: it is the one pillar that scores the WORSE of two axes, so the number alone cannot say which one it came from. A pillar with nothing of the kind to say omits the key.",
             ),
+          activityParts: healthScoreActivityParts.optional(),
           noiseFloor: z.number(),
           deltaEligible: z
             .boolean()

@@ -50474,7 +50474,7 @@ components:
           type: string
           description: "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local
             midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`,
-            `min/night`, `ratio`)."
+            `min/week`, `min/night`, `ratio`)."
         asOf:
           type: string
           description: "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a
@@ -54192,6 +54192,7 @@ components:
               - insights.vital-intraday
               - environment.homes
               - records.smart-health-card
+              - insights.score-activity-parts
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -54477,7 +54478,12 @@ components:
             /api/health-cards says whether the instance can issue SMART Health Cards (issuer, refusal); POST
             /api/health-cards issues one over the caller's own lab results and vaccinations (labResultIds,
             vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key set is
-            /.well-known/jwks.json."
+            /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY pillar value (GET
+            /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries activityParts:
+            decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise { score,
+            aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null. The
+            pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the
+            deciding part's. Show the parts as given, never recompute them."
       required:
         - version
         - buildSha
@@ -88260,6 +88266,8 @@ components:
                     - offsetMmHg
                     - boundaryMmHg
                   additionalProperties: false
+                activityParts:
+                  $ref: "#/components/schemas/HealthScoreActivityParts"
                 noiseFloor:
                   type: number
                   description: Score points a weekly move must clear before it is narrated.
@@ -88307,6 +88315,92 @@ components:
             - provenance
             - reason
           additionalProperties: false
+    HealthScoreActivityParts:
+      type: object
+      properties:
+        decidedBy:
+          type: string
+          enum:
+            - steps
+            - exercise
+          description: "The part the pillar's score, `observed` and `reference` come from: the higher of the two after the cap."
+        capped:
+          type: boolean
+          description: True when the exercise part was held to 50 points above the steps part.
+        steps:
+          anyOf:
+            - type: object
+              properties:
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                stepsPerDay:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                plateau:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                  description: 10,000 steps a day, 8,000 from age 60 (Paluch 2022).
+              required:
+                - score
+                - stepsPerDay
+                - plateau
+              additionalProperties: false
+            - type: "null"
+          description: Null when fewer than 21 of the 28 days carry steps.
+        exercise:
+          anyOf:
+            - type: object
+              properties:
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: 0.75 × aerobicScore + 0.25 × strengthScore.
+                aerobicScore:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Moderate plus twice the vigorous minutes a week, against the WHO 2020 150.
+                strengthScore:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Strength days a week against the WHO 2020 two.
+                moderateMinPerWeek:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                vigorousMinPerWeek:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                strengthDaysPerWeek:
+                  type: number
+              required:
+                - score
+                - aerobicScore
+                - strengthScore
+                - moderateMinPerWeek
+                - vigorousMinPerWeek
+                - strengthDaysPerWeek
+              additionalProperties: false
+            - type: "null"
+          description: "Null when no training source covers the window: no device exercise minutes in it and no workout in the
+            last 90 days, or a first record later than the window's eighth day."
+      required:
+        - decidedBy
+        - capped
+        - steps
+        - exercise
+      additionalProperties: false
+      description: 1.51 (feature `insights.score-activity-parts`) — the activity pillar's two parts, resolved on the server.
+        The pillar is the higher of the steps part and the exercise part, the exercise part held to 50 points above the
+        steps part, so the number alone cannot say which part it came from. ACTIVITY only; every other pillar omits the
+        key. Render as given, never recompute.
     DerivedWeightGoal:
       anyOf:
         - type: object
@@ -121743,7 +121837,7 @@ components:
           type: string
           description: "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local
             midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`,
-            `min/night`, `ratio`)."
+            `min/week`, `min/night`, `ratio`)."
         asOf:
           type: string
           description: "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a

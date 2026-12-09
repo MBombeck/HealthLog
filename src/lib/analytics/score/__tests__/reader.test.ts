@@ -1,15 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 
+import { readActivityDays } from "../activity-read";
 import {
   computeUserHealthScore,
-  readActivityDays,
   readFastingGlucoseMeasurements,
 } from "../reader";
 
 function dbWithRows(rows: unknown[]) {
   return {
     measurement: { findMany: vi.fn().mockResolvedValue(rows) },
+    workout: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaClient;
 }
 
@@ -83,7 +84,6 @@ describe("score reader bounds and source parity", () => {
     const result = await readActivityDays({
       db,
       userId: "user-1",
-      since: new Date("2026-07-01T00:00:00.000Z"),
       priority: null,
       timezone: "Europe/Berlin",
       asOf: new Date("2026-07-03T12:00:00.000Z"),
@@ -102,7 +102,6 @@ describe("score reader bounds and source parity", () => {
     const result = await readActivityDays({
       db,
       userId: "user-1",
-      since: new Date("2026-07-01T00:00:00.000Z"),
       priority: null,
       timezone: "Europe/Berlin",
       asOf: new Date("2026-07-03T12:00:00.000Z"),
@@ -170,7 +169,6 @@ describe("score reader bounds and source parity", () => {
     const result = await readActivityDays({
       db,
       userId: "user-1",
-      since: new Date("2026-05-20T00:00:00.000Z"),
       asOf: new Date("2026-07-01T12:00:00.000Z"),
       priority: null,
       timezone: "Europe/Berlin",

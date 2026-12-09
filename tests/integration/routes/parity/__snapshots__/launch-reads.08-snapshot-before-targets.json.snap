@@ -3705,7 +3705,7 @@
           "physiological": true
         },
         "deltaReason": "no_previous_window",
-        "scoreVersion": 4,
+        "scoreVersion": 5,
         "bandSetter": null,
         "bandSetterBand": null,
         "bandSetterLine": null,

@@ -79,6 +79,10 @@ const IDENTITY_OWNER: Record<string, string> = {
   // as the list shows it.
   "lib/insights/correlation-channel-series.ts":
     "lib/insights/correlation-channel-series.ts",
+  // The activity pillar's exercise part: a session two sources recorded
+  // counts its minutes once, as the list shows it once.
+  "lib/analytics/score/activity-read.ts":
+    "lib/analytics/score/activity-read.ts",
 };
 
 /**
@@ -89,6 +93,7 @@ const IDENTITY_PROOF: Record<string, string[]> = {
   // These two select `WORKOUT_PICK_SELECT`, whose duration is checked below.
   "lib/day/records.ts": ["select: WORKOUT_PICK_SELECT"],
   "lib/insights/correlation-channel-series.ts": ["select: WORKOUT_PICK_SELECT"],
+  "lib/analytics/score/activity-read.ts": ["...WORKOUT_PICK_SELECT"],
   "lib/workouts/batch-dedup.ts": [
     "durationSec: true",
     "durationSec: p.row.durationSec",

@@ -2308,7 +2308,7 @@
               }
             ],
             "noiseFloor": 2,
-            "scoreVersion": 4
+            "scoreVersion": 5
           },
           "coverage": {
             "requiredInputs": 3,
@@ -2462,6 +2462,16 @@
                   "source": "Paluch 2022"
                 },
                 "noiseFloor": 5,
+                "activityParts": {
+                  "decidedBy": "steps",
+                  "capped": false,
+                  "steps": {
+                    "score": 78,
+                    "stepsPerDay": 7837,
+                    "plateau": 10000
+                  },
+                  "exercise": null
+                },
                 "deltaEligible": true,
                 "deltaIdentity": "ACTIVITY_STEPS",
                 "band": "green"
@@ -2609,7 +2619,7 @@
         ],
         "delta": null,
         "deltaReason": "no_previous_window",
-        "scoreVersion": 4,
+        "scoreVersion": 5,
         "weightGoal": {
           "status": "insufficient",
           "coverage": {
@@ -2632,7 +2642,7 @@
           "reason": "no_personal_goal"
         },
         "algorithmNotice": {
-          "itemKey": "health_score_algorithm:4",
+          "itemKey": "health_score_algorithm:5",
           "dismissed": false
         },
         "compositionNotice": null,
@@ -3033,7 +3043,7 @@
           "tz_guard": "near-utc"
         },
         "dayKey": "day+0",
-        "scoreVersion": 4,
+        "scoreVersion": 5,
         "pillars": 4,
         "cache.analytics.outcome": "miss",
         "cache.analytics.key_hash": 364623505
@@ -3057,7 +3067,7 @@
         "timezone": "UTC",
         "composite": 86,
         "band": "green",
-        "scoreVersion": 4,
+        "scoreVersion": 5,
         "composition": [
           "BLOOD_PRESSURE",
           "GLYCAEMIA",
@@ -3070,7 +3080,7 @@
           "GLYCAEMIA": 100,
           "BLOOD_PRESSURE": 73
         },
-        "inputFingerprint": "5653cd8c051404182d6c6f813a48b1c2ebc3abe1116901466ab7cc1ab70cb276",
+        "inputFingerprint": "6c71def942989c7084a068bdbb0a1fbbda521f1f6c4c96b2e2066ea5d6e1ab0a",
         "computedAt": "anchor+0d+12:00:00"
       }
     ],
