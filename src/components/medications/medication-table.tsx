@@ -508,7 +508,8 @@ function MedicationTableRowItem({
   const takeSlot = cardTakeSlot(currentDose, medication.nextDueAt, now);
 
   // Status cell in the card's precedence: escalation, then the pill.
-  const canAct = medication.active && medication.intakeActionable !== false;
+  const active = isMedicationActive(medication);
+  const canAct = active && medication.intakeActionable !== false;
   const escalation: "missed" | "overdue" | null =
     canAct && doseState === "missed"
       ? "missed"
@@ -576,7 +577,7 @@ function MedicationTableRowItem({
         {t("medications.asNeededMarker")}
       </span>
     );
-  } else if (medication.active) {
+  } else if (active) {
     if (medication.nextDueOverdue && nextAt) {
       nextCell = <OverdueSlotValue at={nextAt} />;
     } else if (pill?.status === "in_window") {
@@ -639,7 +640,6 @@ function MedicationTableRowItem({
       <Skeleton className="h-3.5 w-28" />
     </div>
   );
-
   const stock = medication.stockDosesRemaining;
   // Projected days the stock covers — the same coarse estimate the
   // detail Übersicht renders, so the column answers "do I need a
@@ -694,7 +694,7 @@ function MedicationTableRowItem({
     <TableRow
       data-medication-id={medication.id}
       className={cn(
-        !isMedicationActive(medication) && "opacity-60",
+        !active && "opacity-60",
         // v1.29.x — mirrors the card grid's transient highlight ring for
         // the Today digest's "Log dose" deep-link target.
         highlighted && "ring-primary ring-2",
@@ -712,7 +712,7 @@ function MedicationTableRowItem({
           </span>
           <span className="text-muted-foreground block text-xs">
             {formatDose(medication.dose, t, locale)}
-            {!isMedicationActive(medication) && <>, {t("common.inactive")}</>}
+            {!active && <>, {t("common.inactive")}</>}
           </span>
           <span className="sr-only">{t("medications.openDetailPage")}</span>
         </Link>
@@ -720,7 +720,7 @@ function MedicationTableRowItem({
       <TableCell>{statusCell}</TableCell>
       <TableCell className="text-sm">{nextCell}</TableCell>
       <TableCell>
-        {medication.active && !medication.asNeeded && !recordOnly ? (
+        {active && !medication.asNeeded && !recordOnly ? (
           complianceCell
         ) : (
           <span className="text-muted-foreground text-sm">–</span>

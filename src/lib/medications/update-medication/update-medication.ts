@@ -33,6 +33,7 @@ import {
 } from "@/lib/medications/courses";
 import { refreshDoseDay } from "@/lib/medications/dose-day-refresh";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import {
   applyRecordOnlyRule,
   findPrimaryScheduleGracePatch,
@@ -146,12 +147,27 @@ async function planMedicationEdit(input: {
     if (refusal) return refusal;
   }
 
+  // #1952 — switching off is a pause only while the medication is active by
+  // the one rule. A course that is already over was not being taken, so no
+  // "paused since" is stamped and no pause era opens. The course window is
+  // the one this edit leaves behind.
+  const pauses =
+    active === false &&
+    isMedicationActiveAt(
+      {
+        active: existing.active,
+        ...nextWindow,
+        endedAt: normalisedEndsOn !== undefined ? null : existing.endedAt,
+      },
+      new Date(),
+      courseTz,
+    );
   const pausedAtPatch =
     active === undefined
       ? {}
       : active
         ? { pausedAt: null as Date | null }
-        : existing.active
+        : pauses
           ? { pausedAt: new Date() }
           : {};
 
@@ -168,6 +184,7 @@ async function planMedicationEdit(input: {
       willTrack,
       trackingChanged,
       pausedAtPatch,
+      pauses,
       touchesWindow,
       nextWindow,
       courseTz,
