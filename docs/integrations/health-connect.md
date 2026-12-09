@@ -318,7 +318,20 @@ A mindfulness session or a night keeps them as the reading's note, also
 encrypted and cut to the 200 characters a note holds. That note only fills a
 reading without one: a note you wrote in HealthLog is never replaced.
 The export import reads an exercise session's title and
-note too. A meal keeps every nutrient Health Connect has, chloride, folic
+note too.
+
+Once `state` lists `workout-detail`, an exercise session also carries what
+the workout page shows for it: Health Connect's totals over the session
+(`totals`: energy, distance, steps, elevation gained, heart rate min, mean
+and max, and the pause time), its heart-rate curve (`samples`, at most 2,500
+points) and its route (`route`, at most 2,500 points with latitude, longitude
+and altitude). The totals fill the workout's own figures, the curve becomes
+its heart-rate series, and the route is stored encrypted, only while
+"Store workout routes" is on; otherwise it is dropped and the workout lands
+without it. A session sent again with changed figures, curve or route
+updates them and answers `updated`. Curve and route points count toward the
+batch's 5,000 samples. Deleting the session in Health Connect takes the curve
+and route with it. The export import does not read routes or totals yet. A meal keeps every nutrient Health Connect has, chloride, folic
 acid, trans and unsaturated fat and the energy from fat included.
 
 Meals and hydration need the Nutrients module and cycle records need cycle

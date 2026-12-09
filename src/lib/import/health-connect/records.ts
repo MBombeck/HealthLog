@@ -51,6 +51,7 @@ import {
   mapHealthConnectSleepStage,
 } from "./sleep-stage-map";
 import { roundPendingRow, type PendingRow, type PendingWorkout } from "./sink";
+import { mapWorkoutDetail } from "./workout-detail";
 
 const HOUR_MS = 3_600_000;
 
@@ -224,6 +225,7 @@ function mapRecordShape(record: HcRecord, timezone: string): MappedRecord {
             record.notes === undefined
               ? undefined
               : record.notes?.trim() || null,
+          detail: mapWorkoutDetail(record),
         },
       };
     default: {

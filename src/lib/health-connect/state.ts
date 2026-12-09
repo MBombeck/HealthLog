@@ -35,6 +35,7 @@ import {
 export const HC_SYNC_CAPABILITIES = [
   "record-origin",
   "record-detail",
+  "workout-detail",
   "gzip",
 ] as const;
 

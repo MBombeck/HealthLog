@@ -16,10 +16,14 @@ import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
+import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
 
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
-/** Heart-rate samples per batch, over every record in it. */
+/**
+ * Samples per batch, over every record in it: heart-rate samples, and a
+ * session's heart-rate curve and route points.
+ */
 export const HC_SYNC_MAX_SAMPLES = 5000;
 /** Body ceiling of a batch. */
 export const HC_SYNC_MAX_BYTES = 4 * 1024 * 1024;
@@ -251,6 +255,7 @@ export const hcExerciseRecordSchema = z
       .min(0)
       .max(10_000)
       .meta({ description: "`ExerciseSessionRecord.EXERCISE_TYPE_*`." }),
+    ...hcWorkoutDetailFields,
   })
   .strict()
   .meta({ id: "HealthConnectExerciseSessionRecord" });
@@ -588,7 +593,7 @@ export const hcBatchRequestSchema = z
   .strict()
   .meta({
     id: "HealthConnectBatchRequest",
-    description: `At most ${HC_SYNC_MAX_ITEMS} items over records, aggregates and deletes together, ${HC_SYNC_MAX_SAMPLES} heart-rate samples, and ${HC_SYNC_MAX_BYTES} bytes.`,
+    description: `At most ${HC_SYNC_MAX_ITEMS} items over records, aggregates and deletes together, ${HC_SYNC_MAX_SAMPLES} samples (heart-rate samples, and a session's curve and route points together), and ${HC_SYNC_MAX_BYTES} bytes.`,
   });
 
 export const HC_ITEM_STATUSES = [
@@ -747,7 +752,7 @@ export const hcStateResultSchema = z
     }),
     capabilities: z.array(z.string()).meta({
       description:
-        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`.",
+        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`.",
     }),
     types: z
       .record(

@@ -181,7 +181,7 @@ export const healthConnectPaths: ZodOpenApiObject["paths"] = {
         ...stdResponses,
         "422": {
           description:
-            "`health-connect.batch.too_large`: more than 500 items or 5,000 heart-rate samples. `health-connect.batch.invalid`: the envelope is malformed (a malformed single item is answered `rejected` at its index instead). Nothing was written.",
+            "`health-connect.batch.too_large`: more than 500 items or 5,000 samples (heart-rate samples, and a session's curve and route points together). `health-connect.batch.invalid`: the envelope is malformed (a malformed single item is answered `rejected` at its index instead). Nothing was written.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },
