@@ -8,7 +8,8 @@
  *   - The Medications module is on. With it off the web shows no medication
  *     surface and the reminder jobs send nothing, so the bot offers and books
  *     nothing either; re-enabling the module finds every row where it was.
- *   - The course has not ended on the person's clock (`courseStatusAt`). The
+ *   - The course has not ended on the person's clock (`isMedicationActiveAt`,
+ *     the one active rule). The
  *     web card stops offering a dose then, and a dose booked through the bot
  *     after the end would take a unit off the stock. A course that has not
  *     started yet is left to the bot as before.
@@ -20,21 +21,21 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
-import {
-  MEDICATION_WINDOW_SELECT,
-  courseStatusAt,
-} from "@/lib/medications/course-window";
+import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
+import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 const DOSE_MEDICATION_SELECT = {
   id: true,
   name: true,
   dose: true,
+  active: true,
   ...MEDICATION_WINDOW_SELECT,
 } as const;
 
 function courseEnded(
   medication: {
+    active: boolean;
     startsOn: Date | null;
     endsOn: Date | null;
     endedAt: Date | null;
@@ -42,9 +43,7 @@ function courseEnded(
   timeZone: string | null,
   at: Date = new Date(),
 ): boolean {
-  return (
-    courseStatusAt(medication, at, timeZone || DEFAULT_TIMEZONE) === "ENDED"
-  );
+  return !isMedicationActiveAt(medication, at, timeZone || DEFAULT_TIMEZONE);
 }
 
 /** Every medication the person may pick a dose from, by name. */

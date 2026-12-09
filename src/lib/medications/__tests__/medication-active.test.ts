@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import {
   isMedicationActive,
   isMedicationActiveAt,
+  medicationActiveWhere,
+  pauseEraInCourse,
   pauseEraSpan,
 } from "@/lib/medications/medication-active";
 
@@ -165,5 +167,53 @@ describe("pauseEraSpan", () => {
         NOW,
       ),
     ).toEqual({ start: "2026-12-05", end: null });
+  });
+});
+
+describe("medicationActiveWhere", () => {
+  it("asks the switch, the End-course instant and the person's own today", () => {
+    // 23:30 in Berlin is still the 8th there: a course ending on the 8th is
+    // kept to the end of that day, not cut at UTC midnight.
+    expect(medicationActiveWhere(NOW, "2026-12-08")).toEqual({
+      AND: [
+        { active: true },
+        { OR: [{ endedAt: null }, { endedAt: { gt: NOW } }] },
+        { OR: [{ endsOn: null }, { endsOn: { gte: day("2026-12-08") } }] },
+      ],
+    });
+  });
+});
+
+describe("pauseEraInCourse", () => {
+  const course = { endsOn: day("2026-11-08"), endedAt: null };
+
+  it("drops a pause set after the course ended", () => {
+    expect(
+      pauseEraInCourse(
+        { pausedAt: new Date("2026-12-04T10:00:00Z"), resumedAt: null },
+        course,
+        TZ,
+        NOW,
+      ),
+    ).toBeNull();
+  });
+
+  it("resumes a pause that outlasts the course at the start of the next day", () => {
+    const kept = pauseEraInCourse(
+      { pausedAt: new Date("2026-11-05T10:00:00Z"), resumedAt: null },
+      course,
+      TZ,
+      NOW,
+    );
+    // Midnight of 9 November in Berlin.
+    expect(kept?.resumedAt).toEqual(new Date("2026-11-08T23:00:00.000Z"));
+  });
+
+  it("keeps a pause inside the course as stored", () => {
+    const era = {
+      pausedAt: new Date("2026-11-04T10:00:00Z"),
+      resumedAt: new Date("2026-11-06T10:00:00Z"),
+    };
+    expect(pauseEraInCourse(era, course, TZ, NOW)).toBe(era);
   });
 });

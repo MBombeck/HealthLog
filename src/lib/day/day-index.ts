@@ -15,6 +15,7 @@
  * on, and the index takes a stage row ending after 18:00 as part of the next
  * night. The day itself reconstructs the night exactly.
  */
+import { pauseEraSpan } from "@/lib/medications/medication-active";
 import {
   MeasurementType,
   type MeasurementType as MeasurementTypeValue,
@@ -174,7 +175,11 @@ const INDEX_READERS: Partial<
             { resumedAt: instantWindow(frame) },
           ],
         },
-        select: { pausedAt: true, resumedAt: true },
+        select: {
+          pausedAt: true,
+          resumedAt: true,
+          medication: { select: { endsOn: true, endedAt: true } },
+        },
       }),
     ]);
     markInstants(
@@ -187,10 +192,20 @@ const INDEX_READERS: Partial<
       "medications",
       changes.map((r) => r.effectiveFrom),
     );
+    // A pause stands inside its course, as the day view reads it: one set
+    // after the course ended marks nothing, and a resume after the course's
+    // last day marks no day.
     markInstants(
       frame,
       "medications",
-      pauses.flatMap((r) => [r.pausedAt, r.resumedAt]),
+      pauses.flatMap((r) => {
+        const span = pauseEraSpan(r, frame.tz);
+        if (span === null) return [];
+        const resumedShown =
+          r.resumedAt !== null &&
+          userDayKey(r.resumedAt, frame.tz) === span.end;
+        return resumedShown ? [r.pausedAt, r.resumedAt] : [r.pausedAt];
+      }),
     );
     for (const row of [...meds, ...courses]) {
       for (const date of [row.startsOn, row.endsOn]) {
