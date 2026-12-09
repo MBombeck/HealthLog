@@ -88,7 +88,10 @@
  * awake/asleep-only export can never mask a writer that knows the night's
  * phases. Among equally rich writers the user's `sleep` source-priority
  * ladder decides (`DEFAULT_SOURCE_PRIORITY.sleep` = WHOOP > APPLE_HEALTH >
- * WITHINGS), then most asleep minutes, then a stable key tiebreak. Only the
+ * WITHINGS), then most asleep minutes, then a stable key tiebreak. Which
+ * writer recorded the stages in order is not part of the pick: the night's
+ * total, its score and every reader of it follow the ladder, and a winner
+ * that knows only totals borrows the order it is drawn in. Only the
  * winning writer's segments are summed — writers are never blended within a
  * session, mirroring the per-(type, day) collapse the rest of the v1.11.x
  * numeric surfaces apply.
@@ -516,7 +519,9 @@ function granularStageCount(rows: readonly SleepStageRow[]): number {
  * the user's `sleep` source-priority ladder decides (lowest ladder index =
  * highest priority), then the `SLEEP_DURATION` device-type ladder decides
  * between writers behind that same source. Writers absent from both ladders
- * fall back to "most asleep minutes", then a stable key tiebreak.
+ * fall back to "most asleep minutes", then a stable key tiebreak. Whether a
+ * writer recorded its stages in order does not count here: a totals-only
+ * winner borrows the order from another writer (`SleepSession.timeline`).
  * Single-writer (or source-less) sessions resolve to that one bucket with no
  * work.
  */
@@ -546,12 +551,17 @@ function pickSessionWriter(
     asleepByWriter.size > 0
       ? [...asleepByWriter.keys()]
       : [...rowsByWriter.keys()];
-  // Three gates, in this order:
+  // Two gates before the ladder:
   //   1. granular PRESENCE — writers carrying any granular stage eliminate
   //      coarse ASLEEP-only writers (a phone aggregate must not mask a
   //      watch's hypnogram), coarse survives only when nobody is granular;
-  //   2. timeline shape — see below;
-  //   3. max distinct-stage COUNT among the survivors.
+  //   2. max distinct-stage COUNT among the survivors.
+  // Whether a writer recorded the ORDER of its stages is deliberately not a
+  // gate. A night the winner knows only as totals borrows that order from
+  // another writer (`pickTimelineWriter`), so the drawing never needs the
+  // order's writer to win; letting it win instead overrode the user's
+  // ladder and switched the night's total, score and every reader behind
+  // them to the lower-ranked source the moment the two disagreed.
   const richnessOf = new Map<string, number>();
   let maxRichness = 0;
   for (const key of writers) {
@@ -560,34 +570,7 @@ function pickSessionWriter(
     if (score > maxRichness) maxRichness = score;
   }
   if (maxRichness > 0) {
-    writers = writers.filter((key) => (richnessOf.get(key) ?? 0) > 0);
-  }
-  // Timeline gate — BETWEEN granular presence and the max-richness count.
-  // A writer whose stage spans carry a measured order (`hasStageTimeline`)
-  // beats a writer that only knows the night's stage totals, whether those
-  // totals are stamped on one instant (Garmin, Oura's fallback, legacy WHOOP)
-  // or laid back to back in a fixed order at ingest (WHOOP, Polar). When at
-  // least one timeline writer covers the session, totals-only writers are out
-  // of the running BEFORE the richness count and BEFORE the ladder — a
-  // totals source's guaranteed full-house stage count or its higher ladder
-  // rank must not eliminate a genuinely timed night of the same sleep. A
-  // totals-only writer still wins nights nobody else recorded, and so does
-  // a richer writer over a lone span (a sync that has only begun).
-  const timelineWriters = writers.filter((key) => {
-    const spans = writerSegments(rowsByWriter.get(key) ?? []);
-    return spans.length > 1 && hasStageTimeline(spans);
-  });
-  if (timelineWriters.length > 0) {
-    writers = timelineWriters;
-  }
-  // Richness gate among the survivors: most distinct granular stages wins.
-  let maxTimedRichness = 0;
-  for (const key of writers) {
-    const score = richnessOf.get(key) ?? 0;
-    if (score > maxTimedRichness) maxTimedRichness = score;
-  }
-  if (maxTimedRichness > 0) {
-    writers = writers.filter((key) => richnessOf.get(key) === maxTimedRichness);
+    writers = writers.filter((key) => richnessOf.get(key) === maxRichness);
   }
   if (writers.length <= 1) return writers[0] ?? NO_SOURCE;
 

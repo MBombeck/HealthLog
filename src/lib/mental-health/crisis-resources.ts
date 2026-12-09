@@ -193,6 +193,50 @@ const KR: CrisisResourceSet = {
 };
 
 /**
+ * Mainland China (the region "cn", which includes the "zh-CN" the web stores
+ * for its one Chinese bundle; a web reader in Singapore lands here too, which
+ * the stored locale cannot tell apart). 120 is the national number for pre-hospital
+ * medical emergencies; police is 110 and fire 119. 112 is not a dependable
+ * emergency number there. Source: National Health Commission, emergency
+ * numbers in the Chinese mainland (en.nhc.gov.cn/2019-03/05/c_74520.htm).
+ */
+const CN: CrisisResourceSet = {
+  emergencyNumber: "120",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
+ * Taiwan (the region "tw"). 119 reaches both the ambulance and the fire
+ * service; police is 110. Source: Taipei City Government, emergency
+ * telephone numbers (english.gov.taipei), and the Taipei City Fire
+ * Department (english.119.gov.taipei).
+ */
+const TW: CrisisResourceSet = {
+  emergencyNumber: "119",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
+ * Hong Kong (the region "hk"). 999 reaches police, fire and ambulance.
+ * Source: GovHK, getting emergency help
+ * (gov.hk/en/nonresidents/visitinghk/usefulinfo/emergency.htm).
+ */
+const HK: CrisisResourceSet = {
+  emergencyNumber: "999",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
+ * Macao (the region "mo"). 999 is the emergency hotline of the Public
+ * Security Police Force, also for an ambulance. Source: Macao SAR
+ * Government portal (gov.mo/en/?p=36370).
+ */
+const MO: CrisisResourceSet = {
+  emergencyNumber: "999",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
  * Dutch with no region signal. The app ships one Dutch bundle, `nl`, read in
  * the Netherlands and in Flanders alike, and the account keeps no country to
  * tell them apart. Following DE_AT_CH, the set leads with 112 (the emergency
@@ -218,10 +262,14 @@ const BY_REGION: Readonly<Record<string, CrisisResourceSet>> = {
   be: BE,
   br: BR,
   ch: CH,
+  cn: CN,
   de: DE,
+  hk: HK,
   kr: KR,
+  mo: MO,
   nl: NL,
   pt: PT,
+  tw: TW,
   us: US,
 };
 
