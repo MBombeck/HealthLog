@@ -15,10 +15,7 @@ import {
   SATISFIABLE_REMINDER_SELECT,
   satisfyReminder,
 } from "@/lib/measurement-reminders/satisfy";
-import {
-  logTelegramMood,
-  attachTelegramMoodNote,
-} from "@/lib/mood/create-from-telegram";
+import { logTelegramMood } from "@/lib/mood/create-from-telegram";
 import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import {
   answerTelegramCallbackQuery,
@@ -28,7 +25,6 @@ import {
 import { markMedicationTaken } from "@/lib/telegram-dose-writes";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
-import { envValue } from "@/lib/env";
 
 export interface BotFlowCallbackContext {
   data: string;
@@ -119,17 +115,8 @@ export async function handleAddCallback(
 export async function handleMoodCallback(
   ctx: BotFlowCallbackContext,
 ): Promise<boolean> {
-  const {
-    data,
-    callbackId,
-    botToken,
-    chatId,
-    messageId,
-    userId,
-    timezone,
-    locale,
-    t,
-  } = ctx;
+  const { data, callbackId, botToken, chatId, messageId, userId, timezone, t } =
+    ctx;
   if (data.startsWith("mood:")) {
     // log a mood entry 1–5 from a MOOD_REMINDER prompt tap.
     // The score is the ONLY accepted value; the userId is resolved from
@@ -237,17 +224,8 @@ export async function handleMoodCallback(
 export async function handleMeasureCallback(
   ctx: BotFlowCallbackContext,
 ): Promise<boolean> {
-  const {
-    data,
-    callbackId,
-    botToken,
-    chatId,
-    messageId,
-    userId,
-    timezone,
-    locale,
-    t,
-  } = ctx;
+  const { data, callbackId, botToken, chatId, messageId, userId, timezone, t } =
+    ctx;
   if (data.startsWith("measure_done:")) {
     // mark a Vorsorge/measurement reminder done; satisfy the
     // cadence via the shared primitive.

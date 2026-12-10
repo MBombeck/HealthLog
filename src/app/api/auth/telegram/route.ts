@@ -76,12 +76,14 @@ export const POST = apiHandler(async (request: NextRequest) => {
     60 * 60 * 1000,
   );
   if (!rl.allowed) {
-    return apiError("Too many attempts", 429, { errorCode: "rate_limited" });
+    return apiError("Too many attempts", 429, {
+      errorCode: "auth.telegram.rate_limited",
+    });
   }
 
   const parsed = await parseJsonBody(request, bodySchema, {
     maxBytes: 16 * 1024,
-    errorCode: "invalid_init_data",
+    errorCode: "auth.telegram.init_data_invalid",
     message: "Invalid initData",
   });
   if (!parsed.ok) return parsed.error;
@@ -90,12 +92,12 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const authDate = Number(params.get("auth_date") ?? 0);
   if (!Number.isFinite(authDate) || authDate <= 0) {
     return apiError("Missing auth_date", 422, {
-      errorCode: "invalid_init_data",
+      errorCode: "auth.telegram.init_data_invalid",
     });
   }
   if (Date.now() / 1000 - authDate > MAX_AUTH_AGE_SECONDS) {
     return apiError("initData has expired", 401, {
-      errorCode: "stale_init_data",
+      errorCode: "auth.telegram.init_data_stale",
     });
   }
 
@@ -104,12 +106,12 @@ export const POST = apiHandler(async (request: NextRequest) => {
     telegramUser = JSON.parse(params.get("user") ?? "{}") as TelegramInitUser;
   } catch {
     return apiError("Unreadable user payload", 422, {
-      errorCode: "invalid_init_data",
+      errorCode: "auth.telegram.init_data_invalid",
     });
   }
   if (telegramUser.id === undefined) {
     return apiError("No user in initData", 422, {
-      errorCode: "invalid_init_data",
+      errorCode: "auth.telegram.init_data_invalid",
     });
   }
   const chatId = String(telegramUser.id);
@@ -143,7 +145,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   if (!matched) {
     annotate({ action: { name: "auth.telegram_webapp.rejected" } });
     return apiError("Unknown Telegram account", 401, {
-      errorCode: "telegram_not_linked",
+      errorCode: "auth.telegram.not_linked",
     });
   }
 

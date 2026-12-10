@@ -75,13 +75,13 @@ describe("as-needed compliance exclusion — source pins (v1.16.11, #316)", () =
   }
 
   it("the reminder tick carries the same predicate", () => {
-    const source = readFileSync(
-      resolve(
-        process.cwd(),
-        "src/lib/jobs/reminder/medication-reminder-check.ts",
-      ),
-      "utf8",
-    );
-    expect(hasExcludingFindMany(source)).toBe(true);
+    // The tick reads its medications through `remindable-medications.ts`, so
+    // the predicate holds either in the tick itself or in the module it
+    // delegates that read to.
+    const sources = [
+      "src/lib/jobs/reminder/medication-reminder-check.ts",
+      "src/lib/jobs/reminder/remindable-medications.ts",
+    ].map((file) => readFileSync(resolve(process.cwd(), file), "utf8"));
+    expect(sources.some(hasExcludingFindMany)).toBe(true);
   });
 });

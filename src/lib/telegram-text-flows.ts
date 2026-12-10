@@ -5,16 +5,13 @@
  * and falls through to the menu and the Coach agent when none claims it.
  */
 import { textEquals } from "@/lib/db-like";
-import { prisma } from "@/lib/db";
 import type { Locale } from "@/lib/i18n/config";
 import type { getServerTranslator } from "@/lib/i18n/server-translator";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { GREETING_WORDS } from "@/lib/telegram-bare-words";
-import { isTelegramCapturableType } from "@/lib/measurements/create-from-telegram";
 import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import { sendTelegramMessage } from "@/lib/telegram";
 import { markMedicationTaken } from "@/lib/telegram-dose-writes";
-import { replyWithAgent } from "@/lib/telegram-agent";
 import { sendEveningDigest } from "@/lib/telegram-digest";
 import {
   findTelegramDoseMedication,
@@ -116,7 +113,6 @@ export async function handleIntakeText(ctx: TextFlowContext): Promise<boolean> {
   const { text, locale, t, botToken, chatId, message, updateId } = ctx;
   const user = ctx.user;
   const userId = user.id;
-  const timezone = user.timezone;
   const userMsgId = message?.message_id;
   const nameInput = text.replace(intakeKeyword, "").trim();
 

@@ -300,10 +300,7 @@ export async function handleReminderCheck(
         // `lastIntakeAt` for a rolling cadence, a calendar one ignores it.
         // Failures read as "never logged", so a flaky DB does not
         // suppress reminders.
-        const { hasRollingSchedule, lastIntakeAt } = await rollingAnchors(
-          prisma,
-          med,
-        );
+        const { lastIntakeAt } = await rollingAnchors(prisma, med);
         const canonicalSchedules = sortedSchedules.map(buildCanonicalSchedule);
         const recurrenceCtx = buildRecurrenceContext({
           medication: med,
@@ -383,7 +380,7 @@ export async function handleReminderCheck(
             : null;
         });
 
-        const { snoozeRunning, heldNextWindowStart } = heldSlotFor({
+        const { heldNextWindowStart } = heldSlotFor({
           med,
           schedules: sortedSchedules,
           canonicalSchedules,

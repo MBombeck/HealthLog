@@ -1,4 +1,3 @@
-import { textEquals } from "@/lib/db-like";
 import {
   handleDigestCommand,
   handleGreeting,
@@ -46,7 +45,6 @@ import {
   deleteDigestMessage,
   dosesNaggedOn,
   markDosesTaken,
-  sendEveningDigest,
 } from "@/lib/telegram-digest";
 import {
   isTelegramCapturableType,
@@ -59,7 +57,7 @@ import {
   listTelegramDoseMedications,
 } from "@/lib/telegram-dose-medications";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
-import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
+import { HELP_WORDS } from "@/lib/telegram-bare-words";
 import {
   markMedicationSkipped,
   markMedicationTaken,

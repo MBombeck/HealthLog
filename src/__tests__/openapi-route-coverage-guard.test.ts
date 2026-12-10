@@ -219,7 +219,6 @@ interface Exemption {
  */
 const UNPUBLISHED: Readonly<Record<string, Exemption>> = {
   "/api/auth/telegram": { kind: "shippedClientChannel", methods: ["POST"] },
-  "/api/workouts/{id}/fit": { kind: "shippedClientChannel", methods: ["GET"] },
   "/api/admin/ai-quality": { kind: "adminConsole", methods: ["GET"] },
   "/api/admin/ai-settings": { kind: "adminConsole", methods: ["GET", "PUT"] },
   "/api/admin/app-logs": { kind: "adminConsole", methods: ["GET"] },
@@ -494,6 +493,16 @@ describe("every route is published, unpublished, or retired", () => {
       undocumented,
       "these routes answer requests and no client can read what they answer with",
     ).toEqual([]);
+  });
+
+  it("every exemption states a reason that exists", () => {
+    // `REASONS` is keyed by kind and `ExemptionKind` is derived from it, so a
+    // typo in an entry fails here before it reaches the schema. Read as a
+    // value rather than only as a type, which keeps the table from being an
+    // unused binding.
+    for (const [path, exemption] of Object.entries(UNPUBLISHED)) {
+      expect(REASONS, path).toHaveProperty(exemption.kind);
+    }
   });
 
   it("the exemption list names routes that exist", () => {
