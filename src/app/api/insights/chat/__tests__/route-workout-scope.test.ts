@@ -7,11 +7,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * Three contracts are pinned here, in order of how much they would cost if
  * they broke:
  *
- *  1. SNAPSHOT-ONCE. The workout evidence is read and pinned on the FIRST turn
- *     only. If a later turn rebuilt it, per-turn work would grow with the
- *     conversation — which is exactly the cost the snapshot-once design
- *     removed. The multi-turn case asserts the workout read fires exactly once
- *     across a conversation that keeps sending the id.
+ *  1. EVERY TURN. Provider calls are stateless, so the workout a conversation
+ *     was opened from is kept on the conversation and its evidence rides every
+ *     turn, the pace and the elevation gain included. A follow-up question
+ *     about the same workout is answered from its figures, not without them.
+ *     A workout id a client sends on a later turn never rebinds a
+ *     conversation: only the one it was opened from counts.
  *  2. TENANCY. The row is narrowed by `{ id, userId }`. Another user's workout
  *     id therefore resolves to nothing, and the conversation proceeds on the
  *     standard snapshot rather than leaking a foreign session's numbers.
@@ -61,6 +62,18 @@ vi.mock("@/lib/auth/audit", () => ({ auditLog: vi.fn() }));
  * The workout row belongs to `u1`. The mock enforces the tenancy narrow the
  * way Postgres would: a `where` naming a different `userId` finds nothing.
  */
+/** The workout the stored conversation was opened from, if any. */
+const { conversationFindFirst, storedConversation } = vi.hoisted(() => {
+  const storedConversation: { workoutId: string | null } = { workoutId: null };
+  return {
+    storedConversation,
+    conversationFindFirst: vi.fn(async () => ({
+      id: "c1",
+      workoutId: storedConversation.workoutId,
+    })),
+  };
+});
+
 const { workoutFindFirst } = vi.hoisted(() => ({
   workoutFindFirst: vi.fn(
     async ({ where }: { where: { id: string; userId: string } }) =>
@@ -94,7 +107,7 @@ vi.mock("@/lib/db", () => ({
         dateOfBirth: null,
       })),
     },
-    coachConversation: { findFirst: vi.fn(async () => ({ id: "c1" })) },
+    coachConversation: { findFirst: conversationFindFirst },
     workout: { findFirst: workoutFindFirst },
   },
 }));
@@ -164,12 +177,15 @@ vi.mock("@/lib/ai/ai-budgets", async (importOriginal) => ({
   AI_BUDGETS: { coach: { maxTokens: 1500, temperature: 0.4 } },
 }));
 
-const { fetchConversationWithMessages } = vi.hoisted(() => ({
-  fetchConversationWithMessages: vi.fn(),
-}));
+const { fetchConversationWithMessages, createConversation } = vi.hoisted(
+  () => ({
+    fetchConversationWithMessages: vi.fn(),
+    createConversation: vi.fn(async () => ({ id: "c1" })),
+  }),
+);
 vi.mock("@/lib/ai/coach/persistence", () => ({
   appendMessage: vi.fn(async () => ({ id: "m1" })),
-  createConversation: vi.fn(async () => ({ id: "c1" })),
+  createConversation,
   fetchConversationWithMessages,
   listConversations: vi.fn(),
 }));
@@ -297,6 +313,7 @@ beforeEach(() => {
     tokensSpent: 0,
   });
   isModuleEnabled.mockResolvedValue(true);
+  storedConversation.workoutId = null;
 });
 
 describe("coach chat — workout scope, first turn", () => {
@@ -379,8 +396,45 @@ describe("coach chat — workout scope, tenancy", () => {
   });
 });
 
-describe("coach chat — workout scope preserves snapshot-once", () => {
-  it("does NOT read the workout again on a follow-up turn", async () => {
+describe("coach chat — workout scope on later turns", () => {
+  it("keeps the workout a conversation is opened from", async () => {
+    withPriorTurns(0);
+    await postAndDrain({ message: "Why was that hard?", workoutId: "w1" });
+
+    expect(createConversation).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "u1", workoutId: "w1" }),
+    );
+  });
+
+  it("carries pace and elevation gain on a second turn", async () => {
+    storedConversation.workoutId = "w1";
+    withPriorTurns(2);
+    // The web client sends the launch id on the first turn only.
+    await postAndDrain({ conversationId: "c1", message: "And my pace?" });
+
+    const prompt = lastUserPrompt();
+    expect(prompt).toContain("thisWorkout");
+    // 2400 s over 7.2 km is 5:33 per kilometre, the stats card's reading.
+    expect(prompt).toContain(
+      '"avgPace":{"minutes":5,"seconds":33,"unit":"min/km"}',
+    );
+    expect(prompt).toContain('"elevationGain":{"value":62,"unit":"m"}');
+    expect(workoutFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "w1", userId: "u1" } }),
+    );
+  });
+
+  it("carries the evidence on every turn of a long conversation", async () => {
+    storedConversation.workoutId = "w1";
+    for (let prior = 2; prior <= 10; prior += 2) {
+      withPriorTurns(prior);
+      await postAndDrain({ conversationId: "c1", message: "and?" });
+      expect(lastUserPrompt()).toContain('"elevationGain"');
+    }
+    expect(workoutFindFirst).toHaveBeenCalledTimes(5);
+  });
+
+  it("never rebinds a conversation to a workout sent on a later turn", async () => {
     withPriorTurns(2);
     await postAndDrain({
       conversationId: "c1",
@@ -388,27 +442,17 @@ describe("coach chat — workout scope preserves snapshot-once", () => {
       workoutId: "w1",
     });
 
-    // The evidence was pinned on turn 1; re-reading it here would be per-turn
-    // work that grows with the conversation.
     expect(workoutFindFirst).not.toHaveBeenCalled();
     expect(lastUserPrompt()).not.toContain("thisWorkout");
   });
 
-  it("reads the workout exactly once across a ten-turn conversation", async () => {
-    // Turn 1 creates the thread; every later turn keeps sending the id (a
-    // client that never drops it is the adversarial case for this invariant).
-    withPriorTurns(0);
-    await postAndDrain({ message: "Why was that hard?", workoutId: "w1" });
+  it("leaves a later turn unscoped when the workouts module is off", async () => {
+    storedConversation.workoutId = "w1";
+    isModuleEnabled.mockResolvedValueOnce(false);
+    withPriorTurns(2);
+    await postAndDrain({ conversationId: "c1", message: "And my pace?" });
 
-    for (let prior = 2; prior <= 18; prior += 2) {
-      withPriorTurns(prior);
-      await postAndDrain({
-        conversationId: "c1",
-        message: "and?",
-        workoutId: "w1",
-      });
-    }
-
-    expect(workoutFindFirst).toHaveBeenCalledTimes(1);
+    expect(workoutFindFirst).not.toHaveBeenCalled();
+    expect(lastUserPrompt()).not.toContain("thisWorkout");
   });
 });
