@@ -9431,7 +9431,11 @@
         "failed": "테스트 푸시를 보내지 못했습니다",
         "noDevice": "아직 릴레이를 쓰는 기기가 없으니, 먼저 iPhone의 HealthLog 앱에서 릴레이를 켜세요.",
         "line": "{device}: 릴레이 응답 {answer}, 전달 {delivery}",
-        "unsigned": "서명된 응답 없음 (연결 불가 또는 검증 실패)"
+        "unsigned": "서명된 응답 없음 (연결 불가 또는 검증 실패)",
+        "delivered": "{device}: 릴레이에 전달됨 {delivered}, {opened}",
+        "opened": "기기에서 열림 {time}",
+        "notOpened": "기기에서 아직 열리지 않음",
+        "pending": "{device}: 전달 {delivery}"
       },
       "rotate": {
         "button": "릴레이 키 교체",

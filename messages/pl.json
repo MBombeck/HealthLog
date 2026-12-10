@@ -9431,7 +9431,11 @@
         "failed": "Nie udało się wysłać testowego pusha",
         "noDevice": "Żadne z twoich urządzeń nie korzysta jeszcze z przekaźnika; najpierw włącz go w aplikacji HealthLog na iPhonie.",
         "line": "{device}: przekaźnik odpowiedział {answer}, dostarczenie {delivery}",
-        "unsigned": "nic podpisanego (niedostępny lub niezweryfikowany)"
+        "unsigned": "nic podpisanego (niedostępny lub niezweryfikowany)",
+        "delivered": "{device}: dostarczono do przekaźnika {delivered}, {opened}",
+        "opened": "otwarto na urządzeniu {time}",
+        "notOpened": "jeszcze nie otwarto na urządzeniu",
+        "pending": "{device}: dostarczenie {delivery}"
       },
       "rotate": {
         "button": "Odnów klucz przekaźnika",

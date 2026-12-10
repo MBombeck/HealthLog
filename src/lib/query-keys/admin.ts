@@ -67,6 +67,8 @@ export const adminKeys = {
   adminRecoveryReadiness: () => ["admin", "recovery-readiness"] as const,
   /** The push relay switch, its state and the one-time notice. */
   adminPushRelay: () => ["admin", "push-relay"] as const,
+  /** The calling admin's last relay test push and its device receipts. */
+  adminPushRelayTest: () => ["admin", "push-relay", "test"] as const,
   /** The calling admin's own notification diagnostic (devices, channels). */
   adminNotificationDiagnostic: () =>
     ["admin", "notifications", "diagnostic"] as const,

@@ -158,8 +158,10 @@ code again, also not after an update or a relay restore.
 The relay card has **Send test push**: one harmless sealed notification to
 each of your own devices that use the relay. The card shows what the relay
 answered, verified against its pinned signing key, and whether the push was
-accepted for delivery. Use it after turning the relay on, after an update, or
-when someone says notifications stopped.
+accepted for delivery. Once you open the notification, the app reports it
+the next time it syncs, and the card adds when the push was opened on that
+device. Use it after turning the relay on, after an update, or when someone
+says notifications stopped.
 
 Your server signs every relay request with its own instance key. It replaces
 that key every 30 days through the relay's rotation endpoint, and **Rotate
