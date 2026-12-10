@@ -22,7 +22,7 @@ import { prisma } from "@/lib/db";
 import {
   RANKED_TYPES,
   buildSourceRankCase,
-  oneExternalWriterPerDayText,
+  oneExternalWriterPerHourText,
 } from "@/lib/analytics/source-rank-sql";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
@@ -189,9 +189,8 @@ async function readSourceDays(
       AND "deleted_at" IS NULL
       AND "measured_at" >= $2
       AND "measured_at" < $3
-      AND ${oneExternalWriterPerDayText({
+      AND ${oneExternalWriterPerHourText({
         alias: "m",
-        day: `date_trunc('day', m."measured_at")`,
         scope: `m."user_id" = $1 AND m."type" = '${type}'::"measurement_type" AND m."measured_at" >= $2 AND m."measured_at" < $3`,
         types: [type],
       })}

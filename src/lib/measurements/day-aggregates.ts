@@ -33,7 +33,7 @@ import { MS_PER_DAY } from "@/lib/time-constants";
 import { dayWeightedRowsSql } from "@/lib/measurements/day-mean";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import {
-  oneExternalWriterPerDaySql,
+  oneExternalWriterPerHourSql,
   sourceRankOfTypeSql,
 } from "@/lib/analytics/source-rank-sql";
 
@@ -213,9 +213,8 @@ export async function readDayAggregates(
         AND m."measured_at" >= ${opts.since}
         ${until}
         ${range}
-        AND ${oneExternalWriterPerDaySql({
+        AND ${oneExternalWriterPerHourSql({
           alias: "m",
-          day: Prisma.sql`to_char(${readingWallSql("m", timeZone)}, 'YYYY-MM-DD')`,
           scope: Prisma.sql`m."user_id" = ${opts.userId}
             AND m."type" = ${opts.type}::measurement_type
             AND m."measured_at" >= ${opts.since}
@@ -386,9 +385,8 @@ export async function readSourceDayAggregates(opts: {
         AND m."type" IN (${types})
         AND m."deleted_at" IS NULL
         AND m."measured_at" >= ${opts.since}
-        AND ${oneExternalWriterPerDaySql({
+        AND ${oneExternalWriterPerHourSql({
           alias: "m",
-          day: Prisma.sql`to_char(${readingWallSql("m", timeZone)}, 'YYYY-MM-DD')`,
           scope: Prisma.sql`m."user_id" = ${opts.userId}
             AND m."type" IN (${types})
             AND m."measured_at" >= ${opts.since}`,

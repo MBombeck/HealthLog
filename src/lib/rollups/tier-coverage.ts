@@ -9,7 +9,7 @@
 import { prisma } from "@/lib/db";
 import { Prisma, type MeasurementType } from "@/generated/prisma/client";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
-import { oneExternalWriterPerDaySql } from "@/lib/analytics/source-rank-sql";
+import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
 
 /**
  * The types the DAY tier may answer for from `tierFrom` on: those it matches
@@ -26,11 +26,10 @@ export async function readTierCoveredTypes(
   types: readonly MeasurementType[],
   tierFrom: Date,
 ): Promise<Array<{ type: string }>> {
-  // The tier keeps one EXTERNAL token per summed day (#1940), so the live
+  // The tier keeps one EXTERNAL token per summed hour (#1940), so the live
   // counts it is checked against do too. One scope for the whole statement.
-  const pick = oneExternalWriterPerDaySql({
+  const pick = oneExternalWriterPerHourSql({
     alias: "m",
-    day: Prisma.sql`date_trunc('day', m."measured_at")`,
     scope: Prisma.sql`m."user_id" = ${userId}
       AND m."type" = ANY(${[...types]}::measurement_type[])
       AND m."measured_at" >= date_trunc('day', ${tierFrom}::timestamp)`,

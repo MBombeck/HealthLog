@@ -63,7 +63,7 @@ import {
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import {
-  keepOneExternalWriterPerDay,
+  keepOneExternalWriterPerHour,
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
@@ -843,11 +843,11 @@ function buildCumulativeDailySeries(
   const metricKey = metricKeyForType(type);
   const picked = rows.map((r) => ({ ...r, measuredAt: r.at, type }));
   const dayOf = (d: Date) => userDayKey(d, tz);
-  // No ladder: every source counts, one EXTERNAL token a day (#1940).
+  // No ladder: every source counts, one EXTERNAL token an hour (#1940).
   const canonicalRows = metricKey
     ? pickCanonicalSourceRows(picked, metricKey, priorityJson, dayOf)
         .canonicalRows
-    : keepOneExternalWriterPerDay(picked, dayOf);
+    : keepOneExternalWriterPerHour(picked);
 
   const byDay = new Map<string, number>();
   for (const row of canonicalRows) {

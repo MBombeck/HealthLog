@@ -43,7 +43,7 @@ import {
   readHourCells,
 } from "@/lib/measurements/dense-bucket-read";
 import {
-  keepOneExternalWriterPerDay,
+  keepOneExternalWriterPerHour,
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
@@ -90,11 +90,8 @@ async function pickDaySource(
   const metricKey = metricKeyForType(type);
   const kept =
     metricKey === null || !isSourceRankedType(type) || rows.length === 0
-      ? // No ladder: every source counts, one EXTERNAL token a day (#1940).
-        keepOneExternalWriterPerDay(
-          rows.map((r) => ({ ...r, type })),
-          (d) => userDayKey(d, timeZone),
-        )
+      ? // No ladder: every source counts, one EXTERNAL token an hour (#1940).
+        keepOneExternalWriterPerHour(rows.map((r) => ({ ...r, type })))
       : pickCanonicalSourceRows(
           rows.map((r) => ({ ...r, type })),
           metricKey,
@@ -180,7 +177,7 @@ async function readWindowReadings(
     // `bySource` names every cell's source.
     source: c.source!,
     deviceType: c.deviceType,
-    // The cell read already kept one EXTERNAL token per day (#1940).
+    // The cell read already kept one EXTERNAL token per hour (#1940).
     ingestTokenId: null,
   }));
 }

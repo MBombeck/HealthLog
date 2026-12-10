@@ -16,7 +16,7 @@ import {
 } from "@/generated/prisma/client";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import {
-  keepOneExternalWriterPerDay,
+  keepOneExternalWriterPerHour,
   pickCumulativeDaySum,
 } from "@/lib/measurements/cumulative-day-sum";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -84,7 +84,7 @@ export async function readActivityDays(args: {
   const workouts = read.workouts;
   // Two bridges sending one day's steps keep one of them (#1940), the pick
   // the SQL day readers and the rollup tier make.
-  const rows = keepOneExternalWriterPerDay(read.rows, dayOf);
+  const rows = keepOneExternalWriterPerHour(read.rows);
 
   // DAY rollups are UTC buckets and have already summed all devices for a
   // source. Neither the user's local-day boundary nor Watch/phone

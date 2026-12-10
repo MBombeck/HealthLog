@@ -47,7 +47,7 @@ export interface NewestPerTypeRow {
   measuredAt: Date;
   source: MeasurementSource;
   deviceType: string | null;
-  /** The access token of an `EXTERNAL` row: a summed day keeps one (#1940). */
+  /** The access token of an `EXTERNAL` row: a summed hour keeps one (#1940). */
   ingestTokenId: string | null;
   sleepStage: SleepStage | null;
   /** A sleep row's externalId (the session it was recorded in); null otherwise. */

@@ -1,13 +1,15 @@
--- Summed day totals from two EXTERNAL access tokens: one writer per day.
+-- Summed day totals from two EXTERNAL access tokens: one writer per hour.
 --
 -- Two bridges sending the same day's steps (or active energy, distance, any
 -- summed day type) through two access tokens were added together, because
 -- the rollup writer folds every EXTERNAL reading of a day into one row. The
--- writer now keeps one token per UTC day for the summed types (#1940, see
+-- writer now keeps one token per hour for the summed types (#1940, see
 -- `src/lib/analytics/source-rank-sql.ts`). Stored rows are not
 -- rewritten on their own: the boot backfill and the write hooks refold only
 -- missing or touched days, so a day folded before this release would keep
--- the sum until a write touched it.
+-- the sum until a write touched it. The pick is per hour: within an hour
+-- the token with the larger total is kept, so a double-reported day reads
+-- once while a handover day keeps both halves.
 --
 -- This migration marks those days for the existing full fold instead of
 -- recomputing them here. It clears the reading extremes of the EXTERNAL DAY
@@ -20,6 +22,9 @@
 -- Scope: every type, not only the summed ones. A refold of a day that is not
 -- a sum writes the same values again, so a wider mark costs a fold and
 -- changes nothing, and the list of summed types stays in code only.
+--
+-- Bounded to the fold window (`ROLLUP_FOLD_WINDOW_MS`, 5 x 365 days): the
+-- fold rewrites nothing older, and the discovery only looks inside it.
 --
 -- Idempotent: a rerun marks the same rows, which the next fold fills again.
 -- Reversibility (down): nothing to undo; the fold restores the columns.
@@ -43,6 +48,7 @@ BEGIN
       WHERE m."source" = 'EXTERNAL'::"measurement_source"
         AND m."ingest_token_id" IS NOT NULL
         AND m."deleted_at" IS NULL
+        AND m."measured_at" >= (now() AT TIME ZONE 'UTC') - interval '1825 days'
       GROUP BY 1, 2, 3
       HAVING COUNT(DISTINCT m."ingest_token_id") > 1
     ) d

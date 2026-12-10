@@ -26,7 +26,7 @@
  */
 import { prisma } from "@/lib/db";
 import { Prisma, type MeasurementType } from "@/generated/prisma/client";
-import { oneExternalWriterPerDaySql } from "@/lib/analytics/source-rank-sql";
+import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
 import {
   recomputeBucketsForKeys,
   ROLLUP_FOLD_WINDOW_MS,
@@ -85,12 +85,11 @@ export async function readDisagreeingDays(
         AND l."deleted_at" IS NULL
         AND l."measured_at" >= t.day
         AND l."measured_at" < t.day + interval '1 day'
-        -- The tier keeps one EXTERNAL token per summed day (#1940); so does
+        -- The tier keeps one EXTERNAL token per summed hour (#1940); so does
         -- the live side. The pick's scope is the fold window, not the
         -- touched day, so it is read once for the statement.
-        AND ${oneExternalWriterPerDaySql({
+        AND ${oneExternalWriterPerHourSql({
           alias: "l",
-          day: Prisma.sql`date_trunc('day', l."measured_at")`,
           scope: Prisma.sql`l."user_id" = ${userId}
             AND l."measured_at" >= date_trunc('day', ${edge}::timestamp)`,
         })}

@@ -1,17 +1,16 @@
 /**
- * Summed day totals keep one EXTERNAL access token per day (#1940).
+ * Summed day totals keep one EXTERNAL access token per hour (#1940).
  *
  * Two bridges sending one day's steps through two tokens are two writers of
- * one total. The rule lives in one place, `oneExternalWriterPerDaySql` in
+ * one total. The rule lives in one place, `oneExternalWriterPerHourSql` in
  * `src/lib/analytics/source-rank-sql.ts` (its in-memory twin is
- * `keepOneExternalWriterPerDay`, which `pickCanonicalSourceRows` runs first).
+ * `keepOneExternalWriterPerHour`, which `pickCanonicalSourceRows` runs first).
  * Raw rows reach the in-memory pick only with `ingestTokenId`, because
  * `SourcePickerRow` requires it: a reader that forgets to select it does not
  * compile.
  *
  * What the compiler cannot see is SQL. This guard freezes it: every file
- * whose SQL reads `measurements` and adds values up (`SUM(`) or groups them
- * per source for a JS sum either applies the pick or is listed below with the
+ * whose SQL reads `measurements` and adds values up (`SUM(`) either applies the pick or is listed below with the
  * reason it does not need one. A new reader that sums across tokens fails
  * here until it routes through the pick or a reviewer accepts its reason.
  *
@@ -45,8 +44,6 @@ const EXEMPT: Record<string, string> = {
     "means of dense spot types, never a day sum",
   "lib/doctor-report/dense-buckets.ts":
     "pulse, HRV, SpO2 and glucose buckets, never a day sum",
-  "lib/measurements/list/day-grouped.ts":
-    "groups per token in SQL and picks in pickCanonicalSourceRows / keepOneExternalWriterPerDay",
 };
 
 /** `prisma.measurement.groupBy` sums that are not day totals. */
@@ -68,7 +65,7 @@ function code(rel: string): string {
 
 const READS_MEASUREMENTS = /\bFROM\s+"?measurements"?(\s|$)/;
 const SUMS = /\bSUM\(/;
-const PICKS = /oneExternalWriterPerDay(Sql|Text)\(/;
+const PICKS = /oneExternalWriterPerHour(Sql|Text)\(/;
 
 describe("summed day totals keep one EXTERNAL token", () => {
   it("every SQL reader that sums measurements applies the pick or says why not", () => {
@@ -98,29 +95,26 @@ describe("summed day totals keep one EXTERNAL token", () => {
     }
   });
 
-  it("every grouped sum of measurements groups per token or says why not", () => {
+  it("no grouped Prisma sum of measurements adds up a day total", () => {
+    // `groupBy` cannot group per hour, so it cannot apply the pick; a day
+    // total belongs in SQL with `oneExternalWriterPerHourSql`.
     const grouped = sourceFiles().filter((rel) =>
       /measurement\.groupBy\(\{[\s\S]*?_sum/.test(code(rel)),
     );
     expect(grouped.length).toBeGreaterThan(0);
-    const missing = grouped.filter(
-      (rel) =>
-        !/by:\s*\[[^\]]*"ingestTokenId"/.test(code(rel)) &&
-        !(rel in GROUP_BY_EXEMPT),
-    );
-    expect(missing).toEqual([]);
+    expect(grouped.filter((rel) => !(rel in GROUP_BY_EXEMPT))).toEqual([]);
   });
 
   it("the source picker requires the token on every row", () => {
     const picker = stripComments(
       readSource("src/lib/analytics/source-priority.ts", [
         "interface SourcePickerRow",
-        "keepOneExternalWriterPerDay(",
+        "keepOneExternalWriterPerHour(",
       ]),
     );
     expect(picker).toMatch(
       /interface SourcePickerRow \{[^}]*\bingestTokenId: string \| null;/,
     );
-    expect(picker).toMatch(/keepOneExternalWriterPerDay\(/);
+    expect(picker).toMatch(/keepOneExternalWriterPerHour\(/);
   });
 });

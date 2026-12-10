@@ -13,7 +13,7 @@ import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import {
   buildSourceRankCase,
-  oneExternalWriterPerDaySql,
+  oneExternalWriterPerHourSql,
 } from "@/lib/analytics/source-rank-sql";
 import { dayWeightedRowsSql, foldMeanSql } from "@/lib/measurements/day-mean";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
@@ -67,9 +67,8 @@ function rawArmPick(
   floor: Date | null,
   until: Date | null,
 ): Prisma.Sql {
-  return oneExternalWriterPerDaySql({
+  return oneExternalWriterPerHourSql({
     alias: "x",
-    day: Prisma.sql`date_trunc('day', x."measured_at")`,
     scope: Prisma.sql`x."user_id" = ${userId}
       AND x."type" IN (${Prisma.join(list.map((t) => Prisma.sql`${t}::measurement_type`))})
       ${floor === null ? Prisma.empty : Prisma.sql`AND x."measured_at" >= date_trunc('day', ${floor}::timestamp)`}

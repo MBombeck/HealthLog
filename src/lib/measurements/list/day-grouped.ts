@@ -2,10 +2,8 @@ import { prisma } from "@/lib/db";
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess } from "@/lib/api-response";
-import {
-  keepOneExternalWriterPerDay,
-  metricKeyForType,
-} from "@/lib/measurements/cumulative-day-sum";
+import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { canonicalDailyTimestamp } from "@/lib/measurements/drain-per-sample-cumulative";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -112,7 +110,6 @@ export async function dayGroupedListResponse(
     day_key: string;
     source: MeasurementSource;
     device_type: string | null;
-    ingest_token_id: string | null;
     unit: string;
     total: number;
     n: number;
@@ -128,7 +125,6 @@ export async function dayGroupedListResponse(
         ${localDay} AS day_key,
         m."source"::text AS source,
         m."device_type" AS device_type,
-        m."ingest_token_id" AS ingest_token_id,
         m."unit" AS unit,
         SUM(m."value")::float8 AS total,
         COUNT(*)::int AS n
@@ -136,8 +132,15 @@ export async function dayGroupedListResponse(
       WHERE ${filters}
         AND m."measured_at" >= ${spanStart}
         AND m."measured_at" < ${spanEnd}
-      GROUP BY 1, 2, 3, 4, 5
-      ORDER BY 1, MAX(m."measured_at") DESC, 2, 3, 4, 5
+        AND ${oneExternalWriterPerHourSql({
+          alias: "m",
+          scope: Prisma.sql`${filters}
+            AND m."measured_at" >= ${spanStart}
+            AND m."measured_at" < ${spanEnd}`,
+          types: [type],
+        })}
+      GROUP BY 1, 2, 3, 4
+      ORDER BY 1, MAX(m."measured_at") DESC, 2, 3, 4
     `;
   }
 
@@ -153,13 +156,12 @@ export async function dayGroupedListResponse(
   // ladder (e.g. TIME_IN_DAYLIGHT, FALL_COUNT) has nothing to collapse
   // against — every group passes through unchanged. Each group stands at
   // its day's local noon, so the picker files it under the day SQL cut.
-  // Groups are per token too, and carry their total as the value, so a day
-  // two bridges sent keeps one token's groups (#1940).
+  // The SQL already kept one EXTERNAL token per hour (#1940).
   const groupRows = groups.map((g) => ({
     ...g,
     type,
     deviceType: g.device_type,
-    ingestTokenId: g.ingest_token_id,
+    ingestTokenId: null,
     value: g.total,
     measuredAt: canonicalDailyTimestamp(g.day_key, tz),
   }));
@@ -169,7 +171,7 @@ export async function dayGroupedListResponse(
     ? pickCanonicalSourceRows(groupRows, metricKey, priorityJson, (d) =>
         userDayKey(d, tz),
       ).canonicalRows
-    : keepOneExternalWriterPerDay(groupRows, (d) => userDayKey(d, tz));
+    : groupRows;
 
   // Sum per local day; unit and source come from the day's first kept group
   // so the rendered row carries a sensible label even when sources mix.

@@ -34,7 +34,7 @@ import { isValidTimezone } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
-import { oneExternalWriterPerDaySql } from "@/lib/analytics/source-rank-sql";
+import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
 import { DENSE_INTRADAY_SAMPLE_PREFIX } from "./dense-intraday-sources";
 
 type RawDb = Pick<PrismaClient, "$queryRaw">;
@@ -169,9 +169,8 @@ export function localDayMinuteBucketsSql(opts: {
         AND (m."external_id" IS NULL OR m."external_id" NOT LIKE 'stats:%')
         ${sourceScope}
         ${sampleScope}
-        AND ${oneExternalWriterPerDaySql({
+        AND ${oneExternalWriterPerHourSql({
           alias: "m",
-          day: Prisma.sql`to_char(${readingWallSql("m", timeZone)}, 'YYYY-MM-DD')`,
           scope: Prisma.sql`m."user_id" = ${opts.userId}
             AND m."type" = ${opts.type}::measurement_type
             AND m."measured_at" >= ${wideStart}
@@ -366,9 +365,8 @@ export function hourCellsSql(opts: {
         AND m."type" = ${opts.type}::measurement_type
         AND m."deleted_at" IS NULL
         AND m."measured_at" >= ${opts.since}
-        AND ${oneExternalWriterPerDaySql({
+        AND ${oneExternalWriterPerHourSql({
           alias: "m",
-          day: Prisma.sql`to_char(${readingWallSql("m", timeZone)}, 'YYYY-MM-DD')`,
           scope: Prisma.sql`m."user_id" = ${opts.userId}
             AND m."type" = ${opts.type}::measurement_type
             AND m."measured_at" >= ${opts.since}`,

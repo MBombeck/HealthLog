@@ -29,7 +29,7 @@ import { utcBucketEnd } from "@/lib/rollups/measurement-read";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { readTierCoveredTypes } from "@/lib/rollups/tier-coverage";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
-import { oneExternalWriterPerDaySql } from "@/lib/analytics/source-rank-sql";
+import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
 import { closedBlockKeyPart } from "@/lib/cache/closed-block";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
 
@@ -48,7 +48,7 @@ function countOf(
   since: Date | null,
   until: Date | null,
 ): Prisma.Sql {
-  // The tier keeps one EXTERNAL token per summed day (#1940), so a live count
+  // The tier keeps one EXTERNAL token per summed hour (#1940), so a live count
   // beside it does too. The pick reads whole UTC days of the listed types,
   // uncorrelated, so it runs once for the statement.
   return Prisma.sql`(SELECT COUNT(*) FROM (
@@ -57,9 +57,8 @@ function countOf(
       ${liveTypeDescent(userId, Prisma.sql`mt."type"::measurement_type`, "newest", since, until)}
       LIMIT (SELECT 2147483647::int)
     ) x
-    WHERE ${oneExternalWriterPerDaySql({
+    WHERE ${oneExternalWriterPerHourSql({
       alias: "x",
-      day: Prisma.sql`date_trunc('day', x."measured_at")`,
       scope: Prisma.sql`x."user_id" = ${userId}
         AND x."type" = ANY(${[...types]}::measurement_type[])
         ${since === null ? Prisma.empty : Prisma.sql`AND x."measured_at" >= date_trunc('day', ${since}::timestamp)`}

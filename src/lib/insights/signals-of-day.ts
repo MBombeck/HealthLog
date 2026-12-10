@@ -26,7 +26,7 @@ import type {
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
 import {
-  keepOneExternalWriterPerDay,
+  keepOneExternalWriterPerHour,
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
 import { dayValue } from "@/lib/measurements/day-mean";
@@ -406,10 +406,9 @@ export function canonicalSignalRows<
     const rows = byType(type);
     const metricKey = metricKeyForType(type as MeasurementType);
     if (!metricKey || !isSourceRankedType(type as MeasurementType)) {
-      // No ladder: every source counts, one EXTERNAL token a day (#1940).
-      return keepOneExternalWriterPerDay(
+      // No ladder: every source counts, one EXTERNAL token an hour (#1940).
+      return keepOneExternalWriterPerHour(
         rows.map((r) => ({ ...r, type: type as MeasurementType })),
-        (d) => userDayKey(d, tz),
       );
     }
     return pickCanonicalSourceRows(rows, metricKey, sourcePriority, (d) =>

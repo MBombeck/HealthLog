@@ -23,7 +23,7 @@ import {
   RANKED_TYPES,
   buildSourceRankCase,
   canonicalMeasurementsFrom,
-  oneExternalWriterPerDayText,
+  oneExternalWriterPerHourText,
 } from "@/lib/analytics/source-rank-sql";
 import { instantLiteralSql } from "@/lib/analytics/request-clock-sql";
 
@@ -44,9 +44,8 @@ export function seriesRowsFrom(
         WHERE mm."user_id" = $1
           AND mm."type" = '${type}'::"measurement_type"
           AND mm."deleted_at" IS NULL
-          AND ${oneExternalWriterPerDayText({
+          AND ${oneExternalWriterPerHourText({
             alias: "mm",
-            day: `date_trunc('day', mm."measured_at")`,
             scope: `mm."user_id" = $1 AND mm."type" = '${type}'::"measurement_type"`,
             types: [type],
           })}

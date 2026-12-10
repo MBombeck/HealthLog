@@ -27,7 +27,7 @@ import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
 import { readTieredRollupSeries } from "@/lib/rollups/measurement-read-wmy";
 import {
   buildSourceRankCase,
-  oneExternalWriterPerDaySql,
+  oneExternalWriterPerHourSql,
 } from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
 import { isValidTimezone } from "@/lib/tz/format";
@@ -477,9 +477,8 @@ export async function readLiveBuckets(opts: {
         ${typeFilter}
         ${sourceFilter}
         ${clock.filter}
-        AND ${oneExternalWriterPerDaySql({
+        AND ${oneExternalWriterPerHourSql({
           alias: "m",
-          day: Prisma.sql`date_trunc('day', ${clock.local})`,
           scope: Prisma.sql`m."user_id" = ${userId}
             AND m."measured_at" >= ${from}
             AND m."measured_at" <= ${to}

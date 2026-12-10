@@ -1,12 +1,13 @@
 /**
  * Summed day totals from two EXTERNAL access tokens (#1940), against Postgres.
  *
- * Two bridges sending the same day's steps through two tokens are two writers
- * of one total. Every day reader keeps one of them (the larger day total,
- * then the smaller token id) and the rollup tier folds the same pick, so the
- * day reads as one writer's total on the rollup path and on every live path,
- * never as the sum of both. A row without a token is kept as before, and one
- * bridge sending the same batch twice still reads once.
+ * Two bridges sending the same steps through two tokens are two writers of
+ * one total. Every reader keeps one token per hour (the larger total in the
+ * hour, then the smaller token id) and the rollup tier folds the same pick,
+ * so a double-reported day reads once on the rollup path and on every live
+ * path, while a handover day (one bridge until noon, the other from noon)
+ * keeps both halves. A row without a token is kept as before, and one bridge
+ * sending the same batch twice still reads once.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -57,11 +58,16 @@ beforeEach(async () => {
   });
 });
 
-/** Step samples of one bridge, each an hour long, ids prefixed per bridge. */
+/**
+ * Step samples of one bridge inside the given hours, ids prefixed per bridge.
+ * Each bridge samples at its own minute (`at`), as two apps do: two rows of
+ * one source at the same instant are one reading, not two writers.
+ */
 async function sendSteps(
   auth: BearerFixture,
   prefix: string,
   samples: Array<{ hour: number; value: number }>,
+  at = prefix === "b" ? "30" : "00",
 ) {
   const res = await callRoute(batchMeasurements, {
     method: "POST",
@@ -73,8 +79,8 @@ async function sendSteps(
           hkIdentifier: "HKQuantityTypeIdentifierStepCount",
           value,
           unit: "count",
-          startDate: `${DAY}T${hh}:00:00.000Z`,
-          endDate: `${DAY}T${hh}:59:00.000Z`,
+          startDate: `${DAY}T${hh}:${at}:00.000Z`,
+          endDate: `${DAY}T${hh}:${at}:00.000Z`,
           externalId: `${prefix}-${hh}`,
         };
       }),
@@ -189,15 +195,16 @@ function expectEvery(totals: Record<string, number>, expected: number) {
 }
 
 describe("summed day totals from two EXTERNAL tokens", () => {
-  it("reads one bridge's day, not the sum, on the rollup and every live path", async () => {
+  it("reads a double-reported day once, hour by hour, on the rollup and every live path", async () => {
     await sendSteps(first, "a", [
       { hour: 8, value: 3000 },
       { hour: 12, value: 3000 },
       { hour: 18, value: 2000 },
     ]);
     await sendSteps(second, "b", [
-      { hour: 9, value: 4000 },
-      { hour: 17, value: 3500 },
+      { hour: 8, value: 2900 },
+      { hour: 12, value: 3100 },
+      { hour: 18, value: 1500 },
     ]);
 
     const tokens = await prisma.measurement.groupBy({
@@ -207,17 +214,37 @@ describe("summed day totals from two EXTERNAL tokens", () => {
     });
     expect(tokens).toHaveLength(2);
 
-    // Bridge A carries the larger day (8000 against 7500) and is kept.
-    expectEvery(await dayTotals(), 8000);
+    // Each hour keeps its larger token: 3000 + 3100 + 2000, not 15500.
+    expectEvery(await dayTotals(), 8100);
   });
 
-  it("keeps the other bridge when it carries the larger day", async () => {
-    await sendSteps(first, "a", [{ hour: 8, value: 2000 }]);
-    await sendSteps(second, "b", [
-      { hour: 9, value: 4000 },
-      { hour: 17, value: 3500 },
-    ]);
-    expectEvery(await dayTotals(), 7500);
+  it("adds up a handover day: one bridge until noon, the other from noon", async () => {
+    await sendSteps(
+      first,
+      "a",
+      [6, 7, 8, 9, 10, 11].map((hour) => ({ hour, value: 500 })),
+    );
+    await sendSteps(
+      second,
+      "b",
+      [12, 13, 14, 15, 16, 17].map((hour) => ({ hour, value: 600 })),
+    );
+    expectEvery(await dayTotals(), 3000 + 3600);
+  });
+
+  it("keeps the larger token only in the hours both cover", async () => {
+    // A 08-11, B 10-13: A alone 08-09, B wins 10-11, B alone 12-13.
+    await sendSteps(
+      first,
+      "a",
+      [8, 9, 10, 11].map((hour) => ({ hour, value: 300 })),
+    );
+    await sendSteps(
+      second,
+      "b",
+      [10, 11, 12, 13].map((hour) => ({ hour, value: 400 })),
+    );
+    expectEvery(await dayTotals(), 2 * 300 + 4 * 400);
   });
 
   it("stays idempotent when one bridge sends the same batch twice", async () => {
@@ -232,7 +259,7 @@ describe("summed day totals from two EXTERNAL tokens", () => {
 
   it("keeps rows without a token as before, beside the kept bridge", async () => {
     await sendSteps(first, "a", [{ hour: 8, value: 3000 }]);
-    await sendSteps(second, "b", [{ hour: 9, value: 1000 }]);
+    await sendSteps(second, "b", [{ hour: 8, value: 1000 }]);
     // A reading from before tokens were stored on the row.
     await prisma.measurement.create({
       data: {
@@ -252,7 +279,7 @@ describe("summed day totals from two EXTERNAL tokens", () => {
 describe("migration 0670", () => {
   it("marks the EXTERNAL day rows of a two-token day for the full fold, and nothing else", async () => {
     await sendSteps(first, "a", [{ hour: 8, value: 3000 }]);
-    await sendSteps(second, "b", [{ hour: 9, value: 1000 }]);
+    await sendSteps(second, "b", [{ hour: 8, value: 1000 }]);
     // A day only one bridge wrote.
     await prisma.measurement.create({
       data: {

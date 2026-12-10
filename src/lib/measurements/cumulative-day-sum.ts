@@ -201,14 +201,9 @@ export function metricKeyForType(
   }
 }
 
-// ─── one EXTERNAL writer per day ─────────────────────────────
+// ─── one EXTERNAL writer per hour ────────────────────────────
 
-/**
- * Two bridges sending one day's sum through two access tokens are two
- * writers of one total (#1940). The SQL readers keep one of them per day
- * through `oneExternalWriterPerDaySql` (`src/lib/analytics/source-rank-sql.ts`),
- * which holds the rule; this is its in-memory twin.
- */
+const HOUR_MS = 3_600_000;
 
 /** The fields the in-memory pick reads. */
 export interface ExternalWriterRow {
@@ -218,25 +213,21 @@ export interface ExternalWriterRow {
   /** Required, so a reader cannot forget to select it. */
   ingestTokenId: string | null;
   measuredAt: Date;
-  /** A row without a value adds nothing to its token's day total. */
+  /** A row without a value adds nothing to its token's hour total. */
   value?: number | null;
 }
 
 /**
- * The in-memory twin of `oneExternalWriterPerDaySql`, for readers that hold
- * raw rows: drops the readings of every `EXTERNAL` token but the kept one per
- * type and `dayKey` day. Order of the kept rows is preserved.
- *
- * The kept token is the one with the larger day total, then the smaller token
- * id. Two tokens of one source have no priority between them (the ladder ranks
- * sources, not tokens), and a bridge that missed part of the day reports less
- * than one that saw all of it, so the larger total is the one that does not
- * undercount. `pickCanonicalSourceRows` runs this first, so every reader that
- * picks a source per day gets it.
+ * The in-memory twin of `oneExternalWriterPerHourSql`
+ * (`src/lib/analytics/source-rank-sql.ts`, which holds the rule, #1940): per
+ * UTC hour of a summed type, drops the readings of every `EXTERNAL` token but
+ * the one with the larger total in that hour (then the smaller token id), so
+ * a bridge that double-reports is dropped while a handover day keeps both
+ * halves. Order of the kept rows is preserved. `pickCanonicalSourceRows` runs
+ * this first, so every reader that picks a source per day gets it.
  */
-export function keepOneExternalWriterPerDay<T extends ExternalWriterRow>(
+export function keepOneExternalWriterPerHour<T extends ExternalWriterRow>(
   rows: readonly T[],
-  dayKey: (d: Date) => string,
   untypedIsSummed = false,
 ): T[] {
   const totals = new Map<string, Map<string, number>>();
@@ -244,7 +235,7 @@ export function keepOneExternalWriterPerDay<T extends ExternalWriterRow>(
     r.source === "EXTERNAL" &&
     r.ingestTokenId != null &&
     (r.type ? CUMULATIVE_HK_TYPES.has(r.type) : untypedIsSummed)
-      ? `${r.type ?? ""}|${dayKey(r.measuredAt)}`
+      ? `${r.type ?? ""}|${Math.floor(r.measuredAt.getTime() / HOUR_MS)}`
       : null;
   for (const r of rows) {
     const slot = slotOf(r);
@@ -256,7 +247,7 @@ export function keepOneExternalWriterPerDay<T extends ExternalWriterRow>(
     );
     totals.set(slot, perToken);
   }
-  // A day with one token keeps it; only a contested day needs a winner.
+  // An hour with one token keeps it; only a contested hour needs a winner.
   const kept = new Map<string, string>();
   for (const [slot, perToken] of totals) {
     if (perToken.size < 2) continue;

@@ -18,7 +18,7 @@ import type {
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import {
-  keepOneExternalWriterPerDay,
+  keepOneExternalWriterPerHour,
   metricKeyForType,
 } from "@/lib/measurements/cumulative-day-sum";
 import { userDayKey } from "@/lib/tz/resolver";
@@ -130,13 +130,12 @@ export function collapseMeasurementsToCanonical<T extends CanonicalCollapseRow>(
         : metricKeyForType(type as MeasurementType);
     if (!metricKey) {
       // A summed type without a ladder (daylight, mindful minutes) still keeps
-      // one EXTERNAL token per day (#1940); sleep keeps its stages.
+      // one EXTERNAL token per hour (#1940); sleep keeps its stages.
       const kept =
         type === "SLEEP_DURATION"
           ? rows
-          : keepOneExternalWriterPerDay(
+          : keepOneExternalWriterPerHour(
               rows.map((m) => ({ ...m, type: m.type as MeasurementType })),
-              dayKey,
             );
       // Loop, not `push(...rows)` — a sample-dense type's window rows run to
       // six figures and a spread call overflows the stack (v1.28.22 class).

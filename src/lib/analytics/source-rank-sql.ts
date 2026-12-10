@@ -240,9 +240,8 @@ export function canonicalMeasurementsCte(
             AND mm."deleted_at" IS NULL
             ${since}
             ${typeOnly}
-            AND ${oneExternalWriterPerDayText({
+            AND ${oneExternalWriterPerHourText({
               alias: "mm",
-              day: `date_trunc('day', mm."measured_at")`,
               scope: `mm."user_id" = $1 ${since} ${typeOnly}`,
               types: onlyType ? [onlyType] : null,
             })}
@@ -271,24 +270,32 @@ export function canonicalMeasurementsFrom(
 }
 
 /**
- * One writer per day for the summed day totals of `EXTERNAL` (#1940).
+ * One writer per hour for the summed day totals of `EXTERNAL` (#1940).
  *
  * Every `EXTERNAL` row carries the access token it arrived with
- * (`ingestTokenId`). Two bridges sending the same day's steps through two
- * tokens are two writers of one total, not two halves of it, so a day keeps
- * the readings of one token and drops the others. The source pick (the
- * ladder) runs afterwards and is unchanged: the dropped token shares its
- * source with the kept one.
+ * (`ingestTokenId`). Two bridges sending the same steps through two tokens
+ * are two writers of one total, not two halves of it, so their readings must
+ * not be added. But two tokens on one day are not always two copies: on the
+ * day someone switches bridge apps, replaces a phone or adds a second token,
+ * the old one sends until noon and the new one from noon on, and the day's
+ * truth is the sum of both halves.
  *
- * The kept token is the one with the larger total for the day, then the
- * smaller token id. Two tokens of one source have no priority between them
- * (the ladder ranks sources, not tokens), and a bridge that missed part of the
- * day (offline, started late, a phone left at home) reports less than one that
- * saw all of it, so the larger total is the one that does not undercount. It
- * is the sleep writer's tiebreak too, once the ladders cannot separate two
- * writers. The pick looks at the day's rows only,
- * so a reader that cuts the day the same way makes the same pick, and the
- * rollup tier (UTC days) and the live reads cut in UTC agree.
+ * The rule, therefore: per hour, not per day. Within one hour of one summed
+ * type, the readings of one token are kept, the one with the larger total in
+ * that hour, then the smaller token id; the kept hours add up to the day. A
+ * bridge that double-reports overlaps the other hour by hour and is dropped;
+ * a handover day keeps each token's own hours, so its halves add up. Within
+ * an hour the larger total wins because two tokens of one source have no
+ * priority between them (the ladder ranks sources, not tokens), and the
+ * bridge that missed part of the hour reports less than the one that saw all
+ * of it. The source pick (the ladder) runs afterwards and is unchanged.
+ *
+ * The hour is the UTC hour, which is the same hour on the local clock in
+ * every zone with a whole-hour offset, so the rollup tier (UTC days) and the
+ * local-day readers make the same pick and agree on every day they share.
+ * A bridge that counts twice itself (phone and watch through one app) still
+ * wins each hour against a correct one; separating those needs a ladder per
+ * token, which is a feature of its own.
  *
  * Out of scope by design: a row without a token (written before tokens were
  * stored, or whose token row was deleted) is always kept, as before; other
@@ -311,18 +318,15 @@ const SUMMED_TYPE_LIST = [...CUMULATIVE_HK_TYPES]
 
 /**
  * A row predicate over `alias`: false for a reading of a summed type that
- * belongs to an `EXTERNAL` token other than its day's kept token.
+ * belongs to an `EXTERNAL` token other than its hour's kept token.
  *
- * `day` is the day the reader cuts, written against `alias`; `scope` is the
- * row filter the reader applies (user, window, types), also against `alias`.
- * Both are reused inside an uncorrelated subquery that reads `measurements`
- * under the same alias, so the pick sees exactly the rows the reader sees and
- * the subquery runs once. Rows the reader drops for other reasons (a value
- * range, a clock cut) belong in `scope` too, or the pick and the read differ.
+ * `scope` is the row filter the reader applies (user, window, types), written
+ * against `alias`. It is reused inside an uncorrelated subquery that reads
+ * `measurements` under the same alias, so the pick sees the rows the reader
+ * sees and the subquery runs once for the statement.
  */
-export function oneExternalWriterPerDaySql(opts: {
+export function oneExternalWriterPerHourSql(opts: {
   alias: string;
-  day: Prisma.Sql;
   scope: Prisma.Sql;
   /** The types the reader reads; none of them summed leaves the read as is. */
   types?: readonly MeasurementType[] | null;
@@ -333,20 +337,21 @@ export function oneExternalWriterPerDaySql(opts: {
   }
   const a = Prisma.raw(opts.alias);
   const types = Prisma.raw(SUMMED_TYPE_LIST);
+  const hour = Prisma.sql`date_trunc('hour', ${a}."measured_at")`;
   return Prisma.sql`(${a}."source" <> 'EXTERNAL'::"measurement_source"
     OR ${a}."ingest_token_id" IS NULL
     OR ${a}."type" NOT IN (${types})
-    OR (${a}."type", ${opts.day}, ${a}."ingest_token_id") NOT IN (
-      SELECT l."type", l.day, l.token
+    OR (${a}."type", ${hour}, ${a}."ingest_token_id") NOT IN (
+      SELECT l."type", l.hour, l.token
       FROM (
-        SELECT w."type", w.day, w.token,
+        SELECT w."type", w.hour, w.token,
           ROW_NUMBER() OVER (
-            PARTITION BY w."type", w.day
-            -- Larger day total first: see the rule above.
+            PARTITION BY w."type", w.hour
+            -- Larger total in the hour first: see the rule above.
             ORDER BY w.total DESC, w.token COLLATE "C"
           ) AS rn
         FROM (
-          SELECT ${a}."type", ${opts.day} AS day,
+          SELECT ${a}."type", ${hour} AS hour,
             ${a}."ingest_token_id" AS token,
             SUM(${a}."value") AS total
           FROM measurements ${a}
@@ -363,24 +368,22 @@ export function oneExternalWriterPerDaySql(opts: {
 }
 
 /**
- * `oneExternalWriterPerDaySql` for the readers that build their statement as
- * text with positional parameters: `day` and `scope` are SQL text (closed
- * values and `$n` placeholders only), and so is the result.
+ * `oneExternalWriterPerHourSql` for the readers that build their statement
+ * as text with positional parameters: `scope` is SQL text (closed values and
+ * `$n` placeholders only), and so is the result.
  */
-export function oneExternalWriterPerDayText(opts: {
+export function oneExternalWriterPerHourText(opts: {
   alias: string;
-  day: string;
   scope: string;
   types?: readonly MeasurementType[] | null;
 }): string {
-  const sql = oneExternalWriterPerDaySql({
+  const sql = oneExternalWriterPerHourSql({
     alias: opts.alias,
-    day: Prisma.raw(opts.day),
     scope: Prisma.raw(opts.scope),
     types: opts.types,
   });
   if (sql.values.length > 0) {
-    throw new Error("oneExternalWriterPerDayText: unexpected bound value");
+    throw new Error("oneExternalWriterPerHourText: unexpected bound value");
   }
   return sql.text;
 }

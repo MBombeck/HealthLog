@@ -36,7 +36,7 @@ import type {
 import {
   CUMULATIVE_DAY_SUM_TYPES,
   cumulativeMetricKey,
-  keepOneExternalWriterPerDay,
+  keepOneExternalWriterPerHour,
 } from "@/lib/measurements/cumulative-day-sum";
 import {
   type DeviceType,
@@ -71,7 +71,7 @@ export interface SourcePickerRow {
   type?: MeasurementType | null;
   /**
    * The access token an `EXTERNAL` row arrived with. Required, so every
-   * reader selects it: a summed day keeps one token (#1940).
+   * reader selects it: a summed hour keeps one token (#1940).
    */
   ingestTokenId: string | null;
   /** The reading; the one-token pick weighs a token's day by it. */
@@ -133,11 +133,7 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
   }
   // A summed day from two EXTERNAL tokens keeps one of them before the
   // source pick (#1940), as the SQL readers and the rollup tier do.
-  rows = keepOneExternalWriterPerDay(
-    rows,
-    dayKey,
-    SUMMED_METRIC_KEYS.has(metricKey),
-  );
+  rows = keepOneExternalWriterPerHour(rows, SUMMED_METRIC_KEYS.has(metricKey));
 
   const resolved = parseSourcePriority(userPriorityJson);
   const sourceLadder = getSourceLadder(resolved, metricKey);

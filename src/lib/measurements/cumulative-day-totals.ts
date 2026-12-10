@@ -28,7 +28,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
   buildSourceRankCase,
-  oneExternalWriterPerDaySql,
+  oneExternalWriterPerHourSql,
 } from "@/lib/analytics/source-rank-sql";
 import { isValidTimezone } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -92,9 +92,8 @@ export function canonicalCumulativeDayTotalsSql(opts: {
           m."time_zone" IS NOT NULL
           OR (m."measured_at" >= ${dayStart} AND m."measured_at" < ${dayEnd})
         )
-        AND ${oneExternalWriterPerDaySql({
+        AND ${oneExternalWriterPerHourSql({
           alias: "m",
-          day: Prisma.sql`to_char(${wall}, 'YYYY-MM-DD')`,
           scope: Prisma.sql`m."user_id" = ${opts.userId}
             AND m."type" = ${opts.type}::measurement_type
             AND m."measured_at" >= ${wideStart}
