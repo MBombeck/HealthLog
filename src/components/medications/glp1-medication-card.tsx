@@ -1,5 +1,6 @@
 "use client";
 
+import { isMedicationActive } from "@/lib/medications/medication-active";
 import {
   currentCourseNumber,
   type MedicationCourseFields,
@@ -359,7 +360,7 @@ export function Glp1MedicationCard({
   const stateBadges = (
     <MedicationStateBadges
       notificationsEnabled={medication.notificationsEnabled}
-      active={medication.active}
+      active={isMedicationActive(medication)}
       pausedAt={medication.pausedAt}
       recordOnly={medication.trackIntake === false}
       autoMarkTaken={medication.autoMarkTaken === true}
@@ -444,7 +445,7 @@ export function Glp1MedicationCard({
       dose={formatDose(medication.dose, t, locale)}
       note={medication.note ?? null}
       categoryLabel={categoryLabel}
-      active={medication.active}
+      active={isMedicationActive(medication)}
       href={`/medications/${medication.id}`}
       linkLabel={t("medications.openDetailPage")}
       stateBadges={stateBadges}

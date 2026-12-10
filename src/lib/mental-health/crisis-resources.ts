@@ -193,9 +193,10 @@ const KR: CrisisResourceSet = {
 };
 
 /**
- * Mainland China (the region "cn", which includes the "zh-CN" the web stores
- * for its one Chinese bundle; a web reader in Singapore lands here too, which
- * the stored locale cannot tell apart). 120 is the national number for pre-hospital
+ * Mainland China, reached only by a region tag that names it ("zh-Hans-CN",
+ * "en-CN"). The bare "zh-CN" is not one: the web stores it for its one
+ * Chinese bundle, which readers in Singapore share (see
+ * crisisResourcesForLocale). 120 is the national number for pre-hospital
  * medical emergencies; police is 110 and fire 119. 112 is not a dependable
  * emergency number there. Source: National Health Commission, emergency
  * numbers in the Chinese mainland (en.nhc.gov.cn/2019-03/05/c_74520.htm).
@@ -298,7 +299,11 @@ function regionSubtag(tag: string): string | null {
  * bundle (see PT_BR_AMBIGUOUS), so it keeps the ambiguous set. The web stores
  * the app locale, which is otherwise a bare "de", "nl", "en", so it lands on
  * the combined sets: never assume Germany, the Netherlands or Brazil when the
- * region is unknown. A bare country code ("at", "ch", "us", "br", "be", "kr")
+ * region is unknown. "zh-CN" is the same case: the web folds "zh", "zh-Hans"
+ * and "zh-SG" into that one bundle, so it keeps the international set (112
+ * and the worldwide directory) rather than mainland China's 120, which is no
+ * emergency number in Singapore. China, Taiwan, Hong Kong and Macao are
+ * reached only through a region subtag the client actually sent. A bare country code ("at", "ch", "us", "br", "be", "kr")
  * still resolves to that country.
  */
 export function crisisResourcesForLocale(
@@ -306,6 +311,7 @@ export function crisisResourcesForLocale(
 ): CrisisResourceSet {
   const lc = (locale ?? "").trim().toLowerCase().replaceAll("_", "-");
   if (lc === "pt-br") return PT_BR_AMBIGUOUS;
+  if (lc === "zh-cn") return INTERNATIONAL;
   const region = regionSubtag(lc);
   if (region !== null) {
     const byRegion = BY_REGION[region];

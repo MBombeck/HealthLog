@@ -435,18 +435,26 @@ test.describe("medication adherence journey", () => {
     );
     // The left button of the pair skips directly, or, while the dose's
     // reminder can be pushed back, reads "Later" and holds the skip beside
-    // the snooze.
+    // the snooze. Which one it is comes from the today list, a read of its
+    // own that the take also refetches and that can land after the rate
+    // above: the button can turn from "Later" into "Skip" between looking
+    // and clicking. So each attempt clicks the control it just read, with a
+    // short timeout, and starts over when the button changed under it. Only
+    // the last click of an attempt writes, so a retried attempt never
+    // records a second skip.
     const later = card.locator('[data-slot="medication-intake-later"]');
-    if ((await later.count()) > 0) {
-      await later.click();
-      await page
-        .locator(
-          '[data-slot="medication-intake-later-menu"] [data-slot="medication-intake-skip"]',
-        )
-        .click();
-    } else {
-      await card.locator('[data-slot="medication-intake-skip"]').click();
-    }
+    const directSkip = card.locator('[data-slot="medication-intake-skip"]');
+    const menuSkip = page.locator(
+      '[data-slot="medication-intake-later-menu"] [data-slot="medication-intake-skip"]',
+    );
+    await expect(async () => {
+      if ((await later.count()) > 0) {
+        await later.click({ timeout: 5_000 });
+        await menuSkip.click({ timeout: 5_000 });
+      } else {
+        await directSkip.click({ timeout: 5_000 });
+      }
+    }).toPass({ timeout: 45_000 });
     expect((await skipWritten).status(), "the skip is written").toBe(201);
 
     // --- the card agrees with the engine -----------------------------------

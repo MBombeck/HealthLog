@@ -48,3 +48,29 @@ export function groupAuditActions(
       .sort(),
   })).filter((group) => group.actions.length > 0);
 }
+
+/**
+ * The audit actions that record a refused credential. One list for every
+ * surface that calls a row failed: the login overview table, the recent
+ * activity card on the admin overview, the CSV export, and the server's
+ * `outcome=failed` filter behind the overview's "Failed only" pill. A
+ * refused Bearer token or refresh therefore cannot read as failed on one of
+ * them and go missing from another.
+ */
+export const FAILED_AUTH_ACTIONS = [
+  "auth.login.failed",
+  "auth.mfa.failed",
+  "auth.bearer.failure",
+  "auth.token.refresh.failed",
+  "auth.refresh.reuse",
+  "auth.stepup.mint.failed",
+] as const;
+
+const FAILED_AUTH_ACTION_SET: ReadonlySet<string> = new Set(
+  FAILED_AUTH_ACTIONS,
+);
+
+/** Whether an audit row records a refused credential. */
+export function isFailedAuthAction(action: string): boolean {
+  return FAILED_AUTH_ACTION_SET.has(action);
+}

@@ -95,6 +95,7 @@ export function buildAuditLogQueryParams(state: {
   actionFilter: string;
   target: string;
   range: DateRangePreset;
+  failedOnly?: boolean;
 }): URLSearchParams {
   const params = new URLSearchParams();
   params.set("page", String(state.page));
@@ -113,6 +114,9 @@ export function buildAuditLogQueryParams(state: {
   if (state.target.trim()) params.set("target", state.target.trim());
   const since = rangeToSince(state.range);
   if (since) params.set("since", since);
+  // "Failed only" asks the server for every refused credential, by the list
+  // the rows are marked failed with, not for one action name.
+  if (state.failedOnly) params.set("outcome", "failed");
   return params;
 }
 
@@ -179,8 +183,9 @@ export function LoginOverviewSection() {
         actionFilter,
         target,
         range,
+        failedOnly: filter === "failed",
       }),
-    [page, perPage, actor, actionFilter, target, range],
+    [page, perPage, actor, actionFilter, target, range, filter],
   );
 
   const { data, isLoading } = useQuery({
@@ -193,16 +198,10 @@ export function LoginOverviewSection() {
       target,
       range,
     }),
-    queryFn: async () => {
-      const params = new URLSearchParams(queryParams);
-      // Quick-filter pill stacks on top of the new filters.
-      if (filter === "failed") {
-        params.set("action", "auth.login.failed");
-      }
-      return apiGet<AuditLogResponse>(
-        `/api/admin/audit-log?${params.toString()}`,
-      );
-    },
+    queryFn: () =>
+      apiGet<AuditLogResponse>(
+        `/api/admin/audit-log?${queryParams.toString()}`,
+      ),
   });
 
   // Distinct actions for the dropdown — populated lazily.
