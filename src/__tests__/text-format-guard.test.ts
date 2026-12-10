@@ -153,6 +153,11 @@ describe("a row label has no colon", () => {
     "labs.merge.aliasesAdded",
     "recordImport.markersMatched",
     "recordImport.markersCreated",
+    "recordImport.daylio.tagsMatched",
+    "recordImport.daylio.tagsCreated",
+    "recordImport.daylio.tagsOverLimit",
+    "recordImport.daylio.metricsMatched",
+    "recordImport.daylio.metricsCreated",
     "seizures.report.markersTitle",
     "seizures.report.classificationNote",
   ]);

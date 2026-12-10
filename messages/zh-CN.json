@@ -15324,7 +15324,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "导入化验结果",
-      "medications": "导入用药"
+      "medications": "导入用药",
+      "daylio": "从 Daylio 导入"
     },
     "file": "CSV 文件",
     "template": "下载模板",
@@ -15388,7 +15389,8 @@
       "invalid_medication": "该药物无法以这种方式保存",
       "oversized_row": "该行过长或过宽",
       "row_limit": "超过单次导入的行数上限",
-      "duplicate": "已在你的记录中，已跳过"
+      "duplicate": "已在你的记录中，已跳过",
+      "unknown_mood": "心情尚未指定"
     },
     "field": {
       "analyte": "标志物",
@@ -15406,14 +15408,27 @@
       "times": "时间",
       "asNeeded": "按需",
       "startsOn": "开始",
-      "endsOn": "结束"
+      "endsOn": "结束",
+      "mood": "心情",
+      "scales": "量表"
     },
     "unitlessHint": "比值或指数（INR、胆固醇/HDL）没有单位：在单位列写 1。单位单元格留空仍会报错。",
     "row": {
       "labs": "化验结果（CSV）",
-      "medications": "用药（CSV）"
+      "medications": "用药（CSV）",
+      "daylio": "Daylio（CSV）"
     },
-    "rowMeta": "由你对应各列"
+    "rowMeta": "由你对应各列",
+    "daylio": {
+      "rowMeta": "心情、活动和量表",
+      "moods": "每种心情对应哪一级",
+      "unassigned": "未指定",
+      "tagsMatched": "已匹配到你的标签：",
+      "tagsCreated": "新标签：",
+      "tagsOverLimit": "已作为文本保留，标签数量已达上限：",
+      "metricsMatched": "已匹配到你的自定义指标：",
+      "metricsCreated": "新的自定义指标："
+    }
   },
   "seizures": {
     "ilae": {

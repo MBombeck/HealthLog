@@ -15324,7 +15324,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Importuj wyniki badań",
-      "medications": "Importuj leki"
+      "medications": "Importuj leki",
+      "daylio": "Import z Daylio"
     },
     "file": "Plik CSV",
     "template": "Pobierz szablon",
@@ -15388,7 +15389,8 @@
       "invalid_medication": "Nie można tak zapisać leku",
       "oversized_row": "Wiersz jest za długi lub za szeroki",
       "row_limit": "Ponad limit wierszy dla jednego importu",
-      "duplicate": "Już jest, pominięto"
+      "duplicate": "Już jest, pominięto",
+      "unknown_mood": "Nastrój jeszcze nieprzypisany"
     },
     "field": {
       "analyte": "Marker",
@@ -15406,14 +15408,27 @@
       "times": "Godziny",
       "asNeeded": "W razie potrzeby",
       "startsOn": "Początek",
-      "endsOn": "Koniec"
+      "endsOn": "Koniec",
+      "mood": "Nastrój",
+      "scales": "Skale"
     },
     "unitlessHint": "Iloraz lub wskaźnik bez jednostki (INR, cholesterol/HDL): wpisz 1 w kolumnie jednostki. Pusta jednostka nadal jest błędem.",
     "row": {
       "labs": "Wyniki badań (CSV)",
-      "medications": "Leki (CSV)"
+      "medications": "Leki (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "Sam przypisujesz kolumny"
+    "rowMeta": "Sam przypisujesz kolumny",
+    "daylio": {
+      "rowMeta": "Nastrój, aktywności i skale",
+      "moods": "Który nastrój jest który",
+      "unassigned": "Nieprzypisany",
+      "tagsMatched": "Przypisane do Twoich tagów:",
+      "tagsCreated": "Nowe tagi:",
+      "tagsOverLimit": "Zachowane jako tekst, osiągnięto limit tagów:",
+      "metricsMatched": "Przypisane do Twoich metryk własnych:",
+      "metricsCreated": "Nowe metryki własne:"
+    }
   },
   "seizures": {
     "ilae": {

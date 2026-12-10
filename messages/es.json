@@ -15324,7 +15324,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Importar resultados",
-      "medications": "Importar medicamentos"
+      "medications": "Importar medicamentos",
+      "daylio": "Importar desde Daylio"
     },
     "file": "Archivo CSV",
     "template": "Descargar plantilla",
@@ -15388,7 +15389,8 @@
       "invalid_medication": "El medicamento no se puede guardar así",
       "oversized_row": "La fila es demasiado larga o ancha",
       "row_limit": "Supera el límite de filas por importación",
-      "duplicate": "Ya está, omitida"
+      "duplicate": "Ya está, omitida",
+      "unknown_mood": "Estado de ánimo aún sin asignar"
     },
     "field": {
       "analyte": "Marcador",
@@ -15406,14 +15408,27 @@
       "times": "Horas",
       "asNeeded": "A demanda",
       "startsOn": "Inicio",
-      "endsOn": "Fin"
+      "endsOn": "Fin",
+      "mood": "Estado de ánimo",
+      "scales": "Escalas"
     },
     "unitlessHint": "Un cociente o un índice sin unidad (INR, colesterol/HDL): escribe 1 en la columna de la unidad. Una unidad vacía sigue siendo un error.",
     "row": {
       "labs": "Resultados de laboratorio (CSV)",
-      "medications": "Medicamentos (CSV)"
+      "medications": "Medicamentos (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "Tú asignas las columnas"
+    "rowMeta": "Tú asignas las columnas",
+    "daylio": {
+      "rowMeta": "Estado de ánimo, actividades y escalas",
+      "moods": "Qué estado de ánimo es cuál",
+      "unassigned": "Sin asignar",
+      "tagsMatched": "Asignadas a tus etiquetas:",
+      "tagsCreated": "Etiquetas nuevas:",
+      "tagsOverLimit": "Guardadas como texto, límite de etiquetas alcanzado:",
+      "metricsMatched": "Asignadas a tus métricas personalizadas:",
+      "metricsCreated": "Métricas personalizadas nuevas:"
+    }
   },
   "seizures": {
     "ilae": {

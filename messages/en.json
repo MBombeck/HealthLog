@@ -15324,7 +15324,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Import lab results",
-      "medications": "Import medications"
+      "medications": "Import medications",
+      "daylio": "Import from Daylio"
     },
     "file": "CSV file",
     "template": "Download template",
@@ -15388,7 +15389,8 @@
       "invalid_medication": "The medication cannot be saved like this",
       "oversized_row": "The row is too long or too wide",
       "row_limit": "Past the row limit for one import",
-      "duplicate": "Already in your record, skipped"
+      "duplicate": "Already in your record, skipped",
+      "unknown_mood": "Mood not assigned yet"
     },
     "field": {
       "analyte": "Marker",
@@ -15406,14 +15408,27 @@
       "times": "Times",
       "asNeeded": "As needed",
       "startsOn": "Start",
-      "endsOn": "End"
+      "endsOn": "End",
+      "mood": "Mood",
+      "scales": "Scales"
     },
     "unitlessHint": "A ratio or an index without a unit (INR, cholesterol/HDL): write 1 in the unit column. An empty unit cell stays an error.",
     "row": {
       "labs": "Lab results (CSV)",
-      "medications": "Medications (CSV)"
+      "medications": "Medications (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "You map the columns"
+    "rowMeta": "You map the columns",
+    "daylio": {
+      "rowMeta": "Mood, activities and scales",
+      "moods": "Which mood is which",
+      "unassigned": "Not assigned",
+      "tagsMatched": "Matched to your tags:",
+      "tagsCreated": "New tags:",
+      "tagsOverLimit": "Kept as text, tag limit reached:",
+      "metricsMatched": "Matched to your custom metrics:",
+      "metricsCreated": "New custom metrics:"
+    }
   },
   "seizures": {
     "ilae": {

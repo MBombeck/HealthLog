@@ -15324,7 +15324,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Importar resultados laboratoriais",
-      "medications": "Importar medicamentos"
+      "medications": "Importar medicamentos",
+      "daylio": "Importar do Daylio"
     },
     "file": "Arquivo CSV",
     "template": "Baixar modelo",
@@ -15388,7 +15389,8 @@
       "invalid_medication": "O medicamento não pode ser salvo assim",
       "oversized_row": "A linha é longa ou larga demais",
       "row_limit": "Além do limite de linhas de uma importação",
-      "duplicate": "Já está no seu registro, ignorada"
+      "duplicate": "Já está no seu registro, ignorada",
+      "unknown_mood": "Humor ainda não atribuído"
     },
     "field": {
       "analyte": "Marcador",
@@ -15406,14 +15408,27 @@
       "times": "Horários",
       "asNeeded": "Conforme necessário",
       "startsOn": "Início",
-      "endsOn": "Fim"
+      "endsOn": "Fim",
+      "mood": "Humor",
+      "scales": "Escalas"
     },
     "unitlessHint": "Uma razão ou um índice sem unidade (INR, colesterol/HDL): escreva 1 na coluna da unidade. Uma unidade vazia continua sendo um erro.",
     "row": {
       "labs": "Exames laboratoriais (CSV)",
-      "medications": "Medicamentos (CSV)"
+      "medications": "Medicamentos (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "Você mapeia as colunas"
+    "rowMeta": "Você mapeia as colunas",
+    "daylio": {
+      "rowMeta": "Humor, atividades e escalas",
+      "moods": "Qual humor é qual",
+      "unassigned": "Não atribuído",
+      "tagsMatched": "Associadas às suas tags:",
+      "tagsCreated": "Novas tags:",
+      "tagsOverLimit": "Mantidas como texto, limite de tags atingido:",
+      "metricsMatched": "Associadas às suas métricas personalizadas:",
+      "metricsCreated": "Novas métricas personalizadas:"
+    }
   },
   "seizures": {
     "ilae": {
