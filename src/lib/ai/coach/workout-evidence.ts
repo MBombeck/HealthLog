@@ -35,7 +35,9 @@
  *     user's location history; the climb figure the narrative needs is
  *     already the numeric `elevationM` column.
  *   - Lengths are stated in the reader's units as `{ value, unit }`, the
- *     unit one of the symbols the display transform defines.
+ *     unit one of the symbols the display transform defines. The average
+ *     pace is `{ minutes, seconds, unit }` with `unit` `min/km` or `min/mi`,
+ *     present exactly when the workout page's stats card shows one.
  *
  * The conversation-level tenancy narrow (`{ id, userId }`) lives in the
  * explicit-dependency workout evidence builder; this module never widens it.
@@ -50,6 +52,7 @@ import {
   type UnitPreference,
 } from "@/lib/measurements/display-transform";
 import { quantityInReaderUnits } from "@/lib/workouts/insight-evidence";
+import { paceInReaderUnits, paceUnit } from "@/lib/workouts/pace";
 
 /**
  * Fold an arbitrary stored sport string onto the closed union.
@@ -219,11 +222,20 @@ export function buildWorkoutEvidence(
       "distance",
       input.unitPreference,
     ),
+    // The stats card's average pace, under the card's own gate (sport and
+    // distance); null when the card shows none.
+    avgPace: paceInReaderUnits(
+      sport,
+      input.durationSec,
+      input.totalDistanceM,
+      input.unitPreference,
+    ),
     avgHr: input.avgHeartRate,
     maxHr: input.maxHeartRate,
     minHr: input.minHeartRate,
     stepCount: input.stepCount,
-    elevation: quantityInReaderUnits(
+    // Named for what it is: the climb over the session, not an altitude.
+    elevationGain: quantityInReaderUnits(
       input.elevationM,
       "elevation",
       input.unitPreference,
@@ -261,8 +273,8 @@ export function buildWorkoutEvidence(
   };
 
   // The closure guard. Every admitted string is enumerated: the sport token,
-  // the source token, the zone-model literal, the ISO day key, and the two
-  // length units of the reader's system.
+  // the source token, the zone-model literal, the ISO day key, the two
+  // length units of the reader's system and its pace unit.
   const allowed = new Set<string>([
     sport,
     source,
@@ -271,6 +283,7 @@ export function buildWorkoutEvidence(
     "tanaka",
     getQuantityTransform("distance", input.unitPreference).displayUnit,
     getQuantityTransform("elevation", input.unitPreference).displayUnit,
+    paceUnit(input.unitPreference),
   ]);
   assertNumbersOnly(evidence, allowed);
 
