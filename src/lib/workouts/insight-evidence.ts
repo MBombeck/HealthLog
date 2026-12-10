@@ -45,6 +45,7 @@ import {
   type QuantityKind,
   type UnitPreference,
 } from "@/lib/measurements/display-transform";
+import { PACE_UNITS, paceInReaderUnits, type WorkoutPace } from "./pace";
 
 /** Lookback for the own-history comparison, in days. */
 export const OWN_HISTORY_LOOKBACK_DAYS = 90;
@@ -113,6 +114,8 @@ export interface WorkoutInsightEvidence {
   distance: WorkoutQuantity | null;
   /** Elevation gain from the stored column, in the reader's units. */
   climb: WorkoutQuantity | null;
+  /** Average pace in the reader's units, exactly when the stats card shows one. */
+  pace: WorkoutPace | null;
   activeEnergyKcal: number | null;
   avgHr: number | null;
   maxHr: number | null;
@@ -361,14 +364,15 @@ const LENGTH_UNITS: readonly string[] = (["distance", "elevation"] as const)
  * the shape that makes it safe.
  *
  * `sportType` is a member of the closed enum; `localDate` is a derived day key;
- * `unit` is one of the length symbols the display transforms define. None can
+ * `unit` is one of the length symbols the display transforms define, or a
+ * pace unit built from them (`min/km`, `min/mi`). None can
  * carry attacker text once these hold. Everything else must be a number, a
  * boolean, or null.
  */
 const ALLOWED_STRING_LEAVES: Record<string, RegExp> = {
   sportType: new RegExp(`^(?:${workoutSportTypeEnum.options.join("|")})$`),
   localDate: /^\d{4}-\d{2}-\d{2}$/,
-  unit: new RegExp(`^(?:${LENGTH_UNITS.join("|")})$`),
+  unit: new RegExp(`^(?:${[...LENGTH_UNITS, ...PACE_UNITS].join("|")})$`),
 };
 
 /**
@@ -443,6 +447,12 @@ export function buildWorkoutInsightEvidence(
     climb: quantityInReaderUnits(
       row.elevationM,
       "elevation",
+      input.unitPreference,
+    ),
+    pace: paceInReaderUnits(
+      narrowSportType(row.sportType),
+      row.durationSec,
+      row.totalDistanceM,
       input.unitPreference,
     ),
     activeEnergyKcal: row.totalEnergyKcal,

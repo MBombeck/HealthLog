@@ -274,7 +274,7 @@ describe("assertNumericLeaves", () => {
   });
 
   it("admits only the length unit symbols the display transforms define", () => {
-    for (const unit of ["km", "mi", "m", "ft"]) {
+    for (const unit of ["km", "mi", "m", "ft", "min/km", "min/mi"]) {
       expect(() =>
         assertNumericLeaves({ ...clean, climb: { value: 1, unit } }),
       ).not.toThrow();
@@ -475,6 +475,34 @@ describe("buildWorkoutInsightEvidence — lengths in the reader's units", () => 
     });
     expect(evidence.distance).toBeNull();
     expect(evidence.climb).toBeNull();
+  });
+
+  it("states the stats card's average pace in the reader's units", () => {
+    const imperial = buildWorkoutInsightEvidence({
+      ...input,
+      unitPreference: "imperial",
+    });
+    expect(imperial.pace).toEqual({ minutes: 9, seconds: 12, unit: "min/mi" });
+    const metric = buildWorkoutInsightEvidence({
+      ...input,
+      unitPreference: "metric",
+    });
+    expect(metric.pace).toEqual({ minutes: 5, seconds: 43, unit: "min/km" });
+  });
+
+  it("carries no pace where the stats card shows none", () => {
+    const noDistance = buildWorkoutInsightEvidence({
+      ...input,
+      row: { ...input.row, totalDistanceM: null },
+      unitPreference: "imperial",
+    });
+    expect(noDistance.pace).toBeNull();
+    const strength = buildWorkoutInsightEvidence({
+      ...input,
+      row: { ...input.row, sportType: "strength" },
+      unitPreference: "metric",
+    });
+    expect(strength.pace).toBeNull();
   });
 
   it("moves the input hash when the reader switches units", () => {

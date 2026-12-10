@@ -87,6 +87,7 @@ describe("workout evidence — the numbers-only closure", () => {
       "tanaka",
       "km",
       "m",
+      "min/km",
     ]);
     expect(() => assertNumbersOnly(evidence, allowed)).not.toThrow();
   });
@@ -184,7 +185,7 @@ describe("workout evidence — lengths in the reader's units", () => {
   it("states distance, climb and the own-history distance in km and m for a metric reader", () => {
     const evidence = buildWorkoutEvidence(BASE);
     expect(evidence.distance).toEqual({ value: 7.2, unit: "km" });
-    expect(evidence.elevation).toEqual({ value: 62, unit: "m" });
+    expect(evidence.elevationGain).toEqual({ value: 62, unit: "m" });
     expect(evidence).not.toHaveProperty("distanceM");
     expect(evidence).not.toHaveProperty("elevationM");
   });
@@ -195,7 +196,7 @@ describe("workout evidence — lengths in the reader's units", () => {
       unitPreference: "imperial",
     });
     expect(evidence.distance).toEqual({ value: 4.47, unit: "mi" });
-    expect(evidence.elevation).toEqual({ value: 203.4, unit: "ft" });
+    expect(evidence.elevationGain).toEqual({ value: 203.4, unit: "ft" });
     expect(evidence.ownHistory).toEqual(
       expect.objectContaining({ avgDistance: { value: 3.98, unit: "mi" } }),
     );
@@ -213,6 +214,6 @@ describe("workout evidence — lengths in the reader's units", () => {
       unitPreference: "imperial",
     });
     expect(evidence.distance).toBeNull();
-    expect(evidence.elevation).toBeNull();
+    expect(evidence.elevationGain).toBeNull();
   });
 });
