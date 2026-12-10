@@ -54,6 +54,7 @@ function row(
     source,
     deviceType,
     ingestTokenId: null,
+    externalId: null,
     sleepStage,
   };
 }

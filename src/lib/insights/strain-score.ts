@@ -433,6 +433,7 @@ export async function computeStrainScore(
     deviceType: g.device_type,
     // Picked in SQL above.
     ingestTokenId: null,
+    externalId: null,
     measuredAt: dayStart,
     type: "ACTIVE_ENERGY_BURNED" as MeasurementType,
     value: Number(g.total ?? 0),

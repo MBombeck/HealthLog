@@ -74,6 +74,11 @@ export interface SourcePickerRow {
    * reader selects it: a summed hour keeps one token (#1940).
    */
   ingestTokenId: string | null;
+  /**
+   * The row's external id, required too: a whole-day total
+   * (`stats:<type>:<day>`) competes per day, not per hour (#1940).
+   */
+  externalId: string | null;
   /** The reading; the one-token pick weighs a token's day by it. */
   value?: number | null;
 }

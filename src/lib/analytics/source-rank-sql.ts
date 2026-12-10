@@ -291,6 +291,18 @@ export function canonicalMeasurementsFrom(
  * bridge that missed part of the hour reports less than the one that saw all
  * of it. The source pick (the ladder) runs afterwards and is unchanged.
  *
+ * A whole-day total competes per day, never per hour. Some writers send the
+ * day as one row (a `stats:<type>:<YYYY-MM-DD>` aggregate that the phone
+ * overwrites as the day runs); that row sits in one hour and stands for all
+ * of them, so an hourly contest let it win its own hour while another
+ * token's samples kept the other 23, and the day read almost twice. So on a
+ * UTC day where any token sends such a row, the day is decided at day level:
+ * every day-total token competes with its whole day, and the hourly tokens
+ * compete together as one writer (their per-hour winners, summed). The
+ * larger wins, for the same reason as within an hour; a tie goes to the day
+ * total, then to the smaller token id. A day total is never added to another
+ * token's hours. Days without a day total stay per hour.
+ *
  * The hour is the UTC hour, which is the same hour on the local clock in
  * every zone with a whole-hour offset, so the rollup tier (UTC days) and the
  * local-day readers make the same pick and agree on every day they share.
@@ -307,6 +319,12 @@ export function canonicalMeasurementsFrom(
 const ENUM_LITERAL = /^[A-Z0-9_]+$/;
 const ALIAS = /^[a-z_]+$/;
 
+/**
+ * A whole-day total's external id, `stats:<type>:<YYYY-MM-DD>`; an hourly
+ * aggregate (`...:<YYYY-MM-DD>T<HH>`) does not match. A closed literal.
+ */
+const DAY_TOTAL_ID_SQL = `'^stats:.+:[0-9]{4}-[0-9]{2}-[0-9]{2}$'`;
+
 /** The summed day types as SQL enum literals, asserted before the splice. */
 const SUMMED_TYPE_LIST = [...CUMULATIVE_HK_TYPES]
   .sort()
@@ -319,7 +337,8 @@ const SUMMED_TYPE_LIST = [...CUMULATIVE_HK_TYPES]
 
 /**
  * A row predicate over `alias`: false for a reading of a summed type that
- * belongs to an `EXTERNAL` token other than its hour's kept token.
+ * belongs to an `EXTERNAL` token the rule above drops (another token's hour,
+ * or another writer's day where a day total competes).
  *
  * `scope` is the row filter the reader applies (user, window, types), written
  * against `alias`. It is reused inside an uncorrelated subquery that reads
@@ -343,28 +362,58 @@ export function oneExternalWriterPerHourSql(opts: {
     OR ${a}."ingest_token_id" IS NULL
     OR ${a}."type" NOT IN (${types})
     OR (${a}."type", ${hour}, ${a}."ingest_token_id") NOT IN (
-      SELECT l."type", l.hour, l.token
+      SELECT z."type", z.hour, z.token
       FROM (
-        SELECT w."type", w.hour, w.token,
-          ROW_NUMBER() OVER (
-            PARTITION BY w."type", w.hour
-            -- Larger total in the hour first: see the rule above.
-            ORDER BY w.total DESC, w.token COLLATE "C"
-          ) AS rn
+        SELECT y.*,
+          SUM(CASE WHEN NOT y.day_writer AND y.hour_rn = 1 THEN y.total END)
+            OVER (PARTITION BY y."type", y.day) AS hourly_day,
+          MAX(CASE WHEN y.day_writer THEN y.day_total END)
+            OVER (PARTITION BY y."type", y.day) AS best_day_total,
+          FIRST_VALUE(y.token) OVER (
+            PARTITION BY y."type", y.day
+            ORDER BY y.day_writer DESC, y.day_total DESC, y.token COLLATE "C"
+          ) AS best_day_token
         FROM (
-          SELECT ${a}."type", ${hour} AS hour,
-            ${a}."ingest_token_id" AS token,
-            SUM(${a}."value") AS total
-          FROM measurements ${a}
-          WHERE ${opts.scope}
-            AND ${a}."deleted_at" IS NULL
-            AND ${a}."source" = 'EXTERNAL'::"measurement_source"
-            AND ${a}."ingest_token_id" IS NOT NULL
-            AND ${a}."type" IN (${types})
-          GROUP BY 1, 2, 3
-        ) w
-      ) l
-      WHERE l.rn > 1
+          SELECT x.*,
+            -- Larger total in the hour first: see the rule above.
+            ROW_NUMBER() OVER (
+              PARTITION BY x."type", x.hour, x.day_writer
+              ORDER BY x.total DESC, x.token COLLATE "C"
+            ) AS hour_rn
+          FROM (
+            SELECT w.*,
+              BOOL_OR(w.has_day_row)
+                OVER (PARTITION BY w."type", w.day, w.token) AS day_writer,
+              BOOL_OR(w.has_day_row)
+                OVER (PARTITION BY w."type", w.day) AS day_contest,
+              SUM(w.total)
+                OVER (PARTITION BY w."type", w.day, w.token) AS day_total
+            FROM (
+              SELECT ${a}."type", ${hour} AS hour,
+                date_trunc('day', ${a}."measured_at") AS day,
+                ${a}."ingest_token_id" AS token,
+                SUM(${a}."value") AS total,
+                BOOL_OR(COALESCE(${a}."external_id" ~ ${Prisma.raw(DAY_TOTAL_ID_SQL)}, false)) AS has_day_row
+              FROM measurements ${a}
+              WHERE ${opts.scope}
+                AND ${a}."deleted_at" IS NULL
+                AND ${a}."source" = 'EXTERNAL'::"measurement_source"
+                AND ${a}."ingest_token_id" IS NOT NULL
+                AND ${a}."type" IN (${types})
+              GROUP BY 1, 2, 3, 4
+            ) w
+          ) x
+        ) y
+      ) z
+      WHERE CASE
+        WHEN NOT z.day_contest THEN z.hour_rn > 1
+        -- The hourly writers together beat every day total: they keep their
+        -- hours, the day totals go.
+        WHEN COALESCE(z.hourly_day, 0) > z.best_day_total
+          THEN z.day_writer OR z.hour_rn > 1
+        -- A day total wins: only its token keeps the day.
+        ELSE z.token <> z.best_day_token
+      END
     ))`;
 }
 

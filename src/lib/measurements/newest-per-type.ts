@@ -50,8 +50,11 @@ export interface NewestPerTypeRow {
   /** The access token of an `EXTERNAL` row: a summed hour keeps one (#1940). */
   ingestTokenId: string | null;
   sleepStage: SleepStage | null;
-  /** A sleep row's externalId (the session it was recorded in); null otherwise. */
-  externalId?: string | null;
+  /**
+   * The row's externalId: a sleep row's session (`sleep/session-mark.ts`), a
+   * whole-day total's `stats:` id for the one-token pick (#1940).
+   */
+  externalId: string | null;
   glucoseContext: GlucoseContext | null;
   /** The reading's own zone (`reading-zone.ts`), or null for the profile's. */
   timeZone?: string | null;
@@ -117,10 +120,9 @@ export async function readNewestRowsPerType(
       SELECT mt."type" AS "type", x."id", x."value", x."measured_at",
              x."source"::text AS "source", x."device_type", x."ingest_token_id",
              x."sleep_stage"::text AS "sleep_stage",
-             -- A sleep row's externalId names the session a source recorded
-             -- it in (sleep/session-mark.ts); other rows do not need it.
-             CASE WHEN x."sleep_stage" IS NOT NULL THEN x."external_id" END
-               AS "external_id",
+             -- A sleep row's session (sleep/session-mark.ts), a day total's
+             -- stats: id for the one-token pick (#1940).
+             x."external_id",
              x."glucose_context"::text AS "glucose_context",
              x."time_zone"
              ${shareColumns}

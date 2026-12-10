@@ -67,6 +67,7 @@ interface MinuteRow {
   measuredAt: Date;
   deviceType: string | null;
   ingestTokenId: string | null;
+  externalId: string | null;
 }
 
 export async function readActivityDays(args: {
@@ -144,6 +145,7 @@ interface UnionRow {
   at: Date;
   deviceType: string | null;
   ingestTokenId: string | null;
+  externalId: string | null;
   sportType: string | null;
   durationSec: number | null;
   pauseDurationSec: number | null;
@@ -201,6 +203,7 @@ async function readActivityRows(
     SELECT 'm' AS kind, m.id, m.type::text AS type, m.value,
            m.source::text AS source, m.measured_at AS at,
            m.device_type AS "deviceType", m.ingest_token_id AS "ingestTokenId",
+           m.external_id AS "externalId",
            NULL::text AS "sportType",
            NULL::int AS "durationSec", NULL::int AS "pauseDurationSec",
            NULL::int AS "avgHeartRate"
@@ -210,7 +213,7 @@ async function readActivityRows(
        AND m.measured_at >= ${since}
        AND m.deleted_at IS NULL
     UNION ALL
-    SELECT 'w', w.id, NULL, NULL, w.source::text, w.started_at, NULL, NULL,
+    SELECT 'w', w.id, NULL, NULL, w.source::text, w.started_at, NULL, NULL, NULL,
            w.sport_type, w.duration_sec, w.pause_duration_sec, w.avg_heart_rate
       FROM workouts w
      WHERE ${withWorkouts}
@@ -230,6 +233,7 @@ async function readActivityRows(
         measuredAt: row.at,
         deviceType: row.deviceType,
         ingestTokenId: row.ingestTokenId,
+        externalId: row.externalId,
       });
     } else {
       prefetched.push({

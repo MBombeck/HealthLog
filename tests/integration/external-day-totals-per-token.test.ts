@@ -90,6 +90,28 @@ async function sendSteps(
   expect(res.status).toBeLessThan(300);
 }
 
+/** One bridge's whole-day total, the overwriting `stats:` row. */
+async function sendDayTotal(auth: BearerFixture, value: number) {
+  const res = await callRoute(batchMeasurements, {
+    method: "POST",
+    route: "/api/measurements/batch",
+    body: {
+      entries: [
+        {
+          hkIdentifier: "HKQuantityTypeIdentifierStepCount",
+          value,
+          unit: "count",
+          startDate: `${DAY}T12:00:00.000Z`,
+          endDate: `${DAY}T12:00:00.000Z`,
+          externalId: `stats:HKQuantityTypeIdentifierStepCount:${DAY}`,
+        },
+      ],
+    },
+    auth,
+  });
+  expect(res.status).toBeLessThan(300);
+}
+
 /** The day's value on every reader that cuts it, rollup and live. */
 async function dayTotals(): Promise<Record<string, number>> {
   await recomputeUserRollups(userId, { from: WINDOW_FROM, to: WINDOW_TO });
@@ -245,6 +267,31 @@ describe("summed day totals from two EXTERNAL tokens", () => {
       [10, 11, 12, 13].map((hour) => ({ hour, value: 400 })),
     );
     expectEvery(await dayTotals(), 2 * 300 + 4 * 400);
+  });
+
+  it("lets a day total compete with the day, never add it to another bridge's hours", async () => {
+    await sendDayTotal(first, 10_000);
+    await sendSteps(
+      second,
+      "b",
+      Array.from({ length: 24 }, (_, hour) => ({ hour, value: 400 })),
+    );
+    const stored = await prisma.measurement.count({
+      where: { userId, type: "ACTIVITY_STEPS", deletedAt: null },
+    });
+    expect(stored).toBe(25);
+    // 10 000 against 24 x 400 = 9 600: the day total wins, not 19 600.
+    expectEvery(await dayTotals(), 10_000);
+  });
+
+  it("keeps the hourly bridge when it carries more than the day total", async () => {
+    await sendDayTotal(first, 9_000);
+    await sendSteps(
+      second,
+      "b",
+      Array.from({ length: 24 }, (_, hour) => ({ hour, value: 400 })),
+    );
+    expectEvery(await dayTotals(), 9_600);
   });
 
   it("stays idempotent when one bridge sends the same batch twice", async () => {

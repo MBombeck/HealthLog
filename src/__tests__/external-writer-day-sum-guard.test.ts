@@ -115,6 +115,9 @@ describe("summed day totals keep one EXTERNAL token", () => {
     expect(picker).toMatch(
       /interface SourcePickerRow \{[^}]*\bingestTokenId: string \| null;/,
     );
+    expect(picker).toMatch(
+      /interface SourcePickerRow \{[^}]*\bexternalId: string \| null;/,
+    );
     expect(picker).toMatch(/keepOneExternalWriterPerHour\(/);
   });
 });

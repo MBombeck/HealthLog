@@ -153,6 +153,7 @@ interface LinkedRow {
   source: MeasurementSource;
   deviceType: string | null;
   ingestTokenId: string | null;
+  externalId: string | null;
 }
 
 /** A read row: a stage row also carries what the night's writer is keyed by. */
@@ -674,6 +675,7 @@ export async function resolveDayReadings(
         source: true,
         deviceType: true,
         ingestTokenId: true,
+        externalId: true,
         timeZone: true,
       },
       // Same determinism precondition as the linked block above.

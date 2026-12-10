@@ -211,14 +211,26 @@ export function metricKeyForType(
 const HOUR_MS = 3_600_000;
 
 /** The fields the in-memory pick reads. */
+/**
+ * A whole-day total's external id, `stats:<type>:<YYYY-MM-DD>`; an hourly
+ * aggregate (`...:<YYYY-MM-DD>T<HH>`) does not match. The SQL twin is in
+ * `oneExternalWriterPerHourSql`.
+ */
+export const DAY_TOTAL_ID_RE = /^stats:.+:\d{4}-\d{2}-\d{2}$/;
+
+const DAY_MS = 86_400_000;
+
+/** The fields the in-memory pick reads. */
 export interface ExternalWriterRow {
   /** Absent on rows of a one-type read; `untypedIsSummed` decides then. */
   type?: MeasurementType | null;
   source: MeasurementSource;
   /** Required, so a reader cannot forget to select it. */
   ingestTokenId: string | null;
+  /** Required too: a whole-day total competes per day, not per hour. */
+  externalId: string | null;
   measuredAt: Date;
-  /** A row without a value adds nothing to its token's hour total. */
+  /** A row without a value adds nothing to its token's total. */
   value?: number | null;
 }
 
@@ -228,50 +240,92 @@ export interface ExternalWriterRow {
  * UTC hour of a summed type, drops the readings of every `EXTERNAL` token but
  * the one with the larger total in that hour (then the smaller token id), so
  * a bridge that double-reports is dropped while a handover day keeps both
- * halves. Order of the kept rows is preserved. `pickCanonicalSourceRows` runs
- * this first, so every reader that picks a source per day gets it.
+ * halves. On a UTC day where a token sends a whole-day total, the day is
+ * decided at day level instead: each day-total token against the hourly
+ * tokens together (their hour winners summed), the larger wins, a tie goes
+ * to the day total. Order of the kept rows is preserved.
+ * `pickCanonicalSourceRows` runs this first, so every reader that picks a
+ * source per day gets it.
  */
 export function keepOneExternalWriterPerHour<T extends ExternalWriterRow>(
   rows: readonly T[],
   untypedIsSummed = false,
 ): T[] {
-  const totals = new Map<string, Map<string, number>>();
-  const slotOf = (r: T): string | null =>
+  const inPlay = (r: T): boolean =>
     r.source === "EXTERNAL" &&
     r.ingestTokenId != null &&
-    (r.type ? CUMULATIVE_HK_TYPES.has(r.type) : untypedIsSummed)
-      ? `${r.type ?? ""}|${Math.floor(r.measuredAt.getTime() / HOUR_MS)}`
-      : null;
-  for (const r of rows) {
-    const slot = slotOf(r);
-    if (slot === null) continue;
-    const perToken = totals.get(slot) ?? new Map<string, number>();
-    perToken.set(
-      r.ingestTokenId!,
-      (perToken.get(r.ingestTokenId!) ?? 0) + Number(r.value ?? 0),
-    );
-    totals.set(slot, perToken);
+    (r.type ? CUMULATIVE_HK_TYPES.has(r.type) : untypedIsSummed);
+  const dayOf = (r: T) =>
+    `${r.type ?? ""}|${Math.floor(r.measuredAt.getTime() / DAY_MS)}`;
+  const hourOf = (r: T) => Math.floor(r.measuredAt.getTime() / HOUR_MS);
+
+  // Per type and UTC day: each token's hours, day total, and day-row flag.
+  interface TokenDay {
+    hours: Map<number, number>;
+    total: number;
+    dayRow: boolean;
   }
-  // An hour with one token keeps it; only a contested hour needs a winner.
-  const kept = new Map<string, string>();
-  for (const [slot, perToken] of totals) {
-    if (perToken.size < 2) continue;
-    let best: [string, number] | null = null;
-    for (const entry of perToken) {
-      if (
-        best === null ||
-        entry[1] > best[1] ||
-        (entry[1] === best[1] && entry[0] < best[0])
-      ) {
-        best = entry;
+  const days = new Map<string, Map<string, TokenDay>>();
+  for (const r of rows) {
+    if (!inPlay(r)) continue;
+    const day = days.get(dayOf(r)) ?? new Map<string, TokenDay>();
+    days.set(dayOf(r), day);
+    const tok = day.get(r.ingestTokenId!) ?? {
+      hours: new Map<number, number>(),
+      total: 0,
+      dayRow: false,
+    };
+    day.set(r.ingestTokenId!, tok);
+    const v = Number(r.value ?? 0);
+    tok.total += v;
+    tok.hours.set(hourOf(r), (tok.hours.get(hourOf(r)) ?? 0) + v);
+    if (r.externalId != null && DAY_TOTAL_ID_RE.test(r.externalId)) {
+      tok.dayRow = true;
+    }
+  }
+
+  const better = (a: [string, number], b: [string, number] | null) =>
+    b === null || a[1] > b[1] || (a[1] === b[1] && a[0] < b[0]);
+  // Kept token per (day, hour) for the hourly writers, and the day's whole
+  // writer when a day total wins; dropped day-total tokens when it loses.
+  const hourWinner = new Map<string, string>();
+  const dayWinner = new Map<string, string>();
+  const dropped = new Set<string>();
+  for (const [dayKey, tokens] of days) {
+    const hourly = new Map<number, [string, number]>();
+    let bestDay: [string, number] | null = null;
+    for (const [token, td] of tokens) {
+      if (td.dayRow) {
+        if (better([token, td.total], bestDay)) bestDay = [token, td.total];
+        continue;
+      }
+      for (const [hour, total] of td.hours) {
+        const cur = hourly.get(hour) ?? null;
+        if (better([token, total], cur)) hourly.set(hour, [token, total]);
       }
     }
-    if (best) kept.set(slot, best[0]);
+    for (const [hour, [token]] of hourly) {
+      hourWinner.set(`${dayKey}|${hour}`, token);
+    }
+    if (bestDay === null) continue;
+    let hourlySum = 0;
+    for (const [, [, total]] of hourly) hourlySum += total;
+    if (hourlySum > bestDay[1]) {
+      for (const [token, td] of tokens) {
+        if (td.dayRow) dropped.add(`${dayKey}|${token}`);
+      }
+    } else {
+      dayWinner.set(dayKey, bestDay[0]);
+    }
   }
-  if (kept.size === 0) return [...rows];
+  if (days.size === 0) return [...rows];
   return rows.filter((r) => {
-    const slot = slotOf(r);
-    const keep = slot === null ? undefined : kept.get(slot);
-    return keep === undefined || keep === r.ingestTokenId;
+    if (!inPlay(r)) return true;
+    const dayKey = dayOf(r);
+    const winner = dayWinner.get(dayKey);
+    if (winner !== undefined) return r.ingestTokenId === winner;
+    if (dropped.has(`${dayKey}|${r.ingestTokenId}`)) return false;
+    const hourKept = hourWinner.get(`${dayKey}|${hourOf(r)}`);
+    return hourKept === undefined || hourKept === r.ingestTokenId;
   });
 }

@@ -24,6 +24,7 @@ function row(
     measuredAt: new Date(iso),
     source: "MANUAL",
     ingestTokenId: null,
+    externalId: null,
     deviceType: null,
   };
 }
