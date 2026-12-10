@@ -276,6 +276,31 @@ export interface SelectTrendChartsOptions {
   modules?: SurfaceModuleMap | null;
   /** Further metrics to leave out, on top of the module map. */
   hiddenMetrics?: ReadonlyArray<DailyBriefingKeyFinding["sourceMetric"]>;
+  /**
+   * What the record has data for (`/api/insights/presence`). A slot whose
+   * series has nothing is skipped like a switched-off one, so the row never
+   * holds an empty chart. Absent: every slot is eligible.
+   */
+  presence?: TrendPresence | null;
+}
+
+/** The part of `/api/insights/presence` the row reads. */
+export interface TrendPresence {
+  metrics: Readonly<Record<string, { count: number }>>;
+  hasMood: boolean;
+}
+
+/**
+ * Whether a slot's series has data. Mood lives in `MoodEntry`, not in the
+ * measurement summaries, so it reads its own flag; every other slot needs a
+ * reading on at least one of its types.
+ */
+export function hasTrendData(
+  config: TrendChartConfig,
+  presence: TrendPresence,
+): boolean {
+  if (config.kind === "mood") return presence.hasMood;
+  return config.types.some((type) => (presence.metrics[type]?.count ?? 0) > 0);
 }
 
 function configsFor(
@@ -283,6 +308,7 @@ function configsFor(
   cap: number,
   hidden: ReadonlySet<string>,
   modules: SurfaceModuleMap | null | undefined,
+  presence: TrendPresence | null | undefined,
 ): TrendChartConfig[] {
   const seen = new Set<string>();
   const out: TrendChartConfig[] = [];
@@ -292,6 +318,7 @@ function configsFor(
     if (!isSurfaceVisible(`trend:${metric}`, modules)) continue; // module off
     const config = TREND_CHART_CONFIG[metric];
     if (!config) continue; // metric has no standalone trend chart
+    if (presence && !hasTrendData(config, presence)) continue; // no data
     if (seen.has(config.metric)) continue; // dedupe
     seen.add(config.metric);
     out.push(config);
@@ -306,8 +333,9 @@ function configsFor(
  * emits the most load-bearing finding first). Metrics are deduped on
  * their chart slot and the result is capped. When the briefing is
  * `null`, carries no findings, or every finding maps to a
- * chartless metric, the default BP / weight / mood triple is returned
- * so the row never paints empty.
+ * chartless metric, the default BP / weight / mood triple is returned.
+ * With `presence`, a slot without data is left out on both paths, so the
+ * result can be empty: the row then renders nothing.
  */
 export function selectTrendCharts(
   briefing: DailyBriefing | null | undefined,
@@ -318,7 +346,13 @@ export function selectTrendCharts(
 
   const findingMetrics =
     briefing?.keyFindings?.map((f) => f.sourceMetric) ?? [];
-  const fromBriefing = configsFor(findingMetrics, cap, hidden, options.modules);
+  const fromBriefing = configsFor(
+    findingMetrics,
+    cap,
+    hidden,
+    options.modules,
+    options.presence,
+  );
 
   if (fromBriefing.length > 0) {
     return fromBriefing;
@@ -329,5 +363,6 @@ export function selectTrendCharts(
     cap,
     hidden,
     options.modules,
+    options.presence,
   );
 }

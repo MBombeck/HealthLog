@@ -14,6 +14,8 @@ import { E2E_MODULES } from "./global-setup";
 export interface ModulesSeedState {
   moodEntries: number;
   medications: number;
+  /** The trends row charts only a series with data; pulse fills the mood slot. */
+  pulseReadings: number;
 }
 
 export async function modulesSeedState(): Promise<ModulesSeedState> {
@@ -31,7 +33,7 @@ export async function modulesSeedState(): Promise<ModulesSeedState> {
         "[modules-fixture] modules account not seeded — global-setup must run first",
       );
     }
-    const [mood, meds] = await Promise.all([
+    const [mood, meds, pulse] = await Promise.all([
       pool.query<{ n: string }>(
         "SELECT count(*)::text AS n FROM mood_entries WHERE user_id = $1",
         [userId],
@@ -40,10 +42,15 @@ export async function modulesSeedState(): Promise<ModulesSeedState> {
         "SELECT count(*)::text AS n FROM medications WHERE user_id = $1 AND active = true",
         [userId],
       ),
+      pool.query<{ n: string }>(
+        "SELECT count(*)::text AS n FROM measurements WHERE user_id = $1 AND type = 'PULSE' AND deleted_at IS NULL",
+        [userId],
+      ),
     ]);
     return {
       moodEntries: Number(mood.rows[0]?.n ?? 0),
       medications: Number(meds.rows[0]?.n ?? 0),
+      pulseReadings: Number(pulse.rows[0]?.n ?? 0),
     };
   } finally {
     await pool.end();
