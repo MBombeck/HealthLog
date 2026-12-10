@@ -34,18 +34,21 @@ describe("cross-source priority — Withings Activity + Apple Health", () => {
       {
         measuredAt: new Date("2026-05-12T23:59:59Z"),
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "ACTIVITY_STEPS" as const,
         value: 5000,
       },
       {
         measuredAt: new Date("2026-05-12T23:59:59Z"),
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "ACTIVITY_STEPS" as const,
         value: 2000,
       },
       {
         measuredAt: new Date("2026-05-12T09:00:00Z"),
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "ACTIVITY_STEPS" as const,
         value: 8500,
       },
@@ -70,12 +73,14 @@ describe("cross-source priority — Withings Activity + Apple Health", () => {
         {
           measuredAt: new Date("2026-05-12T23:59:59Z"),
           source: "WITHINGS" as const,
+          ingestTokenId: null,
           type: "ACTIVE_ENERGY_BURNED" as const,
           value: 320,
         },
         {
           measuredAt: new Date("2026-05-12T08:00:00Z"),
           source: "APPLE_HEALTH" as const,
+          ingestTokenId: null,
           type: "ACTIVE_ENERGY_BURNED" as const,
           value: 410,
         },
@@ -94,6 +99,7 @@ describe("cross-source priority — Withings Activity + Apple Health", () => {
       {
         measuredAt: new Date("2026-05-12T23:59:59Z"),
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "ACTIVITY_STEPS" as const,
         value: 4200,
       },
@@ -111,12 +117,14 @@ describe("cross-source priority — Withings Activity + Apple Health", () => {
       {
         measuredAt: new Date("2026-05-12T23:59:59Z"),
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "ACTIVITY_STEPS" as const,
         value: 5000,
       },
       {
         measuredAt: new Date("2026-05-12T09:00:00Z"),
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "ACTIVITY_STEPS" as const,
         value: 8500,
       },
@@ -142,6 +150,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "CORE" as const,
         value: 240,
@@ -149,6 +158,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "DEEP" as const,
         value: 90,
@@ -156,6 +166,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "REM" as const,
         value: 80,
@@ -164,6 +175,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "CORE" as const,
         value: 250,
@@ -171,6 +183,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "DEEP" as const,
         value: 95,
@@ -178,6 +191,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "REM" as const,
         value: 82,
@@ -204,6 +218,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "AWAKE" as const,
         value: 12,
@@ -211,6 +226,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "CORE" as const,
         value: 250,
@@ -218,6 +234,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "DEEP" as const,
         value: 95,
@@ -242,6 +259,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "CORE" as const,
         value: 240,
@@ -249,6 +267,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "DEEP" as const,
         value: 90,
@@ -256,6 +275,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "REM" as const,
         value: 80,
@@ -275,6 +295,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "ACTIVITY_STEPS" as const,
         sleepStage: null,
         value: 7000,
@@ -282,6 +303,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "ACTIVITY_STEPS" as const,
         sleepStage: null,
         value: 8000,
@@ -289,6 +311,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "WITHINGS" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "DEEP" as const,
         value: 90,
@@ -296,6 +319,7 @@ describe("cross-source priority — Withings Sleep v2 + Apple Health (per-stage)
       {
         measuredAt,
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
         type: "SLEEP_DURATION" as const,
         sleepStage: "DEEP" as const,
         value: 95,

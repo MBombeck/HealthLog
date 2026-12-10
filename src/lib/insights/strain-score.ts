@@ -62,7 +62,13 @@
  * Server-only — runs from the nightly pg-boss job in
  * `src/lib/jobs/strain-score.ts`.
  */
-import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
+import {
+  Prisma,
+  type MeasurementSource,
+  type MeasurementType,
+  type PrismaClient,
+} from "@/generated/prisma/client";
+import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
 import type { ProfileSex } from "@/lib/profile/sex";
 import {
@@ -405,23 +411,31 @@ export async function computeStrainScore(
   // rows, so the sums pick exactly as the rows would. A watch writing active
   // energy every few seconds holds more rows a day than any cap that used to
   // stand here, and a capped read ended the day's total mid-afternoon.
-  const energyGroups = await prisma.measurement.groupBy({
-    by: ["source", "deviceType"],
-    where: {
-      userId,
-      type: "ACTIVE_ENERGY_BURNED" as MeasurementType,
-      deletedAt: null,
-      measuredAt: { gte: dayStart, lt: dayEnd },
-    },
-    orderBy: [{ source: "asc" }, { deviceType: "asc" }],
-    _sum: { value: true },
-  });
+  // Two EXTERNAL tokens keep one per hour before the sum (#1940).
+  const scope = Prisma.sql`m."user_id" = ${userId}
+    AND m."type" = 'ACTIVE_ENERGY_BURNED'::measurement_type
+    AND m."measured_at" >= ${dayStart} AND m."measured_at" < ${dayEnd}`;
+  const energyGroups = await prisma.$queryRaw<
+    Array<{
+      source: MeasurementSource;
+      device_type: string | null;
+      total: number;
+    }>
+  >`
+    SELECT m."source", m."device_type", SUM(m."value")::float8 AS total
+    FROM measurements m
+    WHERE ${scope} AND m."deleted_at" IS NULL
+      AND ${oneExternalWriterPerHourSql({ alias: "m", scope })}
+    GROUP BY 1, 2
+    ORDER BY 1, 2`;
   const energyRows = energyGroups.map((g) => ({
     source: g.source,
-    deviceType: g.deviceType,
+    deviceType: g.device_type,
+    // Picked in SQL above.
+    ingestTokenId: null,
     measuredAt: dayStart,
     type: "ACTIVE_ENERGY_BURNED" as MeasurementType,
-    value: g._sum.value ?? 0,
+    value: Number(g.total ?? 0),
   }));
 
   // The day's workouts + their HR series, with the session identity the

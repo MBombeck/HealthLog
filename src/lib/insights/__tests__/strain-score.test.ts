@@ -178,8 +178,9 @@ function makePrisma(opts: {
     id: `e${i}`,
   }));
   const measurementFindMany = vi.fn().mockResolvedValue(energyRows);
-  // The day's energy is summed per source and device type in SQL; the fake
-  // groups the fixture rows the same way.
+  // The day's energy is summed per source and device type in SQL (after the
+  // per-hour token pick, a no-op for these tokenless rows); the fake groups
+  // the fixture rows the same way.
   const measurementGroupBy = vi.fn(async () => {
     const groups = new Map<
       string,
@@ -201,8 +202,8 @@ function makePrisma(opts: {
     }
     return [...groups.values()].map((g) => ({
       source: g.source,
-      deviceType: g.deviceType,
-      _sum: { value: g.sum },
+      device_type: g.deviceType,
+      total: g.sum,
     }));
   });
   const measurementFindFirst = vi
@@ -241,9 +242,9 @@ function makePrisma(opts: {
       measurement: {
         findMany: measurementFindMany,
         findFirst: measurementFindFirst,
-        groupBy: measurementGroupBy,
         upsert,
       },
+      $queryRaw: measurementGroupBy,
       workout: { findMany: workoutFindMany },
       user: { findUnique },
       strainTrimpCache: { findMany: cacheFindMany, upsert: cacheUpsert },
@@ -634,6 +635,7 @@ describe("canonicalDayActiveEnergy — one source per day", () => {
     source: source as "APPLE_HEALTH",
     value,
     measuredAt: at,
+    ingestTokenId: null,
   });
 
   it("keeps the ladder's first source, not the sum of two", () => {

@@ -25,7 +25,10 @@ import {
 } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
 import { readTieredRollupSeries } from "@/lib/rollups/measurement-read-wmy";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import {
+  buildSourceRankCase,
+  oneExternalWriterPerHourSql,
+} from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
 import { isValidTimezone } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -474,6 +477,16 @@ export async function readLiveBuckets(opts: {
         ${typeFilter}
         ${sourceFilter}
         ${clock.filter}
+        AND ${oneExternalWriterPerHourSql({
+          alias: "m",
+          scope: Prisma.sql`m."user_id" = ${userId}
+            AND m."measured_at" >= ${from}
+            AND m."measured_at" <= ${to}
+            ${typeFilter}
+            ${sourceFilter}
+            ${clock.filter}`,
+          types: type ? [type] : null,
+        })}
       GROUP BY m."type", m."source", 3, 4
     ),
     per_source AS (

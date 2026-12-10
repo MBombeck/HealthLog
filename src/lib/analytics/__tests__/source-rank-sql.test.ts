@@ -46,8 +46,15 @@ describe("canonicalMeasurementsCte / canonicalMeasurementsFrom", () => {
   });
 
   it("picks with one window over one scan, with no join", () => {
+    // A one-metric read of a type that is not a day sum carries no
+    // one-token pick (#1940), so the body is exactly one scan.
+    const typed = canonicalMeasurementsCte(RANK, NINETY_DAYS, "PULSE");
+    expect(typed.match(/FROM measurements\b/g) ?? []).toHaveLength(1);
+    // Every other read adds the pick: an uncorrelated NOT IN over the
+    // window's EXTERNAL day-sum rows, a second scan but never a join.
     const cte = canonicalMeasurementsCte(RANK, NINETY_DAYS);
-    expect(cte.match(/FROM measurements\b/g) ?? []).toHaveLength(1);
+    expect(cte.match(/FROM measurements\b/g) ?? []).toHaveLength(2);
+    expect(cte).toContain(`'EXTERNAL'::"measurement_source"`);
     expect(cte.match(/FIRST_VALUE\(/g) ?? []).toHaveLength(1);
     expect(cte).not.toMatch(/\bJOIN\b|DISTINCT ON/);
   });
@@ -60,7 +67,8 @@ describe("canonicalMeasurementsCte / canonicalMeasurementsFrom", () => {
     // it keeps are cut by the same window.
     const intervalMatches =
       cte.match(/>= \$2::timestamp - INTERVAL '90 days'/g) ?? [];
-    expect(intervalMatches).toHaveLength(1);
+    // Once for the scan, once for the one-token pick's scope (#1940).
+    expect(intervalMatches).toHaveLength(2);
   });
 
   it("never cuts its window on the database clock", () => {

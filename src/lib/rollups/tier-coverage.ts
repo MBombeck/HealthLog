@@ -9,6 +9,7 @@
 import { prisma } from "@/lib/db";
 import { Prisma, type MeasurementType } from "@/generated/prisma/client";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
+import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
 
 /**
  * The types the DAY tier may answer for from `tierFrom` on: those it matches
@@ -25,6 +26,15 @@ export async function readTierCoveredTypes(
   types: readonly MeasurementType[],
   tierFrom: Date,
 ): Promise<Array<{ type: string }>> {
+  // The tier keeps one EXTERNAL token per summed hour (#1940), so the live
+  // counts it is checked against do too. One scope for the whole statement.
+  const pick = oneExternalWriterPerHourSql({
+    alias: "m",
+    scope: Prisma.sql`m."user_id" = ${userId}
+      AND m."type" = ANY(${[...types]}::measurement_type[])
+      AND m."measured_at" >= date_trunc('day', ${tierFrom}::timestamp)`,
+    types,
+  });
   return prisma.$queryRaw<Array<{ type: string }>>`
     SELECT mt."type" AS type
     FROM unnest(${[...types]}::text[]) AS mt("type")
@@ -72,6 +82,7 @@ export async function readTierCoveredTypes(
             AND m."deleted_at" IS NULL
             AND m."measured_at" >= ends.first_day
             AND m."measured_at" < ends.first_day + interval '1 day'
+            AND ${pick}
         )::bigint AS first_count,
         (SELECT COUNT(*) FROM measurements m
           WHERE m."user_id" = (SELECT ${userId}::text)
@@ -80,6 +91,7 @@ export async function readTierCoveredTypes(
             AND m."deleted_at" IS NULL
             AND m."measured_at" >= ends.last_day
             AND m."measured_at" < ends.last_day + interval '1 day'
+            AND ${pick}
         )::bigint AS last_count
     ) live
     WHERE tier.complete

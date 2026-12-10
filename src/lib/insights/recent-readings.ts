@@ -42,7 +42,10 @@ import {
   countReadingsUpTo,
   readHourCells,
 } from "@/lib/measurements/dense-bucket-read";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  keepOneExternalWriterPerHour,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { userDayKey } from "@/lib/tz/format";
@@ -63,6 +66,7 @@ export interface RecentReading {
 interface SourcedReading extends RecentReading {
   source: MeasurementSource;
   deviceType: string | null;
+  ingestTokenId: string | null;
 }
 
 const SOURCED_SELECT = {
@@ -70,6 +74,7 @@ const SOURCED_SELECT = {
   measuredAt: true,
   source: true,
   deviceType: true,
+  ingestTokenId: true,
 } as const;
 
 /**
@@ -85,7 +90,8 @@ async function pickDaySource(
   const metricKey = metricKeyForType(type);
   const kept =
     metricKey === null || !isSourceRankedType(type) || rows.length === 0
-      ? rows
+      ? // No ladder: every source counts, one EXTERNAL token an hour (#1940).
+        keepOneExternalWriterPerHour(rows.map((r) => ({ ...r, type })))
       : pickCanonicalSourceRows(
           rows.map((r) => ({ ...r, type })),
           metricKey,
@@ -171,6 +177,8 @@ async function readWindowReadings(
     // `bySource` names every cell's source.
     source: c.source!,
     deviceType: c.deviceType,
+    // The cell read already kept one EXTERNAL token per hour (#1940).
+    ingestTokenId: null,
   }));
 }
 
@@ -206,6 +214,7 @@ export async function readLatestReadingsPerType(
       measuredAt: r.measuredAt,
       source: r.source,
       deviceType: r.deviceType,
+      ingestTokenId: r.ingestTokenId,
     });
     byType.set(r.type, list);
   }
