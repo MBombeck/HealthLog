@@ -11,6 +11,8 @@
  *     (`isMedicationActive`) it is inactive, as is the past single dose;
  *     the course ending today and the running one stay active;
  *   - the MCP schedule lists only the active ones;
+ *   - switching the ended course off records no pause (no "paused since
+ *     today", no pause era), while a running course still pauses;
  *   - the timeline reads a pause left open on the ended course up to its
  *     last day, and drops a pause set after it ended (what pressing Pause on
  *     the still-"active" course used to write).
@@ -207,20 +209,55 @@ describe("a pause on a medication whose course is over (#1952)", () => {
       (i) => i.kind === "pause" && i.group === medicationId,
     );
 
-  it("is not drawn when it was set after the course ended", async () => {
+  it("is not recorded when the switch goes off after the course ended", async () => {
     const userId = await makeUser();
-    const { pastDaily } = await seedFour();
+    const { pastDaily, running } = await seedFour();
+    const prisma = getPrismaClient();
 
-    const paused = await updateRoute(
-      req("PUT", `/api/medications/${pastDaily}`, { active: false }),
-      { params: Promise.resolve({ id: pastDaily }) },
-    );
-    expect(paused.status).toBe(200);
+    for (const id of [pastDaily, running]) {
+      const res = await updateRoute(
+        req("PUT", `/api/medications/${id}`, { active: false }),
+        { params: Promise.resolve({ id }) },
+      );
+      expect(res.status).toBe(200);
+    }
+
+    // The ended course: no "paused since today", no pause era, nothing drawn.
+    const ended = await prisma.medication.findUniqueOrThrow({
+      where: { id: pastDaily },
+      select: { pausedAt: true },
+    });
+    expect(ended.pausedAt).toBeNull();
     expect(
-      await getPrismaClient().medicationPauseEra.count({
-        where: { medicationId: pastDaily, resumedAt: null },
+      await prisma.medicationPauseEra.count({
+        where: { medicationId: pastDaily },
+      }),
+    ).toBe(0);
+    expect(await pausesOf(userId, pastDaily)).toEqual([]);
+
+    // A running course still pauses from now.
+    const paused = await prisma.medication.findUniqueOrThrow({
+      where: { id: running },
+      select: { pausedAt: true },
+    });
+    expect(paused.pausedAt?.toISOString()).toBe(NOW);
+    expect(
+      await prisma.medicationPauseEra.count({
+        where: { medicationId: running, resumedAt: null },
       }),
     ).toBe(1);
+  });
+
+  it("is not drawn when one was set after the course ended", async () => {
+    const userId = await makeUser();
+    const { pastDaily } = await seedFour();
+    await getPrismaClient().medicationPauseEra.create({
+      data: {
+        userId,
+        medicationId: pastDaily,
+        pausedAt: new Date("2026-12-01T10:00:00.000Z"),
+      },
+    });
 
     expect(await pausesOf(userId, pastDaily)).toEqual([]);
   });
