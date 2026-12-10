@@ -26,7 +26,10 @@ import type {
 } from "@/generated/prisma/client";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import {
+  buildSourceRankCase,
+  oneExternalWriterPerHourSql,
+} from "@/lib/analytics/source-rank-sql";
 import { isValidTimezone } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
@@ -89,6 +92,14 @@ export function canonicalCumulativeDayTotalsSql(opts: {
           m."time_zone" IS NOT NULL
           OR (m."measured_at" >= ${dayStart} AND m."measured_at" < ${dayEnd})
         )
+        AND ${oneExternalWriterPerHourSql({
+          alias: "m",
+          scope: Prisma.sql`m."user_id" = ${opts.userId}
+            AND m."type" = ${opts.type}::measurement_type
+            AND m."measured_at" >= ${wideStart}
+            AND m."measured_at" < ${wideEnd}`,
+          types: [opts.type],
+        })}
       GROUP BY m."type", m."source", 3
     )
     SELECT DISTINCT ON (p.day)

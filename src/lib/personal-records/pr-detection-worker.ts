@@ -44,7 +44,10 @@ import {
   iterateDayBuckets,
   iterateSourcePages,
 } from "@/lib/measurements/consolidation-base";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  keepOneExternalWriterPerHour,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 import {
@@ -576,6 +579,7 @@ interface CumulativeRow {
   source: MeasurementSource;
   externalId: string | null;
   deviceType: string | null;
+  ingestTokenId: string | null;
 }
 
 async function findBestCumulativeDay(
@@ -606,6 +610,7 @@ async function findBestCumulativeDay(
         source: true,
         externalId: true,
         deviceType: true,
+        ingestTokenId: true,
       },
     ),
     tz,
@@ -619,7 +624,8 @@ async function findBestCumulativeDay(
           priorityJson,
           (d) => userDayKey(d, tz),
         ).canonicalRows
-      : dayRows;
+      : // No ladder: one EXTERNAL token an hour all the same (#1940).
+        keepOneExternalWriterPerHour(dayRows.map((r) => ({ ...r, type })));
     if (canonicalRows.length === 0) continue;
 
     let total = 0;

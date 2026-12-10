@@ -81,11 +81,9 @@ export interface UserHealthScoreInput {
   profile: ScoreReaderProfile;
   modules: ScoreReaderModules & ScorePartModules;
   /**
-   * The raw `User.healthScoreConfigJson` blob. Required, and deliberately
-   * not defaulted: a caller that forgets it would silently score the
-   * account on someone else's recipe, and a plausible default is exactly
-   * how that stays invisible. `null` is a real, meaningful value here —
-   * it means the person never chose, and every pillar counts.
+   * The raw `User.healthScoreConfigJson` blob. Required, not defaulted: a
+   * caller that forgets it would silently score the account on someone
+   * else's recipe. `null` means the person never chose; every pillar counts.
    */
   healthScoreConfigJson: unknown;
   bpTargets: BpTargets | null;
@@ -99,6 +97,7 @@ type MeasurementRow = {
   source: MeasurementSource;
   measuredAt: Date;
   deviceType: string | null;
+  ingestTokenId: string | null;
   glucoseContext?: GlucoseContext | null;
   sleepStage?: SleepStage | null;
   externalId?: string | null;
@@ -197,6 +196,7 @@ async function readMeasurements(
       source: true,
       measuredAt: true,
       deviceType: true,
+      ingestTokenId: true,
       glucoseContext: true,
       sleepStage: true,
       externalId: true,

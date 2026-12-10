@@ -250,14 +250,14 @@ export async function collectDoctorReportData(
           ...(rawExcluded.length > 0 ? { type: { notIn: rawExcluded } } : {}),
         },
         orderBy: { measuredAt: "asc" },
-        // Narrow select: the full-width read pulled every column, encrypted
-        // notes included, across up to 730 days of rows.
+        // Narrow: a full-width read pulled every column, notes included.
         select: {
           type: true,
           value: true,
           measuredAt: true,
           source: true,
           deviceType: true,
+          ingestTokenId: true,
           sleepStage: true,
           externalId: true,
           glucoseContext: true,

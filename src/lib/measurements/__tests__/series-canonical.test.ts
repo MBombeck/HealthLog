@@ -65,7 +65,7 @@ describe("canonicalMeasurementsCte, one-metric scope", () => {
 
   it("is unchanged when no type is given", () => {
     const sql = canonicalMeasurementsCte(rank, NINETY_DAYS);
-    expect(sql).not.toContain("measurement_type");
+    expect(sql).not.toMatch(/mm\."type" = '/);
   });
 
   it("scopes the scan to the type when one is given", () => {

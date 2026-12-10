@@ -23,6 +23,7 @@ function row(
     unit,
     measuredAt: new Date(iso),
     source: "MANUAL",
+    ingestTokenId: null,
     deviceType: null,
   };
 }
