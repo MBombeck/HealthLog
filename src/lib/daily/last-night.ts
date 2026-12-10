@@ -69,6 +69,7 @@ export function readLastNight(
             externalId: true,
             source: true,
             deviceType: true,
+            ingestTokenId: true,
             timeZone: true,
           },
         }),

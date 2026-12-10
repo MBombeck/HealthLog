@@ -350,7 +350,8 @@ describe("coach chat — workout scope, first turn", () => {
     expect(prompt).toContain("thisWorkout");
     // Figures from the row itself …
     expect(prompt).toContain("2400");
-    expect(prompt).toContain("7200");
+    // Lengths in the reader's units (metric here: no preference stored).
+    expect(prompt).toContain('"distance":{"value":7.2,"unit":"km"}');
     // … the own-history comparison …
     expect(prompt).toContain("2100");
     // … and the derived HR shape (peak 171 at t=60).

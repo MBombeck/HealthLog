@@ -4,7 +4,8 @@ name: Release branch policy
 # `main` with the monthly minor (docs/contributing/release-policy.md). A
 # pull request to `main` from any other branch fails when it carries a
 # `feat` commit or grows `## [Unreleased]` in CHANGELOG.md by a heading a
-# patch cannot have.
+# patch cannot have. The check runs scripts/release-policy.mjs as the base
+# has it, so a pull request cannot loosen the rule that judges it.
 on:
   pull_request:
     branches: [main]
@@ -34,4 +35,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           SOURCE_BRANCH: ${{ github.head_ref }}
         run: |
-          node scripts/release-policy.mjs pr --base "$BASE_SHA" --head "$HEAD_SHA" --source "$SOURCE_BRANCH"
+          set -euo pipefail
+          policy="$RUNNER_TEMP/release-policy.mjs"
+          git show "${BASE_SHA}:scripts/release-policy.mjs" > "$policy"
+          node "$policy" pr --base "$BASE_SHA" --head "$HEAD_SHA" --source "$SOURCE_BRANCH"

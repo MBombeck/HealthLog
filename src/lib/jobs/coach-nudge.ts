@@ -117,6 +117,7 @@ import {
 } from "@/lib/validations/health-profile-facts";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { mean } from "@/lib/stats/central";
+import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const SELF_CONTEXT_AI_SECTIONS = [
@@ -656,14 +657,7 @@ export async function findTriggerForUser(
         deletedAt: null,
         measuredAt: { gte: sevenDaysAgo, lte: now },
       },
-      select: {
-        value: true,
-        measuredAt: true,
-        sleepStage: true,
-        externalId: true,
-        source: true,
-        deviceType: true,
-      },
+      select: SLEEP_STAGE_ROW_SELECT,
     });
     if (sleepRows.length > 0) {
       const sourcePriority = await loadUserSourcePriority(user.id);

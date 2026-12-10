@@ -156,6 +156,10 @@ interface LinkedRow {
   externalId: string | null;
 }
 
+/** A read row: a stage row also carries what the night's writer is keyed by. */
+type LinkedReadRow = LinkedRow &
+  Pick<SleepStageRow, "sleepStage" | "externalId" | "ingestTokenId">;
+
 /**
  * One day's rows for one metric, collapsed to a single source.
  *
@@ -326,7 +330,7 @@ export async function resolveLinkedDayContext(
   const enabled = new Map<ModuleKey, boolean>(gateStates);
   const priority = await loadUserSourcePriority(userId);
 
-  const measurements: LinkedRow[] = await prisma.measurement.findMany({
+  const measurements: LinkedReadRow[] = await prisma.measurement.findMany({
     where: {
       userId,
       deletedAt: null,
@@ -364,11 +368,9 @@ export async function resolveLinkedDayContext(
     if (stageRows.length === 0) {
       sleep = { available: true, asleep: ABSENT, inBed: ABSENT };
     } else {
-      const night = reconstructSleepNights(
-        stageRows as unknown as SleepStageRow[],
-        tz,
-        priority,
-      ).find((n) => n.night === day);
+      const night = reconstructSleepNights(stageRows, tz, priority).find(
+        (n) => n.night === day,
+      );
       sleep = {
         available: true,
         asleep: figure(night?.asleepMinutes ?? null, "min"),
@@ -500,7 +502,7 @@ export async function resolveLinkedDayFigures(
   const enabled = new Map<ModuleKey, boolean>(gateStates);
   const priority = await loadUserSourcePriority(userId);
 
-  const measurements: LinkedRow[] = await prisma.measurement.findMany({
+  const measurements: LinkedReadRow[] = await prisma.measurement.findMany({
     where: {
       userId,
       deletedAt: null,
@@ -543,11 +545,7 @@ export async function resolveLinkedDayFigures(
   if (sleepAvailable) {
     const stageRows = measurements.filter((r) => r.type === "SLEEP_DURATION");
     if (stageRows.length > 0) {
-      for (const night of reconstructSleepNights(
-        stageRows as unknown as SleepStageRow[],
-        tz,
-        priority,
-      )) {
+      for (const night of reconstructSleepNights(stageRows, tz, priority)) {
         nightByDay.set(night.night, night.asleepMinutes ?? null);
         inBedByDay.set(night.night, night.inBedMinutes ?? null);
       }
@@ -725,11 +723,9 @@ export async function resolveDayReadings(
   const night =
     stageRows.length === 0
       ? null
-      : (reconstructSleepNights(
-          stageRows as unknown as SleepStageRow[],
-          tz,
-          priority,
-        ).find((n) => n.night === day) ?? null);
+      : (reconstructSleepNights(stageRows, tz, priority).find(
+          (n) => n.night === day,
+        ) ?? null);
   const nightSource = night
     ? (stageRows.find(
         (r) => r.measuredAt.getTime() === night.measuredAt.getTime(),

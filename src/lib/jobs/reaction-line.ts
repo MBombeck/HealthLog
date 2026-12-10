@@ -205,6 +205,7 @@ export async function loadArrivalEvidence(
         externalId: true,
         source: true,
         deviceType: true,
+        ingestTokenId: true,
       },
       orderBy: { measuredAt: "asc" },
     });

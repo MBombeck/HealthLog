@@ -79,6 +79,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     glucoseContext: true,
     sleepStage: true,
     deviceType: true,
+    ingestTokenId: true,
     externalId: true,
     externalSourceVersion: true,
   })[Symbol.asyncIterator]();

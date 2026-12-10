@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { computePaddedYDomain, niceYAxis } from "@/lib/insights/chart-y-domain";
+import {
+  collectDomainValues,
+  computePaddedYDomain,
+  niceYAxis,
+} from "@/lib/insights/chart-y-domain";
 
 describe("computePaddedYDomain", () => {
   it("returns undefined for an empty series", () => {
@@ -112,5 +116,27 @@ describe("niceYAxis", () => {
 
   it("leaves a degenerate domain alone", () => {
     expect(niceYAxis([5, 5])).toEqual({ domain: [5, 5], ticks: [5, 5] });
+  });
+});
+
+describe("collectDomainValues", () => {
+  const points = [
+    { PULSE: 70, PULSE_ma: 71, PULSE__range: [52, 133] },
+    { PULSE: 68, PULSE__range: [50, null] },
+    { PULSE: Number.NaN, PULSE__range: "not a band" },
+  ];
+
+  it("reads the series keys and leaves a band out unless it is drawn", () => {
+    expect(collectDomainValues(points, ["PULSE", "PULSE_ma"])).toEqual([
+      70, 71, 68,
+    ]);
+  });
+
+  it("holds both ends of a drawn band, finite values only", () => {
+    const values = collectDomainValues(points, ["PULSE"], ["PULSE__range"]);
+    expect(values).toEqual([70, 52, 133, 68, 50]);
+    const axis = niceYAxis(computePaddedYDomain(values, ["PULSE"])!);
+    expect(axis.domain[0]).toBeLessThanOrEqual(50);
+    expect(axis.domain[1]).toBeGreaterThanOrEqual(133);
   });
 });

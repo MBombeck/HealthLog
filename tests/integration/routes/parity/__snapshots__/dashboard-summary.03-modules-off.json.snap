@@ -213,8 +213,8 @@
           "unit": null,
           "sleepStages": null,
           "sleepSourceDiscrepancy": null,
-          "trend": "flat",
-          "trendWindowDays": null,
+          "trend": "down",
+          "trendWindowDays": 30,
           "sparkline": [
             25.9,
             25.9,
@@ -232,7 +232,7 @@
             "targetPosition": null,
             "basis": "metric_default"
           },
-          "trendSentiment": "neutral"
+          "trendSentiment": "positive"
         }
       ],
       "sleepRhythm": {

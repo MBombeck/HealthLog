@@ -59,6 +59,33 @@ function DropdownMenuGroup({
   );
 }
 
+/**
+ * Radix selects an item on a pointer release that began somewhere else, so a
+ * press can open a menu on the trigger and pick an entry on release
+ * ("press, drag, release"). When the menu opens on a surface still moving (a
+ * bottom sheet sliding up), the entry that slid under the pointer is chosen
+ * by the very press that opened the menu: an AI read nobody asked for. An
+ * entry here is chosen only by a press that started on it, a click, or the
+ * keyboard; a release that began elsewhere is ignored.
+ */
+function useReleaseGuard<E extends Element>(props: {
+  onPointerDown?: React.PointerEventHandler<E>;
+  onPointerUp?: React.PointerEventHandler<E>;
+}) {
+  const pressed = React.useRef(false);
+  return {
+    onPointerDown: (event: React.PointerEvent<E>) => {
+      pressed.current = true;
+      props.onPointerDown?.(event);
+    },
+    onPointerUp: (event: React.PointerEvent<E>) => {
+      props.onPointerUp?.(event);
+      if (!pressed.current) event.preventDefault();
+      pressed.current = false;
+    },
+  };
+}
+
 function DropdownMenuItem({
   className,
   inset,
@@ -68,6 +95,7 @@ function DropdownMenuItem({
   inset?: boolean;
   variant?: "default" | "destructive";
 }) {
+  const guard = useReleaseGuard(props);
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
@@ -84,6 +112,7 @@ function DropdownMenuItem({
         className,
       )}
       {...props}
+      {...guard}
     />
   );
 }
@@ -94,6 +123,7 @@ function DropdownMenuCheckboxItem({
   checked,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem>) {
+  const guard = useReleaseGuard(props);
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
@@ -103,6 +133,7 @@ function DropdownMenuCheckboxItem({
       )}
       checked={checked}
       {...props}
+      {...guard}
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
@@ -130,6 +161,7 @@ function DropdownMenuRadioItem({
   children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
+  const guard = useReleaseGuard(props);
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
@@ -138,6 +170,7 @@ function DropdownMenuRadioItem({
         className,
       )}
       {...props}
+      {...guard}
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>

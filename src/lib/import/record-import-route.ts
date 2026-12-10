@@ -24,6 +24,7 @@ import {
 } from "@/lib/api-response";
 import { auditLog } from "@/lib/auth/audit";
 import { CsvTooLargeError } from "@/lib/import/csv-stream";
+import { RecordImportRefusal } from "@/lib/import/record-import-report";
 import {
   checkImportRateLimit,
   importRateLimitMessage,
@@ -36,6 +37,7 @@ import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { RecordImportResult } from "@/lib/validations/record-import";
 
 export const RECORD_IMPORT_MAX_BYTES = 16 * 1024 * 1024;
+
 const PREVIEW_PER_HOUR = 30;
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -128,6 +130,11 @@ export async function handleRecordImport<
       },
     });
   } catch (err) {
+    if (err instanceof RecordImportRefusal) {
+      return apiError("The file cannot be imported", 422, {
+        errorCode: err.errorCode,
+      });
+    }
     if (err instanceof CsvTooLargeError) {
       return apiError("CSV exceeds the 16 MB limit", 413, {
         errorCode: "import.csv.too_large",

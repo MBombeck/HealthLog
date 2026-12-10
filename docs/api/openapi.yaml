@@ -19775,6 +19775,115 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a4
         "429": *a5
+  /api/import/daylio-csv:
+    post:
+      tags:
+        - Import
+      summary: Import a Daylio CSV export
+      description: "Body is the raw CSV file (`text/csv`, ≤ 16 MB), read as a stream: a UTF-8 byte-order mark is dropped, the
+        separator is `,`, `;` or a tab, quoted fields may hold separators and line breaks. Every row is checked on its
+        own and a refused row is reported by line with a reason, never guessed (a number or date that reads two ways is
+        refused). Re-uploading the same file writes nothing: every row is reported as a duplicate. `dryRun=1` checks the
+        whole file without writing and returns the first rows as they would be stored; it spends a separate bucket of 30
+        checks an hour, the import itself the shared `import:` bucket, 5 an hour by default, set by the operator through
+        `IMPORT_RATE_LIMIT_PER_HOUR` (a whole number from 1 to 1000; anything else falls back to 5); the 429 message
+        names the value in force. Owner only; refused with `module.disabled` when the module is switched off. An unknown
+        query parameter is refused with 422, so a misspelt `dryRun` never writes. Reads Daylio's export columns by name
+        (`full_date`, `time`, `mood`, `activities`, `note_title`, `note`, and `scales` when present); a file without
+        `full_date` and `mood` is refused with `import.daylio.not_daylio`. Each row becomes a mood entry with source
+        `DAYLIO`. The mood name is placed on the 1-5 scale: Daylio's default names and HealthLog's own five are known,
+        any other name is placed through `moods` and its rows are refused with `unknown_mood` until it is;
+        `daylio.moods` lists every name in the file. Activities become mood tags: an existing tag of the same name (the
+        account's own, then the catalogue in any shipped language), otherwise a new custom tag, and past the custom-tag
+        limit a text tag. Scale items (`pain 8/10`, in the `scales` column or among the activities) become values of the
+        custom metric of that name, created with the unit `/10` when missing; a metric that counts on another scale
+        refuses the row with `unit_mismatch`. Title and body become the note (at most 500 characters). The export
+        carries no row id: an entry is identified by its date and minute (a second entry in the same minute by its
+        order), so a later export that repeats older entries skips them. At most 20 000 data rows."
+      parameters:
+        - in: query
+          name: dryRun
+          schema:
+            description: "`1` validates every row and reports what would happen, writing nothing."
+            default: "0"
+            type: string
+            enum:
+              - "0"
+              - "1"
+              - "true"
+              - "false"
+          description: "`1` validates every row and reports what would happen, writing nothing."
+        - in: query
+          name: dateOrder
+          schema:
+            default: iso
+            description: "`iso` = YYYY-MM-DD[THH:mm[:ss][offset]], `dmy` = DD.MM.YYYY (also / or -), `mdy` = MM/DD/YYYY. Two-digit
+              years are refused."
+            type: string
+            enum:
+              - iso
+              - dmy
+              - mdy
+          description: "`iso` = YYYY-MM-DD[THH:mm[:ss][offset]], `dmy` = DD.MM.YYYY (also / or -), `mdy` = MM/DD/YYYY. Two-digit
+            years are refused."
+        - in: query
+          name: timezone
+          schema:
+            description: IANA zone a date-time without an offset is read in. Defaults to the account's zone. A date without a time
+              is stored as that calendar date.
+            type: string
+            maxLength: 64
+          description: IANA zone a date-time without an offset is read in. Defaults to the account's zone. A date without a time
+            is stored as that calendar date.
+        - in: query
+          name: moods
+          schema:
+            description: JSON object from a mood name as the file writes it to its place on the 1-5 scale, e.g. `{"tired":2}`. Names
+              the server knows (Daylio's defaults and HealthLog's own five) need no entry; an entry overrides them.
+            type: string
+            maxLength: 4000
+          description: JSON object from a mood name as the file writes it to its place on the 1-5 scale, e.g. `{"tired":2}`. Names
+            the server knows (Daylio's defaults and HealthLog's own five) need no entry; an entry overrides them.
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              example: |-
+                full_date,date,weekday,time,mood,activities,note_title,note
+                2025-03-01,1. März,Samstag,21:40,good,friends | walk | pain 3/10,,Long walk
+                2025-02-28,28. Feb.,Freitag,8:15 PM,meh,work,,
+      responses:
+        "200":
+          description: Per-file and per-row outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DaylioCsvImportEnvelope"
+        "401": *a1
+        "403":
+          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise: `module.disabled`: the module the
+            import writes to is switched off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413":
+          description: "`import.csv.too_large`: the file is larger than 16 MB."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "415":
+          description: "`import.csv.content_type`: the body is not `text/csv`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
   /api/import:
     post:
       tags:
@@ -69754,7 +69863,8 @@ components:
           description: "`degraded` when the relay is not healthy, the last dose confirmation to this device was dropped and no
             alert opened since, or the newest alert the relay accepted was never opened although the device reported
             receipts well after it. Only the last 24 hours count; silent and Live Activity pushes never do, since iOS
-            delivers them at its discretion (v1.49.0). The reason is in the device's push diagnostics."
+            delivers them at its discretion (v1.49.0). Always `ok` for an account reminded of no dose. The reason is in
+            the device's push diagnostics."
         senderKeys:
           type: array
           items:
@@ -70289,7 +70399,8 @@ components:
               description: "Why it reads `degraded`, null while `ok`: the relay is not healthy (`relay`); the last dose confirmation
                 to this device was dropped and no alert opened since (`intake_recorded_dropped`); the newest alert the
                 relay accepted in the last 24 hours was never opened although the device reported receipts well after it
-                (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0)."
+                (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0); an account reminded of no
+                dose always reads `ok`."
           required:
             - state
             - reason
@@ -72895,6 +73006,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:
@@ -73457,6 +73572,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:
@@ -95925,6 +96044,7 @@ components:
           enum:
             - labs
             - medications
+            - daylio
         dryRun:
           type: boolean
         rows:
@@ -95985,6 +96105,7 @@ components:
                   - invalid_medication
                   - oversized_row
                   - row_limit
+                  - unknown_mood
                   - duplicate
               field:
                 description: The mapped field at fault.
@@ -96032,6 +96153,80 @@ components:
             - matched
             - created
           additionalProperties: false
+        daylio:
+          description: Daylio imports only.
+          type: object
+          properties:
+            moods:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    description: The mood name as the file writes it.
+                  rows:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                    description: Rows carrying it.
+                  score:
+                    anyOf:
+                      - type: integer
+                        minimum: 1
+                        maximum: 5
+                      - type: "null"
+                    description: Its place on the 1-5 scale; `null` until it is assigned in `moods`, and its rows are refused with
+                      `unknown_mood` meanwhile.
+                required:
+                  - name
+                  - rows
+                  - score
+                additionalProperties: false
+              description: Every mood name in the file, at most 60.
+            tags:
+              type: object
+              properties:
+                matched:
+                  type: array
+                  items:
+                    type: string
+                created:
+                  type: array
+                  items:
+                    type: string
+                overLimit:
+                  type: array
+                  items:
+                    type: string
+                  description: Activities past the custom-tag limit; kept on the entry as text tags.
+              required:
+                - matched
+                - created
+                - overLimit
+              additionalProperties: false
+              description: How the activities meet the mood tags, each at most 200.
+            metrics:
+              type: object
+              properties:
+                matched:
+                  type: array
+                  items:
+                    type: string
+                created:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - matched
+                - created
+              additionalProperties: false
+              description: How the scales (`pain 8/10`) meet the custom metrics, each at most 200.
+          required:
+            - moods
+            - tags
+            - metrics
+          additionalProperties: false
         preview:
           type: array
           items:
@@ -96058,6 +96253,23 @@ components:
         - preview
       additionalProperties: false
     MedicationsCsvImportEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/RecordImportResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    DaylioCsvImportEnvelope:
       type: object
       properties:
         data:
@@ -122107,6 +122319,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:

@@ -166,6 +166,38 @@ export const medicationsCsvQuerySchema = z
 
 export type MedicationsCsvQuery = z.infer<typeof medicationsCsvQuerySchema>;
 
+/** The five places of the mood scale a Daylio mood name can be put on. */
+const moodScore = z.number().int().min(1).max(5);
+
+export const daylioCsvQuerySchema = z
+  .object({
+    dryRun: formatFields.dryRun,
+    dateOrder: formatFields.dateOrder,
+    timezone: formatFields.timezone,
+    moods: z
+      .string()
+      .max(4000)
+      .optional()
+      .transform((raw, ctx) => {
+        if (raw === undefined) return {} as Record<string, number>;
+        try {
+          return z
+            .record(z.string().min(1).max(80), moodScore)
+            .refine((v) => Object.keys(v).length <= 60)
+            .parse(JSON.parse(raw));
+        } catch {
+          ctx.addIssue({ code: "custom", message: "Unreadable mood map" });
+          return z.NEVER;
+        }
+      })
+      .describe(
+        "JSON object from a mood name as the file writes it to its place on the 1-5 scale, e.g. `{\"tired\":2}`. Names the server knows (Daylio's defaults and HealthLog's own five) need no entry; an entry overrides them.",
+      ),
+  })
+  .strict();
+
+export type DaylioCsvQuery = z.infer<typeof daylioCsvQuerySchema>;
+
 export const RECORD_IMPORT_ROW_REASONS = [
   "missing_value",
   "invalid_number",
@@ -186,6 +218,7 @@ export const RECORD_IMPORT_ROW_REASONS = [
   "invalid_medication",
   "oversized_row",
   "row_limit",
+  "unknown_mood",
   "duplicate",
 ] as const;
 
@@ -193,7 +226,7 @@ export type RecordImportRowReason = (typeof RECORD_IMPORT_ROW_REASONS)[number];
 
 export const recordImportResultSchema = z
   .object({
-    kind: z.enum(["labs", "medications"]),
+    kind: z.enum(["labs", "medications", "daylio"]),
     dryRun: z.boolean(),
     rows: z.number().int().describe("Data rows read (the header excluded)."),
     valid: z.number().int().describe("Rows that passed every check."),
@@ -240,6 +273,43 @@ export const recordImportResultSchema = z
       })
       .optional()
       .describe("Lab imports only: how the file's names meet the markers."),
+    daylio: z
+      .object({
+        moods: z
+          .array(
+            z.object({
+              name: z.string().describe("The mood name as the file writes it."),
+              rows: z.number().int().describe("Rows carrying it."),
+              score: moodScore
+                .nullable()
+                .describe(
+                  "Its place on the 1-5 scale; `null` until it is assigned in `moods`, and its rows are refused with `unknown_mood` meanwhile.",
+                ),
+            }),
+          )
+          .describe("Every mood name in the file, at most 60."),
+        tags: z
+          .object({
+            matched: z.array(z.string()),
+            created: z.array(z.string()),
+            overLimit: z
+              .array(z.string())
+              .describe(
+                "Activities past the custom-tag limit; kept on the entry as text tags.",
+              ),
+          })
+          .describe("How the activities meet the mood tags, each at most 200."),
+        metrics: z
+          .object({
+            matched: z.array(z.string()),
+            created: z.array(z.string()),
+          })
+          .describe(
+            "How the scales (`pain 8/10`) meet the custom metrics, each at most 200.",
+          ),
+      })
+      .optional()
+      .describe("Daylio imports only."),
     preview: z
       .array(
         z.record(

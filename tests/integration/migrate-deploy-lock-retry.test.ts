@@ -22,7 +22,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "pg";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  FAILED_MIGRATION_EXIT,
+  PRISMA_MIGRATE_LOCK,
+  precheckFailedMigration,
+} from "../../scripts/migrate-deploy.mjs";
 
 const SCHEMA = "lock_retry_probe";
 const NAME = "0412_measurement_hot_updates";
@@ -449,6 +455,79 @@ describe("a failed migration found at boot (P3009)", () => {
     expect(result.code).toBe(4);
     expect(result.stderr).toContain("already marked rolled back");
   }, 90_000);
+
+  it("waits for a migration another start is running and clears nothing", async () => {
+    // Web and worker start from one image at once. The first is applying a
+    // migration (started, not finished, no log yet: what an interrupted run
+    // leaves too) when the second reaches its check.
+    const dir = await migrationsDir();
+    const slow = "0002_slow_probe";
+    mkdirSync(join(dir, "migrations", slow), { recursive: true });
+    writeFileSync(
+      join(dir, "migrations", slow, "migration.sql"),
+      "-- @retry-on-lock-timeout\nSELECT pg_sleep(4);\n",
+    );
+    const first = migrateDeploy(dir);
+    const db = await connect();
+    try {
+      const deadline = Date.now() + 30_000;
+      for (;;) {
+        const running = await db
+          .query(
+            `SELECT 1 FROM ${SCHEMA}._prisma_migrations
+              WHERE migration_name = $1 AND finished_at IS NULL`,
+            [slow],
+          )
+          .catch(() => ({ rowCount: 0 }));
+        if (running.rowCount) break;
+        if (Date.now() > deadline) throw new Error(`${slow} never started`);
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+
+      const second = await precheck(dir);
+      const firstResult = await first;
+      expect(firstResult.code, firstResult.stderr).toBe(0);
+      expect(second.code, second.stderr).toBe(0);
+      expect(second.stdout).toContain("another start is migrating");
+      expect(second.stdout).not.toContain("marking it rolled back");
+
+      const { rows } = await db.query(
+        `SELECT finished_at IS NOT NULL AS finished,
+                rolled_back_at IS NOT NULL AS rolled_back
+           FROM ${SCHEMA}._prisma_migrations WHERE migration_name = $1`,
+        [slow],
+      );
+      expect(rows).toEqual([{ finished: true, rolled_back: false }]);
+    } finally {
+      await db.end();
+    }
+  }, 90_000);
+
+  it("stops with exit 4 instead of waiting forever on a lock nobody releases", async () => {
+    // A connection that is gone but not yet reaped holds the lock the way a
+    // killed container's session does: it never lets go.
+    const holder = await connect();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await holder.query("SELECT pg_advisory_lock($1)", [PRISMA_MIGRATE_LOCK]);
+      const started = Date.now();
+      const code = await precheckFailedMigration({
+        connectionString: probeUrl(),
+        lockWaitMs: 1_500,
+        lockPollMs: 100,
+      });
+      expect(code).toBe(FAILED_MIGRATION_EXIT);
+      expect(Date.now() - started).toBeLessThan(15_000);
+      expect(error.mock.calls.flat().join("\n")).toContain(
+        "The migration lock is held",
+      );
+    } finally {
+      error.mockRestore();
+      log.mockRestore();
+      await holder.end();
+    }
+  }, 30_000);
 
   it("does nothing when no migration failed", async () => {
     const dir = await migrationsDir();

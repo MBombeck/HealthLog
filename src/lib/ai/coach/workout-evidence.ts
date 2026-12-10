@@ -34,6 +34,10 @@
  *   - Route GEOMETRY is EXCLUDED. The per-point coordinate trace is the
  *     user's location history; the climb figure the narrative needs is
  *     already the numeric `elevationM` column.
+ *   - Lengths are stated in the reader's units as `{ value, unit }`, the
+ *     unit one of the symbols the display transform defines. The average
+ *     pace is `{ minutes, seconds, unit }` with `unit` `min/km` or `min/mi`,
+ *     present exactly when the workout page's stats card shows one.
  *
  * The conversation-level tenancy narrow (`{ id, userId }`) lives in the
  * explicit-dependency workout evidence builder; this module never widens it.
@@ -43,6 +47,12 @@ import type { HrSeriesPoint } from "@/lib/workouts/hr-series";
 import type { WorkoutZones } from "@/lib/workouts/zones";
 import type { WorkoutSportContext } from "@/lib/workouts/sport-context";
 import { userDayKey } from "@/lib/tz/format";
+import {
+  getQuantityTransform,
+  type UnitPreference,
+} from "@/lib/measurements/display-transform";
+import { quantityInReaderUnits } from "@/lib/workouts/insight-evidence";
+import { paceInReaderUnits, paceUnit } from "@/lib/workouts/pace";
 
 /**
  * Fold an arbitrary stored sport string onto the closed union.
@@ -78,6 +88,8 @@ export interface WorkoutEvidenceInput {
   hrPoints: HrSeriesPoint[];
   /** The user's own last-180-days average for this sport. */
   sportContext: WorkoutSportContext | null;
+  /** The reader's metric/imperial choice; every length is stated in it. */
+  unitPreference: UnitPreference;
 }
 
 /**
@@ -202,12 +214,32 @@ export function buildWorkoutEvidence(
     recordedBy: source,
     durationSec: input.durationSec,
     energyKcal: input.totalEnergyKcal,
-    distanceM: input.totalDistanceM,
+    // Lengths in the reader's units, each with its unit beside it, converted
+    // by the transform the workout page uses. The model quotes them and never
+    // converts.
+    distance: quantityInReaderUnits(
+      input.totalDistanceM,
+      "distance",
+      input.unitPreference,
+    ),
+    // The stats card's average pace, under the card's own gate (sport and
+    // distance); null when the card shows none.
+    avgPace: paceInReaderUnits(
+      sport,
+      input.durationSec,
+      input.totalDistanceM,
+      input.unitPreference,
+    ),
     avgHr: input.avgHeartRate,
     maxHr: input.maxHeartRate,
     minHr: input.minHeartRate,
     stepCount: input.stepCount,
-    elevationM: input.elevationM,
+    // Named for what it is: the climb over the session, not an altitude.
+    elevationGain: quantityInReaderUnits(
+      input.elevationM,
+      "elevation",
+      input.unitPreference,
+    ),
     pauseDurationSec: input.pauseDurationSec,
     zones:
       input.zones != null
@@ -225,17 +257,33 @@ export function buildWorkoutEvidence(
     hrShape: shape,
     // Own-history only. Never a population band — the non-diagnostic
     // standard binds this block exactly as it binds the detail page.
-    ownHistory: input.sportContext,
+    ownHistory:
+      input.sportContext === null
+        ? null
+        : {
+            count: input.sportContext.count,
+            avgDurationSec: input.sportContext.avgDurationSec,
+            avgDistance: quantityInReaderUnits(
+              input.sportContext.avgDistanceM,
+              "distance",
+              input.unitPreference,
+            ),
+            avgAvgHr: input.sportContext.avgAvgHr,
+          },
   };
 
   // The closure guard. Every admitted string is enumerated: the sport token,
-  // the source token, the zone-model literal, and the ISO day key.
+  // the source token, the zone-model literal, the ISO day key, the two
+  // length units of the reader's system and its pace unit.
   const allowed = new Set<string>([
     sport,
     source,
     evidence.date as string,
     "whoop",
     "tanaka",
+    getQuantityTransform("distance", input.unitPreference).displayUnit,
+    getQuantityTransform("elevation", input.unitPreference).displayUnit,
+    paceUnit(input.unitPreference),
   ]);
   assertNumbersOnly(evidence, allowed);
 

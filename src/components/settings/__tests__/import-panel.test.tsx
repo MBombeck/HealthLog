@@ -83,6 +83,7 @@ describe("<ImportSources> — SSR smoke", () => {
       "import-card-dose-history",
       "import-card-labs-csv",
       "import-card-medications-csv",
+      "import-card-daylio-csv",
     ])
       expect(html).toContain(`data-testid="${id}"`);
     // Raw i18n keys never leak past the provider.

@@ -15324,7 +15324,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Importa esami",
-      "medications": "Importa farmaci"
+      "medications": "Importa farmaci",
+      "daylio": "Importa da Daylio"
     },
     "file": "File CSV",
     "template": "Scarica il modello",
@@ -15388,7 +15389,8 @@
       "invalid_medication": "Il farmaco non si può salvare così",
       "oversized_row": "La riga è troppo lunga o troppo larga",
       "row_limit": "Oltre il limite di righe per importazione",
-      "duplicate": "Già presente, saltata"
+      "duplicate": "Già presente, saltata",
+      "unknown_mood": "Umore non ancora assegnato"
     },
     "field": {
       "analyte": "Marcatore",
@@ -15406,14 +15408,27 @@
       "times": "Orari",
       "asNeeded": "Al bisogno",
       "startsOn": "Inizio",
-      "endsOn": "Fine"
+      "endsOn": "Fine",
+      "mood": "Umore",
+      "scales": "Scale"
     },
     "unitlessHint": "Un rapporto o un indice senza unità (INR, colesterolo/HDL): scrivi 1 nella colonna dell'unità. Un'unità vuota resta un errore.",
     "row": {
       "labs": "Esami di laboratorio (CSV)",
-      "medications": "Farmaci (CSV)"
+      "medications": "Farmaci (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "Assegni tu le colonne"
+    "rowMeta": "Assegni tu le colonne",
+    "daylio": {
+      "rowMeta": "Umore, attività e scale",
+      "moods": "Quale umore è quale",
+      "unassigned": "Non assegnato",
+      "tagsMatched": "Associati ai tuoi tag:",
+      "tagsCreated": "Nuovi tag:",
+      "tagsOverLimit": "Tenuti come testo, limite dei tag raggiunto:",
+      "metricsMatched": "Associate alle tue metriche personalizzate:",
+      "metricsCreated": "Nuove metriche personalizzate:"
+    }
   },
   "seizures": {
     "ilae": {
@@ -16081,8 +16096,7 @@
     "status": {
       "planned": "Non iniziato",
       "active": "In corso",
-      "completed": "Concluso",
-      "expired": "Scaduto"
+      "completed": "Concluso"
     },
     "next": "Prossima {date}",
     "validUntil": "Valido fino al {date}",
