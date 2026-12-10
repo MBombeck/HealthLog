@@ -12267,6 +12267,21 @@
       },
       "suicidePrevention109": {
         "name": "Suizidpräventions-Telefon 109 (Südkorea, rund um die Uhr, kostenlos)"
+      },
+      "numero3114": {
+        "name": "3114, nationale Nummer zur Suizidprävention (Frankreich, rund um die Uhr, kostenlos)"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia (Italien, rund um die Uhr)"
+      },
+      "telefonZaufania116123": {
+        "name": "Telefon für Erwachsene in seelischer Krise 116 123 (Polen, rund um die Uhr, kostenlos, anonym)"
+      },
+      "telefonZaufania116111": {
+        "name": "Telefon für Kinder und Jugendliche 116 111 (Polen, rund um die Uhr, kostenlos, anonym)"
+      },
+      "psychologicalAssistance12356": {
+        "name": "Nationale Hotline für psychologische Hilfe 12356 (Festlandchina, mindestens 18 Stunden am Tag, Zeiten je Provinz)"
       }
     },
     "instrumentDescription": {

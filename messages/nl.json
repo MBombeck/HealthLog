@@ -12267,6 +12267,21 @@
       },
       "suicidePrevention109": {
         "name": "Zelfmoordpreventielijn 109 (Zuid-Korea, dag en nacht, gratis)"
+      },
+      "numero3114": {
+        "name": "3114, nationaal nummer voor zelfmoordpreventie (Frankrijk, dag en nacht, gratis)"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia (Italië, dag en nacht)"
+      },
+      "telefonZaufania116123": {
+        "name": "Hulplijn voor volwassenen in emotionele crisis 116 123 (Polen, dag en nacht, gratis, anoniem)"
+      },
+      "telefonZaufania116111": {
+        "name": "Hulplijn voor kinderen en jongeren 116 111 (Polen, dag en nacht, gratis, anoniem)"
+      },
+      "psychologicalAssistance12356": {
+        "name": "Nationale hulplijn voor psychologische hulp 12356 (vasteland van China, ten minste 18 uur per dag, tijden per provincie)"
       }
     },
     "instrumentDescription": {
