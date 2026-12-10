@@ -5,6 +5,8 @@
  * `stats:` total was computed before the stored one.
  */
 import { hasOwnKey, ownValue } from "@/lib/own-key";
+import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
+import { annotate } from "@/lib/logging/context";
 import type {
   Prisma,
   Measurement,
@@ -40,6 +42,86 @@ export function sameNaturalIdentity(
     row.measuredAt.getTime() === desired.measuredAt.getTime() &&
     row.sleepStage === (desired.sleepStage ?? null)
   );
+}
+
+/** The advisory-lock keys of an entry's two identities, in lock order. */
+export function lockKeys(desired: ExternalMeasurementWrite): string[] {
+  const prefix = [desired.userId, desired.type, desired.source];
+  return [
+    JSON.stringify([...prefix, "external", desired.externalId]),
+    JSON.stringify([
+      ...prefix,
+      "natural",
+      desired.measuredAt.toISOString(),
+      desired.sleepStage ?? null,
+    ]),
+  ].sort();
+}
+
+/** Whether the token that wrote a row can still write (`heldByAnotherToken`). */
+export const TOKEN_HOLDER_SELECT = {
+  ingestToken: { select: { revoked: true, expiresAt: true, lastUsedAt: true } },
+} satisfies Prisma.MeasurementSelect;
+
+/**
+ * The stored `EXTERNAL` row belongs to another bridge: it was written through
+ * a different access token, and that token can still write. Such a row is
+ * that bridge's reading, so another token's write never overwrites, moves or
+ * retires it; the write is answered as a duplicate instead. A row without a
+ * token (written before the column existed) and a row whose token was revoked,
+ * has expired or has written nothing for `SILENT_TOKEN_MS` have no other
+ * writer left to protect and reconcile as before, as does a deleted row. The
+ * last case is a bridge reinstalled under a new token while the old one was
+ * left in place: without it, the new token's corrections would be refused for
+ * good.
+ */
+export function heldByAnotherToken(
+  stored: Pick<Measurement, "deletedAt" | "ingestTokenId"> & {
+    ingestToken?: {
+      revoked: boolean;
+      expiresAt: Date | null;
+      lastUsedAt: Date | null;
+    } | null;
+  },
+  desired: ExternalMeasurementWrite,
+  now: Date = new Date(),
+): boolean {
+  if (desired.source !== EXTERNAL_SOURCE) return false;
+  if (stored.deletedAt != null || stored.ingestTokenId == null) return false;
+  if (stored.ingestTokenId === (desired.ingestTokenId ?? null)) return false;
+  const token = stored.ingestToken;
+  if (token?.revoked) return false;
+  if (token?.expiresAt && token.expiresAt.getTime() <= now.getTime()) {
+    return false;
+  }
+  const lastUsed = token?.lastUsedAt?.getTime();
+  if (lastUsed !== undefined && now.getTime() - lastUsed > SILENT_TOKEN_MS) {
+    return false;
+  }
+  return true;
+}
+
+/** How long a token may write nothing before its rows stop being its own. */
+export const SILENT_TOKEN_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The first of an entry's identity hits that another token still holds, or
+ * undefined. A hit is logged (`measurement.external.foreign_token_refused`),
+ * because the bridge is answered `duplicate` and would not say so itself.
+ */
+export function foreignTokenRow<
+  T extends Parameters<typeof heldByAnotherToken>[0],
+>(hits: ReadonlyArray<T | undefined>, desired: ExternalMeasurementWrite) {
+  const row = hits.find(
+    (hit): hit is T => hit !== undefined && heldByAnotherToken(hit, desired),
+  );
+  if (row) {
+    annotate({
+      action: { name: "measurement.external.foreign_token_refused" },
+      meta: { type: desired.type, sleep_stage: desired.sleepStage ?? null },
+    });
+  }
+  return row;
 }
 
 /**

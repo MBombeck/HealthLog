@@ -94,6 +94,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2025-01-15T08:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
       },
     ];
 
@@ -120,6 +121,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2025-01-15T08:00:00Z"),
         source: "HEALTH_CONNECT",
         notes: null,
+        ingestTokenId: null,
         externalSourceVersion:
           "com.sec.android.app.shealth|Samsung Galaxy Watch6",
       },
@@ -130,6 +132,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2025-01-15T07:00:00Z"),
         source: "APPLE_HEALTH",
         notes: null,
+        ingestTokenId: null,
         externalSourceVersion: "Watch7,1",
       },
     ]);
@@ -153,6 +156,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2025-01-15T08:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
         glucoseContext: "FASTING",
       },
     ];
@@ -175,6 +179,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2025-01-15T08:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
         glucoseContext: "FASTING",
       },
     ];
@@ -194,6 +199,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2025-01-15T08:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
         glucoseContext: "FASTING",
       },
       {
@@ -203,6 +209,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2025-01-16T08:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
         glucoseContext: "FASTING",
       },
     ];
@@ -227,6 +234,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date(Date.UTC(2025, 0, 15, 8, i)),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
       })),
       undefined,
       { glucoseUnit: "mmol/L" },
@@ -247,6 +255,7 @@ describe("formatMeasurementsForExport", () => {
           measuredAt: new Date("2025-01-15T08:00:00Z"),
           source: "APPLE_HEALTH",
           notes: null,
+          ingestTokenId: null,
         },
       ],
       undefined,
@@ -264,6 +273,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2025-01-15T08:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
       },
     ];
     const result = formatMeasurementsForExport(measurements, undefined, {
@@ -284,6 +294,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-05-15T09:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
       },
     ];
     const result = formatMeasurementsForExport(measurements, "Europe/Berlin");
@@ -299,6 +310,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-05-15T09:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
       },
     ];
     const result = formatMeasurementsForExport(
@@ -317,6 +329,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-05-15T09:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
       },
     ];
     const result = formatMeasurementsForExport(measurements);
@@ -333,6 +346,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-06-04T03:00:00Z"),
         source: "APPLE_HEALTH",
         notes: null,
+        ingestTokenId: null,
         sleepStage: "CORE" as const,
       },
       {
@@ -342,6 +356,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-06-04T05:00:00Z"),
         source: "APPLE_HEALTH",
         notes: null,
+        ingestTokenId: null,
         sleepStage: "DEEP" as const,
       },
       {
@@ -351,6 +366,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-06-04T07:00:00Z"),
         source: "APPLE_HEALTH",
         notes: null,
+        ingestTokenId: null,
         sleepStage: "REM" as const,
       },
     ];
@@ -377,6 +393,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-06-04T03:00:00Z"),
         source: "APPLE_HEALTH",
         notes: null,
+        ingestTokenId: null,
         sleepStage: "CORE" as const,
       },
       {
@@ -386,6 +403,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-06-04T05:00:00Z"),
         source: "APPLE_HEALTH",
         notes: null,
+        ingestTokenId: null,
         sleepStage: "DEEP" as const,
       },
     ];
@@ -404,6 +422,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-06-04T08:00:00Z"),
         source: "MANUAL",
         notes: null,
+        ingestTokenId: null,
       },
       {
         type: "SLEEP_DURATION",
@@ -412,6 +431,7 @@ describe("formatMeasurementsForExport", () => {
         measuredAt: new Date("2026-06-04T06:00:00Z"),
         source: "APPLE_HEALTH",
         notes: null,
+        ingestTokenId: null,
         sleepStage: "ASLEEP" as const,
       },
     ];

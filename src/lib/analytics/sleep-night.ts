@@ -83,6 +83,11 @@
  * watch's hypnogram. Rows without a `deviceType` collapse per source exactly
  * as before, so legacy rows and single-writer sources are unaffected.
  *
+ * On an `EXTERNAL` row the access token it arrived with (`ingestTokenId`) is
+ * part of the writer too, so two bridges are two writers even when neither
+ * names a device; folded into one, each stage's spans from both were unioned
+ * and eight hours read as twelve. A row without a token keys as before.
+ *
  * The pick is per-night by STAGE RICHNESS first: the writer carrying the
  * most distinct granular stages (CORE / DEEP / REM) wins, so a coarse
  * awake/asleep-only export can never mask a writer that knows the night's
@@ -151,6 +156,7 @@ import {
 import { hasStageTimeline } from "@/lib/sleep/stage-timeline";
 import { clusterSleepSessions } from "@/lib/sleep/session-cluster";
 import { sessionOrigin } from "@/lib/sleep/session-origin";
+import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
 
 /**
  * The GRANULAR asleep stages (iOS 16+ `asleepCore` / `asleepDeep` /
@@ -306,6 +312,13 @@ export interface SleepStageRow {
    */
   deviceType?: string | null;
   /**
+   * The access token an `EXTERNAL` row arrived with (`Measurement.
+   * ingestTokenId`). Part of the writer on an `EXTERNAL` row, so two bridges
+   * are two writers. Optional: a caller that does not select it, and a row
+   * stored without one, key the writer as before.
+   */
+  ingestTokenId: string | null;
+  /**
    * The IANA zone the row was taken in (iOS #181); null or absent reads
    * the row in the profile zone. Optional so callers that do not select the
    * column file every night by the profile zone, as before.
@@ -387,37 +400,40 @@ export interface SleepNight {
 const NO_SOURCE = "__none__";
 
 /**
- * Separator between the source and device-type parts of a writer key.
- * The unit-separator character (U+241F) cannot appear in a
- * `MeasurementSource` enum literal or a device-type tag, so the
+ * Separator between the source, device-type and token parts of a writer
+ * key. The unit-separator character (U+241F) cannot appear in a
+ * `MeasurementSource` enum literal, a device-type tag or a token id, so the
  * split-back is unambiguous.
  */
 const WRITER_KEY_SEP = "\u241F";
 
 /**
  * Writer-bucket key of a stage row: the source, refined by the device-type
- * tag when one is stored. Two HealthKit writer apps behind the same
- * `APPLE_HEALTH` source (watch vs phone) land in DIFFERENT buckets so the
- * coarse writer's awake/in-bed blocks never blend into the granular
- * writer's night. Rows without a device-type keep the bare source as their
- * key — single-writer sources and legacy rows collapse exactly as before.
+ * tag when one is stored and, on an `EXTERNAL` row, by the access token it
+ * arrived with. Two HealthKit writer apps behind the same `APPLE_HEALTH`
+ * source (watch vs phone) land in DIFFERENT buckets so the coarse writer's
+ * awake/in-bed blocks never blend into the granular writer's night; two
+ * bridges behind `EXTERNAL` do too. Rows with neither keep the bare source as
+ * their key, so single-writer sources and legacy rows collapse exactly as
+ * before.
  */
 function writerKeyOf(r: SleepStageRow): string {
   const src = r.source ?? NO_SOURCE;
-  const dev = r.deviceType;
-  return dev ? `${src}${WRITER_KEY_SEP}${dev}` : src;
+  const token = src === EXTERNAL_SOURCE ? r.ingestTokenId : null;
+  if (!r.deviceType && !token) return src;
+  const parts = [src, r.deviceType ?? ""];
+  if (token) parts.push(token);
+  return parts.join(WRITER_KEY_SEP);
 }
 
 /** The source part of a writer key (for ladder ranking + display). */
 function sourceOfWriterKey(key: string): string {
-  const i = key.indexOf(WRITER_KEY_SEP);
-  return i === -1 ? key : key.slice(0, i);
+  return key.split(WRITER_KEY_SEP)[0];
 }
 
 /** The device part of a writer key; legacy/bare writers rank as unknown. */
 function deviceOfWriterKey(key: string): string {
-  const i = key.indexOf(WRITER_KEY_SEP);
-  return i === -1 ? "unknown" : key.slice(i + WRITER_KEY_SEP.length);
+  return key.split(WRITER_KEY_SEP)[1] || "unknown";
 }
 
 /**

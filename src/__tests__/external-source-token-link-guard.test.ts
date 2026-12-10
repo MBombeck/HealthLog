@@ -36,6 +36,10 @@ const MEASUREMENT_WRITERS = [
 const NOT_MEASUREMENT_WRITES: Record<string, string> = {
   "app/api/tokens/measurements/route.ts":
     "counts the readings that belong to no token (a read)",
+  "lib/analytics/sleep-night.ts":
+    "reads the token as part of an EXTERNAL stage row's writer",
+  "lib/measurements/reconcile-rules.ts":
+    "keeps one token's row from being overwritten by another token",
   "lib/validations/measurement.ts": "the source enum and the edit allowlist",
   "lib/workouts/batch-ingest/entries.ts":
     "labels workout rows, which carry no token link",

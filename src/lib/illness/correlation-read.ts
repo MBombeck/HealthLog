@@ -400,6 +400,7 @@ async function readEpisodeSleepNights(
     externalId: true,
     source: true,
     deviceType: true,
+    ingestTokenId: true,
   } as const;
 
   const [baselineRows, episodeRows] = await Promise.all([

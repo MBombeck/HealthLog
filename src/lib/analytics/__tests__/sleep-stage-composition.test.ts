@@ -64,6 +64,7 @@ function row(iso: string, stage: string, minutes: number): SleepStageRow {
     measuredAt: new Date(iso),
     sleepStage: stage as SleepStageRow["sleepStage"],
     value: minutes,
+    ingestTokenId: null,
     source: "APPLE_HEALTH" as SleepStageRow["source"],
   };
 }

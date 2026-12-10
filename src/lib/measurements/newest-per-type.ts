@@ -50,6 +50,8 @@ export interface NewestPerTypeRow {
   sleepStage: SleepStage | null;
   /** A sleep row's externalId (the session it was recorded in); null otherwise. */
   externalId?: string | null;
+  /** The token an `EXTERNAL` row arrived with; part of a sleep writer. */
+  ingestTokenId: string | null;
   glucoseContext: GlucoseContext | null;
   /** The reading's own zone (`reading-zone.ts`), or null for the profile's. */
   timeZone?: string | null;
@@ -103,13 +105,15 @@ export async function readNewestRowsPerType(
       device_type: string | null;
       sleep_stage: string | null;
       external_id: string | null;
+      ingest_token_id: string | null;
       glucose_context: string | null;
       time_zone: string | null;
       read: number;
     }>
   >`
     SELECT y."type", y."value", y."measured_at", y."source", y."device_type",
-           y."sleep_stage", y."external_id", y."glucose_context", y."time_zone", y."read"
+           y."sleep_stage", y."external_id", y."ingest_token_id",
+           y."glucose_context", y."time_zone", y."read"
     FROM (
       SELECT mt."type" AS "type", x."id", x."value", x."measured_at",
              x."source"::text AS "source", x."device_type",
@@ -118,6 +122,7 @@ export async function readNewestRowsPerType(
              -- it in (sleep/session-mark.ts); other rows do not need it.
              CASE WHEN x."sleep_stage" IS NOT NULL THEN x."external_id" END
                AS "external_id",
+             x."ingest_token_id",
              x."glucose_context"::text AS "glucose_context",
              x."time_zone"
              ${shareColumns}
@@ -125,7 +130,7 @@ export async function readNewestRowsPerType(
       CROSS JOIN LATERAL (
         SELECT m."id", m."value", m."measured_at", m."source",
                m."device_type", m."sleep_stage", m."external_id",
-               m."glucose_context",
+               m."ingest_token_id", m."glucose_context",
                m."time_zone"
         FROM measurements m
         ${liveTypeDescent(userId, Prisma.sql`mt."type"::measurement_type`, "newest", since)}
@@ -148,6 +153,7 @@ export async function readNewestRowsPerType(
       source: r.source as MeasurementSource,
       deviceType: r.device_type,
       externalId: r.external_id,
+      ingestTokenId: r.ingest_token_id,
       sleepStage: r.sleep_stage as SleepStage | null,
       glucoseContext: r.glucose_context as GlucoseContext | null,
       timeZone: r.time_zone,

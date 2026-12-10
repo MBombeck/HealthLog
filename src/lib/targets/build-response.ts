@@ -37,10 +37,7 @@ import { foldMoodEntriesToDays } from "@/lib/rollups/mood-day-fold";
 import { readRestingPulseProxy } from "@/lib/analytics/resting-pulse-read";
 import { readSevenDayMeans } from "@/lib/analytics/seven-day-means";
 import { readLatestEver } from "@/lib/dashboard/summary-reads";
-import {
-  summarizeSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { summarizeSleepNights } from "@/lib/analytics/sleep-night";
 import { buildGlucoseTargets } from "./glucose-builder";
 import { readGlucoseTargetSummaries } from "./glucose-read";
 import { buildMedicationTarget } from "./medication-builder";
@@ -156,6 +153,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
           externalId: true,
           source: true,
           deviceType: true,
+          ingestTokenId: true,
         },
       }),
     ),
@@ -346,7 +344,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
       // Sleep the way the dashboard summarises it: per night, from the
       // same stage rows and source ladder.
       SLEEP_DURATION: summarizeSleepNights(
-        sleepStageRows as SleepStageRow[],
+        sleepStageRows,
         timezone,
         dbUser?.sourcePriorityJson ?? null,
       ).summary,

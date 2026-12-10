@@ -301,6 +301,7 @@ export function readSleepStageRows(userId: string, since: Date) {
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
     },
   });
 }

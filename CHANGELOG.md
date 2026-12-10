@@ -50,6 +50,7 @@
 - "Failed only" in the login overview lists every refused sign-in. It asked the server for failed password and passkey logins alone, so a refused Bearer token, second factor, token refresh or step-up was marked failed in the table but missing from the failed view. The filter now uses the same list of failure actions as the table, the recent activity card and the CSV export. (#1945)
 - Every row in the login overview opens its detail with a click on the row or its action, so the reason a refused token records (`details.reason`) no longer has to be read from the CSV export. (#1945)
 - The app log detail scrolls. A long entry was cut off at the dialog's height in Chromium browsers; it now opens in a sheet whose body scrolls, as the new login overview detail does. (#1945)
+- Two bridges sending sleep through separate access tokens no longer add up to a longer night. Both arrived as External with no device, so their stages were read as one writer and each stage counted the time either bridge gave it: a night of eight hours could read as twelve. Each token is now its own writer and the night is taken from one of them, as it already was for two apps behind Apple Health, on the sleep page, in the sleep score and health score, the correlations, the Coach and the export alike. A second bridge also no longer overwrites a stage the first one recorded ending at the same moment; its copy is answered as a duplicate and the first one's stays, unless the first token has sent nothing for a week, as after reinstalling a bridge under a new token. Readings stored without a token, from before tokens were recorded, read as before. (#1940)
 
 ### Security
 
@@ -58,7 +59,7 @@
 ### Thanks
 
 - @TomErnst1972 for the report of the migration loop. (#1924)
-- @VocAddict for the token sign-ins in the login overview and the app log that would not scroll (#1945), the ended course still shown as paused (#1952), Garmin resting calories and the chart axis (#1943), External device on the source lists and the sleep score taking its night from the wrong source (#1940), the question about what the heart-rate fold deletes, and from a large Android first import: the timings, the skipped and out-of-range readings in the log, the sleep origin and the energy balance, with screenshots throughout.
+- @VocAddict for the token sign-ins in the login overview and the app log that would not scroll (#1945), the ended course still shown as paused (#1952), Garmin resting calories and the chart axis (#1943), External device on the source lists, the sleep score taking its night from the wrong source and the question that showed two bridges adding up their nights (#1940), the question about what the heart-rate fold deletes, and from a large Android first import: the timings, the skipped and out-of-range readings in the log, the sleep origin and the energy balance, with screenshots throughout.
 - @stahusta for the Apple Health medication read as taken as needed (#1865), the exact reproduction of the Coach not finding a medication (#1864) and for pointing out that `droppedClusters` read as data being withheld (#1817).
 - @alexisschaffer for the squeezed date field and the precise diagnosis of the calendar selects. (#1780)
 - @aw23edfr4 for tracing the dump client against the server's major version. (#1431)

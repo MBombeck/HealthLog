@@ -27,6 +27,7 @@ function row(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     ...(source ? { source } : {}),
   };
 }
@@ -42,6 +43,7 @@ function srcRow(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     source,
   };
 }
@@ -920,6 +922,7 @@ function writerRow(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     source,
     deviceType,
   };
@@ -1974,6 +1977,7 @@ describe("stage order from the spans' shape (#1419)", () => {
         measuredAt: m.measuredAt,
         sleepStage: m.sleepStage ?? null,
         value: m.value,
+        ingestTokenId: null,
         source: "WHOOP" as const,
       }));
   }
@@ -2255,6 +2259,7 @@ describe("sessions a source names", () => {
         measuredAt: m.measuredAt,
         sleepStage: m.sleepStage ?? null,
         value: m.value,
+        ingestTokenId: null,
         source: "WHOOP" as const,
         // The sync's rule (`whoop/sync-sleep.ts`).
         externalId: m.externalId ?? `${id}:${m.fieldTag}`,
@@ -2352,5 +2357,115 @@ describe("sessions a source names", () => {
       { awake: 5, core: 40, deep: 20, rem: 10 },
     );
     expect(reconstructSleepSessions([...night, ...later], TZ)).toHaveLength(2);
+  });
+});
+
+describe("two bridges behind EXTERNAL", () => {
+  /** A stage span `[start, end]` from one bridge, stored at its end. */
+  function bridgeRow(
+    start: string,
+    end: string,
+    stage: SleepStage,
+    ingestTokenId: string | null,
+    deviceType: string | null = null,
+  ): SleepStageRow {
+    const endAt = new Date(end);
+    return {
+      measuredAt: endAt,
+      sleepStage: stage,
+      value: (endAt.getTime() - new Date(start).getTime()) / 60_000,
+      source: "EXTERNAL",
+      deviceType,
+      ingestTokenId,
+    };
+  }
+
+  // Each bridge reports the same eight-hour night with its own stage
+  // boundaries. Folded into one writer, each stage's spans from both are
+  // unioned on their own: CORE and DEEP each cover six hours, twelve in all.
+  function night(
+    tokenA: string | null,
+    tokenB: string | null,
+    deviceA: string | null = null,
+    deviceB: string | null = null,
+  ): SleepStageRow[] {
+    return [
+      bridgeRow(
+        "2026-06-03T22:00:00Z",
+        "2026-06-04T02:00:00Z",
+        "CORE",
+        tokenA,
+        deviceA,
+      ),
+      bridgeRow(
+        "2026-06-04T02:00:00Z",
+        "2026-06-04T06:00:00Z",
+        "DEEP",
+        tokenA,
+        deviceA,
+      ),
+      bridgeRow(
+        "2026-06-03T22:00:00Z",
+        "2026-06-04T00:00:00Z",
+        "CORE",
+        tokenB,
+        deviceB,
+      ),
+      bridgeRow(
+        "2026-06-04T00:00:00Z",
+        "2026-06-04T04:00:00Z",
+        "DEEP",
+        tokenB,
+        deviceB,
+      ),
+      bridgeRow(
+        "2026-06-04T04:00:00Z",
+        "2026-06-04T06:00:00Z",
+        "CORE",
+        tokenB,
+        deviceB,
+      ),
+    ];
+  }
+
+  it("reads one bridge's night when neither names a device", () => {
+    const [n] = reconstructSleepNights(night("tok-a", "tok-b"), "UTC");
+    expect(n.asleepMinutes).toBe(480);
+    expect((n.stages.CORE ?? 0) + (n.stages.DEEP ?? 0)).toBe(480);
+  });
+
+  it("reads one bridge's night when both name the same device", () => {
+    const [n] = reconstructSleepNights(
+      night("tok-a", "tok-b", "watch", "watch"),
+      "UTC",
+    );
+    expect(n.asleepMinutes).toBe(480);
+  });
+
+  it("reads one bridge's night when they name different devices", () => {
+    const [n] = reconstructSleepNights(
+      night("tok-a", "tok-b", "watch", "ring"),
+      "UTC",
+    );
+    expect(n.asleepMinutes).toBe(480);
+  });
+
+  it("keeps one session with one bridge's segments", () => {
+    const [s] = reconstructSleepSessions(night("tok-a", "tok-b"), "UTC");
+    expect(s.asleepMinutes).toBe(480);
+    expect(s.segments.reduce((sum, seg) => sum + seg.minutes, 0)).toBe(480);
+    // Both bridges report eight hours: nothing to flag.
+    expect(s.sourceDiscrepancy).toBeNull();
+  });
+
+  it("counts one bridge's night once when it arrives twice", () => {
+    const single = night("tok-a", "tok-b").slice(0, 2);
+    const [n] = reconstructSleepNights([...single, ...single], "UTC");
+    expect(n.asleepMinutes).toBe(480);
+  });
+
+  it("keys rows stored without a token as one writer, as before", () => {
+    const [n] = reconstructSleepNights(night(null, null), "UTC");
+    expect(n.asleepMinutes).toBe(720);
   });
 });

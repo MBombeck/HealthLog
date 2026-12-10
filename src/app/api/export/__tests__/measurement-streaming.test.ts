@@ -62,6 +62,7 @@ function measurement(index: number) {
     glucoseContext: null,
     sleepStage: null,
     deviceType: null,
+    ingestTokenId: null,
   };
 }
 

@@ -46,6 +46,8 @@ export interface ExportMeasurement {
   deviceType?: string | null;
   /** Read only to cut sleep sessions (`sleep/session-mark.ts`); never exported. */
   externalId?: string | null;
+  /** Read only for the sleep writer (two bridges); never exported. */
+  ingestTokenId: string | null;
   /** A relayed reading's origin (`reading-origin.ts`), the `sourceDetail` column. */
   externalSourceVersion?: string | null;
 }
@@ -131,6 +133,7 @@ export function formatMeasurementsForExport(
     source: m.source as SleepStageRow["source"],
     deviceType: m.deviceType ?? null,
     externalId: m.externalId ?? null,
+    ingestTokenId: m.ingestTokenId,
   }));
   const sessions = reconstructSleepSessions(
     stageRows,

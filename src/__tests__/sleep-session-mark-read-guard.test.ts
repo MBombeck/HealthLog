@@ -32,4 +32,34 @@ describe("sleep session mark reaches every night reader", () => {
     expect(seen).toBeGreaterThan(10);
     expect(missing).toEqual([]);
   });
+
+  /**
+   * The access token is part of an `EXTERNAL` row's writer: without it two
+   * bridges fold into one writer and the night counts each stage's spans
+   * from both. The listed files read stage rows for something other than
+   * the night (the list and the import comparison).
+   */
+  const NOT_NIGHT_READERS = new Set([
+    "lib/measurements/import-unchanged-rows.ts",
+    "lib/measurements/list/measurement-list.ts",
+  ]);
+
+  it("selects ingestTokenId beside sleepStage and deviceType", () => {
+    let seen = 0;
+    const missing: string[] = [];
+    for (const [file, text] of files) {
+      if (NOT_NIGHT_READERS.has(file)) continue;
+      const lines = text.split("\n");
+      lines.forEach((line, i) => {
+        if (!/^\s*sleepStage:\s*true,?\s*$/.test(line)) return;
+        const window = lines.slice(Math.max(0, i - 12), i + 12).join("\n");
+        if (!/deviceType:\s*true/.test(window)) return;
+        seen += 1;
+        if (!/ingestTokenId:\s*true/.test(window))
+          missing.push(`${file}:${i + 1}`);
+      });
+    }
+    expect(seen).toBeGreaterThan(10);
+    expect(missing).toEqual([]);
+  });
 });

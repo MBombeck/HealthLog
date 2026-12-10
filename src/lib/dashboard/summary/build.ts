@@ -25,10 +25,7 @@ import {
   readLatestEver,
   readSparkBuckets,
 } from "@/lib/dashboard/summary-reads";
-import {
-  summarizeSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { summarizeSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
 import { computeBmi } from "@/lib/insights/derived/bmi";
@@ -229,6 +226,7 @@ async function readSummaryInputs(
           externalId: true,
           source: true,
           deviceType: true,
+          ingestTokenId: true,
         },
       }),
     ),
@@ -338,7 +336,7 @@ export async function buildDashboardSummary(
   }
   const streak = computeStreak(activityDays, userTz);
 
-  const sleepRows = sleepStageRows as SleepStageRow[];
+  const sleepRows = sleepStageRows;
   const sleepSummary = summarizeSleepNights(
     sleepRows,
     userTz,

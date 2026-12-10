@@ -30,6 +30,7 @@ function row(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     source,
     deviceType: null,
   };
@@ -102,5 +103,30 @@ describe("sleep night follows the source ladder (#1940)", () => {
     expect(reconstructNights(rows, "UTC", priority)[0].asleepMinutes).toBe(
       session.asleepMinutes,
     );
+  });
+});
+
+describe("sleep score with two bridges behind EXTERNAL", () => {
+  function span(start: string, end: string, stage: SleepStage, token: string) {
+    return {
+      measuredAt: new Date(end),
+      sleepStage: stage,
+      value: (Date.parse(end) - Date.parse(start)) / 60_000,
+      source: "EXTERNAL" as const,
+      deviceType: null,
+      ingestTokenId: token,
+    };
+  }
+
+  it("reads one bridge's eight hours, not the twelve their union makes", () => {
+    const rows = [
+      span("2026-12-07T22:00:00Z", "2026-12-08T02:00:00Z", "CORE", "tok-a"),
+      span("2026-12-08T02:00:00Z", "2026-12-08T06:00:00Z", "DEEP", "tok-a"),
+      span("2026-12-07T22:00:00Z", "2026-12-08T00:00:00Z", "CORE", "tok-b"),
+      span("2026-12-08T00:00:00Z", "2026-12-08T04:00:00Z", "DEEP", "tok-b"),
+      span("2026-12-08T04:00:00Z", "2026-12-08T06:00:00Z", "CORE", "tok-b"),
+    ];
+    const [night] = reconstructNights(rows, "UTC");
+    expect(night.asleepMinutes).toBe(480);
   });
 });

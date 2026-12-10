@@ -20,6 +20,7 @@ describe("buildSleepTimelineBlock — night keys", () => {
         measuredAt: new Date("2026-09-26T19:00:00.000Z"),
         sleepStage: null,
         source: "APPLE_HEALTH" as const,
+        ingestTokenId: null,
       },
     ];
     const snapshot: Record<string, unknown> = {};
