@@ -7,6 +7,7 @@
 import { hasOwnKey, ownValue } from "@/lib/own-key";
 import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
 import { annotate } from "@/lib/logging/context";
+import { isStatsExternalId } from "@/lib/measurements/batch-ingest/entries";
 import type {
   Prisma,
   Measurement,
@@ -74,6 +75,12 @@ export const TOKEN_HOLDER_SELECT = {
  * last case is a bridge reinstalled under a new token while the old one was
  * left in place: without it, the new token's corrections would be refused for
  * good.
+ *
+ * A `stats:` row is never held. It is the day total under the id the phone
+ * names the day by, one row whoever sends it, so a new token after a
+ * reinstall is the same writer and its total replaces the old one at once;
+ * refusing it froze the day at the old token's last total. Its order is kept
+ * by `statsComputedAt` (`isStaleStatsWrite`), not by the token.
  */
 export function heldByAnotherToken(
   stored: Pick<Measurement, "deletedAt" | "ingestTokenId"> & {
@@ -87,6 +94,7 @@ export function heldByAnotherToken(
   now: Date = new Date(),
 ): boolean {
   if (desired.source !== EXTERNAL_SOURCE) return false;
+  if (isStatsExternalId(desired.externalId)) return false;
   if (stored.deletedAt != null || stored.ingestTokenId == null) return false;
   if (stored.ingestTokenId === (desired.ingestTokenId ?? null)) return false;
   const token = stored.ingestToken;

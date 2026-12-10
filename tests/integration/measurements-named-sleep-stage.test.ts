@@ -534,6 +534,42 @@ describe("two bridges, two tokens", () => {
     });
   });
 
+  it("takes a day total from a reinstalled bridge's new token at once", async () => {
+    const day = new Date(Date.now() - 2 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const externalId = `stats:HKQuantityTypeIdentifierStepCount:${day}`;
+    const total = (value: number, endHour: number) =>
+      post(
+        {
+          entries: [
+            {
+              hkIdentifier: "HKQuantityTypeIdentifierStepCount",
+              value,
+              unit: "count",
+              startDate: `${day}T00:00:00.000Z`,
+              endDate: `${day}T${String(endHour).padStart(2, "0")}:00:00.000Z`,
+              externalId,
+            },
+          ],
+        },
+        "https://health.example/api/measurements/batch",
+      );
+    const steps = () =>
+      getPrismaClient().measurement.findMany({
+        where: { userId: USER_ID, type: "ACTIVITY_STEPS" },
+      });
+
+    expect((await POST_BATCH(total(4_000, 10))).status).toBe(200);
+    // The old token is still in place and wrote minutes ago.
+    const res = await as(tokenB, () => POST_BATCH(total(9_000, 18)));
+    expect(res.status).toBe(200);
+    const all = await steps();
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ value: 9_000, ingestTokenId: tokenBId });
+    expect(all[0]!.measuredAt.toISOString()).toBe(`${day}T18:00:00.000Z`);
+  });
+
   it("updates a row stored without a token as before", async () => {
     await POST(post(segment("CORE", START, END)));
     await getPrismaClient().measurement.updateMany({
