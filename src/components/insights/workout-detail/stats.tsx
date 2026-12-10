@@ -30,6 +30,7 @@ import {
 } from "./format";
 import { InlineAction } from "@/components/ui/inline-action";
 import { performanceTiles } from "./performance-tiles";
+import { hasPace } from "@/lib/workouts/pace";
 
 interface StatTileProps {
   icon: ReactNode;
@@ -61,8 +62,6 @@ function StatTile({ icon, label, value, hint }: StatTileProps) {
 export interface WorkoutDetailStatsProps {
   workout: WorkoutDetailPayload;
 }
-
-const PACE_SPORTS = new Set(["walking", "running", "hiking", "cycling"]);
 
 /**
  * Build the muted own-history comparison line ("Your recent average:
@@ -150,11 +149,7 @@ export function WorkoutDetailStats({ workout }: WorkoutDetailStatsProps) {
     });
   }
 
-  if (
-    workout.distanceM != null &&
-    workout.distanceM > 100 &&
-    PACE_SPORTS.has(workout.sportType)
-  ) {
+  if (hasPace(workout.sportType, workout.distanceM)) {
     tiles.push({
       icon: <Timer className="size-4" />,
       label: t("insights.workouts.detail.statsPace"),

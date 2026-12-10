@@ -5,6 +5,7 @@ import {
   paceSecondsPerDistanceUnit,
   type UnitPreference,
 } from "@/lib/measurements/display-transform";
+import { splitPaceSeconds } from "@/lib/workouts/pace";
 
 /**
  * Shared formatters for the workout-detail surface. Pure helpers pulled
@@ -107,12 +108,6 @@ export function formatPace(
  * pace is per kilometre whatever the preference.
  */
 export function formatPaceSeconds(secPerUnit: number, unit: string): string {
-  let m = Math.floor(secPerUnit / 60);
-  let s = Math.round(secPerUnit % 60);
-  // 359.6 s is 6:00, not 5:60.
-  if (s === 60) {
-    m += 1;
-    s = 0;
-  }
-  return `${m}:${s.toString().padStart(2, "0")} min/${unit}`;
+  const { minutes, seconds } = splitPaceSeconds(secPerUnit);
+  return `${minutes}:${seconds.toString().padStart(2, "0")} min/${unit}`;
 }
