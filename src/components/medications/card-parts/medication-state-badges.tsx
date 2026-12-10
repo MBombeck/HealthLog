@@ -97,7 +97,9 @@ export function MedicationStateBadges({
             {t("medications.withoutNotification")}
           </Badge>
         )}
-      {!active && (
+      {/* #1952 — an ended course reads ended, never paused: the ended chip
+          above already says it, for a single dose and a course alike. */}
+      {!active && !courseEnded && (
         <Badge variant="secondary" className="text-xs">
           {pausedAt
             ? `${t("medications.pausedSince")} ${formatDateTime(pausedAt)}`
