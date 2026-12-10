@@ -219,20 +219,13 @@ export async function assembleTurnContext(args: {
   // A workout launch is an optional narrowing of Coach, not permission to
   // bypass the workouts module. Disabled modules contribute no read and no
   // provider payload; the generic conversation still proceeds.
-  //
-  // The workout is the one the conversation was opened from, kept on the
-  // conversation, so every turn carries its evidence: provider calls are
-  // stateless, and a follow-up question about the same workout was otherwise
-  // answered without it. A new conversation has stored the launch id already.
-  const scopedWorkoutId =
-    args.conversation.workoutId ?? (isFirstTurn ? workoutId : undefined);
   const workoutsEnabled =
-    !scopedWorkoutId || (await isModuleEnabled(userId, "workouts"));
+    !workoutId || (await isModuleEnabled(userId, "workouts"));
   const workoutEvidence =
-    scopedWorkoutId && workoutsEnabled
-      ? await buildWorkoutEvidenceSection(userId, scopedWorkoutId, reach)
+    isFirstTurn && workoutId && workoutsEnabled
+      ? await buildWorkoutEvidenceSection(userId, workoutId, reach)
       : null;
-  if (scopedWorkoutId) {
+  if (workoutId) {
     annotate({
       action: { name: "coach.launch.scoped" },
       meta: {

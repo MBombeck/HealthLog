@@ -4,7 +4,6 @@
  * create a new one. Then record the user's turn.
  */
 import { HttpError } from "@/lib/api-handler";
-import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import type { Locale } from "@/lib/i18n/config";
@@ -27,20 +26,11 @@ export async function resolveTurnConversation(args: {
   conversationId: string | undefined;
   message: string;
   locale: Locale;
-  /**
-   * The workout a NEW conversation is opened from. Ignored on an existing
-   * conversation, which keeps the workout it was opened from.
-   */
-  workoutId?: string;
 }): Promise<{ conversation: TurnConversation } | { refusal: Response }> {
   const { userId, conversationId, message, locale } = args;
 
   if (!conversationId) {
-    const created = await createConversation({
-      userId,
-      title: message,
-      workoutId: args.workoutId,
-    });
+    const created = await createConversation({ userId, title: message });
     return {
       conversation: {
         conversationId: created.id,
@@ -48,7 +38,6 @@ export async function resolveTurnConversation(args: {
         priorUserMessages: [],
         priorToolFigures: [],
         priorSummary: null,
-        workoutId: args.workoutId ?? null,
       },
     };
   }
@@ -153,7 +142,6 @@ export async function resolveTurnConversation(args: {
       priorUserMessages,
       priorToolFigures,
       priorSummary: existing.summary ?? null,
-      workoutId: await readConversationWorkoutId(userId, existing.id),
       // v1.39.4 — the tables earlier replies hold, named for the context.
       // Named by their place in the whole conversation: counting from the
       // first loaded message gave an older table a new `m<k>` name every turn
@@ -166,22 +154,6 @@ export async function resolveTurnConversation(args: {
       latestMessages: latestMessagesOnce(userId, existing.id),
     },
   };
-}
-
-/**
- * The workout an existing conversation was opened from, narrowed to its
- * owner. Read on its own so the conversation detail the client is served
- * stays as it is.
- */
-async function readConversationWorkoutId(
-  userId: string,
-  conversationId: string,
-): Promise<string | null> {
-  const row = await prisma.coachConversation.findFirst({
-    where: { id: conversationId, userId },
-    select: { workoutId: true },
-  });
-  return row?.workoutId ?? null;
 }
 
 /**
