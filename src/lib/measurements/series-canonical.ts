@@ -23,6 +23,7 @@ import {
   RANKED_TYPES,
   buildSourceRankCase,
   canonicalMeasurementsFrom,
+  oneExternalWriterPerHourText,
 } from "@/lib/analytics/source-rank-sql";
 import { instantLiteralSql } from "@/lib/analytics/request-clock-sql";
 
@@ -43,6 +44,11 @@ export function seriesRowsFrom(
         WHERE mm."user_id" = $1
           AND mm."type" = '${type}'::"measurement_type"
           AND mm."deleted_at" IS NULL
+          AND ${oneExternalWriterPerHourText({
+            alias: "mm",
+            scope: `mm."user_id" = $1 AND mm."type" = '${type}'::"measurement_type"`,
+            types: [type],
+          })}
       ) m`;
   }
   // One day wider than the request: the caller trims to its exact `since`, so
