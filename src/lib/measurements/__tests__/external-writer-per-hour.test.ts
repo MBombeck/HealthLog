@@ -18,6 +18,7 @@ function row(
     type: "ACTIVITY_STEPS",
     source: "EXTERNAL",
     ingestTokenId,
+    externalId: null,
     measuredAt: new Date(at),
     value,
     ...extra,
@@ -62,6 +63,39 @@ describe("keepOneExternalWriterPerHour", () => {
       ...hourly("tok-b", 12, 24, 400),
     ];
     expect(sum(keepOneExternalWriterPerHour(rows))).toBe(6 * 300 + 12 * 400);
+  });
+
+  it("lets a whole-day total compete with the day, never add to another token's hours", () => {
+    // A sends the day as one stats row (10 000), B 24 hourly samples of 400.
+    const dayTotal = row(10_000, "2026-11-10T00:00:00Z", "tok-a", {
+      externalId: "stats:HKQuantityTypeIdentifierStepCount:2026-11-10",
+    });
+    const rows = [dayTotal, ...hourly("tok-b", 0, 24, 400)];
+    expect(sum(keepOneExternalWriterPerHour(rows))).toBe(10_000);
+  });
+
+  it("keeps the hourly writers together when they carry more than the day total", () => {
+    // Handover hours from B and C (12 x 500 each) beat A's day total of 9 000.
+    const rows = [
+      row(9_000, "2026-11-10T12:00:00Z", "tok-a", {
+        externalId: "stats:HKQuantityTypeIdentifierStepCount:2026-11-10",
+      }),
+      ...hourly("tok-b", 0, 12, 500),
+      ...hourly("tok-c", 12, 24, 500),
+    ];
+    const kept = keepOneExternalWriterPerHour(rows);
+    expect(sum(kept)).toBe(12_000);
+    expect(kept.some((r) => r.ingestTokenId === "tok-a")).toBe(false);
+  });
+
+  it("treats an hourly stats aggregate as hourly, not as a day total", () => {
+    const rows = [
+      row(400, "2026-11-10T08:00:00Z", "tok-a", {
+        externalId: "stats:HKQuantityTypeIdentifierStepCount:2026-11-10T08",
+      }),
+      row(300, "2026-11-10T09:00:00Z", "tok-b"),
+    ];
+    expect(sum(keepOneExternalWriterPerHour(rows))).toBe(700);
   });
 
   it("breaks a tie on the smaller token id", () => {

@@ -153,6 +153,7 @@ interface LinkedRow {
   source: MeasurementSource;
   deviceType: string | null;
   ingestTokenId: string | null;
+  externalId: string | null;
 }
 
 /**
@@ -676,6 +677,7 @@ export async function resolveDayReadings(
         source: true,
         deviceType: true,
         ingestTokenId: true,
+        externalId: true,
         timeZone: true,
       },
       // Same determinism precondition as the linked block above.

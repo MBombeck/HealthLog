@@ -262,6 +262,7 @@ export interface CrossMetricMeasurement {
   deviceType?: string | null;
   /** A raw `EXTERNAL` row's token (#1940); SQL day rows already kept one. */
   ingestTokenId?: string | null;
+  externalId?: string | null;
   /** Readings this row stands for (one when absent); a day row's sum is `value`. */
   count?: number;
 }

@@ -46,6 +46,7 @@ export function summariseDenseBuckets(
       // Dense buckets hold spot types (pulse, HRV, SpO2, glucose), never a
       // day sum, so there is no token to pick between.
       ingestTokenId: null,
+      externalId: null,
     })),
     timezone,
     sourcePriorityJson,

@@ -636,6 +636,7 @@ describe("canonicalDayActiveEnergy — one source per day", () => {
     value,
     measuredAt: at,
     ingestTokenId: null,
+    externalId: null,
   });
 
   it("keeps the ladder's first source, not the sum of two", () => {

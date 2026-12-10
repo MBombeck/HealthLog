@@ -527,6 +527,7 @@ describe("collapseMeasurementsToCanonical (doctor-report ↔ dashboard parity)",
       source: source as never,
       deviceType: null,
       ingestTokenId: null,
+      externalId: null,
     };
   }
 

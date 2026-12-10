@@ -67,6 +67,7 @@ interface SourcedReading extends RecentReading {
   source: MeasurementSource;
   deviceType: string | null;
   ingestTokenId: string | null;
+  externalId: string | null;
 }
 
 const SOURCED_SELECT = {
@@ -75,6 +76,7 @@ const SOURCED_SELECT = {
   source: true,
   deviceType: true,
   ingestTokenId: true,
+  externalId: true,
 } as const;
 
 /**
@@ -179,6 +181,7 @@ async function readWindowReadings(
     deviceType: c.deviceType,
     // The cell read already kept one EXTERNAL token per hour (#1940).
     ingestTokenId: null,
+    externalId: null,
   }));
 }
 
@@ -215,6 +218,7 @@ export async function readLatestReadingsPerType(
       source: r.source,
       deviceType: r.deviceType,
       ingestTokenId: r.ingestTokenId,
+      externalId: r.externalId,
     });
     byType.set(r.type, list);
   }

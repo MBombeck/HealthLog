@@ -120,6 +120,7 @@ async function resolveBaseline(
         source: true,
         deviceType: true,
         ingestTokenId: true,
+        externalId: true,
         type: true,
       },
     }),

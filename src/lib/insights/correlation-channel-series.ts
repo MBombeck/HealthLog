@@ -751,8 +751,8 @@ export interface MeasurementSeriesRow {
   ingestTokenId: string | null;
   /** Only populated (and only consulted) for SLEEP_DURATION rows. */
   sleepStage: SleepStageRow["sleepStage"] | null;
-  /** A sleep row's externalId, for the session mark (`sleep/session-mark.ts`). */
-  externalId?: string | null;
+  /** The sleep session mark, and a day total's `stats:` id (#1940). */
+  externalId: string | null;
 }
 
 /**

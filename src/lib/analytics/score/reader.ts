@@ -100,7 +100,7 @@ type MeasurementRow = {
   ingestTokenId: string | null;
   glucoseContext?: GlucoseContext | null;
   sleepStage?: SleepStage | null;
-  externalId?: string | null;
+  externalId: string | null;
 };
 
 type Settled<T> = { ok: true; value: T } | { ok: false; value: T };

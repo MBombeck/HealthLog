@@ -639,6 +639,7 @@ export interface CanonicalCollapseRow {
   deviceType?: string | null;
   /** The access token of an `EXTERNAL` row: a summed hour keeps one (#1940). */
   ingestTokenId: string | null;
+  externalId: string | null;
 }
 
 export interface DoctorReportRange {

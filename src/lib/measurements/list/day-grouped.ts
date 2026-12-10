@@ -162,6 +162,7 @@ export async function dayGroupedListResponse(
     type,
     deviceType: g.device_type,
     ingestTokenId: null,
+    externalId: null,
     value: g.total,
     measuredAt: canonicalDailyTimestamp(g.day_key, tz),
   }));

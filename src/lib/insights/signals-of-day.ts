@@ -396,6 +396,7 @@ export function canonicalSignalRows<
     deviceType?: string | null;
     type?: MeasurementType | null;
     ingestTokenId: string | null;
+    externalId: string | null;
   },
 >(
   byType: (type: string) => T[],

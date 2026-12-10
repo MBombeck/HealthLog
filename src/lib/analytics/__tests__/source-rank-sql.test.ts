@@ -55,7 +55,10 @@ describe("canonicalMeasurementsCte / canonicalMeasurementsFrom", () => {
     const cte = canonicalMeasurementsCte(RANK, NINETY_DAYS);
     expect(cte.match(/FROM measurements\b/g) ?? []).toHaveLength(2);
     expect(cte).toContain(`'EXTERNAL'::"measurement_source"`);
-    expect(cte.match(/FIRST_VALUE\(/g) ?? []).toHaveLength(1);
+    // One FIRST_VALUE for the source pick, one for the day-total winner of
+    // the token pick.
+    expect(cte.match(/FIRST_VALUE\(/g) ?? []).toHaveLength(2);
+    expect(typed.match(/FIRST_VALUE\(/g) ?? []).toHaveLength(1);
     expect(cte).not.toMatch(/\bJOIN\b|DISTINCT ON/);
   });
 
