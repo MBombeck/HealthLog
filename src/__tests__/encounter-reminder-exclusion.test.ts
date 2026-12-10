@@ -182,7 +182,7 @@ const BY_ID_SITES: ReadonlyArray<{
     surface: "the completion-ledger history read",
   },
   {
-    file: "src/lib/telegram-webhook-handlers.ts",
+    file: "src/lib/telegram-bot-flow-callbacks.ts",
     sites: 2,
     surface: "the chat buttons that mark a reminder done or postpone it",
   },
