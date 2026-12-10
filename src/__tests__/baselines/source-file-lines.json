@@ -33,7 +33,7 @@
     "lib/daily/load-digest.ts": 1008,
     "lib/dashboard/snapshot.ts": 1391,
     "lib/day/records.ts": 1154,
-    "lib/export/coach-backup.ts": 1070,
+    "lib/export/coach-backup.ts": 1020,
     "lib/export/profile-backup.ts": 1019,
     "lib/gamification/achievements-result.ts": 985,
     "lib/gamification/achievements.ts": 913,

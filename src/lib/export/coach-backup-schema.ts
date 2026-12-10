@@ -79,6 +79,19 @@ export const coachConversationDocumentBackupSchema = z
     addedAt: isoDateTime,
   })
   .passthrough();
+/**
+ * The workout a conversation was opened from, by the keys a restore can find
+ * it again under: its id on a disaster-recovery file, and on every file the
+ * session's own key (source, start, the source's id for it).
+ */
+export const coachConversationWorkoutBackupSchema = z
+  .object({
+    id: z.string().min(1).optional(),
+    source: z.string().min(1),
+    startedAt: isoDateTime,
+    externalId: z.string().nullable(),
+  })
+  .passthrough();
 export const coachConversationBackupSchema = z
   .object({
     id: z.string().min(1),
@@ -95,6 +108,9 @@ export const coachConversationBackupSchema = z
     summary: z.string().nullable().optional(),
     summaryUpdatedAt: isoDateTime.nullable().optional(),
     summaryTurnCount: z.number().int().min(0).optional(),
+    // Absent on every file written before; null when it was not opened from
+    // a workout, or the workout is gone.
+    workout: coachConversationWorkoutBackupSchema.nullable().optional(),
     createdAt: isoDateTime,
     updatedAt: isoDateTime,
     messages: z.array(coachMessageBackupSchema).default([]),
