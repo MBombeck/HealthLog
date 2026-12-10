@@ -648,7 +648,8 @@ services:
     # image swap gets to finish: the entrypoint (PID 1) does not act on the
     # stop signal while `migrate deploy` runs, so the migration is cut off
     # only when the grace period ends. A migration cut off mid-run stays on
-    # record as failed (Prisma P3009).
+    # record as failed (Prisma P3009) until the next start marks it rolled
+    # back and applies it again, which every migration since 0585 allows.
     stop_grace_period: 120s
     healthcheck:
       test:

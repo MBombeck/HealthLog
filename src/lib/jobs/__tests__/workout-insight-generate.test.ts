@@ -109,7 +109,7 @@ function workoutRow(over: Record<string, unknown> = {}) {
   };
 }
 
-function arrangeHappyPath() {
+function arrangeHappyPath(unitPreference: string | null = null) {
   vi.mocked(aiCapabilityForJob).mockResolvedValue({
     available: true,
     reason: null,
@@ -145,6 +145,7 @@ function arrangeHappyPath() {
     dateOfBirth: new Date("1985-01-01T00:00:00.000Z"),
     locale: "en",
     sourcePriorityJson: null,
+    unitPreference,
   } as never);
   vi.mocked(buildWorkoutHrSeries).mockResolvedValue(null);
   vi.mocked(runStatusCompletion).mockResolvedValue({
@@ -217,6 +218,30 @@ describe("Activity Insight — the gate stack", () => {
       userId: USER,
       capability: "workoutInsights",
     });
+  });
+
+  it("hands an imperial reader's lengths to the model in miles and feet (#1965)", async () => {
+    arrangeHappyPath("imperial");
+
+    await runWorkoutInsightGenerate({ userId: USER, workoutId: WORKOUT }, NOW);
+
+    const select = vi.mocked(prisma.user.findUnique).mock.calls[0][0].select;
+    expect(select).toMatchObject({ unitPreference: true });
+    const { userPrompt, systemPrompt } =
+      vi.mocked(runStatusCompletion).mock.calls[0][0];
+    expect(userPrompt).toContain('"distance":{"value":12.43,"unit":"mi"}');
+    expect(userPrompt).toContain('"climb":{"value":689,"unit":"ft"}');
+    expect(userPrompt).not.toContain("distanceM");
+    expect(userPrompt).not.toContain("20000");
+    expect(systemPrompt).toMatch(/UNITS:[^\n]*Never convert it/);
+  });
+
+  it("keeps a metric reader on kilometres and metres", async () => {
+    await runWorkoutInsightGenerate({ userId: USER, workoutId: WORKOUT }, NOW);
+
+    const { userPrompt } = vi.mocked(runStatusCompletion).mock.calls[0][0];
+    expect(userPrompt).toContain('"distance":{"value":20,"unit":"km"}');
+    expect(userPrompt).toContain('"climb":{"value":210,"unit":"m"}');
   });
 
   it("gate 2 — refuses a session under the ten-minute floor", async () => {

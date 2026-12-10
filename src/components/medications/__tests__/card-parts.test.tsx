@@ -221,6 +221,83 @@ describe("medication card-parts — shared presentational components", () => {
 });
 
 /**
+ * #1952 — a course whose end date has passed reads ended from the moment it
+ * is saved, a daily course exactly as a single dose. The daily one keeps its
+ * switch on (nothing writes it off) and the single dose has it flipped off
+ * by its logged dose; the card resolves both through `isMedicationActive`
+ * and the ended chip outranks the paused one, so neither card reads active
+ * and neither reads paused.
+ */
+describe("an ended course on its card (#1952)", () => {
+  const schedule = {
+    id: "s-ended",
+    windowStart: "08:00",
+    windowEnd: "09:00",
+    label: null,
+    daysOfWeek: null,
+    dose: "500 mg",
+  };
+  const ended = {
+    dose: "500 mg",
+    category: "OTHER",
+    treatmentClass: undefined as string | undefined,
+    notificationsEnabled: true,
+    pausedAt: null as string | null,
+    lastTakenAt: "2026-11-08T07:00:00.000Z",
+    todayEventCount: 0,
+    courseStatus: "ENDED" as const,
+    previousCourseEndedOn: "2026-11-08",
+    intakeActionable: false,
+  };
+  const pastDaily = {
+    ...ended,
+    id: "med-past-daily",
+    name: "Amoxicillin",
+    active: true,
+    schedules: [{ ...schedule, id: "s-daily" }],
+  };
+  const pastSingle = {
+    ...ended,
+    id: "med-past-single",
+    name: "Fosfomycin",
+    active: false,
+    oneShot: true,
+    schedules: [{ ...schedule, id: "s-single" }],
+  };
+  const card = (medication: typeof pastDaily | typeof pastSingle) =>
+    render(
+      <MedicationCard
+        medication={medication}
+        onEdit={() => {}}
+        onOpenHistory={() => {}}
+      />,
+    );
+
+  it("reads ended and not active for a daily course, as for a single dose", () => {
+    const daily = card(pastDaily);
+    const single = card(pastSingle);
+    for (const html of [daily, single]) {
+      expect(html).toContain('data-slot="medication-course-ended-badge"');
+      expect(html).toContain("opacity-60");
+      expect(html).not.toContain("Paused");
+      // No next intake on an ended course; the last one stays.
+      expect(html).not.toContain("Next intake");
+      expect(html).toContain("Last intake");
+    }
+  });
+
+  it("a switch turned off after the course ended does not read paused", () => {
+    const html = card({
+      ...pastDaily,
+      active: false,
+      pausedAt: "2026-12-09T13:39:00.000Z",
+    });
+    expect(html).toContain('data-slot="medication-course-ended-badge"');
+    expect(html).not.toContain("Paused since");
+  });
+});
+
+/**
  * v1.14.0 — the open-cycle status line. A calm, rate-decoupled status driven
  * by `currentCycle.state` so a sparse weekly / rolling med between doses
  * surfaces "next dose in N days" / "due today" / "overdue" rather than leaning

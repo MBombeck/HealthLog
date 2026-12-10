@@ -323,6 +323,9 @@ turns the limit off).
   the index space back to the disk, run the index rebuild of the measurement
   maintenance job from Admin, System status, once the backlog is through
   (`docs/ops/measurement-maintenance.md`).
+  The fold deletes the raw samples; the DAY summaries keep their figures and
+  the last 90 days keep every sample. `DENSE_INTRADAY_RETENTION_ENABLED=false`
+  stops future folds, but it does not restore hours that are already folded.
 
 ### When to raise the limit
 

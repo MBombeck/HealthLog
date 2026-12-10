@@ -244,12 +244,15 @@ export function MedicationCardBody({
     />
   );
 
-  // The next / last rows as the card shows them. An inactive medication has
-  // no schedule and no actions, so with no last intake either its body would
+  // The next / last rows as the card shows them. An inactive medication (by
+  // `isMedicationActive`: paused, or its course ended) has no next intake
+  // (#1952), only its last one, so with no last intake either its body would
   // be an empty block under the header: the card then ends at its header.
-  const nextShown = hasNextDoseValue(windowStatus, escalation)
-    ? nextValueOverride
-    : nextLine;
+  const nextShown = !active
+    ? null
+    : hasNextDoseValue(windowStatus, escalation)
+      ? nextValueOverride
+      : nextLine;
   const hasBody = active || Boolean(nextShown) || Boolean(lastLine);
 
   return (

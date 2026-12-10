@@ -514,6 +514,7 @@ async function loadSleepOverlay(
         externalId: true,
         source: true,
         deviceType: true,
+        ingestTokenId: true,
       },
     }),
     loadUserSourcePriority(userId),

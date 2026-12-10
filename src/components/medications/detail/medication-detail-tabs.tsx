@@ -410,7 +410,7 @@ export function MedicationDetailTabs({
         medicationId={id}
         active={medication.active}
         onEdit={onEdit}
-        ownRecord={ownRecord}
+        canPause={ownRecord && served.courseStatus !== "ENDED"}
         onBackfill={onBackfill}
         onEnd={
           ownRecord && medication.canEndCourse === true
@@ -679,19 +679,24 @@ export function MedicationDetailTabs({
   );
 }
 
-/** The detail header's "⋯": edit, log past doses, pause or resume, end. */
+/**
+ * The detail header's "⋯": edit, log past doses, pause or resume, end. An
+ * ended course offers no pause (#1952): there is nothing left to pause, and
+ * the switch would only record a pause from today.
+ */
 function MedicationDetailMenu({
   medicationId,
   active,
   onEdit,
-  ownRecord,
+  canPause,
   onBackfill,
   onEnd,
 }: {
   medicationId: string;
   active: boolean;
   onEdit?: () => void;
-  ownRecord: boolean;
+  /** The own record's course has not ended. */
+  canPause: boolean;
   onBackfill?: () => void;
   onEnd?: () => void;
 }) {
@@ -727,7 +732,7 @@ function MedicationDetailMenu({
             {t("medications.backfillRange.action")}
           </DropdownMenuItem>
         )}
-        {ownRecord && (
+        {canPause && (
           <DropdownMenuItem
             onClick={() => void pause.toggle(!pause.paused)}
             disabled={pause.busy}

@@ -10,7 +10,6 @@ import { shouldRunWorker } from "@/lib/process-type";
 
 export {
   pinTimeZoneOnConnect,
-  SESSION_TIME_ZONE,
   SET_SESSION_TIME_ZONE,
   sessionOptionsDisabled,
   timeZoneSessionOptions,

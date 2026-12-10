@@ -12,6 +12,7 @@
  * Each change belongs to a day section and appears only when the caller may
  * read that section; observations need the readings.
  */
+import { pauseEraSpan } from "@/lib/medications/medication-active";
 import type {
   DayChange,
   DayNotableWindowResponse,
@@ -107,7 +108,7 @@ async function medicationChanges(w: Window): Promise<DayChange[]> {
         medicationId: true,
         pausedAt: true,
         resumedAt: true,
-        medication: { select: { name: true } },
+        medication: { select: { name: true, endsOn: true, endedAt: true } },
       },
     }),
   ]);
@@ -174,8 +175,12 @@ async function medicationChanges(w: Window): Promise<DayChange[]> {
     }
   }
   for (const pause of pauses) {
+    // A pause stands inside its course, as on the day view: one set after
+    // the course ended is none, and a resume after it is not shown.
+    const span = pauseEraSpan(pause, w.tz);
+    if (span === null) continue;
     const href = recordHref("medication", pause.medicationId);
-    const start = userDayKey(pause.pausedAt, w.tz);
+    const start = span.start;
     if (within(start)) {
       out.push(
         change(start, "medications", {
@@ -188,7 +193,7 @@ async function medicationChanges(w: Window): Promise<DayChange[]> {
     }
     if (pause.resumedAt) {
       const end = userDayKey(pause.resumedAt, w.tz);
-      if (within(end)) {
+      if (end === span.end && within(end)) {
         out.push(
           change(end, "medications", {
             kind: "pauseEnd",

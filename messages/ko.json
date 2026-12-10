@@ -16081,8 +16081,7 @@
     "status": {
       "planned": "시작 전",
       "active": "진행 중",
-      "completed": "완료",
-      "expired": "만료"
+      "completed": "완료"
     },
     "next": "다음 {date}",
     "validUntil": "{date}까지 유효",

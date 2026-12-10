@@ -349,6 +349,7 @@ export async function buildSleepRhythm(
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
     },
   });
 

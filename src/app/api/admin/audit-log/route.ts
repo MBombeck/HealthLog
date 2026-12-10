@@ -11,6 +11,7 @@ import { isoDateTime } from "@/lib/validations/datetime";
 import {
   AUDIT_ACTION_FAMILIES,
   AUDIT_ACTION_FAMILY_KEYS,
+  FAILED_AUTH_ACTIONS,
 } from "@/lib/auth/audit-families";
 
 /**
@@ -38,6 +39,7 @@ const querySchema = z.object({
   target: z.string().trim().min(1).max(200).optional(),
   since: isoDateTime({ offset: false }).optional(),
   until: isoDateTime({ offset: false }).optional(),
+  outcome: z.enum(["failed"]).optional(),
 });
 
 export const dynamic = "force-dynamic";
@@ -54,6 +56,8 @@ export const dynamic = "force-dynamic";
  *                floors at the audit-log retention horizon so an
  *                open-ended sweep can't seqscan the table unbounded.
  *   - until    — ISO-8601 upper bound on `createdAt`
+ *   - outcome  — `failed` keeps the refused credentials only, by the same
+ *                `FAILED_AUTH_ACTIONS` list the rows are drawn from
  *   - filter   — one family of `AUDIT_ACTION_FAMILIES`: `auth` restricts to
  *                `auth.*` actions, `documents`, `sharing` and `medication`
  *                to theirs; `all` (or none) does not narrow
@@ -85,6 +89,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     target: searchParams.get("target") ?? undefined,
     since: searchParams.get("since") ?? undefined,
     until: searchParams.get("until") ?? undefined,
+    outcome: searchParams.get("outcome") ?? undefined,
   });
   if (!result.success) return returnAllZodIssues(result.error);
   const parsed = result.data;
@@ -121,6 +126,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
   if (parsed.action) {
     ands.push({ action: parsed.action });
+  }
+
+  if (parsed.outcome === "failed") {
+    ands.push({ action: { in: [...FAILED_AUTH_ACTIONS] } });
   }
 
   if (parsed.actor) {

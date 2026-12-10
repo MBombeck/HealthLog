@@ -65,10 +65,7 @@ import {
 import { metricsFromPresentSections } from "@/lib/ai/medical-references";
 import { summarize, type DataPoint } from "@/lib/analytics/trends";
 import { roundStable2 } from "@/lib/stats/central";
-import {
-  reconstructSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { resolveDashboardLayout } from "@/lib/dashboard-layout";
@@ -109,6 +106,7 @@ import {
   screenAndRepairOutbound,
   tryUnchangedSnapshot,
 } from "@/lib/insights/comprehensive-steps";
+import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
 // Scope invalidation + refill moved to a sibling module; re-exported so
 // every existing call site keeps importing from here.
@@ -330,22 +328,13 @@ export async function buildComparisonSnapshotForUser(
                 measuredAt: { gte: sleepSinceMeasuredAt },
               },
               orderBy: { measuredAt: "asc" },
-              select: {
-                measuredAt: true,
-                value: true,
-                sleepStage: true,
-                externalId: true,
-                source: true,
-                // Writer-level collapse: two HealthKit apps behind one
-                // source (watch stages vs phone in-bed) must not blend.
-                deviceType: true,
-              },
+              select: SLEEP_STAGE_ROW_SELECT,
             }),
             resolveUserTimezone(userId),
             loadUserSourcePriority(userId),
           ]);
           const dataPoints: DataPoint[] = reconstructSleepNights(
-            sleepRows as SleepStageRow[],
+            sleepRows,
             sleepTz,
             sleepPriority,
           )

@@ -300,8 +300,11 @@ function answer(path: string, q: URLSearchParams): unknown {
                 steps: { value: 9000, distanceInMeters: 7000 },
                 floorsAscended: { value: 5 },
               },
-              calories: { burnedActive: 450 },
+              calories: { burnedActive: 450, burnedResting: 1700 },
               heartRate: { restingValue: 54 },
+              // The day's respiration, awake hours included. It must not
+              // reach the overnight RESPIRATORY_RATE.
+              respiration: { avgValue: 17, minValue: 8, maxValue: 26 },
               stress: { avgLevel: 28 },
               bodyBattery: { maxValue: 82 },
             }
@@ -551,6 +554,7 @@ describe("Garmin sync", () => {
       WALKING_RUNNING_DISTANCE: 7,
       FLIGHTS_CLIMBED: 7,
       ACTIVE_ENERGY_BURNED: 7,
+      BASAL_ENERGY_BURNED: 7,
       RESTING_HEART_RATE: 7,
       STRESS_LEVEL: 7,
       BODY_BATTERY: 7,
@@ -563,6 +567,11 @@ describe("Garmin sync", () => {
       BODY_FAT: 1,
     });
     const prisma = getPrismaClient();
+    const breathing = await prisma.measurement.findMany({
+      where: { userId: USER_ID, type: "RESPIRATORY_RATE" },
+      select: { value: true },
+    });
+    expect(new Set(breathing.map((r) => r.value))).toEqual(new Set([14]));
     const weight = await prisma.measurement.findFirst({
       where: { userId: USER_ID, type: "WEIGHT" },
     });

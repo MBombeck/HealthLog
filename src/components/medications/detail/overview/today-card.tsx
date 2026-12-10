@@ -99,17 +99,22 @@ function useTodaySentence({
   medication,
   recordOnly,
   asNeeded,
+  courseStatus,
   slots,
   extras,
 }: {
   medication: MedicationDetailSnapshot;
   recordOnly: boolean;
   asNeeded: boolean;
+  courseStatus?: "UPCOMING" | "CURRENT" | "ENDED";
   slots: TodayDose[];
   extras: TodayDose[];
 }): string | null {
   const { t } = useTranslations();
-  if (!medication.active) return t("medications.detail.uebersicht.pausedHint");
+  // #1952 — an ended course is not paused, whatever its switch says.
+  if (!medication.active && courseStatus !== "ENDED") {
+    return t("medications.detail.uebersicht.pausedHint");
+  }
   if (recordOnly) return t("medications.detail.uebersicht.nextDoseNotTracked");
   if (asNeeded) {
     return extras.length > 0
@@ -164,6 +169,7 @@ export function TodayCard({
     medication,
     recordOnly,
     asNeeded,
+    courseStatus,
     slots,
     extras,
   });

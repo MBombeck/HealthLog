@@ -18,13 +18,15 @@ describe("pg-boss failed-row ledger retention", () => {
     ) as { version: string };
     const plans = readFileSync(join(PG_BOSS_ROOT, "dist/plans.js"), "utf8");
 
-    expect(packageJson.version).toBe("12.40.0");
+    expect(packageJson.version).toBe("12.40.1");
     expect(plans).toContain("retention_seconds: FORTEEN_DAYS");
     expect(plans).toContain("deletion_seconds: SEVEN_DAYS");
     // Since 12.37 the clock is read through job_now(), which is
     // pg_catalog.now() unless a test clock opts in, so the seven-day deletion
     // is unchanged. 12.39 and 12.40 changed schedules, queue pausing and
-    // warnings; the failed-row retention and deletion are as they were.
+    // warnings; 12.40.1 escapes inlined SQL literals and moves a redriven flow
+    // parent's dependencies. The failed-row retention and deletion are as they
+    // were.
     expect(plans).toContain(
       "completed_on + deletion_seconds * interval '1s' < ${schema}.job_now()",
     );

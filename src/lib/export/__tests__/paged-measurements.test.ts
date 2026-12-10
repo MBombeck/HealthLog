@@ -173,12 +173,14 @@ describe("iterateMeasurementPages", () => {
       value: 240,
       measuredAt: new Date("2026-07-21T02:00:00.000Z"),
       sleepStage: "CORE" as const,
+      ingestTokenId: null,
     };
     const precedingStage = {
       type: "SLEEP_DURATION",
       value: 60,
       measuredAt: new Date("2026-07-20T22:00:00.000Z"),
       sleepStage: "DEEP" as const,
+      ingestTokenId: null,
     };
     const older = {
       type: "WEIGHT",
