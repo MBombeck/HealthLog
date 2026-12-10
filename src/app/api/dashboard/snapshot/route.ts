@@ -33,6 +33,7 @@ import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess } from "@/lib/api-response";
 import { readDashboardSnapshotCached } from "@/lib/dashboard/snapshot-read";
+import { withReadingsOnly } from "@/lib/analytics/served-summaries";
 import { nativeRequestLocale } from "@/lib/i18n/server-locale";
 import { ownRecord } from "@/lib/own-key";
 
@@ -89,5 +90,9 @@ export const GET = apiHandler(async (request: Request) => {
     });
   }
 
-  return apiSuccess(body);
+  // Only the types with a reading go on the wire; a missing type is count 0.
+  return apiSuccess({
+    ...body,
+    tiles: { ...body.tiles, summaries: withReadingsOnly(body.tiles.summaries) },
+  });
 });

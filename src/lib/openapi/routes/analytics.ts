@@ -30,6 +30,7 @@ import {
   HEALTH_SCORE_BAND_DESCRIPTION,
   HEALTH_SCORE_BAND_SETTER_DESCRIPTION,
   HEALTH_SCORE_NUMBER_BAND_DESCRIPTION,
+  healthScoreActivityParts,
   healthScoreBasis,
   healthScoreWeights,
   SCORE_SHORT_LABEL_DESCRIPTION,
@@ -96,7 +97,7 @@ const dataSummary = z
 const summariesByType = z
   .record(z.string(), dataSummary)
   .describe(
-    "Keyed by `MeasurementType`. Only types the account has data for are present.",
+    "Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads as `count` 0. Earlier servers sent an empty summary for every type.",
   );
 
 const lastSeenByType = z
@@ -307,6 +308,7 @@ const pillarValue = z.object({
     .describe(
       "Blood pressure only, and only because that pillar takes the WORSE of two axes — the number alone cannot say which one produced it. A pillar with nothing of the kind to say omits the key.",
     ),
+  activityParts: healthScoreActivityParts.optional(),
   noiseFloor: z
     .number()
     .describe("Score points a weekly move must clear before it is narrated."),
