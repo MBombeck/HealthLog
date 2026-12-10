@@ -109,7 +109,7 @@ const PROVIDER_INGESTS: ProviderIngest[] = [
   {
     provider: "Health Connect export",
     mapper: "mapHealthConnectSportType",
-    mapperFile: "lib/import/health-connect/mapper.ts",
+    mapperFile: "lib/import/health-connect/exercise-types.ts",
     captureFile: "lib/import/health-connect/import.ts",
     captureField: "exercise_type",
     writeFile: "lib/import/health-connect/sink.ts",

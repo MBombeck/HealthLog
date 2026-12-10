@@ -1,0 +1,118 @@
+/**
+ * Health Connect exercise types in both numberings: the Jetpack constants the
+ * Android sync sends and the platform codes the export database stores.
+ */
+import { describe, expect, it } from "vitest";
+
+import { mapHealthConnectSportType } from "../exercise-types";
+
+describe("Jetpack ExerciseSessionRecord.EXERCISE_TYPE_* (the sync)", () => {
+  it("maps the codes a synced walk, swim, run and hike arrive with", () => {
+    expect(mapHealthConnectSportType(79, "androidx")).toBe("walking");
+    expect(mapHealthConnectSportType(74, "androidx")).toBe("swimming");
+    expect(mapHealthConnectSportType(56, "androidx")).toBe("running");
+    expect(mapHealthConnectSportType(37, "androidx")).toBe("hiking");
+  });
+
+  it("maps every constant that has a canonical sport", () => {
+    const expected: Record<number, string> = {
+      0: "other", // OTHER_WORKOUT
+      2: "badminton",
+      5: "basketball",
+      8: "cycling", // BIKING
+      9: "cycling", // BIKING_STATIONARY
+      10: "crossTraining", // BOOT_CAMP
+      13: "strength", // CALISTHENICS
+      16: "dance",
+      25: "elliptical",
+      26: "mixedCardio", // EXERCISE_CLASS
+      32: "golf",
+      33: "mindAndBody", // GUIDED_BREATHING
+      36: "hiit",
+      37: "hiking",
+      48: "mindAndBody", // PILATES
+      53: "rowing",
+      54: "rowing", // ROWING_MACHINE
+      56: "running",
+      57: "running", // RUNNING_TREADMILL
+      64: "soccer",
+      68: "stairClimber",
+      69: "stairClimber", // STAIR_CLIMBING_MACHINE
+      70: "strength", // STRENGTH_TRAINING
+      71: "mindAndBody", // STRETCHING
+      73: "swimming", // SWIMMING_OPEN_WATER
+      74: "swimming", // SWIMMING_POOL
+      76: "tennis",
+      79: "walking",
+      81: "strength", // WEIGHTLIFTING
+      83: "yoga",
+    };
+    for (const [code, sport] of Object.entries(expected)) {
+      expect(mapHealthConnectSportType(Number(code), "androidx"), code).toBe(
+        sport,
+      );
+    }
+  });
+
+  it("sends constants without a counterpart and unknown codes to other", () => {
+    // Sailing, skiing, fencing, and numbers Jetpack does not define.
+    for (const code of [58, 61, 27, 1, 3, 999, -1]) {
+      expect(mapHealthConnectSportType(code, "androidx"), String(code)).toBe(
+        "other",
+      );
+    }
+    expect(mapHealthConnectSportType(null, "androidx")).toBe("other");
+    expect(mapHealthConnectSportType("56", "androidx")).toBe("other");
+    expect(mapHealthConnectSportType(56.5, "androidx")).toBe("other");
+  });
+});
+
+describe("platform ExerciseSessionType (the export database)", () => {
+  it("maps the export's codes for the same four sports", () => {
+    expect(mapHealthConnectSportType(53, "platform")).toBe("walking");
+    expect(mapHealthConnectSportType(49, "platform")).toBe("swimming");
+    expect(mapHealthConnectSportType(33, "platform")).toBe("running");
+    expect(mapHealthConnectSportType(21, "platform")).toBe("hiking");
+  });
+
+  it("resolves every platform code exactly as the export import always did", () => {
+    // The table the export import used, which was keyed on platform codes.
+    const exportTable: Record<number, string> = {
+      1: "badminton",
+      3: "basketball",
+      4: "cycling",
+      5: "cycling",
+      6: "crossTraining",
+      8: "strength",
+      10: "dance",
+      11: "mixedCardio",
+      16: "golf",
+      17: "mindAndBody",
+      20: "hiit",
+      21: "hiking",
+      27: "mindAndBody",
+      31: "rowing",
+      33: "running",
+      34: "running",
+      41: "soccer",
+      44: "stairClimber",
+      45: "strength",
+      46: "mindAndBody",
+      48: "swimming",
+      49: "swimming",
+      51: "tennis",
+      53: "walking",
+      55: "strength",
+      57: "yoga",
+      58: "other",
+      59: "stairClimber",
+      60: "elliptical",
+      61: "rowing",
+    };
+    for (let code = -1; code <= 120; code++) {
+      expect(mapHealthConnectSportType(code, "platform"), String(code)).toBe(
+        exportTable[code] ?? "other",
+      );
+    }
+  });
+});

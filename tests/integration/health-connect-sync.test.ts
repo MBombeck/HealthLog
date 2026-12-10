@@ -282,7 +282,11 @@ function recordsFromExport(path: string): Array<Record<string, unknown>> {
         type: "ExerciseSessionRecord",
         start: iso(row.start_time as number),
         end: iso(row.end_time as number),
-        exerciseType: row.exercise_type,
+        // The phone reads the record through the Jetpack client, which hands
+        // over its own constant for the platform code the export stores
+        // (`toSdkExerciseSessionType`): running is 33 there and 56 here, and
+        // a code without a twin becomes OTHER_WORKOUT (0).
+        exerciseType: row.exercise_type === 33 ? 56 : 0,
       });
     }
     return out;
@@ -671,8 +675,22 @@ describe("one record, one row: export and live sync", () => {
     const liveWorkouts = new Map(
       (await workouts(p.userId)).map((w) => [w.externalId, w]),
     );
-    for (const w of exportedWorkouts)
-      expect(liveWorkouts.get(w.externalId)).toEqual(w);
+    expect(exportedWorkouts.length).toBeGreaterThan(0);
+    // The same sport from both numberings; the metadata keeps each one's own
+    // raw code and says which numbering it is.
+    for (const { metadata, ...w } of exportedWorkouts) {
+      const { metadata: liveMetadata, ...twin } = liveWorkouts.get(
+        w.externalId,
+      )!;
+      expect(twin).toEqual(w);
+      expect(metadata).toMatchObject({
+        healthConnectExerciseTypeScheme: "platform",
+      });
+      expect(liveMetadata).toMatchObject({
+        healthConnectExerciseTypeScheme: "androidx",
+      });
+    }
+    expect(exportedWorkouts.map((w) => w.sportType)).toContain("running");
   });
 
   it("finds the export's rows already there and changes nothing", async () => {
@@ -1910,6 +1928,40 @@ describe("origin: the app and device behind a record", () => {
     for (const stage of stages.data.measurements) {
       expect(stage.externalSourceVersion).toBe(origin);
     }
+  });
+
+  it("stores a synced session under the sport its Jetpack constant names", async () => {
+    const p = await pairDevice();
+    const start = t0 - 86_400_000;
+    // Walking, pool swimming, running, hiking, and a number Jetpack does not
+    // define.
+    const codes = [79, 74, 56, 37, 999];
+    const records = codes.map((exerciseType, i) => ({
+      id: uuid(40 + i),
+      type: "ExerciseSessionRecord",
+      start: new Date(start + i * 3_600_000).toISOString(),
+      end: new Date(start + i * 3_600_000 + 1_800_000).toISOString(),
+      exerciseType,
+    }));
+    expect((await send(p, { phase: "backfill", records })).status).toBe(200);
+    const stored = await getPrismaClient().workout.findMany({
+      where: { userId: p.userId, source: "HEALTH_CONNECT" },
+      orderBy: { startedAt: "asc" },
+      select: { sportType: true, metadata: true },
+    });
+    expect(stored.map((w) => w.sportType)).toEqual([
+      "walking",
+      "swimming",
+      "running",
+      "hiking",
+      "other",
+    ]);
+    expect(stored.map((w) => w.metadata)).toEqual(
+      codes.map((healthConnectExerciseType) => ({
+        healthConnectExerciseType,
+        healthConnectExerciseTypeScheme: "androidx",
+      })),
+    );
   });
 
   it("gives a row stored without an origin its origin when the record comes again", async () => {
