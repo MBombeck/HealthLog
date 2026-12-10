@@ -37,10 +37,7 @@ import { foldMoodEntriesToDays } from "@/lib/rollups/mood-day-fold";
 import { readRestingPulseProxy } from "@/lib/analytics/resting-pulse-read";
 import { readSevenDayMeans } from "@/lib/analytics/seven-day-means";
 import { readLatestEver } from "@/lib/dashboard/summary-reads";
-import {
-  summarizeSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { summarizeSleepNights } from "@/lib/analytics/sleep-night";
 import { buildGlucoseTargets } from "./glucose-builder";
 import { readGlucoseTargetSummaries } from "./glucose-read";
 import { buildMedicationTarget } from "./medication-builder";

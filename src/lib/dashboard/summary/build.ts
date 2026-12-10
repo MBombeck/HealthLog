@@ -25,10 +25,7 @@ import {
   readLatestEver,
   readSparkBuckets,
 } from "@/lib/dashboard/summary-reads";
-import {
-  summarizeSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { summarizeSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
 import { computeBmi } from "@/lib/insights/derived/bmi";

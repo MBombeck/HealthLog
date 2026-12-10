@@ -804,14 +804,9 @@ function buildSleepDailySeries(
   tz: string,
   priorityJson: unknown,
 ): DailySeriesPoint[] {
-  const stageRows: SleepStageRow[] = rows.map((r) => ({
-    value: r.value,
-    measuredAt: r.at,
-    sleepStage: r.sleepStage,
-    source: r.source,
-    deviceType: r.deviceType,
-    externalId: r.externalId ?? null,
-    ingestTokenId: r.ingestTokenId,
+  const stageRows: SleepStageRow[] = rows.map(({ at, ...r }) => ({
+    ...r,
+    measuredAt: at,
   }));
   const sessions = reconstructSleepSessions(stageRows, tz, priorityJson);
 

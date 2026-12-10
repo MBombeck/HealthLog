@@ -22,10 +22,7 @@ import { computeContextMoodComparison } from "@/lib/insights/mood-context-crosst
 import { readMoodPrognosis } from "@/lib/analytics/mood-prognosis/read";
 import { MOOD_DIMENSIONS } from "@/lib/mood/dimensions";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import {
-  reconstructSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { isBpReadingInTarget } from "@/lib/analytics/bp-in-target";
 import { READING_SPREAD } from "@/lib/stats/spread";

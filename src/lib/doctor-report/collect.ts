@@ -32,10 +32,7 @@ import {
 } from "@/lib/glucose";
 import { computeGlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
 import type { MeasurementType } from "@/generated/prisma/client";
-import {
-  reconstructSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { buildCycleReportSummary } from "@/lib/cycle/export-data";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { MEASUREMENT_LEAF_IDS } from "@/lib/report-selection/catalogue";

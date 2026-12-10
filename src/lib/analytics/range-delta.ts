@@ -44,10 +44,7 @@ import {
   windowWeighting,
   type WindowWeighting,
 } from "@/lib/measurements/day-statistic";
-import {
-  reconstructSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { readRollupBuckets } from "@/lib/rollups/measurement-rollups";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {

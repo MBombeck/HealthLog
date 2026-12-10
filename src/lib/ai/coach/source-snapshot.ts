@@ -49,7 +49,6 @@ import { compactSections } from "@/lib/ai/prompts/compact-sections";
 import { memoizePerRequest } from "@/lib/request-cache";
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
-import type { SleepStageRow } from "@/lib/analytics/sleep-night";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "./source-measurement-types";
 import { sourceCluster } from "./clusters";
 import { buildCoachSnapshot, type CoachSnapshotResult } from "./snapshot";
