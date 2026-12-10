@@ -9431,7 +9431,11 @@
         "failed": "De testpush kon niet worden verstuurd",
         "noDevice": "Geen van je apparaten gebruikt de relay al; zet hem eerst aan in de HealthLog-app op je iPhone.",
         "line": "{device}: relay antwoordde {answer}, aflevering {delivery}",
-        "unsigned": "niets ondertekends (niet bereikbaar of niet geverifieerd)"
+        "unsigned": "niets ondertekends (niet bereikbaar of niet geverifieerd)",
+        "delivered": "{device}: afgeleverd bij de relay {delivered}, {opened}",
+        "opened": "geopend op het apparaat {time}",
+        "notOpened": "nog niet geopend op het apparaat",
+        "pending": "{device}: aflevering {delivery}"
       },
       "rotate": {
         "button": "Relaysleutel vernieuwen",

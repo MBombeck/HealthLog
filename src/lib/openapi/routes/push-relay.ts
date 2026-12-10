@@ -486,6 +486,50 @@ export const pushRelayAdminPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     },
   },
   "/api/admin/push-relay/test": {
+    get: {
+      tags: ["Admin"],
+      summary: "The admin's last test push, with the device's receipt",
+      description:
+        "Per device of the calling admin: the delivery state of the last `RELAY_TEST`, when the relay took it, and when the device reported opening it (the receipt the app sends on `GET /api/sync/state`). `null` when there is none. Admin-only, cookie-only.",
+      responses: {
+        "200": {
+          description: "The last test push, or null.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z
+                  .object({
+                    sentAt: isoDateTime(),
+                    results: z.array(
+                      z.object({
+                        deviceId: z.string(),
+                        model: z.string().nullable(),
+                        delivery: z
+                          .string()
+                          .describe(
+                            "`accepted`, `pending`, `failed` or `dropped`.",
+                          ),
+                        acceptedAt: isoDateTime()
+                          .nullable()
+                          .describe("When the relay took the push."),
+                        openedAt: isoDateTime()
+                          .nullable()
+                          .describe(
+                            "When the device's receipt covered the push; null until it reported opening it or a later one.",
+                          ),
+                      }),
+                    ),
+                  })
+                  .meta({ id: "AdminPushRelayLastTest" })
+                  .nullable(),
+                "AdminPushRelayLastTestEnvelope",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+      },
+    },
     post: {
       tags: ["Admin"],
       summary: "Send a test push through the relay to the admin's own devices",

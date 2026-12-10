@@ -116,3 +116,74 @@ export async function sendRelayTestPush(userId: string): Promise<{
         : "waiting";
   return { outcome, results };
 }
+
+/** How far apart the rows of one test push may lie: one send, one minute. */
+const TEST_SEND_SPAN_MS = 60_000;
+
+export interface RelayTestReceipt {
+  deviceId: string;
+  model: string | null;
+  /** The delivery row now: `accepted`, `pending`, `failed`, `dropped`. */
+  delivery: string;
+  /** When the relay took the push, ISO; null until it did. */
+  acceptedAt: string | null;
+  /**
+   * When the device's receipt on `GET /api/sync/state` covered the push
+   * (`receipts.ts`), ISO; null until it reported opening it or a later one.
+   */
+  openedAt: string | null;
+}
+
+/**
+ * The calling admin's last test push, read back from the delivery ledger: per
+ * device whether the relay took it and when the device reported opening it.
+ * Null when the admin never sent one (or the ledger no longer holds it).
+ */
+export async function lastRelayTest(userId: string): Promise<{
+  sentAt: string;
+  results: RelayTestReceipt[];
+} | null> {
+  const newest = await prisma.pushRelayDelivery.findFirst({
+    where: {
+      device: { userId },
+      pushClass: "alert",
+      eventType: "RELAY_TEST",
+    },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+  if (!newest) return null;
+  const rows = await prisma.pushRelayDelivery.findMany({
+    where: {
+      device: { userId },
+      pushClass: "alert",
+      eventType: "RELAY_TEST",
+      createdAt: {
+        gte: new Date(newest.createdAt.getTime() - TEST_SEND_SPAN_MS),
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      deviceId: true,
+      status: true,
+      acceptedAt: true,
+      confirmedAt: true,
+      device: { select: { model: true } },
+    },
+  });
+  // One line per device: its newest row of this send.
+  const seen = new Set<string>();
+  const results: RelayTestReceipt[] = [];
+  for (const row of rows) {
+    if (seen.has(row.deviceId)) continue;
+    seen.add(row.deviceId);
+    results.push({
+      deviceId: row.deviceId,
+      model: row.device.model,
+      delivery: row.status,
+      acceptedAt: row.acceptedAt?.toISOString() ?? null,
+      openedAt: row.confirmedAt?.toISOString() ?? null,
+    });
+  }
+  return { sentAt: newest.createdAt.toISOString(), results };
+}
