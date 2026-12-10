@@ -12,7 +12,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({
-  prisma: { $executeRaw: vi.fn().mockResolvedValue(0) },
+  prisma: {
+    $executeRaw: vi.fn().mockResolvedValue(0),
+    $queryRaw: vi.fn().mockResolvedValue([]),
+  },
 }));
 vi.mock("@/lib/logging/transports", () => ({ emitIfSampled: vi.fn() }));
 
@@ -58,9 +61,12 @@ describe("volume queue retention", () => {
       [["host-metric-sample", "*/5 * * * *"]],
     );
     expect(boss.createQueue).toHaveBeenCalledWith("host-metric-sample", {
+      notify: true,
       deleteAfterSeconds: QUEUE_RETENTION_FLOOR_SECONDS,
     });
-    expect(boss.createQueue).toHaveBeenCalledWith("some-other-queue", {});
+    expect(boss.createQueue).toHaveBeenCalledWith("some-other-queue", {
+      notify: true,
+    });
     expect(boss.updateQueue).toHaveBeenCalledWith("host-metric-sample", {
       deleteAfterSeconds: QUEUE_RETENTION_FLOOR_SECONDS,
     });
