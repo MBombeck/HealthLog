@@ -15320,7 +15320,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Labuitslagen importeren",
-      "medications": "Medicijnen importeren"
+      "medications": "Medicijnen importeren",
+      "daylio": "Importeren uit Daylio"
     },
     "file": "CSV-bestand",
     "template": "Sjabloon downloaden",
@@ -15384,7 +15385,8 @@
       "invalid_medication": "Het medicijn kan zo niet worden opgeslagen",
       "oversized_row": "De rij is te lang of te breed",
       "row_limit": "Boven de rijlimiet voor één import",
-      "duplicate": "Al aanwezig, overgeslagen"
+      "duplicate": "Al aanwezig, overgeslagen",
+      "unknown_mood": "Stemming nog niet toegewezen"
     },
     "field": {
       "analyte": "Marker",
@@ -15402,14 +15404,27 @@
       "times": "Tijden",
       "asNeeded": "Zo nodig",
       "startsOn": "Begin",
-      "endsOn": "Einde"
+      "endsOn": "Einde",
+      "mood": "Stemming",
+      "scales": "Schalen"
     },
     "unitlessHint": "Een verhouding of index zonder eenheid (INR, cholesterol/HDL): vul 1 in de eenheidskolom in. Een lege eenheid blijft een fout.",
     "row": {
       "labs": "Labuitslagen (CSV)",
-      "medications": "Medicijnen (CSV)"
+      "medications": "Medicijnen (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "Je wijst de kolommen zelf toe"
+    "rowMeta": "Je wijst de kolommen zelf toe",
+    "daylio": {
+      "rowMeta": "Stemming, activiteiten en schalen",
+      "moods": "Welke stemming is welke",
+      "unassigned": "Niet toegewezen",
+      "tagsMatched": "Gekoppeld aan je tags:",
+      "tagsCreated": "Nieuwe tags:",
+      "tagsOverLimit": "Als tekst bewaard, taglimiet bereikt:",
+      "metricsMatched": "Gekoppeld aan je eigen metingen:",
+      "metricsCreated": "Nieuwe eigen metingen:"
+    }
   },
   "seizures": {
     "ilae": {

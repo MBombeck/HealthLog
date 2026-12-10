@@ -15320,7 +15320,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Importer des résultats",
-      "medications": "Importer des médicaments"
+      "medications": "Importer des médicaments",
+      "daylio": "Importer depuis Daylio"
     },
     "file": "Fichier CSV",
     "template": "Télécharger le modèle",
@@ -15384,7 +15385,8 @@
       "invalid_medication": "Le médicament ne peut pas être enregistré ainsi",
       "oversized_row": "La ligne est trop longue ou trop large",
       "row_limit": "Au-delà de la limite de lignes par importation",
-      "duplicate": "Déjà présente, ignorée"
+      "duplicate": "Déjà présente, ignorée",
+      "unknown_mood": "Humeur pas encore attribuée"
     },
     "field": {
       "analyte": "Marqueur",
@@ -15402,14 +15404,27 @@
       "times": "Heures",
       "asNeeded": "Si besoin",
       "startsOn": "Début",
-      "endsOn": "Fin"
+      "endsOn": "Fin",
+      "mood": "Humeur",
+      "scales": "Échelles"
     },
     "unitlessHint": "Un rapport ou un indice sans unité (INR, cholestérol/HDL) : inscrivez 1 dans la colonne de l'unité. Une unité vide reste une erreur.",
     "row": {
       "labs": "Résultats de laboratoire (CSV)",
-      "medications": "Médicaments (CSV)"
+      "medications": "Médicaments (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "Vous associez les colonnes"
+    "rowMeta": "Vous associez les colonnes",
+    "daylio": {
+      "rowMeta": "Humeur, activités et échelles",
+      "moods": "Quelle humeur correspond à quoi",
+      "unassigned": "Non attribuée",
+      "tagsMatched": "Associées à vos étiquettes :",
+      "tagsCreated": "Nouvelles étiquettes :",
+      "tagsOverLimit": "Gardées en texte, limite d'étiquettes atteinte :",
+      "metricsMatched": "Associées à vos mesures personnalisées :",
+      "metricsCreated": "Nouvelles mesures personnalisées :"
+    }
   },
   "seizures": {
     "ilae": {

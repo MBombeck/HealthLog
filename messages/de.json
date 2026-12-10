@@ -15320,7 +15320,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Laborwerte importieren",
-      "medications": "Medikamente importieren"
+      "medications": "Medikamente importieren",
+      "daylio": "Aus Daylio importieren"
     },
     "file": "CSV-Datei",
     "template": "Vorlage herunterladen",
@@ -15384,7 +15385,8 @@
       "invalid_medication": "So lässt sich das Medikament nicht speichern",
       "oversized_row": "Die Zeile ist zu lang oder zu breit",
       "row_limit": "Über der Zeilengrenze für einen Import",
-      "duplicate": "Schon da, übersprungen"
+      "duplicate": "Schon da, übersprungen",
+      "unknown_mood": "Stimmung noch nicht zugeordnet"
     },
     "field": {
       "analyte": "Marker",
@@ -15402,14 +15404,27 @@
       "times": "Uhrzeiten",
       "asNeeded": "Bei Bedarf",
       "startsOn": "Beginn",
-      "endsOn": "Ende"
+      "endsOn": "Ende",
+      "mood": "Stimmung",
+      "scales": "Skalen"
     },
     "unitlessHint": "Ein Quotient oder Index ohne Einheit (INR, Cholesterin/HDL): Trag in der Spalte für die Einheit eine 1 ein. Eine leere Einheit bleibt ein Fehler.",
     "row": {
       "labs": "Laborwerte (CSV)",
-      "medications": "Medikamente (CSV)"
+      "medications": "Medikamente (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "Spalten selbst zuordnen"
+    "rowMeta": "Spalten selbst zuordnen",
+    "daylio": {
+      "rowMeta": "Stimmung, Aktivitäten und Skalen",
+      "moods": "Welche Stimmung ist welche",
+      "unassigned": "Nicht zugeordnet",
+      "tagsMatched": "Deinen Tags zugeordnet:",
+      "tagsCreated": "Neue Tags:",
+      "tagsOverLimit": "Als Text behalten, Tag-Grenze erreicht:",
+      "metricsMatched": "Deinen eigenen Metriken zugeordnet:",
+      "metricsCreated": "Neue eigene Metriken:"
+    }
   },
   "seizures": {
     "ilae": {

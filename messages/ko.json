@@ -15320,7 +15320,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "검사 결과 가져오기",
-      "medications": "약 가져오기"
+      "medications": "약 가져오기",
+      "daylio": "Daylio에서 가져오기"
     },
     "file": "CSV 파일",
     "template": "템플릿 다운로드",
@@ -15384,7 +15385,8 @@
       "invalid_medication": "이대로는 약을 저장할 수 없음",
       "oversized_row": "행이 너무 길거나 넓음",
       "row_limit": "한 번에 가져올 수 있는 행 수를 넘음",
-      "duplicate": "이미 있어 건너뜀"
+      "duplicate": "이미 있어 건너뜀",
+      "unknown_mood": "기분이 아직 지정되지 않음"
     },
     "field": {
       "analyte": "마커",
@@ -15402,14 +15404,27 @@
       "times": "시간",
       "asNeeded": "필요시",
       "startsOn": "시작",
-      "endsOn": "종료"
+      "endsOn": "종료",
+      "mood": "기분",
+      "scales": "척도"
     },
     "unitlessHint": "단위가 없는 비율이나 지수(INR, 콜레스테롤/HDL)는 단위 열에 1을 입력하세요. 단위 칸이 비어 있으면 여전히 오류예요.",
     "row": {
       "labs": "검사 결과(CSV)",
-      "medications": "약(CSV)"
+      "medications": "약(CSV)",
+      "daylio": "Daylio(CSV)"
     },
-    "rowMeta": "열을 직접 지정"
+    "rowMeta": "열을 직접 지정",
+    "daylio": {
+      "rowMeta": "기분, 활동, 척도",
+      "moods": "어떤 기분이 어디에 해당하나요",
+      "unassigned": "지정 안 됨",
+      "tagsMatched": "내 태그와 연결됨:",
+      "tagsCreated": "새 태그:",
+      "tagsOverLimit": "텍스트로 보관됨, 태그 한도 도달:",
+      "metricsMatched": "내 사용자 지표와 연결됨:",
+      "metricsCreated": "새 사용자 지표:"
+    }
   },
   "seizures": {
     "ilae": {

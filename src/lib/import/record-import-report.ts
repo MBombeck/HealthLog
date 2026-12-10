@@ -8,6 +8,17 @@ import type {
   RecordImportRowReason,
 } from "@/lib/validations/record-import";
 
+/**
+ * A file the importer refuses as a whole before any row (a Daylio import
+ * handed a file without Daylio's columns). Answers 422 with the code.
+ */
+export class RecordImportRefusal extends Error {
+  constructor(readonly errorCode: string) {
+    super(errorCode);
+    this.name = "RecordImportRefusal";
+  }
+}
+
 export const MAX_REPORTED_ERRORS = 500;
 export const MAX_PREVIEW_ROWS = 20;
 
@@ -53,7 +64,7 @@ export class RecordImportReport {
   }
 
   toResult(
-    extra: Pick<RecordImportResult, "markers"> = {},
+    extra: Pick<RecordImportResult, "markers" | "daylio"> = {},
   ): RecordImportResult {
     // Errors arrive per chunk; a chunk's duplicates are found after its
     // refusals, so put the list back in file order.
