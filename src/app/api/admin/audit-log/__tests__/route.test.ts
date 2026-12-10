@@ -100,6 +100,29 @@ describe("GET /api/admin/audit-log — extended filters", () => {
     expect(where.action).toBe("auth.login.failed");
   });
 
+  it("`outcome=failed` keeps every refused credential, not one action", async () => {
+    await GET(req("filter=auth&outcome=failed"));
+    const call = vi.mocked(prisma.auditLog.findMany).mock.calls[0][0]!;
+    const where = call.where as { AND?: Array<Record<string, unknown>> };
+    const clause = where.AND?.find(
+      (c) =>
+        typeof c.action === "object" && c.action !== null && "in" in c.action,
+    ) as { action: { in: string[] } } | undefined;
+    expect(clause?.action.in).toEqual(
+      expect.arrayContaining([
+        "auth.login.failed",
+        "auth.mfa.failed",
+        "auth.bearer.failure",
+        "auth.token.refresh.failed",
+      ]),
+    );
+  });
+
+  it("refuses an `outcome` it does not know", async () => {
+    const res = await GET(req("outcome=success"));
+    expect(res.status).toBe(422);
+  });
+
   it("filters by `target` (substring on `details` JSON string)", async () => {
     await GET(req("target=measurement-42"));
     const call = vi.mocked(prisma.auditLog.findMany).mock.calls[0][0]!;

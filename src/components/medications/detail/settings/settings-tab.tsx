@@ -277,7 +277,7 @@ export function MedicationSettingsTab({
         {(ownRecord || runsSchedule) && (
           <PeriodGroup
             medication={medication}
-            manageLifecycle={ownRecord || runsSchedule}
+            manageLifecycle={(ownRecord || runsSchedule) && !courseEnded}
             onOpenSheet={setSheet}
           />
         )}
@@ -617,7 +617,11 @@ function PeriodGroup({
   onOpenSheet,
 }: {
   medication: MedicationDetailSnapshot;
-  /** Pause and end: the owner's, and a managed profile's guardian's. */
+  /**
+   * Pause and end: the owner's, and a managed profile's guardian's, while
+   * the course has not ended. An ended course reads ended (#1952): it has
+   * nothing to pause and nothing left to end.
+   */
   manageLifecycle: boolean;
   onOpenSheet: (sheet: SettingsSheet) => void;
 }) {
