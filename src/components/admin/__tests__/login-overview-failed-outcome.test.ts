@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { readSource, readSourceFolder } from "@/__tests__/helpers/source-files";
 
+import { FAILED_AUTH_ACTIONS } from "@/lib/auth/audit-families";
+
 import { isFailedAuthAction } from "../_shared";
+import { buildAuditLogQueryParams } from "../login-overview-section";
 
 /**
  * A refused credential reads as failed on every admin surface.
@@ -12,6 +15,11 @@ import { isFailedAuthAction } from "../_shared";
  * (`auth.bearer.failure`) was drawn with the success tick while the CSV
  * export of the same row said "Failed". One predicate now decides for all
  * three, and the sweep below keeps a new failure action from being missed.
+ *
+ * The "Failed only" pill asked the server for `action=auth.login.failed`, so
+ * the same refused Bearer token that now read as failed in the table was
+ * missing from the failed view. The pill sends `outcome=failed`, and the
+ * route filters by the list the predicate reads.
  */
 
 describe("isFailedAuthAction", () => {
@@ -66,6 +74,35 @@ describe("isFailedAuthAction", () => {
       );
       expect(text, name).toContain("isFailedAuthAction(entry.action)");
       expect(text, name).not.toMatch(/entry\.action === "auth\.[a-z_.]+"/);
+    }
+  });
+
+  it("is the list the Failed only filter asks the server for", () => {
+    const params = buildAuditLogQueryParams({
+      page: 1,
+      perPage: 50,
+      actor: "",
+      actionFilter: "",
+      target: "",
+      range: "all",
+      failedOnly: true,
+    });
+    expect(params.get("outcome")).toBe("failed");
+    expect(params.has("action")).toBe(false);
+
+    const section = readSource(
+      "src/components/admin/login-overview-section.tsx",
+      "buildAuditLogQueryParams",
+    );
+    expect(section).not.toMatch(/"auth\.[a-z_.]+\.(?:failed|failure)"/);
+
+    const route = readSource(
+      "src/app/api/admin/audit-log/route.ts",
+      "FAILED_AUTH_ACTIONS",
+    );
+    expect(route).toContain("action: { in: [...FAILED_AUTH_ACTIONS] }");
+    for (const action of FAILED_AUTH_ACTIONS) {
+      expect(isFailedAuthAction(action), action).toBe(true);
     }
   });
 });

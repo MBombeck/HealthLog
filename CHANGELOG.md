@@ -46,6 +46,7 @@
 - The sheet for logging an illness day shows its day in your date format (03/15/2023, 15.03.2023) instead of 2023-03-15.
 - Most pages load less code, up to 2.6 KB compressed, because the frame around each page no longer pulls in the table of metric pages and the Coach's data sources.
 - The login overview marks failed token sign-ins as failures. The table and the recent activity card on the admin overview showed a refused Bearer token or token refresh with the success tick, while the CSV export of the same row said "Failed". All three now agree. (#1945)
+- "Failed only" in the login overview lists every refused sign-in. It asked the server for failed password and passkey logins alone, so a refused Bearer token, second factor, token refresh or step-up was marked failed in the table but missing from the failed view. The filter now uses the same list of failure actions as the table, the recent activity card and the CSV export. (#1945)
 - Every row in the login overview opens its detail with a click on the row or its action, so the reason a refused token records (`details.reason`) no longer has to be read from the CSV export. (#1945)
 - The app log detail scrolls. A long entry was cut off at the dialog's height in Chromium browsers; it now opens in a sheet whose body scrolls, as the new login overview detail does. (#1945)
 
