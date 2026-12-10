@@ -101,6 +101,47 @@ describe("crisisResourcesForLocale", () => {
     ).toContain("109");
   });
 
+  it("gives mainland China 120, Taiwan 119, Hong Kong and Macao 999 only when the region tag names them", () => {
+    const cases: Array<[string, string]> = [
+      ["zh-Hans-CN", "120"],
+      ["en-CN", "120"],
+      ["zh-TW", "119"],
+      ["zh-Hant-TW", "119"],
+      ["zh-HK", "999"],
+      ["zh-Hant-HK", "999"],
+      ["en-HK", "999"],
+      ["zh-MO", "999"],
+      ["pt-MO", "999"],
+    ];
+    for (const [locale, emergency] of cases) {
+      const set = crisisResourcesForLocale(locale);
+      expect(set.emergencyNumber, locale).toBe(emergency);
+      expect(
+        set.resources.map((r) => r.id),
+        locale,
+      ).toEqual(["findahelpline"]);
+    }
+  });
+
+  it("keeps the folded web zh-CN, bare zh and Singapore on 112 and the worldwide directory", () => {
+    // The web stores "zh-CN" for zh, zh-Hans and zh-SG alike; 120 would be
+    // wrong in Singapore (995 ambulance, 999 police).
+    const international = crisisResourcesForLocale("xx");
+    for (const locale of [
+      "zh-CN",
+      "zh_CN",
+      "zh",
+      "zh-Hans",
+      "zh-SG",
+      "zh-Hans-SG",
+      "en-SG",
+    ]) {
+      const set = crisisResourcesForLocale(locale);
+      expect(set.emergencyNumber, locale).toBe("112");
+      expect(set.resources, locale).toEqual(international.resources);
+    }
+  });
+
   it("resolves the country from the region subtag whatever the language", () => {
     const cases: Array<[string, string]> = [
       ["en-BE", "zelfmoordlijn1813"],

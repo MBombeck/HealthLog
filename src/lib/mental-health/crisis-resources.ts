@@ -193,6 +193,51 @@ const KR: CrisisResourceSet = {
 };
 
 /**
+ * Mainland China, reached only by a region tag that names it ("zh-Hans-CN",
+ * "en-CN"). The bare "zh-CN" is not one: the web stores it for its one
+ * Chinese bundle, which readers in Singapore share (see
+ * crisisResourcesForLocale). 120 is the national number for pre-hospital
+ * medical emergencies; police is 110 and fire 119. 112 is not a dependable
+ * emergency number there. Source: National Health Commission, emergency
+ * numbers in the Chinese mainland (en.nhc.gov.cn/2019-03/05/c_74520.htm).
+ */
+const CN: CrisisResourceSet = {
+  emergencyNumber: "120",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
+ * Taiwan (the region "tw"). 119 reaches both the ambulance and the fire
+ * service; police is 110. Source: Taipei City Government, emergency
+ * telephone numbers (english.gov.taipei), and the Taipei City Fire
+ * Department (english.119.gov.taipei).
+ */
+const TW: CrisisResourceSet = {
+  emergencyNumber: "119",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
+ * Hong Kong (the region "hk"). 999 reaches police, fire and ambulance.
+ * Source: GovHK, getting emergency help
+ * (gov.hk/en/nonresidents/visitinghk/usefulinfo/emergency.htm).
+ */
+const HK: CrisisResourceSet = {
+  emergencyNumber: "999",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
+ * Macao (the region "mo"). 999 is the emergency hotline of the Public
+ * Security Police Force, also for an ambulance. Source: Macao SAR
+ * Government portal (gov.mo/en/?p=36370).
+ */
+const MO: CrisisResourceSet = {
+  emergencyNumber: "999",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
  * Dutch with no region signal. The app ships one Dutch bundle, `nl`, read in
  * the Netherlands and in Flanders alike, and the account keeps no country to
  * tell them apart. Following DE_AT_CH, the set leads with 112 (the emergency
@@ -218,10 +263,14 @@ const BY_REGION: Readonly<Record<string, CrisisResourceSet>> = {
   be: BE,
   br: BR,
   ch: CH,
+  cn: CN,
   de: DE,
+  hk: HK,
   kr: KR,
+  mo: MO,
   nl: NL,
   pt: PT,
+  tw: TW,
   us: US,
 };
 
@@ -250,7 +299,11 @@ function regionSubtag(tag: string): string | null {
  * bundle (see PT_BR_AMBIGUOUS), so it keeps the ambiguous set. The web stores
  * the app locale, which is otherwise a bare "de", "nl", "en", so it lands on
  * the combined sets: never assume Germany, the Netherlands or Brazil when the
- * region is unknown. A bare country code ("at", "ch", "us", "br", "be", "kr")
+ * region is unknown. "zh-CN" is the same case: the web folds "zh", "zh-Hans"
+ * and "zh-SG" into that one bundle, so it keeps the international set (112
+ * and the worldwide directory) rather than mainland China's 120, which is no
+ * emergency number in Singapore. China, Taiwan, Hong Kong and Macao are
+ * reached only through a region subtag the client actually sent. A bare country code ("at", "ch", "us", "br", "be", "kr")
  * still resolves to that country.
  */
 export function crisisResourcesForLocale(
@@ -258,6 +311,7 @@ export function crisisResourcesForLocale(
 ): CrisisResourceSet {
   const lc = (locale ?? "").trim().toLowerCase().replaceAll("_", "-");
   if (lc === "pt-br") return PT_BR_AMBIGUOUS;
+  if (lc === "zh-cn") return INTERNATIONAL;
   const region = regionSubtag(lc);
   if (region !== null) {
     const byRegion = BY_REGION[region];

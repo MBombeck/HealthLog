@@ -35,9 +35,9 @@ HealthLog counts from the visits, every time it shows a series:
 - **3 of 6**: sessions that took place. A cancelled or missed appointment
   does not count and does not get a number.
 - **Not started** until the first session took place, then **Running**.
-- **Completed** once every planned session took place, or once you used
-  **End series**. **Reopen** undoes that.
-- **Expired** when the last valid day has passed with sessions left.
+- **Completed** once every planned session took place, once you used
+  **End series**, or once the last valid day has passed. **Reopen** undoes
+  an ended series. The count still shows whether sessions were left.
 
 In the week before the last valid day, if sessions are still left, you get
 one reminder on the channels you chose for check-up reminders, in the morning on

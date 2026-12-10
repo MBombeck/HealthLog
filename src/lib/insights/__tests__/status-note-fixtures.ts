@@ -27,13 +27,6 @@ export const fakeBytesCodec = {
   },
 };
 
-/** The capability state every generator fixture runs under by default. */
-export const CAPABILITY_AVAILABLE = {
-  available: true,
-  reason: null,
-  onDeviceAllowed: true,
-} as const;
-
 /** One `InsightStatusCache` row as `findUnique` returns it. */
 export function noteRow(fields: {
   text?: string | null;

@@ -21,20 +21,26 @@ export function seriesStatusText(
       return t("treatmentSeries.status.planned");
     case "ACTIVE":
       return t("treatmentSeries.status.active");
+    // A series past its last valid day is over like any other finished
+    // course; the count beside it already says whether sessions were left.
     case "COMPLETED":
-      return t("treatmentSeries.status.completed");
     case "EXPIRED":
-      return t("treatmentSeries.status.expired");
+      return t("treatmentSeries.status.completed");
   }
 }
 
-/** Status is meaning, so it carries a tone (UI standards §3). */
+/**
+ * Status is meaning, so it carries a tone (UI standards §3). Only a running
+ * series is marked; a finished one is neutral like an ended medication or a
+ * past visit, whether it ended by its count, by "End series" or by its last
+ * valid day. Running out of a prescription is not a warning.
+ */
 export const SERIES_STATUS_TONE: Record<TreatmentSeriesStatus, ScorePillTone> =
   {
     PLANNED: "neutral",
     ACTIVE: "info",
-    COMPLETED: "success",
-    EXPIRED: "warning",
+    COMPLETED: "neutral",
+    EXPIRED: "neutral",
   };
 
 /** "3 of 6", or "3 sessions" for an open-ended series. */
