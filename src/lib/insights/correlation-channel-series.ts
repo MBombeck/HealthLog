@@ -541,6 +541,7 @@ export async function fetchMeasurementWindowSeries(
       deviceType: m.deviceType,
       sleepStage: m.sleepStage,
       externalId: m.externalId ?? null,
+      ingestTokenId: m.ingestTokenId,
     });
     byType.set(m.type, list);
   }
@@ -748,6 +749,8 @@ export interface MeasurementSeriesRow {
   sleepStage: SleepStageRow["sleepStage"] | null;
   /** A sleep row's externalId, for the session mark (`sleep/session-mark.ts`). */
   externalId?: string | null;
+  /** The token an `EXTERNAL` row arrived with; part of a sleep writer. */
+  ingestTokenId: string | null;
 }
 
 /**
@@ -808,6 +811,7 @@ function buildSleepDailySeries(
     source: r.source,
     deviceType: r.deviceType,
     externalId: r.externalId ?? null,
+    ingestTokenId: r.ingestTokenId,
   }));
   const sessions = reconstructSleepSessions(stageRows, tz, priorityJson);
 

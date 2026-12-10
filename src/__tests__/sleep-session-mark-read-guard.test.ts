@@ -37,11 +37,9 @@ describe("sleep session mark reaches every night reader", () => {
    * The access token is part of an `EXTERNAL` row's writer: without it two
    * bridges fold into one writer and the night counts each stage's spans
    * from both. The listed files read stage rows for something other than
-   * the night (exports, the backup, the list and the import comparison).
+   * the night (the list and the import comparison).
    */
   const NOT_NIGHT_READERS = new Set([
-    "app/api/export/measurements/route.ts",
-    "app/api/export/route.ts",
     "lib/measurements/import-unchanged-rows.ts",
     "lib/measurements/list/measurement-list.ts",
   ]);

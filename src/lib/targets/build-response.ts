@@ -347,7 +347,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
       // Sleep the way the dashboard summarises it: per night, from the
       // same stage rows and source ladder.
       SLEEP_DURATION: summarizeSleepNights(
-        sleepStageRows as SleepStageRow[],
+        sleepStageRows,
         timezone,
         dbUser?.sourcePriorityJson ?? null,
       ).summary,

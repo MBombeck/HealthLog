@@ -219,7 +219,7 @@ async function readNightlySleep(
   known: { timezone?: string; priorityJson?: unknown },
 ): Promise<Array<{ at: Date; value: number }>> {
   // A night's rows start the evening before its wake day: read one day more.
-  const rows = (await prisma.measurement.findMany({
+  const rows = await prisma.measurement.findMany({
     where: {
       userId,
       type: "SLEEP_DURATION",
@@ -239,7 +239,7 @@ async function readNightlySleep(
       deviceType: true,
       ingestTokenId: true,
     },
-  })) as SleepStageRow[];
+  });
   if (rows.length === 0) return [];
   const [tz, priorityJson] = await Promise.all([
     known.timezone ?? resolveUserTimezone(userId),

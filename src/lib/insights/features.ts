@@ -1464,7 +1464,7 @@ export async function extractFeatures(
       loadUserSourcePriority(userId),
     ]);
     const sleepNights = reconstructSleepNights(
-      sleepData as unknown as SleepStageRow[],
+      sleepData,
       sleepTz,
       sleepPriority,
     ).filter((n) => n.asleepMinutes > 0);

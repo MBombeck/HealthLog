@@ -337,7 +337,7 @@ export async function buildComparisonSnapshotForUser(
             loadUserSourcePriority(userId),
           ]);
           const dataPoints: DataPoint[] = reconstructSleepNights(
-            sleepRows as SleepStageRow[],
+            sleepRows,
             sleepTz,
             sleepPriority,
           )

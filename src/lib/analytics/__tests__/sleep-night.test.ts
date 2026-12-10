@@ -27,6 +27,7 @@ function row(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     ...(source ? { source } : {}),
   };
 }
@@ -42,6 +43,7 @@ function srcRow(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     source,
   };
 }
@@ -920,6 +922,7 @@ function writerRow(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     source,
     deviceType,
   };
@@ -1974,6 +1977,7 @@ describe("stage order from the spans' shape (#1419)", () => {
         measuredAt: m.measuredAt,
         sleepStage: m.sleepStage ?? null,
         value: m.value,
+        ingestTokenId: null,
         source: "WHOOP" as const,
       }));
   }
@@ -2255,6 +2259,7 @@ describe("sessions a source names", () => {
         measuredAt: m.measuredAt,
         sleepStage: m.sleepStage ?? null,
         value: m.value,
+        ingestTokenId: null,
         source: "WHOOP" as const,
         // The sync's rule (`whoop/sync-sleep.ts`).
         externalId: m.externalId ?? `${id}:${m.fieldTag}`,

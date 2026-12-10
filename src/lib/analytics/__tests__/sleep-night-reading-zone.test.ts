@@ -23,6 +23,7 @@ function row(
     measuredAt: new Date(endIso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     source: "APPLE_HEALTH",
     ...(timeZone !== undefined ? { timeZone } : {}),
   };

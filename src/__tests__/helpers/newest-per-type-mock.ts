@@ -64,6 +64,7 @@ export function newestPerTypeMock() {
         source: r.source ?? ("MANUAL" as NewestPerTypeRow["source"]),
         deviceType: r.deviceType ?? null,
         sleepStage: r.sleepStage ?? null,
+        ingestTokenId: null,
         glucoseContext: r.glucoseContext ?? null,
       })),
     );

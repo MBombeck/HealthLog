@@ -512,6 +512,28 @@ describe("two bridges, two tokens", () => {
     expect(all[0]).toMatchObject({ value: 30, ingestTokenId: tokenBId });
   });
 
+  it("lets the second bridge take over a row whose token has been silent for a week", async () => {
+    await POST(post(segment("REM", START, END)));
+    // The sign-in stamps `lastUsedAt` after answering; let it land first.
+    const prisma = getPrismaClient();
+    await vi.waitFor(async () => {
+      const t = await prisma.apiToken.findUniqueOrThrow({
+        where: { id: tokenAId },
+      });
+      expect(t.lastUsedAt).not.toBeNull();
+    });
+    await prisma.apiToken.update({
+      where: { id: tokenAId },
+      data: { lastUsedAt: new Date(Date.now() - 8 * 24 * 3_600_000) },
+    });
+    const res = await as(tokenB, () => POST(post(segment("REM", at(30), END))));
+    expect(((await res.json()) as Created).data.status).toBe("updated");
+    expect((await rows())[0]).toMatchObject({
+      value: 30,
+      ingestTokenId: tokenBId,
+    });
+  });
+
   it("updates a row stored without a token as before", async () => {
     await POST(post(segment("CORE", START, END)));
     await getPrismaClient().measurement.updateMany({

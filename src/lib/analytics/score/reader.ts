@@ -95,6 +95,7 @@ type MeasurementRow = {
   glucoseContext?: GlucoseContext | null;
   sleepStage?: SleepStage | null;
   externalId?: string | null;
+  ingestTokenId: string | null;
 };
 
 type Settled<T> = { ok: true; value: T } | { ok: false; value: T };
@@ -486,6 +487,7 @@ function scoreInputsFor(args: {
       source: row.source,
       deviceType: row.deviceType,
       externalId: row.externalId,
+      ingestTokenId: row.ingestTokenId,
     })),
     tz,
     input.profile.sourcePriorityJson,

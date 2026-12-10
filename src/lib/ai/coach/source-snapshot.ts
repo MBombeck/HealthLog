@@ -220,7 +220,7 @@ export async function buildCoachSourceSnapshot(
   if (admitted && source === "sleep") {
     const sleepRows = await readSleepStageRows(userId, additiveCutoff("sleep"));
     buildSleepTimelineBlock({
-      sleepRows: sleepRows as SleepStageRow[],
+      sleepRows: sleepRows,
       sourcePriorityJson: prefsRow?.sourcePriorityJson ?? null,
       userTz,
       recentCutoff,

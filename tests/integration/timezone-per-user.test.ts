@@ -286,6 +286,7 @@ describe("per-user timezone — Pacific/Auckland end-to-end", () => {
           measuredAt: new Date("2026-05-15T12:00:00.000Z"),
           source: "MANUAL",
           notes: null,
+          ingestTokenId: null,
         },
       ]),
     );

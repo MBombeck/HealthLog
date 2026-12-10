@@ -181,6 +181,7 @@ export async function* formatMeasurementPageChunks<
     glucoseContext?: string | null;
     sleepStage?: SleepStage | null;
     deviceType?: string | null;
+    ingestTokenId: string | null;
     externalSourceVersion?: string | null;
   },
 >(

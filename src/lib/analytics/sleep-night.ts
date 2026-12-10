@@ -317,7 +317,7 @@ export interface SleepStageRow {
    * are two writers. Optional: a caller that does not select it, and a row
    * stored without one, key the writer as before.
    */
-  ingestTokenId?: string | null;
+  ingestTokenId: string | null;
   /**
    * The IANA zone the row was taken in (iOS #181); null or absent reads
    * the row in the profile zone. Optional so callers that do not select the

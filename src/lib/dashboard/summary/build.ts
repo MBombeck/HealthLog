@@ -339,7 +339,7 @@ export async function buildDashboardSummary(
   }
   const streak = computeStreak(activityDays, userTz);
 
-  const sleepRows = sleepStageRows as SleepStageRow[];
+  const sleepRows = sleepStageRows;
   const sleepSummary = summarizeSleepNights(
     sleepRows,
     userTz,

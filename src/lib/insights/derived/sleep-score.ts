@@ -377,6 +377,8 @@ interface SleepRow {
   externalId?: string | null;
   /** The row's own zone, which files a night slept abroad (`wakeDayOf`). */
   timeZone?: string | null;
+  /** The token an `EXTERNAL` row arrived with; part of its writer. */
+  ingestTokenId: string | null;
 }
 
 export interface NightSummary {
@@ -429,6 +431,7 @@ export function reconstructNights(
     deviceType: r.deviceType ?? null,
     externalId: r.externalId ?? null,
     timeZone: r.timeZone ?? null,
+    ingestTokenId: r.ingestTokenId,
   }));
   const days = separateNightsAndNaps(
     reconstructSleepSessions(stageRows, tz, priorityJson),
@@ -517,7 +520,7 @@ export async function computeSleepScore(
   const required = 1;
   const since = new Date(now.getTime() - windowDays * MS_PER_DAY);
 
-  const rows = (await prisma.measurement.findMany({
+  const rows = await prisma.measurement.findMany({
     where: {
       userId,
       type: "SLEEP_DURATION" satisfies MeasurementType,
@@ -537,7 +540,7 @@ export async function computeSleepScore(
       ingestTokenId: true,
       timeZone: true,
     },
-  })) as SleepRow[];
+  });
 
   if (rows.length === 0) {
     const { coverage } = deriveCoverage({
@@ -761,7 +764,7 @@ export async function computeSleepScoreHistory(
     shiftDateKey(opts.fromDay, -(DEFAULT_WINDOW_DAYS + 1)),
     opts.tz,
   );
-  const rows = (await prisma.measurement.findMany({
+  const rows = await prisma.measurement.findMany({
     where: {
       userId,
       type: "SLEEP_DURATION" satisfies MeasurementType,
@@ -778,7 +781,7 @@ export async function computeSleepScoreHistory(
       deviceType: true,
       ingestTokenId: true,
     },
-  })) as SleepRow[];
+  });
   if (rows.length === 0) return [];
   const nights = reconstructNights(rows, opts.tz, opts.priorityJson)
     .filter((n) => n.asleepMinutes > 0)

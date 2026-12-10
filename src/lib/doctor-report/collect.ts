@@ -327,9 +327,7 @@ export async function collectDoctorReportData(
   // SLEEP_DURATION enters `byType` as RAW per-stage rows. Every other sleep
   // surface shows the per-night reconstructed asleep total, so route the
   // report's sleep value through the same engine — one number, one surface.
-  const sleepRows = measurements.filter(
-    (m) => m.type === "SLEEP_DURATION",
-  ) as unknown as SleepStageRow[];
+  const sleepRows = measurements.filter((m) => m.type === "SLEEP_DURATION");
   if (sleepRows.length > 0) {
     const nights = reconstructSleepNights(
       sleepRows,
