@@ -499,7 +499,7 @@ export const pushRelayAdminPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(
                 z
                   .object({
-                    sentAt: z.string().datetime(),
+                    sentAt: isoDateTime(),
                     results: z.array(
                       z.object({
                         deviceId: z.string(),
@@ -509,14 +509,10 @@ export const pushRelayAdminPaths: NonNullable<ZodOpenApiObject["paths"]> = {
                           .describe(
                             "`accepted`, `pending`, `failed` or `dropped`.",
                           ),
-                        acceptedAt: z
-                          .string()
-                          .datetime()
+                        acceptedAt: isoDateTime()
                           .nullable()
                           .describe("When the relay took the push."),
-                        openedAt: z
-                          .string()
-                          .datetime()
+                        openedAt: isoDateTime()
                           .nullable()
                           .describe(
                             "When the device's receipt covered the push; null until it reported opening it or a later one.",

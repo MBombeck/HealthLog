@@ -31,7 +31,7 @@ import { receiptPollInterval } from "../use-push-relay";
 
 function render() {
   return renderToStaticMarkup(
-    <I18nProvider locale="en" messages={enMessages}>
+    <I18nProvider initialLocale="en" initialMessages={enMessages}>
       <PushRelayTools offered registered learnMore={null} />
     </I18nProvider>,
   );
