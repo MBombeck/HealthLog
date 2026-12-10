@@ -554,17 +554,12 @@ export const dailyMorningResponse = z
         sleep: morningScoreSchema
           .nullable()
           .describe(
-            "Last night's sleep score: fresh only for last night. Null when the sleep module is off or no sleep reaches this record.",
+            "Last night's sleep score. Since 1.51 a tile appears only with a value: null when last night is not scored, the sleep module is off or no sleep reaches this record.",
           ),
         readiness: morningScoreSchema
           .nullable()
           .describe(
-            "Today's readiness: fresh only when every input is from today. Null when the recovery module is off or there is none.",
-          ),
-        strain: morningScoreSchema
-          .nullable()
-          .describe(
-            "1.51 — the last scored day's strain, only when the dashboard layout selects `STRAIN_SCORE` (`selectedScoreRings`). Its ring never carries a band (progress, drawn neutral); fresh while the scored day is at most 48 hours old. Null when not selected, the recovery module is off, or there is no strain.",
+            "Today's readiness. Since 1.51 a tile appears only with a value: null when readiness is not today's (not every input from today), the recovery module is off or there is none.",
           ),
       })
       .describe(

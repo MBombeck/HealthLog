@@ -2,22 +2,21 @@
 
 /**
  * The score row on the start page: the Health score, last night's sleep
- * score and today's readiness, each one link to its page, and the last
- * scored day's strain when the row is set to show it.
+ * score and today's readiness, each one link to its page.
  *
  * Wide (the tile strip below fits four or more columns): one tile per score,
- * sharing the row evenly (three tiles sit on the six-column strip's gutters);
- * each is a `ScoreRingTile` (wide): the ring, the short name, the band word
- * and one line. Narrow (the strip is two or three columns): one tile with
- * the rings side by side (four two by two), names under them, no dividers. Every ring is
- * coloured by its band (concept B); strain has none and stays neutral.
+ * each two strip columns wide, so at six columns its edges sit on the strip's
+ * gutters; each is a `ScoreRingTile` (wide): the ring, the short name, the
+ * band word and one line. Narrow (the strip is two or three columns): one
+ * tile with the three rings side by side, their names and band words under
+ * them, no dividers. Every ring is coloured by its band (concept B).
  * Both faces are in the markup; the one not shown is `display: none`, out of
  * the accessibility tree.
  *
  * Nothing is decided here. The Health score is the digest's, the sleep and
  * readiness tiles the morning's (`DailyMorning.scores`), worded and resolved
- * on the server. A value that is not fresh shows no number: the ring keeps
- * its bare track, and its accessible name says when the last value was.
+ * on the server. A score appears only with a value (`@/lib/scores/shown`):
+ * without one it has no tile, and the row holds the rest, one to three.
  *
  * `line` is still resolved: it feeds the rings' accessible names, and the
  * morning payload's `line` is read by the iOS client too, so the server
@@ -25,13 +24,7 @@
  * record does not produce has no tile.
  */
 import Link from "next/link";
-import {
-  Dumbbell,
-  Gauge,
-  HeartPulse,
-  Moon,
-  type LucideIcon,
-} from "lucide-react";
+import { Gauge, HeartPulse, Moon, type LucideIcon } from "lucide-react";
 
 import { ScoreRing } from "@/components/insights/derived/score-ring";
 import { ScoreRingTile } from "@/components/insights/derived/score-ring-tile";
@@ -44,13 +37,14 @@ import { pluralKey } from "@/lib/i18n/plural";
 import { pageHref } from "@/lib/links/hrefs";
 import { metricHref } from "@/lib/links/metric-hrefs";
 import { scoreShortLabel } from "@/lib/scores/registry";
+import { scoresWithValue } from "@/lib/scores/shown";
 import { cn } from "@/lib/utils";
 import type { DailyDigest } from "@/lib/daily/digest";
 import type { DailyMorning, DailyMorningScore } from "@/lib/daily/morning";
 
 /** One tile, resolved for display. */
 export interface ScoreTileView {
-  id: "health" | "sleep" | "readiness" | "strain";
+  id: "health" | "sleep" | "readiness";
   label: string;
   /** The name under a ring in the narrow tile, three to a row. */
   shortLabel: string;
@@ -102,10 +96,8 @@ function healthLine(
   return null;
 }
 
-const TILE_ICON = { sleep: Moon, readiness: Gauge, strain: Dumbbell } as const;
-
 function morningTile(
-  id: "sleep" | "readiness" | "strain",
+  id: "sleep" | "readiness",
   tile: DailyMorningScore,
   label: string,
   fallbackShort: string,
@@ -117,7 +109,7 @@ function morningTile(
     // The server's short name; a morning cached before it falls back to
     // the registry, which is where the server takes it from.
     shortLabel: tile.shortLabel ?? fallbackShort,
-    icon: TILE_ICON[id],
+    icon: id === "sleep" ? Moon : Gauge,
     href: tile.href,
     score: fresh ? tile.ring.score : null,
     band: fresh && tile.ring.band ? (tile.ring.band as ScoreBand) : undefined,
@@ -169,35 +161,23 @@ export function scoreTiles(
       ),
     );
   }
-  if (scores?.strain) {
-    tiles.push(
-      morningTile(
-        "strain",
-        scores.strain,
-        t("insights.derived.scores.strain"),
-        scoreShortLabel("STRAIN_SCORE", t),
-      ),
-    );
-  }
   // No band word beside a ring: its colour and number say the band, and its
-  // accessible name says it in words.
-  return tiles;
+  // accessible name says it in words. A score without a value has no tile.
+  return scoresWithValue(tiles);
 }
 
-/** The grid span of one wide tile: the row is twelve columns. */
+/** The grid span of one wide tile: the row is six strip columns. */
 const WIDE_SPAN: Record<number, string> = {
-  1: "col-span-12",
-  2: "col-span-6",
-  3: "col-span-4",
-  4: "col-span-3",
+  1: "col-span-6",
+  2: "col-span-3",
+  3: "col-span-2",
 };
 
-/** The narrow tile's columns: one per ring, four rings two by two. */
+/** The narrow tile's columns, one per ring. */
 const COMPACT_COLS: Record<number, string> = {
   1: "grid-cols-1",
   2: "grid-cols-2",
   3: "grid-cols-3",
-  4: "grid-cols-2",
 };
 
 function compactRing(tile: ScoreTileView) {
@@ -222,6 +202,7 @@ export function TodayScores({
 }) {
   const { t, locale } = useTranslations();
   const tiles = scoreTiles(digest, morning, t, locale);
+  if (tiles.length === 0) return null;
 
   return (
     <section
@@ -231,7 +212,7 @@ export function TodayScores({
       className="@container"
     >
       {/* Wide: one tile per score on the strip's six columns. */}
-      <div className="hidden gap-3 @min-[44.25rem]:grid @min-[44.25rem]:grid-cols-12">
+      <div className="hidden gap-3 @min-[44.25rem]:grid @min-[44.25rem]:grid-cols-6">
         {tiles.map((tile) => (
           <div
             key={tile.id}

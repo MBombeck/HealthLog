@@ -47750,7 +47750,6 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
-              - STRAIN_SCORE
         heroRingOrder:
           maxItems: 4
           type: array
@@ -47762,7 +47761,6 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
-              - STRAIN_SCORE
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
@@ -54223,7 +54221,6 @@ components:
               - environment.homes
               - records.smart-health-card
               - insights.readiness-night-parts
-              - dashboard.strain-ring
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -54515,10 +54512,7 @@ components:
             training load), sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only
             take points off). ScoreDetail.method carries references (one row per input with its own study) and revised
             (the day the calculation last changed). STRAIN_SCORE counts a workout without a heart-rate series by its
-            rated effort. `dashboard.strain-ring`: STRAIN_SCORE is a selectable score ring (selectedScoreRings). Its
-            ring on the snapshot and DailyMorning.scores.strain carry the last scored day's strain with band always null
-            (progress, drawn neutral) and fresh while that day is at most 48 hours old; scores.strain is null unless the
-            layout selects it."
+            rated effort."
       required:
         - version
         - buildSha
@@ -86188,14 +86182,14 @@ components:
             annotates but never changes the score."
         scoreRings:
           description: "User-selected hero score rings (max 3, `selectedScoreRings` on the dashboard layout), resolved
-            server-side: READINESS / RECOVERY_SCORE / SLEEP_SCORE / STRAIN_SCORE (1.51) via the derived engines
-            (module-gated like `/api/insights/derived`); MED_COMPLIANCE is TODAY's dose progress off the snapshot's
-            medsToday tally — `score` is the rounded 0..100 progress, `doses` carries the taken/scheduled pair, the band
-            is progress semantics (green once every scheduled dose is taken, yellow while doses remain, never red), and
-            the ring is absent when no dose is scheduled today. Only rings with data appear, in selection order — a
-            missing entry means no data or a disabled module, never zero; since 1.50 a RECOVERY_SCORE ring whose
-            `source` is `COMPUTED` is also left out when a fresh READINESS ring (non-null band) is present (the same
-            blend twice), but kept beside a stale one. Clients render what arrives and never recompute."
+            server-side: READINESS / RECOVERY_SCORE / SLEEP_SCORE via the derived engines (module-gated like
+            `/api/insights/derived`); MED_COMPLIANCE is TODAY's dose progress off the snapshot's medsToday tally —
+            `score` is the rounded 0..100 progress, `doses` carries the taken/scheduled pair, the band is progress
+            semantics (green once every scheduled dose is taken, yellow while doses remain, never red), and the ring is
+            absent when no dose is scheduled today. Only rings with data appear, in selection order — a missing entry
+            means no data or a disabled module, never zero; since 1.50 a RECOVERY_SCORE ring whose `source` is
+            `COMPUTED` is also left out when a fresh READINESS ring (non-null band) is present (the same blend twice),
+            but kept beside a stale one. Clients render what arrives and never recompute."
           type: array
           items:
             type: object
@@ -86207,7 +86201,6 @@ components:
                   - RECOVERY_SCORE
                   - SLEEP_SCORE
                   - MED_COMPLIANCE
-                  - STRAIN_SCORE
               score:
                 type: integer
                 minimum: -9007199254740991
@@ -86223,20 +86216,17 @@ components:
                       - yellow
                       - red
                   - type: "null"
-                description: "The server's band; render it as given. Null on a READINESS or SLEEP_SCORE ring that is not `fresh` (1.50):
-                  a band is a statement about today; always null on STRAIN_SCORE (1.51), which is progress and drawn
-                  neutral. A RECOVERY_SCORE ring from a device keeps the colour it has always had until the ring is
-                  rebuilt on the vendor's thresholds (1.51)."
+                description: "The server's band; render it as given. Null only on a READINESS or SLEEP_SCORE ring that is not `fresh`
+                  (1.50): a band is a statement about today. A RECOVERY_SCORE ring from a device keeps the colour it has
+                  always had until the ring is rebuilt on the vendor's thresholds (1.51)."
               fresh:
-                description: "1.50, READINESS and SLEEP_SCORE: true when the value describes today (`ReadinessValue.fresh`,
-                  `SleepScoreValue.fresh`: the night that ended this morning). 1.51, STRAIN_SCORE: true when the last
-                  scored day's row is at most 48 hours old. False: show an empty ring face, no band, no sentence, at
-                  most 'last {score} on {asOfDay}'."
+                description: "1.50, READINESS and SLEEP_SCORE only: true when the value describes today (`ReadinessValue.fresh`,
+                  `SleepScoreValue.fresh`: the night that ended this morning). False: show an empty ring face, no band,
+                  no sentence, at most 'last {score} on {asOfDay}'."
                 type: boolean
               asOfDay:
-                description: "1.50, READINESS and SLEEP_SCORE: the local day (YYYY-MM-DD) the score belongs to
-                  (`ReadinessValue.asOfDay`, or the wake day `SleepScoreValue.night`). 1.51, STRAIN_SCORE: the scored
-                  day."
+                description: "1.50, READINESS and SLEEP_SCORE only: the local day (YYYY-MM-DD) the score belongs to
+                  (`ReadinessValue.asOfDay`, or the wake day `SleepScoreValue.night`)."
                 type: string
               source:
                 description: "1.50, RECOVERY_SCORE only: the `MeasurementSource` of the row the ring shows. `COMPUTED` is HealthLog's
@@ -109992,25 +109982,17 @@ components:
               anyOf:
                 - $ref: "#/components/schemas/DailyMorningScore"
                 - type: "null"
-              description: "Last night's sleep score: fresh only for last night. Null when the sleep module is off or no sleep reaches
-                this record."
+              description: "Last night's sleep score. Since 1.51 a tile appears only with a value: null when last night is not scored,
+                the sleep module is off or no sleep reaches this record."
             readiness:
               anyOf:
                 - $ref: "#/components/schemas/DailyMorningScore"
                 - type: "null"
-              description: "Today's readiness: fresh only when every input is from today. Null when the recovery module is off or
-                there is none."
-            strain:
-              anyOf:
-                - $ref: "#/components/schemas/DailyMorningScore"
-                - type: "null"
-              description: 1.51 — the last scored day's strain, only when the dashboard layout selects `STRAIN_SCORE`
-                (`selectedScoreRings`). Its ring never carries a band (progress, drawn neutral); fresh while the scored
-                day is at most 48 hours old. Null when not selected, the recovery module is off, or there is no strain.
+              description: "Today's readiness. Since 1.51 a tile appears only with a value: null when readiness is not today's (not
+                every input from today), the recovery module is off or there is none."
           required:
             - sleep
             - readiness
-            - strain
           additionalProperties: false
           description: The start page's score tiles beside the Health score (`DailyDigest.score`). A tile whose score is null is
             not shown. Additive since 1.50.
@@ -110770,7 +110752,6 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
-              - STRAIN_SCORE
         heroRingOrder:
           maxItems: 4
           type: array
@@ -110782,7 +110763,6 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
-              - STRAIN_SCORE
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
@@ -111079,7 +111059,6 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
-              - STRAIN_SCORE
         heroRingOrder:
           maxItems: 4
           type: array
@@ -111091,7 +111070,6 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
-              - STRAIN_SCORE
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a

@@ -69,9 +69,9 @@ import {
 import {
   buildMorningScores,
   CONTRIBUTOR_LABEL_KEY,
+  CONTRIBUTOR_METRIC,
   heaviestDeductions,
   lastNightScored,
-  type MorningScores,
 } from "@/lib/daily/morning-scores";
 
 export { heaviestDeductions };
@@ -194,8 +194,16 @@ export interface DailyMorningScore {
 
 export interface DailyMorning {
   lead: DailyMorningLead;
-  /** The start page's score tiles beside the Health score (`MorningScores`). */
-  scores: MorningScores;
+  /**
+   * The start page's score tiles beside the Health score (which is the
+   * digest's): last night's sleep score and today's readiness. A score whose
+   * module is off, or that this record never produces, is null and has no
+   * tile. Additive since 1.50.
+   */
+  scores: {
+    sleep: DailyMorningScore | null;
+    readiness: DailyMorningScore | null;
+  };
   /** Night first, then what is different today; never padded. */
   cards: DailyMorningCard[];
   /**
@@ -279,8 +287,6 @@ export interface MorningInput {
   visitToday: { timeLabel: string } | null;
   /** Short local date of `readiness.asOfDay` ("Nov 24"), for "Last 81 on". */
   readinessAsOfLabel: string | null;
-  /** The snapshot's strain ring, when the score row is set to show it. */
-  strainRing?: { score: number; fresh: boolean; asOfDay: string | null } | null;
   /**
    * What the Health score flags (`healthScoreFlag`), read from the fields
    * that word its `bandSetterLine`. Null when nothing is.
@@ -611,19 +617,6 @@ function lineHref(metric: string): string {
 
 const SLEEP_HREF = lineHref("sleep_score");
 const READINESS_HREF = lineHref("readiness");
-
-/** The metric each readiness contributor is read from. */
-const CONTRIBUTOR_METRIC: Record<MorningReadinessComponent["key"], string> = {
-  rhr: "RESTING_HEART_RATE",
-  hrv: "HEART_RATE_VARIABILITY",
-  sleep: "sleep_score",
-  respiratory: "RESPIRATORY_RATE",
-  mood: "mood",
-  load: "strain_score",
-  sleepDebt: "sleep",
-  temperature: "WRIST_TEMPERATURE",
-  spo2: "OXYGEN_SATURATION",
-};
 
 function cardTitle(
   kind: keyof typeof MORNING_CARD_TITLE_KEYS,

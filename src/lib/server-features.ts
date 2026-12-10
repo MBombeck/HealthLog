@@ -84,7 +84,6 @@ export const SERVER_FEATURES = [
   "environment.homes",
   "records.smart-health-card",
   "insights.readiness-night-parts",
-  "dashboard.strain-ring",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -179,8 +178,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "Several saved homes, one active: GET /api/environment carries homes, activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id} removes an inactive one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days keep theirs); POST /api/tokens/environment-home mints a token that can only switch.",
   "insights.readiness-night-parts":
     "READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights when it has seven, HRV as RMSSD before SDNN and never mixed, else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off). ScoreDetail.method carries references (one row per input with its own study) and revised (the day the calculation last changed). STRAIN_SCORE counts a workout without a heart-rate series by its rated effort.",
-  "dashboard.strain-ring":
-    "STRAIN_SCORE is a selectable score ring (selectedScoreRings). Its ring on the snapshot and DailyMorning.scores.strain carry the last scored day's strain with band always null (progress, drawn neutral) and fresh while that day is at most 48 hours old; scores.strain is null unless the layout selects it.",
   "records.smart-health-card":
     "GET /api/health-cards says whether the instance can issue SMART Health Cards (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and vaccinations (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key set is /.well-known/jwks.json.",
   "daily.morning":

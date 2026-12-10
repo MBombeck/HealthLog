@@ -1,7 +1,8 @@
 /**
- * The start page's sleep, readiness and strain tiles (`DailyMorning.scores`),
- * and the two readings they share with the morning's cards: whether last
- * night is scored, and what holds readiness back. Pure; worded through `t`.
+ * The start page's sleep and readiness tiles (`DailyMorning.scores`), each
+ * only with a value (`@/lib/scores/shown`), and
+ * the two readings they share with the morning's cards: whether last night
+ * is scored, and what holds readiness back. Pure; worded through `t`.
  */
 import { isLastNight } from "@/lib/sleep/last-night";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
@@ -9,25 +10,15 @@ import { pageHref } from "@/lib/links/hrefs";
 import { metricHref } from "@/lib/links/metric-hrefs";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { scoreShortLabel } from "@/lib/scores/registry";
+import { hasScoreValue } from "@/lib/scores/shown";
 import type {
+  DailyMorning,
   DailyMorningRing,
   DailyMorningScore,
   Facts,
   MorningInput,
   MorningReadinessComponent,
 } from "@/lib/daily/morning";
-
-/**
- * The score tiles beside the Health score (which is the digest's): last
- * night's sleep score, today's readiness, and the last scored day's strain
- * when the score row is set to show it. A score whose module is off, or that
- * this record never produces, is null and has no tile. `strain` since 1.51.
- */
-export interface MorningScores {
-  sleep: DailyMorningScore | null;
-  readiness: DailyMorningScore | null;
-  strain: DailyMorningScore | null;
-}
 
 type Translate = (
   key: string,
@@ -52,6 +43,22 @@ export const CONTRIBUTOR_LABEL_KEY: Record<
   sleepDebt: "insights.derived.composite.READINESS.component.sleepDebt",
   temperature: "insights.derived.composite.READINESS.component.temperature",
   spo2: "insights.derived.composite.READINESS.component.spo2",
+};
+
+/** The metric each readiness contributor is read from. */
+export const CONTRIBUTOR_METRIC: Record<
+  MorningReadinessComponent["key"],
+  string
+> = {
+  rhr: "RESTING_HEART_RATE",
+  hrv: "HEART_RATE_VARIABILITY",
+  sleep: "sleep_score",
+  respiratory: "RESPIRATORY_RATE",
+  mood: "mood",
+  load: "strain_score",
+  sleepDebt: "sleep",
+  temperature: "WRIST_TEMPERATURE",
+  spo2: "OXYGEN_SATURATION",
 };
 
 /**
@@ -110,26 +117,17 @@ function sleepScoreTile(
 ): DailyMorningScore | null {
   if (!moduleOn(input, "sleep")) return null;
   const score = input.sleepScore;
-  if (!input.sleepExpected && !facts.sleep && !score) return null;
-  const scored = score !== null && lastNightScored(input);
-  const ring: DailyMorningRing = scored
-    ? {
-        score: Math.round(score.score),
-        band: score.band,
-        fresh: true,
-        asOfDay: score.night,
-      }
-    : { score: null, band: null, fresh: false, asOfDay: score?.night ?? null };
-  let line: string | null = null;
-  if (facts.sleep) {
-    line = formatDurationMinutes(Math.round(facts.sleep.minutes), t);
-  } else if (facts.sleepPending) {
-    line = t("daily.morningCard.nightPending");
-  } else if (input.latestNightLabel) {
-    line = t("daily.morningCard.latestNight", {
-      date: input.latestNightLabel,
-    });
-  }
+  // Only last night's score is a value for the tile.
+  if (score === null || !lastNightScored(input)) return null;
+  const ring: DailyMorningRing = {
+    score: Math.round(score.score),
+    band: score.band,
+    fresh: true,
+    asOfDay: score.night,
+  };
+  const line = facts.sleep
+    ? formatDurationMinutes(Math.round(facts.sleep.minutes), t)
+    : null;
   return {
     shortLabel: scoreShortLabel("SLEEP_SCORE", t),
     ring,
@@ -147,24 +145,8 @@ function readinessScoreTile(
   if (!readiness) return null;
   const href = metricHref("readiness") ?? pageHref("insights");
   const shortLabel = scoreShortLabel("READINESS", t);
-  if (!readiness.fresh) {
-    return {
-      shortLabel,
-      ring: {
-        score: null,
-        band: null,
-        fresh: false,
-        asOfDay: readiness.asOfDay,
-      },
-      line: input.readinessAsOfLabel
-        ? t("daily.morningCard.readinessLast", {
-            score: Math.round(readiness.score),
-            date: input.readinessAsOfLabel,
-          })
-        : null,
-      href,
-    };
-  }
+  // A readiness that is not today's is no value for the tile.
+  if (!readiness.fresh) return null;
   const banded = facts.restMode === null;
   // The heaviest pull on the score, named as the card names it; the sleep
   // score has its own tile beside this one, so it is not named twice.
@@ -193,38 +175,19 @@ function readinessScoreTile(
   };
 }
 
-/**
- * The strain tile: the last scored day's load as progress, never banded. A
- * day older than yesterday keeps the bare ring.
- */
-function strainScoreTile(
-  input: MorningInput,
-  t: Translate,
-): DailyMorningScore | null {
-  const ring = input.strainRing;
-  if (!ring || input.modules.recovery === false) return null;
-  return {
-    shortLabel: scoreShortLabel("STRAIN_SCORE", t),
-    ring: {
-      score: ring.fresh ? ring.score : null,
-      band: null,
-      fresh: ring.fresh,
-      asOfDay: ring.asOfDay,
-    },
-    line: null,
-    href: metricHref("strain_score") ?? pageHref("insights"),
-  };
+/** A tile only with a value (`hasScoreValue`): no empty or stale ring. */
+function withValue(tile: DailyMorningScore | null): DailyMorningScore | null {
+  return tile && hasScoreValue(tile.ring.score) ? tile : null;
 }
 
-/** The score tiles, from the morning's one set of facts. */
+/** Both score tiles, from the morning's one set of facts. */
 export function buildMorningScores(
   input: MorningInput,
   facts: Facts,
   t: Translate,
-): MorningScores {
+): DailyMorning["scores"] {
   return {
-    sleep: sleepScoreTile(input, facts, t),
-    readiness: readinessScoreTile(input, facts, t),
-    strain: strainScoreTile(input, t),
+    sleep: withValue(sleepScoreTile(input, facts, t)),
+    readiness: withValue(readinessScoreTile(input, facts, t)),
   };
 }
