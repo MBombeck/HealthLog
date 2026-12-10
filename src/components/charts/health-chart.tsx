@@ -155,11 +155,10 @@ export function HealthChart({
     ? overlayPrefs.prefs.comparisonBaseline
     : compareBaseline;
 
-  // Adopt the persisted range tab once the prefs arrive. Adjusted during
-  // render (React's documented escape hatch, not an effect), so the first
-  // render that sees the prefs already reflects them; `rangeHydrated` stops a
-  // later refetch from stomping a range picked this session. Pinned charts
-  // never adopt one.
+  // Adopt the persisted range tab once the prefs arrive, during render (not an
+  // effect), so the first render that sees the prefs reflects them;
+  // `rangeHydrated` stops a later refetch from stomping a range picked this
+  // session. Pinned charts never adopt one.
   const [rangeHydrated, setRangeHydrated] = useState(false);
   if (
     !windowOverride &&
@@ -215,6 +214,7 @@ export function HealthChart({
     tzFmt,
     showMA: overlayPrefs.prefs.showTrendIndicator,
     showTrend,
+    showBands,
     effectiveCompareBaseline,
     mini,
     isLoading,

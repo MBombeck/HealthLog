@@ -69754,7 +69754,8 @@ components:
           description: "`degraded` when the relay is not healthy, the last dose confirmation to this device was dropped and no
             alert opened since, or the newest alert the relay accepted was never opened although the device reported
             receipts well after it. Only the last 24 hours count; silent and Live Activity pushes never do, since iOS
-            delivers them at its discretion (v1.49.0). The reason is in the device's push diagnostics."
+            delivers them at its discretion (v1.49.0). Always `ok` for an account reminded of no dose. The reason is in
+            the device's push diagnostics."
         senderKeys:
           type: array
           items:
@@ -70289,7 +70290,8 @@ components:
               description: "Why it reads `degraded`, null while `ok`: the relay is not healthy (`relay`); the last dose confirmation
                 to this device was dropped and no alert opened since (`intake_recorded_dropped`); the newest alert the
                 relay accepted in the last 24 hours was never opened although the device reported receipts well after it
-                (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0)."
+                (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0); an account reminded of no
+                dose always reads `ok`."
           required:
             - state
             - reason
@@ -72895,6 +72897,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:
@@ -73457,6 +73463,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:
@@ -122107,6 +122117,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:

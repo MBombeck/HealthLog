@@ -327,7 +327,11 @@ export const medicationResource = z
       .describe(
         "v1.17.0 — optional per-medication reorder lead time in days (0–60). The low-stock alert widens its trigger by this lead plus one dose-interval so a refill arrives before the last dose. null = inherit the user-level notificationPrefs.medication.reorderLeadDays default (10).",
       ),
-    active: z.boolean(),
+    active: z
+      .boolean()
+      .describe(
+        "The person's switch: false once the medication is paused or archived. It does not end with the course. #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths); a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by that rule and keep this switch for the pause control.",
+      ),
     notificationsEnabled: z.boolean(),
     liveActivityEnabled: z
       .boolean()

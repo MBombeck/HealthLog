@@ -19,6 +19,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { PasswordInput as SharedPasswordInput } from "@/components/ui/password-input";
 import type { UpdateChannel } from "@/lib/admin/update-channel";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { isFailedAuthAction } from "@/lib/auth/audit-families";
 import { localizedApiError } from "@/lib/api/localized-error";
 
 /**
@@ -387,6 +388,8 @@ export function useAuthActionLabels(): Record<string, string> {
   );
 }
 
+export { isFailedAuthAction };
+
 /**
  * v1.4.25 — Provider column for the Login-Übersicht.
  *
@@ -578,10 +581,7 @@ export function buildAuditLogCsvRecords(
 ): AuditCsvRecord[] {
   return entries.map((entry) => {
     const provider = providerForAction(entry.action);
-    const isFailed =
-      entry.action === "auth.login.failed" ||
-      entry.action === "auth.bearer.failure" ||
-      entry.action === "auth.token.refresh.failed";
+    const isFailed = isFailedAuthAction(entry.action);
     return {
       timestamp: formatTimestamp(entry.createdAt),
       user: entry.user?.username ?? labels.unknownUser,

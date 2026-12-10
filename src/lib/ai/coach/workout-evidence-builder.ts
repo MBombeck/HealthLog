@@ -29,6 +29,7 @@ import {
   type WorkoutEvidenceInput,
 } from "./workout-evidence";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveUnitPreference } from "@/lib/measurements/display-transform";
 
 interface WorkoutEvidenceRow {
   sportType: string;
@@ -52,6 +53,7 @@ interface WorkoutEvidenceProfile {
   sourcePriorityJson: unknown;
   dateOfBirth: Date | null;
   timezone: string | null;
+  unitPreference: string | null;
 }
 
 interface WorkoutEvidenceDependencies {
@@ -145,6 +147,7 @@ export function createWorkoutEvidenceBuilder(
         zones,
         hrPoints: hrSeries?.points ?? [],
         sportContext,
+        unitPreference: resolveUnitPreference(profile?.unitPreference),
       });
     } catch {
       dependencies.onSkipped();
@@ -182,6 +185,7 @@ export const buildWorkoutEvidenceSection = createWorkoutEvidenceBuilder({
         sourcePriorityJson: true,
         dateOfBirth: true,
         timezone: true,
+        unitPreference: true,
       },
     }),
   buildHrSeries: buildWorkoutHrSeries,

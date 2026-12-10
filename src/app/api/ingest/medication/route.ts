@@ -37,6 +37,7 @@ import { isP2002 } from "@/lib/prisma-errors";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { isRecordOnly } from "@/lib/medications/intake-tracking";
+import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { refuseUntrackedIntake } from "@/lib/medications/route-guards";
 import { NextRequest } from "next/server";
 
@@ -107,13 +108,18 @@ async function afterIngestedDose(input: {
 /**
  * The active medication `name` names for this token. The name is matched
  * case-insensitively with surrounding and repeated whitespace folded, so
- * "Ramipril " and "ramipril" both find "Ramipril". Of several active
- * medications of one name, the one in the token's scope wins, then the
- * oldest, so the choice is stable. Null when none in scope matches.
+ * "Ramipril " and "ramipril" both find "Ramipril". Active is the one rule
+ * (`isMedicationActiveAt` at the take's instant): the switch on and the
+ * course not over, so a finished course of the same name never takes the
+ * dose. Of several active medications of one name, the one in the token's
+ * scope wins, then the oldest, so the choice is stable. Null when none in
+ * scope matches.
  */
 async function findIngestMedication(
   token: { userId: string; permissions: string[] },
   name: string,
+  at: Date,
+  timeZone: string,
 ) {
   const fullAccess = token.permissions.includes("*");
   const inScope = (id: string) =>
@@ -124,8 +130,25 @@ async function findIngestMedication(
       where: { userId: token.userId, active: true },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     })
-  ).filter((m) => foldMedicationName(m.name) === wanted);
+  ).filter(
+    (m) =>
+      foldMedicationName(m.name) === wanted &&
+      isMedicationActiveAt(m, at, timeZone),
+  );
   return candidates.find((m) => inScope(m.id)) ?? null;
+}
+
+/**
+ * The person's zone. The external ingest path runs without a User record in
+ * scope; the course check, band attribution and the compliance recompute all
+ * anchor on the person's local day.
+ */
+async function ingestTimezone(userId: string): Promise<string> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true },
+  });
+  return user?.timezone || DEFAULT_TIMEZONE;
 }
 
 /**
@@ -329,7 +352,14 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   const { medicationName, takenAt, idempotencyKey } = parsed.data;
 
-  const medication = await findIngestMedication(apiToken, medicationName);
+  const userTz = await ingestTimezone(apiToken.userId);
+  const effectiveTakenAt = takenAt ?? new Date();
+  const medication = await findIngestMedication(
+    apiToken,
+    medicationName,
+    effectiveTakenAt,
+    userTz,
+  );
   // Unknown and out-of-scope names get one answer, so nothing leaks.
   if (!medication) {
     return apiError(
@@ -351,17 +381,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // dose-writing route gives (iOS #116, item 15). Checked after the scope
   // gate so a token without this medication's scope learns nothing about it.
   if (isRecordOnly(medication)) return refuseUntrackedIntake();
-
-  // The external ingest path runs without a User record in scope;
-  // resolve the timezone once — band attribution and the compliance
-  // recompute below both anchor on the user's local day.
-  const ingestUser = await prisma.user.findUnique({
-    where: { id: apiToken.userId },
-    select: { timezone: true },
-  });
-  const userTz = ingestUser?.timezone || DEFAULT_TIMEZONE;
-
-  const effectiveTakenAt = takenAt ?? new Date();
 
   // v1.16.9 — attribute the take to its scheduled slot by window-band
   // membership, the SAME engine the per-medication intake route and the
@@ -467,7 +486,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     userId: apiToken.userId,
     medicationId: medication.id,
     scheduledFor: event.scheduledFor,
-    tz: ingestUser?.timezone ?? null,
+    tz: userTz,
     event,
   });
 

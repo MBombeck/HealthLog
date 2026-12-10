@@ -26,6 +26,7 @@
  * anchor passed AFTER the block was built — render the plain day
  * summary, never an overdue state, until a fresh block arrives.
  */
+import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { projectTodayIntakesAndRecompute } from "@/lib/medications/scheduling/project-today-intakes";
 import {
@@ -264,7 +265,10 @@ export async function buildMedsTodayBlock(
   const next = dueCandidates[0] ?? null;
 
   return {
-    activeCount: medications.length,
+    // The one active rule: a course past its end keeps its switch on but is
+    // not an active medication.
+    activeCount: medications.filter((m) => isMedicationActiveAt(m, now, userTz))
+      .length,
     scheduledToday: slotEvents.length,
     takenToday,
     skippedToday,

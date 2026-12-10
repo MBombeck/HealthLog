@@ -62,10 +62,19 @@ describe("naive timestamp zone shifts", () => {
         !file.includes("__tests__/") &&
         !/\.test\.tsx?$/.test(file),
     );
-    const code = (file: string) => stripCode(readSourceText(join(SRC, file)));
+    // Only a file that mentions a zone shift at all can match either form, so
+    // the comment scanner runs on those alone, and once per file.
+    const shifting = files
+      .map((file) => ({ file, raw: readSourceText(join(SRC, file)) }))
+      .filter(({ raw }) => /AT\s+TIME\s+ZONE/i.test(raw))
+      .map(({ file, raw }) => ({ file, code: stripCode(raw) }));
     // The reads that shift correctly, so a sweep that reads nothing fails.
-    const doubleShifts = files.filter((file) => DOUBLE_SHIFT.test(code(file)));
+    const doubleShifts = shifting.filter(({ code }) => DOUBLE_SHIFT.test(code));
     expect(doubleShifts.length).toBeGreaterThanOrEqual(5);
-    expect(files.filter((file) => SINGLE_SHIFT.test(code(file)))).toEqual([]);
+    expect(
+      shifting
+        .filter(({ code }) => SINGLE_SHIFT.test(code))
+        .map(({ file }) => file),
+    ).toEqual([]);
   });
 });

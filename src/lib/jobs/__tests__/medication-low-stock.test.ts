@@ -233,6 +233,7 @@ describe("runMedicationLowStockTick", () => {
     return {
       id: "med-1",
       name: "Metformin",
+      active: true,
       unitsPerDose: 1,
       // v1.17.0 — daily fixtures pin lead 0 so the effective trigger stays
       // the bare 7-day floor (max(7, 0 + 1 dose-interval) = 7); a daily med

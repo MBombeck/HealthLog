@@ -44,10 +44,7 @@ import {
   windowWeighting,
   type WindowWeighting,
 } from "@/lib/measurements/day-statistic";
-import {
-  reconstructSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
@@ -219,7 +216,7 @@ async function readNightlySleep(
   known: { timezone?: string; priorityJson?: unknown },
 ): Promise<Array<{ at: Date; value: number }>> {
   // A night's rows start the evening before its wake day: read one day more.
-  const rows = (await prisma.measurement.findMany({
+  const rows = await prisma.measurement.findMany({
     where: {
       userId,
       type: "SLEEP_DURATION",
@@ -237,8 +234,9 @@ async function readNightlySleep(
       externalId: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
     },
-  })) as SleepStageRow[];
+  });
   if (rows.length === 0) return [];
   const [tz, priorityJson] = await Promise.all([
     known.timezone ?? resolveUserTimezone(userId),

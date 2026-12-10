@@ -1,5 +1,6 @@
 "use client";
 
+import { isMedicationActive } from "@/lib/medications/medication-active";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -73,6 +74,7 @@ interface MedicationListEntry {
   name: string;
   dose: string;
   active: boolean;
+  courseStatus?: "UPCOMING" | "CURRENT" | "ENDED";
 }
 
 export function MedicationsSection() {
@@ -100,14 +102,19 @@ export function MedicationsSection() {
   const medsArray = Array.isArray(medications) ? medications : [];
   const ordered: ReorderMedication[] = [
     ...applyMedicationOrder(
-      medsArray.filter((m) => m.active),
+      medsArray.filter((m) => isMedicationActive(m)),
       layout.order,
     ),
     ...applyMedicationOrder(
-      medsArray.filter((m) => !m.active),
+      medsArray.filter((m) => !isMedicationActive(m)),
       layout.order,
     ),
-  ].map((m) => ({ id: m.id, name: m.name, dose: m.dose, active: m.active }));
+  ].map((m) => ({
+    id: m.id,
+    name: m.name,
+    dose: m.dose,
+    active: isMedicationActive(m),
+  }));
 
   // v1.18.6 — the visible heading + subtitle now come from the shared
   // `<SettingsSectionFrame>` in the route; this body is the medication cards.

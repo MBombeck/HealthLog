@@ -16081,8 +16081,7 @@
     "status": {
       "planned": "Pas commencée",
       "active": "En cours",
-      "completed": "Terminée",
-      "expired": "Expirée"
+      "completed": "Terminée"
     },
     "next": "Prochaine {date}",
     "validUntil": "Valable jusqu’au {date}",

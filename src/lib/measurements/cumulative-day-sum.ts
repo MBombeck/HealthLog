@@ -125,6 +125,11 @@ export function cumulativeMetricKey(
     case "ACTIVITY_STEPS":
       return "steps";
     case "ACTIVE_ENERGY_BURNED":
+    // Resting energy rides the active-energy ladder: Garmin and Apple Health
+    // both write a day total for it, and Garmin Connect copies its own into
+    // Apple Health, so without a ladder a day read added the two. One ladder
+    // also keeps a day's resting and active energy from the same source.
+    case "BASAL_ENERGY_BURNED":
       return "activeEnergy";
     case "WALKING_RUNNING_DISTANCE":
       return "walkingRunningDistance";

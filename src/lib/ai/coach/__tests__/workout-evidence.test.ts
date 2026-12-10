@@ -50,6 +50,7 @@ const BASE: WorkoutEvidenceInput = {
     avgDistanceM: 6400,
     avgAvgHr: 151,
   },
+  unitPreference: "metric",
 };
 
 describe("workout evidence — sport type is folded onto the closed union", () => {
@@ -78,12 +79,15 @@ describe("workout evidence — the numbers-only closure", () => {
     const evidence = buildWorkoutEvidence(BASE);
     // `buildWorkoutEvidence` runs the guard internally; re-running it here
     // with a DELIBERATELY EMPTY allow-set proves nothing non-numeric slipped
-    // past except the four tokens the builder enumerates.
+    // past except the tokens the builder enumerates.
     const allowed = new Set([
       "running",
       "APPLE_HEALTH",
       "2026-07-01",
       "tanaka",
+      "km",
+      "m",
+      "min/km",
     ]);
     expect(() => assertNumbersOnly(evidence, allowed)).not.toThrow();
   });
@@ -163,11 +167,53 @@ describe("workout evidence — deterministic HR shape", () => {
 describe("workout evidence — comparisons stay own-history", () => {
   it("carries the user's own averages and nothing population-derived", () => {
     const evidence = buildWorkoutEvidence(BASE);
-    expect(evidence.ownHistory).toEqual(BASE.sportContext);
+    expect(evidence.ownHistory).toEqual({
+      count: 14,
+      avgDurationSec: 2100,
+      avgDistance: { value: 6.4, unit: "km" },
+      avgAvgHr: 151,
+    });
   });
 
   it("tolerates an account with no history for the sport", () => {
     const evidence = buildWorkoutEvidence({ ...BASE, sportContext: null });
     expect(evidence.ownHistory).toBeNull();
+  });
+});
+
+describe("workout evidence — lengths in the reader's units", () => {
+  it("states distance, climb and the own-history distance in km and m for a metric reader", () => {
+    const evidence = buildWorkoutEvidence(BASE);
+    expect(evidence.distance).toEqual({ value: 7.2, unit: "km" });
+    expect(evidence.elevationGain).toEqual({ value: 62, unit: "m" });
+    expect(evidence).not.toHaveProperty("distanceM");
+    expect(evidence).not.toHaveProperty("elevationM");
+  });
+
+  it("states them in miles and feet for an imperial reader", () => {
+    const evidence = buildWorkoutEvidence({
+      ...BASE,
+      unitPreference: "imperial",
+    });
+    expect(evidence.distance).toEqual({ value: 4.47, unit: "mi" });
+    expect(evidence.elevationGain).toEqual({ value: 203.4, unit: "ft" });
+    expect(evidence.ownHistory).toEqual(
+      expect.objectContaining({ avgDistance: { value: 3.98, unit: "mi" } }),
+    );
+    const json = JSON.stringify(evidence);
+    expect(json).not.toContain('"km"');
+    expect(json).not.toContain("7200");
+    expect(json).not.toContain("6400");
+  });
+
+  it("keeps a missing length null rather than zero", () => {
+    const evidence = buildWorkoutEvidence({
+      ...BASE,
+      totalDistanceM: null,
+      elevationM: null,
+      unitPreference: "imperial",
+    });
+    expect(evidence.distance).toBeNull();
+    expect(evidence.elevationGain).toBeNull();
   });
 });
