@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2758,
-  "total": 8513,
+  "total": 8512,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1005,7 +1005,7 @@
     "components/insights/sub-page-shell.tsx": 18,
     "components/insights/tile-header.tsx": 1,
     "components/insights/trend-annotation.tsx": 4,
-    "components/insights/trends-row.tsx": 10,
+    "components/insights/trends-row.tsx": 9,
     "components/insights/use-insights-advisor.ts": 24,
     "components/insights/workout-detail/day-context.tsx": 1,
     "components/insights/workout-detail/header.tsx": 1,

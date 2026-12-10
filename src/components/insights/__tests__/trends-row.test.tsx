@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/lib/i18n/context";
+import { queryKeys } from "@/lib/query-keys";
 
 /**
  * v1.4.20 — `<TrendsRow>` mounts three small charts (BP /
@@ -74,10 +75,41 @@ function briefing(
   };
 }
 
-function render(node: React.ReactNode, locale: "en" | "de" = "en") {
+/** Every series the row can chart has data, unless a test says otherwise. */
+const EVERYTHING = {
+  metrics: Object.fromEntries(
+    [
+      "BLOOD_PRESSURE_SYS",
+      "BLOOD_PRESSURE_DIA",
+      "WEIGHT",
+      "PULSE",
+      "SLEEP_DURATION",
+      "ACTIVITY_STEPS",
+      "HEART_RATE_VARIABILITY",
+      "RESTING_HEART_RATE",
+      "ACTIVE_ENERGY_BURNED",
+      "FLIGHTS_CLIMBED",
+      "WALKING_RUNNING_DISTANCE",
+      "VO2_MAX",
+      "BODY_TEMPERATURE",
+    ].map((type) => [type, { count: 10 }]),
+  ),
+  hasMood: true,
+  hasMedication: false,
+  hasWorkouts: false,
+  hasEcgRecordings: false,
+};
+
+function render(
+  node: React.ReactNode,
+  locale: "en" | "de" = "en",
+  presence: object | null = EVERYTHING,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
+  if (presence)
+    queryClient.setQueryData(queryKeys.insightsPresence(), presence);
   return renderToStaticMarkup(
     <QueryClientProvider client={queryClient}>
       <I18nProvider initialLocale={locale}>{node}</I18nProvider>
@@ -86,6 +118,61 @@ function render(node: React.ReactNode, locale: "en" | "de" = "en") {
 }
 
 describe("<TrendsRow>", () => {
+  // The fallback row used to place the mood slot without asking whether the
+  // record had a single mood entry; the mood chart then rendered nothing and
+  // the card was a blank chart-height gap with a caption and a detail link.
+  it("leaves out a slot whose series has no data (mood without an entry)", () => {
+    const html = render(<TrendsRow />, "en", {
+      ...EVERYTHING,
+      metrics: {
+        BLOOD_PRESSURE_SYS: { count: 60 },
+        BLOOD_PRESSURE_DIA: { count: 60 },
+        WEIGHT: { count: 60 },
+      },
+      hasMood: false,
+    });
+    expect(html).toMatch(/data-metric="bp"/);
+    expect(html).toMatch(/data-metric="weight"/);
+    expect(html).not.toMatch(/data-metric="mood"/);
+    expect(html).not.toContain("/insights/mood");
+    // Two cards, two columns: no empty third column on a wide screen.
+    expect(html).toMatch(/md:grid-cols-2/);
+  });
+
+  it("keeps the mood slot when the record has mood entries", () => {
+    const html = render(<TrendsRow />, "en", {
+      ...EVERYTHING,
+      metrics: {},
+      hasMood: true,
+    });
+    expect(html).toMatch(/data-metric="mood"/);
+    expect(html).not.toMatch(/data-metric="bp"/);
+    expect(html).not.toMatch(/data-metric="weight"/);
+  });
+
+  it("drops a briefing-flagged slot without data as well", () => {
+    const html = render(
+      <TrendsRow briefing={briefing(["steps", "sleep"])} />,
+      "en",
+      { ...EVERYTHING, metrics: { SLEEP_DURATION: { count: 5 } } },
+    );
+    expect(html).toMatch(/data-metric="sleep"/);
+    expect(html).not.toMatch(/data-metric="steps"/);
+  });
+
+  it("renders nothing, heading included, for a record with no trend data", () => {
+    const html = render(<TrendsRow />, "en", {
+      ...EVERYTHING,
+      metrics: {},
+      hasMood: false,
+    });
+    expect(html).toBe("");
+  });
+
+  it("paints no card before the data answer lands", () => {
+    expect(render(<TrendsRow />, "en", null)).toBe("");
+  });
+
   it("renders the row title in English", () => {
     const html = render(<TrendsRow />);
     expect(html).toMatch(/data-slot="trends-row"/);

@@ -6,6 +6,7 @@ import {
   selectTrendCharts,
   DEFAULT_TREND_CHART_CAP,
   TREND_CHART_CONFIG,
+  hasTrendData,
 } from "../trend-chart-select";
 
 /**
@@ -208,6 +209,62 @@ describe("selectTrendCharts — switched-off modules", () => {
           ).toBe(true);
         }
       }
+    }
+  });
+});
+
+describe("selectTrendCharts — data presence", () => {
+  const only = (
+    metrics: Record<string, { count: number }>,
+    hasMood = false,
+  ) => ({ metrics, hasMood });
+
+  it("skips the mood slot when the record has no mood entry", () => {
+    const charts = selectTrendCharts(null, {
+      presence: only({
+        WEIGHT: { count: 3 },
+        BLOOD_PRESSURE_SYS: { count: 3 },
+      }),
+    });
+    expect(charts.map((c) => c.metric)).toEqual(["bp", "weight"]);
+  });
+
+  it("keeps a slot when any of its series has a reading", () => {
+    const charts = selectTrendCharts(null, {
+      presence: only({ BLOOD_PRESSURE_DIA: { count: 1 } }, true),
+    });
+    expect(charts.map((c) => c.metric)).toEqual(["bp", "mood"]);
+  });
+
+  it("treats a zero count as no data", () => {
+    const charts = selectTrendCharts(briefing(["steps"]), {
+      presence: only({ ACTIVITY_STEPS: { count: 0 }, WEIGHT: { count: 2 } }),
+    });
+    expect(charts.map((c) => c.metric)).toEqual(["weight"]);
+  });
+
+  it("returns no slot for a record with no trend data", () => {
+    expect(selectTrendCharts(null, { presence: only({}) })).toEqual([]);
+  });
+
+  it("filters nothing while presence is unknown", () => {
+    expect(selectTrendCharts(null).map((c) => c.metric)).toEqual([
+      "bp",
+      "weight",
+      "mood",
+    ]);
+  });
+
+  it("asks every configured slot the same question", () => {
+    for (const config of Object.values(TREND_CHART_CONFIG)) {
+      if (!config) continue;
+      const types = Object.fromEntries(
+        config.types.map((type) => [type, { count: 1 }]),
+      );
+      expect(hasTrendData(config, only(types, config.kind === "mood"))).toBe(
+        true,
+      );
+      expect(hasTrendData(config, only({}, false))).toBe(false);
     }
   });
 });
