@@ -17,7 +17,7 @@
  * that fell due before it. The person's own reminder preference stays stored untouched:
  * switching auto-mark-taken off restores whatever they had chosen.
  */
-import { courseStatusAt } from "@/lib/medications/course-window";
+import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 
 export interface ReminderGateMedication {
   notificationsEnabled: boolean;
@@ -36,17 +36,17 @@ export function sendsMedicationReminders(
   return (
     medication.notificationsEnabled &&
     !medication.autoMarkTaken &&
-    medication.active &&
     medication.trackIntake &&
     !medication.asNeeded &&
-    courseStatusAt(
+    isMedicationActiveAt(
       {
+        active: medication.active,
         startsOn: null,
         endsOn: medication.endsOn,
         endedAt: medication.endedAt,
       },
       at.now,
       at.timeZone,
-    ) !== "ENDED"
+    )
   );
 }

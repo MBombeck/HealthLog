@@ -25,14 +25,13 @@ import {
   readLatestEver,
   readSparkBuckets,
 } from "@/lib/dashboard/summary-reads";
-import {
-  summarizeSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { summarizeSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
 import { computeBmi } from "@/lib/insights/derived/bmi";
 import { isDerivedOk } from "@/lib/insights/derived/types";
+import { bmiOf } from "@/lib/analytics/classifications";
+import { roundTo } from "@/lib/stats/central";
 import { buildMoodDailySeries } from "@/lib/analytics/mood-series";
 import { loadFreeWeekdaySpans } from "@/lib/profile/life-circumstances";
 import {
@@ -101,27 +100,33 @@ function moodCard(
 }
 
 /**
- * BMI, derived from the latest weight at the profile height by
- * `computeBmi`, the single implementation the web vitals dashboard also
- * renders. Omitted when the derivation is insufficient (no height on the
- * profile, or no weight inside its window): the card shape has no "unknown"
+ * BMI, the weight card over the profile height squared. Omitted when
+ * `computeBmi` finds the derivation insufficient (no height on the profile, a
+ * pregnancy, or no weight inside its window): the card shape has no "unknown"
  * state to express honestly, and a card with a null value would read as a
  * logging gap rather than a missing profile field.
+ *
+ * Every figure comes from the weight card's own reads: the latest reading,
+ * the daily means of the sparkline, the instant. BMI is weight divided by a
+ * constant, so a second read of the weight rows could only ever disagree
+ * with the weight card, and did: a sparkline of single readings where weight
+ * draws daily means, and a trend the weight card did not show.
  */
 function bmiCard(
   bmiDerived: Awaited<ReturnType<typeof computeBmi>>,
   lookups: SummaryLookups,
 ): MetricCard | null {
   if (!isDerivedOk(bmiDerived)) return null;
-  const spark = bmiDerived.value.series.slice(-SPARK_DAYS);
-  // BMI moves exactly when weight does, so the weight metadata is the honest
-  // recency signal: there is no separate BMI reading.
+  const { heightCm } = bmiDerived.value;
+  const toBmi = (kg: number) => roundTo(bmiOf(kg, heightCm), 1);
+  const latest = lookups.latestOf("WEIGHT");
+  const meta = lookups.metaForType("WEIGHT");
   return plainCard("bmi", "bmi", {
-    latestValue: bmiDerived.value.bmi,
-    spark,
-    updatedAt: lookups.metaForType("WEIGHT").lastSeenAt,
-    allTimeCount: lookups.metaForType("WEIGHT").allTimeCount,
-    lastSeenAt: lookups.metaForType("WEIGHT").lastSeenAt,
+    latestValue: latest ? toBmi(latest.value) : null,
+    spark: lookups.sparkOf("WEIGHT").map(toBmi),
+    updatedAt: latest?.at.toISOString() ?? meta.lastSeenAt,
+    allTimeCount: meta.allTimeCount,
+    lastSeenAt: meta.lastSeenAt,
   });
 }
 
@@ -221,6 +226,7 @@ async function readSummaryInputs(
           externalId: true,
           source: true,
           deviceType: true,
+          ingestTokenId: true,
         },
       }),
     ),
@@ -330,7 +336,7 @@ export async function buildDashboardSummary(
   }
   const streak = computeStreak(activityDays, userTz);
 
-  const sleepRows = sleepStageRows as SleepStageRow[];
+  const sleepRows = sleepStageRows;
   const sleepSummary = summarizeSleepNights(
     sleepRows,
     userTz,

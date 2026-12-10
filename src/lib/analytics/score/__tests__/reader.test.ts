@@ -182,3 +182,102 @@ describe("score reader bounds and source parity", () => {
     expect(result.sources).toEqual(["APPLE_HEALTH"]);
   });
 });
+
+describe("score reader sleep writers", () => {
+  /** One stage span from one bridge, stored at its end. */
+  function stage(
+    start: Date,
+    hours: number,
+    sleepStage: "CORE" | "DEEP",
+    ingestTokenId: string,
+  ) {
+    const end = new Date(start.getTime() + hours * 3_600_000);
+    return {
+      id: `${ingestTokenId}-${end.toISOString()}-${sleepStage}`,
+      type: "SLEEP_DURATION" as const,
+      value: hours * 60,
+      unit: "minutes",
+      source: "EXTERNAL" as const,
+      measuredAt: end,
+      deviceType: null,
+      glucoseContext: null,
+      sleepStage,
+      externalId: null,
+      ingestTokenId,
+    };
+  }
+
+  /**
+   * Fourteen nights of eight hours, 22:00 to 06:00 UTC. Bridge A splits each
+   * into CORE then DEEP; bridge B reports the same eight hours with its own
+   * boundaries. Unioned per stage across both, a night reads as twelve.
+   */
+  function nights(withSecondBridge: boolean) {
+    const rows = [];
+    for (let d = 0; d < 14; d++) {
+      const bed = new Date(Date.UTC(2026, 6, 13 + d, 22));
+      const h = (n: number) => new Date(bed.getTime() + n * 3_600_000);
+      rows.push(
+        stage(h(0), 4, "CORE", "tok-a"),
+        stage(h(4), 4, "DEEP", "tok-a"),
+      );
+      if (withSecondBridge) {
+        rows.push(
+          stage(h(0), 2, "CORE", "tok-b"),
+          stage(h(2), 4, "DEEP", "tok-b"),
+          stage(h(6), 2, "CORE", "tok-b"),
+        );
+      }
+    }
+    return rows;
+  }
+
+  async function sleepPillar(rows: Array<{ type: string }>) {
+    const db = {
+      measurement: {
+        findMany: vi.fn(
+          async (args: { where: { type?: { in?: string[] } } }) => {
+            const wanted = args.where.type?.in;
+            return wanted ? rows.filter((r) => wanted.includes(r.type)) : [];
+          },
+        ),
+      },
+      mentalHealthAssessment: { findMany: vi.fn().mockResolvedValue([]) },
+      labResult: { findMany: vi.fn().mockResolvedValue([]) },
+      dismissedPriorityItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      healthScoreRecord: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    } as unknown as PrismaClient;
+    const report = await computeUserHealthScore({
+      prisma: db,
+      userId: "user-1",
+      now: new Date("2026-07-28T12:00:00.000Z"),
+      profile: {
+        dateOfBirth: new Date("1985-07-09"),
+        heightCm: 178,
+        timezone: "UTC",
+        sourcePriorityJson: null,
+        thresholdsJson: null,
+        glucoseUnit: "mg/dL" as const,
+      },
+      modules: {
+        glucose: false,
+        labs: false,
+        sleep: true,
+        mentalHealth: false,
+      },
+      healthScoreConfigJson: null,
+      bpTargets: null,
+      bpEnvelope: null,
+    });
+    return report.pillars.find((p) => p.id === "SLEEP")!.result;
+  }
+
+  it("scores two bridges' copies of a night as one bridge's night", async () => {
+    const one = await sleepPillar(nights(false));
+    expect(one.status).not.toBe("insufficient");
+    expect(await sleepPillar(nights(true))).toEqual(one);
+  });
+});

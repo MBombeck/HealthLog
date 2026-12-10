@@ -9431,7 +9431,11 @@
         "failed": "The test push could not be sent",
         "noDevice": "None of your devices uses the relay yet; turn it on in the HealthLog app on your iPhone first.",
         "line": "{device}: relay answered {answer}, delivery {delivery}",
-        "unsigned": "nothing signed (not reachable or not verified)"
+        "unsigned": "nothing signed (not reachable or not verified)",
+        "delivered": "{device}: delivered at the relay {delivered}, {opened}",
+        "opened": "opened on the device {time}",
+        "notOpened": "not opened on the device yet",
+        "pending": "{device}: delivery {delivery}"
       },
       "rotate": {
         "button": "Rotate relay key",
@@ -16092,8 +16096,7 @@
     "status": {
       "planned": "Not started",
       "active": "Running",
-      "completed": "Completed",
-      "expired": "Expired"
+      "completed": "Completed"
     },
     "next": "Next {date}",
     "validUntil": "Valid until {date}",

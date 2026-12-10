@@ -161,8 +161,9 @@ function wireMedicationFindFirst(
     where?: Record<string, unknown>;
   }) =>
     Promise.resolve(
+      // Read with `active: true`: every row returned has its switch on.
       args?.where && ("id" in args.where || "name" in args.where)
-        ? [medication]
+        ? [{ active: true, ...medication }]
         : [],
     )) as never);
 }
@@ -683,7 +684,7 @@ describe("Telegram webhook — text-message dispatch", () => {
 
   it("/add with exactly one active medication marks it taken without prompting", async () => {
     vi.mocked(prisma.medication.findMany).mockResolvedValueOnce([
-      { id: "med-only", name: "Aspirin", dose: "100mg" },
+      { active: true, id: "med-only", name: "Aspirin", dose: "100mg" },
     ] as never);
     const res = await POST(
       tgRequest({
@@ -703,8 +704,8 @@ describe("Telegram webhook — text-message dispatch", () => {
 
   it("/add with multiple medications sends a keyboard listing them with cancel_add", async () => {
     vi.mocked(prisma.medication.findMany).mockResolvedValueOnce([
-      { id: "med-a", name: "Aspirin", dose: "100mg" },
-      { id: "med-b", name: "Bisoprolol", dose: "5mg" },
+      { active: true, id: "med-a", name: "Aspirin", dose: "100mg" },
+      { active: true, id: "med-b", name: "Bisoprolol", dose: "5mg" },
     ] as never);
 
     const res = await POST(
@@ -758,8 +759,8 @@ describe("Telegram webhook — text-message dispatch", () => {
   it("'taken' (no name) with no clearly matching medication asks for a medication name", async () => {
     // findMany returns 2 → ambiguous → ask
     vi.mocked(prisma.medication.findMany).mockResolvedValueOnce([
-      { id: "med-a", name: "Aspirin" },
-      { id: "med-b", name: "Bisoprolol" },
+      { active: true, id: "med-a", name: "Aspirin" },
+      { active: true, id: "med-b", name: "Bisoprolol" },
     ] as never);
     const res = await POST(
       tgRequest({

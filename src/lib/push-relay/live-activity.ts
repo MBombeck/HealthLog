@@ -69,6 +69,8 @@ import { forgetGoneRegistrations } from "@/lib/notifications/gone-registrations"
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { projectUpcomingIntakes } from "@/lib/medications/scheduling/project-today-intakes";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { userDayKey } from "@/lib/tz/format";
+import { medicationActiveWhere } from "@/lib/medications/medication-active";
 import {
   activityShowsDose,
   STARTABLE_MEDICATION_WHERE,
@@ -180,9 +182,10 @@ export async function openActivityDoses(
   // The rows come from the server's own projection, not from a read of the
   // today list: a person who does not open the app that day still gets the
   // Activity of a dose ahead, and one just past midnight from the evening.
+  const userTz = await resolveUserTimezone(userId);
   await projectUpcomingIntakes({
     userId,
-    userTz: await resolveUserTimezone(userId),
+    userTz,
     now,
     aheadMs: ACTIVITY_LEAD_MS,
   });
@@ -201,9 +204,8 @@ export async function openActivityDoses(
       // A left-over open row of a paused or ended medication is no dose due.
       medication: {
         ...TRACKED_INTAKE_EVENT_WHERE.medication,
-        active: true,
+        ...medicationActiveWhere(now, userDayKey(now, userTz)),
         pausedAt: null,
-        endedAt: null,
       },
     },
     orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],

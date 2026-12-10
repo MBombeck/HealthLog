@@ -115,6 +115,7 @@ async function sleepRows() {
       sleepStage: true,
       source: true,
       externalId: true,
+      ingestTokenId: true,
       deletedAt: true,
       syncVersion: true,
     },

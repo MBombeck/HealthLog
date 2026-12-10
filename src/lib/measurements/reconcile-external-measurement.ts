@@ -12,10 +12,14 @@ import {
 } from "@/lib/measurements/plausibility-gate";
 import {
   aggregationAuthority,
+  foreignTokenRow,
+  heldByAnotherToken,
   isStaleStatsWrite,
+  lockKeys,
   measurementWriteUnchanged,
   reconciledRow,
   sameNaturalIdentity,
+  TOKEN_HOLDER_SELECT,
   WRITTEN_COLUMNS,
 } from "@/lib/measurements/reconcile-rules";
 import {
@@ -47,7 +51,9 @@ const rowSelect = {
 } satisfies PrismaTypes.MeasurementSelect;
 
 /** `rowSelect` plus every column an overwrite writes. */
-const storedSelect = { ...rowSelect, ...WRITTEN_COLUMNS };
+const writtenSelect = { ...rowSelect, ...WRITTEN_COLUMNS };
+/** `writtenSelect` plus whether the row's token can still write. */
+const storedSelect = { ...writtenSelect, ...TOKEN_HOLDER_SELECT };
 
 type StoredRow = PrismaTypes.MeasurementGetPayload<{
   select: typeof storedSelect;
@@ -59,19 +65,6 @@ function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
     return { status: "failed", error: { message, code: err.code } };
   }
   return { status: "failed", error: { message } };
-}
-
-function lockKeys(desired: ExternalMeasurementWrite): string[] {
-  const prefix = [desired.userId, desired.type, desired.source];
-  return [
-    JSON.stringify([...prefix, "external", desired.externalId]),
-    JSON.stringify([
-      ...prefix,
-      "natural",
-      desired.measuredAt.toISOString(),
-      desired.sleepStage ?? null,
-    ]),
-  ].sort();
 }
 
 /**
@@ -237,6 +230,15 @@ async function reconcileOne(
     const naturalHit = candidates.find((row) =>
       sameNaturalIdentity(row, desired),
     );
+
+    // A live row another bridge wrote through its own token stays that
+    // bridge's: no overwrite, no move, no retirement. Its natural or external
+    // identity is taken, so the entry cannot land beside it either.
+    const foreign = foreignTokenRow([externalHit, naturalHit], desired);
+    if (foreign) {
+      await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
+      return { status: "duplicate", row: reconciledRow(foreign) };
+    }
 
     if (!externalHit && !naturalHit) {
       const created = await tx.measurement.create({
@@ -529,13 +531,16 @@ async function settleExactMatches(
               in: [...new Set(list.map((e) => e.desired.externalId))],
             },
           },
-          select: storedSelect,
+          select: writtenSelect,
         })
       ).map((row) => [externalKey(row), row]),
     );
     for (const { desired, index } of list) {
       const row = held.get(externalKey(desired));
       if (!row || !sameNaturalIdentity(row, desired)) continue;
+      // Another bridge's row (its token not read here, so taken as live)
+      // goes through the reconciler, which decides with the token.
+      if (heldByAnotherToken(row, desired)) continue;
       const reconciled = reconciledRow(row);
       // The no-write answers for a row holding both identities: a weaker
       // aggregate, a newer `stats:` total, a caller that keeps the stored row

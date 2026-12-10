@@ -65,6 +65,8 @@ export interface MedicationEditWrite {
   willTrack: boolean;
   trackingChanged: boolean;
   pausedAtPatch: { pausedAt?: Date | null };
+  /** The switch goes off on a course still running (not an ended one). */
+  pauses: boolean;
   touchesWindow: boolean;
   nextWindow: { startsOn: Date | null; endsOn: Date | null };
   courseTz: string;
@@ -403,7 +405,7 @@ async function recordPauseTransition(
 ): Promise<void> {
   const { user, id, existing } = edit;
   const { active } = edit.input;
-  if (active === false && existing.active) {
+  if (edit.pauses) {
     await tx.medicationPauseEra.create({
       data: {
         medicationId: id,

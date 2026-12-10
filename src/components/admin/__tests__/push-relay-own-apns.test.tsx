@@ -28,6 +28,7 @@ vi.mock("../use-push-relay", () => ({
   }),
   useSetPushRelay: () => ({ mutate: vi.fn(), isPending: false }),
   useSendPushRelayTest: () => ({ mutate: vi.fn(), isPending: false }),
+  usePushRelayLastTest: () => ({ data: undefined }),
   useRotatePushRelayKey: () => ({ mutate: vi.fn(), isPending: false }),
   useAdminDiagnosticDevices: () => ({ data: undefined }),
 }));

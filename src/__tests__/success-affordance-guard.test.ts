@@ -123,9 +123,12 @@ const PINNED_AFFORDANCES: Record<
     "text-success": 2,
     "toast.success": 3,
   },
-  "src/components/admin/login-overview-section.tsx": {
+  // The row's status tick and the copied-IP check, moved here with the row.
+  "src/components/admin/login-overview-row.tsx": {
     CheckCircle2: 2,
     "text-success": 2,
+  },
+  "src/components/admin/login-overview-section.tsx": {
     "toast.success": 1,
   },
   "src/components/admin/module-availability-section.tsx": {

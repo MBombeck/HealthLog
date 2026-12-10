@@ -732,6 +732,10 @@ describe("every ratchet baseline", () => {
       pages: { "/": 100 },
       explainers: { "/": 1 },
     },
+    "e2e/mobile-height-budgets.json": {
+      about: "Heights.",
+      pages: { "/": { budget: 2000, target: 1500 } },
+    },
     [LINT_ALLOWANCES[0]]: { entries: { "src/components/a.tsx": 1 } },
   };
   const repo = (head: Record<string, Record<string, unknown>>) => ({
@@ -749,7 +753,7 @@ describe("every ratchet baseline", () => {
 
   it("passes an unchanged head and counts what it compared", () => {
     expect(checkBaselines(repo({}))).toEqual({
-      compared: 8,
+      compared: 9,
       raised: [],
       errors: [],
     });
@@ -778,6 +782,11 @@ describe("every ratchet baseline", () => {
           pages: { "/": 101 },
           explainers: { "/": 2 },
         },
+        "e2e/mobile-height-budgets.json": {
+          about: "Heights.",
+          // The target may move either way; only the budget is a ceiling.
+          pages: { "/": { budget: 2100, target: 1200 } },
+        },
         [LINT_ALLOWANCES[0]]: { entries: { "src/components/a.tsx": 2 } },
       }),
     );
@@ -790,6 +799,7 @@ describe("every ratchet baseline", () => {
       "bundle-budget.json routeBaselineKbGz: /page: 300 -> 301 (raised)",
       "e2e/text-budgets.json pages: /: 100 -> 101 (raised)",
       "e2e/text-budgets.json explainers: /: 1 -> 2 (raised)",
+      "e2e/mobile-height-budgets.json pages: /: 2000 -> 2100 (raised)",
     ]);
   });
 

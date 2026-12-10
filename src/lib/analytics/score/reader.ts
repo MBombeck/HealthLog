@@ -56,6 +56,7 @@ import {
   SCREENER_INSTRUMENTS,
   isScreenerInstrument,
 } from "@/lib/validations/mental-health";
+import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
 const HISTORY_OFFSET_DAYS = 14;
 const SCORE_READ_DAYS = 365 + HISTORY_OFFSET_DAYS;
@@ -190,16 +191,10 @@ async function readMeasurements(
     },
     orderBy: [{ measuredAt: "asc" }, { id: "asc" }],
     select: {
+      ...SLEEP_STAGE_ROW_SELECT,
       type: true,
-      value: true,
       unit: true,
-      source: true,
-      measuredAt: true,
-      deviceType: true,
-      ingestTokenId: true,
       glucoseContext: true,
-      sleepStage: true,
-      externalId: true,
     },
   });
 }
@@ -440,6 +435,7 @@ function scoreInputsFor(args: {
       source: row.source,
       deviceType: row.deviceType,
       externalId: row.externalId,
+      ingestTokenId: row.ingestTokenId,
     })),
     tz,
     input.profile.sourcePriorityJson,

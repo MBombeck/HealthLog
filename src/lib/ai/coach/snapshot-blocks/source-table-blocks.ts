@@ -22,8 +22,8 @@ type WorkoutInputs = Parameters<typeof buildWorkoutsBlock>[0];
 interface SourceTableBlocksContext {
   userId: string;
   sources: ReadonlySet<CoachScopeSource>;
-  sleepRows: unknown[] | null;
-  sleepRhythmRows: unknown[] | null;
+  sleepRows: SleepStageRow[] | null;
+  sleepRhythmRows: SleepStageRow[] | null;
   workoutRows: WorkoutInputs["workoutRows"] | null;
   measurementRows: GlucoseInputs["measurementRows"];
   glucoseClinicalRows: GlucoseInputs["glucoseClinicalRows"];
@@ -62,7 +62,7 @@ export async function buildSourceTableBlocks(
   // in parallel.
   if (sources.has("sleep") && sleepRows) {
     buildSleepTimelineBlock({
-      sleepRows: sleepRows as SleepStageRow[],
+      sleepRows: sleepRows,
       sourcePriorityJson: ctx.sourcePriorityJson,
       userTz,
       weekStart,
@@ -80,7 +80,7 @@ export async function buildSourceTableBlocks(
   // rows read in parallel.
   if (sources.has("sleep") && sleepRhythmRows && sleepRhythmRows.length > 0) {
     buildSleepRhythmBlock({
-      sleepRhythmRows: sleepRhythmRows as SleepStageRow[],
+      sleepRhythmRows: sleepRhythmRows,
       sourcePriorityJson: ctx.sourcePriorityJson,
       userTz,
       ageYears: ctx.ageYears,

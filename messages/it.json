@@ -9431,7 +9431,11 @@
         "failed": "Non è stato possibile inviare il push di prova",
         "noDevice": "Nessuno dei tuoi dispositivi usa ancora il relay; attivalo prima nell'app HealthLog sul tuo iPhone.",
         "line": "{device}: il relay ha risposto {answer}, consegna {delivery}",
-        "unsigned": "niente di firmato (non raggiungibile o non verificato)"
+        "unsigned": "niente di firmato (non raggiungibile o non verificato)",
+        "delivered": "{device}: consegnato al relay {delivered}, {opened}",
+        "opened": "aperto sul dispositivo {time}",
+        "notOpened": "non ancora aperto sul dispositivo",
+        "pending": "{device}: consegna {delivery}"
       },
       "rotate": {
         "button": "Rinnova la chiave del relay",
@@ -16092,8 +16096,7 @@
     "status": {
       "planned": "Non iniziato",
       "active": "In corso",
-      "completed": "Concluso",
-      "expired": "Scaduto"
+      "completed": "Concluso"
     },
     "next": "Prossima {date}",
     "validUntil": "Valido fino al {date}",

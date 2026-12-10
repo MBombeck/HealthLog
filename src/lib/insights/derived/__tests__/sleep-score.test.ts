@@ -41,6 +41,7 @@ function night(day: string, stages: Array<[string | null, number, string]>) {
     value,
     measuredAt: new Date(`${day}T${hhmm}:00Z`),
     sleepStage: sleepStage as never,
+    ingestTokenId: null,
   }));
 }
 
@@ -57,6 +58,7 @@ function srcNight(
     sleepStage: sleepStage as never,
     source: source as never,
     deviceType: deviceType ?? null,
+    ingestTokenId: null,
   }));
 }
 

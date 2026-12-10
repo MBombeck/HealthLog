@@ -9431,7 +9431,11 @@
         "failed": "无法发送测试推送",
         "noDevice": "你的设备都还没有使用中继；请先在你 iPhone 上的 HealthLog 应用里开启。",
         "line": "{device}：中继应答 {answer}，投递 {delivery}",
-        "unsigned": "未签名（无法访问或未验证）"
+        "unsigned": "未签名（无法访问或未验证）",
+        "delivered": "{device}：已送达中继 {delivered}，{opened}",
+        "opened": "已在设备上打开 {time}",
+        "notOpened": "尚未在设备上打开",
+        "pending": "{device}：投递 {delivery}"
       },
       "rotate": {
         "button": "轮换中继密钥",
@@ -16092,8 +16096,7 @@
     "status": {
       "planned": "未开始",
       "active": "进行中",
-      "completed": "已完成",
-      "expired": "已过期"
+      "completed": "已完成"
     },
     "next": "下次 {date}",
     "validUntil": "有效期至 {date}",

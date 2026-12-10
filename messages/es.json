@@ -9431,7 +9431,11 @@
         "failed": "No se pudo enviar el push de prueba",
         "noDevice": "Ninguno de tus dispositivos usa el relé todavía; actívalo primero en la app HealthLog de tu iPhone.",
         "line": "{device}: el relé respondió {answer}, entrega {delivery}",
-        "unsigned": "nada firmado (no disponible o sin verificar)"
+        "unsigned": "nada firmado (no disponible o sin verificar)",
+        "delivered": "{device}: entregado en el relay {delivered}, {opened}",
+        "opened": "abierto en el dispositivo {time}",
+        "notOpened": "aún no abierto en el dispositivo",
+        "pending": "{device}: entrega {delivery}"
       },
       "rotate": {
         "button": "Renovar la clave del relé",
@@ -16092,8 +16096,7 @@
     "status": {
       "planned": "Sin empezar",
       "active": "En curso",
-      "completed": "Completada",
-      "expired": "Caducada"
+      "completed": "Completada"
     },
     "next": "Próxima {date}",
     "validUntil": "Válida hasta {date}",

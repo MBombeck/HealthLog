@@ -25,6 +25,7 @@ import {
 } from "@/lib/analytics/compliance";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { courseStatusAt } from "@/lib/medications/course-window";
+import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { tzWeekday, weekKey } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
 import type { CoachProvenance } from "../types";
@@ -106,7 +107,8 @@ function takenDays(
  * (one mirrored from Apple Health arrives with no schedule and often no
  * intake yet), and with no other medication there was no block at all.
  * Sorted by takes, so the cap drops the untaken ones first. A stopped
- * medication with no take in the window stays out.
+ * medication (paused, or its course over: `isMedicationActiveAt`) with no
+ * take in the window stays out.
  */
 function unscheduledTakes(
   meds: readonly ComplianceBlockMedication[],
@@ -118,7 +120,14 @@ function unscheduledTakes(
   for (const med of meds) {
     if (!med.asNeeded && med.schedules.length > 0) continue;
     const days = takenDays(med.intakeEvents, cutoff, now, userTz);
-    if (days.length === 0 && (med.active === false || med.endedAt != null)) {
+    if (
+      days.length === 0 &&
+      !isMedicationActiveAt(
+        { ...med, active: med.active !== false },
+        now,
+        userTz,
+      )
+    ) {
       continue;
     }
     out.push({

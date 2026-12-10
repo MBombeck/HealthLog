@@ -123,3 +123,23 @@ export const LA_PASS_DEVICE_WHERE: Prisma.DeviceWhereInput = {
     { liveActivities: { some: {} } },
   ],
 };
+
+/**
+ * Whether a lost relay binding costs anyone a Live Activity: the operator's
+ * switch is on. The rebind nudge (`rebind-nudge.ts`) asks it before it wakes
+ * a device.
+ */
+export function laRebindWanted(): boolean {
+  return liveActivityRelayEnabled();
+}
+
+/**
+ * The devices whose Live Activities a fresh relay binding would bring back:
+ * the Live Activity consent is given, and the binding is lost (never `bound`,
+ * no bind time). A `conflict` is the relay's own challenge to settle.
+ */
+export const LA_REBIND_DEVICE_WHERE: Prisma.DeviceWhereInput = {
+  liveActivityConsentAt: { not: null },
+  relayState: { in: ["none", "rebind_needed"] },
+  relayBoundAt: null,
+};

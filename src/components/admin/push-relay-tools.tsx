@@ -6,8 +6,80 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { useTranslations } from "@/lib/i18n/context";
-import { useRotatePushRelayKey, useSendPushRelayTest } from "./use-push-relay";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  usePushRelayLastTest,
+  useRotatePushRelayKey,
+  useSendPushRelayTest,
+  type PushRelayLastTest,
+  type PushRelayTestResult,
+} from "./use-push-relay";
+
+/**
+ * One line per device of the last test push: when the relay took it and
+ * when the device reported opening it, from the delivery ledger, so the
+ * answer survives a reload and fills in once the app has synced. A push the
+ * relay did not take shows the relay's signed answer from the send, when
+ * this page sent it, and the delivery state otherwise.
+ */
+function TestPushLines({
+  test,
+  sent,
+}: {
+  test: PushRelayLastTest | null | undefined;
+  sent: PushRelayTestResult | undefined;
+}) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  if (sent?.outcome === "no_device") {
+    return (
+      <ul className="text-sm" data-slot="push-relay-test-result">
+        <li>{t("admin.pushRelay.test.noDevice")}</li>
+      </ul>
+    );
+  }
+  if (!test || test.results.length === 0) return null;
+  return (
+    <ul className="text-sm" data-slot="push-relay-test-result">
+      {test.results.map((r) => {
+        const device = r.model ?? r.deviceId;
+        const answer = sent?.results.find((s) => s.deviceId === r.deviceId);
+        if (r.acceptedAt) {
+          return (
+            <li key={r.deviceId} data-opened={r.openedAt ? "true" : "false"}>
+              {t("admin.pushRelay.test.delivered", {
+                device,
+                delivered: fmt.dateTime(r.acceptedAt),
+                opened: r.openedAt
+                  ? t("admin.pushRelay.test.opened", {
+                      time: fmt.dateTime(r.openedAt),
+                    })
+                  : t("admin.pushRelay.test.notOpened"),
+              })}
+            </li>
+          );
+        }
+        return (
+          <li key={r.deviceId}>
+            {answer
+              ? t("admin.pushRelay.test.line", {
+                  device,
+                  answer:
+                    answer.relayStatus === 0
+                      ? t("admin.pushRelay.test.unsigned")
+                      : `${answer.relayStatus} ${answer.relayResult}${answer.relayReason ? ` (${answer.relayReason})` : ""}`,
+                  delivery: r.delivery,
+                })
+              : t("admin.pushRelay.test.pending", {
+                  device,
+                  delivery: r.delivery,
+                })}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /**
  * The relay card's action row: "Learn more" on the left, and on a relay that
@@ -15,8 +87,8 @@ import { useRotatePushRelayKey, useSendPushRelayTest } from "./use-push-relay";
  * answer and the delivery state per device) and the on-demand rotation of
  * the instance key.
  *
- * The row comes last in the card and the answer of a test push stands above
- * it. Neither tool is the card's primary action (that is the switch), so both
+ * The row comes last in the card and the answer of the last test push
+ * stands above it. Neither tool is the card's primary action (that is the switch), so both
  * are secondary; the rotation asks first, because the relay allows one a day.
  */
 export function PushRelayTools({
@@ -31,27 +103,10 @@ export function PushRelayTools({
   const { t } = useTranslations();
   const testPush = useSendPushRelayTest();
   const rotateKey = useRotatePushRelayKey();
+  const lastTest = usePushRelayLastTest(offered && registered);
   return (
     <>
-      {offered && testPush.data && (
-        <ul className="text-sm" data-slot="push-relay-test-result">
-          {testPush.data.outcome === "no_device" && (
-            <li>{t("admin.pushRelay.test.noDevice")}</li>
-          )}
-          {testPush.data.results.map((r) => (
-            <li key={r.deviceId}>
-              {t("admin.pushRelay.test.line", {
-                device: r.model ?? r.deviceId,
-                answer:
-                  r.relayStatus === 0
-                    ? t("admin.pushRelay.test.unsigned")
-                    : `${r.relayStatus} ${r.relayResult}${r.relayReason ? ` (${r.relayReason})` : ""}`,
-                delivery: r.delivery,
-              })}
-            </li>
-          ))}
-        </ul>
-      )}
+      {offered && <TestPushLines test={lastTest.data} sent={testPush.data} />}
       <SettingsCardActions leading={learnMore}>
         {offered && (
           <>

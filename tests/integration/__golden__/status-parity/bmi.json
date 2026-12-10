@@ -12,7 +12,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "74b0cb1c990e8e1871e3becc55be5a8d8a6806caf3fecaccff1f1589f692267e",
+        "snapshotHash": "711e52cbceaf977e090ea703e54932d3ae243b3cc7fc17476a390d108aa1443d",
         "text": "Das ist kein JSON.",
         "userId": "parity-rich"
       },
@@ -25,7 +25,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       },
@@ -76,7 +76,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "74b0cb1c990e8e1871e3becc55be5a8d8a6806caf3fecaccff1f1589f692267e",
+        "snapshotHash": "711e52cbceaf977e090ea703e54932d3ae243b3cc7fc17476a390d108aa1443d",
         "text": "Das ist kein JSON.",
         "userId": "parity-rich"
       },
@@ -89,7 +89,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       },
@@ -148,7 +148,7 @@
               "WIEDERHOLUNG: du hast für diese Metrik bereits 10-mal in Folge eine ähnliche \"keine wesentliche Änderung\"-Einschätzung gegeben. Wiederhole NICHT erneut dasselbe Niveau. Benenne die Kontinuität in einem kurzen Nebensatz (\"weiterhin stabil, 11 Checks in Folge\") und wende dich dann einem ANDEREN Aspekt zu — Konstanz, Tageszeit-Muster oder einer korrelierten Metrik — oder sage, falls nichts wirklich umsetzbar ist, dies klar und lass den erzwungenen Schritt weg.",
               "",
               "",
-              "{\"locale\":\"es\",\"generatedForDay\":\"2026-06-15\",\"focus\":\"bmi\",\"dataCoverage\":{\"totalMeasurements\":70,\"totalSpanDays\":138,\"newestMeasurementDaysAgo\":0},\"bmi\":{\"signal\":{\"metric\":\"dein BMI\",\"current\":26.57,\"currentWindowDays\":11,\"baseline\":26.06,\"baselineLabel\":\"your monthly average\",\"delta\":0.51,\"deltaPct\":2,\"spread\":0.1,\"outsideNormalSwing\":true,\"direction\":\"target-band\",\"n\":11,\"newestDaysAgo\":0,\"normalRange\":{\"low\":18.5,\"high\":24.9},\"placement\":\"above band\"},\"summary\":{\"points\":70,\"start\":26.57,\"end\":26,\"delta\":-0.57,\"mean\":26.26,\"min\":25.89,\"max\":26.66},\"series\":{\"recent\":[{\"date\":\"2026-05-26\",\"min\":26.39,\"max\":26.39,\"mean\":26.39,\"n\":1},{\"date\":\"2026-05-28\",\"min\":26.43,\"max\":26.43,\"mean\":26.43,\"n\":1},{\"date\":\"2026-05-30\",\"min\":26.49,\"max\":26.49,\"mean\":26.49,\"n\":1},{\"date\":\"2026-06-01\",\"min\":26.55,\"max\":26.55,\"mean\":26.55,\"n\":1},{\"date\":\"2026-06-03\",\"min\":26.6,\"max\":26.6,\"mean\":26.6,\"n\":1},{\"date\":\"2026-06-05\",\"min\":26.64,\"max\":26.64,\"mean\":26.64,\"n\":1},{\"date\":\"2026-06-07\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-09\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-11\",\"min\":26.65,\"max\":26.65,\"mean\":26.65,\"n\":1},{\"date\":\"2026-06-13\",\"min\":26.62,\"max\":26.62,\"mean\":26.62,\"n\":1},{\"date\":\"2026-06-15\",\"min\":26.57,\"max\":26.57,\"mean\":26.57,\"n\":1}],\"weekly\":[{\"weekISO\":\"2026-W12\",\"min\":26.04,\"max\":26.05,\"mean\":26.04,\"n\":3},{\"weekISO\":\"2026-W13\",\"min\":26.06,\"max\":26.22,\"mean\":26.14,\"n\":4},{\"weekISO\":\"2026-W14\",\"min\":26.28,\"max\":26.36,\"mean\":26.32,\"n\":3},{\"weekISO\":\"2026-W15\",\"min\":26.3,\"max\":26.37,\"mean\":26.34,\"n\":4},{\"weekISO\":\"2026-W16\",\"min\":26.2,\"max\":26.26,\"mean\":26.23,\"n\":3},{\"weekISO\":\"2026-W17\",\"min\":26.19,\"max\":26.27,\"mean\":26.22,\"n\":4},{\"weekISO\":\"2026-W18\",\"min\":26.33,\"max\":26.44,\"mean\":26.38,\"n\":3},{\"weekISO\":\"2026-W19\",\"min\":26.48,\"max\":26.52,\"mean\":26.51,\"n\":4},{\"weekISO\":\"2026-W20\",\"min\":26.4,\"max\":26.48,\"mean\":26.44,\"n\":3},{\"weekISO\":\"2026-W21\",\"min\":26.34,\"max\":26.36,\"mean\":26.35,\"n\":4}],\"monthly\":[{\"month\":\"2026-01\",\"min\":26,\"max\":26.04,\"mean\":26.02,\"n\":2},{\"month\":\"2026-02\",\"min\":25.89,\"max\":26.11,\"mean\":25.99,\"n\":14},{\"month\":\"2026-03\",\"min\":26.09,\"max\":26.22,\"mean\":26.17,\"n\":8}],\"yearly\":[]},\"latestDayFocus\":{\"dayOffset\":0,\"value\":26.57,\"classification\":{\"category\":\"Overweight\",\"color\":\"var(--warning)\",\"severity\":\"warning\"},\"deltaToPreviousDailyPoint\":-0.04},\"target\":{\"greenMin\":18.5,\"greenMax\":24.9}}}"
+              "{\"locale\":\"es\",\"generatedForDay\":\"2026-06-15\",\"focus\":\"bmi\",\"dataCoverage\":{\"totalMeasurements\":70,\"totalSpanDays\":138,\"newestMeasurementDaysAgo\":0},\"bmi\":{\"signal\":{\"metric\":\"dein BMI\",\"current\":26.57,\"currentWindowDays\":11,\"baseline\":26.06,\"baselineLabel\":\"your monthly average\",\"delta\":0.51,\"deltaPct\":2,\"spread\":0.1,\"outsideNormalSwing\":true,\"direction\":\"target-band\",\"n\":11,\"newestDaysAgo\":0,\"normalRange\":{\"low\":18.5,\"high\":24.9},\"placement\":\"above band\"},\"summary\":{\"points\":70,\"start\":26.57,\"end\":26,\"delta\":-0.57,\"mean\":26.26,\"min\":25.89,\"max\":26.66},\"series\":{\"recent\":[{\"date\":\"2026-05-26\",\"min\":26.39,\"max\":26.39,\"mean\":26.39,\"n\":1},{\"date\":\"2026-05-28\",\"min\":26.43,\"max\":26.43,\"mean\":26.43,\"n\":1},{\"date\":\"2026-05-30\",\"min\":26.49,\"max\":26.49,\"mean\":26.49,\"n\":1},{\"date\":\"2026-06-01\",\"min\":26.55,\"max\":26.55,\"mean\":26.55,\"n\":1},{\"date\":\"2026-06-03\",\"min\":26.6,\"max\":26.6,\"mean\":26.6,\"n\":1},{\"date\":\"2026-06-05\",\"min\":26.64,\"max\":26.64,\"mean\":26.64,\"n\":1},{\"date\":\"2026-06-07\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-09\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-11\",\"min\":26.65,\"max\":26.65,\"mean\":26.65,\"n\":1},{\"date\":\"2026-06-13\",\"min\":26.62,\"max\":26.62,\"mean\":26.62,\"n\":1},{\"date\":\"2026-06-15\",\"min\":26.57,\"max\":26.57,\"mean\":26.57,\"n\":1}],\"weekly\":[{\"weekISO\":\"2026-W12\",\"min\":26.04,\"max\":26.05,\"mean\":26.04,\"n\":3},{\"weekISO\":\"2026-W13\",\"min\":26.06,\"max\":26.22,\"mean\":26.14,\"n\":4},{\"weekISO\":\"2026-W14\",\"min\":26.28,\"max\":26.36,\"mean\":26.32,\"n\":3},{\"weekISO\":\"2026-W15\",\"min\":26.3,\"max\":26.37,\"mean\":26.34,\"n\":4},{\"weekISO\":\"2026-W16\",\"min\":26.2,\"max\":26.26,\"mean\":26.23,\"n\":3},{\"weekISO\":\"2026-W17\",\"min\":26.19,\"max\":26.27,\"mean\":26.22,\"n\":4},{\"weekISO\":\"2026-W18\",\"min\":26.33,\"max\":26.44,\"mean\":26.38,\"n\":3},{\"weekISO\":\"2026-W19\",\"min\":26.48,\"max\":26.52,\"mean\":26.51,\"n\":4},{\"weekISO\":\"2026-W20\",\"min\":26.4,\"max\":26.48,\"mean\":26.44,\"n\":3},{\"weekISO\":\"2026-W21\",\"min\":26.34,\"max\":26.36,\"mean\":26.35,\"n\":4}],\"monthly\":[{\"month\":\"2026-01\",\"min\":26,\"max\":26.04,\"mean\":26.02,\"n\":2},{\"month\":\"2026-02\",\"min\":25.89,\"max\":26.11,\"mean\":25.99,\"n\":14},{\"month\":\"2026-03\",\"min\":26.09,\"max\":26.22,\"mean\":26.17,\"n\":8}],\"yearly\":[]},\"latestDayFocus\":{\"day\":\"2026-06-15\",\"dayOffset\":0,\"value\":26.57,\"classification\":{\"category\":\"Overweight\",\"color\":\"var(--warning)\",\"severity\":\"warning\"},\"deltaToPreviousDailyPoint\":-0.04},\"target\":{\"greenMin\":18.5,\"greenMax\":24.9}}}"
             ],
             "role": "user"
           }
@@ -258,7 +258,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "74b0cb1c990e8e1871e3becc55be5a8d8a6806caf3fecaccff1f1589f692267e",
+        "snapshotHash": "711e52cbceaf977e090ea703e54932d3ae243b3cc7fc17476a390d108aa1443d",
         "text": "Das ist kein JSON.",
         "userId": "parity-rich"
       },
@@ -271,7 +271,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       },
@@ -322,7 +322,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       }
@@ -347,7 +347,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       }
@@ -380,7 +380,7 @@
               "REPETITION: you have already given a similar \"no material change\" assessment for this metric 10 time(s) in a row. Do NOT restate the same level again. Acknowledge the continuity in one short clause (\"still holding steady, 11 checks running\") and then pivot to a DIFFERENT facet — consistency, time-of-day pattern, or a correlated metric — or, if nothing is genuinely actionable, say so plainly and skip the manufactured step.",
               "",
               "",
-              "{\"locale\":\"en\",\"generatedForDay\":\"2026-06-15\",\"focus\":\"bmi\",\"dataCoverage\":{\"totalMeasurements\":70,\"totalSpanDays\":138,\"newestMeasurementDaysAgo\":0},\"bmi\":{\"signal\":{\"metric\":\"your BMI\",\"current\":26.57,\"currentWindowDays\":11,\"baseline\":26.06,\"baselineLabel\":\"your monthly average\",\"delta\":0.51,\"deltaPct\":2,\"spread\":0.1,\"outsideNormalSwing\":true,\"direction\":\"target-band\",\"n\":11,\"newestDaysAgo\":0,\"normalRange\":{\"low\":18.5,\"high\":24.9},\"placement\":\"above band\"},\"summary\":{\"points\":70,\"start\":26.57,\"end\":26,\"delta\":-0.57,\"mean\":26.26,\"min\":25.89,\"max\":26.66},\"series\":{\"recent\":[{\"date\":\"2026-05-26\",\"min\":26.39,\"max\":26.39,\"mean\":26.39,\"n\":1},{\"date\":\"2026-05-28\",\"min\":26.43,\"max\":26.43,\"mean\":26.43,\"n\":1},{\"date\":\"2026-05-30\",\"min\":26.49,\"max\":26.49,\"mean\":26.49,\"n\":1},{\"date\":\"2026-06-01\",\"min\":26.55,\"max\":26.55,\"mean\":26.55,\"n\":1},{\"date\":\"2026-06-03\",\"min\":26.6,\"max\":26.6,\"mean\":26.6,\"n\":1},{\"date\":\"2026-06-05\",\"min\":26.64,\"max\":26.64,\"mean\":26.64,\"n\":1},{\"date\":\"2026-06-07\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-09\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-11\",\"min\":26.65,\"max\":26.65,\"mean\":26.65,\"n\":1},{\"date\":\"2026-06-13\",\"min\":26.62,\"max\":26.62,\"mean\":26.62,\"n\":1},{\"date\":\"2026-06-15\",\"min\":26.57,\"max\":26.57,\"mean\":26.57,\"n\":1}],\"weekly\":[{\"weekISO\":\"2026-W12\",\"min\":26.04,\"max\":26.05,\"mean\":26.04,\"n\":3},{\"weekISO\":\"2026-W13\",\"min\":26.06,\"max\":26.22,\"mean\":26.14,\"n\":4},{\"weekISO\":\"2026-W14\",\"min\":26.28,\"max\":26.36,\"mean\":26.32,\"n\":3},{\"weekISO\":\"2026-W15\",\"min\":26.3,\"max\":26.37,\"mean\":26.34,\"n\":4},{\"weekISO\":\"2026-W16\",\"min\":26.2,\"max\":26.26,\"mean\":26.23,\"n\":3},{\"weekISO\":\"2026-W17\",\"min\":26.19,\"max\":26.27,\"mean\":26.22,\"n\":4},{\"weekISO\":\"2026-W18\",\"min\":26.33,\"max\":26.44,\"mean\":26.38,\"n\":3},{\"weekISO\":\"2026-W19\",\"min\":26.48,\"max\":26.52,\"mean\":26.51,\"n\":4},{\"weekISO\":\"2026-W20\",\"min\":26.4,\"max\":26.48,\"mean\":26.44,\"n\":3},{\"weekISO\":\"2026-W21\",\"min\":26.34,\"max\":26.36,\"mean\":26.35,\"n\":4}],\"monthly\":[{\"month\":\"2026-01\",\"min\":26,\"max\":26.04,\"mean\":26.02,\"n\":2},{\"month\":\"2026-02\",\"min\":25.89,\"max\":26.11,\"mean\":25.99,\"n\":14},{\"month\":\"2026-03\",\"min\":26.09,\"max\":26.22,\"mean\":26.17,\"n\":8}],\"yearly\":[]},\"latestDayFocus\":{\"dayOffset\":0,\"value\":26.57,\"classification\":{\"category\":\"Overweight\",\"color\":\"var(--warning)\",\"severity\":\"warning\"},\"deltaToPreviousDailyPoint\":-0.04},\"target\":{\"greenMin\":18.5,\"greenMax\":24.9}}}"
+              "{\"locale\":\"en\",\"generatedForDay\":\"2026-06-15\",\"focus\":\"bmi\",\"dataCoverage\":{\"totalMeasurements\":70,\"totalSpanDays\":138,\"newestMeasurementDaysAgo\":0},\"bmi\":{\"signal\":{\"metric\":\"your BMI\",\"current\":26.57,\"currentWindowDays\":11,\"baseline\":26.06,\"baselineLabel\":\"your monthly average\",\"delta\":0.51,\"deltaPct\":2,\"spread\":0.1,\"outsideNormalSwing\":true,\"direction\":\"target-band\",\"n\":11,\"newestDaysAgo\":0,\"normalRange\":{\"low\":18.5,\"high\":24.9},\"placement\":\"above band\"},\"summary\":{\"points\":70,\"start\":26.57,\"end\":26,\"delta\":-0.57,\"mean\":26.26,\"min\":25.89,\"max\":26.66},\"series\":{\"recent\":[{\"date\":\"2026-05-26\",\"min\":26.39,\"max\":26.39,\"mean\":26.39,\"n\":1},{\"date\":\"2026-05-28\",\"min\":26.43,\"max\":26.43,\"mean\":26.43,\"n\":1},{\"date\":\"2026-05-30\",\"min\":26.49,\"max\":26.49,\"mean\":26.49,\"n\":1},{\"date\":\"2026-06-01\",\"min\":26.55,\"max\":26.55,\"mean\":26.55,\"n\":1},{\"date\":\"2026-06-03\",\"min\":26.6,\"max\":26.6,\"mean\":26.6,\"n\":1},{\"date\":\"2026-06-05\",\"min\":26.64,\"max\":26.64,\"mean\":26.64,\"n\":1},{\"date\":\"2026-06-07\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-09\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-11\",\"min\":26.65,\"max\":26.65,\"mean\":26.65,\"n\":1},{\"date\":\"2026-06-13\",\"min\":26.62,\"max\":26.62,\"mean\":26.62,\"n\":1},{\"date\":\"2026-06-15\",\"min\":26.57,\"max\":26.57,\"mean\":26.57,\"n\":1}],\"weekly\":[{\"weekISO\":\"2026-W12\",\"min\":26.04,\"max\":26.05,\"mean\":26.04,\"n\":3},{\"weekISO\":\"2026-W13\",\"min\":26.06,\"max\":26.22,\"mean\":26.14,\"n\":4},{\"weekISO\":\"2026-W14\",\"min\":26.28,\"max\":26.36,\"mean\":26.32,\"n\":3},{\"weekISO\":\"2026-W15\",\"min\":26.3,\"max\":26.37,\"mean\":26.34,\"n\":4},{\"weekISO\":\"2026-W16\",\"min\":26.2,\"max\":26.26,\"mean\":26.23,\"n\":3},{\"weekISO\":\"2026-W17\",\"min\":26.19,\"max\":26.27,\"mean\":26.22,\"n\":4},{\"weekISO\":\"2026-W18\",\"min\":26.33,\"max\":26.44,\"mean\":26.38,\"n\":3},{\"weekISO\":\"2026-W19\",\"min\":26.48,\"max\":26.52,\"mean\":26.51,\"n\":4},{\"weekISO\":\"2026-W20\",\"min\":26.4,\"max\":26.48,\"mean\":26.44,\"n\":3},{\"weekISO\":\"2026-W21\",\"min\":26.34,\"max\":26.36,\"mean\":26.35,\"n\":4}],\"monthly\":[{\"month\":\"2026-01\",\"min\":26,\"max\":26.04,\"mean\":26.02,\"n\":2},{\"month\":\"2026-02\",\"min\":25.89,\"max\":26.11,\"mean\":25.99,\"n\":14},{\"month\":\"2026-03\",\"min\":26.09,\"max\":26.22,\"mean\":26.17,\"n\":8}],\"yearly\":[]},\"latestDayFocus\":{\"day\":\"2026-06-15\",\"dayOffset\":0,\"value\":26.57,\"classification\":{\"category\":\"Overweight\",\"color\":\"var(--warning)\",\"severity\":\"warning\"},\"deltaToPreviousDailyPoint\":-0.04},\"target\":{\"greenMin\":18.5,\"greenMax\":24.9}}}"
             ],
             "role": "user"
           }
@@ -488,7 +488,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       }
@@ -513,7 +513,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "74b0cb1c990e8e1871e3becc55be5a8d8a6806caf3fecaccff1f1589f692267e",
+        "snapshotHash": "711e52cbceaf977e090ea703e54932d3ae243b3cc7fc17476a390d108aa1443d",
         "text": "Das ist kein JSON.",
         "userId": "parity-rich"
       },
@@ -526,7 +526,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       },
@@ -577,7 +577,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "74b0cb1c990e8e1871e3becc55be5a8d8a6806caf3fecaccff1f1589f692267e",
+        "snapshotHash": "711e52cbceaf977e090ea703e54932d3ae243b3cc7fc17476a390d108aa1443d",
         "text": "Das ist kein JSON.",
         "userId": "parity-rich"
       },
@@ -590,7 +590,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       },
@@ -641,7 +641,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "74b0cb1c990e8e1871e3becc55be5a8d8a6806caf3fecaccff1f1589f692267e",
+        "snapshotHash": "711e52cbceaf977e090ea703e54932d3ae243b3cc7fc17476a390d108aa1443d",
         "text": "Das ist kein JSON.",
         "userId": "parity-rich"
       },
@@ -654,7 +654,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       },
@@ -705,7 +705,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       }
@@ -738,7 +738,7 @@
               "WIEDERHOLUNG: du hast für diese Metrik bereits 10-mal in Folge eine ähnliche \"keine wesentliche Änderung\"-Einschätzung gegeben. Wiederhole NICHT erneut dasselbe Niveau. Benenne die Kontinuität in einem kurzen Nebensatz (\"weiterhin stabil, 11 Checks in Folge\") und wende dich dann einem ANDEREN Aspekt zu — Konstanz, Tageszeit-Muster oder einer korrelierten Metrik — oder sage, falls nichts wirklich umsetzbar ist, dies klar und lass den erzwungenen Schritt weg.",
               "",
               "",
-              "{\"locale\":\"de\",\"generatedForDay\":\"2026-06-15\",\"focus\":\"bmi\",\"dataCoverage\":{\"totalMeasurements\":70,\"totalSpanDays\":138,\"newestMeasurementDaysAgo\":0},\"bmi\":{\"signal\":{\"metric\":\"dein BMI\",\"current\":26.57,\"currentWindowDays\":11,\"baseline\":26.06,\"baselineLabel\":\"your monthly average\",\"delta\":0.51,\"deltaPct\":2,\"spread\":0.1,\"outsideNormalSwing\":true,\"direction\":\"target-band\",\"n\":11,\"newestDaysAgo\":0,\"normalRange\":{\"low\":18.5,\"high\":24.9},\"placement\":\"above band\"},\"summary\":{\"points\":70,\"start\":26.57,\"end\":26,\"delta\":-0.57,\"mean\":26.26,\"min\":25.89,\"max\":26.66},\"series\":{\"recent\":[{\"date\":\"2026-05-26\",\"min\":26.39,\"max\":26.39,\"mean\":26.39,\"n\":1},{\"date\":\"2026-05-28\",\"min\":26.43,\"max\":26.43,\"mean\":26.43,\"n\":1},{\"date\":\"2026-05-30\",\"min\":26.49,\"max\":26.49,\"mean\":26.49,\"n\":1},{\"date\":\"2026-06-01\",\"min\":26.55,\"max\":26.55,\"mean\":26.55,\"n\":1},{\"date\":\"2026-06-03\",\"min\":26.6,\"max\":26.6,\"mean\":26.6,\"n\":1},{\"date\":\"2026-06-05\",\"min\":26.64,\"max\":26.64,\"mean\":26.64,\"n\":1},{\"date\":\"2026-06-07\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-09\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-11\",\"min\":26.65,\"max\":26.65,\"mean\":26.65,\"n\":1},{\"date\":\"2026-06-13\",\"min\":26.62,\"max\":26.62,\"mean\":26.62,\"n\":1},{\"date\":\"2026-06-15\",\"min\":26.57,\"max\":26.57,\"mean\":26.57,\"n\":1}],\"weekly\":[{\"weekISO\":\"2026-W12\",\"min\":26.04,\"max\":26.05,\"mean\":26.04,\"n\":3},{\"weekISO\":\"2026-W13\",\"min\":26.06,\"max\":26.22,\"mean\":26.14,\"n\":4},{\"weekISO\":\"2026-W14\",\"min\":26.28,\"max\":26.36,\"mean\":26.32,\"n\":3},{\"weekISO\":\"2026-W15\",\"min\":26.3,\"max\":26.37,\"mean\":26.34,\"n\":4},{\"weekISO\":\"2026-W16\",\"min\":26.2,\"max\":26.26,\"mean\":26.23,\"n\":3},{\"weekISO\":\"2026-W17\",\"min\":26.19,\"max\":26.27,\"mean\":26.22,\"n\":4},{\"weekISO\":\"2026-W18\",\"min\":26.33,\"max\":26.44,\"mean\":26.38,\"n\":3},{\"weekISO\":\"2026-W19\",\"min\":26.48,\"max\":26.52,\"mean\":26.51,\"n\":4},{\"weekISO\":\"2026-W20\",\"min\":26.4,\"max\":26.48,\"mean\":26.44,\"n\":3},{\"weekISO\":\"2026-W21\",\"min\":26.34,\"max\":26.36,\"mean\":26.35,\"n\":4}],\"monthly\":[{\"month\":\"2026-01\",\"min\":26,\"max\":26.04,\"mean\":26.02,\"n\":2},{\"month\":\"2026-02\",\"min\":25.89,\"max\":26.11,\"mean\":25.99,\"n\":14},{\"month\":\"2026-03\",\"min\":26.09,\"max\":26.22,\"mean\":26.17,\"n\":8}],\"yearly\":[]},\"latestDayFocus\":{\"dayOffset\":0,\"value\":26.57,\"classification\":{\"category\":\"Overweight\",\"color\":\"var(--warning)\",\"severity\":\"warning\"},\"deltaToPreviousDailyPoint\":-0.04},\"target\":{\"greenMin\":18.5,\"greenMax\":24.9}}}"
+              "{\"locale\":\"de\",\"generatedForDay\":\"2026-06-15\",\"focus\":\"bmi\",\"dataCoverage\":{\"totalMeasurements\":70,\"totalSpanDays\":138,\"newestMeasurementDaysAgo\":0},\"bmi\":{\"signal\":{\"metric\":\"dein BMI\",\"current\":26.57,\"currentWindowDays\":11,\"baseline\":26.06,\"baselineLabel\":\"your monthly average\",\"delta\":0.51,\"deltaPct\":2,\"spread\":0.1,\"outsideNormalSwing\":true,\"direction\":\"target-band\",\"n\":11,\"newestDaysAgo\":0,\"normalRange\":{\"low\":18.5,\"high\":24.9},\"placement\":\"above band\"},\"summary\":{\"points\":70,\"start\":26.57,\"end\":26,\"delta\":-0.57,\"mean\":26.26,\"min\":25.89,\"max\":26.66},\"series\":{\"recent\":[{\"date\":\"2026-05-26\",\"min\":26.39,\"max\":26.39,\"mean\":26.39,\"n\":1},{\"date\":\"2026-05-28\",\"min\":26.43,\"max\":26.43,\"mean\":26.43,\"n\":1},{\"date\":\"2026-05-30\",\"min\":26.49,\"max\":26.49,\"mean\":26.49,\"n\":1},{\"date\":\"2026-06-01\",\"min\":26.55,\"max\":26.55,\"mean\":26.55,\"n\":1},{\"date\":\"2026-06-03\",\"min\":26.6,\"max\":26.6,\"mean\":26.6,\"n\":1},{\"date\":\"2026-06-05\",\"min\":26.64,\"max\":26.64,\"mean\":26.64,\"n\":1},{\"date\":\"2026-06-07\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-09\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-11\",\"min\":26.65,\"max\":26.65,\"mean\":26.65,\"n\":1},{\"date\":\"2026-06-13\",\"min\":26.62,\"max\":26.62,\"mean\":26.62,\"n\":1},{\"date\":\"2026-06-15\",\"min\":26.57,\"max\":26.57,\"mean\":26.57,\"n\":1}],\"weekly\":[{\"weekISO\":\"2026-W12\",\"min\":26.04,\"max\":26.05,\"mean\":26.04,\"n\":3},{\"weekISO\":\"2026-W13\",\"min\":26.06,\"max\":26.22,\"mean\":26.14,\"n\":4},{\"weekISO\":\"2026-W14\",\"min\":26.28,\"max\":26.36,\"mean\":26.32,\"n\":3},{\"weekISO\":\"2026-W15\",\"min\":26.3,\"max\":26.37,\"mean\":26.34,\"n\":4},{\"weekISO\":\"2026-W16\",\"min\":26.2,\"max\":26.26,\"mean\":26.23,\"n\":3},{\"weekISO\":\"2026-W17\",\"min\":26.19,\"max\":26.27,\"mean\":26.22,\"n\":4},{\"weekISO\":\"2026-W18\",\"min\":26.33,\"max\":26.44,\"mean\":26.38,\"n\":3},{\"weekISO\":\"2026-W19\",\"min\":26.48,\"max\":26.52,\"mean\":26.51,\"n\":4},{\"weekISO\":\"2026-W20\",\"min\":26.4,\"max\":26.48,\"mean\":26.44,\"n\":3},{\"weekISO\":\"2026-W21\",\"min\":26.34,\"max\":26.36,\"mean\":26.35,\"n\":4}],\"monthly\":[{\"month\":\"2026-01\",\"min\":26,\"max\":26.04,\"mean\":26.02,\"n\":2},{\"month\":\"2026-02\",\"min\":25.89,\"max\":26.11,\"mean\":25.99,\"n\":14},{\"month\":\"2026-03\",\"min\":26.09,\"max\":26.22,\"mean\":26.17,\"n\":8}],\"yearly\":[]},\"latestDayFocus\":{\"day\":\"2026-06-15\",\"dayOffset\":0,\"value\":26.57,\"classification\":{\"category\":\"Overweight\",\"color\":\"var(--warning)\",\"severity\":\"warning\"},\"deltaToPreviousDailyPoint\":-0.04},\"target\":{\"greenMin\":18.5,\"greenMax\":24.9}}}"
             ],
             "role": "user"
           }
@@ -846,7 +846,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "74b0cb1c990e8e1871e3becc55be5a8d8a6806caf3fecaccff1f1589f692267e",
+        "snapshotHash": "711e52cbceaf977e090ea703e54932d3ae243b3cc7fc17476a390d108aa1443d",
         "text": "Das ist kein JSON.",
         "userId": "parity-rich"
       },
@@ -859,7 +859,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       }
@@ -909,7 +909,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       }
@@ -944,7 +944,7 @@
               "WIEDERHOLUNG: du hast für diese Metrik bereits 10-mal in Folge eine ähnliche \"keine wesentliche Änderung\"-Einschätzung gegeben. Wiederhole NICHT erneut dasselbe Niveau. Benenne die Kontinuität in einem kurzen Nebensatz (\"weiterhin stabil, 11 Checks in Folge\") und wende dich dann einem ANDEREN Aspekt zu — Konstanz, Tageszeit-Muster oder einer korrelierten Metrik — oder sage, falls nichts wirklich umsetzbar ist, dies klar und lass den erzwungenen Schritt weg.",
               "",
               "",
-              "{\"locale\":\"fr\",\"generatedForDay\":\"2026-06-15\",\"focus\":\"bmi\",\"dataCoverage\":{\"totalMeasurements\":70,\"totalSpanDays\":138,\"newestMeasurementDaysAgo\":0},\"bmi\":{\"signal\":{\"metric\":\"dein BMI\",\"current\":26.57,\"currentWindowDays\":11,\"baseline\":26.06,\"baselineLabel\":\"your monthly average\",\"delta\":0.51,\"deltaPct\":2,\"spread\":0.1,\"outsideNormalSwing\":true,\"direction\":\"target-band\",\"n\":11,\"newestDaysAgo\":0,\"normalRange\":{\"low\":18.5,\"high\":24.9},\"placement\":\"above band\"},\"summary\":{\"points\":70,\"start\":26.57,\"end\":26,\"delta\":-0.57,\"mean\":26.26,\"min\":25.89,\"max\":26.66},\"series\":{\"recent\":[{\"date\":\"2026-05-26\",\"min\":26.39,\"max\":26.39,\"mean\":26.39,\"n\":1},{\"date\":\"2026-05-28\",\"min\":26.43,\"max\":26.43,\"mean\":26.43,\"n\":1},{\"date\":\"2026-05-30\",\"min\":26.49,\"max\":26.49,\"mean\":26.49,\"n\":1},{\"date\":\"2026-06-01\",\"min\":26.55,\"max\":26.55,\"mean\":26.55,\"n\":1},{\"date\":\"2026-06-03\",\"min\":26.6,\"max\":26.6,\"mean\":26.6,\"n\":1},{\"date\":\"2026-06-05\",\"min\":26.64,\"max\":26.64,\"mean\":26.64,\"n\":1},{\"date\":\"2026-06-07\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-09\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-11\",\"min\":26.65,\"max\":26.65,\"mean\":26.65,\"n\":1},{\"date\":\"2026-06-13\",\"min\":26.62,\"max\":26.62,\"mean\":26.62,\"n\":1},{\"date\":\"2026-06-15\",\"min\":26.57,\"max\":26.57,\"mean\":26.57,\"n\":1}],\"weekly\":[{\"weekISO\":\"2026-W12\",\"min\":26.04,\"max\":26.05,\"mean\":26.04,\"n\":3},{\"weekISO\":\"2026-W13\",\"min\":26.06,\"max\":26.22,\"mean\":26.14,\"n\":4},{\"weekISO\":\"2026-W14\",\"min\":26.28,\"max\":26.36,\"mean\":26.32,\"n\":3},{\"weekISO\":\"2026-W15\",\"min\":26.3,\"max\":26.37,\"mean\":26.34,\"n\":4},{\"weekISO\":\"2026-W16\",\"min\":26.2,\"max\":26.26,\"mean\":26.23,\"n\":3},{\"weekISO\":\"2026-W17\",\"min\":26.19,\"max\":26.27,\"mean\":26.22,\"n\":4},{\"weekISO\":\"2026-W18\",\"min\":26.33,\"max\":26.44,\"mean\":26.38,\"n\":3},{\"weekISO\":\"2026-W19\",\"min\":26.48,\"max\":26.52,\"mean\":26.51,\"n\":4},{\"weekISO\":\"2026-W20\",\"min\":26.4,\"max\":26.48,\"mean\":26.44,\"n\":3},{\"weekISO\":\"2026-W21\",\"min\":26.34,\"max\":26.36,\"mean\":26.35,\"n\":4}],\"monthly\":[{\"month\":\"2026-01\",\"min\":26,\"max\":26.04,\"mean\":26.02,\"n\":2},{\"month\":\"2026-02\",\"min\":25.89,\"max\":26.11,\"mean\":25.99,\"n\":14},{\"month\":\"2026-03\",\"min\":26.09,\"max\":26.22,\"mean\":26.17,\"n\":8}],\"yearly\":[]},\"latestDayFocus\":{\"dayOffset\":0,\"value\":26.57,\"classification\":{\"category\":\"Overweight\",\"color\":\"var(--warning)\",\"severity\":\"warning\"},\"deltaToPreviousDailyPoint\":-0.04},\"target\":{\"greenMin\":18.5,\"greenMax\":24.9}}}"
+              "{\"locale\":\"fr\",\"generatedForDay\":\"2026-06-15\",\"focus\":\"bmi\",\"dataCoverage\":{\"totalMeasurements\":70,\"totalSpanDays\":138,\"newestMeasurementDaysAgo\":0},\"bmi\":{\"signal\":{\"metric\":\"dein BMI\",\"current\":26.57,\"currentWindowDays\":11,\"baseline\":26.06,\"baselineLabel\":\"your monthly average\",\"delta\":0.51,\"deltaPct\":2,\"spread\":0.1,\"outsideNormalSwing\":true,\"direction\":\"target-band\",\"n\":11,\"newestDaysAgo\":0,\"normalRange\":{\"low\":18.5,\"high\":24.9},\"placement\":\"above band\"},\"summary\":{\"points\":70,\"start\":26.57,\"end\":26,\"delta\":-0.57,\"mean\":26.26,\"min\":25.89,\"max\":26.66},\"series\":{\"recent\":[{\"date\":\"2026-05-26\",\"min\":26.39,\"max\":26.39,\"mean\":26.39,\"n\":1},{\"date\":\"2026-05-28\",\"min\":26.43,\"max\":26.43,\"mean\":26.43,\"n\":1},{\"date\":\"2026-05-30\",\"min\":26.49,\"max\":26.49,\"mean\":26.49,\"n\":1},{\"date\":\"2026-06-01\",\"min\":26.55,\"max\":26.55,\"mean\":26.55,\"n\":1},{\"date\":\"2026-06-03\",\"min\":26.6,\"max\":26.6,\"mean\":26.6,\"n\":1},{\"date\":\"2026-06-05\",\"min\":26.64,\"max\":26.64,\"mean\":26.64,\"n\":1},{\"date\":\"2026-06-07\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-09\",\"min\":26.66,\"max\":26.66,\"mean\":26.66,\"n\":1},{\"date\":\"2026-06-11\",\"min\":26.65,\"max\":26.65,\"mean\":26.65,\"n\":1},{\"date\":\"2026-06-13\",\"min\":26.62,\"max\":26.62,\"mean\":26.62,\"n\":1},{\"date\":\"2026-06-15\",\"min\":26.57,\"max\":26.57,\"mean\":26.57,\"n\":1}],\"weekly\":[{\"weekISO\":\"2026-W12\",\"min\":26.04,\"max\":26.05,\"mean\":26.04,\"n\":3},{\"weekISO\":\"2026-W13\",\"min\":26.06,\"max\":26.22,\"mean\":26.14,\"n\":4},{\"weekISO\":\"2026-W14\",\"min\":26.28,\"max\":26.36,\"mean\":26.32,\"n\":3},{\"weekISO\":\"2026-W15\",\"min\":26.3,\"max\":26.37,\"mean\":26.34,\"n\":4},{\"weekISO\":\"2026-W16\",\"min\":26.2,\"max\":26.26,\"mean\":26.23,\"n\":3},{\"weekISO\":\"2026-W17\",\"min\":26.19,\"max\":26.27,\"mean\":26.22,\"n\":4},{\"weekISO\":\"2026-W18\",\"min\":26.33,\"max\":26.44,\"mean\":26.38,\"n\":3},{\"weekISO\":\"2026-W19\",\"min\":26.48,\"max\":26.52,\"mean\":26.51,\"n\":4},{\"weekISO\":\"2026-W20\",\"min\":26.4,\"max\":26.48,\"mean\":26.44,\"n\":3},{\"weekISO\":\"2026-W21\",\"min\":26.34,\"max\":26.36,\"mean\":26.35,\"n\":4}],\"monthly\":[{\"month\":\"2026-01\",\"min\":26,\"max\":26.04,\"mean\":26.02,\"n\":2},{\"month\":\"2026-02\",\"min\":25.89,\"max\":26.11,\"mean\":25.99,\"n\":14},{\"month\":\"2026-03\",\"min\":26.09,\"max\":26.22,\"mean\":26.17,\"n\":8}],\"yearly\":[]},\"latestDayFocus\":{\"day\":\"2026-06-15\",\"dayOffset\":0,\"value\":26.57,\"classification\":{\"category\":\"Overweight\",\"color\":\"var(--warning)\",\"severity\":\"warning\"},\"deltaToPreviousDailyPoint\":-0.04},\"target\":{\"greenMin\":18.5,\"greenMax\":24.9}}}"
             ],
             "role": "user"
           }
@@ -1054,7 +1054,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "74b0cb1c990e8e1871e3becc55be5a8d8a6806caf3fecaccff1f1589f692267e",
+        "snapshotHash": "711e52cbceaf977e090ea703e54932d3ae243b3cc7fc17476a390d108aa1443d",
         "text": "Das ist kein JSON.",
         "userId": "parity-rich"
       },
@@ -1067,7 +1067,7 @@
         "metric": "bmi",
         "negativeReason": null,
         "retryAt": null,
-        "snapshotHash": "aa09825f5e5cda0d0e0ffdb1c75004ea0b298a0773d065ddef3a682bda8a6918",
+        "snapshotHash": "4409dfe0fd53522518139dfff37415cf3eb356d8d8aec89701e264c4d2cc2bb2",
         "text": "Parity note for fresh-en.",
         "userId": "parity-rich"
       },

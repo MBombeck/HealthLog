@@ -9,6 +9,10 @@ import {
   summarizeSleepNights,
   type SleepStageRow,
 } from "@/lib/analytics/sleep-night";
+import {
+  getSourceLadder,
+  parseSourcePriority,
+} from "@/lib/validations/source-priority";
 import { mapSleep } from "@/lib/whoop/map";
 import type { WhoopSleep } from "@/lib/whoop/wire-types";
 
@@ -23,6 +27,7 @@ function row(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     ...(source ? { source } : {}),
   };
 }
@@ -38,6 +43,7 @@ function srcRow(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     source,
   };
 }
@@ -321,6 +327,56 @@ describe("reconstructSleepNights", () => {
     expect(nights[0].stages.ASLEEP).toBeUndefined();
   });
 
+  describe("a bridge's night next to Health Connect's", () => {
+    // Equally rich, both with a measured stage order, so the ladder decides.
+    const rows: SleepStageRow[] = [
+      srcRow("2026-06-04T01:00:00.000Z", "CORE", 240, "HEALTH_CONNECT"),
+      srcRow("2026-06-04T03:00:00.000Z", "DEEP", 90, "HEALTH_CONNECT"),
+      srcRow("2026-06-04T01:05:00.000Z", "CORE", 230, "EXTERNAL"),
+      srcRow("2026-06-04T03:05:00.000Z", "DEEP", 80, "EXTERNAL"),
+    ];
+
+    it("goes to Health Connect on the default ladder", () => {
+      const nights = reconstructSleepNights(rows, "UTC", null);
+      expect(nights[0].asleepMinutes).toBe(330);
+      expect(reconstructSleepSessions(rows, "UTC", null)[0].source).toBe(
+        "HEALTH_CONNECT",
+      );
+    });
+
+    it("goes to the bridge once the person ranks it above Health Connect", () => {
+      // A ladder saved before the bridge was named on it. The editor lists
+      // what the resolved ladder holds, so the bridge has to be on it to be
+      // moved at all.
+      const stored = {
+        metricPriority: { sleep: ["GARMIN", "HEALTH_CONNECT"] },
+      };
+      const resolved = parseSourcePriority(stored).metricPriority.sleep;
+      expect(resolved).toContain("EXTERNAL");
+
+      // The editor's move to the top, saved.
+      const priorityJson = {
+        metricPriority: {
+          sleep: ["EXTERNAL", ...resolved.filter((s) => s !== "EXTERNAL")],
+        },
+      };
+      const nights = reconstructSleepNights(rows, "UTC", priorityJson);
+      expect(nights).toHaveLength(1);
+      expect(nights[0].asleepMinutes).toBe(310);
+      const sessions = reconstructSleepSessions(rows, "UTC", priorityJson);
+      expect(sessions[0].source).toBe("EXTERNAL");
+      expect(sessions[0].asleepMinutes).toBe(310);
+      // The SQL readers rank by the same resolved ladder.
+      const ladder = getSourceLadder(
+        parseSourcePriority(priorityJson),
+        "sleep",
+      );
+      expect(ladder.indexOf("EXTERNAL")).toBeLessThan(
+        ladder.indexOf("HEALTH_CONNECT"),
+      );
+    });
+  });
+
   it("keeps the coarse source as fallback when no granular source exists", () => {
     const priorityJson = { sleep: ["APPLE_HEALTH", "WHOOP"] };
     const rows: SleepStageRow[] = [
@@ -465,14 +521,14 @@ describe("reconstructSleepSessions", () => {
     expect(s.inBedMinutes).toBe(510);
   });
 
-  it("prefers a per-segment timeline writer over a summary-shaped writer (v1.16.11)", () => {
+  it("keeps the ladder's summary-shaped writer and draws the timed writer beside it", () => {
     // WHOOP's real wire shape: the v2 API exposes only stage_summary, so
     // every stage row of a night lands with ONE shared measuredAt — the
     // sleep END instant. Reconstructing those as segments yields five
-    // spans all touching the right edge of the night. When Apple Health
-    // carries genuinely timed per-segment rows for the same night, the
-    // timed writer must win even though WHOOP ties (or wins) on distinct
-    // stage count and outranks Apple on the default ladder.
+    // spans all touching the right edge of the night. WHOOP outranks Apple
+    // Health on the default ladder and knows more stages, so its totals
+    // carry the night; Apple Health's genuinely timed rows are the order
+    // the night is drawn in, never stacked on WHOOP's right edge.
     const end = "2026-06-04T05:00:00.000Z";
     const rows: SleepStageRow[] = [
       // WHOOP: full-house stage summary, all stamped on the sleep end.
@@ -487,10 +543,13 @@ describe("reconstructSleepSessions", () => {
     ];
     const sessions = reconstructSleepSessions(rows, "UTC");
     expect(sessions).toHaveLength(1);
-    expect(sessions[0].source).toBe("APPLE_HEALTH");
-    // The surviving segments carry a real timeline: more than one
-    // distinct end instant.
-    const ends = new Set(sessions[0].segments.map((seg) => seg.end.getTime()));
+    expect(sessions[0].source).toBe("WHOOP");
+    expect(sessions[0].reconstructed).toBe(true);
+    expect(sessions[0].asleepMinutes).toBe(480);
+    // The drawn order is Apple Health's: more than one distinct end instant.
+    const timeline = sessions[0].timeline;
+    expect(timeline?.source).toBe("APPLE_HEALTH");
+    const ends = new Set(timeline!.segments.map((seg) => seg.end.getTime()));
     expect(ends.size).toBeGreaterThan(1);
   });
 
@@ -863,6 +922,7 @@ function writerRow(
     measuredAt: new Date(iso),
     sleepStage: stage,
     value: minutes,
+    ingestTokenId: null,
     source,
     deviceType,
   };
@@ -1781,12 +1841,28 @@ describe("stage order from the spans' shape (#1419)", () => {
     ).toBe(false);
   });
 
-  it("serves the measured night when Garmin's totals and its Apple Health copy describe the same sleep", () => {
+  it("serves Garmin's totals and draws its Apple Health copy when Garmin ranks first", () => {
     // GARMIN outranks APPLE_HEALTH on the default sleep ladder and both carry
-    // all three granular stages, so only the shape can decide.
+    // all three granular stages, so the ladder decides. The shape only
+    // decides which order the night is drawn in.
     const s = reconstructSleepSessions(
       [...garminSummary(), ...measuredNight()],
       "UTC",
+    );
+    expect(s).toHaveLength(1);
+    expect(s[0].source).toBe("GARMIN");
+    expect(s[0].reconstructed).toBe(true);
+    expect(s[0].asleepMinutes).toBe(385);
+    expect(s[0].timeline?.source).toBe("APPLE_HEALTH");
+    expect(s[0].timeline?.awakenings).toBe(1);
+    expect(s[0].timeline?.segments).toHaveLength(6);
+  });
+
+  it("serves the measured night when the ladder ranks it above Garmin", () => {
+    const s = reconstructSleepSessions(
+      [...garminSummary(), ...measuredNight()],
+      "UTC",
+      { sleep: ["APPLE_HEALTH", "GARMIN"] },
     );
     expect(s).toHaveLength(1);
     expect(s[0].source).toBe("APPLE_HEALTH");
@@ -1794,18 +1870,21 @@ describe("stage order from the spans' shape (#1419)", () => {
     expect(s[0].asleepMinutes).toBe(240);
     expect(s[0].awakenings).toBe(1);
     expect(s[0].segments).toHaveLength(6);
+    expect(s[0].timeline).toBeNull();
   });
 
-  it("serves the measured night over a higher-ranked layout of totals", () => {
+  it("never draws a higher-ranked layout of totals as the night's order", () => {
     // WHOOP tops the default ladder and its layout has distinct instants, so
-    // an instant count alone let it win and drew its invented order.
+    // an instant count alone drew its invented order. Its totals carry the
+    // night; the measured writer's order is what is drawn.
     const s = reconstructSleepSessions(
       [...whoopLayout(), ...measuredNight()],
       "UTC",
     );
     expect(s).toHaveLength(1);
-    expect(s[0].source).toBe("APPLE_HEALTH");
-    expect(s[0].reconstructed).toBe(false);
+    expect(s[0].source).toBe("WHOOP");
+    expect(s[0].reconstructed).toBe(true);
+    expect(s[0].timeline?.source).toBe("APPLE_HEALTH");
     // The in-bed envelope still unions across writers.
     expect(s[0].inBedMinutes).toBe(250);
   });
@@ -1898,6 +1977,7 @@ describe("stage order from the spans' shape (#1419)", () => {
         measuredAt: m.measuredAt,
         sleepStage: m.sleepStage ?? null,
         value: m.value,
+        ingestTokenId: null,
         source: "WHOOP" as const,
       }));
   }
@@ -1944,7 +2024,7 @@ describe("stage order from the spans' shape (#1419)", () => {
     expect(s.asleepMinutes).toBe(190 + 80 + 70 + 40 + 10 + 20);
   });
 
-  it("draws only the measured writer when it shares the night with WHOOP's two sleeps", () => {
+  it("draws only the measured writer when it outranks WHOOP's two sleeps", () => {
     const measured = [
       writerRow(
         "2026-06-04T01:00:00.000Z",
@@ -1980,6 +2060,7 @@ describe("stage order from the spans' shape (#1419)", () => {
     const s = reconstructSleepSessions(
       [...whoopTwoSleeps(), ...measured],
       "UTC",
+      { sleep: ["APPLE_HEALTH", "WHOOP"] },
     );
     expect(s).toHaveLength(1);
     expect(s[0].source).toBe("APPLE_HEALTH");
@@ -2111,7 +2192,9 @@ describe("a night of totals drawn from another writer's recorded order", () => {
       ),
       writerRow("2026-11-23T01:59:00.000Z", "REM", 59, "APPLE_HEALTH", "watch"),
     ];
-    const s = reconstructSleepSessions([...whoop, ...measured], TZ)[0];
+    const s = reconstructSleepSessions([...whoop, ...measured], TZ, {
+      sleep: ["APPLE_HEALTH", "WHOOP"],
+    })[0];
     expect(s.source).toBe("APPLE_HEALTH");
     expect(s.reconstructed).toBe(false);
     expect(s.timeline).toBeNull();
@@ -2176,6 +2259,7 @@ describe("sessions a source names", () => {
         measuredAt: m.measuredAt,
         sleepStage: m.sleepStage ?? null,
         value: m.value,
+        ingestTokenId: null,
         source: "WHOOP" as const,
         // The sync's rule (`whoop/sync-sleep.ts`).
         externalId: m.externalId ?? `${id}:${m.fieldTag}`,
@@ -2273,5 +2357,115 @@ describe("sessions a source names", () => {
       { awake: 5, core: 40, deep: 20, rem: 10 },
     );
     expect(reconstructSleepSessions([...night, ...later], TZ)).toHaveLength(2);
+  });
+});
+
+describe("two bridges behind EXTERNAL", () => {
+  /** A stage span `[start, end]` from one bridge, stored at its end. */
+  function bridgeRow(
+    start: string,
+    end: string,
+    stage: SleepStage,
+    ingestTokenId: string | null,
+    deviceType: string | null = null,
+  ): SleepStageRow {
+    const endAt = new Date(end);
+    return {
+      measuredAt: endAt,
+      sleepStage: stage,
+      value: (endAt.getTime() - new Date(start).getTime()) / 60_000,
+      source: "EXTERNAL",
+      deviceType,
+      ingestTokenId,
+    };
+  }
+
+  // Each bridge reports the same eight-hour night with its own stage
+  // boundaries. Folded into one writer, each stage's spans from both are
+  // unioned on their own: CORE and DEEP each cover six hours, twelve in all.
+  function night(
+    tokenA: string | null,
+    tokenB: string | null,
+    deviceA: string | null = null,
+    deviceB: string | null = null,
+  ): SleepStageRow[] {
+    return [
+      bridgeRow(
+        "2026-06-03T22:00:00Z",
+        "2026-06-04T02:00:00Z",
+        "CORE",
+        tokenA,
+        deviceA,
+      ),
+      bridgeRow(
+        "2026-06-04T02:00:00Z",
+        "2026-06-04T06:00:00Z",
+        "DEEP",
+        tokenA,
+        deviceA,
+      ),
+      bridgeRow(
+        "2026-06-03T22:00:00Z",
+        "2026-06-04T00:00:00Z",
+        "CORE",
+        tokenB,
+        deviceB,
+      ),
+      bridgeRow(
+        "2026-06-04T00:00:00Z",
+        "2026-06-04T04:00:00Z",
+        "DEEP",
+        tokenB,
+        deviceB,
+      ),
+      bridgeRow(
+        "2026-06-04T04:00:00Z",
+        "2026-06-04T06:00:00Z",
+        "CORE",
+        tokenB,
+        deviceB,
+      ),
+    ];
+  }
+
+  it("reads one bridge's night when neither names a device", () => {
+    const [n] = reconstructSleepNights(night("tok-a", "tok-b"), "UTC");
+    expect(n.asleepMinutes).toBe(480);
+    expect((n.stages.CORE ?? 0) + (n.stages.DEEP ?? 0)).toBe(480);
+  });
+
+  it("reads one bridge's night when both name the same device", () => {
+    const [n] = reconstructSleepNights(
+      night("tok-a", "tok-b", "watch", "watch"),
+      "UTC",
+    );
+    expect(n.asleepMinutes).toBe(480);
+  });
+
+  it("reads one bridge's night when they name different devices", () => {
+    const [n] = reconstructSleepNights(
+      night("tok-a", "tok-b", "watch", "ring"),
+      "UTC",
+    );
+    expect(n.asleepMinutes).toBe(480);
+  });
+
+  it("keeps one session with one bridge's segments", () => {
+    const [s] = reconstructSleepSessions(night("tok-a", "tok-b"), "UTC");
+    expect(s.asleepMinutes).toBe(480);
+    expect(s.segments.reduce((sum, seg) => sum + seg.minutes, 0)).toBe(480);
+    // Both bridges report eight hours: nothing to flag.
+    expect(s.sourceDiscrepancy).toBeNull();
+  });
+
+  it("counts one bridge's night once when it arrives twice", () => {
+    const single = night("tok-a", "tok-b").slice(0, 2);
+    const [n] = reconstructSleepNights([...single, ...single], "UTC");
+    expect(n.asleepMinutes).toBe(480);
+  });
+
+  it("keys rows stored without a token as one writer, as before", () => {
+    const [n] = reconstructSleepNights(night(null, null), "UTC");
+    expect(n.asleepMinutes).toBe(720);
   });
 });

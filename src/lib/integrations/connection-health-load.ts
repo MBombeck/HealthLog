@@ -425,7 +425,10 @@ function appleHealthFacts(input: {
  * The Android Health Connect sync, from its paired devices: connected while
  * one exists (`pairedDeviceWhere`: its token lives), alive by the newest batch any of them delivered in the
  * background (`healthIngestAt`), checked against the push cadence the iPhone
- * is held to.
+ * is held to. That is the signal the stall rule reads (`sync-stall/*`), and
+ * the only one freshness comes from. `lastSeen` moves on every state read and
+ * on a batch that delivered nothing, so it says the phone checked in, never
+ * that a sync worked: a phone whose every batch is refused keeps it current.
  */
 async function androidSyncFacts(
   userId: string,
@@ -444,7 +447,6 @@ async function androidSyncFacts(
     configured: connected,
     connected,
     lastDataAt,
-    legacyLastSyncedAt: lastSeen,
     cadence: PUSH_CADENCE,
     now: input.now,
   });
@@ -452,7 +454,7 @@ async function androidSyncFacts(
     syncHealth,
     connected,
     ledgerState: null,
-    lastSuccessAt: iso(lastSeen),
+    lastSuccessAt: iso(lastDataAt),
     lastAttemptAt: iso(lastSeen),
     failingSince: null,
     failingLegs: [],

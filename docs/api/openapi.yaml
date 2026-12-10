@@ -7799,6 +7799,24 @@ paths:
         "422": *a4
         "429": *a5
   /api/admin/push-relay/test:
+    get:
+      tags:
+        - Admin
+      summary: The admin's last test push, with the device's receipt
+      description: "Per device of the calling admin: the delivery state of the last `RELAY_TEST`, when the relay took it, and
+        when the device reported opening it (the receipt the app sends on `GET /api/sync/state`). `null` when there is
+        none. Admin-only, cookie-only."
+      responses:
+        "200":
+          description: The last test push, or null.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPushRelayLastTestEnvelope"
+        "401": *a1
+        "403": *a29
+        "422": *a4
+        "429": *a5
     post:
       tags:
         - Admin
@@ -69845,7 +69863,8 @@ components:
           description: "`degraded` when the relay is not healthy, the last dose confirmation to this device was dropped and no
             alert opened since, or the newest alert the relay accepted was never opened although the device reported
             receipts well after it. Only the last 24 hours count; silent and Live Activity pushes never do, since iOS
-            delivers them at its discretion (v1.49.0). The reason is in the device's push diagnostics."
+            delivers them at its discretion (v1.49.0). Always `ok` for an account reminded of no dose. The reason is in
+            the device's push diagnostics."
         senderKeys:
           type: array
           items:
@@ -70380,7 +70399,8 @@ components:
               description: "Why it reads `degraded`, null while `ok`: the relay is not healthy (`relay`); the last dose confirmation
                 to this device was dropped and no alert opened since (`intake_recorded_dropped`); the newest alert the
                 relay accepted in the last 24 hours was never opened although the device reported receipts well after it
-                (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0)."
+                (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0); an account reminded of no
+                dose always reads `ok`."
           required:
             - state
             - reason
@@ -70838,6 +70858,71 @@ components:
       required:
         - data
         - error
+      additionalProperties: false
+    AdminPushRelayLastTestEnvelope:
+      type: object
+      properties:
+        data:
+          anyOf:
+            - $ref: "#/components/schemas/AdminPushRelayLastTest"
+            - type: "null"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    AdminPushRelayLastTest:
+      type: object
+      properties:
+        sentAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              deviceId:
+                type: string
+              model:
+                type:
+                  - string
+                  - "null"
+              delivery:
+                type: string
+                description: "`accepted`, `pending`, `failed` or `dropped`."
+              acceptedAt:
+                anyOf:
+                  - type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                  - type: "null"
+                description: When the relay took the push.
+              openedAt:
+                anyOf:
+                  - type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                  - type: "null"
+                description: When the device's receipt covered the push; null until it reported opening it or a later one.
+            required:
+              - deviceId
+              - model
+              - delivery
+              - acceptedAt
+              - openedAt
+            additionalProperties: false
+      required:
+        - sentAt
+        - results
       additionalProperties: false
     AdminPushRelayTestEnvelope:
       type: object
@@ -72921,6 +73006,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:
@@ -73483,6 +73572,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:
@@ -122226,6 +122319,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:

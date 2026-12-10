@@ -9431,7 +9431,11 @@
         "failed": "Der Testpush konnte nicht gesendet werden",
         "noDevice": "Noch keines deiner Geräte nutzt das Relay; schalte es zuerst in der HealthLog-App auf deinem iPhone ein.",
         "line": "{device}: Relay antwortete {answer}, Zustellung {delivery}",
-        "unsigned": "nichts Signiertes (nicht erreichbar oder nicht geprüft)"
+        "unsigned": "nichts Signiertes (nicht erreichbar oder nicht geprüft)",
+        "delivered": "{device}: am Relay zugestellt {delivered}, {opened}",
+        "opened": "auf dem Gerät geöffnet {time}",
+        "notOpened": "auf dem Gerät noch nicht geöffnet",
+        "pending": "{device}: Zustellung {delivery}"
       },
       "rotate": {
         "button": "Relay-Schlüssel erneuern",
@@ -16092,8 +16096,7 @@
     "status": {
       "planned": "Nicht begonnen",
       "active": "Läuft",
-      "completed": "Abgeschlossen",
-      "expired": "Abgelaufen"
+      "completed": "Abgeschlossen"
     },
     "next": "Nächste {date}",
     "validUntil": "Gültig bis {date}",

@@ -9431,7 +9431,11 @@
         "failed": "Le push de test n'a pas pu être envoyé",
         "noDevice": "Aucun de vos appareils n'utilise encore le relais ; activez-le d'abord dans l'app HealthLog de votre iPhone.",
         "line": "{device} : le relais a répondu {answer}, livraison {delivery}",
-        "unsigned": "rien de signé (injoignable ou non vérifié)"
+        "unsigned": "rien de signé (injoignable ou non vérifié)",
+        "delivered": "{device} : remis au relais {delivered}, {opened}",
+        "opened": "ouvert sur l’appareil {time}",
+        "notOpened": "pas encore ouvert sur l’appareil",
+        "pending": "{device} : livraison {delivery}"
       },
       "rotate": {
         "button": "Renouveler la clé du relais",
@@ -16092,8 +16096,7 @@
     "status": {
       "planned": "Pas commencée",
       "active": "En cours",
-      "completed": "Terminée",
-      "expired": "Expirée"
+      "completed": "Terminée"
     },
     "next": "Prochaine {date}",
     "validUntil": "Valable jusqu’au {date}",

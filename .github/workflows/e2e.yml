@@ -113,6 +113,8 @@ jobs:
       - name: Upload Playwright HTML report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # A report, not a verdict: an upload that times out must not fail the job.
+        continue-on-error: true
         with:
           name: playwright-report-shard-${{ matrix.shard }}
           path: playwright-report/
@@ -124,6 +126,8 @@ jobs:
       # artifact there means a shard that did not finish, not an empty suite.
       - name: Upload Playwright JSON report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # A report, not a verdict: an upload that times out must not fail the job.
+        continue-on-error: true
         with:
           name: playwright-json-shard-${{ matrix.shard }}
           path: playwright-json/results.json
@@ -216,6 +220,8 @@ jobs:
       - name: Upload Playwright HTML report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # A report, not a verdict: an upload that times out must not fail the job.
+        continue-on-error: true
         with:
           name: playwright-report-webkit
           path: playwright-report/
@@ -224,6 +230,8 @@ jobs:
 
       - name: Upload Playwright JSON report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # A report, not a verdict: an upload that times out must not fail the job.
+        continue-on-error: true
         with:
           name: playwright-json-shard-webkit
           path: playwright-json/results.json

@@ -31,6 +31,7 @@ const CHRONIC = {
   id: "chronic",
   name: "Ramipril",
   dose: "5 mg",
+  active: true,
   startsOn: null,
   endsOn: null,
   endedAt: null,
