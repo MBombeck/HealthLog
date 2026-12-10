@@ -35,6 +35,7 @@ export async function workoutRefsFor(
   if (ids.length === 0) return new Map();
   const workouts = await prisma.workout.findMany({
     where: { userId, id: { in: ids } },
+    orderBy: [{ startedAt: "asc" }, { id: "asc" }],
     select: { id: true, source: true, startedAt: true, externalId: true },
   });
   return new Map(
