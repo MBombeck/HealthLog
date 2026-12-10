@@ -12267,6 +12267,21 @@
       },
       "suicidePrevention109": {
         "name": "Telefon zapobiegania samobójstwom 109 (Korea Południowa, całodobowo, bezpłatnie)"
+      },
+      "numero3114": {
+        "name": "3114, krajowy numer zapobiegania samobójstwom (Francja, całą dobę, bezpłatnie)"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia (Włochy, całą dobę)"
+      },
+      "telefonZaufania116123": {
+        "name": "Telefon zaufania dla dorosłych w kryzysie emocjonalnym 116 123 (Polska, całą dobę, bezpłatnie, anonimowo)"
+      },
+      "telefonZaufania116111": {
+        "name": "Telefon zaufania dla dzieci i młodzieży 116 111 (Polska, całą dobę, bezpłatnie, anonimowo)"
+      },
+      "psychologicalAssistance12356": {
+        "name": "Krajowa linia pomocy psychologicznej 12356 (Chiny kontynentalne, co najmniej 18 godzin dziennie, godziny zależne od prowincji)"
       }
     },
     "instrumentDescription": {

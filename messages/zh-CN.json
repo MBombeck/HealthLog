@@ -12267,6 +12267,21 @@
       },
       "suicidePrevention109": {
         "name": "自杀预防热线 109（韩国，7×24小时，免费）"
+      },
+      "numero3114": {
+        "name": "3114 法国国家自杀预防热线（法国，7×24小时，免费）"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia（意大利，7×24小时）"
+      },
+      "telefonZaufania116123": {
+        "name": "116 123 成人情绪危机援助热线（波兰，7×24小时，免费，匿名）"
+      },
+      "telefonZaufania116111": {
+        "name": "116 111 儿童及青少年求助热线（波兰，7×24小时，免费，匿名）"
+      },
+      "psychologicalAssistance12356": {
+        "name": "12356 全国统一心理援助热线（中国大陆，每日不少于18小时，具体时段以各省为准）"
       }
     },
     "instrumentDescription": {

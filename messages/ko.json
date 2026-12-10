@@ -12267,6 +12267,21 @@
       },
       "suicidePrevention109": {
         "name": "자살예방상담전화 109 (24시간, 무료)"
+      },
+      "numero3114": {
+        "name": "3114 국가 자살예방 전화 (프랑스, 24시간, 무료)"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia (이탈리아, 24시간)"
+      },
+      "telefonZaufania116123": {
+        "name": "정서적 위기 성인 상담전화 116 123 (폴란드, 24시간, 무료, 익명)"
+      },
+      "telefonZaufania116111": {
+        "name": "아동·청소년 상담전화 116 111 (폴란드, 24시간, 무료, 익명)"
+      },
+      "psychologicalAssistance12356": {
+        "name": "국가 심리지원 핫라인 12356 (중국 본토, 하루 18시간 이상, 운영 시간은 지역마다 다름)"
       }
     },
     "instrumentDescription": {

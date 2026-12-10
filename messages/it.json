@@ -12267,6 +12267,21 @@
       },
       "suicidePrevention109": {
         "name": "Linea di prevenzione del suicidio 109 (Corea del Sud, 24 ore su 24, gratuita)"
+      },
+      "numero3114": {
+        "name": "3114, numero nazionale di prevenzione del suicidio (Francia, 24 ore su 24, gratuito)"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia (Italia, 24 ore su 24)"
+      },
+      "telefonZaufania116123": {
+        "name": "Linea per adulti in crisi emotiva 116 123 (Polonia, 24 ore su 24, gratuita, anonima)"
+      },
+      "telefonZaufania116111": {
+        "name": "Linea per bambini e ragazzi 116 111 (Polonia, 24 ore su 24, gratuita, anonima)"
+      },
+      "psychologicalAssistance12356": {
+        "name": "Linea nazionale di assistenza psicologica 12356 (Cina continentale, almeno 18 ore al giorno, orari secondo la provincia)"
       }
     },
     "instrumentDescription": {
