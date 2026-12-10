@@ -60932,6 +60932,29 @@ components:
                 type: integer
                 minimum: 0
                 maximum: 9007199254740991
+              workout:
+                anyOf:
+                  - type: object
+                    properties:
+                      id:
+                        type: string
+                        minLength: 1
+                      source:
+                        type: string
+                        minLength: 1
+                      startedAt:
+                        type: string
+                        minLength: 1
+                      externalId:
+                        type:
+                          - string
+                          - "null"
+                    required:
+                      - source
+                      - startedAt
+                      - externalId
+                    additionalProperties: {}
+                  - type: "null"
               createdAt:
                 type: string
                 minLength: 1

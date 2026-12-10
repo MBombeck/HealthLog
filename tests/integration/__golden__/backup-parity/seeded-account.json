@@ -2021,7 +2021,8 @@
         "summaryEncrypted": "<sealed:v1:earlier turns: weight trend and evening walks>",
         "summaryUpdatedAt": "2026-07-20T10:00:00.000Z",
         "summaryTurnCount": 4,
-        "documentScoped": false
+        "documentScoped": false,
+        "workoutId": "<id:77>"
       },
       {
         "id": "<id:104>",
@@ -2033,7 +2034,8 @@
         "summaryEncrypted": null,
         "summaryUpdatedAt": null,
         "summaryTurnCount": 0,
-        "documentScoped": true
+        "documentScoped": true,
+        "workoutId": null
       }
     ],
     "CoachMessage": [

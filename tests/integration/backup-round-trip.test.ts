@@ -2960,6 +2960,8 @@ const PORTABLE_COLUMN_ONLY_DR: Readonly<Record<string, string>> = {
 const PORTABLE_PRESENCE_ONLY: Readonly<Record<string, string>> = {
   "MedicationScheduleRevision.supersededByRevisionId":
     "travels as a position in the drug's own era list and is written against the id the era got",
+  "CoachConversation.workoutId":
+    "travels as the session's own key (source, start, source id) and is written against the id the restored workout got",
 };
 
 /** How a column is compared after a portable round trip, or why it is not. */
