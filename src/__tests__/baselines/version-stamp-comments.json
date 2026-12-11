@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2758,
-  "total": 8468,
+  "total": 8467,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -2611,7 +2611,7 @@
     "lib/rollups/measurement-coverage.ts": 1,
     "lib/rollups/measurement-read-wmy.ts": 4,
     "lib/rollups/measurement-read.ts": 10,
-    "lib/rollups/measurement-rollups.ts": 9,
+    "lib/rollups/measurement-rollups.ts": 8,
     "lib/rollups/mood-rollups.ts": 4,
     "lib/rollups/tiered-context.ts": 6,
     "lib/score-config/rows.ts": 1,
