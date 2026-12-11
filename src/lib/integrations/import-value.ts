@@ -24,6 +24,11 @@ export function importValue(n: number, places = 2): number {
     throw new RangeError(`importValue: places must be 0..6, got ${places}`);
   }
   const magnitude = Math.abs(n);
+  // From 2^53 up every double is a whole number, so there is nothing to
+  // round, and scaling one near the top of the range overflowed to
+  // Infinity. A finite value always comes back finite; a non-finite one
+  // comes back as it is, for the caller's range floor to refuse.
+  if (magnitude >= 2 ** 53) return n;
   const text = String(magnitude);
   const scale = 10 ** places;
   // A value printed in exponent form is below a millionth or beyond 1e21;
