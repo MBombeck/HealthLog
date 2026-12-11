@@ -95,6 +95,15 @@ export const MAINTENANCE_DISCOVERY: readonly BootDiscovery[] = [
         await import("@/lib/jobs/wearable-cycle-repair")
       ).enqueueBootTimeWearableCycleRepair(),
   },
+  // Health Connect workouts whose stored code decides its numbering, until
+  // each carries it; a boot with none costs one query.
+  {
+    name: "health-connect-exercise-type-repair",
+    run: async () =>
+      (
+        await import("@/lib/jobs/health-connect-exercise-type-repair")
+      ).enqueueBootTimeHealthConnectExerciseTypeRepair(),
+  },
   // Demo deploys only: a refresh the worker missed at its hour (a deploy, a
   // restart). Anywhere else it returns before its first query.
   {

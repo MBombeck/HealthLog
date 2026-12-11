@@ -165,3 +165,50 @@ export function mapHealthConnectSportType(
       : exerciseType;
   return ANDROIDX_SPORT[code] ?? "other";
 }
+
+/** Every code the platform defines, `UNKNOWN` (0) included. */
+const PLATFORM_CODES: ReadonlySet<number> = new Set([
+  0,
+  ...Object.keys(PLATFORM_TO_ANDROIDX).map(Number),
+]);
+
+/**
+ * Every `EXERCISE_TYPE_*` constant the Jetpack client defines. Each platform
+ * value has its Jetpack twin and the client has no constant without one, so
+ * the twins plus `OTHER_WORKOUT` are the whole set (checked against
+ * `ExerciseSessionRecord.kt` in the test).
+ */
+const ANDROIDX_CODES: ReadonlySet<number> = new Set([
+  0,
+  ...Object.values(PLATFORM_TO_ANDROIDX),
+]);
+
+/**
+ * The numbering a stored code must have come in, judged from the code alone,
+ * or null when both numberings define it.
+ *
+ * The Jetpack client hands an app only the constants it defines (a platform
+ * value it does not know becomes `OTHER_WORKOUT`), and an export holds only
+ * platform values, which end at 61. So a code only Jetpack defines (walking
+ * 79, pool swimming 74, strength training 70, ...) came through the sync, and
+ * a code only the platform defines (1, 3, 6, ...) came from an export. A code
+ * both define names a different sport in each (platform 56 is wheelchair,
+ * Jetpack 56 is running) and stays undecided: the row holds nothing else that
+ * tells the two paths apart.
+ */
+export function decisiveHealthConnectScheme(
+  code: number,
+): HcExerciseTypeScheme | null {
+  const platform = PLATFORM_CODES.has(code);
+  const androidx = ANDROIDX_CODES.has(code);
+  if (androidx && !platform) return "androidx";
+  if (platform && !androidx) return "platform";
+  return null;
+}
+
+/** Every code {@link decisiveHealthConnectScheme} decides, ascending. */
+export function decisiveHealthConnectCodes(): number[] {
+  return [...new Set([...PLATFORM_CODES, ...ANDROIDX_CODES])]
+    .filter((code) => decisiveHealthConnectScheme(code) !== null)
+    .sort((a, b) => a - b);
+}
