@@ -91,7 +91,7 @@ The relay is off until an admin turns it on, and the server asks once.
    the switch **Offer to this server's users** on the **HealthLog push relay**
    card in **Admin > Push and channels**, which is also where you change your
    answer later; the card lists what the relay sees and what it does not
-   under **What the relay sees**, with links to the full privacy notice and
+   under **The relay sees**, with links to the full privacy notice and
    the terms.
 3. Your server creates its instance key, stores it encrypted, and registers
    with the relay. The answer counts as yes only once that registration
