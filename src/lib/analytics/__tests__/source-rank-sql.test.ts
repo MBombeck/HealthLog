@@ -53,13 +53,19 @@ describe("canonicalMeasurementsCte / canonicalMeasurementsFrom", () => {
     // Every other read adds the pick: an uncorrelated NOT IN over the
     // window's EXTERNAL day-sum rows, a second scan but never a join.
     const cte = canonicalMeasurementsCte(RANK, NINETY_DAYS);
-    expect(cte.match(/FROM measurements\b/g) ?? []).toHaveLength(2);
+    // The pick reads twice: the scope's span, then the whole local days
+    // around it.
+    expect(cte.match(/FROM measurements\b/g) ?? []).toHaveLength(3);
     expect(cte).toContain(`'EXTERNAL'::"measurement_source"`);
     // One FIRST_VALUE for the source pick, one for the day-total winner of
     // the token pick.
     expect(cte.match(/FIRST_VALUE\(/g) ?? []).toHaveLength(2);
     expect(typed.match(/FIRST_VALUE\(/g) ?? []).toHaveLength(1);
-    expect(cte).not.toMatch(/\bJOIN\b|DISTINCT ON/);
+    expect(typed).not.toMatch(/\bJOIN\b|DISTINCT ON/);
+    expect(cte).not.toMatch(/DISTINCT ON/);
+    // The only joins are the pick's one-row lookups: the scope's bounds per
+    // user and the user's zone, never a join against the readings.
+    expect(cte.match(/\bJOIN\s+\w+/g)).toEqual(["JOIN bounds", "JOIN users"]);
   });
 
   it("binds the user id as $1 and scopes the scan to the window", () => {

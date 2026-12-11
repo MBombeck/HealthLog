@@ -93,7 +93,10 @@ async function pickDaySource(
   const kept =
     metricKey === null || !isSourceRankedType(type) || rows.length === 0
       ? // No ladder: every source counts, one EXTERNAL token an hour (#1940).
-        keepOneExternalWriterPerHour(rows.map((r) => ({ ...r, type })))
+        keepOneExternalWriterPerHour(
+          rows.map((r) => ({ ...r, type })),
+          (d) => userDayKey(d, timeZone),
+        )
       : pickCanonicalSourceRows(
           rows.map((r) => ({ ...r, type })),
           metricKey,

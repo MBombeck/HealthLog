@@ -23,6 +23,7 @@ import { readActivityDays } from "@/lib/analytics/score/activity-read";
 import { readLocalDailyStats } from "@/lib/day/daily-stats";
 import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
 import { readHourCells } from "@/lib/measurements/dense-bucket-read";
+import { localDayWindow } from "@/lib/tz/local-day";
 import { readDayAggregates } from "@/lib/measurements/day-aggregates";
 import { readLiveBuckets } from "@/lib/measurements/daily-series-read";
 import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
@@ -377,5 +378,133 @@ describe("migration 0670", () => {
       select: { readingMinValue: true, sumValue: true },
     });
     expect(refolded).toEqual({ readingMinValue: 3000, sumValue: 3000 });
+  });
+});
+
+describe("a day total meets the local day it names", () => {
+  /** Raw batch entries for one bridge: `[instant, value, externalId]`. */
+  async function send(
+    auth: BearerFixture,
+    entries: Array<[Date, number, string]>,
+  ) {
+    const res = await callRoute(batchMeasurements, {
+      method: "POST",
+      route: "/api/measurements/batch",
+      body: {
+        entries: entries.map(([at, value, externalId]) => ({
+          hkIdentifier: "HKQuantityTypeIdentifierStepCount",
+          value,
+          unit: "count",
+          startDate: at.toISOString(),
+          endDate: at.toISOString(),
+          externalId,
+        })),
+      },
+      auth,
+    });
+    expect(res.status).toBeLessThan(300);
+  }
+
+  /** One sample per local hour of `date`, at half past. */
+  function localHours(tz: string, date: string, value: number, prefix: string) {
+    const { dayStart, dayEnd } = localDayWindow(date, tz);
+    const out: Array<[Date, number, string]> = [];
+    for (let t = dayStart.getTime(); t < dayEnd.getTime(); t += 3_600_000) {
+      out.push([new Date(t + 1_800_000), value, `${prefix}-${date}-${t}`]);
+    }
+    return out;
+  }
+
+  /** Reaches back over the daylight-saving change of 25 Oct. */
+  const ZONE_FROM = new Date("2026-10-01T00:00:00.000Z");
+
+  /** The local-day totals on the live readers, and the rollup's window sum. */
+  async function read(tz: string, days: string[]) {
+    await prisma.user.update({ where: { id: userId }, data: { timezone: tz } });
+    await recomputeUserRollups(userId, { from: ZONE_FROM, to: WINDOW_TO });
+    const local = await readLocalDailyStats({
+      userId,
+      types: ["ACTIVITY_STEPS"],
+      from: ZONE_FROM,
+      to: WINDOW_TO,
+      tz,
+      priorityJson: null,
+    });
+    const aggregates = await readDayAggregates({
+      userId,
+      type: "ACTIVITY_STEPS",
+      since: ZONE_FROM,
+      timeZone: tz,
+      sourcePriority: null,
+    });
+    const month = await readCanonicalRollupBuckets({
+      userId,
+      type: "ACTIVITY_STEPS",
+      granularity: "MONTH",
+      from: new Date("2026-10-01T00:00:00.000Z"),
+      to: WINDOW_TO,
+      userPriorityJson: null,
+    });
+    const byDay = days.map((d) => ({
+      day: d,
+      local: local.get("ACTIVITY_STEPS")?.get(d) ?? NaN,
+      aggregates: aggregates.find((a) => a.day === d)?.sum ?? NaN,
+    }));
+    const rollupTotal = month.reduce((t, b) => t + (b.sumValue ?? 0), 0);
+    return { byDay, rollupTotal };
+  }
+
+  it.each([
+    ["UTC+1", "Europe/Berlin"],
+    ["UTC-8", "America/Los_Angeles"],
+  ])(
+    "%s: the day total competes with that local day only",
+    async (_label, tz) => {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { timezone: tz },
+      });
+      // A's total of 10 Nov, stored in its last local minute (west of UTC the
+      // next UTC day).
+      await send(first, [
+        [
+          new Date(localDayWindow(DAY, tz).dayEnd.getTime() - 60_000),
+          10_000,
+          `stats:HKQuantityTypeIdentifierStepCount:${DAY}`,
+        ],
+      ]);
+      // B's hours of 10 and 11 Nov; 11 Nov has no day total and stays whole.
+      await send(second, [
+        ...localHours(tz, DAY, 400, "b"),
+        ...localHours(tz, "2026-11-11", 300, "b"),
+      ]);
+      const { byDay, rollupTotal } = await read(tz, [DAY, "2026-11-11"]);
+      expect(byDay).toEqual([
+        { day: DAY, local: 10_000, aggregates: 10_000 },
+        { day: "2026-11-11", local: 24 * 300, aggregates: 24 * 300 },
+      ]);
+      // The rollup folds the same rows, whatever UTC days they fall on.
+      expect(rollupTotal).toBe(10_000 + 24 * 300);
+    },
+  );
+
+  it("counts all 25 hours of a daylight-saving fall-back day", async () => {
+    const tz = "Europe/Berlin";
+    const day = "2026-10-25";
+    const hours = localHours(tz, day, 400, "b");
+    expect(hours).toHaveLength(25);
+    await prisma.user.update({ where: { id: userId }, data: { timezone: tz } });
+    await send(first, [
+      [
+        new Date(localDayWindow(day, tz).dayEnd.getTime() - 60_000),
+        9_800,
+        `stats:HKQuantityTypeIdentifierStepCount:${day}`,
+      ],
+    ]);
+    await send(second, hours);
+    // 25 x 400 = 10 000 beats 9 800; a 24-hour day would have lost.
+    const { byDay, rollupTotal } = await read(tz, [day]);
+    expect(byDay).toEqual([{ day, local: 10_000, aggregates: 10_000 }]);
+    expect(rollupTotal).toBe(10_000);
   });
 });

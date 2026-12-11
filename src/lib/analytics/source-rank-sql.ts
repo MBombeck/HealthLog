@@ -296,12 +296,22 @@ export function canonicalMeasurementsFrom(
  * overwrites as the day runs); that row sits in one hour and stands for all
  * of them, so an hourly contest let it win its own hour while another
  * token's samples kept the other 23, and the day read almost twice. So on a
- * UTC day where any token sends such a row, the day is decided at day level:
+ * day where any token sends such a row, the day is decided at day level:
  * every day-total token competes with its whole day, and the hourly tokens
  * compete together as one writer (their per-hour winners, summed). The
  * larger wins, for the same reason as within an hour; a tie goes to the day
  * total, then to the smaller token id. A day total is never added to another
  * token's hours. Days without a day total stay per hour.
+ *
+ * The day of that contest is the LOCAL day the row names, not a UTC day: a
+ * day total belongs to the date in its external id, wherever its instant
+ * lies (it is stored at the end of the day, which west of UTC is the next
+ * UTC day), and an hourly reading belongs to the local day of its own zone,
+ * or the account's when it has none. So a contest covers the 24 hours of a
+ * local day, 23 or 25 on a daylight-saving change, in every zone. The
+ * contest reads whole local days, whatever part of them the reader's scope
+ * cuts: it widens the scope's span by two days on either side, so a refold
+ * of one UTC day and a local-day view decide a day the same way.
  *
  * The hour is the UTC hour, which is the same hour on the local clock in
  * every zone with a whole-hour offset, so the rollup tier (UTC days) and the
@@ -324,6 +334,8 @@ const ALIAS = /^[a-z_]+$/;
  * aggregate (`...:<YYYY-MM-DD>T<HH>`) does not match. A closed literal.
  */
 const DAY_TOTAL_ID_SQL = `'^stats:.+:[0-9]{4}-[0-9]{2}-[0-9]{2}$'`;
+/** The named date of a day total, `NULL` for any other external id. */
+const DAY_TOTAL_DATE_SQL = `'^stats:.+:([0-9]{4}-[0-9]{2}-[0-9]{2})$'`;
 
 /** The summed day types as SQL enum literals, asserted before the splice. */
 const SUMMED_TYPE_LIST = [...CUMULATIVE_HK_TYPES]
@@ -362,6 +374,18 @@ export function oneExternalWriterPerHourSql(opts: {
     OR ${a}."ingest_token_id" IS NULL
     OR ${a}."type" NOT IN (${types})
     OR (${a}."type", ${hour}, ${a}."ingest_token_id") NOT IN (
+      WITH bounds AS (
+        SELECT ${a}."user_id",
+          MIN(${a}."measured_at") - interval '2 days' AS lo,
+          MAX(${a}."measured_at") + interval '2 days' AS hi
+        FROM measurements ${a}
+        WHERE ${opts.scope}
+          AND ${a}."deleted_at" IS NULL
+          AND ${a}."source" = 'EXTERNAL'::"measurement_source"
+          AND ${a}."ingest_token_id" IS NOT NULL
+          AND ${a}."type" IN (${types})
+        GROUP BY 1
+      )
       SELECT z."type", z.hour, z.token
       FROM (
         SELECT y.*,
@@ -390,12 +414,28 @@ export function oneExternalWriterPerHourSql(opts: {
                 OVER (PARTITION BY w."type", w.day, w.token) AS day_total
             FROM (
               SELECT ${a}."type", ${hour} AS hour,
-                date_trunc('day', ${a}."measured_at") AS day,
+                -- The local day: a day total's named date, else the
+                -- reading's own zone or the account's.
+                COALESCE(
+                  substring(${a}."external_id" from ${Prisma.raw(DAY_TOTAL_DATE_SQL)}),
+                  -- readingWallSql's wall clock, with the account zone read
+                  -- from the row's user instead of a bound value.
+                  to_char(
+                    timezone(
+                      COALESCE(${a}."time_zone", u."timezone"),
+                      timezone('UTC', ${a}."measured_at")
+                    ),
+                    'YYYY-MM-DD'
+                  )
+                ) AS day,
                 ${a}."ingest_token_id" AS token,
                 SUM(${a}."value") AS total,
                 BOOL_OR(COALESCE(${a}."external_id" ~ ${Prisma.raw(DAY_TOTAL_ID_SQL)}, false)) AS has_day_row
               FROM measurements ${a}
-              WHERE ${opts.scope}
+              JOIN bounds b ON b."user_id" = ${a}."user_id"
+              JOIN users u ON u."id" = ${a}."user_id"
+              WHERE ${a}."measured_at" >= b.lo
+                AND ${a}."measured_at" <= b.hi
                 AND ${a}."deleted_at" IS NULL
                 AND ${a}."source" = 'EXTERNAL'::"measurement_source"
                 AND ${a}."ingest_token_id" IS NOT NULL
