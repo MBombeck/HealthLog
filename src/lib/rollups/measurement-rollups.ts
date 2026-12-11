@@ -45,7 +45,11 @@ import {
   weightedHourMeanSql,
 } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
-import { oneExternalWriterPerHourText } from "@/lib/analytics/source-rank-sql";
+import {
+  competesPerLocalDay,
+  oneExternalWriterPerHourText,
+  withCompetingDays,
+} from "@/lib/analytics/source-rank-sql";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import type {
   MeasurementType,
@@ -281,9 +285,12 @@ export async function recomputeBucketsForMeasurement(
   type: MeasurementType,
   measuredAt: Date,
 ): Promise<void> {
-  // DAY pass — synchronous. Pull the rollup for the affected day
-  // and upsert it. The aggregate is scoped to the single day so the
-  // SQL is bounded even for users with multi-year history.
+  // A summed type's write reaches the neighbouring UTC days too.
+  if (competesPerLocalDay(type)) {
+    return recomputeBucketsForKeys(userId, [{ type, measuredAt }]);
+  }
+  // DAY pass — synchronous, scoped to the one affected day so the SQL is
+  // bounded even for users with multi-year history.
   const dayStart = startOfUtcDay(measuredAt);
   const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
   const rows = await runRollupAggregate({
@@ -310,16 +317,9 @@ export async function recomputeBucketsForMeasurement(
     await persistRollupRows(userId, "DAY", rows, null);
   }
 
-  // WEEK / MONTH / YEAR — enqueue. Each granularity covers a range
-  // around the affected day so the worker only re-aggregates the
-  // bucket(s) the write could have changed.
-  //
-  // v1.4.38 — the three `enqueueRollupRecompute` calls are independent
-  // (different singletonKey per granularity inside `enqueueRollupRecompute`)
-  // so fan them out via `Promise.all` instead of sequencing them with
-  // `await`. Halves the post-write critical path on every measurement
-  // create / update / delete; matters on iOS batch imports that fire
-  // hundreds of hooks back-to-back.
+  // WEEK / MONTH / YEAR — enqueue, each over the bucket(s) the write could
+  // have changed. The three sends are independent (one singletonKey per
+  // granularity), so they run side by side on the post-write path.
   await Promise.all(
     ASYNC_GRANULARITIES.map((granularity) => {
       const { from, to } = bucketSpan(measuredAt, granularity);
@@ -368,7 +368,7 @@ export async function recomputeBucketsForKeys(
   // locks in (`persistRollupRows` sorts the same way), and chunked small, so
   // a keyed refold racing the full fold or another refold holds a short,
   // deterministic slice and waits rather than interleaving lock orders.
-  const keys = collapseToTypeDayKeys(rows).sort((a, b) =>
+  const keys = collapseToTypeDayKeys(withCompetingDays(rows)).sort((a, b) =>
     a.type !== b.type
       ? a.type < b.type
         ? -1
@@ -396,7 +396,7 @@ export async function enqueueBucketsForKeys(
   userId: string,
   rows: Array<{ type: MeasurementType; measuredAt: Date }>,
 ): Promise<void> {
-  const keys = collapseToTypeDayKeys(rows);
+  const keys = collapseToTypeDayKeys(withCompetingDays(rows));
   for (const granularity of ALL_GRANULARITIES) {
     for (const run of bucketRuns(keys, granularity)) {
       await enqueueRollupRecompute({

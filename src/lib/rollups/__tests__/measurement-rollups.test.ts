@@ -97,6 +97,7 @@ import {
   recomputeBucketsForMeasurement,
   recomputeUserRollups,
 } from "../measurement-rollups";
+import { withCompetingDays } from "@/lib/analytics/source-rank-sql";
 import {
   _resetEnsureUserRollupsFreshInFlightForTests,
   ensureUserRollupsFresh,
@@ -174,6 +175,24 @@ describe("collapseToTypeDayKeys", () => {
 
   it("returns an empty array when given no entries", () => {
     expect(collapseToTypeDayKeys([])).toEqual([]);
+  });
+});
+
+describe("withCompetingDays", () => {
+  it("adds the UTC days on either side of a summed type's write", () => {
+    const at = new Date("2026-11-11T07:59:00.000Z");
+    const keys = collapseToTypeDayKeys(
+      withCompetingDays([
+        { type: "ACTIVITY_STEPS", measuredAt: at },
+        { type: "WEIGHT", measuredAt: at },
+      ]),
+    ).map((k) => `${k.type} ${k.measuredAt.toISOString().slice(0, 10)}`);
+    expect(keys.sort()).toEqual([
+      "ACTIVITY_STEPS 2026-11-10",
+      "ACTIVITY_STEPS 2026-11-11",
+      "ACTIVITY_STEPS 2026-11-12",
+      "WEIGHT 2026-11-11",
+    ]);
   });
 });
 
@@ -358,8 +377,12 @@ describe("recomputeBucketsForMeasurement", () => {
       new Date("2026-05-10T14:30:00.000Z"),
     );
 
-    expect(txExecuteRawUnsafe).toHaveBeenCalledTimes(1);
-    const [, ...params] = txExecuteRawUnsafe.mock.calls[0];
+    // A summed type refolds the UTC days on either side as well
+    // (`withCompetingDays`); the day's upsert carries the sum.
+    const upsert = txExecuteRawUnsafe.mock.calls.find((c) =>
+      String(c[0]).includes("ON CONFLICT"),
+    );
+    const [, ...params] = upsert!;
     expect(params[9]).toBe(12480);
     // mean × count algebraic equivalence — the writer carries SUM
     // directly because the aggregator computed it once. Asserting

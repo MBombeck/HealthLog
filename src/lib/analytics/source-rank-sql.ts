@@ -477,3 +477,43 @@ export function oneExternalWriterPerHourText(opts: {
   }
   return sql.text;
 }
+
+// ─── the UTC days a write reaches ────────────────────────────
+
+/*
+ * The UTC days a write of a summed type can change in the DAY rollup tier.
+ *
+ * Two `EXTERNAL` writers of a summed type compete per local day
+ * (`oneExternalWriterPerHourSql`), and a local day outside UTC spans two UTC
+ * days. A write on one of them can flip which writer keeps the day, and the
+ * readings that flip with it sit on the other UTC day, whose DAY bucket would
+ * otherwise keep them until the nightly audit.
+ */
+
+const COMPETING_DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Whether readings of `type` are decided per local day, across UTC days. */
+export function competesPerLocalDay(type: MeasurementType): boolean {
+  return CUMULATIVE_HK_TYPES.has(type);
+}
+
+/**
+ * The rows a refold must cover for a write: each row, and for a summed type
+ * the instants a day before and after it. A local day containing the written
+ * instant lies within a day of it on either side, so the two neighbours
+ * cover every UTC day it touches, in any whole-hour zone and on a 23- or
+ * 25-hour day.
+ */
+export function withCompetingDays(
+  rows: Array<{ type: MeasurementType; measuredAt: Date }>,
+): Array<{ type: MeasurementType; measuredAt: Date }> {
+  const out: Array<{ type: MeasurementType; measuredAt: Date }> = [];
+  for (const row of rows) {
+    out.push(row);
+    if (!competesPerLocalDay(row.type)) continue;
+    const at = row.measuredAt.getTime();
+    out.push({ type: row.type, measuredAt: new Date(at - COMPETING_DAY_MS) });
+    out.push({ type: row.type, measuredAt: new Date(at + COMPETING_DAY_MS) });
+  }
+  return out;
+}

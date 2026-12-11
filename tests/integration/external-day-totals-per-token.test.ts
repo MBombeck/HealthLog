@@ -508,3 +508,147 @@ describe("a day total meets the local day it names", () => {
     expect(rollupTotal).toBe(10_000);
   });
 });
+
+describe("a day total and the days around it", () => {
+  async function send(
+    auth: BearerFixture,
+    entries: Array<[Date, number, string]>,
+  ) {
+    const res = await callRoute(batchMeasurements, {
+      method: "POST",
+      route: "/api/measurements/batch",
+      body: {
+        entries: entries.map(([at, value, externalId]) => ({
+          hkIdentifier: "HKQuantityTypeIdentifierStepCount",
+          value,
+          unit: "count",
+          startDate: at.toISOString(),
+          endDate: at.toISOString(),
+          externalId,
+        })),
+      },
+      auth,
+    });
+    expect(res.status).toBeLessThan(300);
+  }
+
+  function localHours(tz: string, date: string, value: number, prefix: string) {
+    const { dayStart, dayEnd } = localDayWindow(date, tz);
+    const out: Array<[Date, number, string]> = [];
+    for (let t = dayStart.getTime(); t < dayEnd.getTime(); t += 3_600_000) {
+      out.push([new Date(t + 1_800_000), value, `${prefix}-${date}-${t}`]);
+    }
+    return out;
+  }
+
+  const FROM = new Date("2026-10-01T00:00:00.000Z");
+
+  /** The DAY tier as stored, one line per bucket and source. */
+  async function dayBuckets() {
+    const rows = await prisma.measurementRollup.findMany({
+      where: { userId, type: "ACTIVITY_STEPS", granularity: "DAY" },
+      select: { bucketStart: true, source: true, sumValue: true, count: true },
+      orderBy: [{ bucketStart: "asc" }, { source: "asc" }],
+    });
+    return rows.map(
+      (r) =>
+        `${r.bucketStart.toISOString()} ${r.source} ${r.sumValue} ${r.count}`,
+    );
+  }
+
+  async function localDays(tz: string, days: string[]) {
+    const local = await readLocalDailyStats({
+      userId,
+      types: ["ACTIVITY_STEPS"],
+      from: FROM,
+      to: WINDOW_TO,
+      tz,
+      priorityJson: null,
+    });
+    const aggregates = await readDayAggregates({
+      userId,
+      type: "ACTIVITY_STEPS",
+      since: FROM,
+      timeZone: tz,
+      sourcePriority: null,
+    });
+    return days.map((d) => ({
+      day: d,
+      local: local.get("ACTIVITY_STEPS")?.get(d) ?? NaN,
+      aggregates: aggregates.find((a) => a.day === d)?.sum ?? NaN,
+    }));
+  }
+
+  const CASES = [
+    ["UTC+1", "Europe/Berlin", DAY, "2026-11-11"],
+    ["UTC-8", "America/Los_Angeles", DAY, "2026-11-11"],
+    ["the fall-back day", "Europe/Berlin", "2026-10-25", "2026-10-26"],
+  ] as const;
+
+  it.each(CASES)(
+    "%s: the write refolds every UTC day the local day covers",
+    async (_label, tz, day, next) => {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { timezone: tz },
+      });
+      // B's hours first: the DAY tier then holds them on both UTC days.
+      await send(second, [
+        ...localHours(tz, day, 400, "b"),
+        ...localHours(tz, next, 300, "b"),
+      ]);
+      // A's larger total arrives later; only the write's own refold runs.
+      await send(first, [
+        [
+          new Date(localDayWindow(day, tz).dayEnd.getTime() - 60_000),
+          12_000,
+          `stats:HKQuantityTypeIdentifierStepCount:${day}`,
+        ],
+      ]);
+      const incremental = await dayBuckets();
+      await recomputeUserRollups(userId, { from: FROM, to: WINDOW_TO });
+      // The tier the writes left equals the one a full fold derives.
+      expect(incremental).toEqual(await dayBuckets());
+      const hours = localHours(tz, next, 300, "b").length;
+      const sum = (await dayBuckets()).reduce(
+        (t, line) => t + Number(line.split(" ")[2]),
+        0,
+      );
+      expect(sum).toBe(12_000 + hours * 300);
+      expect(await localDays(tz, [day, next])).toEqual([
+        { day, local: 12_000, aggregates: 12_000 },
+        { day: next, local: hours * 300, aggregates: hours * 300 },
+      ]);
+    },
+  );
+
+  it.each(CASES)(
+    "%s: a total stamped at the next local midnight counts on the day it names",
+    async (_label, tz, day, next) => {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { timezone: tz },
+      });
+      // HealthKit's day statistic ends at the exclusive next midnight.
+      await send(first, [
+        [
+          localDayWindow(next, tz).dayStart,
+          12_000,
+          `stats:HKQuantityTypeIdentifierStepCount:${day}`,
+        ],
+      ]);
+      await send(second, [
+        ...localHours(tz, day, 400, "b"),
+        ...localHours(tz, next, 300, "b"),
+      ]);
+      const incremental = await dayBuckets();
+      await recomputeUserRollups(userId, { from: FROM, to: WINDOW_TO });
+      expect(incremental).toEqual(await dayBuckets());
+      const hours = localHours(tz, next, 300, "b").length;
+      expect(await localDays(tz, [day, next])).toEqual([
+        { day, local: 12_000, aggregates: 12_000 },
+        { day: next, local: hours * 300, aggregates: hours * 300 },
+      ]);
+    },
+  );
+});
