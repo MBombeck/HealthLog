@@ -11,9 +11,30 @@ interface TelegramResponse {
   description?: string;
 }
 
-/** A callback button, or a button that opens a URL (`https` only). */
+/** A callback button, a button that opens a URL (`https` only), or a Mini App. */
 type TelegramInlineKeyboardButton =
-  { text: string; callback_data: string } | { text: string; url: string };
+  | { text: string; callback_data: string }
+  | { text: string; url: string }
+  | { text: string; web_app: { url: string } };
+
+export interface TelegramInlineKeyboard {
+  inline_keyboard: TelegramInlineKeyboardButton[][];
+}
+
+/**
+ * Persistent reply keyboard (the buttons under the input field).
+ *
+ * `is_persistent` keeps it on screen instead of collapsing into the keyboard
+ * icon, which is what makes the menu discoverable without the user knowing a
+ * slash command exists. Tapping a button sends its `text` as an ordinary
+ * message, so every label here IS a command the handler must answer.
+ */
+export interface TelegramReplyKeyboard {
+  keyboard: { text: string }[][];
+  resize_keyboard?: boolean;
+  is_persistent?: boolean;
+  input_field_placeholder?: string;
+}
 
 interface TelegramReplyMarkup {
   inline_keyboard: TelegramInlineKeyboardButton[][];
@@ -32,7 +53,8 @@ interface TelegramForceReply {
 
 interface SendMessageOptions {
   parseMode?: "HTML" | "MarkdownV2";
-  replyMarkup?: TelegramReplyMarkup | TelegramForceReply;
+  replyMarkup?:
+    TelegramReplyMarkup | TelegramReplyKeyboard | TelegramForceReply;
 }
 
 async function telegramApiRequest(
@@ -106,6 +128,41 @@ export async function sendTelegramMessage(
     return { ok: false, errorDescription: json.description };
   }
   const messageId = (json.result as { message_id?: number })?.message_id;
+  return { ok: true, messageId };
+}
+
+/**
+ * Rewrite an existing bot message in place (text + keyboard).
+ *
+ * The button menu navigates by editing one message rather than sending a new
+ * one per tap, so the chat keeps a single screen instead of a scroll of stale
+ * menus. A tap that changes nothing comes back as 400 "message is not
+ * modified" — the user got what they asked for, so it is not an error and does
+ * not warn.
+ */
+export async function editMessageText(
+  botToken: string,
+  chatId: string,
+  messageId: number,
+  text: string,
+  options: SendMessageOptions = {},
+): Promise<SendMessageResult> {
+  const json = await telegramApiRequest(botToken, "editMessageText", {
+    chat_id: chatId,
+    message_id: messageId,
+    text,
+    parse_mode: options.parseMode ?? "HTML",
+    ...(options.replyMarkup ? { reply_markup: options.replyMarkup } : {}),
+  });
+  if (!json.ok) {
+    const description = json.description ?? "edit_failed";
+    if (!description.includes("message is not modified")) {
+      getEvent()?.addWarning(
+        `[telegram] editMessageText failed: ${description}`,
+      );
+    }
+    return { ok: false, errorDescription: description };
+  }
   return { ok: true, messageId };
 }
 

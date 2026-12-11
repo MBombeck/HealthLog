@@ -192,6 +192,15 @@ const REASONS = {
    * second source of truth that can only be wrong.
    */
   wellKnown: "format fixed by an external specification",
+  /**
+   * Called by the clients that ship with the server, over a channel the
+   * contract does not describe: the Telegram Mini App bootstrap arrives with
+   * `initData` signed by the bot rather than with a session or a Bearer token,
+   * and a workout download answers with the provider's binary FIT bytes. A
+   * client reading the spec constructs neither.
+   */
+  shippedClientChannel:
+    "called by the shipped clients with a bot-signed payload or binary bytes",
 } as const;
 
 type ExemptionKind = keyof typeof REASONS;
@@ -209,6 +218,7 @@ interface Exemption {
  * a new verb has to justify it rather than inherit somebody else's reason.
  */
 const UNPUBLISHED: Readonly<Record<string, Exemption>> = {
+  "/api/auth/telegram": { kind: "shippedClientChannel", methods: ["POST"] },
   "/api/admin/ai-quality": { kind: "adminConsole", methods: ["GET"] },
   "/api/admin/ai-settings": { kind: "adminConsole", methods: ["GET", "PUT"] },
   "/api/admin/app-logs": { kind: "adminConsole", methods: ["GET"] },
@@ -483,6 +493,16 @@ describe("every route is published, unpublished, or retired", () => {
       undocumented,
       "these routes answer requests and no client can read what they answer with",
     ).toEqual([]);
+  });
+
+  it("every exemption states a reason that exists", () => {
+    // `REASONS` is keyed by kind and `ExemptionKind` is derived from it, so a
+    // typo in an entry fails here before it reaches the schema. Read as a
+    // value rather than only as a type, which keeps the table from being an
+    // unused binding.
+    for (const [path, exemption] of Object.entries(UNPUBLISHED)) {
+      expect(REASONS, path).toHaveProperty(exemption.kind);
+    }
   });
 
   it("the exemption list names routes that exist", () => {

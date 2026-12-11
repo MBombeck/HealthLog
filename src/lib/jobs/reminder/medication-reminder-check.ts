@@ -6,7 +6,6 @@
  */
 import {
   nextSlotHeldBySnooze,
-  SNOOZE_ANCHOR_INCLUDE,
   snoozeAnchor,
   snoozeHoldsSlot,
 } from "@/lib/medications/snooze-scope";
@@ -43,91 +42,42 @@ import {
   REMINDER_DEDUP_LOOKBACK_MS,
 } from "@/lib/notifications/reminder-dedup";
 import { getUserTodayBounds as getUserTodayBoundsUtil } from "@/lib/tz/local-day";
+import {
+  TRACKED_INTAKE_EVENT_WHERE,
+  TRACKED_INTAKE_WHERE,
+} from "@/lib/medications/intake-tracking";
+import { loadRemindableMedications } from "./remindable-medications";
 import { getWorkerPrisma, parseTimeToMinutes } from "./shared";
 import { cleanupScheduledTelegramDeletions } from "./telegram-deletion-cleanup";
-import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import {
-  LIVE_ERA_REVISION_ARGS,
   liveEraStart as liveEraStartOf,
   predatesMedication,
 } from "@/lib/medications/scheduling/live-era";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { resolveSnoozeMinutes } from "@/lib/validations/notification-prefs";
-import { isModuleEnabled } from "@/lib/modules/gate";
-import { getEvent } from "@/lib/logging/context";
 import {
   makeFormatters,
   type DateFormatPreference,
   type TimeFormatPreference,
 } from "@/lib/format-locale";
+import {
+  determineStartPhase,
+  getStartPhaseMessage,
+  reminderPhaseAnchor,
+} from "./reminder-start-phases";
+import { maybeSendEveningDigest } from "@/lib/telegram-digest";
+
+/** `YYYY-MM-DD` of an instant in the user's zone (local-day comparison). */
+function localDayKey(at: Date, timeZone: string): string {
+  return at.toLocaleDateString("sv-SE", { timeZone });
+}
 
 export interface ReminderCheckPayload {
   triggeredAt: string;
 }
 
 const getUserTodayBounds = getUserTodayBoundsUtil;
-
-/**
- * Every medication the tick may remind about, with its schedules, phase
- * config, live-era revisions and the owner's timezone and locale.
- *
- * Active only. As-needed (PRN) medications never remind: they carry zero
- * schedules anyway (the per-schedule loop would be a no-op), but the explicit
- * predicate keeps them out of the tick's per-medication intake reads
- * entirely. A medication with intake tracking off keeps its schedule rows as
- * a record, so it is excluded explicitly: no reminder on any channel and no
- * missed-dose placeholder (#1033). And none whose account is pending
- * deletion: that record is frozen until it is erased or given back.
- *
- * Nor any of a person who switched the Medications module off: no reminder
- * and no missed-dose placeholder while it is off, as the mood reminder does
- * for the Mood module. One module read per owner per tick.
- */
-async function loadRemindableMedications(
-  prisma: ReturnType<typeof getWorkerPrisma>,
-) {
-  const medications = await prisma.medication.findMany({
-    where: {
-      active: true,
-      asNeeded: false,
-      ...TRACKED_INTAKE_WHERE,
-      ...OWNED_BY_ACTIVE_ACCOUNT,
-    },
-    include: {
-      schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
-      phaseConfig: true,
-      scheduleRevisions: LIVE_ERA_REVISION_ARGS,
-      ...SNOOZE_ANCHOR_INCLUDE,
-      user: {
-        select: {
-          id: true,
-          timezone: true,
-          // Used to localise the reminder title / message / keyboard
-          // labels per user. Null falls back to the app default.
-          locale: true,
-          // How the slot time is spelled (`slotClock`).
-          timeFormat: true,
-          dateFormat: true,
-          // The snooze length the Telegram "Remind me later" button offers.
-          notificationPrefs: true,
-        },
-      },
-    },
-  });
-  const moduleOff = new Set<string>();
-  for (const userId of new Set(medications.map((med) => med.user.id))) {
-    if (!(await isModuleEnabled(userId, "medications"))) moduleOff.add(userId);
-  }
-  if (moduleOff.size > 0) {
-    getEvent()?.addMeta(
-      "medication_reminder.skipped_module_disabled",
-      moduleOff.size,
-    );
-  }
-  return medications.filter((med) => !moduleOff.has(med.user.id));
-}
 
 /**
  * The slot's clock time as the person reads it everywhere else in the app:
@@ -158,6 +108,80 @@ export { nextSlotHeldBySnooze, snoozeHoldsSlot };
  * Uses phase-based logic (GREEN/YELLOW/ORANGE/RED) to send one notification
  * per phase transition rather than every 15 minutes.
  */
+
+/**
+ * The rolling-interval anchor: the latest `takenAt` for this medication, read
+ * once per tick and only when a schedule on it is rolling (a calendar cadence
+ * ignores it). A failed read means "never logged", so a flaky DB suppresses
+ * no reminder.
+ */
+async function rollingAnchors(
+  prisma: ReturnType<typeof getWorkerPrisma>,
+  med: {
+    id: string;
+    user: { id: string };
+    schedules: { rollingIntervalDays: number | null }[];
+  },
+): Promise<{ hasRollingSchedule: boolean; lastIntakeAt: Date | null }> {
+  const hasRollingSchedule = med.schedules.some(
+    (s) => s.rollingIntervalDays !== null,
+  );
+  if (!hasRollingSchedule) return { hasRollingSchedule, lastIntakeAt: null };
+  const lastIntake = await prisma.medicationIntakeEvent.findFirst({
+    where: {
+      userId: med.user.id,
+      medicationId: med.id,
+      ...TRACKED_INTAKE_EVENT_WHERE,
+      // A tombstoned intake no longer anchors the next-due computation.
+      deletedAt: null,
+      takenAt: { not: null },
+    },
+    orderBy: [{ takenAt: "desc" }, { id: "desc" }],
+    select: { takenAt: true },
+  });
+  return { hasRollingSchedule, lastIntakeAt: lastIntake?.takenAt ?? null };
+}
+
+/** The slot a running snooze was set ahead of, read over every slot. */
+function heldSlotFor(input: {
+  med: { snoozedUntil: Date | null } & Parameters<typeof snoozeAnchor>[0];
+  schedules: Parameters<typeof buildCanonicalSchedule>[0][];
+  canonicalSchedules: ReturnType<typeof buildCanonicalSchedule>[];
+  occurrencesByScheduleId: Map<string, { at: Date; timeOfDay: string }[]>;
+  userTz: string;
+  now: Date;
+}): { snoozeRunning: boolean; heldNextWindowStart: Date | null } {
+  const {
+    med,
+    schedules,
+    canonicalSchedules,
+    occurrencesByScheduleId,
+    userTz,
+    now,
+  } = input;
+  const snoozeRunning =
+    med.snoozedUntil !== null && now.getTime() < med.snoozedUntil.getTime();
+  const heldNextWindowStart = snoozeRunning
+    ? nextSlotHeldBySnooze(
+        schedules.flatMap((schedule, index) => {
+          const canonicalSchedule = canonicalSchedules[index];
+          return (occurrencesByScheduleId.get(canonicalSchedule.id) ?? []).map(
+            (occurrence) =>
+              resolveSlotPhaseWindow(
+                schedule,
+                occurrence.timeOfDay,
+                canonicalSchedule.doseWindows ?? null,
+                occurrence.at,
+                userTz,
+              ),
+          );
+        }),
+        snoozeAnchor(med),
+      )
+    : null;
+  return { snoozeRunning, heldNextWindowStart };
+}
+
 export async function handleReminderCheck(
   jobs: Job<ReminderCheckPayload>[],
 ): Promise<JobOutcome> {
@@ -167,24 +191,23 @@ export async function handleReminderCheck(
     try {
       recordReminderCheck();
       const now = new Date();
-
       // Clean up expired scheduled Telegram message deletions
       await cleanupScheduledTelegramDeletions();
-
       // Clean up expired snoozes
       await prisma.medication.updateMany({
-        where: { snoozedUntil: { lt: now }, ...OWNED_BY_ACTIVE_ACCOUNT },
+        where: {
+          snoozedUntil: { lt: now },
+          ...TRACKED_INTAKE_WHERE,
+          ...OWNED_BY_ACTIVE_ACCOUNT,
+        },
         data: { snoozedUntil: null },
       });
-
       const medications = await loadRemindableMedications(prisma);
-
       // The per-slot facts the tick already emits as wide-event meta, counted
       // so the run's outcome carries them as scalars.
       let missedDosesMinted = 0;
       let notificationsDispatched = 0;
       let notificationsFailed = 0;
-
       for (const med of medications) {
         const userTz = med.user.timezone || DEFAULT_TIMEZONE;
         const { start: todayStart, end: todayEnd } = getUserTodayBounds(
@@ -198,7 +221,6 @@ export async function handleReminderCheck(
         const reminderOccurrenceStart = new Date(
           todayStart.getTime() - 48 * 60 * 60 * 1000,
         );
-
         // v1.7.0 code-correctness M4 — fetch today's intake events so a
         // logged dose suppresses the reminder for the SLOT it belongs to,
         // not a positional running counter. The pre-v1.7 code suppressed
@@ -265,43 +287,20 @@ export async function handleReminderCheck(
             ? [event.takenAt]
             : [],
         );
-
         const phaseConfig = med.phaseConfig ?? DEFAULT_PHASE_CONFIG;
-
         // Each anchored or attributed action can suppress only one schedule
         // row, including when separate rows emit at the same instant.
         const claimedAnchoredActionIndexes = new Set<number>();
         const claimedTakenDoseIndexes = new Set<number>();
-
         const sortedSchedules = [...med.schedules].sort((a, b) =>
           a.windowStart.localeCompare(b.windowStart),
         );
-
         // The latest `takenAt` for this medication, once per tick and only
         // when a schedule on it is rolling: the recurrence engine needs
         // `lastIntakeAt` for a rolling cadence, a calendar one ignores it.
         // Failures read as "never logged", so a flaky DB does not
         // suppress reminders.
-        const hasRollingSchedule = med.schedules.some(
-          (s) => s.rollingIntervalDays !== null,
-        );
-        let lastIntakeAt: Date | null = null;
-        if (hasRollingSchedule) {
-          const lastIntake = await prisma.medicationIntakeEvent.findFirst({
-            where: {
-              userId: med.user.id,
-              medicationId: med.id,
-              // v1.7.0 sync — a tombstoned intake no longer anchors the
-              // rolling-interval next-due computation.
-              deletedAt: null,
-              takenAt: { not: null },
-            },
-            orderBy: [{ takenAt: "desc" }, { id: "desc" }],
-            select: { takenAt: true },
-          });
-          lastIntakeAt = lastIntake?.takenAt ?? null;
-        }
-
+        const { lastIntakeAt } = await rollingAnchors(prisma, med);
         const canonicalSchedules = sortedSchedules.map(buildCanonicalSchedule);
         const recurrenceCtx = buildRecurrenceContext({
           medication: med,
@@ -319,7 +318,6 @@ export async function handleReminderCheck(
             ),
           ]),
         );
-
         // Attribute every action against one medication-wide pool. Each
         // schedule still mints its own cadence-aware bands, preserving its
         // late-tail shape, while the attribution primitive resolves overlaps
@@ -382,31 +380,14 @@ export async function handleReminderCheck(
             : null;
         });
 
-        // The slot a running snooze was set ahead of, if any (see
-        // `nextSlotHeldBySnooze`), read over every slot of the medication.
-        const snoozeRunning =
-          med.snoozedUntil !== null &&
-          now.getTime() < med.snoozedUntil.getTime();
-        const heldNextWindowStart = snoozeRunning
-          ? nextSlotHeldBySnooze(
-              sortedSchedules.flatMap((schedule, index) => {
-                const canonicalSchedule = canonicalSchedules[index];
-                return (
-                  occurrencesByScheduleId.get(canonicalSchedule.id) ?? []
-                ).map((occurrence) =>
-                  resolveSlotPhaseWindow(
-                    schedule,
-                    occurrence.timeOfDay,
-                    canonicalSchedule.doseWindows ?? null,
-                    occurrence.at,
-                    userTz,
-                  ),
-                );
-              }),
-              snoozeAnchor(med),
-            )
-          : null;
-
+        const { heldNextWindowStart } = heldSlotFor({
+          med,
+          schedules: sortedSchedules,
+          canonicalSchedules,
+          occurrencesByScheduleId,
+          userTz,
+          now,
+        });
         for (
           let scheduleIndex = 0;
           scheduleIndex < sortedSchedules.length;
@@ -417,7 +398,6 @@ export async function handleReminderCheck(
           const scheduleOccurrences =
             occurrencesByScheduleId.get(canonicalSchedule.id) ?? [];
           if (scheduleOccurrences.length === 0) continue;
-
           // Each `timesOfDay` entry is its own slot with its own phase bounds;
           // logged-dose suppression uses the dose bands of intake attribution.
           // A schedule without `timesOfDay` emits one slot at `windowStart`
@@ -436,7 +416,6 @@ export async function handleReminderCheck(
               ? [...schedule.timesOfDay]
               : [schedule.windowStart]
           ).sort((a, b) => parseTimeToMinutes(a) - parseTimeToMinutes(b));
-
           for (const slotTime of slotTimes) {
             // Dedup key time-of-day: "" for a legacy single-window
             // schedule (byte-stable against pre-v1.7 rows), else the
@@ -473,20 +452,25 @@ export async function handleReminderCheck(
                   phaseConfig,
                   windowDuration,
                 );
-                const currentPhase = determinePhase(
-                  minutesToEnd,
-                  minutesFromStart,
-                  thresholds,
-                );
+                // Local fork — REMINDER_PHASE_ANCHOR. Upstream anchors the
+                // phases to the span END (a 22:00–23:59 dose reminded at
+                // 22:59); "start" anchors them to the dose time itself.
+                const startAnchored = reminderPhaseAnchor() === "start";
+                const elapsedMinutes = minutesFromStart;
+                const currentPhase = startAnchored
+                  ? determineStartPhase(elapsedMinutes)
+                  : determinePhase(minutesToEnd, minutesFromStart, thresholds);
                 return currentPhase
                   ? {
                       slotScheduledFor: occurrence.at,
                       windowStart: phaseWindow.start,
                       minutesToEnd,
+                      elapsedMinutes,
                       currentPhase,
-                      followUp:
-                        currentPhase !==
-                        openingPhase(thresholds, windowDuration),
+                      followUp: startAnchored
+                        ? currentPhase !== "GREEN"
+                        : currentPhase !==
+                          openingPhase(thresholds, windowDuration),
                     }
                   : null;
               })
@@ -495,15 +479,24 @@ export async function handleReminderCheck(
                 (a, b) =>
                   b.slotScheduledFor.getTime() - a.slotScheduledFor.getTime(),
               )[0];
-            if (!phaseCandidate) continue;
+            if (!phaseCandidate) {
+              console.warn(
+                `REMINDER_DEBUG no-phase med=${med.name} slot=${slotTime} now=${now.toISOString()}`,
+              );
+              continue;
+            }
 
             const {
               slotScheduledFor,
               windowStart,
               minutesToEnd,
+              elapsedMinutes,
               currentPhase,
               followUp,
             } = phaseCandidate;
+            console.warn(
+              `REMINDER_DEBUG phase med=${med.name} slot=${slotTime} phase=${currentPhase} elapsed=${Math.round(elapsedMinutes)} scheduledFor=${slotScheduledFor.toISOString()}`,
+            );
             const slotInstant = slotScheduledFor.getTime();
             // Not owed: before the live era, or before the medication existed.
             const early = predatesMedication(slotScheduledFor, med, rolling);
@@ -513,7 +506,6 @@ export async function handleReminderCheck(
             ) {
               continue;
             }
-
             // Skips and retained USER_PIN takes bind to the nearest canonical
             // anchor inside the dose-history epsilon. A released pin has
             // scheduledFor === takenAt and is deliberately ad-hoc, so it was
@@ -533,6 +525,9 @@ export async function handleReminderCheck(
             }
             if (anchoredActionIdx >= 0) {
               claimedAnchoredActionIndexes.add(anchoredActionIdx);
+              console.warn(
+                `REMINDER_DEBUG skip-anchored med=${med.name} slot=${slotTime}`,
+              );
               continue;
             }
 
@@ -557,11 +552,26 @@ export async function handleReminderCheck(
                 matchedIdx = li;
               }
             }
+            // Local fork — a take only suppresses the reminder of a slot on
+            // ITS OWN local day. Upstream pooled the bands of the whole
+            // lookback window, so yesterday's 22:00 take matched today's
+            // 22:00 band and silenced the evening reminder for a dose nobody
+            // had taken yet (the "Метформин never reminded" case).
             if (matchedIdx >= 0) {
-              claimedTakenDoseIndexes.add(matchedIdx);
-              continue;
+              const takenInstant = takenDoseInstants[matchedIdx];
+              const sameLocalDay =
+                localDayKey(takenInstant, userTz) ===
+                localDayKey(slotScheduledFor, userTz);
+              console.warn(
+                `REMINDER_DEBUG skip-taken med=${med.name} slot=${slotTime} takenAt=${takenInstant.toISOString()} sameDay=${sameLocalDay}`,
+              );
+              if (sameLocalDay) {
+                claimedTakenDoseIndexes.add(matchedIdx);
+                continue;
+              }
+              matchedIdx = -1;
+              matchedDist = Infinity;
             }
-
             // A snooze answers the reminder of the slot that was open when it
             // was set, so it holds only slots whose window had opened by then,
             // or, set while none was open, the next slot to open.
@@ -579,6 +589,9 @@ export async function handleReminderCheck(
                 heldNextWindowStart,
               )
             ) {
+              console.warn(
+                `REMINDER_DEBUG skip-snooze med=${med.name} slot=${slotTime}`,
+              );
               continue;
             }
 
@@ -594,7 +607,6 @@ export async function handleReminderCheck(
                 timeZone: userTz,
               }),
             });
-
             if (sendsMedicationReminders(med, { now, timeZone: userTz })) {
               const claimed = await claimNotificationEvent(prisma, {
                 recordUserId: med.user.id,
@@ -602,12 +614,14 @@ export async function handleReminderCheck(
                 dedupKey: dedupReason,
                 since: new Date(now.getTime() - REMINDER_DEDUP_LOOKBACK_MS),
               });
+              console.warn(
+                `REMINDER_DEBUG claim med=${med.name} key=${dedupReason} claimed=${claimed}`,
+              );
               if (!claimed) continue;
             }
 
             const doseInfo = schedule.dose ?? med.dose;
             const timeWindow = slotClock(slotScheduledFor, userTz, med.user);
-
             // RED phase: create missed intake event for this slot.
             if (currentPhase === "RED") {
               // v1.8.2 — gate the missed-dose mint through the shared
@@ -637,7 +651,6 @@ export async function handleReminderCheck(
                     source: "REMINDER",
                   },
                 });
-
                 missedDosesMinted++;
                 evt.addMeta("missed_dose", `${med.name}:${slotTime}`);
               }
@@ -652,24 +665,30 @@ export async function handleReminderCheck(
             // the only place that knows whether an APNs send was on the table.
             if (sendsMedicationReminders(med, { now, timeZone: userTz })) {
               const recipientLocale = await resolveJobLocale(med.user.locale);
-              const { title, message } = getPhaseMessage(
-                currentPhase,
-                med.name,
-                doseInfo,
-                timeWindow(recipientLocale),
-                Math.ceil(minutesToEnd),
-                recipientLocale,
-              );
-              const renderForRecipient = (locale: Locale) =>
-                getPhaseMessage(
-                  currentPhase,
-                  med.name,
-                  doseInfo,
-                  timeWindow(locale),
-                  Math.ceil(minutesToEnd),
-                  locale,
-                );
-
+              // Local fork — the start-anchored ladder has its own copy
+              // ("пора принять", "ещё не отмечено", …) instead of the
+              // upstream "окно закроется через N мин" wording.
+              const startAnchoredCopy = reminderPhaseAnchor() === "start";
+              const phaseCopy = (locale: Locale) =>
+                startAnchoredCopy
+                  ? getStartPhaseMessage(
+                      currentPhase,
+                      med.name,
+                      doseInfo,
+                      timeWindow(locale),
+                      elapsedMinutes,
+                      locale,
+                    )
+                  : getPhaseMessage(
+                      currentPhase,
+                      med.name,
+                      doseInfo,
+                      timeWindow(locale),
+                      Math.ceil(minutesToEnd),
+                      locale,
+                    );
+              const { title, message } = phaseCopy(recipientLocale);
+              const renderForRecipient = (locale: Locale) => phaseCopy(locale);
               const keyboard = getPhaseKeyboard(
                 currentPhase,
                 med.id,
@@ -679,12 +698,10 @@ export async function handleReminderCheck(
 
               // The slot as ISO 8601: the iOS snooze pins to it.
               const scheduledAtIso = slotScheduledFor.toISOString();
-
               evt.addMeta(
                 "notification_phase",
                 `${currentPhase}:${med.name}:${slotTime}`,
               );
-
               try {
                 await dispatchNotification({
                   eventType: "MEDICATION_REMINDER",
@@ -735,7 +752,11 @@ export async function handleReminderCheck(
           }
         }
       }
-
+      // Local fork — the 23:00 "всё принято" digest. Lives inside this tick
+      // because it already runs every 15 minutes and already cleans up the
+      // scheduled Telegram deletions; a second scheduler would only add a
+      // window in which the two disagree.
+      if (process.env.TELEGRAM_BOT_TOKEN) await maybeSendEveningDigest(now);
       return jobDone({
         medications: medications.length,
         missed_doses_minted: missedDosesMinted,

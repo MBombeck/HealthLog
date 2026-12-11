@@ -76,7 +76,14 @@ describe("proxy.ts blob preview CSP (#787)", () => {
     // 'self', never 'none': the blob: preview inherits this policy, and
     // WebKit applies the inherited frame-ancestors to the preview's own
     // parent, so 'none' blanks every PDF preview in Safari.
-    expect(directive(csp, "frame-ancestors")).toEqual(["'self'"]);
+    // Local fork: a Telegram Mini App opens inside Telegram Desktop's web
+    // client, which frames the app from web.telegram.org. The two hosts are the
+    // only widening; every other origin is still refused.
+    expect(directive(csp, "frame-ancestors")).toEqual([
+      "'self'",
+      "https://web.telegram.org",
+      "https://*.telegram.org",
+    ]);
     expect(directive(csp, "default-src")).toEqual(["'self'"]);
     expect(csp).toMatch(/script-src 'self' 'nonce-/);
   });

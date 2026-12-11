@@ -1,27 +1,51 @@
-import { textEquals } from "@/lib/db-like";
+import {
+  handleDigestCommand,
+  handleGreeting,
+  handleIntakeText,
+} from "./telegram-text-flows";
+import {
+  handleAddCallback,
+  handleMoodCallback,
+  handleMeasureCallback,
+} from "./telegram-bot-flow-callbacks";
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
+import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { isP2025 } from "@/lib/prisma-errors";
 import { decrypt } from "@/lib/crypto";
 import {
   answerTelegramCallbackQuery,
   deleteMessage,
+  editMessageText,
   sendTelegramMessage,
+  type TelegramReplyKeyboard,
 } from "@/lib/telegram";
+import {
+  adherenceView,
+  helpView,
+  labsView,
+  mainMenu,
+  medsView,
+  moodView,
+  todayView,
+  type MenuView,
+} from "@/lib/telegram-bot-menu";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import {
-  logTelegramMood,
-  attachTelegramMoodNote,
-} from "@/lib/mood/create-from-telegram";
+import { attachTelegramMoodNote } from "@/lib/mood/create-from-telegram";
 import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
+import { restoreForIntake } from "@/lib/medications/inventory/consumption";
+import { invalidateUserMedications } from "@/lib/cache/invalidate";
+import { envValue } from "@/lib/env";
+import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
+import { replyWithAgent } from "@/lib/telegram-agent";
 import {
-  SATISFIABLE_REMINDER_SELECT,
-  satisfyReminder,
-} from "@/lib/measurement-reminders/satisfy";
+  deleteDigestMessage,
+  dosesNaggedOn,
+  markDosesTaken,
+} from "@/lib/telegram-digest";
 import {
   isTelegramCapturableType,
   logTelegramMeasurement,
@@ -33,7 +57,7 @@ import {
   listTelegramDoseMedications,
 } from "@/lib/telegram-dose-medications";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
-import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
+import { HELP_WORDS } from "@/lib/telegram-bare-words";
 import {
   markMedicationSkipped,
   markMedicationTaken,
@@ -175,6 +199,121 @@ async function findTelegramUser(chatId: string) {
   });
 }
 
+// One screen at a time: a section arrives as its own message and its buttons
+// rewrite it in place, so navigating never fills the chat with dead menus. The
+// reply keyboard is the discovery surface — its labels are the same sections,
+// matched on folded text, so a tap and a slash command reach one renderer.
+
+type MenuSection =
+  "main" | "today" | "meds" | "adherence" | "labs" | "mood" | "help";
+
+/**
+ * The Mini App origin, or null when this install cannot host one: Telegram
+ * only opens `web_app` buttons over public HTTPS, and silently does nothing on
+ * a plain-http self-host. Null drops the button instead of dangling.
+ */
+function publicWebAppUrl(): string | null {
+  const raw = envValue("APP_URL") ?? envValue("NEXT_PUBLIC_APP_URL");
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:") return null;
+    if (["localhost", "127.0.0.1", "::1"].includes(url.hostname)) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/** Reply-keyboard labels, in the order they are laid out. */
+const REPLY_MENU_ENTRIES: { key: string; section: MenuSection }[] = [
+  { key: "telegram.menuToday", section: "today" },
+  { key: "telegram.menuMeds", section: "meds" },
+  { key: "telegram.menuAdherence", section: "adherence" },
+  { key: "telegram.menuLabs", section: "labs" },
+  { key: "telegram.menuMood", section: "mood" },
+  { key: "telegram.menuHelp", section: "help" },
+];
+
+/** Slash commands that open a section directly. */
+const SLASH_PREFIX = "/";
+
+const SLASH_MENU: Record<string, MenuSection> = {
+  menu: "main",
+  today: "today",
+  meds: "meds",
+  stats: "adherence",
+  labs: "labs",
+  mood: "mood",
+  app: "main",
+  help: "help",
+};
+
+function replyKeyboardFor(locale: Locale): TelegramReplyKeyboard {
+  const { t } = getServerTranslator(locale);
+  return {
+    keyboard: [
+      [{ text: t("telegram.menuToday") }, { text: t("telegram.menuMeds") }],
+      [{ text: t("telegram.menuAdherence") }, { text: t("telegram.menuLabs") }],
+      [{ text: t("telegram.menuMood") }, { text: t("telegram.menuHelp") }],
+    ],
+    resize_keyboard: true,
+    is_persistent: true,
+  };
+}
+
+/** A tapped reply-keyboard label, folded like every other bare-word match. */
+function resolveMenuText(text: string, locale: Locale): MenuSection | null {
+  const folded = foldForMatch(text);
+  if (!folded) return null;
+  const { t } = getServerTranslator(locale);
+  for (const entry of REPLY_MENU_ENTRIES) {
+    if (foldForMatch(t(entry.key)) === folded) return entry.section;
+  }
+  return null;
+}
+
+async function renderMenuSection(
+  section: MenuSection,
+  user: { id: string; timezone: string | null },
+  locale: Locale,
+): Promise<MenuView> {
+  const webAppUrl = publicWebAppUrl();
+  switch (section) {
+    case "today":
+      return todayView(user.id, user.timezone, locale);
+    case "meds":
+      return medsView(user.id, locale);
+    case "adherence":
+      return adherenceView(user.id, locale);
+    case "labs":
+      return labsView(user.id, user.timezone, locale);
+    case "mood":
+      return moodView(locale);
+    case "help":
+      return helpView(locale, webAppUrl);
+    case "main":
+    default:
+      return mainMenu(locale, webAppUrl);
+  }
+}
+
+/**
+ * v1.16.9 — the slot a Telegram action should converge onto.
+ *
+ * The reminder context knows its own slot: the dispatcher records every
+ * reminder message as a `TelegramReminderMessage` row carrying the
+ * local `date` + `timeOfDay` of the dose it fired for. When the action
+ * callback carries the chat/message ids, that row names the EXACT slot
+ * — preferred over band attribution, which would orphan a confirmation
+ * tapped hours after the reminder (band closed → ad-hoc) even though
+ * the user is answering a specific dose prompt.
+ *
+ * Returns the canonical band anchor (validated against the schedule's
+ * real slots), or `null` when no reminder row matches / the instant is
+ * not a real slot — the caller then falls back to band attribution.
+ */
+
 export async function handleCallback(update: TelegramUpdate) {
   const callback = update.callback_query;
   if (!callback) return;
@@ -209,6 +348,122 @@ export async function handleCallback(update: TelegramUpdate) {
     return;
   }
 
+  // ── Evening digest: "сегодня принято всё" and per-dose answers ─────────
+  // The digest names the doses it saw; the tap records them against their
+  // own slot instants (not "now"), so a whole day of unlogged pills still
+  // lands on the right rows and the compliance rollup credits the day.
+  if (data.startsWith("dall:") || data.startsWith("dmed:")) {
+    const parts = data.split(":");
+    const dateStr = parts[1] ?? "";
+    const medicationId = data.startsWith("dmed:") ? parts[2] : undefined;
+    const slotHm = data.startsWith("dmed:")
+      ? parts.slice(3).join(":")
+      : undefined;
+    const tz = user.timezone || DEFAULT_TIMEZONE;
+    const doses = await dosesNaggedOn(user.id, dateStr, tz, {
+      medicationId: medicationId || undefined,
+      timeOfDay: slotHm || undefined,
+    });
+    const outcome = await markDosesTaken({ userId: user.id, tz, doses });
+    const answer =
+      outcome.marked === 0
+        ? "Уже отмечено"
+        : `✅ Отмечено: ${outcome.names.join(", ")}`;
+    await answerTelegramCallbackQuery(botToken, callback.id, answer);
+    await deleteDigestMessage(botToken, chatId, messageId);
+    return;
+  }
+
+  // ── Menu navigation: rewrite the same message ──────────────────────────
+  if (data.startsWith("menu:")) {
+    const section = data.slice("menu:".length) as MenuSection;
+    await answerTelegramCallbackQuery(botToken, callback.id);
+    if (messageId === undefined) return;
+    const view = await renderMenuSection(section, user, locale);
+    await editMessageText(botToken, chatId, messageId, view.text, {
+      parseMode: "HTML",
+      replyMarkup: view.keyboard,
+    });
+    return;
+  }
+
+  // ── "Skip this dose" from the menu's Today screen ──────────────────────
+  // Deliberately narrower than the reminder's `skip:` button: that one also
+  // snoozes the medication for the rest of the local day, which would silence
+  // the evening dose of a twice-daily medication. Here the person is looking
+  // at the whole day and skipping ONE slot.
+  if (data.startsWith("mskip:")) {
+    const eventId = data.slice("mskip:".length).trim();
+    const event = eventId
+      ? await prisma.medicationIntakeEvent.findFirst({
+          where: { id: eventId, userId: user.id, deletedAt: null },
+          select: {
+            id: true,
+            medicationId: true,
+            scheduledFor: true,
+            takenAt: true,
+            skipped: true,
+            medication: { select: { name: true } },
+          },
+        })
+      : null;
+
+    if (!event) {
+      await answerTelegramCallbackQuery(
+        botToken,
+        callback.id,
+        t("telegram.skipNoPending"),
+      );
+      return;
+    }
+
+    if (!event.skipped && !event.takenAt) {
+      await prisma.medicationIntakeEvent.update({
+        where: { id: event.id },
+        data: { skipped: true, takenAt: null },
+      });
+      // A previously-taken slot keeps its inventory consumption stamp; refund
+      // it, exactly like the reminder's skip path does.
+      await restoreForIntake({
+        client: prisma,
+        userId: user.id,
+        eventId: event.id,
+      });
+      afterDoseChange({
+        userId: user.id,
+        scope: "intakes",
+        recorded: {
+          medicationId: event.medicationId,
+          intakeId: event.id,
+          slotInstant: event.scheduledFor,
+          outcome: "skipped",
+          takenAt: null,
+          takenVia: "TELEGRAM",
+        },
+      });
+      invalidateUserMedications(user.id, { evict: true });
+      await refreshDoseSlot({
+        userId: user.id,
+        medicationId: event.medicationId,
+        scheduledFor: event.scheduledFor,
+        tz: user.timezone,
+      });
+    }
+
+    await answerTelegramCallbackQuery(
+      botToken,
+      callback.id,
+      t("telegram.skippedSlot", { name: event.medication.name }),
+    );
+    if (messageId === undefined) return;
+    const view = await todayView(user.id, user.timezone, locale);
+    await editMessageText(botToken, chatId, messageId, view.text, {
+      parseMode: "HTML",
+      replyMarkup: view.keyboard,
+    });
+    return;
+  }
+
   if (data.startsWith("taken:")) {
     const medicationId = data.slice("taken:".length).trim();
     if (!medicationId) {
@@ -237,6 +492,7 @@ export async function handleCallback(update: TelegramUpdate) {
       await deleteMessage(botToken, chatId, messageId);
     }
     await cleanupReminderTracking(user.id, medicationId);
+    return;
   } else if (data.startsWith("snooze:")) {
     await answerDoseSnooze({
       data,
@@ -248,6 +504,7 @@ export async function handleCallback(update: TelegramUpdate) {
         await cleanupReminderTracking(user.id, medicationId);
       },
     });
+    return;
   } else if (data.startsWith("skip:")) {
     const medicationId = data.slice("skip:".length).trim();
     if (!medicationId) {
@@ -290,6 +547,7 @@ export async function handleCallback(update: TelegramUpdate) {
     );
     if (messageId) await deleteMessage(botToken, chatId, messageId);
     await cleanupReminderTracking(user.id, medicationId);
+    return;
   } else if (data.startsWith("ack:")) {
     const medicationId = data.slice("ack:".length).trim();
     if (!medicationId) {
@@ -317,305 +575,44 @@ export async function handleCallback(update: TelegramUpdate) {
       await deleteMessage(botToken, chatId, messageId);
     }
     await cleanupReminderTracking(user.id, medicationId);
-  } else if (data.startsWith("add:")) {
-    // Format: "add:{medicationId}" or "add:{medicationId}:umid:{userMsgId}"
-    const withoutPrefix = data.slice("add:".length);
-    const umidIdx = withoutPrefix.indexOf(":umid:");
-    const medicationId =
-      umidIdx >= 0 ? withoutPrefix.slice(0, umidIdx) : withoutPrefix.trim();
-    if (!medicationId) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.errorInvalidAction"),
-      );
-      return;
-    }
+    return;
+  }
 
-    const msgId = messageId ?? "na";
-    const idempotencyKey =
-      `telegram:add:${chatId}:${msgId}:${medicationId}`.slice(0, 128);
-
-    const result = await markMedicationTaken(
-      user.id,
-      medicationId,
-      idempotencyKey,
-      locale,
-      user.timezone,
-    );
-    await answerTelegramCallbackQuery(botToken, callback.id, result.message);
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-    // Also delete the user's /add command message if encoded
-    const userMsgMatch = data.match(/:umid:(\d+)$/);
-    if (userMsgMatch) {
-      const userMsgId = parseInt(userMsgMatch[1], 10);
-      if (Number.isFinite(userMsgId)) {
-        await deleteMessage(botToken, chatId, userMsgId).catch(() => {});
-      }
-    }
-  } else if (data.startsWith("cancel_add")) {
-    // Delete the bot's selection message
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-    // Delete the user's original /add command message if encoded
-    const userMsgMatch = data.match(/:umid:(\d+)$/);
-    if (userMsgMatch) {
-      const userMsgId = parseInt(userMsgMatch[1], 10);
-      if (Number.isFinite(userMsgId)) {
-        await deleteMessage(botToken, chatId, userMsgId).catch(() => {});
-      }
-    }
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.cancelled"),
-    );
-  } else if (data.startsWith("mood:")) {
-    // v1.19.0 — log a mood entry 1–5 from a MOOD_REMINDER prompt tap.
-    // The score is the ONLY accepted value; the userId is resolved from
-    // the linked chat above, never from the payload. Confirmation is a
-    // calm callback toast — no chat echo (restraint).
-    const score = parseInt(data.slice("mood:".length).trim(), 10);
-    if (!Number.isInteger(score) || score < 1 || score > 5) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.errorInvalidAction"),
-      );
-      return;
-    }
-
-    const msgId = messageId ?? "na";
-    // Stable per-tap dedup id (Telegram redelivers non-200 updates). The
-    // mood-create helper upserts on `(userId, source, externalId)`.
-    const externalId = `telegram:mood:${chatId}:${msgId}:${score}`.slice(
-      0,
-      120,
-    );
-
-    const moodResult = await logTelegramMood({
-      userId: user.id,
-      score,
-      tz: user.timezone,
-      externalId,
-    });
-
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.moodLogged", { score: String(score) }),
-    );
-    // Delete the prompt immediately on a tap; the unanswered-prompt
-    // scheduled deletion (written at send time) is then a harmless no-op.
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-
-    // Offer an optional note via force_reply. The reply (when it arrives)
-    // is correlated back to this mood entry through TelegramPromptContext.
-    const notePrompt = await sendTelegramMessage(
-      botToken,
-      chatId,
-      t("telegram.moodNotePrompt"),
-      {
-        replyMarkup: {
-          force_reply: true,
-          input_field_placeholder: t("telegram.buttonMoodNote"),
-        },
-      },
-    );
-    if (notePrompt.ok && notePrompt.messageId) {
-      try {
-        await prisma.telegramPromptContext.create({
-          data: {
-            userId: user.id,
-            chatId,
-            promptMsgId: notePrompt.messageId,
-            kind: "mood_note",
-            refId: moodResult.moodEntryId,
-            // Force-reply context lifespan: the same ~30-min window as the
-            // deletion sweep. A reply after this is treated as expired.
-            expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-          },
-        });
-      } catch {
-        // Best-effort — without the context row the note simply can't bind.
-      }
-      // The note prompt itself self-cleans on the ~30-min sweep whether or
-      // not the user replies.
-      await scheduleAutoDelete(user.id, chatId, [notePrompt.messageId]);
-    }
-  } else if (data.startsWith("mood_later")) {
-    // v1.19.0 — restrained "remind me later" for the mood nudge. Clears
-    // today's dispatch ledger so the next cron tick (inside the user's
-    // reminder-hour window) re-fires the prompt, mirroring how the
-    // medication snooze lets the tick re-remind. The prompt is deleted now.
-    const tz = user.timezone || DEFAULT_TIMEZONE;
-    const parts = wallClockInTz(new Date(), tz);
-    const localDate = `${parts.year.toString().padStart(4, "0")}-${parts.month
-      .toString()
-      .padStart(2, "0")}-${parts.day.toString().padStart(2, "0")}`;
-    try {
-      await prisma.moodReminderDispatch.deleteMany({
-        where: { userId: user.id, date: localDate },
-      });
-    } catch {
-      // Best-effort — a failure just means the day's nudge isn't re-armed.
-    }
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.remindLater", { duration: t("telegram.snoozeOneHour") }),
-    );
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-  } else if (data.startsWith("measure_done:")) {
-    // v1.19.0 — mark a Vorsorge/measurement reminder done; satisfy the
-    // cadence via the shared primitive.
-    const reminderId = data.slice("measure_done:".length).trim();
-    // An appointment reminder is not addressable here, the same refusal the
-    // by-id HTTP family makes: it belongs to a visit, is managed through the
-    // visit routes, and sits in a different sharing domain. The lookup answers
-    // "not found" rather than acting on it — satisfying one would mark an
-    // appointment attended from a chat button, and postponing one would move a
-    // date the visit record still believes it owns.
-    const reminder = await prisma.measurementReminder.findFirst({
-      where: {
-        id: reminderId,
-        userId: user.id,
-        deletedAt: null,
-        origin: { not: "ENCOUNTER" },
-      },
-      select: {
-        ...SATISFIABLE_REMINDER_SELECT,
-        // v1.19.2 — the target metric; drives the optional numeric capture.
-        measurementType: true,
-      },
-    });
-    if (!reminder) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.measurementNotFound"),
-      );
-      return;
-    }
-    const tz = user.timezone || DEFAULT_TIMEZONE;
-    await satisfyReminder(prisma, reminder, tz, new Date(), "telegram");
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.measurementDone"),
-    );
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-
-    // v1.19.2 — optional numeric value capture. When the reminder names a
-    // single-value metric (BP and free-text Vorsorge are excluded), offer a
-    // force-reply prompt; a numeric reply is captured as a Measurement
-    // (source=TELEGRAM) in `handleTextMessage`. The reply binds to THIS
-    // reminder + user through a TelegramPromptContext keyed on the prompt
-    // message id, the SAME strict chat/message binding the mood-note path
-    // uses — the userId is never read from the inbound payload. Optional and
-    // self-cleaning: ignoring the prompt leaves the cadence already
-    // satisfied, and the prompt is swept on the ~30-min auto-delete.
-    if (isTelegramCapturableType(reminder.measurementType)) {
-      const valuePrompt = await sendTelegramMessage(
-        botToken,
-        chatId,
-        t("telegram.measureValuePrompt"),
-        {
-          replyMarkup: {
-            force_reply: true,
-            input_field_placeholder: t("telegram.buttonMeasureValue"),
-          },
-        },
-      );
-      if (valuePrompt.ok && valuePrompt.messageId) {
-        try {
-          await prisma.telegramPromptContext.create({
-            data: {
-              userId: user.id,
-              chatId,
-              promptMsgId: valuePrompt.messageId,
-              kind: "measure_value",
-              refId: reminder.id,
-              // Same ~30-min window as the deletion sweep; a later reply is
-              // treated as expired.
-              expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-            },
-          });
-        } catch {
-          // Best-effort — without the context row the value simply can't bind.
-        }
-        await scheduleAutoDelete(user.id, chatId, [valuePrompt.messageId]);
-      }
-    }
-  } else if (data.startsWith("measure_later:")) {
-    // v1.19.0 — postpone a measurement reminder by N minutes (one-shot
-    // nudge). Pushes `nextDueAt` forward; the cron re-fires once due AND in
-    // the user's notify-hour window. Mirrors the medication snooze.
-    const parts = data.split(":");
-    const reminderId = parts[1];
-    const minutes = parseInt(parts[2] ?? "180", 10);
-    if (!reminderId || !Number.isFinite(minutes)) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.errorInvalidAction"),
-      );
-      return;
-    }
-    // An appointment reminder is not addressable here, the same refusal the
-    // by-id HTTP family makes: it belongs to a visit, is managed through the
-    // visit routes, and sits in a different sharing domain. The lookup answers
-    // "not found" rather than acting on it — satisfying one would mark an
-    // appointment attended from a chat button, and postponing one would move a
-    // date the visit record still believes it owns.
-    const reminder = await prisma.measurementReminder.findFirst({
-      where: {
-        id: reminderId,
-        userId: user.id,
-        deletedAt: null,
-        origin: { not: "ENCOUNTER" },
-      },
-      select: { id: true },
-    });
-    if (!reminder) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.measurementNotFound"),
-      );
-      return;
-    }
-    await prisma.measurementReminder.update({
-      where: { id: reminder.id },
-      data: { nextDueAt: new Date(Date.now() + minutes * 60000) },
-    });
-    const duration =
-      minutes <= 60
-        ? t("telegram.snoozeOneHour")
-        : t("telegram.snoozeThreeHours");
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.remindLater", { duration }),
-    );
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-  } else {
+  // Flows that live in their own module: the answer is the same toast for
+  // anything else that reaches this point, exactly as the branch chain said.
+  const isBotFlow =
+    data.startsWith("add:") ||
+    data.startsWith("cancel_add") ||
+    data.startsWith("mood:") ||
+    data.startsWith("mood_later") ||
+    data.startsWith("measure_done:") ||
+    data.startsWith("measure_later:");
+  if (!isBotFlow) {
     await answerTelegramCallbackQuery(
       botToken,
       callback.id,
       t("telegram.errorUnknownAction"),
     );
+    return;
+  }
+
+  const flowCtx = {
+    data,
+    callbackId: callback.id,
+    botToken,
+    chatId,
+    messageId,
+    userId: user.id,
+    timezone: user.timezone,
+    locale,
+    t,
+  };
+  if (data.startsWith("add:") || data.startsWith("cancel_add")) {
+    await handleAddCallback(flowCtx);
+  } else if (data.startsWith("mood:") || data.startsWith("mood_later")) {
+    await handleMoodCallback(flowCtx);
+  } else {
+    await handleMeasureCallback(flowCtx);
   }
 }
 
@@ -630,6 +627,69 @@ export async function handleTextMessage(update: TelegramUpdate) {
   const botToken = decrypt(user.telegramBotToken);
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
+
+  // A label and a slash command reach the same renderer; a section reply is a
+  // new message, `/start` also installs the persistent reply keyboard.
+  const slash = /^\/[a-z]+/i.exec(text)?.[0].toLowerCase();
+  const commandMsgId = message?.message_id;
+
+  // `/digest` answers the 23:00 digest on demand, to test it or see the day.
+  const flowText = {
+    text,
+    user,
+    locale,
+    t,
+    botToken,
+    chatId,
+    message,
+    updateId: update.update_id,
+  };
+
+  // Local fork — `/digest` answers the evening digest on demand.
+  if (await handleDigestCommand(flowText)) return;
+
+  const menuSection =
+    (slash ? SLASH_MENU[slash.slice(SLASH_PREFIX.length)] : undefined) ??
+    resolveMenuText(text, locale);
+  if (menuSection) {
+    if (slash === `${SLASH_PREFIX}start`) {
+      const view = await renderMenuSection("main", user, locale);
+      const intro = await sendTelegramMessage(
+        botToken,
+        chatId,
+        t("telegram.startIntro"),
+        {
+          parseMode: "HTML",
+          replyMarkup: replyKeyboardFor(locale),
+        },
+      );
+      const menu = await sendTelegramMessage(botToken, chatId, view.text, {
+        parseMode: "HTML",
+        replyMarkup: view.keyboard,
+      });
+      // Local fork — a menu is a way in, not a wall of dead screens: the
+      // command, the intro and the menu all self-clean in ~30 minutes.
+      await scheduleAutoDelete(
+        user.id,
+        chatId,
+        [commandMsgId, intro.messageId, menu.messageId].filter(
+          (id): id is number => id != null,
+        ),
+      );
+      return;
+    }
+    const view = await renderMenuSection(menuSection, user, locale);
+    const resp = await sendTelegramMessage(botToken, chatId, view.text, {
+      parseMode: "HTML",
+      replyMarkup: view.keyboard,
+    });
+    await scheduleAutoDelete(
+      user.id,
+      chatId,
+      [commandMsgId, resp.messageId].filter((id): id is number => id != null),
+    );
+    return;
+  }
 
   // v1.19.0 — force-reply note capture. When this message replies to a
   // tracked mood-note prompt, attach the text to the just-logged mood entry
@@ -856,87 +916,24 @@ export async function handleTextMessage(update: TelegramUpdate) {
   }
 
   // Greeting responses (kept locale-independent)
-  if (isBareCommandWord(text, GREETING_WORDS)) {
-    const userMsgId = message?.message_id;
-    const reply = text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
-    const resp = await sendTelegramMessage(botToken, chatId, `${reply}! 👋`);
-    const toDelete = [userMsgId, resp.messageId].filter(
-      (id): id is number => id != null,
-    );
-    if (toDelete.length > 0) {
-      await scheduleAutoDelete(user.id, chatId, toDelete);
-    }
-    return;
-  }
+  if (await handleGreeting(flowText)) return;
 
-  // Accept both "genommen <name>" (DE) and "taken <name>" (EN) regardless of
-  // the user's UI locale — keeps backwards compatibility.
-  const intakeKeyword = /^(?:genommen|taken)\b/i;
-  if (!intakeKeyword.test(text)) return;
-
-  const userMsgId = message?.message_id;
-  const nameInput = text.replace(intakeKeyword, "").trim();
-
-  let medicationId: string | null = null;
-  if (nameInput) {
-    const where = { name: textEquals(nameInput) };
-    const med = await findTelegramDoseMedication(user.id, user.timezone, where);
-    medicationId = med?.id ?? null;
-  } else {
-    const meds = await listTelegramDoseMedications(user.id, user.timezone);
-    if (meds.length === 1) {
-      medicationId = meds[0].id;
-    } else {
-      const resp = await sendTelegramMessage(
-        botToken,
-        chatId,
-        t("telegram.askMedicationName"),
-      );
-      const toDelete = [userMsgId, resp.messageId].filter(
-        (id): id is number => id != null,
-      );
-      if (toDelete.length > 0) {
-        await scheduleAutoDelete(user.id, chatId, toDelete);
-      }
-      return;
-    }
-  }
-
-  if (!medicationId) {
-    const resp = await sendTelegramMessage(
-      botToken,
+  // Accept "genommen <name>" (DE), "taken <name>" (EN) and the Russian the
+  // household actually types ("принял метформин", "выпила таблетку") —
+  // regardless of the user's UI locale, for backwards compatibility.
+  const intakeKeyword = /^(?:genommen|taken|принял[аи]?|выпил[аи]?)(?=\s|$)/i;
+  if (!intakeKeyword.test(text)) {
+    // Local fork — free text is not a dead end any more: anything that is not
+    // one of the bot's own keywords goes to the Coach agent, which answers
+    // from the actual record and can talk back in plain language.
+    replyWithAgent({
+      userId: user.id,
       chatId,
-      t("telegram.medicationNotFoundExact"),
-    );
-    const toDelete = [userMsgId, resp.messageId].filter(
-      (id): id is number => id != null,
-    );
-    if (toDelete.length > 0) {
-      await scheduleAutoDelete(user.id, chatId, toDelete);
-    }
+      botToken,
+      locale,
+      text,
+    });
     return;
   }
-
-  const idempotencyKey =
-    `telegram:text:${update.update_id}:${medicationId}`.slice(0, 128);
-  const result = await markMedicationTaken(
-    user.id,
-    medicationId,
-    idempotencyKey,
-    locale,
-    user.timezone,
-  );
-  const resp = await sendTelegramMessage(
-    botToken,
-    chatId,
-    result.ok
-      ? `✅ ${escapeHtml(result.message)}`
-      : `⚠️ ${escapeHtml(result.message)}`,
-  );
-  const toDelete = [userMsgId, resp.messageId].filter(
-    (id): id is number => id != null,
-  );
-  if (toDelete.length > 0) {
-    await scheduleAutoDelete(user.id, chatId, toDelete);
-  }
+  await handleIntakeText(flowText);
 }
