@@ -534,40 +534,98 @@ describe("two bridges, two tokens", () => {
     });
   });
 
-  it("takes a day total from a reinstalled bridge's new token at once", async () => {
+  describe("a stats: day total", () => {
     const day = new Date(Date.now() - 2 * 86_400_000)
       .toISOString()
       .slice(0, 10);
     const externalId = `stats:HKQuantityTypeIdentifierStepCount:${day}`;
-    const total = (value: number, endHour: number) =>
+    const hour = (h: number) =>
+      `${day}T${String(h).padStart(2, "0")}:00:00.000Z`;
+    const batch = (entry: Record<string, unknown>) =>
       post(
         {
           entries: [
             {
               hkIdentifier: "HKQuantityTypeIdentifierStepCount",
-              value,
               unit: "count",
               startDate: `${day}T00:00:00.000Z`,
-              endDate: `${day}T${String(endHour).padStart(2, "0")}:00:00.000Z`,
-              externalId,
+              ...entry,
             },
           ],
         },
         "https://health.example/api/measurements/batch",
       );
+    const total = (value: number, endHour: number) =>
+      batch({ value, endDate: hour(endHour), externalId });
     const steps = () =>
       getPrismaClient().measurement.findMany({
         where: { userId: USER_ID, type: "ACTIVITY_STEPS" },
       });
 
-    expect((await POST_BATCH(total(4_000, 10))).status).toBe(200);
-    // The old token is still in place and wrote minutes ago.
-    const res = await as(tokenB, () => POST_BATCH(total(9_000, 18)));
-    expect(res.status).toBe(200);
-    const all = await steps();
-    expect(all).toHaveLength(1);
-    expect(all[0]).toMatchObject({ value: 9_000, ingestTokenId: tokenBId });
-    expect(all[0]!.measuredAt.toISOString()).toBe(`${day}T18:00:00.000Z`);
+    /** A new token under the first one's name: that bridge, reinstalled. */
+    async function reinstalledToken() {
+      const bearer = `hlk_sleepstagec_${"2".repeat(47)}`;
+      const { id } = await getPrismaClient().apiToken.create({
+        data: {
+          userId: USER_ID,
+          name: "Bridge ",
+          tokenHash: hashToken(bearer),
+          permissions: ["measurements:write"],
+        },
+        select: { id: true },
+      });
+      return { bearer, id };
+    }
+
+    it("takes the total from a reinstalled bridge's new token at once", async () => {
+      expect((await POST_BATCH(total(4_000, 10))).status).toBe(200);
+      // The old token is still in place and wrote minutes ago.
+      const reinstalled = await reinstalledToken();
+      const res = await as(reinstalled.bearer, () =>
+        POST_BATCH(total(9_000, 18)),
+      );
+      expect(res.status).toBe(200);
+      const all = await steps();
+      expect(all).toHaveLength(1);
+      expect(all[0]).toMatchObject({
+        value: 9_000,
+        ingestTokenId: reinstalled.id,
+      });
+      expect(all[0]!.measuredAt.toISOString()).toBe(hour(18));
+    });
+
+    it("keeps the total when another bridge sends the same day", async () => {
+      expect((await POST_BATCH(total(4_000, 10))).status).toBe(200);
+      const res = await as(tokenB, () => POST_BATCH(total(9_000, 18)));
+      expect(res.status).toBe(200);
+      const all = await steps();
+      expect(all).toHaveLength(1);
+      expect(all[0]).toMatchObject({ value: 4_000, ingestTokenId: tokenAId });
+    });
+
+    it("never overwrites another bridge's sample at the same instant", async () => {
+      expect(
+        (
+          await POST_BATCH(
+            batch({
+              value: 400,
+              startDate: hour(9),
+              endDate: hour(10),
+              externalId: "bridge-a-steps-1",
+            }),
+          )
+        ).status,
+      ).toBe(200);
+      const reinstalled = await reinstalledToken();
+      await as(reinstalled.bearer, () => POST_BATCH(total(10_000, 10)));
+      const all = await steps();
+      expect(all).toHaveLength(1);
+      expect(all[0]).toMatchObject({
+        value: 400,
+        externalId: "bridge-a-steps-1",
+        ingestTokenId: tokenAId,
+      });
+    });
   });
 
   it("updates a row stored without a token as before", async () => {

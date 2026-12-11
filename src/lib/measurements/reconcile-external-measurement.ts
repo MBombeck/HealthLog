@@ -288,7 +288,7 @@ export async function reconcileExternalMeasurement(
     // A live row another bridge wrote through its own token stays that
     // bridge's: no overwrite, no move, no retirement. Its natural or external
     // identity is taken, so the entry cannot land beside it either.
-    const foreign = foreignTokenRow([externalHit, naturalHit], desired);
+    const foreign = await foreignTokenRow(tx, desired, externalHit, naturalHit);
     if (foreign) {
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       return { status: "duplicate", row: reconciledRow(foreign) };
