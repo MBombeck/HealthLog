@@ -68,6 +68,7 @@ import {
   type HcExerciseTypeScheme,
 } from "./exercise-types";
 import { hcDailyStatsExternalId, hcUnit } from "./mapper";
+import { settleResentExerciseTypes } from "./exercise-type-resend";
 
 export const HC_SOURCE = "HEALTH_CONNECT" as const;
 const HOUR_MS = 3_600_000;
@@ -689,6 +690,12 @@ export class HealthConnectSink {
       landed,
       keepRoutes,
     );
+    const resported = await settleResentExerciseTypes(
+      this.prisma,
+      this.userId,
+      sessions.filter((s) => !landed.has(s.externalId)),
+      scheme,
+    );
     // A session stored before the origin was kept, or before the app sent
     // the device, learns it now.
     const again = sessions.filter((s) => s.origin && !landed.has(s.externalId));
@@ -728,7 +735,9 @@ export class HealthConnectSink {
     return sessions.map((s) =>
       landed.has(s.externalId)
         ? { status: "inserted" as const }
-        : retitled.has(s.externalId) || detailed.has(s.externalId)
+        : retitled.has(s.externalId) ||
+            detailed.has(s.externalId) ||
+            resported.has(s.externalId)
           ? { status: "updated" as const }
           : { status: "unchanged" as const },
     );
