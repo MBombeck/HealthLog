@@ -205,7 +205,10 @@ describe("Health Connect import, mapping", () => {
         ["other", "HEALTH_CONNECT", 1800],
       ],
     );
-    expect(workouts[1].metadata).toEqual({ healthConnectExerciseType: 999 });
+    expect(workouts[1].metadata).toEqual({
+      healthConnectExerciseType: 999,
+      healthConnectExerciseTypeScheme: "platform",
+    });
 
     const logs = await prisma.cycleDayLog.findMany({
       where: { userId: user.id },

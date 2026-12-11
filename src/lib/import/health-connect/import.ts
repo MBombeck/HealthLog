@@ -5,9 +5,8 @@
  * reads it (`reader.ts`), maps each record (`mapper.ts`) and writes HealthLog
  * rows under source `HEALTH_CONNECT`. Everything is bounded: the SQLite side
  * is walked in batches of 500 and aggregated in SQL, and every write is a
- * batch of at most 500 rows, so the heap holds one batch and a handful of
- * small per-import maps (apps, devices, sleep and exercise sessions), never a
- * table.
+ * batch of at most 500 rows, so the heap holds one batch and a few small
+ * per-import maps (apps, devices, sleep and exercise sessions), never a table.
  *
  * What becomes what:
  *   - Spot readings (weight, body fat, lean mass, blood pressure as two rows,
@@ -852,6 +851,7 @@ class ImportRun {
       const chunk = kept.slice(at, at + WRITE_BATCH);
       const outcomes = await this.sink.writeWorkouts(
         chunk.map((s) => ({ ...s, externalId: hcExternalId(s.uuid) })),
+        "platform",
       );
       const created = outcomes.filter((o) => o.status === "inserted").length;
       const updated = outcomes.filter((o) => o.status === "updated").length;

@@ -6,10 +6,10 @@ import { I18nProvider } from "@/lib/i18n/context";
 
 /**
  * #1110 — since iOS 27 one Apple Watch writes both HRV measures, SDNN
- * (`HEART_RATE_VARIABILITY`) and RMSSD (`HRV_RMSSD`). The page used to chart
- * RMSSD only when there was no SDNN at all, so a watch writing both showed
- * SDNN and hid RMSSD. With both present each now gets its own chart, titled
- * with its measure; they are never drawn as one line.
+ * (`HEART_RATE_VARIABILITY`) and RMSSD (`HRV_RMSSD`). With both present each
+ * gets its own chart, titled with its measure; they are never drawn as one
+ * line. #2013 — the HRV rule: RMSSD leads whenever there is any, and the
+ * strip, the chart titles and the source link name the measure shown.
  *
  * The chart is `next/dynamic`; the stub echoes the props that matter.
  */
@@ -83,37 +83,49 @@ beforeEach(() => {
   analyticsMock.mockReset();
 });
 
-describe("/insights/hrv — SDNN and RMSSD kept apart (#1110)", () => {
-  it("charts each measure on its own when both have readings", () => {
-    analyticsMock.mockReturnValue({
-      data: {
-        summaries: {
-          HEART_RATE_VARIABILITY: { count: 30 },
-          HRV_RMSSD: { count: 28 },
-        },
-      },
-      isEmpty: false,
-    });
+const both = {
+  data: {
+    summaries: {
+      HEART_RATE_VARIABILITY: { count: 30 },
+      HRV_RMSSD: { count: 28 },
+    },
+  },
+  isEmpty: false,
+};
+
+function provenanceHref(html: string): string | null {
+  const tag = html.match(
+    /<a[^>]*data-slot="source-provenance-link"[^>]*>/,
+  )?.[0];
+  return tag?.match(/href="([^"]*)"/)?.[1] ?? null;
+}
+
+describe("/insights/hrv — SDNN and RMSSD kept apart (#1110, #2013)", () => {
+  it("leads with RMSSD and charts SDNN on its own when both have readings", () => {
+    analyticsMock.mockReturnValue(both);
     const found = charts(render());
-    expect(found).toHaveLength(2);
-    expect(found[0]).toMatchObject({ types: "HEART_RATE_VARIABILITY" });
-    expect(found[0]!.title).toMatch(/SDNN$/);
-    expect(found[1]).toMatchObject({ types: "HRV_RMSSD" });
-    expect(found[1]!.title).toMatch(/RMSSD$/);
+    expect(found).toEqual([
+      { types: "HRV_RMSSD", title: "Heart rate variability (RMSSD)" },
+      {
+        types: "HEART_RATE_VARIABILITY",
+        title: "Heart rate variability (SDNN)",
+      },
+    ]);
+  });
+
+  it("names the measure the summary describes and links its source ladder", () => {
+    // #2013: the page showed an RMSSD chart beside an unnamed SDNN summary and
+    // linked the SDNN ladder.
+    analyticsMock.mockReturnValue(both);
+    const html = render();
+    expect(html).toContain("Heart rate variability (RMSSD)</");
+    expect(provenanceHref(html)).toBe("/insights/sources?type=HRV_RMSSD");
   });
 
   it("lets only the primary chart write the stat strip's window", () => {
     // Two charts writing the one stats slot replaced each other's window on
     // every render: React's update-depth error, and the chart failed to load.
-    analyticsMock.mockReturnValue({
-      data: {
-        summaries: {
-          HEART_RATE_VARIABILITY: { count: 30 },
-          HRV_RMSSD: { count: 28 },
-        },
-      },
-      isEmpty: false,
-    });
+    analyticsMock.mockReturnValue(both);
     const flags = [
       ...render().matchAll(
         /data-slot="chart-stub"[^>]*data-reports-stats="(yes|no)"/g,
@@ -122,25 +134,32 @@ describe("/insights/hrv — SDNN and RMSSD kept apart (#1110)", () => {
     expect(flags).toEqual(["yes", "no"]);
   });
 
-  it("keeps one unlabelled SDNN chart when there is no RMSSD", () => {
+  it("charts SDNN alone, named, and links the SDNN ladder without RMSSD", () => {
     analyticsMock.mockReturnValue({
       data: { summaries: { HEART_RATE_VARIABILITY: { count: 30 } } },
       isEmpty: false,
     });
-    const found = charts(render());
-    expect(found).toHaveLength(1);
-    expect(found[0]!.types).toBe("HEART_RATE_VARIABILITY");
-    expect(found[0]!.title).not.toMatch(/SDNN|RMSSD/);
+    const html = render();
+    expect(charts(html)).toEqual([
+      {
+        types: "HEART_RATE_VARIABILITY",
+        title: "Heart rate variability (SDNN)",
+      },
+    ]);
+    expect(provenanceHref(html)).toBe(
+      "/insights/sources?type=HEART_RATE_VARIABILITY",
+    );
   });
 
-  it("charts RMSSD alone, labelled, for a ring or strap user", () => {
+  it("charts RMSSD alone, named, for a ring or strap user", () => {
     analyticsMock.mockReturnValue({
       data: { summaries: { HRV_RMSSD: { count: 28 } } },
       isEmpty: false,
     });
-    const found = charts(render());
-    expect(found).toHaveLength(1);
-    expect(found[0]!.types).toBe("HRV_RMSSD");
-    expect(found[0]!.title).toMatch(/RMSSD$/);
+    const html = render();
+    expect(charts(html)).toEqual([
+      { types: "HRV_RMSSD", title: "Heart rate variability (RMSSD)" },
+    ]);
+    expect(provenanceHref(html)).toBe("/insights/sources?type=HRV_RMSSD");
   });
 });
