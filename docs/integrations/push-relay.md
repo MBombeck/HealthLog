@@ -62,6 +62,16 @@ that key) can make a notification appear in the app's name. They cannot read
 your data, and the app acts only on notifications whose envelope opened with
 a sender key it pinned from your server.
 
+What runs and how it performs can be checked from outside:
+`https://push.healthlog.dev/version` reports the release, its image digest and
+the hash of the running binary, which `scripts/verify-release.sh` in the
+`healthlog-push` repository compares with the signed release;
+`https://push.healthlog.dev/stats` publishes day totals for the last 7 and 30
+days (how many pushes went to Apple, the shares accepted, failed or
+throttled, and Apple's answer time), only while at least three servers use
+the relay; and the repository's transparency report lists authority requests,
+key rotations and every relay release.
+
 ## Turning it on
 
 The relay is off until an admin turns it on, and the server asks once.
@@ -127,10 +137,13 @@ on their next sync and go back to local reminders on their own.
 
 ### Invite codes
 
-A relay can accept new servers by invitation only. The hosted relay may run
-that way during a test phase, so a server that registers for the first time
-can need a one-time invite code. Ask for one at `relay@healthlog.dev`; if you
-run your own relay, `healthlog-push admin invite` prints one. A code has 24
+The hosted relay accepts every server whose admin says yes, without a code.
+A relay can also accept new servers by invitation only: a relay you run
+yourself may want that, and the hosted relay would switch to it only to stop
+abuse, with servers already registered staying in. In that mode a server that
+registers for the first time needs a one-time invite code. Ask for one at
+`relay@healthlog.dev`; if you run your own relay, `healthlog-push admin invite`
+prints one. A code has 24
 characters (letters, digits, `-` and `_`), is valid for 7 days and registers
 exactly one server.
 
