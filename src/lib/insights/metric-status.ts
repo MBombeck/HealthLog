@@ -25,6 +25,10 @@ import { prisma } from "@/lib/db";
 import { readRecentReadings } from "@/lib/insights/recent-readings";
 import { countLiveReadingsPerType } from "@/lib/measurements/newest-per-type";
 import {
+  hrvMetricStatusMeta,
+  readPrimaryHrvMeasure,
+} from "@/lib/measurements/hrv-measure-read";
+import {
   getMetricArchetypeSystemPrompt,
   getMetricArchetypeUserPrompt,
 } from "@/lib/ai/prompts/metric-archetypes";
@@ -139,8 +143,8 @@ export async function generateMetricStatus(args: {
   /** Read-only navigation path — never blocks on the provider. */
   readOnly?: boolean;
 }): Promise<MetricStatusResult> {
-  const meta = getMetricStatusMeta(args.metric);
-  if (!meta) {
+  const registered = getMetricStatusMeta(args.metric);
+  if (!registered) {
     // Defensive — the route Zod-validates against the registry, so an
     // unknown id never reaches here. Treat as insufficient rather than
     // throwing so a stale caller degrades gracefully.
@@ -152,8 +156,23 @@ export async function generateMetricStatus(args: {
       insufficient: true,
     };
   }
+  const meta = await metricStatusMetaForUser(args.userId, registered);
   const prepared = await prepareMetricStatus(meta, args);
   return (await runPreparedStatusCard(prepared)) as MetricStatusResult;
+}
+
+/**
+ * The registry entry as this account's card reads it. Every metric but HRV
+ * reads its one type; HRV reads the account's HRV measure, RMSSD whenever
+ * there is any and SDNN only without (`hrv-measure.ts`), never both.
+ */
+export async function metricStatusMetaForUser(
+  userId: string,
+  meta: MetricStatusMeta,
+): Promise<MetricStatusMeta> {
+  if (meta.id !== "HEART_RATE_VARIABILITY") return meta;
+  const measure = await readPrimaryHrvMeasure(userId);
+  return measure ? hrvMetricStatusMeta(meta, measure) : meta;
 }
 
 /**

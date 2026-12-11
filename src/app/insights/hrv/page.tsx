@@ -4,30 +4,27 @@ import { Activity } from "lucide-react";
 
 import { HealthKitMetricPage } from "@/components/insights/healthkit-metric-page";
 import { useTranslations } from "@/lib/i18n/context";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 import { EcgCrossLink } from "@/components/insights/ecg-cross-link";
 
 /**
  * v1.4.32 — `/insights/hrv`.
  *
- * Heart-rate variability sub-page. Pairs with the iOS HKQuantityType
- * `heartRateVariabilitySDNN` ingest path; the user typically logs one
- * sample per night during sleep, so the chart is sparse but the
- * weekly trend is the load-bearing signal. Apple Health and Health Connect
- * store SDNN as millisecond `HEART_RATE_VARIABILITY` rows; Oura / Polar /
- * WHOOP / Fitbit / Google Health store nightly RMSSD as `HRV_RMSSD`. The page renders SDNN when present
- * and falls back to the RMSSD series (labelled "RMSSD") otherwise, so a
- * ring / strap user's stored HRV always surfaces. Since iOS 27 an Apple
- * Watch writes both (#1110); with rows of both the page charts each on its
- * own, labelled, because the two are not one measure.
+ * Heart-rate variability sub-page. HRV is stored as two measures that are
+ * never combined: RMSSD (`HRV_RMSSD`, Garmin, Oura, Polar, WHOOP, Fitbit,
+ * Google Health) and SDNN (`HEART_RATE_VARIABILITY`, Apple Health, Health
+ * Connect). The page follows the one HRV rule (`hrv-measure.ts`): RMSSD leads
+ * whenever there is any, SDNN only without; the summary, the source link and
+ * the assessment describe the measure that leads, and with readings of both
+ * the other one gets a chart of its own beneath. Every series is titled with
+ * its measure.
  */
 export default function InsightsHrvPage() {
   const { t } = useTranslations();
   return (
     <HealthKitMetricPage
-      measurementType="HEART_RATE_VARIABILITY"
-      fallbackMeasurementType="HRV_RMSSD"
-      fallbackMeasureLabel="RMSSD"
-      primaryMeasureLabel="SDNN"
+      measurementType={HRV_MEASURES[0]}
+      fallbackMeasurementType={HRV_MEASURES[1]}
       statusMetric="HEART_RATE_VARIABILITY"
       insightMetric="HEART_RATE_VARIABILITY"
       chartKey="hrv"

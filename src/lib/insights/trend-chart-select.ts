@@ -1,5 +1,9 @@
 import type { DailyBriefing, DailyBriefingKeyFinding } from "@/lib/ai/schema";
 import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
+import {
+  HRV_MEASURE_LABEL_KEY,
+  primaryHrvMeasure,
+} from "@/lib/measurements/hrv-measure";
 
 /**
  * v1.8.5 — derive the Insights overview "Trends" chart set from the
@@ -163,6 +167,8 @@ export const TREND_CHART_CONFIG: Record<
   hrv: {
     metric: "hrv",
     kind: "health-chart",
+    // SDNN as written; a row with presence charts the account's HRV measure
+    // instead (`withHrvMeasure`), never the two as one line.
     types: ["HEART_RATE_VARIABILITY"],
     unit: "ms",
     yAxisUnit: "ms",
@@ -303,6 +309,27 @@ export function hasTrendData(
   return config.types.some((type) => (presence.metrics[type]?.count ?? 0) > 0);
 }
 
+/**
+ * The HRV slot charts the account's HRV measure (`hrv-measure.ts`: RMSSD
+ * whenever there is any, SDNN only without), titled with that measure.
+ * Without presence it charts SDNN, as the slot always did. Every other slot
+ * is returned as it is.
+ */
+function withHrvMeasure(
+  config: TrendChartConfig,
+  presence: TrendPresence | null | undefined,
+): TrendChartConfig {
+  if (config.metric !== "hrv") return config;
+  const measure =
+    primaryHrvMeasure((type) => (presence?.metrics[type]?.count ?? 0) > 0) ??
+    "HEART_RATE_VARIABILITY";
+  return {
+    ...config,
+    types: [measure],
+    titleKey: HRV_MEASURE_LABEL_KEY[measure],
+  };
+}
+
 function configsFor(
   metrics: ReadonlyArray<DailyBriefingKeyFinding["sourceMetric"]>,
   cap: number,
@@ -316,8 +343,9 @@ function configsFor(
     if (out.length >= cap) break;
     if (hidden.has(metric)) continue;
     if (!isSurfaceVisible(`trend:${metric}`, modules)) continue; // module off
-    const config = TREND_CHART_CONFIG[metric];
-    if (!config) continue; // metric has no standalone trend chart
+    const slot = TREND_CHART_CONFIG[metric];
+    if (!slot) continue; // metric has no standalone trend chart
+    const config = withHrvMeasure(slot, presence);
     if (presence && !hasTrendData(config, presence)) continue; // no data
     if (seen.has(config.metric)) continue; // dedupe
     seen.add(config.metric);

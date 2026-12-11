@@ -31,7 +31,7 @@ import type { DashboardTileContext } from "@/components/dashboard/tiles/tile-con
  * RMSSD (`HRV_RMSSD`, Oura / Polar / WHOOP / Fitbit / Google Health, and a
  * bridge pushing a Garmin-style feed). Every other HRV surface already unions them — `/insights/hrv` via
  * `fallbackMeasurementType`, the Coach via `COACH_SOURCE_MEASUREMENT_TYPES.hrv`,
- * the MCP reads via `withHrvFallback` — and `sub-page-metric.ts` states that
+ * the MCP reads via `withHrvMeasure` — and `sub-page-metric.ts` states that
  * listing both is what keeps "the tab, pill, and dashboard tile lit whichever
  * source the user has".
  *
@@ -76,13 +76,22 @@ describe("pickHrvSummary", () => {
     expect(picked.summary?.latest).toBe(42);
   });
 
-  it("prefers SDNN when the account carries both series", () => {
-    // The case a naive `sdnn ?? rmssd` written the wrong way round breaks.
+  it("prefers RMSSD when the account carries both series (#2013)", () => {
     // Both are stored in ms but they measure different things, so the tile
-    // shows one series, never a blend, and SDNN is the primary.
+    // shows one series, never a blend: the HRV rule's, RMSSD whenever there
+    // is any, the measure the HRV page and its assessment lead with.
     const picked = pickHrvSummary({
       HEART_RATE_VARIABILITY: summary(9, 55),
       HRV_RMSSD: summary(30, 42),
+    });
+    expect(picked.type).toBe("HRV_RMSSD");
+    expect(picked.summary?.latest).toBe(42);
+  });
+
+  it("takes SDNN when the account has no RMSSD", () => {
+    const picked = pickHrvSummary({
+      HEART_RATE_VARIABILITY: summary(9, 55),
+      HRV_RMSSD: summary(0, 0),
     });
     expect(picked.type).toBe("HEART_RATE_VARIABILITY");
     expect(picked.summary?.latest).toBe(55);

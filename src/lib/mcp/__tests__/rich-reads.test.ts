@@ -625,8 +625,38 @@ describe("get_metric_baseline", () => {
     });
   });
 
-  it("stays on SDNN when the user has any HEART_RATE_VARIABILITY rows", async () => {
-    measurement.count.mockResolvedValue(3); // primary count > 0, short-circuits
+  // #2013 — the HRV rule: RMSSD whenever the account has any, SDNN only
+  // without. A Garmin account with an imported SDNN history read SDNN here
+  // while the app showed RMSSD.
+  it("reads RMSSD when the user has rows of both measures", async () => {
+    measurement.count.mockResolvedValue(3);
+    vi.mocked(buildCoachReadStrip).mockResolvedValue({
+      baseline: {
+        low: 40,
+        high: 52,
+        latest: 47,
+        placement: "within",
+        sampleDays: 30,
+        latestDate: "2026-10-06",
+        latestIsToday: true,
+      },
+      learning: false,
+      driver: null,
+    });
+
+    const res = await getMetricBaseline(USER, { metric: "hrv" });
+
+    expect(res.present).toBe(true);
+    expect(buildCoachReadStrip).toHaveBeenCalledWith(USER, "HRV_RMSSD", "de", {
+      tz: expect.any(String),
+    });
+  });
+
+  it("reads SDNN only when the user has no RMSSD rows", async () => {
+    measurement.count.mockImplementation(
+      async ({ where }: { where: { type: string } }) =>
+        where.type === "HRV_RMSSD" ? 0 : 3,
+    );
     vi.mocked(buildCoachReadStrip).mockResolvedValue({
       baseline: {
         low: 55,
