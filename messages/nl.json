@@ -13120,7 +13120,7 @@
       "moduleOffCta": "Voedingsstoffen aanzetten",
       "emptyTitle": "Geen voedingsgegevens in de afgelopen 30 dagen",
       "emptyDescription": "Gegevens komen binnen via de synchronisatie met de gezondheidsapp op je telefoon, via een voedingsapp met een metingentoken of via handmatig ingevoerd water.",
-      "emptyAndroidHint": "Nieuwe maaltijden en water komen binnen bij de volgende synchronisatie. Koppel voor oudere je telefoon opnieuw in HealthLog Sync.",
+      "emptyAndroidHint": "Nieuwe maaltijden en water komen binnen bij de volgende synchronisatie.",
       "emptyTokenAction": "Metingtoken aanmaken",
       "loadError": "Je gegevens over voedingsstoffen konden niet worden geladen",
       "lastAttemptTitle": "Er is een synchronisatie binnengekomen, maar er kon niets worden opgeslagen",
@@ -13203,7 +13203,7 @@
       "estimated": "Op {days} van deze dagen is de rustenergie een schatting uit gewicht, lengte, leeftijd en geslacht (Mifflin-St Jeor), omdat er geen meting binnenkwam.",
       "needsProfile": "Je inname is er, maar er kwam geen rustenergie binnen. Vul lengte, geboortedatum en geslacht in je profiel in, met een gewichtsmeting, en de balans wordt geschat.",
       "needsExpenditure": "Je inname is er, maar op dezelfde dagen kwam geen actieve energie binnen, dus er is nog geen balans.",
-      "needsFinishedDay": "Er is tot nu toe alleen inname van vandaag. De dag loopt nog, dus de balans begint zodra hij voorbij is."
+      "needsFinishedDay": "De balans begint zodra vandaag voorbij is."
     },
     "meals": {
       "title": "Maaltijden",

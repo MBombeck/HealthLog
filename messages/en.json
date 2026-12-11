@@ -13120,7 +13120,7 @@
       "moduleOffCta": "Turn on nutrients",
       "emptyTitle": "No nutrient data in the last 30 days",
       "emptyDescription": "Data arrives from your phone's health app sync, a food tracker with a measurement token, or a manual water entry.",
-      "emptyAndroidHint": "New meals and water arrive with the next sync. For older ones, pair your phone again in HealthLog Sync.",
+      "emptyAndroidHint": "New meals and water arrive with the next sync.",
       "emptyTokenAction": "Create a measurement token",
       "loadError": "Your nutrient data could not be loaded",
       "lastAttemptTitle": "A sync arrived, but nothing could be stored",
@@ -13203,7 +13203,7 @@
       "estimated": "On {days} of these days resting energy is an estimate from your weight, height, age and sex (Mifflin-St Jeor), because no reading arrived.",
       "needsProfile": "Your intake is here, but no resting energy arrived. Add your height, date of birth and sex to your profile, with a weight reading, and the balance is estimated.",
       "needsExpenditure": "Your intake is here, but no active energy arrived on the same days, so there is no balance to show yet.",
-      "needsFinishedDay": "So far there is intake for today only. Today is still running, so the balance starts once it is over."
+      "needsFinishedDay": "The balance starts once today is over."
     },
     "meals": {
       "title": "Meals",
