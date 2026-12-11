@@ -13120,7 +13120,7 @@
       "moduleOffCta": "Nährstoffe aktivieren",
       "emptyTitle": "Keine Nährstoffdaten in den letzten 30 Tagen",
       "emptyDescription": "Daten kommen aus der Synchronisierung der Gesundheits-App deines Telefons, von einem Ernährungstracker mit Messwert-Token oder aus einem manuellen Wassereintrag.",
-      "emptyAndroidHint": "Neue Mahlzeiten und Wasser kommen mit der nächsten Synchronisierung. Für ältere verbinde dein Handy in HealthLog Sync neu.",
+      "emptyAndroidHint": "Neue Mahlzeiten und Wasser kommen mit der nächsten Synchronisierung.",
       "emptyTokenAction": "Messwert-Token erstellen",
       "loadError": "Deine Nährstoffdaten konnten nicht geladen werden",
       "lastAttemptTitle": "Eine Synchronisierung ist angekommen, aber nichts konnte gespeichert werden",
@@ -13203,7 +13203,7 @@
       "estimated": "An {days} dieser Tage ist die Ruheenergie eine Schätzung aus Gewicht, Größe, Alter und Geschlecht (Mifflin-St Jeor), weil kein Messwert ankam.",
       "needsProfile": "Deine Aufnahme ist da, aber keine Ruheenergie kam an. Trag Größe, Geburtsdatum und Geschlecht im Profil ein und erfasse ein Gewicht, dann wird die Bilanz geschätzt.",
       "needsExpenditure": "Deine Aufnahme ist da, aber an denselben Tagen kam keine Aktivenergie an, daher gibt es noch keine Bilanz.",
-      "needsFinishedDay": "Bisher gibt es nur für heute eine Aufnahme. Der Tag läuft noch, die Bilanz beginnt, sobald er vorbei ist."
+      "needsFinishedDay": "Die Bilanz beginnt, sobald der Tag vorbei ist."
     },
     "meals": {
       "title": "Mahlzeiten",

@@ -13120,7 +13120,7 @@
       "moduleOffCta": "Activer les nutriments",
       "emptyTitle": "Aucune donnée nutritionnelle ces 30 derniers jours",
       "emptyDescription": "Les données proviennent de la synchronisation de l'appli santé de votre téléphone, d'une appli de suivi alimentaire munie d'un jeton de mesures ou d'une saisie manuelle d'eau.",
-      "emptyAndroidHint": "Les nouveaux repas et l'eau arrivent avec la prochaine synchronisation. Pour les plus anciens, associez à nouveau votre téléphone dans HealthLog Sync.",
+      "emptyAndroidHint": "Les nouveaux repas et l'eau arrivent avec la prochaine synchronisation.",
       "emptyTokenAction": "Créer un jeton de mesures",
       "loadError": "Vos données de nutriments n'ont pas pu être chargées",
       "lastAttemptTitle": "Une synchronisation est arrivée, mais rien n'a pu être enregistré",
@@ -13203,7 +13203,7 @@
       "estimated": "Sur {days} de ces jours, l'énergie au repos est une estimation à partir de votre poids, votre taille, votre âge et votre sexe (Mifflin-St Jeor), faute de mesure.",
       "needsProfile": "Votre apport est là, mais aucune énergie au repos n'est arrivée. Ajoutez votre taille, votre date de naissance et votre sexe au profil, avec une mesure de poids, et le bilan sera estimé.",
       "needsExpenditure": "Votre apport est là, mais aucune énergie active n'est arrivée les mêmes jours, il n'y a donc pas encore de bilan.",
-      "needsFinishedDay": "Pour l’instant, seul l’apport d’aujourd’hui est là. La journée n’est pas finie, le bilan commence une fois qu’elle sera terminée."
+      "needsFinishedDay": "Le bilan commence une fois la journée terminée."
     },
     "meals": {
       "title": "Repas",
