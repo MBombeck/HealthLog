@@ -42,6 +42,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { briefingForToday } from "@/lib/daily/briefing-today";
 import { requestTodayBriefingWarm } from "@/lib/daily/briefing-today-warm";
 import { readBriefingGeneratedAt } from "@/lib/insights/briefing-generated-at";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { userDayKey } from "@/lib/tz/format";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { scoreShortLabel, scoreShortLabelOrNull } from "@/lib/scores/registry";
@@ -174,7 +175,7 @@ export async function readDashboardSnapshotCached(
   // — the foreground request never pays the cold rebuild. Hard-evicting
   // writes (widget reorder) still drop the key outright, forcing a clean
   // miss + synchronous rebuild here.
-  const [cached, briefingAi] = await Promise.all([
+  const [cached, briefingAi, hrvMeasure] = await Promise.all([
     cachedSwr(
       caches.analytics as ServerCache<DashboardSnapshot>,
       // The invalidators sweep by `dashboardSnapshotCacheKey(userId)` prefix, so
@@ -186,6 +187,9 @@ export async function readDashboardSnapshotCached(
       SNAPSHOT_CACHE_TTL_MS,
     ),
     aiCapabilityToServe(user.id, "briefing"),
+    // The HRV tile's measure, from the one rule, per read like the module
+    // gate it depends on, so no client picks it off the summaries.
+    readPrimaryHrvMeasure(user.id),
   ]);
 
   // The briefing is model text: shown only while the record's `briefing`
@@ -194,7 +198,7 @@ export async function readDashboardSnapshotCached(
   // delegate sees the owner's briefing exactly when the owner would.
   const now = options.now ?? new Date();
   const generatedAt = readBriefingGeneratedAt(cachedText);
-  const body = applyScoreShortLabels(
+  const served = applyScoreShortLabels(
     applyBriefingForToday(applyBriefingCapability(cached, briefingAi), {
       generatedAt,
       timezone: user.timezone,
@@ -203,6 +207,8 @@ export async function readDashboardSnapshotCached(
     }),
     locale,
   );
+  // A copy: `served` can be the cached object itself.
+  const body = { ...served, tiles: { ...served.tiles, hrvMeasure } };
 
   // The day's first read with no briefing written today, or the first read
   // after a signal metric's first reading of the day, asks for a briefing

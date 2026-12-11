@@ -75,6 +75,37 @@ const CHOOSERS = [
   "lib/ai/coach/snapshot-blocks/value-series-blocks.ts",
 ] as const;
 
+/**
+ * Where the decision is made: the rule and the server helper that applies it,
+ * which every read publishing `hrvMeasure` calls. Nothing else applies it.
+ */
+const DECIDERS: ReadonlySet<string> = new Set([
+  "lib/measurements/hrv-measure.ts",
+  "lib/measurements/hrv-measure-read.ts",
+]);
+
+/** The reads that publish the decision, each from the one helper. */
+const PUBLISHERS = [
+  "app/api/analytics/route.ts",
+  "app/api/insights/presence/route.ts",
+  "lib/dashboard/snapshot-read.ts",
+] as const;
+
+/**
+ * The web readers that need the account's measure, each reading the served
+ * `hrvMeasure` (the dashboard snapshot, the summaries slice, the presence
+ * answer) rather than counting summaries.
+ */
+const CLIENT_READERS = [
+  "components/dashboard/tiles/tile-context.ts",
+  "components/insights/healthkit-metric-page.tsx",
+  "lib/insights/trend-chart-select.ts",
+] as const;
+
+/** Applying the rule: calling it, or walking the measures for one with data. */
+const APPLIES_RULE =
+  /\bprimaryHrvMeasure\s*\(|\bHRV_MEASURES\s*\.\s*(?:find|findIndex|filter|some|every)\s*\(/g;
+
 function isSource(rel: string): boolean {
   return (
     !rel.startsWith("generated/") &&
@@ -142,5 +173,50 @@ describe("no reader picks its own HRV measure (#2013)", () => {
     expect(code).toMatch(
       /from\s+["']@\/lib\/measurements\/hrv-measure(?:-read)?["']/,
     );
+  });
+});
+
+describe("the HRV measure is decided once, on the server (ios-dev#233)", () => {
+  it("matches the shapes it is meant to catch", () => {
+    const planted = [
+      `const m = primaryHrvMeasure((t) => (summaries?.[t]?.count ?? 0) > 0);`,
+      `const m = HRV_MEASURES.find((t) => counts[t] > 0);`,
+      `HRV_MEASURES . some((t) => has(t))`,
+    ];
+    for (const line of planted) {
+      expect(line.match(APPLIES_RULE), line).not.toBeNull();
+    }
+    expect(`HRV_MEASURES.map((type) => [type, x])`.match(APPLIES_RULE)).toBe(
+      null,
+    );
+  });
+
+  it("applies the rule only in the server helper", () => {
+    const matches = scanSourceMatches(SRC, APPLIES_RULE, {
+      fileFloor: 3000,
+      // The rule's own definition and walk, and the helper's two calls
+      // (gated, then ungated).
+      matchFloor: 4,
+      include: isSource,
+      stripComments: true,
+    });
+    const offenders = matches
+      .filter((m) => !DECIDERS.has(m.file))
+      .map((m) => `${m.file}:${m.line}  ${m.text}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it.each(PUBLISHERS)("%s publishes the helper's answer", (rel) => {
+    const code = stripComments(readSourceText(join(SRC, rel)));
+    expect(code).toMatch(
+      /from\s+["']@\/lib\/measurements\/hrv-measure-read["']/,
+    );
+    expect(code).toMatch(/\breadPrimaryHrvMeasure\s*\(/);
+  });
+
+  it.each(CLIENT_READERS)("%s reads the served hrvMeasure", (rel) => {
+    const code = stripComments(readSourceText(join(SRC, rel)));
+    expect(code).toMatch(/\.hrvMeasure\b/);
+    expect(code).not.toMatch(/hrv-measure-read/);
   });
 });

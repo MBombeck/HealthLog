@@ -35,6 +35,10 @@ const aiCapabilityToServe = vi.fn();
 
 // Generated a moment ago, so the today rule keeps it and these tests see
 // only the capability decision. Read off its own row, not the session user.
+// The account's HRV measure is one indexed read; its rule has its own tests.
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => "HRV_RMSSD"),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: {

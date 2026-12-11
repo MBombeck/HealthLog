@@ -398,7 +398,8 @@
         "PHONE_UNLOCKS": null
       },
       "sleepSourceDiscrepancy": null,
-      "recoveryEmpty": "general"
+      "recoveryEmpty": "general",
+      "hrvMeasure": "HEART_RATE_VARIABILITY"
     },
     "error": null
   }

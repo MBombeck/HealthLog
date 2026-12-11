@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 
 /**
  * What the record on screen has data for (`GET /api/insights/presence`): the
@@ -17,6 +18,8 @@ export interface InsightsPresence {
   hasMedication: boolean;
   hasWorkouts: boolean;
   hasEcgRecordings: boolean;
+  /** The account's HRV measure, resolved on the server; null without HRV. */
+  hrvMeasure: HrvMeasure | null;
 }
 
 /** The one reader of `/api/insights/presence`, so the cache cell has one shape. */

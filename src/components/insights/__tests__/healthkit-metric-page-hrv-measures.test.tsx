@@ -89,6 +89,7 @@ const both = {
       HEART_RATE_VARIABILITY: { count: 30 },
       HRV_RMSSD: { count: 28 },
     },
+    hrvMeasure: "HRV_RMSSD",
   },
   isEmpty: false,
 };
@@ -136,7 +137,10 @@ describe("/insights/hrv — SDNN and RMSSD kept apart (#1110, #2013)", () => {
 
   it("charts SDNN alone, named, and links the SDNN ladder without RMSSD", () => {
     analyticsMock.mockReturnValue({
-      data: { summaries: { HEART_RATE_VARIABILITY: { count: 30 } } },
+      data: {
+        summaries: { HEART_RATE_VARIABILITY: { count: 30 } },
+        hrvMeasure: "HEART_RATE_VARIABILITY",
+      },
       isEmpty: false,
     });
     const html = render();
@@ -153,7 +157,10 @@ describe("/insights/hrv — SDNN and RMSSD kept apart (#1110, #2013)", () => {
 
   it("charts RMSSD alone, named, for a ring or strap user", () => {
     analyticsMock.mockReturnValue({
-      data: { summaries: { HRV_RMSSD: { count: 28 } } },
+      data: {
+        summaries: { HRV_RMSSD: { count: 28 } },
+        hrvMeasure: "HRV_RMSSD",
+      },
       isEmpty: false,
     });
     const html = render();
@@ -161,5 +168,22 @@ describe("/insights/hrv — SDNN and RMSSD kept apart (#1110, #2013)", () => {
       { types: "HRV_RMSSD", title: "Heart rate variability (RMSSD)" },
     ]);
     expect(provenanceHref(html)).toBe("/insights/sources?type=HRV_RMSSD");
+  });
+
+  it("leads with the measure the server names, not the one the counts suggest", () => {
+    // ios-dev#233: the choice is the server's (`hrvMeasure` on the summaries
+    // slice); the page never re-derives it from the summaries.
+    analyticsMock.mockReturnValue({
+      data: { ...both.data, hrvMeasure: "HEART_RATE_VARIABILITY" },
+      isEmpty: false,
+    });
+    const html = render();
+    expect(charts(html)[0]).toEqual({
+      types: "HEART_RATE_VARIABILITY",
+      title: "Heart rate variability (SDNN)",
+    });
+    expect(provenanceHref(html)).toBe(
+      "/insights/sources?type=HEART_RATE_VARIABILITY",
+    );
   });
 });

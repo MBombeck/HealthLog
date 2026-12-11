@@ -16,6 +16,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
+// The account's HRV measure is one indexed read; its rule has its own tests.
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => "HRV_RMSSD"),
+}));
 vi.mock("@/lib/db", () => ({
   // The cached briefing text is read off its own row, not the session user.
   prisma: { user: { findUnique: async () => null } },
@@ -126,6 +130,8 @@ describe("GET /api/dashboard/snapshot", () => {
     expect(json.error).toBeNull();
     expect(json.data.briefingState).toBe("preparing");
     expect(json.data.tiles).toBeDefined();
+    // The HRV tile's measure, from the one server helper.
+    expect(json.data.tiles.hrvMeasure).toBe("HRV_RMSSD");
     expect(json.data.extras).toBeNull();
     // Inverted 2026-09: the payload no longer carries a wall-clock hour.
     // The body is served stale for up to an hour, so a baked-in hour could

@@ -2,7 +2,7 @@ import type { DailyBriefing, DailyBriefingKeyFinding } from "@/lib/ai/schema";
 import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
 import {
   HRV_MEASURE_LABEL_KEY,
-  primaryHrvMeasure,
+  type HrvMeasure,
 } from "@/lib/measurements/hrv-measure";
 
 /**
@@ -294,6 +294,8 @@ export interface SelectTrendChartsOptions {
 export interface TrendPresence {
   metrics: Readonly<Record<string, { count: number }>>;
   hasMood: boolean;
+  /** The account's HRV measure, resolved on the server. */
+  hrvMeasure?: HrvMeasure | null;
 }
 
 /**
@@ -310,19 +312,17 @@ export function hasTrendData(
 }
 
 /**
- * The HRV slot charts the account's HRV measure (`hrv-measure.ts`: RMSSD
- * whenever there is any, SDNN only without), titled with that measure.
- * Without presence it charts SDNN, as the slot always did. Every other slot
- * is returned as it is.
+ * The HRV slot charts the account's HRV measure as the server resolved it
+ * (`presence.hrvMeasure`, from `readPrimaryHrvMeasure`), titled with that
+ * measure. Without one it charts SDNN, as the slot always did. Every other
+ * slot is returned as it is.
  */
 function withHrvMeasure(
   config: TrendChartConfig,
   presence: TrendPresence | null | undefined,
 ): TrendChartConfig {
   if (config.metric !== "hrv") return config;
-  const measure =
-    primaryHrvMeasure((type) => (presence?.metrics[type]?.count ?? 0) > 0) ??
-    "HEART_RATE_VARIABILITY";
+  const measure = presence?.hrvMeasure ?? "HEART_RATE_VARIABILITY";
   return {
     ...config,
     types: [measure],

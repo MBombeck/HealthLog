@@ -31,6 +31,10 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+// The account's HRV measure is one indexed read; its rule has its own tests.
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => "HRV_RMSSD"),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     // The empty recovery page asks whether a device wrote a recovery score.

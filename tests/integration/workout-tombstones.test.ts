@@ -92,7 +92,7 @@ describe("workout tombstones", () => {
     });
 
     expect(
-      await sink.writeWorkouts([session("hc:a"), session("hc:b")]),
+      await sink.writeWorkouts([session("hc:a"), session("hc:b")], "androidx"),
     ).toEqual([{ status: "inserted" }, { status: "inserted" }]);
 
     // The person deletes one in HealthLog; Health Connect deletes the other.
@@ -112,7 +112,7 @@ describe("workout tombstones", () => {
     ]);
 
     expect(
-      await sink.writeWorkouts([session("hc:a"), session("hc:b")]),
+      await sink.writeWorkouts([session("hc:a"), session("hc:b")], "androidx"),
     ).toEqual([
       { status: "skipped", reason: "deleted_in_healthlog" },
       { status: "inserted" },
@@ -129,18 +129,18 @@ describe("workout tombstones", () => {
       origin: null,
     });
     const sync = new HealthConnectSink(prisma, user.id);
-    await sync.writeWorkouts([session("hc:a")]);
+    await sync.writeWorkouts([session("hc:a")], "androidx");
     const a = await prisma.workout.findFirstOrThrow({
       where: { userId: user.id, externalId: "hc:a" },
     });
     await deleteWorkout({ userId: user.id, id: a.id, ipAddress: null });
 
     // The phone's sync keeps it out; the person's own export brings it back.
-    expect(await sync.writeWorkouts([session("hc:a")])).toEqual([
+    expect(await sync.writeWorkouts([session("hc:a")], "androidx")).toEqual([
       { status: "skipped", reason: "deleted_in_healthlog" },
     ]);
     const file = new HealthConnectSink(prisma, user.id, "file-import");
-    expect(await file.writeWorkouts([session("hc:a")])).toEqual([
+    expect(await file.writeWorkouts([session("hc:a")], "platform")).toEqual([
       { status: "inserted" },
     ]);
     expect(

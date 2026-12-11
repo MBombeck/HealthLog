@@ -17,6 +17,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// The account's HRV measure is one indexed read; its rule has its own tests.
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => "HEART_RATE_VARIABILITY"),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     // v1.4.37 — `ensureUserRollupsFresh` pokes `measurement.findFirst`
@@ -364,11 +368,14 @@ describe("GET /api/analytics", () => {
           { lastSeenAt: string; daysAgo: number } | null
         >;
         recoveryEmpty: string | null;
+        hrvMeasure: string | null;
       };
     };
     // A weight-only account without Oura: the recovery page's empty reason
     // is resolved here, not by the client.
     expect(body.data.recoveryEmpty).toBe("general");
+    // So is the HRV measure, from the one server helper.
+    expect(body.data.hrvMeasure).toBe("HEART_RATE_VARIABILITY");
     // The slim slice produced WEIGHT from the SQL pass; no chunked
     // findMany was called.
     expect(prisma.measurement.findMany).not.toHaveBeenCalled();

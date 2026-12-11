@@ -60,14 +60,15 @@ export interface HealthKitMetricPageProps {
   /** The MeasurementType that backs the chart. */
   measurementType: string;
   /**
-   * A second measure of the same thing, used when `measurementType` has no
-   * rows. HRV is the one page that passes it, in the order of the HRV rule
-   * (`hrv-measure.ts`: RMSSD, then SDNN). When the swap is active the chart,
-   * stat strip, source link, "all values" list and diversity nudge key off
-   * the second type. With rows of both, the first leads and the second gets
-   * a chart of its own beneath (#1110). A page with two measures titles the
-   * strip and every chart with the measure's own type label, so the two are
-   * never read as one. Omit it and every other page renders unchanged.
+   * A second measure of the same thing. HRV is the one page that passes it,
+   * in the order of the HRV rule (`hrv-measure.ts`: RMSSD, then SDNN); which
+   * one leads is the server's `hrvMeasure` on the summaries slice. When the
+   * second leads, the chart, stat strip, source link, "all values" list and
+   * diversity nudge key off it. When the first leads and the second has rows
+   * too, the second gets a chart of its own beneath (#1110). A page with two
+   * measures titles the strip and every chart with the measure's own type
+   * label, so the two are never read as one. Omit it and every other page
+   * renders unchanged.
    */
   fallbackMeasurementType?: string;
   /** The InsightMetric key used by `useInsightsAnalytics()`. */
@@ -259,24 +260,25 @@ export function HealthKitMetricPage({
   // stat strip reads it back for this page's single series.
   const { statsByType, statsSettled, onVisibleStats } = useChartDomainStats();
 
-  // Fallback-type swap. When the first type has no rows but the declared
-  // second one does (HRV: no RMSSD, SDNN present), key the chart, stat strip,
-  // source link and "all values" list off the second. The swap only triggers
-  // once analytics has loaded and the first is genuinely empty.
-  const primaryCount = analytics?.summaries?.[measurementType]?.count ?? 0;
-  const fallbackCount = fallbackMeasurementType
-    ? (analytics?.summaries?.[fallbackMeasurementType]?.count ?? 0)
-    : 0;
+  // Which of two measures leads is the server's answer (`hrvMeasure` on the
+  // summaries slice, from `readPrimaryHrvMeasure`), never a choice made here
+  // off the counts. When it names the second type (HRV: SDNN, no RMSSD), the
+  // chart, stat strip, source link and "all values" list key off it.
+  const servedMeasure = fallbackMeasurementType
+    ? (analytics?.hrvMeasure ?? null)
+    : null;
   const usingFallback =
-    primaryCount === 0 && fallbackCount > 0 && !!fallbackMeasurementType;
+    !!fallbackMeasurementType && servedMeasure === fallbackMeasurementType;
   const effectiveType = usingFallback
     ? (fallbackMeasurementType as string)
     : measurementType;
-  // v1.42 (#1110) — both measures present: the first keeps the strip, the
-  // coach read and the value list, and the second gets a chart of its own
-  // beneath it. Never one line, never one hidden.
+  // v1.42 (#1110) — the first measure leads and the second has rows too: the
+  // first keeps the strip, the coach read and the value list, and the second
+  // gets a chart of its own beneath it. Never one line, never one hidden.
   const bothMeasures =
-    !!fallbackMeasurementType && primaryCount > 0 && fallbackCount > 0;
+    !!fallbackMeasurementType &&
+    servedMeasure === measurementType &&
+    (analytics?.summaries?.[fallbackMeasurementType]?.count ?? 0) > 0;
   // A page with two measures names each series by its type label ("Heart
   // rate variability (RMSSD)"), the label the measurement list and the
   // source pages use, so the strip, every chart and the sources read alike.

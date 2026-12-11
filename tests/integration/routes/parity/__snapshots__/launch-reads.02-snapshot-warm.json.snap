@@ -1964,7 +1964,8 @@
             },
             "line": "Below target range"
           }
-        }
+        },
+        "hrvMeasure": "HEART_RATE_VARIABILITY"
       },
       "extras": {
         "bpInTargetPct": 11,

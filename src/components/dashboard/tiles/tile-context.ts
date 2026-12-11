@@ -255,7 +255,7 @@ export function useDashboardTileContext({
     data,
     summaries,
     moodSummary: moodData?.summary,
-    hrv: pickHrvSummary(summaries),
+    hrv: pickHrvSummary(summaries, snapshot?.tiles.hrvMeasure),
     layout: layout as DashboardLayout,
     layoutResolved,
     compareBaseline,

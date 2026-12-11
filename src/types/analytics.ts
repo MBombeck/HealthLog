@@ -32,6 +32,7 @@
  * shape loses it.
  */
 import type { RecoveryEmptyReason } from "@/lib/insights/recovery-empty";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 import type { DataSummary } from "@/lib/analytics/trends";
 import type { SleepSourceDiscrepancy } from "@/lib/analytics/sleep-night";
 import type { CorrelationResult } from "@/lib/insights/correlations";
@@ -57,6 +58,11 @@ export interface SubPageAnalyticsData {
    * (`resolveRecoveryEmpty`); null when it has. Slim slice only.
    */
   recoveryEmpty?: RecoveryEmptyReason | null;
+  /**
+   * The account's HRV measure, resolved on the server
+   * (`readPrimaryHrvMeasure`); null without HRV. Slim slice only.
+   */
+  hrvMeasure?: HrvMeasure | null;
 }
 
 /**
