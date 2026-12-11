@@ -625,7 +625,10 @@ async function findBestCumulativeDay(
           (d) => userDayKey(d, tz),
         ).canonicalRows
       : // No ladder: one EXTERNAL token an hour all the same (#1940).
-        keepOneExternalWriterPerHour(dayRows.map((r) => ({ ...r, type })));
+        keepOneExternalWriterPerHour(
+          dayRows.map((r) => ({ ...r, type })),
+          (d) => userDayKey(d, tz),
+        );
     if (canonicalRows.length === 0) continue;
 
     let total = 0;

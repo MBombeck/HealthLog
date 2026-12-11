@@ -843,7 +843,7 @@ function buildCumulativeDailySeries(
   const canonicalRows = metricKey
     ? pickCanonicalSourceRows(picked, metricKey, priorityJson, dayOf)
         .canonicalRows
-    : keepOneExternalWriterPerHour(picked);
+    : keepOneExternalWriterPerHour(picked, dayOf);
 
   const byDay = new Map<string, number>();
   for (const row of canonicalRows) {

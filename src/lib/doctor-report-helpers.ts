@@ -136,6 +136,7 @@ export function collapseMeasurementsToCanonical<T extends CanonicalCollapseRow>(
           ? rows
           : keepOneExternalWriterPerHour(
               rows.map((m) => ({ ...m, type: m.type as MeasurementType })),
+              dayKey,
             );
       // Loop, not `push(...rows)` — a sample-dense type's window rows run to
       // six figures and a spread call overflows the stack (v1.28.22 class).

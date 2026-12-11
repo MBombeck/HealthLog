@@ -181,7 +181,8 @@ export function canonicalRowsOfDay(
   if (matching.length === 0) return [];
   const metricKey = metricKeyForType(type);
   // A summed type without a ladder still keeps one EXTERNAL token (#1940).
-  if (metricKey === null) return keepOneExternalWriterPerHour(matching);
+  if (metricKey === null)
+    return keepOneExternalWriterPerHour(matching, () => day);
   // The rows are already narrowed to one local day, so the picker's day key
   // is that day. It is not re-derived from the instant in `tz`: a reading
   // filed under this day by its own zone (iOS #181) would otherwise land

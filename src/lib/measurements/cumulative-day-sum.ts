@@ -68,6 +68,7 @@ import type {
 } from "@/generated/prisma/client";
 import type { SourcePriorityMetricKey } from "@/lib/validations/source-priority";
 import { CUMULATIVE_HK_TYPES } from "./apple-health-mapping";
+import { userDayKey } from "@/lib/tz/format";
 
 /**
  * v1.4.36 v1.4.37 — Canonical list of cumulative metric
@@ -216,9 +217,7 @@ const HOUR_MS = 3_600_000;
  * aggregate (`...:<YYYY-MM-DD>T<HH>`) does not match. The SQL twin is in
  * `oneExternalWriterPerHourSql`.
  */
-export const DAY_TOTAL_ID_RE = /^stats:.+:\d{4}-\d{2}-\d{2}$/;
-
-const DAY_MS = 86_400_000;
+export const DAY_TOTAL_ID_RE = /^stats:.+:(\d{4}-\d{2}-\d{2})$/;
 
 /** The fields the in-memory pick reads. */
 export interface ExternalWriterRow {
@@ -229,6 +228,8 @@ export interface ExternalWriterRow {
   ingestTokenId: string | null;
   /** Required too: a whole-day total competes per day, not per hour. */
   externalId: string | null;
+  /** The reading's own zone, when it carries one; the local day follows it. */
+  timeZone?: string | null;
   measuredAt: Date;
   /** A row without a value adds nothing to its token's total. */
   value?: number | null;
@@ -240,8 +241,8 @@ export interface ExternalWriterRow {
  * UTC hour of a summed type, drops the readings of every `EXTERNAL` token but
  * the one with the larger total in that hour (then the smaller token id), so
  * a bridge that double-reports is dropped while a handover day keeps both
- * halves. On a UTC day where a token sends a whole-day total, the day is
- * decided at day level instead: each day-total token against the hourly
+ * halves. On a local day where a token sends a whole-day total (the day its
+ * external id names), the day is decided at day level instead: each day-total token against the hourly
  * tokens together (their hour winners summed), the larger wins, a tie goes
  * to the day total. Order of the kept rows is preserved.
  * `pickCanonicalSourceRows` runs this first, so every reader that picks a
@@ -249,17 +250,27 @@ export interface ExternalWriterRow {
  */
 export function keepOneExternalWriterPerHour<T extends ExternalWriterRow>(
   rows: readonly T[],
+  /** The reader's local day, in the account's zone (`userDayKey`). */
+  dayKey: (d: Date) => string,
   untypedIsSummed = false,
 ): T[] {
   const inPlay = (r: T): boolean =>
     r.source === "EXTERNAL" &&
     r.ingestTokenId != null &&
     (r.type ? CUMULATIVE_HK_TYPES.has(r.type) : untypedIsSummed);
-  const dayOf = (r: T) =>
-    `${r.type ?? ""}|${Math.floor(r.measuredAt.getTime() / DAY_MS)}`;
+  // The local day: a day total's named date, else the reading's own zone,
+  // else the account's (the SQL twin's rule).
+  const dayOf = (r: T) => {
+    const named = r.externalId?.match(DAY_TOTAL_ID_RE)?.[1];
+    // The reading's own zone (`readingDayKey`'s rule, without its module, to
+    // keep the worker registry's graph inside its budget).
+    const at = r.measuredAt;
+    const day = named ?? (r.timeZone ? userDayKey(at, r.timeZone) : dayKey(at));
+    return `${r.type ?? ""}|${day}`;
+  };
   const hourOf = (r: T) => Math.floor(r.measuredAt.getTime() / HOUR_MS);
 
-  // Per type and UTC day: each token's hours, day total, and day-row flag.
+  // Per type and local day: each token's hours, day total, and day-row flag.
   interface TokenDay {
     hours: Map<number, number>;
     total: number;

@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { oneExternalWriterPerHourText } from "@/lib/analytics/source-rank-sql";
 
+import { userDayKey } from "@/lib/tz/format";
+import { localDayWindow } from "@/lib/tz/local-day";
+
 import {
   keepOneExternalWriterPerHour,
   type ExternalWriterRow,
@@ -25,6 +28,8 @@ function row(
   };
 }
 
+const utcDay = (d: Date) => userDayKey(d, "UTC");
+
 const sum = (rows: ExternalWriterRow[]) =>
   rows.reduce((t, r) => t + (r.value ?? 0), 0);
 
@@ -45,7 +50,10 @@ describe("keepOneExternalWriterPerHour", () => {
       ...hourly("tok-a", 0, 12, 5000 / 12),
       ...hourly("tok-b", 12, 24, 6000 / 12),
     ];
-    expect(sum(keepOneExternalWriterPerHour(rows))).toBeCloseTo(11000, 6);
+    expect(sum(keepOneExternalWriterPerHour(rows, utcDay))).toBeCloseTo(
+      11000,
+      6,
+    );
   });
 
   it("keeps one token where both cover the same hours", () => {
@@ -53,7 +61,7 @@ describe("keepOneExternalWriterPerHour", () => {
       ...hourly("tok-a", 0, 24, 400),
       ...hourly("tok-b", 0, 24, 350),
     ];
-    expect(sum(keepOneExternalWriterPerHour(rows))).toBe(24 * 400);
+    expect(sum(keepOneExternalWriterPerHour(rows, utcDay))).toBe(24 * 400);
   });
 
   it("decides each hour on its own when the tokens overlap part of the day", () => {
@@ -62,7 +70,9 @@ describe("keepOneExternalWriterPerHour", () => {
       ...hourly("tok-a", 6, 18, 300),
       ...hourly("tok-b", 12, 24, 400),
     ];
-    expect(sum(keepOneExternalWriterPerHour(rows))).toBe(6 * 300 + 12 * 400);
+    expect(sum(keepOneExternalWriterPerHour(rows, utcDay))).toBe(
+      6 * 300 + 12 * 400,
+    );
   });
 
   it("lets a whole-day total compete with the day, never add to another token's hours", () => {
@@ -71,7 +81,7 @@ describe("keepOneExternalWriterPerHour", () => {
       externalId: "stats:HKQuantityTypeIdentifierStepCount:2026-11-10",
     });
     const rows = [dayTotal, ...hourly("tok-b", 0, 24, 400)];
-    expect(sum(keepOneExternalWriterPerHour(rows))).toBe(10_000);
+    expect(sum(keepOneExternalWriterPerHour(rows, utcDay))).toBe(10_000);
   });
 
   it("keeps the hourly writers together when they carry more than the day total", () => {
@@ -83,7 +93,7 @@ describe("keepOneExternalWriterPerHour", () => {
       ...hourly("tok-b", 0, 12, 500),
       ...hourly("tok-c", 12, 24, 500),
     ];
-    const kept = keepOneExternalWriterPerHour(rows);
+    const kept = keepOneExternalWriterPerHour(rows, utcDay);
     expect(sum(kept)).toBe(12_000);
     expect(kept.some((r) => r.ingestTokenId === "tok-a")).toBe(false);
   });
@@ -95,7 +105,78 @@ describe("keepOneExternalWriterPerHour", () => {
       }),
       row(300, "2026-11-10T09:00:00Z", "tok-b"),
     ];
-    expect(sum(keepOneExternalWriterPerHour(rows))).toBe(700);
+    expect(sum(keepOneExternalWriterPerHour(rows, utcDay))).toBe(700);
+  });
+
+  describe("the day of a day total is the local day it names", () => {
+    /** One sample per local hour of `date` in `tz`, at half past. */
+    function localHours(
+      tz: string,
+      date: string,
+      token: string,
+      value: number,
+    ) {
+      const { dayStart, dayEnd } = localDayWindow(date, tz);
+      const out: ExternalWriterRow[] = [];
+      for (let t = dayStart.getTime(); t < dayEnd.getTime(); t += 3_600_000) {
+        out.push(row(value, new Date(t + 1_800_000).toISOString(), token));
+      }
+      return out;
+    }
+    /** A day total stored at the end of its local day, as a phone sends it. */
+    function dayTotal(tz: string, date: string, token: string, value: number) {
+      // The last minute of the local day; west of UTC the next UTC day.
+      const { dayEnd } = localDayWindow(date, tz);
+      return row(
+        value,
+        new Date(dayEnd.getTime() - 60_000).toISOString(),
+        token,
+        {
+          externalId: `stats:HKQuantityTypeIdentifierStepCount:${date}`,
+        },
+      );
+    }
+    const pick = (rows: ExternalWriterRow[], tz: string) =>
+      keepOneExternalWriterPerHour(rows, (d) => userDayKey(d, tz));
+    const total = (rows: ExternalWriterRow[], tz: string, date: string) =>
+      sum(
+        rows.filter(
+          (r) =>
+            (r.externalId?.endsWith(date) ?? false) ||
+            (r.externalId === null && userDayKey(r.measuredAt, tz) === date),
+        ),
+      );
+
+    it.each([
+      ["UTC+1", "Europe/Berlin"],
+      ["UTC-8", "America/Los_Angeles"],
+    ])(
+      "%s: the day total meets that local day's hours, the next day stays hourly",
+      (_label, tz) => {
+        const rows = [
+          dayTotal(tz, "2026-11-10", "tok-a", 10_000),
+          ...localHours(tz, "2026-11-10", "tok-b", 400),
+          // The next local day has no day total and keeps all of B's hours.
+          ...localHours(tz, "2026-11-11", "tok-b", 300),
+        ];
+        expect(localHours(tz, "2026-11-10", "tok-b", 400)).toHaveLength(24);
+        const kept = pick(rows, tz);
+        expect(total(kept, tz, "2026-11-10")).toBe(10_000);
+        expect(total(kept, tz, "2026-11-11")).toBe(24 * 300);
+      },
+    );
+
+    it("counts all 25 hours of a fall-back day against the day total", () => {
+      const tz = "Europe/Berlin";
+      const hours = localHours(tz, "2026-10-25", "tok-b", 400);
+      expect(hours).toHaveLength(25);
+      // 25 x 400 = 10 000 beats a 9 800 day total; 24 hours would not.
+      const kept = pick(
+        [dayTotal(tz, "2026-10-25", "tok-a", 9_800), ...hours],
+        tz,
+      );
+      expect(sum(kept)).toBe(10_000);
+    });
   });
 
   it("breaks a tie on the smaller token id", () => {
@@ -103,7 +184,7 @@ describe("keepOneExternalWriterPerHour", () => {
       row(500, "2026-11-10T08:10:00Z", "tok-b"),
       row(500, "2026-11-10T08:20:00Z", "tok-a"),
     ];
-    const kept = keepOneExternalWriterPerHour(rows);
+    const kept = keepOneExternalWriterPerHour(rows, utcDay);
     expect(kept.map((r) => r.ingestTokenId)).toEqual(["tok-a"]);
   });
 
@@ -117,9 +198,9 @@ describe("keepOneExternalWriterPerHour", () => {
         type: "PULSE" as MeasurementType,
       }),
     ];
-    expect(keepOneExternalWriterPerHour(rows).map((r) => r.value)).toEqual([
-      3000, 500, 800, 60,
-    ]);
+    expect(
+      keepOneExternalWriterPerHour(rows, utcDay).map((r) => r.value),
+    ).toEqual([3000, 500, 800, 60]);
   });
 
   it("returns one writer's rows unchanged", () => {
@@ -127,7 +208,7 @@ describe("keepOneExternalWriterPerHour", () => {
       row(3000, "2026-11-10T08:00:00Z", "tok-a"),
       row(2500, "2026-11-10T12:00:00Z", "tok-a"),
     ];
-    expect(keepOneExternalWriterPerHour(rows)).toEqual(rows);
+    expect(keepOneExternalWriterPerHour(rows, utcDay)).toEqual(rows);
   });
 });
 

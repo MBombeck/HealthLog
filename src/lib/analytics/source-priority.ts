@@ -138,7 +138,11 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
   }
   // A summed day from two EXTERNAL tokens keeps one of them before the
   // source pick (#1940), as the SQL readers and the rollup tier do.
-  rows = keepOneExternalWriterPerHour(rows, SUMMED_METRIC_KEYS.has(metricKey));
+  rows = keepOneExternalWriterPerHour(
+    rows,
+    dayKey,
+    SUMMED_METRIC_KEYS.has(metricKey),
+  );
 
   const resolved = parseSourcePriority(userPriorityJson);
   const sourceLadder = getSourceLadder(resolved, metricKey);
