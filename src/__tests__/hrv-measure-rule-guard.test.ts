@@ -7,6 +7,8 @@ import {
   type HrvMeasure,
 } from "@/lib/measurements/hrv-measure";
 
+import { OVERLAY_KIND_SPECS } from "@/lib/sleep/night-overlays";
+
 import {
   readSourceText,
   scanSourceMatches,
@@ -73,7 +75,76 @@ const CHOOSERS = [
   "lib/insights/trend-chart-select.ts",
   "lib/mcp/rich-reads.ts",
   "lib/ai/coach/snapshot-blocks/value-series-blocks.ts",
+  "lib/insights/derived/readiness.ts",
+  "lib/dashboard/score-narrative.ts",
+  "lib/sleep/night-overlays.ts",
 ] as const;
+
+/**
+ * A reader that takes SDNN as its HRV by itself: the SDNN type literal passed
+ * as a call's first argument (`vital("HEART_RATE_VARIABILITY", …)`), a list
+ * of types that names SDNN and not RMSSD (the vitals a score, a narrative or
+ * a scan reads), or SDNN as a `type:` field or a typed constant. Readiness,
+ * the return-to-baseline narrative and the night overlay all read SDNN this
+ * way after #2013 and were invisible to the shapes above.
+ */
+const Q = "[\"'`]";
+const SDNN = `${Q}HEART_RATE_VARIABILITY${Q}`;
+const SDNN_AS_SOURCE = new RegExp(
+  [
+    `(?<![.\\w$])[A-Za-z_$][\\w$]*\\s*\\(\\s*${SDNN}`,
+    `\\[(?:(?!HRV_RMSSD)[^\\[\\]])*${SDNN}(?:(?!HRV_RMSSD)[^\\[\\]])*\\]`,
+    `\\btype\\s*:\\s*${SDNN}`,
+    `:\\s*MeasurementType\\s*=\\s*${SDNN}`,
+  ].join("|"),
+  "g",
+);
+
+/**
+ * Files that name SDNN alone for a reason, each with it. Places that show
+ * both measures side by side (the second chart, the Coach's `byMeasure`, the
+ * doctor report's two rows) name RMSSD beside SDNN and do not match.
+ */
+const SDNN_ALLOWED: Readonly<Record<string, string>> = {
+  "lib/withings/sync-sleep.ts": "a writer: Withings reports SDNN",
+  "lib/insights/stress-score.ts":
+    "the stress proxy is built from intra-day SDNN samples; RMSSD is nightly",
+  "lib/jobs/stress-score.ts": "finds the accounts the stress proxy can score",
+  "lib/measurements/dense-intraday-sources.ts":
+    "the intra-day tier's types; SDNN is the intra-day HRV",
+  "lib/measurements/categories.ts": "the category of each type",
+  "lib/sync-stall/device-ingest.ts":
+    "which types count as a device's ingest; it picks no HRV",
+  "lib/insights/metric-status-registry.ts":
+    "a reading of either measure refreshes the one HRV card",
+  "lib/insights/trend-chart-select.ts":
+    "the default row, rewritten to the account's measure (`withHrvMeasure`)",
+  "lib/insights/score-detail/read.ts":
+    "links to the HRV page, which chooses the measure itself",
+  "lib/openapi/examples.ts": "documentation examples",
+  // HRV (SDNN) balance, named SDNN on every surface that shows it.
+  "lib/insights/derived/hrv-balance.ts": "HRV (SDNN) balance, named so",
+  "lib/insights/derived/registry.ts":
+    "the HRV (SDNN) balance and the vitals baseline it rides on",
+  "components/insights/derived/vitals-dashboard.tsx":
+    "the HRV (SDNN) balance tile",
+  "components/insights/derived/use-dashboard-derived.ts":
+    "the vitals baseline behind the HRV (SDNN) balance tile",
+  // Scans that read SDNN as one vital among many and have no RMSSD arm yet.
+  // An RMSSD-only account is simply not scanned there; nothing is mixed.
+  // This list may only shrink.
+  "lib/daily/milestones.ts": "SDNN-only vital scan, no RMSSD arm yet",
+  "lib/day/notable.ts": "SDNN-only vital scan, no RMSSD arm yet",
+  "lib/insights/derived/changepoint.ts":
+    "base set; RMSSD rides the extended set",
+  "lib/insights/mood-status.ts": "SDNN-only vital scan, no RMSSD arm yet",
+  "lib/insights/narrative/period-narrative.ts":
+    "SDNN-only vital scan, no RMSSD arm yet",
+  "lib/insights/mood-crosstab.ts": "SDNN-only crosstab, no RMSSD arm yet",
+  "lib/cycle/phase-crosstab.ts": "SDNN-only crosstab, no RMSSD arm yet",
+  "lib/mood/linked-context.ts": "SDNN-only day context, no RMSSD arm yet",
+  "lib/ai/coach/plan-metric.ts": "a plan target names SDNN, no RMSSD arm yet",
+};
 
 function isSource(rel: string): boolean {
   return (
@@ -135,6 +206,51 @@ describe("no reader picks its own HRV measure (#2013)", () => {
       .filter((m) => !(m.file in ALLOWED))
       .map((m) => `${m.file}:${m.line}  ${m.text}`);
     expect(offenders).toEqual([]);
+  });
+
+  it("matches a reader that takes SDNN as its HRV", () => {
+    // The shapes readiness and the narrative took, and their neighbours.
+    const planted = [
+      `vital("HEART_RATE_VARIABILITY", "higher-better"),`,
+      `const TYPES = ["RESTING_HEART_RATE", "HEART_RATE_VARIABILITY", "WEIGHT"];`,
+      `const TYPES = [\n  "RESTING_HEART_RATE",\n  "HEART_RATE_VARIABILITY",\n];`,
+      `where: { type: "HEART_RATE_VARIABILITY" }`,
+      `const HRV_TYPE: MeasurementType = "HEART_RATE_VARIABILITY";`,
+    ];
+    for (const line of planted) {
+      expect(line.match(SDNN_AS_SOURCE), line).not.toBeNull();
+    }
+    // Both measures named, a method call, a record key: not a choice.
+    for (const line of [
+      `hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],`,
+      `rows.push("HEART_RATE_VARIABILITY")`,
+      `HEART_RATE_VARIABILITY: "ms",`,
+    ]) {
+      expect(line.match(SDNN_AS_SOURCE), line).toBeNull();
+    }
+  });
+
+  it("finds SDNN read alone only where the reason is written down", () => {
+    const matches = scanSourceMatches(SRC, SDNN_AS_SOURCE, {
+      fileFloor: 3000,
+      matchFloor: Object.keys(SDNN_ALLOWED).length,
+      include: isSource,
+      stripComments: true,
+    });
+    const offenders = matches
+      .filter((m) => !(m.file in SDNN_ALLOWED))
+      .map((m) => `${m.file}:${m.line}  ${m.text.replace(/\s+/g, " ")}`);
+    expect(offenders).toEqual([]);
+    // An entry whose file no longer matches is stale: drop it.
+    const matched = new Set(matches.map((m) => m.file));
+    expect(
+      Object.keys(SDNN_ALLOWED).filter((rel) => !matched.has(rel)),
+    ).toEqual([]);
+  });
+
+  it("breaks a tie between the two measures RMSSD first", () => {
+    // The night overlay's tie order is the rule's order.
+    expect(OVERLAY_KIND_SPECS.hrv.types).toEqual(HRV_MEASURES);
   });
 
   it.each(CHOOSERS)("%s chooses through the rule", (rel) => {
