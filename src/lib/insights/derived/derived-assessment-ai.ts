@@ -62,6 +62,7 @@ import {
 import type { Derived } from "./types";
 import type { DerivedMetricId } from "./registry";
 import type { MetricSignal } from "@/lib/insights/metric-signal";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 /** The `metric` scope id this generator warms — `derived-score:<ID>`. */
 export function derivedScoreScope(
@@ -84,7 +85,7 @@ export function parseDerivedScoreScope(scope: string): DerivedMetricId | null {
  */
 const SCORE_INPUT_TYPES: readonly MeasurementType[] = [
   "RESTING_HEART_RATE",
-  "HEART_RATE_VARIABILITY",
+  ...HRV_MEASURES,
   "SLEEP_DURATION",
   "RESPIRATORY_RATE",
 ] as MeasurementType[];

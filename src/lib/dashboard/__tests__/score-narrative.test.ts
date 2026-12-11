@@ -17,6 +17,15 @@ const computeReadiness = vi.fn();
 const computeCoincidentDeviation = vi.fn();
 const readDayMeanSeries = vi.fn();
 
+const readPrimaryHrvMeasure = vi.fn();
+
+// The account's HRV measure (`hrv-measure.ts`); SDNN unless a test says so.
+vi.mock("@/lib/measurements/hrv-measure-read", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/measurements/hrv-measure-read")
+  >()),
+  readPrimaryHrvMeasure: (...a: unknown[]) => readPrimaryHrvMeasure(...a),
+}));
 vi.mock("@/lib/insights/derived", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/insights/derived")>();
@@ -183,6 +192,7 @@ describe("buildScoreNarrativeBlock — tension (A5)", () => {
 
 describe("buildScoreNarrativeBlock — returnToBand (A6)", () => {
   beforeEach(() => {
+    readPrimaryHrvMeasure.mockResolvedValue("HEART_RATE_VARIABILITY");
     // A coherent readiness so the tension branch contributes nothing.
     computeReadiness.mockResolvedValue(
       readiness([
@@ -232,6 +242,32 @@ describe("buildScoreNarrativeBlock — returnToBand (A6)", () => {
     expect(block.returnToBand).not.toBeNull();
     expect(block.returnToBand?.metricType).toBe("RESTING_HEART_RATE");
     expect(block.returnToBand?.daysInside).toBeGreaterThanOrEqual(2);
+  });
+
+  it("reads the account's HRV measure, never the other one", async () => {
+    // An account whose measure is RMSSD: its return is RMSSD's, and the SDNN
+    // series it also holds is not read at all.
+    readPrimaryHrvMeasure.mockResolvedValue("HRV_RMSSD");
+    readDayMeanSeries.mockImplementation(
+      async (_u: string, type: MeasurementType) =>
+        type === "HRV_RMSSD" || type === "HEART_RATE_VARIABILITY"
+          ? series([
+              42, 43, 41, 42, 44, 42, 43, 41, 20, 19, 21, 18, 42, 41, 43, 42,
+            ])
+          : { points: [], source: "none" as const },
+    );
+
+    const block = await buildScoreNarrativeBlock(
+      "u1",
+      PROFILE,
+      NOW,
+      "Europe/Berlin",
+      COVERAGE,
+    );
+
+    expect(block.returnToBand?.metricType).toBe("HRV_RMSSD");
+    const read = readDayMeanSeries.mock.calls.map((c) => c[1]);
+    expect(read).not.toContain("HEART_RATE_VARIABILITY");
   });
 
   it("omits when no salient metric returned", async () => {
