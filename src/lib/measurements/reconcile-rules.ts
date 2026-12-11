@@ -61,7 +61,9 @@ export function lockKeys(desired: ExternalMeasurementWrite): string[] {
 
 /** Whether the token that wrote a row can still write (`heldByAnotherToken`). */
 export const TOKEN_HOLDER_SELECT = {
-  ingestToken: { select: { revoked: true, expiresAt: true, lastUsedAt: true } },
+  ingestToken: {
+    select: { revoked: true, expiresAt: true, lastUsedAt: true, name: true },
+  },
 } satisfies Prisma.MeasurementSelect;
 
 /**
@@ -76,28 +78,41 @@ export const TOKEN_HOLDER_SELECT = {
  * left in place: without it, the new token's corrections would be refused for
  * good.
  *
- * A `stats:` row is never held. It is the day total under the id the phone
- * names the day by, one row whoever sends it, so a new token after a
- * reinstall is the same writer and its total replaces the old one at once;
- * refusing it froze the day at the old token's last total. Its order is kept
- * by `statsComputedAt` (`isStaleStatsWrite`), not by the token.
+ * A `stats:` day total is the one exception that takes effect at once: a
+ * reinstalled bridge sends the same day under the same id from a new token,
+ * and refusing it froze the day at the old token's last total. It applies
+ * only to a row holding that same `stats:` id, and only when the new token
+ * belongs to the same client. A measurement token records no client or
+ * device of its own (`Device` pairs only the app's sign-in), so the client
+ * is the name the person gave the token: a new token under the old one's
+ * name is that bridge again. Under any other name it is another bridge, and
+ * its write waits for the 7-day rule like any other reading. The order of
+ * two totals is kept by `statsComputedAt` (`isStaleStatsWrite`).
  */
 export function heldByAnotherToken(
-  stored: Pick<Measurement, "deletedAt" | "ingestTokenId"> & {
+  stored: Pick<Measurement, "deletedAt" | "ingestTokenId" | "externalId"> & {
     ingestToken?: {
       revoked: boolean;
       expiresAt: Date | null;
       lastUsedAt: Date | null;
+      name?: string;
     } | null;
   },
   desired: ExternalMeasurementWrite,
+  /** The writing token's name, read only for a `stats:` day total. */
+  writerName: string | null = null,
   now: Date = new Date(),
 ): boolean {
   if (desired.source !== EXTERNAL_SOURCE) return false;
-  if (isStatsExternalId(desired.externalId)) return false;
   if (stored.deletedAt != null || stored.ingestTokenId == null) return false;
   if (stored.ingestTokenId === (desired.ingestTokenId ?? null)) return false;
   const token = stored.ingestToken;
+  if (
+    sameDayTotal(stored, desired) &&
+    sameClientName(token?.name, writerName)
+  ) {
+    return false;
+  }
   if (token?.revoked) return false;
   if (token?.expiresAt && token.expiresAt.getTime() <= now.getTime()) {
     return false;
@@ -109,6 +124,25 @@ export function heldByAnotherToken(
   return true;
 }
 
+/** The stored row is the `stats:` day total the entry names. */
+function sameDayTotal(
+  stored: Pick<Measurement, "externalId">,
+  desired: ExternalMeasurementWrite,
+): boolean {
+  return (
+    isStatsExternalId(desired.externalId) &&
+    stored.externalId === desired.externalId
+  );
+}
+
+function sameClientName(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): boolean {
+  const norm = (n: string | null | undefined) => (n ?? "").trim().toLowerCase();
+  return norm(a) !== "" && norm(a) === norm(b);
+}
+
 /** How long a token may write nothing before its rows stop being its own. */
 export const SILENT_TOKEN_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -116,12 +150,28 @@ export const SILENT_TOKEN_MS = 7 * 24 * 60 * 60 * 1000;
  * The first of an entry's identity hits that another token still holds, or
  * undefined. A hit is logged (`measurement.external.foreign_token_refused`),
  * because the bridge is answered `duplicate` and would not say so itself.
+ * The writing token's name is read only when a hit is the `stats:` day total
+ * the entry names, the one case it decides.
  */
-export function foreignTokenRow<
+export async function foreignTokenRow<
   T extends Parameters<typeof heldByAnotherToken>[0],
->(hits: ReadonlyArray<T | undefined>, desired: ExternalMeasurementWrite) {
-  const row = hits.find(
-    (hit): hit is T => hit !== undefined && heldByAnotherToken(hit, desired),
+>(
+  tx: Pick<Prisma.TransactionClient, "apiToken">,
+  desired: ExternalMeasurementWrite,
+  ...hits: Array<T | undefined>
+) {
+  const present = hits.filter((hit): hit is T => hit !== undefined);
+  const writerName =
+    desired.ingestTokenId && present.some((hit) => sameDayTotal(hit, desired))
+      ? ((
+          await tx.apiToken.findUnique({
+            where: { id: desired.ingestTokenId },
+            select: { name: true },
+          })
+        )?.name ?? null)
+      : null;
+  const row = present.find((hit) =>
+    heldByAnotherToken(hit, desired, writerName),
   );
   if (row) {
     annotate({
