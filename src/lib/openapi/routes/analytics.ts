@@ -19,6 +19,7 @@
  */
 import { z } from "zod/v4";
 import { recoveryEmptySchema } from "./recovery-empty";
+import { hrvMeasureSchema } from "./hrv-measure";
 import type { ZodOpenApiObject } from "zod-openapi";
 
 import { SCORE_PILLAR_IDS } from "@/lib/analytics/score/types";
@@ -148,11 +149,12 @@ const analyticsSummariesSlice = z
     lastSeenByType,
     sleepSourceDiscrepancy,
     recoveryEmpty: recoveryEmptySchema,
+    hrvMeasure: hrvMeasureSchema,
   })
   .meta({
     id: "AnalyticsSummariesSlice",
     description:
-      "What `?slice=summaries` answers: the per-type summaries and their freshness, the recovery page's empty reason, and nothing thick. Five keys, and the caller gets them from two SQL passes rather than the default slice's chain.",
+      "What `?slice=summaries` answers: the per-type summaries and their freshness, the recovery page's empty reason, the account's HRV measure, and nothing thick. Six keys, and the caller gets them from two SQL passes rather than the default slice's chain.",
   });
 
 // ── Correlations ─────────────────────────────────────────────────────

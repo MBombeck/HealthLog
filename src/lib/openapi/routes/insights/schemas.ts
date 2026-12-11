@@ -12,6 +12,7 @@ import {
 } from "@/lib/dashboard/tile-comparison";
 import { dashboardScorePillarsExample } from "@/lib/openapi/examples";
 import { recoveryEmptySchema } from "../recovery-empty";
+import { hrvMeasureSchema } from "../hrv-measure";
 import { trendSentiment, trendVerdict } from "../trend-verdict";
 import { z } from "zod/v4";
 import { locales } from "@/lib/i18n/config";
@@ -1891,6 +1892,7 @@ export const dashboardSnapshotResponse = z
         .describe(
           "Non-null when two writer buckets reported clearly different asleep totals for the latest night's main session (> 45 min apart and > 20% of the larger total). Observational only — the served summary stays the winning writer's totals; clients may show a discreet 'sources disagree' hint next to the sleep tile's headline. Null when the writers agree or the sleep module is off; optional for older cached snapshots.",
         ),
+      hrvMeasure: hrvMeasureSchema,
       weightTrend: z
         .object({
           direction: z
@@ -2350,6 +2352,7 @@ export const insightsPresenceResponse = z
         "At least one workout. False while the workouts module is off.",
       ),
     hasEcgRecordings: z.boolean().describe("At least one ECG recording."),
+    hrvMeasure: hrvMeasureSchema,
   })
   .meta({
     id: "InsightsPresence",
@@ -2864,6 +2867,7 @@ export const analyticsSummariesSliceResponse = z
     lastSeenByType: z.record(z.string(), lastSeenSlot),
     sleepSourceDiscrepancy,
     recoveryEmpty: recoveryEmptySchema,
+    hrvMeasure: hrvMeasureSchema,
   })
   .meta({
     id: "AnalyticsSummariesSlice",

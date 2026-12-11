@@ -23,6 +23,7 @@ import { resolveModuleMap } from "@/lib/modules/gate";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { ownRecord } from "@/lib/own-key";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 
 export const dynamic = "force-dynamic";
 
@@ -41,37 +42,43 @@ export const GET = apiHandler(async () => {
   const shows = (slug: string) =>
     isSurfaceVisible(`insights-page:${slug}`, modules);
   const userId = user.id;
-  const [slice, mood, medication, workout, ecg] = await Promise.all([
-    readSummariesSlice(userId, { serveStale: true }),
-    shows("mood")
-      ? prisma.moodEntry.findFirst({
-          where: {
-            userId,
-            deletedAt: null,
-            moodLoggedAt: { gte: new Date(Date.now() - MOOD_WINDOW_MS) },
-          },
-          select: { id: true },
-        })
-      : null,
-    // A medication with no schedule, an as-needed one or one whose intake is
-    // not tracked expects no dose, so the overview lists no rate for it.
-    shows("medications")
-      ? prisma.medication.findFirst({
-          where: {
-            userId,
-            active: true,
-            asNeeded: false,
-            ...TRACKED_INTAKE_WHERE,
-            schedules: { some: {} },
-          },
-          select: { id: true },
-        })
-      : null,
-    shows("workouts")
-      ? prisma.workout.findFirst({ where: { userId }, select: { id: true } })
-      : null,
-    prisma.ecgRecording.findFirst({ where: { userId }, select: { id: true } }),
-  ]);
+  const [slice, mood, medication, workout, ecg, hrvMeasure] = await Promise.all(
+    [
+      readSummariesSlice(userId, { serveStale: true }),
+      shows("mood")
+        ? prisma.moodEntry.findFirst({
+            where: {
+              userId,
+              deletedAt: null,
+              moodLoggedAt: { gte: new Date(Date.now() - MOOD_WINDOW_MS) },
+            },
+            select: { id: true },
+          })
+        : null,
+      // A medication with no schedule, an as-needed one or one whose intake is
+      // not tracked expects no dose, so the overview lists no rate for it.
+      shows("medications")
+        ? prisma.medication.findFirst({
+            where: {
+              userId,
+              active: true,
+              asNeeded: false,
+              ...TRACKED_INTAKE_WHERE,
+              schedules: { some: {} },
+            },
+            select: { id: true },
+          })
+        : null,
+      shows("workouts")
+        ? prisma.workout.findFirst({ where: { userId }, select: { id: true } })
+        : null,
+      prisma.ecgRecording.findFirst({
+        where: { userId },
+        select: { id: true },
+      }),
+      readPrimaryHrvMeasure(userId),
+    ],
+  );
 
   const { summaries } = gateSummariesByModules(
     slice.summaries,
@@ -94,5 +101,6 @@ export const GET = apiHandler(async () => {
     hasMedication: medication !== null,
     hasWorkouts: workout !== null,
     hasEcgRecordings: ecg !== null,
+    hrvMeasure,
   });
 });

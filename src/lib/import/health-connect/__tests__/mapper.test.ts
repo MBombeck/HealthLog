@@ -1,7 +1,7 @@
 /**
  * Health Connect records onto HealthLog rows: units (grams, small calories,
- * mmol/L), blood pressure as two rows, the TEXT enum columns, sport types,
- * device classes, identities and the per-category app ranking.
+ * mmol/L), blood pressure as two rows, the TEXT enum columns, device
+ * classes, identities and the per-category app ranking.
  */
 import { describe, expect, it } from "vitest";
 
@@ -16,7 +16,6 @@ import {
   hcDailyStatsExternalId,
   hcExternalId,
   hcHourlyPulseExternalId,
-  mapHealthConnectSportType,
 } from "../mapper";
 
 const spec = (table: string) => {
@@ -146,13 +145,7 @@ describe("identities", () => {
   });
 });
 
-describe("sports and devices", () => {
-  it("maps exercise types and falls back to other", () => {
-    expect(mapHealthConnectSportType(33)).toBe("running");
-    expect(mapHealthConnectSportType(79)).toBe("other");
-    expect(mapHealthConnectSportType(null)).toBe("other");
-  });
-
+describe("devices", () => {
   it("maps device types onto the picker's classes", () => {
     expect(deviceClassFromHc(1)).toBe("watch");
     expect(deviceClassFromHc(3)).toBe("scale");

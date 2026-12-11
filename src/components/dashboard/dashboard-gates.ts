@@ -20,6 +20,10 @@ import {
   MAX_DEFAULT_TILES,
 } from "@/lib/dashboard/default-tiles";
 import { TILE_CAPABLE_WIDGET_IDS } from "@/lib/dashboard/tile-widgets";
+import {
+  HRV_MEASURE_LABEL_KEY,
+  type HrvMeasure,
+} from "@/lib/measurements/hrv-measure";
 
 /**
  * v1.7.0 — first-paint gate for the dashboard tile strip.
@@ -140,81 +144,40 @@ export function resolveChartRowPlaceholderCount(
   return count;
 }
 
-/** The two measurement types the HRV surface reads, primary first. */
-export type HrvSummaryType = "HEART_RATE_VARIABILITY" | "HRV_RMSSD";
+/** The two measurement types the HRV surface reads (see `hrv-measure.ts`). */
+export type HrvSummaryType = HrvMeasure;
 
 /**
  * The i18n key naming each HRV series. One key per series, never a base
  * label with the measure concatenated on: the tile label paints truncated,
  * uppercase and on a single line, so an appended marker is the first thing
  * dropped in the longer locales — and the marker is the part a reader needs
- * to tell a 40 ms RMSSD night from a collapsed SDNN one. Both keys are
- * translated in all seven locales.
+ * to tell a 40 ms RMSSD night from a collapsed SDNN one.
  */
-export const HRV_LABEL_KEY: Record<HrvSummaryType, string> = {
-  HEART_RATE_VARIABILITY: "measurements.typeHeartRateVariability",
-  HRV_RMSSD: "measurements.typeHrvRmssd",
-};
+export const HRV_LABEL_KEY: Readonly<Record<HrvSummaryType, string>> =
+  HRV_MEASURE_LABEL_KEY;
 
 /**
- * Which HRV series backs the dashboard tile.
- *
- * HRV is stored under two types and they are not the same measure: Apple
- * Health and Health Connect write SDNN as `HEART_RATE_VARIABILITY`, while
- * Oura / Polar / WHOOP / Fitbit / Google Health — and a Garmin-style feed
- * pushed in through a bridge — write nightly RMSSD as `HRV_RMSSD`. Every other HRV surface
- * already unions the two: `/insights/hrv` passes `fallbackMeasurementType`
- * (`app/insights/hrv/page.tsx`), the Coach resolves both
- * (`COACH_SOURCE_MEASUREMENT_TYPES.hrv`), and the MCP reads swap through
- * `withHrvFallback` (`lib/mcp/rich-reads.ts`). The catalogue entry in
- * `lib/insights/sub-page-metric.ts` even says listing both is what "keeps the
- * tab, pill, and dashboard tile lit whichever source the user has" — but the
- * tile read SDNN alone, so an RMSSD-only account got a Settings toggle that
- * silently rendered nothing while the insights page charted the data.
- *
- * Same rule as `withHrvFallback`: the primary wins whenever it has ANY rows,
- * and the fallback is taken only when it has none. Deliberately not a merge —
- * SDNN and RMSSD share `ms` but measure different things, so blending them
- * would invent a number no device reported. That is why the caller is handed
- * the winning `type` back: the freshness caption has to read the series being
- * shown, and the label has to name the measure when it is not SDNN.
- *
- * Module gating belongs upstream and must NOT be repeated here. `HRV_RMSSD`
- * is a `recovery`-owned type, so `SUMMARY_TYPE_MODULE` carries it and
- * `gateSummariesByModules()` strips it out of `tiles.summaries` before the
- * client sees anything — a `recovery`-off account has no key to fall back to.
- * That entry was added WITH this helper: while the tile read SDNN alone the
- * omission was inert, and a client-side gate here would be a second source of
- * truth that drifts from the server's.
+ * Which HRV series backs the dashboard tile: the measure the server resolved
+ * (`tiles.hrvMeasure`, from `readPrimaryHrvMeasure`), never one picked here
+ * off the summaries. Deliberately not a merge: SDNN and RMSSD share `ms` but
+ * measure different things, so blending them would invent a number no device
+ * reported. The caller is handed the winning `type` back because the
+ * freshness caption reads the series being shown and the label names the
+ * measure.
  */
 export function pickHrvSummary(
   summaries: Record<string, DataSummary> | undefined,
+  measure: HrvMeasure | null | undefined,
 ): { summary: DataSummary | null; type: HrvSummaryType; labelKey: string } {
-  const pick = (
-    summary: DataSummary | null,
-    type: HrvSummaryType,
-  ): {
-    summary: DataSummary | null;
-    type: HrvSummaryType;
-    labelKey: string;
-  } => ({
-    summary,
+  // No HRV (or no snapshot yet): the tile is hidden either way. Report SDNN
+  // so an account with no HRV at all does not read as a ring user.
+  const type = measure ?? "HEART_RATE_VARIABILITY";
+  return {
+    summary: measure ? (summaries?.[measure] ?? null) : null,
     type,
     labelKey: HRV_LABEL_KEY[type],
-  });
-  const primary = summaries?.HEART_RATE_VARIABILITY;
-  if ((primary?.count ?? 0) > 0) {
-    return pick(primary ?? null, "HEART_RATE_VARIABILITY");
-  }
-  const fallback = summaries?.HRV_RMSSD;
-  if ((fallback?.count ?? 0) > 0) {
-    return pick(fallback ?? null, "HRV_RMSSD");
-  }
-  // Neither has rows. Report the primary type so the caller's stale-days
-  // lookup and label stay on SDNN for the empty case — the tile is hidden
-  // either way, and reporting the fallback here would make an account with
-  // no HRV at all look like a ring user.
-  return pick(primary ?? null, "HEART_RATE_VARIABILITY");
+  };
 }
 
 /**

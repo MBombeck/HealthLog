@@ -2,7 +2,6 @@
 
 import { WORKOUTS_HREF } from "@/lib/links/hrefs";
 import { useMemo, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/hooks/use-auth";
@@ -11,9 +10,8 @@ import { useAiCapability } from "@/hooks/use-ai-capability";
 import { InsightsTabStrip } from "@/components/insights/insights-tab-strip";
 import { useInsightsAdvisorQuery } from "@/components/insights/use-insights-advisor";
 import { useInsightsLayoutQuery } from "@/hooks/use-insights-layout";
-import { queryKeys } from "@/lib/query-keys";
 import type { InsightInputs } from "@/lib/insights/metric-availability";
-import { apiGet } from "@/lib/api/api-fetch";
+import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 
 /**
  * v1.4.25 — client shell for `src/app/insights/layout.tsx`.
@@ -42,14 +40,6 @@ import { apiGet } from "@/lib/api/api-fetch";
  */
 const HOSTED_DOMAIN_PAGES: ReadonlySet<string> = new Set([WORKOUTS_HREF]);
 
-interface InsightsPresence {
-  metrics: Record<string, { count: number }>;
-  hasMood: boolean;
-  hasMedication: boolean;
-  hasWorkouts: boolean;
-  hasEcgRecordings: boolean;
-}
-
 export function InsightsLayoutShell({ children }: { children: ReactNode }) {
   const { isAuthenticated, user } = useAuth();
   // The regenerate button follows the `briefing` capability on
@@ -74,11 +64,7 @@ export function InsightsLayoutShell({ children }: { children: ReactNode }) {
 
   // Answered for the record on screen. A page whose module is off reads
   // false here, and the strip hides its pill through the surface map anyway.
-  const presenceQuery = useQuery({
-    queryKey: queryKeys.insightsPresence(),
-    queryFn: () => apiGet<InsightsPresence>("/api/insights/presence"),
-    enabled: isAuthenticated,
-  });
+  const presenceQuery = useInsightsPresence(isAuthenticated);
   const presence = presenceQuery.data;
 
   // Nutrients is opt-in, so its pill follows the module toggle alone: the

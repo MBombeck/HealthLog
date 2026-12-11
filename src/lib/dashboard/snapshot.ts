@@ -131,6 +131,7 @@ import {
 } from "@/lib/profile/sex";
 import { buildNutrientTileBlocks } from "@/lib/dashboard/nutrient-tiles";
 import { servedTiles } from "./served-tiles";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 import { type TileComparisonMap, withTileOrder } from "./tile-attention";
 import type { TileAttentionMap } from "@/lib/dashboard/tile-priority";
 
@@ -454,13 +455,10 @@ export interface DashboardSnapshot {
       summary: DataSummary | null;
       entries: DashboardSnapshotMoodEntry[];
     };
-    /**
-     * v1.28.x — source-discrepancy annotation for the latest night behind
-     * `summaries.SLEEP_DURATION.latest` (see `SummariesSlice`). Null when
-     * the writers agree or the sleep module is off. Optional on the type
-     * (additive contract) so older cached snapshots / fixtures stay valid.
-     */
+    /** The latest night's writer disagreement (`SummariesSlice`), or null. */
     sleepSourceDiscrepancy?: SleepSourceDiscrepancy | null;
+    /** The account's HRV measure, set per read (`snapshot-read.ts`). */
+    hrvMeasure?: HrvMeasure | null;
     /**
      * v1.39 — which way a weight change counts as progress, judged against
      * the person's own stored target (`src/lib/targets/weight-trend.ts`).

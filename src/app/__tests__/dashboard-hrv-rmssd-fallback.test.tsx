@@ -20,6 +20,7 @@ import {
 import { moduleForMeasurementType } from "@/lib/modules/measurement-scope";
 import { locales } from "@/lib/i18n/config";
 import type { DataSummary } from "@/lib/analytics/trends";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 import { STRIP_TILES } from "@/components/dashboard/tiles/strip-tiles";
 import type { DashboardTileContext } from "@/components/dashboard/tiles/tile-context";
 
@@ -31,7 +32,7 @@ import type { DashboardTileContext } from "@/components/dashboard/tiles/tile-con
  * RMSSD (`HRV_RMSSD`, Oura / Polar / WHOOP / Fitbit / Google Health, and a
  * bridge pushing a Garmin-style feed). Every other HRV surface already unions them — `/insights/hrv` via
  * `fallbackMeasurementType`, the Coach via `COACH_SOURCE_MEASUREMENT_TYPES.hrv`,
- * the MCP reads via `withHrvFallback` — and `sub-page-metric.ts` states that
+ * the MCP reads via `withHrvMeasure` — and `sub-page-metric.ts` states that
  * listing both is what keeps "the tab, pill, and dashboard tile lit whichever
  * source the user has".
  *
@@ -60,60 +61,49 @@ function summary(count: number, latest: number): DataSummary {
 }
 
 describe("pickHrvSummary", () => {
-  it("takes SDNN when the account has it", () => {
-    const picked = pickHrvSummary({
-      HEART_RATE_VARIABILITY: summary(12, 48),
-    });
+  // The measure comes from the server (`tiles.hrvMeasure`, from
+  // `readPrimaryHrvMeasure`); the tile shows that one's summary and never
+  // picks a measure off the counts itself.
+  it("shows SDNN when the server names SDNN", () => {
+    const picked = pickHrvSummary(
+      { HEART_RATE_VARIABILITY: summary(12, 48) },
+      "HEART_RATE_VARIABILITY",
+    );
     expect(picked.type).toBe("HEART_RATE_VARIABILITY");
     expect(picked.summary?.latest).toBe(48);
   });
 
-  it("falls back to RMSSD for a ring / strap account", () => {
-    // The regression itself: pre-fix this returned undefined, `hasHrv` was
-    // false, and the tile never rendered however the widget was toggled.
-    const picked = pickHrvSummary({ HRV_RMSSD: summary(30, 42) });
+  it("shows RMSSD for a ring / strap account", () => {
+    // The original regression: the tile read SDNN alone and never rendered
+    // for an RMSSD-only account.
+    const picked = pickHrvSummary({ HRV_RMSSD: summary(30, 42) }, "HRV_RMSSD");
     expect(picked.type).toBe("HRV_RMSSD");
     expect(picked.summary?.latest).toBe(42);
   });
 
-  it("prefers SDNN when the account carries both series", () => {
-    // The case a naive `sdnn ?? rmssd` written the wrong way round breaks.
-    // Both are stored in ms but they measure different things, so the tile
-    // shows one series, never a blend, and SDNN is the primary.
-    const picked = pickHrvSummary({
+  it("follows the served measure, not the counts, when both have rows", () => {
+    // Both are stored in ms but measure different things, so the tile shows
+    // one series, never a blend, and the one the server resolved.
+    const both = {
       HEART_RATE_VARIABILITY: summary(9, 55),
       HRV_RMSSD: summary(30, 42),
-    });
-    expect(picked.type).toBe("HEART_RATE_VARIABILITY");
-    expect(picked.summary?.latest).toBe(55);
+    };
+    expect(pickHrvSummary(both, "HRV_RMSSD").summary?.latest).toBe(42);
+    const sdnn = pickHrvSummary(both, "HEART_RATE_VARIABILITY");
+    expect(sdnn.type).toBe("HEART_RATE_VARIABILITY");
+    expect(sdnn.summary?.latest).toBe(55);
   });
 
-  it("treats a present-but-empty SDNN summary as absent", () => {
-    // The slice can carry a zero-count summary for a type the account has no
-    // rows for. Keying off presence rather than `count` would pin the tile to
-    // an empty SDNN series and re-break the ring user.
-    const picked = pickHrvSummary({
-      HEART_RATE_VARIABILITY: summary(0, 0),
-      HRV_RMSSD: summary(30, 42),
-    });
-    expect(picked.type).toBe("HRV_RMSSD");
-    expect(picked.summary?.count).toBe(30);
-  });
-
-  it("reports no series, on the primary type, when the account has neither", () => {
-    // The tile is hidden either way; reporting the fallback type here would
-    // make an account with no HRV at all look like a ring user to the label
-    // and the freshness lookup.
-    // Annotated: inferred from the literals alone, `{}` widens to
-    // `{ HRV_RMSSD?: undefined }`, which the index signature rejects.
-    const inputs: (Record<string, DataSummary> | undefined)[] = [
-      undefined,
-      {},
-      { HRV_RMSSD: summary(0, 0) },
-    ];
-    for (const input of inputs) {
-      const picked = pickHrvSummary(input);
-      expect((picked.summary?.count ?? 0) > 0).toBe(false);
+  it("reports no series, on SDNN, without a served measure", () => {
+    // No HRV, or the snapshot has not landed: the tile is hidden either way,
+    // and an account with no HRV at all must not read as a ring user to the
+    // label and the freshness lookup.
+    for (const measure of [null, undefined] as const) {
+      const picked = pickHrvSummary(
+        { HRV_RMSSD: summary(30, 42), HEART_RATE_VARIABILITY: summary(9, 55) },
+        measure,
+      );
+      expect(picked.summary).toBeNull();
       expect(picked.type).toBe("HEART_RATE_VARIABILITY");
     }
   });
@@ -181,8 +171,11 @@ describe("the tile the user actually sees", () => {
   // whole dashboard: auth, a dozen queries, layout). What CAN be rendered
   // is the seam the bug lived on — the summaries slice going in, the tile's
   // props coming out — so the helper's real return feeds a real TrendCard.
-  function renderHrvTile(summaries: Record<string, DataSummary> | undefined) {
-    const { summary, labelKey } = pickHrvSummary(summaries);
+  function renderHrvTile(
+    summaries: Record<string, DataSummary> | undefined,
+    measure: HrvMeasure,
+  ) {
+    const { summary, labelKey } = pickHrvSummary(summaries, measure);
     return renderToStaticMarkup(
       <I18nProvider initialLocale="en">
         <TrendCard
@@ -200,7 +193,7 @@ describe("the tile the user actually sees", () => {
   }
 
   it("paints the RMSSD reading for a ring / strap account", () => {
-    const html = renderHrvTile({ HRV_RMSSD: summary(30, 42) });
+    const html = renderHrvTile({ HRV_RMSSD: summary(30, 42) }, "HRV_RMSSD");
     // The regression itself: pre-fix this tile had no series and never
     // rendered. The reading has to be ON SCREEN, not merely selected.
     expect(html).toContain("42");
@@ -211,11 +204,14 @@ describe("the tile the user actually sees", () => {
     // `HRV_LABEL_KEY` is the single mapping from series to label key, and
     // the tile takes whichever the helper chose. One key per series is what
     // survives truncation in the longer locales.
-    expect(pickHrvSummary({ HRV_RMSSD: summary(30, 42) }).labelKey).toBe(
-      HRV_LABEL_KEY.HRV_RMSSD,
-    );
     expect(
-      pickHrvSummary({ HEART_RATE_VARIABILITY: summary(9, 55) }).labelKey,
+      pickHrvSummary({ HRV_RMSSD: summary(30, 42) }, "HRV_RMSSD").labelKey,
+    ).toBe(HRV_LABEL_KEY.HRV_RMSSD);
+    expect(
+      pickHrvSummary(
+        { HEART_RATE_VARIABILITY: summary(9, 55) },
+        "HEART_RATE_VARIABILITY",
+      ).labelKey,
     ).toBe(HRV_LABEL_KEY.HEART_RATE_VARIABILITY);
     // The two series never share a label — that is the whole point of
     // naming the measure.
@@ -225,12 +221,15 @@ describe("the tile the user actually sees", () => {
   });
 
   it("carries the chosen label all the way into the painted markup", () => {
-    expect(renderHrvTile({ HRV_RMSSD: summary(30, 42) })).toContain(
-      `__${HRV_LABEL_KEY.HRV_RMSSD}__`,
-    );
-    expect(renderHrvTile({ HEART_RATE_VARIABILITY: summary(9, 55) })).toContain(
-      `__${HRV_LABEL_KEY.HEART_RATE_VARIABILITY}__`,
-    );
+    expect(
+      renderHrvTile({ HRV_RMSSD: summary(30, 42) }, "HRV_RMSSD"),
+    ).toContain(`__${HRV_LABEL_KEY.HRV_RMSSD}__`);
+    expect(
+      renderHrvTile(
+        { HEART_RATE_VARIABILITY: summary(9, 55) },
+        "HEART_RATE_VARIABILITY",
+      ),
+    ).toContain(`__${HRV_LABEL_KEY.HEART_RATE_VARIABILITY}__`);
   });
 
   it("names both HRV label keys in every locale bundle", () => {
@@ -265,7 +264,7 @@ describe("the tile the user actually sees", () => {
       const ctx = {
         t: (key: string) => key,
         summaries,
-        hrv: pickHrvSummary(summaries),
+        hrv: pickHrvSummary(summaries, type),
         compareBaseline: "none",
         directionOf: () => "neutral",
         tileCompareDelta: () => null,
@@ -325,7 +324,6 @@ describe("the gate reaches every feed, not just the default one", () => {
     });
     expect(off.summaries.HRV_RMSSD).toBeDefined();
     expect(off.lastSeenByType.HRV_RMSSD).toBeDefined();
-    expect(pickHrvSummary(off.summaries).type).toBe("HRV_RMSSD");
     // Another recovery-owned series is still stripped.
     const withResting = gateSummariesByModules(
       { ...summaries, RESTING_HEART_RATE: summary(5, 58) },

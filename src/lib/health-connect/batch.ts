@@ -349,8 +349,9 @@ async function writeRecords(run: BatchRun): Promise<void> {
     await run.timer.time("heights", () => writeHeights(run, heights));
   }
   if (workouts.length > 0) {
+    const sessions = workouts.map((w) => w.workout);
     const outcomes = await run.timer.time("workouts", () =>
-      run.sink.writeWorkouts(workouts.map((w) => w.workout)),
+      run.sink.writeWorkouts(sessions, "androidx"),
     );
     workouts.forEach((w, i) => {
       const o = outcomes[i]!;

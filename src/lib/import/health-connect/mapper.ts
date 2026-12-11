@@ -1,6 +1,7 @@
 /**
- * Health Connect records onto HealthLog rows: units, identities, sport
- * types, device classes and the per-category app ranking.
+ * Health Connect records onto HealthLog rows: units, identities, device
+ * classes and the per-category app ranking. Exercise types have their own
+ * module (`exercise-types.ts`).
  *
  * Units as Health Connect stores them (the `*RecordInternal` classes in the
  * AOSP HealthFitness module): mass in grams, energy in small calories (the
@@ -631,52 +632,6 @@ export function deviceClassFromHc(deviceType: number | null): string | null {
     default:
       return "other";
   }
-}
-
-/**
- * `ExerciseSessionType` onto the canonical sport set. Types with no
- * counterpart land on `other`; the raw number is kept on the workout's
- * metadata (`healthConnectExerciseType`) so the mapping stays reversible.
- */
-const EXERCISE_TYPE_MAP: Readonly<Record<number, string>> = {
-  1: "badminton",
-  3: "basketball",
-  4: "cycling",
-  5: "cycling",
-  6: "crossTraining",
-  8: "strength",
-  10: "dance",
-  11: "mixedCardio",
-  16: "golf",
-  17: "mindAndBody",
-  20: "hiit",
-  21: "hiking",
-  27: "mindAndBody",
-  31: "rowing",
-  33: "running",
-  34: "running",
-  41: "soccer",
-  44: "stairClimber",
-  45: "strength",
-  46: "mindAndBody",
-  48: "swimming",
-  49: "swimming",
-  51: "tennis",
-  53: "walking",
-  55: "strength",
-  57: "yoga",
-  58: "other",
-  59: "stairClimber",
-  60: "elliptical",
-  61: "rowing",
-};
-
-/** Resolve a Health Connect exercise type to a canonical sport label. */
-export function mapHealthConnectSportType(exerciseType: unknown): string {
-  if (typeof exerciseType !== "number" || !Number.isInteger(exerciseType)) {
-    return "other";
-  }
-  return EXERCISE_TYPE_MAP[exerciseType] ?? "other";
 }
 
 /**
