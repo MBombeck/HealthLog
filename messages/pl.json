@@ -4841,10 +4841,10 @@
         "READINESS": {
           "title": "Gotowość",
           "description": "Codzienny wskaźnik samopoczucia oparty na tym, jak twoje sygnały wypadają względem twojej własnej bazy.",
-          "method": "Mieszanka 0–100 z odchylenia tętna spoczynkowego, odchylenia HRV (SDNN), jakości snu, stabilności częstości oddechu i stabilności nastroju, każde mierzone względem twojej osobistej bazy. Wagi są renormalizowane na komponentach wspieranych przez twoje dane. Wskaźnik samopoczucia, nie wynik regeneracji ani kliniczny.",
+          "method": "Mieszanka 0–100 z odchylenia tętna spoczynkowego, odchylenia HRV, jakości snu, stabilności częstości oddechu i stabilności nastroju, każde mierzone względem twojej osobistej bazy. Wagi są renormalizowane na komponentach wspieranych przez twoje dane. Wskaźnik samopoczucia, nie wynik regeneracji ani kliniczny.",
           "component": {
             "rhr": "Tętno spoczynkowe",
-            "hrv": "HRV (SDNN)",
+            "hrv": "HRV",
             "sleep": "Sen",
             "respiratory": "Częstość oddechu",
             "mood": "Stabilność nastroju"

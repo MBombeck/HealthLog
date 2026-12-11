@@ -82,9 +82,16 @@ describe("POST /api/internal/web-vitals", () => {
       "back-forward-cache",
       "prerender",
       "restore",
+      "soft-navigation",
     ]) {
       const res = await POST(
-        postRequest({ name: "INP", value: 80, id: "v1-1", navigationType }),
+        postRequest({
+          name: "INP",
+          value: 80,
+          // The id shape web-vitals 6 builds: `v6-<epoch ms>-<13 digits>`.
+          id: "v6-1765450000000-1234567890123",
+          navigationType,
+        }),
       );
       expect(res.status).toBe(204);
     }

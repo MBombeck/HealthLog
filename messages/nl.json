@@ -4841,10 +4841,10 @@
         "READINESS": {
           "title": "Paraatheid",
           "description": "Een dagelijkse indicatie van je welzijn, op basis van hoe je signalen zich verhouden tot je eigen basislijn.",
-          "method": "Een combinatie op een schaal van 0–100 van de afwijking in rusthartslag, de afwijking in HRV (SDNN), voldoende slaap, stabiliteit van de ademhalingsfrequentie en stabiliteit van de stemming, elk gemeten ten opzichte van je persoonlijke basislijn. De wegingen worden herverdeeld over de componenten die je gegevens ondersteunen. Een indicatie van welzijn, geen herstelscore of klinische score.",
+          "method": "Een combinatie op een schaal van 0–100 van de afwijking in rusthartslag, de afwijking in HRV, voldoende slaap, stabiliteit van de ademhalingsfrequentie en stabiliteit van de stemming, elk gemeten ten opzichte van je persoonlijke basislijn. De wegingen worden herverdeeld over de componenten die je gegevens ondersteunen. Een indicatie van welzijn, geen herstelscore of klinische score.",
           "component": {
             "rhr": "Rusthartslag",
-            "hrv": "HRV (SDNN)",
+            "hrv": "HRV",
             "sleep": "Slaap",
             "respiratory": "Ademhalingsfrequentie",
             "mood": "Stemmingsstabiliteit"

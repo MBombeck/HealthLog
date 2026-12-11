@@ -4841,10 +4841,10 @@
         "READINESS": {
           "title": "Readiness",
           "description": "A daily wellness proxy from how your signals sit against your own baseline.",
-          "method": "A 0–100 blend of resting-HR deviation, HRV (SDNN) deviation, sleep adequacy, respiratory-rate stability and mood stability, each measured against your personal baseline. Weights renormalize over the components your data supports. A wellness proxy, not a recovery or clinical score.",
+          "method": "A 0–100 blend of resting-HR deviation, HRV deviation, sleep adequacy, respiratory-rate stability and mood stability, each measured against your personal baseline. Weights renormalize over the components your data supports. A wellness proxy, not a recovery or clinical score.",
           "component": {
             "rhr": "Resting heart rate",
-            "hrv": "HRV (SDNN)",
+            "hrv": "HRV",
             "sleep": "Sleep",
             "respiratory": "Respiratory rate",
             "mood": "Mood stability"
