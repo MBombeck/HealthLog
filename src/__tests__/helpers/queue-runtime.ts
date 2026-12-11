@@ -545,6 +545,9 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
   "wearable-cycle-repair": short(
     "Reads the wearable period days still without a cycle, a few hundred per account at most, and opens or attributes each with a short transaction.",
   ),
+  "health-connect-exercise-type-repair": short(
+    "Stamps the numbering on Health Connect workouts whose code decides it, five hundred rows per update and forty updates per run at most.",
+  ),
   "measurement-maintenance": {
     runtime: "long",
     expireInSeconds: MEASUREMENT_MAINTENANCE_SEND_OPTIONS.expireInSeconds,

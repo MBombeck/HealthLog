@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 141,
+  "registeredQueueCount": 142,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
@@ -54,6 +54,7 @@
     "google-health-oauth-state-cleanup",
     "google-health-sleep-repair",
     "google-health-sync",
+    "health-connect-exercise-type-repair",
     "health-connect-import",
     "health-connect-remote-fetch",
     "healthkit-catch-up",
@@ -933,6 +934,21 @@
       "notify": true,
       "partition": false,
       "policy": "standard",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
+      "name": "health-connect-exercise-type-repair",
+      "notify": true,
+      "partition": false,
+      "policy": "short",
       "retention_seconds": 1209600,
       "retry_backoff": false,
       "retry_delay": 0,
@@ -3683,6 +3699,12 @@
       "options": {
         "localConcurrency": 1,
         "pollingIntervalSeconds": 30
+      }
+    },
+    {
+      "queue": "health-connect-exercise-type-repair",
+      "options": {
+        "localConcurrency": 1
       }
     },
     {
