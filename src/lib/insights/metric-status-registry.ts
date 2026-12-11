@@ -37,6 +37,7 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import { FEVER_BAND_C } from "@/lib/clinical-floors";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 /** The five shared archetypes plus the dedicated sleep template. */
 export type MetricArchetype =
@@ -180,6 +181,8 @@ const REGISTRY: Record<MetricStatusMetricId, MetricStatusMeta> = {
   // with the clinical 24-h SDNN norms. No `normalRange` by design; the user's
   // own baseline leads and single-night swings of ~±10% are routine noise
   // (see `reference-ranges.ts HEART_RATE_VARIABILITY.guidanceCaveat`).
+  // The entry names SDNN; an account with RMSSD is assessed on RMSSD instead
+  // (`metricStatusMetaForUser`, the HRV rule in `hrv-measure.ts`).
   HEART_RATE_VARIABILITY: {
     id: "HEART_RATE_VARIABILITY",
     measurementType: "HEART_RATE_VARIABILITY",
@@ -761,12 +764,13 @@ export function getMetricStatusMeta(metric: string): MetricStatusMeta | null {
 const MEASUREMENT_TYPE_TO_METRIC_ID = new Map<
   MeasurementType,
   MetricStatusMetricId
->(
-  (Object.values(REGISTRY) as MetricStatusMeta[]).map((meta) => [
-    meta.measurementType,
-    meta.id,
-  ]),
-);
+>([
+  ...(Object.values(REGISTRY) as MetricStatusMeta[]).map(
+    (meta) => [meta.measurementType, meta.id] as const,
+  ),
+  // The HRV card reads either measure, so a new reading of either refreshes it.
+  ...HRV_MEASURES.map((type) => [type, "HEART_RATE_VARIABILITY"] as const),
+]);
 
 /**
  * Resolve the generic metric id a `MeasurementType` feeds, or null when

@@ -34,7 +34,11 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
 import { windowWeighting } from "@/lib/measurements/day-statistic";
-import { countLiveReadingsPerType } from "@/lib/measurements/newest-per-type";
+import {
+  HRV_MEASURE_DISPLAY_NAME,
+  isHrvMeasure,
+} from "@/lib/measurements/hrv-measure";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { countLiveReadings } from "@/lib/rollups/live-counts";
 import { annotate } from "@/lib/logging/context";
 import { isModuleEnabled } from "@/lib/modules/gate";
@@ -162,17 +166,6 @@ export interface RichMetric {
   unit: string;
   /** Population reference band, or `null` when no universal band exists. */
   band: { low: number; high: number } | null;
-  /**
-   * v1.30.4 (G4/HRV union) — a secondary `MeasurementType` to read instead of
-   * `measurementType` when the user has ZERO rows of the primary type. HRV is
-   * the only metric that carries one today: Apple Health writes SDNN
-   * (`HEART_RATE_VARIABILITY`); Oura / Polar / WHOOP / Fitbit / Google Health
-   * write nightly RMSSD (`HRV_RMSSD`) only. Mirrors the app's HRV sub-page fallback
-   * (`HealthKitMetricPage`'s `fallbackMeasurementType` prop) so a ring/strap
-   * -only account resolves over MCP the same data it sees in the app instead
-   * of a false `{ present: false }`.
-   */
-  fallbackMeasurementType?: MeasurementType;
 }
 
 /** Headline specialised metrics the status registry does not carry. */
@@ -259,39 +252,28 @@ function fromRegistry(id: string): RichMetric | null {
       ? { low: meta.normalRange.low, high: meta.normalRange.high }
       : null,
   };
-  // v1.30.4 (G4/HRV union) — single choke point every registry-backed
-  // resolution path (alias / exact id / display-name match) flows through,
-  // so the RMSSD fallback attaches uniformly regardless of how the caller
-  // phrased the metric.
-  if (metric.measurementType === "HEART_RATE_VARIABILITY") {
-    return { ...metric, fallbackMeasurementType: "HRV_RMSSD" };
-  }
   return metric;
 }
 
 /**
- * v1.30.4 (G4/HRV union) — swap `metric` to its `fallbackMeasurementType`
- * when the user has zero rows of the primary type but has rows of the
- * fallback. Same primary-then-fallback rule the HRV sub-page applies
- * (`usingFallback = primaryCount === 0 && fallbackCount > 0`); a no-op for
- * every metric that doesn't carry a fallback (i.e. everything but HRV
- * today), and for an HRV account that has SDNN data at all.
+ * v1.30.4 (G4/HRV union) — an HRV metric reads the account's HRV measure:
+ * RMSSD whenever there is any, SDNN only without (`hrv-measure.ts`), the
+ * same measure the app's HRV page, dashboard tile and assessment show, and
+ * named after it. A no-op for every other metric and for an account without
+ * HRV readings.
  */
-async function withHrvFallback(
+async function withHrvMeasure(
   userId: string,
   metric: RichMetric,
 ): Promise<RichMetric> {
-  if (!metric.fallbackMeasurementType) return metric;
-  // Presence, not a count: one descent per type that stops at the first row.
-  const present = await countLiveReadingsPerType(
-    userId,
-    [metric.measurementType, metric.fallbackMeasurementType],
-    1,
-    null,
-  );
-  if (present.has(metric.measurementType)) return metric;
-  if (!present.has(metric.fallbackMeasurementType)) return metric;
-  return { ...metric, measurementType: metric.fallbackMeasurementType };
+  if (!isHrvMeasure(metric.measurementType)) return metric;
+  const measure = await readPrimaryHrvMeasure(userId);
+  if (!measure || measure === metric.measurementType) return metric;
+  return {
+    ...metric,
+    measurementType: measure,
+    label: HRV_MEASURE_DISPLAY_NAME[measure],
+  };
 }
 
 // ── v1.25 clinical signals (registry-grounded, MCP-owned exposure) ────
@@ -694,10 +676,10 @@ async function resolveRichMetricForUser(
     return { ok: false, reason: "module_disabled" };
   }
 
-  // The HRV union may swap the metric to its RMSSD fallback. Both types are
-  // owned by `recovery`, but gate the RESULT too so a future fallback pair
-  // that crosses a module boundary cannot smuggle a gated type through.
-  const metric = await withHrvFallback(userId, resolved);
+  // HRV may swap to the account's HRV measure. RMSSD is owned by `recovery`
+  // and SDNN by no module, so gate the RESULT too: a swapped type never
+  // slips past the module that owns it.
+  const metric = await withHrvMeasure(userId, resolved);
   if (metric.measurementType !== resolved.measurementType) {
     const fallbackOwner = moduleForMeasurementType(metric.measurementType);
     if (fallbackOwner && !(await isModuleEnabled(userId, fallbackOwner))) {
