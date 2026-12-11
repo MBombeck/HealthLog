@@ -237,7 +237,9 @@ export async function writeHealthConnectDayTotals(
     const t = totals[i]!;
     const def = NUTRIENT_CATALOG[t.code];
     const amount = importValue(t.amount, 3);
-    if (amount > def.plausibleDailyMax) {
+    // NaN fails every comparison, so the band is asked the way round that
+    // refuses it; the floor matches the meal write's.
+    if (!(amount >= 0 && amount <= def.plausibleDailyMax)) {
       outcomes[i] = { status: "skipped", reason: "out_of_range" };
     } else if (amount === (stored.get(key) ?? 0)) {
       outcomes[i] = { status: "unchanged" };
