@@ -364,8 +364,10 @@ export async function computeReadiness(
   const untilNow = opts.untilNow === true;
   const blendOnly = opts.blendOnly === true || untilNow;
 
-  // The account's HRV measure (`hrv-measure.ts`); with neither, it reads nothing.
-  const hrvInput = (await readPrimaryHrvMeasure(userId)) ?? HRV_MEASURES[0];
+  // The account's HRV measure (`hrv-measure.ts`), from the coverage map's
+  // live types; with neither measure, the part reads nothing.
+  const hrvInput =
+    (await readPrimaryHrvMeasure(userId, coverage)) ?? HRV_MEASURES[0];
   const inputNames = readinessInputs(hrvInput);
 
   // Vital deviations (shared coverage map → one probe per request).

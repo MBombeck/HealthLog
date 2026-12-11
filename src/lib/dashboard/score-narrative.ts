@@ -217,7 +217,10 @@ async function buildReturnToBand(
   now: Date,
   coverage: Awaited<ReturnType<typeof probeRollupCoverage>>,
 ): Promise<ScoreReturnToBandDto | null> {
-  const types = returnSalientTypes(await readPrimaryHrvMeasure(userId));
+  // The coverage map holds every type with a live reading.
+  const types = returnSalientTypes(
+    await readPrimaryHrvMeasure(userId, coverage),
+  );
   const candidates = await Promise.all(
     types.map(async (type, order) => {
       try {
