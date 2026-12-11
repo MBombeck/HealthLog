@@ -4841,10 +4841,10 @@
         "READINESS": {
           "title": "Prontidão",
           "description": "Um proxy diário de bem-estar a partir de como seus sinais se situam contra a sua própria base.",
-          "method": "Uma combinação de 0–100 do desvio da FC em repouso, do desvio da VFC (SDNN), da adequação do sono, da estabilidade da frequência respiratória e da estabilidade do humor, cada um medido contra a sua base pessoal. Os pesos se renormalizam sobre os componentes que seus dados suportam. Um proxy de bem-estar, não uma pontuação de recuperação ou clínica.",
+          "method": "Uma combinação de 0–100 do desvio da FC em repouso, do desvio da VFC, da adequação do sono, da estabilidade da frequência respiratória e da estabilidade do humor, cada um medido contra a sua base pessoal. Os pesos se renormalizam sobre os componentes que seus dados suportam. Um proxy de bem-estar, não uma pontuação de recuperação ou clínica.",
           "component": {
             "rhr": "Frequência cardíaca em repouso",
-            "hrv": "VFC (SDNN)",
+            "hrv": "VFC",
             "sleep": "Sono",
             "respiratory": "Frequência respiratória",
             "mood": "Estabilidade do humor"
