@@ -3,8 +3,8 @@
  *
  * HRV is stored as two different statistics: RMSSD (`HRV_RMSSD`, the
  * beat-to-beat vagal measure Garmin, Oura, Polar, WHOOP, Fitbit, Google
- * Health and most wearables report per night) and SDNN
- * (`HEART_RATE_VARIABILITY`, Apple Health, Health Connect and Withings).
+ * Health, Health Connect and most wearables report per night) and SDNN
+ * (`HEART_RATE_VARIABILITY`, Apple Health and Withings).
  * They share a unit and nothing else, so no figure ever combines them.
  *
  * When an account has any RMSSD reading, RMSSD is its HRV: the page summary,
