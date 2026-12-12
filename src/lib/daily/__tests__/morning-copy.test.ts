@@ -134,6 +134,8 @@ function base(locale: Locale, over: Partial<MorningInput>): MorningInput {
     dosesToday: 0,
     dosesTaken: 0,
     heroRingOrder: [],
+    cycleRing: "off",
+    cycle: null,
     healthScore: 80,
     visitToday: null,
     readinessAsOfLabel: null,

@@ -83,6 +83,13 @@ export interface ModuleGateInputs {
   modulePreferences: Record<string, boolean>;
   /** `CycleProfile.cycleTrackingEnabled`; NULL ⇒ derive from gender. */
   cycleTrackingEnabled: boolean | null;
+  /**
+   * Whether a cycle profile exists, and its discreet mode: read on the same
+   * point read, for the start page's cycle ring (`cycleRingFacts`). Not
+   * gate inputs; absent reads as no profile.
+   */
+  cycleProfileExists?: boolean;
+  cycleDiscreet?: boolean;
 }
 
 /**
@@ -184,7 +191,7 @@ function loadInputs(userId: string): Promise<ModuleGateInputs> {
         }),
         prisma.cycleProfile.findUnique({
           where: { userId },
-          select: { cycleTrackingEnabled: true },
+          select: { cycleTrackingEnabled: true, discreetNotifications: true },
         }),
       ]);
       return {
@@ -192,6 +199,8 @@ function loadInputs(userId: string): Promise<ModuleGateInputs> {
         disableCoach: user?.disableCoach ?? false,
         modulePreferences: normalisePrefs(user?.modulePreferencesJson),
         cycleTrackingEnabled: cycleProfile?.cycleTrackingEnabled ?? null,
+        cycleProfileExists: cycleProfile != null,
+        cycleDiscreet: cycleProfile?.discreetNotifications === true,
       };
     },
     { freshInBackground: true },
@@ -221,6 +230,21 @@ export async function isModuleEnabled(
     assistantCoach,
     operatorAvailability,
   );
+}
+
+/**
+ * Whether the record has a cycle profile and keeps it discreet, from the
+ * gate's own per-request read of that profile: the start page's cycle ring
+ * asks without a read of its own.
+ */
+export async function cycleRingFacts(
+  userId: string,
+): Promise<{ tracked: boolean; discreet: boolean }> {
+  const inputs = await loadInputs(userId);
+  return {
+    tracked: inputs.cycleProfileExists === true,
+    discreet: inputs.cycleDiscreet === true,
+  };
 }
 
 /**

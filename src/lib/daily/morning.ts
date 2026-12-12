@@ -69,6 +69,8 @@ import {
 import {
   buildMorningScores,
   withHeroRings,
+  type DailyMorningCycleScore,
+  type MorningCycleInput,
   type MorningHeroRings,
   CONTRIBUTOR_LABEL_KEY,
   CONTRIBUTOR_METRIC,
@@ -200,9 +202,10 @@ export interface DailyMorning {
   scores: {
     sleep: DailyMorningScore | null;
     readiness: DailyMorningScore | null;
-    /** 1.51: the device's recovery today, and today's doses taken. */
+    /** 1.51: device recovery, today's doses, the cycle (only when chosen). */
     recovery?: DailyMorningScore | null;
     medications?: DailyMorningScore | null;
+    cycle?: DailyMorningCycleScore | null;
   };
   /** 1.51: the score row's rings, resolved (`dashboard/hero-rings.ts`). */
   heroRings?: MorningHeroRings;
@@ -250,7 +253,7 @@ export interface MorningSleepScore {
   asleepMinutes?: number;
 }
 
-export interface MorningInput {
+export interface MorningInput extends MorningCycleInput {
   locale: Locale;
   modules: Partial<Record<ModuleKey, boolean>>;
   now: Date;

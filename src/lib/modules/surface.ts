@@ -206,11 +206,12 @@ const STATIC_SURFACE_MODULE = {
 
   // ── Dashboard hero score rings ──
   // The three derived rings follow their derived score; the dose ring is
-  // medications'.
+  // medications', the cycle ring the cycle's.
   "score-ring:READINESS": "recovery",
   "score-ring:RECOVERY_SCORE": "recovery",
   "score-ring:SLEEP_SCORE": "sleep",
   "score-ring:MED_COMPLIANCE": "medications",
+  "score-ring:CYCLE": "cycle",
 
   // ── Settings sections ──
   "settings:environment": "environment",

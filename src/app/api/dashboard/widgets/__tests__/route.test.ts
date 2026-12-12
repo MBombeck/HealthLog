@@ -1264,3 +1264,67 @@ describe("dashboard widgets — a pin survives a client that does not know it", 
     expect(persistedSleep()?.pinned).toBeUndefined();
   });
 });
+
+describe("dashboard widgets — hero rings", () => {
+  const weightOnly = [
+    { id: "weight" as const, visible: true, tileVisible: true, order: 0 },
+  ];
+  const every = [
+    "CYCLE",
+    "SLEEP_SCORE",
+    "HEALTH_SCORE",
+    "READINESS",
+    "MED_COMPLIANCE",
+    "RECOVERY_SCORE",
+  ];
+
+  /** No layout stored yet; the write answers like Prisma's. */
+  function noStoredLayout() {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.update).mockResolvedValue(
+      {} as Awaited<ReturnType<typeof prisma.user.update>>,
+    );
+  }
+
+  function persisted() {
+    const arg = vi.mocked(prisma.user.update).mock.calls[0]?.[0] as unknown as {
+      data: { dashboardWidgetsJson: DashboardLayout };
+    };
+    return arg.data.dashboardWidgetsJson;
+  }
+
+  it("stores every ring in the chosen order, no cap", async () => {
+    noStoredLayout();
+
+    const res = await callPut(
+      makeReq({
+        version: 1,
+        widgets: weightOnly,
+        selectedScoreRings: every.filter((id) => id !== "HEALTH_SCORE"),
+        heroRingOrder: every,
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(persisted().heroRingOrder).toEqual(every);
+    expect(persisted().selectedScoreRings).toEqual(
+      every.filter((id) => id !== "HEALTH_SCORE"),
+    );
+  });
+
+  it("refuses a repeated ring and an empty order with 422", async () => {
+    noStoredLayout();
+
+    for (const rings of [
+      { heroRingOrder: ["READINESS", "READINESS"] },
+      { selectedScoreRings: ["CYCLE", "CYCLE"] },
+      { heroRingOrder: [] },
+      { heroRingOrder: ["STRAIN_SCORE"] },
+    ]) {
+      const res = await callPut(
+        makeReq({ version: 1, widgets: weightOnly, ...rings }),
+      );
+      expect(res.status).toBe(422);
+    }
+    expect(vi.mocked(prisma.user.update)).not.toHaveBeenCalled();
+  });
+});

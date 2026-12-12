@@ -18,7 +18,7 @@ import { goalAllowsFertileWindow } from "./dto";
 import { BBT_WINDOW, type CyclePhase } from "./types";
 import { predictionsPausedOn } from "./pregnancy";
 import { pregnancyFieldsOf } from "./pregnancy-store";
-import { resolveCycleVerdict } from "./verdict";
+import { resolveCycleVerdict, typicalCycleLength } from "./verdict";
 import { moodDateKey } from "@/lib/mood/date-key";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
@@ -29,6 +29,15 @@ export interface TodayCycleRead {
   dayOfCycle: number;
   /** Null while the engine is still learning the cycle. */
   phase: CyclePhase | null;
+  /**
+   * The length this cycle is expected to run: up to the forecast's next
+   * start while it lies ahead (`CycleVerdict.daysUntilNext`), else the
+   * profile's typical length. Today's grid ends today, so the verdict's own
+   * `cycleLength` (the run it saw) is not it.
+   */
+  expectedLength: number;
+  /** The forecast's next period start (`YYYY-MM-DD`), when one ran. */
+  nextPeriodStart: string | null;
 }
 
 export async function readTodayCycle(
@@ -126,5 +135,13 @@ export async function readTodayCycle(
   });
 
   if (verdict.state !== "IN_CYCLE" || verdict.dayOfCycle === null) return null;
-  return { dayOfCycle: verdict.dayOfCycle, phase: verdict.phase };
+  return {
+    dayOfCycle: verdict.dayOfCycle,
+    phase: verdict.phase,
+    expectedLength:
+      verdict.daysUntilNext !== null && verdict.daysUntilNext > 0
+        ? verdict.dayOfCycle - 1 + verdict.daysUntilNext
+        : typicalCycleLength(profile),
+    nextPeriodStart: prediction?.nextPeriodStart ?? null,
+  };
 }
