@@ -112,7 +112,7 @@ export function nightWindowsOf(nights: readonly SleepNight[]): NightWindow[] {
 /**
  * Score the newest night of one measure against the earlier nights of the
  * writer that measured it. Null when the newest night has no reading, or
- * the writer has fewer than {@link READINESS_NIGHT_MIN_NIGHTS} earlier
+ * no writer of it has {@link READINESS_NIGHT_MIN_NIGHTS} earlier
  * nights. Pure; exported for tests.
  */
 export function scoreNewestNight(
@@ -125,16 +125,28 @@ export function scoreNewestNight(
     means[0]!.night,
   );
   // The writer of the newest night: the one with the most readings that
-  // night, the name breaking a tie so the pick is stable.
+  // night (the name breaking a tie, so the pick is stable) among those with
+  // enough earlier nights of their own. A second device that wrote more that
+  // night but has no baseline yet does not hide the main device's.
   const tonight = means
     .filter((m) => m.night === newestNight)
     .sort((a, b) => b.count - a.count || a.writer.localeCompare(b.writer));
-  const scored = tonight[0]!;
-  const earlier = means
-    .filter((m) => m.writer === scored.writer && m.night < newestNight)
-    .sort((a, b) => (a.night < b.night ? 1 : -1))
-    .slice(0, READINESS_NIGHT_BASELINE_NIGHTS);
-  if (earlier.length < READINESS_NIGHT_MIN_NIGHTS) return null;
+  const earlierOf = (writer: string) =>
+    means
+      .filter((m) => m.writer === writer && m.night < newestNight)
+      .sort((a, b) => (a.night < b.night ? 1 : -1))
+      .slice(0, READINESS_NIGHT_BASELINE_NIGHTS);
+  let scored: NightMean | null = null;
+  let earlier: NightMean[] = [];
+  for (const candidate of tonight) {
+    const own = earlierOf(candidate.writer);
+    if (own.length >= READINESS_NIGHT_MIN_NIGHTS) {
+      scored = candidate;
+      earlier = own;
+      break;
+    }
+  }
+  if (!scored) return null;
   const band = buildBaselineBand(
     earlier.map((m) => m.mean),
     measure,
@@ -164,14 +176,18 @@ async function readNightMeans(
   types: readonly NightMeasure[],
   windows: readonly NightWindow[],
   load: Prisma.Sql,
+  now: Date,
 ): Promise<{
   means: Map<NightMeasure, NightMean[]>;
+  latest: Map<NightMeasure, Date>;
   load: TrainingLoadCell[];
 }> {
   const out = new Map<NightMeasure, NightMean[]>();
+  const latest = new Map<NightMeasure, Date>();
   if (windows.length === 0 || types.length === 0) {
     return {
       means: out,
+      latest,
       load: await prisma.$queryRaw<TrainingLoadCell[]>(load),
     };
   }
@@ -190,7 +206,7 @@ async function readNightMeans(
   // the night and the load cost the hot routes one round trip between them.
   const rows = await prisma.$queryRaw<
     Array<{
-      kind: "night" | TrainingLoadCell["kind"];
+      kind: "night" | "latest" | TrainingLoadCell["kind"];
       idx: bigint;
       type: NightMeasure;
       writer: string;
@@ -220,10 +236,25 @@ async function readNightMeans(
      AND (${typeFilter})
     GROUP BY w.idx, m."type", writer, date_trunc('hour', m."measured_at")
     UNION ALL
+    SELECT 'latest', NULL, lt."type", NULL, NULL, NULL, x.last_at, NULL, NULL
+    FROM unnest(${[...types]}::text[]) AS lt("type")
+    CROSS JOIN LATERAL (
+      SELECT max(m."measured_at") AS last_at
+      FROM "measurements" m
+      WHERE m."user_id" = ${userId}
+        AND m."deleted_at" IS NULL
+        AND m."type" = lt."type"::measurement_type
+        AND m."measured_at" <= ${stamp(now)}::timestamp
+    ) AS x
+    WHERE x.last_at IS NOT NULL
+    UNION ALL
     SELECT l.kind, NULL, NULL, NULL, NULL, NULL, NULL, l.day, l.v
     FROM (${load}) AS l
   `;
   const cells = rows.filter((r) => r.kind === "night");
+  for (const r of rows) {
+    if (r.kind === "latest") latest.set(r.type, r.last_at);
+  }
   const nights = new Map<
     string,
     {
@@ -265,8 +296,9 @@ async function readNightMeans(
   }
   return {
     means: out,
+    latest,
     load: rows
-      .filter((r) => r.kind !== "night")
+      .filter((r) => r.kind !== "night" && r.kind !== "latest")
       .map((r) => ({
         kind: r.kind as TrainingLoadCell["kind"],
         day: r.day,
@@ -293,24 +325,35 @@ export function readinessNights(
 /**
  * Score the newest night of each measure against the earlier nights of its
  * writer, every measure and the training load in one statement. A measure
- * without a scorable night is absent from the map.
+ * without a scorable night is absent from the map. `latest` is each
+ * measure's newest reading at or before `now`, night or day, so a caller can
+ * tell a stale night from a type that went quiet without another read.
  */
 export async function readNightVitals(
   userId: string,
   nights: readonly SleepNight[],
   measures: readonly NightMeasure[],
   now: Date,
-): Promise<{ vitals: Map<NightMeasure, NightVital>; load: TrainingLoad }> {
+): Promise<{
+  vitals: Map<NightMeasure, NightVital>;
+  latest: Map<NightMeasure, Date>;
+  load: TrainingLoad;
+}> {
   const read = await readNightMeans(
     userId,
     measures,
     nightWindowsOf(nights),
     trainingLoadSql(userId, now),
+    now,
   );
   const vitals = new Map<NightMeasure, NightVital>();
   for (const measure of measures) {
     const vital = scoreNewestNight(read.means.get(measure) ?? [], measure);
     if (vital) vitals.set(measure, vital);
   }
-  return { vitals, load: trainingLoadFromCells(read.load, now) };
+  return {
+    vitals,
+    latest: read.latest,
+    load: trainingLoadFromCells(read.load, now),
+  };
 }

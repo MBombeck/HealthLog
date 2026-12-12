@@ -107,6 +107,24 @@ describe("night measures", () => {
       historyNights: READINESS_NIGHT_MIN_NIGHTS,
     });
   });
+
+  it("scores the newest night's writer that has a baseline", () => {
+    // A phone wrote more readings last night than the ring but has only two
+    // earlier nights; the ring, with twenty, scores the night.
+    const means = [
+      ...nights("OURA:ring", 1, 21, (i) => (i === 21 ? 44 : 50)),
+      ...nights("APPLE_HEALTH:phone", 19, 21, () => 70).map((m) => ({
+        ...m,
+        count: 30,
+      })),
+    ];
+    expect(scoreNewestNight(means, "HRV_RMSSD")).toMatchObject({
+      day: day(21),
+      today: 44,
+      center: 50,
+      historyNights: 20,
+    });
+  });
 });
 
 describe("load, sleep debt and dampers", () => {

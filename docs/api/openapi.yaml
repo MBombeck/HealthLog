@@ -54361,6 +54361,7 @@ components:
               - records.smart-health-card
               - insights.score-activity-parts
               - insights.readiness-night-parts
+              - dashboard.hero-rings
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -54657,7 +54658,13 @@ components:
             else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt
             (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
             ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout
-            without a heart-rate series by its rated effort."
+            without a heart-rate series by its rated effort. `dashboard.hero-rings`: The start page's score row holds
+            exactly three rings: the first three of the layout's heroRingOrder, whose selectedScoreRings stays capped at
+            three, filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS. A layout with four keeps its first
+            three. GET /api/daily/morning heroRings carries chosen, shown (the chosen rings with a value today, in
+            order) and choices (the rings a picker offers: those with a value and the chosen ones); scores adds recovery
+            (the device's own score of today) and medications (today's doses, line is the tally). Draw shown and offer
+            choices as given."
       required:
         - version
         - buildSha
@@ -91170,7 +91177,7 @@ components:
                   - name
                   - url
                 additionalProperties: false
-              description: 1.51 — the study or guideline behind each input that has one of its own, listed as rows under the standard.
+              description: The study or guideline behind each input that has one of its own, listed as rows under the standard.
           required:
             - origin
             - inputs
@@ -110578,12 +110585,73 @@ components:
                 - type: "null"
               description: "Today's readiness. Since 1.51 a tile appears only with a value: null when readiness is not today's (not
                 every input from today), the recovery module is off or there is none."
+            recovery:
+              description: "1.51: the device's own recovery score of the local today, on its 0 to 100 scale, with no band (a vendor's
+                number keeps its own meaning); `line` names the vendor. Null without one or with the recovery module
+                off."
+              anyOf:
+                - $ref: "#/components/schemas/DailyMorningScore"
+                - type: "null"
+            medications:
+              description: "1.51: today's doses taken of those scheduled. `ring.score` is the progress 0 to 100, band green once all
+                are taken, else yellow; `line` is the tally (`2/3`), which the ring shows in its centre. Null with no
+                dose today or the medications module off."
+              anyOf:
+                - $ref: "#/components/schemas/DailyMorningScore"
+                - type: "null"
           required:
             - sleep
             - readiness
           additionalProperties: false
           description: The start page's score tiles beside the Health score (`DailyDigest.score`). A tile whose score is null is
             not shown. Additive since 1.50.
+        heroRings:
+          description: "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen`
+            is the account's three rings: the first three of `DashboardLayout.heroRingOrder` (the order and
+            `selectedScoreRings` stay the stored choice), filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS.
+            `shown` is what the row draws: the chosen rings with a value today, in that order. `choices` is what a ring
+            picker offers: every ring with a value today and the chosen ones. HEALTH_SCORE draws `DailyDigest.score`,
+            the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`."
+          type: object
+          properties:
+            chosen:
+              minItems: 3
+              maxItems: 3
+              type: array
+              items:
+                type: string
+                enum:
+                  - HEALTH_SCORE
+                  - READINESS
+                  - RECOVERY_SCORE
+                  - SLEEP_SCORE
+                  - MED_COMPLIANCE
+            shown:
+              maxItems: 3
+              type: array
+              items:
+                type: string
+                enum:
+                  - HEALTH_SCORE
+                  - READINESS
+                  - RECOVERY_SCORE
+                  - SLEEP_SCORE
+                  - MED_COMPLIANCE
+            choices:
+              type: array
+              items:
+                type: string
+                enum:
+                  - HEALTH_SCORE
+                  - READINESS
+                  - RECOVERY_SCORE
+                  - SLEEP_SCORE
+                  - MED_COMPLIANCE
+          required:
+            - chosen
+            - shown
+            - choices
+          additionalProperties: false
         toDo:
           type: object
           properties:

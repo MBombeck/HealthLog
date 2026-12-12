@@ -15,6 +15,7 @@ import {
   type ChartOverlayPrefsMap,
   type ComparisonBaseline,
 } from "@/lib/dashboard/chart-overlay-prefs";
+import { chosenHeroRings, heroRingFields } from "@/lib/dashboard/hero-rings";
 
 /**
  * Every widget the dashboard layout knows about. The order of
@@ -232,12 +233,9 @@ export interface DashboardWidgetConfig {
  *     progress since v1.27.8. Resolution lives in
  *     `@/lib/dashboard/score-rings`.
  *
- * The preference piggy-backs on the layout blob like `chartOverlayPrefs`
- * (a UI affordance, no Prisma migration). The resolver drops unknown ids,
- * dedupes, and clamps to `MAX_SELECTED_SCORE_RINGS`; a missing /
- * malformed field falls back to the default single MED_COMPLIANCE ring,
- * while an explicitly-saved empty array stays empty (the user chose no
- * extra rings).
+ * The preference piggy-backs on the layout blob. Since 1.51 the hero holds
+ * exactly three rings, the first three of `heroRingOrder`
+ * (`dashboard/hero-rings.ts`).
  */
 export const SCORE_RING_IDS = [
   "READINESS",
@@ -249,7 +247,10 @@ export type ScoreRingId = (typeof SCORE_RING_IDS)[number];
 
 export const MAX_SELECTED_SCORE_RINGS = 3;
 
-export const DEFAULT_SELECTED_SCORE_RINGS: ScoreRingId[] = ["MED_COMPLIANCE"];
+export const DEFAULT_SELECTED_SCORE_RINGS: ScoreRingId[] = [
+  "SLEEP_SCORE",
+  "READINESS",
+];
 
 /**
  * v1.27.27 — hero ring ORDER. The health-score ring is a first-class,
@@ -265,13 +266,7 @@ export type HeroRingId = (typeof HERO_RING_IDS)[number];
 /** The order carries the health-score ring plus up to three score rings. */
 export const MAX_HERO_RING_ORDER = MAX_SELECTED_SCORE_RINGS + 1;
 
-/**
- * Default hero ring order: the health-score ring leads, then the default
- * selected score rings in their default order. The maintainer's contract —
- * "always start with the health score by default, but let the user
- * reorder" — lives here: a user who never opens the picker gets the
- * health-score ring on the leading edge.
- */
+/** Default hero ring order: Health score, sleep score, readiness. */
 export const DEFAULT_HERO_RING_ORDER: HeroRingId[] = [
   HEALTH_SCORE_RING_ID,
   ...DEFAULT_SELECTED_SCORE_RINGS,
@@ -356,6 +351,30 @@ function coerceSelectedScoreRings(value: unknown): ScoreRingId[] {
     if (out.length >= MAX_SELECTED_SCORE_RINGS) break;
   }
   return out;
+}
+
+/**
+ * The selection and the order as the hero's rule stores them: the first
+ * three of the reconciled order are the chosen rings, filled from the
+ * default to three (`hero-rings.ts`). A layout with more (three selected
+ * rings and the Health score) keeps its first three.
+ */
+function threeHeroRings(
+  selected: unknown,
+  order: unknown,
+): { selectedScoreRings: ScoreRingId[]; heroRingOrder: HeroRingId[] } {
+  const reconciled = resolveHeroRingOrder(
+    order,
+    coerceSelectedScoreRings(selected),
+  );
+  const fields = heroRingFields(chosenHeroRings(reconciled));
+  return {
+    selectedScoreRings: fields.selectedScoreRings,
+    heroRingOrder: resolveHeroRingOrder(
+      fields.heroRingOrder,
+      fields.selectedScoreRings,
+    ),
+  };
 }
 
 /**
@@ -695,10 +714,10 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
     ...(pinned === true ? { pinned: true } : {}),
   }));
 
-  // Resolve the selected score rings once — the hero-ring-order reconciler
-  // below keys off the same resolved set the layout persists.
-  const resolvedSelectedScoreRings = coerceSelectedScoreRings(
+  // The hero holds three rings: the first three of the order (`hero-rings.ts`).
+  const rings = threeHeroRings(
     candidate.selectedScoreRings,
+    candidate.heroRingOrder,
   );
 
   return {
@@ -715,17 +734,7 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
     // client cannot poison the dashboard with values the renderer
     // doesn't know how to draw.
     chartOverlayPrefs: coerceChartOverlayPrefsMap(candidate.chartOverlayPrefs),
-    // v1.27.7 — hero score rings: unknown ids drop, duplicates collapse,
-    // the list clamps to three. A legacy blob without the field gets the
-    // default single MED_COMPLIANCE ring.
-    selectedScoreRings: resolvedSelectedScoreRings,
-    // v1.27.27 — hero ring order, reconciled against the resolved selected
-    // set. A legacy blob without the field gets the default (health-score
-    // first, then the selected rings in order).
-    heroRingOrder: resolveHeroRingOrder(
-      candidate.heroRingOrder,
-      resolvedSelectedScoreRings,
-    ),
+    ...rings,
     enabledHeroItemKinds: coerceEnabledHeroItemKinds(
       candidate.enabledHeroItemKinds,
     ),
@@ -743,9 +752,7 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
 export function serializeDashboardLayout(
   layout: DashboardLayout,
 ): DashboardLayout {
-  const resolvedSelectedScoreRings = coerceSelectedScoreRings(
-    layout.selectedScoreRings,
-  );
+  const rings = threeHeroRings(layout.selectedScoreRings, layout.heroRingOrder);
   const enabledHeroItemKinds = coerceEnabledHeroItemKinds(
     layout.enabledHeroItemKinds,
   );
@@ -772,16 +779,8 @@ export function serializeDashboardLayout(
     // v1.4.18 — persist per-chart overlay prefs verbatim through the
     // same coercion the resolver runs so the wire shape is stable.
     chartOverlayPrefs: coerceChartOverlayPrefsMap(layout.chartOverlayPrefs),
-    // v1.27.7 — persist the score-ring selection through the same
-    // coercion the resolver runs so the wire shape is stable.
-    selectedScoreRings: resolvedSelectedScoreRings,
-    // v1.27.27 — persist the hero ring order, reconciled against the
-    // resolved selected set (same reconciler as the resolver) so the wire
-    // shape is stable and a deselected ring can't linger in the order.
-    heroRingOrder: resolveHeroRingOrder(
-      layout.heroRingOrder,
-      resolvedSelectedScoreRings,
-    ),
+    // The hero's three rings, through the resolver's rule.
+    ...rings,
     // Every kind enabled is the forward-compatible default, so omit it from
     // storage. Empty and partial arrays remain explicit user choices.
     ...(enabledHeroItemKinds.length === HERO_ITEM_KINDS.length
