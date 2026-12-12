@@ -34,6 +34,7 @@ interface PresenceBody {
   hasMedication: boolean;
   hasWorkouts: boolean;
   hasEcgRecordings: boolean;
+  hasPreventiveCare: boolean;
   hrvMeasure: string | null;
 }
 
@@ -95,6 +96,7 @@ describe("GET /api/insights/presence", () => {
       hasMedication: true,
       hasWorkouts: true,
       hasEcgRecordings: true,
+      hasPreventiveCare: false,
       hrvMeasure: null,
     });
   });
@@ -107,6 +109,7 @@ describe("GET /api/insights/presence", () => {
       hasMedication: false,
       hasWorkouts: false,
       hasEcgRecordings: false,
+      hasPreventiveCare: false,
       hrvMeasure: null,
     });
   });
@@ -130,6 +133,26 @@ describe("GET /api/insights/presence", () => {
     const body = await presence(await makeSession(user));
     expect(body.hasMood).toBe(false);
     expect(body.hasMedication).toBe(false);
+  });
+
+  it("names something due in preventive care: an enabled checkup or a visit within 14 days", async () => {
+    const user = await makeUser();
+    const auth = await makeSession(user);
+    const visit = (daysAhead: number) =>
+      prisma.encounter.create({
+        data: {
+          userId: user.id,
+          kind: "PREVENTIVE",
+          status: "PLANNED",
+          occurredAt: new Date(Date.now() + daysAhead * DAY_MS),
+        },
+      });
+
+    await visit(30);
+    expect((await presence(auth)).hasPreventiveCare).toBe(false);
+
+    await visit(5);
+    expect((await presence(auth)).hasPreventiveCare).toBe(true);
   });
 
   it("reads nothing a switched-off module hides", async () => {
@@ -167,6 +190,7 @@ describe("GET /api/insights/presence", () => {
       hasMedication: true,
       hasWorkouts: true,
       hasEcgRecordings: true,
+      hasPreventiveCare: false,
       hrvMeasure: null,
     });
   });

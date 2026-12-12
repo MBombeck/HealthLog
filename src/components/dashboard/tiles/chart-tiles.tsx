@@ -96,6 +96,10 @@ interface ChartTile {
   widget: ChartCapableWidgetId;
   orderOffset?: number;
   revealGated?: boolean;
+  /**
+   * The card's data floor: false when it has nothing to show, so an empty
+   * card never renders (`src/lib/data/shown.ts`). Every card has one.
+   */
   visible: (ctx: DashboardTileContext) => boolean;
   count?: (ctx: DashboardTileContext) => number;
   render: (ctx: ChartTileContext) => ReactNode;
@@ -301,7 +305,7 @@ export const CHART_TILES: readonly ChartTile[] = [
     id: "medications",
     widget: "medications",
     revealGated: true,
-    visible: () => true,
+    visible: (ctx) => ctx.dataFloors.medications,
     render: (ctx) => (
       <MedicationComplianceChart
         key="medications"
@@ -313,29 +317,31 @@ export const CHART_TILES: readonly ChartTile[] = [
     ),
   },
   {
-    // The preventive-care summary: fetches its own list and skeletons itself,
-    // so it stays out of the reveal gate.
+    // The preventive-care summary: shown with a checkup due or a visit
+    // planned; fetches its own list and skeletons itself, so it stays out of
+    // the reveal gate.
     id: "vorsorge",
     widget: "vorsorge",
-    visible: () => true,
+    visible: (ctx) => ctx.dataFloors.preventiveCare,
     render: () => <VorsorgeDashboardCard key="vorsorge" />,
   },
   {
-    // No data floor (the empty card is how the feature is discovered), so it
-    // waits for the real layout: on the fallback layout it would flash in and
-    // retract for a person who switched it off.
+    // Shown once something is unlocked. It waits for the real layout: on the
+    // fallback layout it would flash in and retract for a person who
+    // switched it off.
     id: "achievements",
     widget: "achievements",
-    visible: (ctx) => ctx.layoutResolved,
+    visible: (ctx) => ctx.layoutResolved && ctx.dataFloors.achievements,
     render: () => <RecentAchievementsCard key="achievements" />,
   },
   {
-    // Same layout wait as the achievements card; the tile gates on its own
-    // query and shows the Apple Health hint when empty.
+    // Same layout wait as the achievements card, and only with a workout.
     id: "recentWorkouts",
     widget: "recentWorkouts",
     visible: (ctx) =>
-      ctx.layoutResolved && ctx.user?.modules?.workouts !== false,
+      ctx.layoutResolved &&
+      ctx.user?.modules?.workouts !== false &&
+      ctx.dataFloors.workouts,
     render: () => <RecentWorkoutsTile key="recentWorkouts" />,
   },
 ];

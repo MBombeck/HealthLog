@@ -71,7 +71,6 @@ describe("<TrendDescriptorCaption>", () => {
       client,
       <TrendDescriptorCaption
         metric="bp"
-        emptyMetric="bp"
         kind="numeric"
         types={["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"]}
       />,
@@ -95,7 +94,6 @@ describe("<TrendDescriptorCaption>", () => {
       client,
       <TrendDescriptorCaption
         metric="weight"
-        emptyMetric="weight"
         kind="numeric"
         types={["WEIGHT"]}
       />,
@@ -115,7 +113,6 @@ describe("<TrendDescriptorCaption>", () => {
       client,
       <TrendDescriptorCaption
         metric="weight"
-        emptyMetric="weight"
         kind="numeric"
         types={["WEIGHT"]}
       />,
@@ -140,7 +137,6 @@ describe("<TrendDescriptorCaption>", () => {
       client,
       <TrendDescriptorCaption
         metric="mood"
-        emptyMetric="mood"
         kind="mood"
         types={[]}
       />,
@@ -151,7 +147,7 @@ describe("<TrendDescriptorCaption>", () => {
     expect(html).not.toMatch(/\+\d/);
   });
 
-  it("falls back to the real empty hint when the series is too sparse", () => {
+  it("renders no caption when the series is too sparse", () => {
     const client = seededClient((c) =>
       c.setQueryData(
         queryKeys.insightsTrendSeries("WEIGHT"),
@@ -162,13 +158,11 @@ describe("<TrendDescriptorCaption>", () => {
       client,
       <TrendDescriptorCaption
         metric="weight"
-        emptyMetric="weight"
         kind="numeric"
         types={["WEIGHT"]}
       />,
     );
-    expect(html).toMatch(/data-slot="trend-annotation-empty"/);
-    expect(html).toContain("Awaiting more data");
+    expect(html).toBe("");
   });
 
   it("localises the descriptor (German)", () => {
@@ -182,7 +176,6 @@ describe("<TrendDescriptorCaption>", () => {
       client,
       <TrendDescriptorCaption
         metric="bp"
-        emptyMetric="bp"
         kind="numeric"
         types={["BLOOD_PRESSURE_SYS"]}
       />,

@@ -105,9 +105,9 @@ describe("mental wellbeing — screening history", () => {
     expect(html).toContain('data-slot="query-error-card"');
     expect(html).toContain(mh.historyLoadError);
     expect(html).toContain(en.common.retry);
-    // The load-bearing assertion: the instrument cards' "not taken yet" copy
-    // must NOT appear. That sentence is a claim about the user's record.
-    expect(html).not.toContain(mh.card.neverTaken);
+    // The load-bearing assertion: the instrument cards must NOT appear. A card
+    // with no history is a claim about the user's record.
+    expect(html).not.toContain('data-slot="instrument-card"');
   });
 
   it("still renders the instrument cards when the record is genuinely empty", () => {
@@ -118,14 +118,16 @@ describe("mental wellbeing — screening history", () => {
     const html = render(<MentalWellbeing />, client);
 
     expect(html).not.toContain('data-slot="query-error-card"');
-    // An honest empty record: the cards render and invite a first check-in.
-    expect(html).toContain(mh.card.neverTaken);
+    // An honest empty record: the cards render and invite a first check-in,
+    // with no history to open.
+    expect(html).toContain('data-slot="instrument-card-start"');
+    expect(html).not.toContain('data-slot="instrument-card-history"');
   });
 
   it("shows neither the empty copy nor an error while the read is in flight", () => {
     const html = render(<MentalWellbeing />, makeClient());
     expect(html).not.toContain('data-slot="query-error-card"');
-    expect(html).not.toContain(mh.card.neverTaken);
+    expect(html).not.toContain('data-slot="instrument-card"');
   });
 });
 

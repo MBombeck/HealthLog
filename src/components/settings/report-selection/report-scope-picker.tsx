@@ -22,6 +22,11 @@
  * The component is controlled: it owns no selection state, only which rows are
  * expanded and what each group looked like before it was switched off.
  *
+ * Only what has data is offered (`src/lib/data/shown.ts`): a measurement leaf
+ * without a reading, and the workouts and mood sections without an entry,
+ * are not rows, so a group with none of them is not a row either. The answer
+ * is the server's presence read; a failed read hides nothing.
+ *
  * `surface` is required because Settings → Gesundheitsakte mounts the picker
  * twice on one page. Every test id under the picker ends with it, so each mount
  * stays uniquely addressable no matter how many surfaces adopt the component.
@@ -31,7 +36,9 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useTranslations } from "@/lib/i18n/context";
+import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import {
+  isStructuredLeafId,
   REPORT_GROUPS,
   SENSITIVE_GROUP_ID,
   type ReportGroupId,
@@ -83,10 +90,21 @@ export function ReportScopePicker({
     new Set(),
   );
 
+  const presence = useInsightsPresence(true);
   const hidden = new Set(hiddenLeaves ?? []);
+  const data = presence.isError ? undefined : presence.data;
+  const hasData = (leaf: ReportLeafId): boolean => {
+    if (presence.isError) return true;
+    if (!data) return false;
+    if (!isStructuredLeafId(leaf))
+      return (data.metrics?.[leaf]?.count ?? 0) > 0;
+    if (leaf === "WORKOUTS") return data.hasWorkouts;
+    if (leaf === "MOOD") return data.hasMood;
+    return true;
+  };
   const groups = REPORT_GROUPS.map((group) => ({
     ...group,
-    leaves: group.leaves.filter((leaf) => !hidden.has(leaf)),
+    leaves: group.leaves.filter((leaf) => !hidden.has(leaf) && hasData(leaf)),
   })).filter((group) => group.leaves.length > 0);
 
   const plainGroups = groups.filter((g) => g.id !== SENSITIVE_GROUP_ID);
@@ -115,7 +133,13 @@ export function ReportScopePicker({
         variant="outline"
         size="sm"
         data-testid={`report-apply-standard-${surface}`}
-        onClick={() => onChange(new Set(standardTemplateFor(hiddenLeaves)))}
+        onClick={() =>
+          onChange(
+            new Set(
+              standardTemplateFor(hiddenLeaves).filter((leaf) => hasData(leaf)),
+            ),
+          )
+        }
       >
         {t("reportSelection.applyStandard", {
           template: t(STANDARD_TEMPLATE_LABEL_KEY),

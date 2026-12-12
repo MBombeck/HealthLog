@@ -3,6 +3,7 @@
 import { PageFoot, type PageFootLink } from "@/components/layout/page-foot";
 import { useAuth } from "@/hooks/use-auth";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import { useDocumentUsage } from "@/components/documents/vault/use-document-usage";
 import { useTranslations } from "@/lib/i18n/context";
 import { LAB_DOCUMENTS_HREF } from "@/lib/links/hrefs";
 import { healthCardHref } from "@/lib/links/pages";
@@ -11,7 +12,8 @@ import { healthCardHref } from "@/lib/links/pages";
  * The way into the report documents behind the lab values: the vault
  * filtered to lab results. There is no per-value document relation, so it
  * is one link, and as a secondary destination it sits at the foot of the
- * page, under the values. Only while the documents module is on.
+ * page, under the values. Only while the documents module is on and a lab
+ * report is filed: a link to an empty list is not offered.
  */
 export function LabDocumentsFoot({
   slot,
@@ -24,8 +26,10 @@ export function LabDocumentsFoot({
   const { user } = useAuth();
   const { t } = useTranslations();
   const { inSharedRecord } = useRecordCapabilities();
+  const documentsOn = user?.modules?.inboundDocuments === true;
+  const usage = useDocumentUsage(documentsOn);
   const links: PageFootLink[] = [
-    ...(user?.modules?.inboundDocuments
+    ...(documentsOn && (usage.data?.labResultCount ?? 0) > 0
       ? [{ href: LAB_DOCUMENTS_HREF, label: t("labs.documentsLink"), slot }]
       : []),
     ...(healthCard && !inSharedRecord

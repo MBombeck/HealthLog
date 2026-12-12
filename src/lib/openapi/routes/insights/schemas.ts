@@ -2352,6 +2352,11 @@ export const insightsPresenceResponse = z
         "At least one workout. False while the workouts module is off.",
       ),
     hasEcgRecordings: z.boolean().describe("At least one ECG recording."),
+    hasPreventiveCare: z
+      .boolean()
+      .describe(
+        "An enabled preventive-care reminder, or a planned visit within the next 14 days.",
+      ),
     hrvMeasure: hrvMeasureSchema,
   })
   .meta({

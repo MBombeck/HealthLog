@@ -9,7 +9,6 @@ import {
 } from "@/components/settings/_card-note";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { recordActivityVerbLine } from "@/lib/record-activity/activity-verb";
@@ -48,6 +47,8 @@ export function RecordActivityCard() {
   const { data, isLoading, isError, error, refetch } = useRecordActivity();
 
   const entries = data?.entries ?? [];
+  // No access yet: no card (`src/lib/data/shown.ts`).
+  if (!isLoading && !isError && entries.length === 0) return null;
 
   return (
     <SettingsCardWithNote>
@@ -75,13 +76,6 @@ export function RecordActivityCard() {
                 onRetry={() => void refetch()}
               />
             </div>
-          )}
-          {!isLoading && !isError && entries.length === 0 && (
-            <EmptyState
-              variant="plain"
-              className="px-4 md:px-6"
-              title={t("recordSharing.activity.emptyTitle")}
-            />
           )}
           {entries.length > 0 && (
             <ul

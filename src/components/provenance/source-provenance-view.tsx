@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { GitCompareArrows, Layers } from "lucide-react";
+import { GitCompareArrows, Layers, Plug } from "lucide-react";
 
 import { TileHeader } from "@/components/insights/tile-header";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAction } from "@/components/ui/inline-action";
@@ -19,7 +20,10 @@ import {
   useDayProvenance,
   useSourceComparison,
 } from "@/hooks/use-source-provenance";
+import { useAuth } from "@/hooks/use-auth";
+import { withData } from "@/lib/data/shown";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS } from "@/lib/i18n/source-labels";
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
 import {
@@ -29,6 +33,13 @@ import {
 import { shiftDateKey } from "@/lib/tz/format";
 
 type RangeDays = "30" | "90" | "365";
+
+/** The next range to try when one holds fewer than two sources. */
+const WIDER: Record<RangeDays, RangeDays | null> = {
+  "30": "90",
+  "90": "365",
+  "365": null,
+};
 
 /**
  * Today as a UTC day key: the source ladder picks per UTC day, so the page
@@ -44,6 +55,10 @@ function utcToday(): string {
  * delivered values on a day, which one the source priority picked and why,
  * and two sources side by side over a range. Read-only; the settings that
  * decide the pick stay in Settings > Source priority.
+ *
+ * Only metrics with values are offered (`src/lib/data/shown.ts`); without
+ * any the page is one empty state. The comparison appears once a range holds
+ * two sources: a range with fewer widens to the next one.
  */
 export function SourceProvenanceView({
   initialType,
@@ -56,34 +71,48 @@ export function SourceProvenanceView({
   const fmt = useFormatters();
   const [type, setType] = useState<ProvenanceType>(initialType);
   const [date, setDate] = useState<string>(initialDate ?? utcToday());
-  const [range, setRange] = useState<RangeDays>("30");
-  const [a, setA] = useState<string | undefined>(undefined);
-  const [b, setB] = useState<string | undefined>(undefined);
   const to = utcToday();
-  const from = shiftDateKey(to, -(Number(range) - 1));
 
-  const day = useDayProvenance(type, date);
-  const compare = useSourceComparison({ type, from, to, a, b });
+  const { isAuthenticated } = useAuth();
+  const presence = useInsightsPresence(isAuthenticated);
+  // A failed presence answer hides nothing.
+  const available = presence.isError
+    ? [...PROVENANCE_TYPES]
+    : withData(PROVENANCE_TYPES, (value) => presence.data?.metrics[value]);
+  const shownType: ProvenanceType = available.includes(type)
+    ? type
+    : (available[0] ?? type);
 
-  const sourceLabel = (source: string) => {
-    const key =
-      MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS[
-        source as keyof typeof MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS
-      ];
-    return key ? t(key) : source;
-  };
+  const day = useDayProvenance(shownType, date);
+  const sourceLabel = useSourceLabel();
   const typeLabel = (value: ProvenanceType) =>
     t(MEASUREMENT_TYPE_LABEL_KEYS[value]);
-  const sortedTypes = [...PROVENANCE_TYPES].sort((x, y) =>
+  const sortedTypes = [...available].sort((x, y) =>
     typeLabel(x).localeCompare(typeLabel(y)),
   );
 
-  const formatValue = (value: number | null, aggregation: "sum" | "mean") =>
-    value === null
-      ? "–"
-      : aggregation === "sum"
-        ? fmt.integer(Math.round(value))
-        : fmt.number(value, 1);
+  const formatValue = useFormatValue();
+
+  if (presence.isPending) {
+    return <Skeleton className="h-24 w-full rounded-lg" />;
+  }
+  if (available.length === 0) {
+    return (
+      <EmptyState
+        data-slot="provenance-empty"
+        icon={<Layers className="size-6" />}
+        title={t("timeline.noDataYet")}
+        action={
+          <Button size="sm" asChild>
+            <Link href="/settings/integrations">
+              <Plug className="size-4" />
+              {t("metricCatalog.connectCta")}
+            </Link>
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-6" data-slot="source-provenance">
@@ -95,12 +124,8 @@ export function SourceProvenanceView({
           <NativeSelect
             id="provenance-type"
             data-slot="provenance-type"
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value as ProvenanceType);
-              setA(undefined);
-              setB(undefined);
-            }}
+            value={shownType}
+            onChange={(e) => setType(e.target.value as ProvenanceType)}
           >
             {sortedTypes.map((value) => (
               <option key={value} value={value}>
@@ -211,198 +236,261 @@ export function SourceProvenanceView({
         </CardContent>
       </Card>
 
-      <Card data-slot="provenance-compare">
-        <CardHeader>
-          <TileHeader
-            icon={GitCompareArrows}
-            title={t("sourceProvenance.compareTitle")}
-            right={
-              <Segmented
-                size="sm"
-                label={t("sourceProvenance.range")}
-                slot="provenance-range"
-                value={range}
-                onChange={setRange}
-                // The charts' short range labels ("30d"), spelled out in
-                // the title: three long ones beside the title push the card
-                // past a 390 px phone.
-                options={(["30", "90", "365"] as const).map((days) => ({
-                  value: days,
-                  label: t("charts.daysNLabel", { days }),
-                  title: t("sourceProvenance.rangeDays", { days }),
-                }))}
-              />
-            }
-          />
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {compare.isError ? (
-            <QueryErrorRow
-              inset
-              error={compare.error}
-              message={t("sourceProvenance.loadError")}
-              onRetry={() => compare.refetch()}
-            />
-          ) : !compare.data ? (
-            <Skeleton className="h-32 w-full rounded-lg" />
-          ) : compare.data.sources.length < 2 ? (
-            <EmptyState
-              variant="plain"
-              title={t("sourceProvenance.compareNeedsTwo")}
-              data-slot="provenance-compare-empty"
-            />
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-4">
-                {(["a", "b"] as const).map((side) => (
-                  <div key={side} className="grid gap-1.5">
-                    <Label htmlFor={`provenance-${side}`}>
-                      {t(`sourceProvenance.side.${side}`)}
-                    </Label>
-                    <NativeSelect
-                      id={`provenance-${side}`}
-                      data-slot={`provenance-${side}`}
-                      value={
-                        (side === "a" ? compare.data?.a : compare.data?.b) ?? ""
-                      }
-                      onChange={(e) =>
-                        side === "a"
-                          ? setA(e.target.value)
-                          : setB(e.target.value)
-                      }
-                    >
-                      {compare.data?.sources.map((s) => (
-                        <option key={s.source} value={s.source}>
-                          {sourceLabel(s.source)}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                ))}
-              </div>
-              <dl
-                className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm"
-                data-slot="provenance-compare-summary"
-              >
-                <dt className="text-muted-foreground text-xs">
-                  {t("sourceProvenance.daysBoth")}
-                </dt>
-                <dd className="tabular-nums">
-                  {fmt.integer(compare.data.summary.daysBoth)}
-                </dd>
-                <dt className="text-muted-foreground text-xs">
-                  {t("sourceProvenance.meanOf", {
-                    source: sourceLabel(compare.data.a ?? ""),
-                  })}
-                </dt>
-                <dd className="tabular-nums">
-                  {formatValue(
-                    compare.data.summary.meanA,
-                    compare.data.aggregation,
-                  )}
-                </dd>
-                <dt className="text-muted-foreground text-xs">
-                  {t("sourceProvenance.meanOf", {
-                    source: sourceLabel(compare.data.b ?? ""),
-                  })}
-                </dt>
-                <dd className="tabular-nums">
-                  {formatValue(
-                    compare.data.summary.meanB,
-                    compare.data.aggregation,
-                  )}
-                </dd>
-                <dt className="text-muted-foreground text-xs">
-                  {t("sourceProvenance.meanAbsDiff")}
-                </dt>
-                <dd className="tabular-nums">
-                  {formatValue(
-                    compare.data.summary.meanAbsoluteDifference,
-                    "mean",
-                  )}{" "}
-                  <span className="text-muted-foreground text-xs">
-                    {compare.data.unit}
-                  </span>
-                </dd>
-                <dt className="text-muted-foreground text-xs">
-                  {t("sourceProvenance.pickedDays")}
-                </dt>
-                <dd className="tabular-nums">
-                  {t("sourceProvenance.pickedSplit", {
-                    a: fmt.integer(compare.data.summary.pickedA),
-                    b: fmt.integer(compare.data.summary.pickedB),
-                  })}
-                </dd>
-              </dl>
-              <div className="max-h-80 overflow-y-auto overscroll-contain rounded-lg border">
-                <table
-                  className="w-full text-sm"
-                  data-slot="provenance-compare-table"
-                >
-                  <thead className="bg-muted text-muted-foreground sticky top-0 text-xs">
-                    <tr>
-                      <th scope="col" className="p-2 text-left font-medium">
-                        {t("sourceProvenance.day")}
-                      </th>
-                      <th scope="col" className="p-2 text-right font-medium">
-                        {sourceLabel(compare.data.a ?? "")}
-                      </th>
-                      <th scope="col" className="p-2 text-right font-medium">
-                        {sourceLabel(compare.data.b ?? "")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-border divide-y">
-                    {[...compare.data.days].reverse().map((d) => (
-                      <tr key={d.date} data-slot="provenance-compare-row">
-                        <th scope="row" className="p-2 text-left font-normal">
-                          <InlineAction
-                            type="button"
-                            tone="primary"
-                            size="sm"
-                            data-slot="provenance-compare-day"
-                            onClick={() => setDate(d.date)}
-                          >
-                            {fmt.dateShortSmartCalendar(d.date)}
-                          </InlineAction>
-                        </th>
-                        {(["a", "b"] as const).map((side) => {
-                          const source = compare.data?.[side];
-                          const used = source !== null && d.picked === source;
-                          return (
-                            <td
-                              key={side}
-                              className={
-                                used
-                                  ? "p-2 text-right font-semibold tabular-nums"
-                                  : "p-2 text-right tabular-nums"
-                              }
-                            >
-                              {formatValue(
-                                d[side],
-                                compare.data?.aggregation ?? "mean",
-                              )}
-                              {used ? (
-                                <span className="sr-only">
-                                  {" "}
-                                  {t("sourceProvenance.used")}
-                                </span>
-                              ) : null}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="text-muted-foreground text-xs">
-                {t("sourceProvenance.compareNote")}
-              </p>
-            </>
-          )}
-        </CardContent>
-      </Card>
+      <ProvenanceCompareCard
+        key={shownType}
+        type={shownType}
+        onPickDay={setDate}
+      />
     </div>
+  );
+}
+
+/** The day's sources as the settings name them. */
+function useSourceLabel() {
+  const { t } = useTranslations();
+  return (source: string) => {
+    const key =
+      MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS[
+        source as keyof typeof MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS
+      ];
+    return key ? t(key) : source;
+  };
+}
+
+/** A value in the metric's own aggregation; a day a source missed is "–". */
+function useFormatValue() {
+  const fmt = useFormatters();
+  return (value: number | null, aggregation: "sum" | "mean") =>
+    value === null
+      ? "–"
+      : aggregation === "sum"
+        ? fmt.integer(Math.round(value))
+        : fmt.number(value, 1);
+}
+
+/**
+ * Two sources side by side over a range. A range with fewer than two sources
+ * widens to the next one; past the widest there is nothing to compare and the
+ * card is not drawn (`src/lib/data/shown.ts`).
+ */
+function ProvenanceCompareCard({
+  type,
+  onPickDay,
+}: {
+  type: ProvenanceType;
+  onPickDay: (date: string) => void;
+}) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  const sourceLabel = useSourceLabel();
+  const formatValue = useFormatValue();
+  const [range, setRange] = useState<RangeDays>("30");
+  const [a, setA] = useState<string | undefined>(undefined);
+  const [b, setB] = useState<string | undefined>(undefined);
+  const to = utcToday();
+  const from = shiftDateKey(to, -(Number(range) - 1));
+  const compare = useSourceComparison({ type, from, to, a, b });
+
+  // Widened during render (a derived-state update React settles before
+  // painting), so the narrower empty range never shows.
+  const sources = compare.data?.sources.length;
+  const wider = sources !== undefined && sources < 2 ? WIDER[range] : null;
+  if (wider) setRange(wider);
+
+  if (sources !== undefined && sources < 2) return null;
+
+  return (
+    <Card data-slot="provenance-compare">
+      <CardHeader>
+        <TileHeader
+          icon={GitCompareArrows}
+          title={t("sourceProvenance.compareTitle")}
+          right={
+            <Segmented
+              size="sm"
+              label={t("sourceProvenance.range")}
+              slot="provenance-range"
+              value={range}
+              onChange={setRange}
+              // The charts' short range labels ("30d"), spelled out in
+              // the title: three long ones beside the title push the card
+              // past a 390 px phone.
+              options={(["30", "90", "365"] as const).map((days) => ({
+                value: days,
+                label: t("charts.daysNLabel", { days }),
+                title: t("sourceProvenance.rangeDays", { days }),
+              }))}
+            />
+          }
+        />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {compare.isError ? (
+          <QueryErrorRow
+            inset
+            error={compare.error}
+            message={t("sourceProvenance.loadError")}
+            onRetry={() => compare.refetch()}
+          />
+        ) : !compare.data ? (
+          <Skeleton className="h-32 w-full rounded-lg" />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              {(["a", "b"] as const).map((side) => (
+                <div key={side} className="grid gap-1.5">
+                  <Label htmlFor={`provenance-${side}`}>
+                    {t(`sourceProvenance.side.${side}`)}
+                  </Label>
+                  <NativeSelect
+                    id={`provenance-${side}`}
+                    data-slot={`provenance-${side}`}
+                    value={
+                      (side === "a" ? compare.data?.a : compare.data?.b) ?? ""
+                    }
+                    onChange={(e) =>
+                      side === "a" ? setA(e.target.value) : setB(e.target.value)
+                    }
+                  >
+                    {compare.data?.sources.map((s) => (
+                      <option key={s.source} value={s.source}>
+                        {sourceLabel(s.source)}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+              ))}
+            </div>
+            <CompareSummary
+              data={compare.data}
+              sourceLabel={sourceLabel}
+              formatValue={formatValue}
+            />
+            <div className="max-h-80 overflow-y-auto overscroll-contain rounded-lg border">
+              <table
+                className="w-full text-sm"
+                data-slot="provenance-compare-table"
+              >
+                <thead className="bg-muted text-muted-foreground sticky top-0 text-xs">
+                  <tr>
+                    <th scope="col" className="p-2 text-left font-medium">
+                      {t("sourceProvenance.day")}
+                    </th>
+                    <th scope="col" className="p-2 text-right font-medium">
+                      {sourceLabel(compare.data.a ?? "")}
+                    </th>
+                    <th scope="col" className="p-2 text-right font-medium">
+                      {sourceLabel(compare.data.b ?? "")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-border divide-y">
+                  {[...compare.data.days].reverse().map((d) => (
+                    <tr key={d.date} data-slot="provenance-compare-row">
+                      <th scope="row" className="p-2 text-left font-normal">
+                        <InlineAction
+                          type="button"
+                          tone="primary"
+                          size="sm"
+                          data-slot="provenance-compare-day"
+                          onClick={() => onPickDay(d.date)}
+                        >
+                          {fmt.dateShortSmartCalendar(d.date)}
+                        </InlineAction>
+                      </th>
+                      {(["a", "b"] as const).map((side) => {
+                        const source = compare.data?.[side];
+                        const used = source !== null && d.picked === source;
+                        return (
+                          <td
+                            key={side}
+                            className={
+                              used
+                                ? "p-2 text-right font-semibold tabular-nums"
+                                : "p-2 text-right tabular-nums"
+                            }
+                          >
+                            {formatValue(
+                              d[side],
+                              compare.data?.aggregation ?? "mean",
+                            )}
+                            {used ? (
+                              <span className="sr-only">
+                                {" "}
+                                {t("sourceProvenance.used")}
+                              </span>
+                            ) : null}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-muted-foreground text-xs">
+              {t("sourceProvenance.compareNote")}
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The comparison's figures: shared days, each mean, the gap, the picks. */
+function CompareSummary({
+  data,
+  sourceLabel,
+  formatValue,
+}: {
+  data: NonNullable<ReturnType<typeof useSourceComparison>["data"]>;
+  sourceLabel: (source: string) => string;
+  formatValue: ReturnType<typeof useFormatValue>;
+}) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  return (
+    <dl
+      className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm"
+      data-slot="provenance-compare-summary"
+    >
+      <dt className="text-muted-foreground text-xs">
+        {t("sourceProvenance.daysBoth")}
+      </dt>
+      <dd className="tabular-nums">{fmt.integer(data.summary.daysBoth)}</dd>
+      <dt className="text-muted-foreground text-xs">
+        {t("sourceProvenance.meanOf", {
+          source: sourceLabel(data.a ?? ""),
+        })}
+      </dt>
+      <dd className="tabular-nums">
+        {formatValue(data.summary.meanA, data.aggregation)}
+      </dd>
+      <dt className="text-muted-foreground text-xs">
+        {t("sourceProvenance.meanOf", {
+          source: sourceLabel(data.b ?? ""),
+        })}
+      </dt>
+      <dd className="tabular-nums">
+        {formatValue(data.summary.meanB, data.aggregation)}
+      </dd>
+      <dt className="text-muted-foreground text-xs">
+        {t("sourceProvenance.meanAbsDiff")}
+      </dt>
+      <dd className="tabular-nums">
+        {formatValue(data.summary.meanAbsoluteDifference, "mean")}{" "}
+        <span className="text-muted-foreground text-xs">{data.unit}</span>
+      </dd>
+      <dt className="text-muted-foreground text-xs">
+        {t("sourceProvenance.pickedDays")}
+      </dt>
+      <dd className="tabular-nums">
+        {t("sourceProvenance.pickedSplit", {
+          a: fmt.integer(data.summary.pickedA),
+          b: fmt.integer(data.summary.pickedB),
+        })}
+      </dd>
+    </dl>
   );
 }

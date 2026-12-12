@@ -55,13 +55,14 @@ interface BlockGroup {
 
 /**
  * The empty note per server-resolved reason (`recoveryEmpty` on the
- * analytics slice). The page never works the reason out itself.
+ * analytics slice). The page never works the reason out itself. Only what
+ * Oura withheld earns a line; without data the page is its title and action.
  */
 const EMPTY_COPY = {
-  general: "insights.recovery.empty",
+  general: null,
   oura_permission: "insights.recovery.emptyOuraPermission",
   oura_no_resilience: "insights.recovery.emptyOuraNoResilience",
-} as const satisfies Record<RecoveryEmptyReason, string>;
+} as const satisfies Record<RecoveryEmptyReason, string | null>;
 
 /**
  * The page's chart blocks, grouped: recharge, strain, cardio. A block only
@@ -266,6 +267,7 @@ export function RecoverySection() {
   }
 
   if (emptyReason) {
+    const emptyNote = EMPTY_COPY[emptyReason];
     return (
       <div className="space-y-3">
         <EmptyState
@@ -285,11 +287,13 @@ export function RecoverySection() {
             )
           }
         />
-        {/* Which source would bring a score, or what Oura withheld: the
-          person cannot fix a connection they are not told about. */}
-        <Hint reason="operation" data-slot="recovery-empty-reason">
-          {t(EMPTY_COPY[emptyReason])}
-        </Hint>
+        {/* What Oura withheld: the person cannot fix a connection they are
+            not told about. */}
+        {emptyNote ? (
+          <Hint reason="operation" data-slot="recovery-empty-reason">
+            {t(emptyNote)}
+          </Hint>
+        ) : null}
       </div>
     );
   }

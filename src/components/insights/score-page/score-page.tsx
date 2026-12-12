@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, List, Sigma } from "lucide-react";
 
@@ -14,7 +14,6 @@ import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -104,6 +103,16 @@ export function ScorePage({ metric, title }: ScorePageProps) {
   });
   const detail = query.data?.detail ?? null;
   const from = detail ? shiftDateKey(detail.today, -29) : null;
+  // A score with no value anywhere has no page: no ring leads here, so a
+  // bookmark or a typed address goes back to Insights (`src/lib/data/shown.ts`).
+  const noScore =
+    query.isSuccess &&
+    !query.isPlaceholderData &&
+    (!detail || (detail.days.length === 0 && detail.score === null));
+  const router = useRouter();
+  useEffect(() => {
+    if (noScore) router.replace(pageHref("insights"));
+  }, [noScore, router]);
 
   const picker =
     detail && from ? (
@@ -143,11 +152,8 @@ export function ScorePage({ metric, title }: ScorePageProps) {
             slot="score-page-error"
             onRetry={() => void query.refetch()}
           />
-        ) : !detail || (detail.days.length === 0 && detail.score === null) ? (
-          <EmptyState
-            data-slot="score-page-empty"
-            title={t("insights.derived.anatomy.insufficient")}
-          />
+        ) : !detail || noScore ? (
+          <Skeleton className="h-80 w-full rounded-xl" />
         ) : (
           <>
             {picker ? (

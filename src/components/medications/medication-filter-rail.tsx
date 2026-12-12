@@ -100,6 +100,7 @@ export function MedicationFilterRail({
         <FilterBar
           isFiltered={isFiltered}
           onReset={onResetFilters}
+          total={total}
           count={
             total !== undefined
               ? tCount("medications.filter.count", total, {

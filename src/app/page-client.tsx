@@ -198,6 +198,7 @@ export default function DashboardPageClient({
         chartsRevealed={chartsRevealed}
         layout={layout}
         primaryLoading={primaryLoading}
+        floorsPending={tileContext.floorsPending}
         mounted={mounted}
         user={user}
         canAddMeasurement={canAddMeasurement}

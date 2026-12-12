@@ -44,6 +44,7 @@ import {
 import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { isSurfaceVisible } from "@/lib/modules/surface";
+import { hasRecoveryData } from "@/lib/insights/recovery-empty";
 
 /**
  * v1.4.25 — routed tab strip for `/insights`.
@@ -329,13 +330,11 @@ function buildTabs(
     },
   ];
 
-  // v1.18.0 — Recovery is an Insights pill, no longer a left-nav home. It
-  // is a composite wearable surface (WHOOP / Polar / Oura recovery, strain,
-  // ANS charge, cardio load), not a single MeasurementType, so it has no
-  // `summaries[METRIC].count` to gate on — the page data-gates every block
-  // and falls back to a calm empty note. The pill is otherwise present like
-  // Overview, but it is hidden when the `recovery` module is disabled.
-  if (isSurfaceVisible("insights-page:recovery", modules)) {
+  // Recovery draws several device types; its pill shows once one has a reading.
+  if (
+    isSurfaceVisible("insights-page:recovery", modules) &&
+    hasRecoveryData(availability?.summaries ?? {})
+  ) {
     entries.push({
       kind: "link",
       href: `${INSIGHTS_OVERVIEW_PATH}/recovery`,

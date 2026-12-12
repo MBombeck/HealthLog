@@ -18,6 +18,8 @@ export interface InsightsPresence {
   hasMedication: boolean;
   hasWorkouts: boolean;
   hasEcgRecordings: boolean;
+  /** An enabled checkup reminder or a planned visit within 14 days. */
+  hasPreventiveCare: boolean;
   /** The account's HRV measure, resolved on the server; null without HRV. */
   hrvMeasure: HrvMeasure | null;
 }

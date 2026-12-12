@@ -12,7 +12,7 @@
  *
  * Mirrors the medication compliance card's role on the chart row:
  * chart-row only, no strip tile. Self-skeletons while the read is in
- * flight and self-gates to a brief empty state otherwise.
+ * flight and renders nothing when nothing is due.
  */
 import { useState } from "react";
 import Link from "next/link";
@@ -46,7 +46,6 @@ import {
   type MeasurementReminder,
 } from "@/hooks/use-measurement-reminders";
 import { translateOrNull } from "@/lib/i18n/translate-code";
-import { EmptyState } from "@/components/ui/empty-state";
 
 const SUMMARY_LIMIT = 3;
 
@@ -148,6 +147,13 @@ export function VorsorgeDashboardCard() {
     if (reminder) satisfy.mutate(reminder.id);
   }
 
+  // Nothing due and no visit ahead: no card (`src/lib/data/shown.ts`). The
+  // dashboard's presence floor already keeps it off the page; this holds the
+  // card to the same rule wherever it mounts.
+  if (reminders && !isError && upcoming.length === 0 && !nextAppointment) {
+    return null;
+  }
+
   return (
     <Card data-slot="vorsorge-dashboard-card" className="h-full">
       <CardHeader>
@@ -169,19 +175,7 @@ export function VorsorgeDashboardCard() {
           // A read failure must not read as "no upcoming reminders" — a missed
           // checkup is the harm behind that fall-through (§6).
           <QueryErrorRow inset error={error} onRetry={() => refetch()} />
-        ) : upcoming.length === 0 ? (
-          <EmptyState
-            variant="plain"
-            title={t("measurementReminders.dashboard.empty")}
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href="/care">
-                  {t("measurementReminders.dashboard.openLink")}
-                </Link>
-              </Button>
-            }
-          />
-        ) : (
+        ) : upcoming.length === 0 ? null : (
           <ul className="space-y-2">
             {upcoming.map((reminder) => {
               const due = relativeDueKey(reminder.nextDueAt, now, displayTz);

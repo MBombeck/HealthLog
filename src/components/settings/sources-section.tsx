@@ -61,7 +61,10 @@ import {
   SOURCE_PRIORITY_METRIC_KEYS,
   type SourcePriorityMetricKey,
 } from "@/lib/validations/source-priority";
+import type { MeasurementType } from "@/generated/prisma/client";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { hasCount } from "@/lib/data/shown";
+import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { HRV_MEASURE_LABEL_KEY } from "@/lib/measurements/hrv-measure";
 
 /**
@@ -137,6 +140,41 @@ const METRIC_LABEL_KEYS: Record<SourcePriorityMetricKey, string> = {
   stressLevel: "settings.sections.sources.metrics.stressLevel",
   trainingReadiness: "settings.sections.sources.metrics.trainingReadiness",
   acuteTrainingLoad: "settings.sections.sources.metrics.acuteTrainingLoad",
+};
+
+/**
+ * The measurement types each ladder ranks, so a ladder shows only once one of
+ * them has a value (`src/lib/data/shown.ts`). Typed exhaustively: a new
+ * ladder key does not compile without its types.
+ */
+const METRIC_TYPES: Record<
+  SourcePriorityMetricKey,
+  readonly MeasurementType[]
+> = {
+  steps: ["ACTIVITY_STEPS"],
+  activeEnergy: ["ACTIVE_ENERGY_BURNED"],
+  walkingRunningDistance: ["WALKING_RUNNING_DISTANCE"],
+  flightsClimbed: ["FLIGHTS_CLIMBED"],
+  sleep: ["SLEEP_DURATION"],
+  weight: ["WEIGHT"],
+  bloodPressure: ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"],
+  pulse: ["PULSE"],
+  bodyFat: ["BODY_FAT"],
+  bodyTemperature: ["BODY_TEMPERATURE"],
+  spo2: ["OXYGEN_SATURATION"],
+  hrv: ["HEART_RATE_VARIABILITY"],
+  hrvRmssd: ["HRV_RMSSD"],
+  restingHeartRate: ["RESTING_HEART_RATE"],
+  vo2Max: ["VO2_MAX"],
+  skinTemperature: ["SKIN_TEMPERATURE"],
+  respiratoryRate: ["RESPIRATORY_RATE"],
+  recovery: ["RECOVERY_SCORE"],
+  stress: ["STRESS_SCORE"],
+  sleepDebt: ["SLEEP_DEBT"],
+  bodyBattery: ["BODY_BATTERY"],
+  stressLevel: ["STRESS_LEVEL"],
+  trainingReadiness: ["TRAINING_READINESS"],
+  acuteTrainingLoad: ["ACUTE_TRAINING_LOAD"],
 };
 
 const DEVICE_TYPE_LABEL_KEYS: Record<DeviceType, string> = {
@@ -316,16 +354,21 @@ export function SourcesSection() {
     return inUse === null || inUse.has(source);
   }
 
-  // The metrics worth showing: those with at least one source in use. A
-  // metric nobody delivers has nothing to rank.
+  // The metrics worth showing: a value and a source in use (a failed presence
+  // answer hides nothing).
+  const presenceQuery = useInsightsPresence(true);
+  const metrics = presenceQuery.isError ? null : presenceQuery.data?.metrics;
   const visibleMetrics = useMemo(() => {
     if (!priority) return [] as SourcePriorityMetricKey[];
-    return SOURCE_PRIORITY_METRIC_KEYS.filter((metric) =>
-      (priority.metricPriority[metric] ?? DEFAULT_SOURCE_PRIORITY[metric]).some(
-        (source) => inUse === null || inUse.has(source),
-      ),
+    return SOURCE_PRIORITY_METRIC_KEYS.filter(
+      (metric) =>
+        (metrics === null ||
+          METRIC_TYPES[metric].some((type) => hasCount(metrics?.[type]))) &&
+        (
+          priority.metricPriority[metric] ?? DEFAULT_SOURCE_PRIORITY[metric]
+        ).some((source) => inUse === null || inUse.has(source)),
     );
-  }, [priority, inUse]);
+  }, [priority, inUse, metrics]);
 
   // Every group starts collapsed except the first, so the page opens on one
   // worked example instead of twenty open ladders. Toggled groups are
@@ -347,9 +390,7 @@ export function SourcesSection() {
   }
 
   // The per-metric expander shows every metric whose ladder has been
-  // overridden, plus a hint when none has. Counter lives next to the
-  // expander label so the section "asks" for attention proportional
-  // to its setting.
+  // overridden, plus a hint when none has.
   const overriddenMetrics = useMemo(() => {
     if (!priority) return [] as SourcePriorityMetricKey[];
     return SOURCE_PRIORITY_METRIC_KEYS.filter((metric) => {
@@ -382,15 +423,9 @@ export function SourcesSection() {
           title={t("settings.sections.sources.cardTitle")}
         />
 
-        {isLoading || !priority ? (
+        {isLoading || !priority || presenceQuery.isPending ? (
           <SourcesSkeletonList />
-        ) : visibleMetrics.length === 0 ? (
-          <EmptyState
-            variant="plain"
-            data-testid="sources-none-in-use"
-            title={t("settings.sections.sources.noneInUse")}
-          />
-        ) : (
+        ) : visibleMetrics.length === 0 ? null : (
           <div className="divide-border/70 divide-y">
             {visibleMetrics.map((metric) => {
               const list = (

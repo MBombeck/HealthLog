@@ -26,7 +26,6 @@ import { useAchievementsQuery } from "@/lib/queries/use-achievements-query";
 import type { AchievementProgress } from "@/lib/gamification/achievements";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TileHeader } from "@/components/insights/tile-header";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { InlineAction } from "@/components/ui/inline-action";
 
@@ -73,9 +72,8 @@ const RECENT_LIMIT = 3;
 
 /**
  * v1.4.15 — small dashboard card surfacing the user's three
- * most-recently unlocked achievements. Empty-states with a CTA to
- * /achievements when nothing is unlocked yet so the user discovers the
- * feature exists. Visibility is controlled from Settings → Dashboard
+ * most-recently unlocked achievements; nothing before the first unlock.
+ * Visibility is controlled from Settings → Dashboard
  * (`achievements` widget id).
  *
  * Reuses the same `/api/gamification/achievements` endpoint as the
@@ -123,8 +121,8 @@ export function RecentAchievementsCard() {
 
   const recent = pickRecentUnlocks(data?.achievements ?? [], RECENT_LIMIT);
 
-  // Module off ⇒ render nothing so the tile vanishes from the dashboard.
-  if (!achievementsEnabled) {
+  // Module off, or nothing unlocked yet: no card (`src/lib/data/shown.ts`).
+  if (!achievementsEnabled || (!showSkeleton && recent.length === 0)) {
     return null;
   }
 
@@ -169,11 +167,6 @@ export function RecentAchievementsCard() {
               </li>
             ))}
           </ul>
-        ) : recent.length === 0 ? (
-          <EmptyState
-            variant="plain"
-            title={t("achievements.dashboardCard.empty")}
-          />
         ) : (
           <ul className="space-y-2">
             {recent.map((achievement) => {

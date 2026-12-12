@@ -3,7 +3,6 @@
 import { Activity } from "lucide-react";
 
 import { HealthKitMetricPage } from "@/components/insights/healthkit-metric-page";
-import { useTranslations } from "@/lib/i18n/context";
 
 /**
  * v1.25 — `/insights/pain`.
@@ -13,7 +12,6 @@ import { useTranslations } from "@/lib/i18n/context";
  * spine + assessment (no-pain / mild band at 0–3).
  */
 export default function InsightsPainPage() {
-  const { t } = useTranslations();
   return (
     <HealthKitMetricPage
       measurementType="PAIN_NRS"
@@ -26,7 +24,6 @@ export default function InsightsPainPage() {
       statIcon={Activity}
       emptyStateIcon={<Activity className="size-6" />}
       emptyStateCtaType="PAIN_NRS"
-      coachPrefill={t("insights.pain.coachPrefill")}
     />
   );
 }

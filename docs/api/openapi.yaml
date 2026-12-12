@@ -15640,9 +15640,10 @@ paths:
       summary: Which Insights pages have data
       description: "What the Insights tab strip gates its pills on, for the record on screen: the reading count per
         measurement type (after the record's module switches) and whether the record has mood entries in the last 90
-        days, a tracked scheduled medication, workouts and ECG recordings. A flag whose module is off is false. Counts
-        and flags only; each page reads its own data. No provider is called and no AI switch refuses it. Delegable at
-        MANAGE level over the whole record. Cookie or Bearer auth."
+        days, a tracked scheduled medication, workouts, ECG recordings and something due in preventive care. The
+        dashboard's data-backed cards read the same answer. A flag whose module is off is false. Counts and flags only;
+        each page reads its own data. No provider is called and no AI switch refuses it. Delegable at MANAGE level over
+        the whole record. Cookie or Bearer auth."
       responses:
         "200":
           description: The presence answer.
@@ -87367,6 +87368,9 @@ components:
         hasEcgRecordings:
           type: boolean
           description: At least one ECG recording.
+        hasPreventiveCare:
+          type: boolean
+          description: An enabled preventive-care reminder, or a planned visit within the next 14 days.
         hrvMeasure:
           anyOf:
             - type: string
@@ -87386,6 +87390,7 @@ components:
         - hasMedication
         - hasWorkouts
         - hasEcgRecordings
+        - hasPreventiveCare
         - hrvMeasure
       additionalProperties: false
       description: "Which Insights pages have something to show for the record: what the tab strip gates its pills on. Counts
@@ -103567,6 +103572,11 @@ components:
           description: How many of the caller's documents are deleted and not yet purged (Recently deleted, `GET
             /api/documents/inbound/deleted`). Always 0 while acting inside somebody else's record, where Recently
             deleted is not offered.
+        labResultCount:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: How many live documents are filed as lab results. The lab pages link to them only when this is above zero.
       required:
         - usedBytes
         - quotaBytes
@@ -103577,6 +103587,7 @@ components:
         - assistAvailable
         - contentIndex
         - deletedCount
+        - labResultCount
       additionalProperties: false
     DocumentsLayoutEnvelope:
       type: object

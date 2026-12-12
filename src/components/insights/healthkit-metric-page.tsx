@@ -106,8 +106,8 @@ export interface HealthKitMetricPageProps {
   /** Optional value bands (Apple-Health-style target zone shading). */
   valueBands?: ComponentProps<typeof HealthChartDynamic>["valueBands"];
   /**
-   * Optional empty-state CTA target. `null` renders the empty state without a
-   * primary action. String values land in `/measurements?add=<x>`.
+   * Optional empty-state CTA target. String values land in
+   * `/measurements?add=<x>`; `null` offers connecting a source instead.
    */
   emptyStateCtaType?: string | null;
   /**
@@ -126,11 +126,6 @@ export interface HealthKitMetricPageProps {
    * header carrying the metric name.
    */
   statIcon?: ComponentType<{ className?: string }>;
-  /**
-   * The empty state's Coach question, for a metric that asks its own. Without
-   * it the page asks the shared, translated one with its own title.
-   */
-  coachPrefill?: string;
   /**
    * v1.7.0 — display-time value scale for the chart (e.g. WALKING_SPEED
    * stores m/s but renders km/h via `valueScale={3.6}`). Defaults to 1
@@ -206,17 +201,6 @@ export interface HealthKitMetricPageProps {
   chartContext?: boolean;
 }
 
-/**
- * The empty state's Coach question for a metric that asks none of its own:
- * one translated sentence around the page's title.
- */
-function sharedCoachPrefill(
-  t: ReturnType<typeof useTranslations>["t"],
-  metric: string,
-): string {
-  return t("insights.subPage.emptyCoachPrefill", { metric });
-}
-
 export function HealthKitMetricPage({
   chartContext,
   measurementType,
@@ -231,7 +215,6 @@ export function HealthKitMetricPage({
   emptyStateCtaType,
   captureType,
   emptyStateIcon,
-  coachPrefill,
   valueScale,
   explainerMetric,
   explainerParams,
@@ -406,7 +389,13 @@ export function HealthKitMetricPage({
             {t(`${i18nPrefix}.emptyState.cta`)}
           </Link>
         </Button>
-      ) : null;
+      ) : (
+        <Button size="sm" asChild>
+          <Link href="/settings/integrations">
+            {t("metricCatalog.connectCta")}
+          </Link>
+        </Button>
+      );
     return (
       <SubPageShell
         title={title}
@@ -418,7 +407,6 @@ export function HealthKitMetricPage({
           icon={emptyStateIcon}
           title={t(`${i18nPrefix}.emptyState.title`)}
           cta={ctaNode}
-          coachPrefill={coachPrefill ?? sharedCoachPrefill(t, title)}
         />
       </SubPageShell>
     );

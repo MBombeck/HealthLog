@@ -39,7 +39,6 @@ export default function InsightsStepsPage() {
       emptyStateIcon={<Footprints className="size-6" />}
       emptyStateCtaType={null}
       captureType="ACTIVITY_STEPS"
-      coachPrefill={t("insights.steps.coachPrefill")}
       afterChart={
         calendarVisible ? (
           <CrossLinkCard

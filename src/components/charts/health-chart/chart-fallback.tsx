@@ -71,11 +71,9 @@ export function HealthChartFallback({
     );
   }
   // Only a window with no daily point at all withholds the plot; any real
-  // data, even one day, is drawn (with the sparse caption below it).
+  // data, even one day, is drawn (with the sparse caption below it). One
+  // line, no sentence: the range control above stays usable.
   return (
-    <ChartEmptyState
-      title={t("charts.noDataInRangeTitle")}
-      description={t("charts.noDataInRangeDescription")}
-    />
+    <ChartEmptyState title={t("charts.noDataInRangeTitle")} />
   );
 }
