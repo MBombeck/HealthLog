@@ -11,8 +11,11 @@
  *                           the night (`readiness-night.ts`) when the
  *                           device has a baseline of nights, else the day.
  *   - **HRV deviation**   — HRV at/above baseline scores high; a drop
- *                           suppresses it. RMSSD before SDNN, never mixed
- *                           in one baseline, from the night when it can.
+ *                           suppresses it. The account's one HRV measure
+ *                           (`hrv-measure.ts`: RMSSD whenever it has any,
+ *                           SDNN only without), from the night when it
+ *                           can, against that measure's own baseline,
+ *                           never the two mixed.
  *   - **Sleep adequacy**  — the Sleep Score (#6) folded in as a 0..100
  *                           component (stubbed behind coverage so this
  *                           builds independently and lights up when sleep
@@ -59,6 +62,8 @@ import {
   deriveCoverage,
   nowProvenanceTimestamp,
 } from "./coverage";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import type { BaselineProfile } from "./baseline";
 import {
   damperDeduction,
@@ -238,18 +243,6 @@ function nightPart(
     source: "live",
     historyDays: v.historyNights,
   };
-}
-
-/** The first scored part of a ladder, read in order; the last read when none. */
-async function firstScored(
-  reads: ReadonlyArray<() => Promise<FactorRead>>,
-): Promise<FactorRead> {
-  let last: FactorRead = { value: null, day: null, reading: null };
-  for (const read of reads) {
-    last = await read();
-    if (last.value !== null) return last;
-  }
-  return last;
 }
 
 // ── compute ─────────────────────────────────────────────────────────────
@@ -463,8 +456,11 @@ async function readReadinessParts(
       });
   // The night and load reads are additions to the blend: a failed read
   // leaves their parts out (the day values stand in), never the score.
+  // The account's one HRV measure (`hrv-measure.ts`): the night and the day
+  // read only that one, so an account with RMSSD never scores SDNN.
+  const hrvMeasure = await readPrimaryHrvMeasure(userId, coverage);
   const [night, resp, sleep, mood, load, dampers] = await Promise.all([
-    readNightVitals(userId, tz, now).catch((): NightReads => ({
+    readNightVitals(userId, tz, now, hrvMeasure).catch((): NightReads => ({
       nights: [],
       hrv: null,
       rhr: null,
@@ -491,10 +487,7 @@ async function readReadinessParts(
     : await day("RESTING_HEART_RATE", "lower-better")();
   const hrv = current(night.hrv)
     ? nightPart(night.hrv!, "higher-better")
-    : await firstScored([
-        day("HRV_RMSSD", "higher-better"),
-        day("HEART_RATE_VARIABILITY", "higher-better"),
-      ]);
+    : await day(hrvMeasure ?? HRV_MEASURES[0], "higher-better")();
   const sleepNight = dropQuietInputs(
     [rhr, hrv, resp, dampers.temperature, dampers.spo2],
     sleep.status === "ok" ? sleep.value.night : null,
@@ -513,7 +506,7 @@ async function readReadinessParts(
   });
   const inputs: PartInput[] = [
     vital("rhr", rhr, "RESTING_HEART_RATE"),
-    vital("hrv", hrv, "HEART_RATE_VARIABILITY"),
+    vital("hrv", hrv, hrvMeasure ?? HRV_MEASURES[0]),
     {
       key: "sleep",
       input: "SLEEP_DURATION",

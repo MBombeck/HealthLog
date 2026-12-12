@@ -5,8 +5,8 @@
  *
  *   - The night is the main sleep session the sleep engine reconstructs
  *     (`readSleepNights`), from falling asleep to waking.
- *   - HRV prefers RMSSD (`HRV_RMSSD`) and falls back to SDNN
- *     (`HEART_RATE_VARIABILITY`). The two estimators are never mixed: a
+ *   - HRV is the account's one measure (`hrv-measure.ts`: RMSSD whenever
+ *     it has any, SDNN only without). The two estimators are never mixed: a
  *     night is scored against nights of the same measure only.
  *   - The pulse is the night's `PULSE` mean.
  *   - The baseline is the device's own: nights are grouped by the writer
@@ -33,6 +33,7 @@ import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import { plausibleMetricRange } from "@/lib/measurements/value-domain";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { MS_PER_DAY } from "@/lib/time-constants";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 
 import { buildBaselineBand } from "./baseline";
 
@@ -44,12 +45,6 @@ export const READINESS_NIGHT_MIN_NIGHTS = 7;
 const MAX_AWAKE_IN_WINDOW_MIN = 120;
 
 export type NightMeasure = "HRV_RMSSD" | "HEART_RATE_VARIABILITY" | "PULSE";
-
-/** The HRV estimators in the order they are preferred. */
-export const NIGHT_HRV_LADDER: readonly NightMeasure[] = [
-  "HRV_RMSSD",
-  "HEART_RATE_VARIABILITY",
-];
 
 export interface NightWindow {
   /** Wake day, `YYYY-MM-DD` in the account's zone. */
@@ -235,13 +230,15 @@ export interface NightReads {
 
 /**
  * Read the nights of the baseline window and score the newest night's HRV
- * (RMSSD first, else SDNN) and pulse. `now` bounds the read, so a past day's
- * parts see nothing after that day.
+ * and pulse. HRV is the account's one measure (`hrv-measure.ts`), passed in;
+ * `null` reads no HRV. `now` bounds the read, so a past day's parts see
+ * nothing after that day.
  */
 export async function readNightVitals(
   userId: string,
   tz: string,
   now: Date,
+  hrvMeasure: HrvMeasure | null,
 ): Promise<NightReads> {
   const priorityJson = await loadUserSourcePriority(userId);
   const nights = await readSleepNights(userId, tz, priorityJson, {
@@ -253,14 +250,12 @@ export async function readNightVitals(
     newest: true,
   });
   const windows = nightWindowsOf(nights);
-  let hrv: NightVital | null = null;
-  for (const measure of NIGHT_HRV_LADDER) {
-    hrv = scoreNewestNight(
-      await readNightMeans(userId, measure, windows),
-      measure,
-    );
-    if (hrv) break;
-  }
+  const hrv = hrvMeasure
+    ? scoreNewestNight(
+        await readNightMeans(userId, hrvMeasure, windows),
+        hrvMeasure,
+      )
+    : null;
   const rhr = scoreNewestNight(
     await readNightMeans(userId, "PULSE", windows),
     "PULSE",
