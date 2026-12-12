@@ -178,7 +178,7 @@ describe("<VisitsSection>", () => {
     );
     expect(html).not.toMatch(/visit-card-reason[^>]*line-clamp/);
     expect(html).toMatch(
-      /data-slot="visit-card-outcome".*whitespace-pre-wrap[^"]*">Dose stays.\nLabs in three months.<\/dd>/s,
+      /data-slot="visit-card-outcome"[\s\S]*whitespace-pre-wrap[^"]*">Dose stays.\nLabs in three months.<\/dd>/,
     );
   });
 
