@@ -122,6 +122,16 @@ export function labDayHref(
     : dayHref("labs", day);
 }
 
+/** The nutrients page on a range (7, 30, 90, or 0 for All). */
+export function nutrientsHref(range: number): string {
+  return `${PAGES.insights}/nutrients?range=${range}`;
+}
+
+/** One nutrient's page on a range, the overview's range carried over. */
+export function nutrientHref(code: string, range: number): string {
+  return `${PAGES.insights}/nutrients/${encodeURIComponent(code)}?range=${range}`;
+}
+
 /** The mood list filtered to one day, where the day's entries and notes sit. */
 export function moodDayHref(day: DateKey): string {
   return `${PAGES.mood}?from=${day}&to=${day}`;

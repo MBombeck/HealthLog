@@ -20,35 +20,43 @@ import {
 } from "@/components/day/chart-day-links";
 import { CHART_HEIGHT_PX } from "@/lib/charts/constants";
 import { prefersReducedMotion } from "@/lib/charts/reduced-motion";
-import { useFormatters } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import type {
+  NutrientChartBucket,
+  NutrientChartPoint,
+} from "@/lib/nutrients/chart-points";
 import { formatNutrientAmount } from "@/lib/nutrients/format-amount";
 
 import { ChartDataTable } from "./chart-data-table";
 import { RichChartTooltip, type RichTooltipRow } from "./chart-tooltip";
 
 /**
- * v1.29 — 30-day daily bar chart for the nutrients hydration / caffeine
- * cards. One bar per day (dense series — 0 for an unlogged day, summed
- * across sources), an optional thin dashed EFSA reference line, no
- * attainment colouring (ui-standards.md: value stays foreground, the bar +
- * reference line ARE the context). Registered in
- * `src/components/charts/chart-runtime.ts` — never import recharts
- * directly at the call site.
+ * The bar chart of the nutrients page and its detail pages. One bar per day,
+ * or per week or month on a long "All" range (`chart-points.ts`, the mean per
+ * logged day). A missing day draws nothing; a logged zero draws a 2 px stroke
+ * on the baseline, so "nothing recorded" and "recorded as none" never look
+ * alike. An optional dashed line at the target or reference; no attainment
+ * colouring (ui-standards.md: the value stays foreground, the bar and the
+ * line ARE the context). `signed` draws a balance around a zero line.
+ * Registered in `src/components/charts/chart-runtime.ts`; never import
+ * recharts at the call site.
  */
 
 interface NutrientDailyBarChartProps {
-  /** Dense day series, ascending (oldest first). */
-  days: ReadonlyArray<{ day: string; amount: number }>;
+  points: ReadonlyArray<NutrientChartPoint>;
+  bucket: NutrientChartBucket;
   unit: string;
   /** Already-localised tooltip row label (e.g. "Water"). */
   valueLabel: string;
-  /** Optional dashed reference line value (EFSA target / ceiling). */
+  /** Optional dashed line (target or reference). */
   referenceValue?: number | null;
+  /** A balance: bars above and below a zero line, signed values. */
+  signed?: boolean;
+  /** Further tooltip rows for a day (the balance's intake and use). */
+  extraRows?: (key: string) => RichTooltipRow[];
   /**
-   * v1.42 — each bar opens its day, through the doors every day-linked
-   * chart has (click, the tooltip's button on touch, the dashed line, the
-   * row of dots, the data table). A day logged as nothing has no bar to
-   * open.
+   * Each day's bar opens its day, through the doors every day-linked chart
+   * has. Day bars only; a week or month is not a day.
    */
   dayLinks?: boolean;
 }
@@ -76,55 +84,81 @@ export function niceAxis(top: number): {
   return { yDomain: [0, yTicks[count]], yTicks };
 }
 
+const BAR_COLOR = "var(--chart-4)";
+
 export function NutrientDailyBarChart({
-  days,
+  points,
+  bucket,
   unit,
   valueLabel,
   referenceValue,
+  signed = false,
+  extraRows,
   dayLinks = false,
 }: NutrientDailyBarChartProps) {
+  const { t } = useTranslations();
   const fmt = useFormatters();
-  // The raw day totals: the card's headline prints 82,5 g, so the bar and its
-  // tooltip must not say 82 g for the same day. Every number below goes
-  // through the cards' one formatter.
-  const points = useMemo(
-    () => days.map((d) => ({ day: d.day, amount: d.amount })),
-    [days],
-  );
-  const formatAmount = (value: number) => formatNutrientAmount(fmt, value);
+  const formatAmount = (value: number) =>
+    `${signed && value > 0 ? "+" : ""}${formatNutrientAmount(fmt, value)}`;
+  const label = (key: string) =>
+    bucket === "month"
+      ? fmt.monthYearShort(`${key}T12:00:00Z`)
+      : fmt.dateShortSmartCalendar(key);
 
   const { yDomain, yTicks } = useMemo(() => {
-    const values = points.map((p) => p.amount);
+    const values = points.map((p) => Math.abs(p.amount ?? 0));
     if (referenceValue != null) values.push(referenceValue);
-    const max = values.length > 0 ? Math.max(...values) : 1;
-    return niceAxis(max > 0 ? max * 1.15 : 1);
-  }, [points, referenceValue]);
+    const max = values.length > 0 ? Math.max(...values) : 0;
+    const axis = niceAxis(max > 0 ? max * 1.15 : 1);
+    if (!signed) return axis;
+    const top = axis.yDomain[1];
+    return {
+      yDomain: [-top, top] as [number, number],
+      yTicks: [
+        ...axis.yTicks
+          .slice(1)
+          .reverse()
+          .map((v) => -v),
+        ...axis.yTicks,
+      ],
+    };
+  }, [points, referenceValue, signed]);
 
   const animate = !prefersReducedMotion();
-  const barColor = "var(--chart-4)";
+  const barColor = BAR_COLOR;
+  const linked = dayLinks && bucket === "day";
 
   const chartDays = useChartDayLinks({
-    enabled: dayLinks,
-    days: points.map((p) => (p.amount > 0 ? p.day : null)),
+    enabled: linked,
+    days: points.map((p) =>
+      p.amount !== null && p.amount !== 0 ? p.key : null,
+    ),
     focusFor: (index) => {
       const point = points[index];
-      return point
+      return point && point.amount !== null
         ? { label: valueLabel, value: formatAmount(point.amount), unit }
         : null;
     },
   });
-  const logged = points.filter((p) => p.amount > 0);
+  const logged = points.filter((p) => p.amount !== null);
+  // `day` carries the bucket's first day: the axis runs over days.
+  const data = points.map((p) => ({
+    ...p,
+    day: p.key,
+    value: p.amount ?? undefined,
+  }));
 
   return (
     <>
       <div
         data-slot="chart-plot"
+        data-bucket={bucket}
         {...chartDays.plotProps}
         className={chartDays.plotClassName}
       >
         <ResponsiveContainer width="100%" height={CHART_HEIGHT_PX}>
           <ComposedChart
-            data={points}
+            data={data}
             margin={{ top: 8, right: 12, bottom: 4, left: 0 }}
             onClick={chartDays.onChartClick}
           >
@@ -135,7 +169,7 @@ export function NutrientDailyBarChart({
             />
             <XAxis
               dataKey="day"
-              tickFormatter={(day: string) => fmt.dateShortSmartCalendar(day)}
+              tickFormatter={label}
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               stroke="var(--border)"
               minTickGap={24}
@@ -143,11 +177,20 @@ export function NutrientDailyBarChart({
             <YAxis
               domain={yDomain}
               ticks={yTicks}
-              tickFormatter={(value: number) => formatAmount(value)}
+              tickFormatter={(value: number) =>
+                formatNutrientAmount(fmt, value)
+              }
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               stroke="var(--border)"
               width={44}
             />
+            {signed ? (
+              <ReferenceLine
+                y={0}
+                stroke="var(--muted-foreground)"
+                strokeOpacity={0.6}
+              />
+            ) : null}
             {referenceValue != null ? (
               <ReferenceLine
                 y={referenceValue}
@@ -158,32 +201,42 @@ export function NutrientDailyBarChart({
             ) : null}
             {chartDays.openIndex !== undefined ? (
               <ReferenceLine
-                x={points[chartDays.openIndex]?.day}
+                x={points[chartDays.openIndex]?.key}
                 {...OPEN_DAY_LINE}
               />
             ) : null}
             <Tooltip
               {...chartDays.tooltipProps}
+              cursor={{ fill: "var(--muted)", opacity: 0.4 }}
               content={(props) => {
-                const active = props.active ?? false;
                 const payload = props.payload as
-                  | ReadonlyArray<{ payload?: { day: string; amount: number } }>
-                  | undefined;
+                  ReadonlyArray<{ payload?: NutrientChartPoint }> | undefined;
                 const point = payload?.[0]?.payload;
-                if (!active || !point) {
+                if (!props.active || !point || point.amount === null) {
                   return <RichChartTooltip active={false} rows={[]} />;
                 }
                 const rows: RichTooltipRow[] = [
                   {
-                    name: valueLabel,
+                    name:
+                      bucket === "day"
+                        ? valueLabel
+                        : t("nutrients.summary.mean", { value: valueLabel }),
                     value: `${formatAmount(point.amount)} ${unit}`,
                     color: barColor,
                   },
+                  ...(extraRows?.(point.key) ?? []),
                 ];
+                if (bucket !== "day") {
+                  rows.push({
+                    name: t("nutrients.detail.logged"),
+                    value: t("nutrients.summary.days", { count: point.count }),
+                    color: "var(--muted-foreground)",
+                  });
+                }
                 return (
                   <RichChartTooltip
                     active
-                    label={fmt.dateShortSmartCalendar(point.day)}
+                    label={label(point.key)}
                     rows={rows}
                     action={chartDays.tooltipAction(points.indexOf(point))}
                   />
@@ -191,28 +244,30 @@ export function NutrientDailyBarChart({
               }}
             />
             <Bar
-              dataKey="amount"
+              dataKey="value"
               fill={barColor}
-              radius={[2, 2, 0, 0]}
               isAnimationActive={animate}
+              shape={nutrientBarShape}
             />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <ChartDayFooter
-        links={chartDays}
-        points={points.map((p) => ({ timestamp: dayAnchor(p.day) }))}
-        axis="band"
-        // The y axis (44) on the left, the margin (12) on the right.
-        insetLeft={44}
-        insetRight={12}
-      />
-      {chartDays.active && logged.length > 0 ? (
+      {linked ? (
+        <ChartDayFooter
+          links={chartDays}
+          points={points.map((p) => ({ timestamp: dayAnchor(p.key) }))}
+          axis="band"
+          // The y axis (44) on the left, the margin (12) on the right.
+          insetLeft={44}
+          insetRight={12}
+        />
+      ) : null}
+      {chartDays.active && linked && logged.length > 0 ? (
         <ChartDataTable
           points={logged.map((p) => ({
-            date: p.day,
-            timestamp: dayAnchor(p.day),
-            amount: p.amount,
+            date: p.key,
+            timestamp: dayAnchor(p.key),
+            amount: p.amount as number,
           }))}
           columns={[{ key: "amount", label: valueLabel }]}
           unit={unit}
@@ -225,4 +280,39 @@ export function NutrientDailyBarChart({
       ) : null}
     </>
   );
+}
+
+/**
+ * One bar: nothing for a missing day, a 2 px stroke in ink on the zero line
+ * for a logged zero, else a bar rounded on the end away from zero.
+ */
+function nutrientBarShape(props: unknown) {
+  const { x, y, width, height, payload } = props as {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    payload: NutrientChartPoint;
+  };
+  if (payload.amount === null) return <g />;
+  if (payload.amount === 0) {
+    return (
+      <rect
+        data-slot="nutrient-zero-mark"
+        x={x}
+        y={y + height - 1}
+        width={width}
+        height={2}
+        fill="var(--foreground)"
+      />
+    );
+  }
+  const top = height < 0 ? y + height : y;
+  const h = Math.abs(height);
+  const r = Math.min(2, h / 2, width / 2);
+  const d =
+    payload.amount > 0
+      ? `M${x},${top + h} L${x},${top + r} Q${x},${top} ${x + r},${top} L${x + width - r},${top} Q${x + width},${top} ${x + width},${top + r} L${x + width},${top + h} Z`
+      : `M${x},${top} L${x + width},${top} L${x + width},${top + h - r} Q${x + width},${top + h} ${x + width - r},${top + h} L${x + r},${top + h} Q${x},${top + h} ${x},${top + h - r} Z`;
+  return <path d={d} fill={BAR_COLOR} />;
 }

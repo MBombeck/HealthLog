@@ -432,6 +432,11 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     textBudget: INSIGHTS_WORDS,
     heightBudget: HEIGHT_NOT_MEASURED,
   },
+  "/insights/nutrients/[code]": {
+    pattern: "B",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: DYNAMIC,
+  },
   "/insights/oxygen": {
     pattern: "I",
     textBudget: INSIGHTS_WORDS,

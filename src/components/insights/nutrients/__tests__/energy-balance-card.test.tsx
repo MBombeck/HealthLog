@@ -41,7 +41,7 @@ function render(data: EnergyBalance) {
   state.data = data;
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
-      <EnergyBalanceCard />
+      <EnergyBalanceCard range={30} />
     </I18nProvider>,
   );
 }

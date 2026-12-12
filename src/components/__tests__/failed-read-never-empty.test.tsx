@@ -46,7 +46,7 @@ vi.mock("@/hooks/use-auth", () => ({
 }));
 
 import { MentalWellbeing } from "@/components/mental-health/mental-wellbeing";
-import { MicronutrientsCard } from "@/components/insights/nutrients/micronutrients-card";
+import { MicronutrientsSection } from "@/components/insights/nutrients/micronutrients-section";
 import InsightsNutrientsPage from "@/app/insights/nutrients/page";
 import { MEAL_LIST_DAYS } from "@/components/insights/nutrients/meals-section";
 
@@ -129,26 +129,12 @@ describe("mental wellbeing — screening history", () => {
   });
 });
 
-describe("micronutrients card", () => {
-  const mn = en.nutrients.micronutrients;
-
-  it("renders the error state with a retry when the nutrient read fails", async () => {
+describe("micronutrients section", () => {
+  // The section has no read of its own since v1.51: it lists the page's
+  // overview rows, and the page owns the failed read (below).
+  it("renders nothing when the range holds no micronutrients", () => {
     const client = makeClient();
-    await seedFailure(client, queryKeys.nutrientIntake(30));
-    const html = render(<MicronutrientsCard />, client);
-
-    // Inside its own card the failure is an inset row, never a card in a card.
-    expect(html).toContain('data-slot="nutrients-micronutrients-error"');
-    expect(html).not.toContain('data-slot="query-error-card"');
-    expect(html).toContain(mn.loadError);
-    expect(html).toContain(en.common.retry);
-    expect(html).toContain('data-slot="nutrients-micronutrients-card"');
-  });
-
-  it("renders nothing when the record genuinely has no micronutrients", () => {
-    const client = makeClient();
-    client.setQueryData(queryKeys.nutrientIntake(30), { nutrients: [] });
-    const html = render(<MicronutrientsCard />, client);
+    const html = render(<MicronutrientsSection rows={[]} range={30} />, client);
 
     expect(html).toBe("");
   });
@@ -157,13 +143,12 @@ describe("micronutrients card", () => {
 describe("/insights/nutrients page — overview read shares the micronutrients queryKey", () => {
   const np = en.nutrients.page;
 
-  // The page's overview query and `<MicronutrientsCard>` read the exact same
+  // The page's overview query and the cards below it read the same
   // `queryKeys.nutrientIntake(30)` cache entry. Before this branch existed, a
   // failed read left `overview.data` undefined — indistinguishable from the
   // pre-response state — so the page's empty-state check fired first and
   // returned "no nutrient data yet" without ever mounting the three cards
-  // below (including `<MicronutrientsCard>`'s own, already-correct error
-  // card).
+  // below.
   it("renders the page-level error card, not the empty state, when the overview read fails", async () => {
     const client = makeClient();
     await seedFailure(client, queryKeys.nutrientIntake(30));
@@ -174,8 +159,8 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
     expect(html).toContain(en.common.retry);
     expect(html).not.toContain(np.emptyTitle);
     // The three-card spine must not mount alongside the error notice.
-    expect(html).not.toContain('data-slot="nutrients-hydration-card"');
-    expect(html).not.toContain('data-slot="nutrients-micronutrients-card"');
+    expect(html).not.toContain('data-slot="nutrients-water-card"');
+    expect(html).not.toContain('data-slot="nutrients-micronutrients"');
   });
 
   it("still renders the honest empty state when the window genuinely has no rows", () => {
@@ -290,12 +275,12 @@ describe("read-failure branch is wired on every swept surface", () => {
     "src/app/medications/[id]/page.tsx",
     "src/components/custom-metrics/custom-metric-values-list.tsx",
     "src/app/achievements/page.tsx",
-    "src/components/insights/nutrients/micronutrients-card.tsx",
-    // The page shares `MicronutrientsCard`'s exact queryKey and used to
-    // short-circuit to the "no nutrient data yet" EmptyState on a failed
-    // read, before that card's own (already-correct) error branch ever
-    // got a chance to mount.
+    // The page owns the overview read the micronutrient list renders from,
+    // and used to short-circuit to the "no nutrient data yet" EmptyState on
+    // a failed read. Each chart card reads its own series and says so too.
     "src/app/insights/nutrients/page.tsx",
+    "src/components/insights/nutrients/nutrient-series.tsx",
+    "src/app/insights/nutrients/[code]/page.tsx",
     // A failed comprehensive read used to fall through to "you haven't added
     // any medications yet" — with a CTA inviting someone on a full daily
     // regimen to re-enter what the app already holds.

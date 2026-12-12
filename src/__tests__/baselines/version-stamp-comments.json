@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2758,
-  "total": 8467,
+  "count": 2755,
+  "total": 8462,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -739,7 +739,6 @@
     "components/charts/mood-chart.tsx": 25,
     "components/charts/mood-heatmap.tsx": 5,
     "components/charts/nutrient-daily-bar-chart-dynamic.tsx": 1,
-    "components/charts/nutrient-daily-bar-chart.tsx": 2,
     "components/charts/scatter-correlation-chart.tsx": 2,
     "components/charts/trend-card-skeleton.tsx": 1,
     "components/charts/trend-card.tsx": 9,
@@ -976,8 +975,6 @@
     "components/insights/mood/mood-time-of-day-chart.tsx": 1,
     "components/insights/mood/mood-weekday-chart.tsx": 3,
     "components/insights/mood/mood-what-stands-out.tsx": 1,
-    "components/insights/nutrients/hydration-card.tsx": 1,
-    "components/insights/nutrients/micronutrients-card.tsx": 2,
     "components/insights/nutrients/types.ts": 3,
     "components/insights/period-narrative-card.tsx": 1,
     "components/insights/prose-blocks.tsx": 1,

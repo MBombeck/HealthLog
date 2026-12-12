@@ -13357,14 +13357,6 @@
         "unknown": "These entries arrived but couldn't be stored."
       }
     },
-    "hydration": {
-      "referenceMeta": "Reference intake {value} {unit}/day ({authority})",
-      "loadError": "Could not load water."
-    },
-    "caffeine": {
-      "ceilingMeta": "Safe-level ceiling {value} {unit}/day ({authority})",
-      "loadError": "Could not load caffeine."
-    },
     "micronutrients": {
       "title": "Micronutrients",
       "groups": {
@@ -13372,19 +13364,7 @@
         "mineral": "Minerals",
         "omega3": "Omega-3 fatty acids"
       },
-      "rowMeta": "{days} of {window, plural, one {# day} other {# days}}, ref {value} {unit} ({authority})",
-      "rowMetaNoRef": "{days} of {window, plural, one {# day} other {# days}}",
-      "info": "What your apps logged, not everything you ate: a low value usually means a gap in logging, not a deficiency. When several apps report the same day, the largest total counts and supplements add to it.",
-      "loadError": "Your nutrient data could not be loaded",
-      "sourcePart": "{source} {value} {unit}",
-      "aboveUpperLimit": "Above the tolerable upper intake level for adults of {value} {unit} a day ({source}).",
-      "aboveUpperLimitSupplemental": "The supplement share is above the tolerable upper intake level for adults of {value} {unit} a day for supplements ({source}).",
-      "upperLimitForm": {
-        "retinol": "The level covers preformed vitamin A (retinol) only: if the amount comes from beta-carotene, it does not apply.",
-        "folic_acid": "The level covers folic acid from supplements and fortified foods, not the folate in ordinary food.",
-        "magnesium_salts": "The level covers readily dissociable magnesium salts in supplements, not the magnesium in food.",
-        "alpha_tocopherol": "The level is set for alpha-tocopherol."
-      }
+      "loadError": "Your nutrient data could not be loaded"
     },
     "units": {
       "IU": "IU"
@@ -13393,11 +13373,8 @@
       "SUPPLEMENT": "Supplements"
     },
     "macros": {
-      "title": "Energy & macronutrients",
+      "title": "Macronutrients",
       "pickLabel": "Nutrient",
-      "referenceMeta": "Reference {value} {unit}/day ({authority})",
-      "targetMeta": "Your target {value} {unit}/day",
-      "limitMeta": "Your limit {value} {unit}/day",
       "sheetTitle": "Daily target: {name}",
       "sheetDescription": "An amount a day to reach or to stay under, drawn as the dashed line in the chart.",
       "clearTarget": "Remove target",
@@ -13412,19 +13389,14 @@
       "loadError": "Could not load energy and macronutrients.",
       "gearLabel": "Set the daily target for {name}"
     },
-    "alcohol": {
-      "loadError": "Could not load alcohol."
-    },
     "energyBalance": {
       "title": "Energy balance",
       "loadError": "The energy balance could not be loaded.",
-      "perDay": "{value} a day",
-      "means": "Over {days, plural, one {# day} other {# days}}, on average {intake} kcal eaten and {used} kcal used.",
-      "dayLine": "{intake} kcal eaten, {used} kcal used",
-      "estimated": "On {days} of these days resting energy is an estimate from your weight, height, age and sex (Mifflin-St Jeor), because no reading arrived.",
       "needsProfile": "Your intake is here, but no resting energy arrived. Add your height, date of birth and sex to your profile, with a weight reading, and the balance is estimated.",
       "needsExpenditure": "Your intake is here, but no active energy arrived on the same days, so there is no balance to show yet.",
-      "needsFinishedDay": "So far there is intake for today only. Today is still running, so the balance starts once it is over."
+      "needsFinishedDay": "So far there is intake for today only. Today is still running, so the balance starts once it is over.",
+      "eaten": "Eaten",
+      "used": "Used"
     },
     "meals": {
       "title": "Meals",
@@ -13451,6 +13423,35 @@
         "before": "30 min before {value}",
         "nothing": "Nothing recorded in this window."
       }
+    },
+    "summary": {
+      "mean": "Ø {value}",
+      "shareReference": "{percent}% of reference",
+      "shareTarget": "{percent}% of your target",
+      "aboveLimit": "over {value} on {count, plural, one {# day} other {# days}}",
+      "onDays": "on {count, plural, one {# day} other {# days}}",
+      "days": "{count, plural, one {# day} other {# days}}"
+    },
+    "shares": {
+      "title": "Energy shares",
+      "range": "{min} to {max}%",
+      "perKg": "{value} g/kg",
+      "percent": "{value}%"
+    },
+    "detail": {
+      "chartTitle": "{name}, {unit}",
+      "period": "Period",
+      "mean": "Mean",
+      "logged": "Logged",
+      "loggedOf": "{logged} of {count, plural, one {# day} other {# days}}",
+      "above": "Over {value}",
+      "aboveUpperLimit": "Over upper limit",
+      "reference": "Reference",
+      "personalTarget": "Your target",
+      "setTarget": "Set",
+      "upperLimit": "Upper limit",
+      "perLoggedDay": "per logged day",
+      "shareFrom": "Share from"
     }
   },
   "daily": {
