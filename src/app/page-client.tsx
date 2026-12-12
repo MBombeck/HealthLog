@@ -113,10 +113,10 @@ export default function DashboardPageClient({
   // reads fan out in parallel), but the cells hold their skeletons until
   // every gated chart reported its data settled, or the reveal timeout fired
   // (see `chart-reveal.tsx`), so the row swaps in one frame.
-  const chartTiles = visibleChartTiles(tileContext);
+  const stripEntries = buildStripEntries(tileContext);
+  const chartTiles = visibleChartTiles(tileContext, stripEntries.length);
   const { revealed: chartsRevealed, markReady: markChartReady } =
     useDashboardChartReveal(revealChartIds(chartTiles));
-  const stripEntries = buildStripEntries(tileContext);
   const chartEntries = buildChartEntries(chartTiles, {
     ...tileContext,
     preloadedSeries: dashboard.preloadedSeries,

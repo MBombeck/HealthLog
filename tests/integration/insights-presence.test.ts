@@ -35,6 +35,7 @@ interface PresenceBody {
   hasWorkouts: boolean;
   hasEcgRecordings: boolean;
   hasPreventiveCare: boolean;
+  records: Record<string, boolean>;
   hrvMeasure: string | null;
 }
 
@@ -97,6 +98,7 @@ describe("GET /api/insights/presence", () => {
       hasWorkouts: true,
       hasEcgRecordings: true,
       hasPreventiveCare: false,
+      records: expect.any(Object),
       hrvMeasure: null,
     });
   });
@@ -110,6 +112,7 @@ describe("GET /api/insights/presence", () => {
       hasWorkouts: false,
       hasEcgRecordings: false,
       hasPreventiveCare: false,
+      records: expect.any(Object),
       hrvMeasure: null,
     });
   });
@@ -133,6 +136,17 @@ describe("GET /api/insights/presence", () => {
     const body = await presence(await makeSession(user));
     expect(body.hasMood).toBe(false);
     expect(body.hasMedication).toBe(false);
+  });
+
+  it("names the record sections that hold an entry", async () => {
+    const user = await makeUser();
+    const auth = await makeSession(user);
+    expect(Object.values((await presence(auth)).records)).not.toContain(true);
+
+    await makeMedication(user);
+    const { records } = await presence(auth);
+    expect(records.medications).toBe(true);
+    expect(records.labs).toBe(false);
   });
 
   it("names something due in preventive care: an enabled checkup or a visit within 14 days", async () => {
@@ -191,6 +205,7 @@ describe("GET /api/insights/presence", () => {
       hasWorkouts: true,
       hasEcgRecordings: true,
       hasPreventiveCare: false,
+      records: expect.any(Object),
       hrvMeasure: null,
     });
   });

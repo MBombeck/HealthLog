@@ -5134,7 +5134,6 @@
       "emptyTitle": "아직 회복 데이터가 없어요",
       "emptyOuraPermission": "Oura의 회복탄력성 수준에는 스트레스 데이터 권한이 필요하니, 연동에서 Oura를 한 번 다시 연결하고 허용해 주세요.",
       "emptyOuraNoResilience": "Oura가 연결되어 있으며, Oura가 회복탄력성 수준을 제공하는 즉시 여기에 표시돼요.",
-      "emptyAction": "통합 열기",
       "block": {
         "ansChargeExplainer": "오늘 하루를 맞을 자율신경계의 충전 상태예요. 밤사이 심장·호흡 신호에서 읽어낸 재충전 지표예요.",
         "dayStrainExplainer": "기기의 부하 척도로 본 하루 전체의 심혈관 부하예요. 그 자체를 목표로 삼지 말고 회복과 견줘 보세요.",
@@ -5811,7 +5810,6 @@
         "saveError": "소스 우선순위를 저장하지 못했어요.",
         "resetSuccess": "소스 우선순위를 기본값으로 되돌렸어요",
         "perMetricToggle": "지표별 재정의 ({count})",
-        "perMetricEmpty": "지표별 재정의가 없어요. 모든 지표가 위의 전체 순서를 써요.",
         "resetMetric": "되돌리기",
         "deviceTypeToggle": "기기 유형 우선순위 ({count})",
         "deviceTypeDefault": "기본 기기 유형 순서",
@@ -6403,7 +6401,6 @@
         "travel": {
           "title": "위치 기간",
           "description": "장소와 기간을 추가하세요. 여행일 수도, 지난 기록의 한 구간일 수도 있어요. 해당 기간에는 기본 위치 대신 이 위치가 쓰여서 실제로 있던 곳의 날씨가 반영돼요. 지난 기록을 바로잡는 방법이에요.",
-          "none": "아직 위치 기간이 없어요.",
           "add": "{label} 추가",
           "remove": "위치 기간 삭제",
           "removeConfirmTitle": "이 여행을 삭제할까요?",

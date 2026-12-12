@@ -108,23 +108,26 @@ export function BpTimeOfDayCard({
             titleAs="h2"
             id="bp-time-of-day-title"
           />
-          <Segmented<BpChartPart>
-            label={t("insights.bpTimeOfDay.filterLabel")}
-            slot="bp-time-of-day-filter"
-            size="sm"
-            value={chartPart}
-            onChange={onChartPartChange}
-            options={[
-              { value: "all", label: t("insights.bpTimeOfDay.filterAll") },
-              ...BP_PARTS_OF_DAY.filter(
-                (part) => !data || offered.has(part),
-              ).map((part) => ({
-                value: part,
-                label: t(PART_KEYS[part]),
-                title: hours(part),
-              })),
-            ]}
-          />
+          {/* One part is the whole day: no choice to offer. */}
+          {data && offered.size < 2 ? null : (
+            <Segmented<BpChartPart>
+              label={t("insights.bpTimeOfDay.filterLabel")}
+              slot="bp-time-of-day-filter"
+              size="sm"
+              value={chartPart}
+              onChange={onChartPartChange}
+              options={[
+                { value: "all", label: t("insights.bpTimeOfDay.filterAll") },
+                ...BP_PARTS_OF_DAY.filter(
+                  (part) => !data || offered.has(part),
+                ).map((part) => ({
+                  value: part,
+                  label: t(PART_KEYS[part]),
+                  title: hours(part),
+                })),
+              ]}
+            />
+          )}
         </div>
       </CardHeader>
       <CardContent>

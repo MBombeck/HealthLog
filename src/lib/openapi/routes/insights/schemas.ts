@@ -2357,6 +2357,23 @@ export const insightsPresenceResponse = z
       .describe(
         "An enabled preventive-care reminder, or a planned visit within the next 14 days.",
       ),
+    records: z
+      .object({
+        labs: z.boolean(),
+        imaging: z.boolean(),
+        medications: z.boolean(),
+        allergies: z.boolean(),
+        illness: z.boolean(),
+        seizures: z.boolean(),
+        visits: z.boolean(),
+        surgeries: z.boolean(),
+        immunizations: z.boolean(),
+        familyHistory: z.boolean(),
+        cycle: z.boolean(),
+      })
+      .describe(
+        "Whether each record section holds an entry (lab results, imaging exams, medications, allergies, illness episodes, seizures, visits, completed procedures, vaccinations, family history, cycle days). The report picker offers a section only with one.",
+      ),
     hrvMeasure: hrvMeasureSchema,
   })
   .meta({

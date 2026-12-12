@@ -23,8 +23,8 @@
  * expanded and what each group looked like before it was switched off.
  *
  * Only what has data is offered (`src/lib/data/shown.ts`): a measurement leaf
- * without a reading, and the workouts and mood sections without an entry,
- * are not rows, so a group with none of them is not a row either. The answer
+ * without a reading and a record section without an entry are not rows, so a
+ * group with none of them is not a row either. The answer
  * is the server's presence read; a failed read hides nothing.
  *
  * `surface` is required because Settings → Gesundheitsakte mounts the picker
@@ -36,7 +36,11 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useTranslations } from "@/lib/i18n/context";
-import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
+import { hasCount } from "@/lib/data/shown";
+import {
+  useInsightsPresence,
+  type InsightsPresence,
+} from "@/lib/queries/use-insights-presence";
 import {
   isStructuredLeafId,
   REPORT_GROUPS,
@@ -58,6 +62,30 @@ import {
 import { GroupRow } from "./group-row";
 import { LeafGrid } from "./leaf-grid";
 import type { ReportScopeSurface } from "./surface";
+
+/**
+ * The record section behind each structured leaf. Identity, emergency,
+ * insurance and the anamnesis are the profile's own and always offered.
+ */
+const LEAF_SECTION: Partial<
+  Record<ReportLeafId, keyof InsightsPresence["records"]>
+> = {
+  LAB_RESULTS: "labs",
+  IMAGING_EXAMS: "imaging",
+  MEDICATION_LIST: "medications",
+  MEDICATION_ADMINISTRATIONS: "medications",
+  MEDICATION_COMPLIANCE: "medications",
+  MEDICATION_EFFECT: "medications",
+  GLP1_THERAPY: "medications",
+  ALLERGIES: "allergies",
+  ILLNESS_EPISODES: "illness",
+  SEIZURES: "seizures",
+  VISITS: "visits",
+  SURGICAL_HISTORY: "surgeries",
+  IMMUNIZATIONS: "immunizations",
+  FAMILY_HISTORY: "familyHistory",
+  CYCLE: "cycle",
+};
 
 export function ReportScopePicker({
   surface,
@@ -100,7 +128,9 @@ export function ReportScopePicker({
       return (data.metrics?.[leaf]?.count ?? 0) > 0;
     if (leaf === "WORKOUTS") return data.hasWorkouts;
     if (leaf === "MOOD") return data.hasMood;
-    return true;
+    if (leaf === "GLUCOSE_PANEL") return hasCount(data.metrics?.BLOOD_GLUCOSE);
+    const section = LEAF_SECTION[leaf];
+    return section ? data.records?.[section] !== false : true;
   };
   const groups = REPORT_GROUPS.map((group) => ({
     ...group,

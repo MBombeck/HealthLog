@@ -279,9 +279,9 @@ export function RecoverySection() {
             // Waiting for a first resilience level has nothing to open: the
             // connection is fine, the level simply has not arrived.
             emptyReason === "oura_no_resilience" ? undefined : (
-              <Button size="sm" variant="outline" asChild>
+              <Button size="sm" asChild>
                 <Link href="/settings/integrations">
-                  {t("insights.recovery.emptyAction")}
+                  {t("metricCatalog.connectCta")}
                 </Link>
               </Button>
             )

@@ -104,9 +104,10 @@ test.describe("mental-health landing", () => {
     );
     await wizard.locator('[data-slot="check-in-back-to-landing"]').click();
 
-    // History opens the results, with no start beside them.
+    // History, when there are results, opens them with no start beside
+    // them; without results the card has no History button.
     const history = card.locator('[data-slot="instrument-card-history"]');
-    if (await history.isEnabled()) {
+    if ((await history.count()) > 0) {
       await history.click();
       await expect(
         page.locator('[data-slot="instrument-detail"]'),

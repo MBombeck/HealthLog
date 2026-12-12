@@ -5134,7 +5134,6 @@
       "emptyTitle": "还没有恢复数据",
       "emptyOuraPermission": "Oura 的恢复力等级需要压力权限，因此请在“集成”中重新连接 Oura 并授予该权限。",
       "emptyOuraNoResilience": "Oura 已连接，一旦 Oura 提供恢复力等级，它就会显示在这里。",
-      "emptyAction": "打开集成",
       "block": {
         "ansChargeExplainer": "你接下来一天的自主神经“电量”：依据夜间心脏与呼吸信号得出的恢复读数。",
         "dayStrainExplainer": "设备负担量表上你这一天的全身心血管负荷。请对照你的恢复来读，而不是把它当成独立目标。",
@@ -5811,7 +5810,6 @@
         "saveError": "无法保存来源优先级。",
         "resetSuccess": "来源优先级已恢复默认",
         "perMetricToggle": "按指标覆盖（{count}）",
-        "perMetricEmpty": "没有按指标的覆盖。所有指标都使用上面的全局阶梯。",
         "resetMetric": "恢复",
         "deviceTypeToggle": "设备类型优先级（{count}）",
         "deviceTypeDefault": "默认设备类型阶梯",
@@ -6403,7 +6401,6 @@
         "travel": {
           "title": "位置时段",
           "description": "添加一个地点和日期范围，例如一次旅行或一段更早的历史。该时段在其覆盖的日子里取代家庭位置，使天气与你实际所在的地方相符。这也是修正过去的方式。",
-          "none": "还没有位置时段。",
           "add": "添加 {label}",
           "remove": "移除位置时段",
           "removeConfirmTitle": "移除这次旅行？",

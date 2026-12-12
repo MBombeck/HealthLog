@@ -35,6 +35,56 @@ const MOOD_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
 /** How far ahead the dashboard's preventive-care card mentions a visit. */
 const APPOINTMENT_HORIZON_MS = 14 * 24 * 60 * 60 * 1000;
 
+/**
+ * Which record sections hold an entry, for the report picker: a section
+ * without one is not offered. One indexed `findFirst` each.
+ */
+async function readRecordPresence(userId: string) {
+  const live = { userId, deletedAt: null };
+  const one = { select: { id: true } } as const;
+  const [
+    labs,
+    imaging,
+    medications,
+    allergies,
+    illness,
+    seizures,
+    visits,
+    surgeries,
+    immunizations,
+    familyHistory,
+    cycle,
+  ] = await Promise.all([
+    prisma.labResult.findFirst({ where: live, ...one }),
+    prisma.imagingExam.findFirst({ where: { userId }, ...one }),
+    prisma.medication.findFirst({ where: { userId }, ...one }),
+    prisma.allergy.findFirst({ where: live, ...one }),
+    prisma.illnessEpisode.findFirst({ where: live, ...one }),
+    prisma.seizureEvent.findFirst({ where: { userId }, ...one }),
+    prisma.encounter.findFirst({ where: live, ...one }),
+    prisma.encounter.findFirst({
+      where: { ...live, kind: "PROCEDURE", status: "DONE" },
+      ...one,
+    }),
+    prisma.vaccinationRecord.findFirst({ where: live, ...one }),
+    prisma.familyHistoryEntry.findFirst({ where: live, ...one }),
+    prisma.cycleDayLog.findFirst({ where: live, ...one }),
+  ]);
+  return {
+    labs: labs !== null,
+    imaging: imaging !== null,
+    medications: medications !== null,
+    allergies: allergies !== null,
+    illness: illness !== null,
+    seizures: seizures !== null,
+    visits: visits !== null,
+    surgeries: surgeries !== null,
+    immunizations: immunizations !== null,
+    familyHistory: familyHistory !== null,
+    cycle: cycle !== null,
+  };
+}
+
 export const GET = apiHandler(async () => {
   const { user } = await requireRecordAuth("manage", "record");
 
@@ -57,6 +107,7 @@ export const GET = apiHandler(async () => {
     hrvMeasure,
     reminder,
     appointment,
+    records,
   ] = await Promise.all([
     readSummariesSlice(userId, { serveStale: true }),
     shows("mood")
@@ -115,6 +166,7 @@ export const GET = apiHandler(async () => {
       },
       select: { id: true },
     }),
+    readRecordPresence(userId),
   ]);
 
   const { summaries } = gateSummariesByModules(
@@ -139,6 +191,7 @@ export const GET = apiHandler(async () => {
     hasWorkouts: workout !== null,
     hasEcgRecordings: ecg !== null,
     hasPreventiveCare: reminder !== null || appointment !== null,
+    records,
     hrvMeasure,
   });
 });

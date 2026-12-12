@@ -5134,7 +5134,6 @@
       "emptyTitle": "Ancora nessun dato di recupero",
       "emptyOuraPermission": "Il livello di resilienza di Oura richiede l'autorizzazione ai dati sullo stress, quindi ricollega Oura una volta in Integrazioni e consentila.",
       "emptyOuraNoResilience": "Oura è collegato e il suo livello di resilienza apparirà qui non appena Oura ne fornirà uno.",
-      "emptyAction": "Apri integrazioni",
       "block": {
         "ansChargeExplainer": "Quanto è carico il tuo sistema nervoso autonomo per la giornata: una lettura di ricarica ricavata dai segnali notturni di cuore e respiro.",
         "dayStrainExplainer": "Il carico cardiovascolare della giornata sulla scala di sforzo del tuo dispositivo. Leggilo in rapporto al tuo recupero, non come obiettivo a sé.",
@@ -5811,7 +5810,6 @@
         "saveError": "Salvataggio della priorità delle fonti non riuscito.",
         "resetSuccess": "Priorità delle fonti ripristinata ai valori predefiniti",
         "perMetricToggle": "Personalizzazioni per metrica ({count})",
-        "perMetricEmpty": "Nessuna personalizzazione per metrica: ogni metrica usa l’ordine globale qui sopra.",
         "resetMetric": "Reimposta",
         "deviceTypeToggle": "Priorità per tipo di dispositivo ({count})",
         "deviceTypeDefault": "Ordine predefinito per tipo di dispositivo",
@@ -6403,7 +6401,6 @@
         "travel": {
           "title": "Periodi di posizione",
           "description": "Aggiungi un luogo e un intervallo di date: un viaggio o un tratto della tua cronologia passata. Il periodo prevale sulla tua residenza nei giorni che copre, così il meteo corrisponde a dove ti trovavi davvero. È così che correggi il passato.",
-          "none": "Nessun periodo di posizione.",
           "add": "Aggiungi {label}",
           "remove": "Rimuovi periodo di posizione",
           "removeConfirmTitle": "Rimuovere questo viaggio?",

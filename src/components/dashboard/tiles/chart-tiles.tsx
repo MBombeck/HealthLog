@@ -102,6 +102,12 @@ interface ChartTile {
    */
   visible: (ctx: DashboardTileContext) => boolean;
   count?: (ctx: DashboardTileContext) => number;
+  /**
+   * A card about the app rather than the record (the unlocks, which a first
+   * sign-in already earns): it rides along with data and never stands for
+   * it, so a record with nothing else still gets the page's empty state.
+   */
+  companion?: true;
   render: (ctx: ChartTileContext) => ReactNode;
 }
 
@@ -331,6 +337,7 @@ export const CHART_TILES: readonly ChartTile[] = [
     // switched it off.
     id: "achievements",
     widget: "achievements",
+    companion: true,
     visible: (ctx) => ctx.layoutResolved && ctx.dataFloors.achievements,
     render: () => <RecentAchievementsCard key="achievements" />,
   },
@@ -346,13 +353,19 @@ export const CHART_TILES: readonly ChartTile[] = [
   },
 ];
 
-/** The chart-row cards whose widget chart flag is on and whose rule passes. */
+/**
+ * The chart-row cards whose widget chart flag is on and whose rule passes.
+ * Companion cards only appear beside a data card or a strip tile.
+ */
 export function visibleChartTiles(
   ctx: DashboardTileContext,
+  stripCount = 0,
 ): readonly ChartTile[] {
-  return CHART_TILES.filter(
+  const tiles = CHART_TILES.filter(
     (tile) => ctx.isChartVisible(tile.widget) && tile.visible(ctx),
   );
+  const hasData = stripCount > 0 || tiles.some((tile) => !tile.companion);
+  return hasData ? tiles : [];
 }
 
 /** The ids the shared chart reveal waits for, in card order. */

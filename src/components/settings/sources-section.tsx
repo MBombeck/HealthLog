@@ -46,7 +46,6 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { SettingLinkRow } from "@/components/ui/setting-link-row";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useTranslations } from "@/lib/i18n/context";
@@ -527,11 +526,9 @@ export function SourcesSection() {
           </div>
         )}
 
-        {/* ── v1.4.25 — per-metric override expander ──
-            Collapsed by default. The global ladder above already
-            covers every metric; this section lets a power user reset
-            a single metric back to the constant default in one click. */}
-        {priority && (
+        {/* The per-metric overrides, collapsed; a reset per metric. Only
+            with an override: nothing to reset is not a section. */}
+        {priority && overriddenMetrics.length > 0 && (
           <div className="border-border space-y-2 border-t pt-4">
             <button
               type="button"
@@ -556,34 +553,25 @@ export function SourcesSection() {
               className="space-y-3"
             >
               {showPerMetric ? (
-                <>
-                  {overriddenMetrics.length === 0 ? (
-                    <EmptyState
-                      variant="plain"
-                      title={t("settings.sections.sources.perMetricEmpty")}
+                <SettingRows>
+                  {overriddenMetrics.map((metric) => (
+                    <SettingRow
+                      key={metric}
+                      label={t(METRIC_LABEL_KEYS[metric])}
+                      trailing={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => resetMetricToDefault(metric)}
+                          disabled={saveMutation.isPending}
+                        >
+                          {t("settings.sections.sources.resetMetric")}
+                        </Button>
+                      }
                     />
-                  ) : (
-                    <SettingRows>
-                      {overriddenMetrics.map((metric) => (
-                        <SettingRow
-                          key={metric}
-                          label={t(METRIC_LABEL_KEYS[metric])}
-                          trailing={
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => resetMetricToDefault(metric)}
-                              disabled={saveMutation.isPending}
-                            >
-                              {t("settings.sections.sources.resetMetric")}
-                            </Button>
-                          }
-                        />
-                      ))}
-                    </SettingRows>
-                  )}
-                </>
+                  ))}
+                </SettingRows>
               ) : null}
             </div>
           </div>
@@ -608,9 +596,11 @@ export function SourcesSection() {
                   showDeviceType ? "rotate-180" : ""
                 }`}
               />
-              {t("settings.sections.sources.deviceTypeToggle", {
-                count: deviceTypeOverrideCount,
-              })}
+              {deviceTypeOverrideCount > 0
+                ? t("settings.sections.sources.deviceTypeToggle", {
+                    count: deviceTypeOverrideCount,
+                  })
+                : t("settings.sections.sources.deviceTypeDefault")}
             </button>
             <div
               id="sources-device-type-panel"
@@ -624,16 +614,18 @@ export function SourcesSection() {
                     <span className="text-sm font-medium">
                       {t("settings.sections.sources.deviceTypeDefault")}
                     </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={resetDeviceTypeAxis}
-                      disabled={saveMutation.isPending}
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      {t("settings.sections.sources.resetDeviceTypes")}
-                    </Button>
+                    {deviceTypeOverrideCount > 0 ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={resetDeviceTypeAxis}
+                        disabled={saveMutation.isPending}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        {t("settings.sections.sources.resetDeviceTypes")}
+                      </Button>
+                    ) : null}
                   </div>
                   <ul className="space-y-1">
                     {(
@@ -708,20 +700,22 @@ export function SourcesSection() {
             reset used to ride the header's status slot, which carries
             status, not actions; Cancel + Save join it while a draft is open. */}
         <SettingsCardActions>
-          <ConfirmButton
-            slot="settings-sources-reset"
-            variant="outline"
-            size="sm"
-            icon={<RotateCcw className="h-3.5 w-3.5" />}
-            label={t("settings.sections.sources.resetDefaults")}
-            title={t("settings.sections.sources.resetDefaultsTitle")}
-            body={t("settings.sections.sources.resetDefaultsBody")}
-            confirmLabel={t("settings.sections.sources.resetDefaultsConfirm")}
-            disabled={saveMutation.isPending}
-            pending={resetMutation.isPending}
-            onConfirm={() => resetMutation.mutate()}
-            destructive
-          />
+          {overriddenMetrics.length > 0 || deviceTypeOverrideCount > 0 ? (
+            <ConfirmButton
+              slot="settings-sources-reset"
+              variant="outline"
+              size="sm"
+              icon={<RotateCcw className="h-3.5 w-3.5" />}
+              label={t("settings.sections.sources.resetDefaults")}
+              title={t("settings.sections.sources.resetDefaultsTitle")}
+              body={t("settings.sections.sources.resetDefaultsBody")}
+              confirmLabel={t("settings.sections.sources.resetDefaultsConfirm")}
+              disabled={saveMutation.isPending}
+              pending={resetMutation.isPending}
+              onConfirm={() => resetMutation.mutate()}
+              destructive
+            />
+          ) : null}
           {dirty && priority ? (
             <>
               <Button

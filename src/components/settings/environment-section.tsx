@@ -343,12 +343,7 @@ export function EnvironmentSection() {
                 </li>
               ))}
             </ul>
-          ) : (
-            <EmptyState
-              variant="plain"
-              title={t("settings.sections.environment.travel.none")}
-            />
-          )}
+          ) : null}
 
           <form
             className="flex gap-2"

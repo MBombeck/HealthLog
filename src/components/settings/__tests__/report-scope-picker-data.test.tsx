@@ -40,8 +40,32 @@ describe("ReportScopePicker data floor", () => {
       metrics: { WEIGHT: { count: 9 }, BLOOD_PRESSURE_SYS: { count: 4 } },
       hasMood: false,
       hasWorkouts: false,
+      records: {
+        labs: false,
+        imaging: false,
+        medications: false,
+        allergies: false,
+        illness: false,
+        seizures: false,
+        visits: false,
+        surgeries: false,
+        immunizations: false,
+        familyHistory: false,
+        cycle: false,
+      },
     };
     const html = render();
+    for (const group of [
+      "labs",
+      "imaging",
+      "medications",
+      "history",
+      "glucose",
+    ]) {
+      expect(html).not.toContain(
+        `data-testid="report-group-row-${group}-export"`,
+      );
+    }
     expect(html).toContain('data-testid="report-group-row-body-export"');
     expect(html).not.toContain(
       'data-testid="report-group-row-activity-export"',

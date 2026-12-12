@@ -20,6 +20,21 @@ export interface InsightsPresence {
   hasEcgRecordings: boolean;
   /** An enabled checkup reminder or a planned visit within 14 days. */
   hasPreventiveCare: boolean;
+  /** Whether each record section holds an entry (the report picker's floor). */
+  records: Record<
+    | "labs"
+    | "imaging"
+    | "medications"
+    | "allergies"
+    | "illness"
+    | "seizures"
+    | "visits"
+    | "surgeries"
+    | "immunizations"
+    | "familyHistory"
+    | "cycle",
+    boolean
+  >;
   /** The account's HRV measure, resolved on the server; null without HRV. */
   hrvMeasure: HrvMeasure | null;
 }

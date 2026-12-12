@@ -5134,7 +5134,6 @@
       "emptyTitle": "No recovery data yet",
       "emptyOuraPermission": "Oura's resilience level needs the stress permission, so reconnect Oura once under Integrations and allow it.",
       "emptyOuraNoResilience": "Oura is connected, and its resilience level appears here as soon as Oura provides one.",
-      "emptyAction": "Open integrations",
       "block": {
         "ansChargeExplainer": "How charged your autonomic nervous system is for the day ahead, a recharge reading drawn from your overnight heart and breathing signals.",
         "dayStrainExplainer": "The day's whole-body cardiovascular load on your device's strain scale. Read it against your recovery, not as a goal on its own.",
@@ -5811,7 +5810,6 @@
         "saveError": "Saving the source priority failed.",
         "resetSuccess": "Source priority reset to defaults",
         "perMetricToggle": "Per-metric overrides ({count})",
-        "perMetricEmpty": "No per-metric overrides set. Every metric uses the global ladder above.",
         "resetMetric": "Reset",
         "deviceTypeToggle": "Device-type priority ({count})",
         "deviceTypeDefault": "Default device-type ladder",
@@ -6403,7 +6401,6 @@
         "travel": {
           "title": "Location periods",
           "description": "Add a place and a date range, such as a trip or a stretch of earlier history. The period overrides your home for the days it covers, so weather matches where you actually were. This is how you correct the past.",
-          "none": "No location periods yet.",
           "add": "Add {label}",
           "remove": "Remove location period",
           "removeConfirmTitle": "Remove this trip?",

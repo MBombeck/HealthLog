@@ -5145,7 +5145,6 @@
         "stressLevelExplainer": "Garmins gemiddelde stressniveau over de dag op een schaal van 0 tot 100, afgeleid uit je hartslagvariabiliteit. Lager is rustiger.",
         "acuteTrainingLoadExplainer": "Garmins acute trainingsbelasting: de gewogen belasting van je activiteiten van de afgelopen zeven dagen. De waarde komt via een brug die je zelf hebt ingesteld. Vergelijk hem met je eigen recente weken."
       },
-      "emptyAction": "Integraties openen",
       "emptyOuraNoResilience": "Oura is verbonden, en het veerkrachtniveau verschijnt hier zodra Oura er een levert.",
       "emptyOuraPermission": "Het veerkrachtniveau van Oura heeft toestemming voor stressgegevens nodig, dus verbind Oura één keer opnieuw onder Integraties en sta die toe.",
       "loadError": "Je herstelwaarden konden niet worden geladen."
@@ -5811,7 +5810,6 @@
         "saveError": "Opslaan van de bronprioriteit is mislukt.",
         "resetSuccess": "Bronprioriteit teruggezet naar standaard",
         "perMetricToggle": "Afwijkingen per meetwaarde ({count})",
-        "perMetricEmpty": "Geen afwijkingen per meetwaarde ingesteld. Elke meetwaarde gebruikt de algemene rangorde hierboven.",
         "resetMetric": "Herstellen",
         "deviceTypeToggle": "Prioriteit per apparaattype ({count})",
         "deviceTypeDefault": "Standaardrangorde apparaattypen",
@@ -6403,7 +6401,6 @@
         "travel": {
           "title": "Locatieperiodes",
           "description": "Voeg een plaats en een datumbereik toe, zoals een reis of een periode uit het verleden. De periode vervangt je thuislocatie voor de dagen die ze omvat, zodat het weer overeenkomt met waar je echt was. Zo corrigeer je het verleden.",
-          "none": "Nog geen locatieperiodes.",
           "add": "{label} toevoegen",
           "remove": "Locatieperiode verwijderen",
           "removeConfirmTitle": "Deze reis verwijderen?",

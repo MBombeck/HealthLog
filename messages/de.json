@@ -5134,7 +5134,6 @@
       "emptyTitle": "Noch keine Erholungsdaten",
       "emptyOuraPermission": "Ouras Resilienz-Stufe braucht die Berechtigung für Stressdaten, also verbinde Oura einmal neu unter Integrationen und erlaube sie.",
       "emptyOuraNoResilience": "Oura ist verbunden, und seine Resilienz-Stufe erscheint hier, sobald Oura eine liefert.",
-      "emptyAction": "Integrationen öffnen",
       "block": {
         "ansChargeExplainer": "Wie aufgeladen dein autonomes Nervensystem in den Tag startet, ein Recharge-Wert aus deinen nächtlichen Herz- und Atemsignalen.",
         "dayStrainExplainer": "Die kardiovaskuläre Tagesbelastung auf der Belastungsskala deines Geräts. Lies sie im Verhältnis zu deiner Erholung, nicht als Ziel für sich.",
@@ -5811,7 +5810,6 @@
         "saveError": "Quellen-Priorität konnte nicht gespeichert werden.",
         "resetSuccess": "Quellen-Priorität zurückgesetzt",
         "perMetricToggle": "Pro Metrik anpassen ({count})",
-        "perMetricEmpty": "Keine individuellen Anpassungen. Jede Metrik nutzt die globale Reihenfolge oben.",
         "resetMetric": "Zurücksetzen",
         "deviceTypeToggle": "Geräte-Typ-Reihenfolge ({count})",
         "deviceTypeDefault": "Standard-Geräte-Typ-Reihenfolge",
@@ -6403,7 +6401,6 @@
         "travel": {
           "title": "Ortszeiträume",
           "description": "Füge einen Ort und einen Zeitraum hinzu, etwa eine Reise oder einen früheren Abschnitt deiner Verlaufsdaten. Der Zeitraum überschreibt für seine Tage deinen Wohnort, damit das Wetter zu deinem tatsächlichen Aufenthalt passt. So korrigierst du die Vergangenheit.",
-          "none": "Noch keine Ortszeiträume.",
           "add": "{label} hinzufügen",
           "remove": "Ortszeitraum entfernen",
           "removeConfirmTitle": "Diese Reise entfernen?",

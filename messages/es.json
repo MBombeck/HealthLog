@@ -5134,7 +5134,6 @@
       "emptyTitle": "Aún no hay datos de recuperación",
       "emptyOuraPermission": "El nivel de resiliencia de Oura necesita el permiso de datos de estrés, así que vuelve a conectar Oura una vez en Integraciones y permítelo.",
       "emptyOuraNoResilience": "Oura está conectado y su nivel de resiliencia aparecerá aquí en cuanto Oura proporcione uno.",
-      "emptyAction": "Abrir integraciones",
       "block": {
         "ansChargeExplainer": "Cuán cargado está tu sistema nervioso autónomo para el día: una lectura de recarga obtenida de tus señales nocturnas de corazón y respiración.",
         "dayStrainExplainer": "La carga cardiovascular del día en la escala de esfuerzo de tu dispositivo. Léela en relación con tu recuperación, no como una meta en sí.",
@@ -5811,7 +5810,6 @@
         "saveError": "No se pudo guardar la prioridad de fuentes.",
         "resetSuccess": "Prioridad de fuentes restablecida a los valores predeterminados",
         "perMetricToggle": "Ajustes por métrica ({count})",
-        "perMetricEmpty": "No hay ajustes por métrica. Todas las métricas usan el orden global de arriba.",
         "resetMetric": "Restablecer",
         "deviceTypeToggle": "Prioridad por tipo de dispositivo ({count})",
         "deviceTypeDefault": "Orden predeterminado por tipo de dispositivo",
@@ -6403,7 +6401,6 @@
         "travel": {
           "title": "Periodos de ubicación",
           "description": "Añade un lugar y un rango de fechas: un viaje o un tramo de tu historial anterior. El periodo anula tu hogar en los días que cubre, para que el tiempo coincida con donde estuviste realmente. Así corriges el pasado.",
-          "none": "Aún no hay periodos de ubicación.",
           "add": "Añadir {label}",
           "remove": "Eliminar periodo de ubicación",
           "removeConfirmTitle": "¿Quitar este viaje?",

@@ -106,6 +106,17 @@ describe("dashboard: no card without data", () => {
     expect(visibleChartTiles(emptyContext())).toEqual([]);
   });
 
+  it("shows no companion card on a record with no data", () => {
+    // Every account unlocks something at its first sign-in.
+    const ctx = emptyContext();
+    (ctx as { dataFloors: { achievements: boolean } }).dataFloors.achievements =
+      true;
+    expect(visibleChartTiles(ctx)).toEqual([]);
+    expect(visibleChartTiles(ctx, 1).map((tile) => tile.id)).toEqual([
+      "achievements",
+    ]);
+  });
+
   it("shows the page's one capture prompt once the floors have answered", () => {
     const base = {
       trendCardCount: 0,
