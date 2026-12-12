@@ -76,7 +76,7 @@ export interface HealthKitMetricPageProps {
   chartKey: ChartOverlayKey;
   /**
    * i18n key prefix that drives `title`, `description`, `chartTitle`,
-   * `emptyState.title`, `emptyState.description`, `emptyState.cta`.
+   * `emptyState.title`, `emptyState.cta`.
    * Pages pass e.g. `"insights.hrv"` and the scaffold resolves each
    * sub-key off the prefix.
    */

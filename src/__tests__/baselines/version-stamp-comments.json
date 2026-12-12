@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2758,
-  "total": 8460,
+  "count": 2754,
+  "total": 8442,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1086,7 +1086,7 @@
     "components/medications/__tests__/titration-timeline.test.ts": 1,
     "components/medications/__tests__/use-medication-intake.test.ts": 3,
     "components/medications/card-parts/medication-card-body.tsx": 8,
-    "components/medications/card-parts/medication-compliance-bars.tsx": 3,
+    "components/medications/card-parts/medication-compliance-bars.tsx": 2,
     "components/medications/card-parts/medication-cycle-status.tsx": 1,
     "components/medications/card-parts/medication-intake-actions.tsx": 1,
     "components/medications/card-parts/medication-next-last-slot.tsx": 1,

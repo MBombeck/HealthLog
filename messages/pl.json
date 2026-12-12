@@ -11632,6 +11632,8 @@
     },
     "insights": {
       "title": "Twoja historia chorób",
+      "countOne": "W tym okresie zapisałeś 1 epizod.",
+      "countOther": "W tym okresie zapisałeś {count} epizodów.",
       "typicalGap": "Typowa luka rekonwalescencji: {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} między poprawą a ustabilizowaniem wartości.",
       "typicalGapWithDriver": "Typowa luka rekonwalescencji: {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Zwykle czujesz się lepiej, zanim {vital} się ustabilizuje.",
       "typicalGapLearning": "Jeszcze kilka zakończonych epizodów i pojawi się tu typowa luka rekonwalescencji.",

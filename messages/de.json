@@ -11632,6 +11632,8 @@
     },
     "insights": {
       "title": "Dein Krankheitsverlauf",
+      "countOne": "Du hast in diesem Zeitraum 1 Episode erfasst.",
+      "countOther": "Du hast in diesem Zeitraum {count} Episoden erfasst.",
       "typicalGap": "Typische Erholungslücke: {days, plural, one {# Tag} other {# Tage}} zwischen Besserung und normalisierten Werten.",
       "typicalGapWithDriver": "Typische Erholungslücke: {days, plural, one {# Tag} other {# Tage}}. Du fühlst dich meist besser, bevor sich {vital} normalisiert.",
       "typicalGapLearning": "Noch ein paar abgeschlossene Episoden und hier erscheint eine typische Erholungslücke.",

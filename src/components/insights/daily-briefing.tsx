@@ -514,24 +514,22 @@ function BriefingLists({ briefing }: { briefing: DailyBriefingPayload }) {
   if (briefing.keyFindings.length === 0) return null;
   return (
     <InsightSectionCard slot="daily-briefing-lists" className="overflow-hidden">
-      {briefing.keyFindings.length > 0 && (
-        <div className="space-y-2">
-          <p
-            data-slot="daily-briefing-findings-title"
-            className="text-foreground text-xs font-semibold"
-          >
-            {t("insights.dailyBriefing.keyFindingsTitle")}
-          </p>
-          <div data-slot="daily-briefing-findings" className="space-y-2">
-            {briefing.keyFindings.map((finding, index) => (
-              <KeyFindingRow
-                key={`${finding.sourceMetric}-${index}`}
-                finding={finding}
-              />
-            ))}
-          </div>
+      <div className="space-y-2">
+        <p
+          data-slot="daily-briefing-findings-title"
+          className="text-foreground text-xs font-semibold"
+        >
+          {t("insights.dailyBriefing.keyFindingsTitle")}
+        </p>
+        <div data-slot="daily-briefing-findings" className="space-y-2">
+          {briefing.keyFindings.map((finding, index) => (
+            <KeyFindingRow
+              key={`${finding.sourceMetric}-${index}`}
+              finding={finding}
+            />
+          ))}
         </div>
-      )}
+      </div>
     </InsightSectionCard>
   );
 }

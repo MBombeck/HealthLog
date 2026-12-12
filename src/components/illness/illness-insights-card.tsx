@@ -68,6 +68,16 @@ export function IllnessInsightsCard({
           <EmptyState variant="plain" title={t("illness.insights.none")} />
         ) : (
           <div className="space-y-4 text-sm">
+            <p className="text-foreground" data-slot="illness-insights-count">
+              {data!.episodeCount === 1
+                ? t("illness.insights.countOne", {
+                    count: data!.episodeCount,
+                  })
+                : t("illness.insights.countOther", {
+                    count: data!.episodeCount,
+                  })}
+            </p>
+
             {/* The recovery gap is computed only when the user asks for it. */}
             {!analyzeOpen ? (
               <Button

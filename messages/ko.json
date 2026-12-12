@@ -11632,6 +11632,8 @@
     },
     "insights": {
       "title": "지난 아픈 날 기록",
+      "countOne": "선택한 범위에서 아픈 기간을 1번 기록했어요.",
+      "countOther": "선택한 범위에서 아픈 기간을 {count}번 기록했어요.",
       "typicalGap": "평균 회복 시차: 몸이 나아지고 수치가 안정되기까지 {days, plural, other {#일}}.",
       "typicalGapWithDriver": "평균 회복 시차: {days, plural, other {#일}}, {vital} 안정보다 몸이 먼저 나아지는 편이에요.",
       "typicalGapLearning": "끝난 아픈 기간이 몇 번 더 쌓이면 평균 회복 시차가 나와요.",

@@ -11632,6 +11632,8 @@
     },
     "insights": {
       "title": "你的疾病史",
+      "countOne": "此期间你记录了 1次发作。",
+      "countOther": "此期间你记录了 {count}次发作。",
       "typicalGap": "典型恢复滞后：从感觉好转到数值回稳之间为 {days, plural, other {#天}}。",
       "typicalGapWithDriver": "典型恢复滞后为 {days, plural, other {#天}}；你往往在 {vital} 回稳之前就感觉好转了。",
       "typicalGapLearning": "再多几次已康复的发作记录，这里就会显示典型的恢复滞后。",

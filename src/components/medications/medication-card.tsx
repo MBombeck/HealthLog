@@ -219,8 +219,7 @@ export function MedicationCard({
   const complianceNotApplicable = compliance?.applicable === false;
   const display = compliance?.complianceDisplay ?? undefined;
   // A window with no dose to score shows "no doses yet", never a rate.
-  const { shortDays, longDays, rate7, rate30, streak } =
-    shownAdherence(compliance);
+  const { longDays, rate30, streak } = shownAdherence(compliance);
   // The open dose, resolved on the server (`currentDose`), drives the pill,
   // the calm status line (never a card tint) and the slot the buttons
   // record; no state and no pill while the display block is absent.
@@ -393,7 +392,7 @@ export function MedicationCard({
       asNeeded={medication.asNeeded === true}
       compliance={
         compliance && !complianceNotApplicable
-          ? { rate7, rate30, streak, shortDays, longDays }
+          ? { rate30, streak, longDays }
           : null
       }
       complianceError={complianceError}
