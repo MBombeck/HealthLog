@@ -10,6 +10,11 @@
         "HEALTH_SCORE",
         "MED_COMPLIANCE"
       ],
+      "heroRings": [
+        "HEALTH_SCORE",
+        "SLEEP_SCORE",
+        "READINESS"
+      ],
       "enabledHeroItemKinds": [
         "coach_checkin",
         "dose_window",

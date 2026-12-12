@@ -15,6 +15,10 @@ import {
   type ChartOverlayPrefsMap,
   type ComparisonBaseline,
 } from "@/lib/dashboard/chart-overlay-prefs";
+import {
+  coerceHeroRings,
+  DEFAULT_HERO_RINGS,
+} from "@/lib/dashboard/hero-rings";
 
 /**
  * Every widget the dashboard layout knows about. The order of
@@ -416,6 +420,8 @@ export interface DashboardLayout {
    * selected set on every read.
    */
   heroRingOrder?: HeroRingId[];
+  /** 1.51: the three rings of the start page's score row (`dashboard/hero-rings.ts`). */
+  heroRings?: HeroRingId[];
   /**
    * Item kinds allowed in the Today hero rail. Missing legacy data enables
    * every current kind; an explicit empty array keeps the rail off.
@@ -474,6 +480,7 @@ export const LAYOUT_FIELD_MERGE_DISPOSITION = {
   chartOverlayPrefs: "preserve",
   selectedScoreRings: "preserve",
   heroRingOrder: "preserve",
+  heroRings: "preserve",
   enabledHeroItemKinds: "preserve",
   hero: "preserve",
   todayCardVisible: "preserve",
@@ -551,6 +558,7 @@ export const DEFAULT_DASHBOARD_LAYOUT: DashboardLayout = {
   // consumers even though the web layout settings do not edit them.
   selectedScoreRings: [...DEFAULT_SELECTED_SCORE_RINGS],
   heroRingOrder: [...DEFAULT_HERO_RING_ORDER],
+  heroRings: [...DEFAULT_HERO_RINGS],
   enabledHeroItemKinds: [...HERO_ITEM_KINDS],
   hero: DEFAULT_HERO_PRIMARY_CONTENT,
   todayCardVisible: true,
@@ -704,20 +712,13 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
   return {
     version: DASHBOARD_LAYOUT_VERSION,
     widgets: [...normalized, ...appended].sort((a, b) => a.order - b.order),
-    // v1.4.16 — clamp unknown / missing comparison values to
-    // "none" so the dashboard renders the pre-B8 behaviour for legacy
-    // layouts and refuses to act on a value it doesn't recognise.
+    // Unknown / missing comparison values clamp to "none".
     comparisonBaseline: isComparisonBaseline(candidate.comparisonBaseline)
       ? candidate.comparisonBaseline
       : "none",
-    // v1.4.18 — per-chart overlay prefs. Drop unknown chart keys and
-    // coerce non-boolean toggle values back to false so a stale
-    // client cannot poison the dashboard with values the renderer
-    // doesn't know how to draw.
+    // Per-chart overlay prefs: unknown keys drop, non-booleans read false.
     chartOverlayPrefs: coerceChartOverlayPrefsMap(candidate.chartOverlayPrefs),
-    // v1.27.7 — hero score rings: unknown ids drop, duplicates collapse,
-    // the list clamps to three. A legacy blob without the field gets the
-    // default single MED_COMPLIANCE ring.
+    // Hero score rings: unknown ids drop, duplicates collapse, at most three.
     selectedScoreRings: resolvedSelectedScoreRings,
     // v1.27.27 — hero ring order, reconciled against the resolved selected
     // set. A legacy blob without the field gets the default (health-score
@@ -726,6 +727,7 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
       candidate.heroRingOrder,
       resolvedSelectedScoreRings,
     ),
+    heroRings: coerceHeroRings(candidate.heroRings),
     enabledHeroItemKinds: coerceEnabledHeroItemKinds(
       candidate.enabledHeroItemKinds,
     ),
@@ -769,11 +771,9 @@ export function serializeDashboardLayout(
     comparisonBaseline: isComparisonBaseline(layout.comparisonBaseline)
       ? layout.comparisonBaseline
       : "none",
-    // v1.4.18 — persist per-chart overlay prefs verbatim through the
-    // same coercion the resolver runs so the wire shape is stable.
+    // Per-chart overlay prefs, through the resolver's coercion.
     chartOverlayPrefs: coerceChartOverlayPrefsMap(layout.chartOverlayPrefs),
-    // v1.27.7 — persist the score-ring selection through the same
-    // coercion the resolver runs so the wire shape is stable.
+    // Persist the score-ring selection through the resolver's coercion.
     selectedScoreRings: resolvedSelectedScoreRings,
     // v1.27.27 — persist the hero ring order, reconciled against the
     // resolved selected set (same reconciler as the resolver) so the wire
@@ -782,6 +782,7 @@ export function serializeDashboardLayout(
       layout.heroRingOrder,
       resolvedSelectedScoreRings,
     ),
+    heroRings: coerceHeroRings(layout.heroRings),
     // Every kind enabled is the forward-compatible default, so omit it from
     // storage. Empty and partial arrays remain explicit user choices.
     ...(enabledHeroItemKinds.length === HERO_ITEM_KINDS.length

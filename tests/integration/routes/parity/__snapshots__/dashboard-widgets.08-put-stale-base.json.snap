@@ -206,6 +206,11 @@
         "tileVisible": false
       }
     ],
+    "heroRings": [
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+      "READINESS"
+    ],
     "heroRingOrder": [
       "HEALTH_SCORE",
       "MED_COMPLIANCE"

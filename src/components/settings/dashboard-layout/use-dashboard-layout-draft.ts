@@ -139,6 +139,10 @@ export function useDashboardLayoutDraft() {
         queryKey: queryKeys.dailyDigest(),
         refetchType: "all",
       });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dailyMorning(),
+        refetchType: "all",
+      });
       setDraft(null);
       toast.success(t("dashboard.layoutSaveSuccess"));
     },
@@ -176,6 +180,10 @@ export function useDashboardLayoutDraft() {
         queryKey: queryKeys.dailyDigest(),
         refetchType: "all",
       });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dailyMorning(),
+        refetchType: "all",
+      });
       setDraft(null);
       toast.success(t("dashboard.layoutResetSuccess"));
     },
@@ -210,6 +218,11 @@ function layoutEdits(
   layout: DashboardLayout | null,
   setDraft: (next: DashboardLayout | null) => void,
 ) {
+  function setHeroRings(heroRings: DashboardLayout["heroRings"]) {
+    if (!layout) return;
+    setDraft({ ...layout, heroRings });
+  }
+
   function toggle(widgetId: DashboardWidgetCatalogueId, visible: boolean) {
     if (!layout) return;
     setDraft({
@@ -327,6 +340,7 @@ function layoutEdits(
     togglePin,
     toggleHeroItem,
     setTodayCardVisible,
+    setHeroRings,
     move,
     handleDragEnd,
   };

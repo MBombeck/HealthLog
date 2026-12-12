@@ -68,6 +68,8 @@ import {
 } from "@/lib/daily/in-range-claim";
 import {
   buildMorningScores,
+  withHeroRings,
+  type MorningHeroRings,
   CONTRIBUTOR_LABEL_KEY,
   CONTRIBUTOR_METRIC,
   heaviestDeductions,
@@ -194,16 +196,16 @@ export interface DailyMorningScore {
 
 export interface DailyMorning {
   lead: DailyMorningLead;
-  /**
-   * The start page's score tiles beside the Health score (which is the
-   * digest's): last night's sleep score and today's readiness. A score whose
-   * module is off, or that this record never produces, is null and has no
-   * tile. Additive since 1.50.
-   */
+  /** Score tiles beside the digest's Health score; null without a value. */
   scores: {
     sleep: DailyMorningScore | null;
     readiness: DailyMorningScore | null;
+    /** 1.51: the device's recovery today, and today's doses taken. */
+    recovery?: DailyMorningScore | null;
+    medications?: DailyMorningScore | null;
   };
+  /** 1.51: the score row's rings, resolved (`dashboard/hero-rings.ts`). */
+  heroRings?: MorningHeroRings;
   /** Night first, then what is different today; never padded. */
   cards: DailyMorningCard[];
   /**
@@ -281,8 +283,12 @@ export interface MorningInput {
   quiet: readonly MorningQuietSource[];
   readiness: MorningReadiness | null;
   recoverySourceValues: readonly DeviceSourceValue[];
-  /** Doses scheduled for the local day. */
+  /** Doses scheduled for the local day, and taken of them. */
   dosesToday: number;
+  dosesTaken: number;
+  /** The stored `heroRings` choice, and whether the Health score has a value. */
+  heroRingsStored: unknown;
+  healthScored: boolean;
   /** The first visit planned for the local day, its start time rendered. */
   visitToday: { timeLabel: string } | null;
   /** Short local date of `readiness.asOfDay` ("Nov 24"), for "Last 81 on". */
@@ -782,7 +788,7 @@ export function buildDailyMorning(
   return {
     lead,
     cards,
-    scores: buildMorningScores(input, facts, t),
+    ...withHeroRings(input, buildMorningScores(input, facts, t)),
     toDo: cardTitle("to_do", t),
     generatedAt: input.now.toISOString(),
   };

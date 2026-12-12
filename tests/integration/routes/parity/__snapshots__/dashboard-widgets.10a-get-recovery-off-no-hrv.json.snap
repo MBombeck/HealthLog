@@ -208,6 +208,11 @@
         "HEALTH_SCORE",
         "MED_COMPLIANCE"
       ],
+      "heroRings": [
+        "HEALTH_SCORE",
+        "SLEEP_SCORE",
+        "READINESS"
+      ],
       "enabledHeroItemKinds": [],
       "hero": "reminders",
       "todayCardVisible": false,
@@ -415,6 +420,11 @@
         "visible": false,
         "tileVisible": false
       }
+    ],
+    "heroRings": [
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+      "READINESS"
     ],
     "heroRingOrder": [
       "HEALTH_SCORE",

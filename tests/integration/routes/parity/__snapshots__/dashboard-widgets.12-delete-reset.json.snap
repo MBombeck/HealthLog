@@ -208,6 +208,11 @@
         "HEALTH_SCORE",
         "MED_COMPLIANCE"
       ],
+      "heroRings": [
+        "HEALTH_SCORE",
+        "SLEEP_SCORE",
+        "READINESS"
+      ],
       "enabledHeroItemKinds": [
         "coach_checkin",
         "dose_window",
@@ -422,6 +427,11 @@
         "visible": false,
         "tileVisible": false
       }
+    ],
+    "heroRings": [
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+      "READINESS"
     ],
     "heroRingOrder": [
       "HEALTH_SCORE",
