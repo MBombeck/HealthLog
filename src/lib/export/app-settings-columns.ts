@@ -156,6 +156,11 @@ export const APP_SETTINGS_COLUMNS = {
   // file's `null` or `off` (`restoreAppSettings`, `operator-decision.ts`).
   // A file from before 1.49 carries none.
   pushRelayDecision: { class: "SETTING", codec: "plain" },
+  // 1.51. The fold setting is an operator decision: a restored host folds
+  // as the old one did. A file from before carries neither; the host keeps
+  // its own (on, 90 days unless changed).
+  denseIntradayFoldEnabled: { class: "SETTING", codec: "plain" },
+  denseIntradayFoldDays: { class: "SETTING", codec: "plain" },
 } as const satisfies {
   [K in keyof AppSettings]-?: AppSettingsColumnVerdict<AppSettings[K]>;
 };

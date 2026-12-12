@@ -21,6 +21,7 @@ export type SetupScreen =
   | "account-mfa"
   | "signups"
   | "relay"
+  | "data"
   | "recovery";
 
 export const SHELL = '[data-slot="onboarding-shell"]';

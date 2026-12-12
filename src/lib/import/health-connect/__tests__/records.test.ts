@@ -5,8 +5,6 @@ import {
   mapHourlyPulse,
   mapLiveRecord,
 } from "../records";
-import { HC_RAW_PULSE_WINDOW_MS } from "../mapper";
-import { DENSE_INTRADAY_RETENTION_DAYS } from "@/lib/measurements/dense-intraday-retention";
 import {
   hcFlowLevel,
   hcHydrationMl,
@@ -383,13 +381,5 @@ describe("mapHourlyOxygenSaturation", () => {
     expect(
       hcAggregateSchema.safeParse({ ...base, avg: 0.96, extra: 1 }).success,
     ).toBe(false);
-  });
-
-  it("splits at the age the nightly fold takes SpO2 at", () => {
-    // `rawDenseFrom` is computed from the heart-rate window; the fold's own
-    // window is what it has to equal.
-    expect(HC_RAW_PULSE_WINDOW_MS).toBe(
-      DENSE_INTRADAY_RETENTION_DAYS * 86_400_000,
-    );
   });
 });

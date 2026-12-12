@@ -10,7 +10,7 @@
  *
  * Unlike the daily-mean consolidation, this pass scopes to the dense-tier
  * types (`HEART_RATE_VARIABILITY`, `PULSE`, `OXYGEN_SATURATION`) and keeps
- * the last `DENSE_INTRADAY_RETENTION_DAYS` of raw per-sample rows so the
+ * the operator's window (`loadDenseIntradayFold`) of raw per-sample rows so the
  * Stress engine still has its intra-day SDNN shape; only out-of-window
  * samples fold — to hourly means since v1.28.31.
  *
@@ -22,10 +22,8 @@ import { ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
-import {
-  runDenseIntradayRetention,
-  DENSE_INTRADAY_RETENTION_DAYS,
-} from "@/lib/measurements/dense-intraday-retention";
+import { runDenseIntradayRetention } from "@/lib/measurements/dense-intraday-retention";
+import { loadDenseIntradayFold } from "@/lib/measurements/dense-intraday-fold-setting";
 import {
   DENSE_INTRADAY_FOLD_SOURCES,
   DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE,
@@ -59,21 +57,15 @@ export const DENSE_INTRADAY_RETENTION_CRON = "50 3 * * *";
 export const DENSE_INTRADAY_RETENTION_BOOT_DELAY_SECONDS = 600;
 
 /**
- * Kill-switch, default ON (re-enabled in v1.10.2). The v1.10.0.2 default
- * was OFF because the fold's canonical-timestamp upsert collided with an
- * already-present daily row on the
- * `(user_id, type, measured_at, source, sleep_stage)` unique constraint
- * (`P2002`) on real data — a fold-coexistence bug the mocked unit tests
- * could not surface. v1.10.2 reworks `writeDay` to resolve the canonical
- * local-noon row by the measured_at composite (the index the collision was
- * on) and adopt it in place, so the fold now coexists with a pre-existing
- * daily row, and an integration test pins the no-P2002 contract. The drain
- * is on by default again; the boot-discovery still defers past the startup
- * storm (`DENSE_INTRADAY_RETENTION_BOOT_DELAY_SECONDS`). An operator can
- * still disable it explicitly with `DENSE_INTRADAY_RETENTION_ENABLED=false`.
+ * Whether the fold runs, and its window, come from the operator setting
+ * (`loadDenseIntradayFold`, 1.51): Admin › System status, on and 90 days
+ * unless changed. `DENSE_INTRADAY_RETENTION_ENABLED=false` still switches it
+ * off whatever is stored. History of the switch: the v1.10.0.2 default was
+ * OFF because the fold's canonical-timestamp upsert collided with an
+ * already-present daily row (`P2002`); v1.10.2 resolved the canonical row by
+ * the measured_at composite and an integration test pins the no-P2002
+ * contract, so the fold has been on by default since.
  */
-export const DENSE_INTRADAY_RETENTION_ENABLED =
-  process.env.DENSE_INTRADAY_RETENTION_ENABLED !== "false";
 
 export interface DenseIntradayRetentionPayload {
   userId: string;
@@ -96,9 +88,10 @@ export async function runDenseIntradayRetentionForUser(
   /** The job's budget ran out first; the next run continues from here. */
   stoppedEarly: boolean;
 }> {
-  // Kill-switch: when an operator opts out, no-op so any already-queued
-  // backlog completes cleanly (drains the queue) instead of running the fold.
-  if (!DENSE_INTRADAY_RETENTION_ENABLED) {
+  // Switched off (setting or env): no-op so any already-queued backlog
+  // completes cleanly (drains the queue) instead of running the fold.
+  const policy = await loadDenseIntradayFold();
+  if (!policy.active) {
     return {
       daysConsolidated: 0,
       perSampleRowsSoftDeleted: 0,
@@ -109,6 +102,7 @@ export async function runDenseIntradayRetentionForUser(
   }
   const summary = await runDenseIntradayRetention(prisma, {
     userId,
+    retentionDays: policy.days,
     shouldStop,
     deferUser: isRollupFullBackfillPending,
     log: () => {
@@ -164,18 +158,19 @@ export async function enqueueBootTimeDenseIntradayRetention(): Promise<{
   skipped: number;
   error: string | null;
 }> {
-  // Kill-switch: enqueue nothing while the drain is disabled.
-  if (!DENSE_INTRADAY_RETENTION_ENABLED) {
-    return { enqueued: 0, skipped: 0, error: null };
-  }
   const boss = getGlobalBoss();
   if (!boss) {
     return { enqueued: 0, skipped: 0, error: null };
   }
 
   try {
+    // Switched off (setting or env): enqueue nothing.
+    const policy = await loadDenseIntradayFold();
+    if (!policy.active) {
+      return { enqueued: 0, skipped: 0, error: null };
+    }
     const windowStart = new Date(
-      Date.now() - DENSE_INTRADAY_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+      Date.now() - policy.days * 24 * 60 * 60 * 1000,
     );
 
     // One probe per account and source for the first raw sample the fold

@@ -9595,7 +9595,16 @@
     "mfaGraceDaysDescription": "Le temps dont dispose un compte nouvellement concerné par une règle pour ajouter un second facteur.",
     "mfaGraceDaysNone": "Aucun",
     "mfaGraceDaysOption": "{count, plural, one {# jour} other {# jours}}",
-    "roleAdmin": "Admin"
+    "roleAdmin": "Admin",
+    "denseFold": {
+      "title": "Mesures au fil de la journée",
+      "enabled": "Regrouper en moyennes horaires",
+      "keep": "Garder chaque mesure pendant",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "oneYear": "1 an",
+      "lockedByEnv": "Désactivé par DENSE_INTRADAY_RETENTION_ENABLED",
+      "loadError": "Impossible de lire le réglage des mesures de la journée."
+    }
   },
   "achievements": {
     "title": "Réussites",
@@ -16322,6 +16331,7 @@
         "signups": "Inscriptions",
         "relay": "Notifications",
         "ai": "IA",
+        "data": "Données",
         "recovery": "Kit de récupération"
       },
       "claim": {
@@ -16378,6 +16388,11 @@
         "test": "Tester",
         "testOk": "La clé fonctionne",
         "testFailed": "Le fournisseur n'a pas répondu."
+      },
+      "data": {
+        "title": "Combien de temps garder chaque mesure ?",
+        "body": "Ensuite, le pouls, la saturation en oxygène et la VFC deviennent des moyennes horaires.",
+        "forever": "Garder toutes les mesures"
       },
       "recovery": {
         "title": "Sauvegardez le kit de récupération",

@@ -85,6 +85,16 @@ test.describe("server setup — the first admin", () => {
     await expectScreen(page, "ai");
     await page.locator('[data-slot="onboarding-skip"]').click();
 
+    // How long raw samples stay: today's answer, 90 days, is chosen.
+    await expectScreen(page, "data");
+    await expect(
+      page.locator('[data-slot="onboarding-choice"][data-value="90"]'),
+    ).toHaveAttribute("data-checked", "true");
+    await page
+      .locator('[data-slot="onboarding-choice"][data-value="365"] label')
+      .click();
+    await page.locator('[data-slot="onboarding-next"]').click();
+
     await expectScreen(page, "recovery");
     await expect(page.locator('[data-slot="onboarding-next"]')).toBeDisabled();
     await page.locator('[data-slot="onboarding-skip"]').click();
@@ -105,7 +115,13 @@ test.describe("server setup — the first admin", () => {
     expect(byId["account-mfa"].status).toBe("skipped");
     expect(byId["account-mfa"].at).toBeTruthy();
     expect(byId.signups.status).toBe("done");
+    expect(byId.data.status).toBe("done");
     expect(byId.recovery.status).toBe("skipped");
+    const fold = await page.evaluate(async () => {
+      const res = await fetch("/api/admin/dense-intraday-fold");
+      return (await res.json()).data as { enabled: boolean; days: number };
+    });
+    expect(fold).toMatchObject({ enabled: true, days: 365 });
 
     // Admin › Setup shows each decision's value; sign-ups reads invited.
     const setup = await readSetup(page);

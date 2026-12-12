@@ -47,6 +47,21 @@ vi.mock(
     runDenseIntradayRetention,
   }),
 );
+// The operator setting as an install that never changed it: on, 90 days.
+vi.mock(
+  "@/lib/measurements/dense-intraday-fold-setting",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("@/lib/measurements/dense-intraday-fold-setting")
+    >()),
+    loadDenseIntradayFold: vi.fn(async () => ({
+      enabled: true,
+      days: 90,
+      lockedByEnv: false,
+      active: true,
+    })),
+  }),
+);
 vi.mock("@/lib/jobs/dense-intraday-retention", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@/lib/jobs/dense-intraday-retention")

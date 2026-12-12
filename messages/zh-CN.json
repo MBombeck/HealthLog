@@ -9595,7 +9595,16 @@
     "mfaGraceDaysDescription": "一条策略新覆盖的账户有多长时间来添加第二因素。",
     "mfaGraceDaysNone": "无",
     "mfaGraceDaysOption": "{count, plural, other {#天}}",
-    "roleAdmin": "管理员"
+    "roleAdmin": "管理员",
+    "denseFold": {
+      "title": "日内测量值",
+      "enabled": "汇总为每小时平均值",
+      "keep": "保留每个测量值",
+      "days": "{count, plural, other {#天}}",
+      "oneYear": "1年",
+      "lockedByEnv": "已通过 DENSE_INTRADAY_RETENTION_ENABLED 关闭",
+      "loadError": "无法读取日内测量值设置。"
+    }
   },
   "achievements": {
     "title": "成就",
@@ -16322,6 +16331,7 @@
         "signups": "注册",
         "relay": "通知",
         "ai": "AI",
+        "data": "数据",
         "recovery": "恢复套件"
       },
       "claim": {
@@ -16378,6 +16388,11 @@
         "test": "测试",
         "testOk": "密钥可用",
         "testFailed": "提供商没有响应。"
+      },
+      "data": {
+        "title": "每个测量值保留多久？",
+        "body": "超过后，脉搏、血氧饱和度和 HRV 会变为每小时平均值。",
+        "forever": "保留所有测量值"
       },
       "recovery": {
         "title": "保存恢复套件",

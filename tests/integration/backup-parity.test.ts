@@ -520,6 +520,8 @@ const APP_SETTINGS_OVERRIDES: Readonly<Record<string, unknown>> = {
   "AppSettings.aiReasoningMaxEffort": "low",
   // CHECK in migration 0556.
   "AppSettings.pushRelayDecision": "off",
+  // CHECK in migration 0685.
+  "AppSettings.denseIntradayFoldDays": 180,
 };
 
 /** The whole account, and the host around it. */
