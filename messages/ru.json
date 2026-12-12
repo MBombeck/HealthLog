@@ -5450,8 +5450,7 @@
         "daysAgainst": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}} против {days, plural, one {# дня} few {# дней} many {# дней} other {# дня}}",
         "nightsAgainst": "{count, plural, one {# ночь} few {# ночи} many {# ночей} other {# ночи}} против {days, plural, one {# ночи} few {# ночей} many {# ночей} other {# ночи}}"
       },
-      "effort": "Усилие",
-      "methodRevised": "Расчёт изменён"
+      "effort": "Усилие"
     },
     "navScreenTime": "Экранное время",
     "screenTime": {

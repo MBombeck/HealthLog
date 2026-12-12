@@ -5450,8 +5450,7 @@
         "daysAgainst": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} wobec {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
         "nightsAgainst": "{count, plural, one {# noc} few {# noce} many {# nocy} other {# nocy}} wobec {days, plural, one {# nocy} few {# nocy} many {# nocy} other {# nocy}}"
       },
-      "effort": "Wysiłek",
-      "methodRevised": "Zmiana obliczeń"
+      "effort": "Wysiłek"
     },
     "navScreenTime": "Czas przed ekranem",
     "screenTime": {

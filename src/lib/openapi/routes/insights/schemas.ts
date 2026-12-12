@@ -927,12 +927,6 @@ export const scoreDetail = z
           .describe(
             "1.51 — the study or guideline behind each input that has one of its own, listed as rows under the standard.",
           ),
-        revised: z
-          .string()
-          .nullable()
-          .describe(
-            "1.51 — the day (YYYY-MM-DD) the calculation last changed, shown as a row; null when it never has.",
-          ),
       })
       .describe(
         "How the score is made, as criteria rows. Replaces the method prose; render the rows, write no sentence around them.",

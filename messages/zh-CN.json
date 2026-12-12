@@ -5450,8 +5450,7 @@
         "daysAgainst": "{count, plural, other {#天}}对比 {days, plural, other {#天}}",
         "nightsAgainst": "{count, plural, other {#晚}}对比 {days, plural, other {#晚}}"
       },
-      "effort": "运动强度",
-      "methodRevised": "计算方式已更改"
+      "effort": "运动强度"
     },
     "navScreenTime": "屏幕使用时间",
     "screenTime": {

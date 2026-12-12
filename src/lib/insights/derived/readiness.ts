@@ -118,9 +118,6 @@ export type ReadinessDamperKey = (typeof READINESS_DAMPER_KEYS)[number];
 
 export type ReadinessComponentKey = ReadinessBlendKey | ReadinessDamperKey;
 
-/** The day the readiness calculation last changed (shown in its method). */
-export const READINESS_METHOD_REVISED = "2027-01-02";
-
 /** One readiness contributor the anatomy view ranks by impact. */
 export interface ReadinessComponent extends ScorePartReading {
   key: ReadinessComponentKey;

@@ -15,7 +15,6 @@ import {
 import type { ScorePillarWeight } from "@/lib/analytics/score/types";
 import {
   READINESS_DAMPER_KEYS,
-  READINESS_METHOD_REVISED,
   READINESS_MIN_COMPONENTS,
   READINESS_WEIGHTS,
 } from "@/lib/insights/derived/readiness";
@@ -185,7 +184,6 @@ export function scoreMethod(
   return {
     ...methodBody(metric, origin, criteria, standard, options),
     references,
-    revised: metric === "READINESS" ? READINESS_METHOD_REVISED : null,
   };
 }
 
@@ -198,7 +196,7 @@ function methodBody(
     healthWeights?: readonly ScorePillarWeight[];
     healthWindows?: ReadonlyMap<string, number>;
   },
-): Omit<ScoreMethod, "references" | "revised"> {
+): Omit<ScoreMethod, "references"> {
   switch (metric) {
     case "READINESS":
       return {

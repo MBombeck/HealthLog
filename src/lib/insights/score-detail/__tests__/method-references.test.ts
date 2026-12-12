@@ -1,12 +1,10 @@
 /**
- * Every readiness input added in 1.51 names its study in the method sheet,
- * and the readiness method carries the day it changed.
+ * Every readiness input added in 1.51 names its study in the method sheet.
  */
 import { describe, expect, it } from "vitest";
 
 import {
   READINESS_DAMPER_KEYS,
-  READINESS_METHOD_REVISED,
   READINESS_WEIGHTS,
 } from "@/lib/insights/derived/readiness";
 
@@ -24,7 +22,7 @@ describe("readiness method", () => {
     }
   });
 
-  it("names a reference for each new input and the day it changed", () => {
+  it("names a reference for each new input", () => {
     const referenced = method.references.map((r) => r.key);
     for (const key of ["load", "sleepDebt", "temperature", "spo2"]) {
       expect(referenced).toContain(key);
@@ -32,8 +30,6 @@ describe("readiness method", () => {
     for (const r of method.references) {
       expect(r.url).toMatch(/^https:\/\/doi\.org\//);
     }
-    expect(method.revised).toBe(READINESS_METHOD_REVISED);
-    expect(scoreMethod("SLEEP_SCORE").revised).toBeNull();
   });
 
   it("names the effort study on strain", () => {

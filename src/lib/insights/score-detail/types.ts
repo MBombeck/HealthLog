@@ -95,8 +95,6 @@ export interface ScoreMethod {
    * listed under the standard: `key` is the input's key.
    */
   references: Array<{ key: string; name: string; url: string }>;
-  /** The local day the calculation last changed, `YYYY-MM-DD`; null when never. */
-  revised: string | null;
 }
 
 export interface ScoreDetail {

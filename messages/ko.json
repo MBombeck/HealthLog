@@ -5450,8 +5450,7 @@
         "daysAgainst": "{count, plural, other {# 일}}과 {days, plural, other {# 일}} 비교",
         "nightsAgainst": "{count, plural, other {# 박}}과 {days, plural, other {# 박}} 비교"
       },
-      "effort": "운동 강도",
-      "methodRevised": "계산 방식 변경"
+      "effort": "운동 강도"
     },
     "navScreenTime": "스크린 타임",
     "screenTime": {

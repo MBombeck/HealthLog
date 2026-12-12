@@ -5450,8 +5450,7 @@
         "daysAgainst": "{count, plural, one {# día} other {# días}} frente a {days, plural, one {# día} other {# días}}",
         "nightsAgainst": "{count, plural, one {# noche} other {# noches}} frente a {days, plural, one {# noche} other {# noches}}"
       },
-      "effort": "Esfuerzo percibido",
-      "methodRevised": "Cálculo modificado"
+      "effort": "Esfuerzo percibido"
     },
     "navScreenTime": "Tiempo de pantalla",
     "screenTime": {

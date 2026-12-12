@@ -626,13 +626,6 @@ function MethodSheet({
       <div data-slot="score-method-sheet" className="space-y-4">
         <MethodGroup title={t("insights.scorePage.methodOrigin")}>
           <ListItem data-row="origin" title={origin} />
-          {method.revised ? (
-            <ListItem
-              data-row="revised"
-              title={t("insights.scorePage.methodRevised")}
-              trailing={fmt.dateShortSmartCalendar(method.revised)}
-            />
-          ) : null}
         </MethodGroup>
         {method.inputs.length > 0 ? (
           <MethodGroup title={t("insights.scorePage.methodInputs")}>

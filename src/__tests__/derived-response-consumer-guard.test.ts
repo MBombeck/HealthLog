@@ -1029,10 +1029,6 @@ const CONSUMERS: Readonly<Record<string, ConsumerBinding>> = {
     file: SCORE_PAGE,
     accesses: ["source.url"],
   },
-  "detail.method.revised": {
-    file: SCORE_PAGE,
-    accesses: ["method.revised"],
-  },
   shortLabel: {
     file: join(DERIVED_COMPONENTS, "wellness-scores.tsx"),
     accesses: ["r.shortLabel"],
