@@ -2557,8 +2557,7 @@
           "since": "depuis le {date}",
           "range": "du {start} au {end}",
           "reminderOn": "activés, {minutes, plural, one {# minute} other {# minutes}}",
-          "addSchedule": "Ajouter un horaire",
-          "appleHealthNoSchedule": "Apple Health ne partage pas les horaires"
+          "addSchedule": "Ajouter un horaire"
         }
       }
     },
@@ -4816,10 +4815,10 @@
         "READINESS": {
           "title": "Disponibilité",
           "description": "Un indicateur quotidien de bien-être selon la position de vos signaux par rapport à votre propre référence.",
-          "method": "Un mélange de 0–100 entre l’écart de la fréquence cardiaque au repos, l’écart de la VFC (SDNN), la qualité du sommeil, la stabilité de la fréquence respiratoire et la stabilité de l’humeur, chacun mesuré par rapport à votre référence personnelle. Les poids sont renormalisés sur les composantes que vos données étayent. Un indicateur de bien-être, pas un score de récupération ni clinique.",
+          "method": "Un mélange de 0–100 entre l’écart de la fréquence cardiaque au repos, l’écart de la VFC, la qualité du sommeil, la stabilité de la fréquence respiratoire et la stabilité de l’humeur, chacun mesuré par rapport à votre référence personnelle. Les poids sont renormalisés sur les composantes que vos données étayent. Un indicateur de bien-être, pas un score de récupération ni clinique.",
           "component": {
             "rhr": "Fréquence cardiaque au repos",
-            "hrv": "VFC (SDNN)",
+            "hrv": "VFC",
             "sleep": "Sommeil",
             "respiratory": "Fréquence respiratoire",
             "mood": "Stabilité de l’humeur"
@@ -10841,8 +10840,7 @@
     "customize": "Personnaliser les analyses",
     "localOcr": {
       "heading": "Lire les scans sur cet appareil",
-      "description": "Lit la photo sur votre appareil et n'envoie que le texte extrait à votre fournisseur d'IA, qui reste donc nécessaire.",
-      "detail": "Utile seulement si votre modèle d'IA ne lit pas les images ; un modèle qui les lit lit le scan sans ce réglage. Moins précis : vérifiez chaque valeur avant d'enregistrer."
+      "description": "Lit la photo sur votre appareil et n'envoie que le texte à votre fournisseur d'IA."
     },
     "sort": {
       "heading": "Tri",
@@ -13224,7 +13222,7 @@
       "estimated": "Sur {days} de ces jours, l'énergie au repos est une estimation à partir de votre poids, votre taille, votre âge et votre sexe (Mifflin-St Jeor), faute de mesure.",
       "needsProfile": "Votre apport est là, mais aucune énergie au repos n'est arrivée. Ajoutez votre taille, votre date de naissance et votre sexe au profil, avec une mesure de poids, et le bilan sera estimé.",
       "needsExpenditure": "Votre apport est là, mais aucune énergie active n'est arrivée les mêmes jours, il n'y a donc pas encore de bilan.",
-      "needsFinishedDay": "Pour l’instant, seul l’apport d’aujourd’hui est là. Le bilan commence demain."
+      "needsFinishedDay": "Le bilan commence demain."
     },
     "meals": {
       "title": "Repas",

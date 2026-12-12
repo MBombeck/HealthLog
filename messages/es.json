@@ -2557,8 +2557,7 @@
           "since": "desde el {date}",
           "range": "del {start} al {end}",
           "reminderOn": "activados, {minutes, plural, one {# minuto} other {# minutos}}",
-          "addSchedule": "Añadir un horario",
-          "appleHealthNoSchedule": "Apple Health no comparte los horarios"
+          "addSchedule": "Añadir un horario"
         }
       }
     },
@@ -4816,10 +4815,10 @@
         "READINESS": {
           "title": "Disposición",
           "description": "Un indicador diario de bienestar según cómo se sitúan tus señales frente a tu propia base.",
-          "method": "Una mezcla de 0–100 de desviación de la frecuencia cardíaca en reposo, desviación de la VFC (SDNN), calidad del sueño, estabilidad de la frecuencia respiratoria y estabilidad del estado de ánimo, cada una medida frente a tu base personal. Los pesos se renormalizan según los componentes que tus datos sustentan. Un indicador de bienestar, no una puntuación de recuperación ni clínica.",
+          "method": "Una mezcla de 0–100 de desviación de la frecuencia cardíaca en reposo, desviación de la VFC, calidad del sueño, estabilidad de la frecuencia respiratoria y estabilidad del estado de ánimo, cada una medida frente a tu base personal. Los pesos se renormalizan según los componentes que tus datos sustentan. Un indicador de bienestar, no una puntuación de recuperación ni clínica.",
           "component": {
             "rhr": "Frecuencia cardíaca en reposo",
-            "hrv": "VFC (SDNN)",
+            "hrv": "VFC",
             "sleep": "Sueño",
             "respiratory": "Frecuencia respiratoria",
             "mood": "Estabilidad del ánimo"
@@ -10841,8 +10840,7 @@
     "customize": "Personalizar laboratorio",
     "localOcr": {
       "heading": "Leer escaneos en este dispositivo",
-      "description": "Lee la foto en tu dispositivo y envía solo el texto extraído a tu proveedor de IA, así que sigue necesitando uno.",
-      "detail": "Solo hace falta si tu modelo de IA no puede leer imágenes; un modelo que sí puede lee el escaneo sin esto. Menos preciso: revisa cada valor antes de guardar."
+      "description": "Lee la foto en tu dispositivo y envía solo el texto a tu proveedor de IA."
     },
     "sort": {
       "heading": "Orden",
@@ -13224,7 +13222,7 @@
       "estimated": "En {days} de estos días la energía en reposo es una estimación a partir de tu peso, altura, edad y sexo (Mifflin-St Jeor), porque no llegó ninguna lectura.",
       "needsProfile": "Tu ingesta está aquí, pero no llegó energía en reposo. Añade tu altura, fecha de nacimiento y sexo al perfil, con una lectura de peso, y el balance se estimará.",
       "needsExpenditure": "Tu ingesta está aquí, pero no llegó energía activa en los mismos días, así que aún no hay balance que mostrar.",
-      "needsFinishedDay": "Por ahora solo hay ingesta de hoy. El balance empieza mañana."
+      "needsFinishedDay": "El balance empieza mañana."
     },
     "meals": {
       "title": "Comidas",
