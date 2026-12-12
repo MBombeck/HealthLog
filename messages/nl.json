@@ -913,11 +913,7 @@
     "staleHintMonthsFew": "Laatste meting {count} maanden geleden",
     "recentWorkouts": {
       "title": "Recente trainingen",
-      "viewAll": "Alles bekijken",
-      "empty": {
-        "title": "Nog geen trainingen",
-        "cta": "Koppel een gegevensbron in Instellingen om hier trainingen te zien."
-      }
+      "viewAll": "Alles bekijken"
     },
     "metric": {
       "title": {
@@ -2976,7 +2972,6 @@
     "needMoreDistinctDaysTitle": "Meer verschillende dagen nodig",
     "needMoreDistinctDaysDescription": "Leg op meer dagen metingen vast om de trendlijn te ontgrendelen.",
     "noDataInRangeTitle": "Geen gegevens in deze periode",
-    "noDataInRangeDescription": "Er vallen geen metingen binnen de geselecteerde periode. Kies een andere periode of leg een nieuwe meting vast.",
     "errorTitle": "Gegevens kunnen niet worden geladen",
     "loadErrorTitle": "Grafiek kan niet worden geladen",
     "loadErrorReload": "Opnieuw laden",
@@ -3020,7 +3015,6 @@
       "complianceHeatmap": "Heatmap van therapietrouw van {start} tot {end}, {days} actieve dagen.",
       "complianceHeatmapEmpty": "Heatmap van therapietrouw, nog geen actieve dagen."
     },
-    "medicationsEmptyAction": "Medicijn toevoegen",
     "rangeLabel": "Periode"
   },
   "chart": {
@@ -3264,9 +3258,6 @@
       "cardioLinkCta": "VO₂max openen"
     },
     "trendAnnotation": {
-      "emptyBp": "Wachten op meer gegevens om deze trend toe te lichten.",
-      "emptyWeight": "Wachten op meer gegevens om deze trend toe te lichten.",
-      "emptyMood": "Wachten op meer gegevens om deze trend toe te lichten.",
       "confidenceHigh": "Hoge betrouwbaarheid",
       "confidenceModerate": "Gemiddelde betrouwbaarheid",
       "confidenceLow": "Lage betrouwbaarheid",
@@ -3783,8 +3774,7 @@
       "chartTitle": "Hartslagvariabiliteit",
       "emptyState": {
         "title": "Nog geen HRV-metingen"
-      },
-      "coachPrefill": "Ik heb nog geen HRV-gegevens vastgelegd. Wat zegt hartslagvariabiliteit me, en hoe leg ik die vast?"
+      }
     },
     "restingHr": {
       "title": "Rusthartslag",
@@ -3792,8 +3782,7 @@
       "chartTitle": "Rusthartslag",
       "emptyState": {
         "title": "Nog geen rusthartslag"
-      },
-      "coachPrefill": "Ik heb nog geen rusthartslag vastgelegd. Waarom verschilt de dagelijkse rustwaarde van een losse hartslagmeting, en hoe kan ik die verbeteren?"
+      }
     },
     "oxygenSaturation": {
       "title": "Zuurstofsaturatie",
@@ -3801,8 +3790,7 @@
       "chartTitle": "Zuurstofsaturatie",
       "emptyState": {
         "title": "Nog geen SpO₂-metingen"
-      },
-      "coachPrefill": "Ik heb nog geen zuurstofsaturatie vastgelegd. Wat zegt SpO₂ me, en naar welk bereik moet ik streven?"
+      }
     },
     "bodyTemperature": {
       "title": "Lichaamstemperatuur",
@@ -3811,8 +3799,7 @@
       "emptyState": {
         "title": "Nog geen lichaamstemperatuur",
         "cta": "Lichaamstemperatuur vastleggen"
-      },
-      "coachPrefill": "Ik heb nog geen lichaamstemperatuur vastgelegd. Wat is het gezonde bereik, en wat moet ik doen als die afwijkt?"
+      }
     },
     "steps": {
       "title": "Stappen",
@@ -3820,8 +3807,7 @@
       "chartTitle": "Stappen per dag",
       "emptyState": {
         "title": "Nog geen stappengegevens"
-      },
-      "coachPrefill": "Ik heb nog geen stappen vastgelegd. Wat is een redelijk dagelijks stappendoel, en hoe helpt meer lopen mijn gezondheid?"
+      }
     },
     "activeEnergy": {
       "title": "Actieve energie",
@@ -3829,8 +3815,7 @@
       "chartTitle": "Actieve energie",
       "emptyState": {
         "title": "Nog geen gegevens over actieve energie"
-      },
-      "coachPrefill": "Ik heb nog geen actieve energie vastgelegd. Wat is een redelijk dagdoel, en hoe verhoudt het zich tot het totale aantal calorieën?"
+      }
     },
     "subPage": {
       "loadError": "Deze meetwaarde kan nu niet worden geladen.",
@@ -3924,8 +3909,7 @@
       "valuesBack": "Terug naar inzichten",
       "valuesBackToMetric": "Terug naar {metric}",
       "scoresBack": "Terug naar inzichten",
-      "ecgDescription": "Eenkanaals-ECG-opnamen van je apparaat, elk met de eigen uitslag van het apparaat.",
-      "emptyCoachPrefill": "{metric}: ik heb hier nog niets vastgelegd. Wat zegt deze waarde over mijn gezondheid, en hoe verbeter ik die?"
+      "ecgDescription": "Eenkanaals-ECG-opnamen van je apparaat, elk met de eigen uitslag van het apparaat."
     },
     "units": {
       "steps": "stappen",
@@ -4051,28 +4035,23 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Nog geen bloeddrukmetingen",
-        "cta": "Bloeddruk vastleggen",
-        "coachPrefill": "Ik heb nog geen bloeddruk vastgelegd. Waarom is die belangrijk, en wat moet ik weten voordat ik begin?"
+        "cta": "Bloeddruk vastleggen"
       },
       "weight": {
         "title": "Nog geen gewichtsmetingen",
-        "cta": "Gewicht vastleggen",
-        "coachPrefill": "Ik heb nog geen gewicht vastgelegd. Waarom is dat belangrijk, en wat moet ik weten voordat ik het ga bijhouden?"
+        "cta": "Gewicht vastleggen"
       },
       "pulse": {
         "title": "Nog geen hartslagmetingen",
-        "cta": "Hartslag vastleggen",
-        "coachPrefill": "Ik heb nog geen rusthartslag vastgelegd. Waarom is die belangrijk, en wat moet ik weten voordat ik begin?"
+        "cta": "Hartslag vastleggen"
       },
       "bmi": {
         "title": "BMI nog niet berekend",
-        "cta": "Gewicht vastleggen",
-        "coachPrefill": "Ik heb nog geen gewicht vastgelegd. Waarom is BMI belangrijk voor mij, en wat moet ik weten voordat ik het ga bijhouden?"
+        "cta": "Gewicht vastleggen"
       },
       "mood": {
         "title": "Nog geen stemmingsregistraties",
-        "cta": "Stemming vastleggen",
-        "coachPrefill": "Ik heb nog geen stemming vastgelegd. Waarom is stemming bijhouden belangrijk, en hoe begin ik?"
+        "cta": "Stemming vastleggen"
       },
       "medication": {
         "title": "Nog geen medicatie ingesteld",
@@ -4080,8 +4059,7 @@
       },
       "sleep": {
         "title": "Nog geen slaapregistraties",
-        "cta": "Bron koppelen",
-        "coachPrefill": "Ik heb nog geen slaapgegevens. Waarom is slaap bijhouden belangrijk, en wat moet ik weten voordat ik een bron koppel?"
+        "cta": "Bron koppelen"
       }
     },
     "navWorkouts": "Trainingen",
@@ -4793,8 +4771,7 @@
         "outOf": "/100",
         "contributorsLabel": "Bijdragende factoren",
         "contributorValue": "{value}, weging {weight}%",
-        "contributorMissing": "geen gegevens",
-        "insufficient": "Nog niet genoeg gegevens om dit te scoren. Blijf bijhouden, dan verschijnt het hier."
+        "contributorMissing": "geen gegevens"
       },
       "composite": {
         "SLEEP_SCORE": {
@@ -4956,8 +4933,7 @@
       "chartTitle": "Valpartijen per dag",
       "emptyState": {
         "title": "Nog geen valgegevens"
-      },
-      "coachPrefill": "Ik heb nog geen valgegevens vastgelegd. Wat zegt deze waarde over mijn gezondheid, en hoe verklein ik mijn valrisico?"
+      }
     },
     "navFalls": "Valpartijen",
     "sixMinuteWalk": {
@@ -5066,8 +5042,6 @@
       "title": "Herstel",
       "description": "Hoe goed je lichaam zich heeft hersteld: de signalen voor herstel, belasting en trainingsbelasting die je wearable 's nachts vastlegt.",
       "emptyTitle": "Nog geen herstelgegevens",
-      "empty": "Deze pagina vult zich met de metingen voor opladen, belasting en trainingsbelasting van WHOOP of Polar en met het veerkrachtniveau van Oura.",
-      "emptyAction": "Integraties openen",
       "emptyOuraNoResilience": "Oura is verbonden, en het veerkrachtniveau verschijnt hier zodra Oura er een levert.",
       "emptyOuraPermission": "Het veerkrachtniveau van Oura heeft toestemming voor stressgegevens nodig, dus verbind Oura één keer opnieuw onder Integraties en sta die toe.",
       "loadError": "Je herstelwaarden konden niet worden geladen."
@@ -5142,8 +5116,7 @@
       "emptyState": {
         "title": "Nog geen knijpkracht",
         "cta": "Knijpkracht vastleggen"
-      },
-      "coachPrefill": "Ik heb nog geen knijpkracht vastgelegd. Wat zegt die over de gezondheid van mijn spieren, en hoe meet en verbeter ik die?"
+      }
     },
     "pain": {
       "title": "Pijn (0-10)",
@@ -5152,8 +5125,7 @@
       "emptyState": {
         "title": "Nog geen pijnscores",
         "cta": "Pijnscore vastleggen"
-      },
-      "coachPrefill": "Ik heb nog geen pijnscores vastgelegd. Hoe houd ik pijn het beste bij op de schaal van 0–10, en wat telt als een betekenisvolle verandering?"
+      }
     },
     "waist": {
       "title": "Tailleomtrek",
@@ -5162,8 +5134,7 @@
       "emptyState": {
         "title": "Nog geen taillemetingen",
         "cta": "Tailleomtrek vastleggen"
-      },
-      "coachPrefill": "Ik heb nog geen taillemetingen vastgelegd. Hoe meet ik mijn taille correct, en wat betekent het getal voor mijn gezondheid?"
+      }
     },
     "waistToHeight": {
       "title": "Taille-lengteverhouding",
@@ -5172,8 +5143,7 @@
       "emptyState": {
         "title": "Nog geen taille-lengteverhouding",
         "cta": "Taille-lengteverhouding vastleggen"
-      },
-      "coachPrefill": "Ik heb nog geen taille-lengteverhouding vastgelegd. Waarom is het een nuttig getal, en hoe houd ik het onder 0,5?"
+      }
     },
     "ecg": {
       "sectionTitle": "ECG-opnamen",
@@ -5249,12 +5219,6 @@
       "action": "AI instellen",
       "dismiss": "Niet nu"
     },
-    "bmiHeight": {
-      "coachPrefill": "Ik heb mijn lengte nog niet ingesteld. Waarom is BMI belangrijk, en wat moet ik weten voordat ik het instel?"
-    },
-    "medicationsEmpty": {
-      "coachPrefill": "Ik heb nog geen medicatie toegevoegd. Wat moet ik weten voordat ik hier begin met het bijhouden van mijn medicatietrouw?"
-    },
     "bpTimeOfDay": {
       "title": "Per moment van de dag",
       "part": {
@@ -5264,9 +5228,7 @@
       },
       "filterAll": "Hele dag",
       "filterLabel": "Tonen in de grafiek",
-      "notEnough": "Te weinig metingen",
       "hourRange": "{start}–{end}",
-      "emptyTitle": "Geen volledige metingen in deze periode",
       "error": "De gemiddelden per moment van de dag konden niet worden geladen.",
       "chartTitle": {
         "morning": "Bloeddruk 's ochtends",
@@ -5740,7 +5702,6 @@
         "saveError": "Opslaan van de bronprioriteit is mislukt.",
         "resetSuccess": "Bronprioriteit teruggezet naar standaard",
         "perMetricToggle": "Afwijkingen per meetwaarde ({count})",
-        "perMetricEmpty": "Geen afwijkingen per meetwaarde ingesteld. Elke meetwaarde gebruikt de algemene rangorde hierboven.",
         "resetMetric": "Herstellen",
         "deviceTypeToggle": "Prioriteit per apparaattype ({count})",
         "deviceTypeDefault": "Standaardrangorde apparaattypen",
@@ -5804,8 +5765,7 @@
           "latest": "{amount} {unit} op {date}",
           "daysWithData": "{count} van {days, plural, one {# dag} other {# dagen}}",
           "moduleHintLink": "Modules beheren"
-        },
-        "noneInUse": "Nog geen bron om te rangschikken. Koppel er een onder Koppelingen of leg een waarde vast."
+        }
       },
       "ai": {
         "title": "AI-provider"
@@ -6318,7 +6278,6 @@
         "home": {
           "title": "Thuislocaties",
           "description": "Een grove locatie op stadsniveau, nooit een exact spoor. Weer en daglicht worden voor deze plaats opgehaald op dagen waarvoor geen locatieperiode geldt, vanaf de datum waarop je de locatie instelt.",
-          "none": "Nog geen thuislocatie opgeslagen.",
           "activeSince": "Actief sinds {date}",
           "activate": "Activeren",
           "activated": "Actieve thuislocatie gewisseld",
@@ -6333,7 +6292,6 @@
         "travel": {
           "title": "Locatieperiodes",
           "description": "Voeg een plaats en een datumbereik toe, zoals een reis of een periode uit het verleden. De periode vervangt je thuislocatie voor de dagen die ze omvat, zodat het weer overeenkomt met waar je echt was. Zo corrigeer je het verleden.",
-          "none": "Nog geen locatieperiodes.",
           "add": "{label} toevoegen",
           "remove": "Locatieperiode verwijderen",
           "removeConfirmTitle": "Deze reis verwijderen?",
@@ -6373,7 +6331,6 @@
           "countsFor": "{pillar} laten meetellen voor de score"
         },
         "state": {
-          "waiting": "Geselecteerd, wacht op gegevens",
           "crisis": "Telt niet mee na je laatste check-in. Je selectie is in orde.",
           "readFailed": "Deze pijler kon bij de laatste berekening niet worden gelezen."
         },
@@ -6511,7 +6468,6 @@
       "continueToProvider": "Verder naar inloggen"
     },
     "passkeyName": "Naam",
-    "noPasskeys": "Geen passkeys geregistreerd.",
     "addPasskey": "Passkey toevoegen",
     "passkeyRegistrationFailed": "Registratie van passkey mislukt",
     "passkeyRegistrationCancelled": "Registratie van passkey geannuleerd",
@@ -6711,7 +6667,6 @@
       "testReasonUnreachable": "Kan de AI-provider niet bereiken.",
       "coachMemory": {
         "title": "Wat de Coach onthoudt",
-        "empty": "Nog niets onthouden.",
         "learnedPrefix": "onthouden {when}",
         "categoryPreference": "Voorkeuren",
         "categoryCondition": "Aandoeningen",
@@ -6738,7 +6693,6 @@
       "coachReminders": {
         "title": "Je herinneringen",
         "description": "Dingen waarvan je de Coach hebt gevraagd ze later terug te laten komen.",
-        "empty": "Nog geen herinneringen.",
         "loadError": "Je herinneringen konden niet worden geladen.",
         "dueHeading": "Nu aan de beurt",
         "allHeading": "Opgeslagen",
@@ -7164,7 +7118,6 @@
     "tokenTableCreated": "Aangemaakt",
     "tokenTableLastUsed": "Laatst gebruikt",
     "tokenTableActions": "Acties",
-    "noActiveTokens": "Geen actieve tokens.",
     "tokenNeverUsed": "Nooit",
     "dangerZone": "Alle gegevens verwijderen",
     "dangerZoneDescription": "Wist alle gezondheidsgegevens; je account blijft.",
@@ -7500,7 +7453,6 @@
       "keys": {
         "title": "Beveiligingssleutels",
         "description": "Registreer een hardware- of platformbeveiligingssleutel als tweede factor.",
-        "empty": "Nog geen beveiligingssleutels geregistreerd.",
         "add": "Beveiligingssleutel toevoegen",
         "addFailed": "De beveiligingssleutel kon niet worden geregistreerd.",
         "rename": "Naam wijzigen",
@@ -7628,7 +7580,6 @@
       "tokensTitle": "Connectortokens",
       "writeScopeToggleLabel": "Vastleggen toestaan (health:write)",
       "connectionsTitle": "Gekoppelde assistenten",
-      "noConnections": "Geen gekoppelde assistenten.",
       "connectionLastUsed": "Laatst gebruikt",
       "connectionRevoke": "Ontkoppelen",
       "connectionRevokeDescription": "Hiermee beëindig je de toegang van de assistent direct en kan die de toegang niet meer vernieuwen. Om opnieuw te koppelen moet de assistent opnieuw worden geautoriseerd.",
@@ -9735,8 +9686,7 @@
     },
     "dashboardCard": {
       "title": "Recent ontgrendeld",
-      "viewAll": "Alles bekijken",
-      "empty": "Nog geen prestaties. Blijf vastleggen om je eerste te ontgrendelen."
+      "viewAll": "Alles bekijken"
     }
   },
   "notifications": {
@@ -10811,10 +10761,6 @@
     },
     "manage": {
       "empty": "Nog geen herinneringen om aan te passen."
-    },
-    "dashboard": {
-      "empty": "Geen aankomende controleherinneringen.",
-      "openLink": "Controles openen"
     },
     "showMeasurements": "Metingen tonen",
     "loadError": "Je herinneringen konden niet worden geladen.",
@@ -12177,7 +12123,6 @@
       "fill": "Invullen",
       "history": "Geschiedenis",
       "lastTaken": "Laatst ingevuld",
-      "neverTaken": "Nog niet ingevuld",
       "questions": "{count, plural, one {# vraag} other {# vragen}}"
     }
   },
@@ -12202,7 +12147,6 @@
       "smokingLabel": "Rookstatus",
       "alcoholLabel": "Alcoholgebruik",
       "shiftLabel": "Werkrooster",
-      "notRecorded": "Niet vastgelegd",
       "remove": "{kind} verwijderen",
       "values": {
         "SMOKING_STATUS": {
@@ -13729,7 +13673,6 @@
     },
     "given": {
       "title": "Wie mijn dossier kan openen",
-      "emptyTitle": "Niemand anders kan je dossier openen",
       "loadError": "De lijst kon niet worden geladen.",
       "revoke": "Toegang beëindigen",
       "withdrawInvite": "Intrekken",
@@ -13741,7 +13684,6 @@
     },
     "received": {
       "title": "Dossiers die ik kan openen",
-      "emptyTitle": "Niemand heeft een dossier met je gedeeld",
       "loadError": "De lijst kon niet worden geladen.",
       "accept": "Accepteren",
       "accepting": "Accepteren…",
@@ -13755,7 +13697,6 @@
     },
     "activity": {
       "title": "Wanneer mijn dossier is geopend",
-      "emptyTitle": "Niemand heeft je dossier geopend",
       "loadError": "De activiteit kon niet worden geladen.",
       "opened": "{name} heeft je dossier {count}× geopend",
       "acted": "{name} heeft iets gewijzigd in je dossier",
@@ -13765,7 +13706,6 @@
       "title": "Activiteit in het profiel van {name}",
       "hint": "Wie wat deed in dit profiel: de wijzigingen van elke verzorger, die van jou inbegrepen.",
       "action": "Activiteit tonen",
-      "emptyTitle": "Nog niets vastgelegd",
       "you": "Jij",
       "opened": "{name} opende het profiel {count}×",
       "acted": "{name} heeft iets gewijzigd in het profiel",
@@ -15104,7 +15044,6 @@
     "compareTitle": "Twee bronnen vergelijken",
     "range": "Periode",
     "rangeDays": "{days, plural, one {# dag} other {# dagen}}",
-    "compareNeedsTwo": "In deze periode heeft maar één bron waarden van deze meting.",
     "side": {
       "a": "Eerste bron",
       "b": "Tweede bron"

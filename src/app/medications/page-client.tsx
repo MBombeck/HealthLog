@@ -466,8 +466,7 @@ export default function MedicationsPageClient() {
         titleAccessory={<ComplianceInfoTip />}
         actions={
           <>
-            {/* #316 — only while TWO or more doses are due (one is the
-              card's own tap); outline, so Add keeps the lead. */}
+            {/* #316: only with two or more doses due; outline, Add leads. */}
             {canAddMedication && dueMeds.length >= 2 && (
               <Button
                 variant="outline"

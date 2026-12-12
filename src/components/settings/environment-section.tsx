@@ -138,9 +138,7 @@ export function EnvironmentSection() {
   const fmt = useFormatters();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  // Date defaults are the user's own days. The UTC day was tomorrow for
-  // anyone east of UTC in the small hours and yesterday west of it in the
-  // evening.
+  // Date defaults are the user's own days, not the UTC day.
   const tz = validTimezoneOr(
     user?.timezone ?? detectBrowserTimezone(),
     DEFAULT_TIMEZONE,
@@ -345,12 +343,7 @@ export function EnvironmentSection() {
                 </li>
               ))}
             </ul>
-          ) : (
-            <EmptyState
-              variant="plain"
-              title={t("settings.sections.environment.travel.none")}
-            />
-          )}
+          ) : null}
 
           <form
             className="flex gap-2"

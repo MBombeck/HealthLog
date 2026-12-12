@@ -913,11 +913,7 @@
     "staleHintMonthsFew": "마지막 측정값 {count}개월 전",
     "recentWorkouts": {
       "title": "최근 운동",
-      "viewAll": "전체 보기",
-      "empty": {
-        "title": "운동 기록이 없어요",
-        "cta": "설정에서 데이터 소스를 연결하면 운동이 여기에 보여요."
-      }
+      "viewAll": "전체 보기"
     },
     "metric": {
       "title": {
@@ -2966,7 +2962,6 @@
     "needMoreDistinctDaysTitle": "서로 다른 날짜가 더 필요해요",
     "needMoreDistinctDaysDescription": "여러 날에 걸쳐 기록하면 추세선이 열려요.",
     "noDataInRangeTitle": "이 기간에 데이터가 없어요",
-    "noDataInRangeDescription": "선택한 기간에 들어가는 측정이 없어요. 기간을 바꾸거나 새로 측정을 기록해 주세요.",
     "errorTitle": "데이터를 불러오지 못했어요",
     "loadErrorTitle": "차트를 불러오지 못했어요",
     "loadErrorReload": "다시 불러오기",
@@ -3020,7 +3015,6 @@
     "days90Title": "최근 90일",
     "daysAllLabel": "전체",
     "daysAllTitle": "전체 기간",
-    "medicationsEmptyAction": "약 추가하기",
     "rangeLabel": "기간"
   },
   "chart": {
@@ -3264,9 +3258,6 @@
       "cardioLinkCta": "VO₂ max 열기"
     },
     "trendAnnotation": {
-      "emptyBp": "이 추이에 설명을 붙이려면 데이터가 더 필요해요.",
-      "emptyWeight": "이 추이에 설명을 붙이려면 데이터가 더 필요해요.",
-      "emptyMood": "이 추이에 설명을 붙이려면 데이터가 더 필요해요.",
       "confidenceHigh": "신뢰도 높음",
       "confidenceModerate": "신뢰도 보통",
       "confidenceLow": "신뢰도 낮음",
@@ -3783,8 +3774,7 @@
       "chartTitle": "심박변이도",
       "emptyState": {
         "title": "아직 심박변이도 기록이 없어요"
-      },
-      "coachPrefill": "아직 심박변이도 데이터를 기록한 적이 없어요. 심박변이도는 무엇을 알려주고, 어떻게 측정하나요?"
+      }
     },
     "restingHr": {
       "title": "안정 시 심박수",
@@ -3792,8 +3782,7 @@
       "chartTitle": "안정 시 심박수",
       "emptyState": {
         "title": "아직 안정 시 심박수가 없어요"
-      },
-      "coachPrefill": "아직 안정 시 심박수를 기록한 적이 없어요. 하루 안정 시 값이 단발 맥박과 왜 다른가요? 어떻게 개선하나요?"
+      }
     },
     "oxygenSaturation": {
       "title": "산소포화도",
@@ -3801,8 +3790,7 @@
       "chartTitle": "산소포화도",
       "emptyState": {
         "title": "아직 SpO₂ 기록이 없어요"
-      },
-      "coachPrefill": "아직 산소포화도를 기록한 적이 없어요. SpO₂는 무엇을 알려주고, 어느 범위를 목표로 해야 하나요?"
+      }
     },
     "bodyTemperature": {
       "title": "체온",
@@ -3811,8 +3799,7 @@
       "emptyState": {
         "title": "아직 체온 기록이 없어요",
         "cta": "체온 기록"
-      },
-      "coachPrefill": "아직 체온을 기록한 적이 없어요. 건강한 범위는 어느 정도이고, 벗어나면 어떻게 해야 하나요?"
+      }
     },
     "steps": {
       "title": "걸음 수",
@@ -3820,8 +3807,7 @@
       "chartTitle": "하루 걸음 수",
       "emptyState": {
         "title": "아직 걸음 수 데이터가 없어요"
-      },
-      "coachPrefill": "아직 걸음 수를 기록한 적이 없어요. 적당한 하루 걸음 목표는 얼마이고, 더 많이 걸으면 건강에 어떻게 도움이 되나요?"
+      }
     },
     "activeEnergy": {
       "title": "활동 에너지",
@@ -3829,8 +3815,7 @@
       "chartTitle": "활동 에너지",
       "emptyState": {
         "title": "아직 활동 에너지 데이터가 없어요"
-      },
-      "coachPrefill": "아직 활동 에너지를 기록한 적이 없어요. 적당한 하루 목표는 얼마이고, 총 칼로리와는 어떻게 비교되나요?"
+      }
     },
     "subPage": {
       "loadError": "지금은 이 지표를 불러오지 못했어요.",
@@ -3924,8 +3909,7 @@
       "valuesBack": "인사이트로 돌아가기",
       "valuesBackToMetric": "돌아가기: {metric}",
       "scoresBack": "인사이트로 돌아가기",
-      "ecgDescription": "기기에서 기록한 단일 유도 ECG로, 각각 기기가 낸 결과가 함께 있어요.",
-      "emptyCoachPrefill": "{metric}: 아직 여기에 기록한 게 없어요. 이 지표는 내 건강에 대해 무엇을 알려주고, 어떻게 개선하나요?"
+      "ecgDescription": "기기에서 기록한 단일 유도 ECG로, 각각 기기가 낸 결과가 함께 있어요."
     },
     "units": {
       "steps": "걸음",
@@ -4051,28 +4035,23 @@
     "emptyState": {
       "bloodPressure": {
         "title": "아직 혈압 기록이 없어요",
-        "cta": "혈압 기록",
-        "coachPrefill": "아직 혈압을 기록한 적이 없어요. 혈압이 왜 중요하고, 시작하기 전에 무엇을 알아야 하나요?"
+        "cta": "혈압 기록"
       },
       "weight": {
         "title": "아직 체중 기록이 없어요",
-        "cta": "체중 기록",
-        "coachPrefill": "아직 체중을 기록한 적이 없어요. 체중이 왜 중요하고, 기록을 시작하기 전에 무엇을 알아야 하나요?"
+        "cta": "체중 기록"
       },
       "pulse": {
         "title": "아직 맥박 기록이 없어요",
-        "cta": "맥박 기록",
-        "coachPrefill": "아직 안정 시 맥박을 기록한 적이 없어요. 맥박이 왜 중요하고, 시작하기 전에 무엇을 알아야 하나요?"
+        "cta": "맥박 기록"
       },
       "bmi": {
         "title": "아직 BMI를 계산하지 못했어요",
-        "cta": "체중 기록",
-        "coachPrefill": "아직 체중을 기록한 적이 없어요. BMI가 내게 왜 중요하고, 기록을 시작하기 전에 무엇을 알아야 하나요?"
+        "cta": "체중 기록"
       },
       "mood": {
         "title": "아직 기분 기록이 없어요",
-        "cta": "기분 기록",
-        "coachPrefill": "아직 기분을 기록한 적이 없어요. 기분 기록이 왜 중요하고, 어떻게 시작하면 좋을까요?"
+        "cta": "기분 기록"
       },
       "medication": {
         "title": "아직 등록한 약이 없어요",
@@ -4080,8 +4059,7 @@
       },
       "sleep": {
         "title": "아직 수면 기록이 없어요",
-        "cta": "소스 연결",
-        "coachPrefill": "아직 수면 데이터가 없어요. 수면 기록이 왜 중요하고, 데이터 소스를 연결하기 전에 무엇을 알아야 하나요?"
+        "cta": "소스 연결"
       }
     },
     "navWorkouts": "운동",
@@ -4793,8 +4771,7 @@
         "outOf": "/100",
         "contributorsLabel": "구성 요소",
         "contributorValue": "{value}, 가중치 {weight}%",
-        "contributorMissing": "데이터 없음",
-        "insufficient": "아직 점수를 낼 데이터가 부족해요. 계속 기록하면 여기에 표시돼요."
+        "contributorMissing": "데이터 없음"
       },
       "composite": {
         "SLEEP_SCORE": {
@@ -4956,8 +4933,7 @@
       "chartTitle": "일별 낙상",
       "emptyState": {
         "title": "아직 낙상 데이터가 없어요"
-      },
-      "coachPrefill": "아직 낙상 데이터를 기록한 적이 없어요. 이 지표는 내 건강에 대해 무엇을 알려주고, 낙상 위험은 어떻게 줄이나요?"
+      }
     },
     "navFalls": "낙상",
     "sixMinuteWalk": {
@@ -5066,10 +5042,8 @@
       "title": "회복",
       "description": "몸이 얼마나 회복했는지: 웨어러블이 밤사이 기록한 회복·부하 신호예요.",
       "emptyTitle": "아직 회복 데이터가 없어요",
-      "empty": "이 페이지에는 WHOOP 또는 Polar의 회복, 부하, 훈련 부하 값과 Oura의 회복탄력성 수준이 표시돼요.",
       "emptyOuraPermission": "Oura의 회복탄력성 수준에는 스트레스 데이터 권한이 필요하니, 연동에서 Oura를 한 번 다시 연결하고 허용해 주세요.",
       "emptyOuraNoResilience": "Oura가 연결되어 있으며, Oura가 회복탄력성 수준을 제공하는 즉시 여기에 표시돼요.",
-      "emptyAction": "통합 열기",
       "loadError": "회복 값을 불러오지 못했어요."
     },
     "bodyTempDeviation": {
@@ -5142,8 +5116,7 @@
       "emptyState": {
         "title": "아직 악력 기록이 없어요",
         "cta": "악력 기록"
-      },
-      "coachPrefill": "아직 악력을 기록한 적이 없어요. 악력은 내 근육 건강에 대해 무엇을 알려주고, 어떻게 재고 어떻게 키우나요?"
+      }
     },
     "pain": {
       "title": "통증 (0-10)",
@@ -5152,8 +5125,7 @@
       "emptyState": {
         "title": "아직 통증 점수가 없어요",
         "cta": "통증 점수 기록"
-      },
-      "coachPrefill": "아직 통증 점수를 기록한 적이 없어요. 0–10 척도로 통증을 어떻게 기록해야 하고, 어느 정도가 의미 있는 변화인가요?"
+      }
     },
     "waist": {
       "title": "허리둘레",
@@ -5162,8 +5134,7 @@
       "emptyState": {
         "title": "아직 허리둘레 측정값이 없어요",
         "cta": "허리둘레 기록"
-      },
-      "coachPrefill": "아직 허리둘레를 기록한 적이 없어요. 허리둘레는 어떻게 정확히 재고, 그 숫자가 건강에 어떤 의미인가요?"
+      }
     },
     "waistToHeight": {
       "title": "허리-키 비율",
@@ -5172,8 +5143,7 @@
       "emptyState": {
         "title": "아직 허리-키 비율이 없어요",
         "cta": "허리-키 비율 기록"
-      },
-      "coachPrefill": "아직 허리-키 비율을 기록한 적이 없어요. 이 숫자가 왜 유용하고, 어떻게 0.5 미만으로 유지하나요?"
+      }
     },
     "ecg": {
       "sectionTitle": "심전도 기록",
@@ -5249,12 +5219,6 @@
       "action": "AI 설정",
       "dismiss": "나중에"
     },
-    "bmiHeight": {
-      "coachPrefill": "아직 키를 입력하지 않았어요. BMI가 왜 중요하고, 입력하기 전에 무엇을 알아야 하나요?"
-    },
-    "medicationsEmpty": {
-      "coachPrefill": "아직 약을 추가하지 않았어요. 여기서 복약 순응도를 기록하기 전에 무엇을 알아야 하나요?"
-    },
     "bpTimeOfDay": {
       "title": "시간대별",
       "part": {
@@ -5264,9 +5228,7 @@
       },
       "filterAll": "하루 전체",
       "filterLabel": "차트에 표시",
-      "notEnough": "측정 횟수 부족",
       "hourRange": "{start}–{end}",
-      "emptyTitle": "이 기간에 완전한 측정이 없습니다",
       "error": "시간대별 평균을 불러오지 못했습니다.",
       "chartTitle": {
         "morning": "아침 혈압",
@@ -5740,7 +5702,6 @@
         "saveError": "소스 우선순위를 저장하지 못했어요.",
         "resetSuccess": "소스 우선순위를 기본값으로 되돌렸어요",
         "perMetricToggle": "지표별 재정의 ({count})",
-        "perMetricEmpty": "지표별 재정의가 없어요. 모든 지표가 위의 전체 순서를 써요.",
         "resetMetric": "되돌리기",
         "deviceTypeToggle": "기기 유형 우선순위 ({count})",
         "deviceTypeDefault": "기본 기기 유형 순서",
@@ -5804,8 +5765,7 @@
           "latest": "{date}에 {amount} {unit}",
           "daysWithData": "{days, plural, other {#일}} 중 {count}일",
           "moduleHintLink": "모듈 관리"
-        },
-        "noneInUse": "아직 순위를 정할 소스가 없어요. 연동에서 연결하거나 값을 기록해 보세요."
+        }
       },
       "ai": {
         "title": "AI 제공자"
@@ -6318,7 +6278,6 @@
         "home": {
           "title": "기본 위치 목록",
           "description": "도시 단위의 대략적인 위치예요. 정밀한 이동 경로는 저장하지 않아요. 설정한 날짜부터, 위치 기간이 적용되지 않는 날에는 이곳의 날씨와 일조 시간을 가져와요.",
-          "none": "아직 저장한 기본 위치가 없어요.",
           "activeSince": "{date}부터 사용 중",
           "activate": "사용하기",
           "activated": "사용 중인 위치를 바꿨어요",
@@ -6333,7 +6292,6 @@
         "travel": {
           "title": "위치 기간",
           "description": "장소와 기간을 추가하세요. 여행일 수도, 지난 기록의 한 구간일 수도 있어요. 해당 기간에는 기본 위치 대신 이 위치가 쓰여서 실제로 있던 곳의 날씨가 반영돼요. 지난 기록을 바로잡는 방법이에요.",
-          "none": "아직 위치 기간이 없어요.",
           "add": "{label} 추가",
           "remove": "위치 기간 삭제",
           "removeConfirmTitle": "이 여행을 삭제할까요?",
@@ -6373,7 +6331,6 @@
           "countsFor": "{pillar} 점수에 반영"
         },
         "state": {
-          "waiting": "선택됨, 데이터 기다리는 중",
           "crisis": "마지막 체크인 이후 점수에 넣지 않아요. 선택은 그대로 괜찮아요.",
           "readFailed": "지난번 계산에서 이 항목을 읽지 못했어요."
         },
@@ -6511,7 +6468,6 @@
       "continueToProvider": "로그인으로 계속"
     },
     "passkeyName": "이름",
-    "noPasskeys": "등록된 패스키가 없어요.",
     "addPasskey": "패스키 추가",
     "passkeyRegistrationFailed": "패스키 등록에 실패했어요",
     "passkeyRegistrationCancelled": "패스키 등록을 취소했어요",
@@ -6711,7 +6667,6 @@
       "testReasonUnreachable": "AI 제공자에 연결하지 못했어요.",
       "coachMemory": {
         "title": "코치가 기억하는 것",
-        "empty": "아직 기억한 내용이 없어요.",
         "learnedPrefix": "{when} 학습",
         "categoryPreference": "선호",
         "categoryCondition": "질환",
@@ -6738,7 +6693,6 @@
       "coachReminders": {
         "title": "내 알림",
         "description": "나중에 다시 알려 달라고 코치에게 부탁한 것들이에요.",
-        "empty": "아직 리마인더가 없어요.",
         "loadError": "알림을 불러오지 못했어요.",
         "dueHeading": "지금 알릴 것",
         "allHeading": "저장됨",
@@ -7164,7 +7118,6 @@
     "tokenTableCreated": "생성일",
     "tokenTableLastUsed": "마지막 사용",
     "tokenTableActions": "작업",
-    "noActiveTokens": "사용 중인 토큰이 없어요.",
     "tokenNeverUsed": "없음",
     "dangerZone": "모든 데이터 삭제",
     "dangerZoneDescription": "모든 건강 데이터를 지워요. 계정은 남아요.",
@@ -7500,7 +7453,6 @@
       "keys": {
         "title": "보안 키",
         "description": "하드웨어 또는 플랫폼 보안 키를 2단계 인증으로 등록하세요.",
-        "empty": "아직 등록한 보안 키가 없어요.",
         "add": "보안 키 추가",
         "addFailed": "보안 키를 등록하지 못했어요.",
         "rename": "이름 변경",
@@ -7628,7 +7580,6 @@
       "tokensTitle": "커넥터 토큰",
       "writeScopeToggleLabel": "기록 허용 (health:write)",
       "connectionsTitle": "연결된 어시스턴트",
-      "noConnections": "연결된 어시스턴트가 없어요.",
       "connectionLastUsed": "마지막 사용",
       "connectionRevoke": "연결 해제",
       "connectionRevokeDescription": "어시스턴트의 접근을 즉시 끊고 갱신도 막아요. 다시 연결하려면 승인을 새로 받아야 해요.",
@@ -9735,8 +9686,7 @@
     },
     "dashboardCard": {
       "title": "최근 달성",
-      "viewAll": "전체 보기",
-      "empty": "아직 업적이 없어요. 기록을 이어가 첫 업적을 달성해 보세요."
+      "viewAll": "전체 보기"
     }
   },
   "notifications": {
@@ -10811,10 +10761,6 @@
     },
     "manage": {
       "empty": "아직 설정할 알림이 없어요."
-    },
-    "dashboard": {
-      "empty": "예정된 건강검진 알림이 없어요.",
-      "openLink": "건강검진 열기"
     },
     "showMeasurements": "측정값 보기",
     "loadError": "알림을 불러오지 못했어요.",
@@ -12177,7 +12123,6 @@
       "fill": "작성하기",
       "history": "기록",
       "lastTaken": "마지막 작성",
-      "neverTaken": "아직 작성하지 않음",
       "questions": "{count, plural, other {#문항}}"
     }
   },
@@ -12202,7 +12147,6 @@
       "smokingLabel": "흡연 상태",
       "alcoholLabel": "음주 패턴",
       "shiftLabel": "근무 일정",
-      "notRecorded": "기록 없음",
       "remove": "삭제: {kind}",
       "values": {
         "SMOKING_STATUS": {
@@ -13729,7 +13673,6 @@
     },
     "given": {
       "title": "내 기록을 열 수 있는 사람",
-      "emptyTitle": "내 기록을 열 수 있는 사람이 없어요",
       "loadError": "목록을 불러오지 못했어요.",
       "revoke": "권한 종료",
       "withdrawInvite": "철회",
@@ -13741,7 +13684,6 @@
     },
     "received": {
       "title": "내가 열 수 있는 기록",
-      "emptyTitle": "나에게 기록을 공유한 사람이 없어요",
       "loadError": "목록을 불러오지 못했어요.",
       "accept": "수락",
       "accepting": "수락하는 중…",
@@ -13755,7 +13697,6 @@
     },
     "activity": {
       "title": "내 기록을 연 내역",
-      "emptyTitle": "내 기록을 연 사람이 없어요",
       "loadError": "활동 내역을 불러오지 못했어요.",
       "opened": "{name} 님이 내 기록을 {count}번 열었어요",
       "acted": "{name} 님이 내 기록을 수정했어요",
@@ -13765,7 +13706,6 @@
       "title": "{name}님 프로필의 활동",
       "hint": "이 프로필에서 누가 무엇을 했는지 보여줘요. 나를 포함한 모든 보호자의 변경이 나와요.",
       "action": "활동 보기",
-      "emptyTitle": "아직 기록된 것이 없어요",
       "you": "나",
       "opened": "{name}님이 프로필을 {count}번 열었어요",
       "acted": "{name}님이 프로필에서 무언가를 바꿨어요",
@@ -15104,7 +15044,6 @@
     "compareTitle": "두 소스 비교",
     "range": "기간",
     "rangeDays": "{days, plural, other {#일}}",
-    "compareNeedsTwo": "이 기간에는 한 소스에만 이 항목의 값이 있습니다.",
     "side": {
       "a": "첫 번째 소스",
       "b": "두 번째 소스"

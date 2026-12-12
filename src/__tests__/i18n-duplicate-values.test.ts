@@ -115,11 +115,6 @@ const KNOWN: string[][] = [
     "insights.deviceScores.description",
     "insights.subPage.explainer.recoveryPageBody",
   ],
-  [
-    "insights.trendAnnotation.emptyBp",
-    "insights.trendAnnotation.emptyMood",
-    "insights.trendAnnotation.emptyWeight",
-  ],
 ];
 
 /** Collapses every top-level `{…}` argument to one word. */

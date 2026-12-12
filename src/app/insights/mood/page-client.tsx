@@ -134,7 +134,6 @@ export default function InsightsMoodPageClient() {
               <Link href="/mood">{t("insights.emptyState.mood.cta")}</Link>
             </Button>
           }
-          coachPrefill={t("insights.emptyState.mood.coachPrefill")}
         />
       </SubPageShell>
     );

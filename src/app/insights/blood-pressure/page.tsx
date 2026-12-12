@@ -86,7 +86,6 @@ export default function InsightsBlutdruckPage() {
               </Link>
             </Button>
           }
-          coachPrefill={t("insights.emptyState.bloodPressure.coachPrefill")}
         />
       </SubPageShell>
     );

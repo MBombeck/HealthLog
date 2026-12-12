@@ -26,7 +26,6 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Badge } from "@/components/ui/badge";
 import { StatusChip } from "@/components/ui/status-chip";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -111,6 +110,8 @@ function McpConnectionsCard() {
   }
 
   const list = connections ?? [];
+  // No connected client: no card (`src/lib/data/shown.ts`).
+  if (!isError && !isLoading && list.length === 0) return null;
 
   return (
     <SettingsCard>
@@ -124,8 +125,6 @@ function McpConnectionsCard() {
           <QueryErrorCard error={error} onRetry={() => refetch()} />
         ) : isLoading ? (
           <Skeleton className="h-24 w-full rounded-lg" />
-        ) : list.length === 0 ? (
-          <EmptyState variant="plain" title={t("settings.mcp.noConnections")} />
         ) : (
           <ul className="divide-border/70 divide-y">
             {list.map((conn) => (
@@ -380,9 +379,7 @@ function McpTokensCard() {
             <QueryErrorCard error={error} onRetry={() => refetch()} />
           ) : isLoading ? (
             <Skeleton className="h-24 w-full rounded-lg" />
-          ) : activeTokens.length === 0 ? (
-            <EmptyState variant="plain" title={t("settings.noActiveTokens")} />
-          ) : (
+          ) : activeTokens.length === 0 ? null : (
             <ul className="divide-border/70 divide-y">
               {activeTokens.map((tok) => {
                 const isExpired =

@@ -18,6 +18,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+// The presence read is the picker's data floor; these tests are about the
+// picker itself, so a failed answer (which hides nothing) stands in.
+vi.mock("@/lib/queries/use-insights-presence", () => ({
+  useInsightsPresence: () => ({
+    data: undefined,
+    isPending: false,
+    isError: true,
+  }),
+}));
+
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
     user: { id: "u1", role: "USER" },

@@ -88,12 +88,20 @@ const BASE: GrantRow = {
   revokedBy: null,
 };
 
+const ACTIVITY_ONE = [
+  {
+    id: "a0",
+    actor: { id: "acct-1", username: "housemate", displayName: "Jo" },
+    action: "sharing.record.accessed",
+    accesses: 1,
+    createdAt: "2026-02-03T08:00:00.000Z",
+  },
+];
+
 describe("who can open my record", () => {
-  it("says so honestly when nobody can", () => {
+  it("renders no card when nobody can", () => {
     grantsRef.value = grantList();
-    const html = render(<GrantsGivenCard />);
-    expect(html).toContain("Nobody else can open your record");
-    expect(html).not.toContain('data-slot="grants-given-list"');
+    expect(render(<GrantsGivenCard />)).toBe("");
   });
 
   it("renders the state the server resolved, not one it worked out", () => {
@@ -203,8 +211,13 @@ describe("records I can open", () => {
 });
 
 describe("when my record was opened", () => {
-  it("leaves the retention window to Privacy > Retention", () => {
+  it("renders no card before anyone opened the record", () => {
     activityRef.value = { entries: [], retentionDays: 90, cap: null };
+    expect(render(<RecordActivityCard />)).toBe("");
+  });
+
+  it("leaves the retention window to Privacy > Retention", () => {
+    activityRef.value = { entries: ACTIVITY_ONE, retentionDays: 90, cap: null };
     const html = render(<RecordActivityCard />);
     expect(html).not.toContain('data-slot="record-activity-retention"');
     expect(html).not.toContain("last 90 days");
@@ -214,7 +227,7 @@ describe("when my record was opened", () => {
     // The completeness claim. The row cap bounds how many, and a list that stopped at its ceiling in silence
     // let the oldest visible line read as the beginning.
     activityRef.value = {
-      entries: [],
+      entries: ACTIVITY_ONE,
       retentionDays: 365,
       cap: { truncated: true, limit: 100 },
     };
@@ -225,7 +238,11 @@ describe("when my record was opened", () => {
     // And it is not an unconditional hedge: a caveat that is always on is one
     // people learn to skip, which would cost the sentence its meaning on the
     // one screen where it is true.
-    activityRef.value = { entries: [], retentionDays: 365, cap: null };
+    activityRef.value = {
+      entries: ACTIVITY_ONE,
+      retentionDays: 365,
+      cap: null,
+    };
     const whole = render(<RecordActivityCard />);
     expect(whole).not.toContain('data-slot="list-cap-notice"');
   });

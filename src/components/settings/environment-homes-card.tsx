@@ -150,12 +150,7 @@ export function EnvironmentHomesCard({
               />
             ))}
           </ul>
-        ) : (
-          <EmptyState
-            variant="plain"
-            title={t("settings.sections.environment.home.none")}
-          />
-        )}
+        ) : null}
         <form
           className="flex gap-2"
           onSubmit={(e) => {

@@ -77,7 +77,6 @@ export default function InsightsEcgPage() {
               </Link>
             </Button>
           }
-          coachPrefill={null}
         />
       </SubPageShell>
     );

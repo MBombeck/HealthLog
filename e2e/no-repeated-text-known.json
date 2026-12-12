@@ -10,17 +10,12 @@
     "/care/practitioners": ["Allgemeinmedizin und Innere Medizin"],
     "/coach": ["Building your typical range: 6 of 7 days"],
     "/insights/catalog": ["Connect a source"],
-    "/mental-wellbeing": ["Not filled in yet"],
     "/settings/advanced": ["Delete all data"],
     "/settings/anamnesis": ["Not answered yet"],
     "/settings/health-record": [
       "Apply Standard doctor report",
-      "State of mind",
-      "Bleeding after menopause",
-      "Sleep Condition Indicator (SCI)",
       "Nothing selected yet."
     ],
-    "/settings/privacy": ["Delete or reset"],
-    "/settings/score": ["Selected, waiting for data"]
+    "/settings/privacy": ["Delete or reset"]
   }
 }

@@ -913,11 +913,7 @@
     "staleHintMonthsFew": "Last reading {count} months ago",
     "recentWorkouts": {
       "title": "Recent workouts",
-      "viewAll": "View all",
-      "empty": {
-        "title": "No workouts yet",
-        "cta": "Connect a data source in Settings to see workouts here."
-      }
+      "viewAll": "View all"
     },
     "metric": {
       "title": {
@@ -2976,7 +2972,6 @@
     "needMoreDistinctDaysTitle": "More distinct days needed",
     "needMoreDistinctDaysDescription": "Log on more days to unlock the trend line.",
     "noDataInRangeTitle": "No data in this range",
-    "noDataInRangeDescription": "No measurements fall inside the selected range. Switch the range or log a new measurement.",
     "errorTitle": "Data could not be loaded",
     "loadErrorTitle": "Chart could not be loaded",
     "loadErrorReload": "Reload",
@@ -3020,7 +3015,6 @@
       "complianceHeatmap": "Medication compliance heatmap from {start} to {end}, {days} active days.",
       "complianceHeatmapEmpty": "Medication compliance heatmap, no active days yet."
     },
-    "medicationsEmptyAction": "Add a medication",
     "rangeLabel": "Time range"
   },
   "chart": {
@@ -3264,9 +3258,6 @@
       "cardioLinkCta": "Open VO₂ max"
     },
     "trendAnnotation": {
-      "emptyBp": "Awaiting more data to annotate this trend.",
-      "emptyWeight": "Awaiting more data to annotate this trend.",
-      "emptyMood": "Awaiting more data to annotate this trend.",
       "confidenceHigh": "High confidence",
       "confidenceModerate": "Moderate confidence",
       "confidenceLow": "Low confidence",
@@ -3783,8 +3774,7 @@
       "chartTitle": "Heart-rate variability",
       "emptyState": {
         "title": "No HRV samples yet"
-      },
-      "coachPrefill": "I haven't logged any HRV data yet. What does heart-rate variability tell me, and how do I capture it?"
+      }
     },
     "restingHr": {
       "title": "Resting heart rate",
@@ -3792,8 +3782,7 @@
       "chartTitle": "Resting heart rate",
       "emptyState": {
         "title": "No resting heart rate yet"
-      },
-      "coachPrefill": "I haven't logged any resting heart rate yet. Why is the daily resting value different from a spot pulse, and how do I improve it?"
+      }
     },
     "oxygenSaturation": {
       "title": "Oxygen saturation",
@@ -3801,8 +3790,7 @@
       "chartTitle": "Oxygen saturation",
       "emptyState": {
         "title": "No SpO₂ samples yet"
-      },
-      "coachPrefill": "I haven't logged any oxygen-saturation data yet. What does SpO₂ tell me, and what range should I aim for?"
+      }
     },
     "bodyTemperature": {
       "title": "Body temperature",
@@ -3811,8 +3799,7 @@
       "emptyState": {
         "title": "No body temperature yet",
         "cta": "Log body temperature"
-      },
-      "coachPrefill": "I haven't logged any body temperature yet. What's the healthy range, and what should I do if it drifts?"
+      }
     },
     "steps": {
       "title": "Steps",
@@ -3820,8 +3807,7 @@
       "chartTitle": "Steps per day",
       "emptyState": {
         "title": "No step data yet"
-      },
-      "coachPrefill": "I haven't logged any steps yet. What's a reasonable daily step target, and how does walking more help my health?"
+      }
     },
     "activeEnergy": {
       "title": "Active energy",
@@ -3829,8 +3815,7 @@
       "chartTitle": "Active energy",
       "emptyState": {
         "title": "No active-energy data yet"
-      },
-      "coachPrefill": "I haven't logged any active energy yet. What's a reasonable daily target, and how does it compare to total calories?"
+      }
     },
     "subPage": {
       "loadError": "Could not load this metric right now.",
@@ -3924,8 +3909,7 @@
       "valuesBack": "Back to insights",
       "valuesBackToMetric": "Back to {metric}",
       "scoresBack": "Back to insights",
-      "ecgDescription": "Single-lead ECG recordings from your device, each with the device's own result.",
-      "emptyCoachPrefill": "{metric}: I haven't logged anything here yet. What does this metric tell me about my health, and how do I improve it?"
+      "ecgDescription": "Single-lead ECG recordings from your device, each with the device's own result."
     },
     "units": {
       "steps": "steps",
@@ -4051,28 +4035,23 @@
     "emptyState": {
       "bloodPressure": {
         "title": "No blood pressure entries yet",
-        "cta": "Log blood pressure",
-        "coachPrefill": "I haven't recorded any blood pressure yet. Why does it matter, and what should I know before I start?"
+        "cta": "Log blood pressure"
       },
       "weight": {
         "title": "No weight entries yet",
-        "cta": "Log weight",
-        "coachPrefill": "I haven't recorded any weight yet. Why does it matter, and what should I know before I start tracking?"
+        "cta": "Log weight"
       },
       "pulse": {
         "title": "No pulse entries yet",
-        "cta": "Log pulse",
-        "coachPrefill": "I haven't recorded any resting pulse yet. Why does it matter, and what should I know before I start?"
+        "cta": "Log pulse"
       },
       "bmi": {
         "title": "BMI not yet computed",
-        "cta": "Log weight",
-        "coachPrefill": "I haven't recorded any weight yet. Why does BMI matter for me, and what should I know before I start tracking it?"
+        "cta": "Log weight"
       },
       "mood": {
         "title": "No mood entries yet",
-        "cta": "Log mood",
-        "coachPrefill": "I haven't logged any mood entries yet. Why does mood tracking matter, and how should I start?"
+        "cta": "Log mood"
       },
       "medication": {
         "title": "No medications set up yet",
@@ -4080,8 +4059,7 @@
       },
       "sleep": {
         "title": "No sleep entries yet",
-        "cta": "Connect a source",
-        "coachPrefill": "I don't have any sleep data yet. Why does sleep tracking matter, and what should I know before I connect a source?"
+        "cta": "Connect a source"
       }
     },
     "navWorkouts": "Workouts",
@@ -4793,8 +4771,7 @@
         "outOf": "/100",
         "contributorsLabel": "Contributors",
         "contributorValue": "{value}, weighted {weight}%",
-        "contributorMissing": "no data",
-        "insufficient": "Not enough data yet to score this. Keep tracking and it will appear here."
+        "contributorMissing": "no data"
       },
       "composite": {
         "SLEEP_SCORE": {
@@ -4956,8 +4933,7 @@
       "chartTitle": "Falls per day",
       "emptyState": {
         "title": "No fall data yet"
-      },
-      "coachPrefill": "I haven't logged any fall data yet. What does this metric tell me about my health, and how do I lower my fall risk?"
+      }
     },
     "navFalls": "Falls",
     "sixMinuteWalk": {
@@ -5066,10 +5042,8 @@
       "title": "Recovery",
       "description": "How well your body has bounced back: the recovery, strain and load signals your wearable records overnight.",
       "emptyTitle": "No recovery data yet",
-      "empty": "This page fills with the recharge, strain and load readings from WHOOP or Polar and with Oura's resilience level.",
       "emptyOuraPermission": "Oura's resilience level needs the stress permission, so reconnect Oura once under Integrations and allow it.",
       "emptyOuraNoResilience": "Oura is connected, and its resilience level appears here as soon as Oura provides one.",
-      "emptyAction": "Open integrations",
       "loadError": "Your recovery readings could not be loaded."
     },
     "bodyTempDeviation": {
@@ -5142,8 +5116,7 @@
       "emptyState": {
         "title": "No grip strength yet",
         "cta": "Log grip strength"
-      },
-      "coachPrefill": "I haven't logged any grip strength yet. What does it tell me about my muscle health, and how do I measure and improve it?"
+      }
     },
     "pain": {
       "title": "Pain (0-10)",
@@ -5152,8 +5125,7 @@
       "emptyState": {
         "title": "No pain scores yet",
         "cta": "Log a pain score"
-      },
-      "coachPrefill": "I haven't logged any pain scores yet. How should I track pain on the 0–10 scale, and what counts as a meaningful change?"
+      }
     },
     "waist": {
       "title": "Waist circumference",
@@ -5162,8 +5134,7 @@
       "emptyState": {
         "title": "No waist measurements yet",
         "cta": "Log waist circumference"
-      },
-      "coachPrefill": "I haven't logged any waist measurements yet. How do I measure my waist correctly, and what does the number mean for my health?"
+      }
     },
     "waistToHeight": {
       "title": "Waist-to-height ratio",
@@ -5172,8 +5143,7 @@
       "emptyState": {
         "title": "No waist-to-height ratio yet",
         "cta": "Log waist-to-height ratio"
-      },
-      "coachPrefill": "I haven't logged a waist-to-height ratio yet. Why is it a useful number, and how do I keep it under 0.5?"
+      }
     },
     "ecg": {
       "sectionTitle": "ECG recordings",
@@ -5249,12 +5219,6 @@
       "action": "Set up AI",
       "dismiss": "Not now"
     },
-    "bmiHeight": {
-      "coachPrefill": "I haven’t set my height yet. Why does BMI matter, and what should I know before I configure it?"
-    },
-    "medicationsEmpty": {
-      "coachPrefill": "I haven’t added any medications yet. What should I know before I start tracking medication compliance here?"
-    },
     "bpTimeOfDay": {
       "title": "By time of day",
       "part": {
@@ -5264,9 +5228,7 @@
       },
       "filterAll": "All day",
       "filterLabel": "Show in the chart",
-      "notEnough": "Too few readings",
       "hourRange": "{start}–{end}",
-      "emptyTitle": "No complete readings in this range",
       "error": "The time-of-day averages could not be loaded.",
       "chartTitle": {
         "morning": "Blood pressure in the morning",
@@ -5740,7 +5702,6 @@
         "saveError": "Saving the source priority failed.",
         "resetSuccess": "Source priority reset to defaults",
         "perMetricToggle": "Per-metric overrides ({count})",
-        "perMetricEmpty": "No per-metric overrides set. Every metric uses the global ladder above.",
         "resetMetric": "Reset",
         "deviceTypeToggle": "Device-type priority ({count})",
         "deviceTypeDefault": "Default device-type ladder",
@@ -5804,8 +5765,7 @@
           "latest": "{amount} {unit} on {date}",
           "daysWithData": "{count} of {days, plural, one {# day} other {# days}}",
           "moduleHintLink": "Manage modules"
-        },
-        "noneInUse": "No source to rank yet. Connect one under Integrations or record a value."
+        }
       },
       "ai": {
         "title": "AI provider"
@@ -6318,7 +6278,6 @@
         "home": {
           "title": "Homes",
           "description": "A coarse, city-level location, never a precise track. Weather and daylight are fetched for this place on days no location period applies, from the date you set it onward.",
-          "none": "No home saved yet.",
           "activeSince": "Active since {date}",
           "activate": "Make active",
           "activated": "Active home switched",
@@ -6333,7 +6292,6 @@
         "travel": {
           "title": "Location periods",
           "description": "Add a place and a date range, such as a trip or a stretch of earlier history. The period overrides your home for the days it covers, so weather matches where you actually were. This is how you correct the past.",
-          "none": "No location periods yet.",
           "add": "Add {label}",
           "remove": "Remove location period",
           "removeConfirmTitle": "Remove this trip?",
@@ -6373,7 +6331,6 @@
           "countsFor": "Count {pillar} toward the score"
         },
         "state": {
-          "waiting": "Selected, waiting for data",
           "crisis": "Not counted after your last check-in. Your selection is fine.",
           "readFailed": "This pillar could not be read on the last run."
         },
@@ -6511,7 +6468,6 @@
       "continueToProvider": "Continue to sign-in"
     },
     "passkeyName": "Name",
-    "noPasskeys": "No passkeys registered.",
     "addPasskey": "Add passkey",
     "passkeyRegistrationFailed": "Passkey registration failed",
     "passkeyRegistrationCancelled": "Passkey registration canceled",
@@ -6711,7 +6667,6 @@
       "testReasonUnreachable": "Could not reach the AI provider.",
       "coachMemory": {
         "title": "What the Coach remembers",
-        "empty": "Nothing remembered yet.",
         "learnedPrefix": "learned {when}",
         "categoryPreference": "Preferences",
         "categoryCondition": "Conditions",
@@ -6738,7 +6693,6 @@
       "coachReminders": {
         "title": "Your reminders",
         "description": "Things you asked the Coach to bring back later.",
-        "empty": "No reminders yet.",
         "loadError": "Could not load your reminders.",
         "dueHeading": "Due now",
         "allHeading": "Saved",
@@ -7164,7 +7118,6 @@
     "tokenTableCreated": "Created",
     "tokenTableLastUsed": "Last used",
     "tokenTableActions": "Actions",
-    "noActiveTokens": "No active tokens available.",
     "tokenNeverUsed": "Never",
     "dangerZone": "Delete all data",
     "dangerZoneDescription": "Erases all health data; your account stays.",
@@ -7500,7 +7453,6 @@
       "keys": {
         "title": "Security keys",
         "description": "Register a hardware or platform security key as a second factor.",
-        "empty": "No security keys registered yet.",
         "add": "Add security key",
         "addFailed": "Could not register the security key.",
         "rename": "Rename",
@@ -7628,7 +7580,6 @@
       "tokensTitle": "Connector tokens",
       "writeScopeToggleLabel": "Allow logging (health:write)",
       "connectionsTitle": "Connected assistants",
-      "noConnections": "No connected assistants.",
       "connectionLastUsed": "Last used",
       "connectionRevoke": "Disconnect",
       "connectionRevokeDescription": "This ends the assistant's access immediately and stops it from renewing. It will need to be re-authorized to reconnect.",
@@ -9735,8 +9686,7 @@
     },
     "dashboardCard": {
       "title": "Recent unlocks",
-      "viewAll": "View all",
-      "empty": "No achievements yet. Keep logging to unlock your first."
+      "viewAll": "View all"
     }
   },
   "notifications": {
@@ -10811,10 +10761,6 @@
     },
     "manage": {
       "empty": "No reminders to customize yet."
-    },
-    "dashboard": {
-      "empty": "No upcoming check-up reminders.",
-      "openLink": "Open Care"
     },
     "showMeasurements": "Show measurements",
     "loadError": "Could not load your reminders.",
@@ -12177,7 +12123,6 @@
       "fill": "Fill in",
       "history": "History",
       "lastTaken": "Last filled in",
-      "neverTaken": "Not filled in yet",
       "questions": "{count, plural, one {# question} other {# questions}}"
     }
   },
@@ -12202,7 +12147,6 @@
       "smokingLabel": "Smoking status",
       "alcoholLabel": "Alcohol pattern",
       "shiftLabel": "Work schedule",
-      "notRecorded": "Not recorded",
       "remove": "Remove {kind}",
       "values": {
         "SMOKING_STATUS": {
@@ -13729,7 +13673,6 @@
     },
     "given": {
       "title": "Who can open my record",
-      "emptyTitle": "Nobody else can open your record",
       "loadError": "The list could not be loaded.",
       "revoke": "End access",
       "withdrawInvite": "Withdraw",
@@ -13741,7 +13684,6 @@
     },
     "received": {
       "title": "Records I can open",
-      "emptyTitle": "Nobody has shared a record with you",
       "loadError": "The list could not be loaded.",
       "accept": "Accept",
       "accepting": "Accepting…",
@@ -13755,7 +13697,6 @@
     },
     "activity": {
       "title": "When my record was opened",
-      "emptyTitle": "Nobody has opened your record",
       "loadError": "The activity could not be loaded.",
       "opened": "{name} opened your record {count}×",
       "acted": "{name} made a change in your record",
@@ -13765,7 +13706,6 @@
       "title": "Activity in {name}'s profile",
       "hint": "Who did what in this profile: every guardian's changes, yours included.",
       "action": "Show activity",
-      "emptyTitle": "Nothing recorded yet",
       "you": "You",
       "opened": "{name} opened the profile {count}×",
       "acted": "{name} made a change in the profile",
@@ -15104,7 +15044,6 @@
     "compareTitle": "Compare two sources",
     "range": "Range",
     "rangeDays": "{days, plural, one {# day} other {# days}}",
-    "compareNeedsTwo": "Only one source has readings of this metric in this range.",
     "side": {
       "a": "First source",
       "b": "Second source"

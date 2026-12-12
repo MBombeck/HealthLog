@@ -113,7 +113,6 @@ export default function InsightsPulsPage() {
               </Link>
             </Button>
           }
-          coachPrefill={t("insights.emptyState.pulse.coachPrefill")}
         />
       </SubPageShell>
     );

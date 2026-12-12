@@ -32,7 +32,6 @@ import { Input } from "@/components/ui/input";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
-import { EmptyState } from "@/components/ui/empty-state";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -284,9 +283,7 @@ export function PasskeyListSection({
       />
 
       <div className="space-y-4">
-        {!passkeys || passkeys.length === 0 ? (
-          <EmptyState variant="plain" title={t("settings.noPasskeys")} />
-        ) : (
+        {!passkeys || passkeys.length === 0 ? null : (
           <ul className="divide-y" data-testid="passkeys-list">
             {passkeys.map((pk) => (
               <li key={pk.id} className="py-2">

@@ -35,18 +35,8 @@ describe("<TrendAnnotation>", () => {
     expect(html).toContain("Systolic trending down");
   });
 
-  it("uses the empty-state hint when annotation is null", () => {
-    const html = render(<TrendAnnotation metric="bp" annotation={null} />);
-    expect(html).toMatch(/data-slot="trend-annotation-empty"/);
-    expect(html).toContain("Awaiting more data");
-  });
-
-  it("renders the empty hint in German when locale=de", () => {
-    const html = render(
-      <TrendAnnotation metric="weight" annotation={null} />,
-      "de",
-    );
-    expect(html).toContain("Mehr Daten");
+  it("renders nothing when annotation is null", () => {
+    expect(render(<TrendAnnotation metric="bp" annotation={null} />)).toBe("");
   });
 
   it("renders the high-confidence chip when supplied", () => {
@@ -111,13 +101,6 @@ describe("<TrendAnnotation>", () => {
     expect(html).toMatch(/<p[^>]*class="[^"]*line-clamp-3[^"]*"[^>]*>/);
   });
 
-  it("clamps the empty-state caption to 3 lines too (same row contract)", () => {
-    const html = render(<TrendAnnotation metric="bp" annotation={null} />);
-    expect(html).toMatch(
-      /<p[^>]*data-slot="trend-annotation-empty"[^>]*class="[^"]*line-clamp-3[^"]*"[^>]*>/,
-    );
-  });
-
   // ── v1.4.36 W2 T3 — render-state contract ──────────────────────────
   // Pre-fix the component derived "empty" purely from
   // `annotation == null`, which painted "Mehr Daten nötig" on every
@@ -160,7 +143,7 @@ describe("<TrendAnnotation>", () => {
     expect(html).not.toContain("stale annotation");
   });
 
-  it("status='needs_data' renders the empty hint regardless of annotation presence", () => {
+  it("status='needs_data' renders nothing regardless of annotation presence", () => {
     const html = render(
       <TrendAnnotation
         metric="bp"
@@ -168,9 +151,7 @@ describe("<TrendAnnotation>", () => {
         status="needs_data"
       />,
     );
-    expect(html).toMatch(/data-slot="trend-annotation-empty"/);
-    expect(html).toContain("Awaiting more data");
-    expect(html).not.toContain("this should be ignored");
+    expect(html).toBe("");
   });
 
   it("status='generated' renders the prose + confidence chip", () => {
@@ -189,9 +170,8 @@ describe("<TrendAnnotation>", () => {
   });
 
   it("omitting status falls back to the legacy annotation==null mapping (back-compat)", () => {
-    // Old call sites that don't pass `status` must still see the
-    // previous two-state behaviour: filled prose when supplied, empty
-    // hint when null.
+    // Call sites that don't pass `status`: prose when supplied, nothing
+    // when null.
     const filled = render(
       <TrendAnnotation metric="bp" annotation="BP trending down." />,
     );
@@ -199,6 +179,6 @@ describe("<TrendAnnotation>", () => {
     expect(filled).toContain("BP trending down");
 
     const empty = render(<TrendAnnotation metric="bp" annotation={null} />);
-    expect(empty).toMatch(/data-slot="trend-annotation-empty"/);
+    expect(empty).toBe("");
   });
 });

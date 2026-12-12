@@ -7,7 +7,6 @@ import dynamic from "next/dynamic";
 
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { useTranslations } from "@/lib/i18n/context";
 import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 import { EcgCrossLink } from "@/components/insights/ecg-cross-link";
 
@@ -34,7 +33,6 @@ const IntradayChart = dynamic(
  * its measure.
  */
 export default function InsightsHrvPage() {
-  const { t } = useTranslations();
   const { user } = useAuth();
   return (
     <HealthKitMetricPage
@@ -52,7 +50,6 @@ export default function InsightsHrvPage() {
       emptyStateCtaType={null}
       // The day's readings, ten minutes at a time, like the pulse page.
       afterChart={<IntradayChart metric="hrv" userTimezone={user?.timezone} />}
-      coachPrefill={t("insights.hrv.coachPrefill")}
       // S10 / H1 — device-attributed pointer into the ECG viewer, in the
       // HRV / heart context. Self-gates to nothing without recordings.
       afterAssessment={<EcgCrossLink />}

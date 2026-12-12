@@ -71,7 +71,6 @@ export default function InsightsSchlafPage() {
               </Link>
             </Button>
           }
-          coachPrefill={t("insights.emptyState.sleep.coachPrefill")}
         />
       </SubPageShell>
     );
