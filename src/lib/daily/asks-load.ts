@@ -23,6 +23,7 @@ import {
   resolveEmergencyWalletApple,
 } from "@/lib/emergency-card/wallet-pass/availability";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { readSleepRating } from "@/lib/sleep/rating";
 import { doseWindowItemKey } from "@/lib/daily/priority-item-key";
 import type { MedsTodayBlock } from "@/lib/dashboard/meds-today";
 import { annotate } from "@/lib/logging/context";
@@ -198,16 +199,24 @@ export async function readAskInputs(
   adminAsk: AdminAskKind | null;
   snoozedDoseItemKeys: Set<string>;
   emergencyWalletAsk: boolean;
+  sleepRatedToday: boolean;
 }> {
-  const [snoozedDoseItemKeys, adminAsk, laterKeys] = await Promise.all([
-    readSnoozedDoseKeys(user.id, user.timezone, medsToday, now).catch(
-      () => new Set<string>(),
-    ),
-    options.adminAsks && user.role === "ADMIN"
-      ? readAdminAsk(user.id).catch(() => null)
-      : Promise.resolve(null),
-    readAskLaterKeys(user.id, userDayKey(now, user.timezone)).catch(() => null),
-  ]);
+  const today = userDayKey(now, user.timezone);
+  const [snoozedDoseItemKeys, adminAsk, laterKeys, sleepRatedToday] =
+    await Promise.all([
+      readSnoozedDoseKeys(user.id, user.timezone, medsToday, now).catch(
+        () => new Set<string>(),
+      ),
+      options.adminAsks && user.role === "ADMIN"
+        ? readAdminAsk(user.id).catch(() => null)
+        : Promise.resolve(null),
+      readAskLaterKeys(user.id, today).catch(() => null),
+      // A failed read asks nothing: a rated night asked again is worse than
+      // an ask that waits for the next read.
+      readSleepRating(user.id, today)
+        .then((rating) => rating !== null)
+        .catch(() => true),
+    ]);
   for (const key of laterKeys ?? []) snoozedDoseItemKeys.add(key);
   // Without the ledger a no or a recent "Later" cannot be told, so the
   // offer waits rather than come back.
@@ -225,7 +234,8 @@ export async function readAskInputs(
       daily_digest_admin_ask: adminAsk,
       daily_digest_held_asks: snoozedDoseItemKeys.size,
       daily_digest_wallet_ask: emergencyWalletAsk,
+      daily_digest_sleep_rated: sleepRatedToday,
     },
   });
-  return { adminAsk, snoozedDoseItemKeys, emergencyWalletAsk };
+  return { adminAsk, snoozedDoseItemKeys, emergencyWalletAsk, sleepRatedToday };
 }

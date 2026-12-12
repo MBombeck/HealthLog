@@ -12,7 +12,8 @@
  * relay, never both): a dose past its time, the server setup, a coach
  * check-in, a check-up, a visit tomorrow, a broken source, one that went
  * quiet twelve days ago (two digits, the widest count a phone usually sees)
- * and the Wallet offer for the emergency card. That puts the
+ * last night to rate, ten hours long, and the Wallet offer for the emergency
+ * card. That puts the
  * widest button labels of the language in one card, the narrowest text
  * column the card can have.
  */
@@ -76,7 +77,11 @@ export function asksFixtureInput(
         },
       ],
     },
-    lastNight: { sleep: null, sleepPending: false },
+    // Ten hours and more: the widest time asleep the sleep ask's meta shows.
+    lastNight: {
+      sleep: { minutes: 659, usualMinutes: null },
+      sleepPending: false,
+    },
     syncIssues: [
       {
         integration: "withings",
@@ -120,6 +125,7 @@ export function asksFixtureInput(
     dismissedItemKeys: new Set<string>(),
     adminAsk: "server_setup",
     emergencyWalletAsk: true,
+    sleepRatedToday: false,
     localTime,
     locale,
   };

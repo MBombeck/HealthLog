@@ -189,6 +189,7 @@ export const MEASUREMENT_TYPE_ICONS: Record<string, LucideIcon> = {
   SLEEP_EFFICIENCY: Moon,
   SLEEP_CONSISTENCY: Moon,
   SLEEP_NEED: Moon,
+  SLEEP_QUALITY_SELF: Moon,
   SLEEP_DEBT: Moon,
   SCREEN_TIME: Smartphone,
   SCREEN_TIME_EVENING: Smartphone,

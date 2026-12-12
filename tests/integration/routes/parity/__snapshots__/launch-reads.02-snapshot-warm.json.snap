@@ -32,7 +32,8 @@
           "tension_window",
           "same_time_baseline",
           "upcoming_visit",
-          "feature_offer"
+          "feature_offer",
+          "sleep_rating"
         ],
         "hero": "score",
         "todayCardVisible": true,
@@ -958,6 +959,7 @@
           "SLEEP_EFFICIENCY": null,
           "SLEEP_CONSISTENCY": null,
           "SLEEP_NEED": null,
+          "SLEEP_QUALITY_SELF": null,
           "ENERGY_EXPENDITURE_KJ": null,
           "AVERAGE_HEART_RATE": null,
           "MAX_HEART_RATE": null,
@@ -1588,6 +1590,11 @@
             "basis": "metric_default"
           },
           "SLEEP_NEED": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "SLEEP_QUALITY_SELF": {
             "direction": "neutral",
             "targetPosition": null,
             "basis": "metric_default"

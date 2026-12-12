@@ -22,6 +22,7 @@ import type { BaselineProfile } from "@/lib/insights/derived";
 import { toProfileSex } from "@/lib/profile/sex";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import {
+  readSleepRatingRows,
   readSleepStageRows,
   readSnapshotMoodRows,
   type resolveSnapshotCutoffs,
@@ -248,6 +249,9 @@ function startSourceReads(ctx: Readonly<SnapshotReadsContext>) {
   const sleepRowsPromise = sources.has("sleep")
     ? readSleepStageRows(userId, additiveCutoff("sleep"))
     : null;
+  const sleepRatingRowsPromise = sources.has("sleep")
+    ? readSleepRatingRows(userId, additiveCutoff("sleep"))
+    : null;
   // Sleep-rhythm rows. The sleep-debt + chronotype DTO is a fixed
   // trailing-42-day artifact (the Sleep page + dashboard read the same window),
   // so it must NOT ride the coach's variable narration window or the
@@ -300,6 +304,7 @@ function startSourceReads(ctx: Readonly<SnapshotReadsContext>) {
     moodRowsPromise,
     complianceMedsPromise,
     sleepRowsPromise,
+    sleepRatingRowsPromise,
     sleepRhythmRowsPromise,
     workoutRowsPromise,
     glucoseClinicalRowsPromise,
@@ -430,6 +435,7 @@ export async function readSnapshotBlockInputs(
     moodRows,
     complianceMeds,
     sleepRows,
+    sleepRatingRows,
     sleepRhythmRows,
     workoutRows,
     glucoseClinicalRows,
@@ -449,6 +455,7 @@ export async function readSnapshotBlockInputs(
     s.moodRowsPromise,
     s.complianceMedsPromise,
     s.sleepRowsPromise,
+    s.sleepRatingRowsPromise,
     s.sleepRhythmRowsPromise,
     s.workoutRowsPromise,
     s.glucoseClinicalRowsPromise,
@@ -469,6 +476,7 @@ export async function readSnapshotBlockInputs(
     moodRows,
     complianceMeds,
     sleepRows,
+    sleepRatingRows,
     sleepRhythmRows,
     workoutRows,
     glucoseClinicalRows,

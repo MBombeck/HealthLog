@@ -89,6 +89,7 @@ const EXPECTED_TYPES = [
   "SLEEP_EFFICIENCY",
   "SLEEP_CONSISTENCY",
   "SLEEP_NEED",
+  "SLEEP_QUALITY_SELF",
   "ENERGY_EXPENDITURE_KJ",
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion ──
   "AVERAGE_HEART_RATE",

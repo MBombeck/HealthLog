@@ -14,7 +14,6 @@ import {
   isMandatoryAsk,
   OPTIONAL_ASK_KINDS,
   DAILY_ASK_KINDS,
-  buildEmergencyWalletAsk,
   FEATURE_ASK_CATEGORY,
   FEATURE_ASK_KINDS,
   resolveDailyAsks,
@@ -33,6 +32,11 @@ import {
   type PriorityItem,
 } from "@/lib/daily/priority-item";
 import { askLaterKey, EMERGENCY_WALLET_ASK_KEY } from "@/lib/daily/ask-intents";
+import { buildEmergencyWalletAsk } from "@/lib/daily/emergency-wallet-ask";
+import {
+  buildSleepRatingAsk,
+  sleepRatingAskKey,
+} from "@/lib/daily/sleep-rating-ask";
 import { doseWindowItemKey } from "@/lib/daily/priority-item-key";
 import type { MedsTodayBlock } from "@/lib/dashboard/meds-today";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -330,6 +334,90 @@ describe("emergency_wallet", () => {
     expect(kinds({ ...base, emergencyWalletAsk: true }).at(-1)).toBe(
       "emergency_wallet",
     );
+  });
+});
+
+describe("sleep_rating", () => {
+  const sleepAsk = () => buildSleepRatingAsk(t, "2026-07-16", 437);
+
+  it("names last night and its time asleep, with Rate and a Later for the day", () => {
+    const ask = sleepAsk();
+    expect(ask).toMatchObject({
+      kind: "sleep_rating",
+      tier: "due",
+      itemKey: sleepRatingAskKey("2026-07-16"),
+      title: "Last night",
+      body: "7h 17m",
+      learnMore: null,
+    });
+    expect(ask.actions).toEqual([
+      { labelKey: "daily.action.rate", intent: ASK_INTENT.sleepRate },
+      {
+        labelKey: "daily.action.later",
+        intent: `${ASK_INTENT.later}:${askLaterKey("2026-07-16", sleepRatingAskKey("2026-07-16"))}`,
+      },
+    ]);
+    const key = ask.actions[1].intent.slice(ASK_INTENT.later.length + 1);
+    expect(isDismissibleItemKey(key)).toBe(true);
+  });
+
+  it("comes after what is due and before a feature offer", () => {
+    expect(
+      resolve([checkups], {
+        sleepAsk: sleepAsk(),
+        featureAsks: [buildEmergencyWalletAsk(t, "2026-07-16")],
+      }).map((a) => a.kind),
+    ).toEqual(["preventive_care", "sleep_rating", "emergency_wallet"]);
+  });
+
+  it("follows its own switch, holds a Later, and asks in Rest mode too", () => {
+    expect(
+      resolve([], { sleepAsk: sleepAsk(), enabledKinds: ["dose_window"] }),
+    ).toEqual([]);
+    expect(
+      resolve([], { sleepAsk: sleepAsk(), enabledKinds: ["sleep_rating"] })
+        .length,
+    ).toBe(1);
+    expect(
+      resolve([], {
+        sleepAsk: sleepAsk(),
+        snoozedItemKeys: new Set([sleepRatingAskKey("2026-07-16")]),
+      }),
+    ).toEqual([]);
+    expect(resolve([], { sleepAsk: sleepAsk(), restMode: true }).length).toBe(
+      1,
+    );
+  });
+
+  it("reaches the digest only while last night is in, unrated, with sleep on", () => {
+    const base = {
+      ...asksFixtureInput("en"),
+      lastNight: {
+        sleep: { minutes: 437, usualMinutes: null },
+        sleepPending: false,
+      },
+    };
+    const kinds = (input: DailyDigestInput) =>
+      (buildDailyDigest(input, t).asks ?? []).map((a) => a.kind);
+    expect(kinds({ ...base, sleepRatedToday: false })).toContain(
+      "sleep_rating",
+    );
+    expect(kinds({ ...base, sleepRatedToday: true })).not.toContain(
+      "sleep_rating",
+    );
+    expect(kinds({ ...base, sleepRatedToday: undefined })).not.toContain(
+      "sleep_rating",
+    );
+    expect(
+      kinds({
+        ...base,
+        sleepRatedToday: false,
+        lastNight: { sleep: null, sleepPending: false },
+      }),
+    ).not.toContain("sleep_rating");
+    expect(
+      kinds({ ...base, sleepRatedToday: false, modules: { sleep: false } }),
+    ).not.toContain("sleep_rating");
   });
 });
 
@@ -832,7 +920,7 @@ describe("the browser test's asks are the builder's", () => {
       const input = asksFixtureInput(locale);
       const built = buildDailyDigest(input, getServerTranslator(locale).t).asks;
       expect(pick(serverAsks(locale))).toEqual(pick(built));
-      expect(built).toHaveLength(8);
+      expect(built).toHaveLength(9);
     }
   });
 });

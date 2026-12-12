@@ -311,6 +311,23 @@ export function readSleepStageRows(userId: string, since: Date) {
   });
 }
 
+/**
+ * The person's own night ratings (`SLEEP_QUALITY_SELF`, one row per wake
+ * day) from `since` on, for the sleep block's felt-against-measured pairing.
+ */
+export function readSleepRatingRows(userId: string, since: Date) {
+  return prisma.measurement.findMany({
+    where: {
+      userId,
+      type: "SLEEP_QUALITY_SELF" as never,
+      measuredAt: { gte: since },
+      deletedAt: null,
+    },
+    orderBy: { measuredAt: "asc" },
+    select: { value: true, externalId: true },
+  });
+}
+
 /** The mood entries the mood timeline folds, tombstones excluded (v1.7.0). */
 export function readSnapshotMoodRows(userId: string, since: Date) {
   return prisma.moodEntry.findMany({

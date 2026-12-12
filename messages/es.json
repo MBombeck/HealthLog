@@ -883,7 +883,8 @@
       "tension_window": "Periodos de tensión",
       "same_time_baseline": "Actividad a la misma hora",
       "upcoming_visit": "Citas",
-      "feature_offer": "Funciones"
+      "feature_offer": "Funciones",
+      "sleep_rating": "Valoración del sueño"
     },
     "layoutReset": "Restablecer valores por defecto",
     "layoutResetTitle": "¿Restablecer el diseño del panel?",
@@ -1250,7 +1251,9 @@
     "deleteMatchingError": "No se pudieron eliminar las mediciones",
     "typeScreenTime": "Tiempo de pantalla",
     "typeScreenTimeEvening": "Tiempo de pantalla después de las 21:00",
-    "typePhoneUnlocks": "Desbloqueos del móvil"
+    "typePhoneUnlocks": "Desbloqueos del móvil",
+    "typeSleepQualitySelf": "Calidad del sueño (valoración propia)",
+    "shortTypeSleepQualitySelf": "Valoración del sueño"
   },
   "metricCatalog": {
     "title": "Lo que HealthLog puede registrar",
@@ -4039,6 +4042,14 @@
       },
       "rhythm": {
         "loadError": "Tu ritmo de sueño no pudo cargarse ahora mismo. Reaparecerá en cuanto se estabilice la conexión."
+      },
+      "rating": {
+        "label": "Calidad del sueño",
+        "level5": "Muy buena",
+        "level4": "Buena",
+        "level3": "Regular",
+        "level2": "Mala",
+        "level1": "Muy mala"
       }
     },
     "medicationCompliance": "Cumplimiento de medicación",
@@ -13498,7 +13509,8 @@
       "viewEcg": "Ver registro",
       "viewSteps": "Ver pasos",
       "openSource": "Abrir",
-      "add": "Añadir"
+      "add": "Añadir",
+      "rate": "Valorar"
     },
     "ask": {
       "medication": "Medicamento",
@@ -13521,7 +13533,8 @@
       "relayTitle": "¿Relé push?",
       "relayMeta": "Cifrado",
       "walletTitle": "Tarjeta SOS",
-      "walletMeta": "Añadir a Wallet"
+      "walletMeta": "Añadir a Wallet",
+      "sleepTitle": "Anoche"
     },
     "today": {
       "deltaShort": "{delta} vs referencia",
@@ -14201,7 +14214,8 @@
       "imagingExamCreate": "{name} registró un estudio de imagen",
       "imagingExamUpdate": "{name} editó un estudio de imagen",
       "imagingExamDelete": "{name} eliminó un estudio de imagen",
-      "measurementDeleteMatching": "{name} eliminó todas las mediciones de un filtro"
+      "measurementDeleteMatching": "{name} eliminó todas las mediciones de un filtro",
+      "sleepRatingSave": "{name} valoró una noche de sueño"
     },
     "section": {
       "measurements": {

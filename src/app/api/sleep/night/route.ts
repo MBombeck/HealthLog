@@ -40,6 +40,10 @@
  * Apple Health, so such a night is drawn from those, labelled as theirs, and
  * its totals stay WHOOP's.
  *
+ * `rating` is the person's own rating of the night, 1 (very poor) to 5 (very
+ * good), set through `PUT /api/sleep/rating` for the same wake day; null when
+ * the night is not rated (`src/lib/sleep/rating.ts`).
+ *
  * Auth: cookie session OR Bearer token (`requireAuth`). Soft-delete-filtered.
  */
 import { NextRequest } from "next/server";
@@ -64,6 +68,7 @@ import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { isCalendarDateKey } from "@/lib/tz/date-only";
+import { readSleepRating } from "@/lib/sleep/rating";
 import {
   readNightOverlays,
   visibleOverlayTypes,
@@ -176,12 +181,14 @@ export const GET = apiHandler(async (request: NextRequest) => {
     date ??
     (await latestMainSleepNight(user.id, tz, priorityJson)) ??
     undefined;
-  const { main, naps } = targetDay
-    ? pickMainNightAndNaps(
-        (await readNightSessions(user.id, targetDay, tz, priorityJson))
-          .sessions,
-      )
-    : { main: null, naps: [] };
+  const [{ main, naps }, rating] = targetDay
+    ? await Promise.all([
+        readNightSessions(user.id, targetDay, tz, priorityJson).then((r) =>
+          pickMainNightAndNaps(r.sessions),
+        ),
+        readSleepRating(user.id, targetDay),
+      ])
+    : [{ main: null, naps: [] }, null];
 
   // The lines lie over whichever timeline is drawn: the night's own, or the
   // order another writer recorded for a night of stage totals.
@@ -213,6 +220,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
       night: targetDay ?? null,
       has_main: main != null,
       nap_count: naps.length,
+      rated: rating !== null,
       overlay_kinds: overlays?.metrics.map((m) => m.kind).join(",") ?? null,
     },
   });
@@ -223,5 +231,6 @@ export const GET = apiHandler(async (request: NextRequest) => {
     main: main ? serializeSession(main) : null,
     naps: naps.map(serializeSession),
     overlays,
+    rating,
   });
 });

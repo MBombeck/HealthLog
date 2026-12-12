@@ -883,7 +883,8 @@
       "tension_window": "Momenten van spanning",
       "same_time_baseline": "Activiteit op hetzelfde tijdstip",
       "upcoming_visit": "Bezoeken",
-      "feature_offer": "Functies"
+      "feature_offer": "Functies",
+      "sleep_rating": "Slaapbeoordeling"
     },
     "layoutReset": "Standaardwaarden herstellen",
     "layoutResetTitle": "Dashboardindeling herstellen?",
@@ -1250,7 +1251,9 @@
     "deleteMatchingError": "De metingen konden niet worden verwijderd",
     "typeScreenTime": "Schermtijd",
     "typeScreenTimeEvening": "Schermtijd na 21:00",
-    "typePhoneUnlocks": "Telefoon ontgrendeld"
+    "typePhoneUnlocks": "Telefoon ontgrendeld",
+    "typeSleepQualitySelf": "Slaapkwaliteit (eigen beoordeling)",
+    "shortTypeSleepQualitySelf": "Slaapbeoordeling"
   },
   "metricCatalog": {
     "title": "Wat HealthLog kan bijhouden",
@@ -4039,6 +4042,14 @@
       },
       "rhythm": {
         "loadError": "Je slaapritme kon zo-even niet worden geladen. Het verschijnt weer zodra de verbinding stabiel is."
+      },
+      "rating": {
+        "label": "Slaapkwaliteit",
+        "level5": "Zeer goed",
+        "level4": "Goed",
+        "level3": "Matig",
+        "level2": "Slecht",
+        "level1": "Zeer slecht"
       }
     },
     "medicationCompliance": "Therapietrouw",
@@ -13498,7 +13509,8 @@
       "viewEcg": "Opname bekijken",
       "viewSteps": "Stappen bekijken",
       "openSource": "Openen",
-      "add": "Voeg toe"
+      "add": "Voeg toe",
+      "rate": "Beoordeel"
     },
     "ask": {
       "medication": "Medicijn",
@@ -13521,7 +13533,8 @@
       "relayTitle": "Pushrelay?",
       "relayMeta": "Versleuteld",
       "walletTitle": "Noodkaart",
-      "walletMeta": "In Wallet zetten"
+      "walletMeta": "In Wallet zetten",
+      "sleepTitle": "Vannacht"
     },
     "today": {
       "deltaShort": "{delta} t.o.v. basislijn",
@@ -14201,7 +14214,8 @@
       "imagingExamCreate": "{name} heeft een beeldvormingsonderzoek vastgelegd",
       "imagingExamUpdate": "{name} heeft een beeldvormingsonderzoek bewerkt",
       "imagingExamDelete": "{name} heeft een beeldvormingsonderzoek verwijderd",
-      "measurementDeleteMatching": "{name} heeft alle metingen van een filter verwijderd"
+      "measurementDeleteMatching": "{name} heeft alle metingen van een filter verwijderd",
+      "sleepRatingSave": "{name} heeft een nacht beoordeeld"
     },
     "section": {
       "measurements": {

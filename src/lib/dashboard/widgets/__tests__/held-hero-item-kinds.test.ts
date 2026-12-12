@@ -42,15 +42,25 @@ describe("heldHeroItemKinds", () => {
     expect(heldHeroItemKinds("cookie", null)).toEqual([]);
   });
 
-  it("holds feature_offer for a Bearer client that does not name it", () => {
-    expect(heldHeroItemKinds("bearer", null)).toEqual(["feature_offer"]);
+  it("holds every ask-only category a Bearer client does not name", () => {
+    expect(heldHeroItemKinds("bearer", null)).toEqual([
+      "feature_offer",
+      "sleep_rating",
+    ]);
     expect(heldHeroItemKinds("bearer", "something_else")).toEqual([
       "feature_offer",
+      "sleep_rating",
+    ]);
+    // An app build that knows the offers but not the sleep rating.
+    expect(heldHeroItemKinds("bearer", "feature_offer")).toEqual([
+      "sleep_rating",
     ]);
   });
 
-  it("holds nothing for a Bearer client that names it", () => {
-    expect(heldHeroItemKinds("bearer", " feature_offer ,x")).toEqual([]);
+  it("holds nothing for a Bearer client that names them all", () => {
+    expect(
+      heldHeroItemKinds("bearer", " feature_offer ,x, sleep_rating"),
+    ).toEqual([]);
   });
 });
 

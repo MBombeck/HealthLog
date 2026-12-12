@@ -883,7 +883,8 @@
       "tension_window": "Okresy napięcia",
       "same_time_baseline": "Aktywność o tej samej porze",
       "upcoming_visit": "Wizyty",
-      "feature_offer": "Funkcje"
+      "feature_offer": "Funkcje",
+      "sleep_rating": "Ocena snu"
     },
     "layoutReset": "Przywróć wartości domyślne",
     "layoutResetTitle": "Zresetować układ pulpitu?",
@@ -1250,7 +1251,9 @@
     "deleteMatchingError": "Nie udało się usunąć pomiarów",
     "typeScreenTime": "Czas przed ekranem",
     "typeScreenTimeEvening": "Czas przed ekranem po 21:00",
-    "typePhoneUnlocks": "Odblokowania telefonu"
+    "typePhoneUnlocks": "Odblokowania telefonu",
+    "typeSleepQualitySelf": "Jakość snu (własna ocena)",
+    "shortTypeSleepQualitySelf": "Ocena snu"
   },
   "metricCatalog": {
     "title": "Co HealthLog potrafi śledzić",
@@ -4039,6 +4042,14 @@
       },
       "rhythm": {
         "loadError": "Nie udało się teraz wczytać Twojego rytmu snu. Pojawi się ponownie, gdy połączenie się ustabilizuje."
+      },
+      "rating": {
+        "label": "Jakość snu",
+        "level5": "Bardzo dobra",
+        "level4": "Dobra",
+        "level3": "Przeciętna",
+        "level2": "Zła",
+        "level1": "Bardzo zła"
       }
     },
     "medicationCompliance": "Przestrzeganie leków",
@@ -13498,7 +13509,8 @@
       "viewEcg": "Zobacz zapis",
       "viewSteps": "Zobacz kroki",
       "openSource": "Otwórz",
-      "add": "Dodaj"
+      "add": "Dodaj",
+      "rate": "Oceń"
     },
     "ask": {
       "medication": "Lek",
@@ -13521,7 +13533,8 @@
       "relayTitle": "Przekaźnik?",
       "relayMeta": "Szyfrowane",
       "walletTitle": "Karta SOS",
-      "walletMeta": "Dodaj do Wallet"
+      "walletMeta": "Dodaj do Wallet",
+      "sleepTitle": "Ostatnia noc"
     },
     "today": {
       "deltaShort": "{delta} wzgl. bazowej",
@@ -14201,7 +14214,8 @@
       "imagingExamCreate": "{name} dodał badanie obrazowe",
       "imagingExamUpdate": "{name} edytował badanie obrazowe",
       "imagingExamDelete": "{name} usunął badanie obrazowe",
-      "measurementDeleteMatching": "{name} usunął wszystkie pomiary pasujące do filtra"
+      "measurementDeleteMatching": "{name} usunął wszystkie pomiary pasujące do filtra",
+      "sleepRatingSave": "{name} ocenił noc snu"
     },
     "section": {
       "measurements": {

@@ -95,6 +95,7 @@ export const measurementTypeEnum = z.enum([
   "SLEEP_EFFICIENCY",
   "SLEEP_CONSISTENCY",
   "SLEEP_NEED",
+  "SLEEP_QUALITY_SELF",
   "ENERGY_EXPENDITURE_KJ",
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion (additive) ──
   // Daily average / max heart rate ride WHOOP's cycle score (previously

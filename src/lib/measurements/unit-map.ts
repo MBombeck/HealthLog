@@ -139,6 +139,7 @@ const unitMap: Record<string, string> = {
   SLEEP_CONSISTENCY: "%",
   // Recommended sleep duration in minutes (WHOOP reports ms; mapper ÷60000).
   SLEEP_NEED: "minutes",
+  SLEEP_QUALITY_SELF: "score",
   // The share of that need a device attributes to sleep debt, in minutes.
   SLEEP_DEBT: "minutes",
   SCREEN_TIME: "minutes",

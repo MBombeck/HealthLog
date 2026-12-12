@@ -883,7 +883,8 @@
       "tension_window": "Tension windows",
       "same_time_baseline": "Same-time activity",
       "upcoming_visit": "Visits",
-      "feature_offer": "Features"
+      "feature_offer": "Features",
+      "sleep_rating": "Sleep rating"
     },
     "layoutReset": "Reset to defaults",
     "layoutResetTitle": "Reset the dashboard layout?",
@@ -1250,7 +1251,9 @@
     "deleteMatchingError": "The measurements could not be deleted",
     "typeScreenTime": "Screen time",
     "typeScreenTimeEvening": "Screen time after 21:00",
-    "typePhoneUnlocks": "Phone unlocks"
+    "typePhoneUnlocks": "Phone unlocks",
+    "typeSleepQualitySelf": "Sleep quality (own rating)",
+    "shortTypeSleepQualitySelf": "Sleep rating"
   },
   "metricCatalog": {
     "title": "What HealthLog can track",
@@ -4039,6 +4042,14 @@
       },
       "rhythm": {
         "loadError": "Your sleep rhythm couldn't load just now. It'll reappear once the connection settles."
+      },
+      "rating": {
+        "label": "Sleep quality",
+        "level5": "Very good",
+        "level4": "Good",
+        "level3": "Fair",
+        "level2": "Poor",
+        "level1": "Very poor"
       }
     },
     "medicationCompliance": "Medication adherence",
@@ -13498,7 +13509,8 @@
       "viewEcg": "View recording",
       "viewSteps": "View steps",
       "openSource": "Open",
-      "add": "Add"
+      "add": "Add",
+      "rate": "Rate"
     },
     "ask": {
       "medication": "Medication",
@@ -13521,7 +13533,8 @@
       "relayTitle": "Push relay?",
       "relayMeta": "Encrypted",
       "walletTitle": "Emergency card",
-      "walletMeta": "Add to Wallet"
+      "walletMeta": "Add to Wallet",
+      "sleepTitle": "Last night"
     },
     "today": {
       "deltaShort": "{delta} vs baseline",
@@ -14201,7 +14214,8 @@
       "imagingExamCreate": "{name} recorded an imaging exam",
       "imagingExamUpdate": "{name} edited an imaging exam",
       "imagingExamDelete": "{name} deleted an imaging exam",
-      "measurementDeleteMatching": "{name} removed every reading that matched a filter"
+      "measurementDeleteMatching": "{name} removed every reading that matched a filter",
+      "sleepRatingSave": "{name} rated a night's sleep"
     },
     "section": {
       "measurements": {
