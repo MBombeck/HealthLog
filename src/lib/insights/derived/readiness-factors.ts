@@ -23,11 +23,12 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
-import { readTrainingLoad } from "@/lib/insights/training-load";
+import type { TrainingLoad } from "@/lib/insights/training-load";
 import { shiftDateKey } from "@/lib/tz/format";
 
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
+import type { NightVital } from "./readiness-night";
 import { computeSleepDebt } from "./sleep-debt";
 import { sleepNeedMinutes } from "./sleep-score";
 import type { DerivedProvenanceSource } from "./types";
@@ -124,15 +125,10 @@ const NONE: FactorRead = { value: null, day: null, reading: null };
 
 /**
  * The load part, from the training load as of the day before `now` (the
- * strain run's day). Null without an established load, or when its last
- * rated day is older than two days.
+ * strain run's day), read with the night measures. Null without an
+ * established load, or when its last rated day is older than two days. Pure.
  */
-export async function readLoadFactor(
-  userId: string,
-  now: Date,
-  todayKey: string,
-): Promise<FactorRead> {
-  const load = await readTrainingLoad(userId, now);
+export function loadFactorOf(load: TrainingLoad, todayKey: string): FactorRead {
   if (load.status !== "ok") return NONE;
   if (load.asOf < shiftDateKey(todayKey, -LOAD_MAX_AGE_DAYS)) return NONE;
   const value = scoreLoadRatio(load.atl, load.ctl);
@@ -201,6 +197,11 @@ export async function scoreVitalAgainstBaseline(
 ): Promise<
   FactorRead & { source: DerivedProvenanceSource; historyDays: number }
 > {
+  // A type without a live reading (the request's coverage map) has nothing
+  // to score: no read.
+  if (!opts.coverage.has(type)) {
+    return { ...NONE, type, source: "none", historyDays: 0 };
+  }
   const baseline = await computeVitalsBaseline(userId, profile, {
     type,
     windowDays: opts.windowDays,
@@ -247,8 +248,10 @@ export async function scoreVitalAgainstBaseline(
 }
 
 /**
- * The two dampers: the first temperature on the ladder with a scorable
- * reading (a rise is the outlier), and blood oxygen (a drop is).
+ * The two dampers, each from the night first (the measure's night mean
+ * against the same writer's earlier nights, read with the other night
+ * measures in `night`), else the day against its baseline. A type without a
+ * live reading (the request's coverage map) is not read.
  */
 export async function readDampers(
   userId: string,
@@ -260,20 +263,35 @@ export async function readDampers(
     tz: string;
     untilNow: boolean;
   },
+  night: ReadonlyMap<MeasurementType, NightVital>,
 ): Promise<{ temperature: FactorRead; spo2: FactorRead }> {
+  const read = async (
+    type: MeasurementType,
+    direction: "lower-better" | "higher-better",
+  ): Promise<FactorRead> => {
+    const v = night.get(type);
+    if (v) {
+      return {
+        value: scoreDamper(v.today, v.center, v.spread, direction),
+        day: v.day,
+        reading: { today: v.today, lastAt: v.lastAt, center: v.center },
+        type,
+        source: "live",
+        historyDays: v.historyNights,
+      };
+    }
+    return scoreVitalAgainstBaseline(userId, profile, type, {
+      ...opts,
+      score: (t, c, s) => scoreDamper(t, c, s, direction),
+    });
+  };
   let temperature: FactorRead = NONE;
   for (const type of TEMPERATURE_DAMPER_LADDER) {
-    temperature = await scoreVitalAgainstBaseline(userId, profile, type, {
-      ...opts,
-      score: (t, c, s) => scoreDamper(t, c, s, "lower-better"),
-    });
+    temperature = await read(type, "lower-better");
     if (temperature.value !== null) break;
   }
-  const spo2 = await scoreVitalAgainstBaseline(
-    userId,
-    profile,
-    "OXYGEN_SATURATION",
-    { ...opts, score: (t, c, s) => scoreDamper(t, c, s, "higher-better") },
-  );
-  return { temperature, spo2 };
+  return {
+    temperature,
+    spo2: await read("OXYGEN_SATURATION", "higher-better"),
+  };
 }

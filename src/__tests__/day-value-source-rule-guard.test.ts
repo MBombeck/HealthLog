@@ -80,10 +80,6 @@ const READERS_WITHOUT_RULE: Record<string, { reason: Reason; why: string }> = {
     reason: "probe",
     why: "whether a type has any row at all, to hide a widget without data",
   },
-  "lib/insights/derived/readiness.ts": {
-    reason: "single-producer",
-    why: "reads RECOVERY_SCORE filtered to source COMPUTED, HealthLog's own readiness rows",
-  },
   "lib/insights/strain-effort.ts": {
     reason: "per-source",
     why: "a workout's own effort ratings stamped within its span; the logged rating wins over the watch's estimate, and no day value is formed",

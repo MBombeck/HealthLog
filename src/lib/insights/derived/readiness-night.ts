@@ -24,16 +24,23 @@
  *
  * Server-only.
  */
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import type { SleepNight } from "@/lib/analytics/sleep-night";
-import { readSleepNights } from "@/lib/measurements/list/sleep-nights";
+import {
+  reconstructSleepNights,
+  type SleepNight,
+  type SleepStageRow,
+} from "@/lib/analytics/sleep-night";
 import { combineHourCells } from "@/lib/measurements/day-mean";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import { plausibleMetricRange } from "@/lib/measurements/value-domain";
-import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { MS_PER_DAY } from "@/lib/time-constants";
-import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
+import {
+  trainingLoadFromCells,
+  trainingLoadSql,
+  type TrainingLoad,
+  type TrainingLoadCell,
+} from "@/lib/insights/training-load";
 
 import { buildBaselineBand } from "./baseline";
 
@@ -44,7 +51,12 @@ export const READINESS_NIGHT_MIN_NIGHTS = 7;
 /** Awake time inside the session that still widens the window, in minutes. */
 const MAX_AWAKE_IN_WINDOW_MIN = 120;
 
-export type NightMeasure = "HRV_RMSSD" | "HEART_RATE_VARIABILITY" | "PULSE";
+/** A measure read from the night: HRV, pulse, and the dampers' measures. */
+export type NightMeasure = MeasurementType;
+
+/** How far back the sleep rows reach: the baseline nights and two spare. */
+export const READINESS_NIGHT_READ_MS =
+  (READINESS_NIGHT_BASELINE_NIGHTS + 2) * MS_PER_DAY;
 
 export interface NightWindow {
   /** Wake day, `YYYY-MM-DD` in the account's zone. */
@@ -125,7 +137,7 @@ export function scoreNewestNight(
   if (earlier.length < READINESS_NIGHT_MIN_NIGHTS) return null;
   const band = buildBaselineBand(
     earlier.map((m) => m.mean),
-    measure === "PULSE" ? "PULSE" : measure,
+    measure,
   );
   if (!band || !Number.isFinite(band.center)) return null;
   return {
@@ -149,52 +161,84 @@ export function scoreNewestNight(
  */
 async function readNightMeans(
   userId: string,
-  type: NightMeasure,
+  types: readonly NightMeasure[],
   windows: readonly NightWindow[],
-): Promise<NightMean[]> {
-  if (windows.length === 0) return [];
+  load: Prisma.Sql,
+): Promise<{
+  means: Map<NightMeasure, NightMean[]>;
+  load: TrainingLoadCell[];
+}> {
+  const out = new Map<NightMeasure, NightMean[]>();
+  if (windows.length === 0 || types.length === 0) {
+    return {
+      means: out,
+      load: await prisma.$queryRaw<TrainingLoadCell[]>(load),
+    };
+  }
   const stamp = (d: Date) => d.toISOString().replace("Z", "");
-  const range = plausibleMetricRange(type);
-  const cells = await prisma.$queryRaw<
+  // Each type keeps its own plausible range, so one statement reads them all.
+  const typeFilter = Prisma.join(
+    types.map((type) => {
+      const range = plausibleMetricRange(type);
+      return range
+        ? Prisma.sql`(m."type" = ${type}::measurement_type AND m."value" BETWEEN ${range.min} AND ${range.max})`
+        : Prisma.sql`m."type" = ${type}::measurement_type`;
+    }),
+    " OR ",
+  );
+  // The training load rides in the same statement (`trainingLoadSql`), so
+  // the night and the load cost the hot routes one round trip between them.
+  const rows = await prisma.$queryRaw<
     Array<{
+      kind: "night" | TrainingLoadCell["kind"];
       idx: bigint;
+      type: NightMeasure;
       writer: string;
       sum: number;
       n: bigint;
       last_at: Date;
+      day: string;
+      v: number | null;
     }>
   >`
-    SELECT w.idx,
+    SELECT 'night' AS kind, w.idx,
+           m."type"::text AS type,
            m."source"::text || ':' || coalesce(m."device_type", '') AS writer,
            sum(m."value")::float8 AS sum,
            count(*) AS n,
-           max(m."measured_at") AS last_at
+           max(m."measured_at") AS last_at,
+           NULL::text AS day, NULL::float8 AS v
     FROM unnest(
       ${windows.map((w) => stamp(w.start))}::timestamp[],
       ${windows.map((w) => stamp(w.end))}::timestamp[]
     ) WITH ORDINALITY AS w(s, e, idx)
     JOIN "measurements" m
       ON m."user_id" = ${userId}
-     AND m."type" = ${type}::measurement_type
      AND m."deleted_at" IS NULL
      AND m."measured_at" >= w.s
      AND m."measured_at" < w.e
-     ${range ? Prisma.sql`AND m."value" BETWEEN ${range.min} AND ${range.max}` : Prisma.empty}
-    GROUP BY w.idx, writer, date_trunc('hour', m."measured_at")
+     AND (${typeFilter})
+    GROUP BY w.idx, m."type", writer, date_trunc('hour', m."measured_at")
+    UNION ALL
+    SELECT l.kind, NULL, NULL, NULL, NULL, NULL, NULL, l.day, l.v
+    FROM (${load}) AS l
   `;
+  const cells = rows.filter((r) => r.kind === "night");
   const nights = new Map<
     string,
     {
       idx: number;
+      type: NightMeasure;
       writer: string;
       hours: { sum: number; n: number }[];
       lastAt: Date;
     }
   >();
   for (const c of cells) {
-    const key = `${c.idx}|${c.writer}`;
+    const key = `${c.type}|${c.idx}|${c.writer}`;
     const night = nights.get(key) ?? {
       idx: Number(c.idx),
+      type: c.type,
       writer: c.writer,
       hours: [],
       lastAt: c.last_at,
@@ -203,62 +247,70 @@ async function readNightMeans(
     if (c.last_at > night.lastAt) night.lastAt = c.last_at;
     nights.set(key, night);
   }
-  const out: NightMean[] = [];
   for (const night of nights.values()) {
     const count = night.hours.reduce((total, h) => total + h.n, 0);
-    const mean = usesHourlyMeanDay(type)
+    const mean = usesHourlyMeanDay(night.type)
       ? combineHourCells(night.hours)
       : night.hours.reduce((total, h) => total + h.sum, 0) / count;
     if (mean === null) continue;
-    out.push({
+    const list = out.get(night.type) ?? [];
+    list.push({
       night: windows[night.idx - 1]!.night,
       writer: night.writer,
       mean,
       count,
       lastAt: night.lastAt,
     });
+    out.set(night.type, list);
   }
-  return out;
-}
-
-export interface NightReads {
-  /** The nights read, oldest first (sleep debt reads them too). */
-  nights: SleepNight[];
-  hrv: NightVital | null;
-  rhr: NightVital | null;
+  return {
+    means: out,
+    load: rows
+      .filter((r) => r.kind !== "night")
+      .map((r) => ({
+        kind: r.kind as TrainingLoadCell["kind"],
+        day: r.day,
+        v: r.v,
+      })),
+  };
 }
 
 /**
- * Read the nights of the baseline window and score the newest night's HRV
- * and pulse. HRV is the account's one measure (`hrv-measure.ts`), passed in;
- * `null` reads no HRV. `now` bounds the read, so a past day's parts see
- * nothing after that day.
+ * The nights of the baseline window, reconstructed from the sleep rows the
+ * caller already read (the sleep score reads the same rows), newest
+ * {@link READINESS_NIGHT_BASELINE_NIGHTS} + 1 nights, oldest first.
+ */
+export function readinessNights(
+  rows: readonly SleepStageRow[],
+  tz: string,
+  priorityJson: unknown,
+): SleepNight[] {
+  return reconstructSleepNights([...rows], tz, priorityJson).slice(
+    -(READINESS_NIGHT_BASELINE_NIGHTS + 1),
+  );
+}
+
+/**
+ * Score the newest night of each measure against the earlier nights of its
+ * writer, every measure and the training load in one statement. A measure
+ * without a scorable night is absent from the map.
  */
 export async function readNightVitals(
   userId: string,
-  tz: string,
+  nights: readonly SleepNight[],
+  measures: readonly NightMeasure[],
   now: Date,
-  hrvMeasure: HrvMeasure | null,
-): Promise<NightReads> {
-  const priorityJson = await loadUserSourcePriority(userId);
-  const nights = await readSleepNights(userId, tz, priorityJson, {
-    from: new Date(
-      now.getTime() - (READINESS_NIGHT_BASELINE_NIGHTS + 2) * MS_PER_DAY,
-    ),
-    to: now,
-    maxNights: READINESS_NIGHT_BASELINE_NIGHTS + 1,
-    newest: true,
-  });
-  const windows = nightWindowsOf(nights);
-  const hrv = hrvMeasure
-    ? scoreNewestNight(
-        await readNightMeans(userId, hrvMeasure, windows),
-        hrvMeasure,
-      )
-    : null;
-  const rhr = scoreNewestNight(
-    await readNightMeans(userId, "PULSE", windows),
-    "PULSE",
+): Promise<{ vitals: Map<NightMeasure, NightVital>; load: TrainingLoad }> {
+  const read = await readNightMeans(
+    userId,
+    measures,
+    nightWindowsOf(nights),
+    trainingLoadSql(userId, now),
   );
-  return { nights, hrv, rhr };
+  const vitals = new Map<NightMeasure, NightVital>();
+  for (const measure of measures) {
+    const vital = scoreNewestNight(read.means.get(measure) ?? [], measure);
+    if (vital) vitals.set(measure, vital);
+  }
+  return { vitals, load: trainingLoadFromCells(read.load, now) };
 }

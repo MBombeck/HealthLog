@@ -361,7 +361,7 @@ export function rhythmGap(
 
 // ── night reconstruction ───────────────────────────────────────────────
 
-interface SleepRow {
+export interface SleepRow {
   value: number;
   measuredAt: Date;
   sleepStage: SleepStage | null;
@@ -490,6 +490,40 @@ export interface SleepScoreOpts {
   until?: Date;
   /** The record's source priority, when the caller already holds it. */
   priorityJson?: unknown;
+  /**
+   * The sleep rows, when the caller already read a span that holds the
+   * window (`readSleepScoreRows`); the score keeps the window's own rows.
+   */
+  rows?: readonly SleepRow[];
+}
+
+/** The sleep rows from `since` up to `end` when given, oldest first. */
+export function readSleepScoreRows(
+  userId: string,
+  since: Date,
+  end: { lt?: Date; lte?: Date } = {},
+): Promise<SleepRow[]> {
+  return prisma.measurement.findMany({
+    where: {
+      userId,
+      type: "SLEEP_DURATION" satisfies MeasurementType,
+      deletedAt: null,
+      measuredAt: { gte: since, ...end },
+    },
+    orderBy: { measuredAt: "asc" },
+    // `source` + `deviceType` feed the canonical writer-dedup so a multi-source
+    // night is counted ONCE, not summed across writers.
+    select: {
+      value: true,
+      measuredAt: true,
+      sleepStage: true,
+      externalId: true,
+      source: true,
+      deviceType: true,
+      ingestTokenId: true,
+      timeZone: true,
+    },
+  });
 }
 
 /**
@@ -520,27 +554,16 @@ export async function computeSleepScore(
   const required = 1;
   const since = new Date(now.getTime() - windowDays * MS_PER_DAY);
 
-  const rows = await prisma.measurement.findMany({
-    where: {
-      userId,
-      type: "SLEEP_DURATION" satisfies MeasurementType,
-      deletedAt: null,
-      measuredAt: { gte: since, ...(opts.until ? { lt: opts.until } : {}) },
-    },
-    orderBy: { measuredAt: "asc" },
-    // `source` + `deviceType` feed the canonical writer-dedup so a multi-source
-    // night is counted ONCE, not summed across writers.
-    select: {
-      value: true,
-      measuredAt: true,
-      sleepStage: true,
-      externalId: true,
-      source: true,
-      deviceType: true,
-      ingestTokenId: true,
-      timeZone: true,
-    },
-  });
+  const rows = opts.rows
+    ? opts.rows.filter(
+        (r) =>
+          r.measuredAt >= since && (!opts.until || r.measuredAt < opts.until),
+      )
+    : await readSleepScoreRows(
+        userId,
+        since,
+        opts.until ? { lt: opts.until } : {},
+      );
 
   if (rows.length === 0) {
     const { coverage } = deriveCoverage({
@@ -764,24 +787,7 @@ export async function computeSleepScoreHistory(
     shiftDateKey(opts.fromDay, -(DEFAULT_WINDOW_DAYS + 1)),
     opts.tz,
   );
-  const rows = await prisma.measurement.findMany({
-    where: {
-      userId,
-      type: "SLEEP_DURATION" satisfies MeasurementType,
-      deletedAt: null,
-      measuredAt: { gte: since, lte: opts.now },
-    },
-    orderBy: { measuredAt: "asc" },
-    select: {
-      value: true,
-      measuredAt: true,
-      sleepStage: true,
-      externalId: true,
-      source: true,
-      deviceType: true,
-      ingestTokenId: true,
-    },
-  });
+  const rows = await readSleepScoreRows(userId, since, { lte: opts.now });
   if (rows.length === 0) return [];
   const nights = reconstructNights(rows, opts.tz, opts.priorityJson)
     .filter((n) => n.asleepMinutes > 0)

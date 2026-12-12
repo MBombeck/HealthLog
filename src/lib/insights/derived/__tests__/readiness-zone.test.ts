@@ -37,8 +37,26 @@ vi.mock("@/lib/db", () => ({
     user: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
+// Every vital readiness reads has live readings and no rollup buckets: the
+// live read path, which the fixtures below answer.
 vi.mock("@/lib/rollups/measurement-coverage", () => ({
-  probeRollupCoverage: vi.fn().mockResolvedValue(new Map()),
+  probeRollupCoverage: vi
+    .fn()
+    .mockResolvedValue(
+      new Map(
+        [
+          "RESTING_HEART_RATE",
+          "HEART_RATE_VARIABILITY",
+          "HRV_RMSSD",
+          "RESPIRATORY_RATE",
+          "PULSE",
+          "OXYGEN_SATURATION",
+          "WRIST_TEMPERATURE",
+          "SKIN_TEMPERATURE",
+          "BODY_TEMPERATURE_DEVIATION",
+        ].map((type) => [type, false]),
+      ),
+    ),
 }));
 vi.mock("@/lib/rollups/measurement-read-wmy", () => ({
   readBestGranularityRollups: vi.fn().mockResolvedValue(null),

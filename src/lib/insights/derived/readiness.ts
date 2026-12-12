@@ -52,6 +52,7 @@ import {
 } from "@/lib/rollups/measurement-coverage";
 import { computeMoodStability } from "@/lib/insights/mood-aggregates";
 import { MS_PER_DAY } from "@/lib/time-constants";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { hourInTz, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -67,20 +68,22 @@ import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import type { BaselineProfile } from "./baseline";
 import {
   damperDeduction,
+  loadFactorOf,
   readDampers,
-  readLoadFactor,
+  TEMPERATURE_DAMPER_LADDER,
   scoreDeviation,
   scoreVitalAgainstBaseline,
   sleepDebtFactor,
   type FactorRead,
 } from "./readiness-factors";
 import {
+  READINESS_NIGHT_READ_MS,
+  readinessNights,
   readNightVitals,
-  type NightReads,
   type NightVital,
 } from "./readiness-night";
 import { wakeDayKeyOf } from "./recovery-resolve";
-import { computeSleepScore } from "./sleep-score";
+import { computeSleepScore, readSleepScoreRows } from "./sleep-score";
 import { withReadings } from "./readiness-readings";
 import {
   SPARKLINE_MAX_POINTS,
@@ -451,39 +454,60 @@ async function readReadinessParts(
         untilNow,
         score: (t, c, s) => scoreDeviation(t, c, s, direction),
       });
-  // The night and load reads are additions to the blend: a failed read
-  // leaves their parts out (the day values stand in), never the score.
   // The account's one HRV measure (`hrv-measure.ts`): the night and the day
   // read only that one, so an account with RMSSD never scores SDNN.
-  const hrvMeasure = await readPrimaryHrvMeasure(userId, coverage);
-  const [night, resp, sleep, mood, load, dampers] = await Promise.all([
-    readNightVitals(userId, tz, now, hrvMeasure).catch((): NightReads => ({
-      nights: [],
-      hrv: null,
-      rhr: null,
-    })),
+  const [hrvMeasure, priorityJson] = await Promise.all([
+    readPrimaryHrvMeasure(userId, coverage),
+    loadUserSourcePriority(userId),
+  ]);
+  // One read of the sleep rows serves the sleep score and the nights the
+  // night measures are read in; one statement then reads every night
+  // measure (HRV, pulse, the dampers'). A type without a live reading is
+  // not asked for.
+  const sleepRows = await readSleepScoreRows(
+    userId,
+    new Date(
+      now.getTime() -
+        Math.max(READINESS_NIGHT_READ_MS, windowDays * MS_PER_DAY),
+    ),
+    untilNow ? { lt: now } : {},
+  );
+  const nights = readinessNights(sleepRows, tz, priorityJson);
+  const nightMeasures = [
+    hrvMeasure,
+    "PULSE",
+    ...TEMPERATURE_DAMPER_LADDER,
+    "OXYGEN_SATURATION",
+  ].filter((t): t is MeasurementType => t !== null && coverage.has(t));
+  // The night and load reads are additions to the blend: a failed read
+  // leaves their parts out (the day values stand in), never the score.
+  const [nightRead, resp, sleep, mood] = await Promise.all([
+    readNightVitals(userId, nights, nightMeasures, now).catch(() => null),
     day("RESPIRATORY_RATE", "lower-better")(),
     computeSleepScore(userId, profile, {
       windowDays,
       now,
       tz,
+      priorityJson,
+      rows: sleepRows,
       ...(untilNow ? { until: now } : {}),
     }),
     readMoodStability(userId, windowDays, now, untilNow),
-    readLoadFactor(userId, now, todayKey).catch((): FactorRead => ({
-      value: null,
-      day: null,
-      reading: null,
-    })),
-    readDampers(userId, profile, ctx),
   ]);
-  const current = (v: NightVital | null) =>
-    v !== null && readinessInputAge(v.day, todayKey, hour) !== "quiet";
-  const rhr = current(night.rhr)
-    ? nightPart(night.rhr!, "lower-better")
+  const night = nightRead?.vitals ?? new Map<MeasurementType, NightVital>();
+  const load: FactorRead = nightRead
+    ? loadFactorOf(nightRead.load, todayKey)
+    : { value: null, day: null, reading: null };
+  const dampers = await readDampers(userId, profile, ctx, night);
+  const current = (v: NightVital | undefined): v is NightVital =>
+    v !== undefined && readinessInputAge(v.day, todayKey, hour) !== "quiet";
+  const nightRhr = night.get("PULSE");
+  const nightHrv = hrvMeasure ? night.get(hrvMeasure) : undefined;
+  const rhr = current(nightRhr)
+    ? nightPart(nightRhr, "lower-better")
     : await day("RESTING_HEART_RATE", "lower-better")();
-  const hrv = current(night.hrv)
-    ? nightPart(night.hrv!, "higher-better")
+  const hrv = current(nightHrv)
+    ? nightPart(nightHrv, "higher-better")
     : await day(hrvMeasure ?? HRV_MEASURES[0], "higher-better")();
   const sleepNight = dropQuietInputs(
     [rhr, hrv, resp, dampers.temperature, dampers.spo2],
@@ -491,7 +515,7 @@ async function readReadinessParts(
     todayKey,
     hour,
   );
-  const sleepDebt = sleepDebtFactor(night.nights, profile.ageYears, todayKey);
+  const sleepDebt = sleepDebtFactor(nights, profile.ageYears, todayKey);
   const sleepValue =
     sleep.status === "ok" && sleepNight !== null ? sleep.value.score : null;
   const vital = (key: ReadinessBlendKey, read: FactorRead, input: string) => ({
