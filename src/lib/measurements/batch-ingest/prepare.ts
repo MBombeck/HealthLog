@@ -16,6 +16,7 @@ import {
 import { DAY_TOTAL_ID_RE } from "@/lib/measurements/cumulative-day-sum";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import { localDayWindow } from "@/lib/tz/local-day";
+import { isCalendarDateKey } from "@/lib/tz/date-only";
 import {
   classifyHourBucket,
   HOUR_BUCKET_SKIP_REASONS,
@@ -297,6 +298,13 @@ function prepareMeasurementEntry(
       ? entry.timeZone
       : null;
   const named = entry.externalId.match(DAY_TOTAL_ID_RE)?.[1];
+  // A day total names its day in the id. A date that is not on the calendar
+  // (`9999-99-99`, `2026-02-30`) either throws in `localDayWindow` or rolls
+  // over to another day than the one the SQL contest reads from the id, so
+  // the entry is refused here instead of failing or misplacing it.
+  if (named !== undefined && !isCalendarDateKey(named)) {
+    return { index, status: "skipped", reason: "malformed_day_total_id" };
+  }
   const tz = timeZone ?? dayTotal.tz;
   const measuredAt =
     scoped && named && tz && CUMULATIVE_HK_TYPES.has(mapped.type)

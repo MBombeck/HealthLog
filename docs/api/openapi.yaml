@@ -35963,7 +35963,8 @@ components:
             is immutable.
 
             • `stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD>` — a per-day cumulative total (Steps, Active Energy, Sleep
-            Duration, Walking/Running Distance, Flights Climbed). A re-post OVERWRITES the row and returns `updated`.
+            Duration, Walking/Running Distance, Flights Climbed). A re-post OVERWRITES the row and returns `updated`. A
+            date that is not on the calendar (`2026-02-30`) is `skipped` with reason `malformed_day_total_id`.
 
             • `stats:HKQuantityTypeIdentifierHeartRate:<bucket-start>` — v1.19.0 (iOS #34), refined to 10-minute
             granularity in v1.30.7, heart-rate bucket carrying the bucket's AVERAGE bpm as one PULSE row.
