@@ -105,7 +105,12 @@ const BUDGET = {
   // 88 → 86: one read of the source order per GET request (see the summary).
   // 86 → 87: the account's HRV measure (`readPrimaryHrvMeasure`), one
   // statement per read, so no client picks between RMSSD and SDNN.
-  dashboardSnapshot: 87,
+  // 87 → 99 (1.51): readiness reads the night. Each compute adds the main
+  // sleep sessions of 60 nights, the night means of the account's HRV
+  // measure and of the pulse per writer, the training load (workout days and
+  // the TRIMP cache) and the two dampers (temperature and blood oxygen
+  // against their baselines): twelve statements, fixed, whatever the data.
+  dashboardSnapshot: 99,
   // The digest composes the snapshot (its own cell, rebuilt here) and adds
   // its rail's reads; 143 before the slice change above.
   // 133 → 134, targets 21 → 22 (1.49.0): the 90-day window aggregate folds
@@ -136,7 +141,12 @@ const BUDGET = {
   // indexed prefix read of the dismiss ledger) and whether a dose snooze
   // runs (a bare count; the full snooze read only when one does).
   // 133 → 134: the snapshot's HRV measure (`readPrimaryHrvMeasure`).
-  dailyDigest: 134,
+  // 134 → 146 (1.51): readiness reads the night. Each compute adds the main
+  // sleep sessions of 60 nights, the night means of the account's HRV
+  // measure and of the pulse per writer, the training load (workout days and
+  // the TRIMP cache) and the two dampers (temperature and blood oxygen
+  // against their baselines): twelve statements, fixed, whatever the data.
+  dailyDigest: 146,
   // The morning read (1.50.0): the snapshot (its own cell, rebuilt here, 88
   // of them), the coincident engine, readiness and the sleep score in one day
   // cell, the floor ledger, the quiet-source stamps and the day's first
@@ -157,7 +167,13 @@ const BUDGET = {
   // 122 → 123: last night is read once per user and day (`readLastNight`),
   // shared with the digest, instead of taken from the snapshot's newest row.
   // 123 → 124: the snapshot's HRV measure (`readPrimaryHrvMeasure`).
-  dailyMorning: 124,
+  // 124 → 148 (1.51): readiness reads the night. Each compute adds the main
+  // sleep sessions of 60 nights, the night means of the account's HRV
+  // measure and of the pulse per writer, the training load (workout days and
+  // the TRIMP cache) and the two dampers (temperature and blood oxygen
+  // against their baselines): twelve statements, fixed, whatever the data.
+  // The morning computes readiness twice (its extras and the snapshot).
+  dailyMorning: 148,
   // The target cards; their seven-day means come from the slice when a
   // fresh one is cached, here (evicted) from the slice's window aggregate.
   // 22 → 23, health status 59 → 60 (1.49.0): both grade weight and BMI, and
