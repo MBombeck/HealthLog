@@ -63,6 +63,7 @@ import {
 import {
   computeDerivedMetric,
   loadBaselineProfile,
+  type BaselineProfileUser,
   isDerivedOk,
   type DerivedMetricId,
 } from "@/lib/insights/derived";
@@ -164,6 +165,8 @@ export async function buildScoreRingsBlock(
   modules: Record<ModuleKey, boolean>,
   now: Date,
   medsToday: MedsTodayForRings | null,
+  /** The user's row the request already holds: the profile needs no read. */
+  profileUser?: BaselineProfileUser,
 ): Promise<DashboardScoreRing[]> {
   const eligible = selected.filter((id) => {
     if (!(SCORE_RING_IDS as readonly string[]).includes(id)) return false;
@@ -175,7 +178,7 @@ export async function buildScoreRingsBlock(
   // only when a derived ring is actually selected.
   const needsProfile = eligible.some((id) => DERIVED_RING_METRIC[id]);
   const profile = needsProfile
-    ? await loadBaselineProfile(prisma, userId)
+    ? await loadBaselineProfile(prisma, userId, profileUser)
     : null;
 
   const resolved = await Promise.all(

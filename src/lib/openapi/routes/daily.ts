@@ -586,7 +586,7 @@ export const dailyMorningResponse = z
       })
       .optional()
       .describe(
-        "1.51: the start page's score row, resolved. `chosen` is the stored choice of three (`DashboardLayout.heroRings`, default HEALTH_SCORE, SLEEP_SCORE, READINESS). `shown` is what the row draws: the chosen rings with a value today, in the chosen order; a ring without a value has no place. `choices` is what a ring picker offers: every ring with a value today and the chosen ones. Draw and offer these as given; never work them out on the client. HEALTH_SCORE is always listed when chosen and reads `DailyDigest.score`, drawn only when that has a value; the rest read the tile of the same name in `scores`. Feature key `dashboard.hero-rings`.",
+        "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen` is the account's three rings: the first three of `DashboardLayout.heroRingOrder` (the order and `selectedScoreRings` stay the stored choice), filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS. `shown` is what the row draws: the chosen rings with a value today, in that order. `choices` is what a ring picker offers: every ring with a value today and the chosen ones. HEALTH_SCORE draws `DailyDigest.score`, the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`.",
       ),
     toDo: z
       .object({ titleKey: morningCardTitleKey, title: z.string() })

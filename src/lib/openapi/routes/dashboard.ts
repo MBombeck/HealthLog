@@ -86,13 +86,6 @@ const dashboardLayoutSchema = z
       .optional(),
     selectedScoreRings: z.array(z.enum(SCORE_RING_IDS)).max(3).optional(),
     heroRingOrder: z.array(z.enum(HERO_RING_IDS)).max(4).optional(),
-    heroRings: z
-      .array(z.enum(HERO_RING_IDS))
-      .length(3)
-      .optional()
-      .describe(
-        "1.51: the three distinct rings the start page's score row is chosen to hold, in order; default HEALTH_SCORE, SLEEP_SCORE, READINESS. What the row shows today is resolved in `DailyMorning.heroRings`.",
-      ),
     enabledHeroItemKinds: z
       .array(z.enum(HERO_ITEM_KINDS))
       .max(HERO_ITEM_KINDS.length)
@@ -128,7 +121,7 @@ const dashboardLayoutSchema = z
   .meta({
     id: "DashboardLayoutBody",
     description:
-      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `heroRings`, `enabledHeroItemKinds`, `hero`, `todayCardVisible`, `tilesExpanded` and `tilesCustomized` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
+      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `enabledHeroItemKinds`, `hero`, `todayCardVisible`, `tilesExpanded` and `tilesCustomized` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
   });
 
 const dashboardLayoutPutBody = dashboardLayoutSchema

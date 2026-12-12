@@ -9,7 +9,6 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { useMounted } from "@/hooks/use-mounted";
-import { HERO_RING_COUNT } from "@/lib/dashboard/hero-rings";
 import { useTranslations } from "@/lib/i18n/context";
 
 import { HeroRingPicker } from "./dashboard-layout/hero-ring-picker";
@@ -144,9 +143,7 @@ export function DashboardLayoutSection({ id }: { id: string }) {
               data-slot="settings-dashboard-layout-save"
               onClick={() => layout && saveMutation.mutate(layout)}
               disabled={
-                saveMutation.isPending ||
-                (layout?.heroRings !== undefined &&
-                  layout.heroRings.length !== HERO_RING_COUNT)
+                saveMutation.isPending || draft.heroRingsPending !== null
               }
             >
               {saveMutation.isPending && (

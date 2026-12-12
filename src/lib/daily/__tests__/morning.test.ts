@@ -73,7 +73,8 @@ function input(over: Partial<MorningInput> = {}): MorningInput {
     recoverySourceValues: [],
     dosesToday: 0,
     dosesTaken: 0,
-    heroRingsStored: undefined,
+    heroRingOrder: [],
+    healthScore: 80,
     visitToday: null,
     readinessAsOfLabel: null,
     scoreFlag: null,
@@ -984,7 +985,7 @@ describe("morning scores: recovery and today's doses", () => {
       input({
         dosesToday: 2,
         dosesTaken: 1,
-        heroRingsStored: ["MED_COMPLIANCE", "SLEEP_SCORE", "HEALTH_SCORE"],
+        heroRingOrder: ["MED_COMPLIANCE", "SLEEP_SCORE", "HEALTH_SCORE"],
       }),
       t,
     );

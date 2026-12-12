@@ -118,6 +118,12 @@ export interface SnapshotReadOptions {
   locale?: Locale;
   /** The read's clock; the digest passes its own so both agree on today. */
   now?: Date;
+  /**
+   * 1.51: resolve the hero's derived score rings (`scoreRings`). Only the
+   * app's snapshot read asks; the web, the digest and the morning draw the
+   * row from `DailyMorning.heroRings` and never pay for them. Its own cell.
+   */
+  scoreRings?: boolean;
 }
 
 /**
@@ -181,8 +187,13 @@ export async function readDashboardSnapshotCached(
       // The invalidators sweep by `dashboardSnapshotCacheKey(userId)` prefix, so
       // the read has to build its key from that same function. Spelling the
       // string out here worked only for as long as nobody edited one side.
-      `${dashboardSnapshotCacheKey(user.id)}|${locale}`,
-      () => buildDashboardSnapshot(prisma, snapshotUser, { time, locale }),
+      `${dashboardSnapshotCacheKey(user.id)}|${locale}${options.scoreRings ? "|rings" : ""}`,
+      () =>
+        buildDashboardSnapshot(prisma, snapshotUser, {
+          time,
+          locale,
+          withScoreRings: options.scoreRings === true,
+        }),
       annotate,
       SNAPSHOT_CACHE_TTL_MS,
     ),

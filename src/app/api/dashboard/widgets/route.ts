@@ -31,7 +31,6 @@ import {
   COMPARISON_BASELINES,
   CHART_OVERLAY_KEYS,
 } from "@/lib/dashboard/chart-overlay-prefs";
-import { HERO_RING_COUNT, isHeroRingChoice } from "@/lib/dashboard/hero-rings";
 import { buildDashboardLayout } from "@/lib/dashboard/widgets/read-layout";
 import { resolveUnavailableWidgetIds } from "@/lib/dashboard/widgets/unavailable-widgets";
 import { dropUnknownWidgetIds } from "@/lib/dashboard/widgets/unknown-ids";
@@ -167,13 +166,6 @@ const layoutSchema = z.object({
   heroRingOrder: z
     .array(z.enum(HERO_RING_IDS))
     .max(MAX_HERO_RING_ORDER)
-    .optional(),
-  // 1.51: the three rings of the start page's score row, distinct, from the
-  // closed set; absent keeps the stored choice.
-  heroRings: z
-    .array(z.enum(HERO_RING_IDS))
-    .length(HERO_RING_COUNT)
-    .refine(isHeroRingChoice, { message: "three distinct rings" })
     .optional(),
   // Today hero item visibility. Empty is an explicit all-off choice; omission
   // preserves the stored value for clients that predate this field.

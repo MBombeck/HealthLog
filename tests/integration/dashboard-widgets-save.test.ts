@@ -96,34 +96,6 @@ function buildClientPayload(
 }
 
 describe("PUT /api/dashboard/widgets — Save persists full layouts", () => {
-  it("stores a choice of three score rings and refuses any other count", async () => {
-    await seedUser();
-    const { PUT, GET } = await import("@/app/api/dashboard/widgets/route");
-    const put = (heroRings: string[]) =>
-      (PUT as (req: Request) => Promise<Response>)(
-        new Request("http://localhost/api/dashboard/widgets", {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ version: 1, heroRings }),
-        }),
-      );
-    expect((await put(["READINESS", "HEALTH_SCORE"])).status).toBe(422);
-    expect((await put(["READINESS", "READINESS", "HEALTH_SCORE"])).status).toBe(
-      422,
-    );
-    const ok = await put(["MED_COMPLIANCE", "READINESS", "HEALTH_SCORE"]);
-    expect(ok.status).toBe(200);
-    const getRes = await (GET as (req: Request) => Promise<Response>)(
-      new Request("http://localhost/api/dashboard/widgets"),
-    );
-    const { data } = (await getRes.json()) as { data: { heroRings: string[] } };
-    expect(data.heroRings).toEqual([
-      "MED_COMPLIANCE",
-      "READINESS",
-      "HEALTH_SCORE",
-    ]);
-  });
-
   it("accepts a partial chartOverlayPrefs map (single chart key)", async () => {
     const { userId } = await seedUser();
     const { PUT, GET } = await import("@/app/api/dashboard/widgets/route");

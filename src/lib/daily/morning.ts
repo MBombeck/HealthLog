@@ -286,8 +286,9 @@ export interface MorningInput {
   /** Doses scheduled for the local day, and taken of them. */
   dosesToday: number;
   dosesTaken: number;
-  /** The stored `heroRings` choice (`dashboard/hero-rings.ts`). */
-  heroRingsStored: unknown;
+  /** The layout's resolved ring order and the Health score (`hero-rings.ts`). */
+  heroRingOrder: readonly string[];
+  healthScore: number | null;
   /** The first visit planned for the local day, its start time rendered. */
   visitToday: { timeLabel: string } | null;
   /** Short local date of `readiness.asOfDay` ("Nov 24"), for "Last 81 on". */

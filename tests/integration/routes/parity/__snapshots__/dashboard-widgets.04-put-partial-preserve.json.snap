@@ -202,16 +202,13 @@
         }
       },
       "selectedScoreRings": [
-        "MED_COMPLIANCE"
+        "MED_COMPLIANCE",
+        "SLEEP_SCORE"
       ],
       "heroRingOrder": [
         "HEALTH_SCORE",
-        "MED_COMPLIANCE"
-      ],
-      "heroRings": [
-        "HEALTH_SCORE",
-        "SLEEP_SCORE",
-        "READINESS"
+        "MED_COMPLIANCE",
+        "SLEEP_SCORE"
       ],
       "enabledHeroItemKinds": [],
       "hero": "reminders",
@@ -417,14 +414,10 @@
         "tileVisible": false
       }
     ],
-    "heroRings": [
-      "HEALTH_SCORE",
-      "SLEEP_SCORE",
-      "READINESS"
-    ],
     "heroRingOrder": [
       "HEALTH_SCORE",
-      "MED_COMPLIANCE"
+      "MED_COMPLIANCE",
+      "SLEEP_SCORE"
     ],
     "chartOverlayPrefs": {
       "bp": {
@@ -443,7 +436,8 @@
     },
     "comparisonBaseline": "lastMonth",
     "selectedScoreRings": [
-      "MED_COMPLIANCE"
+      "MED_COMPLIANCE",
+      "SLEEP_SCORE"
     ],
     "enabledHeroItemKinds": []
   }

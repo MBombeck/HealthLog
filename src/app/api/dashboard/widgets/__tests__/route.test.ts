@@ -891,7 +891,7 @@ describe("DELETE /api/dashboard/widgets — web-owned reset scope", () => {
           rangePoints: 90,
         },
       },
-      selectedScoreRings: ["READINESS", "SLEEP_SCORE"],
+      selectedScoreRings: ["SLEEP_SCORE", "READINESS"],
       heroRingOrder: ["SLEEP_SCORE", "HEALTH_SCORE", "READINESS"],
       enabledHeroItemKinds: ["milestone"],
       todayCardVisible: false,
@@ -945,7 +945,7 @@ describe("DELETE /api/dashboard/widgets — web-owned reset scope", () => {
         rangePoints: 90,
       },
     });
-    expect(persisted.selectedScoreRings).toEqual(["READINESS", "SLEEP_SCORE"]);
+    expect(persisted.selectedScoreRings).toEqual(["SLEEP_SCORE", "READINESS"]);
     expect(persisted.heroRingOrder).toEqual([
       "SLEEP_SCORE",
       "HEALTH_SCORE",
