@@ -2131,7 +2131,7 @@
     "phaseRed": "漏服",
     "phaseMinutes": "分",
     "phasePercent": "%",
-    "phaseResetDefaults": "恢复默认",
+    "phaseResetDefaults": "重置",
     "phaseSaved": "提醒阶段已保存",
     "sourceWeb": "网页",
     "sourceApi": "iOS 应用",
@@ -2569,8 +2569,7 @@
           "range": "{start}至{end}",
           "autoRecorded": "自动记录",
           "reminderOn": "开启，提前{minutes, plural, other {#分钟}}",
-          "addSchedule": "添加服药计划",
-          "appleHealthNoSchedule": "Apple Health 不共享服药计划"
+          "addSchedule": "添加服药计划"
         }
       }
     },
@@ -4899,10 +4898,10 @@
         "READINESS": {
           "title": "准备度",
           "description": "一个每日健康状态的替代指标，来自你的各项信号相对自身基线的位置。",
-          "method": "0–100 的混合结果，包含静息心率偏离、心率变异性（SDNN）偏离、睡眠充足度、呼吸频率稳定性与心情稳定性，每项都与你的个人基线比较。权重会在数据支撑的分量之间重新归一。这是健康状态的替代指标，不是恢复或临床评分。",
+          "method": "0–100 的混合结果，包含静息心率偏离、心率变异性偏离、睡眠充足度、呼吸频率稳定性与心情稳定性，每项都与你的个人基线比较。权重会在数据支撑的分量之间重新归一。这是健康状态的替代指标，不是恢复或临床评分。",
           "component": {
             "rhr": "静息心率",
-            "hrv": "心率变异性（SDNN）",
+            "hrv": "心率变异性",
             "sleep": "睡眠",
             "respiratory": "呼吸频率",
             "mood": "心情稳定性"
@@ -10998,8 +10997,7 @@
     "customize": "自定义化验",
     "localOcr": {
       "heading": "在此设备上读取扫描件",
-      "description": "在你的设备上读取照片，只把提取出的文字发送给你的 AI 提供商，所以仍然需要 AI 提供商。",
-      "detail": "仅当你的 AI 模型读不了图片时才需要；能读图片的模型无需此设置即可读取扫描件。准确度较低：保存前请逐项核对。"
+      "description": "在你的设备上读取照片，只把文字发送给你的 AI 提供商。"
     },
     "sort": {
       "heading": "排序方式",
@@ -13344,7 +13342,6 @@
       "moduleOffCta": "开启营养素",
       "emptyTitle": "最近30天没有营养数据",
       "emptyDescription": "数据来自手机健康应用同步、带测量令牌的饮食记录应用，或手动记录的水量。",
-      "emptyAndroidHint": "新的餐食和饮水会在下次同步时到达。如需较早的记录，请在 HealthLog Sync 中重新配对手机。",
       "emptyTokenAction": "创建测量令牌",
       "loadError": "无法加载你的营养素数据",
       "lastAttemptTitle": "有同步到达，但没有任何内容被存储",
@@ -13424,7 +13421,7 @@
       "estimated": "这些天中有 {days}天，静息能量是根据你的体重、身高、年龄与性别估算的（Mifflin-St Jeor），因为没有收到相关读数。",
       "needsProfile": "你的摄入量在此，但没有收到静息能量。请在个人资料中添加身高、出生日期与性别，并提供一条体重读数，即可估算能量平衡。",
       "needsExpenditure": "你的摄入量在此，但同几天没有收到活动能量，因此暂时无法显示能量平衡。",
-      "needsFinishedDay": "目前只有今天的摄入记录。今天尚未结束，能量平衡将在今天结束后显示。"
+      "needsFinishedDay": "能量平衡将在今天结束后显示。"
     },
     "meals": {
       "title": "餐食",

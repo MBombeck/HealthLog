@@ -19,6 +19,7 @@
  * client-safe and the route enum / OpenAPI can import it freely.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 /**
  * The closed set of derived-metric ids. The single vocabulary the route
@@ -246,7 +247,7 @@ const REGISTRY: Record<DerivedMetricId, DerivedMetricMeta> = {
     archetype: "composite",
     inputs: [
       "RESTING_HEART_RATE",
-      "HEART_RATE_VARIABILITY",
+      ...HRV_MEASURES,
       "SLEEP_DURATION",
       "RESPIRATORY_RATE",
       "MOOD",

@@ -63,6 +63,26 @@ describe("measurement validation", () => {
       expect(validateMeasurementRange("MADE_UP_TYPE", 9999)).toBeNull();
     });
 
+    // A unit transform can overflow a finite input to Infinity, and NaN
+    // fails both band comparisons, so neither may slip through as in range.
+    it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+      "refuses %d for a banded and an unbanded type",
+      (value) => {
+        expect(validateMeasurementRange("WEIGHT", value)).toMatch(/finite/);
+        expect(validateMeasurementRange("MADE_UP_TYPE", value)).toMatch(
+          /finite/,
+        );
+      },
+    );
+
+    it("refuses a finite extreme on a banded type", () => {
+      for (const v of [1e306, 1.7976931348623157e308, -1.8e306]) {
+        expect(validateMeasurementRange("BLOOD_PRESSURE_SYS", v)).toMatch(
+          /between/,
+        );
+      }
+    });
+
     // #1721: real Apple Health samples that the earlier bands refused.
     it.each([
       ["HEART_RATE_VARIABILITY", [204.74, 215.33, 226.7, 252.98, 300]],

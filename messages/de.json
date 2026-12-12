@@ -2569,8 +2569,7 @@
           "range": "{start} bis {end}",
           "autoRecorded": "wird automatisch erfasst",
           "reminderOn": "an, {minutes, plural, one {# Minute} other {# Minuten}}",
-          "addSchedule": "Zeitplan anlegen",
-          "appleHealthNoSchedule": "Apple Health teilt keine Zeitpläne"
+          "addSchedule": "Zeitplan anlegen"
         }
       }
     },
@@ -4899,10 +4898,10 @@
         "READINESS": {
           "title": "Bereitschaft",
           "description": "Ein täglicher Wohlbefindens-Indikator daraus, wie deine Werte zu deiner eigenen Baseline stehen.",
-          "method": "Eine 0–100-Mischung aus Ruhepuls-Abweichung, HRV-(SDNN-)Abweichung, Schlaf, Atemfrequenz-Stabilität und Stimmungsstabilität, jeweils gegen deine persönliche Baseline gemessen. Gewichte werden über die von deinen Daten gestützten Komponenten neu verteilt. Ein Wohlbefindens-Indikator, kein Erholungs- oder klinischer Score.",
+          "method": "Eine 0–100-Mischung aus Ruhepuls-Abweichung, HRV-Abweichung, Schlaf, Atemfrequenz-Stabilität und Stimmungsstabilität, jeweils gegen deine persönliche Baseline gemessen. Gewichte werden über die von deinen Daten gestützten Komponenten neu verteilt. Ein Wohlbefindens-Indikator, kein Erholungs- oder klinischer Score.",
           "component": {
             "rhr": "Ruhepuls",
-            "hrv": "HRV (SDNN)",
+            "hrv": "HRV",
             "sleep": "Schlaf",
             "respiratory": "Atemfrequenz",
             "mood": "Stimmungsstabilität"
@@ -10998,8 +10997,7 @@
     "customize": "Laborwerte anpassen",
     "localOcr": {
       "heading": "Scans auf diesem Gerät lesen",
-      "description": "Liest das Foto auf deinem Gerät und sendet nur den erkannten Text an deinen KI-Anbieter, ohne den es nicht geht.",
-      "detail": "Nur nötig, wenn dein KI-Modell keine Bilder lesen kann. Ein Modell, das Bilder liest, braucht diese Einstellung nicht. Weniger genau, prüfe jeden Wert vor dem Speichern."
+      "description": "Liest das Foto auf deinem Gerät und sendet nur den Text an deinen KI-Anbieter."
     },
     "sort": {
       "heading": "Sortierung",
@@ -13344,7 +13342,6 @@
       "moduleOffCta": "Nährstoffe aktivieren",
       "emptyTitle": "Keine Nährstoffdaten in den letzten 30 Tagen",
       "emptyDescription": "Daten kommen aus der Synchronisierung der Gesundheits-App deines Telefons, von einem Ernährungstracker mit Messwert-Token oder aus einem manuellen Wassereintrag.",
-      "emptyAndroidHint": "Neue Mahlzeiten und Wasser kommen mit der nächsten Synchronisierung. Für ältere verbinde dein Handy in HealthLog Sync neu.",
       "emptyTokenAction": "Messwert-Token erstellen",
       "loadError": "Deine Nährstoffdaten konnten nicht geladen werden",
       "lastAttemptTitle": "Eine Synchronisierung ist angekommen, aber nichts konnte gespeichert werden",
@@ -13424,7 +13421,7 @@
       "estimated": "An {days} dieser Tage ist die Ruheenergie eine Schätzung aus Gewicht, Größe, Alter und Geschlecht (Mifflin-St Jeor), weil kein Messwert ankam.",
       "needsProfile": "Deine Aufnahme ist da, aber keine Ruheenergie kam an. Trag Größe, Geburtsdatum und Geschlecht im Profil ein und erfasse ein Gewicht, dann wird die Bilanz geschätzt.",
       "needsExpenditure": "Deine Aufnahme ist da, aber an denselben Tagen kam keine Aktivenergie an, daher gibt es noch keine Bilanz.",
-      "needsFinishedDay": "Bisher gibt es nur für heute eine Aufnahme. Der Tag läuft noch, die Bilanz beginnt, sobald er vorbei ist."
+      "needsFinishedDay": "Die Bilanz beginnt, sobald der Tag vorbei ist."
     },
     "meals": {
       "title": "Mahlzeiten",

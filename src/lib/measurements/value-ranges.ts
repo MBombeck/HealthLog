@@ -331,6 +331,9 @@ export function validateMeasurementRange(
   type: string,
   value: number,
 ): string | null {
+  // NaN fails both comparisons below and a type without a band asks none, so
+  // a non-finite value would otherwise pass every caller's range check.
+  if (!Number.isFinite(value)) return "Value must be a finite number";
   const range = ownValue(VALUE_RANGES, type);
   if (range && (value < range.min || value > range.max)) {
     return `Value must be between ${range.min} and ${range.max}`;

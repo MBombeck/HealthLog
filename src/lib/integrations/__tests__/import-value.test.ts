@@ -1,5 +1,7 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
+import { assertProperty } from "../../../../tests/property/fast-check";
 import { importValue } from "../import-value";
 
 describe("importValue", () => {
@@ -25,6 +27,48 @@ describe("importValue", () => {
     expect(importValue(Number.NaN)).toBeNaN();
     expect(importValue(1e-7)).toBe(0);
     expect(importValue(1e22)).toBe(1e22);
+  });
+
+  it.each([
+    1e306,
+    1.7976931348623e306,
+    1.8e306,
+    1e307,
+    1.7976931348623157e308,
+    2 ** 53,
+  ])("keeps %d and its negative finite and as they are", (n) => {
+    for (const places of [0, 2, 3, 6]) {
+      expect(importValue(n, places)).toBe(n);
+      expect(importValue(-n, places)).toBe(-n);
+    }
+  });
+
+  it("passes non-finite values through for the caller's floor to refuse", () => {
+    expect(importValue(Number.POSITIVE_INFINITY)).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+    expect(importValue(Number.NEGATIVE_INFINITY)).toBe(
+      Number.NEGATIVE_INFINITY,
+    );
+    expect(importValue(Number.NaN, 3)).toBeNaN();
+  });
+
+  it("answers every finite double with a finite one of the same sign, within half a step", () => {
+    assertProperty(
+      fc.property(
+        fc.double({ noNaN: true, noDefaultInfinity: true }),
+        fc.integer({ min: 0, max: 6 }),
+        (n, places) => {
+          const out = importValue(n, places);
+          expect(Number.isFinite(out)).toBe(true);
+          if (out !== 0) expect(Math.sign(out)).toBe(Math.sign(n));
+          expect(Math.abs(out - n)).toBeLessThanOrEqual(
+            0.5 / 10 ** places + Math.abs(n) * 4 * Number.EPSILON,
+          );
+        },
+      ),
+      500,
+    );
   });
 
   it("rounds to another precision on request, halves away from zero", () => {
