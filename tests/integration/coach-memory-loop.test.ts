@@ -404,6 +404,73 @@ describe("a plan the person takes on", () => {
   });
 });
 
+describe("an HRV plan reads the account's HRV measure (#2013)", () => {
+  async function seedHrvPlan(username: string) {
+    const prisma = getPrismaClient();
+    const user = await seedUser(username);
+    const plan = await prisma.coachPlan.create({
+      data: {
+        userId: user.id,
+        metric: "HRV",
+        ifCueEncrypted: encryptToBytes("before bed"),
+        thenActionEncrypted: encryptToBytes("ten minutes of slow breathing"),
+        status: "active",
+        createdAt: new Date(Date.now() - 12 * DAY),
+      },
+    });
+    return { user, plan };
+  }
+
+  function seedHrv(
+    userId: string,
+    type: "HRV_RMSSD" | "HEART_RATE_VARIABILITY",
+    value: number,
+  ) {
+    return getPrismaClient().measurement.createMany({
+      data: [20, 17, 14, 10, 7, 4, 2, 1].map((daysAgo) => ({
+        userId,
+        type,
+        value,
+        unit: "ms",
+        source: "MANUAL" as const,
+        measuredAt: new Date(Date.now() - daysAgo * DAY),
+      })),
+    });
+  }
+
+  it("measures RMSSD when the account has both, SDNN only without", async () => {
+    const both = await seedHrvPlan("memory-plan-hrv-both");
+    await seedHrv(both.user.id, "HRV_RMSSD", 42);
+    await seedHrv(both.user.id, "HEART_RATE_VARIABILITY", 61);
+    const [line] = await buildPlanProgressLines(both.user.id);
+    expect(line).toMatch(/^Heart-rate variability \(RMSSD\) plan since /);
+    expect(line).toContain("latest 7-day mean 42 ms");
+
+    const sdnn = await seedHrvPlan("memory-plan-hrv-sdnn");
+    await seedHrv(sdnn.user.id, "HEART_RATE_VARIABILITY", 61);
+    const block = await buildMemoryContextBlock({
+      userId: sdnn.user.id,
+      conversationId: undefined,
+      locale: "en",
+    });
+    expect(block?.planIds).toEqual([sdnn.plan.id]);
+    expect(block?.text).toContain(
+      "Progress: Heart-rate variability (SDNN) plan since",
+    );
+    expect(block?.text).toContain("latest 7-day mean 61 ms");
+  });
+
+  it("has no series for an HRV plan on an account without HRV", async () => {
+    const { user } = await seedHrvPlan("memory-plan-hrv-none");
+    const block = await buildMemoryContextBlock({
+      userId: user.id,
+      conversationId: undefined,
+      locale: "en",
+    });
+    expect(block?.text).toContain("Progress: no series to measure it against.");
+  });
+});
+
 describe("a turn that does not store its answer keeps nothing", () => {
   const PLAN = {
     metric: "WEIGHT",

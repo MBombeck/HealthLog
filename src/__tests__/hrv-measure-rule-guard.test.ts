@@ -78,6 +78,7 @@ const CHOOSERS = [
   "lib/insights/derived/readiness.ts",
   "lib/dashboard/score-narrative.ts",
   "lib/sleep/night-overlays.ts",
+  "lib/ai/coach/memory/plan-progress.ts",
 ] as const;
 
 /**
@@ -143,7 +144,50 @@ const SDNN_ALLOWED: Readonly<Record<string, string>> = {
   "lib/insights/mood-crosstab.ts": "SDNN-only crosstab, no RMSSD arm yet",
   "lib/cycle/phase-crosstab.ts": "SDNN-only crosstab, no RMSSD arm yet",
   "lib/mood/linked-context.ts": "SDNN-only day context, no RMSSD arm yet",
-  "lib/ai/coach/plan-metric.ts": "a plan target names SDNN, no RMSSD arm yet",
+};
+
+/**
+ * A reader that turns the name "HRV" into one measure: a `case "HRV":` whose
+ * statement names a measure, an `hrv:` key whose value is one, a
+ * `["hrv", …]` pair, or `=== "hrv" ? "…"`. Naming HRV and getting a measure
+ * back is a choice, so a vital-scan excuse in {@link SDNN_ALLOWED} never
+ * covers it.
+ *
+ * The Coach's plan target (`plan-metric.ts`) took this shape after #2013:
+ * `case "HRV": … return { type: "HEART_RATE_VARIABILITY", … }`. The
+ * SDNN-alone scan did match that line, but its file sat in `SDNN_ALLOWED`
+ * as "no RMSSD arm yet", a reason written for scans that read SDNN as one
+ * vital among many. The list only asks whether a file has a reason, not
+ * whether the reason fits the match, so a reader resolving "HRV" itself
+ * passed as a scan. This shape has its own short list, and a file on the
+ * SDNN list is not on it by being there.
+ */
+const HRV_NAME = `${Q}[Hh][Rr][Vv]${Q}`;
+const MEASURE = `${Q}(?:HEART_RATE_VARIABILITY|HRV_RMSSD)${Q}`;
+const HRV_NAME_TO_MEASURE = new RegExp(
+  [
+    // The case's first statement names a measure (a further `case` label
+    // naming one is an alias, not the answer).
+    `\\bcase\\s+${HRV_NAME}\\s*:(?:(?!\\bbreak\\b|\\bdefault\\b|;)[\\s\\S])*?(?<!\\bcase\\s+)${MEASURE}`,
+    `(?<![\\w$.])${Q}?[Hh][Rr][Vv]${Q}?\\s*:\\s*\\{?\\s*(?:(?:type|measurementType)\\s*:\\s*)?${MEASURE}`,
+    `\\[\\s*${HRV_NAME}\\s*,\\s*${MEASURE}`,
+    `${HRV_NAME}\\s*\\)?\\s*\\?\\s*${MEASURE}`,
+  ].join("|"),
+  "g",
+);
+
+/**
+ * Where the name "HRV" maps to SDNN and the account's measure is still what
+ * is read or shown. No reason here may be "not yet": a reader that resolves
+ * HRV goes through the rule.
+ */
+const HRV_NAME_ALLOWED: Readonly<Record<string, string>> = {
+  "lib/mcp/rich-reads.ts":
+    "the alias finds the HRV entry; `withHrvMeasure` rewrites it to the account's measure",
+  "lib/daily/briefing-today.ts":
+    "the precision lookup; `SIGNAL_READING_TYPES` reads both measures",
+  "lib/daily/morning.ts":
+    "the readiness contributor's link to the HRV page, which chooses itself",
 };
 
 function isSource(rel: string): boolean {
@@ -245,6 +289,49 @@ describe("no reader picks its own HRV measure (#2013)", () => {
     const matched = new Set(matches.map((m) => m.file));
     expect(
       Object.keys(SDNN_ALLOWED).filter((rel) => !matched.has(rel)),
+    ).toEqual([]);
+  });
+
+  it("matches a reader that turns the name HRV into one measure", () => {
+    const planted = [
+      // The Coach plan target before the fix, verbatim in shape.
+      `case "HRV":\n    case "HEART_RATE_VARIABILITY":\n      return {\n        type: "HEART_RATE_VARIABILITY",\n        label: "HRV",\n      };`,
+      `case "hrv": return "HRV_RMSSD";`,
+      `const ALIASES = { hrv: "HEART_RATE_VARIABILITY" };`,
+      `const M = { "HRV": { type: "HRV_RMSSD" } };`,
+      `new Map([["hrv", "HEART_RATE_VARIABILITY"]])`,
+      `metric === "HRV" ? "HEART_RATE_VARIABILITY" : metric`,
+    ];
+    for (const line of planted) {
+      expect(line.match(HRV_NAME_TO_MEASURE), line).not.toBeNull();
+    }
+    for (const line of [
+      // The name resolved through the rule, aliases only on case labels.
+      `case "HRV":\n    case "HEART_RATE_VARIABILITY":\n      return { series: HRV_PLAN, label: "HRV" };`,
+      // A case whose first statement names no measure.
+      `case "hrv": {\n  const env = await read();\n  push(mapHrv(env, "HRV_RMSSD"));`,
+      `hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],`,
+      `HRV_RMSSD: "measurements.typeHrvRmssd",`,
+      `metric: "hrv", type: HRV_MEASURES,`,
+    ]) {
+      expect(line.match(HRV_NAME_TO_MEASURE), line).toBeNull();
+    }
+  });
+
+  it("finds the name HRV mapped to one measure only where the reason is written down", () => {
+    const matches = scanSourceMatches(SRC, HRV_NAME_TO_MEASURE, {
+      fileFloor: 3000,
+      matchFloor: Object.keys(HRV_NAME_ALLOWED).length,
+      include: isSource,
+      stripComments: true,
+    });
+    const offenders = matches
+      .filter((m) => !(m.file in HRV_NAME_ALLOWED))
+      .map((m) => `${m.file}:${m.line}  ${m.text.replace(/\s+/g, " ")}`);
+    expect(offenders).toEqual([]);
+    const matched = new Set(matches.map((m) => m.file));
+    expect(
+      Object.keys(HRV_NAME_ALLOWED).filter((rel) => !matched.has(rel)),
     ).toEqual([]);
   });
 

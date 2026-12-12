@@ -14,12 +14,16 @@ const state = vi.hoisted(() => ({
   briefing: true,
   coach: true,
   plans: [] as Array<Record<string, unknown>>,
+  hrvMeasure: null as "HRV_RMSSD" | "HEART_RATE_VARIABILITY" | null,
 }));
 
 vi.mock("@/lib/measurements/day-aggregates", () => ({
   readDayAggregates: vi.fn(async () =>
     state.rows.map((r) => ({ ...r, segment: 0, min: 0, max: 0 })),
   ),
+}));
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => state.hrvMeasure),
 }));
 vi.mock("@/lib/ai/capabilities/gate", () => ({
   aiCapabilityForRecord: vi.fn(async () => ({
@@ -42,6 +46,8 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import { prisma } from "@/lib/db";
+import { readDayAggregates } from "@/lib/measurements/day-aggregates";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
 
 import { buildPlanProgressLines, computePlanProgress } from "../plan-progress";
@@ -53,6 +59,7 @@ const CTX = {
   timeZone: "UTC",
   units: DEFAULT_UNIT_PREFERENCES,
   now: NOW,
+  hrvMeasure: null,
 };
 
 function day(key: string, value: number, n = 1) {
@@ -64,6 +71,7 @@ beforeEach(() => {
   state.briefing = true;
   state.coach = true;
   state.plans = [];
+  state.hrvMeasure = null;
   vi.clearAllMocks();
 });
 
@@ -115,6 +123,37 @@ describe("computePlanProgress", () => {
     expect(line).toContain("latest 7-day mean 9000");
   });
 
+  it("reads an HRV plan from the account's HRV measure, by its name", async () => {
+    state.rows = [
+      day("2026-09-20", 42),
+      day("2026-09-25", 44),
+      day("2026-10-04", 46),
+    ];
+    for (const measure of ["HRV_RMSSD", "HEART_RATE_VARIABILITY"] as const) {
+      vi.mocked(readDayAggregates).mockClear();
+      const line = await computePlanProgress(
+        { metric: "HRV", startedAt: START, target: null },
+        { ...CTX, hrvMeasure: measure },
+      );
+      expect(vi.mocked(readDayAggregates).mock.calls[0][0].type).toBe(measure);
+      expect(line).toMatch(
+        measure === "HRV_RMSSD"
+          ? /^Heart-rate variability \(RMSSD\) plan since /
+          : /^Heart-rate variability \(SDNN\) plan since /,
+      );
+    }
+  });
+
+  it("has no series for an HRV plan on an account without HRV", async () => {
+    await expect(
+      computePlanProgress(
+        { metric: "HRV", startedAt: START, target: null },
+        CTX,
+      ),
+    ).resolves.toBeNull();
+    expect(readDayAggregates).not.toHaveBeenCalled();
+  });
+
   it("has nothing to say about a metric without a series", async () => {
     await expect(
       computePlanProgress(
@@ -159,5 +198,26 @@ describe("buildPlanProgressLines", () => {
     const where = vi.mocked(prisma.coachPlan.findMany).mock.calls[0][0]
       ?.where as Record<string, unknown>;
     expect(where).toMatchObject({ userId: "u1", status: "active" });
+    // No plan names HRV: the HRV measure is not read.
+    expect(readPrimaryHrvMeasure).not.toHaveBeenCalled();
+  });
+
+  it("reads the HRV measure once when a plan names HRV", async () => {
+    state.rows = [
+      day("2026-09-20", 42),
+      day("2026-09-25", 44),
+      day("2026-10-04", 46),
+    ];
+    state.hrvMeasure = "HRV_RMSSD";
+    state.plans = ["HRV", "hrv"].map((metric, n) => ({
+      metric,
+      targetEncrypted: null,
+      createdAt: START,
+      id: `p${n}`,
+    }));
+    const lines = await buildPlanProgressLines("u1", { now: NOW });
+    expect(readPrimaryHrvMeasure).toHaveBeenCalledTimes(1);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^Heart-rate variability \(RMSSD\) plan/);
   });
 });
