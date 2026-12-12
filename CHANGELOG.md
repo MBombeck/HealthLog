@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- An idle server no longer asks its database for work about fifty times a second. Every queue the worker runs polled on its own timer, every two seconds for any queue that takes sends, and the hundred-odd timers added up to several gigabytes a day between the app and its database container, with nobody using it. Queues are now created with pg-boss's NOTIFY: a job wakes its worker the moment it is sent, and the idle poll drops to a thirty-second backstop. The worker holds one extra database connection for this out of its existing budget; with `DB_CONNECTION_LIMIT` below 7, or behind PgBouncer in transaction mode, it keeps the old poll. Thanks to @AntonPalmqvist for noticing the traffic in a container dashboard and reporting it. (#2017)
+
 ## [1.50.1] - 2026-12-12
 
 ### Fixed
