@@ -8,10 +8,12 @@
  *
  *   - **RHR deviation**   — resting HR below/at baseline scores high;
  *                           an elevation suppresses the score.
- *   - **HRV deviation**   — SDNN at/above baseline scores high; a drop
- *                           suppresses it. (Surfaced as "HRV (SDNN)" — it
- *                           is NEVER relabelled RMSSD, and this is never
- *                           called "Recovery".)
+ *   - **HRV deviation**   — HRV at/above baseline scores high; a drop
+ *                           suppresses it. The account's one HRV measure
+ *                           (`hrv-measure.ts`: RMSSD whenever it has any,
+ *                           SDNN only without), against that measure's own
+ *                           baseline, never the two mixed. This is never
+ *                           called "Recovery".
  *   - **Sleep adequacy**  — the Sleep Score (#6) folded in as a 0..100
  *                           component (stubbed behind coverage so this
  *                           builds independently and lights up when sleep
@@ -51,6 +53,8 @@ import {
   deriveCoverage,
   nowProvenanceTimestamp,
 } from "./coverage";
+import { HRV_MEASURES, type HrvMeasure } from "@/lib/measurements/hrv-measure";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
 import { wakeDayKeyOf } from "./recovery-resolve";
@@ -332,6 +336,17 @@ export interface ReadinessOpts {
   untilNow?: boolean;
 }
 
+/** What readiness reads, in component order; HRV is the account's measure. */
+function readinessInputs(hrv: HrvMeasure): string[] {
+  return [
+    "RESTING_HEART_RATE",
+    hrv,
+    "SLEEP_DURATION",
+    "RESPIRATORY_RATE",
+    "MOOD",
+  ];
+}
+
 /**
  * Compute the wellness/readiness index. Below `READINESS_MIN_COMPONENTS`
  * present components it returns `insufficient` (no 1-of-N headline).
@@ -349,13 +364,11 @@ export async function computeReadiness(
   const untilNow = opts.untilNow === true;
   const blendOnly = opts.blendOnly === true || untilNow;
 
-  const inputNames = [
-    "RESTING_HEART_RATE",
-    "HEART_RATE_VARIABILITY",
-    "SLEEP_DURATION",
-    "RESPIRATORY_RATE",
-    "MOOD",
-  ];
+  // The account's HRV measure (`hrv-measure.ts`), from the coverage map's
+  // live types; with neither measure, the part reads nothing.
+  const hrvInput =
+    (await readPrimaryHrvMeasure(userId, coverage)) ?? HRV_MEASURES[0];
+  const inputNames = readinessInputs(hrvInput);
 
   // Vital deviations (shared coverage map → one probe per request).
   const vital = (
@@ -375,7 +388,7 @@ export async function computeReadiness(
     );
   const [rhr, hrv, resp] = await Promise.all([
     vital("RESTING_HEART_RATE", "lower-better"),
-    vital("HEART_RATE_VARIABILITY", "higher-better"),
+    vital(hrvInput, "higher-better"),
     vital("RESPIRATORY_RATE", "lower-better"),
   ]);
 

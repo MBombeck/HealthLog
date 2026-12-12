@@ -3,19 +3,25 @@
  *
  * HRV is stored as two different statistics: RMSSD (`HRV_RMSSD`, the
  * beat-to-beat vagal measure Garmin, Oura, Polar, WHOOP, Fitbit, Google
- * Health and most wearables report per night) and SDNN
- * (`HEART_RATE_VARIABILITY`, Apple Health, Health Connect and Withings).
+ * Health, Health Connect and most wearables report per night) and SDNN
+ * (`HEART_RATE_VARIABILITY`, Apple Health and Withings).
  * They share a unit and nothing else, so no figure ever combines them.
  *
  * When an account has any RMSSD reading, RMSSD is its HRV: the page summary,
  * the assessment, the source link, the dashboard tile, the trends row, the
- * Coach and the MCP reads all take it. SDNN is used only when there is no
- * RMSSD at all. Readiness applies the same order. Surfaces that list both
- * (charts beneath the primary one, the doctor report's two rows, the source
- * priority) keep them apart and name each with its own label.
+ * Coach, the MCP reads, the readiness score and the return-to-baseline
+ * narrative all take it, the last two against that measure's own baseline.
+ * SDNN is used only when there is no RMSSD at all. The night overlay breaks a
+ * tie between the two in the same order. Surfaces that list both (charts
+ * beneath the primary one, the doctor report's two rows, the source priority)
+ * keep them apart and name each with its own label.
  *
- * Every reader that has to choose asks {@link primaryHrvMeasure};
- * `hrv-measure-rule-guard.test.ts` fails on a reader that chooses by itself.
+ * Not every HRV surface chooses: the HRV (SDNN) balance and the stress proxy
+ * are SDNN by definition, and a few vital scans read SDNN alone with no RMSSD
+ * arm yet. `hrv-measure-rule-guard.test.ts` names each of them with its
+ * reason and fails on any other reader that takes SDNN, or chooses, by itself.
+ * Every reader that has to choose asks {@link primaryHrvMeasure}, or
+ * `readPrimaryHrvMeasure` on the server.
  */
 
 /** The two HRV measures, in the order a surface prefers them. */
