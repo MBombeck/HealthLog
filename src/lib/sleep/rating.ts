@@ -23,13 +23,9 @@ import { localHmAsUtc, startOfLocalDayKey } from "@/lib/tz/local-day";
 import { validateMeasurementRange } from "@/lib/measurements/value-ranges";
 
 export {
-  SLEEP_RATING_LEVELS,
   SLEEP_RATING_MAX,
   SLEEP_RATING_MIN,
   SLEEP_RATING_TYPE,
-  sleepRatingDay,
-  sleepRatingExternalId,
-  sleepRatingLabelKey,
 } from "@/lib/sleep/rating-levels";
 import {
   SLEEP_RATING_TYPE,
