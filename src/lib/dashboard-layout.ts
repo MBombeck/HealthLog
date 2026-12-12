@@ -233,8 +233,12 @@ export interface DashboardWidgetConfig {
  *     progress since v1.27.8. Resolution lives in
  *     `@/lib/dashboard/score-rings`.
  *
- * The preference piggy-backs on the layout blob. Since 1.51 the hero holds
- * exactly three rings, the first three of `heroRingOrder`
+ * `CYCLE` (1.51) is today's place in the cycle, the cycle module's ring;
+ * it is a start-page ring only and never resolves into the snapshot's
+ * `scoreRings` (an app built before it does not know it).
+ *
+ * The preference piggy-backs on the layout blob. Since 1.51 the person
+ * chooses any number of rings, at least one, in their own order
  * (`dashboard/hero-rings.ts`).
  */
 export const SCORE_RING_IDS = [
@@ -242,10 +246,12 @@ export const SCORE_RING_IDS = [
   "RECOVERY_SCORE",
   "SLEEP_SCORE",
   "MED_COMPLIANCE",
+  "CYCLE",
 ] as const;
 export type ScoreRingId = (typeof SCORE_RING_IDS)[number];
 
-export const MAX_SELECTED_SCORE_RINGS = 3;
+/** Every score ring may be chosen; the cap is the set itself. */
+export const MAX_SELECTED_SCORE_RINGS = SCORE_RING_IDS.length;
 
 export const DEFAULT_SELECTED_SCORE_RINGS: ScoreRingId[] = [
   "SLEEP_SCORE",
@@ -253,18 +259,17 @@ export const DEFAULT_SELECTED_SCORE_RINGS: ScoreRingId[] = [
 ];
 
 /**
- * v1.27.27 — hero ring ORDER. The health-score ring is a first-class,
- * always-present member of the hero ring row that the user can position
- * anywhere in the sequence (it has no on/off toggle — it is the anchor
- * ring). `HERO_RING_IDS` is the health-score id plus the selectable score
- * rings; `HeroRingId` is the union the persisted order carries.
+ * v1.27.27 — hero ring ORDER. `HERO_RING_IDS` is the health-score id plus
+ * the selectable score rings; `HeroRingId` is the union the persisted order
+ * carries. Since 1.51 the Health score is a ring like the others: in the
+ * order when chosen, absent when not.
  */
 export const HEALTH_SCORE_RING_ID = "HEALTH_SCORE" as const;
 export const HERO_RING_IDS = [HEALTH_SCORE_RING_ID, ...SCORE_RING_IDS] as const;
 export type HeroRingId = (typeof HERO_RING_IDS)[number];
 
-/** The order carries the health-score ring plus up to three score rings. */
-export const MAX_HERO_RING_ORDER = MAX_SELECTED_SCORE_RINGS + 1;
+/** The order may hold every ring once. */
+export const MAX_HERO_RING_ORDER = HERO_RING_IDS.length;
 
 /** Default hero ring order: Health score, sleep score, readiness. */
 export const DEFAULT_HERO_RING_ORDER: HeroRingId[] = [
@@ -279,54 +284,6 @@ function isHeroRingId(value: unknown): value is HeroRingId {
   );
 }
 
-/**
- * Reconcile the persisted hero ring order against the CURRENT available
- * ring set (the always-present health-score ring plus the passed selected
- * score rings). The order is the single source of truth for how the hero
- * sequences its rings:
- *
- *   - a missing / malformed order → the default: health score first, then
- *     the selected rings in selection order (the maintainer's contract);
- *   - a stored order is filtered to the available set — deselected /
- *     unknown ids drop, duplicates collapse;
- *   - any available ring the stored order didn't place (a newly-selected
- *     ring, or the health-score ring a corrupt order somehow omits) is
- *     appended so a ring never silently vanishes.
- *
- * Passing the RESOLVED score rings (what actually renders) lets the hero
- * order only the rings it draws; passing the SELECTED score rings lets the
- * Settings picker and the layout resolver share the identical reconciler.
- */
-export function resolveHeroRingOrder(
-  rawOrder: unknown,
-  selected: ScoreRingId[],
-): HeroRingId[] {
-  const available: HeroRingId[] = [HEALTH_SCORE_RING_ID, ...selected];
-  if (!Array.isArray(rawOrder)) {
-    // Default — health score leads, selected rings follow in order.
-    return available;
-  }
-  const availableSet = new Set<HeroRingId>(available);
-  const seen = new Set<HeroRingId>();
-  const out: HeroRingId[] = [];
-  for (const entry of rawOrder) {
-    if (!isHeroRingId(entry)) continue;
-    if (!availableSet.has(entry)) continue;
-    if (seen.has(entry)) continue;
-    out.push(entry);
-    seen.add(entry);
-  }
-  // Append available rings the stored order didn't place (new ring, or a
-  // health-score ring a corrupt order lacks), preserving `available` order.
-  for (const id of available) {
-    if (!seen.has(id)) {
-      out.push(id);
-      seen.add(id);
-    }
-  }
-  return out;
-}
-
 function isScoreRingId(value: unknown): value is ScoreRingId {
   return (
     typeof value === "string" &&
@@ -336,45 +293,57 @@ function isScoreRingId(value: unknown): value is ScoreRingId {
 
 /**
  * Coerce the persisted `selectedScoreRings` field: unknown ids drop,
- * duplicates collapse (first occurrence wins), the list clamps to
- * `MAX_SELECTED_SCORE_RINGS`. A non-array (missing field, legacy blob,
- * malformed client) falls back to the default; an array — even an empty
- * one — is respected as an explicit choice.
+ * duplicates collapse (first occurrence wins). A non-array (missing field,
+ * legacy blob, malformed client) is null: no stated selection.
  */
-function coerceSelectedScoreRings(value: unknown): ScoreRingId[] {
-  if (!Array.isArray(value)) return [...DEFAULT_SELECTED_SCORE_RINGS];
+function coerceSelectedScoreRings(value: unknown): ScoreRingId[] | null {
+  if (!Array.isArray(value)) return null;
   const out: ScoreRingId[] = [];
   for (const entry of value) {
-    if (!isScoreRingId(entry)) continue;
-    if (out.includes(entry)) continue;
-    out.push(entry);
-    if (out.length >= MAX_SELECTED_SCORE_RINGS) break;
+    if (isScoreRingId(entry) && !out.includes(entry)) out.push(entry);
   }
   return out;
 }
 
 /**
- * The selection and the order as the hero's rule stores them: the first
- * three of the reconciled order are the chosen rings, filled from the
- * default to three (`hero-rings.ts`). A layout with more (three selected
- * rings and the Health score) keeps its first three.
+ * Reconcile the stored order and selection into the chosen rings, in order:
+ *
+ *   - no stored order → the Health score, then the selection (the default
+ *     selection when there is none either);
+ *   - a stored order keeps its known, distinct rings, a score ring only
+ *     while the selection holds it (a client that dropped a ring from the
+ *     selection alone has dropped it), and gains at its end a selected ring
+ *     it lacks (a client that added a ring to the selection alone);
+ *   - the result goes through `chosenHeroRings` (none → the default, the
+ *     untouched 1.50 default filled to three).
  */
-function threeHeroRings(
+export function resolveChosenHeroRings(
   selected: unknown,
   order: unknown,
-): { selectedScoreRings: ScoreRingId[]; heroRingOrder: HeroRingId[] } {
-  const reconciled = resolveHeroRingOrder(
-    order,
-    coerceSelectedScoreRings(selected),
-  );
-  const fields = heroRingFields(chosenHeroRings(reconciled));
-  return {
-    selectedScoreRings: fields.selectedScoreRings,
-    heroRingOrder: resolveHeroRingOrder(
-      fields.heroRingOrder,
-      fields.selectedScoreRings,
-    ),
-  };
+): HeroRingId[] {
+  const selection = coerceSelectedScoreRings(selected);
+  if (!Array.isArray(order)) {
+    return chosenHeroRings([
+      HEALTH_SCORE_RING_ID,
+      ...(selection ?? DEFAULT_SELECTED_SCORE_RINGS),
+    ]);
+  }
+  const out: HeroRingId[] = [];
+  for (const entry of order) {
+    if (!isHeroRingId(entry) || out.includes(entry)) continue;
+    if (
+      entry !== HEALTH_SCORE_RING_ID &&
+      selection !== null &&
+      !selection.includes(entry)
+    ) {
+      continue;
+    }
+    out.push(entry);
+  }
+  for (const id of selection ?? []) {
+    if (!out.includes(id)) out.push(id);
+  }
+  return chosenHeroRings(out);
 }
 
 /**
@@ -422,17 +391,16 @@ export interface DashboardLayout {
   /** v1.4.18 — per-chart overlay-prefs (3 toggles per chart card). */
   chartOverlayPrefs?: ChartOverlayPrefsMap;
   /**
-   * v1.27.7 — hero score rings (max 3, closed `SCORE_RING_IDS` set)
-   * rendered next to the health-score ring. See the doc on
-   * `SCORE_RING_IDS`; the resolver clamps/dedupes/drops-unknown.
+   * v1.27.7 — the chosen score rings other than the Health score (closed
+   * `SCORE_RING_IDS` set, each once). See the doc on `SCORE_RING_IDS`; the
+   * resolver dedupes and drops unknown ids.
    */
   selectedScoreRings?: ScoreRingId[];
   /**
-   * v1.27.27 — hero ring display ORDER over the health-score ring plus the
-   * selected score rings. The single source of truth for the hero ring
-   * sequence; defaults to health-score first (see `resolveHeroRingOrder` +
-   * `DEFAULT_HERO_RING_ORDER`). The resolver reconciles it against the
-   * selected set on every read.
+   * v1.27.27 — the chosen rings in display order, the Health score among
+   * them only when chosen (1.51). Defaults to `DEFAULT_HERO_RING_ORDER`;
+   * the resolver reconciles it against the selection on every read
+   * (`resolveChosenHeroRings`).
    */
   heroRingOrder?: HeroRingId[];
   /**
@@ -714,10 +682,12 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
     ...(pinned === true ? { pinned: true } : {}),
   }));
 
-  // The hero holds three rings: the first three of the order (`hero-rings.ts`).
-  const rings = threeHeroRings(
-    candidate.selectedScoreRings,
-    candidate.heroRingOrder,
+  // The chosen rings, in order (`hero-rings.ts`).
+  const rings = heroRingFields(
+    resolveChosenHeroRings(
+      candidate.selectedScoreRings,
+      candidate.heroRingOrder,
+    ),
   );
 
   return {
@@ -752,7 +722,9 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
 export function serializeDashboardLayout(
   layout: DashboardLayout,
 ): DashboardLayout {
-  const rings = threeHeroRings(layout.selectedScoreRings, layout.heroRingOrder);
+  const rings = heroRingFields(
+    resolveChosenHeroRings(layout.selectedScoreRings, layout.heroRingOrder),
+  );
   const enabledHeroItemKinds = coerceEnabledHeroItemKinds(
     layout.enabledHeroItemKinds,
   );
@@ -779,7 +751,7 @@ export function serializeDashboardLayout(
     // v1.4.18 — persist per-chart overlay prefs verbatim through the
     // same coercion the resolver runs so the wire shape is stable.
     chartOverlayPrefs: coerceChartOverlayPrefsMap(layout.chartOverlayPrefs),
-    // The hero's three rings, through the resolver's rule.
+    // The chosen rings, through the resolver's rule.
     ...rings,
     // Every kind enabled is the forward-compatible default, so omit it from
     // storage. Empty and partial arrays remain explicit user choices.

@@ -47880,7 +47880,9 @@ components:
               - showTrendArrow
               - showTargetRange
         selectedScoreRings:
-          maxItems: 3
+          description: The chosen score rings other than the Health score, each id at most once. Since 1.51 any number may be
+            chosen (no cap below the id set). Kept in step with heroRingOrder.
+          maxItems: 5
           type: array
           items:
             type: string
@@ -47889,8 +47891,13 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         heroRingOrder:
-          maxItems: 4
+          description: The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order
+            only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only
+            (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.
+          minItems: 1
+          maxItems: 6
           type: array
           items:
             type: string
@@ -47900,6 +47907,7 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
@@ -54659,11 +54667,15 @@ components:
             (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
             ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout
             without a heart-rate series by its rated effort. `dashboard.hero-rings`: The start page's score row holds
-            exactly three rings: the first three of the layout's heroRingOrder, whose selectedScoreRings stays capped at
-            three, filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS. A layout with four keeps its first
-            three. GET /api/daily/morning heroRings carries chosen, shown (the chosen rings with a value today, in
-            order) and choices (the rings a picker offers: those with a value and the chosen ones); scores adds recovery
-            (the device's own score of today) and medications (today's doses, line is the tally). Draw shown and offer
+            the rings the person chose, in their order: three by default (HEALTH_SCORE, SLEEP_SCORE, READINESS), any
+            number from one up to every ring (no cap on selectedScoreRings or heroRingOrder, each id once; HEALTH_SCORE
+            is in heroRingOrder only when chosen). GET /api/daily/morning heroRings carries chosen (the full choice in
+            order), shown (the chosen rings with a value today, in order, not capped) and choices (the rings a picker
+            offers: those with a value, the chosen ones, and CYCLE while the cycle module is on and a cycle profile
+            exists; never CYCLE under the cycle's discreet mode); scores adds recovery (the device's own score of
+            today), medications (today's doses, line is the tally) and cycle (the CYCLE ring: ring.score the progress
+            through the cycle, band null, line the cycle day, cycle { day, phase, nextStart }). The snapshot's
+            scoreRings keeps resolving at most three known rings for builds that predate this. Draw shown and offer
             choices as given."
       required:
         - version
@@ -110599,6 +110611,12 @@ components:
               anyOf:
                 - $ref: "#/components/schemas/DailyMorningScore"
                 - type: "null"
+            cycle:
+              description: "1.51: today's place in the cycle, the CYCLE ring. Resolved only when CYCLE is chosen; null otherwise,
+                without a current cycle, with the cycle module off or under the cycle's discreet mode."
+              anyOf:
+                - $ref: "#/components/schemas/DailyMorningCycleScore"
+                - type: "null"
           required:
             - sleep
             - readiness
@@ -110607,16 +110625,16 @@ components:
             not shown. Additive since 1.50.
         heroRings:
           description: "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen`
-            is the account's three rings: the first three of `DashboardLayout.heroRingOrder` (the order and
-            `selectedScoreRings` stay the stored choice), filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS.
-            `shown` is what the row draws: the chosen rings with a value today, in that order. `choices` is what a ring
-            picker offers: every ring with a value today and the chosen ones. HEALTH_SCORE draws `DailyDigest.score`,
-            the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`."
+            is the account's full choice in order (`DashboardLayout.heroRingOrder`, at least one ring, no cap), the
+            default HEALTH_SCORE, SLEEP_SCORE, READINESS. `shown` is what the row draws: the chosen rings with a value
+            today, in that order, as many as there are. `choices` is what a ring picker offers: every ring with a value
+            today, the chosen ones, and CYCLE while the cycle module is on and a cycle profile exists. Under the cycle's
+            discreet mode CYCLE is neither shown nor offered. HEALTH_SCORE draws `DailyDigest.score`, CYCLE
+            `scores.cycle`, the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`."
           type: object
           properties:
             chosen:
-              minItems: 3
-              maxItems: 3
+              minItems: 1
               type: array
               items:
                 type: string
@@ -110626,8 +110644,8 @@ components:
                   - RECOVERY_SCORE
                   - SLEEP_SCORE
                   - MED_COMPLIANCE
+                  - CYCLE
             shown:
-              maxItems: 3
               type: array
               items:
                 type: string
@@ -110637,6 +110655,7 @@ components:
                   - RECOVERY_SCORE
                   - SLEEP_SCORE
                   - MED_COMPLIANCE
+                  - CYCLE
             choices:
               type: array
               items:
@@ -110647,6 +110666,7 @@ components:
                   - RECOVERY_SCORE
                   - SLEEP_SCORE
                   - MED_COMPLIANCE
+                  - CYCLE
           required:
             - chosen
             - shown
@@ -110842,6 +110862,61 @@ components:
         - ring
         - line
         - href
+      additionalProperties: false
+    DailyMorningCycleScore:
+      type: object
+      properties:
+        shortLabel:
+          type: string
+          description: The score's short name for the tile, from the score registry and worded in the response language
+            ("Schlafscore", "Bereitschaft"). Render it as is. Feature key `daily.scores-short-labels`.
+        ring:
+          description: "`score` is the progress through the current cycle: day of the expected length × 100, at most 100. `band`
+            is always null."
+          $ref: "#/components/schemas/DailyMorningRing"
+        line:
+          description: The cycle day, worded on the server ("Day 12").
+          type:
+            - string
+            - "null"
+        href:
+          type: string
+          description: The score's own page.
+        cycle:
+          type: object
+          properties:
+            day:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+              description: 1-based day of the cycle.
+            phase:
+              anyOf:
+                - type: string
+                  enum:
+                    - MENSTRUAL
+                    - FOLLICULAR
+                    - OVULATORY
+                    - LUTEAL
+                - type: "null"
+              description: Today's phase as the cycle page names it; null while it is still learning.
+            nextStart:
+              description: The forecast's next period start (`YYYY-MM-DD`), or null without a forecast.
+              type:
+                - string
+                - "null"
+          required:
+            - day
+            - phase
+            - nextStart
+          additionalProperties: false
+          description: The facts behind the ring, as the cycle page shows them.
+      required:
+        - shortLabel
+        - ring
+        - line
+        - href
+        - cycle
       additionalProperties: false
     DismissPriorityItemEnvelope:
       type: object
@@ -111399,7 +111474,9 @@ components:
               - showTargetRange
             additionalProperties: false
         selectedScoreRings:
-          maxItems: 3
+          description: The chosen score rings other than the Health score, each id at most once. Since 1.51 any number may be
+            chosen (no cap below the id set). Kept in step with heroRingOrder.
+          maxItems: 5
           type: array
           items:
             type: string
@@ -111408,8 +111485,13 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         heroRingOrder:
-          maxItems: 4
+          description: The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order
+            only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only
+            (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.
+          minItems: 1
+          maxItems: 6
           type: array
           items:
             type: string
@@ -111419,6 +111501,7 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
@@ -111706,7 +111789,9 @@ components:
               - showTargetRange
             additionalProperties: false
         selectedScoreRings:
-          maxItems: 3
+          description: The chosen score rings other than the Health score, each id at most once. Since 1.51 any number may be
+            chosen (no cap below the id set). Kept in step with heroRingOrder.
+          maxItems: 5
           type: array
           items:
             type: string
@@ -111715,8 +111800,13 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         heroRingOrder:
-          maxItems: 4
+          description: The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order
+            only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only
+            (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.
+          minItems: 1
+          maxItems: 6
           type: array
           items:
             type: string
@@ -111726,6 +111816,7 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
