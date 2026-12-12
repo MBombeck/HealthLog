@@ -58,6 +58,7 @@ import { hasCount } from "@/lib/data/shown";
 const settledEmpty = {
   user: true,
   presence: {
+    available: true,
     isLoading: false,
     isError: false,
     data: {
@@ -125,7 +126,12 @@ describe("dashboard: the data floors", () => {
   it("open when an answer failed: an outage hides nothing", () => {
     const { dataFloors } = resolveDataFloors({
       ...settledEmpty,
-      presence: { isLoading: false, isError: true, data: undefined },
+      presence: {
+        available: true,
+        isLoading: false,
+        isError: true,
+        data: undefined,
+      },
       achievements: { isLoading: false, isError: true, unlockedCount: 0 },
     });
     expect(Object.values(dataFloors)).not.toContain(false);
@@ -135,7 +141,12 @@ describe("dashboard: the data floors", () => {
     expect(
       resolveDataFloors({
         ...settledEmpty,
-        presence: { isLoading: true, isError: false, data: undefined },
+        presence: {
+          available: true,
+          isLoading: true,
+          isError: false,
+          data: undefined,
+        },
       }).floorsPending,
     ).toBe(true);
     expect(
@@ -149,10 +160,29 @@ describe("dashboard: the data floors", () => {
     ).toBe(true);
   });
 
+  it("open, and wait for nothing, where the presence route does not answer", () => {
+    // A disabled query reports neither loading nor error; the floors must not
+    // read that as an empty record.
+    const { dataFloors, floorsPending } = resolveDataFloors({
+      ...settledEmpty,
+      presence: {
+        available: false,
+        isLoading: false,
+        isError: false,
+        data: undefined,
+      },
+    });
+    expect(dataFloors.medications).toBe(true);
+    expect(dataFloors.workouts).toBe(true);
+    expect(dataFloors.preventiveCare).toBe(true);
+    expect(floorsPending).toBe(false);
+  });
+
   it("open on data", () => {
     const { dataFloors } = resolveDataFloors({
       ...settledEmpty,
       presence: {
+        available: true,
         isLoading: false,
         isError: false,
         data: {

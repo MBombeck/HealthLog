@@ -6,6 +6,7 @@ import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
 import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 import type { ScoreDetailId } from "@/lib/insights/score-detail/types";
+import type { AccountAccessEntry } from "@/lib/sharing/account-access-view";
 
 /**
  * What the record on screen has data for (`GET /api/insights/presence`): the
@@ -43,6 +44,22 @@ export interface InsightsPresence {
   scores?: Record<ScoreDetailId, boolean>;
   /** The account's HRV measure, resolved on the server; null without HRV. */
   hrvMeasure: HrvMeasure | null;
+}
+
+/**
+ * Whether `/api/insights/presence` answers inside the record on screen: one's
+ * own record, or a shared one under a MANAGE grant over the whole record. The
+ * route declares `requireRecordAuth("manage", "record")`, and any narrower
+ * grant gets `sharing.access.denied`, which the shell reads as a lost grant
+ * and leaves the record on (`SharedRecordGrantLossBridge`). A surface that a
+ * narrower grant can open (the dashboard) asks this before it asks the route.
+ */
+export function presenceAnswersIn(
+  active: Pick<AccountAccessEntry, "level" | "sections"> | null | undefined,
+): boolean {
+  return (
+    active == null || (active.level === "manage" && active.sections === null)
+  );
 }
 
 /**

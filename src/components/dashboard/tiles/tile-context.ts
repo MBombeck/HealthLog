@@ -21,7 +21,10 @@ import {
 import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { resolveGlucoseUnit } from "@/lib/glucose";
 import { useAchievementsQuery } from "@/lib/queries/use-achievements-query";
-import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
+import {
+  presenceAnswersIn,
+  useInsightsPresence,
+} from "@/lib/queries/use-insights-presence";
 import {
   useDisplayTimezone,
   useFormatters,
@@ -246,14 +249,22 @@ export function useDashboardTileContext({
   // medication chart, the workouts, the preventive-care and achievement
   // cards): the server's presence answer and the achievements cell the
   // shell's unlock notifier already keeps warm. No card reads a query of its
-  // own to decide whether it exists.
-  const presenceQuery = useInsightsPresence(Boolean(user));
+  // own to decide whether it exists. A shared record whose grant the presence
+  // route refuses is not asked: the refusal would read as a lost grant and
+  // take the viewer out of the record.
+  const presenceAvailable = presenceAnswersIn(user?.accountAccess?.active);
+  const presenceQuery = useInsightsPresence(Boolean(user) && presenceAvailable);
   const achievementsQuery = useAchievementsQuery({
     enabled: Boolean(user) && user?.modules?.achievements !== false,
   });
   const { dataFloors, floorsPending } = resolveDataFloors({
     user: Boolean(user),
-    presence: presenceQuery,
+    presence: {
+      available: presenceAvailable,
+      isLoading: presenceQuery.isLoading,
+      isError: presenceQuery.isError,
+      data: presenceQuery.data,
+    },
     achievements: {
       isLoading: achievementsQuery.isLoading,
       isError: achievementsQuery.isError,
