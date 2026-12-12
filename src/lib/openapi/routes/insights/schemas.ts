@@ -416,8 +416,20 @@ export const readinessValue = z
       .array(
         z.object({
           key: z
-            .enum(["rhr", "hrv", "sleep", "respiratory", "mood"])
-            .describe("Contributor id."),
+            .enum([
+              "rhr",
+              "hrv",
+              "sleep",
+              "respiratory",
+              "mood",
+              "load",
+              "sleepDebt",
+              "temperature",
+              "spo2",
+            ])
+            .describe(
+              "Contributor id. 1.51 adds `load` (the 7-day against the 42-day training load), `sleepDebt` (the five-night balance) and the two dampers `temperature` and `spo2`, which carry weight 0 and only take points off the blend when outside the person's band. A client renders an id it does not know with a plain glyph.",
+            ),
           value: z
             .number()
             .nullable()
@@ -427,13 +439,13 @@ export const readinessValue = z
           weight: z
             .number()
             .describe(
-              "Effective weight after redistributing missing contributors.",
+              "Effective weight after redistributing missing contributors; 0 on a damper.",
             ),
           ...scorePartReadingFields,
         }),
       )
       .describe(
-        "All five contributors, present and dropped. When `fresh` is false none carries a value: the stored day keeps no breakdown.",
+        "Every contributor, present and dropped: the seven weighted parts, then the two dampers. When `fresh` is false none carries a value: the stored day keeps no breakdown.",
       ),
     series: z
       .array(z.number())
@@ -904,6 +916,17 @@ export const scoreDetail = z
           .object({ name: z.string(), url: z.string() })
           .nullable()
           .describe("The cited standard."),
+        references: z
+          .array(
+            z.object({
+              key: z.string().describe("The input the reference backs."),
+              name: z.string(),
+              url: z.string(),
+            }),
+          )
+          .describe(
+            "1.51 — the study or guideline behind each input that has one of its own, listed as rows under the standard.",
+          ),
       })
       .describe(
         "How the score is made, as criteria rows. Replaces the method prose; render the rows, write no sentence around them.",

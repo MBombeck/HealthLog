@@ -16965,17 +16965,29 @@ paths:
                         components:
                           - key: rhr
                             value: 78
-                            weight: 0.29411764705882354
+                            weight: 0.22222222222222227
                           - key: hrv
                             value: 64
-                            weight: 0.29411764705882354
+                            weight: 0.2777777777777778
                           - key: sleep
                             value: 82
-                            weight: 0.29411764705882354
+                            weight: 0.22222222222222227
                           - key: respiratory
                             value: 90
-                            weight: 0.11764705882352942
+                            weight: 0.11111111111111113
                           - key: mood
+                            value: null
+                            weight: 0
+                          - key: load
+                            value: 85
+                            weight: 0.0888888888888889
+                          - key: sleepDebt
+                            value: 70
+                            weight: 0.07777777777777779
+                          - key: temperature
+                            value: 100
+                            weight: 0
+                          - key: spo2
                             value: null
                             weight: 0
                         series:
@@ -16988,13 +17000,13 @@ paths:
                         asOfDay: 2026-11-25
                         fresh: true
                       coverage:
-                        requiredInputs: 5
-                        presentInputs: 4
+                        requiredInputs: 7
+                        presentInputs: 6
                         historyDays: 30
                         missing:
                           - mood
                       confidence:
-                        score: 80
+                        score: 86
                         band: high
                       provenance:
                         inputs:
@@ -17002,6 +17014,8 @@ paths:
                           - HEART_RATE_VARIABILITY
                           - SLEEP_DURATION
                           - RESPIRATORY_RATE
+                          - TRAINING_LOAD
+                          - SLEEP_DEBT
                         source: DAY
                         windowDays: 30
                         computedAt: 2026-11-25T07:40:12.000Z
@@ -17039,6 +17053,18 @@ paths:
                           - key: mood
                             value: null
                             weight: 0
+                          - key: load
+                            value: null
+                            weight: 0
+                          - key: sleepDebt
+                            value: null
+                            weight: 0
+                          - key: temperature
+                            value: null
+                            weight: 0
+                          - key: spo2
+                            value: null
+                            weight: 0
                         series:
                           - 70
                           - 66
@@ -17047,14 +17073,16 @@ paths:
                         asOfDay: 2026-11-24
                         fresh: false
                       coverage:
-                        requiredInputs: 5
+                        requiredInputs: 7
                         presentInputs: 4
                         historyDays: 30
                         missing:
                           - respiratory
+                          - load
+                          - sleepDebt
                       confidence:
-                        score: 80
-                        band: high
+                        score: 57
+                        band: medium
                       provenance:
                         inputs:
                           - RESTING_HEART_RATE
@@ -54321,6 +54349,7 @@ components:
               - environment.homes
               - records.smart-health-card
               - insights.score-activity-parts
+              - insights.readiness-night-parts
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -54611,7 +54640,13 @@ components:
             decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise { score,
             aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null. The
             pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the
-            deciding part's. Show the parts as given, never recompute them."
+            deciding part's. Show the parts as given, never recompute them. `insights.readiness-night-parts`: READINESS
+            reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights
+            when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without),
+            else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt
+            (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
+            ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout
+            without a heart-rate series by its rated effort."
       required:
         - version
         - buildSha
@@ -91032,12 +91067,31 @@ components:
                   additionalProperties: false
                 - type: "null"
               description: The cited standard.
+            references:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                    description: The input the reference backs.
+                  name:
+                    type: string
+                  url:
+                    type: string
+                required:
+                  - key
+                  - name
+                  - url
+                additionalProperties: false
+              description: 1.51 — the study or guideline behind each input that has one of its own, listed as rows under the standard.
           required:
             - origin
             - inputs
             - criteria
             - minimum
             - standard
+            - references
           additionalProperties: false
           description: How the score is made, as criteria rows. Replaces the method prose; render the rows, write no sentence
             around them.
@@ -110424,14 +110478,14 @@ components:
               anyOf:
                 - $ref: "#/components/schemas/DailyMorningScore"
                 - type: "null"
-              description: "Last night's sleep score: fresh only for last night. Null when the sleep module is off or no sleep reaches
-                this record."
+              description: "Last night's sleep score. Since 1.51 a tile appears only with a value: null when last night is not scored,
+                the sleep module is off or no sleep reaches this record."
             readiness:
               anyOf:
                 - $ref: "#/components/schemas/DailyMorningScore"
                 - type: "null"
-              description: "Today's readiness: fresh only when every input is from today. Null when the recovery module is off or
-                there is none."
+              description: "Today's readiness. Since 1.51 a tile appears only with a value: null when readiness is not today's (not
+                every input from today), the recovery module is off or there is none."
           required:
             - sleep
             - readiness
@@ -122979,7 +123033,13 @@ components:
                   - sleep
                   - respiratory
                   - mood
-                description: Contributor id.
+                  - load
+                  - sleepDebt
+                  - temperature
+                  - spo2
+                description: Contributor id. 1.51 adds `load` (the 7-day against the 42-day training load), `sleepDebt` (the five-night
+                  balance) and the two dampers `temperature` and `spo2`, which carry weight 0 and only take points off
+                  the blend when outside the person's band. A client renders an id it does not know with a plain glyph.
               value:
                 description: 0–100 contribution; null when the input is missing (dropped from the blend, never 0).
                 type:
@@ -122987,7 +123047,7 @@ components:
                   - "null"
               weight:
                 type: number
-                description: Effective weight after redistributing missing contributors.
+                description: Effective weight after redistributing missing contributors; 0 on a damper.
               observed:
                 description: 1.50 (`insights.score-detail-v2`) — what the part was scored from; null when the part has no value.
                 anyOf:
@@ -123004,8 +123064,8 @@ components:
               - value
               - weight
             additionalProperties: false
-          description: "All five contributors, present and dropped. When `fresh` is false none carries a value: the stored day
-            keeps no breakdown."
+          description: "Every contributor, present and dropped: the seven weighted parts, then the two dampers. When `fresh` is
+            false none carries a value: the stored day keeps no breakdown."
         series:
           description: The blend's stored nightly course, oldest → newest, capped at 30 points.
           type: array

@@ -188,27 +188,25 @@ describe("readTrainingLoad", () => {
       day: shiftDateKey(first, i),
       dayTrimp: i < 3 ? 80 : 0,
     }));
-    const strainFindMany = vi.fn(async () => cache);
     // Steps on every day after the stored rows; one workout on the last day.
-    const rollupFindMany = vi.fn(async () =>
-      Array.from({ length: 50 }, (_, i) => ({
-        bucketStart: new Date(`${shiftDateKey(first, 10 + i)}T00:00:00.000Z`),
+    // The one statement answers all three kinds of row.
+    const cells = [
+      ...cache.map((c) => ({ kind: "trimp", day: c.day, v: c.dayTrimp })),
+      ...Array.from({ length: 50 }, (_, i) => ({
+        kind: "presence",
+        day: shiftDateKey(first, 10 + i),
+        v: null,
       })),
-    );
-    const queryRaw = vi.fn(async () => [{ day: until }]);
-    vi.doMock("@/lib/db", () => ({
-      prisma: {
-        strainTrimpCache: { findMany: strainFindMany },
-        measurementRollup: { findMany: rollupFindMany },
-        $queryRaw: queryRaw,
-      },
-    }));
+      { kind: "workout", day: until, v: null },
+    ];
+    const queryRaw = vi.fn(async (_sql: unknown) => cells);
+    vi.doMock("@/lib/db", () => ({ prisma: { $queryRaw: queryRaw } }));
     const { readTrainingLoad } = await import("../training-load");
     const load = await readTrainingLoad("u1", now);
-    const args = (strainFindMany.mock.calls[0] as unknown[])[0] as {
-      where: { day: { lte: string } };
-    };
-    expect(args.where.day.lte).toBe(until);
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    // The read ends on the day the strain run scored.
+    const sql = queryRaw.mock.calls[0]![0] as { values: unknown[] };
+    expect(sql.values).toContain(until);
     if (load.status !== "ok") throw new Error("expected ok");
     expect(load.series.at(-1)).toMatchObject({ day: until, rated: false });
     expect(load.asOf).toBe(shiftDateKey(until, -1));

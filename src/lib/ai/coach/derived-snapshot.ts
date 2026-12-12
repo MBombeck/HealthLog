@@ -186,7 +186,14 @@ const READINESS_CONTRIBUTOR_LABEL: Record<string, string> = {
   sleep: "sleep",
   respiratory: "respiratory rate",
   mood: "mood stability",
+  load: "recent training load",
+  sleepDebt: "sleep debt",
+  temperature: "wrist temperature",
+  spo2: "blood oxygen",
 };
+
+/** Parts that only take points off: a normal value never reads as favourable. */
+const DAMPER_KEYS: ReadonlySet<string> = new Set(["temperature", "spo2"]);
 
 /**
  * v1.21.2 — derive the Tension Verdict from the readiness contributors.
@@ -205,8 +212,9 @@ export function deriveTension(
   for (const c of contributors) {
     if (c.value === null) continue;
     const label = READINESS_CONTRIBUTOR_LABEL[c.key] ?? c.key;
-    if (c.value >= TENSION_HIGH_SCORE) positive.push(label);
-    else if (c.value <= TENSION_LOW_SCORE) negative.push(label);
+    if (c.value >= TENSION_HIGH_SCORE) {
+      if (!DAMPER_KEYS.has(c.key)) positive.push(label);
+    } else if (c.value <= TENSION_LOW_SCORE) negative.push(label);
   }
   if (positive.length === 0 || negative.length === 0) return null;
   return {
