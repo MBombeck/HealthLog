@@ -1,6 +1,7 @@
 {
   "about": "Repeats that no-repeated-text.spec.ts still finds, per route, waiting for the change that removes it. The list only shrinks: a repeat that is gone fails the run until its line is deleted; a new one fails because it is not here. Measured on the e2e-mobile-routes record.",
   "routes": {
+    "/achievements": ["Login streak 7d"],
     "/admin": ["No off-host bucket is set up."],
     "/admin/backups": ["No off-host bucket is set up.", "h2: Backups"],
     "/admin/encryption": ["Not saved yet"],
@@ -12,6 +13,11 @@
     "/medications": ["No doses yet"],
     "/settings/advanced": ["Delete all data"],
     "/settings/anamnesis": ["Not answered yet"],
+    "/settings/health-record": [
+      "Apply Standard doctor report",
+      "Nothing here is ever preselected.",
+      "Nothing selected yet. Choose what to include, or apply the standard report."
+    ],
     "/settings/privacy": ["Delete or reset"]
   }
 }

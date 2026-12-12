@@ -257,7 +257,15 @@ test.describe("shared record accessibility states", () => {
     page,
   }) => {
     await openProfileRecord(page);
-    await expect(page.locator('[data-slot="profile-summary"]')).toBeVisible();
+    // The summary, or the page's one empty state when the profile holds
+    // nothing yet.
+    await expect(
+      page
+        .locator(
+          '[data-slot="profile-summary"], [data-slot="profile-summary-empty"]',
+        )
+        .first(),
+    ).toBeVisible();
 
     await scanForViolations(page);
     // Whose record this is comes before what is in it. A reader who meets the

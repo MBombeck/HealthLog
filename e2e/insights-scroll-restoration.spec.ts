@@ -27,6 +27,14 @@ test.describe("v1.4.28 — insights scroll restoration", () => {
   test("returning to /insights from a sub-page lands at the top", async ({
     page,
   }) => {
+    // The Device scores pill shows once a device score has a reading; the
+    // presence answer gives it one so the pill is there to tap.
+    await page.route("**/api/insights/presence", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      if (body?.data) body.data.metrics.DAY_STRAIN = { count: 1 };
+      await route.fulfill({ response, json: body });
+    });
     await page.goto("/insights", { waitUntil: "domcontentloaded" });
 
     // A visible server-rendered link is not yet an interactive React link.
@@ -61,8 +69,8 @@ test.describe("v1.4.28 — insights scroll restoration", () => {
     });
     await expect.poll(readScrollTop).toBeGreaterThan(100);
 
-    // Recovery is always present and remains a direct link across responsive
-    // pill grouping. Target its route contract instead of a mutable list index.
+    // Recovery remains a direct link across responsive pill grouping. Target
+    // its route contract instead of a mutable list index.
     const subPagePill = tabStrip.locator(
       "[data-slot='insights-tab-strip-pill'][href='/insights/recovery']",
     );

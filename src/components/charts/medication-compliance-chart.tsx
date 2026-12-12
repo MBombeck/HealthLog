@@ -300,7 +300,6 @@ export function MedicationComplianceChart({
     enabled: isAuthenticated,
   });
 
-
   // v1.16.0 — report the settled query to the dashboard's shared
   // reveal gate (see `onDataReady` prop doc).
   //

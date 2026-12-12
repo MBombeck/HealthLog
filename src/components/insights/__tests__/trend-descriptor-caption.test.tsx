@@ -135,11 +135,7 @@ describe("<TrendDescriptorCaption>", () => {
     );
     const html = render(
       client,
-      <TrendDescriptorCaption
-        metric="mood"
-        kind="mood"
-        types={[]}
-      />,
+      <TrendDescriptorCaption metric="mood" kind="mood" types={[]} />,
     );
     expect(html).toMatch(/data-slot="trend-annotation-descriptor"/);
     expect(html).toContain("Mood trended slightly higher over 30 days");

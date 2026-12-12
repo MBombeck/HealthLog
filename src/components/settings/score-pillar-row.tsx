@@ -63,10 +63,7 @@ export function ScorePillarRow({
         label={t(SCORE_PILLAR_LABEL_KEYS[row.id])}
         description={
           stateKey ? (
-            <span
-              data-slot="score-pillar-state"
-              data-state={row.eligibility}
-            >
+            <span data-slot="score-pillar-state" data-state={row.eligibility}>
               {t(stateKey)}
             </span>
           ) : undefined

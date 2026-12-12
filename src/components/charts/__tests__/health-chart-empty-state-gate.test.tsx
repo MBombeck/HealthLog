@@ -115,7 +115,9 @@ describe("<HealthChart> — sparse-data render contract", () => {
 
     expect(html).toContain('data-slot="chart-empty-state"');
     // One line, no sentence under it.
-    expect(html).not.toContain("Für den gewählten Bereich liegen keine Messungen");
+    expect(html).not.toContain(
+      "Für den gewählten Bereich liegen keine Messungen",
+    );
     expect(html).not.toContain('data-slot="chart-sparse-caption"');
   });
 

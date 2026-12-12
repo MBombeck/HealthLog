@@ -39,7 +39,6 @@ describe("<TrendAnnotation>", () => {
     expect(render(<TrendAnnotation metric="bp" annotation={null} />)).toBe("");
   });
 
-
   it("renders the high-confidence chip when supplied", () => {
     const html = render(
       <TrendAnnotation
@@ -101,7 +100,6 @@ describe("<TrendAnnotation>", () => {
     );
     expect(html).toMatch(/<p[^>]*class="[^"]*line-clamp-3[^"]*"[^>]*>/);
   });
-
 
   // ── v1.4.36 W2 T3 — render-state contract ──────────────────────────
   // Pre-fix the component derived "empty" purely from
