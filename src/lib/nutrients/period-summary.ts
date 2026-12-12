@@ -162,9 +162,6 @@ export function summariseNutrientPeriod(args: {
   };
 }
 
-/** EFSA reference intake for protein, grams per kilogram body weight. */
-export const PROTEIN_PRI_G_PER_KG = 0.83;
-
 /** EFSA reference intake ranges, percent of energy (EFSA 2010). */
 export const ENERGY_SHARE_RANGES = {
   carbohydrates: { min: 45, max: 60 },

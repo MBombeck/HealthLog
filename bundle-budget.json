@@ -71,6 +71,7 @@
     "/insights/mood/page": 338,
     "/insights/muscle-mass/page": 337,
     "/insights/nerve-response/page": 349,
+    "/insights/nutrients/[code]/page": 339,
     "/insights/nutrients/page": 326,
     "/insights/oxygen/page": 337,
     "/insights/page": 318,
