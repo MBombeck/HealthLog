@@ -22119,6 +22119,26 @@ paths:
         "409": *a7
         "422": *a4
         "429": *a5
+  /api/practitioners/suggestions:
+    get:
+      tags:
+        - Records
+      summary: List practice and specialty suggestions
+      description: "What a form adding a practitioner offers back: the distinct practices, each with its address and phone,
+        and the distinct specialties of the caller's address book. The address and phone are encrypted at rest, so the
+        fold runs server-side after the decrypt, over at most 500 entries. Read at the same section and level as the
+        address book."
+      responses:
+        "200":
+          description: The suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PractitionerSuggestionsEnvelope"
+        "401": *a1
+        "403": *a18
+        "422": *a4
+        "429": *a5
   /api/practitioners/{id}:
     get:
       tags:
@@ -54362,6 +54382,7 @@ components:
               - insights.score-activity-parts
               - insights.readiness-night-parts
               - dashboard.hero-rings
+              - practitioners.suggestions
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -54664,7 +54685,10 @@ components:
             three. GET /api/daily/morning heroRings carries chosen, shown (the chosen rings with a value today, in
             order) and choices (the rings a picker offers: those with a value and the chosen ones); scores adds recovery
             (the device's own score of today) and medications (today's doses, line is the tally). Draw shown and offer
-            choices as given."
+            choices as given. `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices
+            (practice, location, phone, decrypted) and specialties the caller's own address book holds, newest first, at
+            most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a practice
+            fills its address and phone into the fields still empty."
       required:
         - version
         - buildSha
@@ -100767,6 +100791,58 @@ components:
         - data
         - error
       additionalProperties: false
+    PractitionerSuggestionsEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/PractitionerSuggestions"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    PractitionerSuggestions:
+      type: object
+      properties:
+        practices:
+          type: array
+          items:
+            type: object
+            properties:
+              practice:
+                type: string
+              location:
+                type:
+                  - string
+                  - "null"
+              phone:
+                type:
+                  - string
+                  - "null"
+            required:
+              - practice
+              - location
+              - phone
+            additionalProperties: false
+        specialties:
+          type: array
+          items:
+            type: string
+      required:
+        - practices
+        - specialties
+      additionalProperties: false
+      description: The practices and specialties the caller's address book already holds, newest first, at most 50 of each. A
+        practice is listed once however it was cased or spaced, with the address and phone of the newest entry that has
+        them, decrypted. An entry saved under its name alone counts as a practice when it has an address. Read from the
+        caller's own live entries only.
     GetPractitionerEnvelope:
       type: object
       properties:
