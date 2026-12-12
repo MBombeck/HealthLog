@@ -82,6 +82,10 @@ const WELLNESS_KEY: Record<string, string> = {
  * Render a single labelled stat row. `emphasise` lifts the weight of the value
  * for the two or three facts on the emergency card a reader must not have to
  * hunt for; it is weight only, never colour or alpha.
+ *
+ * A value keeps its line breaks: a visit's reason or outcome is a note the
+ * person wrote over several lines, and collapsing it into one run of text
+ * loses the list it was written as.
  */
 export function StatRow({
   label,
@@ -98,8 +102,8 @@ export function StatRow({
       <span
         className={
           emphasise
-            ? "text-sm font-semibold tabular-nums"
-            : "text-sm font-medium tabular-nums"
+            ? "min-w-0 text-sm font-semibold break-words whitespace-pre-wrap tabular-nums"
+            : "min-w-0 text-sm font-medium break-words whitespace-pre-wrap tabular-nums"
         }
       >
         {value}
