@@ -191,6 +191,8 @@ function loadInputs(userId: string): Promise<ModuleGateInputs> {
         }),
         prisma.cycleProfile.findUnique({
           where: { userId },
+          // `me-payload.ts` selects the same fields, so Prisma batches the
+          // two reads of this profile on `/api/auth/me` into one statement.
           select: { cycleTrackingEnabled: true, discreetNotifications: true },
         }),
       ]);
