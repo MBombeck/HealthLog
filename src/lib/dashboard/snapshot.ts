@@ -1130,12 +1130,10 @@ export async function buildDashboardSnapshot(
      * derived engines. Defaults to the real `buildScoreNarrativeBlock`.
      */
     scoreNarrative?: typeof buildScoreNarrativeBlock;
-    /**
-     * v1.27.7 — injectable hero score-ring resolver so the snapshot tests
-     * can pin the wire without the derived engines / compliance reads.
-     * Defaults to the real `buildScoreRingsBlock`.
-     */
+    /** Injectable hero score-ring resolver for the tests. */
     scoreRings?: typeof buildScoreRingsBlock;
+    /** Resolve the derived hero rings (the app's read only, `snapshot-read`). */
+    withScoreRings?: boolean;
   } = {},
 ): Promise<DashboardSnapshot> {
   const userTz = user.timezone ?? DEFAULT_TIMEZONE;
@@ -1210,18 +1208,18 @@ export async function buildDashboardSnapshot(
       : Promise.resolve(null),
     medsTodayPromise,
     modulesPromise,
-    // v1.27.7 — the selected hero score rings, resolved through the
-    // same engines the derived batch route calls; the dose ring reads
-    // today's tally off the shared medsToday block. Fail-soft: a
-    // throwing resolver yields no rings, never a sunk snapshot.
+    // The hero score rings, through the derived engines (the request's user
+    // row is the profile); the dose ring reads the shared medsToday block.
+    // Fail-soft: a throwing resolver yields no rings, never a sunk snapshot.
     time("scoreRings", async () =>
       (options.scoreRings ?? buildScoreRingsBlock)(
         prisma,
         user.id,
-        storedLayout.selectedScoreRings ?? [],
+        options.withScoreRings ? (storedLayout.selectedScoreRings ?? []) : [],
         await modulesPromise,
         now,
         await medsTodayPromise,
+        user,
       ),
     ).catch(() => [] as DashboardScoreRing[]),
     // The nutrient strip tiles (water, opt-in energy): see `./nutrient-tiles`.

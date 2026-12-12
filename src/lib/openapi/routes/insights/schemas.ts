@@ -925,7 +925,7 @@ export const scoreDetail = z
             }),
           )
           .describe(
-            "1.51 — the study or guideline behind each input that has one of its own, listed as rows under the standard.",
+            "The study or guideline behind each input that has one of its own, listed as rows under the standard.",
           ),
       })
       .describe(
@@ -2375,6 +2375,47 @@ export const insightsPresenceResponse = z
         "At least one workout. False while the workouts module is off.",
       ),
     hasEcgRecordings: z.boolean().describe("At least one ECG recording."),
+    hasDeviceRecovery: z
+      .boolean()
+      .describe(
+        "At least one recovery score a device wrote (WHOOP, Oura, Polar); the readiness HealthLog computes does not count. False while the recovery module is off.",
+      ),
+    hasPreventiveCare: z
+      .boolean()
+      .describe(
+        "An enabled preventive-care reminder, or a planned visit within the next 14 days.",
+      ),
+    records: z
+      .object({
+        labs: z.boolean(),
+        imaging: z.boolean(),
+        medications: z.boolean(),
+        allergies: z.boolean(),
+        illness: z.boolean(),
+        seizures: z.boolean(),
+        visits: z.boolean(),
+        surgeries: z.boolean(),
+        immunizations: z.boolean(),
+        familyHistory: z.boolean(),
+        cycle: z.boolean(),
+        mood: z.boolean(),
+      })
+      .optional()
+      .describe(
+        "Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications, allergies, illness episodes, seizures, visits, completed procedures, vaccinations, family history, cycle days, mood entries of any age). The report picker offers a section only with one.",
+      ),
+    scores: z
+      .object({
+        READINESS: z.boolean(),
+        SLEEP_SCORE: z.boolean(),
+        HEALTH_SCORE: z.boolean(),
+        STRESS_SCORE: z.boolean(),
+        STRAIN_SCORE: z.boolean(),
+      })
+      .optional()
+      .describe(
+        "Only with `?detail=1`. Whether each HealthLog score has ever had a value. A score page whose 30-day window is empty leaves for Insights only when this is false; otherwise it shows the empty day.",
+      ),
     hrvMeasure: hrvMeasureSchema,
   })
   .meta({
@@ -2382,6 +2423,17 @@ export const insightsPresenceResponse = z
     description:
       "Which Insights pages have something to show for the record: what the tab strip gates its pills on. Counts and flags only, no values.",
   });
+
+export const insightsPresenceQuery = z
+  .object({
+    detail: z
+      .literal("1")
+      .optional()
+      .describe(
+        "`1` adds `records` and `scores`, which only the report picker and the score pages read.",
+      ),
+  })
+  .meta({ id: "InsightsPresenceQuery" });
 
 export const ecgDetailQuery = z
   .object({

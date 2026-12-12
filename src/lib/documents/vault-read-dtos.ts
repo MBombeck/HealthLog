@@ -56,6 +56,11 @@ export interface DocumentUsageDto {
    * Recently deleted is not offered.
    */
   deletedCount: number;
+  /**
+   * Live documents filed as lab results. The lab pages link to the vault's
+   * lab reports only when this is above zero.
+   */
+  labResultCount: number;
 }
 
 /** One document in Recently deleted (`GET /api/documents/inbound/deleted`). */

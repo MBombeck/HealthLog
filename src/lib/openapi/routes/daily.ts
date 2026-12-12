@@ -12,6 +12,7 @@ import { z } from "zod/v4";
 import type { ZodOpenApiObject } from "zod-openapi";
 
 import { ARRIVAL_KINDS } from "@/lib/arrivals/types";
+import { HERO_RING_IDS } from "@/lib/dashboard-layout";
 import { PRIORITY_ITEM_KINDS } from "@/lib/daily/priority-item";
 import { DAILY_ASK_KINDS, DAILY_ASK_TIERS } from "@/lib/daily/asks";
 import {
@@ -561,9 +562,31 @@ export const dailyMorningResponse = z
           .describe(
             "Today's readiness. Since 1.51 a tile appears only with a value: null when readiness is not today's (not every input from today), the recovery module is off or there is none.",
           ),
+        recovery: morningScoreSchema
+          .nullable()
+          .optional()
+          .describe(
+            "1.51: the device's own recovery score of the local today, on its 0 to 100 scale, with no band (a vendor's number keeps its own meaning); `line` names the vendor. Null without one or with the recovery module off.",
+          ),
+        medications: morningScoreSchema
+          .nullable()
+          .optional()
+          .describe(
+            "1.51: today's doses taken of those scheduled. `ring.score` is the progress 0 to 100, band green once all are taken, else yellow; `line` is the tally (`2/3`), which the ring shows in its centre. Null with no dose today or the medications module off.",
+          ),
       })
       .describe(
         "The start page's score tiles beside the Health score (`DailyDigest.score`). A tile whose score is null is not shown. Additive since 1.50.",
+      ),
+    heroRings: z
+      .object({
+        chosen: z.array(z.enum(HERO_RING_IDS)).length(3),
+        shown: z.array(z.enum(HERO_RING_IDS)).max(3),
+        choices: z.array(z.enum(HERO_RING_IDS)),
+      })
+      .optional()
+      .describe(
+        "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen` is the account's three rings: the first three of `DashboardLayout.heroRingOrder` (the order and `selectedScoreRings` stay the stored choice), filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS. `shown` is what the row draws: the chosen rings with a value today, in that order. `choices` is what a ring picker offers: every ring with a value today and the chosen ones. HEALTH_SCORE draws `DailyDigest.score`, the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`.",
       ),
     toDo: z
       .object({ titleKey: morningCardTitleKey, title: z.string() })

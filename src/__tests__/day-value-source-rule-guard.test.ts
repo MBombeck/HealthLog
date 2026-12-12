@@ -68,6 +68,10 @@ const POOLED_DAY_AGGREGATES: Record<
 
 /** Arm 2: files that read measurement rows without the rule, and why. */
 const READERS_WITHOUT_RULE: Record<string, { reason: Reason; why: string }> = {
+  "lib/insights/derived/sleep-rows.ts": {
+    reason: "per-source",
+    why: "reads each stage row with its source, device and token; every reader rebuilds the night through the writer dedup (`reconstructSleepNights`)",
+  },
   "lib/insights/feature-cache.ts": {
     reason: "probe",
     why: "the newest updatedAt of any row, a cache fingerprint; no value is read",

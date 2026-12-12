@@ -102,18 +102,12 @@ describe("<RecentWorkoutsTile>", () => {
     expect(html).not.toContain('data-slot="recent-workouts-empty"');
   });
 
-  it("renders the empty-state with the source-neutral onboarding cue", () => {
+  it("renders nothing without a workout", () => {
     mockResult.data = {
       workouts: [],
       meta: { total: 0, limit: 3, offset: 0, droppedDuplicates: 0 },
     };
-    const html = render();
-    expect(html).toContain('data-slot="recent-workouts-empty"');
-    expect(html).toContain("No workouts yet");
-    // v1.37.19 — the CTA no longer assumes an iPhone with Apple
-    // Health; WHOOP/Polar/Oura/Withings users get the same honest cue.
-    expect(html).toContain("Connect a data source in Settings");
-    expect(html).not.toContain("Apple Health");
+    expect(render()).toBe("");
   });
 
   it("renders the populated list with deep-links into each detail page", () => {

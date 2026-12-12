@@ -8,11 +8,13 @@ import { toast } from "sonner";
 import { apiDelete, apiGet, apiPut, ApiError } from "@/lib/api/api-fetch";
 import type { HeroItemKind } from "@/lib/daily/priority-item";
 import { applyDefaultTiles } from "@/lib/dashboard/default-tiles";
+import { HERO_RING_COUNT, heroRingFields } from "@/lib/dashboard/hero-rings";
 import type {
   DashboardLayout,
   DashboardLayoutWithToken,
   DashboardWidgetCatalogueId,
   DashboardWidgetId,
+  HeroRingId,
 } from "@/lib/dashboard-layout";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
@@ -83,7 +85,16 @@ export function useDashboardLayoutDraft() {
   // draft so reordering/toggling doesn't fire a network call per click; Save
   // flushes it, Cancel clears it. Avoids a setState-in-effect (eslint
   // react-hooks/set-state-in-effect is strict in this repo).
-  const [draft, setDraft] = useState<DashboardLayout | null>(null);
+  const [draft, setDraftState] = useState<DashboardLayout | null>(null);
+  // A ring choice short of three, while the person picks: shown checked,
+  // never written to the draft, and Save waits for the third.
+  const [heroRingsPending, setHeroRingsPending] = useState<HeroRingId[] | null>(
+    null,
+  );
+  const setDraft = (next: DashboardLayout | null) => {
+    if (next === null) setHeroRingsPending(null);
+    setDraftState(next);
+  };
 
   // An account that has not chosen its tiles sees the start page's default
   // set as its switched-on tiles: the set the server resolved and published
@@ -139,6 +150,10 @@ export function useDashboardLayoutDraft() {
         queryKey: queryKeys.dailyDigest(),
         refetchType: "all",
       });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dailyMorning(),
+        refetchType: "all",
+      });
       setDraft(null);
       toast.success(t("dashboard.layoutSaveSuccess"));
     },
@@ -176,6 +191,10 @@ export function useDashboardLayoutDraft() {
         queryKey: queryKeys.dailyDigest(),
         refetchType: "all",
       });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dailyMorning(),
+        refetchType: "all",
+      });
       setDraft(null);
       toast.success(t("dashboard.layoutResetSuccess"));
     },
@@ -183,8 +202,20 @@ export function useDashboardLayoutDraft() {
 
   const edits = layoutEdits(layout, setDraft);
 
+  /** The score row's rings: three go into the layout's fields, fewer wait. */
+  function setHeroRings(rings: HeroRingId[]) {
+    if (!layout) return;
+    if (rings.length !== HERO_RING_COUNT) {
+      setHeroRingsPending(rings);
+      return;
+    }
+    setHeroRingsPending(null);
+    setDraftState({ ...layout, ...heroRingFields(rings) });
+  }
+
   // Presence of a draft implies dirty — no JSON comparison needed.
-  const dirty = draft !== null && layout !== null;
+  const dirty =
+    (draft !== null || heroRingsPending !== null) && layout !== null;
 
   return {
     remote,
@@ -195,6 +226,8 @@ export function useDashboardLayoutDraft() {
     dirty,
     saveMutation,
     resetMutation,
+    heroRingsPending,
+    setHeroRings,
     ...edits,
   };
 }

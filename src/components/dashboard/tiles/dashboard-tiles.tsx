@@ -37,6 +37,7 @@ export function DashboardTiles({
   chartsRevealed,
   layout,
   primaryLoading,
+  floorsPending = false,
   mounted,
   user,
   canAddMeasurement,
@@ -55,6 +56,8 @@ export function DashboardTiles({
   chartsRevealed: boolean;
   layout: DashboardLayout;
   primaryLoading: boolean;
+  /** The non-series cards' data floors are still in flight. */
+  floorsPending?: boolean;
   mounted: boolean;
   user: AuthUser | null;
   canAddMeasurement: boolean;
@@ -87,6 +90,7 @@ export function DashboardTiles({
       chartCount: chartEntries.length,
       configuredTileCount,
       primaryLoading,
+      floorsPending,
     });
 
   // Nothing to show once the read resolved: one call to action into the

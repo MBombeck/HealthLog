@@ -72,6 +72,7 @@ export function InsightsLayoutShell({ children }: { children: ReactNode }) {
   // on a first row as well left that page unreachable before data existed.
   const hasNutrients = user?.modules?.nutrients === true;
   const hasEcgRecordings = presence?.hasEcgRecordings === true;
+  const hasDeviceRecovery = presence?.hasDeviceRecovery === true;
   // Inside a switched-to record the metric pages read `/api/analytics`, which
   // serves only the caller's own record, so their pills would open an error.
   const switched = user?.accountAccess?.active != null;
@@ -129,6 +130,7 @@ export function InsightsLayoutShell({ children }: { children: ReactNode }) {
         tileOrder={tileOrder}
         modules={user?.modules}
         hasEcgRecordings={hasEcgRecordings}
+        hasDeviceRecovery={hasDeviceRecovery}
       />
       {children}
     </div>

@@ -15690,9 +15690,20 @@ paths:
       summary: Which Insights pages have data
       description: "What the Insights tab strip gates its pills on, for the record on screen: the reading count per
         measurement type (after the record's module switches) and whether the record has mood entries in the last 90
-        days, a tracked scheduled medication, workouts and ECG recordings. A flag whose module is off is false. Counts
-        and flags only; each page reads its own data. No provider is called and no AI switch refuses it. Delegable at
-        MANAGE level over the whole record. Cookie or Bearer auth."
+        days, a tracked scheduled medication, workouts, ECG recordings, a device recovery score and something due in
+        preventive care. The dashboard's data-backed cards read the same answer. A page flag whose module is off is
+        false. `?detail=1` adds `records` (which record sections hold an entry, for the report picker) and `scores`
+        (whether each HealthLog score ever had a value, for the score pages); those, ECG and preventive care are read
+        whatever the module switches say. Counts and flags only; each page reads its own data. No provider is called and
+        no AI switch refuses it. Delegable at MANAGE level over the whole record. Cookie or Bearer auth."
+      parameters:
+        - in: query
+          name: detail
+          schema:
+            description: "`1` adds `records` and `scores`, which only the report picker and the score pages read."
+            type: string
+            const: "1"
+          description: "`1` adds `records` and `scores`, which only the report picker and the score pages read."
       responses:
         "200":
           description: The presence answer.
@@ -54405,6 +54416,7 @@ components:
               - records.smart-health-card
               - insights.score-activity-parts
               - insights.readiness-night-parts
+              - dashboard.hero-rings
               - sleep.night-rating
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
@@ -54702,17 +54714,22 @@ components:
             else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt
             (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
             ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout
-            without a heart-rate series by its rated effort. `sleep.night-rating`: The person's own rating of a night, 1
-            very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores
-            it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today), GET
-            /api/sleep/night carries it as rating (null when unrated). Stored as a SLEEP_QUALITY_SELF measurement
-            (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading, part of no score. GET
-            /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night
-            is in and unrated: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web
-            opens the five faces in a sheet, the app its own) and Later
-            (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category
-            sleep_rating in enabledHeroItemKinds, which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds."
+            without a heart-rate series by its rated effort. `dashboard.hero-rings`: The start page's score row holds
+            exactly three rings: the first three of the layout's heroRingOrder, whose selectedScoreRings stays capped at
+            three, filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS. A layout with four keeps its first
+            three. GET /api/daily/morning heroRings carries chosen, shown (the chosen rings with a value today, in
+            order) and choices (the rings a picker offers: those with a value and the chosen ones); scores adds recovery
+            (the device's own score of today) and medications (today's doses, line is the tally). Draw shown and offer
+            choices as given. `sleep.night-rating`: The person's own rating of a night, 1 very poor to 5 very good
+            (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake day (201
+            first, 200 replaced; 422 sleep.rating.future_night for a night after today), GET /api/sleep/night carries it
+            as rating (null when unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId
+            sleep-rating:<date>), removed by deleting that reading, part of no score. GET /api/daily/digest asks may
+            carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night is in and unrated: title
+            Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the five faces in
+            a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
+            follows the ask-only category sleep_rating in enabledHeroItemKinds, which a Bearer save keeps unless named
+            in X-HealthLog-Hero-Item-Kinds."
       required:
         - version
         - buildSha
@@ -87536,6 +87553,79 @@ components:
         hasEcgRecordings:
           type: boolean
           description: At least one ECG recording.
+        hasDeviceRecovery:
+          type: boolean
+          description: At least one recovery score a device wrote (WHOOP, Oura, Polar); the readiness HealthLog computes does not
+            count. False while the recovery module is off.
+        hasPreventiveCare:
+          type: boolean
+          description: An enabled preventive-care reminder, or a planned visit within the next 14 days.
+        records:
+          description: Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications,
+            allergies, illness episodes, seizures, visits, completed procedures, vaccinations, family history, cycle
+            days, mood entries of any age). The report picker offers a section only with one.
+          type: object
+          properties:
+            labs:
+              type: boolean
+            imaging:
+              type: boolean
+            medications:
+              type: boolean
+            allergies:
+              type: boolean
+            illness:
+              type: boolean
+            seizures:
+              type: boolean
+            visits:
+              type: boolean
+            surgeries:
+              type: boolean
+            immunizations:
+              type: boolean
+            familyHistory:
+              type: boolean
+            cycle:
+              type: boolean
+            mood:
+              type: boolean
+          required:
+            - labs
+            - imaging
+            - medications
+            - allergies
+            - illness
+            - seizures
+            - visits
+            - surgeries
+            - immunizations
+            - familyHistory
+            - cycle
+            - mood
+          additionalProperties: false
+        scores:
+          description: Only with `?detail=1`. Whether each HealthLog score has ever had a value. A score page whose 30-day window
+            is empty leaves for Insights only when this is false; otherwise it shows the empty day.
+          type: object
+          properties:
+            READINESS:
+              type: boolean
+            SLEEP_SCORE:
+              type: boolean
+            HEALTH_SCORE:
+              type: boolean
+            STRESS_SCORE:
+              type: boolean
+            STRAIN_SCORE:
+              type: boolean
+          required:
+            - READINESS
+            - SLEEP_SCORE
+            - HEALTH_SCORE
+            - STRESS_SCORE
+            - STRAIN_SCORE
+          additionalProperties: false
         hrvMeasure:
           anyOf:
             - type: string
@@ -87555,6 +87645,8 @@ components:
         - hasMedication
         - hasWorkouts
         - hasEcgRecordings
+        - hasDeviceRecovery
+        - hasPreventiveCare
         - hrvMeasure
       additionalProperties: false
       description: "Which Insights pages have something to show for the record: what the tab strip gates its pills on. Counts
@@ -91218,7 +91310,7 @@ components:
                   - name
                   - url
                 additionalProperties: false
-              description: 1.51 — the study or guideline behind each input that has one of its own, listed as rows under the standard.
+              description: The study or guideline behind each input that has one of its own, listed as rows under the standard.
           required:
             - origin
             - inputs
@@ -103755,6 +103847,11 @@ components:
           description: How many of the caller's documents are deleted and not yet purged (Recently deleted, `GET
             /api/documents/inbound/deleted`). Always 0 while acting inside somebody else's record, where Recently
             deleted is not offered.
+        labResultCount:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: How many live documents are filed as lab results. The lab pages link to them only when this is above zero.
       required:
         - usedBytes
         - quotaBytes
@@ -103765,6 +103862,7 @@ components:
         - assistAvailable
         - contentIndex
         - deletedCount
+        - labResultCount
       additionalProperties: false
     DocumentsLayoutEnvelope:
       type: object
@@ -110623,12 +110721,73 @@ components:
                 - type: "null"
               description: "Today's readiness. Since 1.51 a tile appears only with a value: null when readiness is not today's (not
                 every input from today), the recovery module is off or there is none."
+            recovery:
+              description: "1.51: the device's own recovery score of the local today, on its 0 to 100 scale, with no band (a vendor's
+                number keeps its own meaning); `line` names the vendor. Null without one or with the recovery module
+                off."
+              anyOf:
+                - $ref: "#/components/schemas/DailyMorningScore"
+                - type: "null"
+            medications:
+              description: "1.51: today's doses taken of those scheduled. `ring.score` is the progress 0 to 100, band green once all
+                are taken, else yellow; `line` is the tally (`2/3`), which the ring shows in its centre. Null with no
+                dose today or the medications module off."
+              anyOf:
+                - $ref: "#/components/schemas/DailyMorningScore"
+                - type: "null"
           required:
             - sleep
             - readiness
           additionalProperties: false
           description: The start page's score tiles beside the Health score (`DailyDigest.score`). A tile whose score is null is
             not shown. Additive since 1.50.
+        heroRings:
+          description: "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen`
+            is the account's three rings: the first three of `DashboardLayout.heroRingOrder` (the order and
+            `selectedScoreRings` stay the stored choice), filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS.
+            `shown` is what the row draws: the chosen rings with a value today, in that order. `choices` is what a ring
+            picker offers: every ring with a value today and the chosen ones. HEALTH_SCORE draws `DailyDigest.score`,
+            the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`."
+          type: object
+          properties:
+            chosen:
+              minItems: 3
+              maxItems: 3
+              type: array
+              items:
+                type: string
+                enum:
+                  - HEALTH_SCORE
+                  - READINESS
+                  - RECOVERY_SCORE
+                  - SLEEP_SCORE
+                  - MED_COMPLIANCE
+            shown:
+              maxItems: 3
+              type: array
+              items:
+                type: string
+                enum:
+                  - HEALTH_SCORE
+                  - READINESS
+                  - RECOVERY_SCORE
+                  - SLEEP_SCORE
+                  - MED_COMPLIANCE
+            choices:
+              type: array
+              items:
+                type: string
+                enum:
+                  - HEALTH_SCORE
+                  - READINESS
+                  - RECOVERY_SCORE
+                  - SLEEP_SCORE
+                  - MED_COMPLIANCE
+          required:
+            - chosen
+            - shown
+            - choices
+          additionalProperties: false
         toDo:
           type: object
           properties:

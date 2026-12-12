@@ -20,7 +20,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { ComplianceHeatmap } from "@/components/charts/compliance-heatmap";
-import { CoachLaunchButton } from "@/components/insights/coach-launch-button";
 import { InsightStatusCard } from "@/components/insights/insight-status-card";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
 import { MedicationEfficacySummary } from "@/components/insights/medication-efficacy-summary";
@@ -219,9 +218,6 @@ export default function InsightsMedikamentePage() {
               </Link>
             </Button>
           }
-        />
-        <CoachLaunchButton
-          prefill={t("insights.medicationsEmpty.coachPrefill")}
         />
       </SubPageShell>
     );

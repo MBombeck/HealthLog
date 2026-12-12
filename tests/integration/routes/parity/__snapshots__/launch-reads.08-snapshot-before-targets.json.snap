@@ -14,11 +14,13 @@
       "layout": {
         "version": 1,
         "selectedScoreRings": [
-          "MED_COMPLIANCE"
+          "SLEEP_SCORE",
+          "READINESS"
         ],
         "heroRingOrder": [
           "HEALTH_SCORE",
-          "MED_COMPLIANCE"
+          "SLEEP_SCORE",
+          "READINESS"
         ],
         "enabledHeroItemKinds": [
           "coach_checkin",
@@ -2233,18 +2235,7 @@
         "returnToBand": null,
         "shortLabel": "Health"
       },
-      "scoreRings": [
-        {
-          "id": "MED_COMPLIANCE",
-          "score": 0,
-          "band": "yellow",
-          "doses": {
-            "taken": 0,
-            "scheduled": 2
-          },
-          "shortLabel": null
-        }
-      ],
+      "scoreRings": [],
       "briefing": null,
       "briefingMemory": null,
       "briefingState": "no-provider",

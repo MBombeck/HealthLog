@@ -4,7 +4,6 @@ import { Heart } from "lucide-react";
 
 import { HealthKitMetricPage } from "@/components/insights/healthkit-metric-page";
 import { EcgCrossLink } from "@/components/insights/ecg-cross-link";
-import { useTranslations } from "@/lib/i18n/context";
 
 /**
  * v1.4.32 — `/insights/resting-pulse`.
@@ -16,7 +15,6 @@ import { useTranslations } from "@/lib/i18n/context";
  * trend that's not muddied by mid-walk readings.
  */
 export default function InsightsRestingHrPage() {
-  const { t } = useTranslations();
   return (
     <HealthKitMetricPage
       measurementType="RESTING_HEART_RATE"
@@ -33,7 +31,6 @@ export default function InsightsRestingHrPage() {
       targetSummarySlug="resting-pulse"
       emptyStateIcon={<Heart className="size-6" />}
       emptyStateCtaType={null}
-      coachPrefill={t("insights.restingHr.coachPrefill")}
       // S10 / H1 — device-attributed pointer into the ECG viewer, in the
       // resting-HR context. Self-gates to nothing without recordings.
       afterAssessment={<EcgCrossLink />}

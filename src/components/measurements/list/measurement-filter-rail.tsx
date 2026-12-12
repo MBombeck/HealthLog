@@ -62,6 +62,7 @@ export function MeasurementFilterRail({
       }
       onReset={resetFilters}
       action={action}
+      total={total}
       count={
         total !== undefined
           ? t("measurements.measurementCount", {

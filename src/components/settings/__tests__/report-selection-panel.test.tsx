@@ -34,6 +34,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { AuthUser } from "@/hooks/use-auth";
 
 const authSpy = vi.fn<() => { user: AuthUser | null }>();
+// The presence read is the picker's data floor; these tests are about the
+// picker itself, so a failed answer (which hides nothing) stands in.
+vi.mock("@/lib/queries/use-insights-presence", () => ({
+  useInsightsPresence: () => ({
+    data: undefined,
+    isPending: false,
+    isError: true,
+  }),
+}));
+
 vi.mock("@/hooks/use-auth", async () => {
   const actual =
     await vi.importActual<typeof import("@/hooks/use-auth")>(
