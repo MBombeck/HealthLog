@@ -49,12 +49,11 @@ const dashboardWidgetConfig = z.object({
   visible: z.boolean(),
   tileVisible: z.boolean().optional(),
   order: z.number().int().min(0).max(99),
-  pinned: z
-    .boolean()
-    .optional()
-    .describe(
-      "v1.50 — the tile always makes the dashboard's one row, ahead of the tiles with something to say. Only `true` is stored. Additive.",
-    ),
+  pinned: z.boolean().optional().meta({
+    deprecated: true,
+    description:
+      "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A PUT that still sends `true` switches the tile on (`tileVisible: true`); `false` is ignored.",
+  }),
 });
 
 const dashboardChartOverlayPrefs = z.object({
@@ -84,8 +83,21 @@ const dashboardLayoutSchema = z
     chartOverlayPrefs: z
       .partialRecord(z.enum(CHART_OVERLAY_KEYS), dashboardChartOverlayPrefs)
       .optional(),
-    selectedScoreRings: z.array(z.enum(SCORE_RING_IDS)).max(3).optional(),
-    heroRingOrder: z.array(z.enum(HERO_RING_IDS)).max(4).optional(),
+    selectedScoreRings: z
+      .array(z.enum(SCORE_RING_IDS))
+      .max(SCORE_RING_IDS.length)
+      .optional()
+      .describe(
+        "The chosen score rings other than the Health score, each id at most once. Since 1.51 any number may be chosen (no cap below the id set). Kept in step with heroRingOrder.",
+      ),
+    heroRingOrder: z
+      .array(z.enum(HERO_RING_IDS))
+      .min(1)
+      .max(HERO_RING_IDS.length)
+      .optional()
+      .describe(
+        "The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.",
+      ),
     enabledHeroItemKinds: z
       .array(z.enum(HERO_ITEM_KINDS))
       .max(HERO_ITEM_KINDS.length)
@@ -115,13 +127,13 @@ const dashboardLayoutSchema = z
       .boolean()
       .optional()
       .describe(
-        "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile switched on or off against the default). The server decides on a PUT: on an account still on the default set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored. Additive.",
+        "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or off, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (any tile switched on or off against the default). The server decides on a PUT: on an account still on the default set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch is stored and marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored. Additive.",
       ),
   })
   .meta({
     id: "DashboardLayoutBody",
     description:
-      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `enabledHeroItemKinds`, `hero`, `todayCardVisible`, `tilesExpanded` and `tilesCustomized` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
+      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list: per widget a tile switch (`tileVisible`) and a chart switch (`visible`), and one saved order the tiles and the charts both follow. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `enabledHeroItemKinds`, `hero`, `todayCardVisible`, `tilesExpanded` and `tilesCustomized` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
   });
 
 const dashboardLayoutPutBody = dashboardLayoutSchema

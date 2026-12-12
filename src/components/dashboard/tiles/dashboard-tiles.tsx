@@ -189,7 +189,7 @@ function TileStrip({
       <div
         // Even rows by tile count (`tile-grid.ts`); `auto-rows-fr` keeps
         // every row on one height so a tile with a callout does not break
-        // the baseline. Pinned first, then the ones with something to say.
+        // the baseline. The tiles stand in the saved order.
         // With every tile switched off the strip is not rendered at all.
         className={tileGridClass(entries.length)}
         data-slot="dashboard-tile-strip"

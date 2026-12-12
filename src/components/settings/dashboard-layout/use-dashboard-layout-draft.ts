@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { apiDelete, apiGet, apiPut, ApiError } from "@/lib/api/api-fetch";
 import type { HeroItemKind } from "@/lib/daily/priority-item";
 import { applyDefaultTiles } from "@/lib/dashboard/default-tiles";
-import { HERO_RING_COUNT, heroRingFields } from "@/lib/dashboard/hero-rings";
+import { heroRingFields } from "@/lib/dashboard/hero-rings";
 import type {
   DashboardLayout,
   DashboardLayoutWithToken,
@@ -86,8 +86,8 @@ export function useDashboardLayoutDraft() {
   // flushes it, Cancel clears it. Avoids a setState-in-effect (eslint
   // react-hooks/set-state-in-effect is strict in this repo).
   const [draft, setDraftState] = useState<DashboardLayout | null>(null);
-  // A ring choice short of three, while the person picks: shown checked,
-  // never written to the draft, and Save waits for the third.
+  // A ring choice with none chosen: never written to the draft, and Save
+  // waits for one. The picker keeps the last check, so it stays a guard.
   const [heroRingsPending, setHeroRingsPending] = useState<HeroRingId[] | null>(
     null,
   );
@@ -202,10 +202,10 @@ export function useDashboardLayoutDraft() {
 
   const edits = layoutEdits(layout, setDraft);
 
-  /** The score row's rings: three go into the layout's fields, fewer wait. */
+  /** The score row's rings, in order: any number from one into the layout. */
   function setHeroRings(rings: HeroRingId[]) {
     if (!layout) return;
-    if (rings.length !== HERO_RING_COUNT) {
+    if (rings.length === 0) {
       setHeroRingsPending(rings);
       return;
     }
@@ -254,11 +254,8 @@ function layoutEdits(
   }
 
   /**
-   * Independent toggle for the *strip tile* (the upper
-   * row of trend cards). Until v1.4.14 a single switch controlled both
-   * the tile AND the chart for the same metric, which the maintainer found too
-   * coarse: they wanted a chart visible without the tile (for metrics they
-   * tracks without wanting the at-a-glance number) or vice versa.
+   * The tile switch, independent of the chart switch (`toggle`): a metric
+   * can show its tile, its chart, both or neither.
    */
   function toggleTile(
     widgetId: DashboardWidgetCatalogueId,
@@ -270,21 +267,6 @@ function layoutEdits(
       tilesCustomized: true,
       widgets: layout.widgets.map((w) =>
         w.id === widgetId ? { ...w, tileVisible } : w,
-      ),
-    });
-  }
-
-  /**
-   * Pin a tile: it leads the dashboard's tiles, ahead of the tiles with
-   * something to say (`orderStripWidgets`).
-   */
-  function togglePin(widgetId: DashboardWidgetCatalogueId, pinned: boolean) {
-    if (!layout) return;
-    setDraft({
-      ...layout,
-      tilesCustomized: true,
-      widgets: layout.widgets.map((w) =>
-        w.id === widgetId ? { ...w, pinned } : w,
       ),
     });
   }
@@ -357,7 +339,6 @@ function layoutEdits(
   return {
     toggle,
     toggleTile,
-    togglePin,
     toggleHeroItem,
     setTodayCardVisible,
     move,

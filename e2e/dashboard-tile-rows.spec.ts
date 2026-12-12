@@ -40,7 +40,7 @@ test.describe("dashboard tile strip, even rows", () => {
         ...base.tiles,
         defaultTiles: tiles,
         attention: { steps: "change" as const },
-        order: orderStripWidgets(layout, { steps: "change" }),
+        order: orderStripWidgets(layout),
       },
     };
     await page.route(/\/api\/dashboard\/snapshot(\?|$)/, (route) =>
@@ -77,9 +77,10 @@ test.describe("dashboard tile strip, even rows", () => {
       const { strip, count, perRow: got } = await rows(page);
       expect(count).toBe(6);
       expect(got).toEqual(perRow);
+      // The saved order alone: a tile with something to say does not move up.
       await expect(strip.locator("[data-tile-id]").first()).toHaveAttribute(
         "data-tile-id",
-        "steps",
+        "weight",
       );
       // Blood pressure is one tile, systolic over diastolic.
       await expect(strip.locator('[data-tile-id="bp"]')).toHaveCount(1);

@@ -205,7 +205,7 @@ const eslintConfig = defineConfig([
             // Not a row: a cell of a matrix, or a list row that also holds
             // reorder, weight or remove controls.
             "src/components/settings/notification-matrix.tsx": 1,
-            "src/components/settings/dashboard-layout/widget-lists.tsx": 4,
+            "src/components/settings/dashboard-layout/widget-lists.tsx": 1,
             "src/components/settings/ai/fallback-chain-card.tsx": 1,
             // A list row whose switch trades places with a pending spinner.
             "src/components/insights/coach-panel/sources-rail.tsx": 1,

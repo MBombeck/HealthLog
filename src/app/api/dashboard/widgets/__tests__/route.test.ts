@@ -1197,7 +1197,7 @@ describe("a toggle that cannot do anything is not offered", () => {
   });
 });
 
-describe("dashboard widgets — a pin survives a client that does not know it", () => {
+describe("dashboard widgets — the deprecated pin is never stored", () => {
   const stored = (): DashboardLayout =>
     serializeDashboardLayout({
       version: 1,
@@ -1248,19 +1248,85 @@ describe("dashboard widgets — a pin survives a client that does not know it", 
     );
   };
 
-  it("keeps the stored pin when a widget arrives without `pinned`", async () => {
+  it("stores no pin when a widget arrives without `pinned`", async () => {
     mockStoredLayout();
 
     const res = await putWidgets({});
     expect(res.status).toBe(200);
-    expect(persistedSleep()?.pinned).toBe(true);
+    expect(persistedSleep()?.pinned).toBeUndefined();
+    expect(persistedSleep()?.tileVisible).toBe(true);
   });
 
-  it("unpins when the client says so", async () => {
+  it("reads a pin an older client still sends as a switched-on tile", async () => {
     mockStoredLayout();
 
-    const res = await putWidgets({ pinned: false });
+    const res = await putWidgets({ tileVisible: false, pinned: true });
     expect(res.status).toBe(200);
     expect(persistedSleep()?.pinned).toBeUndefined();
+    expect(persistedSleep()?.tileVisible).toBe(true);
+  });
+});
+
+describe("dashboard widgets — hero rings", () => {
+  const weightOnly = [
+    { id: "weight" as const, visible: true, tileVisible: true, order: 0 },
+  ];
+  const every = [
+    "CYCLE",
+    "SLEEP_SCORE",
+    "HEALTH_SCORE",
+    "READINESS",
+    "MED_COMPLIANCE",
+    "RECOVERY_SCORE",
+  ];
+
+  /** No layout stored yet; the write answers like Prisma's. */
+  function noStoredLayout() {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.update).mockResolvedValue(
+      {} as Awaited<ReturnType<typeof prisma.user.update>>,
+    );
+  }
+
+  function persisted() {
+    const arg = vi.mocked(prisma.user.update).mock.calls[0]?.[0] as unknown as {
+      data: { dashboardWidgetsJson: DashboardLayout };
+    };
+    return arg.data.dashboardWidgetsJson;
+  }
+
+  it("stores every ring in the chosen order, no cap", async () => {
+    noStoredLayout();
+
+    const res = await callPut(
+      makeReq({
+        version: 1,
+        widgets: weightOnly,
+        selectedScoreRings: every.filter((id) => id !== "HEALTH_SCORE"),
+        heroRingOrder: every,
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(persisted().heroRingOrder).toEqual(every);
+    expect(persisted().selectedScoreRings).toEqual(
+      every.filter((id) => id !== "HEALTH_SCORE"),
+    );
+  });
+
+  it("refuses a repeated ring and an empty order with 422", async () => {
+    noStoredLayout();
+
+    for (const rings of [
+      { heroRingOrder: ["READINESS", "READINESS"] },
+      { selectedScoreRings: ["CYCLE", "CYCLE"] },
+      { heroRingOrder: [] },
+      { heroRingOrder: ["STRAIN_SCORE"] },
+    ]) {
+      const res = await callPut(
+        makeReq({ version: 1, widgets: weightOnly, ...rings }),
+      );
+      expect(res.status).toBe(422);
+    }
+    expect(vi.mocked(prisma.user.update)).not.toHaveBeenCalled();
   });
 });
