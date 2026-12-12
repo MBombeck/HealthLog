@@ -52,6 +52,7 @@ describe("ReportScopePicker data floor", () => {
         immunizations: false,
         familyHistory: false,
         cycle: false,
+        mood: false,
       },
     };
     const html = render();
@@ -75,6 +76,32 @@ describe("ReportScopePicker data floor", () => {
     );
     // Structured sections stay offered.
     expect(html).toContain('data-testid="report-group-row-identity-export"');
+  });
+
+  it("offers mood for an entry older than the overview's 90 days", () => {
+    // `hasMood` looks back 90 days; a report can cover longer, so the leaf
+    // reads the record section, which counts an entry of any age.
+    presence.isError = false;
+    presence.data = {
+      metrics: {},
+      hasMood: false,
+      hasWorkouts: false,
+      records: {
+        labs: false,
+        imaging: false,
+        medications: false,
+        allergies: false,
+        illness: false,
+        seizures: false,
+        visits: false,
+        surgeries: false,
+        immunizations: false,
+        familyHistory: false,
+        cycle: false,
+        mood: true,
+      },
+    };
+    expect(render()).toContain('data-testid="report-leaf-MOOD-export"');
   });
 
   it("hides nothing when the presence read failed", () => {

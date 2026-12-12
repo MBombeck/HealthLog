@@ -48,6 +48,7 @@ import {
   ecgIngestRequest,
   ecgIngestResponse,
   ecgDetailQuery,
+  insightsPresenceQuery,
   ecgDetailResponse,
   rhythmEventsResponse,
   analyticsQuery,
@@ -141,8 +142,9 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     get: {
       tags: ["Insights"],
       summary: "Which Insights pages have data",
+      requestParams: { query: insightsPresenceQuery },
       description:
-        "What the Insights tab strip gates its pills on, for the record on screen: the reading count per measurement type (after the record's module switches) and whether the record has mood entries in the last 90 days, a tracked scheduled medication, workouts, ECG recordings and something due in preventive care. The dashboard's data-backed cards read the same answer. A flag whose module is off is false. Counts and flags only; each page reads its own data. No provider is called and no AI switch refuses it. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
+        "What the Insights tab strip gates its pills on, for the record on screen: the reading count per measurement type (after the record's module switches) and whether the record has mood entries in the last 90 days, a tracked scheduled medication, workouts, ECG recordings, a device recovery score and something due in preventive care. The dashboard's data-backed cards read the same answer. A page flag whose module is off is false. `?detail=1` adds `records` (which record sections hold an entry, for the report picker) and `scores` (whether each HealthLog score ever had a value, for the score pages); those, ECG and preventive care are read whatever the module switches say. Counts and flags only; each page reads its own data. No provider is called and no AI switch refuses it. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
       responses: {
         "200": {
           description: "The presence answer.",

@@ -21,7 +21,7 @@ import {
   useSourceComparison,
 } from "@/hooks/use-source-provenance";
 import { useAuth } from "@/hooks/use-auth";
-import { withData } from "@/lib/data/shown";
+import { hasCount } from "@/lib/data/shown";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS } from "@/lib/i18n/source-labels";
@@ -64,24 +64,31 @@ export function SourceProvenanceView({
   initialType,
   initialDate,
 }: {
-  initialType: ProvenanceType;
+  /** The metric a link asked for (`?type=`); null opens on the first with values. */
+  initialType: ProvenanceType | null;
   initialDate: string | null;
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const [type, setType] = useState<ProvenanceType>(initialType);
+  const [type, setType] = useState<ProvenanceType | null>(initialType);
   const [date, setDate] = useState<string>(initialDate ?? utcToday());
   const to = utcToday();
 
   const { isAuthenticated } = useAuth();
   const presence = useInsightsPresence(isAuthenticated);
   // A failed presence answer hides nothing.
-  const available = presence.isError
+  const withValues = presence.isError
     ? [...PROVENANCE_TYPES]
-    : withData(PROVENANCE_TYPES, (value) => presence.data?.metrics[value]);
-  const shownType: ProvenanceType = available.includes(type)
-    ? type
-    : (available[0] ?? type);
+    : PROVENANCE_TYPES.filter((value) =>
+        hasCount(presence.data?.metrics[value]),
+      );
+  // A metric a link asked for stays offered and shown even without values,
+  // so the page never swaps it for another one unannounced.
+  const available =
+    initialType && !withValues.includes(initialType)
+      ? [initialType, ...withValues]
+      : withValues;
+  const shownType: ProvenanceType = type ?? available[0] ?? "ACTIVITY_STEPS";
 
   const day = useDayProvenance(shownType, date);
   const sourceLabel = useSourceLabel();
@@ -96,7 +103,7 @@ export function SourceProvenanceView({
   if (presence.isPending) {
     return <Skeleton className="h-24 w-full rounded-lg" />;
   }
-  if (available.length === 0) {
+  if (withValues.length === 0) {
     return (
       <EmptyState
         data-slot="provenance-empty"

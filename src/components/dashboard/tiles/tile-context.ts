@@ -34,6 +34,7 @@ import {
   weightTrendReferenceKg,
 } from "@/lib/targets/weight-trend";
 
+import { resolveDataFloors } from "./data-floors";
 import type { DashboardData } from "./use-dashboard-data";
 import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
 
@@ -250,21 +251,15 @@ export function useDashboardTileContext({
   const achievementsQuery = useAchievementsQuery({
     enabled: Boolean(user) && user?.modules?.achievements !== false,
   });
-  // A failed answer hides nothing: an outage must not read as "no data".
-  const presence = presenceQuery.isError ? null : presenceQuery.data;
-  // Until both answers are in, the page's empty state waits: it must never
-  // paint above a card about to appear.
-  const floorsPending =
-    !user || presenceQuery.isLoading || achievementsQuery.isLoading;
-  const dataFloors = {
-    medications: presenceQuery.isError || presence?.hasMedication === true,
-    workouts: presenceQuery.isError || presence?.hasWorkouts === true,
-    preventiveCare:
-      presenceQuery.isError || presence?.hasPreventiveCare === true,
-    achievements:
-      achievementsQuery.isError ||
-      (achievementsQuery.data?.summary.unlockedCount ?? 0) > 0,
-  };
+  const { dataFloors, floorsPending } = resolveDataFloors({
+    user: Boolean(user),
+    presence: presenceQuery,
+    achievements: {
+      isLoading: achievementsQuery.isLoading,
+      isError: achievementsQuery.isError,
+      unlockedCount: achievementsQuery.data?.summary.unlockedCount ?? 0,
+    },
+  });
 
   // Glucose has no chart slot; the tile flag is its single source of truth.
   // Eligibility walks the untagged bucket beside the four named contexts, so

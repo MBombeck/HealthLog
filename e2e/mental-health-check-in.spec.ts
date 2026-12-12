@@ -105,17 +105,24 @@ test.describe("mental-health landing", () => {
     await wizard.locator('[data-slot="check-in-back-to-landing"]').click();
 
     // History, when there are results, opens them with no start beside
-    // them; without results the card has no History button.
+    // them; without results the card has no History button. Which arm runs
+    // depends on what the record holds, so the record is asked and each arm
+    // asserts its own outcome.
     const history = card.locator('[data-slot="instrument-card-history"]');
-    if ((await history.count()) > 0) {
-      await history.click();
-      await expect(
-        page.locator('[data-slot="instrument-detail"]'),
-      ).toBeVisible();
-      await expect(
-        page.locator('[data-slot="instrument-detail-start"]'),
-      ).toHaveCount(0);
+    const listed = await page.request.get("/api/mental-health/assessments");
+    expect(listed.ok()).toBe(true);
+    const { data } = (await listed.json()) as {
+      data: { assessments: Array<{ instrument: string }> };
+    };
+    if (!data.assessments.some((a) => a.instrument === "GAD7")) {
+      await expect(history).toHaveCount(0);
+      return;
     }
+    await history.click();
+    await expect(page.locator('[data-slot="instrument-detail"]')).toBeVisible();
+    await expect(
+      page.locator('[data-slot="instrument-detail-start"]'),
+    ).toHaveCount(0);
   });
 });
 

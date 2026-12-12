@@ -32,9 +32,11 @@ import { DAY_QUERY_PARAM } from "@/lib/day/contract";
 import { SCORE_HISTORY_MAX_DAYS } from "@/lib/insights/score-history-ids";
 import { pageHref } from "@/lib/links/hrefs";
 import { queryKeys } from "@/lib/query-keys";
+import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { importWithRetry } from "@/lib/retry-import";
 import { shiftDateKey } from "@/lib/tz/format";
 
+import { leavesScorePage } from "./score-page-leave";
 import { scorePartLook } from "./score-parts";
 import { scorePartMeta, type Translate } from "./score-reading";
 
@@ -103,12 +105,25 @@ export function ScorePage({ metric, title }: ScorePageProps) {
   });
   const detail = query.data?.detail ?? null;
   const from = detail ? shiftDateKey(detail.today, -29) : null;
-  // A score with no value anywhere has no page: no ring leads here, so a
-  // bookmark or a typed address goes back to Insights (`src/lib/data/shown.ts`).
-  const noScore =
-    query.isSuccess &&
-    !query.isPlaceholderData &&
-    (!detail || (detail.days.length === 0 && detail.score === null));
+  // A score with no value anywhere has no page (`leavesScorePage`); an empty
+  // window with older values, or a picked empty day, shows its empty day.
+  const presenceQuery = useInsightsPresence(isAuthenticated, {
+    detail: true,
+  });
+  const known = presenceQuery.isSuccess
+    ? presenceQuery.data.scores?.[metric]
+    : undefined;
+  const settled = query.isSuccess && !query.isPlaceholderData;
+  const noScore = settled && leavesScorePage({ day, detail, known });
+  // The opening view with an empty window waits for presence before it
+  // draws, so a score that will leave never flashes an empty day.
+  const awaitingPresence =
+    settled &&
+    day === null &&
+    detail !== null &&
+    detail.days.length === 0 &&
+    detail.score === null &&
+    presenceQuery.isPending;
   const router = useRouter();
   useEffect(() => {
     if (noScore) router.replace(pageHref("insights"));
@@ -152,7 +167,7 @@ export function ScorePage({ metric, title }: ScorePageProps) {
             slot="score-page-error"
             onRetry={() => void query.refetch()}
           />
-        ) : !detail || noScore ? (
+        ) : !detail || noScore || awaitingPresence ? (
           <Skeleton className="h-80 w-full rounded-xl" />
         ) : (
           <>

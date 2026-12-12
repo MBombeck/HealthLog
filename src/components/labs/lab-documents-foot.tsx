@@ -29,7 +29,8 @@ export function LabDocumentsFoot({
   const documentsOn = user?.modules?.inboundDocuments === true;
   const usage = useDocumentUsage(documentsOn);
   const links: PageFootLink[] = [
-    ...(documentsOn && (usage.data?.labResultCount ?? 0) > 0
+    // A failed count hides nothing: the link stays when the answer is an error.
+    ...(documentsOn && (usage.isError || (usage.data?.labResultCount ?? 0) > 0)
       ? [{ href: LAB_DOCUMENTS_HREF, label: t("labs.documentsLink"), slot }]
       : []),
     ...(healthCard && !inSharedRecord

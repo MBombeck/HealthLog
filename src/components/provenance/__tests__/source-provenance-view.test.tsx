@@ -185,7 +185,7 @@ describe("SourceProvenanceView", () => {
     state.day = DAY;
     state.compare = COMPARE;
     const html = render(
-      <SourceProvenanceView initialType="ACTIVITY_STEPS" initialDate={null} />,
+      <SourceProvenanceView initialType={null} initialDate={null} />,
     );
     expect(html).toContain('value="SLEEP_DURATION"');
     expect(html).not.toContain('value="ACTIVITY_STEPS"');
@@ -198,6 +198,16 @@ describe("SourceProvenanceView", () => {
     expect(empty).toContain('data-slot="provenance-empty"');
     expect(empty).not.toContain('data-slot="provenance-day"');
     expect(empty).toContain('href="/settings/integrations"');
+  });
+
+  it("keeps a linked metric without values instead of swapping it unannounced", () => {
+    state.day = DAY;
+    state.compare = COMPARE;
+    const html = render(
+      <SourceProvenanceView initialType="ACTIVITY_STEPS" initialDate={null} />,
+    );
+    expect(html).toMatch(/<option[^>]*value="ACTIVITY_STEPS"[^>]*selected/);
+    expect(html).toContain('value="SLEEP_DURATION"');
   });
 
   it("labels the range with the charts' short day labels and spells them out", () => {

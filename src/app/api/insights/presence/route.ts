@@ -7,13 +7,18 @@
  * due in preventive care. The dashboard's data-floored cards read the same
  * answer (`src/lib/data/shown.ts`). The counts are
  * the summaries slice's cell, after the record's module switches; mood and
- * medication mean what the overview means by them. A flag whose page a
+ * medication mean what the overview means by them. A page flag whose page a
  * switched-off module hides (`src/lib/modules/surface.ts`) is false, and its
- * rows are not read.
+ * rows are not read. `records` (the report picker's sections), ECG,
+ * preventive care and `scores` (whether each HealthLog score ever had a
+ * value, the score pages' floor) are read whatever the module switches say;
+ * the surfaces that read them carry their own module gate.
  *
  * No AI gate: every field is computed from the record. MANAGE-level read over
  * the whole record, like the overview the strip sits on.
  */
+import type { NextRequest } from "next/server";
+
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
@@ -26,6 +31,8 @@ import { isSurfaceVisible } from "@/lib/modules/surface";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { ownRecord } from "@/lib/own-key";
 import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
+import { hasDeviceRecoveryScore } from "@/lib/insights/recovery-empty-read";
+import { readScorePresence } from "@/lib/insights/score-history";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +61,7 @@ async function readRecordPresence(userId: string) {
     immunizations,
     familyHistory,
     cycle,
+    mood,
   ] = await Promise.all([
     prisma.labResult.findFirst({ where: live, ...one }),
     prisma.imagingExam.findFirst({ where: { userId }, ...one }),
@@ -69,6 +77,8 @@ async function readRecordPresence(userId: string) {
     prisma.vaccinationRecord.findFirst({ where: live, ...one }),
     prisma.familyHistoryEntry.findFirst({ where: live, ...one }),
     prisma.cycleDayLog.findFirst({ where: live, ...one }),
+    // Any entry, not only the overview's 90 days: a report can cover longer.
+    prisma.moodEntry.findFirst({ where: live, ...one }),
   ]);
   return {
     labs: labs !== null,
@@ -82,11 +92,16 @@ async function readRecordPresence(userId: string) {
     immunizations: immunizations !== null,
     familyHistory: familyHistory !== null,
     cycle: cycle !== null,
+    mood: mood !== null,
   };
 }
 
-export const GET = apiHandler(async () => {
+export const GET = apiHandler(async (request: NextRequest) => {
   const { user } = await requireRecordAuth("manage", "record");
+  // The report picker's sections and the score pages' floor cost a dozen
+  // reads the tab strip and the dashboard never use, so only `?detail=1`
+  // asks for them.
+  const detail = request.nextUrl.searchParams.get("detail") === "1";
 
   const rl = await checkAnalyticsReadRateLimit(user.id);
   if (!rl.allowed) {
@@ -104,10 +119,12 @@ export const GET = apiHandler(async () => {
     medication,
     workout,
     ecg,
+    deviceRecovery,
     hrvMeasure,
     reminder,
     appointment,
     records,
+    scores,
   ] = await Promise.all([
     readSummariesSlice(userId, { serveStale: true }),
     shows("mood")
@@ -141,6 +158,7 @@ export const GET = apiHandler(async () => {
       where: { userId },
       select: { id: true },
     }),
+    shows("recovery") ? hasDeviceRecoveryScore(userId) : false,
     readPrimaryHrvMeasure(userId),
     // The dashboard's preventive-care card: an enabled checkup reminder
     // (a booked visit's own reminder is not a checkup) or a planned visit
@@ -166,7 +184,8 @@ export const GET = apiHandler(async () => {
       },
       select: { id: true },
     }),
-    readRecordPresence(userId),
+    detail ? readRecordPresence(userId) : null,
+    detail ? readScorePresence(userId, { sleep: shows("sleep") }) : null,
   ]);
 
   const { summaries } = gateSummariesByModules(
@@ -190,8 +209,9 @@ export const GET = apiHandler(async () => {
     hasMedication: medication !== null,
     hasWorkouts: workout !== null,
     hasEcgRecordings: ecg !== null,
+    hasDeviceRecovery: deviceRecovery,
     hasPreventiveCare: reminder !== null || appointment !== null,
-    records,
+    ...(records && scores ? { records, scores } : {}),
     hrvMeasure,
   });
 });

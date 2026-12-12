@@ -35,6 +35,7 @@ import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "@/lib/i18n/context";
 import { hasCount } from "@/lib/data/shown";
 import {
@@ -68,7 +69,7 @@ import type { ReportScopeSurface } from "./surface";
  * insurance and the anamnesis are the profile's own and always offered.
  */
 const LEAF_SECTION: Partial<
-  Record<ReportLeafId, keyof InsightsPresence["records"]>
+  Record<ReportLeafId, keyof NonNullable<InsightsPresence["records"]>>
 > = {
   LAB_RESULTS: "labs",
   IMAGING_EXAMS: "imaging",
@@ -118,7 +119,7 @@ export function ReportScopePicker({
     new Set(),
   );
 
-  const presence = useInsightsPresence(true);
+  const presence = useInsightsPresence(true, { detail: true });
   const hidden = new Set(hiddenLeaves ?? []);
   const data = presence.isError ? undefined : presence.data;
   const hasData = (leaf: ReportLeafId): boolean => {
@@ -127,7 +128,8 @@ export function ReportScopePicker({
     if (!isStructuredLeafId(leaf))
       return (data.metrics?.[leaf]?.count ?? 0) > 0;
     if (leaf === "WORKOUTS") return data.hasWorkouts;
-    if (leaf === "MOOD") return data.hasMood;
+    // Any entry, not the overview's 90 days: a report can cover longer.
+    if (leaf === "MOOD") return data.records?.mood !== false;
     if (leaf === "GLUCOSE_PANEL") return hasCount(data.metrics?.BLOOD_GLUCOSE);
     const section = LEAF_SECTION[leaf];
     return section ? data.records?.[section] !== false : true;
@@ -163,21 +165,24 @@ export function ReportScopePicker({
         variant="outline"
         size="sm"
         data-testid={`report-apply-standard-${surface}`}
-        onClick={() =>
-          onChange(
-            new Set(
-              // Until the presence answer is in, the template stays whole.
-              standardTemplateFor(hiddenLeaves).filter(
-                (leaf) => !data || hasData(leaf),
-              ),
-            ),
-          )
-        }
+        // The whole template is stored: a section empty today (no lab result
+        // yet) belongs in the saved report once it fills. Only the rows
+        // below are filtered by what has data.
+        onClick={() => onChange(new Set(standardTemplateFor(hiddenLeaves)))}
       >
         {t("reportSelection.applyStandard", {
           template: t(STANDARD_TEMPLATE_LABEL_KEY),
         })}
       </Button>
+
+      {/* Until the presence answer is in, the rows hold their place, so the
+          list does not jump from nothing to a dozen rows. */}
+      {presence.isPending ? (
+        <Skeleton
+          className="h-64 w-full rounded-lg"
+          data-testid={`report-scope-picker-pending-${surface}`}
+        />
+      ) : null}
 
       <div className="divide-border/70 divide-y">
         {plainGroups.map((group) => (

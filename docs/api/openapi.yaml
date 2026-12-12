@@ -15640,10 +15640,20 @@ paths:
       summary: Which Insights pages have data
       description: "What the Insights tab strip gates its pills on, for the record on screen: the reading count per
         measurement type (after the record's module switches) and whether the record has mood entries in the last 90
-        days, a tracked scheduled medication, workouts, ECG recordings and something due in preventive care. The
-        dashboard's data-backed cards read the same answer. A flag whose module is off is false. Counts and flags only;
-        each page reads its own data. No provider is called and no AI switch refuses it. Delegable at MANAGE level over
-        the whole record. Cookie or Bearer auth."
+        days, a tracked scheduled medication, workouts, ECG recordings, a device recovery score and something due in
+        preventive care. The dashboard's data-backed cards read the same answer. A page flag whose module is off is
+        false. `?detail=1` adds `records` (which record sections hold an entry, for the report picker) and `scores`
+        (whether each HealthLog score ever had a value, for the score pages); those, ECG and preventive care are read
+        whatever the module switches say. Counts and flags only; each page reads its own data. No provider is called and
+        no AI switch refuses it. Delegable at MANAGE level over the whole record. Cookie or Bearer auth."
+      parameters:
+        - in: query
+          name: detail
+          schema:
+            description: "`1` adds `records` and `scores`, which only the report picker and the score pages read."
+            type: string
+            const: "1"
+          description: "`1` adds `records` and `scores`, which only the report picker and the score pages read."
       responses:
         "200":
           description: The presence answer.
@@ -87403,10 +87413,17 @@ components:
         hasEcgRecordings:
           type: boolean
           description: At least one ECG recording.
+        hasDeviceRecovery:
+          type: boolean
+          description: At least one recovery score a device wrote (WHOOP, Oura, Polar); the readiness HealthLog computes does not
+            count. False while the recovery module is off.
         hasPreventiveCare:
           type: boolean
           description: An enabled preventive-care reminder, or a planned visit within the next 14 days.
         records:
+          description: Only with `?detail=1`. Whether each record section holds an entry (lab results, imaging exams, medications,
+            allergies, illness episodes, seizures, visits, completed procedures, vaccinations, family history, cycle
+            days, mood entries of any age). The report picker offers a section only with one.
           type: object
           properties:
             labs:
@@ -87431,6 +87448,8 @@ components:
               type: boolean
             cycle:
               type: boolean
+            mood:
+              type: boolean
           required:
             - labs
             - imaging
@@ -87443,10 +87462,30 @@ components:
             - immunizations
             - familyHistory
             - cycle
+            - mood
           additionalProperties: false
-          description: Whether each record section holds an entry (lab results, imaging exams, medications, allergies, illness
-            episodes, seizures, visits, completed procedures, vaccinations, family history, cycle days). The report
-            picker offers a section only with one.
+        scores:
+          description: Only with `?detail=1`. Whether each HealthLog score has ever had a value. A score page whose 30-day window
+            is empty leaves for Insights only when this is false; otherwise it shows the empty day.
+          type: object
+          properties:
+            READINESS:
+              type: boolean
+            SLEEP_SCORE:
+              type: boolean
+            HEALTH_SCORE:
+              type: boolean
+            STRESS_SCORE:
+              type: boolean
+            STRAIN_SCORE:
+              type: boolean
+          required:
+            - READINESS
+            - SLEEP_SCORE
+            - HEALTH_SCORE
+            - STRESS_SCORE
+            - STRAIN_SCORE
+          additionalProperties: false
         hrvMeasure:
           anyOf:
             - type: string
@@ -87466,8 +87505,8 @@ components:
         - hasMedication
         - hasWorkouts
         - hasEcgRecordings
+        - hasDeviceRecovery
         - hasPreventiveCare
-        - records
         - hrvMeasure
       additionalProperties: false
       description: "Which Insights pages have something to show for the record: what the tab strip gates its pills on. Counts

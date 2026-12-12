@@ -15,32 +15,7 @@ export interface Counted {
   count?: number | null;
 }
 
-/**
- * Whether a value is something to show: a finite number, a non-empty array
- * or string, a counted cell with `count > 0`, or `true`.
- */
-export function hasValue(value: unknown): boolean {
-  if (value == null || value === false) return false;
-  if (value === true) return true;
-  if (typeof value === "number") return Number.isFinite(value);
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === "object" && "count" in value) {
-    const count = (value as Counted).count;
-    return typeof count === "number" && count > 0;
-  }
-  return true;
-}
-
 /** Whether a counted cell (a summary, a presence metric) has readings. */
 export function hasCount(cell: Counted | null | undefined): boolean {
   return typeof cell?.count === "number" && cell.count > 0;
-}
-
-/** The items whose `key` has a value, in their order. */
-export function withData<T>(
-  items: readonly T[],
-  pick: (item: T) => unknown,
-): T[] {
-  return items.filter((item) => hasValue(pick(item)));
 }

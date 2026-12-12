@@ -85,7 +85,10 @@ export default function InsightsWorkoutsPageClient() {
   // The calendar draws workouts and steps; with neither there is no month to
   // show (`src/lib/data/shown.ts`). A failed answer hides nothing.
   const presence = useInsightsPresence(user != null);
+  // While the answer is pending the card holds its place (it draws its own
+  // skeleton), so a page with workouts does not jump when it arrives.
   const calendarHasData =
+    presence.isPending ||
     presence.isError ||
     presence.data?.hasWorkouts === true ||
     hasCount(presence.data?.metrics.ACTIVITY_STEPS);
