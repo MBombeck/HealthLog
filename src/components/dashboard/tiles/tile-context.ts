@@ -252,8 +252,10 @@ export function useDashboardTileContext({
   });
   // A failed answer hides nothing: an outage must not read as "no data".
   const presence = presenceQuery.isError ? null : presenceQuery.data;
+  // Until both answers are in, the page's empty state waits: it must never
+  // paint above a card about to appear.
   const floorsPending =
-    presenceQuery.isPending && !presenceQuery.isError && Boolean(user);
+    !user || presenceQuery.isLoading || achievementsQuery.isLoading;
   const dataFloors = {
     medications: presenceQuery.isError || presence?.hasMedication === true,
     workouts: presenceQuery.isError || presence?.hasWorkouts === true,
