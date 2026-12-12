@@ -421,9 +421,11 @@ async function loadRecordView(auth: AuthContext, accountAccess: AccountAccess) {
             unitPreference: true,
           },
         }),
+    // The module gate's select (`modules/gate.ts`), field for field, so
+    // Prisma batches the two reads of this profile into one statement.
     prisma.cycleProfile.findUnique({
       where: { userId: recordId },
-      select: { cycleTrackingEnabled: true },
+      select: { cycleTrackingEnabled: true, discreetNotifications: true },
     }),
     // Resolved module enable/disable map for every toggleable
     // module. cycle/coach reflect their real delegated state (the cycle

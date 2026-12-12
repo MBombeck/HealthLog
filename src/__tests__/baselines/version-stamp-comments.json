@@ -216,7 +216,7 @@
     "app/api/dashboard/summary/__tests__/route.test.ts": 16,
     "app/api/dashboard/summary/route.ts": 5,
     "app/api/dashboard/widgets/__tests__/route.test.ts": 4,
-    "app/api/dashboard/widgets/route.ts": 14,
+    "app/api/dashboard/widgets/route.ts": 12,
     "app/api/devices/__tests__/route.test.ts": 1,
     "app/api/devices/[id]/__tests__/route.test.ts": 1,
     "app/api/devices/[id]/route.ts": 1,

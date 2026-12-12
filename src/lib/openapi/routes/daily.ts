@@ -476,6 +476,35 @@ const morningScoreSchema = z
   })
   .meta({ id: "DailyMorningScore" });
 
+const morningCycleScoreSchema = morningScoreSchema
+  .extend({
+    ring: morningRingSchema.describe(
+      "`score` is the progress through the current cycle: day of the expected length × 100, at most 100. `band` is always null.",
+    ),
+    line: z
+      .string()
+      .nullable()
+      .describe('The cycle day, worded on the server ("Day 12").'),
+    cycle: z
+      .object({
+        day: z.number().int().min(1).describe("1-based day of the cycle."),
+        phase: z
+          .enum(["MENSTRUAL", "FOLLICULAR", "OVULATORY", "LUTEAL"])
+          .nullable()
+          .describe(
+            "Today's phase as the cycle page names it; null while it is still learning.",
+          ),
+        nextStart: z
+          .string()
+          .nullable()
+          .describe(
+            "The forecast's next period start (`YYYY-MM-DD`), or null without a forecast.",
+          ),
+      })
+      .describe("The facts behind the ring, as the cycle page shows them."),
+  })
+  .meta({ id: "DailyMorningCycleScore" });
+
 const morningCardTitleKey = z
   .enum(Object.values(MORNING_CARD_TITLE_KEYS))
   .describe(
@@ -574,19 +603,25 @@ export const dailyMorningResponse = z
           .describe(
             "1.51: today's doses taken of those scheduled. `ring.score` is the progress 0 to 100, band green once all are taken, else yellow; `line` is the tally (`2/3`), which the ring shows in its centre. Null with no dose today or the medications module off.",
           ),
+        cycle: morningCycleScoreSchema
+          .nullable()
+          .optional()
+          .describe(
+            "1.51: today's place in the cycle, the CYCLE ring. Resolved only when CYCLE is chosen; null otherwise, without a current cycle, with the cycle module off or under the cycle's discreet mode.",
+          ),
       })
       .describe(
         "The start page's score tiles beside the Health score (`DailyDigest.score`). A tile whose score is null is not shown. Additive since 1.50.",
       ),
     heroRings: z
       .object({
-        chosen: z.array(z.enum(HERO_RING_IDS)).length(3),
-        shown: z.array(z.enum(HERO_RING_IDS)).max(3),
+        chosen: z.array(z.enum(HERO_RING_IDS)).min(1),
+        shown: z.array(z.enum(HERO_RING_IDS)),
         choices: z.array(z.enum(HERO_RING_IDS)),
       })
       .optional()
       .describe(
-        "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen` is the account's three rings: the first three of `DashboardLayout.heroRingOrder` (the order and `selectedScoreRings` stay the stored choice), filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS. `shown` is what the row draws: the chosen rings with a value today, in that order. `choices` is what a ring picker offers: every ring with a value today and the chosen ones. HEALTH_SCORE draws `DailyDigest.score`, the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`.",
+        "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen` is the account's full choice in order (`DashboardLayout.heroRingOrder`, at least one ring, no cap), the default HEALTH_SCORE, SLEEP_SCORE, READINESS. `shown` is what the row draws: the chosen rings with a value today, in that order, as many as there are. `choices` is what a ring picker offers: every ring with a value today, the chosen ones, and CYCLE while the cycle module is on and a cycle profile exists. Under the cycle's discreet mode CYCLE is neither shown nor offered. HEALTH_SCORE draws `DailyDigest.score`, CYCLE `scores.cycle`, the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`.",
       ),
     toDo: z
       .object({ titleKey: morningCardTitleKey, title: z.string() })

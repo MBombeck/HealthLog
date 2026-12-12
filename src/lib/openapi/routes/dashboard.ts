@@ -84,8 +84,21 @@ const dashboardLayoutSchema = z
     chartOverlayPrefs: z
       .partialRecord(z.enum(CHART_OVERLAY_KEYS), dashboardChartOverlayPrefs)
       .optional(),
-    selectedScoreRings: z.array(z.enum(SCORE_RING_IDS)).max(3).optional(),
-    heroRingOrder: z.array(z.enum(HERO_RING_IDS)).max(4).optional(),
+    selectedScoreRings: z
+      .array(z.enum(SCORE_RING_IDS))
+      .max(SCORE_RING_IDS.length)
+      .optional()
+      .describe(
+        "The chosen score rings other than the Health score, each id at most once. Since 1.51 any number may be chosen (no cap below the id set). Kept in step with heroRingOrder.",
+      ),
+    heroRingOrder: z
+      .array(z.enum(HERO_RING_IDS))
+      .min(1)
+      .max(HERO_RING_IDS.length)
+      .optional()
+      .describe(
+        "The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.",
+      ),
     enabledHeroItemKinds: z
       .array(z.enum(HERO_ITEM_KINDS))
       .max(HERO_ITEM_KINDS.length)
