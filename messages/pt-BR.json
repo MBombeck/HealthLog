@@ -11631,6 +11631,8 @@
     },
     "insights": {
       "title": "Seu histórico de doenças",
+      "countOne": "Você registrou {count} episódio neste período.",
+      "countOther": "Você registrou {count} episódios neste período.",
       "typicalGap": "Lacuna típica de recuperação: {days, plural, one {# dia} other {# dias}} entre se sentir melhor e seus números se estabilizarem.",
       "typicalGapWithDriver": "Lacuna típica de recuperação: {days, plural, one {# dia} other {# dias}}; você tende a se sentir melhor antes de seu {vital} se estabilizar.",
       "typicalGapLearning": "Mais alguns episódios resolvidos e uma lacuna típica de recuperação aparecerá aqui.",

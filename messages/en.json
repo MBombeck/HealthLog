@@ -11631,6 +11631,8 @@
     },
     "insights": {
       "title": "Your illness history",
+      "countOne": "You logged 1 episode in this period.",
+      "countOther": "You logged {count} episodes in this period.",
       "typicalGap": "Typical recovery gap: {days, plural, one {# day} other {# days}} between feeling better and your numbers settling.",
       "typicalGapWithDriver": "Typical recovery gap: {days, plural, one {# day} other {# days}}; you tend to feel better before your {vital} settles.",
       "typicalGapLearning": "A few more resolved episodes and a typical recovery gap will appear here.",

@@ -84,11 +84,9 @@ function ComplianceMetaRow({
  * What the rate measures is explained once per page, by the `?` beside the
  * page title (`ComplianceInfoTip`), not on every card.
  *
- * v1.15.9 — the per-row dose count (`· 12 / 12`) is gone: the operator wants
- * the percentage only. The auto-miss engine now makes the two windows'
- * percentages genuinely diverge, so the counts no longer earn the row noise.
- * The engine still carries `expected` / `taken` / `missed` on the wire for
- * iOS + the Health Score; the card simply does not render them.
+ * The row shows the percentage only, no dose count (`· 12 / 12`). The
+ * engine still carries `expected` / `taken` / `missed` on the wire for iOS
+ * and the Health Score; the card does not render them.
  *
  * The streak flame uses the semantic `text-warning` token (an alias over
  * Dracula orange in dark mode, AA-safe on the light card). The generic card

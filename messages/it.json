@@ -11631,6 +11631,8 @@
     },
     "insights": {
       "title": "La tua storia di malattie",
+      "countOne": "Hai registrato 1 episodio in questo periodo.",
+      "countOther": "Hai registrato {count} episodi in questo periodo.",
       "typicalGap": "Divario di recupero tipico: {days, plural, one {# giorno} other {# giorni}} tra il sentirti meglio e la stabilizzazione dei valori.",
       "typicalGapWithDriver": "Divario di recupero tipico: {days, plural, one {# giorno} other {# giorni}}: di solito ti senti meglio prima che {vital} si stabilizzi.",
       "typicalGapLearning": "Ancora qualche episodio risolto e qui apparirà un divario di recupero tipico.",

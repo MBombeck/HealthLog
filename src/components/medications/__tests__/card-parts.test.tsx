@@ -529,10 +529,8 @@ describe("medication card body — shared shell + dose-state presentation", () =
         nextLine="Tomorrow, 08:00"
         lastLine="Today, 07:30"
         compliance={{
-          rate7: 90,
           rate30: 88,
           streak: 0,
-          shortDays: 7,
           longDays: 30,
         }}
         currentCycle={null}
@@ -752,9 +750,7 @@ describe("compliance error fallback (v1.16.8)", () => {
         nextLine="Tomorrow, 08:00"
         lastLine="Today, 07:30"
         compliance={
-          args.compliance
-            ? { rate7: 90, rate30: 88, streak: 0, shortDays: 7, longDays: 30 }
-            : null
+          args.compliance ? { rate30: 88, streak: 0, longDays: 30 } : null
         }
         complianceError={args.complianceError}
         complianceNotApplicable={args.complianceNotApplicable}

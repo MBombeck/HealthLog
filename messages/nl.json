@@ -11631,6 +11631,8 @@
     },
     "insights": {
       "title": "Je ziektegeschiedenis",
+      "countOne": "Je hebt in deze periode 1 episode vastgelegd.",
+      "countOther": "Je hebt in deze periode {count} episodes vastgelegd.",
       "typicalGap": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}} tussen je beter voelen en het stabiliseren van je waarden.",
       "typicalGapWithDriver": "Gebruikelijke herstelkloof: {days, plural, one {# dag} other {# dagen}}; je voelt je meestal beter voordat je {vital} stabiliseert.",
       "typicalGapLearning": "Na nog een paar afgesloten episodes verschijnt hier een gebruikelijke herstelkloof.",
