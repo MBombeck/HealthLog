@@ -3,11 +3,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { queryKeys } from "@/lib/query-keys";
-import { useEffect, useState, useMemo, useRef } from "react";
+import {
+  useEffect,
+  useState,
+  useMemo,
+  useRef,
+  type ComponentType,
+} from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { TagChip } from "@/components/ui/tag-chip";
-import { TileHeader } from "@/components/insights/tile-header";
 import {
   useDateFormatPreference,
   useFormatters,
@@ -22,6 +27,7 @@ import {
   PERIOD_START_KEY,
   READINGS_KEY,
 } from "@/lib/charts/range-grain";
+import { ChartCardTitle } from "./chart-card-title";
 import { ChartDataTable } from "./chart-data-table";
 import type { DateKey } from "@/lib/day/contract";
 import {
@@ -56,6 +62,12 @@ interface MoodAnalyticsData {
 
 interface MoodChartProps {
   title?: string;
+  /**
+   * The page's glyph. With one, the card leads with the canonical header
+   * (the mood page, like every metric page); without, it takes the compact
+   * chart-card title the dashboard's other charts use.
+   */
+  titleIcon?: ComponentType<{ className?: string }>;
   /**
    * v1.4.16 — compact mode for embedding inside the
    * RecommendationCard. Hides the range tabs / toggle row and shrinks
@@ -124,6 +136,7 @@ const MINI_RANGE_POINTS: Record<
 
 export function MoodChart({
   title,
+  titleIcon,
   mini = false,
   windowOverride,
   compareBaseline = "none",
@@ -486,7 +499,7 @@ export function MoodChart({
             back to side-by-side. */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <TileHeader title={displayTitle} />
+            <ChartCardTitle title={displayTitle} icon={titleIcon} />
             {activeBucket !== "day" && (
               <TagChip className="hidden sm:inline-flex">
                 {t(
