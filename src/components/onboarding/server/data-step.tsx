@@ -6,10 +6,11 @@ import {
   foldDaysLabel,
   useDenseIntradayFold,
   useUpdateDenseIntradayFold,
-} from "@/components/admin/use-dense-intraday-fold";
+} from "@/lib/queries/use-dense-intraday-fold";
 import { ChoiceChip } from "@/components/onboarding/choice-chip";
 import { StepActions } from "@/components/onboarding/step-actions";
 import { StepHeading } from "@/components/onboarding/step-heading";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   DENSE_INTRADAY_FOLD_DAY_CHOICES,
@@ -81,7 +82,14 @@ export function DataStep() {
             : t("setup.server.data.body")
         }
       />
-      {locked ? null : (
+      {fold.isError ? (
+        <QueryErrorRow
+          error={fold.error}
+          message={t("admin.denseFold.loadError")}
+          onRetry={() => void fold.refetch()}
+          retryLabel={t("common.retry")}
+        />
+      ) : locked ? null : (
         <fieldset className="grid gap-2">
           <legend className="sr-only">{t("setup.server.data.title")}</legend>
           {DENSE_INTRADAY_FOLD_DAY_CHOICES.map((days) => (

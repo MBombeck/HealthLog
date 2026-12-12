@@ -33,7 +33,7 @@ import {
   foldDaysLabel,
   useDenseIntradayFold,
   useUpdateDenseIntradayFold,
-} from "./use-dense-intraday-fold";
+} from "@/lib/queries/use-dense-intraday-fold";
 
 export function DenseIntradayFoldCard() {
   const { t, locale } = useTranslations();
