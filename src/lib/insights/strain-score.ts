@@ -38,6 +38,10 @@
  * `anchor: "population"`. The anchor is derived from the TRIMP INPUT, never
  * from the 0–100 OUTPUT, so there is no circular feedback.
  *
+ * A workout without a usable HR series but with a rated effort (Apple's
+ * logged or estimated 0 to 10) counts by that effort on the same TRIMP
+ * scale (`strain-effort.ts`, session RPE).
+ *
  * Days with NO usable HR series but WITH active energy fall back to an
  * active-energy-only proxy so a "logged but no series" workout still
  * registers some strain (clearly the weaker signal, and with no personal
@@ -88,6 +92,11 @@ import {
   pickCanonicalSourceRows,
   type SourcePickerRow,
 } from "@/lib/analytics/source-priority";
+import {
+  effortForWorkout,
+  effortTrimp,
+  readEffortRatings,
+} from "@/lib/insights/strain-effort";
 
 /** The per-day idempotency-key prefix for a stored Strain score row. */
 export const STRAIN_SCORE_EXTERNAL_ID_PREFIX = "strain:";
@@ -442,7 +451,7 @@ export async function computeStrainScore(
   // The day's workouts + their HR series, with the session identity the
   // cross-source picker needs: one run recorded by the watch and synced again
   // through a second service is one training impulse, not two.
-  const [account, workouts] = await Promise.all([
+  const [account, workouts, efforts] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: { sourcePriorityJson: true },
@@ -464,6 +473,12 @@ export async function computeStrainScore(
         take: 100,
       }),
     ),
+    readEffortRatings(
+      prisma,
+      userId,
+      new Date(dayStart.getTime() - MS_PER_DAY),
+      new Date(dayEnd.getTime() + MS_PER_DAY),
+    ),
   ]);
 
   // The watch and the phone relay (or a ring) both write the day's active
@@ -478,27 +493,35 @@ export async function computeStrainScore(
 
   let dayTrimp = 0;
   let workoutsWithSeries = 0;
-  if (canTrimp) {
-    const trimpOf = (w: (typeof workouts.rows)[number]): number => {
-      const raw = w.samples?.samples;
-      if (!Array.isArray(raw)) return 0;
-      return banisterTrimp(
-        raw as unknown as HrSample[],
-        hrRest!,
-        hrMax!,
-        profile.sex,
-      );
-    };
-    const sessions = canonicalWorkoutTrimps(
-      workouts.rows,
-      account?.sourcePriorityJson ?? null,
-      trimpOf,
-      (at) => startsInRange(workouts.range, at),
-    );
-    for (const trimp of sessions) {
-      dayTrimp += trimp;
-      workoutsWithSeries += 1;
-    }
+  // The heart-rate series first; a session without one counts by its rated
+  // effort (`strain-effort.ts`), which needs no HRmax or resting rate.
+  const trimpOf = (w: (typeof workouts.rows)[number]): number => {
+    const raw = w.samples?.samples;
+    const series =
+      canTrimp && Array.isArray(raw)
+        ? banisterTrimp(
+            raw as unknown as HrSample[],
+            hrRest!,
+            hrMax!,
+            profile.sex,
+          )
+        : 0;
+    if (series > 0) return series;
+    const effort = effortForWorkout(efforts, w);
+    return effort === null
+      ? 0
+      : effortTrimp(effort, (w.durationSec ?? 0) / 60, profile.sex);
+  };
+  const sessions = canonicalWorkoutTrimps(
+    workouts.rows,
+    account?.sourcePriorityJson ?? null,
+    trimpOf,
+    (at) => startsInRange(workouts.range, at),
+  );
+  for (const trimp of sessions) {
+    if (!(trimp > 0)) continue;
+    dayTrimp += trimp;
+    workoutsWithSeries += 1;
   }
 
   // v1.10.3 — resolve the personal-vs-population reference from the user's

@@ -155,6 +155,15 @@ export interface BaselineProfile {
   pregnancy?: boolean;
 }
 
+/** The `User` columns a baseline profile is built from. */
+export interface BaselineProfileUser {
+  dateOfBirth: Date | null;
+  gender: string | null;
+  heightCm: number | null;
+  thresholdsJson: unknown;
+  timezone: string | null;
+}
+
 /**
  * Build the `BaselineProfile` the baseline engine + readiness blend need from
  * the `User` row. This is the one loader the persisting score engines and the
@@ -168,17 +177,21 @@ export interface BaselineProfile {
 export async function loadBaselineProfile(
   prisma: PrismaClient,
   userId: string,
+  /** The user's row, when the caller already read it (the session user). */
+  known?: BaselineProfileUser,
 ): Promise<BaselineProfile> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      dateOfBirth: true,
-      gender: true,
-      heightCm: true,
-      thresholdsJson: true,
-      timezone: true,
-    },
-  });
+  const user =
+    known ??
+    (await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        dateOfBirth: true,
+        gender: true,
+        heightCm: true,
+        thresholdsJson: true,
+        timezone: true,
+      },
+    }));
   const sex = toProfileSex(user?.gender);
   const timezone = user?.timezone ?? DEFAULT_TIMEZONE;
   return {

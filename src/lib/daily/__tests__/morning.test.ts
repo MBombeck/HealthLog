@@ -72,6 +72,9 @@ function input(over: Partial<MorningInput> = {}): MorningInput {
     readiness: null,
     recoverySourceValues: [],
     dosesToday: 0,
+    dosesTaken: 0,
+    heroRingOrder: [],
+    healthScore: 80,
     visitToday: null,
     readinessAsOfLabel: null,
     scoreFlag: null,
@@ -819,7 +822,11 @@ describe("floor readings", () => {
 describe("morning scores: the start page's sleep and readiness tiles", () => {
   it("has no tile for a score the record does not produce", () => {
     const m = buildDailyMorning(input(), t);
-    expect(m.scores).toEqual({ sleep: null, readiness: null });
+    expect(m.scores).toMatchObject({
+      sleep: null,
+      readiness: null,
+      recovery: null,
+    });
     const off = buildDailyMorning(
       input({
         modules: { sleep: false, recovery: false },
@@ -828,7 +835,11 @@ describe("morning scores: the start page's sleep and readiness tiles", () => {
       }),
       t,
     );
-    expect(off.scores).toEqual({ sleep: null, readiness: null });
+    expect(off.scores).toMatchObject({
+      sleep: null,
+      readiness: null,
+      recovery: null,
+    });
   });
 
   it("scores last night with its time asleep", () => {
@@ -846,7 +857,7 @@ describe("morning scores: the start page's sleep and readiness tiles", () => {
     });
   });
 
-  it("shows no number for an older night, and says the night is not in", () => {
+  it("has no sleep tile for an older night: a score appears only with a value", () => {
     const m = buildDailyMorning(
       input({
         sleepExpected: true,
@@ -855,10 +866,7 @@ describe("morning scores: the start page's sleep and readiness tiles", () => {
       }),
       t,
     );
-    expect(m.scores.sleep).toMatchObject({
-      ring: { score: null, band: null, fresh: false, asOfDay: "2026-11-25" },
-      line: "Not in yet",
-    });
+    expect(m.scores.sleep).toBeNull();
   });
 
   it("names the heaviest pull on readiness, not the sleep score beside it", () => {
@@ -882,7 +890,7 @@ describe("morning scores: the start page's sleep and readiness tiles", () => {
     });
   });
 
-  it("keeps a stale readiness without a number, with its last value as past", () => {
+  it("has no readiness tile when readiness is not today's", () => {
     const m = buildDailyMorning(
       input({
         readiness: readiness({ fresh: false, asOfDay: "2026-11-24" }),
@@ -890,10 +898,36 @@ describe("morning scores: the start page's sleep and readiness tiles", () => {
       }),
       t,
     );
-    expect(m.scores.readiness).toMatchObject({
-      ring: { score: null, band: null, fresh: false, asOfDay: "2026-11-24" },
-      line: "Last 58 on Nov 24",
+    expect(m.scores.readiness).toBeNull();
+  });
+
+  it("shows the tiles that have a value: none, one or both", () => {
+    // No data: no tile at all.
+    expect(buildDailyMorning(input(), t).scores).toEqual({
+      sleep: null,
+      readiness: null,
+      recovery: null,
+      medications: null,
     });
+    // Partial: readiness without a night.
+    const partial = buildDailyMorning(
+      input({ readiness: readiness(), sleepExpected: true }),
+      t,
+    );
+    expect(partial.scores.sleep).toBeNull();
+    expect(partial.scores.readiness?.ring.score).toBe(58);
+    // Full: last night scored and readiness of today.
+    const full = buildDailyMorning(
+      input({
+        readiness: readiness(),
+        sleepExpected: true,
+        sleep: { minutes: 440, usualMinutes: 450 },
+        sleepScore: { score: 81, band: "green", night: TODAY },
+      }),
+      t,
+    );
+    expect(full.scores.sleep?.ring.score).toBe(81);
+    expect(full.scores.readiness?.ring.score).toBe(58);
   });
 
   it("drops the band in Rest mode but keeps the number", () => {
@@ -902,5 +936,69 @@ describe("morning scores: the start page's sleep and readiness tiles", () => {
       t,
     );
     expect(m.scores.readiness?.ring).toMatchObject({ score: 58, band: null });
+  });
+});
+
+describe("morning scores: recovery and today's doses", () => {
+  it("shows today's doses as a tally, green once all are taken", () => {
+    const some = buildDailyMorning(input({ dosesToday: 3, dosesTaken: 2 }), t);
+    expect(some.scores.medications).toMatchObject({
+      ring: { score: 67, band: "yellow" },
+      line: "2/3",
+    });
+    const all = buildDailyMorning(input({ dosesToday: 3, dosesTaken: 3 }), t);
+    expect(all.scores.medications?.ring.band).toBe("green");
+    const none = buildDailyMorning(input({ dosesToday: 0 }), t);
+    expect(none.scores.medications).toBeNull();
+    const off = buildDailyMorning(
+      input({ dosesToday: 3, dosesTaken: 1, modules: { medications: false } }),
+      t,
+    );
+    expect(off.scores.medications).toBeNull();
+  });
+
+  it("shows the device's recovery on a 0 to 100 scale only, without a band", () => {
+    const value = {
+      source: "WHOOP",
+      label: "WHOOP Recovery",
+      value: 58,
+      scaleMax: 100,
+      measuredAt: "2026-06-02T06:00:00Z",
+    };
+    const whoop = buildDailyMorning(
+      input({ recoverySourceValues: [value] }),
+      t,
+    );
+    expect(whoop.scores.recovery).toMatchObject({
+      ring: { score: 58, band: null },
+      line: "WHOOP Recovery",
+    });
+    const polar = buildDailyMorning(
+      input({ recoverySourceValues: [{ ...value, scaleMax: 6, value: 5 }] }),
+      t,
+    );
+    expect(polar.scores.recovery).toBeNull();
+  });
+
+  it("resolves the row from the stored choice", () => {
+    const m = buildDailyMorning(
+      input({
+        dosesToday: 2,
+        dosesTaken: 1,
+        heroRingOrder: ["MED_COMPLIANCE", "SLEEP_SCORE", "HEALTH_SCORE"],
+      }),
+      t,
+    );
+    expect(m.heroRings?.chosen).toEqual([
+      "MED_COMPLIANCE",
+      "SLEEP_SCORE",
+      "HEALTH_SCORE",
+    ]);
+    expect(m.heroRings?.shown).toEqual(["MED_COMPLIANCE", "HEALTH_SCORE"]);
+    expect(m.heroRings?.choices).toEqual([
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+      "MED_COMPLIANCE",
+    ]);
   });
 });

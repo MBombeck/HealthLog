@@ -40,8 +40,8 @@ const MORNING: DailyMorning = {
     },
     readiness: {
       shortLabel: "Readiness",
-      ring: { score: null, band: null, fresh: false, asOfDay: "2026-11-24" },
-      line: "Last 81 on Nov 24",
+      ring: { score: 72, band: "green", fresh: true, asOfDay: "2026-11-26" },
+      line: "Resting heart rate 81",
       href: "/insights/scores/readiness",
     },
   },
@@ -170,10 +170,6 @@ test.describe("the top of the dashboard", () => {
       await expect(page.locator('[data-slot="today-asks"]')).toHaveCount(0);
       const tiles = scores.locator('[data-slot="today-score-tile"]');
       await expect(tiles).toHaveCount(3);
-      // A stale readiness is the bare track, never a number.
-      await expect(
-        tiles.nth(2).locator('[data-slot="score-ring"]'),
-      ).toHaveAttribute("data-provisional", "true");
 
       // Each score tile spans exactly two strip columns: its outer edges sit
       // on the strip's own edges and gutters.

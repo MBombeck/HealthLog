@@ -30,3 +30,43 @@ export const SCORE_STANDARDS: Record<
     url: "https://en.wikipedia.org/wiki/Training_Impulse",
   },
 };
+
+/** The reference of each input that has its own, per score, in input order. */
+export const SCORE_INPUT_REFERENCES: Partial<
+  Record<ScoreDetailId, Array<{ key: string; name: string; url: string }>>
+> = {
+  READINESS: [
+    {
+      key: "hrv",
+      name: "Plews et al. 2012, Eur J Appl Physiol (RMSSD)",
+      url: "https://doi.org/10.1007/s00421-012-2354-4",
+    },
+    {
+      key: "load",
+      name: "Gabbett 2016, Br J Sports Med",
+      url: "https://doi.org/10.1136/bjsports-2015-095788",
+    },
+    {
+      key: "sleepDebt",
+      name: "Van Dongen et al. 2003, Sleep",
+      url: "https://doi.org/10.1093/sleep/26.2.117",
+    },
+    {
+      key: "temperature",
+      name: "Smarr et al. 2020, Sci Rep",
+      url: "https://doi.org/10.1038/s41598-020-78355-6",
+    },
+    {
+      key: "spo2",
+      name: "O'Driscoll et al. 2017, BTS oxygen guideline",
+      url: "https://doi.org/10.1136/thoraxjnl-2016-209729",
+    },
+  ],
+  STRAIN_SCORE: [
+    {
+      key: "effort",
+      name: "Foster et al. 2001, J Strength Cond Res",
+      url: "https://doi.org/10.1519/00124278-200102000-00019",
+    },
+  ],
+};

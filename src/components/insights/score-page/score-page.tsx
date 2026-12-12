@@ -580,6 +580,14 @@ function windowText(input: ScoreMethodInput, t: Translate): string {
           { days: against },
         );
   }
+  if (against !== null) {
+    return t(
+      unit === "night"
+        ? "insights.scorePage.window.nightsAgainst"
+        : "insights.scorePage.window.daysAgainst",
+      { count, days: against },
+    );
+  }
   return t(
     unit === "night"
       ? "insights.scorePage.window.nights"
@@ -664,17 +672,28 @@ function MethodSheet({
             ) : null}
           </MethodGroup>
         ) : null}
-        {method.standard ? (
+        {method.standard || method.references.length > 0 ? (
           <MethodGroup title={t("insights.scorePage.methodSource")}>
-            <ListItem
-              data-row="standard"
-              title={method.standard.name}
-              onSelect={() => {
-                if (method.standard) {
-                  window.open(method.standard.url, "_blank", "noopener");
-                }
-              }}
-            />
+            {method.standard ? (
+              <ListItem
+                data-row="standard"
+                title={method.standard.name}
+                onSelect={() => {
+                  if (method.standard) {
+                    window.open(method.standard.url, "_blank", "noopener");
+                  }
+                }}
+              />
+            ) : null}
+            {method.references.map((source) => (
+              <ListItem
+                key={source.key}
+                data-row="reference"
+                data-input={source.key}
+                title={source.name}
+                onSelect={() => window.open(source.url, "_blank", "noopener")}
+              />
+            ))}
           </MethodGroup>
         ) : null}
       </div>

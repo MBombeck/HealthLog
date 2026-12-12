@@ -23,8 +23,12 @@ const WEB_RENDERABLE_ROW_COUNT =
 // Mutable holder so individual tests can inject a layout (e.g. one that
 // carries iOS-only ids) into the mocked `useQuery` without re-mocking
 // the module. Defaults to the 16-tile web default layout.
-const queryState: { layout: DashboardLayout } = {
+const queryState: {
+  layout: DashboardLayout;
+  morning: { heroRings?: Record<string, string[]> } | undefined;
+} = {
   layout: DEFAULT_DASHBOARD_LAYOUT,
+  morning: undefined,
 };
 
 /**
@@ -43,7 +47,10 @@ const queryState: { layout: DashboardLayout } = {
  */
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({ data: queryState.layout, isLoading: false }),
+  useQuery: ({ queryKey }: { queryKey: readonly string[] }) => ({
+    data: queryKey[0] === "daily" ? queryState.morning : queryState.layout,
+    isLoading: false,
+  }),
   useQueryClient: () => ({ setQueryData: vi.fn() }),
   useMutation: () => ({
     mutate: vi.fn(),
@@ -696,5 +703,46 @@ describe("<DashboardLayoutSection> — the top card switch", () => {
   it("labels it in German", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />, "de");
     expect(html).toContain("Scores anzeigen");
+  });
+});
+
+describe("<DashboardLayoutSection> — score rings", () => {
+  beforeEach(() => {
+    queryState.layout = DEFAULT_DASHBOARD_LAYOUT;
+    queryState.morning = {
+      heroRings: {
+        chosen: ["HEALTH_SCORE", "SLEEP_SCORE", "READINESS"],
+        shown: ["HEALTH_SCORE", "READINESS"],
+        choices: ["HEALTH_SCORE", "SLEEP_SCORE", "READINESS", "MED_COMPLIANCE"],
+      },
+    };
+  });
+
+  it("lists the offered rings, a check each, three checked and nothing else", () => {
+    const html = render(<DashboardLayoutSection id="dashboard-layout" />);
+    const from = html.indexOf('data-slot="hero-ring-picker"');
+    const picker = html.slice(from, html.indexOf("</fieldset>", from));
+    const rings = [...picker.matchAll(/data-ring="([A-Z_]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(rings).toEqual([
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+      "READINESS",
+      "MED_COMPLIANCE",
+    ]);
+    expect(picker.match(/role="checkbox"/g)).toHaveLength(4);
+    expect(picker.match(/aria-checked="true"/g)).toHaveLength(3);
+    // With three chosen, the fourth waits.
+    const fourth = picker.slice(picker.indexOf('data-ring="MED_COMPLIANCE"'));
+    expect(fourth).toMatch(/role="checkbox"[^>]*disabled/);
+    // No description line under any ring.
+    expect(picker).not.toContain('data-slot="setting-row-meta"');
+  });
+
+  it("shows no picker until the server has resolved the rings", () => {
+    queryState.morning = undefined;
+    const html = render(<DashboardLayoutSection id="dashboard-layout" />);
+    expect(html).not.toContain('data-slot="hero-ring-picker"');
   });
 });

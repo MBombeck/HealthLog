@@ -674,6 +674,9 @@ export async function loadDailyMorning(
           )
         : [],
     dosesToday: snapshot.medsToday.scheduledToday,
+    dosesTaken: snapshot.medsToday.takenToday,
+    heroRingOrder: snapshot.layout.heroRingOrder ?? [],
+    healthScore: snapshot.healthScore?.score ?? null,
     visitToday: visit ? { timeLabel: formatters.time(visit.occurredAt) } : null,
     readinessAsOfLabel: readiness?.asOfDay
       ? shortDate(readiness.asOfDay, locale)
