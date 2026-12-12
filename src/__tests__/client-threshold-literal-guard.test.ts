@@ -284,6 +284,11 @@ const RULES: Rule[] = [
       },
     ],
     allow: {
+      "src/components/charts/nutrient-daily-bar-chart.tsx": {
+        count: 1,
+        reason:
+          "the zero line of a signed energy balance: where intake equals use, an axis, not a threshold",
+      },
       "src/components/charts/medication-compliance-chart.tsx": {
         count: 2,
         reason:

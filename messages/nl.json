@@ -13306,14 +13306,6 @@
         "unknown": "Deze registraties zijn binnengekomen, maar konden niet worden opgeslagen."
       }
     },
-    "hydration": {
-      "referenceMeta": "Referentie-inname {value} {unit}/dag ({authority})",
-      "loadError": "Water kon niet worden geladen."
-    },
-    "caffeine": {
-      "ceilingMeta": "Veilige bovengrens {value} {unit}/dag ({authority})",
-      "loadError": "Cafeïne kon niet worden geladen."
-    },
     "micronutrients": {
       "title": "Micronutriënten",
       "groups": {
@@ -13321,19 +13313,7 @@
         "mineral": "Mineralen",
         "omega3": "Omega-3-vetzuren"
       },
-      "rowMeta": "{days} van {window, plural, one {# dag} other {# dagen}}, ref. {value} {unit} ({authority})",
-      "rowMetaNoRef": "{days} van {window, plural, one {# dag} other {# dagen}}",
-      "info": "Wat je apps hebben vastgelegd, niet alles wat je hebt gegeten: een lage waarde wijst meestal op een gat in de registratie, niet op een tekort. Melden meerdere apps dezelfde dag, dan telt het grootste totaal en komen supplementen erbij.",
-      "loadError": "Je gegevens over voedingsstoffen konden niet worden geladen",
-      "sourcePart": "{source} {value} {unit}",
-      "aboveUpperLimit": "Boven de aanvaardbare bovengrens van inname voor volwassenen van {value} {unit} per dag ({source}).",
-      "aboveUpperLimitSupplemental": "Het aandeel uit supplementen ligt boven de aanvaardbare bovengrens van inname voor volwassenen van {value} {unit} per dag voor supplementen ({source}).",
-      "upperLimitForm": {
-        "retinol": "De grens geldt alleen voor voorgevormd vitamine A (retinol): als de hoeveelheid uit bètacaroteen komt, is hij niet van toepassing.",
-        "folic_acid": "De grens geldt voor foliumzuur uit supplementen en verrijkte voedingsmiddelen, niet voor het folaat in gewone voeding.",
-        "magnesium_salts": "De grens geldt voor gemakkelijk dissocieerbare magnesiumzouten in supplementen, niet voor het magnesium in voeding.",
-        "alpha_tocopherol": "De grens is vastgesteld voor alfa-tocoferol."
-      }
+      "loadError": "Je gegevens over voedingsstoffen konden niet worden geladen"
     },
     "units": {
       "IU": "IE"
@@ -13342,11 +13322,8 @@
       "SUPPLEMENT": "Supplementen"
     },
     "macros": {
-      "title": "Energie en macronutriënten",
+      "title": "Macronutriënten",
       "pickLabel": "Voedingsstof",
-      "referenceMeta": "Referentie {value} {unit}/dag ({authority})",
-      "targetMeta": "Jouw doel {value} {unit}/dag",
-      "limitMeta": "Jouw grens {value} {unit}/dag",
       "sheetTitle": "Dagdoel: {name}",
       "sheetDescription": "Een hoeveelheid per dag om te halen of onder te blijven, als stippellijn in de grafiek.",
       "clearTarget": "Doel verwijderen",
@@ -13361,19 +13338,14 @@
       "loadError": "Energie en macronutriënten konden niet worden geladen.",
       "gearLabel": "Dagdoel voor {name} instellen"
     },
-    "alcohol": {
-      "loadError": "Alcohol kon niet worden geladen."
-    },
     "energyBalance": {
       "title": "Energiebalans",
       "loadError": "De energiebalans kon niet worden geladen.",
-      "perDay": "{value} per dag",
-      "means": "Over {days, plural, one {# dag} other {# dagen}} gemiddeld {intake} kcal gegeten en {used} kcal verbruikt.",
-      "dayLine": "{intake} kcal gegeten, {used} kcal verbruikt",
-      "estimated": "Op {days} van deze dagen is de rustenergie een schatting uit gewicht, lengte, leeftijd en geslacht (Mifflin-St Jeor), omdat er geen meting binnenkwam.",
       "needsProfile": "Je inname is er, maar er kwam geen rustenergie binnen. Vul lengte, geboortedatum en geslacht in je profiel in, met een gewichtsmeting, en de balans wordt geschat.",
       "needsExpenditure": "Je inname is er, maar op dezelfde dagen kwam geen actieve energie binnen, dus er is nog geen balans.",
-      "needsFinishedDay": "De balans begint zodra vandaag voorbij is."
+      "needsFinishedDay": "De balans begint zodra vandaag voorbij is.",
+      "eaten": "Gegeten",
+      "used": "Verbruikt"
     },
     "meals": {
       "title": "Maaltijden",
@@ -13400,6 +13372,35 @@
         "before": "30 min ervoor {value}",
         "nothing": "Niets vastgelegd in deze periode."
       }
+    },
+    "summary": {
+      "mean": "Ø {value}",
+      "shareReference": "{percent}% van de referentie",
+      "shareTarget": "{percent}% van je doel",
+      "aboveLimit": "boven {value} op {count, plural, one {# dag} other {# dagen}}",
+      "onDays": "op {count, plural, one {# dag} other {# dagen}}",
+      "days": "{count, plural, one {# dag} other {# dagen}}"
+    },
+    "shares": {
+      "title": "Energieaandelen",
+      "range": "{min} tot {max}%",
+      "perKg": "{value} g/kg",
+      "percent": "{value}%"
+    },
+    "detail": {
+      "chartTitle": "{name}, {unit}",
+      "period": "Periode",
+      "mean": "Gemiddelde",
+      "logged": "Vastgelegd",
+      "loggedOf": "{logged} van {count, plural, one {# dag} other {# dagen}}",
+      "above": "Boven {value}",
+      "aboveUpperLimit": "Boven bovengrens",
+      "reference": "Referentie",
+      "personalTarget": "Jouw doel",
+      "setTarget": "Instellen",
+      "upperLimit": "Bovengrens",
+      "perLoggedDay": "per vastgelegde dag",
+      "shareFrom": "Aandeel vanaf"
     }
   },
   "daily": {

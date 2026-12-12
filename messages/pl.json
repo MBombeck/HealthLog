@@ -13306,14 +13306,6 @@
         "unknown": "Te wpisy dotarły, ale nie udało się ich zapisać."
       }
     },
-    "hydration": {
-      "referenceMeta": "Zalecane spożycie {value} {unit}/dzień ({authority})",
-      "loadError": "Nie udało się załadować wody."
-    },
-    "caffeine": {
-      "ceilingMeta": "Bezpieczny limit {value} {unit}/dzień ({authority})",
-      "loadError": "Nie udało się załadować kofeiny."
-    },
     "micronutrients": {
       "title": "Mikroskładniki",
       "groups": {
@@ -13321,19 +13313,7 @@
         "mineral": "Minerały",
         "omega3": "Kwasy tłuszczowe omega-3"
       },
-      "rowMeta": "{days} z {window, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}, zalecane {value} {unit} ({authority})",
-      "rowMetaNoRef": "{days} z {window, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
-      "info": "To, co zapisały twoje aplikacje, a nie wszystko, co zjedzono: niska wartość zwykle oznacza lukę w zapisach, a nie niedobór. Gdy kilka aplikacji podaje ten sam dzień, liczy się największa suma, a suplementy się do niej dodają.",
-      "loadError": "Nie udało się wczytać danych o składnikach odżywczych",
-      "sourcePart": "{source} {value} {unit}",
-      "aboveUpperLimit": "Powyżej tolerowanego górnego poziomu spożycia dla dorosłych {value} {unit} dziennie ({source}).",
-      "aboveUpperLimitSupplemental": "Część z suplementów przekracza tolerowany górny poziom dla dorosłych {value} {unit} dziennie dla suplementów ({source}).",
-      "upperLimitForm": {
-        "retinol": "Poziom dotyczy tylko gotowej witaminy A (retinolu): jeśli ilość pochodzi z beta-karotenu, nie ma zastosowania.",
-        "folic_acid": "Poziom dotyczy kwasu foliowego z suplementów i żywności wzbogacanej, nie folianów ze zwykłego jedzenia.",
-        "magnesium_salts": "Poziom dotyczy łatwo dysocjujących soli magnezu w suplementach, nie magnezu z jedzenia.",
-        "alpha_tocopherol": "Poziom ustalono dla alfa-tokoferolu."
-      }
+      "loadError": "Nie udało się wczytać danych o składnikach odżywczych"
     },
     "units": {
       "IU": "j.m."
@@ -13342,11 +13322,8 @@
       "SUPPLEMENT": "Suplementy"
     },
     "macros": {
-      "title": "Energia i makroskładniki",
+      "title": "Makroskładniki",
       "pickLabel": "Składnik",
-      "referenceMeta": "Wartość referencyjna {value} {unit}/dzień ({authority})",
-      "targetMeta": "Twój cel {value} {unit}/dzień",
-      "limitMeta": "Twój limit {value} {unit}/dzień",
       "sheetTitle": "Cel dzienny: {name}",
       "sheetDescription": "Dzienna ilość do osiągnięcia lub nieprzekraczania, rysowana na wykresie linią przerywaną.",
       "clearTarget": "Usuń cel",
@@ -13361,19 +13338,14 @@
       "loadError": "Nie udało się wczytać energii i makroskładników.",
       "gearLabel": "Ustaw dzienny cel dla: {name}"
     },
-    "alcohol": {
-      "loadError": "Nie udało się wczytać alkoholu."
-    },
     "energyBalance": {
       "title": "Bilans energetyczny",
       "loadError": "Nie udało się wczytać bilansu energetycznego.",
-      "perDay": "{value} dziennie",
-      "means": "Przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} średnio {intake} kcal zjedzone i {used} kcal zużyte.",
-      "dayLine": "{intake} kcal zjedzone, {used} kcal zużyte",
-      "estimated": "W {days} z tych dni energia spoczynkowa jest szacunkiem z masy ciała, wzrostu, wieku i płci (Mifflin-St Jeor), bo nie dotarł żaden pomiar.",
       "needsProfile": "Twoje spożycie jest tutaj, ale nie dotarła energia spoczynkowa. Dodaj wzrost, datę urodzenia i płeć w profilu oraz pomiar masy ciała, a bilans zostanie oszacowany.",
       "needsExpenditure": "Twoje spożycie jest tutaj, ale w te same dni nie dotarła energia aktywna, więc nie ma jeszcze bilansu.",
-      "needsFinishedDay": "Bilans pojawi się, gdy dzień się skończy."
+      "needsFinishedDay": "Bilans pojawi się, gdy dzień się skończy.",
+      "eaten": "Zjedzono",
+      "used": "Zużyto"
     },
     "meals": {
       "title": "Posiłki",
@@ -13400,6 +13372,35 @@
         "before": "30 min wcześniej {value}",
         "nothing": "W tym okresie nic nie zapisano."
       }
+    },
+    "summary": {
+      "mean": "Ø {value}",
+      "shareReference": "{percent}% referencji",
+      "shareTarget": "{percent}% Twojego celu",
+      "aboveLimit": "ponad {value} przez {count, plural, one {# dzień} few {# dni} many {# dni} other {# dni}}",
+      "onDays": "przez {count, plural, one {# dzień} few {# dni} many {# dni} other {# dni}}",
+      "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dni}}"
+    },
+    "shares": {
+      "title": "Udział w energii",
+      "range": "od {min} do {max}%",
+      "perKg": "{value} g/kg",
+      "percent": "{value}%"
+    },
+    "detail": {
+      "chartTitle": "{name}, {unit}",
+      "period": "Okres",
+      "mean": "Średnia",
+      "logged": "Zapisano",
+      "loggedOf": "{logged} z {count, plural, one {# dnia} few {# dni} many {# dni} other {# dni}}",
+      "above": "Ponad {value}",
+      "aboveUpperLimit": "Ponad górną granicę",
+      "reference": "Referencja",
+      "personalTarget": "Twój cel",
+      "setTarget": "Ustaw",
+      "upperLimit": "Górna granica",
+      "perLoggedDay": "na zapisany dzień",
+      "shareFrom": "Udział od"
     }
   },
   "daily": {

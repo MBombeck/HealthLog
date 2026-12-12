@@ -25864,7 +25864,7 @@ paths:
             default: 14
             type: integer
             minimum: 1
-            maximum: 365
+            maximum: 3650
       responses:
         "200":
           description: The window summary.
@@ -25904,7 +25904,7 @@ paths:
             default: 30
             type: integer
             minimum: 1
-            maximum: 90
+            maximum: 3650
       responses:
         "200":
           description: The day-bucketed series + resolved reference.
@@ -105979,6 +105979,14 @@ components:
                 type:
                   - boolean
                   - "null"
+              summary:
+                description: v1.51 — the window's finished days, summarised.
+                $ref: "#/components/schemas/NutrientPeriodSummary"
+              effectiveTarget:
+                description: v1.51 — the line the summary is measured against.
+                anyOf:
+                  - $ref: "#/components/schemas/EffectiveNutrientTarget"
+                  - type: "null"
             required:
               - nutrient
               - unit
@@ -105986,6 +105994,16 @@ components:
               - latestAmount
               - daysWithData
             additionalProperties: false
+        energyShares:
+          description: v1.51 — the energy shares of the macronutrients over the window; null without a day logging all three.
+          anyOf:
+            - $ref: "#/components/schemas/NutrientEnergyShares"
+            - type: "null"
+        firstDay:
+          description: v1.51 — the first day the record holds any nutrient, or null.
+          type:
+            - string
+            - "null"
         lastAttempt:
           anyOf:
             - type: object
@@ -106030,6 +106048,134 @@ components:
         HEALTH_CONNECT and EXTERNAL each report the whole day, usually the same meals, so only the largest of them
         counts and the others are absent here; MANUAL and SUPPLEMENT add on top. The values sum to the day's total. A
         source that did not count is absent. Decode unknown keys leniently."
+    NutrientPeriodSummary:
+      type: object
+      properties:
+        mean:
+          description: Mean per logged day; null without one. Missing days never count as zero.
+          type:
+            - number
+            - "null"
+        loggedDays:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        coverageDays:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: "The days the code could have been logged on: days with energy logged or the code itself; for water,
+            caffeine and alcohol every day from the code's first logged day in the window."
+        percent:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Rounded share of the mean in `effectiveTarget` when that is an amount to reach; null below seven logged
+            days, for a limit, or without a target.
+        percentOf:
+          anyOf:
+            - type: string
+              enum:
+                - personal
+                - reference
+            - type: "null"
+        daysAboveLimit:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Logged days above `effectiveTarget` when that is a limit (sodium, caffeine, or a limit the person set);
+            null otherwise.
+        daysAboveUpperLimit:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Logged days above the upper intake level; null without one.
+        daysWithIntake:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Logged days with an amount above zero.
+      required:
+        - mean
+        - loggedDays
+        - coverageDays
+        - percent
+        - percentOf
+        - daysAboveLimit
+        - daysAboveUpperLimit
+        - daysWithIntake
+      additionalProperties: false
+      description: The window's finished days (today is still running and stays out), summarised by the server so every client
+        shows the same numbers. A day without a row is missing, never zero intake; a logged zero counts.
+    EffectiveNutrientTarget:
+      type: object
+      properties:
+        value:
+          type: number
+        origin:
+          type: string
+          enum:
+            - personal
+            - reference
+        direction:
+          type: string
+          enum:
+            - target
+            - limit
+      required:
+        - value
+        - origin
+        - direction
+      additionalProperties: false
+      description: The person's own target if set, else the dietary reference (an upper-guidance reference reads as `limit`).
+        Null when neither exists. Clients draw and compare against this and never rank the two themselves.
+    NutrientEnergyShares:
+      type: object
+      properties:
+        days:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        carbohydrates:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        fat:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        protein:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        alcohol:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        proteinPerKg:
+          type:
+            - number
+            - "null"
+      required:
+        - days
+        - carbohydrates
+        - fat
+        - protein
+        - alcohol
+        - proteinPerKg
+      additionalProperties: false
+      description: "Percent of energy from carbohydrates, fat, protein and alcohol (4, 4, 9 and 7 kcal per gram) over the
+        window's finished days that log all three macronutrients; `alcohol` is null when none was logged on those days.
+        `proteinPerKg` is the mean protein per kilogram of the latest weight, null without one. EFSA ranges:
+        carbohydrates 45 to 60 %, fat 20 to 35 %, protein 0.83 g/kg."
     NutrientDailySeriesEnvelope:
       type: object
       properties:
@@ -106075,6 +106221,13 @@ components:
                 type:
                   - boolean
                   - "null"
+              logged:
+                description: v1.51 — whether the day holds a recorded amount. False is a missing day (its `amount` 0 is a placeholder,
+                  not intake); a logged zero is true.
+                type: boolean
+              partial:
+                description: "v1.51 — today, still running: outside `summary`."
+                type: boolean
             required:
               - day
               - amount
@@ -106124,6 +106277,19 @@ components:
           anyOf:
             - $ref: "#/components/schemas/NutrientUpperLimit"
             - type: "null"
+        effectiveTarget:
+          description: v1.51 — the line the series is measured against.
+          anyOf:
+            - $ref: "#/components/schemas/EffectiveNutrientTarget"
+            - type: "null"
+        summary:
+          description: v1.51 — the window's finished days, summarised.
+          $ref: "#/components/schemas/NutrientPeriodSummary"
+        firstDay:
+          description: v1.51 — the first day the record holds any nutrient, or null.
+          type:
+            - string
+            - "null"
       required:
         - nutrient
         - unit
@@ -106131,10 +106297,10 @@ components:
         - days
         - reference
       additionalProperties: false
-      description: Dense day-bucketed series (one entry per day in the window, 0 for a day with no data). A day's amount is
-        the largest of the day-total sources plus the additive ones (see NutrientAmountBySource). Carries the dietary
-        reference resolved against the caller's profile sex (null when sex is unknown on the profile or the nutrient has
-        none) and the user's own target, if set.
+      description: "Dense day-bucketed series (one entry per day in the window, 0 and `logged: false` for a day with no data;
+        a window above 90 days starts at `firstDay`). A day's amount is the largest of the day-total sources plus the
+        additive ones (see NutrientAmountBySource). Carries the dietary reference resolved against the caller's profile
+        sex (null when sex is unknown on the profile or the nutrient has none) and the user's own target, if set."
     NutrientPersonalTarget:
       type: object
       properties:

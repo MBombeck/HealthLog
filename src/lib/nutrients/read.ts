@@ -11,21 +11,31 @@
  * of its own.
  */
 import { prisma } from "@/lib/db";
+import type { BinaryReferenceSex } from "@/lib/profile/sex";
 import {
   NUTRIENT_CATALOG,
   NUTRIENT_CODES,
   isAboveUpperLimit,
   isNutrientCode,
+  resolveNutrientReference,
   type NutrientCode,
   type NutrientUpperLimit,
 } from "@/lib/nutrients/catalog";
 import {
-  foldNutrientDay,
   foldNutrientDays,
   type NutrientAmountBySource,
   type NutrientDayFold as DayFold,
-  type NutrientDayRow,
 } from "@/lib/nutrients/day-total";
+import {
+  effectiveNutrientTarget,
+  energySharesOf,
+  isNutrientDayLogged,
+  summariseNutrientPeriod,
+  type EffectiveNutrientTarget,
+  type NutrientEnergyShares,
+  type NutrientPeriodDay,
+  type NutrientPeriodSummary,
+} from "@/lib/nutrients/period-summary";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import { readNutrientTargets } from "@/lib/nutrients/targets";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -54,6 +64,32 @@ export function nutrientWindowStart(timezone: string, days: number): string {
   return shiftDateKey(userDayKey(new Date(), timezone), -(days - 1));
 }
 
+/**
+ * Windows up to this many days stay dense from their first day (the contract
+ * since v1.29); a longer one, the "All" range, starts at the record's first
+ * day instead of ten years of empty days.
+ */
+export const NUTRIENT_DENSE_MAX_DAYS = 90;
+
+/** The first day the record holds any nutrient row, or null. */
+async function readFirstNutrientDay(userId: string): Promise<string | null> {
+  const first = await prisma.nutrientIntakeDay.findFirst({
+    where: { userId },
+    orderBy: { day: "asc" },
+    select: { day: true },
+  });
+  return first?.day ?? null;
+}
+
+/** Days with energy logged: the nutrition days coverage counts against. */
+function loggedEnergyDays(folds: ReadonlyMap<string, DayFold>): Set<string> {
+  const days = new Set<string>();
+  for (const [day, fold] of folds) {
+    if (isNutrientDayLogged(fold, false)) days.add(day);
+  }
+  return days;
+}
+
 export interface NutrientOverviewRow {
   nutrient: NutrientCode;
   unit: string;
@@ -63,80 +99,126 @@ export interface NutrientOverviewRow {
   latestBySource: NutrientAmountBySource;
   upperLimit: NutrientUpperLimit | null;
   latestAboveUpperLimit: boolean | null;
+  /** The finished days of the window, summarised (`period-summary.ts`). */
+  summary: NutrientPeriodSummary;
+  effectiveTarget: EffectiveNutrientTarget | null;
 }
 
 /**
  * Per nutrient with data inside the window: the latest day, its total and its
- * split, the count of distinct days with data, and the upper-limit verdict for
- * the latest day. Catalog order; a stored code that fell out of the catalog is
- * dropped rather than mislabelled.
+ * split, the count of distinct days with data, the upper-limit verdict for
+ * the latest day, and the summary of the window's finished days against the
+ * person's own target or the reference. Catalog order; a stored code that
+ * fell out of the catalog is dropped rather than mislabelled. Also the
+ * energy shares of the macros over the same days.
  */
 export async function readNutrientOverview(
   userId: string,
   timezone: string,
   days: number,
-): Promise<{ nutrients: NutrientOverviewRow[]; rowCount: number }> {
+  sex: BinaryReferenceSex | null,
+): Promise<{
+  nutrients: NutrientOverviewRow[];
+  rowCount: number;
+  energyShares: NutrientEnergyShares | null;
+  firstDay: string | null;
+}> {
   const since = nutrientWindowStart(timezone, days);
-  const rows: StoredRow[] = await prisma.nutrientIntakeDay.findMany({
-    where: { userId, day: { gte: since } },
-    orderBy: [{ nutrient: "asc" }, { day: "desc" }],
-    select: {
-      nutrient: true,
-      unit: true,
-      day: true,
-      amount: true,
-      source: true,
-    },
-  });
+  const today = userDayKey(new Date(), timezone);
+  const [rows, targets, firstDay, weight] = await Promise.all([
+    prisma.nutrientIntakeDay.findMany({
+      where: { userId, day: { gte: since } },
+      orderBy: [{ nutrient: "asc" }, { day: "desc" }],
+      select: {
+        nutrient: true,
+        unit: true,
+        day: true,
+        amount: true,
+        source: true,
+      },
+    }) as Promise<StoredRow[]>,
+    readNutrientTargets(userId),
+    readFirstNutrientDay(userId),
+    prisma.measurement.findFirst({
+      where: { userId, type: "WEIGHT", deletedAt: null },
+      orderBy: { measuredAt: "desc" },
+      select: { value: true },
+    }),
+  ]);
 
-  const byCode = new Map<
-    string,
-    {
-      unit: string;
-      latestDay: string;
-      latestRows: NutrientDayRow[];
-      daysSeen: Set<string>;
-    }
-  >();
+  const byCode = new Map<string, { unit: string; rows: StoredRow[] }>();
   for (const row of rows) {
-    let summary = byCode.get(row.nutrient);
-    if (!summary) {
-      // Rows arrive day-DESC inside each nutrient: the first day seen is the
-      // latest one.
-      summary = {
-        unit: row.unit,
-        latestDay: row.day,
-        latestRows: [],
-        daysSeen: new Set(),
-      };
-      byCode.set(row.nutrient, summary);
-    }
-    // A set of distinct day keys, so a day with several source rows counts
-    // once.
-    summary.daysSeen.add(row.day);
-    if (row.day === summary.latestDay) {
-      summary.latestRows.push(row);
-    }
+    const entry = byCode.get(row.nutrient);
+    if (entry) entry.rows.push(row);
+    else byCode.set(row.nutrient, { unit: row.unit, rows: [row] });
   }
+  const foldsOf = (code: string) =>
+    foldNutrientDays(byCode.get(code)?.rows ?? [], (row) => row.day);
+  const energyDays = loggedEnergyDays(foldsOf("energy"));
 
-  const nutrients = NUTRIENT_CODES.filter(
-    (code) => isNutrientCode(code) && byCode.has(code),
-  ).map((code) => {
-    const summary = byCode.get(code)!;
-    const latest = foldNutrientDay(summary.latestRows);
-    return {
+  /** A code's finished, logged days as day → amount. */
+  const loggedAmounts = new Map<string, Map<string, number>>();
+  const nutrients: NutrientOverviewRow[] = [];
+  for (const code of NUTRIENT_CODES) {
+    if (!isNutrientCode(code)) continue;
+    const entry = byCode.get(code);
+    if (!entry) continue;
+    const folds = foldsOf(code);
+    // Rows arrive day-DESC inside each nutrient: the first row is the latest
+    // day.
+    const latestDay = entry.rows[0].day;
+    const latest = folds.get(latestDay) ?? { total: 0, bySource: {} };
+
+    const periodDays: NutrientPeriodDay[] = [];
+    const amounts = new Map<string, number>();
+    for (let day = since; day < today; day = shiftDateKey(day, 1)) {
+      const fold = folds.get(day);
+      const logged = fold
+        ? isNutrientDayLogged(fold, energyDays.has(day))
+        : false;
+      if (logged && fold) amounts.set(day, fold.total);
+      periodDays.push({
+        day,
+        amount: fold?.total ?? 0,
+        logged,
+        aboveUpperLimit: fold ? dayAboveLimit(code, fold) : null,
+      });
+    }
+    loggedAmounts.set(code, amounts);
+
+    const target = effectiveNutrientTarget(
+      targets[code] ?? null,
+      resolveNutrientReference(code, sex),
+    );
+    nutrients.push({
       nutrient: code,
-      unit: summary.unit,
-      latestDay: summary.latestDay,
+      unit: entry.unit,
+      latestDay,
       latestAmount: latest.total,
-      daysWithData: summary.daysSeen.size,
+      daysWithData: folds.size,
       latestBySource: latest.bySource,
       upperLimit: NUTRIENT_CATALOG[code].upperLimit,
       latestAboveUpperLimit: dayAboveLimit(code, latest),
-    };
+      summary: summariseNutrientPeriod({
+        code,
+        days: periodDays,
+        nutritionDays: energyDays,
+        target,
+      }),
+      effectiveTarget: target,
+    });
+  }
+
+  const empty = new Map<string, number>();
+  const energyShares = energySharesOf({
+    protein: loggedAmounts.get("protein") ?? empty,
+    carbohydrates: loggedAmounts.get("carbohydrates") ?? empty,
+    fat: loggedAmounts.get("fat") ?? empty,
+    alcohol: loggedAmounts.get("alcohol") ?? empty,
+    weightKg: weight?.value ?? null,
   });
 
-  return { nutrients, rowCount: rows.length };
+  return { nutrients, rowCount: rows.length, energyShares, firstDay };
 }
 
 export interface NutrientDailyEntry {
@@ -144,48 +226,94 @@ export interface NutrientDailyEntry {
   amount: number;
   bySource: NutrientAmountBySource;
   aboveUpperLimit: boolean | null;
+  /** Whether the day holds a recorded amount; false is missing, not zero. */
+  logged: boolean;
+  /** Today, still running: outside the summary. */
+  partial: boolean;
 }
 
 /**
- * One nutrient's dense day series over the window: one entry per calendar
- * day, 0 and an empty split on a day without data, each judged against the
- * upper limit; and the target the person set for the nutrient, or null.
+ * One nutrient's day series over the window: one entry per calendar day, 0
+ * and an empty split on a day without data (`logged: false`), each judged
+ * against the upper limit; the target the person set for the nutrient, or
+ * null; and the summary of the finished days against that target or the
+ * reference. A window above `NUTRIENT_DENSE_MAX_DAYS` starts at the record's
+ * first day.
  */
 export async function readNutrientDaily(
   userId: string,
   timezone: string,
   nutrient: NutrientCode,
   days: number,
+  sex: BinaryReferenceSex | null,
 ): Promise<{
   days: NutrientDailyEntry[];
   rowCount: number;
   personalTarget: NutrientTarget | null;
+  effectiveTarget: EffectiveNutrientTarget | null;
+  summary: NutrientPeriodSummary;
+  firstDay: string | null;
 }> {
   const since = nutrientWindowStart(timezone, days);
-  const [rows, targets] = await Promise.all([
+  const today = userDayKey(new Date(), timezone);
+  const codes = nutrient === "energy" ? [nutrient] : [nutrient, "energy"];
+  const [rows, targets, firstDay] = await Promise.all([
     prisma.nutrientIntakeDay.findMany({
-      where: { userId, nutrient, day: { gte: since } },
-      select: { day: true, amount: true, source: true },
+      where: { userId, nutrient: { in: codes }, day: { gte: since } },
+      select: { nutrient: true, day: true, amount: true, source: true },
     }),
     readNutrientTargets(userId),
+    readFirstNutrientDay(userId),
   ]);
 
-  const folds = foldNutrientDays(rows, (row) => row.day);
+  const own =
+    nutrient === "energy"
+      ? rows
+      : rows.filter((row) => row.nutrient !== "energy");
+  const folds = foldNutrientDays(own, (row) => row.day);
+  const energyDays = loggedEnergyDays(
+    nutrient === "energy"
+      ? folds
+      : foldNutrientDays(
+          rows.filter((row) => row.nutrient === "energy"),
+          (row) => row.day,
+        ),
+  );
+
+  let start = since;
+  if (days > NUTRIENT_DENSE_MAX_DAYS) {
+    start = firstDay === null ? today : firstDay > since ? firstDay : since;
+  }
 
   const series: NutrientDailyEntry[] = [];
-  for (let i = 0; i < days; i++) {
-    const day = shiftDateKey(since, i);
+  for (let day = start; day <= today; day = shiftDateKey(day, 1)) {
     const fold = folds.get(day) ?? { total: 0, bySource: {} };
     series.push({
       day,
       amount: fold.total,
       bySource: fold.bySource,
       aboveUpperLimit: dayAboveLimit(nutrient, fold),
+      logged: isNutrientDayLogged(fold, energyDays.has(day)),
+      partial: day === today,
     });
   }
+
+  const personalTarget = targets[nutrient] ?? null;
+  const effectiveTarget = effectiveNutrientTarget(
+    personalTarget,
+    resolveNutrientReference(nutrient, sex),
+  );
   return {
     days: series,
-    rowCount: rows.length,
-    personalTarget: targets[nutrient] ?? null,
+    rowCount: own.length,
+    personalTarget,
+    effectiveTarget,
+    summary: summariseNutrientPeriod({
+      code: nutrient,
+      days: series.filter((d) => !d.partial),
+      nutritionDays: energyDays,
+      target: effectiveTarget,
+    }),
+    firstDay,
   };
 }

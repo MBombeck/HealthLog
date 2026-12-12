@@ -55,13 +55,16 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // the upper intake level in `readNutrientDaily`, the same read the overview
   // and the MCP tool use.
   const userTz = user.timezone || DEFAULT_TIMEZONE;
+  const sex = binaryReferenceSex(user.gender);
   const {
     days: daySeries,
     rowCount,
     personalTarget,
-  } = await readNutrientDaily(user.id, userTz, nutrient, days);
+    effectiveTarget,
+    summary,
+    firstDay,
+  } = await readNutrientDaily(user.id, userTz, nutrient, days, sex);
 
-  const sex = binaryReferenceSex(user.gender);
   const reference = resolveNutrientReference(nutrient, sex);
 
   annotate({
@@ -77,5 +80,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
     reference,
     personalTarget,
     upperLimit: definition.upperLimit,
+    effectiveTarget,
+    summary,
+    firstDay,
   });
 });

@@ -13306,14 +13306,6 @@
         "unknown": "这些记录已到达，但无法存储。"
       }
     },
-    "hydration": {
-      "referenceMeta": "参考摄入量 {value} {unit}/天（{authority}）",
-      "loadError": "无法加载水量。"
-    },
-    "caffeine": {
-      "ceilingMeta": "安全水平上限 {value} {unit}/天（{authority}）",
-      "loadError": "无法加载咖啡因。"
-    },
     "micronutrients": {
       "title": "微量营养素",
       "groups": {
@@ -13321,19 +13313,7 @@
         "mineral": "矿物质",
         "omega3": "Omega-3 脂肪酸"
       },
-      "rowMeta": "{window, plural, other {#天}}中有 {days}天，参考 {value} {unit}（{authority}）",
-      "rowMetaNoRef": "{window, plural, other {#天}}中有 {days}天",
-      "info": "这是应用记录的量，而不是你吃下的全部：数值低通常是记录有空缺，而不是营养缺乏。多个应用报告同一天时，取最大的总计，补充剂另外加上。",
-      "loadError": "无法加载你的营养素数据",
-      "sourcePart": "{source} {value} {unit}",
-      "aboveUpperLimit": "高于成人每日可耐受最高摄入量 {value} {unit}（{source}）。",
-      "aboveUpperLimitSupplemental": "补充剂部分高于成人补充剂的每日可耐受最高摄入量 {value} {unit}（{source}）。",
-      "upperLimitForm": {
-        "retinol": "该水平仅涵盖预先形成的维生素 A（视黄醇）：若摄入量来自 β-胡萝卜素，则不适用。",
-        "folic_acid": "该水平涵盖来自补充剂与强化食品的叶酸，而非普通食物中的叶酸。",
-        "magnesium_salts": "该水平涵盖补充剂中易解离的镁盐，而非食物中的镁。",
-        "alpha_tocopherol": "该水平按 α-生育酚设定。"
-      }
+      "loadError": "无法加载你的营养素数据"
     },
     "units": {
       "IU": "IU"
@@ -13342,11 +13322,8 @@
       "SUPPLEMENT": "补充剂"
     },
     "macros": {
-      "title": "能量与宏量营养素",
+      "title": "宏量营养素",
       "pickLabel": "营养素",
-      "referenceMeta": "参考值 {value} {unit}/天（{authority}）",
-      "targetMeta": "你的目标 {value} {unit}/天",
-      "limitMeta": "你的上限 {value} {unit}/天",
       "sheetTitle": "每日目标：{name}",
       "sheetDescription": "每日需要达到或需要控制在其下的量，在图表中以虚线显示。",
       "clearTarget": "移除目标",
@@ -13361,19 +13338,14 @@
       "loadError": "无法加载能量与宏量营养素。",
       "gearLabel": "设置 {name} 的每日目标"
     },
-    "alcohol": {
-      "loadError": "无法加载酒精数据。"
-    },
     "energyBalance": {
       "title": "能量平衡",
       "loadError": "无法加载能量平衡。",
-      "perDay": "每天 {value}",
-      "means": "{days, plural, other {#天}}内，平均摄入 {intake} kcal，消耗 {used} kcal。",
-      "dayLine": "摄入 {intake} kcal，消耗 {used} kcal",
-      "estimated": "这些天中有 {days}天，静息能量是根据你的体重、身高、年龄与性别估算的（Mifflin-St Jeor），因为没有收到相关读数。",
       "needsProfile": "你的摄入量在此，但没有收到静息能量。请在个人资料中添加身高、出生日期与性别，并提供一条体重读数，即可估算能量平衡。",
       "needsExpenditure": "你的摄入量在此，但同几天没有收到活动能量，因此暂时无法显示能量平衡。",
-      "needsFinishedDay": "能量平衡将在今天结束后显示。"
+      "needsFinishedDay": "能量平衡将在今天结束后显示。",
+      "eaten": "摄入",
+      "used": "消耗"
     },
     "meals": {
       "title": "餐食",
@@ -13400,6 +13372,35 @@
         "before": "餐前30分钟 {value}",
         "nothing": "此时段内没有记录。"
       }
+    },
+    "summary": {
+      "mean": "Ø {value}",
+      "shareReference": "参考值的 {percent}%",
+      "shareTarget": "你目标的 {percent}%",
+      "aboveLimit": "{count, plural, other {#}} 天超过 {value}",
+      "onDays": "{count, plural, other {#}} 天",
+      "days": "{count, plural, other {#}} 天"
+    },
+    "shares": {
+      "title": "能量占比",
+      "range": "{min}~{max}%",
+      "perKg": "{value} g/kg",
+      "percent": "{value}%"
+    },
+    "detail": {
+      "chartTitle": "{name}，{unit}",
+      "period": "时间段",
+      "mean": "平均值",
+      "logged": "已记录",
+      "loggedOf": "{logged}/{count, plural, other {#}} 天",
+      "above": "超过 {value}",
+      "aboveUpperLimit": "超过上限",
+      "reference": "参考值",
+      "personalTarget": "你的目标",
+      "setTarget": "设置",
+      "upperLimit": "上限",
+      "perLoggedDay": "按记录日",
+      "shareFrom": "占比起始"
     }
   },
   "daily": {

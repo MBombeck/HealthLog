@@ -13306,14 +13306,6 @@
         "unknown": "기록이 도착했지만 저장하지 못했어요."
       }
     },
-    "hydration": {
-      "referenceMeta": "권장 섭취량 {value} {unit}/일 ({authority})",
-      "loadError": "수분을 불러오지 못했어요."
-    },
-    "caffeine": {
-      "ceilingMeta": "안전 상한 {value} {unit}/일 ({authority})",
-      "loadError": "카페인을 불러오지 못했어요."
-    },
     "micronutrients": {
       "title": "미량영양소",
       "groups": {
@@ -13321,19 +13313,7 @@
         "mineral": "미네랄",
         "omega3": "오메가-3 지방산"
       },
-      "rowMeta": "{window, plural, other {#일}} 중 {days}일, 기준 {value} {unit} ({authority})",
-      "rowMetaNoRef": "{window, plural, other {#일}} 중 {days}일",
-      "info": "앱이 기록한 양이지 먹은 전부가 아니에요. 수치가 낮은 건 보통 결핍이 아니라 기록 공백이에요. 여러 앱이 같은 날을 보고하면 가장 큰 합계가 반영되고 보충제는 그 위에 더해져요.",
-      "loadError": "영양소 데이터를 불러오지 못했어요",
-      "sourcePart": "{source} {value} {unit}",
-      "aboveUpperLimit": "성인 하루 상한 섭취량 {value} {unit}을(를) 넘었어요 ({source}).",
-      "aboveUpperLimitSupplemental": "보충제로 섭취한 양이 성인 보충제 기준 하루 상한 섭취량 {value} {unit}을(를) 넘었어요 ({source}).",
-      "upperLimitForm": {
-        "retinol": "이 상한은 기성 비타민 A(레티놀)에만 적용돼요. 베타카로틴에서 온 양이라면 적용되지 않아요.",
-        "folic_acid": "이 상한은 보충제와 강화식품의 엽산에 적용되며, 일반 음식의 엽산염에는 적용되지 않아요.",
-        "magnesium_salts": "이 상한은 보충제의 쉽게 해리되는 마그네슘염에 적용되며, 음식의 마그네슘에는 적용되지 않아요.",
-        "alpha_tocopherol": "이 상한은 알파토코페롤 기준이에요."
-      }
+      "loadError": "영양소 데이터를 불러오지 못했어요"
     },
     "units": {
       "IU": "IU"
@@ -13342,11 +13322,8 @@
       "SUPPLEMENT": "보충제"
     },
     "macros": {
-      "title": "에너지·다량영양소",
+      "title": "다량영양소",
       "pickLabel": "영양소",
-      "referenceMeta": "기준 {value} {unit}/일 ({authority})",
-      "targetMeta": "내 목표 {value} {unit}/일",
-      "limitMeta": "내 상한 {value} {unit}/일",
       "sheetTitle": "하루 목표: {name}",
       "sheetDescription": "하루에 채우거나 넘지 않을 양이에요. 차트에 점선으로 표시돼요.",
       "clearTarget": "목표 삭제",
@@ -13361,19 +13338,14 @@
       "loadError": "에너지와 다량영양소를 불러오지 못했어요.",
       "gearLabel": "{name} 하루 목표 설정"
     },
-    "alcohol": {
-      "loadError": "알코올을 불러오지 못했어요."
-    },
     "energyBalance": {
       "title": "에너지 균형",
       "loadError": "에너지 균형을 불러오지 못했습니다.",
-      "perDay": "하루 {value}",
-      "means": "{days, plural, other {#일}} 동안 평균 {intake} kcal 섭취, {used} kcal 소모.",
-      "dayLine": "{intake} kcal 섭취, {used} kcal 소모",
-      "estimated": "이 중 {days}일은 측정값이 없어 휴식 에너지를 체중, 키, 나이, 성별로 추정했습니다(Mifflin-St Jeor).",
       "needsProfile": "섭취량은 있지만 휴식 에너지가 들어오지 않았습니다. 프로필에 키, 생년월일, 성별을 추가하고 체중을 기록하면 균형이 추정됩니다.",
       "needsExpenditure": "섭취량은 있지만 같은 날 활동 에너지가 들어오지 않아 아직 보여 줄 균형이 없습니다.",
-      "needsFinishedDay": "균형은 오늘이 끝나면 표시됩니다."
+      "needsFinishedDay": "균형은 오늘이 끝나면 표시됩니다.",
+      "eaten": "섭취",
+      "used": "소모"
     },
     "meals": {
       "title": "식사",
@@ -13400,6 +13372,35 @@
         "before": "30분 전 {value}",
         "nothing": "이 기간에 기록된 항목이 없습니다."
       }
+    },
+    "summary": {
+      "mean": "Ø {value}",
+      "shareReference": "기준의 {percent}%",
+      "shareTarget": "목표의 {percent}%",
+      "aboveLimit": "{value} 초과 {count, plural, other {#일}}",
+      "onDays": "{count, plural, other {#일}}",
+      "days": "{count, plural, other {#일}}"
+    },
+    "shares": {
+      "title": "에너지 비율",
+      "range": "{min}~{max}%",
+      "perKg": "{value} g/kg",
+      "percent": "{value}%"
+    },
+    "detail": {
+      "chartTitle": "{name}, {unit}",
+      "period": "기간",
+      "mean": "평균",
+      "logged": "기록",
+      "loggedOf": "{logged}/{count, plural, other {#일}}",
+      "above": "{value} 초과",
+      "aboveUpperLimit": "상한 초과",
+      "reference": "기준",
+      "personalTarget": "내 목표",
+      "setTarget": "설정",
+      "upperLimit": "상한",
+      "perLoggedDay": "기록한 날 기준",
+      "shareFrom": "비율 표시 기준"
     }
   },
   "daily": {
