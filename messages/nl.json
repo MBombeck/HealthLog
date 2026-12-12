@@ -4875,13 +4875,17 @@
         "READINESS": {
           "title": "Paraatheid",
           "description": "Een dagelijkse indicatie van je welzijn, op basis van hoe je signalen zich verhouden tot je eigen basislijn.",
-          "method": "Een combinatie op een schaal van 0–100 van de afwijking in rusthartslag, de afwijking in HRV, voldoende slaap, stabiliteit van de ademhalingsfrequentie en stabiliteit van de stemming, elk gemeten ten opzichte van je persoonlijke basislijn. De wegingen worden herverdeeld over de componenten die je gegevens ondersteunen. Een indicatie van welzijn, geen herstelscore of klinische score.",
+          "method": "Een mix van 0 tot 100 uit rusthartslag en HRV van de nacht, slaap, ademhalingsfrequentie, stemmingsstabiliteit, de trainingsbelasting van de afgelopen week en slaaptekort, elk tegen je eigen basislijn. Temperatuur en zuurstofsaturatie buiten je gebruikelijke bereik kosten punten. Gewichten worden verdeeld over de delen die je gegevens dekken. Een indicatie van welzijn, geen klinische score.",
           "component": {
             "rhr": "Rusthartslag",
             "hrv": "HRV",
             "sleep": "Slaap",
             "respiratory": "Ademhalingsfrequentie",
-            "mood": "Stemmingsstabiliteit"
+            "mood": "Stemmingsstabiliteit",
+            "load": "Trainingsbelasting",
+            "sleepDebt": "Slaaptekort",
+            "temperature": "Temperatuur",
+            "spo2": "Zuurstofsaturatie"
           }
         },
         "VITALS_BASELINE": {
@@ -5403,8 +5407,11 @@
         "lastDayAgainst": "Laatste dag tegen {days, plural, one {# dag} other {# dagen}}",
         "lastNightAgainst": "Afgelopen nacht tegen {days, plural, one {# nacht} other {# nachten}}",
         "days": "{count, plural, one {# dag} other {# dagen}}",
-        "nights": "{count, plural, one {# nacht} other {# nachten}}"
-      }
+        "nights": "{count, plural, one {# nacht} other {# nachten}}",
+        "daysAgainst": "{count, plural, one {# dag} other {# dagen}} tegen {days, plural, one {# dag} other {# dagen}}",
+        "nightsAgainst": "{count, plural, one {# nacht} other {# nachten}} tegen {days, plural, one {# nacht} other {# nachten}}"
+      },
+      "effort": "Inspanning"
     },
     "navScreenTime": "Schermtijd",
     "screenTime": {

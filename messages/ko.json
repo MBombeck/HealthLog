@@ -4875,13 +4875,17 @@
         "READINESS": {
           "title": "준비도",
           "description": "내 기준값과 비교한 신호로 그날의 컨디션을 가늠하는 지표예요.",
-          "method": "안정 시 심박수 편차, 심박변이도 편차, 수면 충분도, 호흡수 안정성, 기분 안정성을 섞은 0–100 점수예요. 각 항목은 내 개인 기준값과 비교해요. 데이터가 있는 항목끼리 가중치를 다시 나눠요. 회복도나 임상 점수가 아니라 컨디션을 가늠하는 지표예요.",
+          "method": "밤 동안의 안정 시 심박수와 심박변이도, 수면, 호흡수, 기분 안정성, 지난 한 주의 훈련 부하와 수면 부채를 각각 내 기준값과 비교해 0–100으로 합친 값이에요. 체온과 혈중 산소가 평소 범위를 벗어나면 점수가 깎여요. 가중치는 데이터가 있는 항목에 다시 나눠져요. 건강 상태 지표이며 임상 점수가 아니에요.",
           "component": {
             "rhr": "안정 시 심박수",
             "hrv": "심박변이도",
             "sleep": "수면",
             "respiratory": "호흡수",
-            "mood": "기분 안정성"
+            "mood": "기분 안정성",
+            "load": "훈련 부하",
+            "sleepDebt": "수면 부채",
+            "temperature": "체온",
+            "spo2": "혈중 산소"
           }
         },
         "VITALS_BASELINE": {
@@ -5403,8 +5407,11 @@
         "lastDayAgainst": "최근 하루와 {days, plural, other {# 일}} 비교",
         "lastNightAgainst": "지난밤과 {days, plural, other {# 박}} 비교",
         "days": "{count, plural, other {# 일}}",
-        "nights": "{count, plural, other {# 박}}"
-      }
+        "nights": "{count, plural, other {# 박}}",
+        "daysAgainst": "{count, plural, other {# 일}}과 {days, plural, other {# 일}} 비교",
+        "nightsAgainst": "{count, plural, other {# 박}}과 {days, plural, other {# 박}} 비교"
+      },
+      "effort": "운동 강도"
     },
     "navScreenTime": "스크린 타임",
     "screenTime": {

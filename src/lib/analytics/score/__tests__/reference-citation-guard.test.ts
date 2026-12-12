@@ -305,10 +305,12 @@ const PILLARS: Record<
       ]);
     },
     // ESH 2023 (Mancia et al., J Hypertens 2023): systolic 120–129 under
-    // 65, 130–139 at 65 and over. Two rows, resolved in bp-targets.ts.
+    // 65, 130–139 from 65 to 79, 130–150 from 80 (the 140–150 arm and the
+    // 130–139 arm accepted when tolerated). Three rows, in bp-targets.ts.
     declared: [
       "clinical-threshold|120|129|ESH 2023",
       "clinical-threshold|130|139|ESH 2023",
+      "clinical-threshold|130|150|ESH 2023",
     ],
   },
   GLYCAEMIA: {

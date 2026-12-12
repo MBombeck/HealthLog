@@ -152,7 +152,7 @@ describe("<WellnessScores> (the Insights head)", () => {
     expect(html).not.toContain('data-slot="score-band-word"');
   });
 
-  it("gives a readiness from before today no number, no band and no word", () => {
+  it("has no tile for a readiness or sleep score that is not today's", () => {
     const html = render(
       <WellnessScores
         read={readFrom({
@@ -162,28 +162,6 @@ describe("<WellnessScores> (the Insights head)", () => {
             fresh: false,
             asOfDay: "2026-11-24",
           }),
-        })}
-        isLoading={false}
-        {...none}
-      />,
-    );
-    const tile = html.slice(html.indexOf('data-score="READINESS"'));
-    expect(tile).toContain('data-stale="true"');
-    expect(tile).toMatch(/aria-label="not from today\. Last 81 on 11\/24"/);
-    expect(tile).toContain('data-provisional="true"');
-    expect(tile).toContain('data-band="none"');
-    expect(tile).not.toMatch(/>good</);
-    expect(tile).not.toContain('data-slot="score-ring-provisional"');
-    expect(tile).not.toContain('data-slot="score-ring-tile-line"');
-    expect(tile.match(/Last 81 on 11\/24/g)).toHaveLength(1);
-    // The last value is in the ring's name, never in its centre.
-    expect(tile).not.toMatch(/tabular-nums[^>]*>81</);
-  });
-
-  it("gives a sleep score of an older night no number, no band and no word", () => {
-    const html = render(
-      <WellnessScores
-        read={readFrom({
           SLEEP_SCORE: ok({
             score: 84,
             band: "green",
@@ -195,13 +173,53 @@ describe("<WellnessScores> (the Insights head)", () => {
         {...none}
       />,
     );
-    const tile = html.slice(html.indexOf('data-score="SLEEP_SCORE"'));
-    expect(tile).toContain('data-provisional="true"');
-    expect(tile).toContain('data-band="none"');
-    expect(tile).not.toMatch(/>good</);
-    expect(tile).not.toContain('data-slot="score-ring-tile-line"');
-    expect(tile).toMatch(/aria-label="not from today\. Last 84 on 11\/21"/);
-    expect(tile).not.toMatch(/tabular-nums[^>]*>84</);
+    // A score appears only with a value: no stale face, no placeholder.
+    expect(html).not.toContain('data-score="READINESS"');
+    expect(html).not.toContain('data-score="SLEEP_SCORE"');
+    expect(html).not.toContain('data-stale="true"');
+  });
+
+  it("shows only the scores with a value: none, some or all", () => {
+    const fresh = {
+      READINESS: ok({
+        score: 72,
+        band: "green",
+        fresh: true,
+        asOfDay: "2026-11-26",
+      }),
+      SLEEP_SCORE: ok({
+        score: 80,
+        band: "green",
+        night: "2026-11-26",
+        fresh: true,
+      }),
+    };
+    const count = (html: string) =>
+      (html.match(/data-score="[A-Z_]+"/g) ?? []).length;
+    // No data: no row at all.
+    expect(
+      render(
+        <WellnessScores read={readFrom({})} isLoading={false} {...none} />,
+      ),
+    ).toBe("");
+    // Partial: readiness only.
+    const partial = render(
+      <WellnessScores
+        read={readFrom({ READINESS: fresh.READINESS })}
+        isLoading={false}
+        {...none}
+      />,
+    );
+    expect(count(partial)).toBe(1);
+    expect(partial).toContain('data-score="READINESS"');
+    // Full: both day scores.
+    expect(
+      count(
+        render(
+          <WellnessScores read={readFrom(fresh)} isLoading={false} {...none} />,
+        ),
+      ),
+    ).toBe(2);
   });
 
   it("says nothing on the Health score's tile about a withheld pillar", () => {

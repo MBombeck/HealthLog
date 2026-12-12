@@ -4875,13 +4875,17 @@
         "READINESS": {
           "title": "Bereitschaft",
           "description": "Ein täglicher Wohlbefindens-Indikator daraus, wie deine Werte zu deiner eigenen Baseline stehen.",
-          "method": "Eine 0–100-Mischung aus Ruhepuls-Abweichung, HRV-Abweichung, Schlaf, Atemfrequenz-Stabilität und Stimmungsstabilität, jeweils gegen deine persönliche Baseline gemessen. Gewichte werden über die von deinen Daten gestützten Komponenten neu verteilt. Ein Wohlbefindens-Indikator, kein Erholungs- oder klinischer Score.",
+          "method": "Eine 0–100-Mischung aus Ruhepuls und HRV der Nacht, Schlaf, Atemfrequenz, Stimmungsstabilität, der Trainingslast der letzten Woche und der Schlafschuld, jeweils gegen deine eigene Baseline. Temperatur und Sauerstoffsättigung außerhalb deines üblichen Bereichs ziehen Punkte ab. Gewichte werden über die von deinen Daten gestützten Teile neu verteilt. Ein Wohlbefindens-Indikator, kein klinischer Score.",
           "component": {
             "rhr": "Ruhepuls",
             "hrv": "HRV",
             "sleep": "Schlaf",
             "respiratory": "Atemfrequenz",
-            "mood": "Stimmungsstabilität"
+            "mood": "Stimmungsstabilität",
+            "load": "Trainingslast",
+            "sleepDebt": "Schlafschuld",
+            "temperature": "Temperatur",
+            "spo2": "Sauerstoffsättigung"
           }
         },
         "VITALS_BASELINE": {
@@ -5403,8 +5407,11 @@
         "lastDayAgainst": "Letzter Tag gegen {days, plural, one {# Tag} other {# Tage}}",
         "lastNightAgainst": "Letzte Nacht gegen {days, plural, one {# Nacht} other {# Nächte}}",
         "days": "{count, plural, one {# Tag} other {# Tage}}",
-        "nights": "{count, plural, one {# Nacht} other {# Nächte}}"
-      }
+        "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
+        "daysAgainst": "{count, plural, one {# Tag} other {# Tage}} gegen {days, plural, one {# Tag} other {# Tage}}",
+        "nightsAgainst": "{count, plural, one {# Nacht} other {# Nächte}} gegen {days, plural, one {# Nacht} other {# Nächte}}"
+      },
+      "effort": "Anstrengung"
     },
     "navScreenTime": "Bildschirmzeit",
     "screenTime": {

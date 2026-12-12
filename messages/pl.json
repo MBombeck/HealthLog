@@ -4875,13 +4875,17 @@
         "READINESS": {
           "title": "Gotowość",
           "description": "Codzienny wskaźnik samopoczucia oparty na tym, jak twoje sygnały wypadają względem twojej własnej bazy.",
-          "method": "Mieszanka 0–100 z odchylenia tętna spoczynkowego, odchylenia HRV, jakości snu, stabilności częstości oddechu i stabilności nastroju, każde mierzone względem twojej osobistej bazy. Wagi są renormalizowane na komponentach wspieranych przez twoje dane. Wskaźnik samopoczucia, nie wynik regeneracji ani kliniczny.",
+          "method": "Mieszanka 0–100 z tętna spoczynkowego i HRV z nocy, snu, częstości oddechów, stabilności nastroju, obciążenia treningowego z ostatniego tygodnia i długu sennego, każde wobec twojej własnej linii bazowej. Temperatura i saturacja poza twoim zwykłym zakresem odejmują punkty. Wagi rozkładają się na części, które obejmują twoje dane. Wskaźnik samopoczucia, nie wynik kliniczny.",
           "component": {
             "rhr": "Tętno spoczynkowe",
             "hrv": "HRV",
             "sleep": "Sen",
             "respiratory": "Częstość oddechu",
-            "mood": "Stabilność nastroju"
+            "mood": "Stabilność nastroju",
+            "load": "Obciążenie treningowe",
+            "sleepDebt": "Dług senny",
+            "temperature": "Temperatura",
+            "spo2": "Saturacja"
           }
         },
         "VITALS_BASELINE": {
@@ -5403,8 +5407,11 @@
         "lastDayAgainst": "Ostatni dzień wobec {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
         "lastNightAgainst": "Ostatnia noc wobec {days, plural, one {# nocy} few {# nocy} many {# nocy} other {# nocy}}",
         "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
-        "nights": "{count, plural, one {# noc} few {# noce} many {# nocy} other {# nocy}}"
-      }
+        "nights": "{count, plural, one {# noc} few {# noce} many {# nocy} other {# nocy}}",
+        "daysAgainst": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} wobec {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
+        "nightsAgainst": "{count, plural, one {# noc} few {# noce} many {# nocy} other {# nocy}} wobec {days, plural, one {# nocy} few {# nocy} many {# nocy} other {# nocy}}"
+      },
+      "effort": "Wysiłek"
     },
     "navScreenTime": "Czas przed ekranem",
     "screenTime": {

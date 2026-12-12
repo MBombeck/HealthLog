@@ -43,6 +43,7 @@ import {
   type SignalFamily,
 } from "@/lib/insights/derived/coincident-deviation";
 import type { ModuleKey } from "@/lib/modules/registry";
+import type { ReadinessComponentKey } from "@/lib/insights/derived/readiness";
 import type { MorningFloor } from "@/lib/daily/morning-floor";
 import { pageHref } from "@/lib/links/hrefs";
 import { metricHref } from "@/lib/links/metric-hrefs";
@@ -68,6 +69,7 @@ import {
 import {
   buildMorningScores,
   CONTRIBUTOR_LABEL_KEY,
+  CONTRIBUTOR_METRIC,
   heaviestDeductions,
   lastNightScored,
 } from "@/lib/daily/morning-scores";
@@ -223,7 +225,7 @@ export interface MorningQuietSource {
 }
 
 export interface MorningReadinessComponent {
-  key: "rhr" | "hrv" | "sleep" | "respiratory" | "mood";
+  key: ReadinessComponentKey;
   value: number | null;
   weight: number;
 }
@@ -615,15 +617,6 @@ function lineHref(metric: string): string {
 
 const SLEEP_HREF = lineHref("sleep_score");
 const READINESS_HREF = lineHref("readiness");
-
-/** The metric each readiness contributor is read from. */
-const CONTRIBUTOR_METRIC: Record<MorningReadinessComponent["key"], string> = {
-  rhr: "RESTING_HEART_RATE",
-  hrv: "HEART_RATE_VARIABILITY",
-  sleep: "sleep_score",
-  respiratory: "RESPIRATORY_RATE",
-  mood: "mood",
-};
 
 function cardTitle(
   kind: keyof typeof MORNING_CARD_TITLE_KEYS,

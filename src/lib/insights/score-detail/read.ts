@@ -30,6 +30,7 @@ import type { Derived } from "@/lib/insights/derived/types";
 import type { BaselineProfile } from "@/lib/insights/derived/baseline";
 import {
   computeReadiness,
+  READINESS_WEIGHTS,
   type ReadinessComponent,
   type ReadinessComponentKey,
   type ReadinessValue,
@@ -43,6 +44,7 @@ import type { WellnessScoreValue } from "@/lib/insights/derived/wellness-scores"
 import { readScoreHistory } from "@/lib/insights/score-history";
 import { shownScoreFor } from "@/lib/insights/score-history-shown";
 import { pageHref } from "@/lib/links/hrefs";
+import { WORKOUTS_HREF } from "@/lib/links/pages";
 import { measurementTypeHref, metricHref } from "@/lib/links/metric-hrefs";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -65,7 +67,16 @@ const READINESS_ROUTES: Record<ReadinessComponentKey, string | null> = {
   sleep: metricHref("sleep-score"),
   respiratory: measurementTypeHref("RESPIRATORY_RATE"),
   mood: metricHref("mood"),
+  load: WORKOUTS_HREF,
+  sleepDebt: metricHref("sleep"),
+  temperature: measurementTypeHref("WRIST_TEMPERATURE"),
+  spo2: measurementTypeHref("OXYGEN_SATURATION"),
 };
+
+/** Whether a readiness part is weighted in the blend (a damper is not). */
+function blended(key: ReadinessComponentKey): boolean {
+  return Object.hasOwn(READINESS_WEIGHTS, key);
+}
 
 /** Every sleep part is read from the night's stages. */
 const SLEEP_ROUTE = metricHref("sleep");
@@ -165,7 +176,7 @@ async function readinessParts(
     });
     if (past.status === "ok") parts = past.value.components;
   }
-  return { parts, required: 5 };
+  return { parts, required: Object.keys(READINESS_WEIGHTS).length };
 }
 
 async function sleepParts(
@@ -218,12 +229,18 @@ export async function readScoreDetail(
       components = present.map((c) => ({
         key: c.key,
         value: c.value,
-        weight: c.weight,
+        // A damper takes points off and carries no weight in the blend.
+        weight: blended(c.key) ? c.weight : null,
         observed: c.observed ? { ...c.observed, label: null } : null,
         usual: c.usual ?? null,
-        valuesRoute: READINESS_ROUTES[c.key],
+        valuesRoute: c.measure
+          ? measurementTypeHref(c.measure)
+          : READINESS_ROUTES[c.key],
       }));
-      coverage = { present: present.length, required };
+      coverage = {
+        present: present.filter((c) => blended(c.key)).length,
+        required,
+      };
       break;
     }
     case "SLEEP_SCORE": {
