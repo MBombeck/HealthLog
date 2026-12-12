@@ -493,10 +493,8 @@ export function MoodChart({
   return (
     <Card>
       <CardHeader>
-        {/* v1.4.19 — mobile-first header: stack title row above
-            controls row on small viewports so the bucket / comparison
-            chips never push the range tabs into a 2nd line. ≥sm goes
-            back to side-by-side. */}
+        {/* Mobile first: the controls stack under the title so the chips
+            never push the range tabs onto a second line; side by side ≥sm. */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <ChartCardTitle title={displayTitle} icon={titleIcon} />

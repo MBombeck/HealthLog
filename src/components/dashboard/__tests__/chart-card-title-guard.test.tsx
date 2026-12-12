@@ -1,10 +1,8 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
 import { Smile } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { readSource } from "@/__tests__/helpers/source-files";
 import { ChartCardTitle } from "@/components/charts/chart-card-title";
 
 /**
@@ -18,12 +16,9 @@ import { ChartCardTitle } from "@/components/charts/chart-card-title";
  * `chart-tiles.tsx`, so a card added there without a mapping below fails.
  */
 
-const read = (rel: string) =>
-  readFileSync(path.join(process.cwd(), rel), "utf8");
-
 /** Source without comments, so a comment that names a tag does not count. */
-const code = (rel: string) =>
-  read(rel)
+const code = (rel: string, anchor: string) =>
+  readSource(rel, anchor)
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 
@@ -44,10 +39,18 @@ const TILE_CARDS: Record<string, string> = {
   RecentWorkoutsTile: "src/components/dashboard/recent-workouts-tile.tsx",
 };
 
+/** What each file must still carry for a read of it to mean anything. */
+const ANCHOR: Record<string, string> = {
+  metricChart: "export function HealthChartHeader",
+};
+
 const RAW_HEADING = /<h[1-6][\s>]|<CardTitle\b/;
 
 function chartRowCards(): { names: string[]; source: string } {
-  const src = code("src/components/dashboard/tiles/chart-tiles.tsx");
+  const src = code(
+    "src/components/dashboard/tiles/chart-tiles.tsx",
+    "export const CHART_TILES",
+  );
   const start = src.indexOf("export const CHART_TILES");
   const end = src.indexOf("export function visibleChartTiles");
   expect(start).toBeGreaterThan(-1);
@@ -71,8 +74,8 @@ describe("dashboard chart-row card titles", () => {
 
   it.each(Object.entries(CHART_CARDS))(
     "%s titles its card through ChartCardTitle",
-    (_name, file) => {
-      const src = code(file);
+    (name, file) => {
+      const src = code(file, ANCHOR[name] ?? `export function ${name}`);
       expect(src).toMatch(/<ChartCardTitle\b/);
       expect(src).not.toMatch(/<TileHeader\b/);
       expect(src).not.toMatch(RAW_HEADING);
@@ -86,8 +89,8 @@ describe("dashboard chart-row card titles", () => {
 
   it.each(Object.entries(TILE_CARDS))(
     "%s uses the compact h2 TileHeader",
-    (_name, file) => {
-      const src = code(file);
+    (name, file) => {
+      const src = code(file, ANCHOR[name] ?? `export function ${name}`);
       const headers = [
         ...src.matchAll(/<TileHeader\b([\s\S]*?)(?:right=|\/>)/g),
       ];
