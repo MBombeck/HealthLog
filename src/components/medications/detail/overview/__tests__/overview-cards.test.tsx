@@ -238,8 +238,8 @@ describe("plan card", () => {
   });
 
   // #1865 — HealthKit does not share a medication's schedule, so a mirrored
-  // one arrives without it and adherence never applies. The card says so in
-  // one row that adds the schedule.
+  // one arrives without it and adherence never applies. The card offers one
+  // row that adds the schedule.
   const mirrored = {
     ...medication,
     externalSource: "APPLE_HEALTH",
@@ -258,7 +258,7 @@ describe("plan card", () => {
     );
     expect(html).toContain(addRow);
     expect(html).toContain("Add a schedule");
-    expect(html).toContain("Apple Health doesn&#x27;t share schedules");
+    expect(html).not.toContain("share schedules");
   });
 
   it("offers nothing when it has a schedule, is as needed, is native, or cannot be edited", () => {

@@ -1,12 +1,14 @@
 /**
- * The registrar's two boot-time decisions that reach pg-boss on every
- * instance: how often an idle worker polls, and which retired queues are
- * removed.
+ * The registrar's boot-time decisions that reach pg-boss on every instance:
+ * how often an idle worker polls, which queues wake their workers by NOTIFY,
+ * and which retired queues are removed.
  */
+import type { PgBoss } from "pg-boss";
 import { describe, expect, it, vi } from "vitest";
 
+const queryRaw = vi.hoisted(() => vi.fn().mockResolvedValue([]));
 vi.mock("@/lib/db", () => ({
-  prisma: { $executeRaw: vi.fn().mockResolvedValue(0) },
+  prisma: { $executeRaw: vi.fn().mockResolvedValue(0), $queryRaw: queryRaw },
 }));
 vi.mock("@/lib/logging/transports", () => ({ emitIfSampled: vi.fn() }));
 
@@ -26,6 +28,7 @@ function fakeBoss() {
     work: vi.fn().mockResolvedValue("worker-id"),
     unschedule: vi.fn().mockResolvedValue(undefined),
     deleteQueue: vi.fn().mockResolvedValue(undefined),
+    notifyWorker: vi.fn(),
   };
 }
 
@@ -79,6 +82,69 @@ describe("idle polling", () => {
   });
 });
 
+/** The fake as the registrar's parameter type, for the cases below. */
+function asBoss(fake: ReturnType<typeof fakeBoss>): PgBoss {
+  return fake as unknown as PgBoss;
+}
+
+describe("wake by NOTIFY", () => {
+  it("creates every queue with notify", async () => {
+    const boss = fakeBoss();
+    await createAndSchedule(asBoss(boss), ["test-a", "test-b"], []);
+    for (const call of boss.createQueue.mock.calls) {
+      expect(call[1]).toMatchObject({ notify: true });
+    }
+    expect(boss.createQueue).toHaveBeenCalledTimes(2);
+  });
+
+  it("switches an existing queue that lacks the flag, and only that one", async () => {
+    const boss = fakeBoss();
+    queryRaw.mockResolvedValueOnce([{ name: "test-old" }]);
+    await createAndSchedule(asBoss(boss), ["test-old", "test-new"], []);
+    expect(boss.updateQueue).toHaveBeenCalledWith("test-old", {
+      notify: true,
+    });
+    expect(
+      boss.updateQueue.mock.calls.filter((c) => c[0] === "test-new"),
+    ).toEqual([]);
+  });
+
+  it("does not fail the boot when the flag cannot be read or set", async () => {
+    const boss = fakeBoss();
+    queryRaw.mockRejectedValueOnce(new Error("permission denied"));
+    await expect(
+      createAndSchedule(asBoss(boss), ["test-x"], []),
+    ).resolves.toBeUndefined();
+    queryRaw.mockResolvedValueOnce([{ name: "test-y" }]);
+    boss.updateQueue.mockRejectedValueOnce(new Error("locked"));
+    await expect(
+      createAndSchedule(asBoss(boss), ["test-y"], []),
+    ).resolves.toBeUndefined();
+  });
+
+  it("fetches again right after a run, whether it succeeded or threw", async () => {
+    const boss = fakeBoss();
+    await createAndWork(asBoss(boss), "test-drain", {}, handler);
+    const bound = boss.work.mock.calls[0]?.[2] as (
+      jobs: unknown[],
+    ) => Promise<unknown>;
+    await bound([{ id: "job-1", data: {} }]);
+    expect(boss.notifyWorker).toHaveBeenCalledWith("worker-id");
+
+    const failing = fakeBoss();
+    await createAndWork(asBoss(failing), "test-drain-fail", {}, async () => {
+      throw new Error("boom");
+    });
+    const boundFailing = failing.work.mock.calls[0]?.[2] as (
+      jobs: unknown[],
+    ) => Promise<unknown>;
+    await expect(boundFailing([{ id: "job-2", data: {} }])).rejects.toThrow(
+      "boom",
+    );
+    expect(failing.notifyWorker).toHaveBeenCalledWith("worker-id");
+  });
+});
+
 describe("retireQueues", () => {
   it("removes the schedule before the queue, and one failure does not stop the rest", async () => {
     const boss = fakeBoss();
@@ -91,7 +157,7 @@ describe("retireQueues", () => {
       if (name === "old-a") throw new Error("locked");
     });
     await expect(
-      retireQueues(boss as never, ["old-a", "old-b"]),
+      retireQueues(asBoss(boss), ["old-a", "old-b"]),
     ).resolves.toBeUndefined();
     expect(order).toEqual([
       "unschedule:old-a",

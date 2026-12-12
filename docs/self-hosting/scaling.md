@@ -182,7 +182,9 @@ dependency is Postgres; both wait on `db: condition: service_healthy`.
 Every container that boots the HealthLog image owns a connection
 budget against the configured `DATABASE_URL`. The budget is
 **20 connections per container by default** and is split between the
-Prisma pool and pg-boss (2 connections). The bundled compose exposes
+Prisma pool and pg-boss (2 connections in a web-only container; 4 plus
+one LISTEN connection in a container that runs the worker, so a sent
+job wakes its worker at once instead of on the next poll). The bundled compose exposes
 the knob as `DB_CONNECTION_LIMIT`, baked into `DATABASE_URL` as
 `connection_limit`; `DATABASE_POOL_MAX` remains a working explicit
 override. Resolution order: `DB_CONNECTION_LIMIT`, then
@@ -225,6 +227,14 @@ client, and warns at startup if a connection still reports another zone.
 The measurement maintenance job (Admin, System status) then applies its own
 settings with `SET` after connecting. Its concurrent index rebuild needs a
 session, so run it through a session-mode pool or a direct connection.
+
+The worker's LISTEN connection needs a session too. Behind PgBouncer in
+transaction mode it cannot hold its subscription, and the worker falls
+back to polling every two seconds, as before 1.51: jobs still run, only a
+little later. Point the worker at a session-mode pool or the
+database directly to keep the instant wake-up. A budget too small to spare
+the connection (a worker with `DB_CONNECTION_LIMIT` below 7) skips LISTEN
+and polls the same way.
 
 ### Overriding the per-container pool ceiling
 

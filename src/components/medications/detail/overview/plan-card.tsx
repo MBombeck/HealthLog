@@ -176,7 +176,6 @@ export function PlanCard({
               className={PLAN_ROW}
               data-slot="medication-overview-plan-add-schedule"
               title={t("medications.detail.overview.plan.addSchedule")}
-              meta={t("medications.detail.overview.plan.appleHealthNoSchedule")}
               onSelect={addSchedule}
             />
           ) : null}

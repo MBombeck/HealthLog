@@ -27,7 +27,8 @@
  * (the source-family rule of #1485: a night from Apple Health gets Apple
  * Health's pulse), then the user's ladder for the type, then the source name.
  * HRV and skin temperature have two types each; a line never mixes them, and
- * the metric says which one it is.
+ * the metric says which one it is. Between the two HRV types the tie goes to
+ * RMSSD, in the order of the HRV rule (`hrv-measure.ts`).
  *
  * Every value is a bound parameter. One statement per night.
  */
@@ -38,6 +39,7 @@ import {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { isModuleEnabled } from "@/lib/modules/gate";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 import { moduleForMeasurementType } from "@/lib/modules/measurement-scope";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import { getUnitForType } from "@/lib/measurements/unit-map";
@@ -77,7 +79,7 @@ interface KindSpec {
 
 export const OVERLAY_KIND_SPECS: Record<NightOverlayKind, KindSpec> = {
   pulse: { types: ["PULSE"], nightValue: false },
-  hrv: { types: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"], nightValue: true },
+  hrv: { types: HRV_MEASURES, nightValue: true },
   respiration: { types: ["RESPIRATORY_RATE"], nightValue: true },
   spo2: { types: ["OXYGEN_SATURATION"], nightValue: true },
   skinTemperature: {

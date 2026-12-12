@@ -2,6 +2,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Day-mean reads fold per-day aggregates in SQL; the fake folds the mocked
 // `measurement.findMany` rows with the same rules.
+// The account's HRV measure (`hrv-measure.ts`): these fixtures carry SDNN.
+vi.mock("@/lib/measurements/hrv-measure-read", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/measurements/hrv-measure-read")
+  >()),
+  readPrimaryHrvMeasure: vi.fn().mockResolvedValue("HEART_RATE_VARIABILITY"),
+}));
 vi.mock("@/lib/measurements/day-aggregates", async () => ({
   readDayAggregates: (
     await import("@/lib/measurements/__tests__/fake-day-aggregates")

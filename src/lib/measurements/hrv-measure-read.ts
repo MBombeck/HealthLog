@@ -18,11 +18,18 @@ import {
  * that has no SDNN at all, exactly as the dashboard's summary gate keeps it
  * (`gateSummariesByModules`), so the server reads and the pages the client
  * renders from the gated summaries land on the same measure.
+ *
+ * `liveTypes` is a set of the types the account has live readings of that
+ * the caller already holds, such as the rollup coverage map (keyed by every
+ * type with a live reading); with it, no reading is counted again.
  */
 export async function readPrimaryHrvMeasure(
   userId: string,
+  liveTypes?: { has(type: string): boolean },
 ): Promise<HrvMeasure | null> {
-  const present = await countLiveReadingsPerType(userId, HRV_MEASURES, 1, null);
+  const present =
+    liveTypes ??
+    (await countLiveReadingsPerType(userId, HRV_MEASURES, 1, null));
   const blocked = new Set<HrvMeasure>();
   for (const measure of HRV_MEASURES) {
     const owner = surfaceModule(`summary:${measure}`);

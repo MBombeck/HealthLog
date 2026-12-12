@@ -450,7 +450,7 @@
     "lib/jobs/__tests__/workout-insight-generate.test.ts": 37,
     "lib/jobs/__tests__/workout-insight-no-backfill-spend.test.ts": 3,
     "lib/jobs/reminder/__tests__/queue-retention.test.ts": 2,
-    "lib/jobs/reminder/__tests__/registrar-shared.test.ts": 5,
+    "lib/jobs/reminder/__tests__/registrar-shared.test.ts": 4,
     "lib/labs/__tests__/ocr-capability.test.ts": 3,
     "lib/labs/__tests__/ocr-rate-limit.test.ts": 1,
     "lib/labs/__tests__/ocr-run.test.ts": 17,

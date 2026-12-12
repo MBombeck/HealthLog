@@ -24,6 +24,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { persistRecoveryScore } from "@/lib/insights/recovery-score";
 import { runScoreBatch } from "@/lib/insights/score-row";
 import { excludePendingOwners } from "@/lib/account-deletion/active-account";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 /**
  * Per-run user cap. A nightly fan-out across every user could starve the
@@ -72,7 +73,7 @@ export async function findRecoveryScoreCandidates(
       type: {
         in: [
           "RESTING_HEART_RATE",
-          "HEART_RATE_VARIABILITY",
+          ...HRV_MEASURES,
           "SLEEP_DURATION",
           "RESPIRATORY_RATE",
         ],

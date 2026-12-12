@@ -10,6 +10,7 @@ import {
   pinTimeZoneOnConnect,
   SET_SESSION_TIME_ZONE,
   timeZoneSessionOptions,
+  getPgBossListenConnections,
   getPgBossPoolMax,
   getPoolConnectionTimeoutMs,
   getPrismaPoolMax,
@@ -53,15 +54,35 @@ describe("per-process database connection budget", () => {
     expect(getPrismaPoolMax() + getPgBossPoolMax()).toBe(getConnectionBudget());
   });
 
-  it("gives a process that runs the worker four pg-boss connections", () => {
+  it("gives a process that runs the worker four pg-boss connections and one to listen on", () => {
     for (const role of ["all", "worker"]) {
       process.env.HEALTHLOG_PROCESS_TYPE = role;
       expect(getPgBossPoolMax()).toBe(4);
-      expect(getPrismaPoolMax()).toBe(16);
+      expect(getPgBossListenConnections()).toBe(1);
+      expect(getPrismaPoolMax()).toBe(15);
+      expect(
+        getPrismaPoolMax() + getPgBossPoolMax() + getPgBossListenConnections(),
+      ).toBe(getConnectionBudget());
     }
     process.env.DB_CONNECTION_LIMIT = "3";
     expect(getPgBossPoolMax()).toBe(2);
+    expect(getPgBossListenConnections()).toBe(0);
     expect(getPrismaPoolMax()).toBe(1);
+  });
+
+  it("listens only where the budget leaves Prisma two connections", () => {
+    process.env.HEALTHLOG_PROCESS_TYPE = "worker";
+    process.env.DB_CONNECTION_LIMIT = "6";
+    expect(getPgBossListenConnections()).toBe(0);
+    expect(getPrismaPoolMax()).toBe(2);
+    process.env.DB_CONNECTION_LIMIT = "7";
+    expect(getPgBossListenConnections()).toBe(1);
+    expect(getPrismaPoolMax()).toBe(2);
+  });
+
+  it("never listens from a web-only producer", () => {
+    expect(getPgBossListenConnections()).toBe(0);
+    expect(getPgBossListenConnections("producer")).toBe(0);
   });
 
   it("uses the existing pool_timeout seconds for both pool constructors", () => {

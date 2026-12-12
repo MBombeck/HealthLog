@@ -179,8 +179,8 @@ export interface StressComputeResult {
 /**
  * Compute the Stress score for one user as of `now`. Pure of persistence —
  * the job calls this, then writes the row. Reuses the shared vitals-baseline
- * engine (the same SDNN baseline the readiness blend reads) so the two
- * surfaces can never drift.
+ * engine (the same SDNN baseline the readiness blend reads for an account
+ * whose HRV is SDNN) so the two surfaces can never drift.
  */
 export async function computeStressScore(
   prisma: PrismaClient,

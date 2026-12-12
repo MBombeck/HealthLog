@@ -114,6 +114,7 @@ describe("worker pg-boss pool", () => {
       max: 4,
       connectionTimeoutMillis: 20_000,
       options: "-c TimeZone=UTC",
+      useListenNotify: true,
     });
   });
 });

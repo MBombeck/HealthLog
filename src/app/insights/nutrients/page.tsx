@@ -160,15 +160,10 @@ export default function InsightsNutrientsPage() {
             </Hint>
           </>
         ) : androidPaired.data ? (
-          <>
-            <EmptyState
-              icon={<Leaf className="size-6" />}
-              title={t("nutrients.page.emptyTitle")}
-            />
-            <Hint reason="operation" data-slot="nutrients-empty-android">
-              {t("nutrients.page.emptyAndroidHint")}
-            </Hint>
-          </>
+          <EmptyState
+            icon={<Leaf className="size-6" />}
+            title={t("nutrients.page.emptyTitle")}
+          />
         ) : (
           <EmptyState
             icon={<Leaf className="size-6" />}
