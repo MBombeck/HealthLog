@@ -204,6 +204,7 @@ export default function InsightsMoodPageClient() {
           aria-hidden={topRevealed ? undefined : true}
         >
           <MoodChart
+            titleIcon={Smile}
             chartKey="mood"
             compareBaseline={compareBaseline}
             onDataReady={markChartSettled}

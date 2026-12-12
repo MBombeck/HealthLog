@@ -2,7 +2,6 @@
 
 import type { ComponentType } from "react";
 
-import { TileHeader } from "@/components/insights/tile-header";
 import type { useChartOverlayPrefs } from "@/hooks/use-chart-overlay-prefs";
 import type {
   ChartRangePoints,
@@ -10,6 +9,7 @@ import type {
 } from "@/lib/dashboard/chart-overlay-prefs";
 import { useTranslations } from "@/lib/i18n/context";
 
+import { ChartCardTitle } from "../chart-card-title";
 import { ChartOverlayControls } from "../chart-overlay-controls";
 import { ChartRangeTabs } from "../chart-range-tabs";
 
@@ -52,16 +52,9 @@ export function HealthChartHeader({
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap">
       <div className="flex min-w-0 items-center gap-2 sm:shrink-0">
         {/* With a `titleIcon` (every metric page) the card leads with the
-            canonical `<TileHeader>`; the dashboard and ad-hoc mounts keep the
-            compact heading. That heading is an `<h2>`: the card is a sibling
-            of the other cards in its grid, which name themselves at the
-            second level, and one level lower skipped a level under the page
-            `<h1>`. */}
-        {titleIcon ? (
-          <TileHeader icon={titleIcon} title={title} />
-        ) : (
-          <h2 className="text-sm font-semibold">{title}</h2>
-        )}
+            canonical header; the dashboard and ad-hoc mounts take the
+            compact one. `ChartCardTitle` owns both, for every chart card. */}
+        <ChartCardTitle title={title} icon={titleIcon} />
         {bucketCaption && (
           <span
             data-slot="chart-bucket-caption"

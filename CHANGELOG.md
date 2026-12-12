@@ -5,6 +5,7 @@
 ### Fixed
 
 - An idle server no longer asks its database for work about fifty times a second. Every queue the worker runs polled on its own timer, every two seconds for any queue that takes sends, and the hundred-odd timers added up to several gigabytes a day between the app and its database container, with nobody using it. Queues are now created with pg-boss's NOTIFY: a job wakes its worker the moment it is sent, and the idle poll drops to a thirty-second backstop. The worker holds one extra database connection for this out of its existing budget; with `DB_CONNECTION_LIMIT` below 7, or behind PgBouncer in transaction mode, it keeps the old poll. Thanks to @AntonPalmqvist for noticing the traffic in a container dashboard and reporting it. (#2017)
+- Every chart on the start page titles itself at the same size. The mood chart and the medication adherence chart used a larger heading than the weight, blood pressure, body fat and sleep charts beside them, and the recent achievements card did too. All of them now share one chart heading. On the mood page the chart keeps its full-size heading, now with the mood icon like the other metric pages.
 
 ## [1.50.1] - 2026-12-12
 
