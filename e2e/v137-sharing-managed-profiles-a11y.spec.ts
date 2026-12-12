@@ -298,6 +298,16 @@ test.describe("shared record accessibility states", () => {
     );
 
     await scanForViolations(page);
+    // The invitation leads, with its field named before the field itself.
+    await expectReaderOrder(page, [
+      '[data-slot="grant-invite-card"]',
+      '[data-slot="grant-invite-card"] label[for="grant-invite-identifier"]',
+      '[data-slot="grant-invite-identifier"]',
+    ]);
+    await expectContentContrast(
+      page,
+      '[data-slot="grant-invite-card"] label[for="grant-invite-identifier"]',
+    );
     // The act that fills it is reachable from the keyboard.
     await expectKeyboardReach(page, '[data-slot="grant-invite-identifier"]');
   });
