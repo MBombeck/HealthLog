@@ -4815,13 +4815,17 @@
         "READINESS": {
           "title": "Disposición",
           "description": "Un indicador diario de bienestar según cómo se sitúan tus señales frente a tu propia base.",
-          "method": "Una mezcla de 0–100 de desviación de la frecuencia cardíaca en reposo, desviación de la VFC, calidad del sueño, estabilidad de la frecuencia respiratoria y estabilidad del estado de ánimo, cada una medida frente a tu base personal. Los pesos se renormalizan según los componentes que tus datos sustentan. Un indicador de bienestar, no una puntuación de recuperación ni clínica.",
+          "method": "Una mezcla de 0 a 100 del pulso en reposo y la VFC de la noche, el sueño, la frecuencia respiratoria, la estabilidad del ánimo, la carga de entrenamiento de la última semana y la deuda de sueño, cada uno frente a tu propia referencia. La temperatura y el oxígeno en sangre fuera de tu rango habitual restan puntos. Los pesos se reparten entre las partes que tus datos permiten. Un indicador de bienestar, no una puntuación clínica.",
           "component": {
             "rhr": "Frecuencia cardíaca en reposo",
             "hrv": "VFC",
             "sleep": "Sueño",
             "respiratory": "Frecuencia respiratoria",
-            "mood": "Estabilidad del ánimo"
+            "mood": "Estabilidad del ánimo",
+            "load": "Carga de entrenamiento",
+            "sleepDebt": "Deuda de sueño",
+            "temperature": "Temperatura",
+            "spo2": "Oxígeno en sangre"
           }
         },
         "VITALS_BASELINE": {
@@ -5327,8 +5331,11 @@
         "lastDayAgainst": "Último día frente a {days, plural, one {# día} other {# días}}",
         "lastNightAgainst": "Última noche frente a {days, plural, one {# noche} other {# noches}}",
         "days": "{count, plural, one {# día} other {# días}}",
-        "nights": "{count, plural, one {# noche} other {# noches}}"
-      }
+        "nights": "{count, plural, one {# noche} other {# noches}}",
+        "daysAgainst": "{count, plural, one {# día} other {# días}} frente a {days, plural, one {# día} other {# días}}",
+        "nightsAgainst": "{count, plural, one {# noche} other {# noches}} frente a {days, plural, one {# noche} other {# noches}}"
+      },
+      "effort": "Esfuerzo percibido"
     },
     "navScreenTime": "Tiempo de pantalla",
     "screenTime": {

@@ -36,8 +36,26 @@ vi.mock("@/lib/db", () => ({
     user: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
+// Every vital readiness reads has live readings and no rollup buckets: the
+// live read path, which the fixtures below answer.
 vi.mock("@/lib/rollups/measurement-coverage", () => ({
-  probeRollupCoverage: vi.fn().mockResolvedValue(new Map()),
+  probeRollupCoverage: vi
+    .fn()
+    .mockResolvedValue(
+      new Map(
+        [
+          "RESTING_HEART_RATE",
+          "HEART_RATE_VARIABILITY",
+          "HRV_RMSSD",
+          "RESPIRATORY_RATE",
+          "PULSE",
+          "OXYGEN_SATURATION",
+          "WRIST_TEMPERATURE",
+          "SKIN_TEMPERATURE",
+          "BODY_TEMPERATURE_DEVIATION",
+        ].map((type) => [type, false]),
+      ),
+    ),
 }));
 vi.mock("@/lib/rollups/measurement-read-wmy", () => ({
   readBestGranularityRollups: vi.fn().mockResolvedValue(null),
@@ -52,7 +70,7 @@ import {
   blendReadinessComponents,
   scoreDeviation,
   READINESS_MIN_COMPONENTS,
-  type ReadinessComponentKey,
+  type ReadinessBlendKey,
 } from "../readiness";
 
 const PROFILE = { ageYears: 40, sex: "MALE" as const };
@@ -93,12 +111,14 @@ describe("scoreDeviation", () => {
 
 describe("blendReadinessComponents reweighting", () => {
   it("renormalises over present components and drops missing ones", () => {
-    const raw: Record<ReadinessComponentKey, number | null> = {
+    const raw: Record<ReadinessBlendKey, number | null> = {
       rhr: 80,
       hrv: 70,
       sleep: null,
       respiratory: null,
       mood: 60,
+      load: null,
+      sleepDebt: null,
     };
     const { score, components } = blendReadinessComponents(raw);
     const sleep = components.find((c) => c.key === "sleep")!;
@@ -179,8 +199,7 @@ describe("computeReadiness gating", () => {
     expect(result.status).toBe("ok");
     if (result.status !== "ok") return;
     const hrv = result.value.components.find((c) => c.key === "hrv");
-    expect(hrv?.value).not.toBeNull();
-    expect(hrv?.weight).toBeGreaterThan(0);
+    expect(hrv).toMatchObject({ value: 100, measure: "HRV_RMSSD" });
     const present = result.value.components.filter((c) => c.value !== null);
     expect(present.map((c) => c.key).sort()).toEqual([
       "hrv",

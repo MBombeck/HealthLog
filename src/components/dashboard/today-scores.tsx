@@ -15,8 +15,8 @@
  *
  * Nothing is decided here. The Health score is the digest's, the sleep and
  * readiness tiles the morning's (`DailyMorning.scores`), worded and resolved
- * on the server. A value that is not fresh shows no number: the ring keeps
- * its bare track, and its accessible name says when the last value was.
+ * on the server. A score appears only with a value (`@/lib/scores/shown`):
+ * without one it has no tile, and the row holds the rest, one to three.
  *
  * `line` is still resolved: it feeds the rings' accessible names, and the
  * morning payload's `line` is read by the iOS client too, so the server
@@ -37,6 +37,7 @@ import { pluralKey } from "@/lib/i18n/plural";
 import { pageHref } from "@/lib/links/hrefs";
 import { metricHref } from "@/lib/links/metric-hrefs";
 import { scoreShortLabel } from "@/lib/scores/registry";
+import { scoresWithValue } from "@/lib/scores/shown";
 import { cn } from "@/lib/utils";
 import type { DailyDigest } from "@/lib/daily/digest";
 import type { DailyMorning, DailyMorningScore } from "@/lib/daily/morning";
@@ -161,8 +162,8 @@ export function scoreTiles(
     );
   }
   // No band word beside a ring: its colour and number say the band, and its
-  // accessible name says it in words.
-  return tiles;
+  // accessible name says it in words. A score without a value has no tile.
+  return scoresWithValue(tiles);
 }
 
 /** The grid span of one wide tile: the row is six strip columns. */
@@ -201,6 +202,7 @@ export function TodayScores({
 }) {
   const { t, locale } = useTranslations();
   const tiles = scoreTiles(digest, morning, t, locale);
+  if (tiles.length === 0) return null;
 
   return (
     <section

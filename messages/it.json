@@ -4815,13 +4815,17 @@
         "READINESS": {
           "title": "Prontezza",
           "description": "Un indicatore quotidiano di benessere in base a come i tuoi segnali si collocano rispetto alla tua baseline.",
-          "method": "Una combinazione 0–100 di deviazione della frequenza cardiaca a riposo, deviazione della HRV, qualità del sonno, stabilità della frequenza respiratoria e stabilità dell’umore, ciascuna misurata rispetto alla tua baseline personale. I pesi vengono rinormalizzati sui componenti supportati dai tuoi dati. Un indicatore di benessere, non un punteggio di recupero né clinico.",
+          "method": "Una miscela da 0 a 100 di battito a riposo e HRV della notte, sonno, frequenza respiratoria, stabilità dell’umore, carico di allenamento dell’ultima settimana e debito di sonno, ciascuno rispetto alla tua linea di base. Temperatura e ossigeno nel sangue fuori dal tuo intervallo abituale tolgono punti. I pesi si ridistribuiscono sulle parti che i tuoi dati coprono. Un indicatore di benessere, non un punteggio clinico.",
           "component": {
             "rhr": "Frequenza cardiaca a riposo",
             "hrv": "HRV",
             "sleep": "Sonno",
             "respiratory": "Frequenza respiratoria",
-            "mood": "Stabilità dell’umore"
+            "mood": "Stabilità dell’umore",
+            "load": "Carico di allenamento",
+            "sleepDebt": "Debito di sonno",
+            "temperature": "Temperatura",
+            "spo2": "Ossigeno nel sangue"
           }
         },
         "VITALS_BASELINE": {
@@ -5327,8 +5331,11 @@
         "lastDayAgainst": "Ultimo giorno rispetto a {days, plural, one {# giorno} other {# giorni}}",
         "lastNightAgainst": "Ultima notte rispetto a {days, plural, one {# notte} other {# notti}}",
         "days": "{count, plural, one {# giorno} other {# giorni}}",
-        "nights": "{count, plural, one {# notte} other {# notti}}"
-      }
+        "nights": "{count, plural, one {# notte} other {# notti}}",
+        "daysAgainst": "{count, plural, one {# giorno} other {# giorni}} rispetto a {days, plural, one {# giorno} other {# giorni}}",
+        "nightsAgainst": "{count, plural, one {# notte} other {# notti}} rispetto a {days, plural, one {# notte} other {# notti}}"
+      },
+      "effort": "Sforzo percepito"
     },
     "navScreenTime": "Tempo schermo",
     "screenTime": {

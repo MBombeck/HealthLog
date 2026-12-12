@@ -4815,13 +4815,17 @@
         "READINESS": {
           "title": "Prontidão",
           "description": "Um proxy diário de bem-estar a partir de como seus sinais se situam contra a sua própria base.",
-          "method": "Uma combinação de 0–100 do desvio da FC em repouso, do desvio da VFC, da adequação do sono, da estabilidade da frequência respiratória e da estabilidade do humor, cada um medido contra a sua base pessoal. Os pesos se renormalizam sobre os componentes que seus dados suportam. Um proxy de bem-estar, não uma pontuação de recuperação ou clínica.",
+          "method": "Uma mistura de 0 a 100 da frequência cardíaca em repouso e da VFC da noite, do sono, da frequência respiratória, da estabilidade do humor, da carga de treino da última semana e da dívida de sono, cada uma em relação à sua própria referência. Temperatura e oxigênio no sangue fora da sua faixa habitual tiram pontos. Os pesos se redistribuem entre as partes que seus dados cobrem. Um indicador de bem-estar, não uma pontuação clínica.",
           "component": {
             "rhr": "Frequência cardíaca em repouso",
             "hrv": "VFC",
             "sleep": "Sono",
             "respiratory": "Frequência respiratória",
-            "mood": "Estabilidade do humor"
+            "mood": "Estabilidade do humor",
+            "load": "Carga de treino",
+            "sleepDebt": "Dívida de sono",
+            "temperature": "Temperatura",
+            "spo2": "Oxigênio no sangue"
           }
         },
         "VITALS_BASELINE": {
@@ -5327,8 +5331,11 @@
         "lastDayAgainst": "Último dia em relação a {days, plural, one {# dia} other {# dias}}",
         "lastNightAgainst": "Última noite em relação a {days, plural, one {# noite} other {# noites}}",
         "days": "{count, plural, one {# dia} other {# dias}}",
-        "nights": "{count, plural, one {# noite} other {# noites}}"
-      }
+        "nights": "{count, plural, one {# noite} other {# noites}}",
+        "daysAgainst": "{count, plural, one {# dia} other {# dias}} em relação a {days, plural, one {# dia} other {# dias}}",
+        "nightsAgainst": "{count, plural, one {# noite} other {# noites}} em relação a {days, plural, one {# noite} other {# noites}}"
+      },
+      "effort": "Esforço percebido"
     },
     "navScreenTime": "Tempo de tela",
     "screenTime": {

@@ -4815,13 +4815,17 @@
         "READINESS": {
           "title": "准备度",
           "description": "一个每日健康状态的替代指标，来自你的各项信号相对自身基线的位置。",
-          "method": "0–100 的混合结果，包含静息心率偏离、心率变异性偏离、睡眠充足度、呼吸频率稳定性与心情稳定性，每项都与你的个人基线比较。权重会在数据支撑的分量之间重新归一。这是健康状态的替代指标，不是恢复或临床评分。",
+          "method": "把夜间静息心率和心率变异性、睡眠、呼吸频率、情绪稳定性、上周的训练负荷与睡眠债，各自与你自己的基线对比，合成一个 0–100 的值。体温和血氧超出你的常见范围会扣分。权重会在你的数据覆盖的部分之间重新分配。这是健康状态指标，不是临床评分。",
           "component": {
             "rhr": "静息心率",
             "hrv": "心率变异性",
             "sleep": "睡眠",
             "respiratory": "呼吸频率",
-            "mood": "心情稳定性"
+            "mood": "心情稳定性",
+            "load": "训练负荷",
+            "sleepDebt": "睡眠债",
+            "temperature": "体温",
+            "spo2": "血氧"
           }
         },
         "VITALS_BASELINE": {
@@ -5327,8 +5331,11 @@
         "lastDayAgainst": "最近一天对比 {days, plural, other {#天}}",
         "lastNightAgainst": "昨晚对比 {days, plural, other {#晚}}",
         "days": "{count, plural, other {#天}}",
-        "nights": "{count, plural, other {#晚}}"
-      }
+        "nights": "{count, plural, other {#晚}}",
+        "daysAgainst": "{count, plural, other {#天}}对比 {days, plural, other {#天}}",
+        "nightsAgainst": "{count, plural, other {#晚}}对比 {days, plural, other {#晚}}"
+      },
+      "effort": "运动强度"
     },
     "navScreenTime": "屏幕使用时间",
     "screenTime": {

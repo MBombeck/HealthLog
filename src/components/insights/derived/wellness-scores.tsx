@@ -24,6 +24,7 @@ import { ScoreRingTile, type ScoreRingTileProps } from "./score-ring-tile";
 import type { DerivedBatchRead } from "./use-derived-metric";
 import { scoreOriginLabelKey } from "./band-tokens";
 import { scoreShortLabel } from "@/lib/scores/registry";
+import { scoresWithValue } from "@/lib/scores/shown";
 // Type-only — the compute payloads never drag the server graph into the bundle.
 import type { ReadinessValue } from "@/lib/insights/derived/readiness";
 import type { SleepScoreValue } from "@/lib/insights/derived/sleep-score";
@@ -49,9 +50,9 @@ import type { HealthScoreReport } from "@/lib/analytics/score/types";
  * the rings with it, and a layout that has never seen an id merges it in as
  * hidden. Each ring opens its own page.
  *
- * A readiness that rests on values from before today is not a statement about
- * today: its ring shows the stale face, no number, no band, and its
- * accessible name says "not from today, Last 81 on Nov 24".
+ * A score appears only with a value (`@/lib/scores/shown`): a readiness or
+ * sleep score that is not today's, or a Health score still provisional, has
+ * no tile. The cycle is no score and keeps its dial.
  *
  * Readiness, sleep, stress and strain read from the ONE batched derived
  * request the page owns; the Health score from the analytics payload the page
@@ -280,7 +281,8 @@ export function WellnessScores({
     });
   }
 
-  if (cycle.tile) tiles.push(cycle.tile);
+  const shown: Tile[] = scoresWithValue(tiles);
+  if (cycle.tile) shown.push(cycle.tile);
 
   // A failed shared batch reads as an error, not as "no scores". The Health
   // score comes from another read and still shows beside it.
@@ -294,7 +296,7 @@ export function WellnessScores({
     />
   ) : null;
 
-  if (tiles.length === 0 && !errorRow) return null;
+  if (shown.length === 0 && !errorRow) return null;
 
   return (
     <section
@@ -303,13 +305,13 @@ export function WellnessScores({
       className={cn("space-y-3", className)}
     >
       {errorRow}
-      {tiles.length > 0 ? (
+      {shown.length > 0 ? (
         <div
           data-slot="wellness-scores-grid"
-          data-tile-count={tiles.length}
+          data-tile-count={shown.length}
           className={ROW_CLASS}
         >
-          {tiles.map((tile) => (
+          {shown.map((tile) => (
             <div key={tile.id} className="min-w-0 snap-start">
               <ScoreRingTile {...tile} size="compact" titleAs="h2" />
             </div>
