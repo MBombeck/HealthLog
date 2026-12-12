@@ -14,14 +14,23 @@
  *   - the backup carries the series and the visit's reference both ways;
  *   - the calendar feed, the timeline lane and the doctor report read it;
  *   - a series about to run out with sessions left is reminded once, through
- *     the check-up reminder's claim ledger, and an ended or used-up one never.
+ *     the check-up reminder's claim ledger, and an ended or used-up one never;
+ *   - a series links several conditions (1.51): `episodeIds` replaces the set,
+ *     the deprecated `episodeId` still writes one, an unknown condition writes
+ *     nothing, the list filter, the report and the backup read every link, and
+ *     migration 0690 turns a 1.50 `episode_id` into the first link.
  *
  * Mutation checks (each run, each seen red):
  *   - count CANCELLED as done in `summarizeSessions` → "cancelled sessions use
  *     up nothing" goes red;
  *   - drop `seriesId` from the restore's encounter `createMany` → the round
- *     trip goes red with a session that lost its series.
+ *     trip goes red with a session that lost its series;
+ *   - drop the `ownsLiveEpisodes` check from the PATCH route → "an unknown
+ *     condition writes nothing" goes red with the stranger's id linked.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.ENCRYPTION_KEY ??=
@@ -139,6 +148,7 @@ interface SeriesRow {
   prescriber: { name: string } | null;
   performer: { name: string } | null;
   condition: { id: string; label: string | null } | null;
+  conditions: Array<{ id: string; label: string | null }>;
   firstSessionAt: string | null;
   nextSessionAt: string | null;
   visits?: Array<{
@@ -398,6 +408,299 @@ describe("a treatment series", () => {
     );
     expect(restored.status).toBe(200);
     expect((await json<SeriesRow>(restored)).sessions.done).toBe(1);
+  });
+});
+
+describe("a series with several conditions", () => {
+  async function conditions(...labels: string[]) {
+    const prisma = getPrismaClient();
+    const out: string[] = [];
+    for (const [i, label] of labels.entries()) {
+      const row = await prisma.illnessEpisode.create({
+        data: {
+          userId: OWNER_ID,
+          label,
+          type: "CHRONIC",
+          onsetAt: daysFromNow(-60 + i),
+        },
+      });
+      out.push(row.id);
+    }
+    return out;
+  }
+
+  async function patch(id: string, body: Record<string, unknown>) {
+    return patchSeries(
+      request("PATCH", `/api/treatment-series/${id}`, body),
+      params(id),
+    );
+  }
+
+  async function listFor(episodeId: string) {
+    const list = await json<{ series: SeriesRow[] }>(
+      await listSeries(
+        request("GET", `/api/treatment-series?episodeId=${episodeId}`),
+      ),
+    );
+    return list.series.map((row) => row.id);
+  }
+
+  it("links every condition it names, in order, and replaces the set on an edit", async () => {
+    const [knee, back, hip] = await conditions("Knee", "Back", "Hip");
+    const series = await startSeries({
+      title: "Physiotherapy",
+      startsOn: dayKey(daysFromNow(-10)),
+      episodeIds: [back, knee],
+    });
+    expect(series.conditions.map((c) => [c.id, c.label])).toEqual([
+      [back, "Back"],
+      [knee, "Knee"],
+    ]);
+    // The deprecated single field reads as the first of them.
+    expect(series.condition).toMatchObject({ id: back, label: "Back" });
+    expect(await listFor(knee)).toEqual([series.id]);
+
+    const res = await patch(series.id, { episodeIds: [hip, knee] });
+    expect(res.status).toBe(200);
+    const edited = await json<SeriesRow>(res);
+    expect(edited.conditions.map((c) => c.id).sort()).toEqual(
+      [hip, knee].sort(),
+    );
+    expect(await listFor(back)).toEqual([]);
+    expect(await listFor(hip)).toEqual([series.id]);
+
+    // The column the previous release read is left alone.
+    const raw = await getPrismaClient().treatmentSeries.findUniqueOrThrow({
+      where: { id: series.id },
+    });
+    expect(raw.episodeId).toBeNull();
+
+    // An edit that names no conditions leaves them; an empty set clears them.
+    await patch(series.id, { note: "mornings" });
+    expect((await readSeries(series.id)).body?.conditions).toHaveLength(2);
+    const cleared = await json<SeriesRow>(
+      await patch(series.id, { episodeIds: [] }),
+    );
+    expect(cleared.conditions).toEqual([]);
+    expect(cleared.condition).toBeNull();
+  });
+
+  it("still takes the deprecated single condition as the first, and refuses both at once", async () => {
+    const [knee, back] = await conditions("Knee", "Back");
+    const series = await startSeries({
+      title: "Injections",
+      startsOn: dayKey(daysFromNow(-10)),
+      episodeId: knee,
+    });
+    expect(series.conditions.map((c) => c.id)).toEqual([knee]);
+
+    const swapped = await json<SeriesRow>(
+      await patch(series.id, { episodeId: back }),
+    );
+    expect(swapped.conditions.map((c) => c.id)).toEqual([back]);
+    const none = await json<SeriesRow>(
+      await patch(series.id, { episodeId: null }),
+    );
+    expect(none.conditions).toEqual([]);
+
+    // An older client knows the first condition only: it replaces that one
+    // and leaves what was linked besides, and sending back what it read
+    // changes nothing.
+    const [hip] = await conditions("Hip");
+    await patch(series.id, { episodeIds: [knee, back] });
+    const same = await json<SeriesRow>(
+      await patch(series.id, { episodeId: knee, title: "Injections" }),
+    );
+    expect(same.conditions.map((c) => c.id)).toEqual([knee, back]);
+    const replaced = await json<SeriesRow>(
+      await patch(series.id, { episodeId: hip }),
+    );
+    expect(replaced.conditions.map((c) => c.id)).toEqual([hip, back]);
+    expect(replaced.condition?.id).toBe(hip);
+    const dropped = await json<SeriesRow>(
+      await patch(series.id, { episodeId: null }),
+    );
+    expect(dropped.conditions.map((c) => c.id)).toEqual([back]);
+
+    const both = await patch(series.id, {
+      episodeId: knee,
+      episodeIds: [back],
+    });
+    expect(both.status).toBe(422);
+  });
+
+  it("writes nothing when one condition is unknown, foreign or in the trash", async () => {
+    const prisma = getPrismaClient();
+    const [knee, trashed] = await conditions("Knee", "Old");
+    await prisma.illnessEpisode.update({
+      where: { id: trashed },
+      data: { deletedAt: new Date() },
+    });
+    const foreign = await prisma.illnessEpisode.create({
+      data: {
+        userId: STRANGER_ID,
+        label: "Not yours",
+        type: "CHRONIC",
+        onsetAt: daysFromNow(-5),
+      },
+    });
+    const series = await startSeries({
+      title: "Physiotherapy",
+      startsOn: dayKey(daysFromNow(-10)),
+      episodeIds: [knee],
+    });
+    for (const bad of [foreign.id, trashed, "missing"]) {
+      const res = await patch(series.id, { episodeIds: [knee, bad] });
+      expect(res.status, bad).toBe(404);
+    }
+    const created = await createSeries(
+      request("POST", "/api/treatment-series", {
+        title: "Refused",
+        startsOn: dayKey(daysFromNow(-1)),
+        episodeIds: [foreign.id],
+      }),
+    );
+    expect(created.status).toBe(404);
+    expect(
+      await prisma.treatmentSeriesConditionLink.findMany({
+        select: { seriesId: true, episodeId: true },
+      }),
+    ).toEqual([{ seriesId: series.id, episodeId: knee }]);
+    expect(await prisma.treatmentSeries.count()).toBe(1);
+  });
+
+  it("drops a condition sent to the trash from what it shows, and keeps the link", async () => {
+    const prisma = getPrismaClient();
+    const [knee, back] = await conditions("Knee", "Back");
+    const series = await startSeries({
+      title: "Physiotherapy",
+      startsOn: dayKey(daysFromNow(-10)),
+      episodeIds: [knee, back],
+    });
+    await prisma.illnessEpisode.update({
+      where: { id: back },
+      data: { deletedAt: new Date() },
+    });
+    expect(
+      (await readSeries(series.id)).body?.conditions.map((c) => c.id),
+    ).toEqual([knee]);
+    expect(
+      await prisma.treatmentSeriesConditionLink.count({
+        where: { seriesId: series.id },
+      }),
+    ).toBe(2);
+    // Gone for good, the link goes with it.
+    await prisma.illnessEpisode.delete({ where: { id: back } });
+    expect(
+      await prisma.treatmentSeriesConditionLink.count({
+        where: { seriesId: series.id },
+      }),
+    ).toBe(1);
+  });
+
+  it("names every condition in the doctor report", async () => {
+    const [knee, back] = await conditions("Knee", "Back");
+    await startSeries({
+      title: "Physiotherapy",
+      startsOn: dayKey(daysFromNow(-10)),
+      validUntil: dayKey(daysFromNow(20)),
+      episodeIds: [knee, back],
+    });
+    const rows = await loadTreatmentSeriesReport(
+      OWNER_ID,
+      daysFromNow(-30),
+      daysFromNow(0),
+      "Europe/Berlin",
+    );
+    expect(rows?.[0]?.conditionLabels).toEqual(["Knee", "Back"]);
+  });
+
+  it("carries its links through a backup, and reads a 1.50 file's one condition", async () => {
+    const prisma = getPrismaClient();
+    const [knee, back] = await conditions("Knee", "Back");
+    const series = await startSeries({
+      title: "Physiotherapy",
+      startsOn: dayKey(daysFromNow(-10)),
+      episodeIds: [knee, back],
+    });
+    const linked = async () =>
+      (
+        await prisma.treatmentSeriesConditionLink.findMany({
+          where: { seriesId: series.id },
+          orderBy: { createdAt: "asc" },
+        })
+      ).map((row) => row.episodeId);
+
+    for (const purpose of ["disaster-recovery", "portable-export"] as const) {
+      const section = await buildVisitsBackupSection(prisma, OWNER_ID, {
+        purpose,
+      });
+      expect(section.treatmentSeriesConditionLinks).toHaveLength(2);
+      expect(section.treatmentSeries[0]).not.toHaveProperty("episodeId");
+      const parsed = backupPayloadSchema.parse({
+        exportedAt: new Date().toISOString(),
+        userId: OWNER_ID,
+        ...JSON.parse(JSON.stringify(section)),
+      });
+      await prisma.$transaction((tx) =>
+        restoreVisitsData(tx, OWNER_ID, parsed, []),
+      );
+      expect(await linked(), purpose).toEqual([knee, back]);
+    }
+
+    // A file written by 1.50: no link rows, the condition on the series.
+    const section = await buildVisitsBackupSection(prisma, OWNER_ID, {
+      purpose: "disaster-recovery",
+    });
+    const legacy = backupPayloadSchema.parse({
+      exportedAt: new Date().toISOString(),
+      userId: OWNER_ID,
+      ...JSON.parse(JSON.stringify(section)),
+      treatmentSeries: section.treatmentSeries.map((entry) => ({
+        ...entry,
+        episodeId: back,
+      })),
+      treatmentSeriesConditionLinks: undefined,
+    });
+    await prisma.$transaction((tx) =>
+      restoreVisitsData(tx, OWNER_ID, legacy, []),
+    );
+    expect(await linked()).toEqual([back]);
+  });
+
+  it("migration 0690 turns a 1.50 condition into the series' first link, once", async () => {
+    const prisma = getPrismaClient();
+    const [knee] = await conditions("Knee");
+    const old = await prisma.treatmentSeries.create({
+      data: {
+        userId: OWNER_ID,
+        titleEncrypted: encryptToBytes("From 1.50"),
+        startsOn: new Date("2026-11-01T00:00:00.000Z"),
+        episodeId: knee,
+      },
+    });
+    const sql = readFileSync(
+      join(
+        process.cwd(),
+        "prisma/migrations/0690_treatment_series_condition_links/migration.sql",
+      ),
+      "utf8",
+    );
+    // Rerunnable: the second run finds the pair and adds nothing.
+    await prisma.$executeRawUnsafe(sql);
+    await prisma.$executeRawUnsafe(sql);
+    const links = await prisma.treatmentSeriesConditionLink.findMany();
+    expect(links).toEqual([
+      expect.objectContaining({
+        seriesId: old.id,
+        episodeId: knee,
+        userId: OWNER_ID,
+        createdAt: old.createdAt,
+      }),
+    ]);
+    expect(
+      (await readSeries(old.id)).body?.conditions.map((c) => c.id),
+    ).toEqual([knee]);
   });
 });
 

@@ -42,6 +42,7 @@ vi.mock("@/lib/db", () => ({
     // still answer for.
     practitioner: { findMany: vi.fn().mockResolvedValue([]) },
     treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
+    treatmentSeriesConditionLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     encounterDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterLabLink: { findMany: vi.fn().mockResolvedValue([]) },

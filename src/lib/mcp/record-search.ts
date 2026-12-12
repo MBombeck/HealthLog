@@ -3,11 +3,9 @@
  * included), conditions, documents and vaccinations (v1.39.3, Discussion
  * #1025).
  *
- * ChatGPT in its default mode can call only `search` and `fetch`. Before this
- * module those two covered metric domains, medications and lab analytes, so a
- * question like "when was my left knee operation" or "what did the discharge
- * letter say" had nothing to land on: the visit history lived behind
- * `get_visits`, which that mode never calls.
+ * ChatGPT in its default mode calls only `search` and `fetch`, so the visit
+ * history behind `get_visits` was out of its reach ("when was my left knee
+ * operation") until this module.
  *
  * Matching. Visit reasons, outcomes and body sites are ciphertext at rest, and
  * so are condition sites and notes, so matching cannot run in SQL. It runs
@@ -75,6 +73,7 @@ import {
   type SearchCandidate,
 } from "@/lib/search/match";
 import { visitPath } from "@/lib/encounters/visit-links";
+import { conditionSeries } from "./condition-series";
 import {
   enumWords,
   ENCOUNTER_KIND_ALIASES,
@@ -187,11 +186,7 @@ export function recordUrl(
   }
 }
 
-/**
- * Record kinds sort after every older search kind on a tie. The older kinds
- * use their assembly position (at most a few thousand), so the base sits far
- * above it.
- */
+/** Record kinds sort after every older kind on a tie (assembly position). */
 const KIND_ORDER_BASE = 1_000_000;
 const KIND_ORDER: Record<RecordKind, number> = {
   visit: KIND_ORDER_BASE,
@@ -1049,11 +1044,12 @@ async function fetchCondition(
     sourceKind: "conditionEpisode" as const,
     sourceId: rid,
   };
-  const [visits, documents] = await Promise.all([
+  const [visits, documents, series] = await Promise.all([
     listTargets(prisma, { ...source, targetKind: "encounter" }),
     kinds.has("document")
       ? listTargets(prisma, { ...source, targetKind: "document" })
       : Promise.resolve([]),
+    conditionSeries(userId, rid),
   ]);
   const { links, linksTruncated } = boundLinks([
     ...(await linksFor(userId, "encounter", visits)),
@@ -1072,6 +1068,7 @@ async function fetchCondition(
     bodySite
       ? `Body site: ${fenceUserText(bodySite)}${row.laterality ? `, side ${row.laterality}` : ""}.`
       : null,
+    series.sentence,
     linksSentence(links),
   ].filter((s): s is string => s !== null);
 
@@ -1093,6 +1090,7 @@ async function fetchCondition(
       resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
       bodySite: fenced(bodySite),
       laterality: row.laterality,
+      treatmentSeries: series.items,
       links,
       linksTruncated,
     },

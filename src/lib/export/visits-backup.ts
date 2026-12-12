@@ -52,8 +52,10 @@ import {
   TREATMENT_SERIES_BACKUP_SELECT,
   restoreTreatmentSeries,
   toTreatmentSeriesBackupEntry,
+  buildTreatmentSeriesConditionLinks,
   type RestoredTreatmentSeries,
   type TreatmentSeriesBackupEntry,
+  type TreatmentSeriesConditionLinkBackupEntry,
 } from "@/lib/export/treatment-series-backup";
 import { restoreEncounterLinks } from "@/lib/export/visit-links-restore";
 import {
@@ -135,6 +137,7 @@ export interface EncounterLinkBackupEntry {
 export interface VisitsBackupSection {
   practitioners: PractitionerBackupEntry[];
   treatmentSeries: TreatmentSeriesBackupEntry[];
+  treatmentSeriesConditionLinks: TreatmentSeriesConditionLinkBackupEntry[];
   encounters: EncounterBackupEntry[];
   encounterDocumentLinks: EncounterLinkBackupEntry[];
   encounterLabLinks: EncounterLinkBackupEntry[];
@@ -219,6 +222,7 @@ export async function buildVisitsBackupSection(
     PrismaClient,
     | "practitioner"
     | "treatmentSeries"
+    | "treatmentSeriesConditionLink"
     | "encounter"
     | "encounterDocumentLink"
     | "encounterLabLink"
@@ -284,6 +288,11 @@ export async function buildVisitsBackupSection(
   ]);
 
   const exportedSeries = new Set(seriesRows.map((row) => row.id));
+  const seriesConditionLinks = await buildTreatmentSeriesConditionLinks(
+    prisma,
+    userId,
+    exportedSeries,
+  );
 
   return {
     practitioners: practitionerRows.map((row) => ({
@@ -336,6 +345,7 @@ export async function buildVisitsBackupSection(
     treatmentSeries: seriesRows.map((row) =>
       toTreatmentSeriesBackupEntry(row, disasterRecovery),
     ),
+    treatmentSeriesConditionLinks: seriesConditionLinks,
     encounters: encounterRows.map((row) => ({
       id: row.id,
       occurredAt: row.occurredAt.toISOString(),
@@ -400,10 +410,12 @@ export function countVisitsBackupSection(
     practitioners: section.practitioners.length,
     treatmentSeries: section.treatmentSeries.length,
     encounters: section.encounters.length,
+    // A series is visits, so its condition links count with theirs.
     encounterLinks:
       section.encounterDocumentLinks.length +
       section.encounterLabLinks.length +
-      section.encounterConditionLinks.length,
+      section.encounterConditionLinks.length +
+      section.treatmentSeriesConditionLinks.length,
   };
 }
 
@@ -427,6 +439,8 @@ export interface VisitsRestoreInput {
   practitioners: RestoredPractitioner[];
   /** Absent in a file written before the series existed. */
   treatmentSeries?: RestoredTreatmentSeries[];
+  /** Absent in a file written before 1.51. */
+  treatmentSeriesConditionLinks?: TreatmentSeriesConditionLinkBackupEntry[];
   encounters: RestoredEncounter[];
   encounterDocumentLinks: EncounterLinkBackupEntry[];
   encounterLabLinks: EncounterLinkBackupEntry[];
@@ -528,7 +542,12 @@ export async function restoreVisitsData(
     (await tx.encounterLabLink.deleteMany({ where: { userId: ownerId } }))
       .count +
     (await tx.encounterConditionLink.deleteMany({ where: { userId: ownerId } }))
-      .count;
+      .count +
+    (
+      await tx.treatmentSeriesConditionLink.deleteMany({
+        where: { userId: ownerId },
+      })
+    ).count;
   const clearedEncounters = await tx.encounter.deleteMany({
     where: { userId: ownerId },
   });
@@ -606,6 +625,7 @@ export async function restoreVisitsData(
     tx,
     ownerId,
     payload.treatmentSeries ?? [],
+    payload.treatmentSeriesConditionLinks ?? [],
     restoredPractitioners,
     skips,
     unopened,

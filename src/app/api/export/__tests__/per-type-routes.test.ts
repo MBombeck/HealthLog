@@ -50,6 +50,7 @@ vi.mock("@/lib/db", () => ({
     // still answer for.
     practitioner: { findMany: vi.fn().mockResolvedValue([]) },
     treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
+    treatmentSeriesConditionLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     encounterDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterLabLink: { findMany: vi.fn().mockResolvedValue([]) },
@@ -181,6 +182,7 @@ beforeEach(() => {
   vi.mocked(prisma.healthScoreRecord.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.practitioner.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.treatmentSeries.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.treatmentSeriesConditionLink.findMany).mockResolvedValue([]);
   vi.mocked(prisma.encounter.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.encounterDocumentLink.findMany).mockResolvedValue(
     [] as never,

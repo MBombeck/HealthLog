@@ -18,7 +18,7 @@ const row = {
   lastSessionAt: "2026-10-20T08:00:00.000Z",
   prescriberName: null,
   performerName: null,
-  conditionLabel: null,
+  conditionLabels: [],
 };
 
 describe("seriesSessionsCell", () => {

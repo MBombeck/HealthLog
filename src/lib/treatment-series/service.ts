@@ -7,6 +7,8 @@
  */
 import type { Prisma } from "@/generated/prisma/client";
 
+import { listTargetsBySource, replaceTargets } from "@/lib/links";
+import type { LinkedTarget } from "@/lib/links/link-service";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 
@@ -24,10 +26,83 @@ type Db = Prisma.TransactionClient;
 export const TREATMENT_SERIES_INCLUDE = {
   prescriber: true,
   performer: true,
-  episode: {
-    select: { id: true, label: true, onsetAt: true, deletedAt: true },
-  },
 } as const satisfies Prisma.TreatmentSeriesInclude;
+
+/**
+ * The live conditions of each series, in link order, read through the link
+ * service like a visit's: one grouped read for the whole page.
+ */
+export async function loadSeriesConditions(
+  db: Db,
+  userId: string,
+  seriesIds: readonly string[],
+): Promise<Map<string, LinkedTarget[]>> {
+  return listTargetsBySource(db, {
+    userId,
+    sourceKind: "treatmentSeries",
+    sourceIds: [...seriesIds],
+    targetKind: "conditionEpisode",
+  });
+}
+
+/**
+ * Whether every id names a live condition of the caller. A series write that
+ * names one that does not is refused whole, before anything is written, as
+ * naming an unknown condition always has been on a series.
+ */
+export async function ownsLiveEpisodes(
+  db: Db,
+  userId: string,
+  episodeIds: readonly string[],
+): Promise<boolean> {
+  if (episodeIds.length === 0) return true;
+  const unique = [...new Set(episodeIds)];
+  const owned = await db.illnessEpisode.count({
+    where: { id: { in: unique }, userId, deletedAt: null },
+  });
+  return owned === unique.length;
+}
+
+/**
+ * The set an edit through the deprecated single `episodeId` stands for. A
+ * client that knows one condition per series sees the first (`condition` on
+ * the read), so the field replaces that one and leaves the rest: sending back
+ * the condition it read changes nothing, null drops only the first, and a
+ * series edited on the iPhone keeps what the web linked besides.
+ */
+export async function legacyEpisodeIds(
+  db: Db,
+  userId: string,
+  seriesId: string,
+  episodeId: string | null,
+): Promise<string[]> {
+  const current =
+    (await loadSeriesConditions(db, userId, [seriesId]))
+      .get(seriesId)
+      ?.map((target) => target.id) ?? [];
+  const rest = current.slice(1).filter((id) => id !== episodeId);
+  return episodeId === null ? rest : [episodeId, ...rest];
+}
+
+/**
+ * Make the series' conditions exactly `episodeIds`, through the link service
+ * that replaces a visit's: the same cap and the same ownership narrowing. A
+ * link to a condition in the trash stays, since no reader shows it.
+ */
+export async function replaceSeriesConditions(
+  db: Db,
+  userId: string,
+  seriesId: string,
+  episodeIds: string[],
+): Promise<void> {
+  await replaceTargets(db, {
+    userId,
+    sourceKind: "treatmentSeries",
+    sourceId: seriesId,
+    targetKind: "conditionEpisode",
+    targetIds: episodeIds,
+  });
+}
 
 /** The live sessions of each series, grouped by series id. */
 export async function loadSeriesSessions(
@@ -58,18 +133,19 @@ export async function toTreatmentSeriesDTOs(
   context: { timezone: string; illnessVisible: boolean; now?: Date },
 ): Promise<TreatmentSeriesDTO[]> {
   const now = context.now ?? new Date();
-  const sessions = await loadSeriesSessions(
-    db,
-    userId,
-    rows.map((row) => row.id),
-  );
+  const ids = rows.map((row) => row.id);
+  const [sessions, conditions] = await Promise.all([
+    loadSeriesSessions(db, userId, ids),
+    loadSeriesConditions(db, userId, ids),
+  ]);
   const today = userDayKey(now, context.timezone);
   return rows.map((row) =>
-    toTreatmentSeriesDTO(row, sessions.get(row.id) ?? [], {
-      now,
-      today,
-      illnessVisible: context.illnessVisible,
-    }),
+    toTreatmentSeriesDTO(
+      row,
+      sessions.get(row.id) ?? [],
+      conditions.get(row.id) ?? [],
+      { now, today, illnessVisible: context.illnessVisible },
+    ),
   );
 }
 
@@ -165,20 +241,6 @@ export async function seriesRelationUpdate(
   if (seriesId === null) return { disconnect: true };
   const series = await resolveOwnedSeries(db, userId, seriesId);
   return series ? { connect: { id: series.id } } : "unknown-series";
-}
-
-/** A live condition episode the caller owns, or undefined. */
-export async function resolveOwnedEpisode(
-  db: Db,
-  userId: string,
-  episodeId: string,
-): Promise<{ id: string } | undefined> {
-  const row = await db.illnessEpisode.findUnique({
-    where: { id: episodeId },
-    select: { id: true, userId: true, deletedAt: true },
-  });
-  if (!row || row.userId !== userId || row.deletedAt !== null) return undefined;
-  return { id: row.id };
 }
 
 /** A `YYYY-MM-DD` key as the `@db.Date` value Prisma writes. */

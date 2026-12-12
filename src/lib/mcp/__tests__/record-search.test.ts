@@ -119,6 +119,8 @@ vi.mock("@/lib/db", () => ({
     inboundDocument: table("inboundDocument"),
     documentContentIndex: table("documentContentIndex"),
     vaccinationRecord: table("vaccinationRecord"),
+    // A condition's treatment series (`condition-series.ts`, its own test).
+    treatmentSeries: { findMany: vi.fn(async () => []) },
   },
 }));
 

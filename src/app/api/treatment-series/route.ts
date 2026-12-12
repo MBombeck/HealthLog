@@ -29,6 +29,7 @@ import {
 } from "@/lib/encounters/service";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
 import {
+  requestedEpisodeIds,
   treatmentSeriesCreateSchema,
   treatmentSeriesListQuerySchema,
 } from "@/lib/validations/treatment-series";
@@ -36,7 +37,8 @@ import {
   TREATMENT_SERIES_INCLUDE,
   dayToDate,
   orderSeries,
-  resolveOwnedEpisode,
+  ownsLiveEpisodes,
+  replaceSeriesConditions,
   toTreatmentSeriesDTOs,
 } from "@/lib/treatment-series/service";
 
@@ -60,7 +62,9 @@ export const GET = apiHandler(async (request: NextRequest) => {
     where: {
       userId: user.id,
       deletedAt: null,
-      ...(parsed.data.episodeId ? { episodeId: parsed.data.episodeId } : {}),
+      ...(parsed.data.episodeId
+        ? { conditionLinks: { some: { episodeId: parsed.data.episodeId } } }
+        : {}),
     },
     orderBy: [{ startsOn: "desc" }, { id: "asc" }],
     take: MAX_SERIES,
@@ -97,6 +101,7 @@ async function postSeries(request: NextRequest): Promise<Response> {
   });
   if (!parsed.ok) return parsed.error;
   const entry = parsed.data;
+  const episodeIds = requestedEpisodeIds(entry) ?? [];
 
   const created = await prisma.$transaction(async (tx) => {
     for (const practitionerId of [entry.prescriberId, entry.performerId]) {
@@ -107,14 +112,11 @@ async function postSeries(request: NextRequest): Promise<Response> {
         return "unknown-practitioner" as const;
       }
     }
-    if (
-      entry.episodeId &&
-      !(await resolveOwnedEpisode(tx, user.id, entry.episodeId))
-    ) {
+    if (!(await ownsLiveEpisodes(tx, user.id, episodeIds))) {
       return "unknown-episode" as const;
     }
     // Field-by-field — never spread the parsed object whole.
-    return tx.treatmentSeries.create({
+    const row = await tx.treatmentSeries.create({
       data: {
         userId: user.id,
         titleEncrypted: encryptToBytes(entry.title),
@@ -124,13 +126,14 @@ async function postSeries(request: NextRequest): Promise<Response> {
         validUntil: entry.validUntil ? dayToDate(entry.validUntil) : null,
         prescriberId: entry.prescriberId ?? null,
         performerId: entry.performerId ?? null,
-        episodeId: entry.episodeId ?? null,
         noteEncrypted: entry.note?.trim()
           ? encryptToBytes(entry.note.trim())
           : null,
       },
       include: TREATMENT_SERIES_INCLUDE,
     });
+    await replaceSeriesConditions(tx, user.id, row.id, episodeIds);
+    return row;
   });
 
   if (created === "unknown-practitioner") {
@@ -147,7 +150,11 @@ async function postSeries(request: NextRequest): Promise<Response> {
   await auditLog("treatment-series.create", {
     userId: user.id,
     ipAddress: getClientIp(request),
-    details: { seriesId: created.id, plannedSessions: created.plannedSessions },
+    details: {
+      seriesId: created.id,
+      plannedSessions: created.plannedSessions,
+      conditions: episodeIds.length,
+    },
   });
   invalidateUserHealthContext(user.id);
   annotate({

@@ -44369,7 +44369,19 @@ components:
               minLength: 1
               maxLength: 40
             - type: "null"
+        episodeIds:
+          description: The conditions the series treats, replacing the whole set; an empty array unlinks every one. Up to 100, the
+            cap a visit's `episodeIds` has.
+          maxItems: 100
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
         episodeId:
+          deprecated: true
+          description: "Deprecated since 1.51, removed in 1.52: one condition, read as `episodeIds` of that one id (null: none).
+            Send `episodeIds`."
           anyOf:
             - type: string
               minLength: 1
@@ -44387,9 +44399,10 @@ components:
       description: "Start a treatment series: a course of several visits such as a physiotherapy prescription. `title` and
         `startsOn` are required; `title` and `note` are encrypted at rest. `plannedSessions` is the count the
         prescription covers (null: open-ended), `validUntil` its last valid day. `prescriberId` and `performerId` name
-        two entries of the caller's address book (who ordered it, who gives it), `episodeId` the condition it treats. An
-        id naming nothing the caller owns is a 404. The sessions are visits filed with this series' id (`seriesId` on
-        `POST /api/encounters`)."
+        two entries of the caller's address book (who ordered it, who gives it), `episodeIds` the conditions it treats
+        (the deprecated `episodeId` still names one; sending both is a 422). An id naming nothing the caller owns, or a
+        condition in the trash, is a 404 and nothing is written. The sessions are visits filed with this series' id
+        (`seriesId` on `POST /api/encounters`)."
     UpdateTreatmentSeriesRequest:
       type: object
       properties:
@@ -44443,7 +44456,19 @@ components:
               minLength: 1
               maxLength: 40
             - type: "null"
+        episodeIds:
+          description: The conditions the series treats, replacing the whole set; an empty array unlinks every one. Up to 100, the
+            cap a visit's `episodeIds` has.
+          maxItems: 100
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
         episodeId:
+          deprecated: true
+          description: "Deprecated since 1.51, removed in 1.52: one condition, read as `episodeIds` of that one id (null: none).
+            Send `episodeIds`."
           anyOf:
             - type: string
               minLength: 1
@@ -44456,7 +44481,8 @@ components:
             - type: "null"
       additionalProperties: false
       description: Partial edit; an omitted key is left alone, an explicit null clears it, and a body naming nothing is a 422.
-        `endedOn` ends the series on that day (completed, whatever the count says); null reopens it.
+        `endedOn` ends the series on that day (completed, whatever the count says); null reopens it. `episodeIds`
+        replaces the condition set, the way a visit's does.
     CreateCustomVaccineRequest:
       type: object
       properties:
@@ -54362,6 +54388,7 @@ components:
               - insights.score-activity-parts
               - insights.readiness-night-parts
               - dashboard.hero-rings
+              - care.treatment-series-conditions
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -54664,7 +54691,10 @@ components:
             three. GET /api/daily/morning heroRings carries chosen, shown (the chosen rings with a value today, in
             order) and choices (the rings a picker offers: those with a value and the chosen ones); scores adds recovery
             (the device's own score of today) and medications (today's doses, line is the tally). Draw shown and offer
-            choices as given."
+            choices as given. `care.treatment-series-conditions`: A treatment series links any number of conditions:
+            POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live
+            condition of the caller or a 404), and every series read carries conditions[] in link order. The single
+            episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52."
       required:
         - version
         - buildSha
@@ -60667,6 +60697,26 @@ components:
               - createdAt
               - updatedAt
             additionalProperties: {}
+        treatmentSeriesConditionLinks:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              seriesId:
+                type: string
+                minLength: 1
+              targetId:
+                type: string
+                minLength: 1
+              createdAt:
+                type: string
+                minLength: 1
+            required:
+              - seriesId
+              - targetId
+              - createdAt
+            additionalProperties: {}
         encounters:
           default: []
           type: array
@@ -62602,6 +62652,7 @@ components:
         - onboardingRecord
         - practitioners
         - treatmentSeries
+        - treatmentSeriesConditionLinks
         - encounters
         - encounterDocumentLinks
         - encounterLabLinks
@@ -100938,12 +100989,18 @@ components:
           anyOf:
             - $ref: "#/components/schemas/Practitioner"
             - type: "null"
+        conditions:
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterLinkedTarget"
+          description: "The conditions it treats, in the order they were linked (1.51). Each is `redacted: true` with no label
+            when the caller's grant does not cover the illness section. A condition in the trash is left out."
         condition:
           anyOf:
             - $ref: "#/components/schemas/EncounterLinkedTarget"
             - type: "null"
-          description: "The condition it treats. `redacted: true` with no label when the caller's grant does not cover the illness
-            section."
+          deprecated: true
+          description: "Deprecated since 1.51, removed in 1.52: the first of `conditions`, or null."
         note:
           type:
             - string
@@ -100972,6 +101029,7 @@ components:
         - nextSessionAt
         - prescriber
         - performer
+        - conditions
         - condition
         - note
         - createdAt

@@ -322,8 +322,12 @@ export function VisitsSection({
               value={row.performerName ?? "—"}
             />
             <StatRow
-              label={t("treatmentSeries.condition")}
-              value={row.conditionLabel ?? "—"}
+              label={t("doctorReport.visitsColConditions")}
+              value={
+                row.conditionLabels.length > 0
+                  ? row.conditionLabels.join(", ")
+                  : "—"
+              }
             />
           </div>
         ))}

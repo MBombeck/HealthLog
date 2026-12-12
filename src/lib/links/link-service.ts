@@ -4,10 +4,7 @@
  */
 import type { Prisma } from "@/generated/prisma/client";
 
-/**
- * The document bulk route's own cap. A link call is a filing action, not an
- * import, so naming more ids than this is a client defect.
- */
+/** A link call files, it does not import: more ids is a client defect. */
 export const MAX_TARGETS_PER_CALL = 100;
 
 /** The record a link hangs off. */
@@ -19,7 +16,8 @@ export type LinkSourceKind =
   | "medication"
   | "labResult"
   // Imaging: outside the relation matrix, read from the exam only.
-  | "imagingExam";
+  | "imagingExam"
+  | "treatmentSeries";
 
 /** The record a link points at. */
 export type LinkTargetKind =
@@ -67,11 +65,9 @@ export interface LinkedTarget {
 }
 
 /**
- * Prisma's generated delegates are structurally compatible with the narrow
- * shapes below, but each model's argument types are nominally distinct, so a
- * table keyed by link kind cannot be written without one narrowing per
- * accessor. The casts are confined to {@link LINK_TABLES} and every call in
- * this file goes through it.
+ * Prisma's delegates fit the narrow shapes below structurally, but each
+ * model's argument types are nominally distinct; the casts are confined to
+ * {@link LINK_TABLES}, and every call in this file goes through it.
  */
 interface LinkRowDelegate {
   createMany(args: {
@@ -84,7 +80,7 @@ interface LinkRowDelegate {
   findMany(args: {
     where: Record<string, unknown>;
     select: Record<string, boolean | Record<string, unknown>>;
-    orderBy?: Record<string, unknown>;
+    orderBy?: Record<string, unknown> | Array<Record<string, unknown>>;
   }): Promise<Array<Record<string, unknown>>>;
 }
 
@@ -118,14 +114,9 @@ interface LinkTableSpec {
 }
 
 /**
- * The one narrowing point.
- *
- * Prisma generates a distinct argument type per model, so a table keyed by
- * link kind cannot hold them without erasing the difference. Going through
- * `unknown` here rather than at each accessor keeps the unsafety countable:
- * every delegate in this file is narrowed by this function and nowhere else,
- * and the column names it is narrowed FOR are declared beside it in
- * {@link LINK_TABLES}.
+ * The one narrowing point: every delegate in this file is narrowed here and
+ * nowhere else, so the unsafety stays countable, and the columns it is
+ * narrowed FOR are declared beside it in {@link LINK_TABLES}.
  */
 function narrow<T>(delegate: unknown): T {
   return delegate as T;
@@ -192,6 +183,11 @@ const SOURCES: Record<
     delegate: (tx) => narrow<OwnedRowDelegate>(tx.imagingExam),
     relationField: "exam",
     softDeletes: false,
+  },
+  treatmentSeries: {
+    delegate: (tx) => narrow<OwnedRowDelegate>(tx.treatmentSeries),
+    relationField: "series",
+    softDeletes: true,
   },
 };
 
@@ -443,6 +439,13 @@ const LINK_TABLES: Partial<
     targetColumn: "documentId",
     target: DOCUMENT_ENDPOINT,
   },
+  // 1.51 — a treatment series' conditions, outside the matrix like imaging.
+  "treatmentSeries:conditionEpisode": {
+    delegate: (tx) => narrow<LinkRowDelegate>(tx.treatmentSeriesConditionLink),
+    sourceColumn: "seriesId",
+    targetColumn: "episodeId",
+    target: CONDITION_ENDPOINT,
+  },
 };
 
 function tableFor(
@@ -657,7 +660,7 @@ export async function listTargets(
       [spec.sourceColumn]: request.sourceId,
     },
     select: { [spec.targetColumn]: true },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   const targetIds = links.map((link) => String(link[spec.targetColumn]));
   if (targetIds.length === 0) return [];
@@ -675,8 +678,8 @@ export async function listTargets(
   });
   const byId = new Map(rows.map((row) => [String(row.id), row]));
 
-  // Ordered by the link's own creation, so the list reads in the order the
-  // person filed things rather than in whatever order the id lookup returned.
+  // In the order the person filed things (the id breaks a tie between links
+  // one write made), not in whatever order the id lookup returned.
   return targetIds.flatMap((id) => {
     const row = byId.get(id);
     if (!row) return [];
@@ -691,12 +694,9 @@ export async function listTargets(
  * documents costs two round trips rather than two per row. Sources with no
  * links are absent from the map rather than present with an empty array.
  *
- * `includeDeletedTargets` exists for one caller and is off by default. The
- * document vault has always rendered a condition chip through a relation join
- * with no tombstone filter, so a document filed against a condition the person
- * later deleted still shows it. Whether that is right is a product question
- * this refactor does not answer; changing it silently while moving the query
- * would be the wrong place to answer it.
+ * `includeDeletedTargets` (off by default) is for the document vault, which
+ * has always shown a condition chip for a condition later deleted; whether
+ * that is right is a product question this read does not answer.
  */
 export async function listTargetsBySource(
   tx: Prisma.TransactionClient,
@@ -719,7 +719,7 @@ export async function listTargetsBySource(
       [spec.sourceColumn]: { in: sourceIds },
     },
     select: { [spec.sourceColumn]: true, [spec.targetColumn]: true },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   if (links.length === 0) return map;
 
