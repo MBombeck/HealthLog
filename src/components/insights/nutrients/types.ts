@@ -24,11 +24,50 @@ export interface NutrientDailySeries {
     amount: number;
     bySource?: NutrientAmountBySource;
     aboveUpperLimit?: boolean | null;
+    /** false is a missing day, its amount 0 only a placeholder. */
+    logged?: boolean;
+    /** today, still running. */
+    partial?: boolean;
   }>;
   reference: ResolvedNutrientReferenceDto | null;
   /** The target the person set for this nutrient; absent on an older server. */
   personalTarget?: NutrientPersonalTargetDto | null;
   upperLimit?: NutrientUpperLimitDto | null;
+  /** the line the series is measured against. */
+  effectiveTarget?: EffectiveNutrientTargetDto | null;
+  /** the finished days of the window, summarised. */
+  summary?: NutrientPeriodSummaryDto;
+  /** the first day the record holds any nutrient. */
+  firstDay?: string | null;
+}
+
+/** the person's own target, else the reference, resolved once. */
+export interface EffectiveNutrientTargetDto {
+  value: number;
+  origin: "personal" | "reference";
+  direction: "target" | "limit";
+}
+
+/** mirrors `nutrientPeriodSummarySchema`. */
+export interface NutrientPeriodSummaryDto {
+  mean: number | null;
+  loggedDays: number;
+  coverageDays: number;
+  percent: number | null;
+  percentOf: "personal" | "reference" | null;
+  daysAboveLimit: number | null;
+  daysAboveUpperLimit: number | null;
+  daysWithIntake: number;
+}
+
+/** mirrors `nutrientEnergySharesSchema`. */
+export interface NutrientEnergySharesDto {
+  days: number;
+  carbohydrates: number;
+  fat: number;
+  protein: number;
+  alcohol: number | null;
+  proteinPerKg: number | null;
 }
 
 /** A daily amount the person set: one to reach, or one to stay under. */
@@ -66,6 +105,9 @@ export interface NutrientOverviewRow {
   latestBySource?: NutrientAmountBySource;
   upperLimit?: NutrientUpperLimitDto | null;
   latestAboveUpperLimit?: boolean | null;
+  /** absent on an older server. */
+  summary?: NutrientPeriodSummaryDto;
+  effectiveTarget?: EffectiveNutrientTargetDto | null;
 }
 
 /**
@@ -83,5 +125,7 @@ export interface NutrientLastIngestAttempt {
 export interface NutrientIntakeOverview {
   windowDays: number;
   nutrients: NutrientOverviewRow[];
+  energyShares?: NutrientEnergySharesDto | null;
+  firstDay?: string | null;
   lastAttempt: NutrientLastIngestAttempt | null;
 }

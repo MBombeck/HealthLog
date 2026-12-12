@@ -13315,14 +13315,6 @@
         "unknown": "Diese Einträge sind angekommen, konnten aber nicht gespeichert werden."
       }
     },
-    "hydration": {
-      "referenceMeta": "Richtwert {value} {unit}/Tag ({authority})",
-      "loadError": "Wasser konnte nicht geladen werden."
-    },
-    "caffeine": {
-      "ceilingMeta": "Sichere Obergrenze {value} {unit}/Tag ({authority})",
-      "loadError": "Koffein konnte nicht geladen werden."
-    },
     "micronutrients": {
       "title": "Mikronährstoffe",
       "groups": {
@@ -13330,19 +13322,7 @@
         "mineral": "Mineralstoffe",
         "omega3": "Omega-3-Fettsäuren"
       },
-      "rowMeta": "{days} von {window, plural, one {# Tag} other {# Tagen}}, Richtwert {value} {unit} ({authority})",
-      "rowMetaNoRef": "{days} von {window, plural, one {# Tag} other {# Tagen}}",
-      "info": "Was deine Apps erfasst haben, nicht alles, was du gegessen hast: Ein niedriger Wert heißt meist eine Lücke in der Erfassung, keinen Mangel. Melden mehrere Apps denselben Tag, zählt die größte Summe, Nahrungsergänzungen kommen hinzu.",
-      "loadError": "Deine Nährstoffdaten konnten nicht geladen werden",
-      "sourcePart": "{source} {value} {unit}",
-      "aboveUpperLimit": "Über der tolerierbaren Höchstmenge für Erwachsene von {value} {unit} pro Tag ({source}).",
-      "aboveUpperLimitSupplemental": "Der Anteil aus Präparaten liegt über der tolerierbaren Höchstmenge für Erwachsene von {value} {unit} pro Tag für Präparate ({source}).",
-      "upperLimitForm": {
-        "retinol": "Die Höchstmenge gilt nur für vorgeformtes Vitamin A (Retinol): Stammt die Menge aus Beta-Carotin, gilt sie nicht.",
-        "folic_acid": "Die Höchstmenge gilt für Folsäure aus Präparaten und angereicherten Lebensmitteln, nicht für das Folat in gewöhnlicher Nahrung.",
-        "magnesium_salts": "Die Höchstmenge gilt für leicht lösliche Magnesiumsalze in Präparaten, nicht für das Magnesium aus der Nahrung.",
-        "alpha_tocopherol": "Die Höchstmenge ist für Alpha-Tocopherol festgelegt."
-      }
+      "loadError": "Deine Nährstoffdaten konnten nicht geladen werden"
     },
     "units": {
       "IU": "IE"
@@ -13351,11 +13331,8 @@
       "SUPPLEMENT": "Präparate"
     },
     "macros": {
-      "title": "Energie & Makronährstoffe",
+      "title": "Makronährstoffe",
       "pickLabel": "Nährstoff",
-      "referenceMeta": "Richtwert {value} {unit}/Tag ({authority})",
-      "targetMeta": "Dein Ziel {value} {unit}/Tag",
-      "limitMeta": "Deine Obergrenze {value} {unit}/Tag",
       "sheetTitle": "Tagesziel: {name}",
       "sheetDescription": "Eine Tagesmenge, die du erreichen oder nicht überschreiten willst, als gestrichelte Linie im Diagramm.",
       "clearTarget": "Ziel entfernen",
@@ -13370,19 +13347,14 @@
       "loadError": "Energie und Makronährstoffe konnten nicht geladen werden.",
       "gearLabel": "Tagesziel für {name} festlegen"
     },
-    "alcohol": {
-      "loadError": "Alkohol konnte nicht geladen werden."
-    },
     "energyBalance": {
       "title": "Energiebilanz",
       "loadError": "Die Energiebilanz konnte nicht geladen werden.",
-      "perDay": "{value} pro Tag",
-      "means": "Über {days, plural, one {# Tag} other {# Tage}} im Mittel {intake} kcal gegessen und {used} kcal verbraucht.",
-      "dayLine": "{intake} kcal gegessen, {used} kcal verbraucht",
-      "estimated": "An {days} dieser Tage ist die Ruheenergie eine Schätzung aus Gewicht, Größe, Alter und Geschlecht (Mifflin-St Jeor), weil kein Messwert ankam.",
       "needsProfile": "Deine Aufnahme ist da, aber keine Ruheenergie kam an. Trag Größe, Geburtsdatum und Geschlecht im Profil ein und erfasse ein Gewicht, dann wird die Bilanz geschätzt.",
       "needsExpenditure": "Deine Aufnahme ist da, aber an denselben Tagen kam keine Aktivenergie an, daher gibt es noch keine Bilanz.",
-      "needsFinishedDay": "Die Bilanz beginnt, sobald der Tag vorbei ist."
+      "needsFinishedDay": "Die Bilanz beginnt, sobald der Tag vorbei ist.",
+      "eaten": "Gegessen",
+      "used": "Verbraucht"
     },
     "meals": {
       "title": "Mahlzeiten",
@@ -13409,6 +13381,35 @@
         "before": "30 min davor {value}",
         "nothing": "In diesem Zeitraum wurde nichts erfasst."
       }
+    },
+    "summary": {
+      "mean": "Ø {value}",
+      "shareReference": "{percent} % der Referenz",
+      "shareTarget": "{percent} % deines Ziels",
+      "aboveLimit": "über {value} an {count, plural, one {# Tag} other {# Tagen}}",
+      "onDays": "an {count, plural, one {# Tag} other {# Tagen}}",
+      "days": "{count, plural, one {# Tag} other {# Tage}}"
+    },
+    "shares": {
+      "title": "Energieanteile",
+      "range": "{min} bis {max} %",
+      "perKg": "{value} g/kg",
+      "percent": "{value} %"
+    },
+    "detail": {
+      "chartTitle": "{name}, {unit}",
+      "period": "Zeitraum",
+      "mean": "Mittel",
+      "logged": "Erfasst",
+      "loggedOf": "{logged} von {count, plural, one {# Tag} other {# Tagen}}",
+      "above": "Über {value}",
+      "aboveUpperLimit": "Über Obergrenze",
+      "reference": "Referenz",
+      "personalTarget": "Eigenes Ziel",
+      "setTarget": "Festlegen",
+      "upperLimit": "Obergrenze",
+      "perLoggedDay": "je erfasstem Tag",
+      "shareFrom": "Anteil ab"
     }
   },
   "daily": {

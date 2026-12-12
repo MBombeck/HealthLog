@@ -86,6 +86,7 @@ export const SERVER_FEATURES = [
   "insights.score-activity-parts",
   "insights.readiness-night-parts",
   "dashboard.hero-rings",
+  "practitioners.suggestions",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -184,6 +185,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without), else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off). ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout without a heart-rate series by its rated effort.",
   "dashboard.hero-rings":
     "The start page's score row holds exactly three rings: the first three of the layout's heroRingOrder, whose selectedScoreRings stays capped at three, filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS. A layout with four keeps its first three. GET /api/daily/morning heroRings carries chosen, shown (the chosen rings with a value today, in order) and choices (the rings a picker offers: those with a value and the chosen ones); scores adds recovery (the device's own score of today) and medications (today's doses, line is the tally). Draw shown and offer choices as given.",
+  "practitioners.suggestions":
+    "GET /api/practitioners/suggestions returns the practices (practice, location, phone, decrypted) and specialties the caller's own address book holds, newest first, at most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and phone into the fields still empty.",
   "records.smart-health-card":
     "GET /api/health-cards says whether the instance can issue SMART Health Cards (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and vaccinations (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key set is /.well-known/jwks.json.",
   "daily.morning":

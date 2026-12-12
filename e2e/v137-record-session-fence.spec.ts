@@ -586,6 +586,18 @@ test.describe.serial("FENCE record-session fence in the browser", () => {
 
       const accountId = await enterRecord(page);
 
+      // Count every switch this page posts from here on. Only the exit below
+      // may post one: a switch before it is the app leaving the record by
+      // itself, which is what a read-level visitor's dashboard did when it
+      // asked a MANAGE-level route and took the refusal for a lost grant.
+      // That eviction raced the exit click and made this case flaky; counting
+      // turns it into a named failure instead of a timeout.
+      let switchPosts = 0;
+      await page.route("**/api/account/switch", async (route) => {
+        switchPosts += 1;
+        await route.continue();
+      });
+
       // Arm the hold, then make the app issue the read inside the record.
       held.armed = true;
       const sidebar = page.locator('aside[aria-label="Sidebar"]');
@@ -608,15 +620,11 @@ test.describe.serial("FENCE record-session fence in the browser", () => {
       // "Out from under it" is observable: the exit posts
       // `/api/account/switch`, so poll for that request having been issued
       // instead of sleeping and hoping the click got that far.
-      let exitSwitchIssued = false;
-      await page.route("**/api/account/switch", async (route) => {
-        exitSwitchIssued = true;
-        await route.continue();
-      });
+      expect(switchPosts, "the page left the record by itself").toBe(0);
       const leaving = page
         .locator('[data-slot="shared-record-banner-exit"]')
         .click({ noWaitAfter: true });
-      await expect.poll(() => exitSwitchIssued, { timeout: 20_000 }).toBe(true);
+      await expect.poll(() => switchPosts, { timeout: 20_000 }).toBe(1);
       held.release?.();
       await leaving.catch(() => {});
 

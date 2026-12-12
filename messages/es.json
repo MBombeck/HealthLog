@@ -13315,14 +13315,6 @@
         "unknown": "Estas entradas llegaron, pero no se pudieron guardar."
       }
     },
-    "hydration": {
-      "referenceMeta": "Ingesta de referencia {value} {unit}/día ({authority})",
-      "loadError": "No se pudo cargar el agua."
-    },
-    "caffeine": {
-      "ceilingMeta": "Límite de seguridad {value} {unit}/día ({authority})",
-      "loadError": "No se pudo cargar la cafeína."
-    },
     "micronutrients": {
       "title": "Micronutrientes",
       "groups": {
@@ -13330,19 +13322,7 @@
         "mineral": "Minerales",
         "omega3": "Ácidos grasos omega-3"
       },
-      "rowMeta": "{days} de {window, plural, one {# día} other {# días}}, ref. {value} {unit} ({authority})",
-      "rowMetaNoRef": "{days} de {window, plural, one {# día} other {# días}}",
-      "info": "Lo que registraron tus apps, no todo lo que comiste: un valor bajo suele indicar un hueco en el registro, no una carencia. Si varias apps informan del mismo día, cuenta el total mayor y los suplementos se suman.",
-      "loadError": "No se pudieron cargar tus datos de nutrientes",
-      "sourcePart": "{source} {value} {unit}",
-      "aboveUpperLimit": "Por encima del nivel máximo tolerable para adultos de {value} {unit} al día ({source}).",
-      "aboveUpperLimitSupplemental": "La parte de los suplementos supera el nivel máximo tolerable para adultos de {value} {unit} al día para suplementos ({source}).",
-      "upperLimitForm": {
-        "retinol": "El nivel solo se aplica a la vitamina A preformada (retinol): si la cantidad procede de betacaroteno, no se aplica.",
-        "folic_acid": "El nivel se aplica al ácido fólico de suplementos y alimentos enriquecidos, no al folato de los alimentos habituales.",
-        "magnesium_salts": "El nivel se aplica a las sales de magnesio fácilmente disociables de los suplementos, no al magnesio de los alimentos.",
-        "alpha_tocopherol": "El nivel está fijado para el alfa-tocoferol."
-      }
+      "loadError": "No se pudieron cargar tus datos de nutrientes"
     },
     "units": {
       "IU": "UI"
@@ -13351,11 +13331,8 @@
       "SUPPLEMENT": "Suplementos"
     },
     "macros": {
-      "title": "Energía y macronutrientes",
+      "title": "Macronutrientes",
       "pickLabel": "Nutriente",
-      "referenceMeta": "Referencia {value} {unit}/día ({authority})",
-      "targetMeta": "Tu objetivo {value} {unit}/día",
-      "limitMeta": "Tu límite {value} {unit}/día",
       "sheetTitle": "Objetivo diario: {name}",
       "sheetDescription": "Una cantidad diaria que alcanzar o no superar, dibujada como la línea discontinua del gráfico.",
       "clearTarget": "Quitar objetivo",
@@ -13370,19 +13347,14 @@
       "loadError": "No se pudieron cargar la energía y los macronutrientes.",
       "gearLabel": "Fijar el objetivo diario de {name}"
     },
-    "alcohol": {
-      "loadError": "No se pudo cargar el alcohol."
-    },
     "energyBalance": {
       "title": "Balance energético",
       "loadError": "No se pudo cargar el balance energético.",
-      "perDay": "{value} al día",
-      "means": "En {days, plural, one {# día} other {# días}}, de media {intake} kcal ingeridas y {used} kcal gastadas.",
-      "dayLine": "{intake} kcal ingeridas, {used} kcal gastadas",
-      "estimated": "En {days} de estos días la energía en reposo es una estimación a partir de tu peso, altura, edad y sexo (Mifflin-St Jeor), porque no llegó ninguna lectura.",
       "needsProfile": "Tu ingesta está aquí, pero no llegó energía en reposo. Añade tu altura, fecha de nacimiento y sexo al perfil, con una lectura de peso, y el balance se estimará.",
       "needsExpenditure": "Tu ingesta está aquí, pero no llegó energía activa en los mismos días, así que aún no hay balance que mostrar.",
-      "needsFinishedDay": "El balance empieza cuando termine el día."
+      "needsFinishedDay": "El balance empieza cuando termine el día.",
+      "eaten": "Ingerido",
+      "used": "Gastado"
     },
     "meals": {
       "title": "Comidas",
@@ -13409,6 +13381,35 @@
         "before": "30 min antes {value}",
         "nothing": "No hay registros en este intervalo."
       }
+    },
+    "summary": {
+      "mean": "Ø {value}",
+      "shareReference": "{percent} % de la referencia",
+      "shareTarget": "{percent} % de tu objetivo",
+      "aboveLimit": "más de {value} en {count, plural, one {# día} other {# días}}",
+      "onDays": "en {count, plural, one {# día} other {# días}}",
+      "days": "{count, plural, one {# día} other {# días}}"
+    },
+    "shares": {
+      "title": "Reparto de energía",
+      "range": "{min} a {max} %",
+      "perKg": "{value} g/kg",
+      "percent": "{value} %"
+    },
+    "detail": {
+      "chartTitle": "{name}, {unit}",
+      "period": "Periodo",
+      "mean": "Media",
+      "logged": "Registrado",
+      "loggedOf": "{logged} de {count, plural, one {# día} other {# días}}",
+      "above": "Más de {value}",
+      "aboveUpperLimit": "Sobre el límite superior",
+      "reference": "Referencia",
+      "personalTarget": "Tu objetivo",
+      "setTarget": "Fijar",
+      "upperLimit": "Límite superior",
+      "perLoggedDay": "por día registrado",
+      "shareFrom": "Porcentaje desde"
     }
   },
   "daily": {

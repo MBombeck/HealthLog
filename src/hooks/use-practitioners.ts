@@ -10,7 +10,13 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiDelete, apiGetList, apiPatch, apiPost } from "@/lib/api/api-fetch";
+import {
+  apiDelete,
+  apiGet,
+  apiGetList,
+  apiPatch,
+  apiPost,
+} from "@/lib/api/api-fetch";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import {
   encounterDependentKeys,
@@ -19,6 +25,7 @@ import {
   refetchInactiveDailyReads,
 } from "@/lib/query-keys";
 import type { PractitionerDTO } from "@/lib/practitioners/dto";
+import type { PractitionerSuggestionsDTO } from "@/lib/practitioners/suggestions";
 
 export type Practitioner = PractitionerDTO;
 
@@ -55,6 +62,18 @@ export function usePractitioners(q?: string, enabled = true) {
         if (!cap?.truncated) return all;
       }
     },
+    enabled,
+  });
+}
+
+/**
+ * The practices and specialties the address book already holds, folded on the
+ * server. A failed read suggests nothing and never blocks the form.
+ */
+export function usePractitionerSuggestions(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.practitionerSuggestions(),
+    queryFn: () => apiGet<PractitionerSuggestionsDTO>(`${BASE}/suggestions`),
     enabled,
   });
 }
