@@ -11,6 +11,7 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
 
+import { HeroRingPicker } from "./dashboard-layout/hero-ring-picker";
 import { HeroSettingsFieldset } from "./dashboard-layout/hero-settings-fieldset";
 import { useDashboardLayoutDraft } from "./dashboard-layout/use-dashboard-layout-draft";
 import {
@@ -53,6 +54,7 @@ export function DashboardLayoutSection({ id }: { id: string }) {
       {hydrated && layout && (
         <HeroSettingsFieldset layout={layout} draft={draft} />
       )}
+      {hydrated && layout && <HeroRingPicker layout={layout} draft={draft} />}
 
       {isLoading || !layout ? (
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -140,7 +142,9 @@ export function DashboardLayoutSection({ id }: { id: string }) {
               size="sm"
               data-slot="settings-dashboard-layout-save"
               onClick={() => layout && saveMutation.mutate(layout)}
-              disabled={saveMutation.isPending}
+              disabled={
+                saveMutation.isPending || draft.heroRingsPending !== null
+              }
             >
               {saveMutation.isPending && (
                 <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />

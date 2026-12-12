@@ -204,7 +204,8 @@
     ],
     "heroRingOrder": [
       "HEALTH_SCORE",
-      "MED_COMPLIANCE"
+      "MED_COMPLIANCE",
+      "SLEEP_SCORE"
     ],
     "chartOverlayPrefs": {
       "bp": {
@@ -223,7 +224,8 @@
     },
     "comparisonBaseline": "lastMonth",
     "selectedScoreRings": [
-      "MED_COMPLIANCE"
+      "MED_COMPLIANCE",
+      "SLEEP_SCORE"
     ],
     "enabledHeroItemKinds": []
   }

@@ -616,10 +616,8 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
   return (
     <>
       <div className="space-y-4">
-        {/* v1.16.1 — unified filter rail (`<FilterBar>`), same grammar as
-            the measurements list: date range · mood · source as compact
-            pills, active filters as removable chips, reset + count.
-            Filter state and query keys unchanged. */}
+        {/* The filter rail (`<FilterBar>`), the measurements list's grammar;
+            with no entry at all it is not drawn. */}
         <FilterBar
           isFiltered={
             moodFilter !== "ALL" ||
@@ -633,6 +631,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
             setPage(1);
             clearSelection();
           }}
+          total={data?.meta?.total}
           count={
             data?.meta?.total !== undefined
               ? t("mood.entryCount", {

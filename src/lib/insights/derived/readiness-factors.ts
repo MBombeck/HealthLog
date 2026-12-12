@@ -24,7 +24,7 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
 import type { TrainingLoad } from "@/lib/insights/training-load";
-import { shiftDateKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
@@ -248,9 +248,48 @@ export async function scoreVitalAgainstBaseline(
 }
 
 /**
+ * How old one dated input is for the blend of `todayKey`: from today;
+ * "pending" when it is from yesterday and the local morning (before noon) is
+ * not over, so the night or the morning's readings may still sync; "quiet"
+ * otherwise, and a quiet input is left out of the blend. Pure.
+ */
+export const READINESS_PENDING_UNTIL_HOUR = 12;
+
+export function readinessInputAge(
+  day: string | null,
+  todayKey: string,
+  localHour: number,
+): "today" | "pending" | "quiet" {
+  if (day === todayKey) return "today";
+  if (
+    day === shiftDateKey(todayKey, -1) &&
+    localHour < READINESS_PENDING_UNTIL_HOUR
+  ) {
+    return "pending";
+  }
+  return "quiet";
+}
+
+/**
+ * Whether a night measure still counts for the blend of `todayKey`: the
+ * newest night with a reading can lie days back, and a quiet one gives way
+ * to the day's value. One rule for resting pulse, HRV and the dampers.
+ */
+export function isCurrentNight(
+  v: NightVital | undefined,
+  todayKey: string,
+  localHour: number,
+): v is NightVital {
+  return (
+    v !== undefined && readinessInputAge(v.day, todayKey, localHour) !== "quiet"
+  );
+}
+
+/**
  * The two dampers, each from the night first (the measure's night mean
  * against the same writer's earlier nights, read with the other night
- * measures in `night`), else the day against its baseline. A type without a
+ * measures in `night`) while that night is current (`isCurrentNight`), else
+ * the day against its baseline. A type without a
  * live reading (the request's coverage map) is not read.
  */
 export async function readDampers(
@@ -264,13 +303,19 @@ export async function readDampers(
     untilNow: boolean;
   },
   night: ReadonlyMap<MeasurementType, NightVital>,
+  today: {
+    todayKey: string;
+    hour: number;
+    /** Each type's newest reading (`readNightVitals`); a type absent is unknown. */
+    latest: ReadonlyMap<MeasurementType, Date>;
+  },
 ): Promise<{ temperature: FactorRead; spo2: FactorRead }> {
   const read = async (
     type: MeasurementType,
     direction: "lower-better" | "higher-better",
   ): Promise<FactorRead> => {
     const v = night.get(type);
-    if (v) {
+    if (isCurrentNight(v, today.todayKey, today.hour)) {
       return {
         value: scoreDamper(v.today, v.center, v.spread, direction),
         day: v.day,
@@ -279,6 +324,19 @@ export async function readDampers(
         source: "live",
         historyDays: v.historyNights,
       };
+    }
+    // A type whose newest reading is as quiet as its night has no day value
+    // the blend would keep, so it is not read.
+    const newest = today.latest.get(type);
+    if (
+      newest &&
+      readinessInputAge(
+        userDayKey(newest, opts.tz),
+        today.todayKey,
+        today.hour,
+      ) === "quiet"
+    ) {
+      return { ...NONE, type };
     }
     return scoreVitalAgainstBaseline(userId, profile, type, {
       ...opts,

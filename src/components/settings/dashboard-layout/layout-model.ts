@@ -1,6 +1,7 @@
 import type {
   DashboardLayout,
   DashboardWidgetId,
+  HeroRingId,
 } from "@/lib/dashboard-layout";
 import { HERO_ITEM_KINDS, type HeroItemKind } from "@/lib/daily/priority-item";
 
@@ -123,6 +124,15 @@ export const WIDGET_LABEL_KEYS: Record<DashboardWidgetId, string> = {
   waterIntake: "nutrients.names.water",
   // Energy intake strip tile (nutrients-store-backed, opt-in).
   energyIntake: "nutrients.names.energy",
+};
+
+/** Each ring's name in the ring picker: the name its page carries. */
+export const HERO_RING_LABEL_KEYS: Record<HeroRingId, string> = {
+  HEALTH_SCORE: "insights.healthScore.label",
+  SLEEP_SCORE: "insights.derived.composite.SLEEP_SCORE.title",
+  READINESS: "insights.derived.composite.READINESS.title",
+  RECOVERY_SCORE: "insights.derived.scores.recovery",
+  MED_COMPLIANCE: "dashboard.medications",
 };
 
 export const HERO_ITEM_LABEL_KEYS: Record<HeroItemKind, string> = {

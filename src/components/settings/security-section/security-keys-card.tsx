@@ -16,7 +16,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Input } from "@/components/ui/input";
-import { EmptyState } from "@/components/ui/empty-state";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -207,12 +206,7 @@ export function SecurityKeysCard({
       />
 
       <div className="space-y-4">
-        {keys.length === 0 ? (
-          <EmptyState
-            variant="plain"
-            title={t("settings.security.keys.empty")}
-          />
-        ) : (
+        {keys.length === 0 ? null : (
           <ul className="divide-y" data-testid="security-keys-list">
             {keys.map((key) => (
               <li key={key.id} className="py-2">

@@ -76,11 +76,12 @@ export const GET = apiHandler(async (request: Request) => {
   // The cached read (user-row mapping, locale resolution, SWR cell) is
   // shared with the dashboard RSC prefetch — see
   // `src/lib/dashboard/snapshot-read.ts` for the cache-key/TTL contract.
-  const { body } = await readDashboardSnapshotCached(
-    user,
-    time,
-    locale ? { locale } : {},
-  );
+  // The app draws the hero rings it resolves (`scoreRings`); the web reads
+  // the morning's resolved row instead.
+  const { body } = await readDashboardSnapshotCached(user, time, {
+    ...(locale ? { locale } : {}),
+    scoreRings: authMethod === "bearer",
+  });
 
   // Only surface timings on the cache-miss path (the hit path skips the
   // whole builder and leaves `timings` empty).

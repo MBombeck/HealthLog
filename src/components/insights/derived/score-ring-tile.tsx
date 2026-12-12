@@ -56,6 +56,8 @@ export interface ScoreRingTileProps {
   /** A load (stress, strain): the ring's spoken band reads high, not low. */
   load?: boolean;
   titleAs?: "h2" | "h3";
+  /** A tally in the ring's centre instead of the score ("1/3" doses). */
+  valueText?: string;
 }
 
 export function ScoreRingTile({
@@ -72,6 +74,7 @@ export function ScoreRingTile({
   ring,
   load = false,
   titleAs = "h3",
+  valueText,
 }: ScoreRingTileProps) {
   const dial = ring ?? (
     <ScoreRing
@@ -81,6 +84,7 @@ export function ScoreRingTile({
       size={size === "wide" ? "dashboard" : "row"}
       flat
       emptyFace={stale}
+      valueText={valueText}
       ariaLabel={
         // A stale ring names itself ("not from today") and then says when
         // the last value was.

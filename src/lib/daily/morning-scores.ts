@@ -11,6 +11,8 @@ import { metricHref } from "@/lib/links/metric-hrefs";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { scoreShortLabel } from "@/lib/scores/registry";
 import { hasScoreValue } from "@/lib/scores/shown";
+import { resolveHeroRings } from "@/lib/dashboard/hero-rings";
+import type { HeroRingId } from "@/lib/dashboard-layout";
 import type {
   DailyMorning,
   DailyMorningRing,
@@ -180,7 +182,51 @@ function withValue(tile: DailyMorningScore | null): DailyMorningScore | null {
   return tile && hasScoreValue(tile.ring.score) ? tile : null;
 }
 
-/** Both score tiles, from the morning's one set of facts. */
+/**
+ * The device's own recovery score of today, on its 0 to 100 scale. A vendor's
+ * number keeps its own scale's meaning, so it carries no band; a score on
+ * another scale (Polar's 1 to 6) is no ring.
+ */
+function recoveryTile(
+  input: MorningInput,
+  t: Translate,
+): DailyMorningScore | null {
+  const value = input.recoverySourceValues.find((v) => v.scaleMax === 100);
+  if (!value) return null;
+  return {
+    shortLabel: scoreShortLabel("RECOVERY_SCORE", t),
+    ring: {
+      score: Math.round(value.value),
+      band: null,
+      fresh: true,
+      asOfDay: input.todayKey,
+    },
+    line: value.label,
+    href: metricHref("recovery") ?? pageHref("insights"),
+  };
+}
+
+/** Today's doses taken of those scheduled: green once all are taken. */
+function medicationsTile(
+  input: MorningInput,
+  t: Translate,
+): DailyMorningScore | null {
+  if (input.modules.medications === false || input.dosesToday <= 0) return null;
+  const taken = Math.min(input.dosesTaken, input.dosesToday);
+  return {
+    shortLabel: t("dashboard.medications"),
+    ring: {
+      score: Math.round((taken / input.dosesToday) * 100),
+      band: taken >= input.dosesToday ? "green" : "yellow",
+      fresh: true,
+      asOfDay: input.todayKey,
+    },
+    line: `${taken}/${input.dosesToday}`,
+    href: pageHref("medications"),
+  };
+}
+
+/** Every score tile, from the morning's one set of facts. */
 export function buildMorningScores(
   input: MorningInput,
   facts: Facts,
@@ -189,5 +235,37 @@ export function buildMorningScores(
   return {
     sleep: withValue(sleepScoreTile(input, facts, t)),
     readiness: withValue(readinessScoreTile(input, facts, t)),
+    recovery: withValue(recoveryTile(input, t)),
+    medications: withValue(medicationsTile(input, t)),
+  };
+}
+
+/**
+ * The score row's rings as both clients draw them: `shown` the chosen rings
+ * with a value, in order; `choices` what the picker offers; `chosen` the
+ * stored three. Neither client works this out for itself.
+ */
+export interface MorningHeroRings {
+  chosen: HeroRingId[];
+  shown: HeroRingId[];
+  choices: HeroRingId[];
+}
+
+/** The tiles with the rings resolved from them. */
+export function withHeroRings(
+  input: MorningInput,
+  scores: DailyMorning["scores"],
+): Pick<DailyMorning, "scores" | "heroRings"> {
+  const tile: Record<HeroRingId, unknown> = {
+    // The Health score is the snapshot's, the value the digest serves.
+    HEALTH_SCORE: hasScoreValue(input.healthScore),
+    SLEEP_SCORE: scores.sleep,
+    READINESS: scores.readiness,
+    RECOVERY_SCORE: scores.recovery,
+    MED_COMPLIANCE: scores.medications,
+  };
+  return {
+    scores,
+    heroRings: resolveHeroRings(input.heroRingOrder, (id) => Boolean(tile[id])),
   };
 }

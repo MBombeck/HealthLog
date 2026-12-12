@@ -9,9 +9,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { I18nProvider } from "@/lib/i18n/context";
 
-const state: { day: unknown; compare: unknown } = {
+const state: {
+  day: unknown;
+  compare: unknown;
+  metrics: Record<string, { count: number }>;
+} = {
   day: undefined,
   compare: undefined,
+  metrics: { SLEEP_DURATION: { count: 30 } },
 };
 
 vi.mock("next/link", () => ({
@@ -40,6 +45,17 @@ vi.mock("@/hooks/use-source-provenance", () => ({
     isError: false,
     error: null,
     refetch: vi.fn(),
+  }),
+}));
+
+vi.mock("@/hooks/use-auth", () => ({
+  useAuth: () => ({ isAuthenticated: true }),
+}));
+vi.mock("@/lib/queries/use-insights-presence", () => ({
+  useInsightsPresence: () => ({
+    data: { metrics: state.metrics },
+    isPending: false,
+    isError: false,
   }),
 }));
 
@@ -151,7 +167,7 @@ describe("SourceProvenanceView", () => {
     expect(html).toContain("10 / 20");
   });
 
-  it("says when there is nothing to compare", () => {
+  it("draws no comparison with fewer than two sources", () => {
     state.day = { ...DAY, sources: [], picked: null, pickReason: null };
     state.compare = {
       ...COMPARE,
@@ -162,7 +178,36 @@ describe("SourceProvenanceView", () => {
       <SourceProvenanceView initialType="SLEEP_DURATION" initialDate={null} />,
     );
     expect(html).toContain('data-slot="provenance-day-empty"');
-    expect(html).toContain('data-slot="provenance-compare-empty"');
+    expect(html).not.toContain('data-slot="provenance-compare"');
+  });
+
+  it("offers only metrics with values, and is one empty state without any", () => {
+    state.day = DAY;
+    state.compare = COMPARE;
+    const html = render(
+      <SourceProvenanceView initialType={null} initialDate={null} />,
+    );
+    expect(html).toContain('value="SLEEP_DURATION"');
+    expect(html).not.toContain('value="ACTIVITY_STEPS"');
+
+    state.metrics = {};
+    const empty = render(
+      <SourceProvenanceView initialType="SLEEP_DURATION" initialDate={null} />,
+    );
+    state.metrics = { SLEEP_DURATION: { count: 30 } };
+    expect(empty).toContain('data-slot="provenance-empty"');
+    expect(empty).not.toContain('data-slot="provenance-day"');
+    expect(empty).toContain('href="/settings/integrations"');
+  });
+
+  it("keeps a linked metric without values instead of swapping it unannounced", () => {
+    state.day = DAY;
+    state.compare = COMPARE;
+    const html = render(
+      <SourceProvenanceView initialType="ACTIVITY_STEPS" initialDate={null} />,
+    );
+    expect(html).toMatch(/<option[^>]*value="ACTIVITY_STEPS"[^>]*selected/);
+    expect(html).toContain('value="SLEEP_DURATION"');
   });
 
   it("labels the range with the charts' short day labels and spells them out", () => {

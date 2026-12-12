@@ -39,6 +39,12 @@ export function resolveDashboardFirstPaintGate(input: {
   chartCount: number;
   configuredTileCount: number;
   primaryLoading: boolean;
+  /**
+   * The data floors of the cards that are not a measurement series are still
+   * in flight: the page-level empty state waits for them, so it never paints
+   * above a card about to appear.
+   */
+  floorsPending?: boolean;
 }): { showTileStripSkeleton: boolean; showEmptyState: boolean } {
   const showTileStripSkeleton =
     input.trendCardCount === 0 &&
@@ -48,7 +54,8 @@ export function resolveDashboardFirstPaintGate(input: {
     input.trendCardCount === 0 &&
     input.chartCount === 0 &&
     !showTileStripSkeleton &&
-    !input.primaryLoading;
+    !input.primaryLoading &&
+    !input.floorsPending;
   return { showTileStripSkeleton, showEmptyState };
 }
 

@@ -44,6 +44,7 @@ import {
 import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { isSurfaceVisible } from "@/lib/modules/surface";
+import { hasRecoveryData } from "@/lib/insights/recovery-empty";
 
 /**
  * v1.4.25 — routed tab strip for `/insights`.
@@ -155,6 +156,8 @@ export interface InsightsTabStripProps {
    * inputs.
    */
   hasEcgRecordings?: boolean;
+  /** A device (WHOOP, Oura, Polar) wrote a recovery score: Device scores shows. */
+  hasDeviceRecovery?: boolean;
 }
 
 /**
@@ -271,6 +274,7 @@ function buildTabs(
   tileOrder: ReadonlyMap<string, number> | undefined,
   modules: InsightsModuleMap | undefined,
   hasEcgRecordings: boolean | undefined,
+  hasDeviceRecovery: boolean | undefined,
 ): TabEntry[] {
   // v1.4.36 — strict gating contract: a sub-page only surfaces a
   // pill when the availability inputs CONFIRM the metric has at
@@ -329,13 +333,12 @@ function buildTabs(
     },
   ];
 
-  // v1.18.0 — Recovery is an Insights pill, no longer a left-nav home. It
-  // is a composite wearable surface (WHOOP / Polar / Oura recovery, strain,
-  // ANS charge, cardio load), not a single MeasurementType, so it has no
-  // `summaries[METRIC].count` to gate on — the page data-gates every block
-  // and falls back to a calm empty note. The pill is otherwise present like
-  // Overview, but it is hidden when the `recovery` module is disabled.
-  if (isSurfaceVisible("insights-page:recovery", modules)) {
+  // Recovery draws several device types; its pill shows once one has a reading.
+  if (
+    isSurfaceVisible("insights-page:recovery", modules) &&
+    (hasDeviceRecovery === true ||
+      hasRecoveryData(availability?.summaries ?? {}))
+  ) {
     entries.push({
       kind: "link",
       href: `${INSIGHTS_OVERVIEW_PATH}/recovery`,
@@ -472,21 +475,13 @@ function InsightsTabStripImpl({
   tileOrder,
   modules,
   hasEcgRecordings,
+  hasDeviceRecovery,
 }: InsightsTabStripProps) {
   const { t } = useTranslations();
   const pathname = usePathname();
   const mounted = useMounted();
-  // v1.4.31 — memoise the pill list so the strip's main render
-  // path doesn't rebuild the array on every parent re-render. The
-  // strip is wrapped in `React.memo` (see export below); the memo
-  // here keeps the inner `<Link>` references stable so React's
-  // reconciliation short-circuits when neither pathname nor
-  // availability changed.
-  //
-  // v1.15.14 — the saved-layout visibility set + order map join the
-  // deps so the strip re-derives when the user toggles a sub-page in
-  // "Anpassen". The shell memoises both props so an unchanged layout
-  // doesn't churn the array.
+  // Memoised so an unchanged set of inputs keeps the `<Link>` references
+  // stable inside the `React.memo` export; the shell memoises its props.
   const tabs = useMemo(
     () =>
       buildTabs(
@@ -495,30 +490,22 @@ function InsightsTabStripImpl({
         tileOrder,
         modules,
         hasEcgRecordings,
+        hasDeviceRecovery,
       ),
-    [availability, visibleTileIds, tileOrder, modules, hasEcgRecordings],
+    [
+      availability,
+      visibleTileIds,
+      tileOrder,
+      modules,
+      hasEcgRecordings,
+      hasDeviceRecovery,
+    ],
   );
 
-  // Fire a toast on the falling edge of `regenerating`. Same rising-edge ref
-  // guard as the W3 implementation so the toast fires exactly once per
-  // regenerate cycle. v1.15.18 — the toast is HONEST: only a `"fresh"`
-  // outcome reads "refreshed". v1.15.20 — the honesty extends to the
-  // non-fresh outcomes: `"rate-limited"` (429) says the quota is exhausted,
-  // `"empty"` (transient 503) says nothing fresh arrived, `"timeout"` keeps
-  // its "still working, try again" hint, and `"no-provider"` stays silent
-  // (the surface already shows the connect-AI empty state). Previously
-  // `"empty"` lumped 429 + 503 together AND toasted success — a rate-limited
-  // regenerate claimed "refreshed" while serving the old text. The latest
-  // outcome is read through a ref-free dep so the effect fires only on the
-  // spinner edge.
-  //
-  // Refs #786 — the edge watches the COMBINED busy state (`regenerating ||
-  // regenerateSettling`): a timed-out regenerate flows straight into
-  // settling, so the spinner never falls at the client abort and NO error toast fires
-  // while the server may still deliver. The edge fires once settling
-  // resolves, with the proven outcome — `"fresh"` (success) or
-  // `"settle-failed"` (its own honest error copy). The mapping is the pure
-  // `regenerateToastKind` seam above.
+  // Fire one toast on the falling edge of the COMBINED busy state
+  // (`regenerating || regenerateSettling`, #786): a timed-out regenerate
+  // flows straight into settling, so no error toast fires while the server
+  // may still deliver. The outcome maps through `regenerateToastKind`.
   const busy = regenerating || regenerateSettling;
   const lastBusyRef = useRef<boolean>(busy);
   useEffect(() => {

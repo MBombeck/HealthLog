@@ -32,12 +32,8 @@
  * are not rolled up by stage, so the night reconstruction reads raw, but
  * bounded to the window). The pure scorers are exported for unit tests.
  */
-import type {
-  MeasurementSource,
-  MeasurementType,
-  SleepStage,
-} from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
+import type { MeasurementSource, SleepStage } from "@/generated/prisma/client";
+import { readSleepRowsFor, readSleepScoreRows } from "./sleep-rows";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -497,35 +493,6 @@ export interface SleepScoreOpts {
   rows?: readonly SleepRow[];
 }
 
-/** The sleep rows from `since` up to `end` when given, oldest first. */
-export function readSleepScoreRows(
-  userId: string,
-  since: Date,
-  end: { lt?: Date; lte?: Date } = {},
-): Promise<SleepRow[]> {
-  return prisma.measurement.findMany({
-    where: {
-      userId,
-      type: "SLEEP_DURATION" satisfies MeasurementType,
-      deletedAt: null,
-      measuredAt: { gte: since, ...end },
-    },
-    orderBy: { measuredAt: "asc" },
-    // `source` + `deviceType` feed the canonical writer-dedup so a multi-source
-    // night is counted ONCE, not summed across writers.
-    select: {
-      value: true,
-      measuredAt: true,
-      sleepStage: true,
-      externalId: true,
-      source: true,
-      deviceType: true,
-      ingestTokenId: true,
-      timeZone: true,
-    },
-  });
-}
-
 /**
  * Compute the Sleep Score for the most recent night, using the trailing
  * window for the consistency/timing baseline. Returns `insufficient` when
@@ -554,15 +521,12 @@ export async function computeSleepScore(
   const required = 1;
   const since = new Date(now.getTime() - windowDays * MS_PER_DAY);
 
+  const inWindow = (r: SleepRow) =>
+    r.measuredAt >= since && (!opts.until || r.measuredAt < opts.until);
   const rows = opts.rows
-    ? opts.rows.filter(
-        (r) =>
-          r.measuredAt >= since && (!opts.until || r.measuredAt < opts.until),
-      )
-    : await readSleepScoreRows(
-        userId,
-        since,
-        opts.until ? { lt: opts.until } : {},
+    ? opts.rows.filter(inWindow)
+    : (await readSleepRowsFor(userId, now, windowDays, opts.until)).filter(
+        inWindow,
       );
 
   if (rows.length === 0) {

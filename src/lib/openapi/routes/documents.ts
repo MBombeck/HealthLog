@@ -940,6 +940,12 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
                       .describe(
                         "How many of the caller's documents are deleted and not yet purged (Recently deleted, `GET /api/documents/inbound/deleted`). Always 0 while acting inside somebody else's record, where Recently deleted is not offered.",
                       ),
+                    labResultCount: z
+                      .number()
+                      .int()
+                      .describe(
+                        "How many live documents are filed as lab results. The lab pages link to them only when this is above zero.",
+                      ),
                   })
                   .meta({ id: "DocumentUsage" }),
                 "DocumentUsageEnvelope",

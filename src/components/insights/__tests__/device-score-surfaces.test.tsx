@@ -207,7 +207,7 @@ describe("<RecoverySection> data-gating", () => {
     expect(html).toContain('data-slot="empty-state-title"');
     expect(html).not.toContain('data-slot="recovery-block-DAY_STRAIN"');
     expect(html).not.toContain("Connect a WHOOP, Polar or Oura account");
-    expect(html).toContain("WHOOP or Polar");
+    expect(html).not.toContain('data-slot="recovery-empty-reason"');
   });
 
   it("renders a canonical chart block for the present signal", () => {

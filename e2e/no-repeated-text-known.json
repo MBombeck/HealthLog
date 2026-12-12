@@ -11,18 +11,13 @@
     "/coach": ["Building your typical range: 6 of 7 days"],
     "/insights/catalog": ["Not tracked yet", "Connect a source"],
     "/medications": ["No doses yet"],
-    "/mental-wellbeing": ["Not filled in yet"],
     "/settings/advanced": ["Delete all data"],
     "/settings/anamnesis": ["Not answered yet"],
     "/settings/health-record": [
       "Apply Standard doctor report",
       "Nothing here is ever preselected.",
-      "State of mind",
-      "Bleeding after menopause",
-      "Sleep Condition Indicator (SCI)",
       "Nothing selected yet. Choose what to include, or apply the standard report."
     ],
-    "/settings/privacy": ["Delete or reset"],
-    "/settings/score": ["Selected, waiting for data"]
+    "/settings/privacy": ["Delete or reset"]
   }
 }

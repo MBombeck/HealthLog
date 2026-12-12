@@ -20,6 +20,8 @@ import {
 } from "@/lib/dashboard/bands";
 import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { resolveGlucoseUnit } from "@/lib/glucose";
+import { useAchievementsQuery } from "@/lib/queries/use-achievements-query";
+import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import {
   useDisplayTimezone,
   useFormatters,
@@ -32,6 +34,7 @@ import {
   weightTrendReferenceKg,
 } from "@/lib/targets/weight-trend";
 
+import { resolveDataFloors } from "./data-floors";
 import type { DashboardData } from "./use-dashboard-data";
 import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
 
@@ -239,6 +242,25 @@ export function useDashboardTileContext({
   const directionOf = (key: string): TrendDirectionSentiment =>
     tileDirections?.[key]?.direction ?? "neutral";
 
+  // The data floor of the cards that are not one measurement series (the
+  // medication chart, the workouts, the preventive-care and achievement
+  // cards): the server's presence answer and the achievements cell the
+  // shell's unlock notifier already keeps warm. No card reads a query of its
+  // own to decide whether it exists.
+  const presenceQuery = useInsightsPresence(Boolean(user));
+  const achievementsQuery = useAchievementsQuery({
+    enabled: Boolean(user) && user?.modules?.achievements !== false,
+  });
+  const { dataFloors, floorsPending } = resolveDataFloors({
+    user: Boolean(user),
+    presence: presenceQuery,
+    achievements: {
+      isLoading: achievementsQuery.isLoading,
+      isError: achievementsQuery.isError,
+      unlockedCount: achievementsQuery.data?.summary.unlockedCount ?? 0,
+    },
+  });
+
   // Glucose has no chart slot; the tile flag is its single source of truth.
   // Eligibility walks the untagged bucket beside the four named contexts, so
   // an account whose source never writes a meal-time tag still sees a tile.
@@ -258,6 +280,8 @@ export function useDashboardTileContext({
     hrv: pickHrvSummary(summaries, snapshot?.tiles.hrvMeasure),
     layout: layout as DashboardLayout,
     layoutResolved,
+    dataFloors,
+    floorsPending,
     compareBaseline,
     tileCompareDelta,
     tileStaleDays,

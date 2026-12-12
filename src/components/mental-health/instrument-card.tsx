@@ -93,6 +93,7 @@ export function InstrumentCard({
       />
       <CardContent className="flex h-full flex-col space-y-3.5">
         <div className="space-y-1.5 text-sm">
+          {/* Never taken: no line and no history (`src/lib/data/shown.ts`). */}
           {lastDone ? (
             <div
               className="text-muted-foreground flex items-baseline justify-between gap-3"
@@ -103,16 +104,7 @@ export function InstrumentCard({
               </span>
               <span className="text-foreground text-right">{lastDone}</span>
             </div>
-          ) : (
-            // A state of the record in the place of the date line, set
-            // like the line's label so the cards keep one rhythm.
-            <div
-              className="text-muted-foreground font-medium"
-              data-slot="instrument-card-never"
-            >
-              {t("mentalHealth.card.neverTaken")}
-            </div>
-          )}
+          ) : null}
           {!due && reserveDue ? (
             <div className="min-h-5" data-slot="instrument-card-due-place" />
           ) : null}
@@ -143,19 +135,19 @@ export function InstrumentCard({
 
         <div className="mt-auto">
           <ActionPair pairClassName="w-full">
-            <Button
-              type="button"
-              variant="outline"
-              // Above the card-wide start target; disabled, it still holds
-              // the tap rather than passing it on to the start.
-              className="relative z-10 disabled:pointer-events-auto"
-              onClick={onOpenHistory}
-              disabled={!last}
-              aria-label={`${t("mentalHealth.card.history")}, ${t(`mentalHealth.instrument.${key}`)}`}
-              data-slot="instrument-card-history"
-            >
-              {t("mentalHealth.card.history")}
-            </Button>
+            {last ? (
+              <Button
+                type="button"
+                variant="outline"
+                // Above the card-wide start target.
+                className="relative z-10"
+                onClick={onOpenHistory}
+                aria-label={`${t("mentalHealth.card.history")}, ${t(`mentalHealth.instrument.${key}`)}`}
+                data-slot="instrument-card-history"
+              >
+                {t("mentalHealth.card.history")}
+              </Button>
+            ) : null}
             {canStart ? (
               <Button
                 type="button"
