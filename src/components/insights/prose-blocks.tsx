@@ -6,6 +6,14 @@ import { cn } from "@/lib/utils";
 import { stripChartTokens } from "@/lib/insights/chart-tokens";
 import { learnUrl } from "@/lib/learn-links";
 import { InlineLearnLink } from "@/components/ui/learn-more-link";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 /**
  * v1.22 — shared paragraph renderer for every trusted-as-text AI
@@ -183,6 +191,86 @@ export function ParagraphText({
 /** `- ` / `– ` / `• ` list-item marker (leading whitespace tolerated). */
 const BULLET_LINE_RE = /^\s*[-–•]\s+/;
 
+type TableAlignment = "left" | "center" | "right";
+type ProseTable = {
+  header: string[];
+  alignments: TableAlignment[];
+  rows: string[][];
+};
+const MAX_TABLE_COLUMNS = 20;
+const MAX_TABLE_ROWS = 100;
+// Count the header as well as data cells.
+const MAX_TABLE_CELLS = 1000;
+const TABLE_ALIGNMENT_CLASSES: Record<TableAlignment, string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
+
+// Split only on unescaped pipes, preserving escaped pipes inside a cell.
+function tableCells(line: string): string[] | null {
+  if (!line.includes("|")) return null;
+  const cells: string[] = [];
+  let cell = "";
+  let delimiters = 0;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === "\\" && line[i + 1] === "|") {
+      cell += "|";
+      i++;
+    } else if (line[i] === "\\" && line[i + 1] === "\\") {
+      cell += "\\";
+      i++;
+    } else if (line[i] === "|") {
+      cells.push(cell.trim());
+      // Allow one extra empty cell for a leading pipe, but stop before a
+      // wide line can allocate an unbounded array of cells.
+      if (cells.length > MAX_TABLE_COLUMNS + 1) return null;
+      cell = "";
+      delimiters++;
+    } else {
+      cell += line[i];
+    }
+  }
+  if (!delimiters) return null;
+  cells.push(cell.trim());
+  if (line.trimStart().startsWith("|")) cells.shift();
+  if (line.trimEnd().endsWith("|") && cells[cells.length - 1] === "")
+    cells.pop();
+  return cells.length <= MAX_TABLE_COLUMNS ? cells : null;
+}
+
+function tableHeader(
+  lines: string[],
+  index: number,
+): Omit<ProseTable, "rows"> | null {
+  const header = tableCells(lines[index] ?? "");
+  if (!header || header.length === 0) return null;
+  const separator = tableCells(lines[index + 1] ?? "");
+  if (
+    !separator ||
+    header.length !== separator.length ||
+    !separator.every((cell) => /^:?-{3,}:?$/.test(cell))
+  )
+    return null;
+  const alignments: TableAlignment[] = separator.map((cell) =>
+    cell.startsWith(":") && cell.endsWith(":")
+      ? "center"
+      : cell.endsWith(":")
+        ? "right"
+        : "left",
+  );
+  return { header, alignments };
+}
+
+/** Recognize a completed header and separator in a streaming paragraph. */
+export function hasTableBlock(text: string): boolean {
+  const lines = text.split("\n");
+  return lines.some(
+    (_, index) =>
+      index + 2 < lines.length && tableHeader(lines, index) !== null,
+  );
+}
+
 /**
  * Render ONE blank-line-delimited block: consecutive `- ` lines group into a
  * real `<ul>` (marker stripped, one `<li>` per line), the remaining line runs
@@ -196,25 +284,111 @@ export function ProseBlock({
   strip = false,
   linkify = true,
   paragraphClassName,
+  tables = false,
+  streaming = false,
 }: {
   text: string;
   strip?: boolean;
   linkify?: boolean;
   paragraphClassName?: string;
+  tables?: boolean;
+  streaming?: boolean;
 }) {
   const blockClass = cn(paragraphClassName ?? PROSE_PARAGRAPH_CLASS);
   const lines = text.split("\n");
-  const runs: Array<{ bullets: boolean; lines: string[] }> = [];
-  for (const line of lines) {
+  const runs: Array<
+    | { kind: "paragraph" | "list"; lines: string[] }
+    | { kind: "table"; table: ProseTable }
+  > = [];
+  for (let index = 0; index < lines.length; index++) {
+    const header =
+      tables && (!streaming || index + 2 < lines.length)
+        ? tableHeader(lines, index)
+        : null;
+    if (header) {
+      const table: ProseTable = { ...header, rows: [] };
+      index++;
+      while (index + 1 < lines.length) {
+        const nextIndex = index + 1;
+        if (streaming && nextIndex === lines.length - 1) break;
+        const cells = tableCells(lines[nextIndex]);
+        if (!cells || cells.length > header.header.length) break;
+        if (
+          table.rows.length >= MAX_TABLE_ROWS ||
+          (table.rows.length + 2) * header.header.length > MAX_TABLE_CELLS
+        ) {
+          // Keep the entire block visible when its table exceeds a limit.
+          return (
+            <p className={blockClass}>
+              <ParagraphText text={text} strip={strip} linkify={linkify} />
+            </p>
+          );
+        }
+        while (cells.length < header.header.length) cells.push("");
+        table.rows.push(cells);
+        index++;
+      }
+      runs.push({ kind: "table", table });
+      continue;
+    }
+    const line = lines[index];
+    if (streaming && index === lines.length - 1 && line === "") continue;
     const bullets = BULLET_LINE_RE.test(line);
+    const kind = bullets ? "list" : "paragraph";
     const last = runs[runs.length - 1];
-    if (last && last.bullets === bullets) last.lines.push(line);
-    else runs.push({ bullets, lines: [line] });
+    if (last && last.kind === kind) last.lines.push(line);
+    else runs.push({ kind, lines: [line] });
   }
   return (
     <>
       {runs.map((run, i) =>
-        run.bullets ? (
+        run.kind === "table" ? (
+          <div key={i} className={blockClass}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {run.table.header.map((cell, j) => (
+                    <TableHead
+                      key={j}
+                      scope="col"
+                      className={cn(
+                        "break-words whitespace-normal",
+                        TABLE_ALIGNMENT_CLASSES[run.table.alignments[j]],
+                      )}
+                    >
+                      <ParagraphText
+                        text={cell}
+                        strip={strip}
+                        linkify={linkify}
+                      />
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {run.table.rows.map((row, j) => (
+                  <TableRow key={j}>
+                    {row.map((cell, k) => (
+                      <TableCell
+                        key={k}
+                        className={cn(
+                          "break-words whitespace-normal",
+                          TABLE_ALIGNMENT_CLASSES[run.table.alignments[k]],
+                        )}
+                      >
+                        <ParagraphText
+                          text={cell}
+                          strip={strip}
+                          linkify={linkify}
+                        />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        ) : run.kind === "list" ? (
           <ul key={i} className={cn(blockClass, "list-disc space-y-1 pl-5")}>
             {run.lines.map((line, j) => (
               <li key={j}>
@@ -253,6 +427,8 @@ export interface ProseBlocksProps {
   linkify?: boolean;
   /** Per-paragraph class override (defaults to `PROSE_PARAGRAPH_CLASS`). */
   paragraphClassName?: string;
+  /** Enable simple Markdown tables for Coach answers. */
+  tables?: boolean;
 }
 
 export function ProseBlocks({
@@ -260,6 +436,7 @@ export function ProseBlocks({
   strip = true,
   linkify = true,
   paragraphClassName,
+  tables = false,
 }: ProseBlocksProps) {
   // Split on blank lines FIRST (raw text), then strip per line inside
   // `ParagraphText` — a whole-string strip would collapse the breaks.
@@ -277,6 +454,7 @@ export function ProseBlocks({
           strip={strip}
           linkify={linkify}
           paragraphClassName={paragraphClassName}
+          tables={tables}
         />
       ))}
     </>
