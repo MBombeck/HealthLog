@@ -24,7 +24,14 @@
  * record does not produce has no tile.
  */
 import Link from "next/link";
-import { Gauge, HeartPulse, Moon, type LucideIcon } from "lucide-react";
+import {
+  BatteryCharging,
+  Gauge,
+  HeartPulse,
+  Moon,
+  Pill,
+  type LucideIcon,
+} from "lucide-react";
 
 import { ScoreRing } from "@/components/insights/derived/score-ring";
 import { ScoreRingTile } from "@/components/insights/derived/score-ring-tile";
@@ -44,7 +51,7 @@ import type { DailyMorning, DailyMorningScore } from "@/lib/daily/morning";
 
 /** One tile, resolved for display. */
 export interface ScoreTileView {
-  id: "health" | "sleep" | "readiness";
+  id: "health" | "sleep" | "readiness" | "recovery" | "medications";
   label: string;
   /** The name under a ring in the narrow tile, three to a row. */
   shortLabel: string;
@@ -56,6 +63,8 @@ export interface ScoreTileView {
   /** A past value exists: the stale face ("—", "not from today"). */
   stale: boolean;
   line: string | null;
+  /** A tally in the ring's centre ("1/3" doses), instead of the score. */
+  valueText?: string;
 }
 
 type Translate = ReturnType<typeof useTranslations>["t"];
@@ -96,8 +105,26 @@ function healthLine(
   return null;
 }
 
+const MORNING_ICON: Record<MorningTileId, LucideIcon> = {
+  sleep: Moon,
+  readiness: Gauge,
+  recovery: BatteryCharging,
+  medications: Pill,
+};
+
+type MorningTileId = Exclude<ScoreTileView["id"], "health">;
+
+/** The ring id each tile answers to in `DailyMorning.heroRings`. */
+const RING_ID: Record<ScoreTileView["id"], string> = {
+  health: "HEALTH_SCORE",
+  sleep: "SLEEP_SCORE",
+  readiness: "READINESS",
+  recovery: "RECOVERY_SCORE",
+  medications: "MED_COMPLIANCE",
+};
+
 function morningTile(
-  id: "sleep" | "readiness",
+  id: MorningTileId,
   tile: DailyMorningScore,
   label: string,
   fallbackShort: string,
@@ -109,12 +136,13 @@ function morningTile(
     // The server's short name; a morning cached before it falls back to
     // the registry, which is where the server takes it from.
     shortLabel: tile.shortLabel ?? fallbackShort,
-    icon: id === "sleep" ? Moon : Gauge,
+    icon: MORNING_ICON[id],
     href: tile.href,
     score: fresh ? tile.ring.score : null,
     band: fresh && tile.ring.band ? (tile.ring.band as ScoreBand) : undefined,
     stale: !fresh && tile.ring.asOfDay !== null,
     line: tile.line,
+    ...(id === "medications" && tile.line ? { valueText: tile.line } : {}),
   };
 }
 
@@ -141,29 +169,36 @@ export function scoreTiles(
   ];
   // A morning cached before the scores existed reads as "no tiles".
   const scores = morning?.scores;
-  if (scores?.sleep) {
-    tiles.push(
-      morningTile(
-        "sleep",
-        scores.sleep,
-        t("insights.derived.composite.SLEEP_SCORE.title"),
-        scoreShortLabel("SLEEP_SCORE", t),
-      ),
-    );
+  const titles: Record<MorningTileId, [string, string]> = {
+    sleep: [
+      t("insights.derived.composite.SLEEP_SCORE.title"),
+      scoreShortLabel("SLEEP_SCORE", t),
+    ],
+    readiness: [
+      t("insights.derived.composite.READINESS.title"),
+      scoreShortLabel("READINESS", t),
+    ],
+    recovery: [
+      t("insights.derived.scores.recovery"),
+      scoreShortLabel("RECOVERY_SCORE", t),
+    ],
+    medications: [t("dashboard.medications"), t("dashboard.medications")],
+  };
+  for (const id of Object.keys(titles) as MorningTileId[]) {
+    const tile = scores?.[id];
+    if (tile) tiles.push(morningTile(id, tile, ...titles[id]));
   }
-  if (scores?.readiness) {
-    tiles.push(
-      morningTile(
-        "readiness",
-        scores.readiness,
-        t("insights.derived.composite.READINESS.title"),
-        scoreShortLabel("READINESS", t),
-      ),
-    );
-  }
+  // The rings the person chose, in their order, as the server resolved them;
+  // a morning cached before the choice keeps the row it had.
+  const shown = morning?.heroRings?.shown;
+  const chosen = shown
+    ? shown.flatMap((ring) => tiles.filter((x) => RING_ID[x.id] === ring))
+    : tiles.filter(
+        (x) => x.id === "health" || x.id === "sleep" || x.id === "readiness",
+      );
   // No band word beside a ring: its colour and number say the band, and its
   // accessible name says it in words. A score without a value has no tile.
-  return scoresWithValue(tiles);
+  return scoresWithValue(chosen);
 }
 
 /** The grid span of one wide tile: the row is six strip columns. */
@@ -188,7 +223,14 @@ function compactRing(tile: ScoreTileView) {
       size="compact"
       flat
       emptyFace={tile.stale}
-      ariaLabel={tile.stale ? (tile.line ?? undefined) : undefined}
+      valueText={tile.valueText}
+      ariaLabel={
+        tile.stale
+          ? (tile.line ?? undefined)
+          : tile.valueText
+            ? `${tile.label}: ${tile.valueText}`
+            : undefined
+      }
     />
   );
 }
@@ -232,6 +274,7 @@ export function TodayScores({
               band={tile.band}
               stale={tile.stale}
               line={tile.line}
+              valueText={tile.valueText}
             />
           </div>
         ))}

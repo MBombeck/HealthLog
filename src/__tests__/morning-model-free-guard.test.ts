@@ -93,10 +93,11 @@ describe("the morning read is model-free", () => {
     const start = code.indexOf("export interface DailyMorning {");
     const shape = code.slice(start, code.indexOf("\n}", start));
     expect(shape).toMatch(/lead:/);
-    // The score tiles it carries are the sleep score and readiness; the
-    // Health score is the digest's, and stays there.
+    // The score tiles it carries are the sleep score, readiness, the
+    // device's recovery and today's doses; the Health score is the digest's,
+    // and stays there.
     expect(shape).toMatch(
-      /scores:\s*\{\s*sleep: DailyMorningScore \| null;\s*readiness: DailyMorningScore \| null;\s*\}/,
+      /scores:\s*\{\s*sleep: DailyMorningScore \| null;\s*readiness: DailyMorningScore \| null;\s*recovery\?: DailyMorningScore \| null;\s*medications\?: DailyMorningScore \| null;\s*\}/,
     );
     expect(shape).not.toMatch(/composite|healthScore|health:/i);
   });
