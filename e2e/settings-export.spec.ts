@@ -58,7 +58,7 @@ test.describe("Settings → Export & Import", () => {
   // picker's mechanics over every group, so the presence read fails here,
   // and a failed answer hides nothing.
   test.beforeEach(async ({ page }) => {
-    await page.route("**/api/insights/presence", (route) =>
+    await page.route("**/api/insights/presence*", (route) =>
       route.fulfill({ status: 503, body: "" }),
     );
   });
