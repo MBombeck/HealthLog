@@ -36,7 +36,8 @@ export function HeroRingPicker({
     );
   return (
     <fieldset data-slot="hero-ring-picker" className="min-w-0 space-y-3">
-      <legend className="text-foreground text-sm font-medium">
+      {/* Labelled like the widget list's column header below it. */}
+      <legend className="text-muted-foreground text-xs font-medium">
         {t("dashboard.heroRingsTitle")}
       </legend>
       <SettingRows>
