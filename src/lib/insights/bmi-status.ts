@@ -4,7 +4,10 @@ import { classifyBMI } from "@/lib/analytics/classifications";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { getNoKeyBmiStatusText } from "@/lib/insights/no-key-fallbacks";
 import { computeSteadyRun } from "@/lib/insights/assessment-context";
-import { applyPayloadBudget } from "@/lib/insights/bucket-series";
+import {
+  applyPayloadBudget,
+  dayOffsetToDayKey,
+} from "@/lib/insights/bucket-series";
 import {
   buildGradedSeriesWithRollups,
   scaleGradedSeries,
@@ -194,8 +197,11 @@ async function buildBmiSnapshot(
         bmiSeries.daily.map((bucket) => ({ value: bucket.value })),
       ),
       series: bmiGraded,
+      // Dated the way the weight card dates its latest day, so the
+      // assessment can name the day its figure belongs to.
       latestDayFocus: latestBmi
         ? {
+            day: dayOffsetToDayKey(now, latestBmi.dayOffset, userTz),
             dayOffset: latestBmi.dayOffset,
             value: latestBmi.value,
             classification: latestClassification,
@@ -266,6 +272,8 @@ async function readWeightRows(userId: string, userTz: string) {
       timeZone: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
+      externalId: true,
       type: true,
     },
   });

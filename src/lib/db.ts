@@ -10,7 +10,6 @@ import { shouldRunWorker } from "@/lib/process-type";
 
 export {
   pinTimeZoneOnConnect,
-  SESSION_TIME_ZONE,
   SET_SESSION_TIME_ZONE,
   sessionOptionsDisabled,
   timeZoneSessionOptions,
@@ -74,8 +73,25 @@ export function getPgBossPoolMax(
   return Math.min(wanted, getConnectionBudget() - 1);
 }
 
+/**
+ * The dedicated LISTEN connection a worker's pg-boss holds so a sent job
+ * wakes its worker at once instead of on the next poll. It is a plain
+ * session outside pg-boss's pool and comes out of the same per-process
+ * budget, taken from Prisma's share. A web-only producer never listens (a
+ * send emits its NOTIFY inside the insert), and a budget too small to give
+ * Prisma two connections afterwards keeps the worker on polling alone.
+ */
+export function getPgBossListenConnections(
+  role: "worker" | "producer" = shouldRunWorker() ? "worker" : "producer",
+): 0 | 1 {
+  if (role !== "worker") return 0;
+  return getConnectionBudget() - getPgBossPoolMax(role) >= 3 ? 1 : 0;
+}
+
 export function getPrismaPoolMax(): number {
-  return getConnectionBudget() - getPgBossPoolMax();
+  return (
+    getConnectionBudget() - getPgBossPoolMax() - getPgBossListenConnections()
+  );
 }
 
 export function getPoolConnectionTimeoutMs(): number {

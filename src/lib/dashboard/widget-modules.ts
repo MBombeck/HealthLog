@@ -116,11 +116,11 @@ export function disabledSummaryTypes(
  * question for widgets a module owns outright; this answers it for the one
  * widget whose deadness also depends on the account's data.
  *
- * `hrv` is that widget. The tile takes SDNN when the account has it and
- * falls back to nightly RMSSD otherwise (see `pickHrvSummary`). RMSSD is
- * recovery-owned everywhere else, but on this tile it stands in for SDNN, a
- * plain vital no module owns, so `gateSummariesByModules` keeps it with
- * Recovery off for an account that has no SDNN. The toggle is dead only for
+ * `hrv` is that widget. The tile takes RMSSD when the account has it and
+ * SDNN otherwise (the HRV rule, see `pickHrvSummary`). RMSSD is
+ * recovery-owned, so with Recovery off `gateSummariesByModules` drops it
+ * unless the account has no SDNN, where it stands in for SDNN, a plain vital
+ * no module owns. The toggle is dead only for
  * an account with Recovery off and no HRV of either kind.
  *
  * Decided from server-resolved facts and handed to the client, so the

@@ -286,6 +286,7 @@ export async function readNightCells(args: {
         externalId: true,
         source: true,
         deviceType: true,
+        ingestTokenId: true,
       },
     });
     for (const night of reconstructSleepNights(

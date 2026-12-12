@@ -62,9 +62,13 @@ export function pickCumulativeDaySum<T extends CumulativeRow>(
   return out;
 }
 
-import type { MeasurementType } from "@/generated/prisma/client";
+import type {
+  MeasurementSource,
+  MeasurementType,
+} from "@/generated/prisma/client";
 import type { SourcePriorityMetricKey } from "@/lib/validations/source-priority";
 import { CUMULATIVE_HK_TYPES } from "./apple-health-mapping";
+import { userDayKey } from "@/lib/tz/format";
 
 /**
  * v1.4.36 v1.4.37 — Canonical list of cumulative metric
@@ -122,6 +126,11 @@ export function cumulativeMetricKey(
     case "ACTIVITY_STEPS":
       return "steps";
     case "ACTIVE_ENERGY_BURNED":
+    // Resting energy rides the active-energy ladder: Garmin and Apple Health
+    // both write a day total for it, and Garmin Connect copies its own into
+    // Apple Health, so without a ladder a day read added the two. One ladder
+    // also keeps a day's resting and active energy from the same source.
+    case "BASAL_ENERGY_BURNED":
       return "activeEnergy";
     case "WALKING_RUNNING_DISTANCE":
       return "walkingRunningDistance";
@@ -196,4 +205,138 @@ export function metricKeyForType(
     default:
       return cumulativeMetricKey(type);
   }
+}
+
+// ─── one EXTERNAL writer per hour ────────────────────────────
+
+const HOUR_MS = 3_600_000;
+
+/** The fields the in-memory pick reads. */
+/**
+ * A whole-day total's external id, `stats:<type>:<YYYY-MM-DD>`; an hourly
+ * aggregate (`...:<YYYY-MM-DD>T<HH>`) does not match. The SQL twin is in
+ * `oneExternalWriterPerHourSql`.
+ */
+export const DAY_TOTAL_ID_RE = /^stats:.+:(\d{4}-\d{2}-\d{2})$/;
+
+/** The fields the in-memory pick reads. */
+export interface ExternalWriterRow {
+  /** Absent on rows of a one-type read; `untypedIsSummed` decides then. */
+  type?: MeasurementType | null;
+  source: MeasurementSource;
+  /** Required, so a reader cannot forget to select it. */
+  ingestTokenId: string | null;
+  /** Required too: a whole-day total competes per day, not per hour. */
+  externalId: string | null;
+  /** The reading's own zone, when it carries one; the local day follows it. */
+  timeZone?: string | null;
+  measuredAt: Date;
+  /** A row without a value adds nothing to its token's total. */
+  value?: number | null;
+}
+
+/**
+ * The in-memory twin of `oneExternalWriterPerHourSql`
+ * (`src/lib/analytics/source-rank-sql.ts`, which holds the rule, #1940): per
+ * UTC hour of a summed type, drops the readings of every `EXTERNAL` token but
+ * the one with the larger total in that hour (then the smaller token id), so
+ * a bridge that double-reports is dropped while a handover day keeps both
+ * halves. On a local day where a token sends a whole-day total (the day its
+ * external id names), the day is decided at day level instead: each day-total token against the hourly
+ * tokens together (their hour winners summed), the larger wins, a tie goes
+ * to the day total. Order of the kept rows is preserved.
+ * `pickCanonicalSourceRows` runs this first, so every reader that picks a
+ * source per day gets it.
+ */
+export function keepOneExternalWriterPerHour<T extends ExternalWriterRow>(
+  rows: readonly T[],
+  /** The reader's local day, in the account's zone (`userDayKey`). */
+  dayKey: (d: Date) => string,
+  untypedIsSummed = false,
+): T[] {
+  const inPlay = (r: T): boolean =>
+    r.source === "EXTERNAL" &&
+    r.ingestTokenId != null &&
+    (r.type ? CUMULATIVE_HK_TYPES.has(r.type) : untypedIsSummed);
+  // The local day: a day total's named date, else the reading's own zone,
+  // else the account's (the SQL twin's rule).
+  const dayOf = (r: T) => {
+    const named = r.externalId?.match(DAY_TOTAL_ID_RE)?.[1];
+    // The reading's own zone (`readingDayKey`'s rule, without its module, to
+    // keep the worker registry's graph inside its budget).
+    const at = r.measuredAt;
+    const day = named ?? (r.timeZone ? userDayKey(at, r.timeZone) : dayKey(at));
+    return `${r.type ?? ""}|${day}`;
+  };
+  const hourOf = (r: T) => Math.floor(r.measuredAt.getTime() / HOUR_MS);
+
+  // Per type and local day: each token's hours, day total, and day-row flag.
+  interface TokenDay {
+    hours: Map<number, number>;
+    total: number;
+    dayRow: boolean;
+  }
+  const days = new Map<string, Map<string, TokenDay>>();
+  for (const r of rows) {
+    if (!inPlay(r)) continue;
+    const day = days.get(dayOf(r)) ?? new Map<string, TokenDay>();
+    days.set(dayOf(r), day);
+    const tok = day.get(r.ingestTokenId!) ?? {
+      hours: new Map<number, number>(),
+      total: 0,
+      dayRow: false,
+    };
+    day.set(r.ingestTokenId!, tok);
+    const v = Number(r.value ?? 0);
+    tok.total += v;
+    tok.hours.set(hourOf(r), (tok.hours.get(hourOf(r)) ?? 0) + v);
+    if (r.externalId != null && DAY_TOTAL_ID_RE.test(r.externalId)) {
+      tok.dayRow = true;
+    }
+  }
+
+  const better = (a: [string, number], b: [string, number] | null) =>
+    b === null || a[1] > b[1] || (a[1] === b[1] && a[0] < b[0]);
+  // Kept token per (day, hour) for the hourly writers, and the day's whole
+  // writer when a day total wins; dropped day-total tokens when it loses.
+  const hourWinner = new Map<string, string>();
+  const dayWinner = new Map<string, string>();
+  const dropped = new Set<string>();
+  for (const [dayKey, tokens] of days) {
+    const hourly = new Map<number, [string, number]>();
+    let bestDay: [string, number] | null = null;
+    for (const [token, td] of tokens) {
+      if (td.dayRow) {
+        if (better([token, td.total], bestDay)) bestDay = [token, td.total];
+        continue;
+      }
+      for (const [hour, total] of td.hours) {
+        const cur = hourly.get(hour) ?? null;
+        if (better([token, total], cur)) hourly.set(hour, [token, total]);
+      }
+    }
+    for (const [hour, [token]] of hourly) {
+      hourWinner.set(`${dayKey}|${hour}`, token);
+    }
+    if (bestDay === null) continue;
+    let hourlySum = 0;
+    for (const [, [, total]] of hourly) hourlySum += total;
+    if (hourlySum > bestDay[1]) {
+      for (const [token, td] of tokens) {
+        if (td.dayRow) dropped.add(`${dayKey}|${token}`);
+      }
+    } else {
+      dayWinner.set(dayKey, bestDay[0]);
+    }
+  }
+  if (days.size === 0) return [...rows];
+  return rows.filter((r) => {
+    if (!inPlay(r)) return true;
+    const dayKey = dayOf(r);
+    const winner = dayWinner.get(dayKey);
+    if (winner !== undefined) return r.ingestTokenId === winner;
+    if (dropped.has(`${dayKey}|${r.ingestTokenId}`)) return false;
+    const hourKept = hourWinner.get(`${dayKey}|${hourOf(r)}`);
+    return hourKept === undefined || hourKept === r.ingestTokenId;
+  });
 }

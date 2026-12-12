@@ -28,6 +28,7 @@ describe("workout evidence builder", () => {
       sourcePriorityJson: { workouts: ["APPLE_HEALTH"] },
       dateOfBirth: new Date("1990-01-01T00:00:00Z"),
       timezone: "Europe/London",
+      unitPreference: "imperial",
     }));
     const buildHrSeries = vi.fn(async () => ({
       source: "workout_series" as const,
@@ -87,6 +88,9 @@ describe("workout evidence builder", () => {
       expect.objectContaining({
         sportType: "running",
         timezone: "Europe/London",
+        // The reader's unit choice reaches the projection, which states every
+        // length in it.
+        unitPreference: "imperial",
         zones: {
           model: "tanaka",
           hrMax: 185,

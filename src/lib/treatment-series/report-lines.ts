@@ -7,11 +7,12 @@ import type { DoctorReportData } from "@/lib/doctor-report-types";
 type Row = NonNullable<DoctorReportData["treatmentSeries"]>[number];
 type T = (key: string, params?: Record<string, string | number>) => string;
 
+/** The screen's words: a series past its last valid day reads as completed. */
 const STATUS_KEY: Record<string, string> = {
   PLANNED: "treatmentSeries.status.planned",
   ACTIVE: "treatmentSeries.status.active",
   COMPLETED: "treatmentSeries.status.completed",
-  EXPIRED: "treatmentSeries.status.expired",
+  EXPIRED: "treatmentSeries.status.completed",
 };
 
 /** A `YYYY-MM-DD` key as the instant a date formatter takes. */

@@ -119,6 +119,8 @@ async function resolveBaseline(
         measuredAt: true,
         source: true,
         deviceType: true,
+        ingestTokenId: true,
+        externalId: true,
         type: true,
       },
     }),

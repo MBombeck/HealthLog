@@ -176,10 +176,55 @@ export interface PushRelayTestResult {
   }>;
 }
 
+/** `GET /api/admin/push-relay/test`: the last test push, read back. */
+export interface PushRelayLastTest {
+  sentAt: string;
+  results: Array<{
+    deviceId: string;
+    model: string | null;
+    delivery: string;
+    acceptedAt: string | null;
+    openedAt: string | null;
+  }>;
+}
+
+/** How long after a test push the card waits for the device's receipt. */
+const RECEIPT_WAIT_MS = 30 * 60_000;
+
+/**
+ * Asked again every 10 s while a push the relay took is not yet reported
+ * opened and the test is under half an hour old: the receipt arrives when
+ * the app next syncs, typically right after the push is opened.
+ */
+export function receiptPollInterval(
+  test: PushRelayLastTest | null | undefined,
+  now: number = Date.now(),
+): number | false {
+  if (!test || now - Date.parse(test.sentAt) > RECEIPT_WAIT_MS) return false;
+  return test.results.some((r) => r.acceptedAt && !r.openedAt) ? 10_000 : false;
+}
+
+export function usePushRelayLastTest(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.adminPushRelayTest(),
+    queryFn: () =>
+      apiGet<PushRelayLastTest | null>("/api/admin/push-relay/test", {
+        credentials: "include",
+      }),
+    enabled,
+    refetchInterval: (query) => receiptPollInterval(query.state.data),
+  });
+}
+
 export function useSendPushRelayTest() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () =>
       apiPost<PushRelayTestResult>("/api/admin/push-relay/test"),
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.adminPushRelayTest(),
+      }),
   });
 }
 

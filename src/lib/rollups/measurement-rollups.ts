@@ -45,6 +45,11 @@ import {
   weightedHourMeanSql,
 } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
+import {
+  competesPerLocalDay,
+  oneExternalWriterPerHourText,
+  withCompetingDays,
+} from "@/lib/analytics/source-rank-sql";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import type {
   MeasurementType,
@@ -280,9 +285,12 @@ export async function recomputeBucketsForMeasurement(
   type: MeasurementType,
   measuredAt: Date,
 ): Promise<void> {
-  // DAY pass — synchronous. Pull the rollup for the affected day
-  // and upsert it. The aggregate is scoped to the single day so the
-  // SQL is bounded even for users with multi-year history.
+  // A summed type's write reaches the neighbouring UTC days too.
+  if (competesPerLocalDay(type)) {
+    return recomputeBucketsForKeys(userId, [{ type, measuredAt }]);
+  }
+  // DAY pass — synchronous, scoped to the one affected day so the SQL is
+  // bounded even for users with multi-year history.
   const dayStart = startOfUtcDay(measuredAt);
   const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
   const rows = await runRollupAggregate({
@@ -309,16 +317,9 @@ export async function recomputeBucketsForMeasurement(
     await persistRollupRows(userId, "DAY", rows, null);
   }
 
-  // WEEK / MONTH / YEAR — enqueue. Each granularity covers a range
-  // around the affected day so the worker only re-aggregates the
-  // bucket(s) the write could have changed.
-  //
-  // v1.4.38 — the three `enqueueRollupRecompute` calls are independent
-  // (different singletonKey per granularity inside `enqueueRollupRecompute`)
-  // so fan them out via `Promise.all` instead of sequencing them with
-  // `await`. Halves the post-write critical path on every measurement
-  // create / update / delete; matters on iOS batch imports that fire
-  // hundreds of hooks back-to-back.
+  // WEEK / MONTH / YEAR — enqueue, each over the bucket(s) the write could
+  // have changed. The three sends are independent (one singletonKey per
+  // granularity), so they run side by side on the post-write path.
   await Promise.all(
     ASYNC_GRANULARITIES.map((granularity) => {
       const { from, to } = bucketSpan(measuredAt, granularity);
@@ -367,7 +368,7 @@ export async function recomputeBucketsForKeys(
   // locks in (`persistRollupRows` sorts the same way), and chunked small, so
   // a keyed refold racing the full fold or another refold holds a short,
   // deterministic slice and waits rather than interleaving lock orders.
-  const keys = collapseToTypeDayKeys(rows).sort((a, b) =>
+  const keys = collapseToTypeDayKeys(withCompetingDays(rows)).sort((a, b) =>
     a.type !== b.type
       ? a.type < b.type
         ? -1
@@ -395,7 +396,7 @@ export async function enqueueBucketsForKeys(
   userId: string,
   rows: Array<{ type: MeasurementType; measuredAt: Date }>,
 ): Promise<void> {
-  const keys = collapseToTypeDayKeys(rows);
+  const keys = collapseToTypeDayKeys(withCompetingDays(rows));
   for (const granularity of ALL_GRANULARITIES) {
     for (const run of bucketRuns(keys, granularity)) {
       await enqueueRollupRecompute({
@@ -628,77 +629,20 @@ async function runRollupAggregate(
   // v1.21.0 — rebased epoch-day x for the regression accumulators (see the
   // `rebasedX` doc). Built per-call so the assertion fires with the real module.
   const REBASED_X = rebasedX();
-
-  if (input.types && input.types.length > 0) {
-    // Build the type-list literal carefully. The enum values come
-    // from `MeasurementType` (Prisma-generated TS enum); we whitelist
-    // them with a strict regex before splicing into SQL.
-    for (const t of input.types) {
-      // Enum members can carry digits (e.g. VO2_MAX) — allow 0-9 so a
-      // legitimate type is not rejected on the write-hook's typed recompute.
-      if (!/^[A-Z0-9_]+$/.test(t)) {
-        throw new Error(`invalid measurement type: ${t}`);
-      }
+  // Build the type-list literal carefully. The enum values come from
+  // `MeasurementType` (Prisma-generated TS enum); we whitelist them with a
+  // strict regex before splicing into SQL. Enum members can carry digits
+  // (e.g. VO2_MAX), so a legitimate type of the write hook's typed recompute
+  // passes. No list folds every type.
+  for (const t of input.types ?? []) {
+    if (!/^[A-Z0-9_]+$/.test(t)) {
+      throw new Error(`invalid measurement type: ${t}`);
     }
-    const typeList = input.types
-      .map((t) => `'${t}'::"measurement_type"`)
-      .join(",");
-    const sql = `
-      SELECT
-        m."type"::text                                            AS type,
-        m."source"::text                                          AS source,
-        ${dateTrunc}                                              AS bucket_start,
-        COUNT(*)                                                  AS count,
-        AVG(m."value")::double precision                          AS mean,
-        MIN(COALESCE(m."value_min", m."value"))::double precision AS min_value,
-        MAX(COALESCE(m."value_max", m."value"))::double precision AS max_value,
-        SUM(m."value")::double precision                          AS sum_value,
-        STDDEV_POP(m."value")::double precision                   AS sd,
-        REGR_SLOPE(
-          m."value",
-          EXTRACT(EPOCH FROM m."measured_at") / 86400.0
-        )::double precision                                       AS slope,
-        REGR_R2(
-          m."value",
-          EXTRACT(EPOCH FROM m."measured_at") / 86400.0
-        )::double precision                                       AS r2,
-        -- v1.20.0 F6 — regression accumulators. Summed per (type, source,
-        -- bucket) here so the read tier composes the windowed slope / r2 / sd
-        -- across DAY buckets without a live scan. value is NOT NULL on
-        -- measurements, so every row contributes; the sums are over the same
-        -- rows REGR_/STDDEV_POP fold above.
-        -- v1.21.0 — x is REBASED to REGRESSION_X_ORIGIN_DAYS so sum_xx stays
-        -- O(1e7) and never sheds precision squaring a ~20 540 epoch-day. Slope
-        -- / r² / sd are shift-invariant, so the live (raw-epoch) REGR_* probe
-        -- still parity-matches the cross-bucket compose.
-        SUM(${REBASED_X})::double precision                       AS sum_x,
-        SUM(${REBASED_X} * m."value")::double precision           AS sum_xy,
-        SUM(${REBASED_X} * ${REBASED_X})::double precision        AS sum_xx,
-        SUM(m."value" * m."value")::double precision              AS sum_yy,
-        MIN(m."value")::double precision                          AS reading_min_value,
-        MAX(m."value")::double precision                          AS reading_max_value
-      FROM measurements m
-      WHERE m."user_id" = $1
-        AND m."type" IN (${typeList})
-        AND m."measured_at" >= $2
-        AND m."measured_at" <  $3
-        AND m."deleted_at" IS NULL
-        ${dayFilter}
-      GROUP BY m."type", m."source", ${dateTrunc}
-    `;
-    return applyHourlyMeanDay(
-      db,
-      input,
-      await db.$queryRawUnsafe<RollupRow[]>(
-        sql,
-        input.userId,
-        input.from,
-        input.to,
-        ...dayParams,
-      ),
-    );
   }
-
+  const typeFilter = input.types
+    ? `AND m."type" IN (${input.types.map((t) => `'${t}'::"measurement_type"`).join(",")})`
+    : "";
+  const scope = `m."user_id" = $1 ${typeFilter} AND m."measured_at" >= $2 AND m."measured_at" < $3 ${dayFilter}`;
   const sql = `
     SELECT
       m."type"::text                                            AS type,
@@ -718,11 +662,15 @@ async function runRollupAggregate(
         m."value",
         EXTRACT(EPOCH FROM m."measured_at") / 86400.0
       )::double precision                                       AS r2,
-      -- v1.20.0 F6 — regression accumulators. See the typed-list query above
-      -- for the rationale; the read tier composes windowed slope / r² / sd from
-      -- these summed across DAY buckets.
-      -- v1.21.0 — x is REBASED to REGRESSION_X_ORIGIN_DAYS (see above) so the
-      -- squared terms stay exact; slope / r² / sd are shift-invariant.
+      -- v1.20.0 F6 — regression accumulators. Summed per (type, source,
+      -- bucket) here so the read tier composes the windowed slope / r2 / sd
+      -- across DAY buckets without a live scan. value is NOT NULL on
+      -- measurements, so every row contributes; the sums are over the same
+      -- rows REGR_/STDDEV_POP fold above.
+      -- v1.21.0 — x is REBASED to REGRESSION_X_ORIGIN_DAYS so sum_xx stays
+      -- O(1e7) and never sheds precision squaring a ~20 540 epoch-day. Slope
+      -- / r² / sd are shift-invariant, so the live (raw-epoch) REGR_* probe
+      -- still parity-matches the cross-bucket compose.
       SUM(${REBASED_X})::double precision                       AS sum_x,
       SUM(${REBASED_X} * m."value")::double precision           AS sum_xy,
       SUM(${REBASED_X} * ${REBASED_X})::double precision        AS sum_xx,
@@ -730,11 +678,11 @@ async function runRollupAggregate(
       MIN(m."value")::double precision                          AS reading_min_value,
       MAX(m."value")::double precision                          AS reading_max_value
     FROM measurements m
-    WHERE m."user_id" = $1
-      AND m."measured_at" >= $2
-      AND m."measured_at" <  $3
+    WHERE ${scope}
       AND m."deleted_at" IS NULL
-      ${dayFilter}
+      -- Summed types keep one EXTERNAL token per hour (#1940), so every
+      -- tier folds the same readings and a WEEK row sums its DAY rows.
+      AND ${oneExternalWriterPerHourText({ alias: "m", scope, types: input.types })}
     GROUP BY m."type", m."source", ${dateTrunc}
   `;
   return applyHourlyMeanDay(

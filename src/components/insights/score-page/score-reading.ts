@@ -64,6 +64,10 @@ function pillarReading(
   if (observed.label) return observed.label;
   switch (key) {
     case "ACTIVITY":
+      // Decided by the exercise part: its weekly minutes, as a duration.
+      if (observed.unit === "min/week") {
+        return `${formatDurationMinutes(observed.value, t)}${t("charts.perWeek")}`;
+      }
       // A grouped count ("6.647"); the plural still reads its number.
       return t("insights.healthScore.observedActivity", {
         value: fmt.integer(Math.round(observed.value)),

@@ -62,6 +62,7 @@ import {
   type SourcePriorityMetricKey,
 } from "@/lib/validations/source-priority";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { HRV_MEASURE_LABEL_KEY } from "@/lib/measurements/hrv-measure";
 
 /**
  * Resolved shape returned by `GET /api/auth/me/source-priority`. Mirrors
@@ -118,8 +119,10 @@ const METRIC_LABEL_KEYS: Record<SourcePriorityMetricKey, string> = {
   bodyFat: "settings.sections.sources.metrics.bodyFat",
   bodyTemperature: "settings.sections.sources.metrics.bodyTemperature",
   spo2: "settings.sections.sources.metrics.spo2",
-  hrv: "settings.sections.sources.metrics.hrv",
-  hrvRmssd: "settings.sections.sources.metrics.hrvRmssd",
+  // The two HRV ladders carry the measures' own type labels, the names the
+  // HRV page, the measurement list and the provenance page give them.
+  hrv: HRV_MEASURE_LABEL_KEY.HEART_RATE_VARIABILITY,
+  hrvRmssd: HRV_MEASURE_LABEL_KEY.HRV_RMSSD,
   restingHeartRate: "settings.sections.sources.metrics.restingHeartRate",
   vo2Max: "settings.sections.sources.metrics.vo2Max",
   // v1.11.0 — WHOOP-overlapping metric classes + native-vs-derived recovery.

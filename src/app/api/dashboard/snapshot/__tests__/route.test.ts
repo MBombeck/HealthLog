@@ -16,6 +16,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
+// The account's HRV measure is one indexed read; its rule has its own tests.
+vi.mock("@/lib/measurements/hrv-measure-read", () => ({
+  readPrimaryHrvMeasure: vi.fn(async () => "HRV_RMSSD"),
+}));
 vi.mock("@/lib/db", () => ({
   // The cached briefing text is read off its own row, not the session user.
   prisma: { user: { findUnique: async () => null } },
@@ -126,6 +130,8 @@ describe("GET /api/dashboard/snapshot", () => {
     expect(json.error).toBeNull();
     expect(json.data.briefingState).toBe("preparing");
     expect(json.data.tiles).toBeDefined();
+    // The HRV tile's measure, from the one server helper.
+    expect(json.data.tiles.hrvMeasure).toBe("HRV_RMSSD");
     expect(json.data.extras).toBeNull();
     // Inverted 2026-09: the payload no longer carries a wall-clock hour.
     // The body is served stale for up to an hour, so a baked-in hour could
@@ -135,6 +141,26 @@ describe("GET /api/dashboard/snapshot", () => {
     expect(json.data.user.timezone).toBe("Europe/Berlin");
     // The API default: no copy in any cache.
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
+  it("leaves the types without a reading off the wire", async () => {
+    vi.mocked(getSession).mockResolvedValue(
+      SESSION_OK as unknown as Awaited<ReturnType<typeof getSession>>,
+    );
+    buildDashboardSnapshot.mockResolvedValue({
+      ...SNAPSHOT_BODY,
+      tiles: {
+        ...SNAPSHOT_BODY.tiles,
+        summaries: {
+          WEIGHT: { count: 3, latest: 80 },
+          PULSE: { count: 0, latest: null },
+        },
+      },
+    });
+    const json = await (await callGet(makeReq())).json();
+    expect(json.data.tiles.summaries).toEqual({
+      WEIGHT: { count: 3, latest: 80 },
+    });
   });
 
   it("serves the second call from cache (builder runs once)", async () => {

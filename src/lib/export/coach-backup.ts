@@ -54,6 +54,15 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { UNREADABLE_EXPORT_MARKER } from "./unreadable-marker";
+import * as workoutRef from "./coach-backup-workout";
+import {
+  decodeBase64,
+  resolveResultsBytes,
+  resolveSummaryBytes,
+  resolveTitleBytes,
+  resolveTrailBytes,
+  resolveTurnBytes,
+} from "./coach-backup-bytes";
 import {
   recordUnknownKeys,
   type RestoreSkipLog,
@@ -132,6 +141,8 @@ export interface CoachConversationBackupEntry {
   summary?: string | null;
   summaryUpdatedAt: string | null;
   summaryTurnCount: number;
+  /** The workout it was opened from (`coach-backup-workout.ts`). */
+  workout: workoutRef.CoachConversationWorkoutRef | null;
   createdAt: string;
   updatedAt: string;
   messages: CoachMessageBackupEntry[];
@@ -163,6 +174,7 @@ const COACH_CONVERSATION_BACKUP_SELECT = {
   summaryEncrypted: true,
   summaryUpdatedAt: true,
   summaryTurnCount: true,
+  workoutId: true,
   createdAt: true,
   updatedAt: true,
   messages: {
@@ -217,7 +229,7 @@ function readTitleSoft(row: {
 }
 
 export async function buildCoachBackupSection(
-  prisma: Pick<PrismaClient, "coachConversation">,
+  prisma: Pick<PrismaClient, "coachConversation" | "workout">,
   userId: string,
   options: CoachBackupOptions = {},
 ): Promise<CoachBackupSection> {
@@ -228,6 +240,12 @@ export async function buildCoachBackupSection(
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: COACH_CONVERSATION_BACKUP_SELECT,
   });
+  const workouts = await workoutRef.workoutRefsFor(
+    prisma,
+    userId,
+    rows.map((row) => row.workoutId),
+    disasterRecovery,
+  );
 
   return {
     coachConversations: rows.map((row) => ({
@@ -254,6 +272,7 @@ export async function buildCoachBackupSection(
         : { summary: decryptTurnSoft(row.summaryEncrypted) }),
       summaryUpdatedAt: row.summaryUpdatedAt?.toISOString() ?? null,
       summaryTurnCount: row.summaryTurnCount,
+      workout: (row.workoutId && workouts.get(row.workoutId)) || null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       messages: row.messages.map((message) => ({
@@ -377,6 +396,7 @@ export type RestoredCoachConversation = Pick<
       | "summary"
       | "summaryUpdatedAt"
       | "summaryTurnCount"
+      | "workout"
     >
   > & {
     messages: RestoredCoachMessage[];
@@ -432,6 +452,11 @@ export async function restoreCoachData(
           ? new Date(conversation.summaryUpdatedAt)
           : null,
         summaryTurnCount: conversation.summaryTurnCount ?? 0,
+        workoutId: await workoutRef.resolveRestoredWorkoutId(
+          tx,
+          ownerId,
+          conversation.workout,
+        ),
         createdAt: new Date(conversation.createdAt),
         updatedAt: new Date(conversation.updatedAt),
         messages: {
@@ -483,81 +508,6 @@ export async function restoreCoachData(
     coachMessages: clearedMessages,
     coachConversationDocuments: clearedAttachments,
   };
-}
-
-/**
- * A turn's stored bytes, whichever end of the contract the file came from.
- *
- * A disaster-recovery file carries ciphertext that decodes straight back into
- * the column. A portable file carries plaintext, which has to be encrypted on
- * the way in — the target instance's key, not the source's, which is the whole
- * point of a portable file being portable.
- */
-function resolveTurnBytes(
-  message: RestoredCoachMessage,
-): Uint8Array<ArrayBuffer> {
-  if (message.contentEncrypted !== undefined) {
-    return decodeBase64(message.contentEncrypted);
-  }
-  return encryptToBytes(message.content ?? "");
-}
-
-/**
- * v1.39.4 — a turn's stored tables, from either end of the contract. A
- * disaster-recovery file carries the ciphertext; a portable file carries the
- * JSON, sealed here under the target instance's key. Neither end writes a
- * zero-byte ciphertext for a turn without tables.
- */
-function resolveResultsBytes(
-  message: RestoredCoachMessage,
-): Uint8Array<ArrayBuffer> | null {
-  if (message.resultsEncrypted !== undefined) {
-    return message.resultsEncrypted === null
-      ? null
-      : decodeBase64(message.resultsEncrypted);
-  }
-  return message.resultsJson ? encryptToBytes(message.resultsJson) : null;
-}
-
-/** v1.41 — a turn's stored trail, from either end of the contract. */
-function resolveTrailBytes(
-  message: RestoredCoachMessage,
-): Uint8Array<ArrayBuffer> | null {
-  if (message.trailEncrypted !== undefined) {
-    return message.trailEncrypted === null
-      ? null
-      : decodeBase64(message.trailEncrypted);
-  }
-  return message.trailJson ? encryptToBytes(message.trailJson) : null;
-}
-
-function resolveTitleBytes(
-  conversation: RestoredCoachConversation,
-): Uint8Array<ArrayBuffer> {
-  if (conversation.titleEncrypted !== undefined) {
-    return decodeBase64(conversation.titleEncrypted);
-  }
-  return encryptToBytes(conversation.title ?? "");
-}
-
-function resolveSummaryBytes(
-  conversation: RestoredCoachConversation,
-): Uint8Array<ArrayBuffer> | null {
-  if (conversation.summaryEncrypted !== undefined) {
-    return conversation.summaryEncrypted === null
-      ? null
-      : decodeBase64(conversation.summaryEncrypted);
-  }
-  // A portable file with no summary and one with an empty summary are the same
-  // thing to a reader, and neither should write a zero-byte ciphertext.
-  return conversation.summary ? encryptToBytes(conversation.summary) : null;
-}
-
-function decodeBase64(encoded: string): Uint8Array<ArrayBuffer> {
-  const decoded = Buffer.from(encoded, "base64");
-  const bytes = new Uint8Array(new ArrayBuffer(decoded.byteLength));
-  bytes.set(decoded);
-  return bytes;
 }
 
 /* ────────────────────────────────────────────────────────────────────────────

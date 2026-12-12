@@ -28,6 +28,7 @@
 import type { TimelineItem, TimelineLaneKey } from "@/lib/day/contract";
 import { openText } from "@/lib/day/records";
 import { prisma } from "@/lib/db";
+import { pauseEraSpan } from "@/lib/medications/medication-active";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { surfaceModule } from "@/lib/modules/surface";
@@ -284,7 +285,7 @@ async function medicationsLane(frame: LaneFrame): Promise<LaneRead> {
         medicationId: true,
         pausedAt: true,
         resumedAt: true,
-        medication: { select: { name: true } },
+        medication: { select: { name: true, endsOn: true, endedAt: true } },
       },
     }),
   ]);
@@ -359,12 +360,15 @@ async function medicationsLane(frame: LaneFrame): Promise<LaneRead> {
     );
   }
   for (const p of pauses) {
-    const end = p.resumedAt ? userDayKey(p.resumedAt, frame.tz) : null;
+    // #1952 — a pause stands inside the course, never ongoing past its end.
+    const span = pauseEraSpan(p, frame.tz);
+    if (span === null) continue;
+    const { start, end } = span;
     out.items.push(
       item({
         id: p.id,
         kind: "pause",
-        start: userDayKey(p.pausedAt, frame.tz),
+        start,
         end,
         open: end === null,
         label: p.medication.name,

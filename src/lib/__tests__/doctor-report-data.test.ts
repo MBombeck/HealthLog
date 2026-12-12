@@ -272,6 +272,7 @@ describe("doctor-report SLEEP_DURATION parity (07-M1)", () => {
       measuredAt: new Date(iso),
       sleepStage: stage as SleepStageRow["sleepStage"],
       value: minutes,
+      ingestTokenId: null,
     };
   }
 
@@ -526,6 +527,8 @@ describe("collapseMeasurementsToCanonical (doctor-report ↔ dashboard parity)",
       measuredAt: new Date(iso),
       source: source as never,
       deviceType: null,
+      ingestTokenId: null,
+      externalId: null,
     };
   }
 

@@ -128,6 +128,7 @@ const subsystemSurface = {
   "lab-document-date-repair": { audience: "system" },
   "demo-refresh": { audience: "system" },
   "wearable-cycle-repair": { audience: "system" },
+  "health-connect-exercise-type-repair": { audience: "system" },
   "measurement-maintenance": { audience: "system" },
   "pulse-day-mean": { audience: "system" },
   "medication-intake-import": { audience: "system" },

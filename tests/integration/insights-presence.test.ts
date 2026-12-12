@@ -34,6 +34,7 @@ interface PresenceBody {
   hasMedication: boolean;
   hasWorkouts: boolean;
   hasEcgRecordings: boolean;
+  hrvMeasure: string | null;
 }
 
 async function presence(auth: RouteAuth) {
@@ -94,6 +95,7 @@ describe("GET /api/insights/presence", () => {
       hasMedication: true,
       hasWorkouts: true,
       hasEcgRecordings: true,
+      hrvMeasure: null,
     });
   });
 
@@ -105,6 +107,7 @@ describe("GET /api/insights/presence", () => {
       hasMedication: false,
       hasWorkouts: false,
       hasEcgRecordings: false,
+      hrvMeasure: null,
     });
   });
 
@@ -164,7 +167,31 @@ describe("GET /api/insights/presence", () => {
       hasMedication: true,
       hasWorkouts: true,
       hasEcgRecordings: true,
+      hrvMeasure: null,
     });
+  });
+
+  it("names the record's HRV measure as the one rule decides it", async () => {
+    // ios-dev#233: the row and the apps read the measure; none picks it.
+    const user = await makeUser();
+    const hrv = (type: "HRV_RMSSD" | "HEART_RATE_VARIABILITY") =>
+      makeMeasurement(user, {
+        type,
+        value: 50,
+        unit: "ms",
+        measuredAt: new Date(Date.now() - DAY_MS),
+      });
+    await hrv("HEART_RATE_VARIABILITY");
+    const auth = await makeSession(user);
+    expect((await presence(auth)).hrvMeasure).toBe("HEART_RATE_VARIABILITY");
+    await hrv("HRV_RMSSD");
+    expect((await presence(auth)).hrvMeasure).toBe("HRV_RMSSD");
+    // Recovery off hides the RMSSD summary, so SDNN leads again.
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { modulePreferencesJson: { recovery: false } },
+    });
+    expect((await presence(auth)).hrvMeasure).toBe("HEART_RATE_VARIABILITY");
   });
 
   it("refuses a delegate whose grant only reads", async () => {

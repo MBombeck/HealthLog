@@ -3,8 +3,10 @@
  *
  * A Garmin account stores one nightly RMSSD summary per night and, since the
  * intraday import, thousands of `intraday:hrv:` readings on the same type.
- * The HRV assessment must answer 200 with both present, and an account whose
- * HRV is RMSSD only must get the `insufficient` flag the card reads.
+ * The HRV assessment must answer 200 with both present. Under the one HRV
+ * rule (`hrv-measure.ts`) an account whose HRV is RMSSD only is assessed on
+ * RMSSD; only an account with no HRV at all gets the `insufficient` flag the
+ * card reads.
  */
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -111,24 +113,36 @@ describe("generation", () => {
   });
 });
 
+async function assess(seedWith: (id: string) => Promise<void>) {
+  const world = await enterState("S0", seedWith);
+  const { encrypt } = await import("@/lib/crypto");
+  await getPrismaClient().user.update({
+    where: { id: world.recordId },
+    data: { aiAnthropicKeyEncrypted: encrypt("sk-ant-integration") },
+  });
+  const { GET } = await import("@/app/api/insights/metric-status/route");
+  const res = await GET(
+    new NextRequest(
+      "http://localhost/api/insights/metric-status?metric=HEART_RATE_VARIABILITY",
+    ),
+  );
+  return { status: res.status, body: await res.json() };
+}
+
 describe("HRV assessment with dense intraday readings", () => {
-  it("answers 200 and flags an RMSSD-only account as insufficient", async () => {
-    const world = await enterState("S0", seed);
-    const { encrypt } = await import("@/lib/crypto");
-    await getPrismaClient().user.update({
-      where: { id: world.recordId },
-      data: { aiAnthropicKeyEncrypted: encrypt("sk-ant-integration") },
-    });
-    const { GET } = await import("@/app/api/insights/metric-status/route");
-    const res = await GET(
-      new NextRequest(
-        "http://localhost/api/insights/metric-status?metric=HEART_RATE_VARIABILITY",
-      ),
-    );
-    const body = await res.json();
-    expect(res.status).toBe(200);
-    // Only RMSSD rows exist; the assessment reads SDNN and says so in the
-    // envelope the client reads as "nothing to assess".
+  it("answers 200 and assesses an RMSSD-only account on RMSSD", async () => {
+    const { status, body } = await assess(seed);
+    expect(status).toBe(200);
+    // Only RMSSD rows exist, nightly summaries beside thousands of intraday
+    // readings; the account's HRV is RMSSD, so there is something to assess.
+    expect(body.data.insufficient).not.toBe(true);
+    // The GET reads without generating, so nothing is written yet; the
+    // generation beside the same rows is pinned above.
+  });
+
+  it("flags an account without any HRV as insufficient", async () => {
+    const { status, body } = await assess(async () => undefined);
+    expect(status).toBe(200);
     expect(body.data).toMatchObject({ insufficient: true, text: null });
   });
 });

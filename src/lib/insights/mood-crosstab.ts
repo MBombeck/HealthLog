@@ -228,6 +228,8 @@ export function metricDayMap(
           measuredAt: m.measuredAt,
           source: (m.source ?? "MANUAL") as MeasurementSource,
           deviceType: m.deviceType ?? null,
+          ingestTokenId: m.ingestTokenId ?? null,
+          externalId: m.externalId ?? null,
           type: type as MeasurementType,
           value: m.value,
           count: m.count,

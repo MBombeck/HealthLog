@@ -2,9 +2,9 @@
  * The boot discovery of the maintenance group: the duplicate dose-slot
  * cleanup, the encryption backfills, the thumbnail backfill, the marked
  * document index retry, the air-quality history, the fold repair and the
- * purge that waits for it, the GeoLite2 fetch, and the detached climb
- * backfill. Each pass is idempotent across boots; the heavy ones start past
- * the boot storm.
+ * purge that waits for it, the database dump with the fitting client, the
+ * GeoLite2 fetch, and the detached climb backfill. Each pass is idempotent
+ * across boots; the heavy ones start past the boot storm.
  */
 import { BOOT_BACKFILL_STAGGER_SECONDS } from "@/lib/jobs/reminder/shared";
 
@@ -95,6 +95,15 @@ export const MAINTENANCE_DISCOVERY: readonly BootDiscovery[] = [
         await import("@/lib/jobs/wearable-cycle-repair")
       ).enqueueBootTimeWearableCycleRepair(),
   },
+  // Health Connect workouts whose stored code decides its numbering, until
+  // each carries it; a boot with none costs one query.
+  {
+    name: "health-connect-exercise-type-repair",
+    run: async () =>
+      (
+        await import("@/lib/jobs/health-connect-exercise-type-repair")
+      ).enqueueBootTimeHealthConnectExerciseTypeRepair(),
+  },
   // Demo deploys only: a refresh the worker missed at its hour (a deploy, a
   // restart). Anywhere else it returns before its first query.
   {
@@ -109,6 +118,18 @@ export const MAINTENANCE_DISCOVERY: readonly BootDiscovery[] = [
       const { enqueued } = await (
         await import("@/lib/jobs/compaction-tombstone-purge")
       ).enqueueBootTimeCompactionTombstonePurge();
+      return { enqueued };
+    },
+  },
+  // The nightly dump, sent at once while the newest dump on disk was written
+  // by a client newer than the one the image now picks for the server (#1431).
+  // Settles itself: the next boot finds the fitting dump and sends nothing.
+  {
+    name: "database-backup-client-refresh",
+    run: async () => {
+      const { enqueued } = await (
+        await import("@/lib/database-backup/client-refresh")
+      ).enqueueDumpWithFittingClient();
       return { enqueued };
     },
   },

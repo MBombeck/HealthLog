@@ -150,11 +150,20 @@ entrypoint reads that record (`scripts/migrate-deploy.mjs --precheck`):
   stored log shows a lock timeout (`55P03`), a deadlock (`40P01`), a lost
   connection, or no log at all (the run was interrupted, for example by a
   container stop) is marked rolled back by the entrypoint, once, and the boot
-  carries on. The same migration failing again is left to you.
+  carries on. The same migration failing again is left to you. Every
+  migration from 0585 on carries that line or is a lone concurrent index
+  build, which the start also runs again (a guard test holds the rule), so a
+  stop that cuts one off never needs you.
 - Any other failed migration stops the boot with exit code 4. The log names
   the migration, the first lines Prisma recorded and the command below. No
   dump is written, nothing is migrated, and the container waits ten minutes
   before it exits, so a restart policy does not spin.
+
+The check holds Prisma's migration lock while it reads and clears. A web and
+a worker container that start together would otherwise each see the other's
+running migration as interrupted; the second one now waits until the first
+has finished migrating and clears nothing. It waits ten minutes at most (see
+below).
 
 Read the cause in the log, fix it, then clear the record and start again:
 
@@ -170,6 +179,32 @@ again; for any other, restore the pre-migration dump
 migration"). The pre-migration dump itself is written once for a given
 state: a start that finds a dump of the same image and the same newest applied
 migration written within the last day does not write a second one.
+
+### The migration lock is held
+
+A start that finds Prisma's migration lock taken waits up to ten minutes for
+it. When the lock is still held after that, the boot stops with exit code 4
+and the log says
+
+```
+HealthLog: ERROR — Prisma's migration lock (advisory lock 72707369) was still held after 10 minutes, ...
+```
+
+Nothing was dumped or migrated. Either another container is still in a long
+migration (its log shows it; let it finish), or a session that is gone still
+holds the lock, typically after a container was killed and the database has
+not noticed yet. Find the holder:
+
+```sh
+docker compose exec db psql -U healthlog -c "
+  SELECT a.pid, a.state, a.client_addr, now() - a.backend_start AS connected
+    FROM pg_locks l JOIN pg_stat_activity a USING (pid)
+   WHERE l.locktype = 'advisory' AND l.objid = 72707369"
+```
+
+A session that belongs to no running container may be ended with
+`SELECT pg_terminate_backend(<pid>)`. The container waits ten minutes before
+it exits, and the restart that follows migrates as usual.
 
 ### Accounts that differ only in case
 
@@ -698,8 +733,10 @@ and the job-queue upgrade on the first boot.
 - The shipped compose file gives the app `stop_grace_period: 120s`, so a
   redeploy lets running jobs, and a migration that is running when the image
   is swapped, finish instead of being cut off after Docker's default ten
-  seconds. A forked or older compose file should add the
-  same line to the app and worker services.
+  seconds. A forked or older compose file with a shorter period loses
+  nothing: a migration cut off by the stop is marked rolled back and applied
+  again on the next start, since every migration from 0585 on is written to
+  be run again (see "A migration failed").
 
 ### Job queue schema 46 to 48 (the release after v1.49.1)
 

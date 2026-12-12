@@ -2893,7 +2893,10 @@
       "savedToast": "Link naar bijsluiter opgeslagen",
       "removedToast": "Link naar bijsluiter verwijderd",
       "saveError": "De link naar de bijsluiter kon niet worden opgeslagen.",
-      "searchShort": "Zoeken"
+      "searchShort": "Zoeken",
+      "savePdf": "Bijsluiter als pdf in Documenten bewaren",
+      "pdfSaved": "Bijsluiter in Documenten bewaard",
+      "pdfError": "De bijsluiter kon niet in Documenten worden bewaard."
     },
     "backfillRange": {
       "action": "Periode achteraf invoeren",
@@ -3097,7 +3100,7 @@
         "BLOOD_PRESSURE_DIA": "diastolische bloeddruk",
         "ACTIVITY_STEPS": "dagelijkse stappen",
         "SLEEP_DURATION": "slaapduur",
-        "HEART_RATE_VARIABILITY": "hartslagvariabiliteit",
+        "HEART_RATE_VARIABILITY": "hartslagvariabiliteit (SDNN)",
         "RESTING_HEART_RATE": "rusthartslag",
         "TIME_IN_DAYLIGHT": "tijd in daglicht",
         "MOOD": "stemming",
@@ -5870,7 +5873,6 @@
           "bodyFat": "Vetpercentage",
           "bodyTemperature": "Lichaamstemperatuur",
           "spo2": "Zuurstofsaturatie",
-          "hrv": "Hartslagvariabiliteit",
           "restingHeartRate": "Rusthartslag",
           "vo2Max": "VO2max",
           "skinTemperature": "Huidtemperatuur",
@@ -5878,7 +5880,6 @@
           "recovery": "Herstel",
           "stress": "Stress",
           "sleepDebt": "Slaaptekort",
-          "hrvRmssd": "HRV (RMSSD)",
           "bodyBattery": "Body Battery",
           "stressLevel": "Stressniveau",
           "trainingReadiness": "Trainingsgereedheid",
@@ -9436,7 +9437,11 @@
         "failed": "De testpush kon niet worden verstuurd",
         "noDevice": "Geen van je apparaten gebruikt de relay al; zet hem eerst aan in de HealthLog-app op je iPhone.",
         "line": "{device}: relay antwoordde {answer}, aflevering {delivery}",
-        "unsigned": "niets ondertekends (niet bereikbaar of niet geverifieerd)"
+        "unsigned": "niets ondertekends (niet bereikbaar of niet geverifieerd)",
+        "delivered": "{device}: afgeleverd bij de relay {delivered}, {opened}",
+        "opened": "geopend op het apparaat {time}",
+        "notOpened": "nog niet geopend op het apparaat",
+        "pending": "{device}: aflevering {delivery}"
       },
       "rotate": {
         "button": "Relaysleutel vernieuwen",
@@ -11856,7 +11861,7 @@
     },
     "vital": {
       "RESTING_HEART_RATE": "Rusthartslag",
-      "HEART_RATE_VARIABILITY": "Hartslagvariabiliteit",
+      "HEART_RATE_VARIABILITY": "HRV (SDNN)",
       "HRV_RMSSD": "HRV (RMSSD)",
       "RECOVERY_SCORE": "Herstel",
       "OXYGEN_SATURATION": "Zuurstofsaturatie",
@@ -12272,6 +12277,21 @@
       },
       "suicidePrevention109": {
         "name": "Zelfmoordpreventielijn 109 (Zuid-Korea, dag en nacht, gratis)"
+      },
+      "numero3114": {
+        "name": "3114, nationaal nummer voor zelfmoordpreventie (Frankrijk, dag en nacht, gratis)"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia (Italië, dag en nacht)"
+      },
+      "telefonZaufania116123": {
+        "name": "Hulplijn voor volwassenen in emotionele crisis 116 123 (Polen, dag en nacht, gratis, anoniem)"
+      },
+      "telefonZaufania116111": {
+        "name": "Hulplijn voor kinderen en jongeren 116 111 (Polen, dag en nacht, gratis, anoniem)"
+      },
+      "psychologicalAssistance12356": {
+        "name": "Nationale hulplijn voor psychologische hulp 12356 (vasteland van China, ten minste 18 uur per dag, tijden per provincie)"
       }
     },
     "instrumentDescription": {
@@ -14482,7 +14502,8 @@
         "document": "Document",
         "conditionEpisode": "Aandoening",
         "medication": "Medicatie",
-        "vaccination": "Vaccinatie"
+        "vaccination": "Vaccinatie",
+        "imagingExam": "Beeldvormend onderzoek"
       },
       "via": {
         "encounter": "via een bezoek",
@@ -15309,7 +15330,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Labuitslagen importeren",
-      "medications": "Medicijnen importeren"
+      "medications": "Medicijnen importeren",
+      "daylio": "Importeren uit Daylio"
     },
     "file": "CSV-bestand",
     "template": "Sjabloon downloaden",
@@ -15373,7 +15395,8 @@
       "invalid_medication": "Het medicijn kan zo niet worden opgeslagen",
       "oversized_row": "De rij is te lang of te breed",
       "row_limit": "Boven de rijlimiet voor één import",
-      "duplicate": "Al aanwezig, overgeslagen"
+      "duplicate": "Al aanwezig, overgeslagen",
+      "unknown_mood": "Stemming nog niet toegewezen"
     },
     "field": {
       "analyte": "Marker",
@@ -15391,14 +15414,27 @@
       "times": "Tijden",
       "asNeeded": "Zo nodig",
       "startsOn": "Begin",
-      "endsOn": "Einde"
+      "endsOn": "Einde",
+      "mood": "Stemming",
+      "scales": "Schalen"
     },
     "unitlessHint": "Een verhouding of index zonder eenheid (INR, cholesterol/HDL): vul 1 in de eenheidskolom in. Een lege eenheid blijft een fout.",
     "row": {
       "labs": "Labuitslagen (CSV)",
-      "medications": "Medicijnen (CSV)"
+      "medications": "Medicijnen (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "Je wijst de kolommen zelf toe"
+    "rowMeta": "Je wijst de kolommen zelf toe",
+    "daylio": {
+      "rowMeta": "Stemming, activiteiten en schalen",
+      "moods": "Welke stemming is welke",
+      "unassigned": "Niet toegewezen",
+      "tagsMatched": "Gekoppeld aan je tags:",
+      "tagsCreated": "Nieuwe tags:",
+      "tagsOverLimit": "Als tekst bewaard, taglimiet bereikt:",
+      "metricsMatched": "Gekoppeld aan je eigen metingen:",
+      "metricsCreated": "Nieuwe eigen metingen:"
+    }
   },
   "seizures": {
     "ilae": {
@@ -16066,8 +16102,7 @@
     "status": {
       "planned": "Niet begonnen",
       "active": "Loopt",
-      "completed": "Afgerond",
-      "expired": "Verlopen"
+      "completed": "Afgerond"
     },
     "next": "Volgende {date}",
     "validUntil": "Geldig tot {date}",
@@ -16455,6 +16490,7 @@
     "fileCount": "{count, plural, one {# bestand} other {# bestanden}}",
     "form": {
       "modality": "Soort",
+      "modalityAll": "Alle soorten",
       "date": "Datum",
       "bodyPart": "Lichaamsdeel",
       "side": "Zijde",

@@ -355,13 +355,33 @@ const PILLARS: Record<
           days: days(24, 7_500),
           sources: ["APPLE_HEALTH"],
         }),
+        // The exercise part deciding: no steps, WHO minutes from the device.
+        computeActivityPillar({
+          ...live,
+          asOf: NOW,
+          ageYears: profile.ageYears,
+          days: [],
+          sources: [],
+          exercise: {
+            devices: days(28, 25).map((point) => ({
+              day: point.day,
+              moderate: point.value,
+              vigorous: 0,
+            })),
+            workouts: [],
+            earliestDay: "2026-05-01",
+            sources: ["APPLE_HEALTH"],
+          },
+        }),
       ]),
     // Paluch 2022 (Lancet Public Health meta-analysis): the mortality
     // benefit of stepping plateaus near 10k/day under 60 and near 8k at
-    // 60 and over. Two published values.
+    // 60 and over. Two published values. WHO 2020 (Bull, BJSM 54:1451):
+    // 150 to 300 moderate-equivalent minutes a week, for the exercise part.
     declared: [
       "guideline-band|0|10000|Paluch 2022",
       "guideline-band|0|8000|Paluch 2022",
+      "guideline-band|150|300|WHO 2020",
     ],
   },
   SLEEP: {

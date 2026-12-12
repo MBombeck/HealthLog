@@ -54,6 +54,10 @@ vi.mock("next/headers", () => ({
 // Stub the heavy generator so the route test stays isolated from the
 // real status pipeline.
 vi.mock("@/lib/insights/metric-status", () => ({
+  // Every metric but HRV reads its registered type as it is.
+  metricStatusMetaForUser: vi.fn(
+    async (_userId: string, meta: unknown) => meta,
+  ),
   generateMetricStatus: vi.fn(async () => ({
     hasProvider: true,
     text: "ok",

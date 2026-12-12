@@ -48,6 +48,8 @@ export async function readRestingPulseDaily(
       value: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
+      externalId: true,
       type: true,
     },
   });

@@ -160,7 +160,7 @@ export const devicePushBlockSchema = z
     intakeSync: z
       .enum(["ok", "degraded"])
       .describe(
-        "`degraded` when the relay is not healthy, the last dose confirmation to this device was dropped and no alert opened since, or the newest alert the relay accepted was never opened although the device reported receipts well after it. Only the last 24 hours count; silent and Live Activity pushes never do, since iOS delivers them at its discretion (v1.49.0). The reason is in the device's push diagnostics.",
+        "`degraded` when the relay is not healthy, the last dose confirmation to this device was dropped and no alert opened since, or the newest alert the relay accepted was never opened although the device reported receipts well after it. Only the last 24 hours count; silent and Live Activity pushes never do, since iOS delivers them at its discretion (v1.49.0). Always `ok` for an account reminded of no dose. The reason is in the device's push diagnostics.",
       ),
     senderKeys: z
       .array(senderKey)
@@ -486,6 +486,50 @@ export const pushRelayAdminPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     },
   },
   "/api/admin/push-relay/test": {
+    get: {
+      tags: ["Admin"],
+      summary: "The admin's last test push, with the device's receipt",
+      description:
+        "Per device of the calling admin: the delivery state of the last `RELAY_TEST`, when the relay took it, and when the device reported opening it (the receipt the app sends on `GET /api/sync/state`). `null` when there is none. Admin-only, cookie-only.",
+      responses: {
+        "200": {
+          description: "The last test push, or null.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z
+                  .object({
+                    sentAt: isoDateTime(),
+                    results: z.array(
+                      z.object({
+                        deviceId: z.string(),
+                        model: z.string().nullable(),
+                        delivery: z
+                          .string()
+                          .describe(
+                            "`accepted`, `pending`, `failed` or `dropped`.",
+                          ),
+                        acceptedAt: isoDateTime()
+                          .nullable()
+                          .describe("When the relay took the push."),
+                        openedAt: isoDateTime()
+                          .nullable()
+                          .describe(
+                            "When the device's receipt covered the push; null until it reported opening it or a later one.",
+                          ),
+                      }),
+                    ),
+                  })
+                  .meta({ id: "AdminPushRelayLastTest" })
+                  .nullable(),
+                "AdminPushRelayLastTestEnvelope",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+      },
+    },
     post: {
       tags: ["Admin"],
       summary: "Send a test push through the relay to the admin's own devices",

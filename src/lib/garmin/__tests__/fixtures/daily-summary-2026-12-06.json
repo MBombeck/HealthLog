@@ -1,0 +1,141 @@
+{
+  "data": [
+    {
+      "bodyBattery": {
+        "activityEvents": [
+          {
+            "bodyBatteryImpact": 57,
+            "deviceId": 1,
+            "durationInMillis": 21300000,
+            "eventStartTimeGmt": "2026-12-06T03:53:06.0",
+            "eventStartTimeLocal": "2026-12-05T23:53:06.0",
+            "eventType": "SLEEP",
+            "feedbackType": "NONE",
+            "shortFeedback": "NONE"
+          },
+          {
+            "bodyBatteryImpact": -6,
+            "deviceId": 1,
+            "durationInMillis": 2340000,
+            "eventStartTimeGmt": "2026-12-06T11:51:28.0",
+            "eventStartTimeLocal": "2026-12-06T07:51:28.0",
+            "eventType": "STRESS",
+            "feedbackType": "STRESS",
+            "shortFeedback": "STRESSFUL_PERIOD"
+          },
+          {
+            "bodyBatteryImpact": -11,
+            "deviceId": 1,
+            "durationInMillis": 5940000,
+            "eventStartTimeGmt": "2026-12-06T13:49:56.0",
+            "eventStartTimeLocal": "2026-12-06T09:49:56.0",
+            "eventType": "STRESS",
+            "feedbackType": "STRESS",
+            "shortFeedback": "STRESSFUL_PERIOD"
+          }
+        ],
+        "chargedValue": 57,
+        "drainedValue": 58,
+        "dynamicFeedbackEvent": {
+          "bodyBatteryLevel": "VERY_LOW",
+          "eventTimestampGmt": "2026-12-07T01:05:00.0",
+          "feedbackLongType": "SLEEP_PREPARATION_STRESSFUL_AND_INACTIVE_AND_BB_LOW",
+          "feedbackShortType": "SLEEP_PREPARATION_STRESSFUL_AND_INACTIVE"
+        },
+        "endOfDayDynamicFeedbackEvent": {
+          "bodyBatteryLevel": "VERY_LOW",
+          "eventTimestampGmt": "2026-12-07T02:00:13.0",
+          "feedbackLongType": "SLEEP_TIME_PASSED_STRESSFUL_AND_INACTIVE_AND_BB_LOW",
+          "feedbackShortType": "SLEEP_TIME_PASSED_STRESSFUL_AND_INACTIVE"
+        },
+        "featureVersion": "3.0",
+        "latestValue": 5,
+        "maxValue": 63,
+        "minValue": 5
+      },
+      "calendarDate": "2026-12-06",
+      "calories": {
+        "burnedActive": 392,
+        "burnedResting": 1901,
+        "burnedTotal": 2293
+      },
+      "heartRate": {
+        "maxValue": 133,
+        "minValue": 53,
+        "restingValue": 56
+      },
+      "hydration": {
+        "consumedInFractionalMl": 1500.0,
+        "consumedInMl": 1500,
+        "goalInFractionalMl": 3000.0,
+        "goalInMl": 3000
+      },
+      "includesActivityData": false,
+      "includesWellnessData": true,
+      "intensityMinutes": {
+        "goal": 150,
+        "moderate": 14,
+        "vigorous": 0
+      },
+      "jetLag": {},
+      "movement": {
+        "floorsAscended": {
+          "distanceInMeters": 15.24,
+          "goal": 10,
+          "value": 5
+        },
+        "floorsDescended": {
+          "distanceInMeters": 41.12,
+          "value": 13
+        },
+        "pushes": {},
+        "steps": {
+          "distanceInMeters": 5833.0,
+          "goal": 11070,
+          "value": 7409
+        }
+      },
+      "pulseOx": {
+        "avgValue": 98,
+        "latestTimestampGmt": "2026-12-07T04:00:00.0",
+        "latestTimestampLocal": "2026-12-07T00:00:00.0",
+        "latestValue": 99,
+        "minValue": 90
+      },
+      "respiration": {
+        "algorithmVersion": 200,
+        "avgValue": 15,
+        "latestTimestampGmt": "2026-12-07T04:00:00.0",
+        "latestValue": 15,
+        "maxValue": 27,
+        "minValue": 6
+      },
+      "source": "garmin",
+      "stress": {
+        "activityDurationInMillis": 9840000,
+        "activityProportion": 0.12,
+        "avgLevel": 42,
+        "highStressDurationInMillis": 13200000,
+        "highStressProportion": 0.16,
+        "lowStressDurationInMillis": 16740000,
+        "lowStressProportion": 0.2,
+        "maxLevel": 99,
+        "mediumStressDurationInMillis": 10200000,
+        "mediumStressProportion": 0.12,
+        "qualifier": "stressful",
+        "restDurationInMillis": 27840000,
+        "restProportion": 0.33,
+        "totalDurationInMillis": 83460000,
+        "uncategorizedDurationInMillis": 5640000,
+        "uncategorizedProportion": 0.07
+      },
+      "wellnessChronology": {
+        "endTimestampGmt": "2026-12-07T04:00:00.0",
+        "endTimestampLocal": "2026-12-07T00:00:00.0",
+        "startTimestampGmt": "2026-12-06T04:00:00.0",
+        "startTimestampLocal": "2026-12-06T00:00:00.0",
+        "totalDurationInMillis": 86400000
+      }
+    }
+  ]
+}

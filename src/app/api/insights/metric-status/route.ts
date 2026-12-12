@@ -33,7 +33,10 @@ import { requireModuleEnabled, type ModuleKey } from "@/lib/modules/gate";
 import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import { unavailableStatusBody } from "@/lib/insights/status-unavailable";
 import { countLiveReadingsPerType } from "@/lib/measurements/newest-per-type";
-import { generateMetricStatus } from "@/lib/insights/metric-status";
+import {
+  generateMetricStatus,
+  metricStatusMetaForUser,
+} from "@/lib/insights/metric-status";
 import { normalizeLocale } from "@/lib/insights/status-shared";
 import {
   METRIC_STATUS_IDS,
@@ -110,7 +113,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
   if (!ai.available) {
     // The note is not served, but whether there is anything to assess is
     // data: the card keeps its insufficient-data state.
-    const meta = getMetricStatusMeta(metric);
+    const registered = getMetricStatusMeta(metric);
+    const meta = registered
+      ? await metricStatusMetaForUser(user.id, registered)
+      : null;
     // Presence only: one descent that stops at the first live reading.
     const readings = meta
       ? ((

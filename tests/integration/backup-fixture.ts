@@ -936,7 +936,7 @@ export async function seedEveryTwoEndedModel(
     },
   });
 
-  await prisma.workout.create({
+  const runWorkout = await prisma.workout.create({
     data: {
       userId: OWNER_ID,
       sportType: "RUNNING",
@@ -1165,6 +1165,9 @@ export async function seedEveryTwoEndedModel(
       userId: OWNER_ID,
       title: "How is my blood pressure trending?",
       documentScoped: false,
+      // Opened from the run above: the restore must point it at the run it
+      // writes, under whatever id that run gets.
+      workoutId: runWorkout.id,
       summaryEncrypted: encryptToBytes(COACH_SUMMARY),
       summaryUpdatedAt: AT("2026-07-20T10:00:00.000Z"),
       summaryTurnCount: 4,

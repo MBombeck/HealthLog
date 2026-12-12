@@ -30,6 +30,8 @@ export interface SleepRow {
   sleepStage: SleepStage | null;
   source: MeasurementSource;
   deviceType: string | null;
+  /** The access token an `EXTERNAL` row arrived with; part of its writer. */
+  ingestTokenId: string | null;
   /** The zone the row was taken in; null is the profile zone. */
   timeZone: string | null;
   /** The app and device behind the row (`@/lib/measurements/reading-origin`). */
@@ -93,8 +95,10 @@ export async function readSleepRows(
       externalId: true,
       source: true,
       // Writer-level collapse: two HealthKit apps behind one source (watch
-      // stages vs phone in-bed) must not blend into one night.
+      // stages vs phone in-bed), or two bridges behind EXTERNAL, must not
+      // blend into one night.
       deviceType: true,
+      ingestTokenId: true,
       // A night slept abroad files under its own zone's wake day.
       timeZone: true,
       // The app and device that recorded the night, for its origin.

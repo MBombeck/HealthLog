@@ -18,11 +18,13 @@
  * convention the rollup writer uses for its date-trunc + type-list splices.
  * The user id is always passed as a bound parameter, never spliced.
  */
+import { Prisma } from "@/generated/prisma/client";
 import type {
   MeasurementSource,
   MeasurementType,
 } from "@/generated/prisma/client";
 import { assertInstantSql } from "@/lib/analytics/request-clock-sql";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import {
   getSourceLadder,
@@ -63,6 +65,7 @@ export const RANKED_TYPES: readonly MeasurementType[] = [
   "SLEEP_DURATION",
   "ACTIVITY_STEPS",
   "ACTIVE_ENERGY_BURNED",
+  "BASAL_ENERGY_BURNED",
   "WALKING_RUNNING_DISTANCE",
   "FLIGHTS_CLIMBED",
 ];
@@ -238,6 +241,11 @@ export function canonicalMeasurementsCte(
             AND mm."deleted_at" IS NULL
             ${since}
             ${typeOnly}
+            AND ${oneExternalWriterPerHourText({
+              alias: "mm",
+              scope: `mm."user_id" = $1 ${since} ${typeOnly}`,
+              types: onlyType ? [onlyType] : null,
+            })}
         ) w
         WHERE w."source" = w.canonical_source`;
 }
@@ -260,4 +268,252 @@ export function canonicalMeasurementsFrom(
 ): string {
   return `(${canonicalMeasurementsCte(rankUnqualified, window, onlyType)}
       ) m`;
+}
+
+/**
+ * One writer per hour for the summed day totals of `EXTERNAL` (#1940).
+ *
+ * Every `EXTERNAL` row carries the access token it arrived with
+ * (`ingestTokenId`). Two bridges sending the same steps through two tokens
+ * are two writers of one total, not two halves of it, so their readings must
+ * not be added. But two tokens on one day are not always two copies: on the
+ * day someone switches bridge apps, replaces a phone or adds a second token,
+ * the old one sends until noon and the new one from noon on, and the day's
+ * truth is the sum of both halves.
+ *
+ * The rule, therefore: per hour, not per day. Within one hour of one summed
+ * type, the readings of one token are kept, the one with the larger total in
+ * that hour, then the smaller token id; the kept hours add up to the day. A
+ * bridge that double-reports overlaps the other hour by hour and is dropped;
+ * a handover day keeps each token's own hours, so its halves add up. Within
+ * an hour the larger total wins because two tokens of one source have no
+ * priority between them (the ladder ranks sources, not tokens), and the
+ * bridge that missed part of the hour reports less than the one that saw all
+ * of it. The source pick (the ladder) runs afterwards and is unchanged.
+ *
+ * A whole-day total competes per day, never per hour. Some writers send the
+ * day as one row (a `stats:<type>:<YYYY-MM-DD>` aggregate that the phone
+ * overwrites as the day runs); that row sits in one hour and stands for all
+ * of them, so an hourly contest let it win its own hour while another
+ * token's samples kept the other 23, and the day read almost twice. So on a
+ * day where any token sends such a row, the day is decided at day level:
+ * every day-total token competes with its whole day, and the hourly tokens
+ * compete together as one writer (their per-hour winners, summed). The
+ * larger wins, for the same reason as within an hour; a tie goes to the day
+ * total, then to the smaller token id. A day total is never added to another
+ * token's hours. Days without a day total stay per hour.
+ *
+ * The day of that contest is the LOCAL day the row names, not a UTC day: a
+ * day total belongs to the date in its external id, wherever its instant
+ * lies (it is stored at the end of the day, which west of UTC is the next
+ * UTC day), and an hourly reading belongs to the local day of its own zone,
+ * or the account's when it has none. So a contest covers the 24 hours of a
+ * local day, 23 or 25 on a daylight-saving change, in every zone. The
+ * contest reads whole local days, whatever part of them the reader's scope
+ * cuts: it widens the scope's span by two days on either side, so a refold
+ * of one UTC day and a local-day view decide a day the same way.
+ *
+ * The hour is the UTC hour, which is the same hour on the local clock in
+ * every zone with a whole-hour offset, so the rollup tier (UTC days) and the
+ * local-day readers make the same pick and agree on every day they share.
+ * A bridge that counts twice itself (phone and watch through one app) still
+ * wins each hour against a correct one; separating those needs a ladder per
+ * token, which is a feature of its own.
+ *
+ * Out of scope by design: a row without a token (written before tokens were
+ * stored, or whose token row was deleted) is always kept, as before; other
+ * sources are untouched; types that are not day sums are untouched, because
+ * a mean of two writers is a different question.
+ */
+
+const ENUM_LITERAL = /^[A-Z0-9_]+$/;
+const ALIAS = /^[a-z_]+$/;
+
+/**
+ * A whole-day total's external id, `stats:<type>:<YYYY-MM-DD>`; an hourly
+ * aggregate (`...:<YYYY-MM-DD>T<HH>`) does not match. A closed literal.
+ */
+const DAY_TOTAL_ID_SQL = `'^stats:.+:[0-9]{4}-[0-9]{2}-[0-9]{2}$'`;
+/** The named date of a day total, `NULL` for any other external id. */
+const DAY_TOTAL_DATE_SQL = `'^stats:.+:([0-9]{4}-[0-9]{2}-[0-9]{2})$'`;
+
+/** The summed day types as SQL enum literals, asserted before the splice. */
+const SUMMED_TYPE_LIST = [...CUMULATIVE_HK_TYPES]
+  .sort()
+  .map((t) => {
+    if (!ENUM_LITERAL.test(t))
+      throw new Error(`invalid measurement type: ${t}`);
+    return `'${t}'::"measurement_type"`;
+  })
+  .join(",");
+
+/**
+ * A row predicate over `alias`: false for a reading of a summed type that
+ * belongs to an `EXTERNAL` token the rule above drops (another token's hour,
+ * or another writer's day where a day total competes).
+ *
+ * `scope` is the row filter the reader applies (user, window, types), written
+ * against `alias`. It is reused inside an uncorrelated subquery that reads
+ * `measurements` under the same alias, so the pick sees the rows the reader
+ * sees and the subquery runs once for the statement.
+ */
+export function oneExternalWriterPerHourSql(opts: {
+  alias: string;
+  scope: Prisma.Sql;
+  /** The types the reader reads; none of them summed leaves the read as is. */
+  types?: readonly MeasurementType[] | null;
+}): Prisma.Sql {
+  if (!ALIAS.test(opts.alias)) throw new Error(`invalid alias: ${opts.alias}`);
+  if (opts.types && !opts.types.some((t) => CUMULATIVE_HK_TYPES.has(t))) {
+    return Prisma.sql`TRUE`;
+  }
+  const a = Prisma.raw(opts.alias);
+  const types = Prisma.raw(SUMMED_TYPE_LIST);
+  const hour = Prisma.sql`date_trunc('hour', ${a}."measured_at")`;
+  return Prisma.sql`(${a}."source" <> 'EXTERNAL'::"measurement_source"
+    OR ${a}."ingest_token_id" IS NULL
+    OR ${a}."type" NOT IN (${types})
+    OR (${a}."type", ${hour}, ${a}."ingest_token_id") NOT IN (
+      WITH bounds AS (
+        SELECT ${a}."user_id",
+          MIN(${a}."measured_at") - interval '2 days' AS lo,
+          MAX(${a}."measured_at") + interval '2 days' AS hi
+        FROM measurements ${a}
+        WHERE ${opts.scope}
+          AND ${a}."deleted_at" IS NULL
+          AND ${a}."source" = 'EXTERNAL'::"measurement_source"
+          AND ${a}."ingest_token_id" IS NOT NULL
+          AND ${a}."type" IN (${types})
+        GROUP BY 1
+      )
+      SELECT z."type", z.hour, z.token
+      FROM (
+        SELECT y.*,
+          SUM(CASE WHEN NOT y.day_writer AND y.hour_rn = 1 THEN y.total END)
+            OVER (PARTITION BY y."type", y.day) AS hourly_day,
+          MAX(CASE WHEN y.day_writer THEN y.day_total END)
+            OVER (PARTITION BY y."type", y.day) AS best_day_total,
+          FIRST_VALUE(y.token) OVER (
+            PARTITION BY y."type", y.day
+            ORDER BY y.day_writer DESC, y.day_total DESC, y.token COLLATE "C"
+          ) AS best_day_token
+        FROM (
+          SELECT x.*,
+            -- Larger total in the hour first: see the rule above.
+            ROW_NUMBER() OVER (
+              PARTITION BY x."type", x.hour, x.day_writer
+              ORDER BY x.total DESC, x.token COLLATE "C"
+            ) AS hour_rn
+          FROM (
+            SELECT w.*,
+              BOOL_OR(w.has_day_row)
+                OVER (PARTITION BY w."type", w.day, w.token) AS day_writer,
+              BOOL_OR(w.has_day_row)
+                OVER (PARTITION BY w."type", w.day) AS day_contest,
+              SUM(w.total)
+                OVER (PARTITION BY w."type", w.day, w.token) AS day_total
+            FROM (
+              SELECT ${a}."type", ${hour} AS hour,
+                -- The local day: a day total's named date, else the
+                -- reading's own zone or the account's.
+                COALESCE(
+                  substring(${a}."external_id" from ${Prisma.raw(DAY_TOTAL_DATE_SQL)}),
+                  -- readingWallSql's wall clock, with the account zone read
+                  -- from the row's user instead of a bound value.
+                  to_char(
+                    timezone(
+                      COALESCE(${a}."time_zone", u."timezone"),
+                      timezone('UTC', ${a}."measured_at")
+                    ),
+                    'YYYY-MM-DD'
+                  )
+                ) AS day,
+                ${a}."ingest_token_id" AS token,
+                SUM(${a}."value") AS total,
+                BOOL_OR(COALESCE(${a}."external_id" ~ ${Prisma.raw(DAY_TOTAL_ID_SQL)}, false)) AS has_day_row
+              FROM measurements ${a}
+              JOIN bounds b ON b."user_id" = ${a}."user_id"
+              JOIN users u ON u."id" = ${a}."user_id"
+              WHERE ${a}."measured_at" >= b.lo
+                AND ${a}."measured_at" <= b.hi
+                AND ${a}."deleted_at" IS NULL
+                AND ${a}."source" = 'EXTERNAL'::"measurement_source"
+                AND ${a}."ingest_token_id" IS NOT NULL
+                AND ${a}."type" IN (${types})
+              GROUP BY 1, 2, 3, 4
+            ) w
+          ) x
+        ) y
+      ) z
+      WHERE CASE
+        WHEN NOT z.day_contest THEN z.hour_rn > 1
+        -- The hourly writers together beat every day total: they keep their
+        -- hours, the day totals go.
+        WHEN COALESCE(z.hourly_day, 0) > z.best_day_total
+          THEN z.day_writer OR z.hour_rn > 1
+        -- A day total wins: only its token keeps the day.
+        ELSE z.token <> z.best_day_token
+      END
+    ))`;
+}
+
+/**
+ * `oneExternalWriterPerHourSql` for the readers that build their statement
+ * as text with positional parameters: `scope` is SQL text (closed values and
+ * `$n` placeholders only), and so is the result.
+ */
+export function oneExternalWriterPerHourText(opts: {
+  alias: string;
+  scope: string;
+  types?: readonly MeasurementType[] | null;
+}): string {
+  const sql = oneExternalWriterPerHourSql({
+    alias: opts.alias,
+    scope: Prisma.raw(opts.scope),
+    types: opts.types,
+  });
+  if (sql.values.length > 0) {
+    throw new Error("oneExternalWriterPerHourText: unexpected bound value");
+  }
+  return sql.text;
+}
+
+// ─── the UTC days a write reaches ────────────────────────────
+
+/*
+ * The UTC days a write of a summed type can change in the DAY rollup tier.
+ *
+ * Two `EXTERNAL` writers of a summed type compete per local day
+ * (`oneExternalWriterPerHourSql`), and a local day outside UTC spans two UTC
+ * days. A write on one of them can flip which writer keeps the day, and the
+ * readings that flip with it sit on the other UTC day, whose DAY bucket would
+ * otherwise keep them until the nightly audit.
+ */
+
+const COMPETING_DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Whether readings of `type` are decided per local day, across UTC days. */
+export function competesPerLocalDay(type: MeasurementType): boolean {
+  return CUMULATIVE_HK_TYPES.has(type);
+}
+
+/**
+ * The rows a refold must cover for a write: each row, and for a summed type
+ * the instants a day before and after it. A local day containing the written
+ * instant lies within a day of it on either side, so the two neighbours
+ * cover every UTC day it touches, in any whole-hour zone and on a 23- or
+ * 25-hour day.
+ */
+export function withCompetingDays(
+  rows: Array<{ type: MeasurementType; measuredAt: Date }>,
+): Array<{ type: MeasurementType; measuredAt: Date }> {
+  const out: Array<{ type: MeasurementType; measuredAt: Date }> = [];
+  for (const row of rows) {
+    out.push(row);
+    if (!competesPerLocalDay(row.type)) continue;
+    const at = row.measuredAt.getTime();
+    out.push({ type: row.type, measuredAt: new Date(at - COMPETING_DAY_MS) });
+    out.push({ type: row.type, measuredAt: new Date(at + COMPETING_DAY_MS) });
+  }
+  return out;
 }

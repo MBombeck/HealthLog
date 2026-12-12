@@ -4,15 +4,27 @@
  * devices and answers with the relay's signed answer and the delivery state
  * per device (`push-relay/test-push.ts`).
  *
- * Cookie-only (`requireAdmin()`), rate limited to 5 per 15 minutes.
+ * `GET /api/admin/push-relay/test`: the calling admin's last test push, read
+ * back from the delivery ledger: per device when the relay took it and when
+ * the device reported opening it (its receipt on `GET /api/sync/state`).
+ * `null` when there is none.
+ *
+ * Cookie-only (`requireAdmin()`); the send is rate limited to 5 per 15
+ * minutes.
  */
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { sendRelayTestPush } from "@/lib/push-relay/test-push";
+import { lastRelayTest, sendRelayTestPush } from "@/lib/push-relay/test-push";
 
 export const dynamic = "force-dynamic";
+
+export const GET = apiHandler(async () => {
+  const { user } = await requireAdmin();
+  annotate({ action: { name: "admin.push_relay.test.get" } });
+  return apiSuccess(await lastRelayTest(user.id));
+});
 
 export const POST = apiHandler(async () => {
   const { user } = await requireAdmin();

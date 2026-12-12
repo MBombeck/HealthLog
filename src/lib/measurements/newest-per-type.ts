@@ -47,9 +47,14 @@ export interface NewestPerTypeRow {
   measuredAt: Date;
   source: MeasurementSource;
   deviceType: string | null;
+  /** The access token of an `EXTERNAL` row: a summed hour keeps one (#1940). */
+  ingestTokenId: string | null;
   sleepStage: SleepStage | null;
-  /** A sleep row's externalId (the session it was recorded in); null otherwise. */
-  externalId?: string | null;
+  /**
+   * The row's externalId: a sleep row's session (`sleep/session-mark.ts`), a
+   * whole-day total's `stats:` id for the one-token pick (#1940).
+   */
+  externalId: string | null;
   glucoseContext: GlucoseContext | null;
   /** The reading's own zone (`reading-zone.ts`), or null for the profile's. */
   timeZone?: string | null;
@@ -101,6 +106,7 @@ export async function readNewestRowsPerType(
       measured_at: Date;
       source: string;
       device_type: string | null;
+      ingest_token_id: string | null;
       sleep_stage: string | null;
       external_id: string | null;
       glucose_context: string | null;
@@ -109,22 +115,21 @@ export async function readNewestRowsPerType(
     }>
   >`
     SELECT y."type", y."value", y."measured_at", y."source", y."device_type",
-           y."sleep_stage", y."external_id", y."glucose_context", y."time_zone", y."read"
+           y."ingest_token_id", y."sleep_stage", y."external_id", y."glucose_context", y."time_zone", y."read"
     FROM (
       SELECT mt."type" AS "type", x."id", x."value", x."measured_at",
-             x."source"::text AS "source", x."device_type",
+             x."source"::text AS "source", x."device_type", x."ingest_token_id",
              x."sleep_stage"::text AS "sleep_stage",
-             -- A sleep row's externalId names the session a source recorded
-             -- it in (sleep/session-mark.ts); other rows do not need it.
-             CASE WHEN x."sleep_stage" IS NOT NULL THEN x."external_id" END
-               AS "external_id",
+             -- A sleep row's session (sleep/session-mark.ts), a day total's
+             -- stats: id for the one-token pick (#1940).
+             x."external_id",
              x."glucose_context"::text AS "glucose_context",
              x."time_zone"
              ${shareColumns}
       FROM unnest(${distinct}::text[]) AS mt("type")
       CROSS JOIN LATERAL (
         SELECT m."id", m."value", m."measured_at", m."source",
-               m."device_type", m."sleep_stage", m."external_id",
+               m."device_type", m."ingest_token_id", m."sleep_stage", m."external_id",
                m."glucose_context",
                m."time_zone"
         FROM measurements m
@@ -147,6 +152,7 @@ export async function readNewestRowsPerType(
       measuredAt: new Date(r.measured_at),
       source: r.source as MeasurementSource,
       deviceType: r.device_type,
+      ingestTokenId: r.ingest_token_id,
       externalId: r.external_id,
       sleepStage: r.sleep_stage as SleepStage | null,
       glucoseContext: r.glucose_context as GlucoseContext | null,

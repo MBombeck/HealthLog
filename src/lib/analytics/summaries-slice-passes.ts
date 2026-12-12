@@ -174,6 +174,8 @@ async function readLatestDayValues(
           measuredAt: true,
           source: true,
           deviceType: true,
+          ingestTokenId: true,
+          externalId: true,
         },
         orderBy: [{ measuredAt: "asc" }, { id: "asc" }],
       });

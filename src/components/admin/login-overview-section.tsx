@@ -4,17 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  Download,
-  Loader2,
-  MapPin,
-  Network,
-  ScrollText,
-  XCircle,
-} from "lucide-react";
+import { Download, Loader2, MapPin, Network, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -42,15 +32,14 @@ import { formatInUserTz, DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { useAuth } from "@/hooks/use-auth";
 import {
   type AdminAuditEntry,
-  AuditActedBy,
   auditLogCsvHeaderLabels,
   buildAuditLogCsvRecords,
-  carrierShortLabel,
-  iconForAuthProvider,
   providerForAction,
   useAuthActionLabels,
   useAuthProviderLabels,
 } from "./_shared";
+import { LogDetailSheet, parseAuditDetails } from "./log-detail-sheet";
+import { LoginOverviewRow } from "./login-overview-row";
 import { apiGet } from "@/lib/api/api-fetch";
 
 type DateRangePreset = "all" | "24h" | "7d" | "30d";
@@ -106,6 +95,7 @@ export function buildAuditLogQueryParams(state: {
   actionFilter: string;
   target: string;
   range: DateRangePreset;
+  failedOnly?: boolean;
 }): URLSearchParams {
   const params = new URLSearchParams();
   params.set("page", String(state.page));
@@ -124,6 +114,9 @@ export function buildAuditLogQueryParams(state: {
   if (state.target.trim()) params.set("target", state.target.trim());
   const since = rangeToSince(state.range);
   if (since) params.set("since", since);
+  // "Failed only" asks the server for every refused credential, by the list
+  // the rows are marked failed with, not for one action name.
+  if (state.failedOnly) params.set("outcome", "failed");
   return params;
 }
 
@@ -190,8 +183,9 @@ export function LoginOverviewSection() {
         actionFilter,
         target,
         range,
+        failedOnly: filter === "failed",
       }),
-    [page, perPage, actor, actionFilter, target, range],
+    [page, perPage, actor, actionFilter, target, range, filter],
   );
 
   const { data, isLoading } = useQuery({
@@ -204,16 +198,10 @@ export function LoginOverviewSection() {
       target,
       range,
     }),
-    queryFn: async () => {
-      const params = new URLSearchParams(queryParams);
-      // Quick-filter pill stacks on top of the new filters.
-      if (filter === "failed") {
-        params.set("action", "auth.login.failed");
-      }
-      return apiGet<AuditLogResponse>(
-        `/api/admin/audit-log?${params.toString()}`,
-      );
-    },
+    queryFn: () =>
+      apiGet<AuditLogResponse>(
+        `/api/admin/audit-log?${queryParams.toString()}`,
+      ),
   });
 
   // Distinct actions for the dropdown — populated lazily.
@@ -495,6 +483,7 @@ function LoginOverviewTable({
   const [{ t }, fmt] = [useTranslations(), useFormatters()];
   const AUTH_ACTION_LABELS = useAuthActionLabels();
   const AUTH_PROVIDER_LABELS = useAuthProviderLabels();
+  const [selected, setSelected] = useState<AdminAuditEntry | null>(null);
   return (
     <div className="relative overflow-x-auto">
       {/* One line per row: a long username or action label scrolls
@@ -552,111 +541,51 @@ function LoginOverviewTable({
         </thead>
         <tbody className="divide-border divide-y">
           {entries.map((entry, i) => {
-            const isFailed = entry.action === "auth.login.failed";
-            const provider = providerForAction(entry.action);
-            const ProviderIcon = iconForAuthProvider(provider);
+            const actionLabel =
+              AUTH_ACTION_LABELS[entry.action] ?? entry.action;
+            const timestamp = fmt.dateTime(entry.createdAt);
             return (
-              <tr key={entry.id} className={i % 2 === 0 ? "bg-muted/30" : ""}>
-                <td className="px-2 py-2">
-                  {isFailed ? (
-                    <XCircle className="text-destructive h-4 w-4" />
-                  ) : (
-                    <CheckCircle2 className="text-success h-4 w-4" />
-                  )}
-                </td>
-                <td
-                  className={`px-2 py-2 font-medium ${isFailed ? "text-destructive" : ""}`}
-                >
-                  {entry.user?.username ?? t("common.unknown")}
-                  <AuditActedBy
-                    actor={entry.actor}
-                    className="block text-xs font-normal"
-                  />
-                </td>
-                <td
-                  className={`px-2 py-2 text-xs ${isFailed ? "text-destructive" : "text-muted-foreground"}`}
-                >
-                  {AUTH_ACTION_LABELS[entry.action] ?? entry.action}
-                </td>
-                <td className="text-muted-foreground px-2 py-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ProviderIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    {AUTH_PROVIDER_LABELS[provider]}
-                  </span>
-                </td>
-                <td className="text-muted-foreground px-2 py-2 font-mono text-xs">
-                  {entry.ipAddress ? (
-                    <IpCopyButton
-                      ip={entry.ipAddress}
-                      copied={copiedIp === entry.id}
-                      label={t("admin.copyIp")}
-                      onCopy={() =>
-                        onCopyIp(entry.id, entry.ipAddress as string)
-                      }
-                    />
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td className="text-muted-foreground px-2 py-2 text-xs">
-                  {entry.location ?? "—"}
-                </td>
-                {/*
-                    v1.25.8 — carrier / network operator in its own
-                    column. Known DACH operators fold to a short label
-                    ("Telekom", "Vodafone", "1&1", "O2"); unknown ones
-                    show the raw operator string the provider returned.
-                  */}
-                <td
-                  className="text-muted-foreground px-2 py-2 text-xs"
-                  data-slot="login-overview-carrier"
-                >
-                  {entry.carrier ? carrierShortLabel(entry.carrier) : "—"}
-                </td>
-                <td className="text-muted-foreground px-2 py-2 text-right text-xs whitespace-nowrap">
-                  {fmt.dateTime(entry.createdAt)}
-                </td>
-              </tr>
+              <LoginOverviewRow
+                key={entry.id}
+                entry={entry}
+                striped={i % 2 === 0}
+                labels={{
+                  action: actionLabel,
+                  provider:
+                    AUTH_PROVIDER_LABELS[providerForAction(entry.action)],
+                  timestamp,
+                  unknownUser: t("common.unknown"),
+                  copyIp: t("admin.copyIp"),
+                  viewDetails: t("admin.section.app-logs.viewDetails", {
+                    action: actionLabel,
+                    timestamp,
+                  }),
+                }}
+                copied={copiedIp === entry.id}
+                onCopyIp={onCopyIp}
+                onOpen={setSelected}
+              />
             );
           })}
         </tbody>
       </table>
+      <LogDetailSheet
+        value={
+          selected && {
+            ...selected,
+            details: parseAuditDetails(selected.details),
+          }
+        }
+        onClose={() => setSelected(null)}
+        title={
+          <span className="font-mono text-sm">
+            {selected
+              ? (AUTH_ACTION_LABELS[selected.action] ?? selected.action)
+              : null}
+          </span>
+        }
+      />
     </div>
-  );
-}
-
-/**
- * One login row's IP address, a button that copies it. Named by the address
- * it shows with the action added for screen readers, so the accessible name
- * contains the visible text (WCAG 2.5.3).
- */
-function IpCopyButton({
-  ip,
-  copied,
-  label,
-  onCopy,
-}: {
-  ip: string;
-  copied: boolean;
-  label: string;
-  onCopy: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onCopy}
-      title={ip}
-      data-slot="login-overview-ip"
-      className="hover:text-foreground focus-visible:ring-ring inline-flex max-w-[10rem] items-center gap-1 rounded font-mono focus-visible:ring-2 focus-visible:outline-none"
-    >
-      <span className="sr-only">{label}</span>
-      <span className="truncate">{ip}</span>
-      {copied ? (
-        <Check className="text-success h-3 w-3 shrink-0" aria-hidden="true" />
-      ) : (
-        <Copy className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
-      )}
-    </button>
   );
 }
 

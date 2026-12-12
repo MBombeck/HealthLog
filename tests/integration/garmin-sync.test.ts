@@ -300,8 +300,11 @@ function answer(path: string, q: URLSearchParams): unknown {
                 steps: { value: 9000, distanceInMeters: 7000 },
                 floorsAscended: { value: 5 },
               },
-              calories: { burnedActive: 450 },
+              calories: { burnedActive: 450, burnedResting: 1700 },
               heartRate: { restingValue: 54 },
+              // The day's respiration, awake hours included. It must not
+              // reach the overnight RESPIRATORY_RATE.
+              respiration: { avgValue: 17, minValue: 8, maxValue: 26 },
               stress: { avgLevel: 28 },
               bodyBattery: { maxValue: 82 },
             }
@@ -551,6 +554,7 @@ describe("Garmin sync", () => {
       WALKING_RUNNING_DISTANCE: 7,
       FLIGHTS_CLIMBED: 7,
       ACTIVE_ENERGY_BURNED: 7,
+      BASAL_ENERGY_BURNED: 7,
       RESTING_HEART_RATE: 7,
       STRESS_LEVEL: 7,
       BODY_BATTERY: 7,
@@ -563,6 +567,11 @@ describe("Garmin sync", () => {
       BODY_FAT: 1,
     });
     const prisma = getPrismaClient();
+    const breathing = await prisma.measurement.findMany({
+      where: { userId: USER_ID, type: "RESPIRATORY_RATE" },
+      select: { value: true },
+    });
+    expect(new Set(breathing.map((r) => r.value))).toEqual(new Set([14]));
     const weight = await prisma.measurement.findFirst({
       where: { userId: USER_ID, type: "WEIGHT" },
     });
@@ -2000,15 +2009,25 @@ describe("Garmin readings through the day", () => {
     });
     const { runGarminBackfillForUser } =
       await import("@/lib/jobs/garmin-backfill");
-    await runGarminBackfillForUser(USER_ID, () => false, 0, {
-      intradayPaceMs: 150,
-    });
-    // Every day back to a week before the history start, per kind.
-    expect(fake.intradayAt.length).toBeGreaterThan(20);
-    const gaps = fake.intradayAt
-      .slice(1)
-      .map((t, i) => t - fake.intradayAt[i]!);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(140);
+    // The pacing is real time, so a wall-clock gap check is at the mercy of
+    // timer granularity and runner load. Freeze `Date` instead: the pacing code
+    // then sees no time pass between two requests and must ask `setTimeout` for
+    // the full configured spacing before every request after the first. The
+    // scheduled delays are asserted exactly.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const timeout = vi.spyOn(globalThis, "setTimeout");
+    try {
+      await runGarminBackfillForUser(USER_ID, () => false, 0, {
+        intradayPaceMs: 150,
+      });
+      // Every day back to a week before the history start, per kind.
+      expect(fake.intradayAt.length).toBeGreaterThan(20);
+      const paced = timeout.mock.calls.filter(([, ms]) => ms === 150);
+      expect(paced).toHaveLength(fake.intradayAt.length - 1);
+    } finally {
+      timeout.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("stops at a rate limit between two days and resumes at the refused day", async () => {

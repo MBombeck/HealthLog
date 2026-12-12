@@ -2893,7 +2893,10 @@
       "savedToast": "첨부문서 링크를 저장했습니다",
       "removedToast": "첨부문서 링크를 삭제했습니다",
       "saveError": "첨부문서 링크를 저장하지 못했습니다.",
-      "searchShort": "검색"
+      "searchShort": "검색",
+      "savePdf": "첨부문서 PDF를 문서에 저장",
+      "pdfSaved": "첨부문서를 문서에 저장했습니다",
+      "pdfError": "첨부문서를 문서에 저장하지 못했습니다."
     },
     "backfillRange": {
       "action": "기간 나중에 기록",
@@ -3097,7 +3100,7 @@
         "BLOOD_PRESSURE_DIA": "이완기 혈압",
         "ACTIVITY_STEPS": "하루 걸음 수",
         "SLEEP_DURATION": "수면 시간",
-        "HEART_RATE_VARIABILITY": "심박변이도",
+        "HEART_RATE_VARIABILITY": "심박 변이도(SDNN)",
         "RESTING_HEART_RATE": "안정 시 심박수",
         "TIME_IN_DAYLIGHT": "햇빛 노출 시간",
         "MOOD": "기분",
@@ -5870,7 +5873,6 @@
           "bodyFat": "체지방",
           "bodyTemperature": "체온",
           "spo2": "산소포화도",
-          "hrv": "심박변이도",
           "restingHeartRate": "안정 시 심박수",
           "vo2Max": "최대산소섭취량",
           "skinTemperature": "피부 온도",
@@ -5878,7 +5880,6 @@
           "recovery": "회복",
           "stress": "스트레스",
           "sleepDebt": "수면 부채",
-          "hrvRmssd": "심박변이도 (RMSSD)",
           "bodyBattery": "바디 배터리",
           "stressLevel": "스트레스 수준",
           "trainingReadiness": "트레이닝 준비도",
@@ -9436,7 +9437,11 @@
         "failed": "테스트 푸시를 보내지 못했습니다",
         "noDevice": "아직 릴레이를 쓰는 기기가 없으니, 먼저 iPhone의 HealthLog 앱에서 릴레이를 켜세요.",
         "line": "{device}: 릴레이 응답 {answer}, 전달 {delivery}",
-        "unsigned": "서명된 응답 없음 (연결 불가 또는 검증 실패)"
+        "unsigned": "서명된 응답 없음 (연결 불가 또는 검증 실패)",
+        "delivered": "{device}: 릴레이에 전달됨 {delivered}, {opened}",
+        "opened": "기기에서 열림 {time}",
+        "notOpened": "기기에서 아직 열리지 않음",
+        "pending": "{device}: 전달 {delivery}"
       },
       "rotate": {
         "button": "릴레이 키 교체",
@@ -11856,7 +11861,7 @@
     },
     "vital": {
       "RESTING_HEART_RATE": "안정 시 심박수",
-      "HEART_RATE_VARIABILITY": "심박변이도",
+      "HEART_RATE_VARIABILITY": "심박변이도 (SDNN)",
       "HRV_RMSSD": "심박변이도 (RMSSD)",
       "RECOVERY_SCORE": "회복",
       "OXYGEN_SATURATION": "산소포화도",
@@ -12272,6 +12277,21 @@
       },
       "suicidePrevention109": {
         "name": "자살예방상담전화 109 (24시간, 무료)"
+      },
+      "numero3114": {
+        "name": "3114 국가 자살예방 전화 (프랑스, 24시간, 무료)"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia (이탈리아, 24시간)"
+      },
+      "telefonZaufania116123": {
+        "name": "정서적 위기 성인 상담전화 116 123 (폴란드, 24시간, 무료, 익명)"
+      },
+      "telefonZaufania116111": {
+        "name": "아동·청소년 상담전화 116 111 (폴란드, 24시간, 무료, 익명)"
+      },
+      "psychologicalAssistance12356": {
+        "name": "국가 심리지원 핫라인 12356 (중국 본토, 하루 18시간 이상, 운영 시간은 지역마다 다름)"
       }
     },
     "instrumentDescription": {
@@ -14482,7 +14502,8 @@
         "document": "문서",
         "conditionEpisode": "질환",
         "medication": "약",
-        "vaccination": "예방접종"
+        "vaccination": "예방접종",
+        "imagingExam": "영상 검사"
       },
       "via": {
         "encounter": "진료를 통해",
@@ -15309,7 +15330,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "검사 결과 가져오기",
-      "medications": "약 가져오기"
+      "medications": "약 가져오기",
+      "daylio": "Daylio에서 가져오기"
     },
     "file": "CSV 파일",
     "template": "템플릿 다운로드",
@@ -15373,7 +15395,8 @@
       "invalid_medication": "이대로는 약을 저장할 수 없음",
       "oversized_row": "행이 너무 길거나 넓음",
       "row_limit": "한 번에 가져올 수 있는 행 수를 넘음",
-      "duplicate": "이미 있어 건너뜀"
+      "duplicate": "이미 있어 건너뜀",
+      "unknown_mood": "기분이 아직 지정되지 않음"
     },
     "field": {
       "analyte": "마커",
@@ -15391,14 +15414,27 @@
       "times": "시간",
       "asNeeded": "필요시",
       "startsOn": "시작",
-      "endsOn": "종료"
+      "endsOn": "종료",
+      "mood": "기분",
+      "scales": "척도"
     },
     "unitlessHint": "단위가 없는 비율이나 지수(INR, 콜레스테롤/HDL)는 단위 열에 1을 입력하세요. 단위 칸이 비어 있으면 여전히 오류예요.",
     "row": {
       "labs": "검사 결과(CSV)",
-      "medications": "약(CSV)"
+      "medications": "약(CSV)",
+      "daylio": "Daylio(CSV)"
     },
-    "rowMeta": "열을 직접 지정"
+    "rowMeta": "열을 직접 지정",
+    "daylio": {
+      "rowMeta": "기분, 활동, 척도",
+      "moods": "어떤 기분이 어디에 해당하나요",
+      "unassigned": "지정 안 됨",
+      "tagsMatched": "내 태그와 연결됨:",
+      "tagsCreated": "새 태그:",
+      "tagsOverLimit": "텍스트로 보관됨, 태그 한도 도달:",
+      "metricsMatched": "내 사용자 지표와 연결됨:",
+      "metricsCreated": "새 사용자 지표:"
+    }
   },
   "seizures": {
     "ilae": {
@@ -16066,8 +16102,7 @@
     "status": {
       "planned": "시작 전",
       "active": "진행 중",
-      "completed": "완료",
-      "expired": "만료"
+      "completed": "완료"
     },
     "next": "다음 {date}",
     "validUntil": "{date}까지 유효",
@@ -16455,6 +16490,7 @@
     "fileCount": "{count, plural, other {파일 #개}}",
     "form": {
       "modality": "종류",
+      "modalityAll": "모든 종류",
       "date": "날짜",
       "bodyPart": "부위",
       "side": "방향",

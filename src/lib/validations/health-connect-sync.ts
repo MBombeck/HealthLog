@@ -27,6 +27,8 @@ export const HC_SYNC_MAX_ITEMS = 500;
 export const HC_SYNC_MAX_SAMPLES = 5000;
 /** Body ceiling of a batch. */
 export const HC_SYNC_MAX_BYTES = 4 * 1024 * 1024;
+/** The largest `ExerciseSessionRecord` exercise type code accepted. */
+export const HC_MAX_EXERCISE_TYPE_CODE = 10_000;
 
 /** The one-time pairing code: `hcp_` and 32 lowercase hex characters. */
 export const HC_PAIRING_CODE_PATTERN = /^hcp_[0-9a-f]{32}$/;
@@ -253,7 +255,7 @@ export const hcExerciseRecordSchema = z
       .number()
       .int()
       .min(0)
-      .max(10_000)
+      .max(HC_MAX_EXERCISE_TYPE_CODE)
       .meta({ description: "`ExerciseSessionRecord.EXERCISE_TYPE_*`." }),
     ...hcWorkoutDetailFields,
   })

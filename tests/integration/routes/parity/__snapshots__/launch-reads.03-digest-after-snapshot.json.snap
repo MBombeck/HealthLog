@@ -11,7 +11,7 @@
         "numberBand": "green",
         "delta": null,
         "deltaReason": "no_previous_window",
-        "scoreVersion": 4,
+        "scoreVersion": 5,
         "composition": [
           "BLOOD_PRESSURE",
           "GLYCAEMIA",

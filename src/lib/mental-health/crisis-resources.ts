@@ -193,6 +193,110 @@ const KR: CrisisResourceSet = {
 };
 
 /**
+ * Mainland China, reached only by a region tag that names it ("zh-Hans-CN",
+ * "en-CN"). The bare "zh-CN" is not one: the web stores it for its one
+ * Chinese bundle, which readers in Singapore share (see
+ * crisisResourcesForLocale). 120 is the national number for pre-hospital
+ * medical emergencies; police is 110 and fire 119. 112 is not a dependable
+ * emergency number there. Source: National Health Commission, emergency
+ * numbers in the Chinese mainland (en.nhc.gov.cn/2019-03/05/c_74520.htm).
+ * 12356 is the national psychological assistance hotline the National Health
+ * Commission set up, connected in every province since 1 May 2025, for
+ * counselling and crisis intervention. It is a mainland number, so it follows
+ * the same region-only rule as 120. The commission requires at least 18
+ * hours of service a day; the hours beyond that are set locally (Xinhua,
+ * news.cn/20250508/41e0836a641449099f4a218a84122d94/c.html; Guangming Daily,
+ * m.gmw.cn/2024-12/25/content_1303931839.htm).
+ */
+const CN: CrisisResourceSet = {
+  emergencyNumber: "120",
+  resources: [
+    { id: "psychologicalAssistance12356", contacts: ["12356"] },
+    { id: "findahelpline", contacts: ["findahelpline.com"] },
+  ],
+};
+
+/**
+ * Taiwan (the region "tw"). 119 reaches both the ambulance and the fire
+ * service; police is 110. Source: Taipei City Government, emergency
+ * telephone numbers (english.gov.taipei), and the Taipei City Fire
+ * Department (english.119.gov.taipei).
+ */
+const TW: CrisisResourceSet = {
+  emergencyNumber: "119",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
+ * Hong Kong (the region "hk"). 999 reaches police, fire and ambulance.
+ * Source: GovHK, getting emergency help
+ * (gov.hk/en/nonresidents/visitinghk/usefulinfo/emergency.htm).
+ */
+const HK: CrisisResourceSet = {
+  emergencyNumber: "999",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
+ * Macao (the region "mo"). 999 is the emergency hotline of the Public
+ * Security Police Force, also for an ambulance. Source: Macao SAR
+ * Government portal (gov.mo/en/?p=36370).
+ */
+const MO: CrisisResourceSet = {
+  emergencyNumber: "999",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
+ * France (the region "fr", and French with no region). 112 is the emergency
+ * number. 3114, the national suicide prevention number, answers around the
+ * clock and free of charge across France; nurses and psychologists trained
+ * in suicide prevention pick up (3114.fr; sante.fr, "Le numéro national de
+ * prévention du suicide"). A French reader outside France sees the label
+ * name the country and still has 112 and the worldwide directory.
+ */
+const FR: CrisisResourceSet = {
+  emergencyNumber: "112",
+  resources: [
+    { id: "numero3114", contacts: ["3114", "3114.fr"] },
+    { id: "findahelpline", contacts: ["findahelpline.com"] },
+  ],
+};
+
+/**
+ * Italy (the region "it", and Italian with no region). 112 is the emergency
+ * number. Telefono Amico Italia answers its national number every day around
+ * the clock (telefonoamico.it, "tutti i giorni 24 ore su 24"; ANSA reported
+ * the move from 9:00 to midnight to 24 hours in September 2026). It is an
+ * ordinary Milan number, so the call is charged as one. Italian readers in
+ * Switzerland reach Die Dargebotene Hand through the region "ch".
+ */
+const IT: CrisisResourceSet = {
+  emergencyNumber: "112",
+  resources: [
+    { id: "telefonoAmico", contacts: ["02 2327 2327", "telefonoamico.it"] },
+    { id: "findahelpline", contacts: ["findahelpline.com"] },
+  ],
+};
+
+/**
+ * Poland (the region "pl", and Polish with no region). 112 is the emergency
+ * number. 116 123 is the line for adults in emotional crisis, run by
+ * Niebieska Linia of the Instytut Psychologii Zdrowia PTP; 116 111 is the
+ * line for children and young people, run by Fundacja Dajemy Dzieciom Siłę.
+ * Both are free, anonymous and answer around the clock (Ministry of Digital
+ * Affairs, gov.pl/web/cyfryzacja, 27 October 2025; niebieskalinia.pl).
+ */
+const PL: CrisisResourceSet = {
+  emergencyNumber: "112",
+  resources: [
+    { id: "telefonZaufania116123", contacts: ["116 123"] },
+    { id: "telefonZaufania116111", contacts: ["116 111", "116111.pl"] },
+    { id: "findahelpline", contacts: ["findahelpline.com"] },
+  ],
+};
+
+/**
  * Dutch with no region signal. The app ships one Dutch bundle, `nl`, read in
  * the Netherlands and in Flanders alike, and the account keeps no country to
  * tell them apart. Following DE_AT_CH, the set leads with 112 (the emergency
@@ -218,10 +322,17 @@ const BY_REGION: Readonly<Record<string, CrisisResourceSet>> = {
   be: BE,
   br: BR,
   ch: CH,
+  cn: CN,
   de: DE,
+  fr: FR,
+  hk: HK,
+  it: IT,
   kr: KR,
+  mo: MO,
   nl: NL,
+  pl: PL,
   pt: PT,
+  tw: TW,
   us: US,
 };
 
@@ -250,7 +361,11 @@ function regionSubtag(tag: string): string | null {
  * bundle (see PT_BR_AMBIGUOUS), so it keeps the ambiguous set. The web stores
  * the app locale, which is otherwise a bare "de", "nl", "en", so it lands on
  * the combined sets: never assume Germany, the Netherlands or Brazil when the
- * region is unknown. A bare country code ("at", "ch", "us", "br", "be", "kr")
+ * region is unknown. "zh-CN" is the same case: the web folds "zh", "zh-Hans"
+ * and "zh-SG" into that one bundle, so it keeps the international set (112
+ * and the worldwide directory) rather than mainland China's 120, which is no
+ * emergency number in Singapore. China, Taiwan, Hong Kong and Macao are
+ * reached only through a region subtag the client actually sent. A bare country code ("at", "ch", "us", "br", "be", "kr")
  * still resolves to that country.
  */
 export function crisisResourcesForLocale(
@@ -258,6 +373,7 @@ export function crisisResourcesForLocale(
 ): CrisisResourceSet {
   const lc = (locale ?? "").trim().toLowerCase().replaceAll("_", "-");
   if (lc === "pt-br") return PT_BR_AMBIGUOUS;
+  if (lc === "zh-cn") return INTERNATIONAL;
   const region = regionSubtag(lc);
   if (region !== null) {
     const byRegion = BY_REGION[region];
@@ -281,5 +397,11 @@ export function crisisResourcesForLocale(
   // The bare "nl" the web stores, and any other Dutch tag: both countries.
   if (language === "nl") return NL_BE;
   if (language === "ko") return KR;
+  // French, Italian and Polish with no region known to the table: the
+  // country where the language is mostly read, its line named with the
+  // country, 112 first.
+  if (language === "fr") return FR;
+  if (language === "it") return IT;
+  if (language === "pl") return PL;
   return INTERNATIONAL;
 }

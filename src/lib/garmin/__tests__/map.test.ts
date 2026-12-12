@@ -17,6 +17,10 @@ import { mapGarminSportType } from "../sport-map";
 import { garminCycleDay, periodFromGarminCycleSummary } from "../cycle-sync";
 import { estimateGarminKeyExpiry, resolveGarminKeyExpiry } from "../key-expiry";
 
+import sharedDailySleep from "./fixtures/daily-sleep-2026-12-06.json";
+import sharedDailySummary from "./fixtures/daily-summary-2026-12-06.json";
+import type { GarminDailySummary, GarminSleepSummary } from "../wire-types";
+
 const TZ = "Europe/Berlin";
 
 function byType(rows: Array<{ type: string; value: number }>) {
@@ -47,7 +51,7 @@ describe("mapGarminDailySummary", () => {
       steps: { value: 8421, distanceInMeters: 6410.5 },
       floorsAscended: { value: 7 },
     },
-    calories: { burnedActive: 512 },
+    calories: { burnedActive: 512, burnedResting: 1680 },
     heartRate: { restingValue: 55 },
     stress: { avgLevel: 31 },
     bodyBattery: { maxValue: 88 },
@@ -61,6 +65,7 @@ describe("mapGarminDailySummary", () => {
       WALKING_RUNNING_DISTANCE: 6410.5,
       FLIGHTS_CLIMBED: 7,
       ACTIVE_ENERGY_BURNED: 512,
+      BASAL_ENERGY_BURNED: 1680,
       RESTING_HEART_RATE: 55,
       STRESS_LEVEL: 31,
       BODY_BATTERY: 88,
@@ -73,6 +78,7 @@ describe("mapGarminDailySummary", () => {
       WALKING_RUNNING_DISTANCE: "m",
       FLIGHTS_CLIMBED: "flights",
       ACTIVE_ENERGY_BURNED: "kcal",
+      BASAL_ENERGY_BURNED: "kcal",
       RESTING_HEART_RATE: "bpm",
       STRESS_LEVEL: "score",
       BODY_BATTERY: "score",
@@ -158,6 +164,48 @@ describe("mapGarminSleep", () => {
       ),
     ).toEqual([]);
     expect(mapGarminSleep({ ...night, sleepTimeSeconds: 0 }, TZ)).toEqual([]);
+  });
+});
+
+/**
+ * Two responses a self-hoster shared for one day, with the account and
+ * device identifiers taken out. They pin what the live service sends:
+ * resting calories next to active ones in the daily summary, and the
+ * respiration of the whole day there as well as the night's in the sleep
+ * summary.
+ */
+describe("shared responses for one day", () => {
+  const summary = (sharedDailySummary as { data: GarminDailySummary[] })
+    .data[0]!;
+  const sleep = sharedDailySleep as GarminSleepSummary;
+
+  it("imports resting calories as basal energy, once per day", () => {
+    const rows = mapGarminDailySummary(summary, TZ);
+    const kcal = rows.filter((r) => r.unit === "kcal");
+    expect(kcal.map((r) => [r.type, r.value, r.externalId]).sort()).toEqual([
+      ["ACTIVE_ENERGY_BURNED", 392, "daily:2026-12-06:active_energy"],
+      ["BASAL_ENERGY_BURNED", 1901, "daily:2026-12-06:resting_energy"],
+    ]);
+    // A re-read of the same day lands on the same keys.
+    expect(mapGarminDailySummary(summary, TZ)).toEqual(rows);
+  });
+
+  it("keeps the all-day respiration out of the overnight breathing rate", () => {
+    expect(mapGarminDailySummary(summary, TZ).map((r) => r.type)).not.toContain(
+      "RESPIRATORY_RATE",
+    );
+    const breath = mapGarminSleep(sleep, TZ).filter(
+      (r) => r.type === "RESPIRATORY_RATE",
+    );
+    // The night's average (13), not the day's (15).
+    expect(breath).toEqual([
+      expect.objectContaining({
+        value: 13,
+        unit: "breaths/min",
+        externalId: "sleep:2026-12-06:resp_rate",
+        measuredAt: new Date(1_796_550_486_000),
+      }),
+    ]);
   });
 });
 

@@ -34,6 +34,11 @@ import type {
 } from "@/generated/prisma/client";
 
 import {
+  CUMULATIVE_DAY_SUM_TYPES,
+  cumulativeMetricKey,
+  keepOneExternalWriterPerHour,
+} from "@/lib/measurements/cumulative-day-sum";
+import {
   type DeviceType,
   getDeviceTypeLadder,
   getSourceLadder,
@@ -64,7 +69,26 @@ export interface SourcePickerRow {
   source: MeasurementSource;
   deviceType?: string | null;
   type?: MeasurementType | null;
+  /**
+   * The access token an `EXTERNAL` row arrived with. Required, so every
+   * reader selects it: a summed hour keeps one token (#1940).
+   */
+  ingestTokenId: string | null;
+  /**
+   * The row's external id, required too: a whole-day total
+   * (`stats:<type>:<day>`) competes per day, not per hour (#1940).
+   */
+  externalId: string | null;
+  /** The reading; the one-token pick weighs a token's day by it. */
+  value?: number | null;
 }
+
+/** The ladders of the summed day types, for rows that carry no `type`. */
+const SUMMED_METRIC_KEYS: ReadonlySet<SourcePriorityMetricKey> = new Set(
+  CUMULATIVE_DAY_SUM_TYPES.map(cumulativeMetricKey).filter(
+    (k): k is SourcePriorityMetricKey => k !== null,
+  ),
+);
 
 /**
  * Pick the canonical-source rows for a per-day cumulative metric.
@@ -112,6 +136,13 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
   if (rows.length === 0) {
     return { canonicalRows: [], pickedByDay: new Map() };
   }
+  // A summed day from two EXTERNAL tokens keeps one of them before the
+  // source pick (#1940), as the SQL readers and the rollup tier do.
+  rows = keepOneExternalWriterPerHour(
+    rows,
+    dayKey,
+    SUMMED_METRIC_KEYS.has(metricKey),
+  );
 
   const resolved = parseSourcePriority(userPriorityJson);
   const sourceLadder = getSourceLadder(resolved, metricKey);

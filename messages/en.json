@@ -2893,7 +2893,10 @@
       "savedToast": "Leaflet link saved",
       "removedToast": "Leaflet link removed",
       "saveError": "The leaflet link could not be saved",
-      "searchShort": "Search"
+      "searchShort": "Search",
+      "savePdf": "Save a leaflet PDF to Documents",
+      "pdfSaved": "Leaflet saved to Documents",
+      "pdfError": "The leaflet could not be saved to Documents."
     },
     "backfillRange": {
       "action": "Log past doses",
@@ -3097,7 +3100,7 @@
         "BLOOD_PRESSURE_DIA": "diastolic blood pressure",
         "ACTIVITY_STEPS": "daily steps",
         "SLEEP_DURATION": "sleep duration",
-        "HEART_RATE_VARIABILITY": "heart-rate variability",
+        "HEART_RATE_VARIABILITY": "heart-rate variability (SDNN)",
         "RESTING_HEART_RATE": "resting heart rate",
         "TIME_IN_DAYLIGHT": "time in daylight",
         "MOOD": "mood",
@@ -5870,7 +5873,6 @@
           "bodyFat": "Body fat",
           "bodyTemperature": "Body temperature",
           "spo2": "Oxygen saturation",
-          "hrv": "Heart-rate variability",
           "restingHeartRate": "Resting heart rate",
           "vo2Max": "VO2 max",
           "skinTemperature": "Skin temperature",
@@ -5878,7 +5880,6 @@
           "recovery": "Recovery",
           "stress": "Stress",
           "sleepDebt": "Sleep debt",
-          "hrvRmssd": "HRV (RMSSD)",
           "bodyBattery": "Body Battery",
           "stressLevel": "Stress level",
           "trainingReadiness": "Training readiness",
@@ -9436,7 +9437,11 @@
         "failed": "The test push could not be sent",
         "noDevice": "None of your devices uses the relay yet; turn it on in the HealthLog app on your iPhone first.",
         "line": "{device}: relay answered {answer}, delivery {delivery}",
-        "unsigned": "nothing signed (not reachable or not verified)"
+        "unsigned": "nothing signed (not reachable or not verified)",
+        "delivered": "{device}: delivered at the relay {delivered}, {opened}",
+        "opened": "opened on the device {time}",
+        "notOpened": "not opened on the device yet",
+        "pending": "{device}: delivery {delivery}"
       },
       "rotate": {
         "button": "Rotate relay key",
@@ -11856,7 +11861,7 @@
     },
     "vital": {
       "RESTING_HEART_RATE": "Resting heart rate",
-      "HEART_RATE_VARIABILITY": "Heart-rate variability",
+      "HEART_RATE_VARIABILITY": "HRV (SDNN)",
       "HRV_RMSSD": "HRV (RMSSD)",
       "RECOVERY_SCORE": "Recovery",
       "OXYGEN_SATURATION": "Oxygen saturation",
@@ -12272,6 +12277,21 @@
       },
       "suicidePrevention109": {
         "name": "Suicide prevention line 109 (South Korea, 24/7, free)"
+      },
+      "numero3114": {
+        "name": "3114, national suicide prevention number (France, 24/7, free)"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia (Italy, 24/7)"
+      },
+      "telefonZaufania116123": {
+        "name": "Support line for adults in emotional crisis 116 123 (Poland, 24/7, free, anonymous)"
+      },
+      "telefonZaufania116111": {
+        "name": "Helpline for children and young people 116 111 (Poland, 24/7, free, anonymous)"
+      },
+      "psychologicalAssistance12356": {
+        "name": "National psychological assistance hotline 12356 (mainland China, at least 18 hours a day, hours vary by province)"
       }
     },
     "instrumentDescription": {
@@ -14482,7 +14502,8 @@
         "document": "Document",
         "conditionEpisode": "Condition",
         "medication": "Medication",
-        "vaccination": "Vaccination"
+        "vaccination": "Vaccination",
+        "imagingExam": "Imaging exam"
       },
       "via": {
         "encounter": "through a visit",
@@ -15309,7 +15330,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Import lab results",
-      "medications": "Import medications"
+      "medications": "Import medications",
+      "daylio": "Import from Daylio"
     },
     "file": "CSV file",
     "template": "Download template",
@@ -15373,7 +15395,8 @@
       "invalid_medication": "The medication cannot be saved like this",
       "oversized_row": "The row is too long or too wide",
       "row_limit": "Past the row limit for one import",
-      "duplicate": "Already in your record, skipped"
+      "duplicate": "Already in your record, skipped",
+      "unknown_mood": "Mood not assigned yet"
     },
     "field": {
       "analyte": "Marker",
@@ -15391,14 +15414,27 @@
       "times": "Times",
       "asNeeded": "As needed",
       "startsOn": "Start",
-      "endsOn": "End"
+      "endsOn": "End",
+      "mood": "Mood",
+      "scales": "Scales"
     },
     "unitlessHint": "A ratio or an index without a unit (INR, cholesterol/HDL): write 1 in the unit column. An empty unit cell stays an error.",
     "row": {
       "labs": "Lab results (CSV)",
-      "medications": "Medications (CSV)"
+      "medications": "Medications (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "You map the columns"
+    "rowMeta": "You map the columns",
+    "daylio": {
+      "rowMeta": "Mood, activities and scales",
+      "moods": "Which mood is which",
+      "unassigned": "Not assigned",
+      "tagsMatched": "Matched to your tags:",
+      "tagsCreated": "New tags:",
+      "tagsOverLimit": "Kept as text, tag limit reached:",
+      "metricsMatched": "Matched to your custom metrics:",
+      "metricsCreated": "New custom metrics:"
+    }
   },
   "seizures": {
     "ilae": {
@@ -16066,8 +16102,7 @@
     "status": {
       "planned": "Not started",
       "active": "Running",
-      "completed": "Completed",
-      "expired": "Expired"
+      "completed": "Completed"
     },
     "next": "Next {date}",
     "validUntil": "Valid until {date}",
@@ -16455,6 +16490,7 @@
     "fileCount": "{count, plural, one {# file} other {# files}}",
     "form": {
       "modality": "Type",
+      "modalityAll": "All types",
       "date": "Date",
       "bodyPart": "Body part",
       "side": "Side",

@@ -7801,6 +7801,14 @@ model CoachConversation {
   // only express one document and would UNFENCE on that document's delete.
   documentScoped Boolean @default(false) @map("document_scoped")
 
+  /// The workout a conversation was opened from ("Ask the Coach" on a
+  /// workout), so every turn, not only the first, carries that workout's
+  /// evidence. A pointer only: each turn re-reads the workout narrowed to the
+  /// conversation's owner, so a deleted or foreign id resolves to nothing and
+  /// the turn proceeds unscoped. No foreign key for the same reason, and not
+  /// carried in the Coach backup, whose restore gives workouts new ids.
+  workoutId String? @map("workout_id")
+
   user        User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages    CoachMessage[]
   attachments CoachConversationDocument[]

@@ -243,6 +243,14 @@ beforeAll(async () => {
     await prisma.measurement.createMany({ data: rows.slice(i, i + 5000) });
   }
   await recomputeUserRollups(USER, { granularities: ["DAY"] });
+  // The reference is the old query verbatim, and the old query joins a
+  // second per-source grouping back to its days. Without statistics for the
+  // rows just seeded the planner runs that join as a nested loop over every
+  // pair of days, and which statistics the table carries at this point
+  // depends on the file that ran before in this worker and on when
+  // autovacuum last looked. Analyse here, so the reference gets the same
+  // plan in every order.
+  await prisma.$executeRawUnsafe("ANALYZE measurements");
 }, 300_000);
 
 describe("readAllTimeExtremes over the DAY tier", () => {

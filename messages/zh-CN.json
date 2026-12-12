@@ -2893,7 +2893,10 @@
       "savedToast": "说明书链接已保存",
       "removedToast": "说明书链接已移除",
       "saveError": "无法保存该说明书链接",
-      "searchShort": "搜索"
+      "searchShort": "搜索",
+      "savePdf": "将说明书 PDF 保存到文档",
+      "pdfSaved": "说明书已保存到文档",
+      "pdfError": "无法将说明书保存到文档。"
     },
     "backfillRange": {
       "action": "补记一段时间",
@@ -3097,7 +3100,7 @@
         "BLOOD_PRESSURE_DIA": "舒张压",
         "ACTIVITY_STEPS": "每日步数",
         "SLEEP_DURATION": "睡眠时长",
-        "HEART_RATE_VARIABILITY": "心率变异性",
+        "HEART_RATE_VARIABILITY": "心率变异性（SDNN）",
         "RESTING_HEART_RATE": "静息心率",
         "TIME_IN_DAYLIGHT": "日照时长",
         "MOOD": "心情",
@@ -5870,7 +5873,6 @@
           "bodyFat": "体脂",
           "bodyTemperature": "体温",
           "spo2": "血氧饱和度",
-          "hrv": "心率变异性",
           "restingHeartRate": "静息心率",
           "vo2Max": "最大摄氧量",
           "skinTemperature": "皮肤温度",
@@ -5878,7 +5880,6 @@
           "recovery": "恢复度",
           "stress": "压力",
           "sleepDebt": "睡眠债",
-          "hrvRmssd": "心率变异性（RMSSD）",
           "bodyBattery": "身体电量",
           "stressLevel": "压力水平",
           "trainingReadiness": "训练准备度",
@@ -9436,7 +9437,11 @@
         "failed": "无法发送测试推送",
         "noDevice": "你的设备都还没有使用中继；请先在你 iPhone 上的 HealthLog 应用里开启。",
         "line": "{device}：中继应答 {answer}，投递 {delivery}",
-        "unsigned": "未签名（无法访问或未验证）"
+        "unsigned": "未签名（无法访问或未验证）",
+        "delivered": "{device}：已送达中继 {delivered}，{opened}",
+        "opened": "已在设备上打开 {time}",
+        "notOpened": "尚未在设备上打开",
+        "pending": "{device}：投递 {delivery}"
       },
       "rotate": {
         "button": "轮换中继密钥",
@@ -11856,7 +11861,7 @@
     },
     "vital": {
       "RESTING_HEART_RATE": "静息心率",
-      "HEART_RATE_VARIABILITY": "心率变异性",
+      "HEART_RATE_VARIABILITY": "HRV（SDNN）",
       "HRV_RMSSD": "HRV（RMSSD）",
       "RECOVERY_SCORE": "恢复",
       "OXYGEN_SATURATION": "血氧饱和度",
@@ -12272,6 +12277,21 @@
       },
       "suicidePrevention109": {
         "name": "自杀预防热线 109（韩国，7×24小时，免费）"
+      },
+      "numero3114": {
+        "name": "3114 法国国家自杀预防热线（法国，7×24小时，免费）"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia（意大利，7×24小时）"
+      },
+      "telefonZaufania116123": {
+        "name": "116 123 成人情绪危机援助热线（波兰，7×24小时，免费，匿名）"
+      },
+      "telefonZaufania116111": {
+        "name": "116 111 儿童及青少年求助热线（波兰，7×24小时，免费，匿名）"
+      },
+      "psychologicalAssistance12356": {
+        "name": "12356 全国统一心理援助热线（中国大陆，每日不少于18小时，具体时段以各省为准）"
       }
     },
     "instrumentDescription": {
@@ -14482,7 +14502,8 @@
         "document": "文档",
         "conditionEpisode": "病症",
         "medication": "药物",
-        "vaccination": "疫苗接种"
+        "vaccination": "疫苗接种",
+        "imagingExam": "影像检查"
       },
       "via": {
         "encounter": "通过一次就诊",
@@ -15309,7 +15330,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "导入化验结果",
-      "medications": "导入用药"
+      "medications": "导入用药",
+      "daylio": "从 Daylio 导入"
     },
     "file": "CSV 文件",
     "template": "下载模板",
@@ -15373,7 +15395,8 @@
       "invalid_medication": "该药物无法以这种方式保存",
       "oversized_row": "该行过长或过宽",
       "row_limit": "超过单次导入的行数上限",
-      "duplicate": "已在你的记录中，已跳过"
+      "duplicate": "已在你的记录中，已跳过",
+      "unknown_mood": "心情尚未指定"
     },
     "field": {
       "analyte": "标志物",
@@ -15391,14 +15414,27 @@
       "times": "时间",
       "asNeeded": "按需",
       "startsOn": "开始",
-      "endsOn": "结束"
+      "endsOn": "结束",
+      "mood": "心情",
+      "scales": "量表"
     },
     "unitlessHint": "比值或指数（INR、胆固醇/HDL）没有单位：在单位列写 1。单位单元格留空仍会报错。",
     "row": {
       "labs": "化验结果（CSV）",
-      "medications": "用药（CSV）"
+      "medications": "用药（CSV）",
+      "daylio": "Daylio（CSV）"
     },
-    "rowMeta": "由你对应各列"
+    "rowMeta": "由你对应各列",
+    "daylio": {
+      "rowMeta": "心情、活动和量表",
+      "moods": "每种心情对应哪一级",
+      "unassigned": "未指定",
+      "tagsMatched": "已匹配到你的标签：",
+      "tagsCreated": "新标签：",
+      "tagsOverLimit": "已作为文本保留，标签数量已达上限：",
+      "metricsMatched": "已匹配到你的自定义指标：",
+      "metricsCreated": "新的自定义指标："
+    }
   },
   "seizures": {
     "ilae": {
@@ -16066,8 +16102,7 @@
     "status": {
       "planned": "未开始",
       "active": "进行中",
-      "completed": "已完成",
-      "expired": "已过期"
+      "completed": "已完成"
     },
     "next": "下次 {date}",
     "validUntil": "有效期至 {date}",
@@ -16455,6 +16490,7 @@
     "fileCount": "{count, plural, other {#个文件}}",
     "form": {
       "modality": "类型",
+      "modalityAll": "全部类型",
       "date": "日期",
       "bodyPart": "部位",
       "side": "侧别",

@@ -32,10 +32,7 @@ import {
 } from "@/lib/glucose";
 import { computeGlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
 import type { MeasurementType } from "@/generated/prisma/client";
-import {
-  reconstructSleepNights,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { buildCycleReportSummary } from "@/lib/cycle/export-data";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { MEASUREMENT_LEAF_IDS } from "@/lib/report-selection/catalogue";
@@ -82,6 +79,7 @@ import {
 } from "./clinical-records";
 import { loadSeizureReport } from "@/lib/seizures/report";
 import { dateOfBirthKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
@@ -92,6 +90,7 @@ import {
   findReportMedications,
   toReportMedicationRows,
 } from "./collect-medications";
+import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
 const DENSE_REPORT_RAW_WINDOW_DAYS = 90;
 
@@ -250,16 +249,10 @@ export async function collectDoctorReportData(
           ...(rawExcluded.length > 0 ? { type: { notIn: rawExcluded } } : {}),
         },
         orderBy: { measuredAt: "asc" },
-        // Narrow select: the full-width read pulled every column, encrypted
-        // notes included, across up to 730 days of rows.
+        // Narrow: a full-width read pulled every column, notes included.
         select: {
+          ...SLEEP_STAGE_ROW_SELECT,
           type: true,
-          value: true,
-          measuredAt: true,
-          source: true,
-          deviceType: true,
-          sleepStage: true,
-          externalId: true,
           glucoseContext: true,
         },
       }),
@@ -330,9 +323,7 @@ export async function collectDoctorReportData(
   // SLEEP_DURATION enters `byType` as RAW per-stage rows. Every other sleep
   // surface shows the per-night reconstructed asleep total, so route the
   // report's sleep value through the same engine — one number, one surface.
-  const sleepRows = measurements.filter(
-    (m) => m.type === "SLEEP_DURATION",
-  ) as unknown as SleepStageRow[];
+  const sleepRows = measurements.filter((m) => m.type === "SLEEP_DURATION");
   if (sleepRows.length > 0) {
     const nights = reconstructSleepNights(
       sleepRows,
@@ -388,7 +379,7 @@ export async function collectDoctorReportData(
       createdAt: m.createdAt,
       schedules: m.schedules,
       scheduleRevisions: m.scheduleRevisions,
-      pauseEras: m.pauseEras,
+      pauseEras: pauseErasInCourse(m.pauseEras, m, reportTz),
       courses: m.courses,
     })),
     intakeEvents.map((e) => ({

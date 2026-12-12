@@ -82,6 +82,7 @@ import {
   periodKeys,
 } from "./period-keys";
 import { RESULT_TABLE_MAX_ROWS } from "./project";
+import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
 /**
  * Sources the table tool leaves to their own tools: glucose needs its
@@ -591,14 +592,7 @@ async function readSleepDays(args: {
       deletedAt: null,
     },
     orderBy: { measuredAt: "asc" },
-    select: {
-      value: true,
-      measuredAt: true,
-      sleepStage: true,
-      externalId: true,
-      source: true,
-      deviceType: true,
-    },
+    select: SLEEP_STAGE_ROW_SELECT,
   });
   const priorityJson = await loadUserSourcePriority(userId);
   const byDay = new Map<string, number>();

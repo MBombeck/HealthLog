@@ -2893,7 +2893,10 @@
       "savedToast": "Link zum Beipackzettel gespeichert",
       "removedToast": "Link zum Beipackzettel entfernt",
       "saveError": "Der Link zum Beipackzettel konnte nicht gespeichert werden.",
-      "searchShort": "Suchen"
+      "searchShort": "Suchen",
+      "savePdf": "Beipackzettel als PDF in Dokumente legen",
+      "pdfSaved": "Beipackzettel in Dokumente gelegt",
+      "pdfError": "Der Beipackzettel konnte nicht in Dokumente gelegt werden."
     },
     "backfillRange": {
       "action": "Zeitraum nachtragen",
@@ -3097,7 +3100,7 @@
         "BLOOD_PRESSURE_DIA": "der diastolische Blutdruck",
         "ACTIVITY_STEPS": "die tägliche Schrittzahl",
         "SLEEP_DURATION": "die Schlafdauer",
-        "HEART_RATE_VARIABILITY": "die Herzratenvariabilität",
+        "HEART_RATE_VARIABILITY": "die Herzratenvariabilität (SDNN)",
         "RESTING_HEART_RATE": "der Ruhepuls",
         "TIME_IN_DAYLIGHT": "die Zeit im Tageslicht",
         "MOOD": "die Stimmung",
@@ -5870,7 +5873,6 @@
           "bodyFat": "Körperfett",
           "bodyTemperature": "Körpertemperatur",
           "spo2": "Sauerstoffsättigung",
-          "hrv": "Herzfrequenz-Variabilität",
           "restingHeartRate": "Ruhepuls",
           "vo2Max": "VO2 max",
           "skinTemperature": "Hauttemperatur",
@@ -5878,7 +5880,6 @@
           "recovery": "Erholung",
           "stress": "Stress",
           "sleepDebt": "Schlafdefizit",
-          "hrvRmssd": "HRV (RMSSD)",
           "bodyBattery": "Body Battery",
           "stressLevel": "Stresslevel",
           "trainingReadiness": "Trainingsbereitschaft",
@@ -9436,7 +9437,11 @@
         "failed": "Der Testpush konnte nicht gesendet werden",
         "noDevice": "Noch keines deiner Geräte nutzt das Relay; schalte es zuerst in der HealthLog-App auf deinem iPhone ein.",
         "line": "{device}: Relay antwortete {answer}, Zustellung {delivery}",
-        "unsigned": "nichts Signiertes (nicht erreichbar oder nicht geprüft)"
+        "unsigned": "nichts Signiertes (nicht erreichbar oder nicht geprüft)",
+        "delivered": "{device}: am Relay zugestellt {delivered}, {opened}",
+        "opened": "auf dem Gerät geöffnet {time}",
+        "notOpened": "auf dem Gerät noch nicht geöffnet",
+        "pending": "{device}: Zustellung {delivery}"
       },
       "rotate": {
         "button": "Relay-Schlüssel erneuern",
@@ -11856,7 +11861,7 @@
     },
     "vital": {
       "RESTING_HEART_RATE": "Ruhepuls",
-      "HEART_RATE_VARIABILITY": "Herzfrequenzvariabilität",
+      "HEART_RATE_VARIABILITY": "HRV (SDNN)",
       "HRV_RMSSD": "HRV (RMSSD)",
       "RECOVERY_SCORE": "Erholung",
       "OXYGEN_SATURATION": "Sauerstoffsättigung",
@@ -12272,6 +12277,21 @@
       },
       "suicidePrevention109": {
         "name": "Suizidpräventions-Telefon 109 (Südkorea, rund um die Uhr, kostenlos)"
+      },
+      "numero3114": {
+        "name": "3114, nationale Nummer zur Suizidprävention (Frankreich, rund um die Uhr, kostenlos)"
+      },
+      "telefonoAmico": {
+        "name": "Telefono Amico Italia (Italien, rund um die Uhr)"
+      },
+      "telefonZaufania116123": {
+        "name": "Telefon für Erwachsene in seelischer Krise 116 123 (Polen, rund um die Uhr, kostenlos, anonym)"
+      },
+      "telefonZaufania116111": {
+        "name": "Telefon für Kinder und Jugendliche 116 111 (Polen, rund um die Uhr, kostenlos, anonym)"
+      },
+      "psychologicalAssistance12356": {
+        "name": "Nationale Hotline für psychologische Hilfe 12356 (Festlandchina, mindestens 18 Stunden am Tag, Zeiten je Provinz)"
       }
     },
     "instrumentDescription": {
@@ -14482,7 +14502,8 @@
         "document": "Dokument",
         "conditionEpisode": "Erkrankung",
         "medication": "Medikament",
-        "vaccination": "Impfung"
+        "vaccination": "Impfung",
+        "imagingExam": "Bildgebung"
       },
       "via": {
         "encounter": "über einen Termin",
@@ -15309,7 +15330,8 @@
   "recordImport": {
     "sheetTitle": {
       "labs": "Laborwerte importieren",
-      "medications": "Medikamente importieren"
+      "medications": "Medikamente importieren",
+      "daylio": "Aus Daylio importieren"
     },
     "file": "CSV-Datei",
     "template": "Vorlage herunterladen",
@@ -15373,7 +15395,8 @@
       "invalid_medication": "So lässt sich das Medikament nicht speichern",
       "oversized_row": "Die Zeile ist zu lang oder zu breit",
       "row_limit": "Über der Zeilengrenze für einen Import",
-      "duplicate": "Schon da, übersprungen"
+      "duplicate": "Schon da, übersprungen",
+      "unknown_mood": "Stimmung noch nicht zugeordnet"
     },
     "field": {
       "analyte": "Marker",
@@ -15391,14 +15414,27 @@
       "times": "Uhrzeiten",
       "asNeeded": "Bei Bedarf",
       "startsOn": "Beginn",
-      "endsOn": "Ende"
+      "endsOn": "Ende",
+      "mood": "Stimmung",
+      "scales": "Skalen"
     },
     "unitlessHint": "Ein Quotient oder Index ohne Einheit (INR, Cholesterin/HDL): Trag in der Spalte für die Einheit eine 1 ein. Eine leere Einheit bleibt ein Fehler.",
     "row": {
       "labs": "Laborwerte (CSV)",
-      "medications": "Medikamente (CSV)"
+      "medications": "Medikamente (CSV)",
+      "daylio": "Daylio (CSV)"
     },
-    "rowMeta": "Spalten selbst zuordnen"
+    "rowMeta": "Spalten selbst zuordnen",
+    "daylio": {
+      "rowMeta": "Stimmung, Aktivitäten und Skalen",
+      "moods": "Welche Stimmung ist welche",
+      "unassigned": "Nicht zugeordnet",
+      "tagsMatched": "Deinen Tags zugeordnet:",
+      "tagsCreated": "Neue Tags:",
+      "tagsOverLimit": "Als Text behalten, Tag-Grenze erreicht:",
+      "metricsMatched": "Deinen eigenen Metriken zugeordnet:",
+      "metricsCreated": "Neue eigene Metriken:"
+    }
   },
   "seizures": {
     "ilae": {
@@ -16066,8 +16102,7 @@
     "status": {
       "planned": "Nicht begonnen",
       "active": "Läuft",
-      "completed": "Abgeschlossen",
-      "expired": "Abgelaufen"
+      "completed": "Abgeschlossen"
     },
     "next": "Nächste {date}",
     "validUntil": "Gültig bis {date}",
@@ -16455,6 +16490,7 @@
     "fileCount": "{count, plural, one {# Datei} other {# Dateien}}",
     "form": {
       "modality": "Art",
+      "modalityAll": "Alle Arten",
       "date": "Datum",
       "bodyPart": "Körperregion",
       "side": "Seite",

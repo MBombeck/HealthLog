@@ -2014,6 +2014,12 @@
         "summaryEncrypted": "<sealed:v1:earlier turns: weight trend and evening walks>",
         "summaryUpdatedAt": "2026-07-20T10:00:00.000Z",
         "summaryTurnCount": 4,
+        "workout": {
+          "id": "<id:57>",
+          "source": "WITHINGS",
+          "startedAt": "2026-06-29T06:00:00.000Z",
+          "externalId": "rt-Workout-externalId"
+        },
         "createdAt": "2026-05-05T18:44:00.000Z",
         "updatedAt": "2026-05-05T18:45:00.000Z",
         "messages": [
@@ -2053,6 +2059,7 @@
         "summaryEncrypted": null,
         "summaryUpdatedAt": null,
         "summaryTurnCount": 0,
+        "workout": null,
         "createdAt": "2026-05-05T18:44:01.000Z",
         "updatedAt": "2026-05-05T18:45:01.000Z",
         "messages": [
@@ -5337,6 +5344,12 @@
         "summaryEncrypted": "<sealed:v1:earlier turns: weight trend and evening walks>",
         "summaryUpdatedAt": "2026-07-20T10:00:00.000Z",
         "summaryTurnCount": 4,
+        "workout": {
+          "id": "<id:57>",
+          "source": "WITHINGS",
+          "startedAt": "2026-06-29T06:00:00.000Z",
+          "externalId": "rt-Workout-externalId"
+        },
         "createdAt": "2026-05-05T18:44:00.000Z",
         "updatedAt": "2026-05-05T18:45:00.000Z",
         "messages": [
@@ -5376,6 +5389,7 @@
         "summaryEncrypted": null,
         "summaryUpdatedAt": null,
         "summaryTurnCount": 0,
+        "workout": null,
         "createdAt": "2026-05-05T18:44:01.000Z",
         "updatedAt": "2026-05-05T18:45:01.000Z",
         "messages": [

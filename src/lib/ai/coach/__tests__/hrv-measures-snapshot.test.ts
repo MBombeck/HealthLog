@@ -62,7 +62,8 @@ describe("Coach HRV block — SDNN and RMSSD kept apart (#1110)", () => {
     };
     expect(block.timeline).toBeUndefined();
     expect(block.unit).toBe("ms");
-    expect(Object.keys(block.byMeasure)).toEqual(["SDNN", "RMSSD"]);
+    // The HRV rule's order (#2013): RMSSD leads, SDNN follows.
+    expect(Object.keys(block.byMeasure)).toEqual(["RMSSD", "SDNN"]);
     const sdnn = block.byMeasure.SDNN!.recent.map((r) => r.value);
     const rmssd = block.byMeasure.RMSSD!.recent.map((r) => r.value);
     // No day mixes the two: SDNN days read 40s, RMSSD days 70s.

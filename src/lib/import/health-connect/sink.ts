@@ -63,10 +63,12 @@ import {
   type HcWorkoutDetail,
 } from "./workout-detail";
 import {
-  hcDailyStatsExternalId,
-  hcUnit,
+  HC_EXERCISE_TYPE_SCHEME_KEY,
   mapHealthConnectSportType,
-} from "./mapper";
+  type HcExerciseTypeScheme,
+} from "./exercise-types";
+import { hcDailyStatsExternalId, hcUnit } from "./mapper";
+import { settleResentExerciseTypes } from "./exercise-type-resend";
 
 export const HC_SOURCE = "HEALTH_CONNECT" as const;
 const HOUR_MS = 3_600_000;
@@ -616,11 +618,16 @@ export class HealthConnectSink {
   /**
    * Workouts, first write wins: a session written before is `unchanged`,
    * unless its text or its detail changed (`updated`).
-   * The raw Health Connect type rides the metadata, so the sport mapping
-   * stays reversible. A session the person deleted in HealthLog is
-   * `skipped` with `deleted_in_healthlog` and never written again.
+   * The raw Health Connect type rides the metadata with the numbering it
+   * came in (`scheme`: the export's platform codes, the sync's Jetpack
+   * constants), so the sport mapping stays reversible. A session the person
+   * deleted in HealthLog is `skipped` with `deleted_in_healthlog` and never
+   * written again.
    */
-  async writeWorkouts(all: readonly PendingWorkout[]): Promise<RowOutcome[]> {
+  async writeWorkouts(
+    all: readonly PendingWorkout[],
+    scheme: HcExerciseTypeScheme,
+  ): Promise<RowOutcome[]> {
     if (all.length === 0) return [];
     const { deleted } = await withoutDeletedWorkouts(
       this.userId,
@@ -631,7 +638,7 @@ export class HealthConnectSink {
     );
     const refused = new Set(deleted);
     const sessions = all.filter((s) => !refused.has(s));
-    const written = await this.writeLiveWorkouts(sessions);
+    const written = await this.writeLiveWorkouts(sessions, scheme);
     const outcomeOf = new Map(sessions.map((s, i) => [s, written[i]!]));
     return all.map(
       (s) =>
@@ -644,20 +651,24 @@ export class HealthConnectSink {
 
   private async writeLiveWorkouts(
     sessions: readonly PendingWorkout[],
+    scheme: HcExerciseTypeScheme,
   ): Promise<RowOutcome[]> {
     if (sessions.length === 0) return [];
     const keepRoutes = await keepsRoutes(this.prisma, this.userId, sessions);
     const data: Prisma.WorkoutCreateManyInput[] = sessions.map((s) => ({
       ...workoutTotalsColumns(s.detail, keepRoutes),
       userId: this.userId,
-      sportType: mapHealthConnectSportType(s.exerciseType),
+      sportType: mapHealthConnectSportType(s.exerciseType, scheme),
       startedAt: new Date(s.start),
       endedAt: new Date(s.end),
       durationSec: Math.round((s.end - s.start) / 1000),
       source: HC_SOURCE,
       externalId: s.externalId,
       externalSourceVersion: s.origin ?? null,
-      metadata: { healthConnectExerciseType: s.exerciseType },
+      metadata: {
+        healthConnectExerciseType: s.exerciseType,
+        [HC_EXERCISE_TYPE_SCHEME_KEY]: scheme,
+      },
       titleEncrypted: encryptNote(clipText(s.title, WORKOUT_TITLE_MAX)),
       notesEncrypted: encryptNote(clipText(s.notes, WORKOUT_NOTES_MAX)),
     }));
@@ -678,6 +689,12 @@ export class HealthConnectSink {
       sessions,
       landed,
       keepRoutes,
+    );
+    const resported = await settleResentExerciseTypes(
+      this.prisma,
+      this.userId,
+      sessions.filter((s) => !landed.has(s.externalId)),
+      scheme,
     );
     // A session stored before the origin was kept, or before the app sent
     // the device, learns it now.
@@ -718,7 +735,9 @@ export class HealthConnectSink {
     return sessions.map((s) =>
       landed.has(s.externalId)
         ? { status: "inserted" as const }
-        : retitled.has(s.externalId) || detailed.has(s.externalId)
+        : retitled.has(s.externalId) ||
+            detailed.has(s.externalId) ||
+            resported.has(s.externalId)
           ? { status: "updated" as const }
           : { status: "unchanged" as const },
     );

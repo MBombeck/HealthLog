@@ -24,6 +24,7 @@ import {
 } from "./trend-annotation";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { InlineAction } from "@/components/ui/inline-action";
+import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 
 /**
  * Trends row — a small chart per metric above a one-sentence
@@ -37,8 +38,9 @@ import { InlineAction } from "@/components/ui/inline-action";
  * briefing's priority order, deduped and capped (top three). When no
  * briefing is available — cold mount, web-only account with no
  * findings, or a pre-briefing cached payload — `selectTrendCharts`
- * falls back to the legacy BP / weight / mood triple so the row never
- * paints empty. Selection lives in `@/lib/insights/trend-chart-select`
+ * falls back to the legacy BP / weight / mood triple. A slot whose series
+ * has no data is left out, and a row with none renders nothing. Selection
+ * lives in `@/lib/insights/trend-chart-select`
  * (pure + unit-tested); this component is the renderer.
  *
  * Layout:
@@ -146,6 +148,36 @@ function MetricChart({
   );
 }
 
+/**
+ * The chart set from the briefing (no fetch of its own for it: the payload is
+ * already on the page), less every slot whose module is off or whose series
+ * has no data, as the server answers both. `null` until the data answer
+ * lands, so an empty card never paints first; a failed answer hides nothing.
+ * The mount-pinned account keeps the hydration render identical to the
+ * server's, which had no account.
+ */
+function useTrendCharts(
+  briefing: DailyBriefing | null | undefined,
+  hiddenMetrics: TrendsRowProps["hiddenMetrics"],
+): TrendChartConfig[] | null {
+  const { isAuthenticated } = useAuth();
+  const account = useAccountOnceMounted();
+  const presence = useInsightsPresence(isAuthenticated);
+  if (presence.isPending) return null;
+  return selectTrendCharts(briefing, {
+    modules: account?.modules,
+    hiddenMetrics,
+    presence: presence.data,
+  });
+}
+
+/** The row is as wide as its cards, so a short row leaves no empty column. */
+const GRID_COLUMNS: Record<number, string> = {
+  1: "md:grid-cols-1",
+  2: "md:grid-cols-2",
+  3: "md:grid-cols-3",
+};
+
 export function TrendsRow({
   briefing,
   annotations,
@@ -155,18 +187,8 @@ export function TrendsRow({
 }: TrendsRowProps) {
   const { t } = useTranslations();
 
-  // v1.8.5 — derive the chart set from the briefing. No new fetch: the
-  // briefing payload is already on the page (advisor cache), so this is
-  // a pure read that respects the v1.8.3 anti-freeze contract.
-  //
-  // A slot whose module is off is left out and the next eligible metric fills
-  // it (`trend:*` in the surface map). The mount-pinned account keeps the
-  // hydration render identical to the server's, which had no account.
-  const account = useAccountOnceMounted();
-  const charts = selectTrendCharts(briefing, {
-    modules: account?.modules,
-    hiddenMetrics,
-  });
+  const charts = useTrendCharts(briefing, hiddenMetrics);
+  if (!charts?.length) return null;
 
   // v1.4.36 — derive the tri-state status per metric from the
   // advisor's loading flag + the annotation presence. Pending wins
@@ -256,7 +278,9 @@ export function TrendsRow({
           set instead of three hard-coded tiles. The grid + slot
           contract is unchanged; the card count tracks the briefing
           (capped at three so the 3-up template still holds). */}
-      <div className="grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-3 md:items-stretch">
+      <div
+        className={`grid auto-rows-fr grid-cols-1 gap-4 md:items-stretch ${GRID_COLUMNS[charts.length] ?? GRID_COLUMNS[3]}`}
+      >
         {charts.map((config) => {
           const title = t(config.titleKey);
           return (

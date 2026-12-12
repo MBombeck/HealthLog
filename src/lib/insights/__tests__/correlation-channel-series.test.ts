@@ -48,7 +48,15 @@ function row(
   sleepStage: SleepStage | null = null,
   deviceType: string | null = null,
 ): MeasurementSeriesRow {
-  return { at: new Date(iso), value, source, deviceType, sleepStage };
+  return {
+    at: new Date(iso),
+    value,
+    source,
+    deviceType,
+    ingestTokenId: null,
+    externalId: null,
+    sleepStage,
+  };
 }
 
 describe("buildMeasurementDailySeries — grain consistency (v1.29.6)", () => {

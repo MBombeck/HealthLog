@@ -101,6 +101,110 @@ describe("crisisResourcesForLocale", () => {
     ).toContain("109");
   });
 
+  it("gives mainland China 120, Taiwan 119, Hong Kong and Macao 999 only when the region tag names them", () => {
+    const cases: Array<[string, string]> = [
+      ["zh-Hans-CN", "120"],
+      ["en-CN", "120"],
+      ["zh-TW", "119"],
+      ["zh-Hant-TW", "119"],
+      ["zh-HK", "999"],
+      ["zh-Hant-HK", "999"],
+      ["en-HK", "999"],
+      ["zh-MO", "999"],
+      ["pt-MO", "999"],
+    ];
+    for (const [locale, emergency] of cases) {
+      const set = crisisResourcesForLocale(locale);
+      expect(set.emergencyNumber, locale).toBe(emergency);
+      expect(
+        set.resources.map((r) => r.id),
+        locale,
+      ).toEqual(
+        emergency === "120"
+          ? ["psychologicalAssistance12356", "findahelpline"]
+          : ["findahelpline"],
+      );
+    }
+    // 12356 is a mainland number; Taiwan, Hong Kong and Macao never get it.
+    expect(crisisResourcesForLocale("zh-Hans-CN").resources[0]).toEqual({
+      id: "psychologicalAssistance12356",
+      contacts: ["12356"],
+    });
+  });
+
+  it("gives French, Italian and Polish readers 112 and their country's line", () => {
+    const cases: Array<[string, Array<{ id: string; contacts: string[] }>]> = [
+      ["fr", [{ id: "numero3114", contacts: ["3114", "3114.fr"] }]],
+      [
+        "it",
+        [
+          {
+            id: "telefonoAmico",
+            contacts: ["02 2327 2327", "telefonoamico.it"],
+          },
+        ],
+      ],
+      [
+        "pl",
+        [
+          { id: "telefonZaufania116123", contacts: ["116 123"] },
+          { id: "telefonZaufania116111", contacts: ["116 111", "116111.pl"] },
+        ],
+      ],
+    ];
+    for (const [language, lines] of cases) {
+      const expected = [
+        ...lines,
+        { id: "findahelpline", contacts: ["findahelpline.com"] },
+      ];
+      for (const locale of [
+        language,
+        `${language}-${language.toUpperCase()}`,
+        `${language}_${language.toUpperCase()}`,
+        `en-${language.toUpperCase()}`,
+      ]) {
+        const set = crisisResourcesForLocale(locale);
+        expect(set.emergencyNumber, locale).toBe("112");
+        expect(set.resources, locale).toEqual(expected);
+      }
+    }
+    // A region with its own set still wins over the language.
+    expect(crisisResourcesForLocale("fr-BE").resources[0]?.id).toBe(
+      "zelfmoordlijn1813",
+    );
+    expect(crisisResourcesForLocale("it-CH").resources[0]?.id).toBe(
+      "dargeboteneHand",
+    );
+    const { t } = getServerTranslator("fr");
+    expect(t("mentalHealth.crisisResource.numero3114.name")).toContain(
+      "France",
+    );
+  });
+
+  it("keeps the folded web zh-CN, bare zh and Singapore on 112 and the worldwide directory", () => {
+    // The web stores "zh-CN" for zh, zh-Hans and zh-SG alike; 120 would be
+    // wrong in Singapore (995 ambulance, 999 police).
+    const international = crisisResourcesForLocale("xx");
+    for (const locale of [
+      "zh-CN",
+      "zh_CN",
+      "zh",
+      "zh-Hans",
+      "zh-SG",
+      "zh-Hans-SG",
+      "en-SG",
+    ]) {
+      const set = crisisResourcesForLocale(locale);
+      expect(set.emergencyNumber, locale).toBe("112");
+      expect(set.resources, locale).toEqual(international.resources);
+      // 12356 is a mainland line: it follows the region-only rule as well.
+      expect(
+        set.resources.some((r) => r.contacts.includes("12356")),
+        locale,
+      ).toBe(false);
+    }
+  });
+
   it("resolves the country from the region subtag whatever the language", () => {
     const cases: Array<[string, string]> = [
       ["en-BE", "zelfmoordlijn1813"],
@@ -136,7 +240,7 @@ describe("crisisResourcesForLocale", () => {
       "zelfmoordpreventie113",
     );
     expect(crisisResourcesForLocale("nl-SR").resources).toHaveLength(3);
-    for (const locale of ["en", "en-GB", "fr-FR", "", null, undefined]) {
+    for (const locale of ["en", "en-GB", "ru", "ru-RU", "", null, undefined]) {
       expect(
         crisisResourcesForLocale(locale).resources.map((r) => r.id),
         String(locale),
@@ -157,8 +261,11 @@ describe("crisisResourcesForLocale", () => {
         "de-CH",
         "en-US",
         "fr",
+        "it",
+        "pl",
         "nl",
         "ko",
+        "zh-Hans-CN",
       ].flatMap((l) => crisisResourcesForLocale(l).resources.map((r) => r.id)),
     );
     for (const locale of locales) {

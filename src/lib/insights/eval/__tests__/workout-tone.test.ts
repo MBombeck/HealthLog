@@ -94,3 +94,22 @@ describe("workout tone contract", () => {
     expect(rules).not.toContain("workout-bans-training-prescriptions");
   });
 });
+
+describe("workout prompt unit rule (#1965)", () => {
+  it.each(locales)(
+    "%s tells the model to quote the snapshot's units and never convert",
+    (locale) => {
+      const { systemPrompt } = build(locale);
+      // The evidence carries lengths as { value, unit } already in the
+      // reader's units; the prompt must name those fields, not the old metre
+      // fields, and forbid a conversion.
+      expect(systemPrompt).toContain("history.medianDistance");
+      expect(systemPrompt).not.toMatch(/\b(?:distanceM|climbM)\b/);
+      expect(systemPrompt).toMatch(
+        instructionLocale(locale) === "en"
+          ? /UNITS:[^\n]*Never convert it/
+          : /EINHEITEN:[^\n]*Rechne sie nie um/,
+      );
+    },
+  );
+});

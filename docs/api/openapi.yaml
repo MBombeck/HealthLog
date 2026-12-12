@@ -7799,6 +7799,24 @@ paths:
         "422": *a4
         "429": *a5
   /api/admin/push-relay/test:
+    get:
+      tags:
+        - Admin
+      summary: The admin's last test push, with the device's receipt
+      description: "Per device of the calling admin: the delivery state of the last `RELAY_TEST`, when the relay took it, and
+        when the device reported opening it (the receipt the app sends on `GET /api/sync/state`). `null` when there is
+        none. Admin-only, cookie-only."
+      responses:
+        "200":
+          description: The last test push, or null.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPushRelayLastTestEnvelope"
+        "401": *a1
+        "403": *a29
+        "422": *a4
+        "429": *a5
     post:
       tags:
         - Admin
@@ -19762,6 +19780,115 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MedicationsCsvImportEnvelope"
+        "401": *a1
+        "403":
+          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise: `module.disabled`: the module the
+            import writes to is switched off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413":
+          description: "`import.csv.too_large`: the file is larger than 16 MB."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "415":
+          description: "`import.csv.content_type`: the body is not `text/csv`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
+  /api/import/daylio-csv:
+    post:
+      tags:
+        - Import
+      summary: Import a Daylio CSV export
+      description: "Body is the raw CSV file (`text/csv`, ≤ 16 MB), read as a stream: a UTF-8 byte-order mark is dropped, the
+        separator is `,`, `;` or a tab, quoted fields may hold separators and line breaks. Every row is checked on its
+        own and a refused row is reported by line with a reason, never guessed (a number or date that reads two ways is
+        refused). Re-uploading the same file writes nothing: every row is reported as a duplicate. `dryRun=1` checks the
+        whole file without writing and returns the first rows as they would be stored; it spends a separate bucket of 30
+        checks an hour, the import itself the shared `import:` bucket, 5 an hour by default, set by the operator through
+        `IMPORT_RATE_LIMIT_PER_HOUR` (a whole number from 1 to 1000; anything else falls back to 5); the 429 message
+        names the value in force. Owner only; refused with `module.disabled` when the module is switched off. An unknown
+        query parameter is refused with 422, so a misspelt `dryRun` never writes. Reads Daylio's export columns by name
+        (`full_date`, `time`, `mood`, `activities`, `note_title`, `note`, and `scales` when present); a file without
+        `full_date` and `mood` is refused with `import.daylio.not_daylio`. Each row becomes a mood entry with source
+        `DAYLIO`. The mood name is placed on the 1-5 scale: Daylio's default names and HealthLog's own five are known,
+        any other name is placed through `moods` and its rows are refused with `unknown_mood` until it is;
+        `daylio.moods` lists every name in the file. Activities become mood tags: an existing tag of the same name (the
+        account's own, then the catalogue in any shipped language), otherwise a new custom tag, and past the custom-tag
+        limit a text tag. Scale items (`pain 8/10`, in the `scales` column or among the activities) become values of the
+        custom metric of that name, created with the unit `/10` when missing; a metric that counts on another scale
+        refuses the row with `unit_mismatch`. Title and body become the note (at most 500 characters). The export
+        carries no row id: an entry is identified by its date and minute (a second entry in the same minute by its
+        order), so a later export that repeats older entries skips them. At most 20 000 data rows."
+      parameters:
+        - in: query
+          name: dryRun
+          schema:
+            description: "`1` validates every row and reports what would happen, writing nothing."
+            default: "0"
+            type: string
+            enum:
+              - "0"
+              - "1"
+              - "true"
+              - "false"
+          description: "`1` validates every row and reports what would happen, writing nothing."
+        - in: query
+          name: dateOrder
+          schema:
+            default: iso
+            description: "`iso` = YYYY-MM-DD[THH:mm[:ss][offset]], `dmy` = DD.MM.YYYY (also / or -), `mdy` = MM/DD/YYYY. Two-digit
+              years are refused."
+            type: string
+            enum:
+              - iso
+              - dmy
+              - mdy
+          description: "`iso` = YYYY-MM-DD[THH:mm[:ss][offset]], `dmy` = DD.MM.YYYY (also / or -), `mdy` = MM/DD/YYYY. Two-digit
+            years are refused."
+        - in: query
+          name: timezone
+          schema:
+            description: IANA zone a date-time without an offset is read in. Defaults to the account's zone. A date without a time
+              is stored as that calendar date.
+            type: string
+            maxLength: 64
+          description: IANA zone a date-time without an offset is read in. Defaults to the account's zone. A date without a time
+            is stored as that calendar date.
+        - in: query
+          name: moods
+          schema:
+            description: JSON object from a mood name as the file writes it to its place on the 1-5 scale, e.g. `{"tired":2}`. Names
+              the server knows (Daylio's defaults and HealthLog's own five) need no entry; an entry overrides them.
+            type: string
+            maxLength: 4000
+          description: JSON object from a mood name as the file writes it to its place on the 1-5 scale, e.g. `{"tired":2}`. Names
+            the server knows (Daylio's defaults and HealthLog's own five) need no entry; an entry overrides them.
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              example: |-
+                full_date,date,weekday,time,mood,activities,note_title,note
+                2025-03-01,1. März,Samstag,21:40,good,friends | walk | pain 3/10,,Long walk
+                2025-02-28,28. Feb.,Freitag,8:15 PM,meh,work,,
+      responses:
+        "200":
+          description: Per-file and per-row outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DaylioCsvImportEnvelope"
         "401": *a1
         "403":
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
@@ -35864,7 +35991,8 @@ components:
             is immutable.
 
             • `stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD>` — a per-day cumulative total (Steps, Active Energy, Sleep
-            Duration, Walking/Running Distance, Flights Climbed). A re-post OVERWRITES the row and returns `updated`.
+            Duration, Walking/Running Distance, Flights Climbed). A re-post OVERWRITES the row and returns `updated`. A
+            date that is not on the calendar (`2026-02-30`) is `skipped` with reason `malformed_day_total_id`.
 
             • `stats:HKQuantityTypeIdentifierHeartRate:<bucket-start>` — v1.19.0 (iOS #34), refined to 10-minute
             granularity in v1.30.7, heart-rate bucket carrying the bucket's AVERAGE bpm as one PULSE row.
@@ -50502,7 +50630,7 @@ components:
           type: string
           description: "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local
             midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`,
-            `min/night`, `ratio`)."
+            `min/week`, `min/night`, `ratio`)."
         asOf:
           type: string
           description: "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a
@@ -54220,6 +54348,7 @@ components:
               - insights.vital-intraday
               - environment.homes
               - records.smart-health-card
+              - insights.score-activity-parts
               - insights.readiness-night-parts
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
@@ -54506,6 +54635,12 @@ components:
             /api/health-cards says whether the instance can issue SMART Health Cards (issuer, refusal); POST
             /api/health-cards issues one over the caller's own lab results and vaccinations (labResultIds,
             vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key set is
+            /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY pillar value (GET
+            /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries activityParts:
+            decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise { score,
+            aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null. The
+            pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the
+            deciding part's. Show the parts as given, never recompute them."
             /.well-known/jwks.json. `insights.readiness-night-parts`: READINESS reads resting pulse and HRV from the
             night (the main sleep session) against the device's own last 60 nights when it has seven, HRV as RMSSD
             before SDNN and never mixed, else the day's value as before. components adds load (7-day against 42-day
@@ -60961,6 +61096,29 @@ components:
                 type: integer
                 minimum: 0
                 maximum: 9007199254740991
+              workout:
+                anyOf:
+                  - type: object
+                    properties:
+                      id:
+                        type: string
+                        minLength: 1
+                      source:
+                        type: string
+                        minLength: 1
+                      startedAt:
+                        type: string
+                        minLength: 1
+                      externalId:
+                        type:
+                          - string
+                          - "null"
+                    required:
+                      - source
+                      - startedAt
+                      - externalId
+                    additionalProperties: {}
+                  - type: "null"
               createdAt:
                 type: string
                 minLength: 1
@@ -69742,7 +69900,8 @@ components:
           description: "`degraded` when the relay is not healthy, the last dose confirmation to this device was dropped and no
             alert opened since, or the newest alert the relay accepted was never opened although the device reported
             receipts well after it. Only the last 24 hours count; silent and Live Activity pushes never do, since iOS
-            delivers them at its discretion (v1.49.0). The reason is in the device's push diagnostics."
+            delivers them at its discretion (v1.49.0). Always `ok` for an account reminded of no dose. The reason is in
+            the device's push diagnostics."
         senderKeys:
           type: array
           items:
@@ -70277,7 +70436,8 @@ components:
               description: "Why it reads `degraded`, null while `ok`: the relay is not healthy (`relay`); the last dose confirmation
                 to this device was dropped and no alert opened since (`intake_recorded_dropped`); the newest alert the
                 relay accepted in the last 24 hours was never opened although the device reported receipts well after it
-                (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0)."
+                (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0); an account reminded of no
+                dose always reads `ok`."
           required:
             - state
             - reason
@@ -70735,6 +70895,71 @@ components:
       required:
         - data
         - error
+      additionalProperties: false
+    AdminPushRelayLastTestEnvelope:
+      type: object
+      properties:
+        data:
+          anyOf:
+            - $ref: "#/components/schemas/AdminPushRelayLastTest"
+            - type: "null"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    AdminPushRelayLastTest:
+      type: object
+      properties:
+        sentAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              deviceId:
+                type: string
+              model:
+                type:
+                  - string
+                  - "null"
+              delivery:
+                type: string
+                description: "`accepted`, `pending`, `failed` or `dropped`."
+              acceptedAt:
+                anyOf:
+                  - type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                  - type: "null"
+                description: When the relay took the push.
+              openedAt:
+                anyOf:
+                  - type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                  - type: "null"
+                description: When the device's receipt covered the push; null until it reported opening it or a later one.
+            required:
+              - deviceId
+              - model
+              - delivery
+              - acceptedAt
+              - openedAt
+            additionalProperties: false
+      required:
+        - sentAt
+        - results
       additionalProperties: false
     AdminPushRelayTestEnvelope:
       type: object
@@ -72818,6 +73043,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:
@@ -73380,6 +73609,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:
@@ -85681,6 +85914,8 @@ components:
               propertyNames:
                 type: string
               additionalProperties: {}
+              description: Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads
+                as `count` 0. Earlier servers sent an empty summary for every type.
             lastSeenByType:
               type: object
               propertyNames:
@@ -85756,6 +85991,19 @@ components:
                     - sources
                   additionalProperties: false
                 - type: "null"
+            hrvMeasure:
+              anyOf:
+                - type: string
+                  enum:
+                    - HRV_RMSSD
+                    - HEART_RATE_VARIABILITY
+                - type: "null"
+              description: "The account's heart-rate-variability measure, resolved on the server: `HRV_RMSSD` whenever the account has
+                any live RMSSD reading, `HEART_RATE_VARIABILITY` (SDNN) only without, null with neither. No time window.
+                With the recovery module off, RMSSD counts only for an account that has no SDNN at all, because the
+                summaries hide RMSSD then. Every HRV surface (summary, assessment, tile, trend chart, source link) leads
+                with this measure and charts the other one apart, never the two in one figure. Clients read it and never
+                pick a measure from the summaries themselves."
             weightTrend:
               description: Which way a weight change counts as progress, judged against the person's own stored target rather than
                 assuming a fall is good. Render the arrow, 7-day delta and comparison caption from `direction`; do not
@@ -85789,6 +86037,7 @@ components:
             - summaries
             - lastSeenByType
             - mood
+            - hrvMeasure
           additionalProperties: false
         extras:
           anyOf:
@@ -87154,12 +87403,26 @@ components:
         hasEcgRecordings:
           type: boolean
           description: At least one ECG recording.
+        hrvMeasure:
+          anyOf:
+            - type: string
+              enum:
+                - HRV_RMSSD
+                - HEART_RATE_VARIABILITY
+            - type: "null"
+          description: "The account's heart-rate-variability measure, resolved on the server: `HRV_RMSSD` whenever the account has
+            any live RMSSD reading, `HEART_RATE_VARIABILITY` (SDNN) only without, null with neither. No time window.
+            With the recovery module off, RMSSD counts only for an account that has no SDNN at all, because the
+            summaries hide RMSSD then. Every HRV surface (summary, assessment, tile, trend chart, source link) leads
+            with this measure and charts the other one apart, never the two in one figure. Clients read it and never
+            pick a measure from the summaries themselves."
       required:
         - metrics
         - hasMood
         - hasMedication
         - hasWorkouts
         - hasEcgRecordings
+        - hrvMeasure
       additionalProperties: false
       description: "Which Insights pages have something to show for the record: what the tab strip gates its pills on. Counts
         and flags only, no values."
@@ -87321,7 +87584,8 @@ components:
             type: string
           additionalProperties:
             $ref: "#/components/schemas/MetricDataSummary"
-          description: Keyed by `MeasurementType`. Only types the account has data for are present.
+          description: Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads
+            as `count` 0. Earlier servers sent an empty summary for every type.
         bmi:
           description: Derived from `summaries.WEIGHT.latest` and the profile height; null when either is missing.
           type:
@@ -88295,6 +88559,8 @@ components:
                     - offsetMmHg
                     - boundaryMmHg
                   additionalProperties: false
+                activityParts:
+                  $ref: "#/components/schemas/HealthScoreActivityParts"
                 noiseFloor:
                   type: number
                   description: Score points a weekly move must clear before it is narrated.
@@ -88342,6 +88608,92 @@ components:
             - provenance
             - reason
           additionalProperties: false
+    HealthScoreActivityParts:
+      type: object
+      properties:
+        decidedBy:
+          type: string
+          enum:
+            - steps
+            - exercise
+          description: "The part the pillar's score, `observed` and `reference` come from: the higher of the two after the cap."
+        capped:
+          type: boolean
+          description: True when the exercise part was held to 50 points above the steps part.
+        steps:
+          anyOf:
+            - type: object
+              properties:
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                stepsPerDay:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                plateau:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                  description: 10,000 steps a day, 8,000 from age 60 (Paluch 2022).
+              required:
+                - score
+                - stepsPerDay
+                - plateau
+              additionalProperties: false
+            - type: "null"
+          description: Null when fewer than 21 of the 28 days carry steps.
+        exercise:
+          anyOf:
+            - type: object
+              properties:
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: 0.75 × aerobicScore + 0.25 × strengthScore.
+                aerobicScore:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Moderate plus twice the vigorous minutes a week, against the WHO 2020 150.
+                strengthScore:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Strength days a week against the WHO 2020 two.
+                moderateMinPerWeek:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                vigorousMinPerWeek:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                strengthDaysPerWeek:
+                  type: number
+              required:
+                - score
+                - aerobicScore
+                - strengthScore
+                - moderateMinPerWeek
+                - vigorousMinPerWeek
+                - strengthDaysPerWeek
+              additionalProperties: false
+            - type: "null"
+          description: "Null when no training source covers the window: no device exercise minutes in it and no workout in the
+            last 90 days, or a first record later than the window's eighth day."
+      required:
+        - decidedBy
+        - capped
+        - steps
+        - exercise
+      additionalProperties: false
+      description: 1.51 (feature `insights.score-activity-parts`) — the activity pillar's two parts, resolved on the server.
+        The pillar is the higher of the steps part and the exercise part, the exercise part held to 50 points above the
+        steps part, so the number alone cannot say which part it came from. ACTIVITY only; every other pillar omits the
+        key. Render as given, never recompute.
     DerivedWeightGoal:
       anyOf:
         - type: object
@@ -88425,7 +88777,8 @@ components:
             type: string
           additionalProperties:
             $ref: "#/components/schemas/MetricDataSummary"
-          description: Keyed by `MeasurementType`. Only types the account has data for are present.
+          description: Keyed by `MeasurementType`. v1.51 — only types with at least one reading are present; a missing type reads
+            as `count` 0. Earlier servers sent an empty summary for every type.
         bmi:
           type: "null"
           description: Always null on this slice — BMI needs the profile height the slim path does not load. Re-derive it
@@ -88506,16 +88859,30 @@ components:
             grant leaves out the scope the resilience level needs, one reconnect fixes it. `oura_no_resilience`: Oura is
             connected and no level has arrived yet. `general`: anyone else. Clients render the empty note from this
             value and never work it out from the connection status."
+        hrvMeasure:
+          anyOf:
+            - type: string
+              enum:
+                - HRV_RMSSD
+                - HEART_RATE_VARIABILITY
+            - type: "null"
+          description: "The account's heart-rate-variability measure, resolved on the server: `HRV_RMSSD` whenever the account has
+            any live RMSSD reading, `HEART_RATE_VARIABILITY` (SDNN) only without, null with neither. No time window.
+            With the recovery module off, RMSSD counts only for an account that has no SDNN at all, because the
+            summaries hide RMSSD then. Every HRV surface (summary, assessment, tile, trend chart, source link) leads
+            with this measure and charts the other one apart, never the two in one figure. Clients read it and never
+            pick a measure from the summaries themselves."
       required:
         - summaries
         - bmi
         - lastSeenByType
         - sleepSourceDiscrepancy
         - recoveryEmpty
+        - hrvMeasure
       additionalProperties: false
       description: "What `?slice=summaries` answers: the per-type summaries and their freshness, the recovery page's empty
-        reason, and nothing thick. Five keys, and the caller gets them from two SQL passes rather than the default
-        slice's chain."
+        reason, the account's HRV measure, and nothing thick. Six keys, and the caller gets them from two SQL passes
+        rather than the default slice's chain."
     InsightsGenerateReadEnvelope:
       type: object
       properties:
@@ -95781,6 +96148,7 @@ components:
           enum:
             - labs
             - medications
+            - daylio
         dryRun:
           type: boolean
         rows:
@@ -95841,6 +96209,7 @@ components:
                   - invalid_medication
                   - oversized_row
                   - row_limit
+                  - unknown_mood
                   - duplicate
               field:
                 description: The mapped field at fault.
@@ -95888,6 +96257,80 @@ components:
             - matched
             - created
           additionalProperties: false
+        daylio:
+          description: Daylio imports only.
+          type: object
+          properties:
+            moods:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    description: The mood name as the file writes it.
+                  rows:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                    description: Rows carrying it.
+                  score:
+                    anyOf:
+                      - type: integer
+                        minimum: 1
+                        maximum: 5
+                      - type: "null"
+                    description: Its place on the 1-5 scale; `null` until it is assigned in `moods`, and its rows are refused with
+                      `unknown_mood` meanwhile.
+                required:
+                  - name
+                  - rows
+                  - score
+                additionalProperties: false
+              description: Every mood name in the file, at most 60.
+            tags:
+              type: object
+              properties:
+                matched:
+                  type: array
+                  items:
+                    type: string
+                created:
+                  type: array
+                  items:
+                    type: string
+                overLimit:
+                  type: array
+                  items:
+                    type: string
+                  description: Activities past the custom-tag limit; kept on the entry as text tags.
+              required:
+                - matched
+                - created
+                - overLimit
+              additionalProperties: false
+              description: How the activities meet the mood tags, each at most 200.
+            metrics:
+              type: object
+              properties:
+                matched:
+                  type: array
+                  items:
+                    type: string
+                created:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - matched
+                - created
+              additionalProperties: false
+              description: How the scales (`pain 8/10`) meet the custom metrics, each at most 200.
+          required:
+            - moods
+            - tags
+            - metrics
+          additionalProperties: false
         preview:
           type: array
           items:
@@ -95914,6 +96357,23 @@ components:
         - preview
       additionalProperties: false
     MedicationsCsvImportEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/RecordImportResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    DaylioCsvImportEnvelope:
       type: object
       properties:
         data:
@@ -103293,6 +103753,20 @@ components:
                   items:
                     $ref: "#/components/schemas/RelatedLink"
               additionalProperties: false
+            - type: object
+              properties:
+                imagingLinks:
+                  anyOf:
+                    - type: array
+                      items:
+                        $ref: "#/components/schemas/DocumentImagingLink"
+                    - type: "null"
+                  description: v1.51 — the imaging exams this document belongs to, oldest exam first. Null under a grant that does not
+                    cover the labs section the exams live in. Present on this read only; absent on servers older than
+                    v1.51.
+              required:
+                - imagingLinks
+              additionalProperties: false
         error:
           type: "null"
         meta:
@@ -103743,6 +104217,35 @@ components:
       description: Why the latest background AI work of one kind stopped (v1.49). Recorded by the server from closed codes
         only; no provider message or payload is stored. A later success removes it; it is no longer served thirty days
         after its last failure.
+    DocumentImagingLink:
+      type: object
+      properties:
+        examId:
+          type: string
+        modality:
+          type: string
+        bodyPart:
+          type:
+            - string
+            - "null"
+        side:
+          type:
+            - string
+            - "null"
+        performedAt:
+          type: string
+      required:
+        - examId
+        - modality
+        - bodyPart
+        - side
+        - performedAt
+      additionalProperties: false
+      description: v1.51 — an imaging exam this document is filed against, "this is that exam's report or picture". `modality`
+        (`MRI`, `CT`, `X_RAY`, `ULTRASOUND`, `MAMMOGRAPHY`, `OTHER`) and `side` (`LEFT`, `RIGHT`, `BOTH`) are enum
+        constants for the reader's own bundle; treat an unknown modality as OTHER. `bodyPart` is the person's own
+        wording. `performedAt` is the exam day at UTC midnight. Written from the exam's side
+        (`imagingExam.documentIds`); the document only reads it.
     InboundDocumentUpdateEnvelope:
       type: object
       properties:
@@ -121803,7 +122306,7 @@ components:
           type: string
           description: "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local
             midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`,
-            `min/night`, `ratio`)."
+            `min/week`, `min/night`, `ratio`)."
         asOf:
           type: string
           description: "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a
@@ -121920,6 +122423,10 @@ components:
             notificationPrefs.medication.reorderLeadDays default (10).
         active:
           type: boolean
+          description: "The person's switch: false once the medication is paused or archived. It does not end with the course.
+            #1952 — a medication counts as active when this is true AND `courseStatus` is not ENDED (on the read paths);
+            a course whose end date has passed reads as ended whatever this says. Clients split active from inactive by
+            that rule and keep this switch for the pause control."
         notificationsEnabled:
           type: boolean
         liveActivityEnabled:

@@ -22,6 +22,8 @@
  *   4. Lab results and medications from a spreadsheet —
  *      `record-csv-import-card.tsx` (v1.44, #1215; column mapping, check,
  *      import).
+ *   5. A Daylio CSV export — `daylio-import-card.tsx` (v1.51, #1694; the
+ *      same sheet with the mood names in place of the column mapping).
  *
  * Every step surfaces rate-limit (429) and error states and announces
  * progress to assistive tech through an `aria-live` region.
@@ -35,6 +37,7 @@ import { JsonImportSource } from "./json-import-card";
 import { CsvImportSource } from "./csv-import-card";
 import { DoseHistoryImportSource } from "./dose-history-import-card";
 import { RecordCsvImportSources } from "./record-csv-import-card";
+import { DaylioImportSource } from "./daylio-import-card";
 
 export {
   EXAMPLE_IMPORT,
@@ -59,6 +62,7 @@ export function ImportSources() {
       <JsonImportSource />
       <DoseHistoryImportSource />
       <RecordCsvImportSources />
+      <DaylioImportSource />
     </>
   );
 }

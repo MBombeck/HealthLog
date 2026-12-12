@@ -29,6 +29,7 @@ import {
 import { isoDateTime } from "@/lib/validations/datetime";
 import {
   csvImportQuerySchema,
+  daylioCsvQuerySchema,
   labsCsvQuerySchema,
   medicationsCsvQuerySchema,
   recordImportResultSchema,
@@ -718,6 +719,27 @@ export const importPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
       },
       responses: recordImportResponses("MedicationsCsvImportEnvelope"),
+    },
+  },
+  "/api/import/daylio-csv": {
+    post: {
+      tags: ["Import"],
+      summary: "Import a Daylio CSV export",
+      description: `${RECORD_IMPORT_COMMON} Reads Daylio's export columns by name (\`full_date\`, \`time\`, \`mood\`, \`activities\`, \`note_title\`, \`note\`, and \`scales\` when present); a file without \`full_date\` and \`mood\` is refused with \`import.daylio.not_daylio\`. Each row becomes a mood entry with source \`DAYLIO\`. The mood name is placed on the 1-5 scale: Daylio's default names and HealthLog's own five are known, any other name is placed through \`moods\` and its rows are refused with \`unknown_mood\` until it is; \`daylio.moods\` lists every name in the file. Activities become mood tags: an existing tag of the same name (the account's own, then the catalogue in any shipped language), otherwise a new custom tag, and past the custom-tag limit a text tag. Scale items (\`pain 8/10\`, in the \`scales\` column or among the activities) become values of the custom metric of that name, created with the unit \`/10\` when missing; a metric that counts on another scale refuses the row with \`unit_mismatch\`. Title and body become the note (at most 500 characters). The export carries no row id: an entry is identified by its date and minute (a second entry in the same minute by its order), so a later export that repeats older entries skips them. At most 20 000 data rows.`,
+      requestParams: { query: daylioCsvQuerySchema },
+      requestBody: {
+        required: true,
+        content: {
+          "text/csv": {
+            schema: {
+              type: "string",
+              example:
+                "full_date,date,weekday,time,mood,activities,note_title,note\n2025-03-01,1. März,Samstag,21:40,good,friends | walk | pain 3/10,,Long walk\n2025-02-28,28. Feb.,Freitag,8:15 PM,meh,work,,",
+            },
+          },
+        },
+      },
+      responses: recordImportResponses("DaylioCsvImportEnvelope"),
     },
   },
   "/api/import": {

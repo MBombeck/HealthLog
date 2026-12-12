@@ -8,10 +8,15 @@ import { isStorableTimeZone } from "@/lib/tz/reading-zone";
 import { zonesKnownToPostgres } from "@/lib/tz/reading-zone-sql";
 import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
 import {
+  CUMULATIVE_HK_TYPES,
   isAggregatedBucketExternalId,
   mapAppleHealthEntry,
   targetsAggregatedBucket,
 } from "@/lib/measurements/apple-health-mapping";
+import { DAY_TOTAL_ID_RE } from "@/lib/measurements/cumulative-day-sum";
+import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
+import { localDayWindow } from "@/lib/tz/local-day";
+import { isCalendarDateKey } from "@/lib/tz/date-only";
 import {
   classifyHourBucket,
   HOUR_BUCKET_SKIP_REASONS,
@@ -75,6 +80,12 @@ export async function prepareBatch(
   };
   const batchNow = new Date();
   const storableZones = await resolveStorableZones(entries);
+  // A token's day total is placed on the day it names, in this zone when the
+  // entry carries none (`dayTotalInstant`).
+  const dayTotalTz =
+    scoped && entries.some((e) => DAY_TOTAL_ID_RE.test(e.externalId))
+      ? await resolveStoredTimezone(user.timezone)
+      : undefined;
 
   for (let index = 0; index < entries.length; index++) {
     const entry = entries[index];
@@ -135,6 +146,7 @@ export async function prepareBatch(
       scoped,
       ingestTokenId,
       storableZones,
+      { tz: dayTotalTz, now: batchNow },
     );
     if ("row" in prepared) batch.prepared.push(prepared);
     else batch.results[index] = prepared;
@@ -244,6 +256,7 @@ function prepareMeasurementEntry(
   scoped: boolean,
   ingestTokenId: string | null,
   storableZones: ReadonlySet<string>,
+  dayTotal: { tz: string | undefined; now: Date },
 ): PreparedEntry | EntryResult {
   const mapped = mapAppleHealthEntry({
     hkIdentifier: entry.hkIdentifier,
@@ -280,7 +293,25 @@ function prepareMeasurementEntry(
   // past floor stays at 1900 (no `maxAgeMs`) because a historical Apple
   // Health backfill is a legitimate, expected shape on this route; only the
   // future side is a bug. Skipped per entry, like the range guard above.
-  if (!isPlausibleEntryInstant(mapped.takenAt)) {
+  const timeZone =
+    entry.timeZone !== undefined && storableZones.has(entry.timeZone)
+      ? entry.timeZone
+      : null;
+  const named = entry.externalId.match(DAY_TOTAL_ID_RE)?.[1];
+  // A day total names its day in the id. A date that is not on the calendar
+  // (`9999-99-99`, `2026-02-30`) either throws in `localDayWindow` or rolls
+  // over to another day than the one the SQL contest reads from the id, so
+  // the entry is refused here instead of failing or misplacing it.
+  if (named !== undefined && !isCalendarDateKey(named)) {
+    return { index, status: "skipped", reason: "malformed_day_total_id" };
+  }
+  const tz = timeZone ?? dayTotal.tz;
+  const measuredAt =
+    scoped && named && tz && CUMULATIVE_HK_TYPES.has(mapped.type)
+      ? dayTotalInstant(mapped.takenAt, named, tz, dayTotal.now)
+      : mapped.takenAt;
+
+  if (!isPlausibleEntryInstant(measuredAt)) {
     return {
       index,
       status: "skipped",
@@ -356,7 +387,7 @@ function prepareMeasurementEntry(
       source: scoped ? EXTERNAL_SOURCE : (entry.source ?? "APPLE_HEALTH"),
       // The token an EXTERNAL row came from (#1272); null for the phone.
       ingestTokenId,
-      measuredAt: mapped.takenAt,
+      measuredAt,
       externalId: entry.externalId,
       externalSourceVersion: entry.externalSourceVersion ?? null,
       // A `stats:` total carries when it was computed, and a write without
@@ -380,10 +411,31 @@ function prepareMeasurementEntry(
       deviceType: entry.deviceType ?? null,
       // The reading's own zone, when the client sent one the server can read
       // (`storableZones`, resolved for the whole batch before this runs).
-      timeZone:
-        entry.timeZone !== undefined && storableZones.has(entry.timeZone)
-          ? entry.timeZone
-          : null,
+      timeZone,
     },
   };
+}
+
+/**
+ * Where a token's whole-day total (`stats:<HK>:<YYYY-MM-DD>`) is stored: its
+ * own instant when that falls on the day it names, else local noon of that
+ * day (or now, while the day is still before noon).
+ *
+ * Two writers of a summed type compete for the day the id names
+ * (`oneExternalWriterPerHourSql`), while every reader counts the row on the
+ * local day of its `measuredAt`, in the row's zone or the account's. A day
+ * statistic stamped at its exclusive end, the next local midnight, would win
+ * the named day and be counted on the next one. Placing it inside the named
+ * day keeps the two on one day, the way `drainDailyMean` anchors its rows.
+ */
+function dayTotalInstant(
+  takenAt: Date,
+  dateKey: string,
+  tz: string,
+  now: Date,
+): Date {
+  const { dayStart, dayEnd } = localDayWindow(dateKey, tz);
+  if (takenAt >= dayStart && takenAt < dayEnd) return takenAt;
+  const noon = canonicalDailyTimestamp(dateKey, tz);
+  return now >= dayStart && now < noon ? now : noon;
 }

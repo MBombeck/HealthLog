@@ -896,6 +896,7 @@ describe("buildCoachSnapshot", () => {
       sleepStage: "ASLEEP" as const,
       source: null,
       deviceType: null,
+      ingestTokenId: null,
     };
   }
 
@@ -1099,6 +1100,7 @@ describe("buildCoachSnapshot", () => {
         sleepStage: "ASLEEP" as const,
         source: null,
         deviceType: null,
+        ingestTokenId: null,
       };
     });
     prismaMock.measurement.findMany.mockResolvedValue(rows);

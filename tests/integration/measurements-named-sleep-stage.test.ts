@@ -11,7 +11,9 @@
  *   - a corrected start updates the row instead of adding a second one;
  *   - the scoped token's source rule still holds: rows carry EXTERNAL, and a
  *     body naming any source is refused;
- *   - a body the shape does not describe is a 422 with every issue listed.
+ *   - a body the shape does not describe is a 422 with every issue listed;
+ *   - a second bridge with its own token never overwrites the first one's
+ *     row, and the two bridges' copies of one night read as one night.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
@@ -49,6 +51,8 @@ vi.mock("next/headers", async () => {
 
 const { POST } = await import("@/app/api/measurements/route");
 const { POST: POST_BATCH } = await import("@/app/api/measurements/batch/route");
+const { readSleepRows } = await import("@/lib/measurements/list/sleep-nights");
+const { reconstructSleepNights } = await import("@/lib/analytics/sleep-night");
 
 let token = "";
 
@@ -390,5 +394,281 @@ describe("POST /api/measurements — named sleep stage", () => {
     };
     expect(body.data).not.toHaveProperty("status");
     expect(body.data.sleepStage).toBeNull();
+  });
+});
+
+describe("two bridges, two tokens", () => {
+  const tokenB = `hlk_sleepstageb_${"1".repeat(47)}`;
+  let tokenAId = "";
+  let tokenBId = "";
+
+  beforeEach(async () => {
+    const prisma = getPrismaClient();
+    tokenAId = (
+      await prisma.apiToken.findFirstOrThrow({
+        where: { userId: USER_ID, name: "bridge" },
+        select: { id: true },
+      })
+    ).id;
+    tokenBId = (
+      await prisma.apiToken.create({
+        data: {
+          userId: USER_ID,
+          name: "second bridge",
+          tokenHash: hashToken(tokenB),
+          permissions: ["measurements:write"],
+        },
+        select: { id: true },
+      })
+    ).id;
+  });
+
+  async function as<T>(bearer: string, call: () => Promise<T>): Promise<T> {
+    const previous = token;
+    token = bearer;
+    headerJar.set("authorization", `Bearer ${bearer}`);
+    try {
+      return await call();
+    } finally {
+      token = previous;
+      headerJar.set("authorization", `Bearer ${previous}`);
+    }
+  }
+
+  function segment(stage: string, start: Date, end: Date) {
+    return {
+      type: "SLEEP_DURATION",
+      sleepStage: stage,
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+    };
+  }
+
+  const at = (minutesBeforeEnd: number) =>
+    new Date(END.getTime() - minutesBeforeEnd * 60_000);
+
+  it("keeps the first bridge's row when the second ends the same stage at the same instant", async () => {
+    const first = await POST(post(segment("CORE", START, END)));
+    expect(first.status).toBe(201);
+    const second = await as(tokenB, () =>
+      POST(post(segment("CORE", at(20), END))),
+    );
+    expect(second.status).toBe(200);
+    expect(((await second.json()) as Created).data.status).toBe("duplicate");
+    const all = await rows();
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ value: 42, ingestTokenId: tokenAId });
+  });
+
+  it("keeps it through the batch route too", async () => {
+    await POST(post(segment("REM", START, END)));
+    const res = await as(tokenB, () =>
+      POST_BATCH(
+        post(
+          {
+            entries: [
+              {
+                hkIdentifier: "HKCategoryTypeIdentifierSleepAnalysis",
+                value: 20,
+                unit: "min",
+                startDate: at(20).toISOString(),
+                endDate: END.toISOString(),
+                sleepStage: 5,
+                externalId: "bridge-b-rem-1",
+              },
+            ],
+          },
+          "https://health.example/api/measurements/batch",
+        ),
+      ),
+    );
+    expect(res.status).toBe(200);
+    const all = await rows();
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ value: 42, ingestTokenId: tokenAId });
+  });
+
+  it("lets a bridge correct its own row", async () => {
+    await POST(post(segment("AWAKE", START, END)));
+    const corrected = await POST(post(segment("AWAKE", at(30), END)));
+    expect(((await corrected.json()) as Created).data.status).toBe("updated");
+    const all = await rows();
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ value: 30, ingestTokenId: tokenAId });
+  });
+
+  it("lets the second bridge take over a row whose token was revoked", async () => {
+    await POST(post(segment("DEEP", START, END)));
+    await getPrismaClient().apiToken.update({
+      where: { id: tokenAId },
+      data: { revoked: true },
+    });
+    const res = await as(tokenB, () =>
+      POST(post(segment("DEEP", at(30), END))),
+    );
+    expect(((await res.json()) as Created).data.status).toBe("updated");
+    const all = await rows();
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ value: 30, ingestTokenId: tokenBId });
+  });
+
+  it("lets the second bridge take over a row whose token has been silent for a week", async () => {
+    await POST(post(segment("REM", START, END)));
+    // The sign-in stamps `lastUsedAt` after answering; let it land first.
+    const prisma = getPrismaClient();
+    await vi.waitFor(async () => {
+      const t = await prisma.apiToken.findUniqueOrThrow({
+        where: { id: tokenAId },
+      });
+      expect(t.lastUsedAt).not.toBeNull();
+    });
+    await prisma.apiToken.update({
+      where: { id: tokenAId },
+      data: { lastUsedAt: new Date(Date.now() - 8 * 24 * 3_600_000) },
+    });
+    const res = await as(tokenB, () => POST(post(segment("REM", at(30), END))));
+    expect(((await res.json()) as Created).data.status).toBe("updated");
+    expect((await rows())[0]).toMatchObject({
+      value: 30,
+      ingestTokenId: tokenBId,
+    });
+  });
+
+  describe("a stats: day total", () => {
+    const day = new Date(Date.now() - 2 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const externalId = `stats:HKQuantityTypeIdentifierStepCount:${day}`;
+    const hour = (h: number) =>
+      `${day}T${String(h).padStart(2, "0")}:00:00.000Z`;
+    const batch = (entry: Record<string, unknown>) =>
+      post(
+        {
+          entries: [
+            {
+              hkIdentifier: "HKQuantityTypeIdentifierStepCount",
+              unit: "count",
+              startDate: `${day}T00:00:00.000Z`,
+              ...entry,
+            },
+          ],
+        },
+        "https://health.example/api/measurements/batch",
+      );
+    const total = (value: number, endHour: number) =>
+      batch({ value, endDate: hour(endHour), externalId });
+    const steps = () =>
+      getPrismaClient().measurement.findMany({
+        where: { userId: USER_ID, type: "ACTIVITY_STEPS" },
+      });
+
+    /** A new token under the first one's name: that bridge, reinstalled. */
+    async function reinstalledToken() {
+      const bearer = `hlk_sleepstagec_${"2".repeat(47)}`;
+      const { id } = await getPrismaClient().apiToken.create({
+        data: {
+          userId: USER_ID,
+          name: "Bridge ",
+          tokenHash: hashToken(bearer),
+          permissions: ["measurements:write"],
+        },
+        select: { id: true },
+      });
+      return { bearer, id };
+    }
+
+    it("takes the total from a reinstalled bridge's new token at once", async () => {
+      expect((await POST_BATCH(total(4_000, 10))).status).toBe(200);
+      // The old token is still in place and wrote minutes ago.
+      const reinstalled = await reinstalledToken();
+      const res = await as(reinstalled.bearer, () =>
+        POST_BATCH(total(9_000, 18)),
+      );
+      expect(res.status).toBe(200);
+      const all = await steps();
+      expect(all).toHaveLength(1);
+      expect(all[0]).toMatchObject({
+        value: 9_000,
+        ingestTokenId: reinstalled.id,
+      });
+      expect(all[0]!.measuredAt.toISOString()).toBe(hour(18));
+    });
+
+    it("keeps the total when another bridge sends the same day", async () => {
+      expect((await POST_BATCH(total(4_000, 10))).status).toBe(200);
+      const res = await as(tokenB, () => POST_BATCH(total(9_000, 18)));
+      expect(res.status).toBe(200);
+      const all = await steps();
+      expect(all).toHaveLength(1);
+      expect(all[0]).toMatchObject({ value: 4_000, ingestTokenId: tokenAId });
+    });
+
+    it("never overwrites another bridge's sample at the same instant", async () => {
+      expect(
+        (
+          await POST_BATCH(
+            batch({
+              value: 400,
+              startDate: hour(9),
+              endDate: hour(10),
+              externalId: "bridge-a-steps-1",
+            }),
+          )
+        ).status,
+      ).toBe(200);
+      const reinstalled = await reinstalledToken();
+      await as(reinstalled.bearer, () => POST_BATCH(total(10_000, 10)));
+      const all = await steps();
+      expect(all).toHaveLength(1);
+      expect(all[0]).toMatchObject({
+        value: 400,
+        externalId: "bridge-a-steps-1",
+        ingestTokenId: tokenAId,
+      });
+    });
+  });
+
+  it("updates a row stored without a token as before", async () => {
+    await POST(post(segment("CORE", START, END)));
+    await getPrismaClient().measurement.updateMany({
+      where: { userId: USER_ID },
+      data: { ingestTokenId: null },
+    });
+    const res = await as(tokenB, () =>
+      POST(post(segment("CORE", at(30), END))),
+    );
+    expect(((await res.json()) as Created).data.status).toBe("updated");
+    expect((await rows())[0]).toMatchObject({ value: 30 });
+  });
+
+  it("reads the same night from two bridges as one night", async () => {
+    // Bridge A: CORE then DEEP, four hours each. Bridge B: the same eight
+    // hours with its own boundaries. One writer per night: eight hours.
+    const h = (n: number) => at(n * 60);
+    for (const [stage, from, to] of [
+      ["CORE", 8, 4],
+      ["DEEP", 4, 0],
+    ] as const) {
+      expect((await POST(post(segment(stage, h(from), h(to))))).status).toBe(
+        201,
+      );
+    }
+    for (const [stage, from, to] of [
+      ["CORE", 8, 6],
+      ["DEEP", 6, 2],
+      ["CORE", 2, 0],
+    ] as const) {
+      const res = await as(tokenB, () =>
+        POST(post(segment(stage, h(from), h(to)))),
+      );
+      expect([200, 201]).toContain(res.status);
+    }
+    const stored = await readSleepRows(USER_ID, h(10), END);
+    expect(new Set(stored.map((r) => r.ingestTokenId))).toEqual(
+      new Set([tokenAId, tokenBId]),
+    );
+    const nights = reconstructSleepNights(stored, "UTC");
+    expect(nights).toHaveLength(1);
+    expect(nights[0]!.asleepMinutes).toBe(480);
   });
 });

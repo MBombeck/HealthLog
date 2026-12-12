@@ -120,6 +120,34 @@ describe("mapWorkoutDetail", () => {
     });
   });
 
+  it("drops curve and route points outside the session window", () => {
+    const r = hcRecordSchema.parse(
+      session({
+        samples: [
+          { time: at(-7200), bpm: 150 },
+          { time: at(-60), bpm: 101 },
+          { time: at(600), bpm: 140 },
+          { time: at(1860), bpm: 102 },
+          { time: at(1861), bpm: 150 },
+          { time: at(9000), bpm: 150 },
+        ],
+        route: [
+          { time: at(-7200), lat: 52, lon: 8 },
+          { time: at(0), lat: 51.48, lon: 7.21 },
+          { time: at(600), lat: 51.481, lon: 7.212 },
+          { time: at(9000), lat: 52, lon: 8 },
+        ],
+      }),
+    );
+    if (r.type !== "ExerciseSessionRecord") throw new Error("type");
+    const detail = mapWorkoutDetail(r)!;
+    expect(detail.samples!.map((s) => s.hr)).toEqual([101, 140, 102]);
+    expect(detail.route!.sampleTimestamps).toEqual([
+      { t: at(0) },
+      { t: at(600) },
+    ]);
+  });
+
   it("keeps only the totals sent", () => {
     const r = hcRecordSchema.parse(session({ totals: { steps: 10 } }));
     if (r.type !== "ExerciseSessionRecord") throw new Error("type");
