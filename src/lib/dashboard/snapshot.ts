@@ -37,7 +37,6 @@
 import type { PrismaClient, MeasurementType } from "@/generated/prisma/client";
 import { readSummariesSlice } from "@/lib/analytics/summaries-slice";
 import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
-import { legacyScoreRingSelection } from "@/lib/dashboard/hero-rings";
 import type { SleepSourceDiscrepancy } from "@/lib/analytics/sleep-night";
 import { getUnitForType } from "@/lib/validations/measurement";
 import {
@@ -1216,9 +1215,7 @@ export async function buildDashboardSnapshot(
       (options.scoreRings ?? buildScoreRingsBlock)(
         prisma,
         user.id,
-        options.withScoreRings
-          ? legacyScoreRingSelection(storedLayout.selectedScoreRings ?? [])
-          : [],
+        options.withScoreRings ? (storedLayout.selectedScoreRings ?? []) : [],
         await modulesPromise,
         now,
         await medsTodayPromise,

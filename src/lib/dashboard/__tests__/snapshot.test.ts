@@ -1652,32 +1652,6 @@ describe("buildDashboardSnapshot — scoreRings wire", () => {
     expect(selected).toEqual(["READINESS", "SLEEP_SCORE"]);
   });
 
-  it("hands an app built before the start page's row at most three rings it knows", async () => {
-    probeRollupCoverage.mockResolvedValue(new Map());
-    buildScoreRingsBlock.mockResolvedValue([]);
-
-    await buildDashboardSnapshot(
-      fakePrisma,
-      baseUser({
-        dashboardWidgetsJson: {
-          version: 1,
-          widgets: [{ id: "weight", visible: true, order: 0 }],
-          selectedScoreRings: [
-            "CYCLE",
-            "MED_COMPLIANCE",
-            "READINESS",
-            "SLEEP_SCORE",
-            "RECOVERY_SCORE",
-          ],
-        },
-      }),
-      { withScoreRings: true },
-    );
-
-    const [, , selected] = buildScoreRingsBlock.mock.calls[0];
-    expect(selected).toEqual(["MED_COMPLIANCE", "READINESS", "SLEEP_SCORE"]);
-  });
-
   it("resolves no derived ring for a read that does not ask (the web's)", async () => {
     probeRollupCoverage.mockResolvedValue(new Map());
     buildScoreRingsBlock.mockResolvedValue([]);
