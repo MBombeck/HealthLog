@@ -652,3 +652,47 @@ describe("a day total and the days around it", () => {
     },
   );
 });
+
+describe("a day total whose id names no calendar day", () => {
+  it("is refused on its own while the rest of the batch lands", async () => {
+    const entry = (day: string, value: number) => ({
+      hkIdentifier: "HKQuantityTypeIdentifierStepCount",
+      value,
+      unit: "count",
+      startDate: `${DAY}T12:00:00.000Z`,
+      endDate: `${DAY}T12:00:00.000Z`,
+      externalId: `stats:HKQuantityTypeIdentifierStepCount:${day}`,
+    });
+    const res = await callRoute<{
+      inserted: number;
+      skipped: Array<{ index: number; reason: string }>;
+    }>(batchMeasurements, {
+      method: "POST",
+      route: "/api/measurements/batch",
+      body: {
+        entries: [
+          entry("9999-99-99", 1_000),
+          entry(DAY, 8_000),
+          entry("2026-02-30", 2_000),
+        ],
+      },
+      auth: first,
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.inserted).toBe(1);
+    expect(res.data.skipped).toEqual([
+      { index: 0, reason: "malformed_day_total_id" },
+      { index: 2, reason: "malformed_day_total_id" },
+    ]);
+    const rows = await prisma.measurement.findMany({
+      where: { userId, deletedAt: null },
+      select: { externalId: true, value: true },
+    });
+    expect(rows).toEqual([
+      {
+        externalId: `stats:HKQuantityTypeIdentifierStepCount:${DAY}`,
+        value: 8_000,
+      },
+    ]);
+  });
+});
