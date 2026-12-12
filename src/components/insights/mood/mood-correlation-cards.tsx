@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { Activity } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -89,13 +88,6 @@ const FILL_BY_KIND: Record<MetricKind, string> = {
   bloodPressure: "var(--chart-5)",
 };
 
-const STRENGTH_KEY: Record<CorrelationResult["strength"], string> = {
-  stark: "insights.mood.correlation.strengthStrong",
-  moderat: "insights.mood.correlation.strengthModerate",
-  schwach: "insights.mood.correlation.strengthWeak",
-  keine: "insights.mood.correlation.strengthNone",
-};
-
 function MoodCorrelationCard({
   kind,
   data,
@@ -118,9 +110,7 @@ function MoodCorrelationCard({
     data.suppressed === "notSignificant"
       ? {
           title: t("insights.mood.correlation.noLinkTitle"),
-          description: t("insights.mood.correlation.noLinkDescription", {
-            n: data.n,
-          }),
+          description: undefined,
         }
       : data.n > 0
         ? {
@@ -154,9 +144,6 @@ function MoodCorrelationCard({
               // below the title on <sm (see the sm:hidden twin under the
               // header); only the compact badge stays pinned right.
               <div className="flex min-w-0 items-center gap-1.5">
-                <Badge variant="outline" className="text-2xs">
-                  {t(STRENGTH_KEY[data.result.strength])}
-                </Badge>
                 {/* v1.12.4 — the "{n} paired days · r" line sat under the
                     scatter as a half-empty row. Move it into an explainer icon
                     in the header so the card footprint stays tight. */}
@@ -206,10 +193,10 @@ function MoodCorrelationCard({
             variant="plain"
             icon={<Activity className="size-5" />}
             title={emptyCopy.title}
-            // How far the pairing has come, or how many days showed no
-            // link: the count is the state, so it stays as the meta line.
+            // How far the pairing has come: the count is the state, so it
+            // stays as the meta line. "No clear link" needs no second line.
             meta={
-              data.suppressed === "notSignificant" || data.n > 0
+              data.suppressed !== "notSignificant" && data.n > 0
                 ? emptyCopy.description
                 : undefined
             }

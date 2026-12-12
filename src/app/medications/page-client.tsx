@@ -49,6 +49,7 @@ import {
 } from "@/components/medications/medication-list-groups";
 import { useMedicationCategories } from "@/components/medications/use-medication-categories";
 import { PageHeader } from "@/components/ui/page-header";
+import { ComplianceInfoTip } from "@/components/medications/card-parts/compliance-info-tip";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import {
   CheckCheck,
@@ -462,6 +463,7 @@ export default function MedicationsPageClient() {
         title={
           <span data-tour-id="medications-hero">{t("medications.title")}</span>
         }
+        titleAccessory={<ComplianceInfoTip />}
         actions={
           <>
             {/* #316 — only while TWO or more doses are due (one is the

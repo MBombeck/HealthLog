@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { scanSourceMatches } from "./helpers/source-files";
+
 /**
  * "Not a diagnosis" and "not a cause" are said in one place each.
  *
@@ -9,9 +11,9 @@ import { join } from "node:path";
  * sentence: thirty-one "not a diagnosis" and thirty-one "not a cause", up to
  * three on one page and one per tile. Each statement now has one key under
  * `selfDescription.*`, rendered by the one component, `MedicalDisclaimer`
- * in components/common, once per page or section:
- * every Insights metric page closes with it (`SubPageShell`), and pages about
- * associations carry the `notCause` variant instead.
+ * in components/common, and both are shown once for the whole app, in
+ * Settings > About. Insights pages no longer close with either sentence; a
+ * footer repeated on sixty-five pages had become noise nobody read.
  *
  * This guard reads the English bundle and fails when any other string says
  * it again. What stays in context on purpose is listed in `IN_CONTEXT`, each
@@ -114,5 +116,26 @@ describe("the medical self-description is said once, centrally", () => {
         prefix,
       ).toBe(true);
     }
+  });
+});
+
+const SRC = join(__dirname, "..");
+
+describe("the self-description renders in Settings > About only", () => {
+  // Both variants, so a floor of two matches: a scan that finds nothing
+  // fails instead of passing.
+  const renders = scanSourceMatches(
+    SRC,
+    /variant="(?:notDiagnosis|notCause)"/g,
+    {
+      fileFloor: 1000,
+      matchFloor: 2,
+      include: (rel) => !rel.includes("__tests__/"),
+    },
+  );
+
+  it("is rendered by exactly one file, the About section", () => {
+    const files = new Set(renders.map((m) => m.file.replace(/\.tsx$/, "")));
+    expect([...files]).toEqual(["components/settings/about-section"]);
   });
 });

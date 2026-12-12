@@ -142,16 +142,16 @@ export function SourceProvenanceView({
             />
           ) : (
             <>
-              <p className="text-sm" data-slot="provenance-verdict">
-                {day.data.pickReason === "not_ranked"
-                  ? t("sourceProvenance.reason.not_ranked")
-                  : t(
-                      `sourceProvenance.reason.${day.data.pickReason ?? "only_source"}`,
-                      {
+              {/* A lone source needs no verdict: its row says "Used". */}
+              {day.data.pickReason && day.data.pickReason !== "only_source" ? (
+                <p className="text-sm" data-slot="provenance-verdict">
+                  {day.data.pickReason === "not_ranked"
+                    ? t("sourceProvenance.reason.not_ranked")
+                    : t(`sourceProvenance.reason.${day.data.pickReason}`, {
                         source: sourceLabel(day.data.picked ?? ""),
-                      },
-                    )}
-              </p>
+                      })}
+                </p>
+              ) : null}
               <ul className="divide-border divide-y rounded-lg border">
                 {day.data.sources.map((row) => (
                   <li
@@ -191,16 +191,6 @@ export function SourceProvenanceView({
                   </li>
                 ))}
               </ul>
-              {day.data.ranked ? (
-                <p className="text-muted-foreground text-xs">
-                  {t("sourceProvenance.ladder", {
-                    ladder: day.data.ladder.map(sourceLabel).join(", "),
-                  })}
-                </p>
-              ) : null}
-              <p className="text-muted-foreground text-xs">
-                {t("sourceProvenance.utcNote")}
-              </p>
             </>
           )}
           <InlineAction asChild tone="primary" size="xs">

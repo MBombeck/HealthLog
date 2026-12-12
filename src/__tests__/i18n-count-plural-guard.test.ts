@@ -79,12 +79,10 @@ const NOT_A_NUMBER: Record<string, string> = {
   provider: "a provider name ('your {provider} account')",
   nutrient: "a nutrient name ('{nutrient} intake')",
   lab: "an analyte name ('{lab} readings')",
-  metric: "a metric name ('{metric} readings')",
   symptom: "a symptom name ('this {symptom} entry')",
   time: "a clock time ('the {time} dose')",
   slot: "a clock time ('the {slot} dose')",
   factor: "a factor name ('{factor} days')",
-  comparison: "a label ('{comparison} days')",
 };
 
 const ANY_BLOCK = /\{(\w+)\s*,\s*plural\s*,/g;
@@ -238,7 +236,7 @@ describe("count strings agree with their number", () => {
       ["a.days", "Last {days} days"],
       ["a.paired", "{n} paired readings"],
       ["a.unit", "{value} mg, {minutes} min"],
-      ["a.word", "your {metric} readings"],
+      ["a.word", "your {lab} readings"],
       ["a.done", "{days, plural, one {# day} other {# days}}"],
     ]);
     expect(missingNounPlural(sample)).toEqual(["a.days: days", "a.paired: n"]);

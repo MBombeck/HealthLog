@@ -123,12 +123,8 @@ describe("BackupsSection — empty state", () => {
     )?.[0];
     const className = helpElement?.match(/\bclass="([^"]*)"/)?.[1] ?? "";
 
-    expect(english).toContain(
-      "A HealthLog backup as .json or .json.gz. The file is compressed before upload; compressed, it may be up to 512\u00a0MB.",
-    );
-    expect(german).toContain(
-      "HealthLog-Backup als .json oder .json.gz. Die Datei wird vor dem Hochladen komprimiert; komprimiert darf sie bis zu 512\u00a0MB groß sein.",
-    );
+    expect(english).toContain(".json or .json.gz, up to 512\u00a0MB");
+    expect(german).toContain(".json oder .json.gz, bis 512\u00a0MB");
     expect(helpElement).toBeDefined();
     expect(className.split(/\s+/)).toContain("text-muted-foreground");
     expect(className).not.toMatch(/\b(?:opacity-\d+|text-\S+\/\d+)\b/);

@@ -35,9 +35,6 @@ export function MoodInTargetTile({ pct }: { pct: number | null }) {
         <p className="text-foreground text-2xl font-semibold tabular-nums">
           {fmt.percent(rounded / 100)}
         </p>
-        <p className="text-muted-foreground text-sm">
-          {t("insights.mood.inTargetCaption")}
-        </p>
       </CardContent>
     </Card>
   );

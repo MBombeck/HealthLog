@@ -53,7 +53,7 @@ describe("CoachFeedbackSection", () => {
       },
     });
     const html = render();
-    expect(html).toContain("No Coach feedback yet");
+    expect(html).toContain("No feedback yet.");
     expect(html).toContain("Coach feedback");
   });
 

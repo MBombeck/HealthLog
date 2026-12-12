@@ -144,7 +144,8 @@ describe("<GlucoseClinicalPanel> asserted state", () => {
     expect(html).toContain('data-slot="glucose-tir-bar"');
     expect(html).toContain("Glucose Management Indicator");
     expect(html).toContain("Estimated A1C");
-    expect(html).toContain('data-slot="glucose-cv-badge"');
+    // Steady variability shows no chip; only an unstable one does.
+    expect(html).toContain('data-slot="glucose-cv"');
     // advanced disclosure trigger is present (region collapsed by default in SSR)
     expect(html).toContain('data-slot="glucose-advanced-toggle"');
     expect(html).toContain('aria-expanded="false"');
@@ -163,7 +164,7 @@ describe("<GlucoseClinicalPanel> asserted state", () => {
       data: { glucoseClinical: assertedClinical(), glucoseByContext: {} },
     });
     const de = render(<GlucoseClinicalPanel />, "de");
-    expect(de).toContain("(3,9–10,0\u00a0mmol/L ist das Ziel)");
+    expect(de).toContain("Ziel 3,9–10,0\u00a0mmol/L");
     expect(de).not.toMatch(/mg\/dl/i);
     // Mean, GMI and eA1C read with the German decimal comma.
     expect(de).not.toMatch(/>\d+\.\d+</);
@@ -176,7 +177,7 @@ describe("<GlucoseClinicalPanel> asserted state", () => {
       isAuthenticated: true,
     });
     expect(render(<GlucoseClinicalPanel />)).toContain(
-      "(70–180\u00a0mg/dL is the target)",
+      "Target 70–180\u00a0mg/dL",
     );
   });
 

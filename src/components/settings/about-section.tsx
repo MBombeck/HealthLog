@@ -20,6 +20,7 @@ import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SupportInfoCard } from "@/components/settings/support-info-card";
+import { MedicalDisclaimer } from "@/components/common/medical-disclaimer";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
@@ -313,16 +314,15 @@ export function AboutSection() {
           no longer duplicates it; per-module "Diese Tour zeigen" affordances
           on every module page cover in-context re-entry. */}
 
-      {/* v1.4.36 — the dedicated "Updates" card with the
-          manual "Check for updates" button is gone. The 24 h auto-
-          check still runs on mount and writes its result into the
-          local `updateResult` state; the consequence renders as the
-          subtle upward-arrow badge next to the version line above
-          rather than as a separate panel. The card-level last-check
-          timestamp, success / failure states, and the explicit
-          button were collectively never the point of the surface —
-          the only signal users ever cared about was "is a newer
-          release out?", and the badge answers that with no clicks. */}
+      {/* What HealthLog is and is not, said once for the whole app instead
+          of at the foot of every Insights page. */}
+      <div
+        data-slot="about-self-description"
+        className="space-y-1 px-4 md:px-6"
+      >
+        <MedicalDisclaimer variant="notDiagnosis" />
+        <MedicalDisclaimer variant="notCause" />
+      </div>
     </div>
   );
 }

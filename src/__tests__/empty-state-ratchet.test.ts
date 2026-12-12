@@ -36,7 +36,6 @@ const SRC = join(__dirname, "..");
  */
 const REMAINING = [
   "components/cycle/cycle-phase-crosstab.tsx: cycle.insights.headline.empty",
-  "components/insights/workout-detail/day-context.tsx: insights.workouts.detail.dayMoodNone",
   "components/insights/workout-detail/day-context.tsx: insights.workouts.detail.daySleepNone",
   "components/labs/biomarker-aliases.tsx: labs.aliases.empty",
   "components/medications/scheduling/dose-window-editor.tsx: medications.detail.zeitplan.window.noTimes",

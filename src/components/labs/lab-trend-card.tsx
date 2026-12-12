@@ -63,17 +63,14 @@ export function LabTrendCard({
               date: fmt.dateShortSmartCalendar(trend.lastAt),
             })
           : trend.projection === "beyond_horizon"
-            ? t(
-                trend.horizonCapped
-                  ? "labs.trend.projection.beyond_horizon_capped"
-                  : "labs.trend.projection.beyond_horizon",
-                {
-                  years: fmt.number(
-                    trend.horizonYears,
-                    trend.horizonCapped ? 0 : 1,
-                  ),
-                },
-              )
+            ? // A horizon capped by the projection itself says nothing the
+              // slope does not: no sentence. One bound by the readings' span
+              // still names that span.
+              trend.horizonCapped
+              ? null
+              : t("labs.trend.projection.beyond_horizon", {
+                  years: fmt.number(trend.horizonYears, 1),
+                })
             : t(`labs.trend.projection.${trend.projection}`);
 
   return (
@@ -94,15 +91,6 @@ export function LabTrendCard({
             {projectionLine}
           </p>
         ) : null}
-        <p className="text-muted-foreground text-xs">
-          {tidy(
-            t("labs.trend.interval", {
-              lo: fmt.number(trend.slopeCi95[0], 2),
-              hi: fmt.number(trend.slopeCi95[1], 2),
-              unit: shownUnit || SLOT,
-            }),
-          )}
-        </p>
       </CardContent>
     </Card>
   );

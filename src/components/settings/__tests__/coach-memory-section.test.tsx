@@ -155,8 +155,8 @@ describe("Settings — CoachMemorySection", () => {
     const empty = render([]);
     // The summary explainer is present in both states (it has no
     // per-row control — deleting a conversation removes its summary).
-    expect(withFacts).toContain("rolling summary");
-    expect(empty).toContain("rolling summary");
+    expect(withFacts).toContain("Conversation summaries go with");
+    expect(empty).toContain("Conversation summaries go with");
   });
 
   it("says where each fact came from, and offers to edit it", () => {

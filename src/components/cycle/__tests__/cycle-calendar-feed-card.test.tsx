@@ -40,7 +40,7 @@ describe("<CycleCalendarFeedCard>", () => {
       projectionState: null,
       fertileAvailable: false,
     });
-    const disclosure = html.indexOf("stores these dates on its servers");
+    const disclosure = html.indexOf("Your calendar provider keeps copies.");
     const button = html.indexOf("Turn on subscription");
     expect(disclosure).toBeGreaterThan(-1);
     expect(button).toBeGreaterThan(disclosure);

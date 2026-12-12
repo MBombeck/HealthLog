@@ -187,10 +187,11 @@ describe("history rendering", () => {
 describe("WHO-5 / SCI on the same infrastructure (v1.27.9)", () => {
   it("renders all four instrument cards on the landing", () => {
     const html = withProviders(<MentalWellbeing />);
-    expect(html).toContain(mh.topic.phq9);
-    expect(html).toContain(mh.topic.gad7);
-    expect(html).toContain(mh.topic.who5);
-    expect(html).toContain(mh.topic.sci);
+    for (const code of ["PHQ-9", "GAD-7", "WHO-5", "SCI"]) {
+      expect(html).toContain(code);
+    }
+    // No topic chip repeating the card's title.
+    expect(html).not.toContain(">Worry<");
     // The landing stays lean: no rhythm-hint paragraph between the header
     // and the cards (removed on maintainer review of v1.27.10).
     expect(html).not.toContain("Rhythmus");
@@ -331,11 +332,11 @@ describe("instrument card (no result before the check-in)", () => {
     );
   }
 
-  it("names the questionnaire and its topic, and says it was not filled in yet", () => {
+  it("names the questionnaire, without a topic chip, and says it was not filled in yet", () => {
     const html = card("PHQ9");
     expect(html).toContain('data-slot="instrument-card"');
     expect(html).toContain("PHQ-9");
-    expect(html).toContain(mh.topic.phq9);
+    expect(html).not.toContain(">Mood<");
     expect(html).toContain(mh.card.neverTaken);
     expect(html).toContain('data-slot="instrument-card-start"');
     // Nothing to look back on: History is there but cannot open.

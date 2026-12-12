@@ -25,7 +25,6 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { formatTime } from "@/lib/format";
-import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
 import { formatDose } from "@/lib/medications/format-dose";
 import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
 import { getDayOfWeekInTz } from "@/lib/tz/local-day";
@@ -380,12 +379,6 @@ export function Glp1MedicationCard({
     />
   );
 
-  const categoryLabel = getMedicationCategoryLabel(
-    medication.category,
-    t,
-    medication.categoryLabel,
-  );
-
   // The upcoming-injection line value. The card owns this VALUE content —
   // the liked relative-day phrasing ("Samstag 13.7. (in 7 Tagen)") — while
   // the structure / labels live in the shared body. The purple dose accent
@@ -444,7 +437,6 @@ export function Glp1MedicationCard({
       name={medication.name}
       dose={formatDose(medication.dose, t, locale)}
       note={medication.note ?? null}
-      categoryLabel={categoryLabel}
       active={isMedicationActive(medication)}
       href={`/medications/${medication.id}`}
       linkLabel={t("medications.openDetailPage")}

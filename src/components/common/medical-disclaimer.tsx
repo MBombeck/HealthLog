@@ -13,19 +13,17 @@ import { useTranslations } from "@/lib/i18n/context";
  * briefing and insights all render as text children).
  *
  * The copy lives under the `selfDescription` i18n namespace so every locale
- * carries the same set, one key per kind. Pick the note that fits the surface
- * and render it once per page or section, never per row or card:
+ * carries the same set, one key per kind:
  *
  * - `dataPosture` — self-hosted, data stays on your instance, BYOK / local AI.
- * - `notDiagnosis` — HealthLog describes data and does not diagnose. Every
- *   Insights metric page carries it once (`SubPageShell`), as do the
- *   medical-history pages.
- * - `notCause` — a pattern or a correlation is not a cause. Pages that show
- *   associations (mood, medication effect) carry it instead.
+ * - `notDiagnosis` — HealthLog describes data and does not diagnose.
+ * - `notCause` — a pattern or a correlation is not a cause.
  *
- * A screen that needs the statement takes this component; it does not grow a
- * sentence of its own ("…, not a diagnosis.") in its copy. The guard is
- * `src/__tests__/disclaimer-central-guard.test.ts`.
+ * `notDiagnosis` and `notCause` are said once for the whole app, in
+ * Settings > About, and in the user docs. They used to close every Insights
+ * page, sixty-five times over; no page, tile, caption or explainer repeats
+ * them now, nor grows a sentence of its own ("…, not a diagnosis."). The
+ * guard is `src/__tests__/disclaimer-central-guard.test.ts`.
  *
  * What stays in context on purpose, because it is safety or consent rather
  * than self-description: crisis help, the seizure emergency plan, the cycle

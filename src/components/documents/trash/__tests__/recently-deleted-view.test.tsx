@@ -94,9 +94,7 @@ describe("<RecentlyDeletedView>", () => {
   it("first load: header and a skeleton, never the empty copy", () => {
     const html = render(<RecentlyDeletedView />);
     expect(html).toContain("Recently deleted");
-    expect(html).toContain(
-      "Deleted documents stay here for 30 days, then they are removed for good.",
-    );
+    expect(html).toContain("Deleted for good after 30 days.");
     expect(html).toContain('data-slot="documents-trash-loading"');
     expect(html).toContain('href="/documents"');
     expect(html).not.toContain("Nothing in Recently deleted");

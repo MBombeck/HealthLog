@@ -396,7 +396,8 @@ describe("<DashboardLayoutSection> — native-only widget group (issue #581)", (
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     expect(html).toContain('data-slot="native-only-widgets"');
     expect(html).toContain("Shown in the mobile app");
-    expect(html).toContain("The mobile app draws these");
+    // The group title says it; no explanatory sentence under it.
+    expect(html).not.toContain("The mobile app draws these");
   });
 
   it("shows nothing when the layout holds no native-only id", () => {
@@ -555,9 +556,9 @@ describe("<DashboardLayoutSection> — hero content", () => {
     expect(html).toContain('data-slot="hero-content-settings"');
     const switches = html.match(/data-slot="hero-item-switch"/g) ?? [];
     expect(switches).toHaveLength(OPTIONAL_ASK_KINDS.length);
-    // A dose past its time and the server questions cannot be switched off;
-    // the note says so.
-    expect(html).toContain(
+    // A dose past its time and the server questions cannot be switched off:
+    // they have no switch, and no sentence explains the absence.
+    expect(html).not.toContain(
       "Overdue doses and questions about the server always show.",
     );
 
@@ -620,20 +621,14 @@ describe("<DashboardLayoutSection> — hero content", () => {
     expect(serialized.enabledHeroItemKinds).toEqual([]);
   });
 
-  it("labels the switch collection and associates its note", () => {
+  it("labels the switch collection with its legend", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     const fieldset = html.match(
       /<fieldset[^>]*data-slot="hero-content-settings"[^>]*>/,
     );
     expect(fieldset).not.toBeNull();
     expect(fieldset![0]).not.toContain("rounded-lg");
-    const describedBy = fieldset![0].match(/aria-describedby="([^"]+)"/);
-    expect(describedBy).not.toBeNull();
-    const descriptionIds = describedBy![1].split(" ");
-    expect(descriptionIds).toHaveLength(1);
-    for (const descriptionId of descriptionIds) {
-      expect(html).toContain(`id="${descriptionId}"`);
-    }
+    expect(fieldset![0]).not.toContain("aria-describedby");
     expect(html).toContain("<legend");
     // The rows the switches choose now sit in the morning's "To do today".
     expect(html).toContain("To do today");

@@ -86,7 +86,8 @@ export function PlanCard({
     asNeeded || recordOnly
       ? null
       : medication.autoMarkTaken
-        ? t("medications.detail.overview.plan.autoRecorded")
+        ? // The "Automatic" chip already says it.
+          null
         : medication.notificationsEnabled
           ? t("medications.detail.overview.plan.reminderOn", {
               minutes: grace,

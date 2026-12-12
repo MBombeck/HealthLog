@@ -102,15 +102,16 @@ afterEach(() => {
 });
 
 describe("/medications — category filter", () => {
-  it("shows the filter once the list spans two categories, with the custom label on the card", () => {
+  it("shows the filter once the list spans two categories, with no category chip on the card", () => {
     const html = renderPage([
       med("m1", "Levothyroxine", "THYROID"),
       med("m2", "Tamiflu", KEY, "Travel kit"),
     ]);
     expect(html).toContain('data-slot="filter-bar"');
     expect(html).toContain('aria-label="Category"');
-    // The card badge reads the person's own label, not "Other".
-    expect(html).toContain("Travel kit");
+    // The card carries no category chip; the category lives on the detail
+    // page and in the filter.
+    expect(html).not.toContain("Travel kit");
   });
 
   it("leaves the filter out when every medication shares one category and none are custom", () => {

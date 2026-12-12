@@ -66,8 +66,8 @@ export interface SleepSourceDiscrepancyMarkerProps {
 /**
  * Discreet source-discrepancy marker: two writers reported clearly
  * different totals for the night. Muted, no colour wash, no banner;
- * negative margins keep the 44 px hit target from growing the host line
- * (same trick as measurement-diversity-nudge). Renders nothing when the
+ * negative margins keep the 44 px hit target from growing the host line.
+ * Renders nothing when the
  * annotation is absent — no layout shift on the ordinary path.
  */
 export function SleepSourceDiscrepancyMarker({

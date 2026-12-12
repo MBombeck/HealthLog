@@ -13262,12 +13262,6 @@
     },
     {
       "locale": "de",
-      "key": "labs.aliases.empty",
-      "text": "Labore",
-      "reason": "Laboratories that print a result, not the lab results area."
-    },
-    {
-      "locale": "de",
       "key": "palette.keywords.emergencyCard",
       "text": "Notfallausweis",
       "reason": "Search keyword: the everyday word still finds the emergency card."

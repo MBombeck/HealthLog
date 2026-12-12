@@ -477,13 +477,6 @@ export function EnvironmentSection() {
             />
           </div>
         </div>
-        {data && (
-          <p className="text-muted-foreground text-xs">
-            {t("settings.sections.environment.storedDays", {
-              count: data.context.days,
-            })}
-          </p>
-        )}
         {data?.lastFetchFailure && (
           <p
             role="status"
@@ -546,34 +539,32 @@ export function EnvironmentSection() {
             </p>
           ) : data.airQuality.enabled ? (
             <div className="space-y-3">
-              <p className="text-muted-foreground text-xs">
-                {t("settings.sections.environment.airQuality.coverage", {
-                  count: data.airQuality.days,
-                })}
-                {data.airQuality.domain === "cams_global"
-                  ? ` ${t("settings.sections.environment.airQuality.pollenEuropeOnly")}`
-                  : ""}
-              </p>
-              {data.airQuality.history && data.airQuality.history.total > 0 && (
-                <p
-                  className="text-muted-foreground text-xs"
-                  data-testid="environment-aq-history"
-                  data-complete={data.airQuality.history.complete}
-                >
-                  {data.airQuality.history.complete
-                    ? t(
-                        "settings.sections.environment.airQuality.historyComplete",
-                        { total: data.airQuality.history.total },
-                      )
-                    : t(
-                        "settings.sections.environment.airQuality.historyProgress",
-                        {
-                          done: data.airQuality.history.done,
-                          total: data.airQuality.history.total,
-                        },
-                      )}
+              {data.airQuality.domain === "cams_global" ? (
+                <p className="text-muted-foreground text-xs">
+                  {t(
+                    "settings.sections.environment.airQuality.pollenEuropeOnly",
+                  )}
                 </p>
-              )}
+              ) : null}
+              {/* Only a backfill still running says anything; a finished one
+                  is a storage statistic with nothing to act on. */}
+              {data.airQuality.history &&
+                data.airQuality.history.total > 0 &&
+                !data.airQuality.history.complete && (
+                  <p
+                    className="text-muted-foreground text-xs"
+                    data-testid="environment-aq-history"
+                    data-complete={data.airQuality.history.complete}
+                  >
+                    {t(
+                      "settings.sections.environment.airQuality.historyProgress",
+                      {
+                        done: data.airQuality.history.done,
+                        total: data.airQuality.history.total,
+                      },
+                    )}
+                  </p>
+                )}
               {data.latestDay?.airQuality && (
                 <div className="space-y-2">
                   <p className="text-sm font-medium">

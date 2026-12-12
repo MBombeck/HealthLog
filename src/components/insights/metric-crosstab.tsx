@@ -2,7 +2,6 @@
 
 import type { LucideIcon } from "lucide-react";
 
-import { CONFIDENCE_TONE, ScorePill } from "@/components/ui/score-pill";
 import { useUnitDisplay, type UnitDisplay } from "@/hooks/use-unit-display";
 import { useTranslations } from "@/lib/i18n/context";
 import {
@@ -20,7 +19,7 @@ import {
 
 /**
  * The "this vital on these days vs those days" board: one row per pair, the
- * signed difference, a confidence chip, one detail line with both means and
+ * signed difference, one detail line with both means and
  * the day count. Three surfaces carry it — mood tag × metric, rated mood
  * factor × metric, cycle phase × vital — and they were three copies of the
  * same markup that had begun to differ (the cycle copy printed its numbers
@@ -35,8 +34,8 @@ import {
  * the German cycle board printed "S/min" where every other screen says "bpm".
  * This component owns the shape: the row, the neutral delta (a higher value
  * is good on one row and bad on the next, so the number is never coloured;
- * the sign and `data-direction` carry the direction), the confidence chip,
- * and the optional per-row dismissal.
+ * the sign and `data-direction` carry the direction), and the optional
+ * per-row dismissal. Confidence rides `data-confidence`, not a chip.
  */
 
 /**
@@ -144,12 +143,6 @@ export interface MetricCrosstabRow {
   dismissed?: boolean;
 }
 
-const CONFIDENCE_KEY: Record<MetricCrosstabConfidence, string> = {
-  low: "insights.mood.influence.confidenceLow",
-  medium: "insights.mood.influence.confidenceMedium",
-  high: "insights.mood.influence.confidenceHigh",
-};
-
 export function MetricCrosstab({
   slot,
   rowSlot,
@@ -217,9 +210,6 @@ export function MetricCrosstab({
                 <span className="text-foreground shrink-0 text-sm font-semibold tabular-nums">
                   {withUnit(`${row.up ? "+" : ""}${row.deltaValue}`, unit)}
                 </span>
-                <ScorePill tone={CONFIDENCE_TONE[row.confidence]}>
-                  {t(CONFIDENCE_KEY[row.confidence])}
-                </ScorePill>
                 {patternId ? (
                   <PatternDismissButton
                     patternId={patternId}

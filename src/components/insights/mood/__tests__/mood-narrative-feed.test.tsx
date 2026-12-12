@@ -34,20 +34,20 @@ describe("<MoodNarrativeFeed>", () => {
     expect(html).toContain('data-slot="mood-narrative-feed"');
   });
 
-  it("resolves a structured tag key into the sentence", () => {
+  it("leaves out the tag lift and drop, which the influence list shows", () => {
     const items: MoodNarrativeItem[] = [
       {
         kind: "tag-lift",
         messageKey: "insights.mood.narrative.tagLift",
-        vars: { tagKey: "charts.weekdaysFull.fri", delta: "0.6" },
+        vars: { tag: "productive", delta: "0.8" },
+      },
+      {
+        kind: "tag-drop",
+        messageKey: "insights.mood.narrative.tagDrop",
+        vars: { tag: "tired", delta: "1.1" },
       },
     ];
-    // `charts.weekdaysFull.fri` stands in for a catalog label key — the
-    // renderer must resolve `tagKey` the same way it resolves `weekdayKey`.
-    const html = render(<MoodNarrativeFeed items={items} />);
-    expect(html).toContain("Friday");
-    expect(html).not.toContain("charts.weekdaysFull.fri");
-    expect(html).toContain("0.6");
+    expect(render(<MoodNarrativeFeed items={items} />)).toBe("");
   });
 
   it("renders one row per takeaway in order", () => {
@@ -78,6 +78,7 @@ describe("<MoodInTargetTile>", () => {
   it("shows the rounded in-target percentage", () => {
     const html = render(<MoodInTargetTile pct={71.6} />);
     expect(html).toContain("72%");
-    expect(html).toContain("good-mood range");
+    // The title says it; no caption repeats it.
+    expect(html).not.toContain("good-mood range");
   });
 });

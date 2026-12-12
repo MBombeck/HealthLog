@@ -107,10 +107,8 @@ const AXIS_TICKS = [0, 360, 720, 1080, 1440];
  * The area never interpolates across a gap of missing buckets — `chartData`
  * is a full-day grid with `null` for every absent bucket and the `Area`
  * renders with `connectNulls={false}`, so a handful of spot readings shows
- * as isolated points rather than a fabricated smooth curve. Whenever that
- * produces a visible break, a small "based on N readings across M hours"
- * line discloses the coverage so the shape doesn't read as more continuous
- * than it is.
+ * as isolated points rather than a fabricated smooth curve: the visible
+ * break itself shows that the shape is not continuous.
  *
  * v1.29.x — a day navigator (`TileHeader`'s `right` slot, per ui-standards.md
  * §11) pages the same route backward through prior days; "next" is disabled
@@ -199,33 +197,19 @@ function useValueAxis(
 
 /**
  * The one line under the title, only when the day needs one: the tension or
- * hourly note, else the coverage of a day with gaps. A full day has none; how
- * the course is averaged is the docs' job, not a caption.
+ * hourly note. A full day has none, and neither does a day with gaps: the
+ * drawn breaks show them, and how many readings sit behind the course is the
+ * docs' job, not a caption.
  */
 function captionLine(
   t: (key: string, values?: Record<string, string | number>) => string,
   data: IntradayPulseDto | undefined,
-  coverage: { readingCount: number; hours: number } | null,
-): { text: string; coverage: boolean } | null {
+): string | null {
   if (data?.tension) {
-    return {
-      text: t(`insights.intradayPulse.tension.${data.tension.partOfDay}`),
-      coverage: false,
-    };
+    return t(`insights.intradayPulse.tension.${data.tension.partOfDay}`);
   }
   if (data?.resolution === "hourly") {
-    return { text: t("insights.intradayPulse.hourlyNote"), coverage: false };
-  }
-  if (coverage) {
-    return {
-      text: t(
-        coverage.readingCount === 1
-          ? "insights.intradayPulse.coverageOne"
-          : "insights.intradayPulse.coverageMany",
-        { count: coverage.readingCount, hours: coverage.hours },
-      ),
-      coverage: true,
-    };
+    return t("insights.intradayPulse.hourlyNote");
   }
   return null;
 }
@@ -304,29 +288,7 @@ export function IntradayPulseChart({
 
   const { axis, axisWidth } = useValueAxis(data?.series, data?.baseline, view);
 
-  // The coverage disclosure only fires when the chart actually contains a
-  // break — a fully contiguous day already reads honestly without it. Whole
-  // hours (not fractional) keep the copy simple across locales.
-  const coverage = useMemo(() => {
-    const series = data?.series;
-    if (!series || series.length < 2) return null;
-    const sorted = [...series].sort((a, b) => a.startMinute - b.startMinute);
-    let hasGap = false;
-    for (let i = 1; i < sorted.length; i++) {
-      if (sorted[i].startMinute - sorted[i - 1].startMinute > bucketMinutes) {
-        hasGap = true;
-        break;
-      }
-    }
-    if (!hasGap) return null;
-    const readingCount = sorted.reduce((sum, b) => sum + b.count, 0);
-    const first = sorted[0].startMinute;
-    const last = sorted[sorted.length - 1].startMinute + bucketMinutes;
-    const hours = Math.max(1, Math.round((last - first) / 60));
-    return { readingCount, hours };
-  }, [data?.series, bucketMinutes]);
-
-  const line = captionLine(t, data, coverage);
+  const line = captionLine(t, data);
 
   const dayLabel = isToday
     ? t("insights.intradayPulse.today")
@@ -382,12 +344,7 @@ export function IntradayPulseChart({
         }
       />
       {line ? (
-        <p
-          data-slot={line.coverage ? "intraday-pulse-coverage" : undefined}
-          className="text-muted-foreground text-xs leading-snug"
-        >
-          {line.text}
-        </p>
+        <p className="text-muted-foreground text-xs leading-snug">{line}</p>
       ) : null}
 
       {isLoading ? (

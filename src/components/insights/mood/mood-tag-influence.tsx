@@ -2,18 +2,17 @@
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { moodTagIcon } from "@/components/mood/mood-tag-icons";
-import { CONFIDENCE_TONE, ScorePill } from "@/components/ui/score-pill";
 
 /**
  * v1.11.5 — tag "Influence on Mood".
  *
  * For each frequent flat / structured tag, the average daily mood on days
  * the tag is PRESENT vs the counterfactual baseline of days it is ABSENT,
- * the delta, and a confidence chip. The math is pre-computed in
+ * shown as the delta alone: no confidence chip and no "average X on N days"
+ * sentence repeating the row. The math is pre-computed in
  * `mood-aggregates.ts` (shared with the LLM snapshot), gated on per-group
  * sample floors — sparse tags never reach here. Observational only: the
- * generic "associations, not causes" caveat lives once in the page-level
- * Insights footer, so this list no longer repeats it.
+ * "patterns, not causes" note is said once, in Settings > About.
  */
 
 export type MoodInfluenceConfidence = "low" | "medium" | "high";
@@ -38,12 +37,6 @@ export interface MoodTagInfluenceRow {
   confidence: MoodInfluenceConfidence;
 }
 
-const CONFIDENCE_KEY: Record<MoodInfluenceConfidence, string> = {
-  low: "insights.mood.influence.confidenceLow",
-  medium: "insights.mood.influence.confidenceMedium",
-  high: "insights.mood.influence.confidenceHigh",
-};
-
 // Semantic feedback tokens (not raw `--dracula-*`): the delta read-out is
 // COLORED TEXT, so it needs the Alucard light-mode override to clear AA.
 function deltaColor(delta: number): string {
@@ -66,7 +59,7 @@ export function MoodTagInfluence({ rows }: { rows: MoodTagInfluenceRow[] }) {
           return (
             <li
               key={`${row.labelKey ?? "flat"}:${row.tag}`}
-              className="flex flex-col gap-1.5 py-2"
+              className="py-2"
               data-slot="mood-influence-row"
               data-direction={up ? "up" : "down"}
               data-confidence={row.confidence}
@@ -90,17 +83,7 @@ export function MoodTagInfluence({ rows }: { rows: MoodTagInfluenceRow[] }) {
                 >
                   {deltaText}
                 </span>
-                <ScorePill tone={CONFIDENCE_TONE[row.confidence]}>
-                  {t(CONFIDENCE_KEY[row.confidence])}
-                </ScorePill>
               </div>
-              <p className="text-muted-foreground text-xs">
-                {t("insights.mood.influence.detail", {
-                  withAvg: nf.number(row.withAvg, 1),
-                  withoutAvg: nf.number(row.withoutAvg, 1),
-                  withDays: row.withDays,
-                })}
-              </p>
             </li>
           );
         })}

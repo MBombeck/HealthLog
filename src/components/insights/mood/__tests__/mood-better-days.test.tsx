@@ -47,7 +47,9 @@ describe("<MoodBetterDays>", () => {
     const html = render(<MoodBetterDays factors={[tagFactor]} />);
     expect(html).toContain("exercise");
     expect(html).toContain("+2.0");
-    expect(html).toContain("High confidence");
+    // No confidence chip: the delta and the arrow carry the row.
+    expect(html).not.toContain("High confidence");
+    expect(html).toContain('data-confidence="high"');
     expect(html).toContain('data-source="tag"');
     expect(html).toContain('data-direction="up"');
   });
@@ -96,11 +98,10 @@ describe("<MoodBetterDays>", () => {
     expect(html).toContain("r -0.45");
   });
 
-  it("renders the description once and no local generic disclaimer", () => {
+  it("renders no description and no local generic disclaimer", () => {
     const html = render(<MoodBetterDays factors={[tagFactor, metricFactor]} />);
-    expect((html.match(/ranked by how strongly/g) ?? []).length).toBe(1);
-    // The generic "associations only, not causes" disclaimer now lives once
-    // in the page-level Insights footer, not on this board.
+    expect(html).not.toContain("ranked by how strongly");
+    // "Patterns, not causes" is said once, in Settings > About.
     expect(html).not.toContain("Associations only");
     // one row per factor
     expect(

@@ -900,7 +900,6 @@
     "layoutPinColumn": "항상 첫 줄에",
     "layoutPinShort": "고정",
     "layoutNativeOnlyTitle": "모바일 앱에 표시",
-    "layoutNativeOnlyHint": "이 위젯들은 모바일 앱에서만 그려지고 이 페이지에는 나오지 않아요. 같은 레이아웃에 저장되니 표시 여부는 여기서 설정해요.",
     "dragHandle": "끌어서 순서 변경",
     "dragHandleHint": "핸들을 끌어 이 위젯의 순서를 바꿔요. 위·아래 화살표 버튼을 쓰거나, 핸들에 포커스를 두고 스페이스와 화살표 키를 눌러도 돼요.",
     "emptyTitle": "대시보드가 비어 있어요",
@@ -952,7 +951,6 @@
     },
     "quickAddSymptom": "증상 기록",
     "scoreRowVisible": "점수 표시",
-    "asksAlwaysShown": "지난 복용과 서버에 관한 질문은 항상 표시됩니다.",
     "recoveryKitBanner": {
       "title": "복구 키트를 보관하세요",
       "body": "이 서버가 사용하는 키의 사본이 없으면 다시 설치한 뒤 데이터를 복구할 수 없습니다. 몇 분이면 됩니다.",
@@ -1258,18 +1256,12 @@
   "metricCatalog": {
     "title": "HealthLog가 기록할 수 있는 것",
     "description": "아직 데이터가 없더라도, HealthLog가 지원하는 모든 지표 영역과 그 데이터를 채워줄 방법이에요.",
-    "statusPresent": "기록 중",
-    "statusAbsent": "아직 기록 없음",
     "statusModuleOff": "꺼짐",
     "loadError": "기록 상태를 불러오지 못했어요.",
     "connectCta": "데이터 소스 연결",
     "viewCta": "보기",
-    "ecg": {
-      "source": "호환되는 워치(현재 Withings ScanWatch)의 단일 유도 ECG 기록을 자동으로 동기화해요."
-    },
     "watchdog": {
-      "title": "자동 감시",
-      "description": "HealthLog는 백그라운드에서도 조용히 지켜봐요. 연결된 워치의 불규칙 리듬·호흡 장애 알림, 기준값 이탈 건강 상태 경고, 최근 두 번의 검사 패널 사이의 눈에 띄는 변화를 보고, 특별한 게 있을 때만 카드를 보여줘요. 이런 원본이 하나라도 연결돼 있다면 카드가 없는 건 기능 누락이 아니라 좋은 신호예요. 아직 아무것도 연결하지 않았다면 감시할 대상 자체가 없어요."
+      "title": "자동 감시"
     }
   },
   "mood": {
@@ -1702,7 +1694,6 @@
     "dayStreak": "일 연속 기록",
     "dayStreakOne": "일 연속 기록",
     "cycleDueToday": "오늘 예정",
-    "cycleNoClosedCycles": "아직 완료된 복용 주기가 없어요",
     "intakeToastTaken": "{name}: 복용함, {time}",
     "intakeToastTakenFor": "{name}: 복용함, {time}, {slot} 복용분",
     "intakeToastExtra": "{name}: 복용함, {time}, 추가 복용",
@@ -1901,7 +1892,6 @@
       "steps": {
         "step1": {
           "title": "약 이름이 뭔가요?",
-          "subline": "상자에 적힌 그대로 적어 주세요.",
           "label": "이름",
           "placeholder": "예: Ramipril"
         },
@@ -2553,7 +2543,6 @@
         },
         "intake": {
           "title": "복용",
-          "missedNone": "{days, plural, other {#일}} 동안 놓친 용량이 없어요.",
           "missedSome": "{days, plural, other {#일}} 동안 {count, plural, other {#회}} 놓쳤어요.",
           "asNeededCount": "{count, plural, =0 {{days}일 동안 복용하지 않았어요.} other {{days}일 동안 #회 복용했어요.}}"
         },
@@ -2567,7 +2556,6 @@
           "title": "계획",
           "since": "{date}부터",
           "range": "{start}~{end}",
-          "autoRecorded": "자동 기록",
           "reminderOn": "켜짐, {minutes, plural, other {#분}}",
           "addSchedule": "일정 추가",
           "appleHealthNoSchedule": "Apple Health는 일정을 공유하지 않습니다"
@@ -2632,9 +2620,8 @@
       },
       "insights": {
         "title": "약 효과",
-        "subtitle": "약이 목표로 하는 측정값과 무엇이 함께 움직였는지 보여줘요.",
         "link": "효과 보기 열기",
-        "empty": "약과 목표 측정값을 연결하기에는 데이터가 아직 부족해요."
+        "empty": "아직 데이터가 부족해요."
       },
       "scaleAbsolute": "절대값",
       "scalePercentSinceStart": "시작 이후 %",
@@ -2764,7 +2751,7 @@
     },
     "composition": {
       "title": "성분",
-      "empty": "정제나 캡슐 하나에 든 성분을 입력하면 복용한 모든 용량이 미량영양소에 반영돼요.",
+      "empty": "아직 성분이 없습니다.",
       "perUnitNote": "정제 또는 캡슐 1개 기준이며, 복용한 용량마다 그날의 미량영양소에 더해져요.",
       "add": "추가",
       "edit": "수정",
@@ -2834,14 +2821,13 @@
       "outcomeLabel": "결과",
       "timeLabel": "시간",
       "doseLabel": "용량",
-      "doseHint": "계획된 용량이 채워져 있어요. 다른 양을 복용했을 때만 바꾸세요.",
       "injectionSiteLabel": "주사 부위",
       "countsFor": "{time} 복용분으로 기록돼요.",
       "countsForLate": "{time} 복용분으로, 늦게 복용한 것으로 기록돼요.",
       "countsForEarly": "{time} 복용분으로, 일찍 복용한 것으로 기록돼요.",
       "countNearLabel": "{time} 복용분으로 기록",
       "skips": "{time} 복용분을 건너뛰어요.",
-      "extraDose": "일정 외 추가 복용으로 기록돼요. 기록에는 남지만 복약 순응도에는 포함되지 않아요.",
+      "extraDose": "복약 순응도에 포함되지 않습니다.",
       "scheduleLoading": "그날 예정된 복용을 확인하는 중…",
       "scheduleUnavailable": "그날 일정을 불러오지 못해 추가 복용으로 기록돼요.",
       "noMedications": "약을 먼저 추가하면 복용을 기록할 수 있어요.",
@@ -2883,7 +2869,7 @@
       "changeRegistry": "등록부 변경",
       "noRegistry": "의약품 등록부를 선택하지 않아 첨부문서 검색을 사용할 수 없습니다.",
       "chooseRegistry": "등록부 선택",
-      "disclaimer": "첨부문서는 국가 의약품 등록부에서 가져온 것입니다. 약의 이름, 함량, 제형이 맞는지 확인하세요.",
+      "disclaimer": "이름과 함량을 확인하세요.",
       "add": "첨부문서 링크 저장",
       "edit": "링크 편집",
       "remove": "링크 삭제",
@@ -3079,7 +3065,7 @@
       "dismissError": "이 패턴을 숨기지 못했어요.",
       "restoreError": "이 패턴을 다시 표시하지 못했어요.",
       "loadError": "패턴을 불러오지 못했어요.",
-      "empty": "근거 기준선을 넘은 패턴이 아직 없어요.",
+      "empty": "아직 패턴이 없어요.",
       "seasonalNote": "버전 1.42부터 HealthLog는 값을 비교하기 전에 계절과 장기 추세를 먼저 걸러 냅니다. 보이는 관계는 줄어들지만, 남은 관계는 더 믿을 만합니다. 예전에 보이던 패턴 중 상당수는 그저 달력이었습니다.",
       "seasonalNoteDismiss": "안내 닫기"
     },
@@ -3240,7 +3226,6 @@
     "dailyBriefing": {
       "title": "데일리 브리핑",
       "keyFindingsTitle": "핵심 발견",
-      "signalsTitle": "오늘의 신호",
       "emptyTitle": "아직 브리핑이 없어요",
       "emptyAction": "브리핑 생성",
       "loadingLabel": "오늘 브리핑을 정리하는 중",
@@ -3276,7 +3261,6 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkBody": "VO₂ max는 유산소 체력을 대표하는 지표예요. 전체 차트와 평가는 별도 페이지에 있어요.",
       "cardioLinkCta": "VO₂ max 열기"
     },
     "trendAnnotation": {
@@ -3798,8 +3782,7 @@
       "description": "시간에 따른 심박변이도예요. 신경계 회복 신호로, Apple Watch 등 호환 웨어러블이 수면 중에 측정해요.",
       "chartTitle": "심박변이도",
       "emptyState": {
-        "title": "아직 심박변이도 기록이 없어요",
-        "description": "Apple Watch(또는 호환 Withings 기기)가 밤마다 측정값을 동기화하기 시작하면 심박변이도 기록이 여기에 쌓여요."
+        "title": "아직 심박변이도 기록이 없어요"
       },
       "coachPrefill": "아직 심박변이도 데이터를 기록한 적이 없어요. 심박변이도는 무엇을 알려주고, 어떻게 측정하나요?"
     },
@@ -3808,8 +3791,7 @@
       "description": "심장이 하루 중 내려앉는 최저치예요. 맥박 페이지의 단발 측정값과는 달라요. Apple Health는 하루에 한 값을 제공해요.",
       "chartTitle": "안정 시 심박수",
       "emptyState": {
-        "title": "아직 안정 시 심박수가 없어요",
-        "description": "Apple Watch나 호환 Withings 기기를 조용한 하루 동안 착용하면 안정 시 심박수가 들어와요."
+        "title": "아직 안정 시 심박수가 없어요"
       },
       "coachPrefill": "아직 안정 시 심박수를 기록한 적이 없어요. 하루 안정 시 값이 단발 맥박과 왜 다른가요? 어떻게 개선하나요?"
     },
@@ -3818,8 +3800,7 @@
       "description": "혈중 산소(SpO₂)예요. 임상 정상 범위는 95–100%이고, 목표 구간을 차트에 음영으로 표시해요.",
       "chartTitle": "산소포화도",
       "emptyState": {
-        "title": "아직 SpO₂ 기록이 없어요",
-        "description": "호환 웨어러블(Apple Watch, Withings ScanWatch)이 측정하면 SpO₂ 기록이 여기에 쌓여요."
+        "title": "아직 SpO₂ 기록이 없어요"
       },
       "coachPrefill": "아직 산소포화도를 기록한 적이 없어요. SpO₂는 무엇을 알려주고, 어느 범위를 목표로 해야 하나요?"
     },
@@ -3829,7 +3810,6 @@
       "chartTitle": "체온",
       "emptyState": {
         "title": "아직 체온 기록이 없어요",
-        "description": "체온을 기록하거나 웨어러블이 동기화하면 여기에 추이가 나타나요.",
         "cta": "체온 기록"
       },
       "coachPrefill": "아직 체온을 기록한 적이 없어요. 건강한 범위는 어느 정도이고, 벗어나면 어떻게 해야 하나요?"
@@ -3839,8 +3819,7 @@
       "description": "하루 걸음 수예요. 하루에 한 줄씩, Apple Health나 연결된 활동 기기에서 가져와요.",
       "chartTitle": "하루 걸음 수",
       "emptyState": {
-        "title": "아직 걸음 수 데이터가 없어요",
-        "description": "Apple Health나 활동 기기가 하루치 움직임을 동기화하면 여기에 하루 걸음 수가 나타나요."
+        "title": "아직 걸음 수 데이터가 없어요"
       },
       "coachPrefill": "아직 걸음 수를 기록한 적이 없어요. 적당한 하루 걸음 목표는 얼마이고, 더 많이 걸으면 건강에 어떻게 도움이 되나요?"
     },
@@ -3849,8 +3828,7 @@
       "description": "하루 활동 에너지 합계(kcal)예요. 하루에 한 줄씩, Apple Health나 Withings 활동에서 가져와요.",
       "chartTitle": "활동 에너지",
       "emptyState": {
-        "title": "아직 활동 에너지 데이터가 없어요",
-        "description": "Apple Health나 Withings 활동 기기가 하루치 움직임을 동기화하면 여기에 활동 에너지 합계가 나타나요."
+        "title": "아직 활동 에너지 데이터가 없어요"
       },
       "coachPrefill": "아직 활동 에너지를 기록한 적이 없어요. 적당한 하루 목표는 얼마이고, 총 칼로리와는 어떻게 비교되나요?"
     },
@@ -3866,56 +3844,56 @@
         "adjustLink": "목표 범위 조정"
       },
       "explainer": {
-        "bloodPressureBody": "혈압은 혈액이 동맥 벽에 가하는 힘이고, 수축기 분의 이완기로 적어요(심박 중 최고치와 박동 사이의 안정값). 높은 측정값이 계속되면 시간이 지나며 심장과 혈관에 부담이 쌓여요.",
-        "pulseBody": "맥박은 심장이 1분에 몇 번 뛰는지예요. 한 번의 측정값은 그 순간 무엇을 하고 있었는지를 반영해요. 안정 시에는 보통 분당 60~100회이고, 움직임·스트레스·카페인에 따라 자연스럽게 올라가요.",
-        "weightBody": "체중은 장기적인 에너지 균형과 전반적인 건강을 보여주는 가장 단순한 신호 중 하나예요. 수분·음식·시간대에 따라 흔들리는 한 번의 측정값보다 몇 주에 걸친 추이가 훨씬 중요해요.",
-        "bmiBody": "BMI는 체중을 키의 제곱으로 나눈 값으로, 넓은 체중 범주를 알려주는 하나의 숫자예요. 인구 집단 수준의 선별 지표이고, 근육과 지방을 구분하지 못해요.",
-        "sleepBody": "수면 시간은 밤새 실제로 잠든 시간이고, 얕은 수면·깊은 수면·REM 단계로 나뉘어요. 대부분의 성인은 대략 7~9시간이 필요하고, 꾸준한 양과 질 모두가 회복·기분·대사를 뒷받침해요.",
-        "moodBody": "기분 기록은 간단한 척도로 시간에 따른 기분을 남겨요.",
-        "medicationsBody": "복약 순응도는 처방대로 약을 얼마나 꾸준히 복용하는지이고, 여기서는 예정된 복용 중 실제로 기록한 비율로 보여줘요. 치료가 의도대로 효과를 내려면 꾸준한 복용이 관건인 경우가 많아요.",
-        "restingHrBody": "안정 시 심박수는 완전히 쉬고 있을 때의 심박수로, 보통 밤사이에 측정해요. 활동 중 맥박과는 달라요. 안정 시 심박수가 낮을수록 대체로 심폐 체력이 좋다는 뜻이고, 올라가는 추이는 스트레스나 질병의 초기 신호일 수 있어요. 일반적인 기준으로 성인의 정상 안정 시 심박수는 분당 60~100회예요(AHA 2024). 단련된 심장은 40~60회에 머물러도 문제없어요.",
-        "hrvBody": "심박변이도는 연속된 심장 박동 사이 시간의 미세한 변동이에요. 변동이 클수록 대체로 잘 회복되고 적응력 있는 신경계를 뜻하고, 지속적으로 떨어지면 피로·스트레스·회복 부족의 신호일 수 있어요.",
-        "oxygenSaturationBody": "SpO₂는 산소를 실어 나르는 적혈구의 비율이에요. 안정 시 95~100%는 정상이고, 90% 아래에 계속 머무르면 살펴볼 필요가 있어요. 다만 밤중에 잠깐 떨어지는 건 흔해요.",
-        "bodyTemperatureBody": "체온은 몸의 심부 열 상태를 반영해요. 일반적인 기준으로 인구 평균은 37.0°C가 아니라 약 36.6°C이고, 구강 정상 범위는 대략 35.7~37.4°C, 발열은 38.0°C부터예요(J Gen Intern Med 2019). 하루 사이 약 0.5°C 오르내리고 측정 부위에 따라 최대 1°C가량 차이 나니 어디서 쟀는지 태그해 두세요. 밤사이 손목 측정값은 임상적 발열 수치가 아니라 상대적인 변화를 따라가요.",
-        "activeEnergyBody": "활동 에너지는 몸이 쉴 때 쓰는 기본량 위에, 움직임으로 태운 칼로리예요. 하루를 얼마나 몸을 움직였는지 직접 보여주는 지표예요.",
-        "workoutsBody": "운동은 기기가 기록한 구조화된 운동 세션으로, 종류·시간·에너지가 함께 남아요. 기록해 두면 꾸준한 훈련이 몇 주에 걸쳐 어떻게 쌓이는지, 다른 건강 신호와 어떻게 연결되는지 보여요.",
-        "respiratoryRateBody": "호흡수는 1분에 숨을 몇 번 쉬는지예요. 일반적인 기준으로 안정 시 대부분의 성인은 분당 12~20회 호흡해요(American Lung Association). 정말 쉬고 있거나 잠든 상태에서만 의미가 있어요. 본인의 밤사이 기준값보다 +3 정도 지속해서 올라가면 질병의 초기 신호일 수 있어요. 임상 경보 기준치는 병원용 도구이지 자가 경보용이 아니에요.",
-        "bodyWaterBody": "체수분 총량은 세포 안팎의 수분이 체중에서 차지하는 비율이에요. 수분 섭취·음식·활동에 따라 움직이니 한 번의 측정값보다 몇 주 추이가 더 많은 걸 알려줘요.",
-        "extracellularWaterBody": "세포외 수분은 세포 밖, 즉 혈장과 세포 사이 액체에 있는 체수분이에요. 세포내 수분과 합쳐 총 체수분이 돼요. 몸에 수분이 고이면 비율이 올라가니 한 번의 측정값보다 몇 주 추이가 더 많은 걸 알려줘요.",
-        "intracellularWaterBody": "세포내 수분은 세포 안에 담긴 체수분이에요. 제지방량, 특히 근육을 따라 움직이고 세포외 수분과 합쳐 총 체수분이 돼요. 한 번의 측정값보다 몇 주 추이가 더 많은 걸 알려줘요.",
-        "nerveResponseScoreBody": "신경 반응 점수는 Withings Body Scan의 발 전극에서 나와요. 발의 작은 신경이 약한 전기 신호에 어떻게 반응하는지 측정해요. 한 번의 측정값보다 추이가 더 많은 걸 알려줘요.",
-        "boneMassBody": "골량은 뼈에 들어 있는 무기질의 추정 무게예요. 체중계 기반 추정은 대략적이지만, 유지되거나 올라가는 추이는 장기적인 뼈 건강에 도움이 돼요.",
-        "fatFreeMassBody": "제지방량은 몸에서 지방이 아닌 전부(근육·뼈·장기·수분)예요. 체중을 줄이면서도 이걸 유지하거나 늘리면 대체로 더 건강한 체성분을 뜻해요.",
-        "fatMassBody": "체지방량은 몸속 지방의 총 무게예요. 지방은 호르몬과 에너지 저장에 어느 정도 꼭 필요하지만, 특히 복부에 너무 많으면 장기적인 건강 위험이 올라가요(WHO 2024).",
-        "bodyFatBody": "체지방률은 체중 중 지방이 차지하는 비율이에요. 건강한 범위는 성별과 나이에 따라 다르고, 체중계는 생체 전기 임피던스로 추정하므로 한 번의 측정값보다 몇 주간의 추이가 더 많은 걸 알려줘요.",
-        "muscleMassBody": "근육량은 몸속 근육의 추정 무게예요. 근육이 많을수록 근력·대사·활동성에 도움이 되고, 나이가 들수록 유지하려면 적극적인 노력이 필요해요.",
-        "visceralFatBody": "내장지방은 복부 깊숙이 장기 주변에 쌓이는 지방이에요. 피부 밑 지방과 달리 수치가 높으면 심장병과 2형 당뇨병에 밀접하게 연결되니 대체로 낮을수록 좋아요.",
-        "leanBodyMassBody": "제지방 체중은 전체 체중에서 체지방을 뺀 값으로, 근육·뼈·장기·수분을 합친 거예요. 체중과 함께 보면 변화가 근육에서 왔는지 지방에서 왔는지 알 수 있어요.",
-        "flightsClimbedBody": "오른 층수는 하루에 올라간 층을 세고, 한 층은 대략 3m의 고도 상승이에요. 일상 속 활동량과 하체 사용을 보여주는 단순한 지표예요.",
-        "walkingDistanceBody": "걷기·달리기 거리는 하루에 두 발로 이동한 거리예요. 얼마나 자주 걸었는지뿐 아니라 얼마나 멀리 움직였는지를 보여줘서 걸음 수를 보완해요.",
-        "walkingSteadinessBody": "보행 안정성은 걸음걸이가 얼마나 안정적이고 균형 잡혔는지를 양호부터 낮음까지로 추정해요. 등급이 낮을수록 낙상 가능성이 높다는 뜻이니 임상의와 상의해 볼 만해요.",
-        "walkingHeartRateBody": "보행 심박수는 꾸준히 걸을 때의 평균 맥박이에요. 같은 노력에서 보행 심박수가 시간이 지나며 낮아지면 대체로 심폐 체력이 좋아지고 있다는 뜻이에요.",
-        "walkingAsymmetryBody": "보행 비대칭성은 왼발과 오른발의 걸음이 고르지 않은 시간의 비율이에요. 비율이 높으면 통증·부상·보행 문제를 뜻할 수 있으니 살펴볼 만해요.",
-        "doubleSupportTimeBody": "이중 지지 시간은 걷는 주기 중 두 발이 동시에 땅에 닿아 있는 시간의 비율이에요. 비율이 높을수록 대체로 더 조심스럽고 덜 안정적인 걸음걸이를 뜻해요.",
-        "stepLengthBody": "보폭은 한 걸음에서 다음 걸음까지의 평균 거리예요. 시간이 지나며 보폭이 짧아지면 피로·조심스러움·활동성 변화를 반영할 수 있어요.",
-        "walkingSpeedBody": "보행 속도는 평지를 걸을 때의 속도예요. 전반적인 건강과 활동성을 보여주는 잘 연구된 지표이고, 속도가 유지되거나 빨라지면 좋은 신호예요.",
-        "pulseWaveVelocityBody": "맥파 전달 속도는 심장 박동마다 생기는 압력파가 동맥을 따라 얼마나 빨리 전달되는지 측정해요. 빠를수록 동맥이 뻣뻣하다는 뜻이고 심혈관 위험이 높아지는 것과 연결돼요. 일반적인 기준으로 유럽 임상 기준은 경동맥-대퇴동맥 속도 10m/s 초과를 주의 신호로 봐요(ESC/ESH 2018). 다만 소비자 기기의 추정값은 대리 지표일 뿐, 그 임상 측정과 같지 않아요.",
-        "vascularAgeBody": "혈관 나이는 동맥 경직도를 바탕으로 동맥이 실제 나이에 비해 몇 살처럼 움직이는지 추정해요. 혈관 나이가 실제 나이보다 낮으면 혈관이 더 건강하다는 뜻이에요.",
-        "environmentalAudioBody": "환경 소음 수준은 주변 세상의 소리 크기를 dB로 기록해요. 약 70dB이 넘는 소리에 오래 노출되면 청력이 손상될 수 있으니 하루 평균이 낮을수록 안전해요.",
-        "headphoneAudioBody": "헤드폰 음량은 이어폰이나 헤드폰으로 얼마나 크게 듣는지를 dB로 기록해요. 볼륨을 낮추고 중간중간 쉬어 주면 오래도록 청력을 지킬 수 있어요.",
-        "audioEventsBody": "큰 소리 이벤트는 주변 소음이 충분히 노출될 경우 청력을 해칠 수 있는 수준에 도달한 순간을 표시해요. 자주 발생한다면 더 조용한 환경을 찾거나 청력 보호구를 쓰라는 신호예요.",
-        "daylightBody": "햇빛 노출 시간은 하루에 야외 빛 속에서 보낸 시간이에요. 규칙적인 햇빛은 건강한 수면-각성 리듬과 기분에 도움이 되고(CDC 2024), 야외에서 보내는 시간은 눈 건강과도 연결돼요.",
+        "bloodPressureBody": "혈압은 혈액이 혈관 벽에 가하는 힘으로, 수축기/이완기로 표시해요.",
+        "pulseBody": "맥박은 심장이 1분에 뛰는 횟수예요.",
+        "weightBody": "체중은 장기적인 에너지 균형을 보여 주는 간단한 신호예요.",
+        "bmiBody": "BMI는 체중을 키의 제곱으로 나눈 값으로, 대략적인 체중 범주예요.",
+        "sleepBody": "수면 시간은 실제로 잔 시간이며 얕은 수면, 깊은 수면, 렘수면으로 나뉘어요.",
+        "moodBody": "기분 기록은 지금의 기분을 간단한 척도로 남겨요.",
+        "medicationsBody": "복약 순응도는 계획된 복용 중 복용했다고 기록한 비율이에요.",
+        "restingHrBody": "안정 시 심박수는 완전히 쉬고 있을 때의 심박수로, 주로 밤사이 측정해요.",
+        "hrvBody": "HRV는 연속된 심장 박동 사이 간격의 작은 변화예요.",
+        "oxygenSaturationBody": "SpO₂는 산소를 운반하는 적혈구의 비율이에요.",
+        "bodyTemperatureBody": "체온은 몸 중심의 열 상태로, 보통 36.6 °C 안팎이에요.",
+        "activeEnergyBody": "활동 에너지는 휴식 시 소모량 외에 움직임으로 태운 칼로리예요.",
+        "workoutsBody": "운동은 기기가 종류, 시간, 에너지와 함께 기록한 운동 세션이에요.",
+        "respiratoryRateBody": "호흡수는 1분 동안의 호흡 횟수예요.",
+        "bodyWaterBody": "체수분은 체중 중 수분이 차지하는 비율이에요.",
+        "extracellularWaterBody": "세포외수분은 체수분 중 세포 밖에 있는 부분이에요.",
+        "intracellularWaterBody": "세포내수분은 체수분 중 세포 안에 있는 부분이에요.",
+        "nerveResponseScoreBody": "발의 작은 신경이 약한 전기 신호에 어떻게 반응하는지예요.",
+        "boneMassBody": "골량은 골격 속 무기질의 추정 무게예요.",
+        "fatFreeMassBody": "제지방량은 몸에서 지방을 뺀 나머지 전부예요.",
+        "fatMassBody": "체지방량은 몸에 있는 지방의 총 무게예요.",
+        "bodyFatBody": "체지방률은 체중 중 지방이 차지하는 비율이에요.",
+        "muscleMassBody": "근육량은 몸에 있는 근육의 추정 무게예요.",
+        "visceralFatBody": "내장지방은 복부 깊숙이 장기 주위에 쌓인 지방이에요.",
+        "leanBodyMassBody": "제지방 체중은 총 체중에서 체지방을 뺀 값이에요.",
+        "flightsClimbedBody": "오른 층수는 매일 올라간 층의 수예요.",
+        "walkingDistanceBody": "하루 동안 걷거나 달린 거리예요.",
+        "walkingSteadinessBody": "걸음걸이가 얼마나 안정적이고 균형 잡혔는지에 대한 추정치예요.",
+        "walkingHeartRateBody": "걷기 심박수는 꾸준히 걸을 때의 평균 맥박이에요.",
+        "walkingAsymmetryBody": "왼발과 오른발 걸음이 고르지 않은 시간의 비율이에요.",
+        "doubleSupportTimeBody": "걸음 주기 중 두 발이 동시에 땅에 닿아 있는 비율이에요.",
+        "stepLengthBody": "보폭은 한 발이 닿은 곳에서 다음 발까지의 평균 거리예요.",
+        "walkingSpeedBody": "보행 속도는 평지를 걸을 때의 빠르기예요.",
+        "pulseWaveVelocityBody": "심장 박동마다 생기는 압력파가 동맥을 따라 이동하는 속도예요.",
+        "vascularAgeBody": "동맥의 경직도로 추정한, 동맥이 보이는 나이예요.",
+        "environmentalAudioBody": "주변 소음 수준은 주변이 얼마나 시끄러운지 데시벨로 나타내요.",
+        "headphoneAudioBody": "헤드폰 음량은 헤드폰으로 얼마나 크게 듣는지 데시벨로 나타내요.",
+        "audioEventsBody": "큰 소리 이벤트는 주변 소음이 청력을 해칠 수 있는 수준에 이른 순간이에요.",
+        "daylightBody": "햇빛 노출 시간은 매일 야외 빛 아래에서 보낸 시간이에요.",
         "bloodGlucoseBody": "혈당은 몸의 주된 에너지원인 혈액 속 당의 양이에요. 식후에 올라가고 식사 사이에 가라앉아요. 당뇨가 없는 성인의 일반적인 기준으로 공복 혈당 {prediabetesFrom} {unit} 미만이 정상, {prediabetesFrom}~{prediabetesTo}는 당뇨 전 단계, {diabetesFrom} 이상은 당뇨 범위예요(ADA 2024). 한 번 높게 나왔다고 진단되지는 않아요. 임상의가 재검으로 확인하고, 당뇨를 관리하는 사람은 임상의가 정한 다른 목표를 써요.",
-        "skinTemperatureBody": "여기서 피부 온도는 절대적인 발열 수치가 아니라 본인 기준값 대비 밤사이 손목 온도의 작은 변화예요. 이 변화는 수면·환경·질병·생리 주기 단계를 반영할 수 있어요.",
-        "cardioFitnessBody": "VO₂ max는 최대 노력에서 몸이 쓸 수 있는 산소량으로, 유산소 체력의 가장 좋은 실험실 지표이고 웨어러블은 이를 간접 추정해요. 값이 높거나 올라가는 추이는 심혈관 건강의 강력한 신호예요.",
-        "cardioRecoveryBody": "심박 회복은 격한 운동을 멈춘 뒤 1분 동안 심박수가 분당 몇 회 떨어지는지예요. 많이 떨어질수록 심장이 더 빨리 안정된다는 뜻이고, 체력이 좋다는 신호예요.",
-        "wristTemperatureBody": "손목 온도는 자는 동안 측정하고 절대값이 아니라 본인 기준값과의 차이로 보여줘요. 값이 일정하면 정상이고, 지속적으로 올라가면 질병·고강도 훈련·생리 주기 변화를 암시할 수 있어요.",
-        "fallsBody": "웨어러블이 감지한 심한 낙상 횟수를 세요. 0이 목표이고, 횟수가 늘어나면 활동성 위험 신호이니 특히 고령자라면 임상의와 이야기해 볼 만해요(CDC STEADI 2024).",
-        "sixMinuteWalkBody": "6분 동안 걸을 수 있는 거리의 추정치예요. 활동성과 심폐 지구력을 보는 오래된 임상 검사죠. 웨어러블 수치는 감독하에 진행하는 임상 검사가 아니라 대리 지표이니, 유지되거나 올라가는 추이를 보는 게 쓸모 있어요.",
-        "stairAscentSpeedBody": "계단 한 층을 얼마나 빨리 올라가는지예요. 다리 근력과 활동성을 민감하게 보여주는 지표라, 속도가 유지되거나 빨라지면 좋은 신호이고 느려지면 지켜볼 만해요.",
-        "stairDescentSpeedBody": "계단 한 층을 얼마나 빨리 내려가는지예요. 오르는 속도와 함께 보면 다리 조절력과 균형을 알 수 있어요. 속도가 일정하면 좋은 신호이고 느려지면 지켜볼 만해요.",
-        "breathingDisturbancesBody": "웨어러블은 자는 동안 호흡이 얼마나 자주 끊겼는지 추정할 수 있어요. 지수가 낮을수록 좋고, 여러 밤에 걸쳐 높게 표시되면 임상의와 이야기해 볼 만해요. 수면무호흡 진단이 아니라 선별용 대리 지표예요.",
-        "stepsBody": "걸음 수는 하루에 걷는 총 걸음으로, 일상 활동량을 보는 가장 단순한 지표예요. 하루 크게 걷는 것보다 꾸준한 습관이 더 중요하고, 딱 떨어지는 1만 걸음 목표는 연구가 아니라 마케팅 문구예요.",
+        "skinTemperatureBody": "손목 온도가 밤마다 개인 기준값에서 벗어난 정도예요.",
+        "cardioFitnessBody": "VO₂ max는 최대 운동 시 몸이 쓸 수 있는 산소량이에요.",
+        "cardioRecoveryBody": "힘든 운동 후 첫 1분 동안 맥박이 분당 몇 회 떨어지는지예요.",
+        "wristTemperatureBody": "수면 중 손목 온도를 개인 기준값과의 차이로 보여 줘요.",
+        "fallsBody": "웨어러블이 감지한 심한 낙상이에요.",
+        "sixMinuteWalkBody": "6분 동안 걸을 수 있는 거리의 추정치예요.",
+        "stairAscentSpeedBody": "계단 한 층을 오르는 속도예요.",
+        "stairDescentSpeedBody": "계단 한 층을 내려가는 속도예요.",
+        "breathingDisturbancesBody": "수면 중 호흡이 얼마나 자주 끊겼는지에 대한 추정치예요.",
+        "stepsBody": "걸음 수는 하루 동안 걸은 총 걸음 수예요.",
         "readinessBody": "준비도는 안정 시 심박수·심박변이도·수면을 묶어 하루를 감당할 몸 상태가 얼마나 준비됐는지 하나로 보여줘요. 임상 지표가 아니라 본인 기준값에 맞춘 기기 대리 지표예요. 점수가 높으면 회복됐다는 뜻이고, 낮으면 조금 쉬어 가라는 부드러운 신호예요.",
         "sleepScoreBody": "수면 점수는 하룻밤 전체를 하나의 숫자로 압축해요: 시간·효율·규칙성, 그리고 얕은 수면·깊은 수면·REM의 균형이에요. 하룻밤의 완벽한 점수를 쫓기보다 몇 주에 걸친 패턴을 보세요.",
         "recoveryBody": "회복도는 심박변이도와 안정 시 심박수 같은 밤사이 신호를 바탕으로 몸이 얼마나 잘 회복했는지 보여줘요. 임상 지표가 아니라 본인 기준값에 견줘 읽는 기기 유래 대리 지표이고, 기기끼리 비교할 수 없어요. 점수가 높으면 밀어붙여도 좋다는 신호이고, 낮으면 몸이 아직 회복 중이라는 뜻이에요.",
@@ -3943,11 +3921,6 @@
       "showAllValues": "모든 측정값 보기",
       "valuesPageTitle": "{metric}: 전체 측정값",
       "valuesPageDescription": "이 지표를 이루는 모든 측정값이에요. 기록을 바로 편집하거나 삭제할 수 있어요.",
-      "diversity": {
-        "trigger": "측정 팁",
-        "weekday": "{metric} 측정값 대부분이 같은 요일에 몰려 있어요. 다른 요일에도 기록하면 더 온전한 그림이 나와요.",
-        "timeOfDay": "{metric} 측정값 대부분이 비슷한 시간대에 몰려 있어요. 시간을 바꿔 가며 재면 더 온전한 그림이 나와요."
-      },
       "valuesBack": "인사이트로 돌아가기",
       "valuesBackToMetric": "돌아가기: {metric}",
       "scoresBack": "인사이트로 돌아가기",
@@ -4032,7 +4005,7 @@
       "average": {
         "title": "밤 평균",
         "value": "{hours}시간 {minutes}분",
-        "caption": "최근 {nights, plural, other {#일}} 밤의 평균 수면",
+        "caption": "Ø {nights, plural, other {#일 밤}}",
         "learning": "아직 수면을 익히는 중이에요. 지금까지 {counted, plural, other {#일}} 밤, 믿을 만한 평균을 내려면 {remaining}일 밤이 더 필요해요."
       },
       "chronotype": {
@@ -4051,16 +4024,13 @@
           "late": "저녁형",
           "extreme_late": "완전한 저녁형"
         },
-        "midpointHeadline": "자연스러운 수면 중간 시각은 {clock} 무렵이에요."
+        "midpointHeadline": "수면 중간 시각 ~{clock}"
       },
       "rhythm": {
         "loadError": "지금은 수면 리듬을 불러오지 못했어요. 연결이 안정되면 다시 나타나요."
       }
     },
     "medicationCompliance": "복약 순응도",
-    "dayStreak": "{count, plural, other {#일}} 연속 기록",
-    "dayStreakOne": "{count}일 연속 기록",
-    "compliance7d": "복약 순응도(7일)",
     "compliance30d": "복약 순응도(30일)",
     "taken": "복용함",
     "skipped": "건너뜀",
@@ -4081,42 +4051,35 @@
     "emptyState": {
       "bloodPressure": {
         "title": "아직 혈압 기록이 없어요",
-        "description": "혈압을 기록하면 추이 차트, 목표 범위 비율, ESH 분류가 여기에 나타나요.",
         "cta": "혈압 기록",
         "coachPrefill": "아직 혈압을 기록한 적이 없어요. 혈압이 왜 중요하고, 시작하기 전에 무엇을 알아야 하나요?"
       },
       "weight": {
         "title": "아직 체중 기록이 없어요",
-        "description": "체중을 기록하면 추이, 이동 평균, 목표 구간이 자동으로 나타나요.",
         "cta": "체중 기록",
         "coachPrefill": "아직 체중을 기록한 적이 없어요. 체중이 왜 중요하고, 기록을 시작하기 전에 무엇을 알아야 하나요?"
       },
       "pulse": {
         "title": "아직 맥박 기록이 없어요",
-        "description": "맥박을 기록하면 안정 시 맥박, 심박변이도, VO₂ max가 이 화면에 나타나요.",
         "cta": "맥박 기록",
         "coachPrefill": "아직 안정 시 맥박을 기록한 적이 없어요. 맥박이 왜 중요하고, 시작하기 전에 무엇을 알아야 하나요?"
       },
       "bmi": {
         "title": "아직 BMI를 계산하지 못했어요",
-        "description": "키와 체중 기록이 하나 이상 있으면 WHO 구간과 함께 BMI 추이가 여기에 나타나요.",
         "cta": "체중 기록",
         "coachPrefill": "아직 체중을 기록한 적이 없어요. BMI가 내게 왜 중요하고, 기록을 시작하기 전에 무엇을 알아야 하나요?"
       },
       "mood": {
         "title": "아직 기분 기록이 없어요",
-        "description": "기분을 기록하면 추이, 안정성 구간, 상관관계가 나타나요.",
         "cta": "기분 기록",
         "coachPrefill": "아직 기분을 기록한 적이 없어요. 기분 기록이 왜 중요하고, 어떻게 시작하면 좋을까요?"
       },
       "medication": {
         "title": "아직 등록한 약이 없어요",
-        "description": "약을 등록하면 복약 순응도, 약물 농도, 용량 조절 타임라인이 여기에 나타나요.",
         "cta": "약 추가"
       },
       "sleep": {
         "title": "아직 수면 기록이 없어요",
-        "description": "수면 데이터가 들어오면(직접 기록하거나 Withings / Apple Health를 통해) 밤별 단계 구성이 여기에 나타나요.",
         "cta": "소스 연결",
         "coachPrefill": "아직 수면 데이터가 없어요. 수면 기록이 왜 중요하고, 데이터 소스를 연결하기 전에 무엇을 알아야 하나요?"
       }
@@ -4161,7 +4124,7 @@
         "hrRangeValue": "{low}~{high}bpm",
         "hrRangeLabel": "범위",
         "hrNoProfile": "이 세션을 포함하는 개별 심박수 데이터가 없어요.",
-        "sportAverageLabel": "최근 평균",
+        "sportAverageLabel": "Ø",
         "zonesTitle": "운동 강도 구간",
         "zonesCaptionDevice": "기기가 보고한 구간별 시간이에요.",
         "exportGpx": "GPX 내보내기",
@@ -4276,8 +4239,7 @@
       "chartTitle": "혈당",
       "medianLabel": "혈당 중앙값",
       "emptyState": {
-        "title": "아직 혈당 데이터가 없어요",
-        "description": "혈당을 기록하거나 연결된 기기가 동기화하면 여기에 측정값이 나타나요."
+        "title": "아직 혈당 데이터가 없어요"
       },
       "clinical": {
         "title": "혈당 개요",
@@ -4293,7 +4255,7 @@
         "daysCountOne": "1일",
         "tir": {
           "title": "목표 범위 내 시간",
-          "caption": "구간별 측정값 비율이에요(목표는 {low}~{high} {unit}).",
+          "caption": "목표 {low}~{high} {unit}",
           "veryLow": "매우 낮음",
           "low": "낮음",
           "inRange": "목표 범위",
@@ -4351,11 +4313,10 @@
     "navBloodKetones": "케톤",
     "bloodKetones": {
       "title": "혈중 케톤",
-      "description": "시간에 따른 베타-하이드록시부티르산 측정값이에요({unit}).",
+      "description": "베타하이드록시부티르산 수치({unit})예요.",
       "chartTitle": "혈중 케톤",
       "emptyState": {
         "title": "아직 케톤 측정값이 없어요",
-        "description": "케톤을 단독으로 또는 같은 채혈의 혈당과 함께 기록하면 여기에 측정값이 나타나요.",
         "cta": "케톤 기록"
       },
       "gki": {
@@ -4370,8 +4331,7 @@
       "description": "시간에 따른 총 체수분이에요(kg).",
       "chartTitle": "총 체수분",
       "emptyState": {
-        "title": "아직 체수분 데이터가 없어요",
-        "description": "연결된 체성분 체중계가 동기화되면 체수분 측정값이 여기에 나타나요."
+        "title": "아직 체수분 데이터가 없어요"
       }
     },
     "extracellularWater": {
@@ -4407,8 +4367,7 @@
       "description": "시간에 따른 골량이에요(kg).",
       "chartTitle": "골량",
       "emptyState": {
-        "title": "아직 골량 데이터가 없어요",
-        "description": "연결된 체성분 체중계가 동기화되면 골량 측정값이 여기에 나타나요."
+        "title": "아직 골량 데이터가 없어요"
       }
     },
     "navBoneMass": "골량",
@@ -4417,8 +4376,7 @@
       "description": "날마다 오른 계단 층수예요.",
       "chartTitle": "하루 오른 층수",
       "emptyState": {
-        "title": "아직 층수 데이터가 없어요",
-        "description": "Apple Health가 하루 활동을 동기화하면 오른 층수 합계가 여기에 나타나요."
+        "title": "아직 층수 데이터가 없어요"
       }
     },
     "navFlightsClimbed": "층수",
@@ -4427,8 +4385,7 @@
       "description": "날마다 걷고 달린 거리예요(km).",
       "chartTitle": "하루 이동 거리",
       "emptyState": {
-        "title": "아직 거리 데이터가 없어요",
-        "description": "Apple Health가 하루 활동을 동기화하면 하루 이동 거리가 여기에 나타나요."
+        "title": "아직 거리 데이터가 없어요"
       }
     },
     "navWalkingRunningDistance": "거리",
@@ -4437,8 +4394,7 @@
       "description": "시간에 따른 제지방량이에요(kg).",
       "chartTitle": "제지방량",
       "emptyState": {
-        "title": "아직 제지방량 데이터가 없어요",
-        "description": "연결된 체성분 체중계가 동기화되면 제지방량 측정값이 여기에 나타나요."
+        "title": "아직 제지방량 데이터가 없어요"
       }
     },
     "navFatFreeMass": "제지방량",
@@ -4447,8 +4403,7 @@
       "description": "시간에 따른 체지방량이에요(kg).",
       "chartTitle": "체지방량",
       "emptyState": {
-        "title": "아직 체지방량 데이터가 없어요",
-        "description": "연결된 체성분 체중계가 동기화되면 체지방량 측정값이 여기에 나타나요."
+        "title": "아직 체지방량 데이터가 없어요"
       }
     },
     "bodyFat": {
@@ -4457,7 +4412,6 @@
       "chartTitle": "체지방률",
       "emptyState": {
         "title": "아직 체지방률 데이터가 없어요",
-        "description": "체성분 체중계가 동기화되거나 직접 기록하면 체지방률 측정값이 여기에 나타나요.",
         "cta": "체지방률 기록"
       }
     },
@@ -4468,8 +4422,7 @@
       "description": "시간에 따른 근육량이에요(kg).",
       "chartTitle": "근육량",
       "emptyState": {
-        "title": "아직 근육량 데이터가 없어요",
-        "description": "연결된 체성분 체중계가 동기화되면 근육량 측정값이 여기에 나타나요."
+        "title": "아직 근육량 데이터가 없어요"
       }
     },
     "navMuscleMass": "근육량",
@@ -4478,8 +4431,7 @@
       "description": "시간에 따른 손목 피부 온도예요(°C).",
       "chartTitle": "피부 온도",
       "emptyState": {
-        "title": "아직 피부 온도 데이터가 없어요",
-        "description": "웨어러블이 밤사이 손목 온도를 동기화하면 피부 온도 측정값이 여기에 나타나요."
+        "title": "아직 피부 온도 데이터가 없어요"
       }
     },
     "navSkinTemperature": "피부 온도",
@@ -4488,8 +4440,7 @@
       "description": "시간에 따른 동맥 맥파 전파 속도예요(m/s), 값이 높을수록 동맥이 뻣뻣하다는 뜻이에요.",
       "chartTitle": "맥파 전파 속도",
       "emptyState": {
-        "title": "아직 맥파 전파 속도 데이터가 없어요",
-        "description": "호환되는 Withings 기기가 동기화되면 맥파 전파 속도 측정값이 여기에 나타나요."
+        "title": "아직 맥파 전파 속도 데이터가 없어요"
       }
     },
     "navPulseWaveVelocity": "맥파 전파 속도",
@@ -4498,8 +4449,7 @@
       "description": "시간에 따른 추정 혈관 나이예요(세).",
       "chartTitle": "혈관 나이",
       "emptyState": {
-        "title": "아직 혈관 나이 데이터가 없어요",
-        "description": "호환되는 Withings 기기가 동기화되면 혈관 나이 추정값이 여기에 나타나요."
+        "title": "아직 혈관 나이 데이터가 없어요"
       }
     },
     "navVascularAge": "혈관 나이",
@@ -4508,8 +4458,7 @@
       "description": "시간에 따른 내장지방 지수예요.",
       "chartTitle": "내장지방",
       "emptyState": {
-        "title": "아직 내장지방 데이터가 없어요",
-        "description": "호환되는 체성분 체중계가 동기화되면 내장지방 지수가 여기에 나타나요."
+        "title": "아직 내장지방 데이터가 없어요"
       }
     },
     "navVisceralFat": "내장지방",
@@ -4518,8 +4467,7 @@
       "description": "하루 평균 주변 소음 노출량이에요(dBA).",
       "chartTitle": "주변 소음 노출",
       "emptyState": {
-        "title": "아직 주변 소음 데이터가 없어요",
-        "description": "Apple Health가 동기화되면 주변 소음 측정값이 여기에 나타나요."
+        "title": "아직 주변 소음 데이터가 없어요"
       }
     },
     "navAudioExposureEnv": "주변 소음",
@@ -4528,8 +4476,7 @@
       "description": "하루 평균 헤드폰 오디오 노출량이에요(dBA).",
       "chartTitle": "헤드폰 오디오 노출",
       "emptyState": {
-        "title": "아직 헤드폰 오디오 데이터가 없어요",
-        "description": "Apple Health가 동기화되면 헤드폰 오디오 측정값이 여기에 나타나요."
+        "title": "아직 헤드폰 오디오 데이터가 없어요"
       }
     },
     "navAudioExposureHeadphone": "헤드폰 오디오",
@@ -4538,8 +4485,7 @@
       "description": "날마다 햇빛 아래에서 보낸 시간이에요(분).",
       "chartTitle": "하루 햇빛 시간",
       "emptyState": {
-        "title": "아직 햇빛 데이터가 없어요",
-        "description": "Apple Health가 하루 노출량을 동기화하면 햇빛 시간 합계가 여기에 나타나요."
+        "title": "아직 햇빛 데이터가 없어요"
       }
     },
     "navTimeInDaylight": "햇빛",
@@ -4548,8 +4494,7 @@
       "description": "시간에 따른 보행 안정성이에요(%).",
       "chartTitle": "보행 안정성",
       "emptyState": {
-        "title": "아직 보행 안정성 데이터가 없어요",
-        "description": "Apple Health가 동기화되면 보행 안정성 측정값이 여기에 나타나요."
+        "title": "아직 보행 안정성 데이터가 없어요"
       }
     },
     "navWalkingSteadiness": "보행 안정성",
@@ -4558,8 +4503,7 @@
       "description": "큰 소음에 노출된 이벤트가 있었던 날이에요.",
       "chartTitle": "하루 큰 소음 이벤트",
       "emptyState": {
-        "title": "아직 큰 소음 이벤트 데이터가 없어요",
-        "description": "Apple Health가 동기화되면 큰 소음 이벤트가 여기에 나타나요."
+        "title": "아직 큰 소음 이벤트 데이터가 없어요"
       }
     },
     "navAudioExposureEvent": "큰 소음",
@@ -4568,8 +4512,7 @@
       "description": "시간에 따른 호흡수예요(분당 호흡 횟수).",
       "chartTitle": "호흡수",
       "emptyState": {
-        "title": "아직 호흡수 데이터가 없어요",
-        "description": "Apple Health가 수면이나 운동 중 호흡을 동기화하면 호흡수 측정값이 여기에 나타나요."
+        "title": "아직 호흡수 데이터가 없어요"
       }
     },
     "navRespiratoryRate": "호흡수",
@@ -4578,8 +4521,7 @@
       "description": "시간에 따른 제지방 체중이에요(kg).",
       "chartTitle": "제지방 체중",
       "emptyState": {
-        "title": "아직 제지방 체중 데이터가 없어요",
-        "description": "연결된 체성분 체중계가 동기화되면 제지방 체중 측정값이 여기에 나타나요."
+        "title": "아직 제지방 체중 데이터가 없어요"
       }
     },
     "navLeanBodyMass": "제지방 체중",
@@ -4588,8 +4530,7 @@
       "description": "걷는 동안의 평균 심박수예요(bpm).",
       "chartTitle": "보행 중 평균 심박수",
       "emptyState": {
-        "title": "아직 보행 중 심박수 데이터가 없어요",
-        "description": "Apple Health가 동기화되면 보행 중 심박수 측정값이 여기에 나타나요."
+        "title": "아직 보행 중 심박수 데이터가 없어요"
       }
     },
     "navWalkingHeartRateAverage": "보행 중 심박수",
@@ -4598,8 +4539,7 @@
       "description": "시간에 따른 보행 비대칭성이에요(%).",
       "chartTitle": "보행 비대칭성",
       "emptyState": {
-        "title": "아직 보행 비대칭성 데이터가 없어요",
-        "description": "Apple Health가 동기화되면 보행 비대칭성 측정값이 여기에 나타나요."
+        "title": "아직 보행 비대칭성 데이터가 없어요"
       }
     },
     "navWalkingAsymmetry": "보행 비대칭성",
@@ -4608,8 +4548,7 @@
       "description": "한 걸음에서 두 발이 모두 땅에 닿아 있는 시간의 비율이에요.",
       "chartTitle": "이중 지지 시간",
       "emptyState": {
-        "title": "아직 이중 지지 데이터가 없어요",
-        "description": "Apple Health가 동기화되면 이중 지지 측정값이 여기에 나타나요."
+        "title": "아직 이중 지지 데이터가 없어요"
       }
     },
     "navWalkingDoubleSupport": "이중 지지",
@@ -4618,8 +4557,7 @@
       "description": "시간에 따른 평균 보행 보폭이에요(m).",
       "chartTitle": "보폭",
       "emptyState": {
-        "title": "아직 보폭 데이터가 없어요",
-        "description": "Apple Health가 동기화되면 보폭 측정값이 여기에 나타나요."
+        "title": "아직 보폭 데이터가 없어요"
       }
     },
     "navWalkingStepLength": "보폭",
@@ -4628,8 +4566,7 @@
       "description": "시간에 따른 평균 보행 속도예요(km/h).",
       "chartTitle": "보행 속도",
       "emptyState": {
-        "title": "아직 보행 속도 데이터가 없어요",
-        "description": "Apple Health가 동기화되면 보행 속도 측정값이 여기에 나타나요."
+        "title": "아직 보행 속도 데이터가 없어요"
       }
     },
     "navWalkingSpeed": "보행 속도",
@@ -4649,7 +4586,6 @@
       "tagsTitle": "태그와 유발 요인",
       "tagAvgMood": "태그가 있는 날의 평균 기분",
       "correlationsTitle": "기분과 다른 지표",
-      "correlationsDescription": "같은 날의 수면, 활동, 맥박과 기분이 어떻게 함께 움직이는지 보여줘요.",
       "correlation": {
         "sleepTitle": "기분 대 수면",
         "stepsTitle": "기분 대 활동",
@@ -4657,24 +4593,18 @@
         "sleepAxis": "수면(분)",
         "stepsAxis": "걸음 수",
         "pulseAxis": "맥박(bpm)",
-        "strengthStrong": "강함",
-        "strengthModerate": "보통",
-        "strengthWeak": "약함",
-        "strengthNone": "없음",
         "source": "짝지은 {n, plural, other {#일}}, r = {r}",
         "sourceLabel": "계산 방법",
         "emptyTitle": "아직 짝지을 데이터가 부족해요",
         "emptyDescription": "같은 날에 기분과 이 지표를 함께 기록하면 상관관계를 볼 수 있어요.",
         "pendingDescription": "짝지은 {n}일 / {needed, plural, other {#일}}. 우연과 패턴을 구분할 만큼 날이 쌓이면 상관관계가 나타나요.",
         "noLinkTitle": "뚜렷한 관계 없음",
-        "noLinkDescription": "짝지은 {n, plural, other {#일}} 동안 우연으로 볼 수 있는 범위를 넘는 건 없었어요.",
         "weightTitle": "기분 대 체중",
         "bloodPressureTitle": "기분 대 혈압",
         "weightAxis": "체중",
         "bloodPressureAxis": "수축기(mmHg)"
       },
       "structuredTagsTitle": "태그별 상세",
-      "inTargetCaption": "최근 날들 중 기분 좋음 범위에 든 비율",
       "narrative": {
         "title": "눈에 띄는 점",
         "weekdayDip": "{weekday}에 기분이 가장 많이 떨어져요. 한 주 평균보다 {delta} 낮아요.",
@@ -4706,15 +4636,10 @@
         "title": "안정성"
       },
       "influence": {
-        "title": "기분에 미친 영향",
-        "detail": "이 태그를 붙인 {withDays, plural, other {#일의}} 평균은 {withAvg}, 붙이지 않은 날의 평균은 {withoutAvg}.",
-        "confidenceLow": "신뢰도 낮음",
-        "confidenceMedium": "신뢰도 보통",
-        "confidenceHigh": "신뢰도 높음"
+        "title": "기분에 미친 영향"
       },
       "betterDays": {
-        "title": "기분 좋은 날과 함께 나타나는 것",
-        "description": "기분이 높은 날과 낮은 날에 맞물리는 태그와 지표를 함께 움직이는 정도순으로 보여줘요."
+        "title": "기분 좋은 날과 함께 나타나는 것"
       },
       "crosstab": {
         "title": "태그와 건강 지표",
@@ -4795,9 +4720,8 @@
       },
       "patterns": {
         "title": "기분 패턴",
-        "basedOn": "{subject}일과 {comparison}일 기준.",
         "previousDayHigher": "평소보다 낮은 날 다음 날은 대체로 더 나아요 (평소보다 높은 날 다음의 {comparison} 대비 {subject}).",
-        "previousDayLower": "평소보다 낮은 날은 다음 날까지 이어지는 경향이 있어요 (평소보다 높은 날 다음의 {comparison} 대비 {subject}).",
+        "previousDayLower": "저조한 날 다음: {comparison} 대신 {subject}",
         "weekendHigher": "주말에는 기분이 대체로 더 좋아요 (평일 {comparison} 대비 {subject}).",
         "weekendLower": "주말에는 기분이 대체로 더 낮아요 (평일 {comparison} 대비 {subject}).",
         "bestWeekday": "{weekday}이 대체로 가장 좋은 날이에요 (다른 날 {comparison} 대비 {subject}).",
@@ -4842,22 +4766,15 @@
         "sectionTitle": "내 생체 지표",
         "loadingLabel": "생체 지표 불러오는 중",
         "loadError": "지금은 생체 지표를 불러오지 못했어요.",
-        "infoLabel": "어떻게 계산하나요?",
         "building": "내 일반 범위를 만드는 중: {target, plural, other {#일}} 중 {count}일",
-        "typicalRange": "내 일반 범위 {low}–{high}",
-        "fitnessYounger": "약 {years}세 젊은 사람 수준의 심폐 체력",
-        "fitnessOlder": "실제 나이보다 약 {years}세 높은 심폐 체력",
+        "fitnessYounger": "약 {years}세 젊음",
+        "fitnessOlder": "약 {years}세 많음",
         "fitnessTypical": "나이에 걸맞은 심폐 체력",
         "fitnessNoNorm": "나이와 성별을 입력하면 기준을 잡을 수 있어요",
         "vascularBelow": "실제 나이보다 {years}세 아래",
         "vascularAbove": "실제 나이보다 {years}세 위",
         "vascularMatch": "실제 나이와 비슷해요",
         "vascularNoAge": "생년월일을 입력하면 기준을 잡을 수 있어요",
-        "hrvBand": {
-          "balanced": "내 기준에서 균형적이에요",
-          "unbalanced": "평소 범위보다 높아요",
-          "low": "평소 범위보다 낮아요"
-        },
         "bmiCategory": {
           "underweight": "저체중 (WHO)",
           "normal": "정상 범위 (WHO)",
@@ -4959,8 +4876,7 @@
           "method": "최근 일별 값에 최소제곱 직선을 맞춰 짧은 기간 앞으로 이어 그리고, 멀어질수록 넓어지는 표준 예측 구간을 함께 보여줘요. 최근 추이가 충분히 뚜렷하고 기록이 길고 최신일 때만 계산하고, 그렇지 않으면 선을 그리지 않아요."
         },
         "SAME_TIME_BASELINE": {
-          "method": "오늘 누적값을 최근 4주 동안 같은 시각의 중앙값과 비교하고, 그 주위에 중앙값 ± MAD 범위를 함께 보여줘요. 기록이 충분한 날만 계산에 넣고, 그런 날이 14일 이상 모이기 전에는 비교를 보여주지 않아요.",
-          "methodDailyTotal": "연결된 소스가 하루를 합계 하나로만 보내서 비교할 시각이 없어요. 소스가 마지막으로 보낸 오늘 누적값을 최근 14일(하루가 끝난 날) 동안의 하루 합계와 비교해요. 눈금은 그 중앙값, 음영 띠는 가운데 절반을 나타내요. 그중 7일에 합계가 생기면 범위를 보여줘요."
+          "method": "오늘 누적값을 최근 4주 동안 같은 시각의 중앙값과 비교하고, 그 주위에 중앙값 ± MAD 범위를 함께 보여줘요. 기록이 충분한 날만 계산에 넣고, 그런 날이 14일 이상 모이기 전에는 비교를 보여주지 않아요."
         }
       },
       "scores": {
@@ -5000,9 +4916,7 @@
         "sectionTitle": "오늘 지금까지",
         "learning": "평소 하루를 익히는 중: {target, plural, other {#일}} 중 {count}일",
         "framing": "{time}까지 평소: {typical} {unit}",
-        "comparisonLabel": "평소 하루",
-        "dailyFraming": "평소 하루 전체: {low}–{high} {unit}",
-        "dailyStamp": "{updated} ({source})"
+        "comparisonLabel": "평소 하루"
       }
     },
     "cardioFitness": {
@@ -5010,8 +4924,7 @@
       "description": "시간에 따른 VO₂ max로, 유산소 체력을 대표하는 지표예요.",
       "chartTitle": "VO₂ max (mL/(kg·min))",
       "emptyState": {
-        "title": "아직 VO₂ max 데이터가 없어요",
-        "description": "Apple Health가 운동 기록을 동기화하면 VO₂ max 측정값이 여기에 표시돼요."
+        "title": "아직 VO₂ max 데이터가 없어요"
       }
     },
     "navCardioFitness": "VO₂ max",
@@ -5020,8 +4933,7 @@
       "description": "최고 강도 운동 1분 뒤 심박수가 얼마나 떨어지는지 보여줘요.",
       "chartTitle": "운동 후 회복 (bpm)",
       "emptyState": {
-        "title": "아직 운동 후 회복 데이터가 없어요",
-        "description": "Apple Health가 운동 기록을 동기화하면 운동 후 회복 측정값이 여기에 표시돼요."
+        "title": "아직 운동 후 회복 데이터가 없어요"
       }
     },
     "navCardioRecovery": "운동 후 회복",
@@ -5030,8 +4942,7 @@
       "description": "내 기준값과 비교한 밤사이 손목 온도예요.",
       "chartTitle": "손목 온도",
       "emptyState": {
-        "title": "아직 손목 온도 데이터가 없어요",
-        "description": "Apple Health가 밤사이 착용 기록을 동기화하면 손목 온도 측정값이 여기에 표시돼요."
+        "title": "아직 손목 온도 데이터가 없어요"
       }
     },
     "navWristTemperature": "손목 온도",
@@ -5040,8 +4951,7 @@
       "description": "Apple Watch가 감지한 심한 낙상을 하루 단위로 센 값이에요.",
       "chartTitle": "일별 낙상",
       "emptyState": {
-        "title": "아직 낙상 데이터가 없어요",
-        "description": "Apple Health가 동기화하면 감지된 낙상이 여기에 표시돼요. 낙상이 없는 게 가장 좋아요."
+        "title": "아직 낙상 데이터가 없어요"
       },
       "coachPrefill": "아직 낙상 데이터를 기록한 적이 없어요. 이 지표는 내 건강에 대해 무엇을 알려주고, 낙상 위험은 어떻게 줄이나요?"
     },
@@ -5051,8 +4961,7 @@
       "description": "6분 동안 걸을 수 있는 거리를 Apple이 추정한 값이에요.",
       "chartTitle": "6분 보행 거리 (m)",
       "emptyState": {
-        "title": "아직 6분 보행 데이터가 없어요",
-        "description": "Apple Health가 동기화하면 6분 보행 추정값이 여기에 표시돼요."
+        "title": "아직 6분 보행 데이터가 없어요"
       }
     },
     "navSixMinuteWalk": "6분 보행",
@@ -5061,8 +4970,7 @@
       "description": "iPhone이나 Watch가 측정한 계단 오르는 속도예요.",
       "chartTitle": "계단 오르기 속도 (m/s)",
       "emptyState": {
-        "title": "아직 계단 오르기 속도 데이터가 없어요",
-        "description": "Apple Health가 동기화하면 계단 오르기 속도 측정값이 여기에 표시돼요."
+        "title": "아직 계단 오르기 속도 데이터가 없어요"
       }
     },
     "navStairAscentSpeed": "계단 오르기",
@@ -5071,8 +4979,7 @@
       "description": "iPhone이나 Watch가 측정한 계단 내려가는 속도예요.",
       "chartTitle": "계단 내려가기 속도 (m/s)",
       "emptyState": {
-        "title": "아직 계단 내려가기 속도 데이터가 없어요",
-        "description": "Apple Health가 동기화하면 계단 내려가기 속도 측정값이 여기에 표시돼요."
+        "title": "아직 계단 내려가기 속도 데이터가 없어요"
       }
     },
     "navStairDescentSpeed": "계단 내려가기",
@@ -5081,8 +4988,7 @@
       "description": "자는 동안 호흡이 얼마나 자주 흐트러졌는지 보여줘요.",
       "chartTitle": "수면 중 호흡 장애",
       "emptyState": {
-        "title": "아직 호흡 장애 데이터가 없어요",
-        "description": "지원되는 Apple Watch에서 Apple Health가 동기화하면 수면 호흡 측정값이 여기에 표시돼요."
+        "title": "아직 호흡 장애 데이터가 없어요"
       }
     },
     "navBreathingDisturbances": "호흡",
@@ -5160,19 +5066,6 @@
       "emptyOuraPermission": "Oura의 회복탄력성 수준에는 스트레스 데이터 권한이 필요하니, 연동에서 Oura를 한 번 다시 연결하고 허용해 주세요.",
       "emptyOuraNoResilience": "Oura가 연결되어 있으며, Oura가 회복탄력성 수준을 제공하는 즉시 여기에 표시돼요.",
       "emptyAction": "통합 열기",
-      "block": {
-        "ansChargeExplainer": "오늘 하루를 맞을 자율신경계의 충전 상태예요. 밤사이 심장·호흡 신호에서 읽어낸 재충전 지표예요.",
-        "dayStrainExplainer": "기기의 부하 척도로 본 하루 전체의 심혈관 부하예요. 그 자체를 목표로 삼지 말고 회복과 견줘 보세요.",
-        "workoutStrainExplainer": "같은 부하 척도에서 운동 하나가 얼마나 힘들었는지: 그 세션의 심혈관 비용이에요.",
-        "cardioLoadExplainer": "쌓인 급성 심혈관 부하를 따라가는 훈련 부하 지표예요. 내 최근 며칠과 비교해 보세요.",
-        "averageHeartRateExplainer": "웨어러블이 보고한 하루 또는 주기 전체의 평균 심박수예요.",
-        "maxHeartRateExplainer": "웨어러블이 보고한 하루 또는 주기 전체의 최고 심박수예요.",
-        "energyExpenditureKjExplainer": "기기가 자체 단위로 보고한, 하루 동안 몸이 쓴 에너지예요(킬로줄).",
-        "bodyBatteryExplainer": "Garmin의 0~100 척도로 본 에너지 비축량으로, 하루 중 가장 높았던 값입니다. 휴식과 수면은 채우고, 스트레스와 활동은 소모합니다.",
-        "trainingReadinessExplainer": "Garmin의 0~100 척도로 본 고강도 운동에 대한 준비 정도입니다. Garmin이 직접 공유하지 않으므로 직접 설정한 브리지를 통해 들어옵니다.",
-        "stressLevelExplainer": "심박변이도에서 읽어낸 Garmin의 하루 평균 스트레스 수준(0~100)입니다. 낮을수록 차분한 상태입니다.",
-        "acuteTrainingLoadExplainer": "Garmin의 급성 훈련 부하로, 최근 7일 동안의 활동 부하를 가중 합산한 값입니다. 직접 설정한 브리지를 통해 들어옵니다. 최근 몇 주의 내 기록과 비교해 보세요."
-      },
       "loadError": "회복 값을 불러오지 못했어요."
     },
     "bodyTempDeviation": {
@@ -5207,8 +5100,8 @@
       "sectionTitle": "달라진 점",
       "deviationAbove": "{vital}: 일반 범위보다 높아요.",
       "deviationBelow": "{vital}: 일반 범위보다 낮아요.",
-      "shiftUp": "{vital}: 최근 평소 수준보다 올라갔어요.",
-      "shiftDown": "{vital}: 최근 평소 수준보다 내려갔어요.",
+      "shiftUp": "{vital}: 평소보다 높음",
+      "shiftDown": "{vital}: 평소보다 낮음",
       "rangeContext": "지금 {value}, 평소 {low}–{high}.",
       "rangeContextTimeOfDay": "지금 {value}, 이 시간대 평소 {low}–{high}.",
       "shiftContext": "이전엔 약 {before}, 이후엔 {after}.",
@@ -5240,44 +5133,40 @@
     "navWaistToHeight": "허리-키 비율",
     "gripStrength": {
       "title": "악력",
-      "description": "최대 악력으로, 전신 근력을 잘 대변하는 지표예요. 성별 기준선(남성 27kg, 여성 16kg) 아래면 근감소증 가능성을 뜻해요. 해석은 내 추이가 우선이에요.",
+      "description": "최대 악력으로, 전신 근력을 대신 보여 주는 지표예요.",
       "chartTitle": "악력",
       "emptyState": {
         "title": "아직 악력 기록이 없어요",
-        "description": "악력계로 잰 값을 기록해 보세요. 몇 번 쥐어 본 값 중 가장 좋은 값을 남기면 추이가 여기에 표시돼요.",
         "cta": "악력 기록"
       },
       "coachPrefill": "아직 악력을 기록한 적이 없어요. 악력은 내 근육 건강에 대해 무엇을 알려주고, 어떻게 재고 어떻게 키우나요?"
     },
     "pain": {
       "title": "통증 (0-10)",
-      "description": "환자가 직접 매기는 0–10 숫자 평가 척도의 통증 강도예요. 0은 통증 없음, 10은 상상할 수 있는 최악이에요. 2점 이상 지속되는 변화가 지켜볼 신호예요.",
+      "description": "스스로 평가한 통증을 0–10 척도로, 통증 없음부터 상상할 수 있는 최악까지 나타내요.",
       "chartTitle": "통증 (0-10)",
       "emptyState": {
         "title": "아직 통증 점수가 없어요",
-        "description": "지금 느끼는 통증을 0–10 척도로 기록하면 추이가 여기에 표시돼요.",
         "cta": "통증 점수 기록"
       },
       "coachPrefill": "아직 통증 점수를 기록한 적이 없어요. 0–10 척도로 통증을 어떻게 기록해야 하고, 어느 정도가 의미 있는 변화인가요?"
     },
     "waist": {
       "title": "허리둘레",
-      "description": "센티미터로 잰 허리둘레로, 복부 지방의 지표예요. WHO 위험 증가 기준선은 성별에 따라 달라요(남성 94cm, 여성 80cm). 해석은 내 추이가 우선이에요.",
+      "description": "허리둘레(cm)로, 복부 지방을 보여 주는 지표예요.",
       "chartTitle": "허리둘레",
       "emptyState": {
         "title": "아직 허리둘레 측정값이 없어요",
-        "description": "가장 아래 갈비뼈와 골반뼈의 중간 지점에서, 숨을 편히 내쉰 끝에 허리를 재서 기록해 주세요.",
         "cta": "허리둘레 기록"
       },
       "coachPrefill": "아직 허리둘레를 기록한 적이 없어요. 허리둘레는 어떻게 정확히 재고, 그 숫자가 건강에 어떤 의미인가요?"
     },
     "waistToHeight": {
       "title": "허리-키 비율",
-      "description": "허리둘레를 키로 나눈 값으로, 인종에 관계없이 통하는 단일 지표예요. 0.5 미만(허리둘레가 키의 절반 아래)으로 유지하는 게 간단한 목표예요.",
+      "description": "허리둘레를 키로 나눈 값이에요.",
       "chartTitle": "허리-키 비율",
       "emptyState": {
         "title": "아직 허리-키 비율이 없어요",
-        "description": "허리-키 비율을 기록하면 추이가 여기에 표시돼요. 요령은 간단해요. 허리둘레를 키의 절반 아래로 유지하세요.",
         "cta": "허리-키 비율 기록"
       },
       "coachPrefill": "아직 허리-키 비율을 기록한 적이 없어요. 이 숫자가 왜 유용하고, 어떻게 0.5 미만으로 유지하나요?"
@@ -5323,8 +5212,6 @@
       "title": "하루 동안의 맥박",
       "hourlyNote": "이 날짜는 시간별 평균으로 보여줘요. 최근 며칠은 10분 단위까지 자세히 볼 수 있어요.",
       "empty": "이 날짜는 심박수 측정값이 적어서 아직 흐름을 보여줄 수 없어요.",
-      "coverageOne": "{hours}시간 동안 모은 측정값 1개를 기준으로 했어요.",
-      "coverageMany": "{hours}시간 동안 모은 측정값 {count, plural, other {#개를}} 기준으로 했어요.",
       "baseline": "안정 시",
       "today": "오늘",
       "previousDay": "이전 날짜",
@@ -5340,12 +5227,12 @@
     "intradayVital": {
       "spo2": {
         "title": "하루 동안의 SpO₂",
-        "empty": "이 날의 SpO₂ 측정값이 아직 부족해 흐름을 보여줄 수 없습니다.",
+        "empty": "이날은 SpO₂ 측정값이 너무 적어요.",
         "label": "SpO₂"
       },
       "hrv": {
         "title": "하루 동안의 HRV",
-        "empty": "이 날의 HRV 측정값이 아직 부족해 흐름을 보여줄 수 없습니다.",
+        "empty": "이날은 HRV 측정값이 너무 적어요.",
         "label": "HRV"
       }
     },
@@ -5402,8 +5289,7 @@
       "origin": {
         "estimate": "추정치",
         "device": "기기 값"
-      },
-      "deviceNoFactors": "이 값은 기기에서 계산된 그대로 들어와요. 개별 요인은 제공되지 않아요."
+      }
     },
     "deviceScores": {
       "title": "기기 점수",
@@ -5448,11 +5334,10 @@
     "navScreenTime": "스크린 타임",
     "screenTime": {
       "title": "스크린 타임",
-      "description": "하루 동안 휴대폰을 사용한 시간(분)입니다.",
+      "description": "하루 휴대폰 사용 시간(분)이에요.",
       "chartTitle": "일별 스크린 타임",
       "emptyState": {
-        "title": "아직 스크린 타임이 없습니다",
-        "description": "Android 동기화 앱에 사용 정보 접근 권한이 있으면 스크린 타임이 여기에 표시됩니다."
+        "title": "아직 스크린 타임이 없습니다"
       },
       "breakdown": {
         "title": "최근 7일",
@@ -5965,7 +5850,7 @@
         },
         "import": {
           "heading": "불러오기",
-          "description": "서버는 가져오기 후 파일을 삭제하며, 같은 파일을 두 번 가져와도 중복되지 않습니다.",
+          "description": "파일은 가져온 뒤 삭제돼요.",
           "charCount": "{used} / {max, plural, other {#자}}",
           "appleHealth": {
             "title": "Apple Health",
@@ -6370,7 +6255,7 @@
         "error": "저장하지 못했어요. 다시 시도해 주세요.",
         "toggleable": {
           "title": "기록할 항목",
-          "description": "끈 모듈은 내비게이션, 타일, 인사이트에서 빠지지만 데이터는 그대로 남아요."
+          "description": "데이터는 그대로 남아요."
         },
         "manageIn": "{section}에서 관리",
         "operatorDisabled": "서버 전체에서 꺼짐",
@@ -6423,7 +6308,6 @@
         "backfillError": "과거 데이터 채우기를 시작하지 못했어요.",
         "startDate": "시작일",
         "endDate": "종료일",
-        "storedDays": "날씨 {count, plural, other {#일치를}} 저장했어요.",
         "home": {
           "title": "기본 위치 목록",
           "description": "도시 단위의 대략적인 위치예요. 정밀한 이동 경로는 저장하지 않아요. 설정한 날짜부터, 위치 기간이 적용되지 않는 날에는 이곳의 날씨와 일조 시간을 가져와요.",
@@ -6466,10 +6350,8 @@
           "description": "Open-Meteo를 통해 CAMS 모델에서 가져온 내 위치의 일별 대기질, 꽃가루, 자외선 정보입니다.",
           "toggle": "대기질과 꽃가루 포함",
           "operatorDisabled": "이 서버에서는 대기질 기능이 꺼져 있습니다.",
-          "coverage": "대기질 데이터가 있는 날 {count, plural, other {#일}}",
           "pollenEuropeOnly": "꽃가루 데이터는 유럽만 제공됩니다.",
           "historyProgress": "대기질 과거 데이터 채우는 중: {total, plural, other {#일}} 중 {done}일",
-          "historyComplete": "출처가 제공하는 기록이 있는 이전 날짜 모두에 대기질이 채워졌습니다({total, plural, other {#일}}). 그보다 오래된 날짜는 비어 있습니다.",
           "attribution": "데이터 출처와 라이선스",
           "saveError": "설정을 저장하지 못했습니다.",
           "latest": "가장 최근 날짜 ({date})"
@@ -6502,9 +6384,6 @@
           "empty": "건강 점수에는 점수를 매길 건강 영역이 최소 하나 필요해요. 하나는 선택해 두세요. 점수가 어떤 영역을 바탕으로 하는지 알려 줘요."
         },
         "notice": {
-          "upgrade": {
-            "title": "무엇을 반영할지 직접 고를 수 있어요"
-          },
           "changed": {
             "title": "반영 항목을 바꿨어요",
             "paused": "비교 구간에서 변경 시점이 빠질 때까지 주간 변화는 멈춰 있어요."
@@ -6517,7 +6396,7 @@
           "dismiss": "확인",
           "dismissError": "저장하지 못했어요. 다시 시도해 주세요."
         },
-        "note": "꺼 둔 항목도 계속 기록되고 표시돼요.",
+        "note": "끈 항목도 계속 기록돼요.",
         "guideLink": "계산 방식"
       },
       "access": {
@@ -6588,7 +6467,7 @@
       "removeTitle": "프로필 사진을 삭제할까요?",
       "removeBody": "이미지가 서버에서 삭제되고 그 자리에 이니셜이 표시돼요. 다시 올리려면 원본 파일이 필요해요.",
       "removeConfirm": "사진 삭제",
-      "hint": "JPEG, PNG, WebP, 최대 2MB, 2048×2048픽셀.",
+      "hint": "JPEG, PNG, WebP, 최대 2MB",
       "uploaded": "프로필 사진을 업데이트했어요",
       "removed": "프로필 사진을 삭제했어요",
       "invalidType": "지원하지 않는 이미지 형식이에요. JPEG, PNG, WebP를 써 주세요.",
@@ -6735,7 +6614,7 @@
       "namedChains": {
         "title": "작업별 순서",
         "description": "작업마다 고유한 제공자 순서를 지정할 수 있으며, 기본값인 작업은 평소 규칙을 그대로 따릅니다.",
-        "empty": "아직 순서가 없습니다. 모든 작업이 대체 순서를 따릅니다.",
+        "empty": "아직 체인이 없어요.",
         "newChain": "새 순서",
         "newChainName": "순서 {n}",
         "nameLabel": "순서 이름",
@@ -6825,7 +6704,7 @@
       "testReasonUnreachable": "AI 제공자에 연결하지 못했어요.",
       "coachMemory": {
         "title": "코치가 기억하는 것",
-        "empty": "코치가 아직 기억하는 정보가 없어요. 대화하면서 알려준 목표, 질환, 선호처럼 오래 유지되는 내용을 기억하고, 여기서 언제든 지울 수 있어요.",
+        "empty": "아직 기억한 내용이 없어요.",
         "learnedPrefix": "{when} 학습",
         "categoryPreference": "선호",
         "categoryCondition": "질환",
@@ -6841,7 +6720,7 @@
         "forgetAllConfirmBody": "저장된 정보가 모두 지워져요. 다음 대화부터 코치는 처음부터 시작해요. 되돌릴 수 없어요.",
         "forgetAllConfirmAction": "전부 잊기",
         "cancel": "취소",
-        "summaryNote": "코치는 대화마다 짧은 요약을 이어서 유지하기도 해요. 요약은 항목별로 조절할 수 없고, 대화를 삭제하면 요약도 함께 지워져요.",
+        "summaryNote": "대화 요약은 대화와 함께 지워져요.",
         "loadError": "코치가 기억하는 것을 불러오지 못했어요.",
         "forgotToast": "정보를 잊었어요.",
         "forgotError": "그 정보를 잊지 못했어요. 다시 시도해 주세요.",
@@ -6852,7 +6731,7 @@
       "coachReminders": {
         "title": "내 알림",
         "description": "나중에 다시 알려 달라고 코치에게 부탁한 것들이에요.",
-        "empty": "아직 알림이 없어요. 코치에게 무언가를 알려 달라고 하면 여기에 나타나요.",
+        "empty": "아직 리마인더가 없어요.",
         "loadError": "알림을 불러오지 못했어요.",
         "dueHeading": "지금 알릴 것",
         "allHeading": "저장됨",
@@ -6902,7 +6781,7 @@
       "responseTimeoutInvalid": "10에서 600초 사이의 숫자를 입력해 주세요.",
       "autoRead": {
         "title": "AI로 문서 자동 읽기",
-        "subLabel": "문서마다 따로 누르지 않아도 설정한 AI 제공자가 문서를 읽고 색인해요.",
+        "subLabel": "새 문서는 묻지 않고 제공자에게 전달돼요.",
         "honesty": "켜 두면 올리는 문서마다 설정한 AI 제공자에게 전송되어 읽히고, 설명이 붙고, 검색용으로 색인돼요. 문서별 확인 절차는 없어요. 켜는 순간 과거 문서에도 적용돼요. 이미 올렸지만 아직 요약이 없는 문서도 켤 때마다 최대 200개까지 함께 전송돼요. 이 작업은 서버에서 이뤄지고 문서 내용은 이 기기를 떠나 그 제공자에게 전달돼요. 설정한 제공자가 구독 연결(API 키가 아니라 로그인한 AI 계정)이라면 그 제공자의 데이터 정책이 적용돼요. 구독 제공자는 내용을 모델 개선에 쓸 수 있고, 이를 보호하는 데이터 처리 계약도 없어요. 셀프 호스팅 로컬 모델이 읽은 문서는 서버 밖으로 나가지 않아요. 기본값은 꺼짐이고, 이 조건을 받아들일 때만 켜세요.",
         "confirm": "이해했어요, 켜기",
         "cancel": "취소",
@@ -6973,15 +6852,15 @@
         "levels": {
           "frugal": {
             "label": "절약",
-            "hint": "동기화 후 카드는 하루에 최대 한 번 새로 고쳐지고, 일일 브리핑은 짧아지며, 문서는 요청할 때만 읽어요."
+            "hint": "하루 한 번"
           },
           "standard": {
             "label": "표준",
-            "hint": "동기화 후 카드는 몇 시간마다 새로 고쳐지고, 일일 브리핑은 전체 형태예요."
+            "hint": "몇 시간마다"
           },
           "full": {
             "label": "전체",
-            "hint": "새 데이터가 들어오면 카드가 최대 한 시간마다 새로 고쳐져요. 이 설정이 생기기 전과 같아요."
+            "hint": "매시간"
           }
         },
         "limited": "서버 운영자가 제한했어요.",
@@ -7281,14 +7160,13 @@
     "noActiveTokens": "사용 중인 토큰이 없어요.",
     "tokenNeverUsed": "없음",
     "dangerZone": "모든 데이터 삭제",
-    "dangerZoneDescription": "건강 기록 전체와 모든 연동 연결을 지워요.",
+    "dangerZoneDescription": "모든 건강 데이터를 지워요. 계정은 남아요.",
     "dangerZoneConfirm": "모든 데이터를 삭제할까요?",
     "dangerZoneConfirmDescription": "기록에 있는 모든 것이 영구히 삭제돼요: 측정값, 약, 기분 기록, 검사 결과, 주기 기록, 문서, AI 대화, 모든 연동 연결과 여기서 파생된 데이터, 앞서 삭제한 데이터까지 전부요. 의사에게 준 공유 링크도 바로 작동을 멈춰요. 계정은 그대로 남고, 로그인에 쓰는 자격 증명과 언어·시간대·단위 같은 표시 설정도 유지돼요. 이 작업은 되돌릴 수 없어요.",
     "dangerZoneSuccess": "건강 기록을 삭제했어요. 계정과 로그인 정보는 그대로예요.",
     "dangerZoneDeleteFailed": "삭제하지 못했어요",
     "finalDelete": "영구 삭제",
     "deleteAccountCardTitle": "계정 전체 삭제",
-    "deleteAccountCardDescription": "패스키, 감사 로그, 세션까지 함께 계정을 삭제해요.",
     "deleteAccountCta": "계정 삭제",
     "deleteAccountConfirmTitle": "계정을 영구히 삭제할까요?",
     "deleteAccountConfirmTitleGrace": "계정을 삭제할까요?",
@@ -7312,7 +7190,7 @@
       "newerAvailable": "새 버전: {tag}",
       "support": {
         "title": "지원",
-        "description": "버그 신고용 요약이며, 이름, 이메일, 건강 수치는 포함되지 않습니다.",
+        "description": "이름과 값은 빠져요.",
         "copy": "지원 정보 복사",
         "copied": "복사됨",
         "copyFailed": "지원 정보를 만들 수 없습니다."
@@ -7407,7 +7285,6 @@
       "labelPlaceholder": "예: 김 선생님, 건강검진",
       "range": "공유할 기록 기간(일)",
       "expiry": "만료까지(일)",
-      "expiryHint": "최대 {max, plural, other {#일이에요}}.",
       "expiryInvalid": "만료 기간은 1일에서 {max, plural, other {#일}} 사이여야 해요.",
       "create": "링크 만들기",
       "tokenCreated": "공유 링크를 만들었어요",
@@ -7433,7 +7310,7 @@
       "attachTitle": "문서 첨부",
       "attachButton": "문서 선택",
       "attachCount": "{max}개 중 {count}개 선택됨",
-      "attachFrozen": "링크를 만들면 문서 구성이 고정돼요. 나중에 문서를 추가하거나 뺄 수 없어요.",
+      "attachFrozen": "나중에 바꿀 수 없어요.",
       "attachRemove": "제거: {title}",
       "exifNote": "공유할 때 JPEG, PNG, WebP 이미지에서는 카메라 메타데이터(EXIF/GPS)를 제거해요. PDF, TIFF, HEIC, Office 파일은 그대로 전달돼요.",
       "documentCount": "첨부한 문서: {count}개",
@@ -7448,7 +7325,7 @@
       "scopeInsuranceExcluded": "보험 정보는 링크로 공유되지 않아요.",
       "statusNeedsReselect": "내용 다시 선택",
       "reselectAction": "새 링크 만들기",
-      "createDetail": "토큰은 만들 때 한 번만 보여줘요. 그때 저장해 두세요. 복구할 수 없어요.",
+      "createDetail": "토큰은 한 번만 표시돼요.",
       "revokedToast": "링크를 해지했어요.",
       "revokeFailed": "링크를 해지하지 못했어요."
     },
@@ -7664,15 +7541,15 @@
     "privacy": {
       "encryption": {
         "title": "저장 시 암호화",
-        "summary": "민감한 데이터는 기록 유형 {models, plural, other {#종의}} 필드 {columns, plural, other {#개에}} 걸쳐 {algorithm} 방식으로 저장 시 암호화돼요.",
+        "summary": "{algorithm}, 필드 {columns, plural, other {#개}}",
         "statement": "민감한 데이터는 AES-256-GCM으로 저장 시 암호화돼요."
       },
       "stored": {
         "title": "저장되는 항목",
-        "measurements": "측정값: 체중, 혈압, 맥박과 직접 또는 기기로 기록한 모든 값",
+        "measurements": "측정값",
         "integrations": "연동 토큰 (암호화됨)",
-        "security": "계정·보안 활동 (세션, 로그인 기록)",
-        "profile": "프로필, 병력, 건강 기록 정보",
+        "security": "계정·보안 활동",
+        "profile": "프로필과 병력",
         "modules": "모듈별 기록: {list}"
       },
       "workoutRoutes": {
@@ -7739,7 +7616,7 @@
     },
     "mcp": {
       "enableTitle": "원격 MCP 엔드포인트",
-      "enableDescription": "MCP를 지원하는 어시스턴트(Claude.ai, ChatGPT)가 범위가 제한된 토큰으로 건강 데이터를 읽게 해요.",
+      "enableDescription": "어시스턴트가 토큰으로 데이터를 읽어요.",
       "endpointLabel": "커넥터 URL",
       "tokensTitle": "커넥터 토큰",
       "writeScopeToggleLabel": "기록 허용 (health:write)",
@@ -7832,7 +7709,6 @@
       "error": "설정을 저장하지 못했어요.",
       "guideLink": "두 가지 구간"
     },
-    "dangerZoneDetail": "계정과 로그인에 쓰는 인증 정보는 그대로 남아요.",
     "deleteAccountCardDetail": "되돌릴 수 없어요.",
     "passkeyStepUpRequired": "보안을 위해 패스키를 삭제하기 전에 다시 로그인해 주세요.",
     "setup": {
@@ -8058,7 +7934,7 @@
     },
     "timezoneUseDevice": "이 기기의 시간대 사용 ({zone})",
     "dangerZoneConfirmDescriptionGrace": "기록에 있는 모든 것이 삭제돼요: 측정값, 약, 기분 기록, 검사 결과, 주기 기록, 문서, AI 대화, 모든 연동 연결과 여기서 파생된 데이터, 앞서 삭제한 데이터까지 전부요. 의사에게 준 공유 링크도 바로 작동을 멈춰요. 계정은 그대로 남고, 로그인에 쓰는 자격 증명과 언어·시간대·단위 같은 표시 설정도 유지돼요. 기록의 사본은 {days, plural, other {#일}} 동안 보관되므로, 그때까지는 이 서버의 관리자가 복원할 수 있어요. 그 후에는 삭제가 최종적으로 확정돼요.",
-    "deleteAccountCardDetailGrace": "계정은 바로 잠기고 {days, plural, other {#일}} 뒤에 완전히 지워져요. 그때까지는 이 서버의 관리자가 삭제를 취소할 수 있어요.",
+    "deleteAccountCardDetailGrace": "바로 잠기고 {days, plural, other {#일}} 후 삭제돼요.",
     "deleteAccountConfirmDescriptionGrace": "바로 로그아웃되고 계정이 잠겨요. {days, plural, other {#일}} 뒤에는 모든 건강 데이터, 패스키, 세션, 감사 기록과 함께 완전히 지워져요. 그때까지는 이 서버의 관리자가 삭제를 취소할 수 있어요. 이 서버 백업에 남은 사본은 보관 기간이 지나면 사라져요.",
     "deleteAccountScheduled": "계정이 잠겼고 {date}에 완전히 지워져요. 로그아웃하는 중이에요.",
     "dangerZoneSuccessGrace": "건강 기록이 삭제됐어요. {date}까지는 이 서버의 관리자가 복원할 수 있어요.",
@@ -8272,8 +8148,7 @@
     },
     "aiServerKey": {
       "title": "AI 서버 키",
-      "description": "자기 키를 설정하지 않은 계정을 위한 운영자 키예요.",
-      "baseUrlHint": "기본 URL이 API를 결정합니다. https://api.anthropic.com/v1 같은 Anthropic 주소는 인식되며, 그 밖의 호스트는 OpenAI 호환 API로 호출됩니다.",
+      "baseUrlHint": "Anthropic URL은 Anthropic API를, 다른 호스트는 OpenAI 호환 API를 씁니다.",
       "keyLabel": "API 키",
       "keyPlaceholder": "sk-...",
       "keyPlaceholderSet": "저장됨 ({preview}): 바꾸려면 새 키를 입력하세요",
@@ -8295,7 +8170,7 @@
       "title": "인사이트 품질",
       "loading": "피드백 요약 불러오는 중…",
       "loadError": "인사이트 품질 요약을 불러오지 못했어요. 페이지를 새로고침해 보세요.",
-      "empty": "아직 피드백이 없어요. 집계는 매일 04:00에 돌아요. 사용자가 추천을 평가하기 시작하면 도움됨 비율 구간이 여기에 나타나요.",
+      "empty": "아직 피드백이 없습니다.",
       "windowLabel": "최근 {days, plural, other {#일}}",
       "generatedAtLabel": "생성 시각",
       "colSeverity": "심각도",
@@ -8310,7 +8185,7 @@
       "title": "코치 피드백",
       "loading": "코치 피드백 요약 불러오는 중…",
       "loadError": "코치 피드백 요약을 불러오지 못했어요. 페이지를 새로고침해 보세요.",
-      "empty": "아직 코치 피드백이 없어요. 집계는 매일 04:00에 돌아요. 사용자가 코치 답변을 평가하면 도움됨 비율 구간이 여기에 나타나요.",
+      "empty": "아직 피드백이 없습니다.",
       "windowLabel": "최근 {days, plural, other {#일}}",
       "generatedAtLabel": "생성 시각",
       "colPromptVersion": "프롬프트 버전",
@@ -8336,7 +8211,6 @@
     "defaultUserTimezoneDescription": "브라우저에서 시간대를 감지하지 못한 새 계정에 쓰이고, 기존 계정은 그대로예요.",
     "defaultUserTimezoneFallback": "Europe/Berlin (기본값)",
     "servicesGlobal": "채널과 API",
-    "servicesGlobalDescription": "끈 서비스는 어떤 사용자도 쓸 수 없어요.",
     "integrationWebPush": "웹 푸시",
     "offlineGeoLabel": "위치 데이터",
     "offlineGeoEnabled": "오프라인 (GeoLite2)",
@@ -8385,7 +8259,7 @@
     "monitoringTestFailed": "모니터링 테스트에 실패했어요",
     "assistant": {
       "title": "어시스턴트",
-      "description": "각 스위치는 해당 AI 작업을 멈추고 그 텍스트를 숨기며, 데이터와 점수는 계속 표시됩니다.",
+      "description": "AI 작업을 멈춥니다. 데이터는 계속 보입니다.",
       "master": {
         "title": "어시스턴트 사용",
         "description": "모든 AI 기능의 기본 스위치입니다. 끄면 어떤 데이터도 모델로 전송되지 않으며 아래의 모든 스위치가 꺼집니다."
@@ -8707,7 +8581,6 @@
         "emptyDescription": "아직 현재 필터에 맞는 이벤트가 없어요. 트래픽을 발생시킨 뒤 새로고침해 주세요.",
         "refresh": "새로고침",
         "eventDetails": "이벤트 상세",
-        "processDetail": "버퍼는 휘발성이고 최대 500개까지만 담아요.",
         "cardTitle": "최근 이벤트",
         "filterErrorId": "오류 ID"
       },
@@ -8748,7 +8621,7 @@
         "uploadTitle": "백업 업로드",
         "uploadDescription": "계정 사본을 확인하고 이 서버의 사본 옆에 저장해요.",
         "uploadButton": "파일 업로드",
-        "uploadHelp": "HealthLog 백업 파일(.json 또는 .json.gz)이에요. 업로드 전에 압축되며, 압축된 크기는 최대 512 MB까지 가능해요.",
+        "uploadHelp": ".json 또는 .json.gz, 최대 512MB",
         "uploadSuccess": "백업을 업로드했어요 (기록 {count, plural, other {#개}})",
         "uploadFailed": "업로드하지 못했어요",
         "restore": "복원",
@@ -8895,7 +8768,6 @@
           "failedDescription": "{when}: {reason}",
           "disabled": "데이터베이스 덤프가 꺼져 있습니다(DB_BACKUP_ENABLED=false). 다른 방법으로 데이터베이스를 백업하세요.",
           "noDirectoryOffhost": "이 서버는 {dir}에 쓸 수 없어 덤프가 외부 저장소로만 가고 여기에는 보관되지 않습니다. 백업 볼륨을 마운트하세요.",
-          "noDirectory": "이 서버는 {dir}에 쓸 수 없고 외부 저장소도 설정되지 않아 데이터베이스 덤프를 만들 수 없습니다. 백업 볼륨을 마운트하세요.",
           "retentionLocal": "삭제된 계정은 덤프가 만료될 때까지 덤프에 남습니다. 이 서버에는 최신 야간 덤프 {nights}개가 보관되고, 마지막 업데이트 전에 만든 덤프는 다음 업데이트까지 남습니다.",
           "retentionOffhost": "버킷의 수명 주기 규칙이 외부 사본을 {days, plural, other {#일}} 후에 삭제합니다.",
           "retentionOffhostMissing": "버킷의 어떤 수명 주기 규칙도 database/를 다루지 않아 그곳의 덤프와 그 안의 삭제된 계정이 절대 삭제되지 않습니다. 이 접두사에 대한 규칙을 추가하세요.",
@@ -8969,7 +8841,6 @@
         "rotateEnqueued": "교체를 시작했어요.",
         "rotateFailed": "교체를 시작하지 못했어요.",
         "stepUpNeeded": "2단계 인증을 다시 확인해야 해요. 2단계 인증을 확인하거나, 등록한 수단이 없으면 명령줄 도구를 써 주세요.",
-        "cliNote": "이 버튼을 쓰려면 2단계 인증이 필요해요. 등록하지 않았다면 이 버전의 소스 코드 체크아웃에서 scripts/rotate-encryption-key.ts를 실행해 주세요. 절차는 docs/ops/encryption-key-rotation.md에 있어요.",
         "columnsTitle": "열별 적용 범위",
         "colColumn": "열",
         "colTotal": "전체",
@@ -8982,7 +8853,7 @@
           "failed": "실패"
         },
         "backupsTitle": "백업에 아직 필요한 키",
-        "backupsDescription": "아래 백업 중 하나라도 표시하는 동안 폐기한 키는 계속 필요합니다.",
+        "backupsDescription": "백업에 표시되는 동안 폐기한 키를 보관하세요.",
         "backupsStoredLine": "키 {key}: 저장된 복사본 {count, plural, other {#개}}, 가장 오래된 것은 {when}",
         "backupsUnrecordedLine": "저장된 복사본 {count, plural, other {#개는}} 백업이 키를 기록하기 전에 작성되었습니다(가장 오래된 것은 {when}). 당시 존재하던 어떤 키든 필요할 수 있으니, 교체되거나 삭제될 때까지 이전 키를 모두 유지하세요.",
         "backupsOffhostLine": "키 {key}: 이 키가 필요한 마지막 외부 복사본이 {when}에 버킷에 저장되었습니다. {until}까지 필요합니다",
@@ -9088,14 +8959,13 @@
     "ipCopied": "IP 주소를 복사했어요",
     "copyFailed": "복사하지 못했어요.",
     "documentMaxFile": "문서 업로드 제한",
-    "documentMaxFileDescription": "문서 보관함의 파일당 크기 제한이에요 (1–100 MB).",
+    "documentMaxFileDescription": "1–100MB",
     "documentQuota": "문서 저장 용량",
-    "documentQuotaDescription": "계정당 기본 문서 저장 용량이에요 (0.1–1024 GB).",
+    "documentQuotaDescription": "0.1–1024GB",
     "userDocumentQuota": "문서 용량 개별 설정",
     "userDocumentQuotaDefault": "기본값",
     "centralCodex": {
       "title": "공용 AI 연결",
-      "description": "로그인한 ChatGPT 계정 하나를 연결하면, 이 서버의 사용자가 원할 때 AI 기능에 쓸 수 있어요.",
       "honesty": "API 키가 아니라 로그인된 AI 계정 하나를 함께 쓰는 방식이에요. 사용을 선택한 모든 사용자가 이 계정으로 요청을 보내므로 시간·주간 한도를 다 같이 나눠 쓰고, 같은 한도를 코치도 이미 쓰고 있어요. 구독형 제공자는 내용을 모델 개선에 쓸 수 있고 데이터 처리 계약도 적용되지 않아서, 기본값으로 쓰지 않고 문서 읽기에서는 학습하지 않는 제공자보다 뒤에 둬요. 이렇게 공유해도 괜찮은 계정만 연결해 주세요.",
       "statusConnected": "연결됨",
       "statusDisconnected": "연결 안 됨",
@@ -9113,7 +8983,7 @@
     "failingJobs": {
       "title": "백그라운드 작업",
       "description": "재시도를 다 쓰고 포기했거나, 실행에서 시도한 모든 계정이 실패한 큐예요.",
-      "none": "최근 {hours, plural, other {#시간}} 동안 실패한 작업이 없어요.",
+      "none": "{hours}시간 동안 실패 없음.",
       "unavailable": "읽을 작업 큐가 없어요. 이 배포본은 백그라운드 워커 없이 돌고 있어요.",
       "countOne": "실패 {count}건",
       "countFew": "실패 {count}건",
@@ -9139,7 +9009,7 @@
       "typeCodex": "ChatGPT 로그인 (개인)",
       "typeLocal": "로컬 모델 (개인)",
       "typeGateway": "OpenAI 호환 게이트웨이 (개인)",
-      "spendToday": "오늘(각 계정의 현지 날짜 기준): 토큰 {total, plural, other {#개}}, 그중 {operator}개는 운영자 키에서 사용되었습니다(사용량이 있는 계정: {accounts}개).",
+      "spendToday": "오늘: 토큰 {total, plural, other {#개}}, 그중 운영자 키 {operator}",
       "statusPaused": "일시 중지됨",
       "pausedHint": "반복된 오류로 사용자 {count, plural, other {#명에}} 대해 {at}까지 일시 중지되었습니다. 그 후 자동으로 다시 시도합니다.",
       "modelNotServed": "엔드포인트가 더 이상 {model} 모델을 제공하지 않습니다. AI 설정에서 제공되는 모델을 선택하세요.",
@@ -9164,7 +9034,7 @@
     "userColumn": "사용자",
     "supportReport": {
       "title": "지원 보고서",
-      "description": "버그 신고용 이 인스턴스의 요약이며, 이메일, ID, 수치는 포함되지 않습니다.",
+      "description": "이름과 값은 빠집니다.",
       "body": "계정은 “Account 1”, “Account 2”처럼 표시됩니다. 공유하기 전에 보고서를 확인하세요.",
       "copy": "복사",
       "copied": "복사됨",
@@ -9178,12 +9048,12 @@
       "defaultLabel": "기본 단계",
       "defaultAboveCeiling": "기본 단계는 최고 단계보다 높을 수 없어요.",
       "gapLabel": "동기화 후 카드 새로 고침 간격(시간, 표준 단계)",
-      "gapHint": "1에서 48 사이의 정수 시간이에요. 비워 두면 AI_SYNC_REGEN_GAP_HOURS를, 없으면 6을 사용해요. 현재 적용 값: {hours}시간."
+      "gapHint": "1–48시간, 비우면 {hours}시간"
     },
     "recoveryKit": {
       "title": "복구 키트",
       "description": "이 서버를 복원하는 데 필요한 모든 키를 ID와 지문으로 보여 줍니다.",
-      "intro": "아래 각 키의 사본을 이 서버 밖, 예를 들어 비밀번호 관리자에 보관하세요. 키가 없으면 데이터베이스 덤프도 백업 사본도 다시 읽을 수 없으며, 필요한 키가 없으면 HealthLog는 시작하지 않습니다.",
+      "intro": "각 키의 사본을 이 서버 밖에 보관하세요.",
       "loading": "복구 키트를 불러오는 중…",
       "loadError": "복구 키트를 불러오지 못했습니다.",
       "badgeDue": "해야 함",
@@ -9219,25 +9089,12 @@
       },
       "notConfiguredHint": "아직 이 키가 필요한 백업이 있지만 이 서버에는 키가 없습니다. 다른 곳에 보관한 사본만 그 백업을 읽을 수 있습니다. 그 사본을 확보한 뒤 키트를 확인하세요.",
       "unreadableHint": "변수는 설정되어 있지만 유효한 키가 들어 있지 않습니다. 외부 보관 사본에 의존하기 전에 고치세요.",
-      "whereTitle": "키가 설정된 위치",
-      "platform": {
-        "composeLabel": "Compose",
-        "composeWhere": "키는 docker-compose.yml 옆 .env 파일에 있습니다: ENCRYPTION_KEY 또는 ENCRYPTION_KEYS, API_TOKEN_HMAC_KEY, 그리고 외부 보관 사본을 쓰는 경우 BACKUP_ENCRYPTION_KEY.",
-        "truenasLabel": "TrueNAS",
-        "truenasWhere": "Apps에서 HealthLog를 선택하고 Edit을 누르세요. 키는 HealthLog Configuration 아래에 있습니다. YAML로 설치한 앱이라면 환경 설정의 ENCRYPTION_KEY, API_TOKEN_HMAC_KEY, BACKUP_ENCRYPTION_KEY입니다.",
-        "coolifyLabel": "Coolify",
-        "coolifyWhere": "Coolify에서 애플리케이션을 열고 Environment Variables에서 ENCRYPTION_KEY, API_TOKEN_HMAC_KEY, BACKUP_ENCRYPTION_KEY를 복사하세요.",
-        "unraidLabel": "Unraid",
-        "unraidWhere": "Docker 탭에서 HealthLog 컨테이너를 편집하고 템플릿에서, 또는 Compose Manager 스택의 .env에서 ENCRYPTION_KEY, API_TOKEN_HMAC_KEY, BACKUP_ENCRYPTION_KEY를 복사하세요.",
-        "portainerLabel": "Portainer",
-        "portainerWhere": "Portainer에서 HealthLog 스택을 열고 환경 변수에서 ENCRYPTION_KEY, API_TOKEN_HMAC_KEY, BACKUP_ENCRYPTION_KEY를 복사하세요."
-      },
       "restoreLink": "재해 복구 가이드",
       "checkLabel": "내 사본 확인",
       "checkKeyLabel": "확인할 키",
       "checkValueLabel": "내가 보관한 키 사본",
       "checkButton": "확인",
-      "checkNote": "붙여넣은 키는 이 서버의 키와 비교한 뒤 버립니다. 저장하거나 기록하지 않습니다.",
+      "checkNote": "저장되지 않습니다.",
       "checkInsecureNote": "이 페이지는 https://로 제공되지 않으므로 붙여넣은 키가 비밀번호와 마찬가지로 암호화되지 않은 채 네트워크를 지나갑니다. 비교한 뒤 버리며 저장하거나 기록하지 않습니다.",
       "checkMatches": "사본이 이 키와 일치합니다.",
       "checkNoMatch": "사본이 이 키와 일치하지 않습니다. 전체 값을 복사했는지 확인하세요.",
@@ -9430,9 +9287,9 @@
         "noDevice": "아직 릴레이를 쓰는 기기가 없으니, 먼저 iPhone의 HealthLog 앱에서 릴레이를 켜세요.",
         "line": "{device}: 릴레이 응답 {answer}, 전달 {delivery}",
         "unsigned": "서명된 응답 없음 (연결 불가 또는 검증 실패)",
-        "delivered": "{device}: 릴레이에 전달됨 {delivered}, {opened}",
-        "opened": "기기에서 열림 {time}",
-        "notOpened": "기기에서 아직 열리지 않음",
+        "delivered": "{device}: 전달됨 {delivered}, {opened}",
+        "opened": "열림 {time}",
+        "notOpened": "아직 열리지 않음",
         "pending": "{device}: 전달 {delivery}"
       },
       "rotate": {
@@ -9505,7 +9362,7 @@
     "serverSetup": {
       "notice": {
         "title": "이 서버 설정하기",
-        "body": "가입, 알림, AI, 개인정보에 관한 짧은 다섯 단계이며, 어느 단계든 건너뛰거나 나중에 바꿀 수 있습니다.",
+        "body": "다섯 단계이며 모두 건너뛸 수 있습니다.",
         "open": "설정 시작",
         "dismiss": "나중에"
       }
@@ -10111,7 +9968,7 @@
     "edit": {
       "title": "목표 범위 편집: {metric}",
       "description": "차트·인사이트·진료용 리포트에 쓰이는 목표 범위를 조정해요. 값 단위는 {unit}.",
-      "derivedHint": "이 카드는 다른 지표에서 계산돼요. 기준이 되는 목표(예: 혈압이나 체중)를 편집해 주세요.",
+      "derivedHint": "다른 목표에서 계산돼요.",
       "minLabel": "최소",
       "maxLabel": "최대",
       "systolicMin": "수축기 최소",
@@ -10133,10 +9990,6 @@
     "currentValue": "현재: {value} {unit}",
     "targetRangeValue": "목표: {min}–{max} {unit}",
     "sourceLabel": "출처 {source}",
-    "sourceNames": {
-      "moodEntries": "기분 기록",
-      "sevenDays": "7일"
-    },
     "inTarget": "목표 범위 안",
     "aboveTarget": "목표보다 {delta} {unit} 높음",
     "belowTarget": "목표보다 {delta} {unit} 낮음",
@@ -10404,7 +10257,6 @@
         "title": "내 주기와 내 몸",
         "restingHeartRate": "황체기의 안정 시 심박수가 난포기보다 약 {delta} {dir}.",
         "heartRateVariability": "황체기의 심박변이도가 난포기보다 약 {delta} {dir}.",
-        "generic": "황체기의 {metric} 값이 난포기보다 약 {delta} {dir}.",
         "dirHigher": "높아요",
         "dirLower": "낮아요",
         "empty": "아직 주기와 측정값이 부족해서 단계별 패턴을 보여줄 수 없어요. 계속 기록하면 기록이 쌓이면서 채워져요."
@@ -10589,7 +10441,7 @@
       "symptoms": "증상",
       "temperature": "기초 체온",
       "temperatureDisturbed": "측정값을 방해받음으로 표시",
-      "temperatureDisturbedHint": "발열, 아픈 날, 음주, 늦은 측정은 체온 평가에서 제외돼요.",
+      "temperatureDisturbedHint": "평가에서 제외돼요.",
       "ovulationTest": "배란 테스트",
       "mucus": "자궁경부 점액",
       "cervix": "자궁경부",
@@ -10619,7 +10471,6 @@
       "intimacySection": "성관계 및 피임",
       "testsSection": "검사",
       "phaseDayHeader": "{day}일째, {phase}",
-      "bbtHint": "아침에 일어나기 전, 가장 먼저 재 주세요.",
       "titleForDate": "{date} 기록",
       "deleteBodyCycleStart": "이 날은 주기가 시작되는 날이에요. 삭제하면 생리 시작도 함께 사라져서 이전 주기가 그대로 이어져요. 여기 기록한 생리량, 체온, 증상, 메모도 모두 사라지고요. 되돌릴 방법은 없어요."
     },
@@ -10682,14 +10533,6 @@
       "ovulationConfirmed": "확인된 배란"
     },
     "fieldInfo": {
-      "bbt": "아침에 일어나기 전 가장 먼저 재는 안정 시 체온이에요. 배란 후에는 약 0.2~0.3°C 올라가요.",
-      "bbtLabel": "기초 체온이 뭔가요?",
-      "mucus": "질 분비물은 주기에 따라 달라져요. 건조하거나 끈적한 상태에서 크림 같은 상태로, 가장 가임력이 높은 날 무렵에는 물 같고 달걀흰자 같은 상태로 바뀌어요.",
-      "mucusLabel": "자궁경부 점액이 뭔가요?",
-      "ovulationTest": "LH 급상승을 잡아내는 가정용 소변 검사예요. LH는 배란 약 24~36h 전에 치솟는 호르몬이고, 양성이면 가장 가임력이 높은 시기라는 뜻이에요.",
-      "ovulationTestLabel": "배란 테스트가 뭔가요?",
-      "spotting": "생리 기간이 아닐 때 나오는 소량 출혈이에요.",
-      "spottingLabel": "생리 사이 출혈이 뭔가요?",
       "pregnancyTest": "가정용 임신(hCG) 테스트 결과예요.",
       "pregnancyTestLabel": "임신 테스트가 뭔가요?",
       "progesteroneTest": "배란이 일어났는지 확인하는 검사예요. 배란 후에 프로게스테론이 올라가요.",
@@ -10710,7 +10553,7 @@
     "feed": {
       "title": "캘린더 구독",
       "description": "다음 생리 예정일을 지금 쓰는 캘린더 앱에 종일 일정으로 보여줘요.",
-      "disclosure": "캘린더 제공업체(Google, iCloud, Outlook)는 이 날짜를 자사 서버에 저장해요. 나중에 구독을 꺼도 이미 가져간 사본은 지워지지 않아요.",
+      "disclosure": "캘린더 제공자가 사본을 보관해요.",
       "turnOn": "구독 켜기",
       "error": "캘린더 구독을 변경하지 못했어요. 다시 시도해 주세요.",
       "linkHidden": "{prefix}(으)로 시작하는 링크가 활성 상태예요. 링크는 만들 때 한 번만 보여요. 새 링크가 필요하면 다시 발급하세요.",
@@ -11105,20 +10948,19 @@
         "namePlaceholder": "예: LDL 콜레스테롤",
         "unit": "단위",
         "unitPlaceholder": "예: mg/dL",
-        "unitLockedHint": "이 마커에 기록된 값이 있으면 단위는 그대로 유지돼요. 그렇지 않으면 저장된 값이 변환되지 않은 채 새 단위로 표시돼요.",
+        "unitLockedHint": "값이 생기면 단위는 고정돼요.",
         "unitStampTitle": "이 마커의 단위를 {unit}(으)로 정할까요?",
         "unitStampBody": "{count, plural, other {이미 저장된 값 #개도 그대로 이 단위를 갖게 돼요}}. 되돌릴 수 없으니 단위가 맞는지 확인하세요.",
         "unitStampConfirm": "단위 설정",
         "panel": "패널",
         "panelPlaceholder": "예: 지질",
-        "panelHint": "제안에서 고르거나 직접 입력하세요. 카탈로그 패널은 모든 언어에서 인식돼요.",
         "lowerBound": "참고 하한",
         "upperBound": "참고 상한",
         "lowerPlaceholder": "하한값",
         "upperPlaceholder": "상한값",
         "context": "설명",
         "contextPlaceholder": "이 마커에 대한 메모 (선택)",
-        "rangeHint": "하한과 상한 중 하나는 비워도 돼요. 한쪽만 있는 범위가 돼요 (예: LDL < 116).",
+        "rangeHint": "한쪽은 비워 둬도 돼요.",
         "requiredError": "이름과 단위는 필수예요.",
         "rangeOrderError": "하한은 상한보다 클 수 없어요.",
         "save": "바이오마커 저장",
@@ -11354,7 +11196,7 @@
       "taken": "{alias}은(는) 이미 다른 바이오마커에 연결돼 있어요.",
       "saveError": "이름을 저장하지 못했어요. 다시 시도해 주세요.",
       "remove": "{alias} 삭제",
-      "empty": "다른 검사기관이 {name}에 쓰는 이름을 추가하면 그 결과지도 여기로 모여요.",
+      "empty": "아직 다른 이름이 없어요.",
       "placeholder": "예: ALP",
       "addLabel": "이 바이오마커의 다른 이름",
       "add": "추가",
@@ -11403,8 +11245,8 @@
     "trend": {
       "title": "추세",
       "slope": {
-        "rising": "{since} 이후 {n, plural, other {#개}} 값에서 1년에 약 {amount} {unit}씩 오르고 있습니다.",
-        "falling": "{since} 이후 {n, plural, other {#개}} 값에서 1년에 약 {amount} {unit}씩 내려가고 있습니다.",
+        "rising": "연간 +{amount} {unit}",
+        "falling": "연간 −{amount} {unit}",
         "flat": "{since} 이후 {n, plural, other {#개}} 값에서 변화가 없습니다."
       },
       "projection": {
@@ -11413,13 +11255,11 @@
           "low": "이 직선이 그대로 이어진다면 {date}쯤 참고 범위의 하한에 닿습니다. 이는 연장선일 뿐 예측이 아닙니다."
         },
         "beyond_horizon": "이 속도라면 {years, plural, other {#년}} 넘게 참고 범위 안에 머뭅니다. 측정값이 다루는 기간입니다.",
-        "beyond_horizon_capped": "이 속도라면 {years, plural, other {#년}} 넘게 참고 범위 안에 머뭅니다. 연장선이 내다보는 최대 기간입니다.",
         "no_exit": "직선이 참고 범위의 경계에서 멀어지고 있습니다.",
         "already_outside": "직선이 이미 참고 범위 밖에 있습니다.",
         "no_clear_trend": "이 값들에서는 변화가 '변화 없음'과 뚜렷이 구별되지 않아 연장선을 그리지 않습니다.",
         "stale": "가장 최근 값은 {date}로 1년이 넘었습니다. 직선은 그 시점 기준으로 표시하며 예측은 하지 않습니다."
-      },
-      "interval": "연간 변화의 95% 구간: {lo}~{hi} {unit}."
+      }
     },
     "unit": {
       "none": "단위 없음"
@@ -11446,92 +11286,70 @@
   },
   "modules": {
     "cycle": {
-      "label": "생리 주기",
-      "description": "생리, 주기 단계, 예측을 기록해요."
+      "label": "생리 주기"
     },
     "mood": {
-      "label": "기분",
-      "description": "매일 기분과 태그를 기록해요."
+      "label": "기분"
     },
     "sleep": {
-      "label": "수면",
-      "description": "수면 시간, 수면 단계, 타임라인."
+      "label": "수면"
     },
     "glucose": {
-      "label": "혈당",
-      "description": "혈당 측정값과 추이."
+      "label": "혈당"
     },
     "workouts": {
-      "label": "운동",
-      "description": "운동 세션과 활동."
+      "label": "운동"
     },
     "recovery": {
-      "label": "회복",
-      "description": "기기에서 가져온 회복·부하 지표."
+      "label": "회복"
     },
     "labs": {
-      "label": "검사 결과",
-      "description": "검사 결과를 기록하고 이력을 관리해요."
+      "label": "검사 결과"
     },
     "achievements": {
-      "label": "업적",
-      "description": "루틴에 따라 받는 배지와 연속 기록."
+      "label": "업적"
     },
     "coach": {
-      "label": "코치",
-      "description": "내 데이터를 근거로 하는 AI 대화."
+      "label": "코치"
     },
     "insights": {
-      "label": "AI 분석",
-      "description": "모델이 쓴 브리핑, 상태 메모, 운동 메모이며 데이터와 점수는 포함되지 않습니다."
+      "label": "AI 분석"
     },
     "doctorReport": {
-      "label": "진료용 리포트",
-      "description": "병원에 낼 PDF·FHIR 내보내기."
+      "label": "진료용 리포트"
     },
     "medications": {
-      "label": "복약",
-      "description": "일정, 복용, 복약 순응도."
+      "label": "복약"
     },
     "illness": {
-      "label": "아픈 날",
-      "description": "아픈 날과 질환 경과를 매일의 증상 타임라인으로 기록해요."
+      "label": "아픈 날"
     },
     "mcp": {
-      "label": "외부 어시스턴트 접근 (MCP)",
-      "description": "범위가 제한된 토큰으로 MCP를 지원하는 어시스턴트에 읽기 권한을 줘요."
+      "label": "외부 어시스턴트 접근 (MCP)"
     },
     "environment": {
-      "label": "환경",
-      "description": "내 위치의 매일 날씨와 일조를 기분·수면·활력 징후와 나란히 보여줘요."
+      "label": "환경"
     },
     "inboundDocuments": {
-      "label": "문서",
-      "description": "진료 의뢰서, 소견서, 스캔본을 암호화된 한 곳에서 검색해요."
+      "label": "문서"
     },
     "mentalHealth": {
-      "label": "정신 건강",
-      "description": "기분 기록과 함께 쓰는 선택형 선별검사 4종."
+      "label": "정신 건강"
     },
     "nutrients": {
-      "label": "영양소 섭취",
-      "description": "Apple Health나 식단 기록 앱의 하루 영양소 합계: 수분, 에너지, 다량영양소, 비타민, 미네랄."
+      "label": "영양소 섭취"
     },
     "vaccinations": {
-      "label": "예방접종",
-      "description": "예방접종 기록을 구조화해서: 용량, 차수, 다음 추가 접종."
+      "label": "예방접종"
     },
     "timeline": {
-      "label": "타임라인",
-      "description": "몇 년을 한눈에: 수치 옆에 질환, 약, 진료가 놓이고, 내 삶의 사건도 함께 보여요."
+      "label": "타임라인"
     },
     "seizures": {
-      "label": "발작 일지",
-      "description": "발작을 유형, 지속 시간, 응급약과 함께 기록하고, 군집 발작과 발작 없는 날을 확인하고, 진료용 리포트에 발작 항목을 추가해요."
+      "label": "발작 일지"
     },
     "imaging": {
-      "label": "영상 검사",
-      "description": "MRI, CT, 엑스레이, 초음파 검사와 판독지, 영상을 함께 보관해요."
+      "label": "영상 검사"
     }
   },
   "moduleOff": {
@@ -11560,7 +11378,6 @@
     "form": {
       "date": "날짜",
       "catalogLabel": "백신",
-      "identityHint": "목록에서 고르거나 아래에 직접 입력해 주세요. 둘 중 하나면 충분해요.",
       "catalogNone": "백신 선택",
       "catalogSearch": "백신 검색",
       "catalogNoMatch": "목록에 없는 백신이에요",
@@ -11752,9 +11569,7 @@
       "parent": "상위 아픈 기간",
       "parentNone": "연결 안 함",
       "resolved": "종료일",
-      "resolvedHelp": "아직 진행 중이면 비워 두세요.",
-      "markOngoing": "아직 진행 중",
-      "bodySiteHint": "예: 무릎, 허리"
+      "markOngoing": "아직 진행 중"
     },
     "sheet": {
       "title": "{date} 기록",
@@ -11811,8 +11626,6 @@
     },
     "insights": {
       "title": "지난 아픈 날 기록",
-      "countOne": "선택한 범위에서 아픈 기간을 1번 기록했어요.",
-      "countOther": "선택한 범위에서 아픈 기간을 {count}번 기록했어요.",
       "typicalGap": "평균 회복 시차: 몸이 나아지고 수치가 안정되기까지 {days, plural, other {#일}}.",
       "typicalGapWithDriver": "평균 회복 시차: {days, plural, other {#일}}, {vital} 안정보다 몸이 먼저 나아지는 편이에요.",
       "typicalGapLearning": "끝난 아픈 기간이 몇 번 더 쌓이면 평균 회복 시차가 나와요.",
@@ -11923,7 +11736,7 @@
       "removeTitle": "이 계획을 삭제할까요?",
       "removeBody": "계획과 진행 내역이 기록에서 사라져요. 되돌릴 방법은 없어요.",
       "removeConfirm": "계획 삭제",
-      "empty": "아직 계획이 없어요. 대화에서 구체적인 조건-실행 다짐을 하면 코치가 여기에 확정용으로 제안해요.",
+      "empty": "아직 계획이 없어요.",
       "groupProposed": "제안",
       "groupActive": "진행 중",
       "groupPast": "완료",
@@ -12166,12 +11979,6 @@
       "who5": "WHO-5 (웰빙)",
       "sci": "SCI (수면)"
     },
-    "topic": {
-      "phq9": "기분",
-      "gad7": "걱정",
-      "who5": "웰빙",
-      "sci": "수면"
-    },
     "functionalOptionalHint": "선택 사항이에요. 이 문항에 답하지 않아도 제출할 수 있어요.",
     "result": {
       "title": "내 결과",
@@ -12304,7 +12111,7 @@
     },
     "historyLoadError": "검사 기록을 불러오지 못했어요",
     "historyLoadErrorHint": "결과가 없다는 뜻은 아니에요. 목록을 가져오지 못했을 뿐이에요. 다시 시도해 주세요.",
-    "privacyNote": "답변은 암호화되어 저장돼요. 답변과 점수는 AI 코치, 다른 AI 기능, 연결한 AI 어시스턴트 어디에도 전달되지 않아요.",
+    "privacyNote": "암호화되어 저장됩니다. 어떤 AI에도 전달되지 않습니다.",
     "trend": {
       "sincePrevious": "{date} 이전 체크인 이후: {change, plural, other {#점}}.",
       "sinceFirst": "{date} 첫 체크인 이후: {change, plural, other {#점}}.",
@@ -12464,7 +12271,6 @@
       },
       "freeText": {
         "label": "자유 메모 (알레르기 및 불내성)",
-        "hint": "위 목록에 담기 어려운 맥락을 자유롭게 덧붙이는 메모예요.",
         "savedToast": "알레르기 메모를 저장했어요",
         "saveError": "저장하지 못했어요. 다시 시도해 주세요."
       }
@@ -12558,7 +12364,6 @@
       "contactsPlaceholder": "연락할 사람의 이름과 전화번호",
       "implantsPlaceholder": "예: 심박조율기, 인슐린 펌프, 금속 삽입물",
       "notePlaceholder": "응급 상황에서 임상의가 알아야 할 내용",
-      "reportHint": "진료용 리포트 첫 페이지에 표시돼요.",
       "save": "저장",
       "savedToast": "응급 정보를 저장했어요",
       "saveError": "응급 정보를 저장하지 못했어요.",
@@ -13070,7 +12875,6 @@
       "failUnknownBiomarker": "고른 바이오마커가 더 이상 없어요. 다른 항목을 골라 주세요."
     },
     "contentIndex": {
-      "indexPrompt": "문서 내용을 검색할 수 있게 만들어요.",
       "indexAll": "전체 검색 색인 만들기",
       "indexAllPending": "시작하는 중…",
       "indexAllQueued": "백그라운드에서 문서 {count, plural, other {#개를}} 색인하고 있어요.",
@@ -13172,7 +12976,7 @@
     },
     "trash": {
       "title": "최근 삭제됨",
-      "subtitle": "삭제한 문서는 {days, plural, other {#일}} 동안 여기 남아 있다가 완전히 삭제됩니다.",
+      "subtitle": "{days, plural, other {#일}} 후 완전히 삭제돼요.",
       "back": "문서",
       "entryLabel": "최근 삭제됨 ({count})",
       "loadError": "최근 삭제됨을 불러오지 못했어요.",
@@ -13339,12 +13143,10 @@
     },
     "page": {
       "title": "영양소 섭취",
-      "description": "건강 앱이나 식단 기록 앱의 수분·에너지·다량영양소·비타민·미네랄과 직접 입력한 수분 기록이에요.",
+      "description": "건강 앱이나 트래커에서 받은 하루 합계예요.",
       "moduleOffDescription": "영양소 모듈을 켜면 수분, 에너지, 다량영양소, 비타민/미네랄 섭취량을 여기서 볼 수 있어요. 동기화된 섭취량은 코치가 읽는 기록에 포함돼요.",
       "moduleOffCta": "영양소 켜기",
       "emptyTitle": "최근 30일 동안 영양소 데이터가 없습니다",
-      "emptyDescription": "휴대폰 건강 앱 동기화, 측정값 토큰을 쓰는 식단 기록 앱, 또는 직접 입력한 수분 기록에서 데이터가 들어와요.",
-      "emptyAndroidHint": "새 식사와 수분 기록은 다음 동기화 때 들어옵니다. 이전 기록을 받으려면 HealthLog Sync에서 휴대폰을 다시 연결하세요.",
       "emptyTokenAction": "측정 토큰 만들기",
       "loadError": "영양소 데이터를 불러오지 못했어요",
       "lastAttemptTitle": "동기화는 도착했지만 아무것도 저장하지 못했어요",
@@ -13358,7 +13160,7 @@
       }
     },
     "hydration": {
-      "referenceMeta": "권장 섭취량 {value} {unit}/일 ({authority})",
+      "referenceMeta": "권장 섭취량 {value} {unit}/일",
       "loadError": "수분을 불러오지 못했어요."
     },
     "caffeine": {
@@ -13372,7 +13174,7 @@
         "mineral": "미네랄",
         "omega3": "오메가-3 지방산"
       },
-      "rowMeta": "{window, plural, other {#일}} 중 {days}일, 기준 {value} {unit} ({authority})",
+      "rowMeta": "{window, plural, other {#일}} 중 {days}일, 기준 {value} {unit}",
       "rowMetaNoRef": "{window, plural, other {#일}} 중 {days}일",
       "info": "앱이 기록한 양이지 먹은 전부가 아니에요. 수치가 낮은 건 보통 결핍이 아니라 기록 공백이에요. 여러 앱이 같은 날을 보고하면 가장 큰 합계가 반영되고 보충제는 그 위에 더해져요.",
       "loadError": "영양소 데이터를 불러오지 못했어요",
@@ -13395,7 +13197,7 @@
     "macros": {
       "title": "에너지·다량영양소",
       "pickLabel": "영양소",
-      "referenceMeta": "기준 {value} {unit}/일 ({authority})",
+      "referenceMeta": "기준 {value} {unit}/일",
       "targetMeta": "내 목표 {value} {unit}/일",
       "limitMeta": "내 상한 {value} {unit}/일",
       "sheetTitle": "하루 목표: {name}",
@@ -13419,12 +13221,10 @@
       "title": "에너지 균형",
       "loadError": "에너지 균형을 불러오지 못했습니다.",
       "perDay": "하루 {value}",
-      "means": "{days, plural, other {#일}} 동안 평균 {intake} kcal 섭취, {used} kcal 소모.",
-      "dayLine": "{intake} kcal 섭취, {used} kcal 소모",
       "estimated": "이 중 {days}일은 측정값이 없어 휴식 에너지를 체중, 키, 나이, 성별로 추정했습니다(Mifflin-St Jeor).",
       "needsProfile": "섭취량은 있지만 휴식 에너지가 들어오지 않았습니다. 프로필에 키, 생년월일, 성별을 추가하고 체중을 기록하면 균형이 추정됩니다.",
       "needsExpenditure": "섭취량은 있지만 같은 날 활동 에너지가 들어오지 않아 아직 보여 줄 균형이 없습니다.",
-      "needsFinishedDay": "지금까지는 오늘 섭취량만 있습니다. 오늘은 아직 진행 중이므로 하루가 끝나면 균형이 표시됩니다."
+      "needsFinishedDay": "지금까지는 오늘 섭취량만 있습니다. 균형은 내일부터 표시됩니다."
     },
     "meals": {
       "title": "식사",
@@ -13822,8 +13622,7 @@
     "applyStandard": "{template} 적용",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "{group} 항목 보기",
-    "sensitiveHint": "여기 있는 항목은 미리 선택되지 않아요.",
-    "scopeNone": "아직 선택한 항목이 없어요. 포함할 항목을 고르거나 기본 리포트를 적용해 주세요.",
+    "scopeNone": "아직 선택한 항목이 없어요.",
     "scopeCount": "{groups, plural, other {#개}} 영역에서 {count, plural, other {#개}} 항목",
     "scopeSensitive": "{names} 포함",
     "leafVisits": "진료",
@@ -13881,7 +13680,7 @@
     },
     "invite": {
       "title": "다른 사람 초대",
-      "needsAccount": "아무것도 전송되지 않습니다. 상대방이 설정 > 공유 접근에서 수락합니다.",
+      "needsAccount": "아무것도 보내지 않아요.",
       "identifierLabel": "사용자 이름 또는 이메일",
       "identifierPlaceholder": "로그인에 쓰는 이름",
       "identifierHint": "이 인스턴스에 계정이 있어야 해요. 가입하지 않은 이메일 주소로는 초대를 보낼 수 없어요.",
@@ -13906,7 +13705,6 @@
       "scopeDocumentsNote": "문서에는 무엇이든 들어 있을 수 있어요. 전부 읽어도 되는 상대에게만 공유하세요.",
       "scopeEmptyHint": "섹션을 하나 이상 고르거나, 기록 전체 공유로 돌아가세요.",
       "expiresLabel": "권한 만료일 (선택)",
-      "expiresHint": "비워 두면 누군가 끝낼 때까지 권한이 이어져요.",
       "submit": "초대 보내기",
       "submitting": "보내는 중…",
       "sent": "{name} 님에게 초대를 보냈어요.",
@@ -13949,7 +13747,6 @@
     },
     "activity": {
       "title": "내 기록을 연 내역",
-      "retention": "최근 {days, plural, other {#일치예요}}. 더 오래된 항목은 삭제돼요.",
       "emptyTitle": "내 기록을 연 사람이 없어요",
       "loadError": "활동 내역을 불러오지 못했어요.",
       "opened": "{name} 님이 내 기록을 {count}번 열었어요",
@@ -14546,7 +14343,6 @@
       "title": "멈춘 백그라운드 AI 작업",
       "line": "{job}: {reason}",
       "repeated": "연속 {count, plural, other {#번}} 실패했어요. 마지막: {when}.",
-      "lastAt": "마지막 시도: {when}.",
       "openDocument": "문서 열기",
       "retry": "다시 시도",
       "job": {
@@ -15271,7 +15067,6 @@
     },
     "crossLink": {
       "title": "활동 캘린더",
-      "body": "월 단위의 걸음 수를 내 평소 값과 비교합니다.",
       "cta": "캘린더 열기"
     },
     "caption": "직전 12주 대비",
@@ -15280,14 +15075,12 @@
   },
   "sourceProvenance": {
     "title": "값의 출처",
-    "description": "날마다 어떤 소스가 값을 보냈고, 소스 우선순위가 어느 것을 쓰는지 보여 줍니다.",
     "metric": "측정 항목",
     "day": "날짜",
     "dayTitle": "이 날의 소스",
     "loadError": "소스를 불러오지 못했습니다.",
     "dayEmpty": "이 날에는 이 항목의 값이 없습니다.",
     "reason": {
-      "only_source": "이 날의 소스는 {source}뿐입니다.",
       "highest_on_ladder": "{source}을(를) 사용합니다. 이 날의 소스 중 소스 우선순위가 가장 높습니다.",
       "name_tiebreak": "{source}을(를) 사용합니다. 이 날의 소스가 모두 우선순위에 없어 이름으로 정했습니다.",
       "not_ranked": "이 항목에는 소스 우선순위가 없어 모든 소스의 값이 반영됩니다."
@@ -15299,9 +15092,7 @@
     },
     "used": "사용됨",
     "readings": "측정 {count, plural, other {#회}}, 기기: {devices}",
-    "ladder": "이 항목의 순서: {ladder}",
-    "utcNote": "소스는 차트와 같은 방식으로 UTC 자정부터 자정까지 하루 단위로 선택됩니다.",
-    "openSettings": "소스 우선순위에서 순서 변경",
+    "openSettings": "순서 변경",
     "compareTitle": "두 소스 비교",
     "range": "기간",
     "rangeDays": "{days, plural, other {#일}}",
@@ -16023,7 +15814,6 @@
     },
     "appleWallet": {
       "title": "Apple 지갑",
-      "lead": "지갑 속 내 카드, 스스로 최신 상태를 유지합니다.",
       "learnMore": "자세히 알아보기",
       "add": "Apple 지갑에 추가",
       "addAnother": "다른 기기에 추가",
@@ -16070,7 +15860,7 @@
       },
       "relay": {
         "title": "지갑에는 푸시 릴레이가 필요해요",
-        "hint": "이 서버에서 푸시 릴레이가 필요해요.",
+        "hint": "푸시 릴레이가 필요해요.",
         "askAdmin": "서버 관리자에게 푸시 릴레이를 통한 알림을 켜 달라고 요청하세요.",
         "notNow": "나중에",
         "starting": "푸시 릴레이를 시작하는 중이에요. 패스는 1분 안에 준비돼요."
@@ -16078,7 +15868,8 @@
       "readyPush": {
         "title": "응급 카드가 준비됐어요",
         "body": "이 iPhone에서 Apple 지갑에 추가하세요."
-      }
+      },
+      "showsCount": "{count, plural, other {#개}} 항목을 보여줘요."
     },
     "fieldsCount": "{total}개 중 {count}개"
   },

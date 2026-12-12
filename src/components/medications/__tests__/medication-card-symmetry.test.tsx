@@ -244,7 +244,7 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
     expect(triggers).toHaveLength(1);
   });
 
-  it("category label uses the shared category-map lookup on both cards", () => {
+  it("neither card carries a category chip (the category lives on the detail page)", () => {
     const client = makeClient();
     seedCompliance(client, ramipril.id);
     seedCompliance(client, mounjaro.id);
@@ -267,11 +267,8 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
       client,
     );
 
-    // Ramipril → BLOOD_PRESSURE → "Blood pressure".
-    expect(ramiprilHtml).toContain("Blood pressure");
-    // Mounjaro → HORMONE → "Hormones".  The card must NOT hard-code
-    // the treatment-class label into the slot any more.
-    expect(mounjaroHtml).toContain("Hormones");
+    expect(ramiprilHtml).not.toContain("Blood pressure");
+    expect(mounjaroHtml).not.toContain("Hormones");
     expect(mounjaroHtml).not.toContain("GLP-1 injection");
   });
 

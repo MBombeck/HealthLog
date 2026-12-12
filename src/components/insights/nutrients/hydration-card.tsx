@@ -87,7 +87,6 @@ export function HydrationCard() {
                   {t("nutrients.hydration.referenceMeta", {
                     value: formatNutrientAmount(fmt, data.reference.value),
                     unit: data.unit,
-                    authority: data.reference.authority ?? "EFSA",
                   })}
                 </p>
               ) : null}

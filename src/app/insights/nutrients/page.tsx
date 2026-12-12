@@ -160,15 +160,12 @@ export default function InsightsNutrientsPage() {
             </Hint>
           </>
         ) : androidPaired.data ? (
-          <>
-            <EmptyState
-              icon={<Leaf className="size-6" />}
-              title={t("nutrients.page.emptyTitle")}
-            />
-            <Hint reason="operation" data-slot="nutrients-empty-android">
-              {t("nutrients.page.emptyAndroidHint")}
-            </Hint>
-          </>
+          // A paired phone brings new intake with its next sync: the empty
+          // state alone, with no setup line under it.
+          <EmptyState
+            icon={<Leaf className="size-6" />}
+            title={t("nutrients.page.emptyTitle")}
+          />
         ) : (
           <EmptyState
             icon={<Leaf className="size-6" />}

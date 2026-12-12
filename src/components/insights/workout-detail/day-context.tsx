@@ -164,50 +164,51 @@ export function WorkoutDetailDayContext({
               </div>
             ) : null}
 
-            <div className={ROW_CLASS} data-slot="workout-detail-day-mood">
-              <Smile className={GLYPH_CLASS} aria-hidden="true" />
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-muted-foreground text-xs">
-                  {t("insights.workouts.detail.dayMoodTitle")}
-                </p>
-                {mood.isError ? (
-                  <QueryErrorRow
-                    inset
-                    error={mood.error}
-                    onRetry={mood.refetch}
-                    slot="workout-detail-day-mood-error"
-                  />
-                ) : mood.entries === undefined ? (
-                  <Skeleton className="h-4 w-32" />
-                ) : moodEntries.length > 0 ? (
-                  // User data, so foreground — never muted.
-                  <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                    {moodEntries.map((entry) => (
-                      <li key={entry.id}>
-                        {MOOD_LABEL_KEYS[entry.mood]
-                          ? t(MOOD_LABEL_KEYS[entry.mood])
-                          : entry.mood}
-                        <span className="text-muted-foreground ml-1.5 text-xs tabular-nums">
-                          {fmt.time(new Date(entry.moodLoggedAt))}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-muted-foreground text-sm">
-                    {t("insights.workouts.detail.dayMoodNone")}
+            {/* A day without a mood entry shows no mood row at all. */}
+            {mood.entries !== undefined &&
+            !mood.isError &&
+            moodEntries.length === 0 ? null : (
+              <div className={ROW_CLASS} data-slot="workout-detail-day-mood">
+                <Smile className={GLYPH_CLASS} aria-hidden="true" />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-muted-foreground text-xs">
+                    {t("insights.workouts.detail.dayMoodTitle")}
                   </p>
-                )}
+                  {mood.isError ? (
+                    <QueryErrorRow
+                      inset
+                      error={mood.error}
+                      onRetry={mood.refetch}
+                      slot="workout-detail-day-mood-error"
+                    />
+                  ) : mood.entries === undefined ? (
+                    <Skeleton className="h-4 w-32" />
+                  ) : moodEntries.length > 0 ? (
+                    // User data, so foreground — never muted.
+                    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+                      {moodEntries.map((entry) => (
+                        <li key={entry.id}>
+                          {MOOD_LABEL_KEYS[entry.mood]
+                            ? t(MOOD_LABEL_KEYS[entry.mood])
+                            : entry.mood}
+                          <span className="text-muted-foreground ml-1.5 text-xs tabular-nums">
+                            {fmt.time(new Date(entry.moodLoggedAt))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+                <Link
+                  href="/mood"
+                  data-slot="workout-detail-day-mood-link"
+                  className={LINK_CLASS}
+                >
+                  {t("insights.workouts.detail.moodHistoryLink")}
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
               </div>
-              <Link
-                href="/mood"
-                data-slot="workout-detail-day-mood-link"
-                className={LINK_CLASS}
-              >
-                {t("insights.workouts.detail.moodHistoryLink")}
-                <ArrowRight className="size-3.5" aria-hidden="true" />
-              </Link>
-            </div>
+            )}
           </div>
         </CardContent>
       </Card>

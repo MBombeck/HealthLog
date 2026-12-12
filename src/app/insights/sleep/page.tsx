@@ -9,7 +9,6 @@ import { useModuleEnabled } from "@/hooks/use-module-enabled";
 import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useTranslations } from "@/lib/i18n/context";
 import { Button } from "@/components/ui/button";
-import { MeasurementDiversityNudge } from "@/components/insights/measurement-diversity-nudge";
 import { MetricStatusCard } from "@/components/insights/metric-status-card";
 import { MetricEmptyState } from "@/components/insights/metric-empty-state";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
@@ -85,13 +84,6 @@ export default function InsightsSchlafPage() {
       explainerMetric="sleep"
       chartContext
       coachLaunch
-      diversityNudge={
-        <MeasurementDiversityNudge
-          measurementType="SLEEP_DURATION"
-          metricLabel={t("insights.sleep.title")}
-          timeZone={user?.timezone ?? undefined}
-        />
-      }
       captureType="SLEEP_DURATION"
       showAllValuesType="SLEEP_DURATION"
       /* No `statStrip`: `<SleepOverview>` already leads with the average

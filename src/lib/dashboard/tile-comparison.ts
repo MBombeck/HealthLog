@@ -86,7 +86,11 @@ const bothMeans = (
   avg30: rangeTone(s?.avg30, range),
 });
 
-/** The message key of each side's line (`dashboard.tileComparison.*`). */
+/**
+ * The message key of each side's line (`dashboard.tileComparison.*`). The
+ * web tile no longer prints it (the coloured means and the arrow say the
+ * same); the line stays on the snapshot for the native clients.
+ */
 const LINE_KEY: Record<ComparisonSide, string> = {
   above: "dashboard.tileComparison.above",
   below: "dashboard.tileComparison.below",

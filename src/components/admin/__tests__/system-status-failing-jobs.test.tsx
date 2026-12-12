@@ -43,6 +43,6 @@ describe("FailingJobsCard", () => {
     expect(unavailable).toContain("No job queue to read");
     expect(unavailable).not.toContain('data-testid="failing-jobs-none"');
     expect(empty).toContain('data-testid="failing-jobs-none"');
-    expect(empty).toContain("No job has failed in the last 72 hours.");
+    expect(empty).toContain("No failures in 72\u00a0h.");
   });
 });

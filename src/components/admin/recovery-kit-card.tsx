@@ -7,8 +7,8 @@
  * (including a retired one a backup still lists), the off-host backup keys and
  * the token key. Each row shows the key's id and fingerprint (never the key),
  * why the kit lists it and whether the confirmation covers it. Below them:
- * where the keys are set on each platform, the short restore path with a link
- * to the full guide, a "Check my copy" field and the confirmation.
+ * a link to the restore guide (which also says where the keys are set on
+ * each platform), a "Check my copy" field and the confirmation.
  *
  * The confirmation sends the kit exactly as this card showed it. When the
  * server's kit changed since the page loaded (a rotation, a new backup key),
@@ -30,7 +30,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError, apiFetch, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -40,55 +39,12 @@ import { queryKeys } from "@/lib/query-keys";
 import {
   useRecoveryKit,
   type KitKey,
-  type KitPlatform,
   type RecoveryKit,
 } from "./use-recovery-kit";
-
-const PLATFORMS: KitPlatform[] = [
-  "compose",
-  "truenas",
-  "coolify",
-  "unraid",
-  "portainer",
-];
 
 /** The disaster recovery guide in the repository, the same on every host. */
 export const DISASTER_RECOVERY_GUIDE_URL =
   "https://github.com/MBombeck/HealthLog/blob/main/docs/ops/disaster-recovery.md";
-
-/** Literal keys per platform, so the i18n coverage guard sees every one. */
-function platformCopy(
-  t: (key: string) => string,
-  p: KitPlatform,
-): { label: string; where: string } {
-  switch (p) {
-    case "truenas":
-      return {
-        label: t("admin.recoveryKit.platform.truenasLabel"),
-        where: t("admin.recoveryKit.platform.truenasWhere"),
-      };
-    case "coolify":
-      return {
-        label: t("admin.recoveryKit.platform.coolifyLabel"),
-        where: t("admin.recoveryKit.platform.coolifyWhere"),
-      };
-    case "unraid":
-      return {
-        label: t("admin.recoveryKit.platform.unraidLabel"),
-        where: t("admin.recoveryKit.platform.unraidWhere"),
-      };
-    case "portainer":
-      return {
-        label: t("admin.recoveryKit.platform.portainerLabel"),
-        where: t("admin.recoveryKit.platform.portainerWhere"),
-      };
-    case "compose":
-      return {
-        label: t("admin.recoveryKit.platform.composeLabel"),
-        where: t("admin.recoveryKit.platform.composeWhere"),
-      };
-  }
-}
 
 export function keyLabel(
   t: (key: string, params?: Record<string, string | number>) => string,
@@ -451,27 +407,8 @@ export function RecoveryKitCard() {
 
       <RecoveryKitKeyList kit={kit} />
 
-      <div className="space-y-2">
-        <p className="text-sm font-medium">
-          {t("admin.recoveryKit.whereTitle")}
-        </p>
-        <Tabs defaultValue={kit.platformHint}>
-          <TabsList className="flex-wrap">
-            {PLATFORMS.map((p) => (
-              <TabsTrigger key={p} value={p}>
-                {platformCopy(t, p).label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {PLATFORMS.map((p) => (
-            <TabsContent key={p} value={p} className="text-sm">
-              {platformCopy(t, p).where}
-            </TabsContent>
-          ))}
-        </Tabs>
-      </div>
-
-      {/* How a restore goes is the guide's to say; the card only links it. */}
+      {/* How a restore goes, and where each platform sets the keys, is the
+          guide's to say; the card only links it. */}
       <div>
         <InlineAction asChild size="sm">
           <a

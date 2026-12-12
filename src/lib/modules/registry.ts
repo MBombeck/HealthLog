@@ -59,8 +59,6 @@ export interface ModuleDefinition {
   key: ModuleKey;
   /** i18n key for the human-readable module name (messages/*.json). */
   labelKey: string;
-  /** i18n key for the one-line "what turning this off does" explainer. */
-  descriptionKey: string;
   /** Settings-hub grouping. */
   category: ModuleCategory;
   /**
@@ -241,7 +239,6 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     cycle: {
       key: "cycle",
       labelKey: "modules.cycle.label",
-      descriptionKey: "modules.cycle.description",
       category: "tracking",
       delegatesTo: "cycle",
       // No `managedAt`. The switch here drives `cycleTrackingEnabled`, and
@@ -251,55 +248,46 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     mood: {
       key: "mood",
       labelKey: "modules.mood.label",
-      descriptionKey: "modules.mood.description",
       category: "tracking",
     },
     glucose: {
       key: "glucose",
       labelKey: "modules.glucose.label",
-      descriptionKey: "modules.glucose.description",
       category: "tracking",
     },
     labs: {
       key: "labs",
       labelKey: "modules.labs.label",
-      descriptionKey: "modules.labs.description",
       category: "tracking",
     },
     illness: {
       key: "illness",
       labelKey: "modules.illness.label",
-      descriptionKey: "modules.illness.description",
       category: "tracking",
     },
     sleep: {
       key: "sleep",
       labelKey: "modules.sleep.label",
-      descriptionKey: "modules.sleep.description",
       category: "device",
     },
     workouts: {
       key: "workouts",
       labelKey: "modules.workouts.label",
-      descriptionKey: "modules.workouts.description",
       category: "device",
     },
     recovery: {
       key: "recovery",
       labelKey: "modules.recovery.label",
-      descriptionKey: "modules.recovery.description",
       category: "device",
     },
     achievements: {
       key: "achievements",
       labelKey: "modules.achievements.label",
-      descriptionKey: "modules.achievements.description",
       category: "engagement",
     },
     coach: {
       key: "coach",
       labelKey: "modules.coach.label",
-      descriptionKey: "modules.coach.description",
       category: "intelligence",
       delegatesTo: "coach",
       // The hub switch drives `User.disableCoach`; the dedicated Coach settings
@@ -312,25 +300,21 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     insights: {
       key: "insights",
       labelKey: "modules.insights.label",
-      descriptionKey: "modules.insights.description",
       category: "intelligence",
     },
     medications: {
       key: "medications",
       labelKey: "modules.medications.label",
-      descriptionKey: "modules.medications.description",
       category: "tracking",
     },
     doctorReport: {
       key: "doctorReport",
       labelKey: "modules.doctorReport.label",
-      descriptionKey: "modules.doctorReport.description",
       category: "export",
     },
     environment: {
       key: "environment",
       labelKey: "modules.environment.label",
-      descriptionKey: "modules.environment.description",
       category: "device",
       // Default-on tracking module (v1.29.1): a fresh install ships the
       // environmental-context surface usable without a separate opt-in. No
@@ -343,7 +327,6 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     mcp: {
       key: "mcp",
       labelKey: "modules.mcp.label",
-      descriptionKey: "modules.mcp.description",
       category: "integration",
       // Off by default: exposes a remote external-assistant surface, so it
       // must be turned on deliberately (ADR-007 / REQ-OPS-1).
@@ -352,7 +335,6 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     inboundDocuments: {
       key: "inboundDocuments",
       labelKey: "modules.inboundDocuments.label",
-      descriptionKey: "modules.inboundDocuments.description",
       category: "tracking",
       // Default-on tracking module (v1.29.1): a fresh install can store and
       // organise clinical documents in the vault out of the box. The AI READ
@@ -363,7 +345,6 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     mentalHealth: {
       key: "mentalHealth",
       labelKey: "modules.mentalHealth.label",
-      descriptionKey: "modules.mentalHealth.description",
       category: "tracking",
       // Default-on tracking module (v1.29.1): the `/mental-wellbeing` check-in
       // (WHO-5 / PHQ-9 / GAD-7) is available on a fresh install alongside mood.
@@ -374,7 +355,6 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     nutrients: {
       key: "nutrients",
       labelKey: "modules.nutrients.label",
-      descriptionKey: "modules.nutrients.description",
       category: "device",
       // Off by default: supplement-pattern intake synced from the phone's
       // health store is server/AI-consent-sensitive even though the
@@ -385,7 +365,6 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     vaccinations: {
       key: "vaccinations",
       labelKey: "modules.vaccinations.label",
-      descriptionKey: "modules.vaccinations.description",
       category: "tracking",
       // No `optIn`: default-on. Nothing leaves the instance and the surfaces
       // are inert until the person logs a dose.
@@ -393,7 +372,6 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     timeline: {
       key: "timeline",
       labelKey: "modules.timeline.label",
-      descriptionKey: "modules.timeline.description",
       category: "tracking",
       // Off by default; see the key's comment in `MODULE_KEYS`.
       optIn: true,
@@ -401,7 +379,6 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     seizures: {
       key: "seizures",
       labelKey: "modules.seizures.label",
-      descriptionKey: "modules.seizures.description",
       category: "tracking",
       // Off by default; see the key's comment in `MODULE_KEYS`.
       optIn: true,
@@ -409,7 +386,6 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
     imaging: {
       key: "imaging",
       labelKey: "modules.imaging.label",
-      descriptionKey: "modules.imaging.description",
       category: "tracking",
       // No `optIn`: default-on. Nothing leaves the instance.
     },

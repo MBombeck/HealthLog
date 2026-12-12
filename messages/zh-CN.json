@@ -900,7 +900,6 @@
     "layoutPinColumn": "固定在行内",
     "layoutPinShort": "固定",
     "layoutNativeOnlyTitle": "在移动应用中显示",
-    "layoutNativeOnlyHint": "这些组件由移动应用绘制，本页面不绘制。它们存在同一份布局里，所以可见性在这里设置。",
     "dragHandle": "拖动以重新排序",
     "dragHandleHint": "拖动把手可以重新排序这个组件。也可以使用上移和下移按钮，或聚焦把手后按空格键与方向键。",
     "emptyTitle": "你的总览还是空的",
@@ -952,7 +951,6 @@
     },
     "quickAddSymptom": "记录症状",
     "scoreRowVisible": "显示评分",
-    "asksAlwaysShown": "逾期用药与关于服务器的问题始终显示。",
     "recoveryKitBanner": {
       "title": "保存你的恢复工具包",
       "body": "没有这台服务器所用密钥的副本，重装之后数据将无法恢复。只需几分钟。",
@@ -1258,18 +1256,12 @@
   "metricCatalog": {
     "title": "HealthLog 可以追踪什么",
     "description": "HealthLog 支持的每个指标领域（无论你是否已有数据），以及什么会提供它。",
-    "statusPresent": "已追踪",
-    "statusAbsent": "尚未追踪",
     "statusModuleOff": "已关闭",
     "loadError": "无法加载你的追踪状态。",
     "connectCta": "连接来源",
     "viewCta": "查看",
-    "ecg": {
-      "source": "来自兼容手表（目前为 Withings ScanWatch）的单导联心电图片段，自动同步。"
-    },
     "watchdog": {
-      "title": "自动筛查",
-      "description": "HealthLog 还会在后台静默观察：来自已连接手表的心律不齐与呼吸紊乱提醒、基线漂移的健康状态提示，以及你最近两次组合化验之间的显著变化。只有在出现值得注意的情况时才会显示卡片。只要上述来源中连接了至少一个，没有卡片出现就是好迹象，而不是功能缺失；一个都还没连接时，就只是没有在被观察。"
+      "title": "自动筛查"
     }
   },
   "mood": {
@@ -1702,7 +1694,6 @@
     "dayStreak": "天连续",
     "dayStreakOne": "天连续",
     "cycleDueToday": "今天到期",
-    "cycleNoClosedCycles": "还没有已完成的服药周期",
     "intakeToastTaken": "{name}：已服，{time}",
     "intakeToastTakenFor": "{name}：已服，{time}，对应{slot}",
     "intakeToastExtra": "{name}：已服，{time}，作为额外一次",
@@ -1901,7 +1892,6 @@
       "steps": {
         "step1": {
           "title": "药物叫什么？",
-          "subline": "按药盒上写的填。",
           "label": "名称",
           "placeholder": "例如：雷米普利"
         },
@@ -2553,7 +2543,6 @@
         },
         "intake": {
           "title": "服药记录",
-          "missedNone": "{days, plural, other {#天}}内没有漏服。",
           "missedSome": "{days, plural, other {#天}}内漏服{count, plural, other {#次}}。",
           "asNeededCount": "{count, plural, =0 {近{days}天未服。} other {近{days}天服过#次。}}"
         },
@@ -2567,7 +2556,6 @@
           "title": "方案",
           "since": "自{date}起",
           "range": "{start}至{end}",
-          "autoRecorded": "自动记录",
           "reminderOn": "开启，提前{minutes, plural, other {#分钟}}",
           "addSchedule": "添加服药计划",
           "appleHealthNoSchedule": "Apple Health 不共享服药计划"
@@ -2632,9 +2620,8 @@
       },
       "insights": {
         "title": "药物效果",
-        "subtitle": "与你的药物所针对的测量相吻合的内容。",
         "link": "打开效果视图",
-        "empty": "数据还不足以把你的药物与其目标测量联系起来。"
+        "empty": "数据尚不足。"
       },
       "scaleAbsolute": "绝对值",
       "scalePercentSinceStart": "自开始起的 %",
@@ -2764,7 +2751,7 @@
     },
     "composition": {
       "title": "成分",
-      "empty": "添加一片或一粒所含的成分，即可把每次服药计入你的微量营养素。",
+      "empty": "尚无成分。",
       "perUnitNote": "按每片或每粒计；每次服药都会把这一份加入当天的微量营养素。",
       "add": "添加",
       "edit": "编辑",
@@ -2834,14 +2821,13 @@
       "outcomeLabel": "发生了什么",
       "timeLabel": "时间",
       "doseLabel": "剂量",
-      "doseHint": "已按计划剂量预填。只有服用了不同数量时才需修改。",
       "injectionSiteLabel": "注射部位",
       "countsFor": "计入 {time} 那次剂量。",
       "countsForLate": "计入 {time} 那次剂量，算作延迟。",
       "countsForEarly": "计入 {time} 那次剂量，算作提前。",
       "countNearLabel": "计入 {time} 那次剂量",
       "skips": "跳过 {time} 那次剂量。",
-      "extraDose": "记为额外一次，不属于计划。它保留在历史中，但不计入依从性。",
+      "extraDose": "不计入依从性。",
       "scheduleLoading": "正在检查那一天有哪些剂量……",
       "scheduleUnavailable": "无法读取那天的计划，因此这次记为额外一次。",
       "noMedications": "请先添加药物，之后才能为它记录服药。",
@@ -2883,7 +2869,7 @@
       "changeRegistry": "更换药品登记机构",
       "noRegistry": "未选择药品登记机构，因此没有说明书检索。",
       "chooseRegistry": "选择登记机构",
-      "disclaimer": "说明书来自国家药品登记机构。请核对它与你的药物在名称、规格和剂型上是否一致。",
+      "disclaimer": "请核对名称和规格。",
       "add": "保存说明书链接",
       "edit": "编辑链接",
       "remove": "移除链接",
@@ -3079,7 +3065,7 @@
       "dismissError": "无法忽略此规律。",
       "restoreError": "无法恢复此规律。",
       "loadError": "无法加载规律。",
-      "empty": "目前没有规律达到证据阈值。",
+      "empty": "暂无规律。",
       "seasonalNote": "自 1.42 版起，HealthLog 在比较数值之前会先去除季节性与长期趋势。你看到的关系更少了，但留下的那些更站得住脚。此前的许多规律其实只是日历效应。",
       "seasonalNoteDismiss": "忽略此说明"
     },
@@ -3240,7 +3226,6 @@
     "dailyBriefing": {
       "title": "每日简报",
       "keyFindingsTitle": "主要发现",
-      "signalsTitle": "当天的信号",
       "emptyTitle": "还没有简报",
       "emptyAction": "生成简报",
       "loadingLabel": "正在综合今天的简报",
@@ -3276,7 +3261,6 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "最大摄氧量",
-      "cardioLinkBody": "最大摄氧量是有氧适能的首要指标。完整图表与评估在它自己的页面上。",
       "cardioLinkCta": "打开最大摄氧量"
     },
     "trendAnnotation": {
@@ -3798,8 +3782,7 @@
       "description": "心率变异性随时间的变化：你的神经系统恢复信号，由 Apple Watch 及其他兼容可穿戴设备在睡眠中采集。",
       "chartTitle": "心率变异性",
       "emptyState": {
-        "title": "还没有心率变异性采样",
-        "description": "当 Apple Watch（或兼容的 Withings 设备）开始同步每晚读数后，心率变异性采样就会出现在这里。"
+        "title": "还没有心率变异性采样"
       },
       "coachPrefill": "我还没有记录过心率变异性数据。心率变异性说明了什么，我该怎么采集它？"
     },
@@ -3808,8 +3791,7 @@
       "description": "你心脏每天稳定下来的下限，与脉搏页上的即时脉搏采样不同。Apple Health 每天提供一个数值。",
       "chartTitle": "静息心率",
       "emptyState": {
-        "title": "还没有静息心率",
-        "description": "当 Apple Watch 或兼容的 Withings 设备戴过一整个安静的日子后，静息心率就会出现。"
+        "title": "还没有静息心率"
       },
       "coachPrefill": "我还没有记录过静息心率。每天的静息值与即时脉搏有什么不同，我该怎么改善它？"
     },
@@ -3818,8 +3800,7 @@
       "description": "血氧（SpO₂）：临床正常为 95–100%，图表中会以阴影标出目标区间。",
       "chartTitle": "血氧饱和度",
       "emptyState": {
-        "title": "还没有 SpO₂ 采样",
-        "description": "兼容的可穿戴设备（Apple Watch、Withings ScanWatch）采集到读数后，SpO₂ 采样就会出现在这里。"
+        "title": "还没有 SpO₂ 采样"
       },
       "coachPrefill": "我还没有记录过血氧数据。SpO₂ 说明了什么，我应该以什么范围为目标？"
     },
@@ -3829,7 +3810,6 @@
       "chartTitle": "体温",
       "emptyState": {
         "title": "还没有体温",
-        "description": "记录一次体温，或让可穿戴设备同步一次，趋势就会出现在这里。",
         "cta": "记录体温"
       },
       "coachPrefill": "我还没有记录过体温。健康范围是多少，如果它偏离我该怎么做？"
@@ -3839,8 +3819,7 @@
       "description": "每日步数，每天一行，来自 Apple Health 或已连接的活动设备。",
       "chartTitle": "每日步数",
       "emptyState": {
-        "title": "还没有步数数据",
-        "description": "Apple Health 或活动设备同步一天的活动后，每日步数总计就会出现在这里。"
+        "title": "还没有步数数据"
       },
       "coachPrefill": "我还没有记录过步数。合理的每日步数目标是多少，多走路如何帮助我的健康？"
     },
@@ -3849,8 +3828,7 @@
       "description": "每日活动能量总计，单位为千卡，每天一行，来自 Apple Health 或 Withings 的活动数据。",
       "chartTitle": "活动能量",
       "emptyState": {
-        "title": "还没有活动能量数据",
-        "description": "Apple Health 或 Withings 活动设备同步一天的活动后，活动能量总计就会出现在这里。"
+        "title": "还没有活动能量数据"
       },
       "coachPrefill": "我还没有记录过活动能量。合理的每日目标是多少，它与总卡路里是什么关系？"
     },
@@ -3866,56 +3844,56 @@
         "adjustLink": "调整目标区间"
       },
       "explainer": {
-        "bloodPressureBody": "血压是血液对动脉壁施加的压力，写作收缩压/舒张压（心跳时的峰值/两次心跳之间的静息值）。持续偏高的读数会随时间加重心脏与血管的负担。",
-        "pulseBody": "脉搏是每分钟心跳的次数。即时读数反映你当下的活动状态。静息时通常为每分钟 60–100次，并会随运动、压力或咖啡因自然升高。",
-        "weightBody": "体重是长期能量平衡与整体健康最简单的信号之一。数周的趋势远比任何单次读数重要，后者会随水分、进食与时段波动。",
-        "bmiBody": "BMI 是体重除以身高的平方，得出一个把你归入大致体重范围的单一数字。它是人群层面的筛查工具，无法区分肌肉与脂肪。",
-        "sleepBody": "睡眠时长是你整夜实际睡着的时长，分为浅睡、深睡与 REM 阶段。多数成年人需要约七到九小时；稳定的数量与质量都能支持恢复、情绪与代谢。",
-        "moodBody": "心情追踪以简单的量表记录你随时间的感受。",
-        "medicationsBody": "依从性是你在多大程度上按处方可靠服药，此处以你实际记录的比例显示。稳定的服用往往正是治疗按预期生效的原因。",
-        "restingHrBody": "静息心率是你在完全休息时的心率，通常整夜测量，与活动时的脉搏不同。较低的静息心率一般指向更好的心血管适能，而上升趋势可能是压力或疾病的早期信号。作为一般参考，成年人静息心率的正常范围为每分钟 60–100次（AHA 2024）；训练有素的心脏可以良性处于 40–60。",
-        "hrvBody": "心率变异性是相邻心跳之间时间间隔的微小变化。较高的变异性通常反映恢复良好、适应力强的神经系统，而持续下降可能提示疲劳、压力或恢复不足。",
-        "oxygenSaturationBody": "血氧（SpO₂）是携带氧气的红细胞占比。静息时 95–100% 为正常；持续低于 90% 值得关注，不过夜间短暂下降很常见。",
-        "bodyTemperatureBody": "体温反映你的核心热状态。作为一般参考，人群均值约为 36.6 °C（不是 37.0 °C），口腔正常范围大致为 35.7–37.4 °C，38.0 °C 起为发热（J Gen Intern Med 2019）。一天中会波动约 0.5 °C，不同测量部位可相差近 1 °C，因此请标注测量位置。夜间手腕读数追踪的是相对变化，不是临床发热值。",
-        "activeEnergyBody": "活动能量是你在基础静息消耗之外，通过运动燃烧的卡路里。它直接衡量你这一天有多活跃。",
-        "workoutsBody": "运动是设备记录的有结构训练场次，包含类型、时长与能量。追踪它们可以看出训练如何在数周内积累，以及与你其他健康信号的关系。",
-        "respiratoryRateBody": "呼吸频率是你每分钟呼吸的次数。作为一般参考，静息时多数成年人每分钟呼吸 12–20次（American Lung Association）；它只在真正静息或睡眠时才有意义。比你自己夜间基线持续高出约 +3 可能是疾病的早期信号；临床升级切点是医院工具，不是给自己用的警报。",
-        "bodyWaterBody": "总体水分是你的体重中由液体构成的比例，包括细胞内与细胞周围的液体。它会随补水、进食与活动变化，因此数周的趋势比任何单次读数更有信息量。",
-        "extracellularWaterBody": "细胞外水分是你体内位于细胞之外的水分，存在于血浆和细胞之间的液体中。它与细胞内水分一起构成你的总体水分。身体潴留液体时它的占比会上升，因此数周的趋势比任何单次读数更有信息量。",
-        "intracellularWaterBody": "细胞内水分是你体内保存在细胞之中的水分。它随去脂体重变化，尤其是肌肉，并与细胞外水分一起构成你的总体水分。数周的趋势比任何单次读数更有信息量。",
-        "nerveResponseScoreBody": "神经反应评分来自 Withings Body Scan 的足部电极。它测量你脚部的细小神经对微弱电信号的反应。变化趋势比任何单次读数更有信息量。",
-        "boneMassBody": "骨量是估计的骨骼矿物质重量。基于体重秤的估算只是近似，但稳定或上升的趋势支持长期骨强度。",
-        "fatFreeMassBody": "去脂体重是身体中除脂肪以外的一切：肌肉、骨骼、器官与水分。在减重的同时保持或增加它，通常意味着更健康的身体成分。",
-        "fatMassBody": "脂肪量是身体中脂肪的总重量。一定量的脂肪对激素与能量储存是必需的，但过多（尤其是腹部）会提高长期健康风险（WHO 2024）。",
-        "bodyFatBody": "体脂率是体重中脂肪所占比例。健康范围取决于性别与年龄，家用体重秤通过生物电阻抗估算，因此数周的趋势比单次读数更有意义。",
-        "muscleMassBody": "肌肉量是估计的身体肌肉重量。更多肌肉支持力量、代谢与活动能力，而随着年龄增长，它往往需要主动努力才能保持。",
-        "visceralFatBody": "内脏脂肪是深藏于腹部、围绕器官的脂肪。与皮下脂肪不同，过高的内脏脂肪与心脏病和 2 型糖尿病密切相关，因此一般越低越好。",
-        "leanBodyMassBody": "瘦体重是总体重减去体脂：肌肉、骨骼、器官与水分的合计。与体重一起追踪可以看出变化来自肌肉还是脂肪。",
-        "flightsClimbedBody": "爬楼层数统计你每天上行的楼层，一层约合十英尺升高。它是日常零散活动与下肢用力的简单标记。",
-        "walkingDistanceBody": "步行与跑步距离是你每天靠双脚走过的路程。它通过反映你走了多远、而不只是迈了多少步，来补充步数。",
-        "walkingSteadinessBody": "步行稳定性估计你的步态有多稳定与平衡，从“尚可”到“低”分级。较低的水平指向更高的跌倒风险，值得与临床医生讨论。",
-        "walkingHeartRateBody": "步行心率是你稳定步行时的平均脉搏。同样的努力下，步行心率随时间下降，往往反映心血管适能在改善。",
-        "walkingAsymmetryBody": "步行不对称度是左右腿步态不均匀的时间占比。百分比较高可能指向疼痛、损伤或值得进一步检查的步态问题。",
-        "doubleSupportTimeBody": "双支撑时间是每个步行周期中双脚同时触地的时间占比。百分比较高通常意味着更谨慎、更不稳定的步态。",
-        "stepLengthBody": "步长是从一次落脚到下一次的平均距离。步长随时间变短可能反映疲劳、谨慎或活动能力的改变。",
-        "walkingSpeedBody": "步行速度是你在平地上行走的快慢。它是被充分研究过的整体健康与活动能力标记，稳定或提升的配速是好迹象。",
-        "pulseWaveVelocityBody": "脉搏波传导速度测量每次心跳产生的压力波沿动脉传播的快慢。波速越快表示动脉越僵硬，与更高的心血管风险相关。作为一般参考，欧洲临床参考以颈-股脉搏波速度高于 10 m/s 为异常（ESC/ESH 2018），但消费级设备的估算只是替代指标，不能与该临床测量互换。",
-        "vascularAgeBody": "血管年龄根据动脉僵硬度，估算你的动脉在功能上相当于多大年龄。血管年龄低于实际年龄，提示血管更健康。",
-        "environmentalAudioBody": "环境音量以分贝追踪你周围环境的响度。长期暴露在约 70 dB 以上会随时间损伤听力，因此日均值越低越安全。",
-        "headphoneAudioBody": "耳机音量以分贝追踪你通过耳塞或耳机收听时的响度。保持较低音量并适时休息，能长期保护听力。",
-        "audioEventsBody": "高音量事件标记周围噪声达到“足够暴露即可损伤听力”这一水平的那段时间。频繁出现提示你该寻找更安静的环境或使用听力防护。",
-        "daylightBody": "日照时长是你每天在户外光照下度过的时间。规律的日照支持健康的睡眠-觉醒节律与情绪（CDC 2024），户外时间也与眼健康相关。",
+        "bloodPressureBody": "血压是血液对血管壁的压力，记为收缩压/舒张压。",
+        "pulseBody": "脉搏是心脏每分钟跳动的次数。",
+        "weightBody": "体重是反映长期能量平衡的简单信号。",
+        "bmiBody": "BMI 是体重除以身高的平方，是一个粗略的体重类别。",
+        "sleepBody": "睡眠时长是实际入睡的时间，分为浅睡、深睡和快速眼动睡眠。",
+        "moodBody": "心情记录用简单的量表记下你的感受。",
+        "medicationsBody": "依从性是已记录为服用的计划剂量所占的比例。",
+        "restingHrBody": "静息心率是完全静止时的心率，通常在夜间测量。",
+        "hrvBody": "心率变异性是相邻心跳间隔时间的微小变化。",
+        "oxygenSaturationBody": "血氧饱和度是携带氧气的红细胞所占的百分比。",
+        "bodyTemperatureBody": "体温反映身体核心的热状态，通常在 36.6 °C 左右。",
+        "activeEnergyBody": "活动能量是你在静息消耗之外通过运动燃烧的热量。",
+        "workoutsBody": "训练是设备记录的运动课程，包括类型、时长和能量。",
+        "respiratoryRateBody": "呼吸频率是每分钟的呼吸次数。",
+        "bodyWaterBody": "体内总水分是体重中液体所占的比例。",
+        "extracellularWaterBody": "细胞外水分是体内水分中位于细胞外的部分。",
+        "intracellularWaterBody": "细胞内水分是体内水分中位于细胞内的部分。",
+        "nerveResponseScoreBody": "足部小神经对微弱电信号的反应。",
+        "boneMassBody": "骨量是骨骼中矿物质的估计重量。",
+        "fatFreeMassBody": "去脂体重是身体中除脂肪外的全部。",
+        "fatMassBody": "脂肪量是体内脂肪的总重量。",
+        "bodyFatBody": "体脂率是体重中脂肪所占的比例。",
+        "muscleMassBody": "肌肉量是体内肌肉的估计重量。",
+        "visceralFatBody": "内脏脂肪是储存在腹腔深处、包裹器官的脂肪。",
+        "leanBodyMassBody": "瘦体重是总体重减去体脂。",
+        "flightsClimbedBody": "爬楼层数统计你每天向上爬的楼层。",
+        "walkingDistanceBody": "你每天步行或跑步的距离。",
+        "walkingSteadinessBody": "估计你的步态有多稳定、平衡。",
+        "walkingHeartRateBody": "步行心率是匀速步行时的平均脉搏。",
+        "walkingAsymmetryBody": "左右腿步伐不均匀的时间所占的比例。",
+        "doubleSupportTimeBody": "每个步态周期中双脚同时着地的比例。",
+        "stepLengthBody": "步长是相邻两次落脚之间的平均距离。",
+        "walkingSpeedBody": "步行速度是你在平地上行走的快慢。",
+        "pulseWaveVelocityBody": "每次心跳产生的压力波沿动脉传播的速度。",
+        "vascularAgeBody": "根据动脉僵硬度估算动脉表现出的年龄。",
+        "environmentalAudioBody": "环境音量以分贝记录你周围的响度。",
+        "headphoneAudioBody": "耳机音量以分贝记录你用耳机收听的响度。",
+        "audioEventsBody": "高噪声事件标记周围噪声达到可能损伤听力水平的时刻。",
+        "daylightBody": "日照时间是你每天在户外光线下度过的时长。",
         "bloodGlucoseBody": "血糖是血液中糖的含量，是身体的主要能量来源。餐后升高，餐间回落。作为非糖尿病成年人的一般参考，空腹读数低于 {prediabetesFrom} {unit} 为正常，{prediabetesFrom}–{prediabetesTo} 为糖尿病前期，{diabetesFrom} 及以上属于糖尿病范围（ADA 2024）。单次偏高不能诊断；临床医生会通过复测确认，而管理糖尿病的人使用由医生设定的不同目标。",
-        "skinTemperatureBody": "这里的皮肤温度是指每晚手腕温度相对你自己基线的微小变化，不是绝对发热读数。变化可反映睡眠、环境、疾病或月经周期阶段。",
-        "cardioFitnessBody": "最大摄氧量是你在极限努力时身体能利用的氧气量，是有氧适能最好的实验室指标，可穿戴设备会间接估算。较高或上升的趋势是心血管健康的有力迹象。",
-        "cardioRecoveryBody": "心肺恢复是你停止剧烈运动后第一分钟内心率下降的次数。降幅越大表示心脏恢复得越快，是体能良好的迹象。",
-        "wristTemperatureBody": "手腕温度在你睡眠时测量，以相对你个人基线的差值报告，而非绝对值。稳定读数属正常，而持续上升可能提示疾病、高强度训练或月经周期变化。",
-        "fallsBody": "这里统计你的穿戴设备检测到的重摔次数。目标是零；次数上升是活动能力风险的信号，值得向临床医生提出，对老年人尤其如此（CDC STEADI 2024）。",
-        "sixMinuteWalkBody": "这是对你六分钟内能走多远的估算，是一项沿用已久的临床活动能力与心肺耐力测试。穿戴设备的数字是替代值，不是有人监督的临床测试；稳定或上升的趋势才是有用的读法。",
-        "stairAscentSpeedBody": "这是你爬一层楼梯的快慢。它是腿部力量与活动能力的敏感标记。稳定或提升的配速是好迹象，下降则值得留意。",
-        "stairDescentSpeedBody": "这是你下一层楼梯的快慢。与上楼速度一起，它反映腿部控制与平衡。稳定的配速是好迹象，下降则值得留意。",
-        "breathingDisturbancesBody": "穿戴设备可以估算你睡眠中呼吸被打断的频率。指数越低越好；被标记为升高的水平（尤其在多晚持续如此）值得向临床医生提出。它是筛查用的替代指标，不是睡眠呼吸暂停的诊断。",
-        "stepsBody": "步数是你每天走过的总步数，是日常活动最简单的度量。稳定的习惯比任何单个爆发日更重要，而常被引用的 10000步目标是营销口号，不是研究结论。",
+        "skinTemperatureBody": "夜间手腕温度相对你个人基线的变化。",
+        "cardioFitnessBody": "最大摄氧量是身体在最大强度下能利用的氧气量。",
+        "cardioRecoveryBody": "剧烈运动结束后第一分钟内心率下降的次数。",
+        "wristTemperatureBody": "睡眠时的手腕温度，以与个人基线的差值显示。",
+        "fallsBody": "可穿戴设备检测到的严重跌倒。",
+        "sixMinuteWalkBody": "估计你六分钟内能走多远。",
+        "stairAscentSpeedBody": "你爬一段楼梯的速度。",
+        "stairDescentSpeedBody": "你下一段楼梯的速度。",
+        "breathingDisturbancesBody": "估计睡眠中呼吸中断的频率。",
+        "stepsBody": "步数是你每天走的总步数。",
         "readinessBody": "准备度是每天一个的读数，表示你的身体有多大准备迎接这一天，融合了静息心率、心率变异性与睡眠。它是设备替代指标，以你自己的基线为参照，不是临床测量。分数较高表示已恢复，较低则是温和的提示：该收一收。",
         "sleepScoreBody": "睡眠评分把一整晚浓缩成一个数字：时长、效率、规律性，以及浅睡、深睡与 REM 的配比。请关注数周的模式，而不是追求某一晚的满分。",
         "recoveryBody": "恢复度反映你的身体恢复得如何，依据心率变异性与静息心率等夜间信号。它是设备推导的替代指标，以你自己的基线为参照，不是临床测量，且不同设备之间不可比较。分数高是加大训练的绿灯；偏低则说明系统仍在重建。",
@@ -3943,11 +3921,6 @@
       "showAllValues": "显示全部读数",
       "valuesPageTitle": "{metric}：全部读数",
       "valuesPageDescription": "该指标背后的每一次读数。可以直接编辑或删除某项。",
-      "diversity": {
-        "trigger": "测量提示",
-        "weekday": "你的{metric}读数大多落在同一个星期几。在其他日子也记录，能得到更完整的全貌。",
-        "timeOfDay": "你的{metric}读数大多落在一天中相近的时段。变换记录时间能得到更完整的全貌。"
-      },
       "valuesBack": "返回洞察",
       "valuesBackToMetric": "返回{metric}",
       "scoresBack": "返回洞察",
@@ -4032,7 +4005,7 @@
       "average": {
         "title": "每晚平均",
         "value": "{hours}h {minutes}m",
-        "caption": "最近 {nights, plural, other {# 晚}}的平均睡眠",
+        "caption": "Ø {nights, plural, other {# 晚}}",
         "learning": "仍在了解你的睡眠：目前 {counted, plural, other {# 晚}}，还需 {remaining} 晚才能得出可靠的平均值。"
       },
       "chronotype": {
@@ -4051,16 +4024,13 @@
           "late": "晚型",
           "extreme_late": "强晚型"
         },
-        "midpointHeadline": "你的自然睡眠中点约为 {clock}。"
+        "midpointHeadline": "睡眠中点 ~{clock}"
       },
       "rhythm": {
         "loadError": "刚才无法加载你的睡眠节律。连接稳定后它会重新出现。"
       }
     },
     "medicationCompliance": "服药依从性",
-    "dayStreak": "{count, plural, other {连续 #天}}",
-    "dayStreakOne": "连续 {count}天",
-    "compliance7d": "依从性（7天）",
     "compliance30d": "依从性（30天）",
     "taken": "已服用",
     "skipped": "已跳过",
@@ -4081,42 +4051,35 @@
     "emptyState": {
       "bloodPressure": {
         "title": "还没有血压记录",
-        "description": "记录一次血压，趋势图、区间内占比与 WHO 分类就会出现在这里。",
         "cta": "记录血压",
         "coachPrefill": "我还没有记录过血压。它为什么重要，开始之前我该知道什么？"
       },
       "weight": {
         "title": "还没有体重记录",
-        "description": "记录一次体重，趋势、移动平均与目标区间会自动出现。",
         "cta": "记录体重",
         "coachPrefill": "我还没有记录过体重。它为什么重要，开始追踪之前我该知道什么？"
       },
       "pulse": {
         "title": "还没有脉搏记录",
-        "description": "记录一次脉搏，静息脉搏、心率变异性与最大摄氧量就会出现在此视图中。",
         "cta": "记录脉搏",
         "coachPrefill": "我还没有记录过静息脉搏。它为什么重要，开始之前我该知道什么？"
       },
       "bmi": {
         "title": "尚未计算 BMI",
-        "description": "一旦有身高与至少一条体重记录，带 WHO 分区的 BMI 趋势就会出现在这里。",
         "cta": "记录体重",
         "coachPrefill": "我还没有记录过体重。BMI 对我为什么重要，开始追踪之前我该知道什么？"
       },
       "mood": {
         "title": "还没有心情记录",
-        "description": "记录一次心情，趋势、稳定性区间与相关性就会出现。",
         "cta": "记录心情",
         "coachPrefill": "我还没有记录过心情。追踪心情为什么重要，我该怎么开始？"
       },
       "medication": {
         "title": "还没有设置用药",
-        "description": "设置一种药物后，依从性、药物浓度与滴定时间线就会出现在这里。",
         "cta": "添加用药"
       },
       "sleep": {
         "title": "还没有睡眠记录",
-        "description": "睡眠数据到位后（手动记录，或来自 Withings / Apple Health），每晚的阶段构成就会出现在这里。",
         "cta": "连接来源",
         "coachPrefill": "我还没有睡眠数据。追踪睡眠为什么重要，连接来源之前我该知道什么？"
       }
@@ -4161,7 +4124,7 @@
         "hrRangeValue": "{low} 至 {high} bpm",
         "hrRangeLabel": "范围",
         "hrNoProfile": "没有逐次读数的心率数据覆盖此次运动。",
-        "sportAverageLabel": "你近期的平均",
+        "sportAverageLabel": "Ø",
         "zonesTitle": "强度区间",
         "zonesCaptionDevice": "设备报告的区间时间。",
         "exportGpx": "导出 GPX",
@@ -4276,8 +4239,7 @@
       "chartTitle": "血糖",
       "medianLabel": "血糖中位数",
       "emptyState": {
-        "title": "还没有血糖数据",
-        "description": "记录一次，或连接设备同步之后，血糖读数就会出现在这里。"
+        "title": "还没有血糖数据"
       },
       "clinical": {
         "title": "血糖概览",
@@ -4293,7 +4255,7 @@
         "daysCountOne": "1天",
         "tir": {
           "title": "范围内时间",
-          "caption": "各区间读数的占比（目标为 {low}–{high} {unit}）。",
+          "caption": "目标 {low}–{high} {unit}",
           "veryLow": "很低",
           "low": "偏低",
           "inRange": "范围内",
@@ -4351,11 +4313,10 @@
     "navBloodKetones": "酮体",
     "bloodKetones": {
       "title": "血酮",
-      "description": "你的 β-羟丁酸读数随时间的变化，单位为 {unit}。",
+      "description": "你的 β-羟基丁酸读数，单位为 {unit}。",
       "chartTitle": "血酮",
       "emptyState": {
         "title": "还没有酮体读数",
-        "description": "记录一次酮体后就会显示在这里，可以单独记录，也可以与同一次指尖采血的血糖一起记录。",
         "cta": "记录酮体"
       },
       "gki": {
@@ -4370,8 +4331,7 @@
       "description": "你的总体水分随时间的变化，单位为千克。",
       "chartTitle": "总体水分",
       "emptyState": {
-        "title": "还没有体水分数据",
-        "description": "已连接的体成分秤同步后，体水分读数就会出现在这里。"
+        "title": "还没有体水分数据"
       }
     },
     "extracellularWater": {
@@ -4407,8 +4367,7 @@
       "description": "你的骨量随时间的变化，单位为千克。",
       "chartTitle": "骨量",
       "emptyState": {
-        "title": "还没有骨量数据",
-        "description": "已连接的体成分秤同步后，骨量读数就会出现在这里。"
+        "title": "还没有骨量数据"
       }
     },
     "navBoneMass": "骨量",
@@ -4417,8 +4376,7 @@
       "description": "你每天爬的楼梯层数。",
       "chartTitle": "每日爬楼层数",
       "emptyState": {
-        "title": "还没有爬楼数据",
-        "description": "Apple Health 同步一天的活动后，爬楼层数总计就会出现在这里。"
+        "title": "还没有爬楼数据"
       }
     },
     "navFlightsClimbed": "爬楼",
@@ -4427,8 +4385,7 @@
       "description": "你每天走过的步行与跑步距离，单位为公里。",
       "chartTitle": "每日距离",
       "emptyState": {
-        "title": "还没有距离数据",
-        "description": "Apple Health 同步一天的活动后，每日距离就会出现在这里。"
+        "title": "还没有距离数据"
       }
     },
     "navWalkingRunningDistance": "距离",
@@ -4437,8 +4394,7 @@
       "description": "你的去脂体重随时间的变化，单位为千克。",
       "chartTitle": "去脂体重",
       "emptyState": {
-        "title": "还没有去脂体重数据",
-        "description": "已连接的体成分秤同步后，去脂体重读数就会出现在这里。"
+        "title": "还没有去脂体重数据"
       }
     },
     "navFatFreeMass": "去脂体重",
@@ -4447,8 +4403,7 @@
       "description": "你的脂肪量随时间的变化，单位为千克。",
       "chartTitle": "脂肪量",
       "emptyState": {
-        "title": "还没有脂肪量数据",
-        "description": "已连接的体成分秤同步后，脂肪量读数就会出现在这里。"
+        "title": "还没有脂肪量数据"
       }
     },
     "bodyFat": {
@@ -4457,7 +4412,6 @@
       "chartTitle": "体脂",
       "emptyState": {
         "title": "还没有体脂数据",
-        "description": "当体成分秤同步、或你手动记录一次后，体脂读数就会出现在这里。",
         "cta": "记录体脂"
       }
     },
@@ -4468,8 +4422,7 @@
       "description": "你的肌肉量随时间的变化，单位为千克。",
       "chartTitle": "肌肉量",
       "emptyState": {
-        "title": "还没有肌肉量数据",
-        "description": "已连接的体成分秤同步后，肌肉量读数就会出现在这里。"
+        "title": "还没有肌肉量数据"
       }
     },
     "navMuscleMass": "肌肉量",
@@ -4478,8 +4431,7 @@
       "description": "你的手腕皮肤温度随时间的变化，单位为摄氏度。",
       "chartTitle": "皮肤温度",
       "emptyState": {
-        "title": "还没有皮肤温度数据",
-        "description": "可穿戴设备同步夜间手腕温度后，皮肤温度读数就会出现在这里。"
+        "title": "还没有皮肤温度数据"
       }
     },
     "navSkinTemperature": "皮肤温度",
@@ -4488,8 +4440,7 @@
       "description": "你的动脉脉搏波速度随时间的变化，单位为 m/s。数值越高表示动脉越僵硬。",
       "chartTitle": "脉搏波速度",
       "emptyState": {
-        "title": "还没有脉搏波速度数据",
-        "description": "兼容的 Withings 设备同步后，脉搏波速度读数就会出现在这里。"
+        "title": "还没有脉搏波速度数据"
       }
     },
     "navPulseWaveVelocity": "脉搏波速度",
@@ -4498,8 +4449,7 @@
       "description": "你估计的血管年龄随时间的变化，单位为岁。",
       "chartTitle": "血管年龄",
       "emptyState": {
-        "title": "还没有血管年龄数据",
-        "description": "兼容的 Withings 设备同步后，血管年龄估算值就会出现在这里。"
+        "title": "还没有血管年龄数据"
       }
     },
     "navVascularAge": "血管年龄",
@@ -4508,8 +4458,7 @@
       "description": "你的内脏脂肪等级随时间的变化。",
       "chartTitle": "内脏脂肪",
       "emptyState": {
-        "title": "还没有内脏脂肪数据",
-        "description": "兼容的体成分秤同步后，内脏脂肪等级就会出现在这里。"
+        "title": "还没有内脏脂肪数据"
       }
     },
     "navVisceralFat": "内脏脂肪",
@@ -4518,8 +4467,7 @@
       "description": "你每日的平均环境声音暴露，单位为 dBA。",
       "chartTitle": "环境声音暴露",
       "emptyState": {
-        "title": "还没有环境音量数据",
-        "description": "Apple Health 同步后，环境声级读数就会出现在这里。"
+        "title": "还没有环境音量数据"
       }
     },
     "navAudioExposureEnv": "环境音量",
@@ -4528,8 +4476,7 @@
       "description": "你每日的平均耳机音频暴露，单位为 dBA。",
       "chartTitle": "耳机音频暴露",
       "emptyState": {
-        "title": "还没有耳机音量数据",
-        "description": "Apple Health 同步后，耳机声级读数就会出现在这里。"
+        "title": "还没有耳机音量数据"
       }
     },
     "navAudioExposureHeadphone": "耳机音量",
@@ -4538,8 +4485,7 @@
       "description": "每天在日光下度过的分钟数。",
       "chartTitle": "每日日照时长",
       "emptyState": {
-        "title": "还没有日照数据",
-        "description": "Apple Health 同步一天的暴露时长后，日照总计就会出现在这里。"
+        "title": "还没有日照数据"
       }
     },
     "navTimeInDaylight": "日照",
@@ -4548,8 +4494,7 @@
       "description": "你的步行稳定性随时间的变化，以百分比表示。",
       "chartTitle": "步行稳定性",
       "emptyState": {
-        "title": "还没有步行稳定性数据",
-        "description": "Apple Health 同步后，步行稳定性读数就会出现在这里。"
+        "title": "还没有步行稳定性数据"
       }
     },
     "navWalkingSteadiness": "步行稳定性",
@@ -4558,8 +4503,7 @@
       "description": "出现高噪环境暴露事件的天数。",
       "chartTitle": "每日高噪环境事件",
       "emptyState": {
-        "title": "还没有高音量事件数据",
-        "description": "Apple Health 同步后，高噪环境事件就会出现在这里。"
+        "title": "还没有高音量事件数据"
       }
     },
     "navAudioExposureEvent": "高音量事件",
@@ -4568,8 +4512,7 @@
       "description": "你的呼吸频率随时间的变化，单位为每分钟呼吸次数。",
       "chartTitle": "呼吸频率",
       "emptyState": {
-        "title": "还没有呼吸频率数据",
-        "description": "Apple Health 同步睡眠或运动的呼吸数据后，呼吸频率读数就会出现在这里。"
+        "title": "还没有呼吸频率数据"
       }
     },
     "navRespiratoryRate": "呼吸频率",
@@ -4578,8 +4521,7 @@
       "description": "你的瘦体重随时间的变化，单位为千克。",
       "chartTitle": "瘦体重",
       "emptyState": {
-        "title": "还没有瘦体重数据",
-        "description": "已连接的体成分秤同步后，瘦体重读数就会出现在这里。"
+        "title": "还没有瘦体重数据"
       }
     },
     "navLeanBodyMass": "瘦体重",
@@ -4588,8 +4530,7 @@
       "description": "你步行时的平均心率，单位为 bpm。",
       "chartTitle": "步行心率平均值",
       "emptyState": {
-        "title": "还没有步行心率数据",
-        "description": "Apple Health 同步后，步行心率读数就会出现在这里。"
+        "title": "还没有步行心率数据"
       }
     },
     "navWalkingHeartRateAverage": "步行心率",
@@ -4598,8 +4539,7 @@
       "description": "你的步行不对称度随时间的变化，以百分比表示。",
       "chartTitle": "步行不对称度",
       "emptyState": {
-        "title": "还没有步行不对称度数据",
-        "description": "Apple Health 同步后，步行不对称度读数就会出现在这里。"
+        "title": "还没有步行不对称度数据"
       }
     },
     "navWalkingAsymmetry": "步行不对称度",
@@ -4608,8 +4548,7 @@
       "description": "每一步中双脚同时着地的时间占比。",
       "chartTitle": "双支撑时间",
       "emptyState": {
-        "title": "还没有双支撑数据",
-        "description": "Apple Health 同步后，双支撑读数就会出现在这里。"
+        "title": "还没有双支撑数据"
       }
     },
     "navWalkingDoubleSupport": "双支撑时间",
@@ -4618,8 +4557,7 @@
       "description": "你的平均步长随时间的变化，单位为米。",
       "chartTitle": "步长",
       "emptyState": {
-        "title": "还没有步长数据",
-        "description": "Apple Health 同步后，步长读数就会出现在这里。"
+        "title": "还没有步长数据"
       }
     },
     "navWalkingStepLength": "步长",
@@ -4628,8 +4566,7 @@
       "description": "你的平均步行速度随时间的变化，单位为 km/h。",
       "chartTitle": "步行速度",
       "emptyState": {
-        "title": "还没有步行速度数据",
-        "description": "Apple Health 同步后，步行速度读数就会出现在这里。"
+        "title": "还没有步行速度数据"
       }
     },
     "navWalkingSpeed": "步行速度",
@@ -4649,7 +4586,6 @@
       "tagsTitle": "标签与诱因",
       "tagAvgMood": "带该标签时的平均心情",
       "correlationsTitle": "心情与其他指标",
-      "correlationsDescription": "同一天里，心情如何随睡眠、活动与脉搏变化。",
       "correlation": {
         "sleepTitle": "心情与睡眠",
         "stepsTitle": "心情与活动",
@@ -4657,24 +4593,18 @@
         "sleepAxis": "睡眠（分钟）",
         "stepsAxis": "步数",
         "pulseAxis": "脉搏（bpm）",
-        "strengthStrong": "强",
-        "strengthModerate": "中等",
-        "strengthWeak": "弱",
-        "strengthNone": "无",
         "source": "{n, plural, other {#个配对日}}，r = {r}",
         "sourceLabel": "这是如何计算的",
         "emptyTitle": "配对数据还不够",
         "emptyDescription": "在同一天记录心情与这项指标，即可看到相关性。",
         "pendingDescription": "目前 {needed, plural, other {#个配对日}}中有 {n}个。等天数足够区分规律与偶然之后，相关性才会出现。",
         "noLinkTitle": "没有明显关联",
-        "noLinkDescription": "{n, plural, other {#个配对日}}，没有任何迹象超出偶然的水平。",
         "weightTitle": "心情与体重",
         "bloodPressureTitle": "心情与血压",
         "weightAxis": "体重",
         "bloodPressureAxis": "收缩压（mmHg）"
       },
       "structuredTagsTitle": "标签明细",
-      "inTargetCaption": "最近的日子中处于良好心情区间的比例",
       "narrative": {
         "title": "值得注意的地方",
         "weekdayDip": "你的心情在{weekday}最低，比一周平均低 {delta}。",
@@ -4706,15 +4636,10 @@
         "title": "稳定性"
       },
       "influence": {
-        "title": "对心情的影响",
-        "detail": "在你带此标签的 {withDays, plural, other {#天}}平均为 {withAvg}，不带时为 {withoutAvg}。",
-        "confidenceLow": "低置信度",
-        "confidenceMedium": "中等置信度",
-        "confidenceHigh": "高置信度"
+        "title": "对心情的影响"
       },
       "betterDays": {
-        "title": "与你好日子相伴的因素",
-        "description": "与你心情较高或较低的日子相吻合的标签与指标，按共同变动的强度排序。"
+        "title": "与你好日子相伴的因素"
       },
       "crosstab": {
         "title": "标签与你的健康指标",
@@ -4795,9 +4720,8 @@
       },
       "patterns": {
         "title": "你心情中的规律",
-        "basedOn": "依据 {subject} 与 {comparison}天。",
         "previousDayHigher": "在低于平常的一天之后，次日往往更好（{subject} 对比高于平常一天之后的 {comparison}）。",
-        "previousDayLower": "低于平常的一天往往会延续到次日（{subject} 对比高于平常一天之后的 {comparison}）。",
+        "previousDayLower": "低落日之后：{subject}，而非 {comparison}",
         "weekendHigher": "你的心情在周末往往更高（{subject} 对比工作日的 {comparison}）。",
         "weekendLower": "你的心情在周末往往更低（{subject} 对比工作日的 {comparison}）。",
         "bestWeekday": "{weekday}往往是你最好的一天（{subject} 对比其他日子的 {comparison}）。",
@@ -4842,22 +4766,15 @@
         "sectionTitle": "你的生命体征",
         "loadingLabel": "正在加载你的生命体征",
         "loadError": "目前无法加载你的生命体征。",
-        "infoLabel": "这是怎么算出来的？",
         "building": "正在建立你的典型范围：{target, plural, other {#天}}中已完成 {count}天",
-        "typicalRange": "对你而言的典型 {low}–{high}",
-        "fitnessYounger": "心肺适能约相当于年轻 {years}岁的人",
-        "fitnessOlder": "心肺适能约高于你年龄 {years}岁的水平",
+        "fitnessYounger": "约年轻 {years}岁",
+        "fitnessOlder": "约年长 {years}岁",
         "fitnessTypical": "心肺适能处于你年龄的典型水平",
         "fitnessNoNorm": "填写年龄与性别以便解读",
         "vascularBelow": "比你实际年龄低 {years}岁",
         "vascularAbove": "比你实际年龄高 {years}岁",
         "vascularMatch": "与你的年龄相符",
         "vascularNoAge": "填写出生日期以便解读",
-        "hrvBand": {
-          "balanced": "对你而言均衡",
-          "unbalanced": "高于你的常规范围",
-          "low": "低于你的常规范围"
-        },
         "bmiCategory": {
           "underweight": "体重不足（WHO）",
           "normal": "正常范围（WHO）",
@@ -4959,8 +4876,7 @@
           "method": "对你的近期每日数值拟合一条最小二乘直线，并在较短的视界内向前投影，附带随外推距离变宽的标准预测区间。仅在近期趋势足够强、且历史足够长且足够新时才计算；否则不画线。"
         },
         "SAME_TIME_BASELINE": {
-          "method": "把今天的累计值与你过去四周同一本地小时的中位数对照，并附一个稳健的中位数 ± MAD 区间。只有记录细节足够的那天才计入，且在不足十四天之前不显示比较。",
-          "methodDailyTotal": "你的来源每天只报一个总量，因此没有可比的小时。把今天的累计值（来源最近一次报告的值）与你最近 14个完整日子的全天总量对照：刻度标出它们的中位数，阴影带是中间一半。其中 7天有总量之后才会显示范围。"
+          "method": "把今天的累计值与你过去四周同一本地小时的中位数对照，并附一个稳健的中位数 ± MAD 区间。只有记录细节足够的那天才计入，且在不足十四天之前不显示比较。"
         }
       },
       "scores": {
@@ -5000,9 +4916,7 @@
         "sectionTitle": "今天的目前进展",
         "learning": "正在学习你的日常：{target, plural, other {#天}}中已完成 {count}天",
         "framing": "到 {time} 的典型值：{typical} {unit}",
-        "comparisonLabel": "你的典型一天",
-        "dailyFraming": "通常的一整天：{low}–{high} {unit}",
-        "dailyStamp": "{updated}（{source}）"
+        "comparisonLabel": "你的典型一天"
       }
     },
     "cardioFitness": {
@@ -5010,8 +4924,7 @@
       "description": "你的最大摄氧量随时间的变化，这是有氧适能的首要指标。",
       "chartTitle": "最大摄氧量（mL/(kg·min)）",
       "emptyState": {
-        "title": "还没有最大摄氧量数据",
-        "description": "Apple Health 从你的运动数据同步后，最大摄氧量读数就会出现在这里。"
+        "title": "还没有最大摄氧量数据"
       }
     },
     "navCardioFitness": "最大摄氧量",
@@ -5020,8 +4933,7 @@
       "description": "峰值运动后一分钟内心率下降的幅度。",
       "chartTitle": "心肺恢复（bpm）",
       "emptyState": {
-        "title": "还没有心肺恢复数据",
-        "description": "Apple Health 从一次运动中同步后，心肺恢复读数就会出现在这里。"
+        "title": "还没有心肺恢复数据"
       }
     },
     "navCardioRecovery": "心肺恢复",
@@ -5030,8 +4942,7 @@
       "description": "你的夜间手腕温度，对照你自己的基线追踪。",
       "chartTitle": "手腕温度",
       "emptyState": {
-        "title": "还没有手腕温度数据",
-        "description": "Apple Health 同步夜间佩戴数据后，手腕温度读数就会出现在这里。"
+        "title": "还没有手腕温度数据"
       }
     },
     "navWristTemperature": "手腕温度",
@@ -5040,8 +4951,7 @@
       "description": "你的 Apple Watch 检测到的重摔，按天计数。",
       "chartTitle": "每日跌倒",
       "emptyState": {
-        "title": "还没有跌倒数据",
-        "description": "Apple Health 同步后，检测到的跌倒就会出现在这里。目标是零次跌倒。"
+        "title": "还没有跌倒数据"
       },
       "coachPrefill": "我还没有记录过跌倒数据。这个指标能说明我的健康什么，我该怎么降低跌倒风险？"
     },
@@ -5051,8 +4961,7 @@
       "description": "Apple 对你六分钟内能走多远的估算。",
       "chartTitle": "六分钟步行距离（m）",
       "emptyState": {
-        "title": "还没有六分钟步行数据",
-        "description": "Apple Health 同步后，六分钟步行估算值就会出现在这里。"
+        "title": "还没有六分钟步行数据"
       }
     },
     "navSixMinuteWalk": "6分钟步行",
@@ -5061,8 +4970,7 @@
       "description": "你爬楼梯的快慢，由 iPhone 或 Watch 测量。",
       "chartTitle": "上楼速度（m/s）",
       "emptyState": {
-        "title": "还没有上楼速度数据",
-        "description": "Apple Health 同步后，上楼速度读数就会出现在这里。"
+        "title": "还没有上楼速度数据"
       }
     },
     "navStairAscentSpeed": "上楼速度",
@@ -5071,8 +4979,7 @@
       "description": "你下楼梯的快慢，由 iPhone 或 Watch 测量。",
       "chartTitle": "下楼速度（m/s）",
       "emptyState": {
-        "title": "还没有下楼速度数据",
-        "description": "Apple Health 同步后，下楼速度读数就会出现在这里。"
+        "title": "还没有下楼速度数据"
       }
     },
     "navStairDescentSpeed": "下楼速度",
@@ -5081,8 +4988,7 @@
       "description": "你睡眠中呼吸被打断的频率。",
       "chartTitle": "睡眠呼吸紊乱",
       "emptyState": {
-        "title": "还没有呼吸紊乱数据",
-        "description": "Apple Health 从受支持的 Apple Watch 同步后，睡眠呼吸读数就会出现在这里。"
+        "title": "还没有呼吸紊乱数据"
       }
     },
     "navBreathingDisturbances": "呼吸",
@@ -5160,19 +5066,6 @@
       "emptyOuraPermission": "Oura 的恢复力等级需要压力权限，因此请在“集成”中重新连接 Oura 并授予该权限。",
       "emptyOuraNoResilience": "Oura 已连接，一旦 Oura 提供恢复力等级，它就会显示在这里。",
       "emptyAction": "打开集成",
-      "block": {
-        "ansChargeExplainer": "你接下来一天的自主神经“电量”：依据夜间心脏与呼吸信号得出的恢复读数。",
-        "dayStrainExplainer": "设备负担量表上你这一天的全身心血管负荷。请对照你的恢复来读，而不是把它当成独立目标。",
-        "workoutStrainExplainer": "同一负担量表上单次训练的消耗程度：该场次的心血管代价。",
-        "cardioLoadExplainer": "一个训练负荷替代指标，追踪你已累积的急性心血管负荷。请与你最近的日子比较。",
-        "averageHeartRateExplainer": "你全天或整个周期的心率平均值，由穿戴设备报告。",
-        "maxHeartRateExplainer": "你全天或整个周期的心率峰值，由穿戴设备报告。",
-        "energyExpenditureKjExplainer": "你这一天消耗的能量，单位为千焦，按设备原生的报告方式呈现。",
-        "bodyBatteryExplainer": "Garmin 0 到 100 刻度上的能量储备，即当天最高电量。休息与睡眠为它充电，压力与活动消耗它。",
-        "trainingReadinessExplainer": "你的身体有多准备好迎接高强度训练，Garmin 0 到 100 刻度。它通过你设置的桥接传来，因为 Garmin 不直接共享它。",
-        "stressLevelExplainer": "Garmin 的全天平均压力水平，0 到 100 刻度，依据你的心率变异性。越低越平静。",
-        "acuteTrainingLoadExplainer": "Garmin 的急性训练负荷：你最近七天活动的加权负荷。它通过你设置的桥接传来。请与你最近数周比较。"
-      },
       "loadError": "无法加载你的恢复读数。"
     },
     "bodyTempDeviation": {
@@ -5207,8 +5100,8 @@
       "sectionTitle": "有什么变化",
       "deviationAbove": "{vital} 高于你的典型范围。",
       "deviationBelow": "{vital} 低于你的典型范围。",
-      "shiftUp": "{vital} 相对你近期的正常水平上移了。",
-      "shiftDown": "{vital} 相对你近期的正常水平下移了。",
+      "shiftUp": "{vital}：高于你的常态",
+      "shiftDown": "{vital}：低于你的常态",
       "rangeContext": "现在 {value}，通常为 {low}–{high}。",
       "rangeContextTimeOfDay": "现在 {value}，这个时刻通常为 {low}–{high}。",
       "shiftContext": "此前约为 {before}，此后为 {after}。",
@@ -5240,44 +5133,40 @@
     "navWaistToHeight": "腰高比",
     "gripStrength": {
       "title": "握力",
-      "description": "最大握力，是整体力量的有力替代指标。低于按性别区分的阈值（男性 27 kg，女性 16 kg）提示可能的肌少症；你自己的趋势才是解读的主导。",
+      "description": "最大握力，可代表全身力量。",
       "chartTitle": "握力",
       "emptyState": {
         "title": "还没有握力数据",
-        "description": "用握力计记录一次读数（几次用力中取最好成绩），趋势就会出现在这里。",
         "cta": "记录握力"
       },
       "coachPrefill": "我还没有记录过握力。它对肌肉健康说明了什么，我该怎么测量与改善？"
     },
     "pain": {
       "title": "疼痛（0-10）",
-      "description": "患者自评的疼痛强度，采用 0–10 数字评分量表，0 为无痛，10 为难以想象的最痛。持续 2分的变化才是值得留意的信号。",
+      "description": "自评疼痛，范围 0–10，从无痛到可想象的最剧烈疼痛。",
       "chartTitle": "疼痛（0-10）",
       "emptyState": {
         "title": "还没有疼痛评分",
-        "description": "按 0–10 量表记录你此刻的疼痛感受，趋势就会出现在这里。",
         "cta": "记录疼痛评分"
       },
       "coachPrefill": "我还没有记录过疼痛评分。我该怎么用 0–10 量表追踪疼痛，多大的变化才算有意义？"
     },
     "waist": {
       "title": "腰围",
-      "description": "腰围（厘米），中心性脂肪的标记。WHO 的增加风险阈值按性别区分（男性 94 cm，女性 80 cm）；你自己的趋势才是解读的主导。",
+      "description": "腰围（厘米），是腹部脂肪的指标。",
       "chartTitle": "腰围",
       "emptyState": {
         "title": "还没有腰围测量",
-        "description": "在最低肋骨与髋骨之间的中点、正常呼气末测量腰围，并在此记录。",
         "cta": "记录腰围"
       },
       "coachPrefill": "我还没有记录过腰围。我该怎么正确测量腰围，这个数字对我的健康意味着什么？"
     },
     "waistToHeight": {
       "title": "腰高比",
-      "description": "腰围除以身高，是对族裔不太敏感的那个单一数字。保持在 0.5 以下（腰围低于身高的一半）就是简单目标。",
+      "description": "腰围除以身高。",
       "chartTitle": "腰高比",
       "emptyState": {
         "title": "还没有腰高比",
-        "description": "记录一次腰高比，趋势就会出现在这里。经验法则：腰围保持在身高的一半以下。",
         "cta": "记录腰高比"
       },
       "coachPrefill": "我还没有记录过腰高比。它为什么是个有用的数字，我该怎么把它保持在 0.5 以下？"
@@ -5323,8 +5212,6 @@
       "title": "一天中的脉搏",
       "hourlyNote": "这一天显示每小时的均值；最近的日子会显示完整的 10分钟明细。",
       "empty": "这一天的心率读数还不足以显示其走势。",
-      "coverageOne": "依据 {hours}小时内的 1次读数。",
-      "coverageMany": "依据 {hours}小时内的 {count, plural, other {#次读数}}。",
       "baseline": "静息",
       "today": "今天",
       "previousDay": "前一天",
@@ -5340,12 +5227,12 @@
     "intradayVital": {
       "spo2": {
         "title": "一天中的血氧",
-        "empty": "这一天的血氧读数还不足以显示变化。",
+        "empty": "这一天的 SpO₂ 读数太少。",
         "label": "血氧"
       },
       "hrv": {
         "title": "一天中的HRV",
-        "empty": "这一天的心率变异性读数还不足以显示变化。",
+        "empty": "这一天的 HRV 读数太少。",
         "label": "心率变异性"
       }
     },
@@ -5402,8 +5289,7 @@
       "origin": {
         "estimate": "估算值",
         "device": "设备值"
-      },
-      "deviceNoFactors": "该数值由你的设备直接给出，它不报告各个分项因素。"
+      }
     },
     "deviceScores": {
       "title": "设备评分",
@@ -5451,8 +5337,7 @@
       "description": "每天使用手机的分钟数。",
       "chartTitle": "每日屏幕使用时间",
       "emptyState": {
-        "title": "暂无屏幕使用时间",
-        "description": "Android 同步应用获得使用情况访问权限后，屏幕使用时间会显示在这里。"
+        "title": "暂无屏幕使用时间"
       },
       "breakdown": {
         "title": "最近7天",
@@ -5965,7 +5850,7 @@
         },
         "import": {
           "heading": "导入",
-          "description": "服务器会在导入后删除每个文件，同一文件导入两次也不会重复添加。",
+          "description": "导入后文件会被删除。",
           "charCount": "{used} / {max, plural, other {#个字符}}",
           "appleHealth": {
             "title": "Apple Health",
@@ -6370,7 +6255,7 @@
         "error": "无法保存，请重试。",
         "toggleable": {
           "title": "你追踪的内容",
-          "description": "停用的模块会从导航、卡片和洞察中消失，而你的数据保持原样。"
+          "description": "数据会保留。"
         },
         "manageIn": "在“{section}”中管理",
         "operatorDisabled": "已由服务器全局停用",
@@ -6423,7 +6308,6 @@
         "backfillError": "无法启动回填。",
         "startDate": "开始日期",
         "endDate": "结束日期",
-        "storedDays": "{count, plural, other {已存储 #天天气。}}",
         "home": {
           "title": "家庭位置列表",
           "description": "一个粗略到城市级的位置，绝不是精确轨迹。在没有位置时段覆盖的日子，从你设定之日起，天气与日照按该地点获取。",
@@ -6466,10 +6350,8 @@
           "description": "你所在位置的每日空气质量、花粉与紫外线，来自经 Open-Meteo 提供的 CAMS 模型。",
           "toggle": "包含空气质量与花粉",
           "operatorDisabled": "本服务器已关闭空气质量。",
-          "coverage": "{count, plural, other {#天}}有空气质量数据",
           "pollenEuropeOnly": "花粉数据仅覆盖欧洲。",
           "historyProgress": "正在回填空气质量：{total, plural, other {#天}}中已完成 {done}天",
-          "historyComplete": "来源覆盖到的所有较早日子都已填入空气质量（{total, plural, other {#天}}）。更早的日子保持为空。",
           "attribution": "数据来源与许可",
           "saveError": "无法保存该设置。",
           "latest": "最新一天（{date}）"
@@ -6502,9 +6384,6 @@
           "empty": "健康评分至少需要一个健康方面。请保留一个；评分会说明它由哪些方面构成。"
         },
         "notice": {
-          "upgrade": {
-            "title": "计入什么现在由你选择"
-          },
           "changed": {
             "title": "你改变了计入的内容",
             "paused": "周变化会暂停，直到比较窗口完全避开这次变更。"
@@ -6517,7 +6396,7 @@
           "dismiss": "我知道了",
           "dismissError": "无法保存，请重试。"
         },
-        "note": "关闭的方面仍会继续记录和显示。",
+        "note": "已关闭的项目仍会记录。",
         "guideLink": "计算方式"
       },
       "access": {
@@ -6588,7 +6467,7 @@
       "removeTitle": "移除头像？",
       "removeBody": "图片将从你的服务器上删除，并由你的姓名首字母替代。再次上传需要原始文件。",
       "removeConfirm": "移除照片",
-      "hint": "支持 JPEG、PNG 或 WebP，最大 2 MB、2048×2048 像素。",
+      "hint": "JPEG、PNG、WebP，最大 2 MB",
       "uploaded": "头像已更新",
       "removed": "头像已移除",
       "invalidType": "不支持的图片类型。请使用 JPEG、PNG 或 WebP。",
@@ -6735,7 +6614,7 @@
       "namedChains": {
         "title": "按任务分链",
         "description": "给某个任务单独指定一条提供商链；留在“默认”的任务仍遵循通常规则。",
-        "empty": "还没有链。所有任务都使用回退链。",
+        "empty": "还没有链。",
         "newChain": "新建链",
         "newChainName": "链 {n}",
         "nameLabel": "链名称",
@@ -6825,7 +6704,7 @@
       "testReasonUnreachable": "无法连接 AI 提供商。",
       "coachMemory": {
         "title": "教练记住的内容",
-        "empty": "教练还没有保存任何事实。随着对话进行，它会记住你分享的长期细节（目标、疾病、偏好），你可以随时在此清除。",
+        "empty": "还没有记住任何内容。",
         "learnedPrefix": "学于 {when}",
         "categoryPreference": "偏好",
         "categoryCondition": "疾病",
@@ -6841,7 +6720,7 @@
         "forgetAllConfirmBody": "这会移除所有已保存的事实。下次对话时教练会重新开始。无法撤销。",
         "forgetAllConfirmAction": "忘记全部",
         "cancel": "取消",
-        "summaryNote": "教练还可能为每次对话保留一份简短的滚动摘要。此项没有单项控制；删除对话会删除其摘要。",
+        "summaryNote": "对话摘要随对话一起删除。",
         "loadError": "无法加载教练记住的内容。",
         "forgotToast": "已忘记该事实。",
         "forgotError": "无法忘记该事实，请重试。",
@@ -6852,7 +6731,7 @@
       "coachReminders": {
         "title": "你的提醒",
         "description": "你让教练以后提醒你的事。",
-        "empty": "还没有提醒。让教练提醒你某事，它就会出现在这里。",
+        "empty": "还没有提醒。",
         "loadError": "无法加载你的提醒。",
         "dueHeading": "现在到期",
         "allHeading": "已保存",
@@ -6902,7 +6781,7 @@
       "responseTimeoutInvalid": "请输入 10 到 600秒之间的数字。",
       "autoRead": {
         "title": "用 AI 自动读取文档",
-        "subLabel": "你的 AI 提供商会在无需逐份确认的情况下读取并索引每份新文档。",
+        "subLabel": "新文档会直接发送给提供商，不再询问。",
         "honesty": "开启后，你上传的每份文档都会发送给你配置的 AI 提供商，用于读取、描述并建立搜索索引，无需逐份确认。开启还会回溯：你此前已上传、尚无摘要的文档也会被发送，每次开启最多 200份。这一过程在服务器上发生，文档内容会离开这台机器到达该提供商。如果你配置的是订阅式连接（已登录的 AI 账户而非 API 密钥），则适用该提供商自身的数据设置：订阅制提供商可能利用内容改进其模型，且没有数据处理协议覆盖。由自托管本地模型读取的文档永不离开你的服务器。默认关闭；只有在你为这些文档接受该取舍时才开启。",
         "confirm": "我了解，开启",
         "cancel": "取消",
@@ -6973,15 +6852,15 @@
         "levels": {
           "frugal": {
             "label": "节约",
-            "hint": "同步后卡片最多每天刷新一次，简报较短，文档仅在你要求时读取。"
+            "hint": "每天一次"
           },
           "standard": {
             "label": "标准",
-            "hint": "同步后卡片每几小时刷新一次，完整的每日简报。"
+            "hint": "每隔几小时"
           },
           "full": {
             "label": "完整",
-            "hint": "有新数据时卡片最多每小时刷新，与此设置出现之前相同。"
+            "hint": "每小时"
           }
         },
         "limited": "已由服务器运营方限制。",
@@ -7281,14 +7160,13 @@
     "noActiveTokens": "没有有效的令牌。",
     "tokenNeverUsed": "从未",
     "dangerZone": "删除全部数据",
-    "dangerZoneDescription": "抹除你的整份健康记录与所有集成连接。",
+    "dangerZoneDescription": "清除所有健康数据，账户保留。",
     "dangerZoneConfirm": "删除全部数据？",
     "dangerZoneConfirmDescription": "这会永久删除你记录中的全部内容：测量、用药、心情记录、化验结果、周期条目、文档、AI 对话与所有集成连接，以及由它们派生的一切和此前已删除的内容。你交给医生的分享链接会立即失效。你的账户保留，登录凭据以及语言、时区、单位等显示设置也保留。此操作无法撤销。",
     "dangerZoneSuccess": "你的健康记录已删除。你的账户与登录方式未变。",
     "dangerZoneDeleteFailed": "删除失败",
     "finalDelete": "永久删除",
     "deleteAccountCardTitle": "彻底删除账户",
-    "deleteAccountCardDescription": "删除你的账户，连同通行密钥、审计日志与会话。",
     "deleteAccountCta": "删除账户",
     "deleteAccountConfirmTitle": "永久删除账户？",
     "deleteAccountConfirmTitleGrace": "删除你的账户？",
@@ -7312,7 +7190,7 @@
       "newerAvailable": "有更新版本：{tag}",
       "support": {
         "title": "支持",
-        "description": "一份用于缺陷报告的信息摘要，不含你的姓名、邮箱或健康数值。",
+        "description": "不含姓名和数值。",
         "copy": "复制支持信息",
         "copied": "已复制",
         "copyFailed": "无法生成支持信息。"
@@ -7407,7 +7285,6 @@
       "labelPlaceholder": "例如：王医生、年度体检",
       "range": "历史天数",
       "expiry": "有效期（天）",
-      "expiryHint": "最多 {max, plural, other {#天}}。",
       "expiryInvalid": "有效期必须在 1 到 {max, plural, other {#天}}之间。",
       "create": "创建链接",
       "tokenCreated": "分享链接已创建",
@@ -7433,7 +7310,7 @@
       "attachTitle": "附加文档",
       "attachButton": "选择文档",
       "attachCount": "已选 {count} / {max}",
-      "attachFrozen": "创建链接后文档集合即固定，之后无法添加或移除文档。",
+      "attachFrozen": "之后无法更改。",
       "attachRemove": "移除 {title}",
       "exifNote": "分享时会从 JPEG、PNG 与 WebP 图片中移除相机元数据（EXIF/GPS）。PDF、TIFF、HEIC 与 Office 文件原样传递。",
       "documentCount": "附加的文档：{count}",
@@ -7448,7 +7325,7 @@
       "scopeInsuranceExcluded": "保险信息绝不会通过链接分享。",
       "statusNeedsReselect": "重新选择内容",
       "reselectAction": "创建替代链接",
-      "createDetail": "令牌在创建时仅显示一次。请当时保存；之后无法找回。",
+      "createDetail": "令牌只显示一次。",
       "revokedToast": "链接已撤销。",
       "revokeFailed": "无法撤销该链接。"
     },
@@ -7664,15 +7541,15 @@
     "privacy": {
       "encryption": {
         "title": "静态加密",
-        "summary": "你的敏感数据以 {algorithm} 静态加密，覆盖 {models, plural, other {# 种记录类型}}中的 {columns, plural, other {#个字段}}。",
+        "summary": "{algorithm}，{columns, plural, other {#个字段}}",
         "statement": "你的敏感数据以 AES-256-GCM 静态加密。"
       },
       "stored": {
         "title": "存储了什么",
-        "measurements": "测量：体重、血压、脉搏，以及你或设备记录的每一个其他数值",
+        "measurements": "测量",
         "integrations": "集成令牌（已加密）",
-        "security": "账户与安全活动（会话、登录日志）",
-        "profile": "你的个人资料、病史与健康记录信息",
+        "security": "账户与安全活动",
+        "profile": "个人资料与病史",
         "modules": "各模块的记录：{list}"
       },
       "workoutRoutes": {
@@ -7739,7 +7616,7 @@
     },
     "mcp": {
       "enableTitle": "远程 MCP 端点",
-      "enableDescription": "让支持 MCP 的助手（Claude.ai、ChatGPT）通过限定范围的令牌读取你的健康数据。",
+      "enableDescription": "助手通过令牌读取你的数据。",
       "endpointLabel": "连接器 URL",
       "tokensTitle": "连接器令牌",
       "writeScopeToggleLabel": "允许记录（health:write）",
@@ -7832,7 +7709,6 @@
       "error": "无法保存该设置。",
       "guideLink": "两个参考区间"
     },
-    "dangerZoneDetail": "你的账户与登录凭据会保留。",
     "deleteAccountCardDetail": "此操作无法撤销。",
     "passkeyStepUpRequired": "出于安全考虑，移除通行密钥前请重新登录。",
     "setup": {
@@ -8058,7 +7934,7 @@
     },
     "timezoneUseDevice": "使用本设备的时区（{zone}）",
     "dangerZoneConfirmDescriptionGrace": "这会删除你记录中的全部内容：测量、用药、心情记录、化验结果、周期条目、文档、AI 对话与所有集成连接，以及由它们派生的一切和此前已删除的内容。你交给医生的分享链接会立即失效。你的账户保留，登录凭据以及语言、时区、单位等显示设置也保留。你的记录会保留一份副本 {days, plural, other {#天}}，在此期间本服务器的管理员可以恢复它。此后删除即最终生效。",
-    "deleteAccountCardDetailGrace": "你的账户会立即锁定，并在 {days, plural, other {#天}}后被抹除。在此期间，本服务器的管理员可以撤销该删除。",
+    "deleteAccountCardDetailGrace": "立即锁定，{days, plural, other {#天}}后删除。",
     "deleteAccountConfirmDescriptionGrace": "你会立即被登出，账户同时锁定。{days, plural, other {#天}}后将被永久抹除，包括全部健康数据、通行密钥、会话与审计条目。在此期间，本服务器的管理员可以撤销该删除。本服务器备份中的副本会在保留期过后过期。",
     "deleteAccountScheduled": "你的账户已锁定，将于 {date} 被抹除。正在将你登出。",
     "dangerZoneSuccessGrace": "你的健康记录已删除。本服务器的管理员可在 {date} 之前恢复它。",
@@ -8272,8 +8148,7 @@
     },
     "aiServerKey": {
       "title": "AI 服务器密钥",
-      "description": "为尚未配置自己密钥的账户提供的运营方密钥。",
-      "baseUrlHint": "基础 URL 决定所用 API：形如 https://api.anthropic.com/v1 的 Anthropic 地址会被识别，其他主机则按兼容 OpenAI 的 API 调用。",
+      "baseUrlHint": "Anthropic URL 使用 Anthropic API，其他主机使用 OpenAI 兼容 API。",
       "keyLabel": "API 密钥",
       "keyPlaceholder": "sk-……",
       "keyPlaceholderSet": "已存储（{preview}）。请输入新密钥以替换",
@@ -8310,7 +8185,7 @@
       "typeCodex": "ChatGPT 登录（个人）",
       "typeLocal": "本地模型（个人）",
       "typeGateway": "兼容 OpenAI 的网关（个人）",
-      "spendToday": "按各账户自己的日历日计算，今天：{total, plural, other {#个令牌}}，其中 {operator}个使用运营方自己的密钥（有消耗的账户：{accounts}）。",
+      "spendToday": "今日：{total, plural, other {#个令牌}}，其中 {operator}个用运营者密钥",
       "statusPaused": "已暂停",
       "pausedHint": "在 {count, plural, other {#个用户}}重复失败后暂停，直到 {at}。之后会自动重试。",
       "modelNotServed": "该端点不再提供模型 {model}。请在 AI 设置中选择它列出的模型。",
@@ -8320,7 +8195,7 @@
       "title": "洞察质量",
       "loading": "正在加载反馈汇总……",
       "loadError": "无法加载洞察质量汇总。请尝试刷新页面。",
-      "empty": "还没有反馈。汇总任务每天 04:00 运行。一旦用户开始给建议评分，有用率区间就会显示在这里。",
+      "empty": "暂无反馈。",
       "windowLabel": "最近 {days, plural, other {#天}}",
       "generatedAtLabel": "生成于",
       "colSeverity": "严重程度",
@@ -8335,7 +8210,7 @@
       "title": "教练反馈",
       "loading": "正在加载教练反馈汇总……",
       "loadError": "无法加载教练反馈汇总。请尝试刷新页面。",
-      "empty": "还没有教练反馈。汇总任务每天 04:00 运行。一旦用户给教练的回答评分，有用率区间就会显示在这里。",
+      "empty": "暂无反馈。",
       "windowLabel": "最近 {days, plural, other {#天}}",
       "generatedAtLabel": "生成于",
       "colPromptVersion": "提示词版本",
@@ -8361,7 +8236,6 @@
     "defaultUserTimezoneDescription": "用于浏览器未能检测到时区的新账户；已有账户保持自己的时区。",
     "defaultUserTimezoneFallback": "Europe/Berlin（默认）",
     "servicesGlobal": "渠道与 API",
-    "servicesGlobalDescription": "已停用的服务对所有用户都不可用。",
     "integrationWebPush": "Web 推送",
     "offlineGeoLabel": "地理数据",
     "offlineGeoEnabled": "离线（GeoLite2）",
@@ -8410,7 +8284,7 @@
     "monitoringTestFailed": "监控测试失败",
     "assistant": {
       "title": "助手",
-      "description": "每个开关都会停止它所覆盖的 AI 工作并隐藏相关文本，而数据与评分仍会照常加载。",
+      "description": "停止 AI 工作，数据仍可见。",
       "master": {
         "title": "助手已启用",
         "description": "所有 AI 功能的总开关。关闭时不向任何模型发送内容，下方每个开关也都处于关闭状态。"
@@ -8732,7 +8606,6 @@
         "emptyDescription": "目前没有事件符合当前筛选条件。产生一些请求后点击刷新。",
         "refresh": "刷新",
         "eventDetails": "事件详情",
-        "processDetail": "缓冲区是易失的，上限 500条。",
         "cardTitle": "最近事件",
         "filterErrorId": "错误 ID"
       },
@@ -8773,7 +8646,7 @@
         "uploadTitle": "上传备份",
         "uploadDescription": "校验一份账户副本，并将其与此服务器的副本存放在一起。",
         "uploadButton": "上传文件",
-        "uploadHelp": "HealthLog 备份，格式为 .json 或 .json.gz。文件在上传前会被压缩；压缩后最大 512 MB。",
+        "uploadHelp": ".json 或 .json.gz，最大 512 MB",
         "uploadSuccess": "备份已上传（{count, plural, other {#条记录}}）",
         "uploadFailed": "上传失败",
         "restore": "恢复",
@@ -8920,7 +8793,6 @@
           "failedDescription": "{when}：{reason}",
           "disabled": "数据库转储已关闭（DB_BACKUP_ENABLED=false）。请改用其他方式备份数据库。",
           "noDirectoryOffhost": "本服务器无法写入 {dir}，因此转储只会存到异地，本机不保留任何副本。请挂载备份卷。",
-          "noDirectory": "本服务器无法写入 {dir}，且未设置异地存储桶，因此无法进行数据库转储。请挂载备份卷。",
           "retentionLocal": "已删除账户仍会留在转储中，直到这些转储过期：最新的 {nights}份夜间转储保留在本机，最近一次更新之前取的转储会保留到下一次更新。",
           "retentionOffhost": "异地副本由存储桶的生命周期规则，在 {days, plural, other {#天}}后移除。",
           "retentionOffhostMissing": "存储桶中没有覆盖 database/ 的生命周期规则，因此那里的转储以及其中的已删除账户永远不会被移除。请为该前缀添加一条规则。",
@@ -8994,7 +8866,6 @@
         "rotateEnqueued": "轮换已开始。",
         "rotateFailed": "无法启动轮换。",
         "stepUpNeeded": "需要一次新的第二因素确认。请确认你的第二因素；若没有登记第二因素，请使用命令行工具。",
-        "cliNote": "使用此按钮需要第二因素。若没有，请在此发行版的源码检出中运行 scripts/rotate-encryption-key.ts；步骤见 docs/ops/encryption-key-rotation.md。",
         "columnsTitle": "按列覆盖情况",
         "colColumn": "列",
         "colTotal": "总计",
@@ -9007,7 +8878,7 @@
           "failed": "失败"
         },
         "backupsTitle": "备份仍然需要的密钥",
-        "backupsDescription": "只要下方任何备份仍列出某个密钥，那个已退役的密钥就仍然需要。",
+        "backupsDescription": "只要备份仍列出旧密钥，就请保留。",
         "backupsStoredLine": "密钥 {key}：{count, plural, other {#份存储副本，最早来自 {when}}}",
         "backupsUnrecordedLine": "{count, plural, other {#份存储副本写于备份开始记录密钥之前（最早于 {when}）。它们可能需要当时存在的任何密钥：在它们被替换或删除之前，请保留所有旧密钥。}}",
         "backupsOffhostLine": "密钥 {key}：最后一份需要它的异地副本于 {when} 进入存储桶；在那里需要到 {until}",
@@ -9113,14 +8984,13 @@
     "ipCopied": "IP 地址已复制",
     "copyFailed": "无法复制。",
     "documentMaxFile": "文档上传上限",
-    "documentMaxFileDescription": "文档库的单个文件大小上限（1–100 MB）。",
+    "documentMaxFileDescription": "1–100 MB",
     "documentQuota": "文档存储配额",
-    "documentQuotaDescription": "默认的每账户文档存储额度（0.1–1024 GB）。",
+    "documentQuotaDescription": "0.1–1024 GB",
     "userDocumentQuota": "文档配额覆盖",
     "userDocumentQuotaDefault": "默认",
     "centralCodex": {
       "title": "共享 AI 连接",
-      "description": "连接一个已登录的 ChatGPT 账户，本服务器上任何用户都可以选择加入以使用 AI 功能。",
       "honesty": "这是一个共享的、已登录的 AI 账户，不是 API 密钥。每个选择加入的用户都通过它发送请求，因此该账户的每小时与每周限额由所有人共享，而这些额度同时也供给教练使用。订阅制提供商可能利用内容改进其模型，且没有数据处理协议覆盖，因此它绝不会成为默认选项，在读取文档时的优先级也低于不做训练的提供商。请只连接你愿意以这种方式共享的账户。",
       "statusConnected": "已连接",
       "statusDisconnected": "未连接",
@@ -9138,7 +9008,7 @@
     "failingJobs": {
       "title": "后台任务",
       "description": "重试后放弃的任务队列，或整轮运行中它尝试的每个账户都失败的任务队列。",
-      "none": "最近 {hours, plural, other {#小时}}内没有任务失败。",
+      "none": "{hours}小时内无失败。",
       "unavailable": "没有可读取的任务队列。此部署未运行后台任务进程。",
       "countOne": "{count}次失败",
       "countFew": "{count}次失败",
@@ -9164,7 +9034,7 @@
     "userColumn": "用户",
     "supportReport": {
       "title": "支持报告",
-      "description": "用于缺陷报告的本实例摘要，不含邮箱、ID 或数值。",
+      "description": "不含姓名和数值。",
       "body": "账户会显示为“账户 1”“账户 2”等。分享之前请先阅读该报告。",
       "copy": "复制",
       "copied": "已复制",
@@ -9178,12 +9048,12 @@
       "defaultLabel": "默认级别",
       "defaultAboveCeiling": "默认级别不能高于最高级别。",
       "gapLabel": "同步后卡片刷新间隔的小时数（标准级别）",
-      "gapHint": "1 到 48 的整数小时。留空则使用 AI_SYNC_REGEN_GAP_HOURS，否则为 6。当前生效：{hours} h。"
+      "gapHint": "1–48小时，留空 = {hours}小时"
     },
     "recoveryKit": {
       "title": "恢复工具包",
       "description": "还原这台服务器所需的每一把密钥，按 ID 与指纹列出。",
-      "intro": "请在这台服务器之外保留下方每把密钥的副本，例如保存在密码管理器中。没有它们，数据库转储与备份副本都无法再被读取；如果缺少所需的密钥，HealthLog 会拒绝启动。",
+      "intro": "请在此服务器之外保存每个密钥的副本。",
       "loading": "正在加载恢复工具包……",
       "loadError": "无法加载恢复工具包。",
       "badgeDue": "待办",
@@ -9219,25 +9089,12 @@
       },
       "notConfiguredHint": "仍有备份需要这把密钥，而此服务器并不持有它。只有你保存在别处的副本才能读取那些备份。拿到该副本后再确认工具包。",
       "unreadableHint": "该变量已设置，但内容不是有效的密钥。在你依赖异地副本之前请先修正它。",
-      "whereTitle": "密钥设置在哪里",
-      "platform": {
-        "composeLabel": "Compose",
-        "composeWhere": "密钥位于 docker-compose.yml 同目录的 .env 文件中：ENCRYPTION_KEY 或 ENCRYPTION_KEYS、API_TOKEN_HMAC_KEY，以及使用异地副本时的 BACKUP_ENCRYPTION_KEY。",
-        "truenasLabel": "TrueNAS",
-        "truenasWhere": "打开“应用”，选择 HealthLog 并点击“编辑”。密钥位于 HealthLog 配置下；通过 YAML 安装的应用，则位于环境设置中的 ENCRYPTION_KEY、API_TOKEN_HMAC_KEY 与 BACKUP_ENCRYPTION_KEY。",
-        "coolifyLabel": "Coolify",
-        "coolifyWhere": "在 Coolify 中打开该应用，从其环境变量中复制 ENCRYPTION_KEY、API_TOKEN_HMAC_KEY 与 BACKUP_ENCRYPTION_KEY。",
-        "unraidLabel": "Unraid",
-        "unraidWhere": "在“Docker”标签页中编辑 HealthLog 容器，从模板或你的 Compose Manager 栈的 .env 中复制 ENCRYPTION_KEY、API_TOKEN_HMAC_KEY 与 BACKUP_ENCRYPTION_KEY。",
-        "portainerLabel": "Portainer",
-        "portainerWhere": "在 Portainer 中打开 HealthLog 栈，从其环境变量中复制 ENCRYPTION_KEY、API_TOKEN_HMAC_KEY 与 BACKUP_ENCRYPTION_KEY。"
-      },
       "restoreLink": "灾难恢复指南",
       "checkLabel": "校验我的副本",
       "checkKeyLabel": "要校验的密钥",
       "checkValueLabel": "你保存的密钥副本",
       "checkButton": "校验",
-      "checkNote": "你粘贴的密钥会与此服务器持有的密钥比对，随后被丢弃。它不会被存储或记录。",
+      "checkNote": "不会被存储。",
       "checkInsecureNote": "此页面不是通过 https:// 提供的，因此你粘贴的密钥会以未加密的方式经过网络，和你的密码一样。它会被比对后丢弃，绝不存储或记录。",
       "checkMatches": "你的副本与该密钥一致。",
       "checkNoMatch": "你的副本与该密钥不一致。请确认你复制了完整的值。",
@@ -9430,9 +9287,9 @@
         "noDevice": "你的设备都还没有使用中继；请先在你 iPhone 上的 HealthLog 应用里开启。",
         "line": "{device}：中继应答 {answer}，投递 {delivery}",
         "unsigned": "未签名（无法访问或未验证）",
-        "delivered": "{device}：已送达中继 {delivered}，{opened}",
-        "opened": "已在设备上打开 {time}",
-        "notOpened": "尚未在设备上打开",
+        "delivered": "{device}：已送达 {delivered}，{opened}",
+        "opened": "已打开 {time}",
+        "notOpened": "尚未打开",
         "pending": "{device}：投递 {delivery}"
       },
       "rotate": {
@@ -9505,7 +9362,7 @@
     "serverSetup": {
       "notice": {
         "title": "设置这台服务器",
-        "body": "五个简短步骤：注册、通知、AI 与隐私；任何一步之后都可以跳过或更改。",
+        "body": "五个步骤，每一步都可跳过。",
         "open": "开始设置",
         "dismiss": "暂不"
       }
@@ -10111,7 +9968,7 @@
     "edit": {
       "title": "编辑目标区间：{metric}",
       "description": "调整用于图表、洞察与医生报告的范围带。数值单位为 {unit}。",
-      "derivedHint": "此卡片由其他指标推导而来。请改为编辑其底层目标（例如血压或体重）。",
+      "derivedHint": "由其他目标推算得出。",
       "minLabel": "下限",
       "maxLabel": "上限",
       "systolicMin": "收缩压下限",
@@ -10133,10 +9990,6 @@
     "currentValue": "当前：{value} {unit}",
     "targetRangeValue": "目标：{min}–{max} {unit}",
     "sourceLabel": "来源 {source}",
-    "sourceNames": {
-      "moodEntries": "心情记录",
-      "sevenDays": "7天"
-    },
     "inTarget": "在目标区间内",
     "aboveTarget": "高于目标 {delta} {unit}",
     "belowTarget": "低于目标 {delta} {unit}",
@@ -10404,7 +10257,6 @@
         "title": "你的周期与身体",
         "restingHeartRate": "你的静息心率在黄体期比卵泡期平均{dir}约 {delta}。",
         "heartRateVariability": "你的心率变异性在黄体期比卵泡期平均{dir}约 {delta}。",
-        "generic": "你的{metric}在黄体期比卵泡期平均{dir}约 {delta}。",
         "dirHigher": "高",
         "dirLower": "低",
         "empty": "周期和读数还不足以呈现阶段规律。继续记录，随着历史积累这里会自动填入。"
@@ -10589,7 +10441,7 @@
       "symptoms": "症状",
       "temperature": "基础体温",
       "temperatureDisturbed": "标记为受干扰的读数",
-      "temperatureDisturbedHint": "发热、生病、饮酒或测量过晚：不纳入体温分析。",
+      "temperatureDisturbedHint": "不纳入分析。",
       "ovulationTest": "排卵试纸",
       "mucus": "宫颈黏液",
       "cervix": "宫颈",
@@ -10619,7 +10471,6 @@
       "intimacySection": "亲密与避孕",
       "testsSection": "检测",
       "phaseDayHeader": "第 {day}天，{phase}",
-      "bbtHint": "早上醒来、起床之前测量。",
       "titleForDate": "记录 {date}",
       "deleteBodyCycleStart": "这一天开启了一个周期。删除它也会一并去掉月经开始标记，于是上一个周期会像原来那样继续。这里记录的全部内容也会消失：经量、体温、症状和备注，且无法恢复。"
     },
@@ -10682,14 +10533,6 @@
       "ovulationConfirmed": "已确认排卵"
     },
     "fieldInfo": {
-      "bbt": "你清晨醒来、起床之前测得的静息体温。排卵后会略微升高（约 0.2–0.3 °C）。",
-      "bbtLabel": "什么是基础体温？",
-      "mucus": "阴道分泌物在整个周期中会变化：从干燥、黏稠，到乳状，再到最易孕的日子里呈水样、蛋清状。",
-      "mucusLabel": "什么是宫颈黏液？",
-      "ovulationTest": "一种家用尿液检测，用于检出 LH 峰值，也就是排卵前约 24–36小时出现的激素高峰。阳性提示最易孕的窗口。",
-      "ovulationTestLabel": "什么是排卵试纸？",
-      "spotting": "经期之外的少量出血。",
-      "spottingLabel": "什么是经间出血？",
       "pregnancyTest": "家用验孕（hCG）检测的结果。",
       "pregnancyTestLabel": "什么是验孕？",
       "progesteroneTest": "用于确认已经排卵的检测；排卵之后孕酮会升高。",
@@ -10710,7 +10553,7 @@
     "feed": {
       "title": "日历订阅",
       "description": "把接下来的月经作为全天事件，写进你已经在用的日历应用。",
-      "disclosure": "你的日历服务商（Google、iCloud、Outlook）会把这些日期保存在他们的服务器上。之后关闭此功能，不会移除他们已经持有的副本。",
+      "disclosure": "日历服务商会保留副本。",
       "turnOn": "开启订阅",
       "error": "无法更改日历订阅，请重试。",
       "linkHidden": "以 {prefix} 开头的链接已生效。它只在生成时显示一次；轮换后可得到新链接。",
@@ -11105,20 +10948,19 @@
         "namePlaceholder": "例如：LDL 胆固醇",
         "unit": "单位",
         "unitPlaceholder": "例如：mg/dL",
-        "unitLockedHint": "一旦这项指标有了数值读数，单位就固定不变。否则已有数值会以新单位显示，却没有换算。",
+        "unitLockedHint": "一旦有读数，单位即固定。",
         "unitStampTitle": "将此指标的单位设为 {unit}？",
         "unitStampBody": "{count, plural, other {已保存的 #个数值也会原样使用该单位}}。此操作无法撤销，请确认单位正确。",
         "unitStampConfirm": "设置单位",
         "panel": "分组",
         "panelPlaceholder": "例如：血脂",
-        "panelHint": "选择建议项或自行输入。目录中的分组在任何语言下都能识别。",
         "lowerBound": "参考下限",
         "upperBound": "参考上限",
         "lowerPlaceholder": "下限",
         "upperPlaceholder": "上限",
         "context": "说明",
         "contextPlaceholder": "关于这项指标的可选备注",
-        "rangeHint": "两端都可选。留空一端即为单边范围（例如 LDL < 116）。",
+        "rangeHint": "任一端可留空。",
         "requiredError": "名称和单位为必填。",
         "rangeOrderError": "下限不能高于上限。",
         "save": "保存生物标志物",
@@ -11354,7 +11196,7 @@
       "taken": "{alias} 已属于另一个生物标志物。",
       "saveError": "无法保存这些名称，请重试。",
       "remove": "移除 {alias}",
-      "empty": "添加其他实验室为 {name} 印的名称，让它们的化验单也能归到这里。",
+      "empty": "还没有其他名称。",
       "placeholder": "例如：Alk.P",
       "addLabel": "这项生物标志物的另一个名称",
       "add": "添加",
@@ -11403,8 +11245,8 @@
     "trend": {
       "title": "趋势",
       "slope": {
-        "rising": "自 {since}以来，基于 {n, plural, other {#次读数}}，每年约上升 {amount} {unit}。",
-        "falling": "自 {since}以来，基于 {n, plural, other {#次读数}}，每年约下降 {amount} {unit}。",
+        "rising": "每年 +{amount} {unit}",
+        "falling": "每年 −{amount} {unit}",
         "flat": "自 {since} 以来，{n, plural, other {#次读数}}之间没有变化。"
       },
       "projection": {
@@ -11413,13 +11255,11 @@
           "low": "若这条直线延续，约在 {date} 到达你参考范围的下限。这是外推，不是预测。"
         },
         "beyond_horizon": "按此速度，这条线在你的参考范围内还会保持 {years, plural, other {#年}}以上，也就是你的读数所覆盖的跨度。",
-        "beyond_horizon_capped": "按此速度，这条线在你的参考范围内还会保持 {years, plural, other {#年}}以上，即外推所能看到的最远处。",
         "no_exit": "这条线正远离你参考范围的边界。",
         "already_outside": "这条线已经位于你的参考范围之外。",
         "no_clear_trend": "这些读数之间的变化与“没有变化”区分不开，因此不绘制外推。",
         "stale": "最新读数来自 {date}，已超过一年。直线只画到那时，不做外推。"
-      },
-      "interval": "年度变化的 95% 区间：{lo} 至 {hi} {unit}。"
+      }
     },
     "unit": {
       "none": "无单位"
@@ -11446,92 +11286,70 @@
   },
   "modules": {
     "cycle": {
-      "label": "周期",
-      "description": "追踪经期、阶段与预测。"
+      "label": "周期"
     },
     "mood": {
-      "label": "心情",
-      "description": "记录每日心情与标签。"
+      "label": "心情"
     },
     "sleep": {
-      "label": "睡眠",
-      "description": "睡眠时长、阶段与时间线。"
+      "label": "睡眠"
     },
     "glucose": {
-      "label": "血糖",
-      "description": "血糖读数与趋势。"
+      "label": "血糖"
     },
     "workouts": {
-      "label": "运动",
-      "description": "训练与活动。"
+      "label": "运动"
     },
     "recovery": {
-      "label": "恢复",
-      "description": "来自设备的恢复与负荷指标。"
+      "label": "恢复"
     },
     "labs": {
-      "label": "化验结果",
-      "description": "记录化验结果并保留其历史。"
+      "label": "化验结果"
     },
     "achievements": {
-      "label": "成就",
-      "description": "与你日常习惯相关的徽章与连续记录。"
+      "label": "成就"
     },
     "coach": {
-      "label": "教练",
-      "description": "基于你自己数据的 AI 对话。"
+      "label": "教练"
     },
     "insights": {
-      "label": "AI 分析",
-      "description": "由模型撰写的简报、状态笔记与运动笔记，而非你的数据或评分。"
+      "label": "AI 分析"
     },
     "doctorReport": {
-      "label": "医生报告",
-      "description": "面向你诊所的 PDF 与 FHIR 导出。"
+      "label": "医生报告"
     },
     "medications": {
-      "label": "用药",
-      "description": "方案、服药与依从性。"
+      "label": "用药"
     },
     "illness": {
-      "label": "疾病",
-      "description": "追踪疾病与病况发作，含每日症状时间线。"
+      "label": "疾病"
     },
     "mcp": {
-      "label": "外部助手访问（MCP）",
-      "description": "通过受限令牌，为支持 MCP 的助手提供读取权限。"
+      "label": "外部助手访问（MCP）"
     },
     "environment": {
-      "label": "环境",
-      "description": "你所在位置的每日天气与日照，与心情、睡眠和生命体征并列。"
+      "label": "环境"
     },
     "inboundDocuments": {
-      "label": "文档",
-      "description": "医疗信件、报告与扫描件，集中在一处加密且可搜索。"
+      "label": "文档"
     },
     "mentalHealth": {
-      "label": "心理健康",
-      "description": "情绪追踪之外的四项自愿筛查。"
+      "label": "心理健康"
     },
     "nutrients": {
-      "label": "营养素摄入",
-      "description": "来自 Apple Health 或饮食记录应用的每日营养总计：水、能量、宏量营养素、维生素与矿物质。"
+      "label": "营养素摄入"
     },
     "vaccinations": {
-      "label": "疫苗接种",
-      "description": "结构化的接种记录：剂次、系列、下次加强针。"
+      "label": "疫苗接种"
     },
     "timeline": {
-      "label": "时间线",
-      "description": "一眼看多年：病症、用药与就诊，与你的读数并列，还有你自己的生活事件。"
+      "label": "时间线"
     },
     "seizures": {
-      "label": "癫痫日记",
-      "description": "记录发作的类型、时长与应急用药，查看丛集，并加入医生报告。"
+      "label": "癫痫日记"
     },
     "imaging": {
-      "label": "影像检查",
-      "description": "核磁共振、CT、X 光和超声检查，连同报告和影像。"
+      "label": "影像检查"
     }
   },
   "moduleOff": {
@@ -11560,7 +11378,6 @@
     "form": {
       "date": "日期",
       "catalogLabel": "疫苗",
-      "identityHint": "从列表中选择疫苗，或在下面直接输入。两者填一项即可。",
       "catalogNone": "选择疫苗",
       "catalogSearch": "搜索疫苗",
       "catalogNoMatch": "未找到该疫苗条目",
@@ -11752,9 +11569,7 @@
       "parent": "属于",
       "parentNone": "未关联",
       "resolved": "结束于",
-      "resolvedHelp": "若发作仍在持续，请留空。",
-      "markOngoing": "仍在持续",
-      "bodySiteHint": "例如：膝部或下背部。"
+      "markOngoing": "仍在持续"
     },
     "sheet": {
       "title": "记录 {date}",
@@ -11811,8 +11626,6 @@
     },
     "insights": {
       "title": "你的疾病史",
-      "countOne": "此期间你记录了 1次发作。",
-      "countOther": "此期间你记录了 {count}次发作。",
       "typicalGap": "典型恢复滞后：从感觉好转到数值回稳之间为 {days, plural, other {#天}}。",
       "typicalGapWithDriver": "典型恢复滞后为 {days, plural, other {#天}}；你往往在 {vital} 回稳之前就感觉好转了。",
       "typicalGapLearning": "再多几次已康复的发作记录，这里就会显示典型的恢复滞后。",
@@ -11923,7 +11736,7 @@
       "removeTitle": "移除这个计划？",
       "removeBody": "该计划及其执行情况会从你的历史中消失，无法恢复。",
       "removeConfirm": "移除计划",
-      "empty": "还没有计划。当你在对话中承诺一个具体的“如果……那么”意图时，教练会在这里提出建议供你确认。",
+      "empty": "还没有计划。",
       "groupProposed": "建议",
       "groupActive": "进行中",
       "groupPast": "已完成",
@@ -12166,12 +11979,6 @@
       "who5": "WHO-5（幸福感）",
       "sci": "SCI（睡眠）"
     },
-    "topic": {
-      "phq9": "情绪",
-      "gad7": "担忧",
-      "who5": "幸福感",
-      "sci": "睡眠"
-    },
     "functionalOptionalHint": "可选：不回答此题也可以提交。",
     "result": {
       "title": "你的结果",
@@ -12304,7 +12111,7 @@
     },
     "historyLoadError": "无法加载你的评估历史",
     "historyLoadErrorHint": "这并不表示你没有结果；是列表没能取回。请重试。",
-    "privacyNote": "你的回答会加密存储。回答与分数绝不会进入 AI 教练、任何其他 AI 功能，或你连接的 AI 助手。",
+    "privacyNote": "加密存储，不会发送给任何 AI。",
     "trend": {
       "sincePrevious": "与你上次于 {date} 的自评相比：{change, plural, other {#分}}。",
       "sinceFirst": "与你首次于 {date} 的自评相比：{change, plural, other {#分}}。",
@@ -12464,7 +12271,6 @@
       },
       "freeText": {
         "label": "自由文本备注（过敏与不耐受）",
-        "hint": "在结构化列表之外的自由补充，用于记录单条记录装不下的背景。",
         "savedToast": "过敏备注已保存",
         "saveError": "无法保存，请重试。"
       }
@@ -12558,7 +12364,6 @@
       "contactsPlaceholder": "该联系谁：姓名与电话",
       "implantsPlaceholder": "例如：心脏起搏器、胰岛素泵、金属植入物",
       "notePlaceholder": "急救时临床医生应当知道的任何信息",
-      "reportHint": "这会出现在医生报告的第一页。",
       "save": "保存",
       "savedToast": "急救信息已保存",
       "saveError": "无法保存你的急救信息。",
@@ -13070,7 +12875,6 @@
       "failUnknownBiomarker": "所选的生物标志物已不存在，请另选一个。"
     },
     "contentIndex": {
-      "indexPrompt": "让文档内容可以被搜索。",
       "indexAll": "全部建立索引",
       "indexAllPending": "正在启动……",
       "indexAllQueued": "正在后台为 {count, plural, other {#份文档}}建立索引。",
@@ -13172,7 +12976,7 @@
     },
     "trash": {
       "title": "最近删除",
-      "subtitle": "已删除的文档会在此保留 {days, plural, other {#天}}，之后被永久移除。",
+      "subtitle": "{days, plural, other {#天}}后永久删除。",
       "back": "文档",
       "entryLabel": "最近删除（{count}）",
       "loadError": "无法加载“最近删除”。",
@@ -13339,12 +13143,10 @@
     },
     "page": {
       "title": "营养素摄入",
-      "description": "来自你的健康应用或饮食记录应用的水、能量、宏量营养素、维生素与矿物质，以及手动记录的水量。",
+      "description": "来自健康应用或记录工具的每日合计。",
       "moduleOffDescription": "开启营养素模块后，即可在此查看水合、能量、宏量营养素与维生素/矿物质摄入。同步的摄入数据会成为教练可读取的记录的一部分。",
       "moduleOffCta": "开启营养素",
       "emptyTitle": "最近30天没有营养数据",
-      "emptyDescription": "数据来自手机健康应用同步、带测量令牌的饮食记录应用，或手动记录的水量。",
-      "emptyAndroidHint": "新的餐食和饮水会在下次同步时到达。如需较早的记录，请在 HealthLog Sync 中重新配对手机。",
       "emptyTokenAction": "创建测量令牌",
       "loadError": "无法加载你的营养素数据",
       "lastAttemptTitle": "有同步到达，但没有任何内容被存储",
@@ -13358,7 +13160,7 @@
       }
     },
     "hydration": {
-      "referenceMeta": "参考摄入量 {value} {unit}/天（{authority}）",
+      "referenceMeta": "参考摄入量 {value} {unit}/天",
       "loadError": "无法加载水量。"
     },
     "caffeine": {
@@ -13372,7 +13174,7 @@
         "mineral": "矿物质",
         "omega3": "Omega-3 脂肪酸"
       },
-      "rowMeta": "{window, plural, other {#天}}中有 {days}天，参考 {value} {unit}（{authority}）",
+      "rowMeta": "{window, plural, other {#天}}中有 {days}天，参考 {value} {unit}",
       "rowMetaNoRef": "{window, plural, other {#天}}中有 {days}天",
       "info": "这是应用记录的量，而不是你吃下的全部：数值低通常是记录有空缺，而不是营养缺乏。多个应用报告同一天时，取最大的总计，补充剂另外加上。",
       "loadError": "无法加载你的营养素数据",
@@ -13395,7 +13197,7 @@
     "macros": {
       "title": "能量与宏量营养素",
       "pickLabel": "营养素",
-      "referenceMeta": "参考值 {value} {unit}/天（{authority}）",
+      "referenceMeta": "参考值 {value} {unit}/天",
       "targetMeta": "你的目标 {value} {unit}/天",
       "limitMeta": "你的上限 {value} {unit}/天",
       "sheetTitle": "每日目标：{name}",
@@ -13419,12 +13221,10 @@
       "title": "能量平衡",
       "loadError": "无法加载能量平衡。",
       "perDay": "每天 {value}",
-      "means": "{days, plural, other {#天}}内，平均摄入 {intake} kcal，消耗 {used} kcal。",
-      "dayLine": "摄入 {intake} kcal，消耗 {used} kcal",
       "estimated": "这些天中有 {days}天，静息能量是根据你的体重、身高、年龄与性别估算的（Mifflin-St Jeor），因为没有收到相关读数。",
       "needsProfile": "你的摄入量在此，但没有收到静息能量。请在个人资料中添加身高、出生日期与性别，并提供一条体重读数，即可估算能量平衡。",
       "needsExpenditure": "你的摄入量在此，但同几天没有收到活动能量，因此暂时无法显示能量平衡。",
-      "needsFinishedDay": "目前只有今天的摄入记录。今天尚未结束，能量平衡将在今天结束后显示。"
+      "needsFinishedDay": "目前只有今天的摄入记录。能量平衡将从明天开始显示。"
     },
     "meals": {
       "title": "餐食",
@@ -13822,8 +13622,7 @@
     "applyStandard": "应用{template}",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "显示{group}中的条目",
-    "sensitiveHint": "此处的内容永不预先选中。",
-    "scopeNone": "尚未选择任何内容。请选择要包含的内容，或应用标准报告。",
+    "scopeNone": "尚未选择任何内容。",
     "scopeCount": "来自 {groups, plural, other {#个领域}}的 {count, plural, other {#个条目}}",
     "scopeSensitive": "含 {names}",
     "leafVisits": "就诊",
@@ -13881,7 +13680,7 @@
     },
     "invite": {
       "title": "邀请他人",
-      "needsAccount": "不会发送任何内容。对方在“设置 > 共享访问”中接受邀请。",
+      "needsAccount": "不会发送任何内容。",
       "identifierLabel": "用户名或邮箱",
       "identifierPlaceholder": "对方用于登录的名称",
       "identifierHint": "对方需要在本实例上有账户。无法向尚未注册的邮箱发送邀请。",
@@ -13906,7 +13705,6 @@
       "scopeDocumentsNote": "一份文档可能包含任何内容。只有对方可以阅读全部内容时，才共享它。",
       "scopeEmptyHint": "请至少选择一个小节，或改为共享整份记录。",
       "expiresLabel": "访问终止于（可选）",
-      "expiresHint": "留空表示访问持续到有人终止它为止。",
       "submit": "发送邀请",
       "submitting": "正在发送……",
       "sent": "已向 {name} 发出邀请。",
@@ -13949,7 +13747,6 @@
     },
     "activity": {
       "title": "我的记录何时被打开",
-      "retention": "覆盖最近 {days, plural, other {#天}}。更早的条目会被删除。",
       "emptyTitle": "没有人打开过你的记录",
       "loadError": "无法加载活动。",
       "opened": "{name} 打开了你的记录 {count}次",
@@ -14546,7 +14343,6 @@
       "title": "已停止的后台 AI",
       "line": "{job}：{reason}",
       "repeated": "已连续失败 {count, plural, other {#次}}，最后一次在 {when}。",
-      "lastAt": "上次尝试于 {when}。",
       "openDocument": "打开文档",
       "retry": "重试",
       "job": {
@@ -15271,7 +15067,6 @@
     },
     "crossLink": {
       "title": "活动日历",
-      "body": "以月为单位查看你的步数，与你自己的常态相比。",
       "cta": "打开日历"
     },
     "caption": "与之前 12周相比",
@@ -15280,14 +15075,12 @@
   },
   "sourceProvenance": {
     "title": "数值来自哪里",
-    "description": "每天是哪个来源提供了某项指标，以及你的来源优先级用的是哪一个。",
     "metric": "指标",
     "day": "日期",
     "dayTitle": "这一天的来源",
     "loadError": "无法加载来源。",
     "dayEmpty": "这一天该指标没有读数。",
     "reason": {
-      "only_source": "这一天只有 {source} 一个来源。",
       "highest_on_ladder": "使用 {source}：在这一天的来源中，它在你的来源优先级里排最高。",
       "name_tiebreak": "使用 {source}：这一天的来源都不在你的来源优先级中，因此按名称决定。",
       "not_ranked": "该指标没有设置来源优先级：所有来源的读数都计入。"
@@ -15299,9 +15092,7 @@
     },
     "used": "已使用",
     "readings": "{count, plural, other {#条读数}}，设备：{devices}",
-    "ladder": "你对该指标的排序：{ladder}",
-    "utcNote": "来源按 UTC 零点到零点的每一天选择，与图表的选择方式相同。",
-    "openSettings": "在“来源优先级”中更改顺序",
+    "openSettings": "更改顺序",
     "compareTitle": "比较两个来源",
     "range": "范围",
     "rangeDays": "{days, plural, other {#天}}",
@@ -16023,7 +15814,6 @@
     },
     "appleWallet": {
       "title": "Apple 钱包",
-      "lead": "你的卡片放进钱包，并会自行保持最新。",
       "learnMore": "了解更多",
       "add": "添加到 Apple 钱包",
       "addAnother": "添加到其他设备",
@@ -16070,7 +15860,7 @@
       },
       "relay": {
         "title": "钱包需要推送中继",
-        "hint": "需要此服务器上的推送中继。",
+        "hint": "需要推送中继。",
         "askAdmin": "请此服务器的管理员开启通过推送中继发送通知。",
         "notNow": "暂不",
         "starting": "推送中继正在启动。通行证会在一分钟内跟进。"
@@ -16078,7 +15868,8 @@
       "readyPush": {
         "title": "你的急救卡已就绪",
         "body": "在此 iPhone 上把它添加到 Apple 钱包。"
-      }
+      },
+      "showsCount": "显示 {count, plural, other {#项}}。"
     },
     "fieldsCount": "{total}项中的 {count}项"
   },

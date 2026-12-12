@@ -203,20 +203,15 @@ describe("records I can open", () => {
 });
 
 describe("when my record was opened", () => {
-  it("states its own window, from the number the server resolved", () => {
-    // A view that showed "the activity" without saying how far back it can
-    // see would imply a completeness it does not have: somebody checking last
-    // spring would read an empty list as "no" when the honest answer is
-    // "further back than this reaches".
+  it("leaves the retention window to Privacy > Retention", () => {
     activityRef.value = { entries: [], retentionDays: 90, cap: null };
     const html = render(<RecordActivityCard />);
-    expect(html).toContain('data-slot="record-activity-retention"');
-    expect(html).toContain("last 90 days");
+    expect(html).not.toContain('data-slot="record-activity-retention"');
+    expect(html).not.toContain("last 90 days");
   });
 
   it("says when the list is the most recent rows rather than all of them", () => {
-    // The second completeness claim. The window bounds how far back; the row
-    // cap bounds how many, and a list that stopped at its ceiling in silence
+    // The completeness claim. The row cap bounds how many, and a list that stopped at its ceiling in silence
     // let the oldest visible line read as the beginning.
     activityRef.value = {
       entries: [],
@@ -233,22 +228,6 @@ describe("when my record was opened", () => {
     activityRef.value = { entries: [], retentionDays: 365, cap: null };
     const whole = render(<RecordActivityCard />);
     expect(whole).not.toContain('data-slot="list-cap-notice"');
-    expect(whole).toContain('data-slot="record-activity-retention"');
-  });
-
-  it("prints the operator's window, never a compiled-in 365", () => {
-    activityRef.value = { entries: [], retentionDays: 30, cap: null };
-    const html = render(<RecordActivityCard />);
-    expect(html).toContain("last 30 days");
-    expect(html).not.toContain("365");
-  });
-
-  it("says nothing about a window it has not been told", () => {
-    // A placeholder here would be exactly the invented value the sentence
-    // exists to avoid.
-    activityRef.value = undefined;
-    const html = render(<RecordActivityCard />);
-    expect(html).not.toContain('data-slot="record-activity-retention"');
   });
 
   it("counts the openings rather than listing them one by one", () => {

@@ -78,6 +78,17 @@ The restore compares the keys in its environment with the fingerprints in the
 manifest before it writes anything, and names each key that is missing or
 different.
 
+Where the keys are set, by platform:
+
+- **Compose:** the `.env` file next to `docker-compose.yml`.
+- **TrueNAS:** Apps, select HealthLog, Edit. The keys are under HealthLog
+  Configuration; an app installed via YAML has them in its environment
+  settings.
+- **Coolify:** the application's Environment Variables.
+- **Unraid:** the Docker tab, edit the HealthLog container and read the
+  template, or the `.env` of your Compose Manager stack.
+- **Portainer:** the HealthLog stack's environment variables.
+
 ## Restore onto a new server
 
 1. Install Docker and take the `docker-compose.yml` of the version that wrote

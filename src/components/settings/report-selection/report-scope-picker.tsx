@@ -156,9 +156,6 @@ export function ReportScopePicker({
           <p className="text-muted-foreground mb-2 text-xs font-medium">
             {t(sensitiveGroup.labelKey)}
           </p>
-          <p className="text-muted-foreground mb-2 text-xs">
-            {t("reportSelection.sensitiveHint")}
-          </p>
           <LeafGrid
             t={t}
             surface={surface}

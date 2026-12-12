@@ -47,7 +47,6 @@ export default function InsightsStepsPage() {
             slot="steps-activity-calendar-link"
             icon={CalendarDays}
             title={t("activityCalendar.crossLink.title")}
-            body={t("activityCalendar.crossLink.body")}
             cta={t("activityCalendar.crossLink.cta")}
           />
         ) : null

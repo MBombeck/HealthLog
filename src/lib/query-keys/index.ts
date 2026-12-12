@@ -158,8 +158,6 @@ export const measurementDependentKeys = [
   // while the user is on the measurement surface.
   queryKeys.dailyDigest(),
   ["chart-data"] as const,
-  // v1.8.5 — re-run the diversity-nudge clustering when readings change.
-  ["measurement-diversity"] as const,
   // v1.11.4 — refresh the Trends-row deterministic caption series
   // when a reading changes, in lockstep with the chart row above it.
   ["trend-series"] as const,

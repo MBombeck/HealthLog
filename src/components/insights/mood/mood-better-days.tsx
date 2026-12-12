@@ -5,7 +5,6 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { moodTagIcon } from "@/components/mood/mood-tag-icons";
 import type { MoodInfluenceConfidence } from "./mood-tag-influence";
-import { CONFIDENCE_TONE, ScorePill } from "@/components/ui/score-pill";
 
 /**
  * v1.11.5 — "What's associated with your better days" board.
@@ -15,8 +14,7 @@ import { CONFIDENCE_TONE, ScorePill } from "@/components/ui/score-pill";
  * surface — the headline "relations" answer to "what goes with my good
  * days?". The merge + ranking is pre-computed in `mood-aggregates.ts`
  * (`computeBetterDays`); this component only paints. Observational only;
- * the standing "describes your own data, not a diagnosis" disclaimer lives
- * once in the page-level Insights footer, not on this board.
+ * the "not a diagnosis" note is said once, in Settings > About.
  */
 
 export interface MoodBetterDayFactor {
@@ -48,12 +46,6 @@ const METRIC_LABEL_KEY: Record<string, string> = {
   bloodPressureSystolic: "insights.mood.correlation.bloodPressureTitle",
 };
 
-const CONFIDENCE_KEY: Record<MoodInfluenceConfidence, string> = {
-  low: "insights.mood.influence.confidenceLow",
-  medium: "insights.mood.influence.confidenceMedium",
-  high: "insights.mood.influence.confidenceHigh",
-};
-
 export function MoodBetterDays({
   factors,
 }: {
@@ -65,9 +57,6 @@ export function MoodBetterDays({
 
   return (
     <div data-slot="mood-better-days">
-      <p className="text-foreground mb-2 text-sm">
-        {t("insights.mood.betterDays.description")}
-      </p>
       <ul className="divide-border divide-y">
         {factors.map((factor) => {
           const up = factor.direction === "up";
@@ -136,9 +125,6 @@ export function MoodBetterDays({
               >
                 {effectText}
               </span>
-              <ScorePill tone={CONFIDENCE_TONE[factor.confidence]}>
-                {t(CONFIDENCE_KEY[factor.confidence])}
-              </ScorePill>
             </li>
           );
         })}

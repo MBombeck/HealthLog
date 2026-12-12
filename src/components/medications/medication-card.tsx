@@ -18,7 +18,6 @@ import { lastTakenLabel } from "@/components/medications/card-parts/last-taken-l
 import type { LeafletSearch } from "@/lib/medications/leaflet-registries";
 import { formatTimeWindowRange } from "@/lib/time-window-format";
 import { formatTime } from "@/lib/format";
-import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
 import { formatDose } from "@/lib/medications/format-dose";
 import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
 import {
@@ -229,11 +228,6 @@ export function MedicationCard({
   const currentDose = display?.currentDose;
   const doseState = liveDoseState(currentDose, now);
   const pill = cardWindowPill(currentDose, now, userTz);
-  const categoryLabel = getMedicationCategoryLabel(
-    medication.category,
-    t,
-    medication.categoryLabel,
-  );
   const sortedSchedules = [...medication.schedules].sort(
     (a, b) =>
       a.windowStart.localeCompare(b.windowStart) ||
@@ -383,7 +377,6 @@ export function MedicationCard({
       name={medication.name}
       dose={formatDose(medication.dose, t, locale)}
       note={medication.note ?? null}
-      categoryLabel={categoryLabel}
       active={isMedicationActive(medication)}
       href={`/medications/${medication.id}`}
       linkLabel={t("medications.openDetailPage")}
