@@ -86,6 +86,7 @@ export const SERVER_FEATURES = [
   "insights.score-activity-parts",
   "insights.readiness-night-parts",
   "dashboard.hero-rings",
+  "dashboard.saved-tile-order",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -223,7 +224,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "dashboard.tile-comparison-bands":
     "GET /api/dashboard/snapshot carries tiles.comparison: per ranged tile (weight, bp, pulse when it shows the resting heart rate) avg7 and avg30 as { band: good | fair | low | null, side: above | below | null }, placed in targetBands by the same rule as tiles.attention (bp is the side further from its band), and line, the deviation line in the response language, non-null only while tiles.attention[id] is range (the side of the latest value). Colour the comparison lines and show the line as served.",
   "dashboard.default-six-tiles":
-    "GET /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count included), and the published layout switches every other tile off, so tiles.order is that set; null once the owner chose (tilesCustomized, a pinned tile, or any tile switched on or off against the default), and a chosen set shows whole. The layout carries tilesCustomized: send true with a save that changes a tile; the server marks an unmarked tile change too and keeps the stored tiles when a save sends the served set back. Show every tile in tiles.order (two to a row on a phone); there is no All values switch.",
+    "GET /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count included), and the published layout switches every other tile off, so tiles.order is that set; null once the owner chose (tilesCustomized, or any tile switched on or off against the default), and a chosen set shows whole. The layout carries tilesCustomized: send true with a save that changes a tile; the server marks an unmarked tile change too and keeps the stored tiles when a save sends the served set back. Show every tile in tiles.order (two to a row on a phone); there is no All values switch.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
   "health-connect.screen-time":
@@ -250,4 +251,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "PUT /api/dashboard/widgets over Bearer keeps the stored state of every ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch sends the header; one that does not know it can write back the rail kinds it knows without switching the offers off.",
   "insights.vital-intraday":
     "GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which), from one source, the one the account's source order ranks first, with type and source named. HRV is the measure with more readings that day, SDNN on a tie. Draw the series as given.",
+  "dashboard.saved-tile-order":
+    "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that sends pinned true switches the tile on). The chart row follows the same saved order. Show the tiles in tiles.order.",
 };

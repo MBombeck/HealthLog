@@ -44,20 +44,25 @@ describe("chart-capable widget ids", () => {
 
     const widgetLists = readSource(
       "src/components/settings/dashboard-layout/widget-lists.tsx",
-      ["function ChartSwitchCell", 'data-slot="widget-chart-switch"'],
+      ["function WidgetSwitches", 'slot="widget-chart-switch"'],
     );
     expect(widgetLists).toMatch(
       /import\s*\{\s*isChartCapableWidget\s*\}\s*from\s*"@\/components\/dashboard\/dashboard-gates"/,
     );
-    // Every chart switch sits behind the capability check: one switch
-    // element, inside the one cell that asks.
-    const switches = widgetLists.match(/data-slot="widget-chart-switch"/g);
+    // Every chart switch sits behind the capability: one switch element,
+    // in the one place that asks `hasChart`, which is always the shared
+    // capability check.
+    const switches = widgetLists.match(/slot="widget-chart-switch"/g);
     expect(switches).toHaveLength(1);
     const cell = widgetLists.slice(
-      widgetLists.indexOf("function ChartSwitchCell"),
+      widgetLists.indexOf("function WidgetSwitches"),
     );
-    expect(cell).toMatch(/if\s*\(\s*!isChartCapableWidget\(widget\.id\)\s*\)/);
-    expect(cell).toContain('data-slot="widget-chart-switch"');
+    expect(cell).toMatch(/switches\.hasChart\s*\?/);
+    const hasChart = widgetLists.match(/hasChart:\s*([^,\n]+),/g) ?? [];
+    expect(hasChart.length).toBeGreaterThan(0);
+    for (const line of hasChart) {
+      expect(line).toMatch(/hasChart:\s*isChartCapableWidget\(widget\.id\),/);
+    }
     // No second id list on the Settings side.
     expect(widgetLists).not.toMatch(/CHART_CAPABLE|"vorsorge"|"medications"/);
   });

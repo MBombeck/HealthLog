@@ -144,7 +144,7 @@ describe("isTileChoiceDeliberate", () => {
     ).toBe(true);
   });
 
-  it("reads the marker, a pin, or a tile the default leaves off as a choice", () => {
+  it("reads the marker, or a tile switched against the default, as a choice", () => {
     expect(
       isTileChoiceDeliberate({
         ...DEFAULT_DASHBOARD_LAYOUT,
@@ -158,8 +158,10 @@ describe("isTileChoiceDeliberate", () => {
           w.id === id ? { ...w, ...patch } : w,
         ),
       });
-    expect(edit({ pinned: true }, "weight")).toBe(true);
     expect(edit({ tileVisible: true }, "energyIntake")).toBe(true);
+    // A deprecated pin is no choice of its own: it only reads as switched on.
+    expect(edit({ pinned: true }, "weight")).toBe(false);
+    expect(edit({ pinned: true }, "energyIntake")).toBe(true);
   });
 
   it("keeps the marker through storage and drops it on a reset", () => {
@@ -320,6 +322,7 @@ describe("settleTileChoice", () => {
       delivered(null),
     );
     expect(tileOnIds(marked)).toEqual(["bp", "pulse", "weight"]);
+    // A deprecated pin on a served tile changes nothing: no choice.
     const pinned = await settleTileChoice(
       stored,
       {
@@ -330,7 +333,7 @@ describe("settleTileChoice", () => {
       },
       delivered(["bp", "pulse", "weight"]),
     );
-    expect(pinned.tilesCustomized).toBe(true);
+    expect(pinned.tilesCustomized).toBeUndefined();
   });
 
   it("stores what an account that already chose sends", async () => {

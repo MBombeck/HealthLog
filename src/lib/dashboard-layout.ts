@@ -213,11 +213,26 @@ export interface DashboardWidgetConfig {
   tileVisible?: boolean;
   order: number;
   /**
-   * The tile always makes the dashboard's one row, ahead of the tiles with
-   * something to say (`orderStripWidgets`). Optional and additive: only
-   * `true` is stored.
+   * Deprecated since 1.51 and never stored: the tiles follow the saved order
+   * alone. A client that still sends `true` switches the tile on
+   * (`tileOn`). Removed in 1.52.
    */
   pinned?: boolean;
+}
+
+/**
+ * Whether a widget's tile is switched on: `tileVisible`, or `visible` for a
+ * legacy entry without it. A deprecated `pinned: true` still reads as on.
+ */
+export function tileOn(w: {
+  visible: boolean;
+  tileVisible?: boolean;
+  pinned?: boolean;
+}): boolean {
+  return (
+    (typeof w.tileVisible === "boolean" ? w.tileVisible : w.visible) ||
+    w.pinned === true
+  );
 }
 
 /**
@@ -675,11 +690,11 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
   // Default `tileVisible` to mirror `visible` for legacy entries that
   // never had the field (the v1.4.15 schema upgrade). Users who saved
   // a layout before this release see no behavioural change until they
-  // explicitly toggle the new strip switch.
+  // explicitly toggle the new strip switch. A deprecated pin reads as a
+  // switched-on tile and is not published.
   const normalized = filtered.map(({ pinned, ...w }) => ({
     ...w,
-    tileVisible: typeof w.tileVisible === "boolean" ? w.tileVisible : w.visible,
-    ...(pinned === true ? { pinned: true } : {}),
+    tileVisible: tileOn({ ...w, pinned }),
   }));
 
   // The chosen rings, in order (`hero-rings.ts`).
@@ -736,12 +751,11 @@ export function serializeDashboardLayout(
       .sort((a, b) => a.order - b.order)
       .map(({ pinned, ...w }, i) => ({
         ...w,
-        ...(pinned === true ? { pinned: true } : {}),
         // Persist tileVisible explicitly so a follow-up read of the
         // saved layout doesn't have to re-mirror from `visible` and
-        // discard the user's actual choice.
-        tileVisible:
-          typeof w.tileVisible === "boolean" ? w.tileVisible : w.visible,
+        // discard the user's actual choice. A deprecated pin is never
+        // stored; it reads as a switched-on tile.
+        tileVisible: tileOn({ ...w, pinned }),
         order: i, // normalize to 0-based dense order
       })),
     // v1.4.16 — persist the comparison baseline explicitly.

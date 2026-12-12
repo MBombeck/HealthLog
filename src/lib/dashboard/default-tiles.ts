@@ -5,8 +5,8 @@
  * An account that never chose its tiles gets this set; one that did keeps
  * exactly its own, however many tiles that is. A choice counts as made when
  * the layout says so (`tilesCustomized`, set on a save that changes a tile)
- * or when the stored layout shows one: a pinned tile, or any tile switched
- * on or off against the default. Only a stored tile set equal to the
+ * or when the stored layout shows one: any tile switched on or off against
+ * the default. Only a stored tile set equal to the
  * default's reads as untouched, so nobody who ever shaped the strip loses a
  * tile. Order says nothing on its own, because the iPhone app wrote its own
  * default order into every layout it saved. A tile the layout switched off
@@ -17,15 +17,12 @@
  */
 import {
   DEFAULT_DASHBOARD_LAYOUT,
+  tileOn,
   type DashboardLayout,
   type DashboardWidgetCatalogueId,
 } from "@/lib/dashboard-layout";
 
-import {
-  TILE_CAPABLE_WIDGET_IDS,
-  TILE_TYPES,
-  type TileCapableWidgetId,
-} from "./tile-widgets";
+import { TILE_TYPES, type TileCapableWidgetId } from "./tile-widgets";
 
 /** The most tiles the default set holds: one row on a desktop, three on a phone. */
 export const MAX_DEFAULT_TILES = 6;
@@ -63,11 +60,6 @@ export const DEFAULT_TILE_PRIORITY = [
   "energyIntake",
 ] as const satisfies readonly TileCapableWidgetId[];
 
-const TILE_IDS: ReadonlySet<string> = new Set(TILE_CAPABLE_WIDGET_IDS);
-
-const tileOn = (w: { tileVisible?: boolean; visible: boolean }) =>
-  w.tileVisible ?? w.visible;
-
 const DEFAULT_TILE_ON: ReadonlyMap<string, boolean> = new Map(
   DEFAULT_DASHBOARD_LAYOUT.widgets.map((w) => [w.id, tileOn(w)]),
 );
@@ -78,9 +70,7 @@ export function isTileChoiceDeliberate(
 ): boolean {
   if (layout.tilesCustomized === true) return true;
   return layout.widgets.some(
-    (w) =>
-      (TILE_IDS.has(w.id) && w.pinned === true) ||
-      tileOn(w) !== (DEFAULT_TILE_ON.get(w.id) ?? false),
+    (w) => tileOn(w) !== (DEFAULT_TILE_ON.get(w.id) ?? false),
   );
 }
 
@@ -177,14 +167,14 @@ export function withDefaultTiles<L extends DashboardLayout>(
 /**
  * The tile flags a layout save stores, decided here rather than by each
  * client. An account on the default set is shown the default set, so a save
- * that sends exactly the served tiles back (none pinned anew) carries the
+ * that sends exactly the served tiles back carries the
  * server's flags, not the owner's: the stored ones stay and the account
  * keeps getting the default set. Which set was served is worked out again
  * (`delivered`), only when the switched-on tiles could be it: six or fewer,
  * all of them on in the stored layout. A client that does not send
  * `tilesCustomized` and hides one of the six sends five such tiles, and only
  * the comparison tells that from an echo. Any other change to a tile's
- * switch or pin is a choice and is stored and marked as one, from any
+ * switch is a choice and is stored and marked as one, from any
  * client, whether or not it sent `tilesCustomized`. An account that already
  * chose stores what it sends.
  */
@@ -197,22 +187,15 @@ export async function settleTileChoice<L extends Partial<DashboardLayout>>(
   if (incoming.tilesCustomized === true) return incoming;
   const storedById = new Map(stored.widgets.map((w) => [w.id, w]));
   const tiles = incoming.widgets;
-  const pinChanged = tiles.some(
-    (w) =>
-      w.pinned !== undefined &&
-      w.pinned !== (storedById.get(w.id)?.pinned === true),
-  );
   const storedOn = (id: DashboardWidgetCatalogueId) => {
     const w = storedById.get(id);
     return w !== undefined && tileOn(w);
   };
   const on = tiles.filter(tileOn);
   const unchanged = tiles.every((w) => tileOn(w) === storedOn(w.id));
-  if (unchanged && !pinChanged) return incoming;
+  if (unchanged) return incoming;
   const mayBeServed =
-    !pinChanged &&
-    on.length <= MAX_DEFAULT_TILES &&
-    on.every((w) => storedOn(w.id));
+    on.length <= MAX_DEFAULT_TILES && on.every((w) => storedOn(w.id));
   if (mayBeServed) {
     const served = new Set(await delivered());
     if (on.length === served.size && on.every((w) => served.has(w.id))) {

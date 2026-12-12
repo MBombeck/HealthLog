@@ -1,8 +1,8 @@
 /**
  * The layout a dashboard-layout save stores: what the client sent, with
  * every omitted client-owned field carried forward from the stored layout
- * instead of clamped to a default, a widget's pin included, and its tile
- * flags settled against the default set (`settleTileChoice`).
+ * instead of clamped to a default, and its tile flags settled against the
+ * default set (`settleTileChoice`).
  *
  * The disposition map is exhaustive over `DashboardLayout`, so adding a
  * field requires an explicit merge decision. One stored-layout read covers
@@ -77,10 +77,6 @@ export async function layoutToStore(
         PRESERVED_CHART_FIELDS.some((field) => prefs[field] === undefined)
       );
     });
-  // A widget that arrives without `pinned` comes from a client that does not
-  // know the field (every app build before it); its stored pin stays.
-  const needsPinPreserve =
-    toSerialize.widgets?.some((w) => w.pinned === undefined) ?? false;
   // Tile flags are settled against the stored layout unless the save marks
   // its tiles as chosen.
   const needsTileSettle =
@@ -88,7 +84,6 @@ export async function layoutToStore(
   const needsPreserveRead =
     layoutNeedsPreserveRead(toSerialize) ||
     needsChartFieldPreserve ||
-    needsPinPreserve ||
     needsTileSettle ||
     needsHeldKindRead;
   if (needsPreserveRead) {
@@ -104,20 +99,6 @@ export async function layoutToStore(
       mergePreservedLayoutFields(toSerialize, existingLayout),
       () => deliveredDefaultTiles(userId, existingLayout),
     );
-
-    if (needsPinPreserve && toSerialize.widgets) {
-      const pinned = new Set(
-        existingLayout.widgets.filter((w) => w.pinned).map((w) => w.id),
-      );
-      toSerialize = {
-        ...toSerialize,
-        widgets: toSerialize.widgets.map((w) =>
-          w.pinned === undefined && pinned.has(w.id)
-            ? { ...w, pinned: true }
-            : w,
-        ),
-      };
-    }
 
     if (needsHeldKindRead && toSerialize.enabledHeroItemKinds) {
       const stored = new Set(existingLayout.enabledHeroItemKinds);

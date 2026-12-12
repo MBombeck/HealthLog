@@ -12,6 +12,7 @@ import {
 import { OPTIONAL_ASK_KINDS } from "@/lib/daily/ask-intents";
 import { NATIVE_ONLY_WIDGET_LABEL_KEYS } from "@/lib/dashboard/widget-modules";
 import { isChartCapableWidget } from "@/components/dashboard/dashboard-gates";
+import { TILE_CAPABLE_WIDGET_IDS } from "@/lib/dashboard/tile-widgets";
 
 // v1.11.2 — the web Settings list renders one row per WRITABLE id
 // (`DASHBOARD_WIDGET_IDS`) MINUS the `IOS_PIN_ONLY_WIDGET_IDS` (writable so
@@ -109,17 +110,20 @@ beforeEach(() => {
 });
 
 describe("<DashboardLayoutSection> — tile + chart split", () => {
-  it("renders both Tile and Chart column headers in English", () => {
+  it("names each switch beside it, with no column header (en)", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
-    // Column headers — the v1.4.15 split.
-    expect(html).toContain("Tile");
-    expect(html).toContain("Chart");
+    expect(html).toContain(">Tile</label>");
+    expect(html).toContain(">Chart</label>");
+    // No "Fixed" column and no pin switch any more.
+    expect(html).not.toContain("Always in the row");
+    expect(html).not.toContain('data-slot="widget-pin-switch"');
   });
 
-  it("renders both column headers in German", () => {
+  it("names each switch beside it in German", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />, "de");
-    expect(html).toContain("Kachel");
-    expect(html).toContain("Diagramm");
+    expect(html).toContain(">Kachel</label>");
+    expect(html).toContain(">Diagramm</label>");
+    expect(html).not.toContain(">Fest<");
   });
 
   it("paints both switch slots per widget", () => {
@@ -130,30 +134,41 @@ describe("<DashboardLayoutSection> — tile + chart split", () => {
     expect(html).toContain('data-slot="widget-chart-switch"');
   });
 
-  it("each row paints one tile switch and a chart switch only when chart-capable", () => {
+  it("each row paints a tile switch only when tile-capable, a chart switch only when chart-capable", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     const tileSwitches = html.match(/data-slot="widget-tile-switch"/g) ?? [];
     const chartSwitches = html.match(/data-slot="widget-chart-switch"/g) ?? [];
+    const emptyTileCells =
+      html.match(/data-slot="widget-tile-switch-empty"/g) ?? [];
     const emptyChartCells =
       html.match(/data-slot="widget-chart-switch-empty"/g) ?? [];
-    // One tile switch per row: the WEB-renderable widgets in the sortable
-    // list, plus the native-only rows below it (issue #581 — the
-    // iOS-pin-only ids the default layout carries).
+    // The native-only rows below the list (issue #581 — the iOS-pin-only
+    // ids the default layout carries) each hold a tile switch.
     const nativeRows = (html.match(/data-slot="native-widget-row"/g) ?? [])
       .length;
     expect(nativeRows).toBe(IOS_PIN_ONLY_WIDGET_IDS.length);
     const rowCount = WEB_RENDERABLE_ROW_COUNT + nativeRows;
-    expect(tileSwitches).toHaveLength(rowCount);
-    // Issue #1830 — the chart column holds a switch only for a widget with
-    // a chart-row card, and an empty cell of the same width otherwise.
-    const chartCapableRows = DEFAULT_DASHBOARD_LAYOUT.widgets.filter(
-      (w) =>
-        isChartCapableWidget(w.id) &&
-        !(IOS_PIN_ONLY_WIDGET_IDS as readonly string[]).includes(w.id),
+    const webIds = DEFAULT_DASHBOARD_LAYOUT.widgets.filter(
+      (w) => !(IOS_PIN_ONLY_WIDGET_IDS as readonly string[]).includes(w.id),
+    );
+    const tileCapableRows = webIds.filter((w) =>
+      (TILE_CAPABLE_WIDGET_IDS as readonly string[]).includes(w.id),
+    ).length;
+    expect(tileSwitches).toHaveLength(tileCapableRows + nativeRows);
+    expect(emptyTileCells).toHaveLength(
+      WEB_RENDERABLE_ROW_COUNT - tileCapableRows,
+    );
+    // Issue #1830 — a chart switch only for a widget with a chart-row card.
+    const chartCapableRows = webIds.filter((w) =>
+      isChartCapableWidget(w.id),
     ).length;
     expect(chartCapableRows).toBeGreaterThan(0);
     expect(chartSwitches).toHaveLength(chartCapableRows);
-    expect(emptyChartCells).toHaveLength(rowCount - chartCapableRows);
+    // The native group holds no chart, so it keeps no empty chart column.
+    expect(emptyChartCells).toHaveLength(
+      WEB_RENDERABLE_ROW_COUNT - chartCapableRows,
+    );
+    expect(rowCount).toBeGreaterThan(WEB_RENDERABLE_ROW_COUNT);
   });
 
   it("offers no chart switch for a widget without a chart-row card (#1830)", () => {
@@ -217,8 +232,10 @@ describe("<DashboardLayoutSection> — drag-and-drop reorder", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     // Move up + Move down translation keys resolve once per widget row.
     const expected = WEB_RENDERABLE_ROW_COUNT;
-    const moveUpCount = (html.match(/aria-label="Move up"/g) ?? []).length;
-    const moveDownCount = (html.match(/aria-label="Move down"/g) ?? []).length;
+    const moveUpCount = (html.match(/aria-label="[^"]+: Move up"/g) ?? [])
+      .length;
+    const moveDownCount = (html.match(/aria-label="[^"]+: Move down"/g) ?? [])
+      .length;
     expect(moveUpCount).toBe(expected);
     expect(moveDownCount).toBe(expected);
   });
@@ -386,13 +403,12 @@ describe("<DashboardLayoutSection> — native-only widget group (issue #581)", (
     )![0];
     expect(row).toContain('data-slot="widget-tile-switch"');
     expect(row).not.toContain('data-slot="widget-chart-switch"');
-    expect(row).toContain('data-slot="widget-chart-switch-empty"');
     // ...and it is NOT in the sortable web list (no drag handle for it).
     const handles = html.match(/data-slot="widget-drag-handle"/g) ?? [];
     expect(handles).toHaveLength(WEB_RENDERABLE_ROW_COUNT);
   });
 
-  it("labels the group and says which client draws these widgets", () => {
+  it("labels the group, with no description line", () => {
     queryState.layout = {
       ...DEFAULT_DASHBOARD_LAYOUT,
       widgets: [
@@ -403,7 +419,8 @@ describe("<DashboardLayoutSection> — native-only widget group (issue #581)", (
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     expect(html).toContain('data-slot="native-only-widgets"');
     expect(html).toContain("Shown in the mobile app");
-    expect(html).toContain("The mobile app draws these");
+    // A label and nothing else: no description line under it.
+    expect(html).not.toContain("The mobile app draws these");
   });
 
   it("shows nothing when the layout holds no native-only id", () => {

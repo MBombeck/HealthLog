@@ -254,11 +254,8 @@ function layoutEdits(
   }
 
   /**
-   * Independent toggle for the *strip tile* (the upper
-   * row of trend cards). Until v1.4.14 a single switch controlled both
-   * the tile AND the chart for the same metric, which the maintainer found too
-   * coarse: they wanted a chart visible without the tile (for metrics they
-   * tracks without wanting the at-a-glance number) or vice versa.
+   * The tile switch, independent of the chart switch (`toggle`): a metric
+   * can show its tile, its chart, both or neither.
    */
   function toggleTile(
     widgetId: DashboardWidgetCatalogueId,
@@ -270,21 +267,6 @@ function layoutEdits(
       tilesCustomized: true,
       widgets: layout.widgets.map((w) =>
         w.id === widgetId ? { ...w, tileVisible } : w,
-      ),
-    });
-  }
-
-  /**
-   * Pin a tile: it leads the dashboard's tiles, ahead of the tiles with
-   * something to say (`orderStripWidgets`).
-   */
-  function togglePin(widgetId: DashboardWidgetCatalogueId, pinned: boolean) {
-    if (!layout) return;
-    setDraft({
-      ...layout,
-      tilesCustomized: true,
-      widgets: layout.widgets.map((w) =>
-        w.id === widgetId ? { ...w, pinned } : w,
       ),
     });
   }
@@ -357,7 +339,6 @@ function layoutEdits(
   return {
     toggle,
     toggleTile,
-    togglePin,
     toggleHeroItem,
     setTodayCardVisible,
     move,

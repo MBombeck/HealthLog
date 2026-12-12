@@ -66,7 +66,9 @@ export function HeroRingPicker({
       <legend className="text-muted-foreground text-xs font-medium">
         {t("dashboard.heroRingsTitle")}
       </legend>
-      <SettingRows>
+      {/* A line under the last ring too, so the list ends like every row in
+          it and the widget list below starts on its own. */}
+      <SettingRows className="border-b">
         {rows.map((id) => {
           const index = chosen.indexOf(id);
           const checked = index >= 0;

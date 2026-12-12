@@ -100,43 +100,51 @@ describe("resolveTileAttention", () => {
 });
 
 describe("orderStripWidgets", () => {
-  it("puts pinned tiles first, then the ones with something to say", () => {
+  it("is the saved order of the switched-on tiles, nothing else", () => {
     const layout = resolveDashboardLayout({
       ...DEFAULT_DASHBOARD_LAYOUT,
       widgets: DEFAULT_DASHBOARD_LAYOUT.widgets.map((w) =>
-        w.id === "sleep" ? { ...w, pinned: true } : w,
+        w.id === "sleep" ? { ...w, order: -1 } : w,
       ),
     });
-    const order = orderStripWidgets(layout, { steps: "today", bp: "range" });
-    expect(order.slice(0, 4)).toEqual(["sleep", "bp", "steps", "weight"]);
+    const order = orderStripWidgets(layout);
+    expect(order.slice(0, 4)).toEqual(["sleep", "weight", "bp", "pulse"]);
     // Switched-off tiles never take a place.
     expect(order).not.toContain("energyIntake");
     expect(order).not.toContain("achievements");
   });
 
-  it("is the saved order without pins or attention", () => {
-    const order = orderStripWidgets(DEFAULT_DASHBOARD_LAYOUT, undefined);
+  it("reads a deprecated pin as a switched-on tile, without moving it", () => {
+    const layout = resolveDashboardLayout({
+      ...DEFAULT_DASHBOARD_LAYOUT,
+      widgets: DEFAULT_DASHBOARD_LAYOUT.widgets.map((w) =>
+        w.id === "energyIntake" ? { ...w, pinned: true } : w,
+      ),
+    });
+    const order = orderStripWidgets(layout);
+    expect(order.at(-1)).toBe("energyIntake");
     expect(order.slice(0, 3)).toEqual(["weight", "bp", "pulse"]);
   });
 });
 
 describe("layout fields", () => {
-  it("stores only a true pin and an open strip", () => {
+  it("never stores a pin, and stores only an open strip", () => {
     const stored = serializeDashboardLayout({
       ...DEFAULT_DASHBOARD_LAYOUT,
       tilesExpanded: false,
       widgets: DEFAULT_DASHBOARD_LAYOUT.widgets.map((w) => ({
         ...w,
-        pinned: w.id === "weight",
+        pinned: w.id === "energyIntake",
       })),
     });
     expect(stored).not.toHaveProperty("tilesExpanded");
+    expect(stored.widgets.some((w) => "pinned" in w)).toBe(false);
+    // The pinned tile was switched off; the pin switches it on.
     expect(
-      stored.widgets.filter((w) => "pinned" in w).map((w) => w.id),
-    ).toEqual(["weight"]);
+      stored.widgets.find((w) => w.id === "energyIntake")?.tileVisible,
+    ).toBe(true);
     const open = resolveDashboardLayout({ ...stored, tilesExpanded: true });
     expect(open.tilesExpanded).toBe(true);
-    expect(open.widgets.find((w) => w.id === "weight")?.pinned).toBe(true);
     expect(resolveDashboardLayout(stored).tilesExpanded).toBe(false);
   });
 });

@@ -1197,7 +1197,7 @@ describe("a toggle that cannot do anything is not offered", () => {
   });
 });
 
-describe("dashboard widgets — a pin survives a client that does not know it", () => {
+describe("dashboard widgets — the deprecated pin is never stored", () => {
   const stored = (): DashboardLayout =>
     serializeDashboardLayout({
       version: 1,
@@ -1248,20 +1248,22 @@ describe("dashboard widgets — a pin survives a client that does not know it", 
     );
   };
 
-  it("keeps the stored pin when a widget arrives without `pinned`", async () => {
+  it("stores no pin when a widget arrives without `pinned`", async () => {
     mockStoredLayout();
 
     const res = await putWidgets({});
     expect(res.status).toBe(200);
-    expect(persistedSleep()?.pinned).toBe(true);
+    expect(persistedSleep()?.pinned).toBeUndefined();
+    expect(persistedSleep()?.tileVisible).toBe(true);
   });
 
-  it("unpins when the client says so", async () => {
+  it("reads a pin an older client still sends as a switched-on tile", async () => {
     mockStoredLayout();
 
-    const res = await putWidgets({ pinned: false });
+    const res = await putWidgets({ tileVisible: false, pinned: true });
     expect(res.status).toBe(200);
     expect(persistedSleep()?.pinned).toBeUndefined();
+    expect(persistedSleep()?.tileVisible).toBe(true);
   });
 });
 
