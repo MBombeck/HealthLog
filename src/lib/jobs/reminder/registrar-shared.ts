@@ -287,10 +287,63 @@ async function reconcileVolumeQueueRetention(
 }
 
 /**
+ * Every queue this tree creates is created with `notify`: a job inserted
+ * into it sends a NOTIFY in the same transaction, and a worker whose
+ * pg-boss holds the LISTEN connection (`createWorkerBoss`) fetches at once.
+ * Its own poll then only backs that up, every thirty seconds, which is what
+ * took the idle instance from about fifty fetches a second to a handful.
+ * The flag costs nothing where nobody listens: the NOTIFY goes nowhere and
+ * the worker polls as before.
+ *
+ * `createQueue` applies options only when it creates the queue, so an
+ * existing queue is switched with `updateQueue`, which also refreshes this
+ * process's queue cache so the worker sees the flag before its first poll.
+ * Only queues still without the flag are touched; every boot after the
+ * first reads one row set and changes nothing. Never fails a boot.
+ */
+async function reconcileQueueNotify(
+  boss: PgBoss,
+  queues: readonly string[],
+): Promise<void> {
+  if (queues.length === 0) return;
+  const reconciled: string[] = [];
+  const failed: string[] = [];
+  try {
+    const pending = await prisma.$queryRaw<Array<{ name: string }>>`
+      SELECT name FROM pgboss.queue
+      WHERE name = ANY(${[...queues]}::text[]) AND notify IS NOT TRUE
+    `;
+    for (const { name } of pending) {
+      try {
+        await boss.updateQueue(name, { notify: true });
+        reconciled.push(name);
+      } catch (err) {
+        failed.push(name);
+        workerLog("error", `[queue-notify] failed to update ${name}`, err);
+      }
+    }
+  } catch (err) {
+    workerLog("error", "[queue-notify] failed to read queue flags", err);
+    return;
+  }
+  if (reconciled.length === 0 && failed.length === 0) return;
+  await withBackgroundEvent("worker.boot.queue_notify_reconcile", async () => {
+    annotate({
+      meta: {
+        queue_notify_reconciled_count: reconciled.length,
+        queue_notify_failed_count: failed.length,
+      },
+    });
+  });
+}
+
+/**
  * The idle poll of a queue only its cron feeds. pg-boss polls every two
  * seconds by default, per worker slot, so the hundred-odd bindings asked the
  * database for work about fifty times a second while nearly all of them wait
- * for one tick a day. A cron job a few seconds late costs nothing.
+ * for one tick a day. A cron job a few seconds late costs nothing. With
+ * LISTEN up every queue backs off to thirty seconds anyway (see
+ * `reconcileQueueNotify`); this keeps cron-only queues slow when it is not.
  */
 export const CRON_FED_POLL_SECONDS = 30;
 
@@ -365,11 +418,13 @@ export async function createAndSchedule(
     const decision = policies[q];
     const deleteAfterSeconds = VOLUME_QUEUE_DELETE_AFTER_SECONDS[q];
     await boss.createQueue(q, {
+      notify: true,
       ...(decision ? { policy: decision.policy } : {}),
       ...(deleteAfterSeconds !== undefined ? { deleteAfterSeconds } : {}),
     });
   }
   await reconcileQueuePolicies(policies);
+  await reconcileQueueNotify(boss, queues);
   // The cron timekeeper's own queue exists once pg-boss has started, and only
   // a registrar that schedules something sends through it.
   await reconcileVolumeQueueRetention(boss, [
@@ -451,11 +506,26 @@ export async function createAndWork<T>(
   // call sites honest about which shape they asked pg-boss for.
   const pollingIntervalSeconds =
     options.pollingIntervalSeconds ?? defaultPollingSeconds(queue);
-  await boss.work<T>(
+  const run = runJob(queue, handler as JobHandler<T>);
+  // After a run, fetch again at once instead of waiting out the poll. With
+  // NOTIFY the poll is thirty seconds, and one NOTIFY can stand for many
+  // jobs (a batch insert sends one; wakes that land before the worker's
+  // next fetch fold into one), so a backlog would otherwise drain at one
+  // job per backstop. The extra fetch costs one query per run and comes
+  // back empty once the queue is drained, which returns the worker to its
+  // poll. With several slots the first is woken; any idle slot will do.
+  const bound: { workerId?: string } = {};
+  bound.workerId = await boss.work<T>(
     queue,
     pollingIntervalSeconds === undefined
       ? options
       : { ...options, pollingIntervalSeconds },
-    runJob(queue, handler as JobHandler<T>),
+    async (jobs) => {
+      try {
+        return await run(jobs);
+      } finally {
+        if (bound.workerId) boss.notifyWorker(bound.workerId);
+      }
+    },
   );
 }

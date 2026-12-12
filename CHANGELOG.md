@@ -4,7 +4,13 @@
 
 ### Fixed
 
+- A visit's reason and outcome show in full on its card, line breaks kept, so a list of questions written before an appointment or the notes taken after it can be read without opening the visit. The outcome was not on the card at all. While editing, both fields grow with the text instead of scrolling inside a two-line box, and the clinician share link keeps the line breaks too. (#2043)
+- An idle server no longer asks its database for work about fifty times a second. Every queue the worker runs polled on its own timer, every two seconds for any queue that takes sends, and the hundred-odd timers added up to several gigabytes a day between the app and its database container, with nobody using it. Queues are now created with pg-boss's NOTIFY: a job wakes its worker the moment it is sent, and the idle poll drops to a thirty-second backstop. The worker holds one extra database connection for this out of its existing budget; with `DB_CONNECTION_LIMIT` below 7, or behind PgBouncer in transaction mode, it keeps the old poll. Thanks to @AntonPalmqvist for noticing the traffic in a container dashboard and reporting it. (#2017)
 - A Coach plan aimed at HRV measures its progress by the HRV rule: RMSSD whenever the account has any, SDNN only without, and names the measure it reads. It read SDNN, so with only RMSSD the Coach saw no progress, and with both it measured the plan on SDNN while every other HRV surface showed RMSSD. The plans page calls such a plan "HRV". (#2013)
+
+### Thanks
+
+- @Mannilie for the request to read visit notes in full, with the case that makes it matter: a checklist of questions read in the waiting room. (#2043)
 
 ## [1.50.1] - 2026-12-12
 

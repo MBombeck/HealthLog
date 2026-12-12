@@ -64,6 +64,15 @@ export async function startReminderWorker() {
     workerLog("error", "boss emitted error", error);
     recordError();
   });
+  // pg-boss keeps polling when it cannot LISTEN (PgBouncer in transaction
+  // mode, a listener that failed at start). Jobs still run, only later; say
+  // so instead of leaving the slower path invisible.
+  boss.on("warning", (warning: { message?: string; data?: unknown }) => {
+    const type = (warning.data as { type?: unknown } | undefined)?.type;
+    if (type === "listen_notify_unavailable") {
+      workerLog("error", `[pg-boss] ${warning.message ?? String(type)}`);
+    }
+  });
 
   // Read before any `boss.work` binding below can take a job: whatever is
   // still active now was started by a process that is gone.

@@ -7,7 +7,11 @@
  */
 import { PgBoss } from "pg-boss";
 
-import { getPgBossPoolMax, getPoolConnectionTimeoutMs } from "@/lib/db";
+import {
+  getPgBossListenConnections,
+  getPgBossPoolMax,
+  getPoolConnectionTimeoutMs,
+} from "@/lib/db";
 import { timeZoneSessionOptions } from "@/lib/db-session";
 // The slot a start is parked in; `whenBossReady` reads it to know one is
 // under way.
@@ -98,6 +102,15 @@ function databaseOptions(
  * refuses without the database's CREATE privilege even when the schema is
  * there. With `migrate: false`, pg-boss refuses to start on a schema that is
  * not at its version, rather than run on it.
+ *
+ * `useListenNotify` holds one LISTEN connection beside the pool, so a job
+ * sent to a queue created with `notify` (all of ours, see
+ * `registrar-shared.ts`) wakes its worker at once and the idle poll drops to
+ * pg-boss's thirty-second backstop. pg-boss reconnects and re-listens on its
+ * own after a drop, and wakes every notify worker once after a reconnect to
+ * cover what it missed. Where LISTEN cannot work (PgBouncer in transaction
+ * mode) it warns and the workers keep their normal poll. A budget too small
+ * to spare the connection leaves it off (`getPgBossListenConnections`).
  */
 export function createWorkerBoss(
   connectionString: string,
@@ -105,6 +118,9 @@ export function createWorkerBoss(
 ): PgBoss {
   return new PgBoss({
     ...databaseOptions(connectionString, "worker"),
+    ...(getPgBossListenConnections("worker") === 1
+      ? { useListenNotify: true }
+      : {}),
     ...(options.ownsQueueSchema === false
       ? { createSchema: false, migrate: false }
       : {}),
