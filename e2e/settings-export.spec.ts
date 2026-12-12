@@ -54,6 +54,15 @@ async function openGesundheitsakte(page: Page): Promise<void> {
 test.describe("Settings → Export & Import", () => {
   test.use({ storageState: STORAGE_STATE_PATH });
 
+  // The scope picker offers only groups with data; these tests drive the
+  // picker's mechanics over every group, so the presence read fails here,
+  // and a failed answer hides nothing.
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/insights/presence*", (route) =>
+      route.fulfill({ status: 503, body: "" }),
+    );
+  });
+
   test("renders all export surfaces with stable testids", async ({ page }) => {
     await page.goto("/settings/export", { waitUntil: "domcontentloaded" });
     // One row per export; the doctor's report is a row that leads to its

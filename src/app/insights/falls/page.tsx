@@ -3,7 +3,6 @@
 import { PersonStanding } from "lucide-react";
 
 import { HealthKitMetricPage } from "@/components/insights/healthkit-metric-page";
-import { useTranslations } from "@/lib/i18n/context";
 
 /**
  * v1.10.0 — `/insights/falls`.
@@ -12,7 +11,6 @@ import { useTranslations } from "@/lib/i18n/context";
  * better. The series arrives from Apple Health sync — no manual-entry CTA.
  */
 export default function InsightsFallsPage() {
-  const { t } = useTranslations();
   return (
     <HealthKitMetricPage
       measurementType="FALL_COUNT"
@@ -24,7 +22,6 @@ export default function InsightsFallsPage() {
       unitKey="insights.units.falls"
       emptyStateIcon={<PersonStanding className="size-6" />}
       emptyStateCtaType={null}
-      coachPrefill={t("insights.falls.coachPrefill")}
     />
   );
 }

@@ -22,6 +22,11 @@
  * The component is controlled: it owns no selection state, only which rows are
  * expanded and what each group looked like before it was switched off.
  *
+ * Only what has data is offered (`src/lib/data/shown.ts`): a measurement leaf
+ * without a reading and a record section without an entry are not rows, so a
+ * group with none of them is not a row either. The answer
+ * is the server's presence read; a failed read hides nothing.
+ *
  * `surface` is required because Settings → Gesundheitsakte mounts the picker
  * twice on one page. Every test id under the picker ends with it, so each mount
  * stays uniquely addressable no matter how many surfaces adopt the component.
@@ -30,8 +35,15 @@ import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "@/lib/i18n/context";
+import { hasCount } from "@/lib/data/shown";
 import {
+  useInsightsPresence,
+  type InsightsPresence,
+} from "@/lib/queries/use-insights-presence";
+import {
+  isStructuredLeafId,
   REPORT_GROUPS,
   SENSITIVE_GROUP_ID,
   type ReportGroupId,
@@ -51,6 +63,30 @@ import {
 import { GroupRow } from "./group-row";
 import { LeafGrid } from "./leaf-grid";
 import type { ReportScopeSurface } from "./surface";
+
+/**
+ * The record section behind each structured leaf. Identity, emergency,
+ * insurance and the anamnesis are the profile's own and always offered.
+ */
+const LEAF_SECTION: Partial<
+  Record<ReportLeafId, keyof NonNullable<InsightsPresence["records"]>>
+> = {
+  LAB_RESULTS: "labs",
+  IMAGING_EXAMS: "imaging",
+  MEDICATION_LIST: "medications",
+  MEDICATION_ADMINISTRATIONS: "medications",
+  MEDICATION_COMPLIANCE: "medications",
+  MEDICATION_EFFECT: "medications",
+  GLP1_THERAPY: "medications",
+  ALLERGIES: "allergies",
+  ILLNESS_EPISODES: "illness",
+  SEIZURES: "seizures",
+  VISITS: "visits",
+  SURGICAL_HISTORY: "surgeries",
+  IMMUNIZATIONS: "immunizations",
+  FAMILY_HISTORY: "familyHistory",
+  CYCLE: "cycle",
+};
 
 export function ReportScopePicker({
   surface,
@@ -83,10 +119,24 @@ export function ReportScopePicker({
     new Set(),
   );
 
+  const presence = useInsightsPresence(true, { detail: true });
   const hidden = new Set(hiddenLeaves ?? []);
+  const data = presence.isError ? undefined : presence.data;
+  const hasData = (leaf: ReportLeafId): boolean => {
+    if (presence.isError) return true;
+    if (!data) return false;
+    if (!isStructuredLeafId(leaf))
+      return (data.metrics?.[leaf]?.count ?? 0) > 0;
+    if (leaf === "WORKOUTS") return data.hasWorkouts;
+    // Any entry, not the overview's 90 days: a report can cover longer.
+    if (leaf === "MOOD") return data.records?.mood !== false;
+    if (leaf === "GLUCOSE_PANEL") return hasCount(data.metrics?.BLOOD_GLUCOSE);
+    const section = LEAF_SECTION[leaf];
+    return section ? data.records?.[section] !== false : true;
+  };
   const groups = REPORT_GROUPS.map((group) => ({
     ...group,
-    leaves: group.leaves.filter((leaf) => !hidden.has(leaf)),
+    leaves: group.leaves.filter((leaf) => !hidden.has(leaf) && hasData(leaf)),
   })).filter((group) => group.leaves.length > 0);
 
   const plainGroups = groups.filter((g) => g.id !== SENSITIVE_GROUP_ID);
@@ -115,12 +165,24 @@ export function ReportScopePicker({
         variant="outline"
         size="sm"
         data-testid={`report-apply-standard-${surface}`}
+        // The whole template is stored: a section empty today (no lab result
+        // yet) belongs in the saved report once it fills. Only the rows
+        // below are filtered by what has data.
         onClick={() => onChange(new Set(standardTemplateFor(hiddenLeaves)))}
       >
         {t("reportSelection.applyStandard", {
           template: t(STANDARD_TEMPLATE_LABEL_KEY),
         })}
       </Button>
+
+      {/* Until the presence answer is in, the rows hold their place, so the
+          list does not jump from nothing to a dozen rows. */}
+      {presence.isPending ? (
+        <Skeleton
+          className="h-64 w-full rounded-lg"
+          data-testid={`report-scope-picker-pending-${surface}`}
+        />
+      ) : null}
 
       <div className="divide-border/70 divide-y">
         {plainGroups.map((group) => (

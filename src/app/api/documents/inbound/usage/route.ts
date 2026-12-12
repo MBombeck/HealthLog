@@ -61,6 +61,7 @@ export const GET = apiHandler(async () => {
     indexedCount,
     totalCount,
     deletedCount,
+    labResultCount,
   ] = await Promise.all([
     resolveDocumentLimits(user.id),
     prisma.$queryRaw<Array<{ used: bigint }>>`
@@ -106,6 +107,10 @@ export const GET = apiHandler(async () => {
           where: { userId: user.id, deletedAt: { not: null } },
         })
       : Promise.resolve(0),
+    // Live lab reports: the lab pages link to them only when one exists.
+    prisma.inboundDocument.count({
+      where: { userId: user.id, deletedAt: null, kind: "LAB_RESULT" },
+    }),
   ]);
   const usedBytes = Number(rows[0]?.used ?? 0);
 
@@ -135,6 +140,7 @@ export const GET = apiHandler(async () => {
       totalCount,
     },
     deletedCount,
+    labResultCount,
   };
   return apiSuccess(payload);
 });

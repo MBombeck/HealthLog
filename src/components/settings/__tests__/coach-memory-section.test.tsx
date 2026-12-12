@@ -139,24 +139,13 @@ describe("Settings — CoachMemorySection", () => {
     expect(forgetButtons).toHaveLength(3);
   });
 
-  it("renders the empty state with the explainer when there are no facts", () => {
-    const html = render([]);
-    expect(html).toContain('data-testid="settings-coach-memory-empty"');
-    // The bulk action hides when there is nothing to forget.
-    expect(html).not.toContain(
-      'data-testid="settings-coach-memory-forget-all"',
-    );
-    // No fact rows.
-    expect(html).not.toContain('data-testid="settings-coach-memory-fact"');
+  it("renders no card when there are no facts", () => {
+    expect(render([])).toBe("");
   });
 
-  it("always shows the rolling-summary note", () => {
-    const withFacts = render(buildFacts());
-    const empty = render([]);
-    // The summary explainer is present in both states (it has no
-    // per-row control — deleting a conversation removes its summary).
-    expect(withFacts).toContain("rolling summary");
-    expect(empty).toContain("rolling summary");
+  it("shows the rolling-summary note beside the facts", () => {
+    // It has no per-row control: deleting a conversation removes its summary.
+    expect(render(buildFacts())).toContain("rolling summary");
   });
 
   it("says where each fact came from, and offers to edit it", () => {

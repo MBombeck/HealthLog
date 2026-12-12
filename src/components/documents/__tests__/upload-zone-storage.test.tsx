@@ -51,8 +51,8 @@ describe("UploadZone — storage use", () => {
     );
   });
 
-  it("gives the foot line even when nothing is stored yet", () => {
-    expect(storageUsedLine(usage(0, 1024 * MB), t, "en")).toMatch(/Storage 0/);
+  it("gives no foot line while nothing is stored", () => {
+    expect(storageUsedLine(usage(0, 1024 * MB), t, "en")).toBeNull();
   });
 
   it("gives no foot line while the warning block carries the figure, or before the usage loads", () => {

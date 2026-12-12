@@ -3,7 +3,6 @@
 import { Ruler } from "lucide-react";
 
 import { HealthKitMetricPage } from "@/components/insights/healthkit-metric-page";
-import { useTranslations } from "@/lib/i18n/context";
 
 /**
  * v1.25 — `/insights/waist`.
@@ -13,7 +12,6 @@ import { useTranslations } from "@/lib/i18n/context";
  * `norms.ts` table.
  */
 export default function InsightsWaistPage() {
-  const { t } = useTranslations();
   return (
     <HealthKitMetricPage
       measurementType="WAIST_CIRCUMFERENCE"
@@ -24,7 +22,6 @@ export default function InsightsWaistPage() {
       statIcon={Ruler}
       emptyStateIcon={<Ruler className="size-6" />}
       emptyStateCtaType="WAIST_CIRCUMFERENCE"
-      coachPrefill={t("insights.waist.coachPrefill")}
     />
   );
 }

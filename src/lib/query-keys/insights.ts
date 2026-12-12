@@ -8,6 +8,11 @@ export const insightsKeys = {
   insightsComprehensive: () => ["insights", "comprehensive"] as const,
   /** Which Insights pages have data (`/api/insights/presence`), for the tab strip. */
   insightsPresence: () => ["insights", "presence"] as const,
+  /**
+   * The same answer with `records` and `scores` (`?detail=1`). Under the
+   * plain key, so invalidating that one refreshes this one too.
+   */
+  insightsPresenceDetail: () => ["insights", "presence", "detail"] as const,
   insightsTargets: () => ["insights", "targets"] as const,
   /**
    * Shared cache key for the rich `/api/insights/generate` advisor

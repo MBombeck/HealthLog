@@ -63,21 +63,14 @@ describe("row attributes", () => {
   });
 });
 
-describe("selected, waiting for data", () => {
-  it("renders the line for a counted pillar with nothing to score", () => {
+describe("a pillar without data", () => {
+  it("says nothing: the choice is a setting, the data comes later", () => {
     const html = render({ ...base, counts: true, eligibility: "waiting" });
 
-    expect(html).toContain('data-state="waiting"');
-    expect(html).toContain("Selected, waiting for data");
+    expect(html).not.toContain('data-slot="score-pillar-state"');
   });
 
-  it("does not render it once the person switches the pillar off", () => {
-    const html = render({ ...base, counts: false, eligibility: "waiting" });
-
-    expect(html).not.toContain("Selected, waiting for data");
-  });
-
-  it("does not render it while the server has said nothing", () => {
+  it("says nothing while the server has said nothing", () => {
     const html = render({ ...base, eligibility: "unknown" });
 
     expect(html).not.toContain('data-slot="score-pillar-state"');
@@ -118,23 +111,23 @@ describe("localisation", () => {
   // reaches each locale's own words, which fails on a missing key, on an
   // English value copied into a bundle, and on a locale wired to the
   // wrong strings.
-  const WAITING: Record<string, string> = {
-    de: "Ausgewählt, wartet auf Daten",
-    fr: "Sélectionné, en attente de données",
-    es: "Seleccionado, esperando datos",
-    it: "Selezionato, in attesa di dati",
-    pl: "Wybrany, czeka na dane",
+  const READ_FAILED: Record<string, string> = {
+    de: "Dieser Bereich konnte beim letzten Durchlauf nicht gelesen werden.",
+    fr: "Ce pilier n&#x27;a pas pu être lu lors du dernier calcul.",
+    es: "Este pilar no se pudo leer en el último cálculo.",
+    it: "Questo pilastro non è stato letto nell&#x27;ultimo calcolo.",
+    pl: "Tego filaru nie udało się odczytać przy ostatnim liczeniu.",
   };
 
   it("renders each locale's own words, not the English fallback", () => {
-    for (const [locale, expected] of Object.entries(WAITING)) {
+    for (const [locale, expected] of Object.entries(READ_FAILED)) {
       const html = render(
-        { ...base, eligibility: "waiting" },
+        { ...base, eligibility: "read_failed" },
         locale as Locale,
       );
       expect(html, `${locale} row`).toContain(expected);
       expect(html, `${locale} row fell back to English`).not.toContain(
-        "Selected, waiting for data",
+        "This pillar could not be read on the last run.",
       );
     }
   });

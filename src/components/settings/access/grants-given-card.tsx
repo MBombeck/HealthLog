@@ -13,7 +13,6 @@ import {
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { useTranslations } from "@/lib/i18n/context";
 import { accountLabel } from "@/lib/sharing/account-access-view";
@@ -48,6 +47,10 @@ export function GrantsGivenCard() {
   const revoke = useRevokeGrant();
 
   const given = data?.given ?? [];
+  // Nothing shared: no card (`src/lib/data/shown.ts`).
+  const nothing = !isLoading && !isError && given.length === 0;
+
+  if (nothing) return null;
 
   return (
     <SettingsCard flush data-slot="grants-given-card">
@@ -74,13 +77,6 @@ export function GrantsGivenCard() {
               onRetry={() => void refetch()}
             />
           </div>
-        )}
-        {!isLoading && !isError && given.length === 0 && (
-          <EmptyState
-            variant="plain"
-            className="px-4 md:px-6"
-            title={t("recordSharing.given.emptyTitle")}
-          />
         )}
         {given.length > 0 && (
           <ul
