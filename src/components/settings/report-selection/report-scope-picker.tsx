@@ -166,7 +166,10 @@ export function ReportScopePicker({
         onClick={() =>
           onChange(
             new Set(
-              standardTemplateFor(hiddenLeaves).filter((leaf) => hasData(leaf)),
+              // Until the presence answer is in, the template stays whole.
+              standardTemplateFor(hiddenLeaves).filter(
+                (leaf) => !data || hasData(leaf),
+              ),
             ),
           )
         }

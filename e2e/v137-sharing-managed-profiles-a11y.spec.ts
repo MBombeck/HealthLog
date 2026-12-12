@@ -274,7 +274,7 @@ test.describe("shared record accessibility states", () => {
     await expectReaderOrder(page, [
       '[data-slot="shared-record-banner"]',
       '[data-slot="shared-record-banner-context"]',
-      '[data-slot="profile-summary"]',
+      '[data-slot="profile-summary"], [data-slot="profile-summary-empty"]',
     ]);
     await expectContentContrast(
       page,
