@@ -162,6 +162,32 @@ describe("<VisitsSection>", () => {
     expect(html).not.toContain("0 linked conditions");
   });
 
+  it("shows reason and outcome in full, line breaks kept, as plain text", () => {
+    const html = render({
+      upcoming: [],
+      past: [
+        visit({
+          id: "notes",
+          reason: "Questions:\n- morning readings\n- <b>dose</b>",
+          outcome: "Dose stays.\nLabs in three months.",
+        }),
+      ],
+    });
+    expect(html).toMatch(
+      /class="[^"]*whitespace-pre-wrap[^"]*" data-slot="visit-card-reason">Questions:\n- morning readings\n- &lt;b&gt;dose&lt;\/b&gt;<\/p>/,
+    );
+    expect(html).not.toMatch(/visit-card-reason[^>]*line-clamp/);
+    expect(html).toMatch(
+      /data-slot="visit-card-outcome".*whitespace-pre-wrap[^"]*">Dose stays.\nLabs in three months.<\/dd>/s,
+    );
+  });
+
+  it("draws no outcome on a visit that has none", () => {
+    const html = render({ upcoming: [], past: [visit({ id: "bare" })] });
+    expect(html).toContain('data-encounter-id="bare"');
+    expect(html).not.toContain('data-slot="visit-card-outcome"');
+  });
+
   it("leaves the address book to the page foot", () => {
     const html = render({ upcoming: [], past: [] });
     expect(html).not.toContain('href="/care/practitioners"');
