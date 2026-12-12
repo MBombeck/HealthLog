@@ -41,14 +41,12 @@ export function NutrientTargetSheet({
   code,
   name,
   unit,
-  windowDays,
   current,
   onOpenChange,
 }: {
   code: NutrientCode;
   name: string;
   unit: string;
-  windowDays: number;
   current: NutrientPersonalTargetDto | null;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -76,9 +74,10 @@ export function NutrientTargetSheet({
     mutationFn: (next: NutrientPersonalTargetDto | null) =>
       apiPatch("/api/nutrients/targets", { targets: { [code]: next } }),
     onSuccess: async () => {
-      // The daily series carries the target; it is the one read to refresh.
+      // Every series and every summary of every range measures against
+      // the target, so every nutrient read refreshes.
       await queryClient.invalidateQueries({
-        queryKey: queryKeys.nutrientDaily(code, windowDays),
+        queryKey: queryKeys.nutrientsRoot(),
       });
       onOpenChange(false);
     },

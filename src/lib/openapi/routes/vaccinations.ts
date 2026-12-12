@@ -218,6 +218,10 @@ const vaccination = z
     doseNumber: z.number().int().nullable(),
     seriesDoses: z.number().int().nullable(),
     lotNumber: z.string().nullable(),
+    lotExpiresOn: z.string().nullable().meta({
+      description:
+        "The batch's expiry date as the card prints it, `YYYY-MM-DD`, or null when not recorded.",
+    }),
     site: vaccinationSiteEnum.nullable(),
     catalogEntry: catalogEntry.nullable(),
     customVaccineId: z.string().nullable().meta({

@@ -53,7 +53,7 @@ function render(
         code="protein"
         name={locale === "de" ? "Eiweiß" : "Protein"}
         unit="g"
-        windowDays={30}
+
         current={current}
         onOpenChange={() => undefined}
       />

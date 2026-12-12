@@ -33,6 +33,7 @@ import { withIdempotency } from "@/lib/idempotency";
 import { apiListSuccess } from "@/lib/api/list-cap";
 import { listPage } from "@/lib/http/list-query";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import {
   vaccinationCreateSchema,
   vaccinationListQuerySchema,
@@ -207,6 +208,9 @@ async function postVaccination(request: NextRequest): Promise<Response> {
         doseNumber: entry.doseNumber ?? null,
         seriesDoses: entry.seriesDoses ?? null,
         lotNumber: entry.lotNumber ?? null,
+        lotExpiresOn: entry.lotExpiresOn
+          ? dayKeyAsUtcMidnight(entry.lotExpiresOn)
+          : null,
         site: entry.site ?? null,
         practitionerId: entry.practitionerId ?? null,
         encounterId: entry.encounterId ?? null,

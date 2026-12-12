@@ -62,6 +62,8 @@ notes, and machine-readable specs that ship alongside the source:
   postpartum state of cycle tracking, and
   [`using/emergency-card.md`](./using/emergency-card.md) the emergency card,
   its offline copy, the wallet card and its QR link.
+  [`using/nutrients.md`](./using/nutrients.md) explains the nutrients page:
+  its range, which days count, and the reference against your own target.
   [`using/energy-balance.md`](./using/energy-balance.md) explains the daily
   energy balance, when a day has none, and how it reaches the correlations
   and the Coach.
