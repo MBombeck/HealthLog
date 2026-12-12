@@ -437,6 +437,12 @@ records with the same `id`, each inside the limit. The samples are stored
 under the record id and their own time, so the parts add up to one series and
 one delete removes all of them.
 
+An exercise session's `exerciseType` is the constant of the Jetpack library
+(`androidx.health.connect.client.records.ExerciseSessionRecord`, so `56` is
+running), not the platform numbering a Health Connect export uses; the two
+number the same sports differently, and the export import keeps its own. A
+type HealthLog has no sport for is stored as Other, with the code kept.
+
 A spot reading's `fields` use the export's column names and units (`weight`
 and `mass` in grams, `systolic`/`diastolic` mmHg, `level` mmol/L with
 `relation_to_meal`, `temperature` °C, and so on). Instants are ISO 8601 with

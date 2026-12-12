@@ -2569,8 +2569,7 @@
           "range": "{start} a {end}",
           "autoRecorded": "registrada automaticamente",
           "reminderOn": "ativados, {minutes, plural, one {# minuto} other {# minutos}}",
-          "addSchedule": "Adicionar horário",
-          "appleHealthNoSchedule": "O Apple Health não compartilha horários"
+          "addSchedule": "Adicionar horário"
         }
       }
     },
@@ -4899,10 +4898,10 @@
         "READINESS": {
           "title": "Prontidão",
           "description": "Um proxy diário de bem-estar a partir de como seus sinais se situam contra a sua própria base.",
-          "method": "Uma combinação de 0–100 do desvio da FC em repouso, do desvio da VFC (SDNN), da adequação do sono, da estabilidade da frequência respiratória e da estabilidade do humor, cada um medido contra a sua base pessoal. Os pesos se renormalizam sobre os componentes que seus dados suportam. Um proxy de bem-estar, não uma pontuação de recuperação ou clínica.",
+          "method": "Uma combinação de 0–100 do desvio da FC em repouso, do desvio da VFC, da adequação do sono, da estabilidade da frequência respiratória e da estabilidade do humor, cada um medido contra a sua base pessoal. Os pesos se renormalizam sobre os componentes que seus dados suportam. Um proxy de bem-estar, não uma pontuação de recuperação ou clínica.",
           "component": {
             "rhr": "Frequência cardíaca em repouso",
-            "hrv": "VFC (SDNN)",
+            "hrv": "VFC",
             "sleep": "Sono",
             "respiratory": "Frequência respiratória",
             "mood": "Estabilidade do humor"
@@ -10998,8 +10997,7 @@
     "customize": "Personalizar resultados laboratoriais",
     "localOcr": {
       "heading": "Ler digitalizações neste dispositivo",
-      "description": "Lê a foto no seu dispositivo e envia apenas o texto extraído ao seu provedor de IA, que continua sendo necessário.",
-      "detail": "Só é necessário quando seu modelo de IA não consegue ler imagens; um modelo que consegue lê a digitalização sem isso. Menos preciso: revise cada valor antes de salvar."
+      "description": "Lê a foto no seu dispositivo e envia apenas o texto ao seu provedor de IA."
     },
     "sort": {
       "heading": "Ordem de classificação",
@@ -13344,7 +13342,6 @@
       "moduleOffCta": "Ativar nutrientes",
       "emptyTitle": "Nenhum dado de nutrientes nos últimos 30 dias",
       "emptyDescription": "Os dados chegam pela sincronização do app de saúde do seu telefone, por um app de dieta com um token de medições ou por uma entrada manual de água.",
-      "emptyAndroidHint": "Novas refeições e água chegam na próxima sincronização. Para as mais antigas, pareie o celular de novo no HealthLog Sync.",
       "emptyTokenAction": "Criar um token de medições",
       "loadError": "Não foi possível carregar seus dados de nutrientes",
       "lastAttemptTitle": "Uma sincronização chegou, mas nada pôde ser armazenado",
@@ -13424,7 +13421,7 @@
       "estimated": "Em {days} desses dias a energia em repouso é uma estimativa a partir do seu peso, altura, idade e sexo (Mifflin-St Jeor), porque nenhuma medição chegou.",
       "needsProfile": "Sua ingestão está aqui, mas nenhuma energia em repouso chegou. Adicione altura, data de nascimento e sexo ao perfil, com uma medição de peso, e o balanço será estimado.",
       "needsExpenditure": "Sua ingestão está aqui, mas nenhuma energia ativa chegou nos mesmos dias, então ainda não há balanço.",
-      "needsFinishedDay": "Por enquanto só há ingestão de hoje. O dia ainda não terminou, então o balanço começa quando ele acabar."
+      "needsFinishedDay": "O balanço começa quando o dia acabar."
     },
     "meals": {
       "title": "Refeições",
