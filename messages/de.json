@@ -883,7 +883,8 @@
       "tension_window": "Anspannungsphasen",
       "same_time_baseline": "Aktivität zur gleichen Tageszeit",
       "upcoming_visit": "Termine",
-      "feature_offer": "Funktionen"
+      "feature_offer": "Funktionen",
+      "sleep_rating": "Schlafbewertung"
     },
     "layoutReset": "Auf Standard zurücksetzen",
     "layoutResetTitle": "Dashboard-Layout zurücksetzen?",
@@ -1253,7 +1254,9 @@
     "deleteMatchingError": "Die Messwerte konnten nicht gelöscht werden",
     "typeScreenTime": "Bildschirmzeit",
     "typeScreenTimeEvening": "Bildschirmzeit nach 21 Uhr",
-    "typePhoneUnlocks": "Entsperrungen"
+    "typePhoneUnlocks": "Entsperrungen",
+    "typeSleepQualitySelf": "Schlafqualität (eigene Bewertung)",
+    "shortTypeSleepQualitySelf": "Schlafbewertung"
   },
   "metricCatalog": {
     "title": "Was HealthLog erfassen kann",
@@ -4054,6 +4057,14 @@
       },
       "rhythm": {
         "loadError": "Dein Schlafrhythmus konnte gerade nicht geladen werden. Er erscheint wieder, sobald die Verbindung steht."
+      },
+      "rating": {
+        "label": "Schlafqualität",
+        "level5": "Sehr gut",
+        "level4": "Gut",
+        "level3": "Mittelmäßig",
+        "level2": "Schlecht",
+        "level1": "Sehr schlecht"
       }
     },
     "medicationCompliance": "Therapietreue",
@@ -13553,7 +13564,8 @@
       "viewEcg": "Aufzeichnung ansehen",
       "viewSteps": "Schritte ansehen",
       "openSource": "Öffnen",
-      "add": "Anlegen"
+      "add": "Anlegen",
+      "rate": "Bewerten"
     },
     "ask": {
       "medication": "Medikament",
@@ -13576,7 +13588,8 @@
       "relayTitle": "Push-Relay?",
       "relayMeta": "Verschlüsselt",
       "walletTitle": "Notfallkarte",
-      "walletMeta": "In Wallet legen"
+      "walletMeta": "In Wallet legen",
+      "sleepTitle": "Letzte Nacht"
     },
     "today": {
       "deltaShort": "{delta} zum Ausgangswert",
@@ -14260,7 +14273,8 @@
       "imagingExamCreate": "{name} hat eine Bildgebung eingetragen",
       "imagingExamUpdate": "{name} hat eine Bildgebung bearbeitet",
       "imagingExamDelete": "{name} hat eine Bildgebung gelöscht",
-      "measurementDeleteMatching": "{name} hat alle Messwerte zu einem Filter gelöscht"
+      "measurementDeleteMatching": "{name} hat alle Messwerte zu einem Filter gelöscht",
+      "sleepRatingSave": "{name} hat eine Nacht bewertet"
     },
     "section": {
       "measurements": {

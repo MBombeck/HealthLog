@@ -17,6 +17,7 @@ import { seriesBatchQuerySchema } from "@/lib/validations/series-batch";
 import { bpTimeOfDayQuerySchema } from "@/lib/validations/bp-time-of-day";
 import { deviceTypeEnum } from "@/lib/validations/source-priority";
 import { sleepStageEntrySchema } from "@/lib/validations/sleep-stage-entry";
+import { putSleepRatingSchema } from "@/lib/validations/sleep-rating";
 import {
   MODULE_DISABLED_DESCRIPTION,
   createMeasurementSchema,
@@ -693,6 +694,13 @@ const sleepNightOverlays = z
   })
   .meta({ id: "SleepNightOverlays" });
 
+const sleepRatingResponse = z
+  .object({
+    date: z.string().describe("The wake day rated (YYYY-MM-DD)."),
+    rating: z.number().int().min(1).max(5).nullable(),
+  })
+  .meta({ id: "SleepRatingResource" });
+
 const sleepNightResponse = z
   .object({
     night: z.string().nullable(),
@@ -702,6 +710,15 @@ const sleepNightResponse = z
       .nullable()
       .describe(
         "Night metrics to draw as lines over the main night's timeline (#1419), resolved and bucketed server-side; draw them as given. On a `reconstructed` night with a `timeline` they lie over that timeline. Null when there is no main night, or when the main night is `reconstructed` without a `timeline` (stage totals have no timeline to lay a line on).",
+      ),
+    rating: z
+      .number()
+      .int()
+      .min(1)
+      .max(5)
+      .nullable()
+      .describe(
+        "The person's own rating of this night (the Consensus Sleep Diary quality item): 5 very good, 4 good, 3 fair, 2 poor, 1 very poor. Set with `PUT /api/sleep/rating` for the same wake day; null when the night is not rated. Felt, not measured, and part of no score (feature `sleep.night-rating`).",
       ),
   })
   .meta({
@@ -1612,6 +1629,44 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: {
             "application/json": {
               schema: dataEnvelope(sleepNightResponse, "SleepNightResponse"),
+            },
+          },
+        },
+        ...recordRefusal(MODULE_DISABLED_DESCRIPTION),
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/sleep/rating": {
+    put: {
+      tags: ["Measurements"],
+      summary: "Rate a night (own sleep quality, v1.51)",
+      description:
+        "Stores the person's own rating of one night, keyed by its wake day (the key `GET /api/sleep/night?date=` answers for, which returns it as `rating`). One rating per night: a second PUT for the same `date` overwrites the first (200), a first rating answers 201. Stored as a `SLEEP_QUALITY_SELF` measurement (unit `score`, source `MANUAL`, `externalId` `sleep-rating:<date>`, `measuredAt` the main night's end or noon of the day), so it lists, exports and backs up like any reading and is removed by deleting that reading (`DELETE /api/measurements/{id}`). A night after today in the profile zone is refused (422, `meta.errorCode` `sleep.rating.future_night`). Cookie session or a full-access token; gated on the sleep module. Feature `sleep.night-rating`.",
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: putSleepRatingSchema } },
+      },
+      responses: {
+        "200": {
+          description: "The night's rating was replaced.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                sleepRatingResponse,
+                "PutSleepRatingResponse",
+              ),
+            },
+          },
+        },
+        "201": {
+          description: "The night had no rating; it has one now.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                sleepRatingResponse,
+                "CreateSleepRatingResponse",
+              ),
             },
           },
         },

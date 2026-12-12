@@ -32,6 +32,7 @@
 - The relay test push in the admin push settings says, per device, when the relay took the push and when the device reported opening it. The answer comes from the receipt the HealthLog app sends when it next syncs, so it fills in on its own after you open the test notification and survives a reload. `GET /api/admin/push-relay/test` returns the last test push with `acceptedAt` and `openedAt` per device.
 - `hrvMeasure` names the account's HRV measure as the server decides it: `HRV_RMSSD` whenever the account has any RMSSD reading, `HEART_RATE_VARIABILITY` (SDNN) only without, `null` with neither, and with Recovery off RMSSD only for an account without SDNN. `GET /api/analytics?slice=summaries`, `GET /api/dashboard/snapshot` (`tiles.hrvMeasure`) and `GET /api/insights/presence` carry it, so an app reads the choice instead of keeping its own copy of the rule. The web's HRV page, dashboard tile and Trends row read it too.
 - A workout without a heart-rate series counts toward strain by its rated effort. Apple's 0 to 10 workout effort, the one you logged or else the watch's estimate, times the workout's minutes (session RPE, Foster 2001) joins the day's training impulse, so a strength session or a swim without pulse is no longer a rest day in strain and training load.
+- You can rate your own night: how well you slept, from very good to very poor, the quality question of the sleep diary sleep clinics use. Five faces sit at the foot of the night card on the sleep page, for any night you step back to, and one tap saves. Once last night has arrived and is not rated yet, the start page asks once, with "Later" until tomorrow; the question can be switched off under Settings, Dashboard. The rating is kept beside the measured night, never folded into a score, and the Coach, the doctor report, the export and the MCP sleep read see both, labelled apart. The app reads it from `GET /api/sleep/night` and writes it with `PUT /api/sleep/rating`. (#1953)
 
 ### Changed
 
@@ -58,6 +59,7 @@
 ### Thanks
 
 - @TastyComputer for the codes from a real sync that made the repair of the Android workouts stored before possible. (#2006)
+- @VocAddict for asking for a place to say how a night felt, next to what the watch measured. (#1953)
 
 ## [1.50.1] - 2026-12-12
 

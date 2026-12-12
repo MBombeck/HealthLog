@@ -883,7 +883,8 @@
       "tension_window": "Периоды напряжения",
       "same_time_baseline": "Активность в это же время",
       "upcoming_visit": "Визиты",
-      "feature_offer": "Функции"
+      "feature_offer": "Функции",
+      "sleep_rating": "Оценка сна"
     },
     "layoutReset": "Сбросить к значениям по умолчанию",
     "layoutResetTitle": "Сбросить раскладку сводки?",
@@ -1253,7 +1254,9 @@
     "deleteMatchingError": "Не удалось удалить измерения",
     "typeScreenTime": "Экранное время",
     "typeScreenTimeEvening": "Экранное время после 21:00",
-    "typePhoneUnlocks": "Разблокировки телефона"
+    "typePhoneUnlocks": "Разблокировки телефона",
+    "typeSleepQualitySelf": "Качество сна (своя оценка)",
+    "shortTypeSleepQualitySelf": "Оценка сна"
   },
   "metricCatalog": {
     "title": "Что умеет отслеживать HealthLog",
@@ -4054,6 +4057,14 @@
       },
       "rhythm": {
         "loadError": "Ваш ритм сна не удалось загрузить только что. Он появится снова, когда подключение стабилизируется."
+      },
+      "rating": {
+        "label": "Качество сна",
+        "level5": "Очень хорошее",
+        "level4": "Хорошее",
+        "level3": "Среднее",
+        "level2": "Плохое",
+        "level1": "Очень плохое"
       }
     },
     "medicationCompliance": "Приверженность лечению",
@@ -13553,7 +13564,8 @@
       "viewEcg": "Показать запись",
       "viewSteps": "Показать шаги",
       "openSource": "Открыть",
-      "add": "Добавить"
+      "add": "Добавить",
+      "rate": "Оценить"
     },
     "ask": {
       "medication": "Лекарство",
@@ -13576,7 +13588,8 @@
       "relayTitle": "Ретранслятор?",
       "relayMeta": "Зашифровано",
       "walletTitle": "SOS-карта",
-      "walletMeta": "Для Apple Wallet"
+      "walletMeta": "Для Apple Wallet",
+      "sleepTitle": "Прошлая ночь"
     },
     "today": {
       "deltaShort": "{delta} к базовому",
@@ -14260,7 +14273,8 @@
       "imagingExamCreate": "{name} добавил(а) исследование",
       "imagingExamUpdate": "{name} изменил(а) исследование",
       "imagingExamDelete": "{name} удалил(а) исследование",
-      "measurementDeleteMatching": "{name} убрал(а) все измерения по фильтру"
+      "measurementDeleteMatching": "{name} убрал(а) все измерения по фильтру",
+      "sleepRatingSave": "{name} оценил(а) ночь сна"
     },
     "section": {
       "measurements": {

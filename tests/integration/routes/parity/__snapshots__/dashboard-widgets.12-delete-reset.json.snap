@@ -218,7 +218,8 @@
         "tension_window",
         "same_time_baseline",
         "upcoming_visit",
-        "feature_offer"
+        "feature_offer",
+        "sleep_rating"
       ],
       "hero": "reminders",
       "todayCardVisible": true,

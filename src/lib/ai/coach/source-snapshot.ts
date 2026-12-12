@@ -55,6 +55,7 @@ import { buildCoachSnapshot, type CoachSnapshotResult } from "./snapshot";
 import {
   DAILY_TIMELINE_DAYS,
   MAX_SNAPSHOT_CHARS,
+  readSleepRatingRows,
   readSleepStageRows,
   readSnapshotMeasurementRows,
   readSnapshotMoodRows,
@@ -219,9 +220,13 @@ export async function buildCoachSourceSnapshot(
     units,
   });
   if (admitted && source === "sleep") {
-    const sleepRows = await readSleepStageRows(userId, additiveCutoff("sleep"));
+    const [sleepRows, ratingRows] = await Promise.all([
+      readSleepStageRows(userId, additiveCutoff("sleep")),
+      readSleepRatingRows(userId, additiveCutoff("sleep")),
+    ]);
     buildSleepTimelineBlock({
       sleepRows: sleepRows,
+      ratingRows,
       sourcePriorityJson: prefsRow?.sourcePriorityJson ?? null,
       userTz,
       weekStart,

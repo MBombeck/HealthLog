@@ -136,4 +136,5 @@ export const HERO_ITEM_LABEL_KEYS: Record<HeroItemKind, string> = {
   same_time_baseline: "dashboard.heroItems.same_time_baseline",
   upcoming_visit: "dashboard.heroItems.upcoming_visit",
   feature_offer: "dashboard.heroItems.feature_offer",
+  sleep_rating: "dashboard.heroItems.sleep_rating",
 };

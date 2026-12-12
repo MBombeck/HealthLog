@@ -6035,6 +6035,7 @@ paths:
               - SLEEP_EFFICIENCY
               - SLEEP_CONSISTENCY
               - SLEEP_NEED
+              - SLEEP_QUALITY_SELF
               - ENERGY_EXPENDITURE_KJ
               - AVERAGE_HEART_RATE
               - MAX_HEART_RATE
@@ -6695,6 +6696,53 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a4
         "429": *a5
+  /api/sleep/rating:
+    put:
+      tags:
+        - Measurements
+      summary: Rate a night (own sleep quality, v1.51)
+      description: "Stores the person's own rating of one night, keyed by its wake day (the key `GET /api/sleep/night?date=`
+        answers for, which returns it as `rating`). One rating per night: a second PUT for the same `date` overwrites
+        the first (200), a first rating answers 201. Stored as a `SLEEP_QUALITY_SELF` measurement (unit `score`, source
+        `MANUAL`, `externalId` `sleep-rating:<date>`, `measuredAt` the main night's end or noon of the day), so it
+        lists, exports and backs up like any reading and is removed by deleting that reading (`DELETE
+        /api/measurements/{id}`). A night after today in the profile zone is refused (422, `meta.errorCode`
+        `sleep.rating.future_night`). Cookie session or a full-access token; gated on the sleep module. Feature
+        `sleep.night-rating`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date:
+                  type: string
+                  pattern: ^\d{4}-\d{2}-\d{2}$
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+              required:
+                - date
+                - rating
+      responses:
+        "200":
+          description: The night's rating was replaced.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PutSleepRatingResponse"
+        "201":
+          description: The night had no rating; it has one now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateSleepRatingResponse"
+        "401": *a1
+        "403": *a28
+        "422": *a4
+        "429": *a5
   /api/sleep/rhythm:
     get:
       tags:
@@ -7283,6 +7331,7 @@ paths:
               - SLEEP_EFFICIENCY
               - SLEEP_CONSISTENCY
               - SLEEP_NEED
+              - SLEEP_QUALITY_SELF
               - ENERGY_EXPENDITURE_KJ
               - AVERAGE_HEART_RATE
               - MAX_HEART_RATE
@@ -7445,6 +7494,7 @@ paths:
               - SLEEP_EFFICIENCY
               - SLEEP_CONSISTENCY
               - SLEEP_NEED
+              - SLEEP_QUALITY_SELF
               - ENERGY_EXPENDITURE_KJ
               - AVERAGE_HEART_RATE
               - MAX_HEART_RATE
@@ -28100,17 +28150,17 @@ paths:
         read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted
         by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid
         bodies return the multi-issue 422 envelope. On a Bearer write, an ask-only category in `enabledHeroItemKinds`
-        (`feature_offer`) keeps its stored state unless the client names it in `X-HealthLog-Hero-Item-Kinds`; a client
-        that does not know the category cannot switch it off by leaving it out."
+        (`feature_offer`, `sleep_rating`) keeps its stored state unless the client names it in
+        `X-HealthLog-Hero-Item-Kinds`; a client that does not know the category cannot switch it off by leaving it out."
       parameters:
         - in: header
           name: x-healthlog-hero-item-kinds
           schema:
-            description: Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns
-              every kind.
+            description: Comma-separated ask-only categories the client knows (`feature_offer`, `sleep_rating`). Bearer only; the
+              web always owns every kind.
             type: string
-          description: Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns
-            every kind.
+          description: Comma-separated ask-only categories the client knows (`feature_offer`, `sleep_rating`). Bearer only; the
+            web always owns every kind.
       requestBody:
         required: true
         content:
@@ -34729,7 +34779,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 145
+              maxItems: 146
               type: array
               items:
                 type: string
@@ -34792,7 +34842,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 145
+              maxItems: 146
               type: array
               items:
                 type: string
@@ -35714,6 +35764,7 @@ components:
             - SLEEP_EFFICIENCY
             - SLEEP_CONSISTENCY
             - SLEEP_NEED
+            - SLEEP_QUALITY_SELF
             - ENERGY_EXPENDITURE_KJ
             - AVERAGE_HEART_RATE
             - MAX_HEART_RATE
@@ -36192,6 +36243,7 @@ components:
         - SLEEP_EFFICIENCY
         - SLEEP_CONSISTENCY
         - SLEEP_NEED
+        - SLEEP_QUALITY_SELF
         - ENERGY_EXPENDITURE_KJ
         - AVERAGE_HEART_RATE
         - MAX_HEART_RATE
@@ -38160,6 +38212,7 @@ components:
             - SLEEP_EFFICIENCY
             - SLEEP_CONSISTENCY
             - SLEEP_NEED
+            - SLEEP_QUALITY_SELF
             - ENERGY_EXPENDITURE_KJ
             - AVERAGE_HEART_RATE
             - MAX_HEART_RATE
@@ -38804,7 +38857,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 145
+          maxItems: 146
           type: array
           items:
             type: string
@@ -47892,8 +47945,9 @@ components:
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
-            feature not used yet (`DailyAsk.kind` `emergency_wallet`)."
-          maxItems: 10
+            feature not used yet (`DailyAsk.kind` `emergency_wallet`). `sleep_rating` is no rail kind either: it is the
+            switch of the ask for a rating of last night (`DailyAsk.kind` `sleep_rating`)."
+          maxItems: 11
           type: array
           items:
             type: string
@@ -47908,6 +47962,7 @@ components:
               - same_time_baseline
               - upcoming_visit
               - feature_offer
+              - sleep_rating
         hero:
           description: 'Primary hero-card content on the dashboard: "score" (the health-score read, default) or "reminders" (the
             Today-highlight rail promoted into the hero slot). Missing resolves to "score"; the stored default is
@@ -50913,12 +50968,12 @@ components:
                 sharing.invite.refused, sharing.invite.self, sharing.not_permitted, sharing.renounce.already_ended,
                 sharing.renounce.not_found, sharing.revoke.already_ended, sharing.revoke.not_found,
                 sharing.session.changed, sharing.switch.invalid, sharing.switch.wrong_transport; source-priority —
-                source-priority.body.invalid_json, source-priority.body.invalid_shape; symptoms —
-                symptoms.batch.invalid, symptoms.batch.too_large, symptoms.definition.limitReached,
-                symptoms.definition.notFound, symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid;
-                timeline — timeline.invalid; treatment_series — treatment_series.condition-not-found,
-                treatment_series.invalid, treatment_series.practitioner-not-found; tokens —
-                tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
+                source-priority.body.invalid_json, source-priority.body.invalid_shape; sleep —
+                sleep.rating.future_night; symptoms — symptoms.batch.invalid, symptoms.batch.too_large,
+                symptoms.definition.limitReached, symptoms.definition.notFound, symptoms.episode.notOpen,
+                symptoms.event.notFound, symptoms.invalid; timeline — timeline.invalid; treatment_series —
+                treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
+                tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
                 tokens.measurements.ceiling_reached, tokens.mirror.not_measurement_token,
                 tokens.workouts.ceiling_reached; vaccination — vaccination.booster-invalid,
                 vaccination.booster-no-antigen, vaccination.booster-out-of-scope, vaccination.custom-vaccine-not-found,
@@ -54350,6 +54405,7 @@ components:
               - records.smart-health-card
               - insights.score-activity-parts
               - insights.readiness-night-parts
+              - sleep.night-rating
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -54646,7 +54702,17 @@ components:
             else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt
             (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
             ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout
-            without a heart-rate series by its rated effort."
+            without a heart-rate series by its rated effort. `sleep.night-rating`: The person's own rating of a night, 1
+            very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores
+            it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today), GET
+            /api/sleep/night carries it as rating (null when unrated). Stored as a SLEEP_QUALITY_SELF measurement
+            (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading, part of no score. GET
+            /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night
+            is in and unrated: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web
+            opens the five faces in a sheet, the app its own) and Later
+            (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category
+            sleep_rating in enabledHeroItemKinds, which a Bearer save keeps unless named in
+            X-HealthLog-Hero-Item-Kinds."
       required:
         - version
         - buildSha
@@ -55620,6 +55686,7 @@ components:
                   - NERVE_RESPONSE_SCORE
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
+                  - SLEEP_QUALITY_SELF
               value:
                 type: number
               valueMin:
@@ -56470,6 +56537,7 @@ components:
                             - NERVE_RESPONSE_SCORE
                             - MODERATE_ACTIVITY_MINUTES
                             - VIGOROUS_ACTIVITY_MINUTES
+                            - SLEEP_QUALITY_SELF
                         - type: "null"
                     biomarkerName:
                       anyOf:
@@ -59620,6 +59688,7 @@ components:
                   - NERVE_RESPONSE_SCORE
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
+                  - SLEEP_QUALITY_SELF
               fromAt:
                 anyOf:
                   - type: string
@@ -60299,6 +60368,7 @@ components:
                   - NERVE_RESPONSE_SCORE
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
+                  - SLEEP_QUALITY_SELF
               dateKey:
                 type: string
                 pattern: ^\d{4}-\d{2}-\d{2}$
@@ -61661,6 +61731,7 @@ components:
                       - NERVE_RESPONSE_SCORE
                       - MODERATE_ACTIVITY_MINUTES
                       - VIGOROUS_ACTIVITY_MINUTES
+                      - SLEEP_QUALITY_SELF
                   - type: "null"
               intervalDays:
                 anyOf:
@@ -61919,6 +61990,7 @@ components:
                   - NERVE_RESPONSE_SCORE
                   - MODERATE_ACTIVITY_MINUTES
                   - VIGOROUS_ACTIVITY_MINUTES
+                  - SLEEP_QUALITY_SELF
               metricSlot:
                 type:
                   - string
@@ -67349,11 +67421,21 @@ components:
             draw them as given. On a `reconstructed` night with a `timeline` they lie over that timeline. Null when
             there is no main night, or when the main night is `reconstructed` without a `timeline` (stage totals have no
             timeline to lay a line on).
+        rating:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 5
+            - type: "null"
+          description: "The person's own rating of this night (the Consensus Sleep Diary quality item): 5 very good, 4 good, 3
+            fair, 2 poor, 1 very poor. Set with `PUT /api/sleep/rating` for the same wake day; null when the night is
+            not rated. Felt, not measured, and part of no score (feature `sleep.night-rating`)."
       required:
         - night
         - main
         - naps
         - overlays
+        - rating
       additionalProperties: false
       description: "One reconstructed sleep night: the main session's hypnogram segments + breakdown, plus same-wake-day naps
         surfaced separately. A session is a nap when it holds under three hours asleep centred between 10:00 and 20:00
@@ -67466,6 +67548,56 @@ components:
         - points
         - nightValue
         - summary
+      additionalProperties: false
+    PutSleepRatingResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SleepRatingResource"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SleepRatingResource:
+      type: object
+      properties:
+        date:
+          type: string
+          description: The wake day rated (YYYY-MM-DD).
+        rating:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 5
+            - type: "null"
+      required:
+        - date
+        - rating
+      additionalProperties: false
+    CreateSleepRatingResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SleepRatingResource"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
       additionalProperties: false
     SleepRhythmResponse:
       type: object
@@ -69215,6 +69347,7 @@ components:
             - SLEEP_EFFICIENCY
             - SLEEP_CONSISTENCY
             - SLEEP_NEED
+            - SLEEP_QUALITY_SELF
             - ENERGY_EXPENDITURE_KJ
             - AVERAGE_HEART_RATE
             - MAX_HEART_RATE
@@ -69527,6 +69660,7 @@ components:
             - SLEEP_EFFICIENCY
             - SLEEP_CONSISTENCY
             - SLEEP_NEED
+            - SLEEP_QUALITY_SELF
             - ENERGY_EXPENDITURE_KJ
             - AVERAGE_HEART_RATE
             - MAX_HEART_RATE
@@ -110299,14 +110433,16 @@ components:
             - push_relay
             - server_setup
             - emergency_wallet
+            - sleep_rating
           description: What is asked. `dose_window`, `coach_checkin`, `preventive_care`, `upcoming_visit` and `sync_issue` (a
             reconnect only, never a quiet source) are the rail's own kinds; `source_stalled` is a source the
             SYNC_STALLED rule holds quiet now, one per source (`itemKey` `source_stalled:<source>`), never beside a
             reconnect ask for the same source (feature `daily.asks-source-stalled`); `emergency_wallet` offers the
             reader's emergency card for Apple Wallet once (`itemKey` `emergency_wallet:offer`, follows the
-            `feature_offer` switch, feature `daily.ask-emergency-wallet`); `push_relay` and `server_setup` are the admin
-            question the admin start page asks (only on a browser session on the admin's own record, never on a Bearer
-            request).
+            `feature_offer` switch, feature `daily.ask-emergency-wallet`); `sleep_rating` asks for the reader's own
+            rating of last night once it is in and not rated (`itemKey` `sleep_rating:<today>`, follows the
+            `sleep_rating` switch, feature `sleep.night-rating`); `push_relay` and `server_setup` are the admin question
+            the admin start page asks (only on a browser session on the admin's own record, never on a Bearer request).
         tier:
           type: string
           enum:
@@ -110316,8 +110452,8 @@ components:
           description: "Why it is asked, in the order asks are ranked: `safety` (a dose past its on-time window), `decision` (a
             question only the reader can answer: the admin question, a coach check-in), `due` (a dose takeable now,
             check-ups due now, a visit today or tomorrow, a source whose sign-in expired or was refused and that has
-            delivered nothing for a day, a source that went quiet, and last a feature offer such as
-            `emergency_wallet`)."
+            delivered nothing for a day, a source that went quiet, last night to rate (`sleep_rating`), and last a
+            feature offer such as `emergency_wallet`)."
         itemKey:
           type: string
           description: Stable identity, namespaced `<kind>:...`; the rail item's own key for the rail kinds.
@@ -110361,8 +110497,9 @@ components:
                   day: `POST /api/daily/digest/dismiss` with that key, `ask-later:<YYYY-MM-DD>:<itemKey>`; for
                   `emergency_wallet` the key is `emergency_wallet:offer`, which names no day and sets the offer aside
                   for good), `emergency_wallet.add` (with `href` the card's Wallet section: the web opens the card's
-                  Wallet section, the app its own add flow). Labels are the short verbs under `daily.action.*`. A
-                  consent row (`push_relay`) carries exactly No and Yes, never a later."
+                  Wallet section, the app its own add flow), `sleep.rate` (no `href`: rate last night with `PUT
+                  /api/sleep/rating`, the web in a sheet of five faces, the app in its own). Labels are the short verbs
+                  under `daily.action.*`. A consent row (`push_relay`) carries exactly No and Yes, never a later."
               href:
                 description: Deep-link when navigational.
                 type: string
@@ -111262,8 +111399,9 @@ components:
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
-            feature not used yet (`DailyAsk.kind` `emergency_wallet`)."
-          maxItems: 10
+            feature not used yet (`DailyAsk.kind` `emergency_wallet`). `sleep_rating` is no rail kind either: it is the
+            switch of the ask for a rating of last night (`DailyAsk.kind` `sleep_rating`)."
+          maxItems: 11
           type: array
           items:
             type: string
@@ -111278,6 +111416,7 @@ components:
               - same_time_baseline
               - upcoming_visit
               - feature_offer
+              - sleep_rating
         hero:
           description: 'Primary hero-card content on the dashboard: "score" (the health-score read, default) or "reminders" (the
             Today-highlight rail promoted into the hero slot). Missing resolves to "score"; the stored default is
@@ -111569,8 +111708,9 @@ components:
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
-            feature not used yet (`DailyAsk.kind` `emergency_wallet`)."
-          maxItems: 10
+            feature not used yet (`DailyAsk.kind` `emergency_wallet`). `sleep_rating` is no rail kind either: it is the
+            switch of the ask for a rating of last night (`DailyAsk.kind` `sleep_rating`)."
+          maxItems: 11
           type: array
           items:
             type: string
@@ -111585,6 +111725,7 @@ components:
               - same_time_baseline
               - upcoming_visit
               - feature_offer
+              - sleep_rating
         hero:
           description: 'Primary hero-card content on the dashboard: "score" (the health-score read, default) or "reminders" (the
             Today-highlight rail promoted into the hero slot). Missing resolves to "score"; the stored default is

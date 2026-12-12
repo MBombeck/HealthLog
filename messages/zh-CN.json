@@ -883,7 +883,8 @@
       "tension_window": "血压波动时段",
       "same_time_baseline": "同时段活动",
       "upcoming_visit": "就诊",
-      "feature_offer": "功能"
+      "feature_offer": "功能",
+      "sleep_rating": "睡眠自评"
     },
     "layoutReset": "恢复默认",
     "layoutResetTitle": "恢复默认总览布局？",
@@ -1253,7 +1254,9 @@
     "deleteMatchingError": "无法删除这些测量值",
     "typeScreenTime": "屏幕使用时间",
     "typeScreenTimeEvening": "21:00 后的屏幕使用时间",
-    "typePhoneUnlocks": "手机解锁次数"
+    "typePhoneUnlocks": "手机解锁次数",
+    "typeSleepQualitySelf": "睡眠质量（自评）",
+    "shortTypeSleepQualitySelf": "睡眠自评"
   },
   "metricCatalog": {
     "title": "HealthLog 可以追踪什么",
@@ -4054,6 +4057,14 @@
       },
       "rhythm": {
         "loadError": "刚才无法加载你的睡眠节律。连接稳定后它会重新出现。"
+      },
+      "rating": {
+        "label": "睡眠质量",
+        "level5": "很好",
+        "level4": "好",
+        "level3": "一般",
+        "level2": "差",
+        "level1": "很差"
       }
     },
     "medicationCompliance": "服药依从性",
@@ -13553,7 +13564,8 @@
       "viewEcg": "查看记录",
       "viewSteps": "查看步数",
       "openSource": "打开",
-      "add": "添加"
+      "add": "添加",
+      "rate": "评分"
     },
     "ask": {
       "medication": "药物",
@@ -13576,7 +13588,8 @@
       "relayTitle": "推送中继？",
       "relayMeta": "已加密",
       "walletTitle": "急救卡",
-      "walletMeta": "添加到 Wallet"
+      "walletMeta": "添加到 Wallet",
+      "sleepTitle": "昨晚"
     },
     "today": {
       "deltaShort": "对比基线 {delta}",
@@ -14260,7 +14273,8 @@
       "imagingExamCreate": "{name} 记录了一项影像检查",
       "imagingExamUpdate": "{name} 编辑了一项影像检查",
       "imagingExamDelete": "{name} 删除了一项影像检查",
-      "measurementDeleteMatching": "{name} 删除了与筛选条件匹配的所有读数"
+      "measurementDeleteMatching": "{name} 删除了与筛选条件匹配的所有读数",
+      "sleepRatingSave": "{name} 评价了一晚的睡眠"
     },
     "section": {
       "measurements": {

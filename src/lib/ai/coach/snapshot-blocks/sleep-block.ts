@@ -9,6 +9,12 @@
  *     from the SAME assembler the dashboard route uses over the rhythm's
  *     own fixed trailing-42-day rows.
  *
+ * The timeline also carries the person's own rating of each night
+ * (`ownRating`, 1 very poor to 5 very good, `src/lib/sleep/rating.ts`) and a
+ * `ownRating` summary beside it: the mean and count over 7 and 30 nights and,
+ * per level, the nights rated so and their mean measured time asleep. Felt and
+ * measured are labelled apart; the rating feeds no score.
+ *
  * Split out of `snapshot.ts`; the builder passes the rows it already
  * read plus the shared accumulators, so the emitted shape and ordering
  * are unchanged.
@@ -33,9 +39,68 @@ import { bucketWeekly, tzWeekday } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
 import type { CoachProvenance, CoachScopeSource } from "../types";
 import type { CoachProvenanceMetric } from "../provenance-metric";
+import { sleepRatingDay } from "@/lib/sleep/rating-levels";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+
+/** One of the person's own night ratings, as the snapshot reads it. */
+export interface SleepRatingRow {
+  value: number;
+  externalId: string | null;
+}
+
+/** The felt side of the sleep block, labelled apart from the measured one. */
+export function summariseOwnRatings(
+  ratings: ReadonlyMap<string, number>,
+  asleepByNight: ReadonlyMap<string, number>,
+  todayKey: string,
+): Record<string, unknown> | null {
+  if (ratings.size === 0) return null;
+  const window = (days: number) => {
+    const from = shiftDateKey(todayKey, -(days - 1));
+    const values = [...ratings]
+      .filter(([night]) => night >= from && night <= todayKey)
+      .map(([, v]) => v);
+    return {
+      nights: values.length,
+      mean:
+        values.length > 0
+          ? Math.round(
+              (values.reduce((a, b) => a + b, 0) / values.length) * 10,
+            ) / 10
+          : null,
+    };
+  };
+  const byLevel = [5, 4, 3, 2, 1]
+    .map((level) => {
+      const asleep = [...ratings]
+        .filter(([, v]) => v === level)
+        .map(([night]) => asleepByNight.get(night))
+        .filter((m): m is number => typeof m === "number");
+      const rated = [...ratings.values()].filter((v) => v === level).length;
+      return {
+        rating: level,
+        nights: rated,
+        meanMeasuredAsleepMinutes:
+          asleep.length > 0
+            ? Math.round(asleep.reduce((a, b) => a + b, 0) / asleep.length)
+            : null,
+      };
+    })
+    .filter((row) => row.nights > 0);
+  return {
+    scale:
+      "The person's own rating of the night (Consensus Sleep Diary quality item): 1 very poor, 2 poor, 3 fair, 4 good, 5 very good. Felt, not measured; part of no score.",
+    last7: window(7),
+    last30: window(30),
+    byLevel,
+  };
+}
 
 interface SleepTimelineBlockContext {
   sleepRows: SleepStageRow[];
+  /** The person's own night ratings over the same window. */
+  ratingRows?: readonly SleepRatingRow[];
+  now?: Date;
   sourcePriorityJson: unknown;
   userTz: string;
   /** First day of the week (`loadUserWeekStart`). */
@@ -75,6 +140,11 @@ export function buildSleepTimelineBlock(
     registerBlock,
     groundingValues,
   } = ctx;
+  const ratings = new Map<string, number>();
+  for (const row of ctx.ratingRows ?? []) {
+    const night = sleepRatingDay(row.externalId);
+    if (night) ratings.set(night, row.value);
+  }
   // The SLEEP_DURATION rows (with the `sleepStage` column) are read in
   // parallel by the builder.
   if (sleepRows.length > 0) {
@@ -105,6 +175,8 @@ export function buildSleepTimelineBlock(
           // model never reads the day's total as the night's.
           minutes: Math.round(n.asleepMinutes),
         };
+        const own = ratings.get(n.night);
+        if (own !== undefined) row.ownRating = own;
         if (n.mainSession && n.dayAsleepMinutes > n.asleepMinutes) {
           row.dayTotalWithNapsMinutes = Math.round(n.dayAsleepMinutes);
         }
@@ -125,11 +197,17 @@ export function buildSleepTimelineBlock(
     const olderNights = nights
       .filter((n) => n.measuredAt < recentCutoff)
       .map((n) => ({ measuredAt: n.measuredAt, value: n.asleepMinutes }));
+    const ownRating = summariseOwnRatings(
+      ratings,
+      new Map(nights.map((n) => [n.night, n.asleepMinutes])),
+      userDayKey(ctx.now ?? new Date(), userTz),
+    );
     snapshot.sleep = {
       timeline: {
         recent: recentNights,
         weekly: bucketWeekly(olderNights, userTz, weekStart),
       },
+      ...(ownRating ? { ownRating } : {}),
     };
     metrics.add("sleep");
     counts.sleep = sleepRows.length;

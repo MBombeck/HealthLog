@@ -915,6 +915,14 @@ export const ADMITTED_MUTATING_HANDLERS = [
     "delete",
   ),
   handler(
+    "app/api/sleep/rating/route.ts",
+    "/api/sleep/rating",
+    "PUT",
+    "measurements",
+    "write",
+    "upsert",
+  ),
+  handler(
     "app/api/seizures/events/route.ts",
     "/api/seizures/events",
     "POST",

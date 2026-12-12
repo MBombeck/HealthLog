@@ -71,6 +71,7 @@ const WRITE_SITES: Record<string, string> = {
   "lib/mental-health/score-projection.ts": TAIL,
   "lib/insights/score-row.ts": TAIL,
   "lib/mcp/writes.ts": TAIL,
+  "lib/sleep/rating.ts": TAIL_VIA("app/api/sleep/rating/route.ts"),
   "lib/measurements/create-from-telegram.ts": TAIL,
   "lib/whoop/sync-body.ts": TAIL,
   "lib/whoop/webhook-handler.ts": TAIL,

@@ -124,6 +124,7 @@ export async function assembleSnapshotBlocks(
     userId,
     sources,
     sleepRows: reads.sleepRows,
+    sleepRatingRows: reads.sleepRatingRows,
     sleepRhythmRows: reads.sleepRhythmRows,
     workoutRows: reads.workoutRows,
     measurementRows,

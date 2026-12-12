@@ -2109,6 +2109,7 @@ enum MeasurementType {
   NERVE_RESPONSE_SCORE // score — Withings meastype 196, the Nerve Response Score of the Body Scan's feet electrodes.
   MODERATE_ACTIVITY_MINUTES // minutes — the day's moderate-intensity minutes: Garmin `intensityMinutes.moderate`, Withings `getactivity` moderate. One row per day and source, never summed across sources.
   VIGOROUS_ACTIVITY_MINUTES // minutes — the day's vigorous-intensity minutes: Garmin `intensityMinutes.vigorous`, Withings `getactivity` intense. One row per day and source.
+  SLEEP_QUALITY_SELF // score — the person's own rating of a night, 1 (very poor) to 5 (very good), the quality item of the Consensus Sleep Diary. One MANUAL row per wake day, `externalId` `sleep-rating:<YYYY-MM-DD>`, overwritten by a new rating (`src/lib/sleep/rating.ts`). Never part of a score.
 
   @@map("measurement_type")
 }

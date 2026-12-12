@@ -883,7 +883,8 @@
       "tension_window": "Périodes de tension",
       "same_time_baseline": "Activité à la même heure",
       "upcoming_visit": "Rendez-vous",
-      "feature_offer": "Fonctionnalités"
+      "feature_offer": "Fonctionnalités",
+      "sleep_rating": "Note du sommeil"
     },
     "layoutReset": "Rétablir les valeurs par défaut",
     "layoutResetTitle": "Réinitialiser la disposition du tableau de bord ?",
@@ -1253,7 +1254,9 @@
     "deleteMatchingError": "Les mesures n'ont pas pu être supprimées",
     "typeScreenTime": "Temps d'écran",
     "typeScreenTimeEvening": "Temps d'écran après 21 h",
-    "typePhoneUnlocks": "Déverrouillages du téléphone"
+    "typePhoneUnlocks": "Déverrouillages du téléphone",
+    "typeSleepQualitySelf": "Qualité du sommeil (note personnelle)",
+    "shortTypeSleepQualitySelf": "Note du sommeil"
   },
   "metricCatalog": {
     "title": "Ce que HealthLog peut suivre",
@@ -4054,6 +4057,14 @@
       },
       "rhythm": {
         "loadError": "Votre rythme de sommeil n'a pas pu se charger pour l'instant. Il réapparaîtra dès que la connexion sera rétablie."
+      },
+      "rating": {
+        "label": "Qualité du sommeil",
+        "level5": "Très bonne",
+        "level4": "Bonne",
+        "level3": "Moyenne",
+        "level2": "Mauvaise",
+        "level1": "Très mauvaise"
       }
     },
     "medicationCompliance": "Observance des médicaments",
@@ -13553,7 +13564,8 @@
       "viewEcg": "Voir l’enregistrement",
       "viewSteps": "Voir les pas",
       "openSource": "Ouvrir",
-      "add": "Ajouter"
+      "add": "Ajouter",
+      "rate": "Noter"
     },
     "ask": {
       "medication": "Médicament",
@@ -13576,7 +13588,8 @@
       "relayTitle": "Relais push ?",
       "relayMeta": "Chiffré",
       "walletTitle": "Carte SOS",
-      "walletMeta": "Ajouter à Wallet"
+      "walletMeta": "Ajouter à Wallet",
+      "sleepTitle": "Nuit dernière"
     },
     "today": {
       "deltaShort": "{delta} vs référence",
@@ -14260,7 +14273,8 @@
       "imagingExamCreate": "{name} a enregistré un examen d'imagerie",
       "imagingExamUpdate": "{name} a modifié un examen d'imagerie",
       "imagingExamDelete": "{name} a supprimé un examen d'imagerie",
-      "measurementDeleteMatching": "{name} a supprimé toutes les mesures d'un filtre"
+      "measurementDeleteMatching": "{name} a supprimé toutes les mesures d'un filtre",
+      "sleepRatingSave": "{name} a noté une nuit de sommeil"
     },
     "section": {
       "measurements": {

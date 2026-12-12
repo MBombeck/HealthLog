@@ -280,7 +280,7 @@ const ROUTE_IMPORTS = import.meta.glob<Record<string, unknown>>(
 
 describe("the complete MANAGE handler matrix", () => {
   it("starts with a non-empty, exact handler inventory", () => {
-    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(113);
+    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(114);
   });
 });
 
@@ -1842,6 +1842,24 @@ async function makeRescueDose(userId: string) {
     },
   });
 }
+
+proveWriteRoute("PUT /api/sleep/rating", {
+  route: "/api/sleep/rating",
+  action: "PUT",
+  prepare: async (ownerId) => ({ ownerId }),
+  body: () => ({ date: "2026-03-10", rating: 4 }),
+  ok: 201,
+  auditAction: "sleep.rating.save",
+  applied: async ({ ownerId }) =>
+    (await getPrismaClient().measurement.count({
+      where: {
+        userId: ownerId,
+        type: "SLEEP_QUALITY_SELF",
+        externalId: "sleep-rating:2026-03-10",
+        deletedAt: null,
+      },
+    })) === 1,
+});
 
 proveWriteRoute("POST /api/seizures/events", {
   route: "/api/seizures/events",
@@ -3582,7 +3600,7 @@ describe("the conditions the admissions were granted on", () => {
 describe("the complete MANAGE handler matrix", () => {
   it("registers one strict actor-and-effect driver for every admission", () => {
     const expected = ADMITTED_MUTATING_HANDLERS.map(matrixKey).sort();
-    expect(STRICT_DRIVER_KEYS.size).toBe(113);
+    expect(STRICT_DRIVER_KEYS.size).toBe(114);
     expect([...STRICT_DRIVER_KEYS].sort()).toEqual(expected);
   });
 });
@@ -3594,6 +3612,6 @@ describe("the complete MANAGE handler matrix", () => {
 afterAll(() => {
   if (EFFECT_CASES_STARTED.size !== STRICT_DRIVER_KEYS.size) return;
   const expected = ADMITTED_MUTATING_HANDLERS.map(matrixKey).sort();
-  expect(REAL_EFFECT_KEYS.size).toBe(113);
+  expect(REAL_EFFECT_KEYS.size).toBe(114);
   expect([...REAL_EFFECT_KEYS].sort()).toEqual(expected);
 });

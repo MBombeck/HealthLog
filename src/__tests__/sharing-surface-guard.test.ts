@@ -1053,6 +1053,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "measurements",
     why: "The record's hypnogram. Read-only, module-gated on the record, no write of any kind on the path.",
   },
+  "app/api/sleep/rating/route.ts": {
+    domain: "measurements",
+    why: "The record's own rating of one night (v1.51): PUT one `SLEEP_QUALITY_SELF` row keyed `sleep-rating:<day>` under the resolved user id, gated on the record's sleep module. Nothing else in the file.",
+  },
   "app/api/sleep/rhythm/route.ts": {
     domain: "measurements",
     why: "The record's sleep rhythm, built from `buildSleepRhythm(user.id)` and gated on the record's sleep module.",
@@ -1822,6 +1826,8 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
  * a property of the list.
  */
 const DELEGABLE_WRITE_ROUTES: Record<string, string> = {
+  "app/api/sleep/rating/route.ts":
+    "Rating a night of the record, or rating it again. One row per wake day under the resolved record; a delegate who may enter its readings may say how a night went, as they may enter the night's other readings by hand.",
   "app/api/measurements/route.ts":
     "Entering a reading. Both POST arms — single and batch — land rows under the resolved record; the safety-floor check, the reminder satisfaction and the rollup recompute all address the same record and are correct under substitution. The narrow ingest scope this route also names never reaches the substitution: it is refused a selector outright, so every row it writes is its own holder's.",
   "app/api/labs/route.ts":
@@ -2723,8 +2729,11 @@ const ACTOR_ROUTES: Record<string, string> = {
  * "Delete all matching" (`measurements/delete-matching`) leaves the record
  * list and the manage literal: the owner rule (`requireAuth`), because every
  * reading it matches is stamped as the person's own deletion. 371 -> 369.
+ *
+ * The night rating (`sleep/rating`, v1.51) joins the record and write lists.
+ * 369 -> 371.
  */
-const FROZEN_ENTRY_COUNT = 369;
+const FROZEN_ENTRY_COUNT = 371;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —
@@ -3503,7 +3512,7 @@ describe("(g) the MANAGE route set is frozen", () => {
 
   it("keeps the admitted mutation inventory complete and discoverable", () => {
     expect(ADMITTED_MUTATING_HANDLERS.length).toBeGreaterThan(0);
-    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(113);
+    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(114);
 
     const expected = ADMITTED_MUTATING_HANDLERS.map(
       ({ handlerModule, action, level }) =>

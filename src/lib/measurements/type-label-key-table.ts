@@ -95,6 +95,7 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<MeasurementType, string> = {
   SLEEP_EFFICIENCY: "measurements.typeSleepEfficiency",
   SLEEP_CONSISTENCY: "measurements.typeSleepConsistency",
   SLEEP_NEED: "measurements.typeSleepNeed",
+  SLEEP_QUALITY_SELF: "measurements.typeSleepQualitySelf",
   SLEEP_DEBT: "measurements.typeSleepDebt",
   SCREEN_TIME: "measurements.typeScreenTime",
   SCREEN_TIME_EVENING: "measurements.typeScreenTimeEvening",

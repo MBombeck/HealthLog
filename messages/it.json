@@ -883,7 +883,8 @@
       "tension_window": "Periodi di tensione",
       "same_time_baseline": "Attività alla stessa ora",
       "upcoming_visit": "Visite",
-      "feature_offer": "Funzioni"
+      "feature_offer": "Funzioni",
+      "sleep_rating": "Valutazione del sonno"
     },
     "layoutReset": "Ripristina i valori predefiniti",
     "layoutResetTitle": "Reimpostare il layout della dashboard?",
@@ -1253,7 +1254,9 @@
     "deleteMatchingError": "Impossibile eliminare le misurazioni",
     "typeScreenTime": "Tempo schermo",
     "typeScreenTimeEvening": "Tempo schermo dopo le 21:00",
-    "typePhoneUnlocks": "Sblocchi del telefono"
+    "typePhoneUnlocks": "Sblocchi del telefono",
+    "typeSleepQualitySelf": "Qualità del sonno (valutazione personale)",
+    "shortTypeSleepQualitySelf": "Valutazione del sonno"
   },
   "metricCatalog": {
     "title": "Cosa può monitorare HealthLog",
@@ -4054,6 +4057,14 @@
       },
       "rhythm": {
         "loadError": "Non è stato possibile caricare il tuo ritmo del sonno in questo momento. Riapparirà non appena la connessione sarà stabile."
+      },
+      "rating": {
+        "label": "Qualità del sonno",
+        "level5": "Molto buona",
+        "level4": "Buona",
+        "level3": "Discreta",
+        "level2": "Scarsa",
+        "level1": "Molto scarsa"
       }
     },
     "medicationCompliance": "Aderenza ai farmaci",
@@ -13553,7 +13564,8 @@
       "viewEcg": "Vedi registrazione",
       "viewSteps": "Vedi i passi",
       "openSource": "Apri",
-      "add": "Aggiungi"
+      "add": "Aggiungi",
+      "rate": "Valuta"
     },
     "ask": {
       "medication": "Farmaco",
@@ -13576,7 +13588,8 @@
       "relayTitle": "Relay push?",
       "relayMeta": "Crittografato",
       "walletTitle": "Tessera SOS",
-      "walletMeta": "Metti in Wallet"
+      "walletMeta": "Metti in Wallet",
+      "sleepTitle": "Stanotte"
     },
     "today": {
       "deltaShort": "{delta} vs riferimento",
@@ -14260,7 +14273,8 @@
       "imagingExamCreate": "{name} ha registrato un esame di diagnostica",
       "imagingExamUpdate": "{name} ha modificato un esame di diagnostica",
       "imagingExamDelete": "{name} ha eliminato un esame di diagnostica",
-      "measurementDeleteMatching": "{name} ha eliminato tutte le misurazioni di un filtro"
+      "measurementDeleteMatching": "{name} ha eliminato tutte le misurazioni di un filtro",
+      "sleepRatingSave": "{name} ha valutato una notte di sonno"
     },
     "section": {
       "measurements": {

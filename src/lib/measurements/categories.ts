@@ -179,6 +179,7 @@ export const MEASUREMENT_CATEGORIES: ReadonlyMap<
   ["SLEEP_EFFICIENCY", "sleep"],
   ["SLEEP_CONSISTENCY", "sleep"],
   ["SLEEP_NEED", "sleep"],
+  ["SLEEP_QUALITY_SELF", "sleep"],
   ["SLEEP_DEBT", "sleep"],
   // Phone usage is a day behaviour, read beside the activity day.
   ["SCREEN_TIME", "activity"],

@@ -45,6 +45,7 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/medications/{id}/intake/backfill": "medication.intake-backfill",
   "/api/imaging": "records.imaging",
   "/api/nutrition/meals": "nutrition.meals",
+  "/api/sleep/rating": "sleep.night-rating",
   "/api/nutrition/meals/batch": "nutrition.meals",
   "/api/nutrition/meals/{id}": "nutrition.meals",
   "/api/nutrition/meals/{id}/after": "nutrition.meals",
