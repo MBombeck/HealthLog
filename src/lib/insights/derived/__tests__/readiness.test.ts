@@ -2,6 +2,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Day-mean reads fold per-day aggregates in SQL; the fake folds the mocked
 // `measurement.findMany` rows with the same rules.
+// The account's HRV measure (`hrv-measure.ts`); SDNN unless a test says so.
+const hrvMeasure = vi.hoisted(() => ({
+  read: vi.fn(),
+}));
+vi.mock("@/lib/measurements/hrv-measure-read", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/measurements/hrv-measure-read")
+  >()),
+  readPrimaryHrvMeasure: hrvMeasure.read,
+}));
 vi.mock("@/lib/measurements/day-aggregates", async () => ({
   readDayAggregates: (
     await import("@/lib/measurements/__tests__/fake-day-aggregates")
@@ -26,8 +36,26 @@ vi.mock("@/lib/db", () => ({
     user: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
+// Every vital readiness reads has live readings and no rollup buckets: the
+// live read path, which the fixtures below answer.
 vi.mock("@/lib/rollups/measurement-coverage", () => ({
-  probeRollupCoverage: vi.fn().mockResolvedValue(new Map()),
+  probeRollupCoverage: vi
+    .fn()
+    .mockResolvedValue(
+      new Map(
+        [
+          "RESTING_HEART_RATE",
+          "HEART_RATE_VARIABILITY",
+          "HRV_RMSSD",
+          "RESPIRATORY_RATE",
+          "PULSE",
+          "OXYGEN_SATURATION",
+          "WRIST_TEMPERATURE",
+          "SKIN_TEMPERATURE",
+          "BODY_TEMPERATURE_DEVIATION",
+        ].map((type) => [type, false]),
+      ),
+    ),
 }));
 vi.mock("@/lib/rollups/measurement-read-wmy", () => ({
   readBestGranularityRollups: vi.fn().mockResolvedValue(null),
@@ -42,7 +70,7 @@ import {
   blendReadinessComponents,
   scoreDeviation,
   READINESS_MIN_COMPONENTS,
-  type ReadinessComponentKey,
+  type ReadinessBlendKey,
 } from "../readiness";
 
 const PROFILE = { ageYears: 40, sex: "MALE" as const };
@@ -56,6 +84,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   measurementFindMany.mockResolvedValue([]);
   moodFindMany.mockResolvedValue([]);
+  hrvMeasure.read.mockResolvedValue("HEART_RATE_VARIABILITY");
 });
 
 describe("scoreDeviation", () => {
@@ -82,12 +111,14 @@ describe("scoreDeviation", () => {
 
 describe("blendReadinessComponents reweighting", () => {
   it("renormalises over present components and drops missing ones", () => {
-    const raw: Record<ReadinessComponentKey, number | null> = {
+    const raw: Record<ReadinessBlendKey, number | null> = {
       rhr: 80,
       hrv: 70,
       sleep: null,
       respiratory: null,
       mood: 60,
+      load: null,
+      sleepDebt: null,
     };
     const { score, components } = blendReadinessComponents(raw);
     const sleep = components.find((c) => c.key === "sleep")!;
@@ -142,11 +173,11 @@ describe("computeReadiness gating", () => {
     }
   });
 
-  it("renormalises over the other components for an account whose only HRV is RMSSD", async () => {
-    // Fitbit and Google Health file nightly HRV as `HRV_RMSSD` (migration
-    // 0420). Readiness stays on SDNN by design, so such an account has no
-    // HRV component: it must drop out with weight 0 and the rest carry the
-    // score, never an error and never an RMSSD value read as SDNN.
+  it("reads RMSSD as the HRV part for an account whose only HRV is RMSSD", async () => {
+    // Fitbit, Google Health, Garmin, Oura and WHOOP file nightly HRV as
+    // `HRV_RMSSD`. Readiness reads the account's one HRV measure, so such an
+    // account has an HRV part, scored against its own RMSSD baseline.
+    hrvMeasure.read.mockResolvedValue("HRV_RMSSD");
     const days = (type: string, base: number) =>
       Array.from({ length: 10 }, (_, i) => ({
         value: base,
@@ -168,12 +199,69 @@ describe("computeReadiness gating", () => {
     expect(result.status).toBe("ok");
     if (result.status !== "ok") return;
     const hrv = result.value.components.find((c) => c.key === "hrv");
-    expect(hrv).toMatchObject({ value: null, weight: 0 });
+    expect(hrv).toMatchObject({ value: 100, measure: "HRV_RMSSD" });
     const present = result.value.components.filter((c) => c.value !== null);
-    expect(present.map((c) => c.key).sort()).toEqual(["respiratory", "rhr"]);
-    const total = present.reduce((sum, c) => sum + c.weight, 0);
-    expect(total).toBeCloseTo(1, 10);
-    expect(Number.isFinite(result.value.score)).toBe(true);
+    expect(present.map((c) => c.key).sort()).toEqual([
+      "hrv",
+      "respiratory",
+      "rhr",
+    ]);
+    expect(result.provenance.inputs).toContain("HRV_RMSSD");
+    expect(result.provenance.inputs).not.toContain("HEART_RATE_VARIABILITY");
+  });
+
+  it("never reads SDNN when the account's measure is RMSSD", async () => {
+    // An account with both: the HRV part is RMSSD's, and no SDNN row is read.
+    hrvMeasure.read.mockResolvedValue("HRV_RMSSD");
+    const days = (type: string, base: number) =>
+      Array.from({ length: 10 }, (_, i) => ({
+        value: base,
+        measuredAt: new Date(
+          new Date("2026-06-02T07:00:00Z").getTime() - i * 86_400_000,
+        ),
+        type,
+      }));
+    measurementFindMany.mockImplementation(
+      async (args: { where: { type: unknown } }) => {
+        const type = args.where.type;
+        if (type === "RESTING_HEART_RATE") return days(type, 58);
+        if (type === "HRV_RMSSD") return days(type, 42);
+        if (type === "HEART_RATE_VARIABILITY") return days(type, 60);
+        return [];
+      },
+    );
+    const result = await computeReadiness("u1", PROFILE, { now: NOW });
+    expect(result.status).toBe("ok");
+    const readTypes = measurementFindMany.mock.calls.map(
+      ([args]) => (args as { where: { type: unknown } }).where.type,
+    );
+    expect(readTypes).toContain("HRV_RMSSD");
+    expect(readTypes).not.toContain("HEART_RATE_VARIABILITY");
+  });
+
+  it("leaves the HRV part out for an account with neither measure", async () => {
+    hrvMeasure.read.mockResolvedValue(null);
+    const days = (type: string, base: number) =>
+      Array.from({ length: 10 }, (_, i) => ({
+        value: base,
+        measuredAt: new Date(
+          new Date("2026-06-02T07:00:00Z").getTime() - i * 86_400_000,
+        ),
+        type,
+      }));
+    measurementFindMany.mockImplementation(
+      async (args: { where: { type: unknown } }) => {
+        const type = args.where.type;
+        if (type === "RESTING_HEART_RATE") return days(type, 58);
+        if (type === "RESPIRATORY_RATE") return days(type, 14);
+        return [];
+      },
+    );
+    const result = await computeReadiness("u1", PROFILE, { now: NOW });
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    const hrv = result.value.components.find((c) => c.key === "hrv");
+    expect(hrv).toMatchObject({ value: null, weight: 0 });
   });
 
   it("reports confidence reflecting REAL history depth, not the constant window", async () => {

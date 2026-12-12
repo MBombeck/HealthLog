@@ -2569,8 +2569,7 @@
           "range": "{start}~{end}",
           "autoRecorded": "자동 기록",
           "reminderOn": "켜짐, {minutes, plural, other {#분}}",
-          "addSchedule": "일정 추가",
-          "appleHealthNoSchedule": "Apple Health는 일정을 공유하지 않습니다"
+          "addSchedule": "일정 추가"
         }
       }
     },
@@ -4899,13 +4898,17 @@
         "READINESS": {
           "title": "준비도",
           "description": "내 기준값과 비교한 신호로 그날의 컨디션을 가늠하는 지표예요.",
-          "method": "안정 시 심박수 편차, 심박변이도(SDNN) 편차, 수면 충분도, 호흡수 안정성, 기분 안정성을 섞은 0–100 점수예요. 각 항목은 내 개인 기준값과 비교해요. 데이터가 있는 항목끼리 가중치를 다시 나눠요. 회복도나 임상 점수가 아니라 컨디션을 가늠하는 지표예요.",
+          "method": "밤 동안의 안정 시 심박수와 심박변이도, 수면, 호흡수, 기분 안정성, 지난 한 주의 훈련 부하와 수면 부채를 각각 내 기준값과 비교해 0–100으로 합친 값이에요. 체온과 혈중 산소가 평소 범위를 벗어나면 점수가 깎여요. 가중치는 데이터가 있는 항목에 다시 나눠져요. 건강 상태 지표이며 임상 점수가 아니에요.",
           "component": {
             "rhr": "안정 시 심박수",
-            "hrv": "심박변이도 (SDNN)",
+            "hrv": "심박변이도",
             "sleep": "수면",
             "respiratory": "호흡수",
-            "mood": "기분 안정성"
+            "mood": "기분 안정성",
+            "load": "훈련 부하",
+            "sleepDebt": "수면 부채",
+            "temperature": "체온",
+            "spo2": "혈중 산소"
           }
         },
         "VITALS_BASELINE": {
@@ -5442,8 +5445,11 @@
         "lastDayAgainst": "최근 하루와 {days, plural, other {# 일}} 비교",
         "lastNightAgainst": "지난밤과 {days, plural, other {# 박}} 비교",
         "days": "{count, plural, other {# 일}}",
-        "nights": "{count, plural, other {# 박}}"
-      }
+        "nights": "{count, plural, other {# 박}}",
+        "daysAgainst": "{count, plural, other {# 일}}과 {days, plural, other {# 일}} 비교",
+        "nightsAgainst": "{count, plural, other {# 박}}과 {days, plural, other {# 박}} 비교"
+      },
+      "effort": "운동 강도"
     },
     "navScreenTime": "스크린 타임",
     "screenTime": {
@@ -10998,8 +11004,7 @@
     "customize": "검사 화면 설정",
     "localOcr": {
       "heading": "이 기기에서 스캔 읽기",
-      "description": "사진을 이 기기에서 읽고 추출한 텍스트만 AI 제공자에게 보내므로 AI 제공자는 여전히 필요해요.",
-      "detail": "AI 모델이 이미지를 읽지 못할 때만 필요해요. 이미지를 읽는 모델은 이 설정 없이도 스캔을 읽어요. 정확도가 낮으니 저장 전에 모든 값을 확인하세요."
+      "description": "사진을 이 기기에서 읽고 텍스트만 AI 제공자에게 보내요."
     },
     "sort": {
       "heading": "정렬 순서",
@@ -13344,7 +13349,6 @@
       "moduleOffCta": "영양소 켜기",
       "emptyTitle": "최근 30일 동안 영양소 데이터가 없습니다",
       "emptyDescription": "휴대폰 건강 앱 동기화, 측정값 토큰을 쓰는 식단 기록 앱, 또는 직접 입력한 수분 기록에서 데이터가 들어와요.",
-      "emptyAndroidHint": "새 식사와 수분 기록은 다음 동기화 때 들어옵니다. 이전 기록을 받으려면 HealthLog Sync에서 휴대폰을 다시 연결하세요.",
       "emptyTokenAction": "측정 토큰 만들기",
       "loadError": "영양소 데이터를 불러오지 못했어요",
       "lastAttemptTitle": "동기화는 도착했지만 아무것도 저장하지 못했어요",
@@ -13394,7 +13398,7 @@
       "loadError": "에너지 균형을 불러오지 못했습니다.",
       "needsProfile": "섭취량은 있지만 휴식 에너지가 들어오지 않았습니다. 프로필에 키, 생년월일, 성별을 추가하고 체중을 기록하면 균형이 추정됩니다.",
       "needsExpenditure": "섭취량은 있지만 같은 날 활동 에너지가 들어오지 않아 아직 보여 줄 균형이 없습니다.",
-      "needsFinishedDay": "지금까지는 오늘 섭취량만 있습니다. 오늘은 아직 진행 중이므로 하루가 끝나면 균형이 표시됩니다.",
+      "needsFinishedDay": "균형은 오늘이 끝나면 표시됩니다.",
       "eaten": "섭취",
       "used": "소모"
     },

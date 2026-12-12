@@ -46,6 +46,8 @@ import {
 } from "@/lib/ai/coach/derived-snapshot";
 import { detectStreak, type StreakPoint } from "@/lib/insights/streak-detector";
 import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 
 /**
  * The Tension Verdict in its locale-agnostic DTO shape. `band` is the readiness
@@ -56,9 +58,19 @@ import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
  */
 export interface ScoreTensionDto {
   band: "green" | "yellow" | "red";
-  positive: ReadinessComponentKey[];
-  negative: ReadinessComponentKey[];
+  positive: TensionKey[];
+  negative: TensionKey[];
 }
+
+/**
+ * The contributor keys the tension DTO speaks: the closed set its clients
+ * map to labels. Parts added to readiness later stay out of it until the
+ * contract names them.
+ */
+const TENSION_KEYS = ["rhr", "hrv", "sleep", "respiratory", "mood"] as const;
+type TensionKey = (typeof TENSION_KEYS)[number];
+const isTensionKey = (key: ReadinessComponentKey): key is TensionKey =>
+  (TENSION_KEYS as readonly string[]).includes(key);
 
 /**
  * The return-to-baseline event in its locale-agnostic DTO shape. `metricType`
@@ -76,13 +88,18 @@ export interface ScoreNarrativeBlock {
   returnToBand: ScoreReturnToBandDto | null;
 }
 
-/** The deviation-from-baseline vitals worth a return-to-baseline surface. */
-const RETURN_SALIENT_TYPES: MeasurementType[] = [
-  "RESTING_HEART_RATE",
-  "HEART_RATE_VARIABILITY",
-  "RESPIRATORY_RATE",
-  "WEIGHT",
-];
+/**
+ * The deviation-from-baseline vitals worth a return-to-baseline surface. HRV
+ * is the account's one measure (`hrv-measure.ts`), absent without either.
+ */
+function returnSalientTypes(hrv: HrvMeasure | null): MeasurementType[] {
+  return [
+    "RESTING_HEART_RATE",
+    ...(hrv ? [hrv] : []),
+    "RESPIRATORY_RATE",
+    "WEIGHT",
+  ];
+}
 
 /** Trailing window the streak detector reads per metric (matches the band engine). */
 const RETURN_WINDOW_DAYS = 30;
@@ -156,7 +173,9 @@ async function buildTension(
 
   if (!isDerivedOk(readiness)) return null;
 
-  const components = readiness.value.components;
+  const components = readiness.value.components.flatMap((c) =>
+    isTensionKey(c.key) ? [{ key: c.key, value: c.value }] : [],
+  );
   const band = narrowBand(readiness.value.band);
 
   const coincidentFired =
@@ -184,8 +203,8 @@ async function buildTension(
   );
   if (!decision) return null;
 
-  const positive: ReadinessComponentKey[] = [];
-  const negative: ReadinessComponentKey[] = [];
+  const positive: TensionKey[] = [];
+  const negative: TensionKey[] = [];
   for (const c of components) {
     if (c.value === null) continue;
     if (c.value >= TENSION_HIGH_SCORE) positive.push(c.key);
@@ -210,8 +229,12 @@ async function buildReturnToBand(
   now: Date,
   coverage: Awaited<ReturnType<typeof probeRollupCoverage>>,
 ): Promise<ScoreReturnToBandDto | null> {
+  // The coverage map holds every type with a live reading.
+  const types = returnSalientTypes(
+    await readPrimaryHrvMeasure(userId, coverage),
+  );
   const candidates = await Promise.all(
-    RETURN_SALIENT_TYPES.map(async (type, order) => {
+    types.map(async (type, order) => {
       try {
         const { points } = await readDayMeanSeries(
           userId,

@@ -179,9 +179,9 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
   });
 
   // The token route is for a food tracker posting day totals. An account
-  // whose Android phone already syncs through HealthLog Sync is told that the
-  // phone's next sync brings the data, not sent to mint a token.
-  it("points a paired Android phone at its next sync, not at a token", () => {
+  // whose Android phone already syncs through HealthLog Sync is not sent to
+  // mint a token.
+  it("does not offer a token to a paired Android phone", () => {
     const client = makeClient();
     client.setQueryData(queryKeys.meals(MEAL_LIST_DAYS), { meals: [] });
     client.setQueryData(queryKeys.nutrientIntake(30), {
@@ -194,8 +194,6 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
     const html = render(<InsightsNutrientsPage />, client);
 
     expect(html).toContain(np.emptyTitle);
-    expect(html).toContain('data-slot="nutrients-empty-android"');
-    expect(html).toContain(np.emptyAndroidHint);
     expect(html).not.toContain('data-slot="nutrients-empty-token-link"');
   });
 

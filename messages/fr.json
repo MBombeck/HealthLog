@@ -2569,8 +2569,7 @@
           "range": "du {start} au {end}",
           "autoRecorded": "enregistrée automatiquement",
           "reminderOn": "activés, {minutes, plural, one {# minute} other {# minutes}}",
-          "addSchedule": "Ajouter un horaire",
-          "appleHealthNoSchedule": "Apple Health ne partage pas les horaires"
+          "addSchedule": "Ajouter un horaire"
         }
       }
     },
@@ -4899,13 +4898,17 @@
         "READINESS": {
           "title": "Disponibilité",
           "description": "Un indicateur quotidien de bien-être selon la position de vos signaux par rapport à votre propre référence.",
-          "method": "Un mélange de 0–100 entre l’écart de la fréquence cardiaque au repos, l’écart de la VFC (SDNN), la qualité du sommeil, la stabilité de la fréquence respiratoire et la stabilité de l’humeur, chacun mesuré par rapport à votre référence personnelle. Les poids sont renormalisés sur les composantes que vos données étayent. Un indicateur de bien-être, pas un score de récupération ni clinique.",
+          "method": "Un mélange de 0 à 100 du pouls au repos et de la VFC de la nuit, du sommeil, de la fréquence respiratoire, de la stabilité de l’humeur, de la charge d’entraînement de la dernière semaine et de la dette de sommeil, chacun comparé à votre propre référence. Une température ou un oxygène sanguin hors de votre plage habituelle retirent des points. Les poids se répartissent sur les parties que vos données couvrent. Un indicateur de bien-être, pas un score clinique.",
           "component": {
             "rhr": "Fréquence cardiaque au repos",
-            "hrv": "VFC (SDNN)",
+            "hrv": "VFC",
             "sleep": "Sommeil",
             "respiratory": "Fréquence respiratoire",
-            "mood": "Stabilité de l’humeur"
+            "mood": "Stabilité de l’humeur",
+            "load": "Charge d’entraînement",
+            "sleepDebt": "Dette de sommeil",
+            "temperature": "Température",
+            "spo2": "Oxygène sanguin"
           }
         },
         "VITALS_BASELINE": {
@@ -5442,8 +5445,11 @@
         "lastDayAgainst": "Dernier jour comparé à {days, plural, one {# jour} other {# jours}}",
         "lastNightAgainst": "Dernière nuit comparée à {days, plural, one {# nuit} other {# nuits}}",
         "days": "{count, plural, one {# jour} other {# jours}}",
-        "nights": "{count, plural, one {# nuit} other {# nuits}}"
-      }
+        "nights": "{count, plural, one {# nuit} other {# nuits}}",
+        "daysAgainst": "{count, plural, one {# jour} other {# jours}} comparés à {days, plural, one {# jour} other {# jours}}",
+        "nightsAgainst": "{count, plural, one {# nuit} other {# nuits}} comparées à {days, plural, one {# nuit} other {# nuits}}"
+      },
+      "effort": "Effort perçu"
     },
     "navScreenTime": "Temps d'écran",
     "screenTime": {
@@ -10998,8 +11004,7 @@
     "customize": "Personnaliser les analyses",
     "localOcr": {
       "heading": "Lire les scans sur cet appareil",
-      "description": "Lit la photo sur votre appareil et n'envoie que le texte extrait à votre fournisseur d'IA, qui reste donc nécessaire.",
-      "detail": "Utile seulement si votre modèle d'IA ne lit pas les images ; un modèle qui les lit lit le scan sans ce réglage. Moins précis : vérifiez chaque valeur avant d'enregistrer."
+      "description": "Lit la photo sur votre appareil et n'envoie que le texte à votre fournisseur d'IA."
     },
     "sort": {
       "heading": "Tri",
@@ -13344,7 +13349,6 @@
       "moduleOffCta": "Activer les nutriments",
       "emptyTitle": "Aucune donnée nutritionnelle ces 30 derniers jours",
       "emptyDescription": "Les données proviennent de la synchronisation de l'appli santé de votre téléphone, d'une appli de suivi alimentaire munie d'un jeton de mesures ou d'une saisie manuelle d'eau.",
-      "emptyAndroidHint": "Les nouveaux repas et l'eau arrivent avec la prochaine synchronisation. Pour les plus anciens, associez à nouveau votre téléphone dans HealthLog Sync.",
       "emptyTokenAction": "Créer un jeton de mesures",
       "loadError": "Vos données de nutriments n'ont pas pu être chargées",
       "lastAttemptTitle": "Une synchronisation est arrivée, mais rien n'a pu être enregistré",
@@ -13394,7 +13398,7 @@
       "loadError": "Le bilan énergétique n'a pas pu être chargé.",
       "needsProfile": "Votre apport est là, mais aucune énergie au repos n'est arrivée. Ajoutez votre taille, votre date de naissance et votre sexe au profil, avec une mesure de poids, et le bilan sera estimé.",
       "needsExpenditure": "Votre apport est là, mais aucune énergie active n'est arrivée les mêmes jours, il n'y a donc pas encore de bilan.",
-      "needsFinishedDay": "Pour l’instant, seul l’apport d’aujourd’hui est là. La journée n’est pas finie, le bilan commence une fois qu’elle sera terminée.",
+      "needsFinishedDay": "Le bilan commence une fois la journée terminée.",
       "eaten": "Consommé",
       "used": "Dépensé"
     },
