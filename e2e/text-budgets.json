@@ -35,7 +35,7 @@
     "/settings/environment": 0,
     "/settings/export": 1,
     "/settings/health-record": 8,
-    "/settings/layout/dashboard": 1,
+    "/settings/layout/dashboard": 0,
     "/settings/mcp": 1,
     "/settings/modules": 23,
     "/settings/score": 1,
