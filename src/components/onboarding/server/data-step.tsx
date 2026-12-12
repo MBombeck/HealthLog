@@ -6,7 +6,7 @@ import {
   foldDaysLabel,
   useDenseIntradayFold,
   useUpdateDenseIntradayFold,
-} from "@/components/admin/dense-intraday-fold-card";
+} from "@/components/admin/use-dense-intraday-fold";
 import { ChoiceChip } from "@/components/onboarding/choice-chip";
 import { StepActions } from "@/components/onboarding/step-actions";
 import { StepHeading } from "@/components/onboarding/step-heading";

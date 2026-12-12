@@ -11,7 +11,6 @@
  * plain numbers. While `DENSE_INTRADAY_RETENTION_ENABLED=false` is set, both
  * controls are locked and the switch row names the variable.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Layers } from "lucide-react";
 import { toast } from "sonner";
 
@@ -22,53 +21,19 @@ import { RowValue, RowValueSelect } from "@/components/ui/row-value";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwitchRow } from "@/components/ui/switch-row";
-import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { formatBytes } from "@/lib/format/bytes";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { DENSE_INTRADAY_FOLD_DAY_CHOICES } from "@/lib/measurements/dense-intraday-fold-choices";
 import { metricName } from "@/lib/measurements/type-label-keys";
-import { queryKeys } from "@/lib/query-keys";
-import type {
-  DenseIntradayFoldState,
-  DenseIntradayFoldUpdate,
-} from "@/lib/validations/dense-intraday-fold";
+import type { DenseIntradayFoldUpdate } from "@/lib/validations/dense-intraday-fold";
 
-const ENDPOINT = "/api/admin/dense-intraday-fold";
-
-export function useDenseIntradayFold() {
-  return useQuery({
-    queryKey: queryKeys.adminDenseIntradayFold(),
-    queryFn: () => apiGet<DenseIntradayFoldState>(ENDPOINT),
-  });
-}
-
-/** The write; each caller says what follows it (a toast, the next step). */
-export function useUpdateDenseIntradayFold() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (update: DenseIntradayFoldUpdate) =>
-      apiPut<DenseIntradayFoldState>(ENDPOINT, update),
-    onSuccess: (next) => {
-      // The write's answer carries no estimate; keep the one on screen.
-      queryClient.setQueryData<DenseIntradayFoldState>(
-        queryKeys.adminDenseIntradayFold(),
-        (prev) => ({ ...next, estimate: prev?.estimate ?? null }),
-      );
-    },
-  });
-}
-
-/** "90 days", "180 days", "1 year". */
-export function foldDaysLabel(
-  days: number,
-  t: (key: string, values?: Record<string, string | number>) => string,
-): string {
-  return days === 365
-    ? t("admin.denseFold.oneYear")
-    : t("admin.denseFold.days", { count: days });
-}
+import {
+  foldDaysLabel,
+  useDenseIntradayFold,
+  useUpdateDenseIntradayFold,
+} from "./use-dense-intraday-fold";
 
 export function DenseIntradayFoldCard() {
   const { t, locale } = useTranslations();
