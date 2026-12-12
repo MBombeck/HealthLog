@@ -98,6 +98,23 @@ describe("GET /api/practitioners/suggestions", () => {
         updatedAt: new Date("2026-06-01T00:00:00Z"),
       },
     });
+    // Saved under its name alone: a practice when it has an address, not
+    // otherwise.
+    await prisma.practitioner.create({
+      data: {
+        userId: OWNER_ID,
+        name: "Impfzentrum Mitte",
+        locationEncrypted: encryptNote("Mittelweg 5"),
+        updatedAt: new Date("2025-06-01T00:00:00Z"),
+      },
+    });
+    await prisma.practitioner.create({
+      data: {
+        userId: OWNER_ID,
+        name: "Dr. Ohne Adresse",
+        phoneEncrypted: encryptNote("0234 3"),
+      },
+    });
     await prisma.practitioner.create({
       data: {
         userId: OWNER_ID,
@@ -117,9 +134,7 @@ describe("GET /api/practitioners/suggestions", () => {
       },
     });
 
-    const res = await listSuggestions(
-      new Request("http://localhost/api/practitioners/suggestions") as never,
-    );
+    const res = await listSuggestions();
     expect(res.status).toBe(200);
     const { data } = (await res.json()) as {
       data: {
@@ -140,6 +155,7 @@ describe("GET /api/practitioners/suggestions", () => {
         location: "Parkstraße 1",
         phone: "0234 1",
       },
+      { practice: "Impfzentrum Mitte", location: "Mittelweg 5", phone: null },
     ]);
     expect(data.specialties).toEqual(["kardiologie"]);
   });

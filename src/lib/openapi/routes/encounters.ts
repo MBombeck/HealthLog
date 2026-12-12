@@ -142,7 +142,7 @@ const practitionerSuggestions = z
   .meta({
     id: "PractitionerSuggestions",
     description:
-      "The practices and specialties the caller's address book already holds, newest first, at most 50 of each. A practice is listed once however it was cased or spaced, with the address and phone of the newest entry that has them, decrypted. Read from the caller's own live entries only.",
+      "The practices and specialties the caller's address book already holds, newest first, at most 50 of each. A practice is listed once however it was cased or spaced, with the address and phone of the newest entry that has them, decrypted. An entry saved under its name alone counts as a practice when it has an address. Read from the caller's own live entries only.",
   });
 
 export const linkedTarget = z
