@@ -2,20 +2,16 @@
 
 import type { ComponentProps } from "react";
 import type { LucideIcon } from "lucide-react";
-import { useTranslations } from "@/lib/i18n/context";
 import { TileHeader } from "@/components/insights/tile-header";
-import { InfoPopover } from "@/components/ui/info-popover";
 import { TrendTile } from "@/components/ui/trend-tile";
 import { resolveTileLayout, type InsightsLayout } from "@/lib/insights-layout";
-import type { DerivedProvenance } from "@/lib/insights/derived/types";
 import { CoverageMeter } from "./coverage-meter";
-import { METRIC_PROVENANCE, type MetricProvenanceMeta } from "./standards";
 import { type DerivedBatchRead } from "./use-derived-metric";
 import type { MetricName } from "@/lib/measurements/type-label-keys";
 
 /**
  * The pieces every tile of the vitals dashboard shares: the layout
- * visibility check, the (i) provenance trigger, the still-building tile and
+ * visibility check, the still-building tile and
  * the props a tile reads the batch through. Their own module so the
  * dashboard and the "Today so far" tile (`same-time-tile.tsx`) use one copy.
  */
@@ -38,35 +34,6 @@ export interface TileProps {
   isLoading: boolean;
   /** The headline of a metric tile: its latest reading (`headlineValue`). */
   headline: (type: string) => number | null;
-}
-
-/**
- * The (i) info-tip trigger for one derived metric, wired from the map.
- * `provenance` (inputs / source / window / asOf) isn't rendered here — the
- * shared `InfoPopover` carries only the method/caveat + cited standard,
- * mirroring what `ProvenanceExplainer` itself renders today — but the param
- * is kept so every call site (which already reads `data.provenance` off the
- * derived batch) doesn't need touching if a future pass restores the detail.
- */
-export function MetricProvenance({
-  metric,
-  meta: metaOverride,
-}: {
-  metric: keyof typeof METRIC_PROVENANCE;
-  provenance: DerivedProvenance;
-  /** A method of its own for one form of the metric (the day-total form). */
-  meta?: MetricProvenanceMeta;
-}) {
-  const { t } = useTranslations();
-  const meta = metaOverride ?? METRIC_PROVENANCE[metric];
-  const method = t(meta.methodKey);
-  return (
-    <InfoPopover
-      content={method}
-      link={meta.standard}
-      label={t("insights.derived.vitals.infoLabel")}
-    />
-  );
 }
 
 /**

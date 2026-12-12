@@ -271,9 +271,6 @@ export function MoodInsightsBreakdowns({
       )}
 
       <SectionCard title={t("insights.mood.correlationsTitle")} icon={Link2}>
-        <p className="text-muted-foreground mb-2 text-sm">
-          {t("insights.mood.correlationsDescription")}
-        </p>
         <MoodCorrelationCards
           sleep={data.correlations.sleep}
           steps={data.correlations.steps}

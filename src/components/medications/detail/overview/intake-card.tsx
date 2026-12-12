@@ -185,9 +185,8 @@ export function IntakeCard({
         : rate === null
           ? t("medications.detail.verlauf.summaryEmpty")
           : missed === 0
-            ? t("medications.detail.overview.intake.missedNone", {
-                days: windowDays,
-              })
+            ? // The rate beside it already says it: no sentence for no misses.
+              undefined
             : t("medications.detail.overview.intake.missedSome", {
                 days: windowDays,
                 count: missed,

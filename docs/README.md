@@ -51,7 +51,9 @@ notes, and machine-readable specs that ship alongside the source:
   a Google Drive folder as the Health Connect source, served as WebDAV by
   one rclone container.
 - [`using/`](./using/) — notes on using the app that sit close to the
-  code. [`using/search.md`](./using/search.md) covers the command palette's
+  code. HealthLog describes your own data; it does not diagnose, and a
+  pattern it shows is not a cause (the app says this once, in Settings >
+  About). [`using/search.md`](./using/search.md) covers the command palette's
   record search: opening it, what it finds, how matching works, and its
   limits on very large and shared records.
   [`using/cycle-calendar-feed.md`](./using/cycle-calendar-feed.md) covers

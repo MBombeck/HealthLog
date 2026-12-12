@@ -1,4 +1,4 @@
-import { CalendarClock, CircleDashed } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 
 import type { CurrentCycle } from "@/lib/analytics/compliance";
 import { useTranslations } from "@/lib/i18n/context";
@@ -24,8 +24,7 @@ interface MedicationCycleStatusProps {
  * reasoning retired the `missed` tier in v1.27.5 — an overdue dose already
  * escalates on the next-intake value line (the destructive "Überfällig" /
  * "Stark überfällig" row), so a second overdue line below the streak row
- * doubled the signal. Only the `due` tier (and the neutral no-closed-cycles
- * note) earns this line.
+ * doubled the signal. Only the `due` tier earns this line.
  *
  * Driven by `currentCycle.state` (`on_track` / `due` / `missed` / `none`) plus
  * `hasClosedCycles`. The due tier uses the warning tone + a Lucide glyph so
@@ -39,17 +38,9 @@ export function MedicationCycleStatus({ cycle }: MedicationCycleStatusProps) {
   // keeps its existing inventory.
   if (cycle.state === "none") return null;
 
-  // Neutral "not enough history yet" wins over the relative phrasing: a
-  // brand-new sparse med has a next dose but no closed cycle to anchor the
-  // percentage rows, so we say so plainly rather than implying a score.
-  if (!cycle.hasClosedCycles) {
-    return (
-      <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-        <CircleDashed className="size-3.5 shrink-0" aria-hidden="true" />
-        {t("medications.cycleNoClosedCycles")}
-      </p>
-    );
-  }
+  // A new sparse med with no closed cycle yet shows nothing: the rate row
+  // already says "no doses yet", and an empty row is not shown (rule 5).
+  if (!cycle.hasClosedCycles) return null;
 
   // on_track — the next dose simply hasn't come round yet; the upcoming-dose
   // timing already reads on the card's next-intake slot at the top. missed —

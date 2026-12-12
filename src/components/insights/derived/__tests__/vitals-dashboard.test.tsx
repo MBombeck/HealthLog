@@ -129,8 +129,9 @@ describe("<VitalsDashboard>", () => {
     expect(html).toContain('data-slot="vitals-dashboard"');
     expect(html).toContain('data-metric="RESTING_HEART_RATE"');
     expect(html).toContain('data-state="ok"');
-    // Typical-range framing rendered.
-    expect(html).toContain("Typical for you");
+    // No typical-range line and no (i): the metric page carries both.
+    expect(html).not.toContain("Typical for you");
+    expect(html).not.toContain('data-slot="sparkline-delta-tile-provenance"');
   });
 
   it("hides the whole section (heading + grid) when no vital has content", () => {
@@ -385,7 +386,7 @@ describe("<VitalsDashboard>", () => {
           : insufficient("no_readings_in_window"),
       );
 
-    it("renders the day-total form with the usual full day and the update stamp", () => {
+    it("renders the day-total form as a track, without a usual-day line or stamp", () => {
       const html = render(
         <VitalsDashboard
           snapshot={NO_SNAPSHOT}
@@ -395,8 +396,8 @@ describe("<VitalsDashboard>", () => {
       expect(html).toContain('data-mode="daily_total"');
       expect(html).toContain('data-slot="usual-day-track"');
       expect(html).toContain('data-reached="not_yet"');
-      expect(html).toContain("Usual full day: 6–12");
-      expect(html).toContain("(Garmin)");
+      expect(html).not.toContain("Usual full day");
+      expect(html).not.toContain("(Garmin)");
       // No curve and no "typical by" hour: nothing behind a day total knows it.
       expect(html).not.toContain('data-slot="sparkline-delta-tile-spark"');
       expect(html).not.toContain("Typical by");

@@ -68,7 +68,7 @@ export function IllnessInsightsCard({
           <EmptyState variant="plain" title={t("illness.insights.none")} />
         ) : (
           <div className="space-y-4 text-sm">
-            <p className="text-foreground">
+            <p className="text-foreground" data-slot="illness-insights-count">
               {data!.episodeCount === 1
                 ? t("illness.insights.countOne", {
                     count: data!.episodeCount,

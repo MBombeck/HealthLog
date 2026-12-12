@@ -96,13 +96,15 @@ export function IllnessEpisodeDetail({ episodeId }: { episodeId: string }) {
               <Badge variant="secondary">
                 {t(`illness.type.${episode.type}`)}
               </Badge>
-              <Badge variant="outline">
-                {active
-                  ? isChronic
+              {/* A recovered episode says so in the date line beside it
+                  ("recovered on …"); only an open one carries a chip. */}
+              {active ? (
+                <Badge variant="outline">
+                  {isChronic
                     ? t("illness.status.ongoing")
-                    : t("illness.status.active")
-                  : t("illness.status.recovered")}
-              </Badge>
+                    : t("illness.status.active")}
+                </Badge>
+              ) : null}
               <span className="text-muted-foreground text-xs">
                 {t("illness.onsetOn", {
                   date: fmt.dateShortSmart(new Date(episode.onsetAt)),

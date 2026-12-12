@@ -117,7 +117,6 @@ export function AiServerKeySection() {
       <SettingsCardHeader
         icon={KeyRound}
         title={t("admin.aiServerKey.title")}
-        description={t("admin.aiServerKey.description")}
         status={<StatusChip tone={configured ? "active" : "off"} />}
       />
 

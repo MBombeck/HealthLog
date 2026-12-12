@@ -42,7 +42,6 @@ interface BlockSpec {
   chartKey: ChartOverlayKey;
   statusMetric: MetricStatusMetricId;
   title: string;
-  explainer: string;
   icon: typeof Activity;
   unit: string;
   fractionDigits?: number;
@@ -84,7 +83,6 @@ function recoveryBlockGroups(
           chartKey: "ansCharge",
           statusMetric: "ANS_CHARGE",
           title: t("measurements.typeAnsCharge"),
-          explainer: t("insights.recovery.block.ansChargeExplainer"),
           icon: Battery,
           unit: unitScore,
           fractionDigits: 1,
@@ -94,7 +92,6 @@ function recoveryBlockGroups(
           chartKey: "bodyBattery",
           statusMetric: "BODY_BATTERY",
           title: t("measurements.typeBodyBattery"),
-          explainer: t("insights.recovery.block.bodyBatteryExplainer"),
           icon: Battery,
           unit: unitScore,
         },
@@ -103,7 +100,6 @@ function recoveryBlockGroups(
           chartKey: "trainingReadiness",
           statusMetric: "TRAINING_READINESS",
           title: t("measurements.typeTrainingReadiness"),
-          explainer: t("insights.recovery.block.trainingReadinessExplainer"),
           icon: HeartPulse,
           unit: unitScore,
         },
@@ -112,7 +108,6 @@ function recoveryBlockGroups(
           chartKey: "stressLevel",
           statusMetric: "STRESS_LEVEL",
           title: t("measurements.typeStressLevel"),
-          explainer: t("insights.recovery.block.stressLevelExplainer"),
           icon: Gauge,
           unit: unitScore,
         },
@@ -126,7 +121,6 @@ function recoveryBlockGroups(
           chartKey: "dayStrain",
           statusMetric: "DAY_STRAIN",
           title: t("measurements.typeDayStrain"),
-          explainer: t("insights.recovery.block.dayStrainExplainer"),
           icon: Gauge,
           unit: unitScore,
           fractionDigits: 1,
@@ -136,7 +130,6 @@ function recoveryBlockGroups(
           chartKey: "workoutStrain",
           statusMetric: "WORKOUT_STRAIN",
           title: t("measurements.typeWorkoutStrain"),
-          explainer: t("insights.recovery.block.workoutStrainExplainer"),
           icon: Activity,
           unit: unitScore,
           fractionDigits: 1,
@@ -146,7 +139,6 @@ function recoveryBlockGroups(
           chartKey: "cardioLoad",
           statusMetric: "CARDIO_LOAD",
           title: t("measurements.typeCardioLoad"),
-          explainer: t("insights.recovery.block.cardioLoadExplainer"),
           icon: TrendingUp,
           unit: unitScore,
         },
@@ -155,7 +147,6 @@ function recoveryBlockGroups(
           chartKey: "acuteTrainingLoad",
           statusMetric: "ACUTE_TRAINING_LOAD",
           title: t("measurements.typeAcuteTrainingLoad"),
-          explainer: t("insights.recovery.block.acuteTrainingLoadExplainer"),
           icon: TrendingUp,
           unit: t("insights.deviceScore.unitLoad"),
         },
@@ -169,7 +160,6 @@ function recoveryBlockGroups(
           chartKey: "averageHeartRate",
           statusMetric: "AVERAGE_HEART_RATE",
           title: t("measurements.typeAverageHeartRate"),
-          explainer: t("insights.recovery.block.averageHeartRateExplainer"),
           icon: Heart,
           unit: unitBpm,
         },
@@ -178,7 +168,6 @@ function recoveryBlockGroups(
           chartKey: "maxHeartRate",
           statusMetric: "MAX_HEART_RATE",
           title: t("measurements.typeMaxHeartRate"),
-          explainer: t("insights.recovery.block.maxHeartRateExplainer"),
           icon: HeartPulse,
           unit: unitBpm,
         },
@@ -187,7 +176,6 @@ function recoveryBlockGroups(
           chartKey: "energyExpenditureKj",
           statusMetric: "ENERGY_EXPENDITURE_KJ",
           title: t("measurements.typeEnergyExpenditureKj"),
-          explainer: t("insights.recovery.block.energyExpenditureKjExplainer"),
           icon: Flame,
           unit: unitKj,
         },
@@ -303,7 +291,7 @@ export function RecoverySection() {
   // heading they were redundant chrome. The groups still drive ORDER + the
   // data gate (a group with no present block contributes nothing); their
   // present blocks now render as one flat, evenly-spaced stack, each block
-  // carrying its own title + explainer so nothing loses context.
+  // carrying its own title so nothing loses context.
   const presentBlocks = groups.flatMap((group) =>
     group.blocks.filter((block) => (summaries[block.type]?.count ?? 0) > 0),
   );
@@ -326,7 +314,6 @@ export function RecoverySection() {
           chartKey={block.chartKey}
           statusMetric={block.statusMetric}
           title={block.title}
-          explainer={block.explainer}
           icon={block.icon}
           unit={block.unit}
           summary={summaries[block.type] ?? null}

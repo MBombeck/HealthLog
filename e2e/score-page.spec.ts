@@ -310,19 +310,14 @@ test.describe("score page", () => {
       await expect(page.locator(BARS)).toBeVisible();
       const fab = page.locator('[data-slot="coach-fab"]');
       await expect(fab).toBeVisible();
-      await expect(
-        page.locator(
-          '[data-slot="insights-subpage"] [data-slot="medical-disclaimer"]',
-        ),
-      ).toBeVisible();
       await page.evaluate(() => {
         const main = document.getElementById("main-content")!;
         main.scrollTop = main.scrollHeight;
       });
-      // The rows the page ends with, and the disclaimer under them.
+      // The rows the page ends with.
       const boxes = await page
         .locator(
-          `${PAGE} [data-slot="score-page-closing"] [data-slot="list-item"], [data-slot="insights-subpage"] [data-slot="medical-disclaimer"]`,
+          `${PAGE} [data-slot="score-page-closing"] [data-slot="list-item"]`,
         )
         .evaluateAll((els) =>
           els.map((el) => {
@@ -335,7 +330,7 @@ test.describe("score page", () => {
             };
           }),
         );
-      expect(boxes.length).toBeGreaterThanOrEqual(3);
+      expect(boxes.length).toBeGreaterThanOrEqual(2);
       const f = (await fab.boundingBox())!;
       for (const b of boxes) {
         const overlaps =

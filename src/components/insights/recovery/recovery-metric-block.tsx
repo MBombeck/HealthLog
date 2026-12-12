@@ -39,8 +39,6 @@ export interface RecoveryMetricBlockProps {
   statusMetric: MetricStatusMetricId;
   /** Localised block title (chart title + stat-strip header). */
   title: string;
-  /** Short explanatory line beneath the title — what the metric refers to. */
-  explainer: string;
   /** Leading glyph, shared across title / strip / chart. */
   icon: ComponentType<{ className?: string }>;
   /** Unit suffix (e.g. `bpm`, `kJ`, `score`). */
@@ -56,7 +54,6 @@ export function RecoveryMetricBlock({
   chartKey,
   statusMetric,
   title,
-  explainer,
   icon: Icon,
   unit,
   summary,
@@ -68,12 +65,10 @@ export function RecoveryMetricBlock({
 
   return (
     <section data-slot={`recovery-block-${type}`} className="space-y-3">
-      {/* v1.28.4 — the block no longer wraps the tile in an outer `<h2>` +
-          explainer that the stat-strip's own `TileHeader` then repeated. The
-          tile owns the single heading: `seriesLabel` becomes the block's `<h2>`
-          (via `titleAs`, preserving the h1 → h2 nesting under `SubPageShell`)
-          and the explainer renders inside the tile beneath it as `description`.
-          The chart tile keeps its own canonical `TileHeader` naming itself. */}
+      {/* v1.28.4 — the tile owns the single heading: `seriesLabel` becomes
+          the block's `<h2>` (via `titleAs`, preserving the h1 → h2 nesting
+          under `SubPageShell`), with no explanatory line under it. The chart
+          tile keeps its own canonical `TileHeader` naming itself. */}
       <MetricStatStrip
         summary={summary}
         unit={unit}
@@ -81,7 +76,6 @@ export function RecoveryMetricBlock({
         seriesLabel={title}
         icon={Icon}
         titleAs="h2"
-        description={explainer}
         windowStats={statsByType?.[type] ?? null}
         windowPending={!statsSettled}
       />

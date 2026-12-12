@@ -42,22 +42,19 @@ function render(
 describe("<LabTrendCard>", () => {
   it("words the server's slope and labels the exit as a projection", () => {
     const html = render(OK);
-    expect(html).toContain(
-      "Rising by about 13\u00a0mg/dL a year across 4 readings",
-    );
+    expect(html).toContain("+13\u00a0mg/dL per year");
+    // The confidence interval is not on the card.
+    expect(html).not.toContain("95%");
     expect(html).toContain('data-projection="exits"');
     expect(html).toContain("upper end of your reference range");
     expect(html).toContain("projection, not a forecast");
-    expect(html).toContain("4.25 to 20.75\u00a0mg/dL");
   });
 
   it("leaves no gap where a value without a unit has none, in any language", () => {
     const en = render(OK, "en", "1");
-    expect(en).toContain("Rising by about 13 a year across 4 readings");
-    expect(en).toContain("4.25 to 20.75.");
+    expect(en).toContain(">+13 per year<");
     const ko = render(OK, "ko", "1");
-    expect(ko).toContain("약 13씩");
-    expect(ko).not.toMatch(/ 씩/);
+    expect(ko).toContain("연간 +13<");
     expect(ko).not.toContain("\u0000");
   });
 
@@ -110,7 +107,7 @@ describe("<LabTrendCard>", () => {
     expect(beyond).toContain("the span your readings cover");
   });
 
-  it("does not call a capped three-year horizon the span of the readings", () => {
+  it("draws no sentence for a horizon the projection itself capped", () => {
     for (const locale of ["en", "de"] as const) {
       const capped = render(
         {
@@ -123,15 +120,9 @@ describe("<LabTrendCard>", () => {
         },
         locale,
       );
-      expect(capped).toContain(
+      expect(capped).not.toContain('data-slot="lab-trend-projection"');
+      expect(capped).not.toContain(
         locale === "en" ? "more than 3 years" : "länger als 3 Jahre",
-      );
-      expect(capped).not.toContain("the span your readings cover");
-      expect(capped).not.toContain("so weit reichen deine Werte zurück");
-      expect(capped).toContain(
-        locale === "en"
-          ? "as far ahead as the projection looks"
-          : "so weit schaut die Fortschreibung voraus",
       );
     }
   });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { MedicalDisclaimer } from "@/components/common/medical-disclaimer";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -141,6 +142,12 @@ export default async function AboutPage() {
             Releases up to and including v1.15.18 were published under AGPL-3.0
             and stay available under it.
           </p>
+          {/* What HealthLog is and is not, said once for the whole app
+              instead of at the foot of every Insights page. */}
+          <div data-slot="about-self-description" className="space-y-1">
+            <MedicalDisclaimer variant="notDiagnosis" className="text-sm" />
+            <MedicalDisclaimer variant="notCause" className="text-sm" />
+          </div>
         </Section>
 
         <Section id="credits" title={t("aboutPage.credits")}>

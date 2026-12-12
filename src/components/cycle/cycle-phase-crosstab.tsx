@@ -92,9 +92,10 @@ const HEADLINE_KEY: Record<string, string> = {
 };
 
 /**
- * The single headline finding rendered prominently above the grid. Resting
- * heart rate / HRV get bespoke phrasing; every other metric uses the generic
- * line. Returns null when nothing cleared the FDR gate — an honest empty state.
+ * The single headline finding rendered prominently above the grid, for
+ * resting heart rate and HRV, which have their own phrasing. Any other metric
+ * gets no sentence: the grid row already shows its phase difference. An
+ * honest empty line when nothing cleared the FDR gate.
  */
 export function CyclePhaseHeadline({
   headline,
@@ -114,9 +115,8 @@ export function CyclePhaseHeadline({
       </p>
     );
   }
-  const metricLabel = t(
-    METRIC_LABEL_KEY[headline.metricKey] ?? headline.metricKey,
-  );
+  const key = HEADLINE_KEY[headline.metricKey];
+  if (!key) return null;
   const { unit, delta: deltaConv } = crosstabReading(
     measureOf(headline),
     unitDisplay,
@@ -129,7 +129,6 @@ export function CyclePhaseHeadline({
       : "cycle.insights.headline.dirLower",
   );
   const params = {
-    metric: metricLabel,
     // A phase delta → factor-only conversion (no affine offset).
     delta: withUnit(
       fmt(Math.abs(deltaConv(headline.delta)), headline.display, nf),
@@ -137,8 +136,6 @@ export function CyclePhaseHeadline({
     ),
     dir,
   };
-  const key =
-    HEADLINE_KEY[headline.metricKey] ?? "cycle.insights.headline.generic";
   return (
     <p
       data-slot="cycle-phase-headline"

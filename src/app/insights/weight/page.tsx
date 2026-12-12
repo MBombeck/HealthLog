@@ -20,7 +20,6 @@ import { MetricEmptyState } from "@/components/insights/metric-empty-state";
 import { MetricStatStrip } from "@/components/insights/metric-stat-strip";
 import { CoachReadStrip } from "@/components/insights/derived/coach-read-strip";
 import { MetricCorrelationCard } from "@/components/insights/metric-correlation-card";
-import { MeasurementDiversityNudge } from "@/components/insights/measurement-diversity-nudge";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { METRIC_BOUNDS } from "@/lib/analytics/effective-range";
@@ -163,13 +162,6 @@ export default function InsightsGewichtPage() {
         />
       }
       coachReadStrip={<CoachReadStrip metricType="WEIGHT" unit={weightUnit} />}
-      diversityNudge={
-        <MeasurementDiversityNudge
-          measurementType="WEIGHT"
-          metricLabel={t("insights.weightSectionTitle")}
-          timeZone={user?.timezone ?? undefined}
-        />
-      }
       coachLaunch
       captureType="WEIGHT"
       showAllValuesType="WEIGHT"

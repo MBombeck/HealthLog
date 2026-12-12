@@ -216,14 +216,11 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     expect(groupChip(html, "environment")).toBe("0/7");
   });
 
-  it("disables Generate while the scope is empty, and says what to do", () => {
+  it("disables Generate while the scope is empty, and says so", () => {
     const html = renderPanel(buildUser(null));
     expect(generateDisabled(html)).toBe(true);
-    // The reason sits beside the control and points at the way out of it,
-    // rather than telling the person off after they press.
-    expect(html).toContain(
-      "Nothing selected yet. Choose what to include, or apply the standard report.",
-    );
+    // The reason sits beside the control, as one short line.
+    expect(html).toContain("Nothing selected yet.");
   });
 
   it("leaves every fenced leaf unchecked and renders the tier", () => {

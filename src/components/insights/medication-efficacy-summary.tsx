@@ -74,9 +74,6 @@ export function MedicationEfficacySummary({
           icon={Activity}
           title={t("medications.efficacy.insights.title")}
         />
-        <p className="text-muted-foreground mt-1 text-xs">
-          {t("medications.efficacy.insights.subtitle")}
-        </p>
       </CardHeader>
       <CardContent className="space-y-3">
         {rows.length === 0 ? (

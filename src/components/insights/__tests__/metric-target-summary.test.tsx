@@ -7,7 +7,7 @@ import { I18nProvider } from "@/lib/i18n/context";
  * v1.8.0 → v1.8.5 — `<MetricTargetSummary>` unit tests.
  *
  * The panel surfaces the canonical "Target" tile header, the verbal
- * status pill, the guideline source, the 30-day average (BP only), the
+ * status pill, the 30-day average (BP only), the
  * range bar (whose axis labels carry the band endpoints) and the 7-day
  * consistency strip on each insights category page, reading the same
  * `/api/insights/targets` payload that powers `/targets`. The component
@@ -178,16 +178,13 @@ describe("<MetricTargetSummary>", () => {
     expect(html).not.toContain("of logged days within target");
   });
 
-  it("shows no status pill inside the band, and the guideline source", () => {
+  it("shows no status pill inside the band, and no source line under the card", () => {
     const html = renderWith("weight", WEIGHT_DATA);
     // "Normal" is the normal case: a chip shows a deviation only.
     expect(html).not.toContain('data-slot="target-status-pill"');
-    // Source citation + external-link.
-    expect(html).toContain("Source WHO BMI");
-    // The WHO obesity fact-sheet URL resolves for WEIGHT.
-    expect(html).toContain(
-      "who.int/news-room/fact-sheets/detail/obesity-and-overweight",
-    );
+    // The guideline source is not a footer line on the card.
+    expect(html).not.toContain("Source WHO BMI");
+    expect(html).not.toContain("who.int");
   });
 
   it("renders the range bar + the consistency strip", () => {
@@ -318,8 +315,8 @@ describe("<MetricTargetSummary>", () => {
       expect(html).toContain("70 mg/dL");
       expect(html).toContain("100 mg/dL");
       expect(html).toContain("140 mg/dL");
-      // ADA / DDG source surfaces for each panel.
-      expect(html).toContain("Source ADA 2024 / DDG");
+      // No "Source ADA 2024 / DDG" line under each panel.
+      expect(html).not.toContain("Source ADA 2024 / DDG");
       // The route words the context headings; the panel prints them as
       // they come (upper-cased by the heading style, kept as text content).
       expect(html).toContain("Glucose (fasting)");

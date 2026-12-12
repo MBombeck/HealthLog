@@ -197,16 +197,6 @@ export const measurementKeys = {
     ["measurements", "screen-time", days] as const,
 
   /**
-   * v1.8.5 — bounded recent-timestamp read powering the
-   * measurement-diversity nudge on an insights category page. Keyed by
-   * the page's `MeasurementType` so each metric caches its own window.
-   * Shares the `measurement-dependent` invalidation prefix below so an
-   * edit/delete in the values subpage re-runs the clustering check.
-   */
-  measurementDiversity: (type: string) =>
-    ["measurement-diversity", type] as const,
-
-  /**
    * v1.18.7 — per-day drill-down list for one `MeasurementType`
    * (`GET /api/measurements?type=&dayKey=`), opened from a values-list
    * day row. Keyed by `(type, dayKey)` so each expanded day caches its own

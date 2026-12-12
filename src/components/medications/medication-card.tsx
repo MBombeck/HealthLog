@@ -18,7 +18,6 @@ import { lastTakenLabel } from "@/components/medications/card-parts/last-taken-l
 import type { LeafletSearch } from "@/lib/medications/leaflet-registries";
 import { formatTimeWindowRange } from "@/lib/time-window-format";
 import { formatTime } from "@/lib/format";
-import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
 import { formatDose } from "@/lib/medications/format-dose";
 import { formatUnitsPerDose } from "@/lib/medications/units-per-dose";
 import {
@@ -220,8 +219,7 @@ export function MedicationCard({
   const complianceNotApplicable = compliance?.applicable === false;
   const display = compliance?.complianceDisplay ?? undefined;
   // A window with no dose to score shows "no doses yet", never a rate.
-  const { shortDays, longDays, rate7, rate30, streak } =
-    shownAdherence(compliance);
+  const { longDays, rate30, streak } = shownAdherence(compliance);
   // The open dose, resolved on the server (`currentDose`), drives the pill,
   // the calm status line (never a card tint) and the slot the buttons
   // record; no state and no pill while the display block is absent.
@@ -229,11 +227,6 @@ export function MedicationCard({
   const currentDose = display?.currentDose;
   const doseState = liveDoseState(currentDose, now);
   const pill = cardWindowPill(currentDose, now, userTz);
-  const categoryLabel = getMedicationCategoryLabel(
-    medication.category,
-    t,
-    medication.categoryLabel,
-  );
   const sortedSchedules = [...medication.schedules].sort(
     (a, b) =>
       a.windowStart.localeCompare(b.windowStart) ||
@@ -383,7 +376,6 @@ export function MedicationCard({
       name={medication.name}
       dose={formatDose(medication.dose, t, locale)}
       note={medication.note ?? null}
-      categoryLabel={categoryLabel}
       active={isMedicationActive(medication)}
       href={`/medications/${medication.id}`}
       linkLabel={t("medications.openDetailPage")}
@@ -400,7 +392,7 @@ export function MedicationCard({
       asNeeded={medication.asNeeded === true}
       compliance={
         compliance && !complianceNotApplicable
-          ? { rate7, rate30, streak, shortDays, longDays }
+          ? { rate30, streak, longDays }
           : null
       }
       complianceError={complianceError}

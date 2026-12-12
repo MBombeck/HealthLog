@@ -3,8 +3,8 @@
  *
  * The machinery raised it, persisted the dismissal and evicted the cache for
  * its whole life while nothing drew it, so the two things worth pinning are
- * that each of its two shapes says the right thing and that it can be
- * dismissed.
+ * that it says the right thing, only to an account that changed its
+ * recipe, and that it can be dismissed.
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -35,20 +35,10 @@ function render(
 }
 
 describe("an account that has never chosen", () => {
-  it("says in one sentence that what counts is now a choice", () => {
+  it("gets no note at all", () => {
     const html = render({ configVersion: 0, changedAt: null });
 
-    expect(html).toContain('data-kind="upgrade"');
-    expect(html).toContain("What counts is now yours to choose");
-    // One row and no paragraph under it.
-    expect(html).not.toContain('data-slot="score-change-notice-body"');
-    expect(html.split('data-setting-row=""')).toHaveLength(2);
-  });
-
-  it("never claims a change the account has not made", () => {
-    const html = render({ configVersion: 0, changedAt: null });
-
-    expect(html).not.toContain("You changed what counts");
+    expect(html).toBe("");
   });
 });
 
@@ -79,7 +69,7 @@ describe("an account that changed its recipe", () => {
 
 describe("dismissal", () => {
   it("offers a dismiss control", () => {
-    const html = render({ configVersion: 0, changedAt: null });
+    const html = render({ configVersion: 1, changedAt: null });
 
     expect(html).toContain('data-slot="score-change-notice-dismiss"');
     expect(html).toContain("Got it");
@@ -105,46 +95,21 @@ describe("localisation", () => {
   // renders English rather than a key path. These are each locale's own
   // titles, so an English fallback, a copied value or a mis-wired bundle
   // all fail here. Key parity across bundles is a repo-wide guard already.
-  const TITLES: Record<string, { upgrade: string; changed: string }> = {
-    de: {
-      upgrade: "Was zählt, entscheidest jetzt du",
-      changed: "Du hast geändert, was zählt",
-    },
-    fr: {
-      upgrade: "Ce qui compte, c'est vous qui le décidez",
-      changed: "Vous avez changé ce qui compte",
-    },
-    es: {
-      upgrade: "Ahora decides tú qué cuenta",
-      changed: "Has cambiado qué cuenta",
-    },
-    it: {
-      upgrade: "Ora sei tu a decidere cosa conta",
-      changed: "Hai cambiato cosa conta",
-    },
-    pl: {
-      upgrade: "Teraz to Ty decydujesz, co się liczy",
-      changed: "Zmieniłeś to, co się liczy",
-    },
+  const TITLES: Record<string, string> = {
+    de: "Du hast geändert, was zählt",
+    fr: "Vous avez changé ce qui compte",
+    es: "Has cambiado qué cuenta",
+    it: "Hai cambiato cosa conta",
+    pl: "Zmieniłeś to, co się liczy",
   };
 
-  it("renders both shapes in each locale's own words", () => {
-    for (const [locale, titles] of Object.entries(TITLES)) {
-      const upgrade = render(
-        { configVersion: 0, changedAt: null },
-        locale as Locale,
-      );
-      expect(upgrade, `${locale} upgrade note`).toContain(
-        // The apostrophe in the French title is escaped in the markup.
-        titles.upgrade.replace(/'/g, "&#x27;"),
-      );
-      expect(upgrade).not.toContain("What counts is now yours to choose");
-
+  it("renders the note in each locale's own words", () => {
+    for (const [locale, title] of Object.entries(TITLES)) {
       const changed = render(
         { configVersion: 2, changedAt: "2026-07-31T09:00:00.000Z" },
         locale as Locale,
       );
-      expect(changed, `${locale} changed note`).toContain(titles.changed);
+      expect(changed, `${locale} changed note`).toContain(title);
       expect(changed).not.toContain("You changed what counts");
     }
   });

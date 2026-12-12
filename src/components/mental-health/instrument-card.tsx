@@ -88,7 +88,6 @@ export function InstrumentCard({
       <MedicationCardHeader
         name={CODE[instrument]}
         dose=""
-        categoryLabel={t(`mentalHealth.topic.${key}`)}
         metricMeta={t("mentalHealth.card.questions", { count: def.itemCount })}
       />
       <CardContent className="flex h-full flex-col space-y-3.5">

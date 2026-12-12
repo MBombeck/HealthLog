@@ -35,15 +35,14 @@ describe("<MoodTagInfluence>", () => {
     expect(render(<MoodTagInfluence rows={[]} />)).toBe("");
   });
 
-  it("shows a flat tag verbatim with a signed delta and confidence chip", () => {
+  it("shows a flat tag verbatim with a signed delta and nothing else", () => {
     const html = render(<MoodTagInfluence rows={[flatRow()]} />);
     expect(html).toContain("exercise");
     expect(html).toContain("+2.0");
-    expect(html).toContain("High confidence");
-    // with/without detail uses the real averages + present-day count
-    expect(html).toContain("4.5");
-    expect(html).toContain("2.5");
-    expect(html).toContain("14");
+    // No confidence chip and no "average with / without" sentence.
+    expect(html).not.toContain("High confidence");
+    expect(html).not.toContain("4.5");
+    expect(html).toContain('data-confidence="high"');
     expect(html).toContain('data-slot="mood-tag-influence"');
     expect(html).toContain('data-direction="up"');
   });
@@ -59,7 +58,7 @@ describe("<MoodTagInfluence>", () => {
     expect(html).toContain("-1.4");
     expect(html).not.toContain("+-1.4");
     expect(html).toContain('data-direction="down"');
-    expect(html).toContain("Medium confidence");
+    expect(html).not.toContain("Medium confidence");
   });
 
   it("resolves a structured tag label key", () => {

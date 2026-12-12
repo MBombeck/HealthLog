@@ -129,7 +129,7 @@ describe("EnergyMacrosCard", () => {
     expect(state.chartLine).toEqual([120]);
   });
 
-  it("falls back to the reference with its authority when no target is set", () => {
+  it("falls back to the reference, without its authority, when no target is set", () => {
     state.rows = [row("protein", "g")];
     state.daily = {
       protein: series("protein", "g", {
@@ -143,7 +143,8 @@ describe("EnergyMacrosCard", () => {
       }),
     };
     const html = render(<EnergyMacrosCard />);
-    expect(html).toContain("Reference 56\u00a0g/day (IOM)");
+    expect(html).toContain("Reference 56\u00a0g/day");
+    expect(html).not.toContain("(IOM)");
     expect(state.chartLine).toEqual([56]);
   });
 });
@@ -166,7 +167,8 @@ describe("MicronutrientsCard grouping", () => {
     expect(html).not.toContain("Alcohol");
     expect(html).not.toContain("Caffeine");
     // Sodium's reference is EFSA's safe and adequate intake.
-    expect(html).toContain("ref 2,000\u00a0mg (EFSA)");
+    expect(html).toContain("ref 2,000\u00a0mg");
+    expect(html).not.toContain("(EFSA)");
     // Each group sits under its own section label.
     expect(html).toContain(">Minerals</h3>");
     expect(html).not.toContain(">Vitamins</h3>");

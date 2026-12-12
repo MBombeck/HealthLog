@@ -73,7 +73,7 @@ describe("<ShareLinkCreateForm> — shared create flow", () => {
 
   it("surfaces the frozen-set warning so the write-once contract is explicit", () => {
     const html = render();
-    expect(html).toContain("fixed once you create the link");
+    expect(html).toContain("be changed later.");
   });
 
   it("does not reveal a token before a create succeeds", () => {

@@ -106,7 +106,7 @@ export function BiomarkerAliases({
         </ul>
       ) : (
         <p className="text-muted-foreground text-xs">
-          {t("labs.aliases.empty", { name: marker.name })}
+          {t("labs.aliases.empty")}
         </p>
       )}
       {canEdit ? (

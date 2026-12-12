@@ -42,7 +42,7 @@ function render(data: object | null) {
 }
 
 describe("<ProviderHealthSection> — today's spend by cost owner", () => {
-  it("shows both figures, the account count, and which day they count", () => {
+  it("shows both figures in one short line", () => {
     const html = render({
       providers: [],
       spendToday: {
@@ -53,9 +53,8 @@ describe("<ProviderHealthSection> — today's spend by cost owner", () => {
     });
     expect(html).toContain("1,240,000");
     expect(html).toContain("151,200");
-    expect(html).toContain("accounts with spend: 3");
-    // Each account's own day, not one date for the whole instance.
-    expect(html).toContain("each account&#x27;s own calendar day");
+    expect(html).toContain("Today:");
+    expect(html).not.toContain("accounts with spend");
   });
 
   it("renders a zero day rather than hiding the readout", () => {

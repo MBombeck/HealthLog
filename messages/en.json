@@ -900,7 +900,6 @@
     "layoutPinColumn": "Always in the row",
     "layoutPinShort": "Fixed",
     "layoutNativeOnlyTitle": "Shown in the mobile app",
-    "layoutNativeOnlyHint": "The mobile app draws these widgets; this page does not. They are stored in the same layout, so this is where their visibility is set.",
     "dragHandle": "Drag to reorder",
     "dragHandleHint": "Drag the handle to reorder this widget. You can also use the Up and Down arrow buttons, or focus the handle and press Space and the arrow keys.",
     "emptyTitle": "Your dashboard is empty",
@@ -949,7 +948,6 @@
     "quickAddSymptom": "Log symptom",
     "scoreRowVisible": "Show the scores",
     "heroRingsTitle": "Score rings",
-    "asksAlwaysShown": "Overdue doses and questions about the server always show.",
     "recoveryKitBanner": {
       "title": "Save your recovery kit",
       "body": "Without copies of the keys this server uses, its data cannot be recovered after a reinstall. It takes a few minutes.",
@@ -1255,18 +1253,12 @@
   "metricCatalog": {
     "title": "What HealthLog can track",
     "description": "Every metric domain HealthLog supports, whether or not you have data for it yet, and what would supply it.",
-    "statusPresent": "Tracked",
-    "statusAbsent": "Not tracked yet",
     "statusModuleOff": "Off",
     "loadError": "Could not load your tracking status.",
     "connectCta": "Connect a source",
     "viewCta": "View",
-    "ecg": {
-      "source": "Single-lead ECG strips from a compatible watch (Withings ScanWatch today), synced automatically."
-    },
     "watchdog": {
-      "title": "Automatic screening",
-      "description": "HealthLog also watches quietly in the background: irregular-rhythm and breathing-disturbance notifications from a connected watch, baseline-drift health-status alerts, and notable shifts between your two most recent lab panels. It surfaces a card only when something stands out. With at least one of those sources connected, no card showing is a good sign, not a missing feature; with none connected yet, there's simply nothing being watched."
+      "title": "Automatic screening"
     }
   },
   "mood": {
@@ -1699,7 +1691,6 @@
     "dayStreak": "day streak",
     "dayStreakOne": "day streak",
     "cycleDueToday": "Due today",
-    "cycleNoClosedCycles": "No closed dose cycles yet",
     "intakeToastTaken": "{name}: taken, {time}",
     "intakeToastTakenFor": "{name}: taken, {time}, for the {slot} dose",
     "intakeToastExtra": "{name}: taken, {time}, as an extra dose",
@@ -1898,7 +1889,6 @@
       "steps": {
         "step1": {
           "title": "What's the medication called?",
-          "subline": "Exactly as it appears on the box.",
           "label": "Name",
           "placeholder": "e.g. Ramipril"
         },
@@ -2550,7 +2540,6 @@
         },
         "intake": {
           "title": "Intake",
-          "missedNone": "You have not missed a dose in {days, plural, one {# day} other {# days}}.",
           "missedSome": "You missed {count, plural, one {one dose} other {# doses}} in {days, plural, one {# day} other {# days}}.",
           "asNeededCount": "{count, plural, =0 {Not taken in {days} days.} one {Taken once in {days} days.} other {Taken # times in {days} days.}}"
         },
@@ -2564,7 +2553,6 @@
           "title": "Plan",
           "since": "since {date}",
           "range": "{start} to {end}",
-          "autoRecorded": "recorded automatically",
           "reminderOn": "on, {minutes, plural, one {# minute} other {# minutes}}",
           "addSchedule": "Add a schedule"
         }
@@ -2628,9 +2616,8 @@
       },
       "insights": {
         "title": "Medication effect",
-        "subtitle": "What lines up with the measurements your medications target.",
         "link": "Open the effect view",
-        "empty": "Not enough data yet to relate your medications to their target measurements."
+        "empty": "Not enough data yet."
       },
       "scaleAbsolute": "Absolute",
       "scalePercentSinceStart": "% since start",
@@ -2760,7 +2747,7 @@
     },
     "composition": {
       "title": "Composition",
-      "empty": "Add what one tablet or capsule contains to count every dose taken in your micronutrients.",
+      "empty": "No ingredients yet.",
       "perUnitNote": "Per tablet or capsule; every dose taken adds this to the day's micronutrients.",
       "add": "Add",
       "edit": "Edit",
@@ -2830,14 +2817,13 @@
       "outcomeLabel": "What happened",
       "timeLabel": "Time",
       "doseLabel": "Dose",
-      "doseHint": "Pre-filled with the planned dose. Change it only if you took a different amount.",
       "injectionSiteLabel": "Injection site",
       "countsFor": "Counts for the {time} dose.",
       "countsForLate": "Counts for the {time} dose, as late.",
       "countsForEarly": "Counts for the {time} dose, taken early.",
       "countNearLabel": "Count it for the {time} dose",
       "skips": "Skips the {time} dose.",
-      "extraDose": "Logged as an extra dose, not part of the plan. It stays in your history and does not count toward adherence.",
+      "extraDose": "Does not count toward adherence.",
       "scheduleLoading": "Checking which doses that day has…",
       "scheduleUnavailable": "Could not read that day's schedule, so this is recorded as an extra dose.",
       "noMedications": "Add a medication first, then you can log intakes against it.",
@@ -2879,7 +2865,7 @@
       "changeRegistry": "Change registry",
       "noRegistry": "No medicine registry is chosen, so there is no leaflet search.",
       "chooseRegistry": "Choose a registry",
-      "disclaimer": "The leaflet comes from the national medicine registry. Check that it matches your medication’s name, strength and form.",
+      "disclaimer": "Check name and strength.",
       "add": "Save a leaflet link",
       "edit": "Edit link",
       "remove": "Remove link",
@@ -3073,7 +3059,7 @@
       "dismissError": "Could not dismiss this pattern.",
       "restoreError": "Could not restore this pattern.",
       "loadError": "Patterns could not be loaded.",
-      "empty": "No current pattern cleared the evidence threshold.",
+      "empty": "No pattern yet.",
       "seasonalNote": "Since version 1.42, HealthLog removes season and long-term trend before it compares values. You see fewer relationships, but the ones that remain hold up better. Many of the earlier patterns were just the calendar.",
       "seasonalNoteDismiss": "Dismiss note"
     },
@@ -3234,7 +3220,6 @@
     "dailyBriefing": {
       "title": "Daily briefing",
       "keyFindingsTitle": "Key findings",
-      "signalsTitle": "Signals of the day",
       "emptyTitle": "No briefing yet",
       "emptyAction": "Generate briefing",
       "loadingLabel": "Synthesizing today's briefing",
@@ -3270,7 +3255,6 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkBody": "VO₂ max is the headline measure of aerobic fitness. The full chart and assessment live on its own page.",
       "cardioLinkCta": "Open VO₂ max"
     },
     "trendAnnotation": {
@@ -3789,8 +3773,7 @@
       "description": "Heart-rate variability over time: your nervous-system recovery signal, captured during sleep by Apple Watch and other compatible wearables.",
       "chartTitle": "Heart-rate variability",
       "emptyState": {
-        "title": "No HRV samples yet",
-        "description": "HRV samples land here once Apple Watch (or a compatible Withings device) starts syncing nightly readings."
+        "title": "No HRV samples yet"
       }
     },
     "restingHr": {
@@ -3798,8 +3781,7 @@
       "description": "The daily floor your heart settles at, distinct from the spot pulse samples on the pulse page. Apple Health surfaces one value per day.",
       "chartTitle": "Resting heart rate",
       "emptyState": {
-        "title": "No resting heart rate yet",
-        "description": "Resting heart rate arrives once Apple Watch or a compatible Withings device has worn through one quiet day."
+        "title": "No resting heart rate yet"
       }
     },
     "oxygenSaturation": {
@@ -3807,8 +3789,7 @@
       "description": "Blood oxygen (SpO₂): clinical normal is 95–100%, with target zones shaded on the chart.",
       "chartTitle": "Oxygen saturation",
       "emptyState": {
-        "title": "No SpO₂ samples yet",
-        "description": "SpO₂ samples land here once a compatible wearable (Apple Watch, Withings ScanWatch) captures a reading."
+        "title": "No SpO₂ samples yet"
       }
     },
     "bodyTemperature": {
@@ -3817,7 +3798,6 @@
       "chartTitle": "Body temperature",
       "emptyState": {
         "title": "No body temperature yet",
-        "description": "Log a body-temperature reading or let your wearable sync one, and the trend will appear here.",
         "cta": "Log body temperature"
       }
     },
@@ -3826,8 +3806,7 @@
       "description": "Daily step count, one row per day, sourced from Apple Health or a connected activity device.",
       "chartTitle": "Steps per day",
       "emptyState": {
-        "title": "No step data yet",
-        "description": "Daily step totals appear here once Apple Health or an activity device syncs a day's worth of movement."
+        "title": "No step data yet"
       }
     },
     "activeEnergy": {
@@ -3835,8 +3814,7 @@
       "description": "Daily active-energy total in kilocalories, one row per day, sourced from Apple Health or Withings activity.",
       "chartTitle": "Active energy",
       "emptyState": {
-        "title": "No active-energy data yet",
-        "description": "Active-energy totals land here once Apple Health or a Withings activity device syncs a day's worth of movement."
+        "title": "No active-energy data yet"
       }
     },
     "subPage": {
@@ -3851,56 +3829,56 @@
         "adjustLink": "Adjust target range"
       },
       "explainer": {
-        "bloodPressureBody": "Blood pressure is the force your blood exerts on the artery walls, written as systolic over diastolic (the peak during a heartbeat over the resting value between beats). Consistently high readings strain the heart and blood vessels over time.",
-        "pulseBody": "Your pulse is how many times your heart beats per minute. A spot reading reflects what you were doing in the moment. At rest it is typically 60–100 beats per minute, and it rises naturally with movement, stress, or caffeine.",
-        "weightBody": "Body weight is one of the simplest signals of long-term energy balance and overall health. The trend over weeks matters far more than any single reading, which fluctuates with hydration, food, and time of day.",
-        "bmiBody": "BMI is your weight divided by your height squared, giving a single number that places you in a broad weight category. It is a population-level screen and does not distinguish muscle from fat.",
-        "sleepBody": "Sleep duration is how long you actually slept across the night, split into light, deep, and REM stages. Most adults need roughly seven to nine hours; both consistent quantity and quality support recovery, mood, and metabolism.",
-        "moodBody": "Mood tracking records how you feel over time on a simple scale.",
-        "medicationsBody": "Adherence is how reliably you take your medication as prescribed, shown here as the share of expected doses you actually logged. Steady intake is often what makes a treatment work as intended.",
-        "restingHrBody": "Resting heart rate is your heart rate when you are completely at rest, usually measured overnight, distinct from your pulse during activity. A lower resting rate generally points to better cardiovascular fitness, and a rising trend can be an early sign of stress or illness. As general guidance, a normal adult resting rate is 60–100 beats per minute (AHA 2024); a trained heart can sit benignly at 40–60.",
-        "hrvBody": "HRV is the tiny variation in time between consecutive heartbeats. Higher variability usually reflects a well-recovered, adaptable nervous system, while a sustained drop can signal fatigue, stress, or insufficient recovery.",
-        "oxygenSaturationBody": "SpO₂ is the percentage of your red blood cells carrying oxygen. Readings of 95–100% are normal at rest; values that stay below 90% warrant attention, though brief nightly dips are common.",
-        "bodyTemperatureBody": "Body temperature reflects your core thermal state. As general guidance, the population mean is about 36.6 °C (not 37.0 °C), with a normal oral range of roughly 35.7–37.4 °C and a fever from 38.0 °C (J Gen Intern Med 2019). It swings about 0.5 °C across the day, and sites differ by up to ~1 °C, so tag where you measured. Overnight wrist readings track relative change, not a clinical fever value.",
-        "activeEnergyBody": "Active energy is the calories you burn through movement, on top of the baseline your body uses at rest. It is a direct measure of how physically active your day was.",
-        "workoutsBody": "Workouts are the structured exercise sessions your devices record, with type, duration, and energy. Tracking them shows how regular training accumulates over weeks and how it relates to your other health signals.",
-        "respiratoryRateBody": "Respiratory rate is the number of breaths you take per minute. As general guidance, at rest most adults breathe 12–20 times a minute (American Lung Association); it is meaningful only truly at rest or asleep. A sustained rise of about +3 above your own nightly baseline can be an early illness signal; clinical escalation cutoffs are hospital tools, not self-alarms.",
-        "bodyWaterBody": "Total body water is the share of your body weight made up of fluid, inside and around your cells. It shifts with hydration, food, and activity, so the trend over weeks tells you more than any single reading.",
-        "extracellularWaterBody": "Extracellular water is the part of your body water outside the cells, in the blood plasma and the fluid between the cells. With intracellular water it makes up your total body water. Its share rises when the body holds on to fluid, so the trend over weeks tells you more than any single reading.",
-        "intracellularWaterBody": "Intracellular water is the part of your body water held inside the cells. It follows your lean tissue, muscle above all, and with extracellular water it makes up your total body water. The trend over weeks tells you more than any single reading.",
-        "nerveResponseScoreBody": "The nerve response score comes from the foot electrodes of the Withings Body Scan. It reads how the small nerves in your feet respond to a mild electrical signal. The trend over time says more than any single reading.",
-        "boneMassBody": "Bone mass is the estimated weight of the mineral in your skeleton. Scale-based estimates are approximate, but a steady or rising trend supports long-term bone strength.",
-        "fatFreeMassBody": "Fat-free mass is everything in your body that is not fat: muscle, bone, organs, and water. Holding or building it while losing weight usually signals healthier body composition.",
-        "fatMassBody": "Fat mass is the total weight of fat in your body. Some fat is essential for hormones and energy storage, but too much, especially around the abdomen, raises long-term health risk (WHO 2024).",
-        "bodyFatBody": "Body fat percentage is the share of your weight that is fat. Healthy ranges depend on sex and age, and home scales estimate it from bioimpedance, so the trend over several weeks says more than a single reading.",
-        "muscleMassBody": "Muscle mass is the estimated weight of the muscle in your body. More muscle supports strength, metabolism, and mobility, and it tends to need active effort to preserve as you age.",
-        "visceralFatBody": "Visceral fat is the fat stored deep in the abdomen around your organs. Unlike fat under the skin, a high level is closely linked to heart disease and type 2 diabetes, so lower is generally better.",
-        "leanBodyMassBody": "Lean body mass is your total weight minus body fat: muscle, bone, organs, and water combined. Tracking it alongside weight shows whether changes come from muscle or from fat.",
-        "flightsClimbedBody": "Flights climbed counts the floors you go up each day, with one flight roughly ten feet of elevation. It is a simple marker of incidental activity and lower-body effort.",
-        "walkingDistanceBody": "Walking and running distance is the ground you cover on foot each day. It complements step count by reflecting how far you moved, not just how often you stepped.",
-        "walkingSteadinessBody": "Walking steadiness estimates how stable and balanced your gait is, classed from OK to low. A lower level points to a higher chance of a fall and is worth discussing with a clinician.",
-        "walkingHeartRateBody": "Walking heart rate is your average pulse during a steady walk. A lower walking rate over time often reflects improving cardiovascular fitness for the same effort.",
-        "walkingAsymmetryBody": "Walking asymmetry is the share of time your steps are uneven between the left and right leg. A higher percentage can point to pain, injury, or a gait problem worth looking into.",
-        "doubleSupportTimeBody": "Double support time is the share of each walking cycle when both feet touch the ground at once. A higher percentage usually means a more cautious, less stable gait.",
-        "stepLengthBody": "Step length is the average distance from one footfall to the next. A shorter step over time can reflect fatigue, caution, or a change in mobility.",
-        "walkingSpeedBody": "Walking speed is how fast you move on a level walk. It is a well-studied marker of overall health and mobility, and a steady or rising pace is a good sign.",
-        "pulseWaveVelocityBody": "Pulse wave velocity measures how fast the pressure wave from each heartbeat travels along your arteries. A faster wave indicates stiffer arteries, which is linked to higher cardiovascular risk. As general guidance, European clinical reference flags carotid-femoral velocity above 10 m/s (ESC/ESH 2018), but a consumer estimate is a proxy, not interchangeable with that clinical measurement.",
-        "vascularAgeBody": "Vascular age estimates how old your arteries behave compared with your actual age, based on arterial stiffness. A vascular age below your real age suggests healthier blood vessels.",
-        "environmentalAudioBody": "Environmental sound levels track the loudness of the world around you in decibels. Prolonged exposure above about 70 dB can damage hearing over time, so lower daily averages are safer.",
-        "headphoneAudioBody": "Headphone audio levels track how loudly you listen through earbuds or headphones, in decibels. Keeping the volume down and taking breaks protects your hearing over the long run.",
-        "audioEventsBody": "Loud sound events flag moments when noise around you reached a level that can harm hearing with enough exposure. Frequent events are a cue to seek quieter surroundings or hearing protection.",
-        "daylightBody": "Time in daylight is how long you spend in outdoor light each day. Regular daylight supports a healthy sleep-wake rhythm and mood (CDC 2024), and time outdoors is linked to eye health.",
+        "bloodPressureBody": "Blood pressure is the force of your blood on the artery walls, systolic over diastolic.",
+        "pulseBody": "Your pulse is how many times your heart beats per minute.",
+        "weightBody": "Body weight, a simple signal of your long-term energy balance.",
+        "bmiBody": "BMI is your weight divided by your height squared, a broad weight category.",
+        "sleepBody": "Sleep duration is the time you actually slept, split into light, deep and REM.",
+        "moodBody": "Mood tracking records how you feel on a simple scale.",
+        "medicationsBody": "Adherence is the share of planned doses you logged as taken.",
+        "restingHrBody": "Resting heart rate is your heart rate at complete rest, usually measured overnight.",
+        "hrvBody": "HRV is the small variation in time between consecutive heartbeats.",
+        "oxygenSaturationBody": "SpO₂ is the percentage of your red blood cells carrying oxygen.",
+        "bodyTemperatureBody": "Body temperature reflects your core heat, usually around 36.6 °C.",
+        "activeEnergyBody": "Active energy is the calories you burn through movement, on top of your resting use.",
+        "workoutsBody": "Workouts are the exercise sessions your devices record, with type, duration and energy.",
+        "respiratoryRateBody": "Respiratory rate is the number of breaths you take per minute.",
+        "bodyWaterBody": "Total body water is the share of your body weight made up of fluid.",
+        "extracellularWaterBody": "Extracellular water is the part of your body water outside the cells.",
+        "intracellularWaterBody": "Intracellular water is the part of your body water held inside the cells.",
+        "nerveResponseScoreBody": "How the small nerves in your feet respond to a mild electrical signal.",
+        "boneMassBody": "Bone mass is the estimated weight of the mineral in your skeleton.",
+        "fatFreeMassBody": "Fat-free mass is everything in your body that is not fat.",
+        "fatMassBody": "Fat mass is the total weight of fat in your body.",
+        "bodyFatBody": "Body fat percentage is the share of your weight that is fat.",
+        "muscleMassBody": "Muscle mass is the estimated weight of the muscle in your body.",
+        "visceralFatBody": "Visceral fat is the fat stored deep in the abdomen, around your organs.",
+        "leanBodyMassBody": "Lean body mass is your total weight minus body fat.",
+        "flightsClimbedBody": "Flights climbed counts the floors you go up each day.",
+        "walkingDistanceBody": "The distance you cover on foot each day.",
+        "walkingSteadinessBody": "An estimate of how stable and balanced your gait is.",
+        "walkingHeartRateBody": "Walking heart rate is your average pulse during a steady walk.",
+        "walkingAsymmetryBody": "The share of time your steps are uneven between left and right leg.",
+        "doubleSupportTimeBody": "The share of each walking cycle when both feet touch the ground.",
+        "stepLengthBody": "Step length is the average distance from one footfall to the next.",
+        "walkingSpeedBody": "Walking speed is how fast you move on a level walk.",
+        "pulseWaveVelocityBody": "How fast the pressure wave of each heartbeat travels along your arteries.",
+        "vascularAgeBody": "An estimate of how old your arteries behave, based on their stiffness.",
+        "environmentalAudioBody": "Environmental sound levels track how loud your surroundings are, in decibels.",
+        "headphoneAudioBody": "Headphone audio levels track how loudly you listen through headphones, in decibels.",
+        "audioEventsBody": "Loud sound events mark moments when noise around you reached a level that can harm hearing.",
+        "daylightBody": "Time in daylight is how long you spend in outdoor light each day.",
         "bloodGlucoseBody": "Blood glucose is the amount of sugar in your blood, the body's main energy source. It rises after eating and settles between meals. As general guidance for adults without diabetes, a fasting reading under {prediabetesFrom} {unit} is normal, {prediabetesFrom}–{prediabetesTo} is prediabetes, and {diabetesFrom} or above falls in the diabetes range (ADA 2024). A single high reading does not diagnose; a clinician confirms with a repeat test, and people managing diabetes use different, clinician-set targets.",
-        "skinTemperatureBody": "Skin temperature here is the small nightly change in your wrist temperature from your own baseline, not an absolute fever reading. Shifts can track sleep, environment, illness, or menstrual-cycle phase.",
-        "cardioFitnessBody": "VO₂ max is how much oxygen your body can use at peak effort, the best lab index of aerobic fitness, which wearables estimate indirectly. A higher or rising trend is a strong sign of cardiovascular health.",
-        "cardioRecoveryBody": "Cardio recovery is how many beats per minute your heart rate falls in the first minute after you stop hard exercise. A bigger drop means your heart settles down faster, which is a sign of good fitness.",
-        "wristTemperatureBody": "Wrist temperature is measured while you sleep and reported as the difference from your personal baseline, not an absolute value. A steady reading is normal, while a sustained rise can hint at illness, intense training, or a menstrual-cycle change.",
-        "fallsBody": "This counts the hard falls your wearable detects. Zero is the goal; a rising count is a mobility-risk signal worth raising with a clinician, especially for older adults (CDC STEADI 2024).",
-        "sixMinuteWalkBody": "This is an estimate of how far you could walk in six minutes, a long-standing clinical test of mobility and cardiopulmonary endurance. The wearable figure is a proxy, not the supervised clinical test; a steady or rising trend is the useful read.",
-        "stairAscentSpeedBody": "This is how fast you climb a flight of stairs. It is a sensitive marker of leg strength and mobility. A steady or rising pace is a good sign, and a falling one is worth watching.",
-        "stairDescentSpeedBody": "This is how fast you go down a flight of stairs. Together with ascent speed it tracks leg control and balance. A steady pace is a good sign, and a falling one is worth watching.",
-        "breathingDisturbancesBody": "A wearable can estimate how often your breathing was interrupted during sleep. A lower index is better; a level flagged as elevated, especially across many nights, is worth raising with a clinician. It is a screening proxy, not a sleep-apnea diagnosis.",
-        "stepsBody": "Step count is the total number of steps you take each day, the simplest measure of everyday movement. A steady habit matters more than any single big day, and the round 10,000 target is a marketing slogan, not research.",
+        "skinTemperatureBody": "The nightly change in your wrist temperature from your own baseline.",
+        "cardioFitnessBody": "VO₂ max is how much oxygen your body can use at peak effort.",
+        "cardioRecoveryBody": "How many beats per minute your pulse drops in the first minute after hard exercise.",
+        "wristTemperatureBody": "Wrist temperature during sleep, shown as the difference from your personal baseline.",
+        "fallsBody": "The hard falls your wearable detected.",
+        "sixMinuteWalkBody": "An estimate of how far you could walk in six minutes.",
+        "stairAscentSpeedBody": "How fast you climb a flight of stairs.",
+        "stairDescentSpeedBody": "How fast you go down a flight of stairs.",
+        "breathingDisturbancesBody": "An estimate of how often your breathing was interrupted during sleep.",
+        "stepsBody": "Step count is the total number of steps you take each day.",
         "readinessBody": "Readiness is a single daily read on how prepared your body is to take on the day, blending resting heart rate, heart-rate variability, and sleep. It is a device proxy benchmarked against your own baseline, not a clinical measure. A higher score means recovered, a lower one is a gentle cue to ease off.",
         "sleepScoreBody": "Your sleep score distils a whole night into one number: duration, efficiency, regularity, and the balance of light, deep, and REM. Watch the pattern across weeks rather than chasing a perfect score on any single night.",
         "recoveryBody": "Recovery reflects how well your body has bounced back, drawing on overnight signals like heart-rate variability and resting heart rate. It is a device-derived proxy read against your own baseline, not a clinical measure, and is not comparable across devices. A strong score is a green light to push; a softer one suggests your system is still rebuilding.",
@@ -3928,11 +3906,6 @@
       "showAllValues": "Show all readings",
       "valuesPageTitle": "{metric}: all readings",
       "valuesPageDescription": "Every reading behind this metric. Edit or remove an entry directly.",
-      "diversity": {
-        "trigger": "Measurement tip",
-        "weekday": "Most of your {metric} readings land on one weekday. Logging on other days gives a fuller picture.",
-        "timeOfDay": "Most of your {metric} readings land at a similar time of day. Varying the time gives a fuller picture."
-      },
       "valuesBack": "Back to insights",
       "valuesBackToMetric": "Back to {metric}",
       "scoresBack": "Back to insights",
@@ -4016,7 +3989,7 @@
       "average": {
         "title": "Average per night",
         "value": "{hours}h {minutes}m",
-        "caption": "Mean sleep across the last {nights, plural, one {# night} other {# nights}}",
+        "caption": "Ø {nights, plural, one {# night} other {# nights}}",
         "learning": "Still learning your sleep: {counted, plural, one {# night} other {# nights}} so far, {remaining} more for a reliable average."
       },
       "chronotype": {
@@ -4035,16 +4008,13 @@
           "late": "Evening type",
           "extreme_late": "Strong evening type"
         },
-        "midpointHeadline": "Your natural sleep midpoint is around {clock}."
+        "midpointHeadline": "Sleep midpoint ~{clock}"
       },
       "rhythm": {
         "loadError": "Your sleep rhythm couldn't load just now. It'll reappear once the connection settles."
       }
     },
     "medicationCompliance": "Medication adherence",
-    "dayStreak": "{count, plural, one {# day streak} other {# day streak}}",
-    "dayStreakOne": "{count} day streak",
-    "compliance7d": "Adherence (7 days)",
     "compliance30d": "Adherence (30 days)",
     "taken": "taken",
     "skipped": "skipped",
@@ -4065,37 +4035,30 @@
     "emptyState": {
       "bloodPressure": {
         "title": "No blood pressure entries yet",
-        "description": "Log a blood pressure reading and the trend chart, in-range share, and ESH classification will appear here.",
         "cta": "Log blood pressure"
       },
       "weight": {
         "title": "No weight entries yet",
-        "description": "Log a weight and the trend, moving average, and target band will appear automatically.",
         "cta": "Log weight"
       },
       "pulse": {
         "title": "No pulse entries yet",
-        "description": "Log a pulse reading and resting pulse, HRV and VO₂ max will appear in this view.",
         "cta": "Log pulse"
       },
       "bmi": {
         "title": "BMI not yet computed",
-        "description": "Once height and at least one weight entry are present, the BMI trend with WHO zones will appear here.",
         "cta": "Log weight"
       },
       "mood": {
         "title": "No mood entries yet",
-        "description": "Log a mood entry and the trend, stability band and correlations will appear.",
         "cta": "Log mood"
       },
       "medication": {
         "title": "No medications set up yet",
-        "description": "Set up a medication and adherence, drug level and titration timeline will appear here.",
         "cta": "Add medication"
       },
       "sleep": {
         "title": "No sleep entries yet",
-        "description": "Once sleep data lands (manual or via Withings / Apple Health), the per-night stage breakdown will appear here.",
         "cta": "Connect a source"
       }
     },
@@ -4139,7 +4102,7 @@
         "hrRangeValue": "{low} to {high} bpm",
         "hrRangeLabel": "Range",
         "hrNoProfile": "No reading-by-reading heart-rate data covers this session.",
-        "sportAverageLabel": "Your recent average",
+        "sportAverageLabel": "Ø",
         "zonesTitle": "Effort zones",
         "zonesCaptionDevice": "Time in zone as reported by your device.",
         "exportGpx": "Export GPX",
@@ -4254,8 +4217,7 @@
       "chartTitle": "Blood glucose",
       "medianLabel": "Median glucose",
       "emptyState": {
-        "title": "No glucose data yet",
-        "description": "Blood-glucose readings appear here once you log one or a connected device syncs."
+        "title": "No glucose data yet"
       },
       "clinical": {
         "title": "Glucose overview",
@@ -4271,7 +4233,7 @@
         "daysCountOne": "1 day",
         "tir": {
           "title": "Time in range",
-          "caption": "Share of readings in each band ({low}–{high} {unit} is the target).",
+          "caption": "Target {low}–{high} {unit}",
           "veryLow": "Very low",
           "low": "Low",
           "inRange": "In range",
@@ -4329,11 +4291,10 @@
     "navBloodKetones": "Ketones",
     "bloodKetones": {
       "title": "Blood ketones",
-      "description": "Your beta-hydroxybutyrate readings over time, in {unit}.",
+      "description": "Your beta-hydroxybutyrate readings, in {unit}.",
       "chartTitle": "Blood ketones",
       "emptyState": {
         "title": "No ketone readings yet",
-        "description": "Ketone readings appear here once you log one, on its own or with the glucose from the same fingerstick.",
         "cta": "Log ketones"
       },
       "gki": {
@@ -4348,8 +4309,7 @@
       "description": "Your total body water over time, in kilograms.",
       "chartTitle": "Total body water",
       "emptyState": {
-        "title": "No body-water data yet",
-        "description": "Body-water readings appear here once a connected body-composition scale syncs."
+        "title": "No body-water data yet"
       }
     },
     "extracellularWater": {
@@ -4385,8 +4345,7 @@
       "description": "Your bone mass over time, in kilograms.",
       "chartTitle": "Bone mass",
       "emptyState": {
-        "title": "No bone-mass data yet",
-        "description": "Bone-mass readings appear here once a connected body-composition scale syncs."
+        "title": "No bone-mass data yet"
       }
     },
     "navBoneMass": "Bone mass",
@@ -4395,8 +4354,7 @@
       "description": "Flights of stairs you climbed each day.",
       "chartTitle": "Flights climbed per day",
       "emptyState": {
-        "title": "No flights data yet",
-        "description": "Flights-climbed totals appear here once Apple Health syncs a day's movement."
+        "title": "No flights data yet"
       }
     },
     "navFlightsClimbed": "Flights",
@@ -4405,8 +4363,7 @@
       "description": "Walking and running distance you covered each day, in kilometers.",
       "chartTitle": "Distance per day",
       "emptyState": {
-        "title": "No distance data yet",
-        "description": "Daily distance appears here once Apple Health syncs a day's movement."
+        "title": "No distance data yet"
       }
     },
     "navWalkingRunningDistance": "Distance",
@@ -4415,8 +4372,7 @@
       "description": "Your fat-free mass over time, in kilograms.",
       "chartTitle": "Fat-free mass",
       "emptyState": {
-        "title": "No fat-free-mass data yet",
-        "description": "Fat-free-mass readings appear here once a connected body-composition scale syncs."
+        "title": "No fat-free-mass data yet"
       }
     },
     "navFatFreeMass": "Fat-free mass",
@@ -4425,8 +4381,7 @@
       "description": "Your fat mass over time, in kilograms.",
       "chartTitle": "Fat mass",
       "emptyState": {
-        "title": "No fat-mass data yet",
-        "description": "Fat-mass readings appear here once a connected body-composition scale syncs."
+        "title": "No fat-mass data yet"
       }
     },
     "bodyFat": {
@@ -4435,7 +4390,6 @@
       "chartTitle": "Body fat",
       "emptyState": {
         "title": "No body-fat data yet",
-        "description": "Body-fat readings appear here once a body-composition scale syncs, or when you log one by hand.",
         "cta": "Log body fat"
       }
     },
@@ -4446,8 +4400,7 @@
       "description": "Your muscle mass over time, in kilograms.",
       "chartTitle": "Muscle mass",
       "emptyState": {
-        "title": "No muscle-mass data yet",
-        "description": "Muscle-mass readings appear here once a connected body-composition scale syncs."
+        "title": "No muscle-mass data yet"
       }
     },
     "navMuscleMass": "Muscle mass",
@@ -4456,8 +4409,7 @@
       "description": "Your wrist skin temperature over time, in degrees Celsius.",
       "chartTitle": "Skin temperature",
       "emptyState": {
-        "title": "No skin-temperature data yet",
-        "description": "Skin-temperature readings appear here once a wearable syncs overnight wrist temperature."
+        "title": "No skin-temperature data yet"
       }
     },
     "navSkinTemperature": "Skin temp",
@@ -4466,8 +4418,7 @@
       "description": "Your arterial pulse-wave velocity over time, in m/s. Higher values suggest stiffer arteries.",
       "chartTitle": "Pulse wave velocity",
       "emptyState": {
-        "title": "No pulse-wave-velocity data yet",
-        "description": "Pulse-wave-velocity readings appear here once a compatible Withings device syncs."
+        "title": "No pulse-wave-velocity data yet"
       }
     },
     "navPulseWaveVelocity": "Pulse wave velocity",
@@ -4476,8 +4427,7 @@
       "description": "Your estimated vascular age over time, in years.",
       "chartTitle": "Vascular age",
       "emptyState": {
-        "title": "No vascular-age data yet",
-        "description": "Vascular-age estimates appear here once a compatible Withings device syncs."
+        "title": "No vascular-age data yet"
       }
     },
     "navVascularAge": "Vascular age",
@@ -4486,8 +4436,7 @@
       "description": "Your visceral-fat rating over time.",
       "chartTitle": "Visceral fat",
       "emptyState": {
-        "title": "No visceral-fat data yet",
-        "description": "Visceral-fat ratings appear here once a compatible body-composition scale syncs."
+        "title": "No visceral-fat data yet"
       }
     },
     "navVisceralFat": "Visceral fat",
@@ -4496,8 +4445,7 @@
       "description": "Your daily average environmental sound exposure, in dBA.",
       "chartTitle": "Environmental sound exposure",
       "emptyState": {
-        "title": "No environmental-audio data yet",
-        "description": "Environmental sound-level readings appear here once Apple Health syncs."
+        "title": "No environmental-audio data yet"
       }
     },
     "navAudioExposureEnv": "Environmental audio",
@@ -4506,8 +4454,7 @@
       "description": "Your daily average headphone audio exposure, in dBA.",
       "chartTitle": "Headphone audio exposure",
       "emptyState": {
-        "title": "No headphone-audio data yet",
-        "description": "Headphone audio-level readings appear here once Apple Health syncs."
+        "title": "No headphone-audio data yet"
       }
     },
     "navAudioExposureHeadphone": "Headphone audio",
@@ -4516,8 +4463,7 @@
       "description": "Minutes spent in daylight each day.",
       "chartTitle": "Time in daylight per day",
       "emptyState": {
-        "title": "No daylight data yet",
-        "description": "Daylight totals appear here once Apple Health syncs a day's exposure."
+        "title": "No daylight data yet"
       }
     },
     "navTimeInDaylight": "Daylight",
@@ -4526,8 +4472,7 @@
       "description": "Your walking steadiness over time, as a percentage.",
       "chartTitle": "Walking steadiness",
       "emptyState": {
-        "title": "No walking-steadiness data yet",
-        "description": "Walking-steadiness readings appear here once Apple Health syncs."
+        "title": "No walking-steadiness data yet"
       }
     },
     "navWalkingSteadiness": "Walking steadiness",
@@ -4536,8 +4481,7 @@
       "description": "Days with a loud-environment exposure event.",
       "chartTitle": "Loud-environment events per day",
       "emptyState": {
-        "title": "No loud-event data yet",
-        "description": "Loud-environment events appear here once Apple Health syncs."
+        "title": "No loud-event data yet"
       }
     },
     "navAudioExposureEvent": "Loud events",
@@ -4546,8 +4490,7 @@
       "description": "Your respiratory rate over time, in breaths per minute.",
       "chartTitle": "Respiratory rate",
       "emptyState": {
-        "title": "No respiratory-rate data yet",
-        "description": "Respiratory-rate readings appear here once Apple Health syncs sleep or workout breathing."
+        "title": "No respiratory-rate data yet"
       }
     },
     "navRespiratoryRate": "Respiratory rate",
@@ -4556,8 +4499,7 @@
       "description": "Your lean body mass over time, in kilograms.",
       "chartTitle": "Lean body mass",
       "emptyState": {
-        "title": "No lean-body-mass data yet",
-        "description": "Lean-body-mass readings appear here once a connected body-composition scale syncs."
+        "title": "No lean-body-mass data yet"
       }
     },
     "navLeanBodyMass": "Lean body mass",
@@ -4566,8 +4508,7 @@
       "description": "Your average heart rate while walking, in bpm.",
       "chartTitle": "Walking heart rate average",
       "emptyState": {
-        "title": "No walking-heart-rate data yet",
-        "description": "Walking-heart-rate readings appear here once Apple Health syncs."
+        "title": "No walking-heart-rate data yet"
       }
     },
     "navWalkingHeartRateAverage": "Walking heart rate",
@@ -4576,8 +4517,7 @@
       "description": "Your walking asymmetry over time, as a percentage.",
       "chartTitle": "Walking asymmetry",
       "emptyState": {
-        "title": "No walking-asymmetry data yet",
-        "description": "Walking-asymmetry readings appear here once Apple Health syncs."
+        "title": "No walking-asymmetry data yet"
       }
     },
     "navWalkingAsymmetry": "Walking asymmetry",
@@ -4586,8 +4526,7 @@
       "description": "The percentage of each stride spent with both feet on the ground.",
       "chartTitle": "Double support time",
       "emptyState": {
-        "title": "No double-support data yet",
-        "description": "Double-support readings appear here once Apple Health syncs."
+        "title": "No double-support data yet"
       }
     },
     "navWalkingDoubleSupport": "Double support",
@@ -4596,8 +4535,7 @@
       "description": "Your average walking step length over time, in meters.",
       "chartTitle": "Step length",
       "emptyState": {
-        "title": "No step-length data yet",
-        "description": "Step-length readings appear here once Apple Health syncs."
+        "title": "No step-length data yet"
       }
     },
     "navWalkingStepLength": "Step length",
@@ -4606,8 +4544,7 @@
       "description": "Your average walking speed over time, in km/h.",
       "chartTitle": "Walking speed",
       "emptyState": {
-        "title": "No walking-speed data yet",
-        "description": "Walking-speed readings appear here once Apple Health syncs."
+        "title": "No walking-speed data yet"
       }
     },
     "navWalkingSpeed": "Walking speed",
@@ -4627,7 +4564,6 @@
       "tagsTitle": "Tags and triggers",
       "tagAvgMood": "Average mood when tagged",
       "correlationsTitle": "Mood and other metrics",
-      "correlationsDescription": "How your mood moves with sleep, activity, and pulse on the same day.",
       "correlation": {
         "sleepTitle": "Mood vs. sleep",
         "stepsTitle": "Mood vs. activity",
@@ -4635,24 +4571,18 @@
         "sleepAxis": "Sleep (min)",
         "stepsAxis": "Steps",
         "pulseAxis": "Pulse (bpm)",
-        "strengthStrong": "Strong",
-        "strengthModerate": "Moderate",
-        "strengthWeak": "Weak",
-        "strengthNone": "None",
         "source": "{n, plural, one {# paired day} other {# paired days}}, r = {r}",
         "sourceLabel": "How this was computed",
         "emptyTitle": "Not enough paired data yet",
         "emptyDescription": "Log mood and this metric on the same days to see a correlation.",
         "pendingDescription": "{n} of {needed, plural, one {# paired day} other {# paired days}} so far. A correlation appears once there are enough days to tell a pattern from chance.",
         "noLinkTitle": "No clear link",
-        "noLinkDescription": "{n, plural, one {# paired day} other {# paired days}}, and nothing stands out beyond what chance would produce.",
         "weightTitle": "Mood vs. weight",
         "bloodPressureTitle": "Mood vs. blood pressure",
         "weightAxis": "Weight",
         "bloodPressureAxis": "Systolic (mmHg)"
       },
       "structuredTagsTitle": "Tag breakdown",
-      "inTargetCaption": "of recent days in your good-mood range",
       "narrative": {
         "title": "What stands out",
         "weekdayDip": "Your mood dips most on {weekday}, {delta} below your week.",
@@ -4684,15 +4614,10 @@
         "title": "Stability"
       },
       "influence": {
-        "title": "Influence on mood",
-        "detail": "Averages {withAvg} on the {withDays, plural, one {# day} other {# days}} you tagged this vs {withoutAvg} without it.",
-        "confidenceLow": "Low confidence",
-        "confidenceMedium": "Medium confidence",
-        "confidenceHigh": "High confidence"
+        "title": "Influence on mood"
       },
       "betterDays": {
-        "title": "What goes with your better days",
-        "description": "Tags and metrics that line up with your higher- and lower-mood days, ranked by how strongly they move together."
+        "title": "What goes with your better days"
       },
       "crosstab": {
         "title": "Tags and your health metrics",
@@ -4773,9 +4698,8 @@
       },
       "patterns": {
         "title": "Patterns in your mood",
-        "basedOn": "Based on {subject} and {comparison} days.",
         "previousDayHigher": "After a below-usual day, the next day tends to be better ({subject} against {comparison} after an above-usual day).",
-        "previousDayLower": "A below-usual day tends to carry over into the next one ({subject} against {comparison} after an above-usual day).",
+        "previousDayLower": "After a low day: {subject} vs {comparison}",
         "weekendHigher": "Your mood tends to be higher at the weekend ({subject} against {comparison} on weekdays).",
         "weekendLower": "Your mood tends to be lower at the weekend ({subject} against {comparison} on weekdays).",
         "bestWeekday": "{weekday} tends to be your best day ({subject} against {comparison} on the other days).",
@@ -4820,22 +4744,15 @@
         "sectionTitle": "Your vitals",
         "loadingLabel": "Loading your vitals",
         "loadError": "Could not load your vitals right now.",
-        "infoLabel": "How is this calculated?",
         "building": "Building your typical range: {count} of {target, plural, one {# day} other {# days}}",
-        "typicalRange": "Typical for you {low}–{high}",
-        "fitnessYounger": "Cardio fitness of someone ~{years} yr younger",
-        "fitnessOlder": "Cardio fitness ~{years} yr above your age",
+        "fitnessYounger": "~{years} yr younger",
+        "fitnessOlder": "~{years} yr older",
         "fitnessTypical": "Cardio fitness typical for your age",
         "fitnessNoNorm": "Add your age and sex to frame this",
         "vascularBelow": "{years} yr below your age",
         "vascularAbove": "{years} yr above your age",
         "vascularMatch": "In line with your age",
         "vascularNoAge": "Add your date of birth to frame this",
-        "hrvBand": {
-          "balanced": "Balanced for you",
-          "unbalanced": "Above your usual range",
-          "low": "Below your usual range"
-        },
         "bmiCategory": {
           "underweight": "Underweight (WHO)",
           "normal": "Normal range (WHO)",
@@ -4940,8 +4857,7 @@
           "method": "A least-squares line fitted to your recent daily values and projected forward over a short horizon, with the textbook prediction interval that widens the further it reaches. Computed only when the recent trend is strong enough and your history is long and current enough; otherwise no line is drawn."
         },
         "SAME_TIME_BASELINE": {
-          "method": "Your running total for today set against the median of the same local hour across your last four weeks, with a robust median ± MAD band around it. Only days with enough recorded detail count towards it, and no comparison is shown until at least fourteen of them are in hand.",
-          "methodDailyTotal": "Your source reports each day as one total, so there is no hour to compare at. Today's running total, as the source last reported it, is set against your full-day totals of the last 14 complete days: the tick marks their median, the shaded band their middle half. The range shows once 7 of those days have a total."
+          "method": "Your running total for today set against the median of the same local hour across your last four weeks, with a robust median ± MAD band around it. Only days with enough recorded detail count towards it, and no comparison is shown until at least fourteen of them are in hand."
         }
       },
       "scores": {
@@ -4981,9 +4897,7 @@
         "sectionTitle": "Today so far",
         "learning": "Learning your usual day: {count} of {target, plural, one {# day} other {# days}}",
         "framing": "Typical by {time}: {typical} {unit}",
-        "comparisonLabel": "Your typical day",
-        "dailyFraming": "Usual full day: {low}–{high} {unit}",
-        "dailyStamp": "{updated} ({source})"
+        "comparisonLabel": "Your typical day"
       }
     },
     "cardioFitness": {
@@ -4991,8 +4905,7 @@
       "description": "Your VO₂ max over time, the headline measure of aerobic fitness.",
       "chartTitle": "VO₂ max (mL/(kg·min))",
       "emptyState": {
-        "title": "No VO₂ max data yet",
-        "description": "VO₂ max readings appear here once Apple Health syncs from your workouts."
+        "title": "No VO₂ max data yet"
       }
     },
     "navCardioFitness": "VO₂ max",
@@ -5001,8 +4914,7 @@
       "description": "How far your heart rate drops one minute after peak exercise.",
       "chartTitle": "Cardio recovery (bpm)",
       "emptyState": {
-        "title": "No cardio-recovery data yet",
-        "description": "Cardio-recovery readings appear here once Apple Health syncs from a workout."
+        "title": "No cardio-recovery data yet"
       }
     },
     "navCardioRecovery": "Cardio recovery",
@@ -5011,8 +4923,7 @@
       "description": "Your overnight wrist temperature, tracked against your own baseline.",
       "chartTitle": "Wrist temperature",
       "emptyState": {
-        "title": "No wrist-temperature data yet",
-        "description": "Wrist-temperature readings appear here once Apple Health syncs overnight wear."
+        "title": "No wrist-temperature data yet"
       }
     },
     "navWristTemperature": "Wrist temp",
@@ -5021,8 +4932,7 @@
       "description": "Hard falls your Apple Watch detected, counted per day.",
       "chartTitle": "Falls per day",
       "emptyState": {
-        "title": "No fall data yet",
-        "description": "Detected falls appear here once Apple Health syncs. No falls is the goal."
+        "title": "No fall data yet"
       }
     },
     "navFalls": "Falls",
@@ -5031,8 +4941,7 @@
       "description": "Apple's estimate of how far you could walk in six minutes.",
       "chartTitle": "Six-minute walk distance (m)",
       "emptyState": {
-        "title": "No six-minute-walk data yet",
-        "description": "Six-minute-walk estimates appear here once Apple Health syncs."
+        "title": "No six-minute-walk data yet"
       }
     },
     "navSixMinuteWalk": "6-min walk",
@@ -5041,8 +4950,7 @@
       "description": "How fast you climb stairs, measured by your iPhone or Watch.",
       "chartTitle": "Stair ascent speed (m/s)",
       "emptyState": {
-        "title": "No stair-ascent-speed data yet",
-        "description": "Stair-ascent-speed readings appear here once Apple Health syncs."
+        "title": "No stair-ascent-speed data yet"
       }
     },
     "navStairAscentSpeed": "Stair ascent",
@@ -5051,8 +4959,7 @@
       "description": "How fast you go down stairs, measured by your iPhone or Watch.",
       "chartTitle": "Stair descent speed (m/s)",
       "emptyState": {
-        "title": "No stair-descent-speed data yet",
-        "description": "Stair-descent-speed readings appear here once Apple Health syncs."
+        "title": "No stair-descent-speed data yet"
       }
     },
     "navStairDescentSpeed": "Stair descent",
@@ -5061,8 +4968,7 @@
       "description": "How often your breathing was disturbed during sleep.",
       "chartTitle": "Sleep breathing disturbances",
       "emptyState": {
-        "title": "No breathing-disturbance data yet",
-        "description": "Sleep-breathing readings appear here once Apple Health syncs from a supported Apple Watch."
+        "title": "No breathing-disturbance data yet"
       }
     },
     "navBreathingDisturbances": "Breathing",
@@ -5138,19 +5044,6 @@
       "emptyTitle": "No recovery data yet",
       "emptyOuraPermission": "Oura's resilience level needs the stress permission, so reconnect Oura once under Integrations and allow it.",
       "emptyOuraNoResilience": "Oura is connected, and its resilience level appears here as soon as Oura provides one.",
-      "block": {
-        "ansChargeExplainer": "How charged your autonomic nervous system is for the day ahead, a recharge reading drawn from your overnight heart and breathing signals.",
-        "dayStrainExplainer": "The day's whole-body cardiovascular load on your device's strain scale. Read it against your recovery, not as a goal on its own.",
-        "workoutStrainExplainer": "How demanding a single workout was on the same strain scale: the cardiovascular cost of that session.",
-        "cardioLoadExplainer": "A training-load proxy that tracks the acute cardiovascular load you have built up. Compare it with your own recent days.",
-        "averageHeartRateExplainer": "Your average heart rate across the whole day or cycle, as reported by your wearable.",
-        "maxHeartRateExplainer": "Your peak heart rate across the whole day or cycle, as reported by your wearable.",
-        "energyExpenditureKjExplainer": "The energy your body expended over the day, in kilojoules, as your device reports it natively.",
-        "bodyBatteryExplainer": "Your energy reserve on Garmin's 0 to 100 scale, the day's highest charge. Rest and sleep fill it, stress and activity drain it.",
-        "trainingReadinessExplainer": "How ready your body is for a hard session, on Garmin's 0 to 100 scale. It arrives from a bridge you set up, since Garmin does not share it directly.",
-        "stressLevelExplainer": "Garmin's all-day average stress level on a 0 to 100 scale, read from your heart rate variability. Lower is calmer.",
-        "acuteTrainingLoadExplainer": "Garmin's acute training load: the weighted load of your last seven days of activity. It arrives from a bridge you set up. Compare it with your own recent weeks."
-      },
       "loadError": "Your recovery readings could not be loaded."
     },
     "bodyTempDeviation": {
@@ -5185,8 +5078,8 @@
       "sectionTitle": "What's changed",
       "deviationAbove": "{vital} is above your typical range.",
       "deviationBelow": "{vital} is below your typical range.",
-      "shiftUp": "{vital} has shifted up from your recent normal.",
-      "shiftDown": "{vital} has shifted down from your recent normal.",
+      "shiftUp": "{vital}: above your norm",
+      "shiftDown": "{vital}: below your norm",
       "rangeContext": "Now {value}, usually {low}–{high}.",
       "rangeContextTimeOfDay": "Now {value}, usually {low}–{high} at this time of day.",
       "shiftContext": "Around {before} before, {after} since.",
@@ -5218,41 +5111,37 @@
     "navWaistToHeight": "Waist-to-height",
     "gripStrength": {
       "title": "Grip strength",
-      "description": "Maximal handgrip force, a robust proxy for whole-body strength. Below the sex-specific cut-off (men 27 kg, women 16 kg) flags probable sarcopenia; your own trend leads the read.",
+      "description": "Maximal handgrip force, a proxy for whole-body strength.",
       "chartTitle": "Grip strength",
       "emptyState": {
         "title": "No grip strength yet",
-        "description": "Log a reading from a hand dynamometer (record the best of a few squeezes) and the trend will appear here.",
         "cta": "Log grip strength"
       }
     },
     "pain": {
       "title": "Pain (0-10)",
-      "description": "Patient-reported pain intensity on the 0–10 numeric rating scale, where 0 is no pain and 10 is the worst imaginable. A sustained 2-point change is the signal to watch.",
+      "description": "Self-reported pain on a 0–10 scale, from no pain to the worst imaginable.",
       "chartTitle": "Pain (0-10)",
       "emptyState": {
         "title": "No pain scores yet",
-        "description": "Log how your pain feels right now on the 0–10 scale and the trend will appear here.",
         "cta": "Log a pain score"
       }
     },
     "waist": {
       "title": "Waist circumference",
-      "description": "Waist girth in centimeters, a marker of central fat. The WHO increased-risk threshold is sex-specific (men 94 cm, women 80 cm); your own trend leads the read.",
+      "description": "Waist girth in centimeters, a marker of belly fat.",
       "chartTitle": "Waist circumference",
       "emptyState": {
         "title": "No waist measurements yet",
-        "description": "Measure your waist at the midpoint between the lowest rib and the hip bone, at the end of a normal breath, and log it here.",
         "cta": "Log waist circumference"
       }
     },
     "waistToHeight": {
       "title": "Waist-to-height ratio",
-      "description": "Your waist divided by your height, the ancestry-robust single number. Keeping it under 0.5 (waist below half your height) is the simple target.",
+      "description": "Your waist divided by your height.",
       "chartTitle": "Waist-to-height ratio",
       "emptyState": {
         "title": "No waist-to-height ratio yet",
-        "description": "Log a waist-to-height ratio and the trend will appear here. The rule of thumb: keep your waist under half your height.",
         "cta": "Log waist-to-height ratio"
       }
     },
@@ -5297,8 +5186,6 @@
       "title": "Pulse over the day",
       "hourlyNote": "Showing this day's hourly average; recent days show the full 10-minute detail.",
       "empty": "Not enough heart-rate readings for this day to show its shape yet.",
-      "coverageOne": "Based on 1 reading across {hours} h.",
-      "coverageMany": "Based on {count, plural, one {# reading} other {# readings}} across {hours} h.",
       "baseline": "Resting",
       "today": "Today",
       "previousDay": "Previous day",
@@ -5314,12 +5201,12 @@
     "intradayVital": {
       "spo2": {
         "title": "SpO₂ over the day",
-        "empty": "Not enough SpO₂ readings for this day to show its shape yet.",
+        "empty": "Too few SpO₂ readings for this day.",
         "label": "SpO₂"
       },
       "hrv": {
         "title": "HRV over the day",
-        "empty": "Not enough HRV readings for this day to show its shape yet.",
+        "empty": "Too few HRV readings for this day.",
         "label": "HRV"
       }
     },
@@ -5368,8 +5255,7 @@
       "origin": {
         "estimate": "Estimate",
         "device": "Device value"
-      },
-      "deviceNoFactors": "This value comes ready-made from your device. It does not report individual factors."
+      }
     },
     "deviceScores": {
       "title": "Device scores",
@@ -5420,8 +5306,7 @@
       "description": "Minutes on the phone each day.",
       "chartTitle": "Screen time per day",
       "emptyState": {
-        "title": "No screen time yet",
-        "description": "Screen time appears here once the Android sync app has usage access."
+        "title": "No screen time yet"
       },
       "breakdown": {
         "title": "Last 7 days",
@@ -5932,7 +5817,7 @@
         },
         "import": {
           "heading": "Import",
-          "description": "The server deletes each file after the import, and the same file twice adds nothing twice.",
+          "description": "Files are deleted after the import.",
           "charCount": "{used} / {max, plural, one {# character} other {# characters}}",
           "appleHealth": {
             "title": "Apple Health",
@@ -6337,7 +6222,7 @@
         "error": "Couldn't save. Please try again.",
         "toggleable": {
           "title": "What you track",
-          "description": "Disabled modules drop out of the navigation, tiles and insights, while your data stays untouched."
+          "description": "Your data stays."
         },
         "manageIn": "Manage in {section}",
         "operatorDisabled": "Disabled server-wide",
@@ -6390,7 +6275,6 @@
         "backfillError": "Could not start the backfill.",
         "startDate": "Start date",
         "endDate": "End date",
-        "storedDays": "{count, plural, one {# day of weather stored.} other {# days of weather stored.}}",
         "home": {
           "title": "Homes",
           "description": "A coarse, city-level location, never a precise track. Weather and daylight are fetched for this place on days no location period applies, from the date you set it onward.",
@@ -6431,10 +6315,8 @@
           "description": "Daily air quality, pollen and UV for your location, from the CAMS model via Open-Meteo.",
           "toggle": "Include air quality and pollen",
           "operatorDisabled": "Air quality is turned off on this server.",
-          "coverage": "{count, plural, one {# day} other {# days}} with air-quality data",
           "pollenEuropeOnly": "Pollen data covers Europe only.",
           "historyProgress": "Backfilling air quality: {done} of {total, plural, one {# day} other {# days}}",
-          "historyComplete": "Air quality is filled in for every earlier day with entries that the source covers ({total, plural, one {# day} other {# days}}). Older days stay empty.",
           "attribution": "Data sources and licenses",
           "saveError": "The setting could not be saved.",
           "latest": "Newest day ({date})"
@@ -6466,9 +6348,6 @@
           "empty": "A health score needs at least one area of health to score. Keep one selected; the score will say which areas it is built from."
         },
         "notice": {
-          "upgrade": {
-            "title": "What counts is now yours to choose"
-          },
           "changed": {
             "title": "You changed what counts",
             "paused": "The weekly change stays paused until the comparison window is clear of the change."
@@ -6481,7 +6360,7 @@
           "dismiss": "Got it",
           "dismissError": "Couldn't save that. Please try again."
         },
-        "note": "Pillars switched off are still recorded and shown.",
+        "note": "Switched-off pillars are still recorded.",
         "guideLink": "How it is calculated"
       },
       "access": {
@@ -6552,7 +6431,7 @@
       "removeTitle": "Remove the profile photo?",
       "removeBody": "The image is deleted from your server and your initials take its place. You would need the original file to upload it again.",
       "removeConfirm": "Remove photo",
-      "hint": "JPEG, PNG, or WebP, up to 2 MB and 2048×2048 pixels.",
+      "hint": "JPEG, PNG, WebP up to 2 MB",
       "uploaded": "Profile photo updated",
       "removed": "Profile photo removed",
       "invalidType": "Unsupported image type. Use JPEG, PNG, or WebP.",
@@ -6698,7 +6577,7 @@
       "namedChains": {
         "title": "Chains per task",
         "description": "Give a task its own provider chain; tasks on Default keep their usual rules.",
-        "empty": "No chains yet. Every task follows the fallback chain.",
+        "empty": "No chains yet.",
         "newChain": "New chain",
         "newChainName": "Chain {n}",
         "nameLabel": "Chain name",
@@ -6803,7 +6682,7 @@
         "forgetAllConfirmBody": "This removes every stored fact. The Coach will start fresh the next time you chat. This cannot be undone.",
         "forgetAllConfirmAction": "Forget everything",
         "cancel": "Cancel",
-        "summaryNote": "The Coach may also keep a short rolling summary of each conversation. There is no per-item control for it; deleting a conversation removes its summary.",
+        "summaryNote": "Conversation summaries go with their conversation.",
         "loadError": "Could not load what the Coach remembers.",
         "forgotToast": "Fact forgotten.",
         "forgotError": "Could not forget that fact. Please try again.",
@@ -6863,7 +6742,7 @@
       "responseTimeoutInvalid": "Enter a number between 10 and 600 seconds.",
       "autoRead": {
         "title": "Read documents automatically with AI",
-        "subLabel": "Your AI provider reads and indexes each new document without a tap per document.",
+        "subLabel": "New documents go to your provider without asking.",
         "honesty": "When on, each document you upload is sent to your configured AI provider to be read, described, and indexed for search, with no per-document confirmation. Turning it on also reaches backwards: documents you have already uploaded that carry no summary yet are sent too, up to 200 each time you switch it on. This happens on the server and the document's contents leave this machine to that provider. If your configured provider is a subscription connection (a signed-in AI account rather than an API key), that provider's own data settings apply: subscription providers may use the content to improve their models, and no data-processing agreement covers it. Documents read by a self-hosted local model never leave your server. Off by default; turn it on only if you accept this trade for your documents.",
         "confirm": "I understand, turn on",
         "cancel": "Cancel",
@@ -6934,15 +6813,15 @@
         "levels": {
           "frugal": {
             "label": "Frugal",
-            "hint": "Cards refresh at most once a day after a sync, a short daily briefing, documents are read only when you ask."
+            "hint": "Once a day"
           },
           "standard": {
             "label": "Standard",
-            "hint": "Cards refresh every few hours after a sync, the full daily briefing."
+            "hint": "Every few hours"
           },
           "full": {
             "label": "Full",
-            "hint": "Cards refresh up to every hour after new data, as before this setting existed."
+            "hint": "Every hour"
           }
         },
         "limited": "Limited by the server operator.",
@@ -7241,14 +7120,13 @@
     "tokenTableActions": "Actions",
     "tokenNeverUsed": "Never",
     "dangerZone": "Delete all data",
-    "dangerZoneDescription": "Erases your whole health record and every integration connection.",
+    "dangerZoneDescription": "Erases all health data; your account stays.",
     "dangerZoneConfirm": "Delete all data?",
     "dangerZoneConfirmDescription": "This permanently deletes everything in your record: measurements, medications, mood entries, lab results, cycle entries, documents, AI conversations and every integration connection, together with everything derived from them and anything you deleted earlier. Share links you gave to a doctor stop working immediately. Your account stays, along with the credentials you sign in with and display settings such as language, timezone and units. This cannot be undone.",
     "dangerZoneSuccess": "Your health record has been deleted. Your account and sign-in are unchanged.",
     "dangerZoneDeleteFailed": "Deletion failed",
     "finalDelete": "Delete permanently",
     "deleteAccountCardTitle": "Delete account entirely",
-    "deleteAccountCardDescription": "Deletes your account along with passkeys, audit log, and sessions.",
     "deleteAccountCta": "Delete account",
     "deleteAccountConfirmTitle": "Delete account permanently?",
     "deleteAccountConfirmTitleGrace": "Delete your account?",
@@ -7272,7 +7150,7 @@
       "newerAvailable": "Newer version: {tag}",
       "support": {
         "title": "Support",
-        "description": "A summary for a bug report, without your name, email or health values.",
+        "description": "Without names or values.",
         "copy": "Copy support info",
         "copied": "Copied",
         "copyFailed": "The support info could not be put together."
@@ -7367,7 +7245,6 @@
       "labelPlaceholder": "e.g. Dr. Smith, annual check-up",
       "range": "Days of history",
       "expiry": "Expires in (days)",
-      "expiryHint": "At most {max, plural, one {# day} other {# days}}.",
       "expiryInvalid": "Expiry must be between 1 and {max, plural, one {# day} other {# days}}.",
       "create": "Create link",
       "tokenCreated": "Share link created",
@@ -7393,7 +7270,7 @@
       "attachTitle": "Attach documents",
       "attachButton": "Choose documents",
       "attachCount": "{count} of {max} selected",
-      "attachFrozen": "The document set is fixed once you create the link. Documents can't be added or removed afterwards.",
+      "attachFrozen": "Can’t be changed later.",
       "attachRemove": "Remove {title}",
       "exifNote": "Camera metadata (EXIF/GPS) is removed from JPEG, PNG and WebP images when shared. PDF, TIFF, HEIC and Office files pass through unchanged.",
       "documentCount": "Attached documents: {count}",
@@ -7408,7 +7285,7 @@
       "scopeInsuranceExcluded": "Insurance details are never shared through a link.",
       "statusNeedsReselect": "Pick contents again",
       "reselectAction": "Create a replacement",
-      "createDetail": "The token is shown once on creation. Store it then; it cannot be recovered.",
+      "createDetail": "The token is shown only once.",
       "revokedToast": "Link revoked.",
       "revokeFailed": "Could not revoke the link."
     },
@@ -7623,15 +7500,15 @@
     "privacy": {
       "encryption": {
         "title": "Encrypted at rest",
-        "summary": "Your sensitive data is encrypted at rest with {algorithm} across {columns, plural, one {# field} other {# fields}} in {models, plural, one {# record type} other {# record types}}.",
+        "summary": "{algorithm}, {columns, plural, one {# field} other {# fields}}",
         "statement": "Your sensitive data is encrypted at rest with AES-256-GCM."
       },
       "stored": {
         "title": "What's stored",
-        "measurements": "Measurements: weight, blood pressure, pulse and every other value you or a device record",
+        "measurements": "Measurements",
         "integrations": "Integration tokens (encrypted)",
-        "security": "Account and security activity (sessions, sign-in log)",
-        "profile": "Your profile, medical history and health-record details",
+        "security": "Account and security activity",
+        "profile": "Profile and medical history",
         "modules": "Records of each module: {list}"
       },
       "workoutRoutes": {
@@ -7698,7 +7575,7 @@
     },
     "mcp": {
       "enableTitle": "Remote MCP endpoint",
-      "enableDescription": "Let an MCP-capable assistant (Claude.ai, ChatGPT) read your health data over a scoped token.",
+      "enableDescription": "An assistant reads your data through a token.",
       "endpointLabel": "Connector URL",
       "tokensTitle": "Connector tokens",
       "writeScopeToggleLabel": "Allow logging (health:write)",
@@ -7790,7 +7667,6 @@
       "error": "Could not save the setting.",
       "guideLink": "The two bands"
     },
-    "dangerZoneDetail": "Your account and the credentials you sign in with are kept.",
     "deleteAccountCardDetail": "This cannot be undone.",
     "passkeyStepUpRequired": "For your security, sign in again before removing a passkey.",
     "setup": {
@@ -8016,7 +7892,7 @@
     },
     "timezoneUseDevice": "Use this device's timezone ({zone})",
     "dangerZoneConfirmDescriptionGrace": "This deletes everything in your record: measurements, medications, mood entries, lab results, cycle entries, documents, AI conversations and every integration connection, together with everything derived from them and anything you deleted earlier. Share links you gave to a doctor stop working immediately. Your account stays, along with the credentials you sign in with and display settings such as language, timezone and units. A copy of your record is kept for {days, plural, one {# day} other {# days}}, so an admin of this server can restore it until then. After that the deletion is final.",
-    "deleteAccountCardDetailGrace": "Your account is locked right away and erased after {days, plural, one {# day} other {# days}}. Until then, an admin of this server can undo the deletion.",
+    "deleteAccountCardDetailGrace": "Locked right away, erased after {days, plural, one {# day} other {# days}}.",
     "deleteAccountConfirmDescriptionGrace": "You are signed out and your account is locked right away. After {days, plural, one {# day} other {# days}} it is erased for good, with all health data, passkeys, sessions and audit entries. Until then, an admin of this server can undo the deletion. Copies in this server's backups age out after their retention period.",
     "deleteAccountScheduled": "Your account is locked and will be erased on {date}. Signing you out.",
     "dangerZoneSuccessGrace": "Your health record has been deleted. An admin of this server can restore it until {date}.",
@@ -8230,8 +8106,7 @@
     },
     "aiServerKey": {
       "title": "AI server key",
-      "description": "An operator key for accounts that have not configured one of their own.",
-      "baseUrlHint": "The base URL selects the API: an Anthropic URL such as https://api.anthropic.com/v1 is understood, any other host is called on the OpenAI-compatible API.",
+      "baseUrlHint": "An Anthropic URL uses Anthropic’s API; any other host the OpenAI-compatible one.",
       "keyLabel": "API key",
       "keyPlaceholder": "sk-...",
       "keyPlaceholderSet": "Stored ({preview}). Enter a new key to replace it",
@@ -8268,7 +8143,7 @@
       "typeCodex": "ChatGPT sign-in (personal)",
       "typeLocal": "Local model (personal)",
       "typeGateway": "OpenAI-compatible gateway (personal)",
-      "spendToday": "Today, on each account's own calendar day: {total, plural, one {# token} other {# tokens}}, {operator} of them on the operator's own key (accounts with spend: {accounts}).",
+      "spendToday": "Today: {total, plural, one {# token} other {# tokens}}, {operator} on the operator’s key",
       "statusPaused": "Paused",
       "pausedHint": "Paused after repeated failures for {count, plural, one {# user} other {# users}} until {at}. It is tried again automatically then.",
       "modelNotServed": "The endpoint no longer offers the model {model}. Choose a model it lists in the AI settings.",
@@ -8278,7 +8153,7 @@
       "title": "Insights quality",
       "loading": "Loading feedback summary…",
       "loadError": "Failed to load Insights quality summary. Try refreshing the page.",
-      "empty": "No feedback yet. The aggregator runs daily at 04:00. Once users start rating recommendations, helpful-rate bands appear here.",
+      "empty": "No feedback yet.",
       "windowLabel": "Last {days, plural, one {# day} other {# days}}",
       "generatedAtLabel": "Generated",
       "colSeverity": "Severity",
@@ -8293,7 +8168,7 @@
       "title": "Coach feedback",
       "loading": "Loading Coach feedback summary…",
       "loadError": "Failed to load Coach feedback summary. Try refreshing the page.",
-      "empty": "No Coach feedback yet. The aggregator runs daily at 04:00. Once users rate Coach replies, helpful-rate bands appear here.",
+      "empty": "No Coach feedback yet.",
       "windowLabel": "Last {days, plural, one {# day} other {# days}}",
       "generatedAtLabel": "Generated",
       "colPromptVersion": "Prompt version",
@@ -8319,7 +8194,6 @@
     "defaultUserTimezoneDescription": "Used for new accounts without a browser-detected zone; existing accounts keep theirs.",
     "defaultUserTimezoneFallback": "Europe/Berlin (default)",
     "servicesGlobal": "Channels and API",
-    "servicesGlobalDescription": "Disabled services are not available to any user.",
     "integrationWebPush": "Web Push",
     "offlineGeoLabel": "Geo data",
     "offlineGeoEnabled": "Offline (GeoLite2)",
@@ -8368,7 +8242,7 @@
     "monitoringTestFailed": "Monitoring test failed",
     "assistant": {
       "title": "Assistant",
-      "description": "Each switch stops the AI work it covers and hides its text, while data and scores keep loading.",
+      "description": "Stops AI work; data stays visible.",
       "master": {
         "title": "Assistant enabled",
         "description": "Master switch for every AI feature. When off, nothing is sent to a model and every switch below is off."
@@ -8690,7 +8564,6 @@
         "emptyDescription": "No events match the current filters yet. Hit refresh after triggering some traffic.",
         "refresh": "Refresh",
         "eventDetails": "Event details",
-        "processDetail": "Buffer is volatile and capped at 500 entries.",
         "cardTitle": "Recent events",
         "filterErrorId": "Error ID"
       },
@@ -8731,7 +8604,7 @@
         "uploadTitle": "Upload backup",
         "uploadDescription": "Check an account copy and store it beside this server's copies.",
         "uploadButton": "Upload file",
-        "uploadHelp": "A HealthLog backup as .json or .json.gz. The file is compressed before upload; compressed, it may be up to 512 MB.",
+        "uploadHelp": ".json or .json.gz, up to 512 MB",
         "uploadSuccess": "Backup uploaded ({count, plural, one {# record} other {# records}})",
         "uploadFailed": "Upload failed",
         "restore": "Restore",
@@ -8878,7 +8751,6 @@
           "failedDescription": "{when}: {reason}",
           "disabled": "Database dumps are switched off (DB_BACKUP_ENABLED=false). Back the database up another way.",
           "noDirectoryOffhost": "This server cannot write to {dir}, so dumps go off-host only and none is kept here. Mount the backups volume.",
-          "noDirectory": "This server cannot write to {dir} and no off-host bucket is set, so no database dump can be taken. Mount the backups volume.",
           "retentionLocal": "Deleted accounts stay in the dumps until those age out: the newest {nights} nightly dumps are kept on this server, and the dump taken before the latest update stays until the next update.",
           "retentionOffhost": "Off-host copies are removed after {days, plural, one {# day} other {# days}} by the bucket's lifecycle rule.",
           "retentionOffhostMissing": "No lifecycle rule in the bucket covers database/, so dumps there, and the deleted accounts inside them, are never removed. Add a rule for that prefix.",
@@ -8952,7 +8824,6 @@
         "rotateEnqueued": "Rotation started.",
         "rotateFailed": "Could not start the rotation.",
         "stepUpNeeded": "A fresh second factor is required. Confirm your second factor, or use the command-line tool if you have no second factor enrolled.",
-        "cliNote": "A second factor is required to use this button. Without one, run scripts/rotate-encryption-key.ts from a source checkout of this release; the steps are in docs/ops/encryption-key-rotation.md.",
         "columnsTitle": "Per-column coverage",
         "colColumn": "Column",
         "colTotal": "Total",
@@ -8965,7 +8836,7 @@
           "failed": "Failed"
         },
         "backupsTitle": "Keys the backups still need",
-        "backupsDescription": "A retired key stays needed while any backup below still lists it.",
+        "backupsDescription": "Keep retired keys while a backup lists them.",
         "backupsStoredLine": "Key {key}: {count, plural, one {# stored copy, from {when}} other {# stored copies, the oldest from {when}}}",
         "backupsUnrecordedLine": "{count, plural, one {# stored copy was written before backups recorded their keys (on {when}). It may need any key that existed then: keep every old key until it is replaced or deleted.} other {# stored copies were written before backups recorded their keys (the oldest on {when}). They may need any key that existed then: keep every old key until they are replaced or deleted.}}",
         "backupsOffhostLine": "Key {key}: the last off-host copy that needs it went into the bucket on {when}; needed there until {until}",
@@ -9071,14 +8942,13 @@
     "ipCopied": "IP address copied",
     "copyFailed": "Could not copy.",
     "documentMaxFile": "Document upload limit",
-    "documentMaxFileDescription": "Per-file size cap for the document vault (1–100 MB).",
+    "documentMaxFileDescription": "1–100 MB",
     "documentQuota": "Document storage quota",
-    "documentQuotaDescription": "Default per-account document storage (0.1–1024 GB).",
+    "documentQuotaDescription": "0.1–1024 GB",
     "userDocumentQuota": "Document quota override",
     "userDocumentQuotaDefault": "Default",
     "centralCodex": {
       "title": "Shared AI connection",
-      "description": "Connect one signed-in ChatGPT account that any user on this server can opt into for AI features.",
       "honesty": "This is a single shared, signed-in AI account, not an API key. Every user who opts in sends requests through it, so the account's hourly and weekly limits are shared across all of them, and the same limits already feed the Coach. Subscription providers may use the content to improve their models and no data-processing agreement covers it, so it is never the default and stays below no-training providers for document reads. Only connect an account you are comfortable sharing this way.",
       "statusConnected": "Connected",
       "statusDisconnected": "Not connected",
@@ -9096,7 +8966,7 @@
     "failingJobs": {
       "title": "Background jobs",
       "description": "Queues whose jobs gave up after their retries, or whose run ended with every account it tried failing.",
-      "none": "No job has failed in the last {hours, plural, one {# hour} other {# hours}}.",
+      "none": "No failures in {hours} h.",
       "unavailable": "No job queue to read. This deployment runs without the background worker.",
       "countOne": "{count} failure",
       "countFew": "{count} failures",
@@ -9122,7 +8992,7 @@
     "userColumn": "User",
     "supportReport": {
       "title": "Support report",
-      "description": "A summary of this instance for a bug report, without emails, IDs or values.",
+      "description": "Without names or values.",
       "body": "Accounts appear as “Account 1”, “Account 2” and so on. Read the report before you share it.",
       "copy": "Copy",
       "copied": "Copied",
@@ -9136,12 +9006,12 @@
       "defaultLabel": "Default level",
       "defaultAboveCeiling": "The default level cannot be above the highest level.",
       "gapLabel": "Hours between card refreshes after a sync (Standard)",
-      "gapHint": "Whole hours from 1 to 48. Leave empty to use AI_SYNC_REGEN_GAP_HOURS, else 6. In effect now: {hours} h."
+      "gapHint": "1–48 h, empty = {hours} h"
     },
     "recoveryKit": {
       "title": "Recovery kit",
       "description": "Every key a restore of this server needs, by id and fingerprint.",
-      "intro": "Keep a copy of each key below outside this server, for example in a password manager. Without them, neither a database dump nor a backup copy can be read again, and HealthLog refuses to start if a key it needs is missing.",
+      "intro": "Keep a copy of each key outside this server.",
       "loading": "Loading the recovery kit…",
       "loadError": "Could not load the recovery kit.",
       "badgeDue": "To do",
@@ -9177,25 +9047,12 @@
       },
       "notConfiguredHint": "A backup still needs this key and this server does not hold it. Only a copy you keep elsewhere can read those backups. Confirm the kit once you have that copy.",
       "unreadableHint": "The variable is set but does not hold a valid key. Fix it before you rely on the off-host copies.",
-      "whereTitle": "Where the keys are set",
-      "platform": {
-        "composeLabel": "Compose",
-        "composeWhere": "The keys are in the .env file next to docker-compose.yml: ENCRYPTION_KEY or ENCRYPTION_KEYS, API_TOKEN_HMAC_KEY and, with off-host copies, BACKUP_ENCRYPTION_KEY.",
-        "truenasLabel": "TrueNAS",
-        "truenasWhere": "Open Apps, select HealthLog and choose Edit. The keys are under HealthLog Configuration; in an app installed via YAML, they are ENCRYPTION_KEY, API_TOKEN_HMAC_KEY and BACKUP_ENCRYPTION_KEY in the environment settings.",
-        "coolifyLabel": "Coolify",
-        "coolifyWhere": "Open the application in Coolify and copy ENCRYPTION_KEY, API_TOKEN_HMAC_KEY and BACKUP_ENCRYPTION_KEY from its Environment Variables.",
-        "unraidLabel": "Unraid",
-        "unraidWhere": "On the Docker tab, edit the HealthLog container and copy ENCRYPTION_KEY, API_TOKEN_HMAC_KEY and BACKUP_ENCRYPTION_KEY from the template, or from the .env of your Compose Manager stack.",
-        "portainerLabel": "Portainer",
-        "portainerWhere": "Open the HealthLog stack in Portainer and copy ENCRYPTION_KEY, API_TOKEN_HMAC_KEY and BACKUP_ENCRYPTION_KEY from its environment variables."
-      },
       "restoreLink": "Disaster recovery guide",
       "checkLabel": "Check my copy",
       "checkKeyLabel": "Key to check",
       "checkValueLabel": "Your copy of the key",
       "checkButton": "Check",
-      "checkNote": "The key you paste is compared with the one this server holds and then discarded. It is never stored or logged.",
+      "checkNote": "Never stored.",
       "checkInsecureNote": "This page is not served over https://, so the key you paste crosses the network unencrypted, just like your password does. It is compared and discarded, never stored or logged.",
       "checkMatches": "Your copy matches this key.",
       "checkNoMatch": "Your copy does not match this key. Check that you copied the whole value.",
@@ -9388,9 +9245,9 @@
         "noDevice": "None of your devices uses the relay yet; turn it on in the HealthLog app on your iPhone first.",
         "line": "{device}: relay answered {answer}, delivery {delivery}",
         "unsigned": "nothing signed (not reachable or not verified)",
-        "delivered": "{device}: delivered at the relay {delivered}, {opened}",
-        "opened": "opened on the device {time}",
-        "notOpened": "not opened on the device yet",
+        "delivered": "{device}: delivered {delivered}, {opened}",
+        "opened": "opened {time}",
+        "notOpened": "not opened yet",
         "pending": "{device}: delivery {delivery}"
       },
       "rotate": {
@@ -9463,7 +9320,7 @@
     "serverSetup": {
       "notice": {
         "title": "Set up this server",
-        "body": "Five short steps for sign-ups, notifications, AI and privacy; skip or change any of them later.",
+        "body": "Five steps, each one can be skipped.",
         "open": "Start the setup",
         "dismiss": "Not now"
       }
@@ -10068,7 +9925,7 @@
     "edit": {
       "title": "Edit target range: {metric}",
       "description": "Adjust the in-range band used across charts, insights and the doctor report. Values are in {unit}.",
-      "derivedHint": "This card is derived from other metrics. Edit the underlying targets (e.g. blood pressure or weight) instead.",
+      "derivedHint": "Derived from other targets.",
       "minLabel": "Min",
       "maxLabel": "Max",
       "systolicMin": "Systolic min",
@@ -10090,10 +9947,6 @@
     "currentValue": "Current: {value} {unit}",
     "targetRangeValue": "Target: {min}–{max} {unit}",
     "sourceLabel": "Source {source}",
-    "sourceNames": {
-      "moodEntries": "Mood entries",
-      "sevenDays": "7 days"
-    },
     "inTarget": "Within target range",
     "aboveTarget": "{delta} {unit} above target",
     "belowTarget": "{delta} {unit} below target",
@@ -10361,7 +10214,6 @@
         "title": "Your cycle and your body",
         "restingHeartRate": "Your resting heart rate runs about {delta} {dir} in your luteal phase than your follicular phase.",
         "heartRateVariability": "Your heart-rate variability runs about {delta} {dir} in your luteal phase than your follicular phase.",
-        "generic": "Your {metric} runs about {delta} {dir} in your luteal phase than your follicular phase.",
         "dirHigher": "higher",
         "dirLower": "lower",
         "empty": "Not enough cycles and readings yet to surface a phase pattern. Keep logging; this fills in as your history grows."
@@ -10546,7 +10398,7 @@
       "symptoms": "Symptoms",
       "temperature": "Basal body temperature",
       "temperatureDisturbed": "Mark reading as disturbed",
-      "temperatureDisturbedHint": "Fever, illness, alcohol or a late measurement: excluded from the temperature evaluation.",
+      "temperatureDisturbedHint": "Left out of the evaluation.",
       "ovulationTest": "Ovulation test",
       "mucus": "Cervical mucus",
       "cervix": "Cervix",
@@ -10576,7 +10428,6 @@
       "intimacySection": "Intimacy & contraception",
       "testsSection": "Tests",
       "phaseDayHeader": "Day {day}, {phase}",
-      "bbtHint": "Take it first thing in the morning, before getting up.",
       "titleForDate": "Log for {date}",
       "deleteBodyCycleStart": "This day opens a cycle. Deleting it takes the period start with it, so the previous cycle runs on as before. Everything logged here goes too: flow, temperature, symptoms and your note. There is no way to bring it back."
     },
@@ -10639,14 +10490,6 @@
       "ovulationConfirmed": "Confirmed ovulation"
     },
     "fieldInfo": {
-      "bbt": "Your resting temperature, taken first thing in the morning before getting up. It rises slightly (about 0.2–0.3 °C) after ovulation.",
-      "bbtLabel": "What is basal body temperature?",
-      "mucus": "Vaginal discharge changes across the cycle, from dry or sticky to creamy, then watery and egg-white-like around the most fertile days.",
-      "mucusLabel": "What is cervical mucus?",
-      "ovulationTest": "A home urine test that detects the LH surge, the hormone spike about 24–36 h before ovulation. A positive flags the most fertile window.",
-      "ovulationTestLabel": "What is an ovulation test?",
-      "spotting": "Light bleeding outside the period.",
-      "spottingLabel": "What is spotting between periods?",
       "pregnancyTest": "Result of a home pregnancy (hCG) test.",
       "pregnancyTestLabel": "What is a pregnancy test?",
       "progesteroneTest": "A test confirming ovulation has occurred; progesterone rises afterward.",
@@ -10667,7 +10510,7 @@
     "feed": {
       "title": "Calendar subscription",
       "description": "Your next periods as all-day events in the calendar app you already use.",
-      "disclosure": "Your calendar provider (Google, iCloud, Outlook) stores these dates on its servers. Turning this off later does not remove copies it already holds.",
+      "disclosure": "Your calendar provider keeps copies.",
       "turnOn": "Turn on subscription",
       "error": "The calendar subscription could not be changed. Try again.",
       "linkHidden": "A link starting with {prefix} is active. It is shown only once, when it is made; rotate it to get a new one.",
@@ -11057,20 +10900,19 @@
         "namePlaceholder": "e.g. LDL cholesterol",
         "unit": "Unit",
         "unitPlaceholder": "e.g. mg/dL",
-        "unitLockedHint": "Once this marker holds numeric readings, its unit stays as it is. The stored values would otherwise be shown in a new unit without being converted.",
+        "unitLockedHint": "The unit is fixed once readings exist.",
         "unitStampTitle": "Give this marker the unit {unit}?",
         "unitStampBody": "{count, plural, one {The # value already stored takes it over too} other {All # values already stored take it over too}}, unchanged. This can't be undone, so check that the unit is right.",
         "unitStampConfirm": "Set unit",
         "panel": "Panel",
         "panelPlaceholder": "e.g. Lipids",
-        "panelHint": "Pick a suggestion or type your own. Catalog panels are recognized in every language.",
         "lowerBound": "Reference low",
         "upperBound": "Reference high",
         "lowerPlaceholder": "Lower bound",
         "upperPlaceholder": "Upper bound",
         "context": "Context",
         "contextPlaceholder": "Optional note about this marker",
-        "rangeHint": "Either bound is optional. Leave one blank for an open-ended range (e.g. LDL < 116).",
+        "rangeHint": "Either bound may stay blank.",
         "requiredError": "Name and unit are required.",
         "rangeOrderError": "The lower bound must not exceed the upper bound.",
         "save": "Save biomarker",
@@ -11306,7 +11148,7 @@
       "taken": "{alias} already belongs to another biomarker.",
       "saveError": "The names could not be saved. Try again.",
       "remove": "Remove {alias}",
-      "empty": "Add the names other labs print for {name}, so their reports land here.",
+      "empty": "No other names yet.",
       "placeholder": "e.g. Alk.P",
       "addLabel": "Another name for this biomarker",
       "add": "Add",
@@ -11355,8 +11197,8 @@
     "trend": {
       "title": "Trend",
       "slope": {
-        "rising": "Rising by about {amount} {unit} a year across {n, plural, one {# reading} other {# readings}} since {since}.",
-        "falling": "Falling by about {amount} {unit} a year across {n, plural, one {# reading} other {# readings}} since {since}.",
+        "rising": "+{amount} {unit} per year",
+        "falling": "−{amount} {unit} per year",
         "flat": "No change across {n, plural, one {# reading} other {# readings}} since {since}."
       },
       "projection": {
@@ -11365,13 +11207,11 @@
           "low": "If this straight line continued, it would reach the lower end of your reference range around {date}. That is a projection, not a forecast."
         },
         "beyond_horizon": "At this pace the line stays inside your reference range for more than {years, plural, one {# year} other {# years}}, the span your readings cover.",
-        "beyond_horizon_capped": "At this pace the line stays inside your reference range for more than {years, plural, one {# year} other {# years}}, as far ahead as the projection looks.",
         "no_exit": "The line heads away from the edges of your reference range.",
         "already_outside": "The line already sits outside your reference range.",
         "no_clear_trend": "Across these readings the change is not clearly different from no change, so no projection is drawn.",
         "stale": "The newest reading is from {date}, more than a year ago. The line is shown as of then, without a projection."
-      },
-      "interval": "95% interval of the yearly change: {lo} to {hi} {unit}."
+      }
     },
     "unit": {
       "none": "No unit"
@@ -11398,92 +11238,70 @@
   },
   "modules": {
     "cycle": {
-      "label": "Cycle",
-      "description": "Track period, phases, and predictions."
+      "label": "Cycle"
     },
     "mood": {
-      "label": "Mood",
-      "description": "Log daily mood and tags."
+      "label": "Mood"
     },
     "sleep": {
-      "label": "Sleep",
-      "description": "Sleep duration, stages, and timeline."
+      "label": "Sleep"
     },
     "glucose": {
-      "label": "Glucose",
-      "description": "Blood-glucose readings and trends."
+      "label": "Glucose"
     },
     "workouts": {
-      "label": "Workouts",
-      "description": "Training sessions and activity."
+      "label": "Workouts"
     },
     "recovery": {
-      "label": "Recovery",
-      "description": "Recovery and strain metrics from your devices."
+      "label": "Recovery"
     },
     "labs": {
-      "label": "Lab results",
-      "description": "Capture lab results and keep their history."
+      "label": "Lab results"
     },
     "achievements": {
-      "label": "Achievements",
-      "description": "Badges and streaks for your routine."
+      "label": "Achievements"
     },
     "coach": {
-      "label": "Coach",
-      "description": "AI chat grounded in your own data."
+      "label": "Coach"
     },
     "insights": {
-      "label": "AI analysis",
-      "description": "Briefing, status notes and workout notes written by a model, never your data or scores."
+      "label": "AI analysis"
     },
     "doctorReport": {
-      "label": "Doctor report",
-      "description": "PDF and FHIR export for your practice."
+      "label": "Doctor report"
     },
     "medications": {
-      "label": "Medications",
-      "description": "Schedules, intakes, and adherence."
+      "label": "Medications"
     },
     "illness": {
-      "label": "Illness",
-      "description": "Track illness and condition episodes with a daily symptom timeline."
+      "label": "Illness"
     },
     "mcp": {
-      "label": "External assistant access (MCP)",
-      "description": "Read access for an MCP-capable assistant, over a scoped token."
+      "label": "External assistant access (MCP)"
     },
     "environment": {
-      "label": "Environment",
-      "description": "Daily weather and daylight for your location, beside mood, sleep, and vitals."
+      "label": "Environment"
     },
     "inboundDocuments": {
-      "label": "Documents",
-      "description": "Medical letters, reports, and scans in one encrypted, searchable place."
+      "label": "Documents"
     },
     "mentalHealth": {
-      "label": "Mental wellbeing",
-      "description": "Four opt-in screeners beside mood tracking."
+      "label": "Mental wellbeing"
     },
     "nutrients": {
-      "label": "Nutrient intake",
-      "description": "Daily nutrient totals from Apple Health or a food tracker: water, energy, macros, vitamins and minerals."
+      "label": "Nutrient intake"
     },
     "vaccinations": {
-      "label": "Vaccinations",
-      "description": "The vaccination record, structured: dose, series, next booster."
+      "label": "Vaccinations"
     },
     "timeline": {
-      "label": "Timeline",
-      "description": "Years at a glance: conditions, medications and visits beside your readings, plus your own life events."
+      "label": "Timeline"
     },
     "seizures": {
-      "label": "Seizure diary",
-      "description": "Record seizures with type, duration and rescue medication, see clusters, and add them to the doctor report."
+      "label": "Seizure diary"
     },
     "imaging": {
-      "label": "Imaging",
-      "description": "MRI, CT, X-ray and ultrasound exams with their reports and images."
+      "label": "Imaging"
     }
   },
   "moduleOff": {
@@ -11512,7 +11330,6 @@
     "form": {
       "date": "Date",
       "catalogLabel": "Vaccine",
-      "identityHint": "Pick a vaccine from the list or type it in below. Either is enough.",
       "catalogNone": "Choose a vaccine",
       "catalogSearch": "Search vaccines",
       "catalogNoMatch": "No catalog entry found",
@@ -11704,9 +11521,7 @@
       "parent": "Part of",
       "parentNone": "Not linked",
       "resolved": "Ended on",
-      "resolvedHelp": "Leave empty while the episode is still ongoing.",
-      "markOngoing": "Still ongoing",
-      "bodySiteHint": "For example knee or lower back."
+      "markOngoing": "Still ongoing"
     },
     "sheet": {
       "title": "Log {date}",
@@ -11875,7 +11690,7 @@
       "removeTitle": "Remove this plan?",
       "removeBody": "The plan and how it went disappear from your history. There is no way to bring it back.",
       "removeConfirm": "Remove plan",
-      "empty": "No plans yet. When you commit to a concrete if-then intention in a conversation, the Coach proposes it here for confirmation.",
+      "empty": "No plans yet.",
       "groupProposed": "Suggestions",
       "groupActive": "Active",
       "groupPast": "Completed",
@@ -12118,12 +11933,6 @@
       "who5": "WHO-5 (well-being)",
       "sci": "SCI (sleep)"
     },
-    "topic": {
-      "phq9": "Mood",
-      "gad7": "Worry",
-      "who5": "Well-being",
-      "sci": "Sleep"
-    },
     "functionalOptionalHint": "Optional: you can submit without answering this question.",
     "result": {
       "title": "Your result",
@@ -12256,7 +12065,7 @@
     },
     "historyLoadError": "Your assessment history could not be loaded",
     "historyLoadErrorHint": "This does not mean you have no results; the list could not be fetched. Try again.",
-    "privacyNote": "Your answers are stored encrypted. Answers and scores never reach the AI Coach, any other AI feature or an AI assistant you connected.",
+    "privacyNote": "Stored encrypted. Goes to no AI.",
     "trend": {
       "sincePrevious": "Since your previous check-in on {date}: {change, plural, one {# point} other {# points}}.",
       "sinceFirst": "Since your first check-in on {date}: {change, plural, one {# point} other {# points}}.",
@@ -12414,7 +12223,6 @@
       },
       "freeText": {
         "label": "Free-text note (allergies & intolerances)",
-        "hint": "A free-text supplement to the structured list above, for context a single entry cannot carry.",
         "savedToast": "Allergy note saved",
         "saveError": "Could not save. Please try again."
       }
@@ -12508,7 +12316,6 @@
       "contactsPlaceholder": "Name and phone number of who to call",
       "implantsPlaceholder": "E.g. pacemaker, insulin pump, metal implant",
       "notePlaceholder": "Anything a clinician should know in an emergency",
-      "reportHint": "This appears on the first page of your doctor report.",
       "save": "Save",
       "savedToast": "Emergency information saved",
       "saveError": "Couldn't save your emergency information.",
@@ -13020,7 +12827,6 @@
       "failUnknownBiomarker": "The chosen biomarker no longer exists. Pick another one."
     },
     "contentIndex": {
-      "indexPrompt": "Make document contents searchable.",
       "indexAll": "Index all for search",
       "indexAllPending": "Starting…",
       "indexAllQueued": "Indexing {count, plural, one {# document} other {# documents}} in the background.",
@@ -13122,7 +12928,7 @@
     },
     "trash": {
       "title": "Recently deleted",
-      "subtitle": "Deleted documents stay here for {days, plural, one {# day} other {# days}}, then they are removed for good.",
+      "subtitle": "Deleted for good after {days, plural, one {# day} other {# days}}.",
       "back": "Documents",
       "entryLabel": "Recently deleted ({count})",
       "loadError": "Couldn't load Recently deleted.",
@@ -13289,11 +13095,10 @@
     },
     "page": {
       "title": "Nutrient intake",
-      "description": "Water, energy, macros, vitamins and minerals from your health app or a food tracker, plus manual water entries.",
+      "description": "Daily totals from your health app or a tracker.",
       "moduleOffDescription": "Turn on the nutrients module to see hydration, energy, macronutrients and vitamin/mineral intake here. Synced intake becomes part of the record the Coach can read.",
       "moduleOffCta": "Turn on nutrients",
       "emptyTitle": "No nutrient data in the last 30 days",
-      "emptyDescription": "Data arrives from your phone's health app sync, a food tracker with a measurement token, or a manual water entry.",
       "emptyTokenAction": "Create a measurement token",
       "loadError": "Your nutrient data could not be loaded",
       "lastAttemptTitle": "A sync arrived, but nothing could be stored",
@@ -13307,7 +13112,7 @@
       }
     },
     "hydration": {
-      "referenceMeta": "Reference intake {value} {unit}/day ({authority})",
+      "referenceMeta": "Reference intake {value} {unit}/day",
       "loadError": "Could not load water."
     },
     "caffeine": {
@@ -13321,7 +13126,7 @@
         "mineral": "Minerals",
         "omega3": "Omega-3 fatty acids"
       },
-      "rowMeta": "{days} of {window, plural, one {# day} other {# days}}, ref {value} {unit} ({authority})",
+      "rowMeta": "{days} of {window, plural, one {# day} other {# days}}, ref {value} {unit}",
       "rowMetaNoRef": "{days} of {window, plural, one {# day} other {# days}}",
       "info": "What your apps logged, not everything you ate: a low value usually means a gap in logging, not a deficiency. When several apps report the same day, the largest total counts and supplements add to it.",
       "loadError": "Your nutrient data could not be loaded",
@@ -13344,7 +13149,7 @@
     "macros": {
       "title": "Energy & macronutrients",
       "pickLabel": "Nutrient",
-      "referenceMeta": "Reference {value} {unit}/day ({authority})",
+      "referenceMeta": "Reference {value} {unit}/day",
       "targetMeta": "Your target {value} {unit}/day",
       "limitMeta": "Your limit {value} {unit}/day",
       "sheetTitle": "Daily target: {name}",
@@ -13368,12 +13173,10 @@
       "title": "Energy balance",
       "loadError": "The energy balance could not be loaded.",
       "perDay": "{value} a day",
-      "means": "Over {days, plural, one {# day} other {# days}}, on average {intake} kcal eaten and {used} kcal used.",
-      "dayLine": "{intake} kcal eaten, {used} kcal used",
       "estimated": "On {days} of these days resting energy is an estimate from your weight, height, age and sex (Mifflin-St Jeor), because no reading arrived.",
       "needsProfile": "Your intake is here, but no resting energy arrived. Add your height, date of birth and sex to your profile, with a weight reading, and the balance is estimated.",
       "needsExpenditure": "Your intake is here, but no active energy arrived on the same days, so there is no balance to show yet.",
-      "needsFinishedDay": "The balance starts once today is over."
+      "needsFinishedDay": "The balance starts tomorrow."
     },
     "meals": {
       "title": "Meals",
@@ -13771,8 +13574,7 @@
     "applyStandard": "Apply {template}",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "Show the entries in {group}",
-    "sensitiveHint": "Nothing here is ever preselected.",
-    "scopeNone": "Nothing selected yet. Choose what to include, or apply the standard report.",
+    "scopeNone": "Nothing selected yet.",
     "scopeCount": "{count, plural, one {# entry} other {# entries}} from {groups, plural, one {# area} other {# areas}}",
     "scopeSensitive": "incl. {names}",
     "leafVisits": "Visits",
@@ -13830,7 +13632,7 @@
     },
     "invite": {
       "title": "Invite someone",
-      "needsAccount": "Nothing is sent. The person accepts it under Settings > Shared access.",
+      "needsAccount": "Nothing is sent.",
       "identifierLabel": "Username or e-mail",
       "identifierPlaceholder": "The name they sign in with",
       "identifierHint": "They need an account on this instance. Invitations cannot be sent to an e-mail address that has not registered.",
@@ -13855,7 +13657,6 @@
       "scopeDocumentsNote": "A document can contain anything. Share this only if they may read all of it.",
       "scopeEmptyHint": "Pick at least one section, or go back to sharing the entire record.",
       "expiresLabel": "Access ends on (optional)",
-      "expiresHint": "Leave this empty for access that lasts until somebody ends it.",
       "submit": "Send invitation",
       "submitting": "Sending…",
       "sent": "Invitation sent to {name}.",
@@ -13896,7 +13697,6 @@
     },
     "activity": {
       "title": "When my record was opened",
-      "retention": "This covers the last {days, plural, one {# day} other {# days}}. Older entries are deleted.",
       "loadError": "The activity could not be loaded.",
       "opened": "{name} opened your record {count}×",
       "acted": "{name} made a change in your record",
@@ -14491,7 +14291,6 @@
       "title": "Background AI that stopped",
       "line": "{job}: {reason}",
       "repeated": "Failed {count, plural, one {once} other {# times in a row}}, last on {when}.",
-      "lastAt": "Last tried on {when}.",
       "openDocument": "Open the document",
       "retry": "Try again",
       "job": {
@@ -15216,7 +15015,6 @@
     },
     "crossLink": {
       "title": "Activity calendar",
-      "body": "Your steps as a month, against your own usual.",
       "cta": "Open calendar"
     },
     "caption": "Against your 12 weeks before",
@@ -15225,14 +15023,12 @@
   },
   "sourceProvenance": {
     "title": "Where values come from",
-    "description": "Which source delivered a metric each day, and which one your source priority uses.",
     "metric": "Metric",
     "day": "Day",
     "dayTitle": "Sources on this day",
     "loadError": "The sources could not be loaded.",
     "dayEmpty": "No readings of this metric on this day.",
     "reason": {
-      "only_source": "{source} is the only source on this day.",
       "highest_on_ladder": "{source} is used: it stands highest in your source priority among this day's sources.",
       "name_tiebreak": "{source} is used: none of this day's sources is in your source priority, so the name decided.",
       "not_ranked": "This metric has no source priority: every source's readings count."
@@ -15244,9 +15040,7 @@
     },
     "used": "Used",
     "readings": "{count, plural, one {# reading} other {# readings}}, devices: {devices}",
-    "ladder": "Your order for this metric: {ladder}",
-    "utcNote": "The source is chosen per day from midnight to midnight UTC, the same way the charts choose it.",
-    "openSettings": "Change the order in Source priority",
+    "openSettings": "Change the order",
     "compareTitle": "Compare two sources",
     "range": "Range",
     "rangeDays": "{days, plural, one {# day} other {# days}}",
@@ -15967,7 +15761,6 @@
     },
     "appleWallet": {
       "title": "Apple Wallet",
-      "lead": "Your card in Wallet, and it keeps itself up to date.",
       "learnMore": "Learn more",
       "add": "Add to Apple Wallet",
       "addAnother": "Add to another device",
@@ -16014,7 +15807,7 @@
       },
       "relay": {
         "title": "Wallet needs the push relay",
-        "hint": "Needs the push relay on this server.",
+        "hint": "Needs the push relay.",
         "askAdmin": "Ask this server's administrator to turn on notifications over the push relay.",
         "notNow": "Not now",
         "starting": "The push relay is starting. The pass follows in a minute."
@@ -16022,7 +15815,8 @@
       "readyPush": {
         "title": "Your emergency card is ready",
         "body": "Add it to Apple Wallet on this iPhone."
-      }
+      },
+      "showsCount": "Shows {count, plural, one {# field} other {# fields}}."
     },
     "fieldsCount": "{count} of {total}"
   },

@@ -282,7 +282,6 @@ export function MicronutrientsCard() {
                                     reference.value,
                                   ),
                                   unit: unitLabel,
-                                  authority: reference.authority,
                                 })
                               : t("nutrients.micronutrients.rowMetaNoRef", {
                                   days: row.daysWithData,

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Target } from "lucide-react";
+import { Target } from "lucide-react";
 
 import { useAuth } from "@/hooks/use-auth";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
@@ -15,10 +15,8 @@ import { ConsistencyStrip } from "@/components/targets/consistency-strip";
 import { TargetStatusPill } from "@/components/targets/target-status-pill";
 import { TileHeader } from "@/components/insights/tile-header";
 import { useTargetAdjust } from "@/lib/insights/target-adjust-context";
-import { getTargetSourceLink } from "@/lib/targets/source-link";
 import { apiGet } from "@/lib/api/api-fetch";
 import { resolveGlucoseUnit, type GlucoseUnit } from "@/lib/glucose";
-import { InlineAction } from "@/components/ui/inline-action";
 
 /**
  * v1.8.0 → v1.8.5 — surface the per-metric target reference panel on each
@@ -302,8 +300,6 @@ function TargetReferencePanel({
   const isBp = target.type === "BLOOD_PRESSURE";
   const isMedicationCompliance = target.type === "MEDICATION_COMPLIANCE";
 
-  const sourceLink = getTargetSourceLink(target);
-
   // v1.12.0 — the in-target share (% of logged days in band) and the
   // 30-day average moved UP to `<MetricPrimaryTile>`, the canonical home
   // for the headline + 30-day average + "Im Zielbereich" bar (the
@@ -420,47 +416,7 @@ function TargetReferencePanel({
             daysLogged={target.daysLogged7d ?? 0}
           />
         ) : null}
-
-        {/* Footer: guideline source link. The adjust-target affordance
-          moved to the header gear (see `TargetAdjustProvider`); this
-          panel registers itself as that gear's edit target above. */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
-          {sourceLink ? (
-            <InlineAction asChild tone="muted">
-              <a href={sourceLink} target="_blank" rel="noopener noreferrer">
-                <span>
-                  {t("targets.sourceLabel", {
-                    source: sourceName(target.source, t),
-                  })}
-                </span>
-                <ExternalLink className="size-3" aria-hidden="true" />
-              </a>
-            </InlineAction>
-          ) : (
-            <span className="text-muted-foreground text-xs">
-              {t("targets.sourceLabel", {
-                source: sourceName(target.source, t),
-              })}
-            </span>
-          )}
-        </div>
       </CardContent>
     </Card>
   );
-}
-
-/**
- * Two target sources are plain descriptions rather than a citation ("Mood
- * entries", "7-day"); the server sends them in English, so they are named in
- * the reader's language here. Every other source is a citation (ESH 2023,
- * WHO, AASM/SRS) and reads as it is.
- */
-const SOURCE_NAME_KEYS: Record<string, string> = {
-  "Mood entries": "targets.sourceNames.moodEntries",
-  "7-day": "targets.sourceNames.sevenDays",
-};
-
-export function sourceName(source: string, t: (key: string) => string): string {
-  const key = SOURCE_NAME_KEYS[source];
-  return key ? t(key) : source;
 }

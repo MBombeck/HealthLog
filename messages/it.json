@@ -900,7 +900,6 @@
     "layoutPinColumn": "Sempre nella riga",
     "layoutPinShort": "Fissa",
     "layoutNativeOnlyTitle": "Visibile nell'app mobile",
-    "layoutNativeOnlyHint": "Questi widget li disegna l'app mobile, non questa pagina. Sono salvati nello stesso layout, quindi è qui che se ne imposta la visibilità.",
     "dragHandle": "Trascina per riordinare",
     "dragHandleHint": "Trascina la maniglia per riordinare questo widget. Puoi anche usare i pulsanti freccia Su e Giù, oppure mettere a fuoco la maniglia e premere Spazio e i tasti freccia.",
     "emptyTitle": "La tua dashboard è vuota",
@@ -949,7 +948,6 @@
     "quickAddSymptom": "Registra sintomo",
     "scoreRowVisible": "Mostra i punteggi",
     "heroRingsTitle": "Anelli dei punteggi",
-    "asksAlwaysShown": "Le dosi in ritardo e le domande sul server compaiono sempre.",
     "recoveryKitBanner": {
       "title": "Salva il tuo kit di recupero",
       "body": "Senza copie delle chiavi usate da questo server, i suoi dati non si possono recuperare dopo una reinstallazione. Ci vogliono pochi minuti.",
@@ -1255,18 +1253,12 @@
   "metricCatalog": {
     "title": "Cosa può monitorare HealthLog",
     "description": "Tutti gli ambiti di metriche supportati da HealthLog, che tu abbia già dei dati oppure no, e cosa li fornirebbe.",
-    "statusPresent": "Monitorato",
-    "statusAbsent": "Non ancora monitorato",
     "statusModuleOff": "Disattivato",
     "loadError": "Impossibile caricare lo stato di monitoraggio.",
     "connectCta": "Collega una fonte",
     "viewCta": "Visualizza",
-    "ecg": {
-      "source": "Tracciati ECG a una derivazione da un orologio compatibile (oggi Withings ScanWatch), sincronizzati automaticamente."
-    },
     "watchdog": {
-      "title": "Monitoraggio automatico",
-      "description": "HealthLog osserva anche silenziosamente in background (notifiche di ritmo irregolare e disturbi respiratori da un orologio connesso, avvisi di scostamento dalla tua base di riferimento, e variazioni degne di nota tra i tuoi due ultimi pannelli di laboratorio), mostrando una scheda solo quando qualcosa emerge. Se almeno una di queste fonti è collegata, nessuna scheda visibile è un buon segno, non una funzione mancante; se non ne è ancora collegata nessuna, semplicemente non c'è ancora nulla sotto controllo."
+      "title": "Monitoraggio automatico"
     }
   },
   "mood": {
@@ -1699,7 +1691,6 @@
     "dayStreak": "giorni di serie",
     "dayStreakOne": "giorno di serie",
     "cycleDueToday": "In scadenza oggi",
-    "cycleNoClosedCycles": "Ancora nessun ciclo di dose completato",
     "intakeToastTaken": "{name}: assunta, {time}",
     "intakeToastTakenFor": "{name}: assunta, {time}, per la dose delle {slot}",
     "intakeToastExtra": "{name}: assunta, {time}, come dose extra",
@@ -1898,7 +1889,6 @@
       "steps": {
         "step1": {
           "title": "Come si chiama il farmaco?",
-          "subline": "Esattamente come riportato sulla confezione.",
           "label": "Nome",
           "placeholder": "ad es. Ramipril"
         },
@@ -2550,7 +2540,6 @@
         },
         "intake": {
           "title": "Assunzione",
-          "missedNone": "Nessuna dose mancata in {days, plural, one {# giorno} other {# giorni}}.",
           "missedSome": "{count, plural, one {Una dose mancata} other {# dosi mancate}} in {days, plural, one {# giorno} other {# giorni}}.",
           "asNeededCount": "{count, plural, =0 {Non assunta in {days} giorni.} one {Assunta una volta in {days} giorni.} other {Assunta # volte in {days} giorni.}}"
         },
@@ -2564,7 +2553,6 @@
           "title": "Piano",
           "since": "dal {date}",
           "range": "dal {start} al {end}",
-          "autoRecorded": "registrata automaticamente",
           "reminderOn": "attivi, {minutes, plural, one {# minuto} other {# minuti}}",
           "addSchedule": "Aggiungi un programma"
         }
@@ -2628,9 +2616,8 @@
       },
       "insights": {
         "title": "Effetto dei farmaci",
-        "subtitle": "Ciò che coincide con le misurazioni a cui mirano i tuoi farmaci.",
         "link": "Apri la vista Effetto",
-        "empty": "Ancora non ci sono dati sufficienti per collegare i tuoi farmaci alle loro misurazioni obiettivo."
+        "empty": "Dati ancora insufficienti."
       },
       "scaleAbsolute": "Assoluto",
       "scalePercentSinceStart": "% dall'inizio",
@@ -2760,7 +2747,7 @@
     },
     "composition": {
       "title": "Composizione",
-      "empty": "Aggiungi cosa contiene una compressa o capsula, così ogni dose assunta conta nei tuoi micronutrienti.",
+      "empty": "Ancora nessun componente.",
       "perUnitNote": "Per compressa o capsula; ogni dose assunta si aggiunge ai micronutrienti del giorno.",
       "add": "Aggiungi",
       "edit": "Modifica",
@@ -2830,14 +2817,13 @@
       "outcomeLabel": "Cosa è successo",
       "timeLabel": "Ora",
       "doseLabel": "Dose",
-      "doseHint": "Precompilata con la dose prevista. Cambiala solo se ne hai assunta una quantità diversa.",
       "injectionSiteLabel": "Sito di iniezione",
       "countsFor": "Conta per la dose delle {time}.",
       "countsForLate": "Conta per la dose delle {time}, come in ritardo.",
       "countsForEarly": "Conta per la dose delle {time}, assunta in anticipo.",
       "countNearLabel": "Contala per la dose delle {time}",
       "skips": "Salta la dose delle {time}.",
-      "extraDose": "Registrata come dose extra, fuori programma. Resta nella cronologia e non conta per l’aderenza.",
+      "extraDose": "Non conta per l’aderenza.",
       "scheduleLoading": "Verifica delle dosi previste quel giorno…",
       "scheduleUnavailable": "Impossibile leggere il programma di quel giorno, quindi viene registrata come dose extra.",
       "noMedications": "Aggiungi prima un farmaco, poi potrai registrarne le assunzioni.",
@@ -2879,7 +2865,7 @@
       "changeRegistry": "Cambia registro",
       "noRegistry": "Non hai scelto un registro dei farmaci, quindi la ricerca del foglietto illustrativo non è disponibile.",
       "chooseRegistry": "Scegli un registro",
-      "disclaimer": "Il foglietto illustrativo proviene dal registro nazionale dei farmaci. Controlla che corrisponda a nome, dosaggio e forma del tuo farmaco.",
+      "disclaimer": "Controlla nome e dosaggio.",
       "add": "Salva il link al foglietto illustrativo",
       "edit": "Modifica link",
       "remove": "Rimuovi link",
@@ -3073,7 +3059,7 @@
       "dismissError": "Impossibile ignorare questo schema.",
       "restoreError": "Impossibile ripristinare questo schema.",
       "loadError": "Impossibile caricare gli schemi.",
-      "empty": "Nessuno schema attuale ha superato la soglia di evidenza.",
+      "empty": "Ancora nessuno schema.",
       "seasonalNote": "Dalla versione 1.42 HealthLog toglie stagione e tendenza di lungo periodo prima di confrontare i valori. Vedrai meno relazioni, ma quelle rimaste reggono meglio. Molti degli schemi di prima erano solo il calendario.",
       "seasonalNoteDismiss": "Chiudi l’avviso"
     },
@@ -3234,7 +3220,6 @@
     "dailyBriefing": {
       "title": "Briefing del giorno",
       "keyFindingsTitle": "Riscontri principali",
-      "signalsTitle": "Segnali del giorno",
       "emptyTitle": "Ancora nessun briefing",
       "emptyAction": "Genera briefing",
       "loadingLabel": "Preparazione del briefing",
@@ -3270,7 +3255,6 @@
     },
     "vo2Max": {
       "cardioLinkTitle": "VO₂ max",
-      "cardioLinkBody": "Il VO₂ max è la misura principale della forma aerobica. Il grafico completo e la valutazione sono nella loro pagina dedicata.",
       "cardioLinkCta": "Apri VO₂ max"
     },
     "trendAnnotation": {
@@ -3789,8 +3773,7 @@
       "description": "Variabilità della frequenza cardiaca nel tempo: segnale di recupero del sistema nervoso, captato di notte da Apple Watch e altri wearable compatibili.",
       "chartTitle": "Variabilità della frequenza cardiaca",
       "emptyState": {
-        "title": "Ancora nessun valore HRV",
-        "description": "I valori HRV appariranno qui non appena Apple Watch (o un dispositivo Withings compatibile) sincronizza le misurazioni notturne."
+        "title": "Ancora nessun valore HRV"
       }
     },
     "restingHr": {
@@ -3798,8 +3781,7 @@
       "description": "Il livello cardiaco di base sulla giornata, distinto dalle frequenze puntuali della pagina Polso. Apple Salute fornisce un valore al giorno.",
       "chartTitle": "Frequenza cardiaca a riposo",
       "emptyState": {
-        "title": "Ancora nessuna FC a riposo",
-        "description": "La FC a riposo arriva quando Apple Watch o un Withings compatibile ha indossato una giornata tranquilla."
+        "title": "Ancora nessuna FC a riposo"
       }
     },
     "oxygenSaturation": {
@@ -3807,8 +3789,7 @@
       "description": "Ossigeno nel sangue (SpO₂): intervallo clinico normale 95–100%, con zone obiettivo ombreggiate sul grafico.",
       "chartTitle": "Saturazione di ossigeno",
       "emptyState": {
-        "title": "Ancora nessun campione SpO₂",
-        "description": "I campioni SpO₂ appariranno qui non appena un wearable compatibile (Apple Watch, Withings ScanWatch) cattura una lettura."
+        "title": "Ancora nessun campione SpO₂"
       }
     },
     "bodyTemperature": {
@@ -3817,7 +3798,6 @@
       "chartTitle": "Temperatura corporea",
       "emptyState": {
         "title": "Ancora nessuna temperatura corporea",
-        "description": "Registra una misura o lascia che il tuo wearable ne sincronizzi una: l'andamento apparirà qui.",
         "cta": "Registra temperatura corporea"
       }
     },
@@ -3826,8 +3806,7 @@
       "description": "Conteggio giornaliero dei passi: una riga al giorno, da Apple Salute o da un dispositivo di attività collegato.",
       "chartTitle": "Passi al giorno",
       "emptyState": {
-        "title": "Ancora nessun dato sui passi",
-        "description": "I totali giornalieri dei passi appariranno qui non appena Apple Salute o un dispositivo di attività sincronizza un'intera giornata."
+        "title": "Ancora nessun dato sui passi"
       }
     },
     "activeEnergy": {
@@ -3835,8 +3814,7 @@
       "description": "Totale giornaliero di energia attiva in kilocalorie: una riga al giorno, da Apple Salute o dall'attività Withings.",
       "chartTitle": "Energia attiva",
       "emptyState": {
-        "title": "Ancora nessun dato di energia attiva",
-        "description": "I totali di energia attiva appariranno qui non appena Apple Salute o un dispositivo di attività Withings sincronizza un'intera giornata."
+        "title": "Ancora nessun dato di energia attiva"
       }
     },
     "subPage": {
@@ -3851,56 +3829,56 @@
         "adjustLink": "Modifica l'intervallo obiettivo"
       },
       "explainer": {
-        "bloodPressureBody": "La pressione arteriosa è la forza che il sangue esercita sulle pareti delle arterie, indicata come sistolica su diastolica (il picco durante un battito sul valore a riposo tra i battiti). Valori costantemente alti affaticano il cuore e i vasi nel tempo.",
-        "pulseBody": "Il polso indica quante volte il cuore batte al minuto. Una misurazione singola riflette ciò che stavi facendo in quel momento: a riposo è di solito tra 60 e 100 battiti al minuto e aumenta naturalmente con il movimento, lo stress o la caffeina.",
-        "weightBody": "Il peso corporeo è uno dei segnali più semplici dell'equilibrio energetico a lungo termine e della salute generale. L'andamento nelle settimane conta molto più di una singola misurazione, che varia con l'idratazione, il cibo e l'ora del giorno.",
-        "bmiBody": "L'IMC è il peso diviso per l'altezza al quadrato, un singolo numero che ti colloca in un'ampia categoria di peso. È uno screening di popolazione e non distingue il muscolo dal grasso.",
-        "sleepBody": "La durata del sonno è quanto hai effettivamente dormito nella notte, suddivisa in fasi leggera, profonda e REM. La maggior parte degli adulti necessita di circa sette-nove ore; quantità e qualità costanti favoriscono recupero, umore e metabolismo.",
-        "moodBody": "Il monitoraggio dell'umore registra come ti senti nel tempo su una scala semplice.",
-        "medicationsBody": "L'aderenza misura quanto regolarmente assumi i farmaci come prescritto, qui come quota delle dosi previste che hai registrato. Un'assunzione costante è spesso ciò che fa funzionare una terapia come previsto.",
-        "restingHrBody": "La frequenza cardiaca a riposo è il battito quando sei completamente a riposo, di solito misurato durante la notte. Una frequenza più bassa indica in genere una migliore forma cardiovascolare, mentre un andamento in aumento può essere un segnale precoce di stress o malattia.",
-        "hrvBody": "L'HRV è la piccola variazione del tempo tra battiti consecutivi. Una variabilità più alta riflette di solito un sistema nervoso ben recuperato e adattabile, mentre un calo prolungato può segnalare affaticamento, stress o recupero insufficiente.",
-        "oxygenSaturationBody": "La SpO₂ è la percentuale di globuli rossi che trasportano ossigeno. Valori tra 95 e 100% sono normali a riposo; valori che restano sotto il 90% meritano attenzione, anche se brevi cali notturni sono comuni.",
-        "bodyTemperatureBody": "La temperatura corporea riflette il tuo stato termico centrale, normalmente intorno ai 37 °C con piccole oscillazioni giornaliere. Un aumento prolungato può indicare un'infezione, mentre le misurazioni notturne al polso seguono soprattutto variazioni relative, non un valore clinico.",
-        "activeEnergyBody": "L'energia attiva sono le calorie che bruci con il movimento, oltre al consumo di base a riposo. È una misura diretta di quanto è stata fisicamente attiva la tua giornata.",
-        "workoutsBody": "Gli allenamenti sono le sessioni di esercizio strutturato che i tuoi dispositivi registrano, con tipo, durata ed energia. Tracciarli mostra come l'allenamento regolare si accumula nel corso delle settimane e come si collega agli altri segnali di salute.",
-        "respiratoryRateBody": "La frequenza respiratoria è il numero di respiri che fai al minuto. A riposo la maggior parte degli adulti respira circa dodici-venti volte al minuto; un aumento prolungato può accompagnare malattia, sforzo o stress.",
-        "bodyWaterBody": "L'acqua corporea totale è la quota del tuo peso costituita da liquido, dentro e intorno alle cellule. Varia con l'idratazione, l'alimentazione e l'attività, quindi l'andamento nelle settimane dice più di una singola misura.",
-        "extracellularWaterBody": "L’acqua extracellulare è la parte della tua acqua corporea che si trova fuori dalle cellule, nel plasma sanguigno e nel liquido tra le cellule. Insieme all’acqua intracellulare forma la tua acqua corporea totale. La sua quota sale quando il corpo trattiene liquidi, quindi l’andamento su più settimane dice più di una singola lettura.",
-        "intracellularWaterBody": "L’acqua intracellulare è la parte della tua acqua corporea contenuta nelle cellule. Segue la tua massa magra, soprattutto i muscoli, e insieme all’acqua extracellulare forma la tua acqua corporea totale. L’andamento su più settimane dice più di una singola lettura.",
-        "nerveResponseScoreBody": "Il punteggio di risposta nervosa proviene dagli elettrodi per i piedi della Withings Body Scan. Misura come i piccoli nervi dei tuoi piedi rispondono a un lieve segnale elettrico. L’andamento dice più di una singola lettura.",
-        "boneMassBody": "La massa ossea è il peso stimato dei minerali del tuo scheletro. Le stime da bilancia sono approssimative, ma un andamento stabile o in aumento sostiene la robustezza ossea a lungo termine.",
-        "fatFreeMassBody": "La massa magra è tutto ciò che nel corpo non è grasso: muscoli, ossa, organi e acqua. Mantenerla o aumentarla mentre si perde peso indica di solito una composizione corporea più sana.",
-        "fatMassBody": "La massa grassa è il peso totale del grasso nel corpo. Un po' di grasso è essenziale per gli ormoni e le riserve di energia, ma un eccesso, soprattutto sull'addome, aumenta il rischio per la salute a lungo termine (WHO 2024).",
-        "bodyFatBody": "La percentuale di grasso corporeo è la parte del tuo peso costituita da grasso. Gli intervalli sani dipendono da sesso ed età, e le bilance la stimano con la bioimpedenza, quindi l'andamento su più settimane dice più di una singola misura.",
-        "muscleMassBody": "La massa muscolare è il peso stimato dei muscoli del corpo. Più muscolo sostiene forza, metabolismo e mobilità, e di solito richiede impegno attivo per essere mantenuto con l'età.",
-        "visceralFatBody": "Il grasso viscerale è il grasso depositato in profondità nell'addome, intorno agli organi. A differenza del grasso sottocutaneo, un livello elevato è strettamente legato a malattie cardiache e diabete di tipo 2, quindi più basso è in genere meglio.",
-        "leanBodyMassBody": "La massa magra corporea è il peso totale meno il grasso: muscoli, ossa, organi e acqua insieme. Seguirla accanto al peso mostra se i cambiamenti derivano dal muscolo o dal grasso.",
-        "flightsClimbedBody": "I piani saliti contano i livelli che sali ogni giorno, dove un piano corrisponde a circa tre metri di dislivello. È un indicatore semplice dell'attività quotidiana e dello sforzo degli arti inferiori.",
-        "walkingDistanceBody": "La distanza a piedi e di corsa è il percorso che copri a piedi ogni giorno. Integra il conteggio dei passi mostrando quanto ti sei mosso, non solo quanto spesso hai mosso il passo.",
-        "walkingSteadinessBody": "La stabilità del cammino stima quanto è stabile ed equilibrata la tua andatura, classificata da buona a bassa. Un livello basso indica una maggiore probabilità di caduta ed è opportuno parlarne con un medico.",
-        "walkingHeartRateBody": "La frequenza cardiaca in camminata è il battito medio durante una camminata costante. Un valore più basso nel tempo riflette spesso una migliore forma cardiovascolare a parità di sforzo.",
-        "walkingAsymmetryBody": "L'asimmetria del cammino è la quota di tempo in cui i tuoi passi sono diseguali tra gamba sinistra e destra. Una percentuale più alta può indicare dolore, un infortunio o un problema di andatura da approfondire.",
-        "doubleSupportTimeBody": "Il tempo di doppio appoggio è la quota di ogni ciclo del passo in cui entrambi i piedi toccano terra contemporaneamente. Una percentuale più alta indica di solito un'andatura più prudente e meno stabile.",
-        "stepLengthBody": "La lunghezza del passo è la distanza media da un appoggio del piede al successivo. Un passo più corto nel tempo può riflettere stanchezza, prudenza o un cambiamento nella mobilità.",
-        "walkingSpeedBody": "La velocità del cammino è quanto rapidamente ti muovi in piano. È un marcatore ben studiato della salute generale e della mobilità, e un ritmo stabile o in aumento è un buon segno.",
-        "pulseWaveVelocityBody": "La velocità dell'onda di polso misura la rapidità con cui l'onda di pressione di ogni battito percorre le arterie. Un'onda più veloce indica arterie più rigide, associate a un rischio cardiovascolare più alto.",
-        "vascularAgeBody": "L'età vascolare stima quanto si comportano vecchie le tue arterie rispetto alla tua età reale, in base alla rigidità arteriosa. Un'età vascolare inferiore a quella reale suggerisce vasi sanguigni più sani.",
-        "environmentalAudioBody": "I livelli sonori ambientali rilevano il volume dell'ambiente intorno a te in decibel. Un'esposizione prolungata sopra i 70 dB circa può danneggiare l'udito nel tempo, quindi medie giornaliere più basse sono più sicure.",
-        "headphoneAudioBody": "I livelli audio in cuffia rilevano in decibel quanto forte ascolti con auricolari o cuffie. Tenere basso il volume e fare pause protegge l'udito nel lungo periodo.",
-        "audioEventsBody": "Gli eventi sonori intensi segnalano i momenti in cui il rumore intorno a te ha raggiunto un livello che può danneggiare l'udito con esposizione sufficiente. Eventi frequenti sono un invito a cercare un ambiente più silenzioso o protezioni acustiche.",
-        "daylightBody": "Il tempo alla luce del giorno è quanto trascorri sotto la luce esterna ogni giorno. La luce diurna regolare sostiene un sano ritmo sonno-veglia e l'umore (CDC 2024), e il tempo all'aperto è collegato alla salute degli occhi.",
+        "bloodPressureBody": "La pressione arteriosa è la forza del sangue sulle arterie, sistolica su diastolica.",
+        "pulseBody": "Il polso è quante volte il cuore batte al minuto.",
+        "weightBody": "Il peso corporeo, un segnale semplice del bilancio energetico a lungo termine.",
+        "bmiBody": "Il BMI è il tuo peso diviso per l’altezza al quadrato, una categoria di peso generica.",
+        "sleepBody": "La durata del sonno è il tempo dormito davvero, diviso in sonno leggero, profondo e REM.",
+        "moodBody": "Il monitoraggio dell’umore registra come ti senti su una scala semplice.",
+        "medicationsBody": "L’aderenza è la quota di dosi previste che hai registrato come assunte.",
+        "restingHrBody": "La frequenza cardiaca a riposo è il battito a riposo completo, misurato di solito di notte.",
+        "hrvBody": "L’HRV è la piccola variazione di tempo tra battiti consecutivi.",
+        "oxygenSaturationBody": "La SpO₂ è la percentuale di globuli rossi che trasportano ossigeno.",
+        "bodyTemperatureBody": "La temperatura corporea riflette il calore interno, di solito intorno a 36,6 °C.",
+        "activeEnergyBody": "L’energia attiva sono le calorie bruciate col movimento, oltre al consumo a riposo.",
+        "workoutsBody": "Gli allenamenti sono le sessioni registrate dai tuoi dispositivi, con tipo, durata ed energia.",
+        "respiratoryRateBody": "La frequenza respiratoria è il numero di respiri al minuto.",
+        "bodyWaterBody": "L’acqua corporea totale è la parte del tuo peso costituita da liquidi.",
+        "extracellularWaterBody": "L’acqua extracellulare è la parte dell’acqua corporea fuori dalle cellule.",
+        "intracellularWaterBody": "L’acqua intracellulare è la parte dell’acqua corporea dentro le cellule.",
+        "nerveResponseScoreBody": "Come rispondono i piccoli nervi dei piedi a un lieve segnale elettrico.",
+        "boneMassBody": "La massa ossea è il peso stimato dei minerali nel tuo scheletro.",
+        "fatFreeMassBody": "La massa magra è tutto ciò che nel corpo non è grasso.",
+        "fatMassBody": "La massa grassa è il peso totale del grasso nel corpo.",
+        "bodyFatBody": "La percentuale di grasso corporeo è la parte del tuo peso costituita da grasso.",
+        "muscleMassBody": "La massa muscolare è il peso stimato dei muscoli del corpo.",
+        "visceralFatBody": "Il grasso viscerale è il grasso depositato in profondità nell’addome, attorno agli organi.",
+        "leanBodyMassBody": "La massa magra è il peso totale meno il grasso corporeo.",
+        "flightsClimbedBody": "I piani saliti contano i piani che sali ogni giorno.",
+        "walkingDistanceBody": "La distanza che percorri a piedi ogni giorno.",
+        "walkingSteadinessBody": "Una stima di quanto è stabile ed equilibrata la tua andatura.",
+        "walkingHeartRateBody": "La frequenza cardiaca camminando è il polso medio durante una camminata regolare.",
+        "walkingAsymmetryBody": "La quota di tempo in cui i passi sono diseguali tra gamba sinistra e destra.",
+        "doubleSupportTimeBody": "La quota di ogni ciclo del passo in cui entrambi i piedi toccano terra.",
+        "stepLengthBody": "La lunghezza del passo è la distanza media tra un appoggio del piede e il successivo.",
+        "walkingSpeedBody": "La velocità del passo è quanto vai veloce camminando in piano.",
+        "pulseWaveVelocityBody": "Quanto velocemente l’onda di pressione di ogni battito percorre le arterie.",
+        "vascularAgeBody": "Una stima di quanti anni dimostrano le tue arterie, in base alla rigidità.",
+        "environmentalAudioBody": "Il livello sonoro ambientale misura in decibel quanto è rumoroso l’ambiente.",
+        "headphoneAudioBody": "Il livello audio in cuffia misura in decibel quanto alto ascolti.",
+        "audioEventsBody": "Gli eventi di suono forte segnano i momenti in cui il rumore ha raggiunto un livello dannoso per l’udito.",
+        "daylightBody": "Il tempo alla luce del giorno è quanto stai ogni giorno alla luce all’aperto.",
         "bloodGlucoseBody": "La glicemia è la quantità di zucchero nel sangue, la principale fonte di energia del corpo. Sale dopo i pasti e si stabilizza tra un pasto e l'altro. Come indicazione generale per gli adulti senza diabete, una glicemia a digiuno sotto {prediabetesFrom} {unit} è normale, tra {prediabetesFrom} e {prediabetesTo} indica prediabete, e da {diabetesFrom} in su rientra nell'intervallo del diabete (ADA 2024). Un singolo valore alto non è una diagnosi: un medico la conferma con un nuovo esame, e chi gestisce il diabete segue obiettivi diversi, stabiliti dal medico.",
-        "skinTemperatureBody": "La temperatura cutanea qui è la piccola variazione notturna della temperatura del polso rispetto al tuo valore di riferimento, non una misura assoluta della febbre. Le variazioni possono seguire sonno, ambiente, malattia o fase del ciclo mestruale.",
-        "cardioFitnessBody": "Il VO₂ max indica quanto ossigeno il tuo corpo riesce a utilizzare al massimo sforzo: il miglior indice di laboratorio della forma aerobica, che i wearable stimano in modo indiretto. Una tendenza più alta o in aumento è un forte segno di salute cardiovascolare.",
-        "cardioRecoveryBody": "Il recupero cardiaco è di quanti battiti al minuto cala la frequenza cardiaca nel primo minuto dopo aver interrotto uno sforzo intenso. Un calo maggiore significa che il cuore si calma più in fretta, segno di buona forma fisica.",
-        "wristTemperatureBody": "La temperatura del polso viene misurata mentre dormi ed è indicata come differenza dal tuo valore di riferimento, non come valore assoluto. Un valore stabile è normale, mentre un aumento prolungato può indicare malattia, allenamento intenso o un cambiamento del ciclo.",
-        "fallsBody": "Qui vengono contate le cadute forti rilevate dal tuo wearable. L'obiettivo è zero; un numero in aumento è un segnale di rischio di mobilità da segnalare a un medico, soprattutto per le persone anziane (CDC STEADI 2024).",
-        "sixMinuteWalkBody": "È una stima di quanto potresti camminare in sei minuti, un classico test clinico di mobilità e resistenza cardiopolmonare. Il valore del wearable è un'approssimazione, non il test clinico supervisionato; ciò che conta è la tendenza stabile o in aumento.",
-        "stairAscentSpeedBody": "È la velocità con cui sali una rampa di scale. È un marcatore sensibile di forza delle gambe e mobilità: un ritmo stabile o in aumento è un buon segno, mentre uno in calo va tenuto d'occhio.",
-        "stairDescentSpeedBody": "È la velocità con cui scendi una rampa di scale. Insieme alla velocità in salita riflette il controllo delle gambe e l'equilibrio: un ritmo stabile è un buon segno, mentre uno in calo va tenuto d'occhio.",
-        "breathingDisturbancesBody": "Un wearable può stimare quanto spesso la respirazione si è interrotta durante il sonno. Un indice più basso è migliore; un livello segnalato come elevato, soprattutto su molte notti, andrebbe segnalato a un medico. È un'approssimazione di screening, non una diagnosi di apnea del sonno.",
-        "stepsBody": "Il conteggio dei passi è il numero totale di passi che fai ogni giorno: la misura più semplice del movimento quotidiano. Un'abitudine costante conta più di un singolo giorno intenso, e l'obiettivo tondo di 10.000 passi è uno slogan pubblicitario, non un dato della ricerca.",
+        "skinTemperatureBody": "La variazione notturna della temperatura del polso rispetto al tuo valore di base.",
+        "cardioFitnessBody": "Il VO₂ max è quanto ossigeno il corpo può usare allo sforzo massimo.",
+        "cardioRecoveryBody": "Di quanti battiti al minuto scende il polso nel primo minuto dopo uno sforzo intenso.",
+        "wristTemperatureBody": "La temperatura del polso nel sonno, mostrata come differenza dal tuo valore di base.",
+        "fallsBody": "Le cadute gravi rilevate dal tuo dispositivo.",
+        "sixMinuteWalkBody": "Una stima di quanto potresti camminare in sei minuti.",
+        "stairAscentSpeedBody": "Quanto velocemente sali una rampa di scale.",
+        "stairDescentSpeedBody": "Quanto velocemente scendi una rampa di scale.",
+        "breathingDisturbancesBody": "Una stima di quante volte il respiro si è interrotto durante il sonno.",
+        "stepsBody": "Il conteggio dei passi è il totale dei passi che fai ogni giorno.",
         "readinessBody": "La prontezza è una lettura giornaliera di quanto il tuo corpo sia pronto ad affrontare la giornata, combinando frequenza cardiaca a riposo, variabilità della frequenza cardiaca e sonno. È un'approssimazione del dispositivo rispetto alla tua baseline, non una misura clinica: un punteggio più alto indica recupero, uno più basso è un invito gentile a rallentare.",
         "sleepScoreBody": "Il tuo punteggio del sonno riassume un'intera notte in un solo numero: durata, efficienza, regolarità degli orari ed equilibrio tra sonno leggero, profondo e REM. Osserva l'andamento nell'arco delle settimane invece di rincorrere un punteggio perfetto in una singola notte.",
         "recoveryBody": "Il recupero riflette quanto bene il tuo corpo si è ripreso, basandosi su segnali notturni come la variabilità della frequenza cardiaca e la frequenza a riposo. Un punteggio alto è il via libera per spingere; uno più basso suggerisce che il tuo organismo si sta ancora ricostruendo.",
@@ -3928,11 +3906,6 @@
       "showAllValues": "Mostra tutte le misurazioni",
       "valuesPageTitle": "{metric}: tutte le misurazioni",
       "valuesPageDescription": "Ogni misurazione dietro questa metrica. Modifica o rimuovi una voce direttamente.",
-      "diversity": {
-        "trigger": "Suggerimento di misurazione",
-        "weekday": "La maggior parte delle tue misurazioni di {metric} cade in un solo giorno della settimana. Registrare in altri giorni offre un quadro più completo.",
-        "timeOfDay": "La maggior parte delle tue misurazioni di {metric} cade in un orario simile della giornata. Variare l'orario offre un quadro più completo."
-      },
       "valuesBack": "Torna a Insights",
       "valuesBackToMetric": "Torna a {metric}",
       "scoresBack": "Torna a Insights",
@@ -4016,7 +3989,7 @@
       "average": {
         "title": "Media per notte",
         "value": "{hours} h {minutes} min",
-        "caption": "Sonno medio {nights, plural, =1 {nell'ultima notte} other {nelle ultime # notti}}",
+        "caption": "Ø {nights, plural, one {# notte} other {# notti}}",
         "learning": "Stiamo ancora misurando il tuo sonno: {counted, plural, one {# notte} other {# notti}} finora, ne mancano {remaining} per una media affidabile."
       },
       "chronotype": {
@@ -4035,16 +4008,13 @@
           "late": "Tipo serale",
           "extreme_late": "Tipo serale marcato"
         },
-        "midpointHeadline": "Il punto medio naturale del tuo sonno è intorno alle {clock}."
+        "midpointHeadline": "Punto medio del sonno ~{clock}"
       },
       "rhythm": {
         "loadError": "Non è stato possibile caricare il tuo ritmo del sonno in questo momento. Riapparirà non appena la connessione sarà stabile."
       }
     },
     "medicationCompliance": "Aderenza ai farmaci",
-    "dayStreak": "{count, plural, one {# giorno di serie} other {# giorni di serie}}",
-    "dayStreakOne": "{count} giorno di serie",
-    "compliance7d": "Aderenza 7 giorni",
     "compliance30d": "Aderenza 30 giorni",
     "taken": "Assunta",
     "skipped": "Saltata",
@@ -4065,37 +4035,30 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Nessuna misurazione della pressione",
-        "description": "Registra una misurazione e qui appariranno l'andamento, la percentuale in target e la classificazione ESH.",
         "cta": "Registra pressione"
       },
       "weight": {
         "title": "Nessuna misurazione del peso",
-        "description": "Registra un peso: andamento, media mobile e fascia obiettivo appariranno automaticamente.",
         "cta": "Registra peso"
       },
       "pulse": {
         "title": "Nessuna misurazione del polso",
-        "description": "Registra una misurazione: polso a riposo, HRV e VO₂ max appariranno in questa vista.",
         "cta": "Registra polso"
       },
       "bmi": {
         "title": "BMI non ancora calcolato",
-        "description": "Una volta inseriti altezza e almeno un peso, qui apparirà l'andamento del BMI con le zone OMS.",
         "cta": "Registra peso"
       },
       "mood": {
         "title": "Nessuna voce d'umore",
-        "description": "Registra un umore: appariranno andamento, fascia di stabilità e correlazioni.",
         "cta": "Registra umore"
       },
       "medication": {
         "title": "Nessun farmaco configurato",
-        "description": "Configura un farmaco: aderenza, livello plasmatico e titolazione appariranno qui.",
         "cta": "Aggiungi farmaco"
       },
       "sleep": {
         "title": "Nessuna voce di sonno",
-        "description": "Quando saranno disponibili dati sul sonno (manuale o tramite Withings / Apple Health), qui apparirà la suddivisione per fase.",
         "cta": "Collega una fonte"
       }
     },
@@ -4139,7 +4102,7 @@
         "hrRangeValue": "da {low} a {high} bpm",
         "hrRangeLabel": "Intervallo",
         "hrNoProfile": "Nessun valore di battito dettagliato copre questa sessione.",
-        "sportAverageLabel": "La tua media recente",
+        "sportAverageLabel": "Ø",
         "zonesTitle": "Zone di sforzo",
         "zonesCaptionDevice": "Tempo per zona riportato dal tuo dispositivo.",
         "exportGpx": "Esporta GPX",
@@ -4254,8 +4217,7 @@
       "chartTitle": "Glicemia",
       "medianLabel": "Glicemia mediana",
       "emptyState": {
-        "title": "Nessun dato di glicemia",
-        "description": "Le letture di glicemia appaiono qui quando ne registri una o un dispositivo si sincronizza."
+        "title": "Nessun dato di glicemia"
       },
       "clinical": {
         "title": "Panoramica della glicemia",
@@ -4271,7 +4233,7 @@
         "daysCountOne": "1 giorno",
         "tir": {
           "title": "Tempo nel range",
-          "caption": "Quota di misurazioni in ciascuna fascia ({low}–{high} {unit} è l’obiettivo).",
+          "caption": "Obiettivo {low}–{high} {unit}",
           "veryLow": "Molto basso",
           "low": "Basso",
           "inRange": "Nel range",
@@ -4329,11 +4291,10 @@
     "navBloodKetones": "Chetoni",
     "bloodKetones": {
       "title": "Chetoni nel sangue",
-      "description": "Le tue letture di beta-idrossibutirrato nel tempo, in {unit}.",
+      "description": "I tuoi valori di beta-idrossibutirrato, in {unit}.",
       "chartTitle": "Chetoni nel sangue",
       "emptyState": {
         "title": "Ancora nessuna lettura di chetoni",
-        "description": "Le letture di chetoni appaiono qui quando ne registri una, da sola o con la glicemia della stessa puntura.",
         "cta": "Registra i chetoni"
       },
       "gki": {
@@ -4348,8 +4309,7 @@
       "description": "La tua acqua corporea totale nel tempo, in chilogrammi.",
       "chartTitle": "Acqua corporea totale",
       "emptyState": {
-        "title": "Nessun dato di acqua corporea",
-        "description": "Le letture di acqua corporea appaiono qui quando una bilancia impedenziometrica si sincronizza."
+        "title": "Nessun dato di acqua corporea"
       }
     },
     "extracellularWater": {
@@ -4385,8 +4345,7 @@
       "description": "La tua massa ossea nel tempo, in chilogrammi.",
       "chartTitle": "Massa ossea",
       "emptyState": {
-        "title": "Nessun dato di massa ossea",
-        "description": "Le letture di massa ossea appaiono qui quando una bilancia impedenziometrica si sincronizza."
+        "title": "Nessun dato di massa ossea"
       }
     },
     "navBoneMass": "Massa ossea",
@@ -4395,8 +4354,7 @@
       "description": "Rampe di scale salite ogni giorno.",
       "chartTitle": "Piani saliti al giorno",
       "emptyState": {
-        "title": "Nessun dato sui piani",
-        "description": "I totali dei piani appaiono qui quando Apple Health sincronizza una giornata."
+        "title": "Nessun dato sui piani"
       }
     },
     "navFlightsClimbed": "Piani",
@@ -4405,8 +4363,7 @@
       "description": "Distanza di cammino e corsa percorsa ogni giorno, in chilometri.",
       "chartTitle": "Distanza al giorno",
       "emptyState": {
-        "title": "Nessun dato di distanza",
-        "description": "La distanza giornaliera appare qui quando Apple Health sincronizza una giornata."
+        "title": "Nessun dato di distanza"
       }
     },
     "navWalkingRunningDistance": "Distanza",
@@ -4415,8 +4372,7 @@
       "description": "La tua massa magra nel tempo, in chilogrammi.",
       "chartTitle": "Massa magra",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando una bilancia impedenziometrica si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navFatFreeMass": "Massa magra",
@@ -4425,8 +4381,7 @@
       "description": "La tua massa grassa nel tempo, in chilogrammi.",
       "chartTitle": "Massa grassa",
       "emptyState": {
-        "title": "Nessun dato di massa grassa",
-        "description": "Le letture appaiono qui quando una bilancia impedenziometrica si sincronizza."
+        "title": "Nessun dato di massa grassa"
       }
     },
     "bodyFat": {
@@ -4435,7 +4390,6 @@
       "chartTitle": "Grasso corporeo",
       "emptyState": {
         "title": "Nessun dato di grasso corporeo",
-        "description": "Le letture appaiono qui quando una bilancia impedenziometrica si sincronizza o quando ne registri una a mano.",
         "cta": "Registra il grasso corporeo"
       }
     },
@@ -4446,8 +4400,7 @@
       "description": "La tua massa muscolare nel tempo, in chilogrammi.",
       "chartTitle": "Massa muscolare",
       "emptyState": {
-        "title": "Nessun dato muscolare",
-        "description": "Le letture appaiono qui quando una bilancia impedenziometrica si sincronizza."
+        "title": "Nessun dato muscolare"
       }
     },
     "navMuscleMass": "Massa muscolare",
@@ -4456,8 +4409,7 @@
       "description": "La temperatura cutanea del polso nel tempo, in gradi Celsius.",
       "chartTitle": "Temperatura cutanea",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando un dispositivo sincronizza la temperatura notturna."
+        "title": "Nessun dato"
       }
     },
     "navSkinTemperature": "Temp. pelle",
@@ -4466,8 +4418,7 @@
       "description": "La tua velocità dell’onda di polso arteriosa nel tempo, in m/s. Valori più alti indicano arterie più rigide.",
       "chartTitle": "Velocità dell’onda di polso",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando un dispositivo Withings compatibile si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navPulseWaveVelocity": "Velocità onda di polso",
@@ -4476,8 +4427,7 @@
       "description": "La tua età vascolare stimata nel tempo, in anni.",
       "chartTitle": "Età vascolare",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le stime appaiono qui quando un dispositivo Withings compatibile si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navVascularAge": "Età vascolare",
@@ -4486,8 +4436,7 @@
       "description": "Il tuo indice di grasso viscerale nel tempo.",
       "chartTitle": "Grasso viscerale",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Gli indici appaiono qui quando una bilancia impedenziometrica compatibile si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navVisceralFat": "Grasso viscerale",
@@ -4496,8 +4445,7 @@
       "description": "La tua esposizione media giornaliera al suono ambientale, in dBA.",
       "chartTitle": "Esposizione al suono ambientale",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "I livelli sonori appaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navAudioExposureEnv": "Audio ambientale",
@@ -4506,8 +4454,7 @@
       "description": "La tua esposizione media giornaliera con le cuffie, in dBA.",
       "chartTitle": "Esposizione cuffie",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "I livelli appaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navAudioExposureHeadphone": "Audio cuffie",
@@ -4516,8 +4463,7 @@
       "description": "Minuti trascorsi alla luce del giorno ogni giorno.",
       "chartTitle": "Luce diurna al giorno",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "I totali appaiono qui quando Apple Health sincronizza una giornata."
+        "title": "Nessun dato"
       }
     },
     "navTimeInDaylight": "Luce diurna",
@@ -4526,8 +4472,7 @@
       "description": "La tua stabilità del cammino nel tempo, in percentuale.",
       "chartTitle": "Stabilità del cammino",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navWalkingSteadiness": "Stabilità del cammino",
@@ -4536,8 +4481,7 @@
       "description": "Giorni con un evento di esposizione a rumore forte.",
       "chartTitle": "Eventi rumorosi al giorno",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Gli eventi appaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navAudioExposureEvent": "Eventi rumorosi",
@@ -4546,8 +4490,7 @@
       "description": "La tua frequenza respiratoria nel tempo, in respiri al minuto.",
       "chartTitle": "Frequenza respiratoria",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando Apple Health sincronizza la respirazione del sonno o dell’allenamento."
+        "title": "Nessun dato"
       }
     },
     "navRespiratoryRate": "Frequenza respiratoria",
@@ -4556,8 +4499,7 @@
       "description": "La tua massa corporea magra nel tempo, in chilogrammi.",
       "chartTitle": "Massa corporea magra",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando una bilancia impedenziometrica si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navLeanBodyMass": "Massa corporea magra",
@@ -4566,8 +4508,7 @@
       "description": "La tua frequenza cardiaca media camminando, in bpm.",
       "chartTitle": "Battito medio camminando",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navWalkingHeartRateAverage": "Battito camminando",
@@ -4576,8 +4517,7 @@
       "description": "La tua asimmetria del cammino nel tempo, in percentuale.",
       "chartTitle": "Asimmetria del cammino",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navWalkingAsymmetry": "Asimmetria del cammino",
@@ -4586,8 +4526,7 @@
       "description": "La percentuale di ogni passo con entrambi i piedi a terra.",
       "chartTitle": "Tempo di doppio appoggio",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navWalkingDoubleSupport": "Doppio appoggio",
@@ -4596,8 +4535,7 @@
       "description": "La tua lunghezza media del passo nel tempo, in metri.",
       "chartTitle": "Lunghezza del passo",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navWalkingStepLength": "Lunghezza del passo",
@@ -4606,8 +4544,7 @@
       "description": "La tua velocità media di cammino nel tempo, in km/h.",
       "chartTitle": "Velocità di cammino",
       "emptyState": {
-        "title": "Nessun dato",
-        "description": "Le letture appaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato"
       }
     },
     "navWalkingSpeed": "Velocità di cammino",
@@ -4627,7 +4564,6 @@
       "tagsTitle": "Tag e fattori scatenanti",
       "tagAvgMood": "Umore medio con questo tag",
       "correlationsTitle": "Umore e altre metriche",
-      "correlationsDescription": "Come il tuo umore si muove con sonno, attività e battito nello stesso giorno.",
       "correlation": {
         "sleepTitle": "Umore vs. sonno",
         "stepsTitle": "Umore vs. attività",
@@ -4635,16 +4571,11 @@
         "sleepAxis": "Sonno (min)",
         "stepsAxis": "Passi",
         "pulseAxis": "Battito (bpm)",
-        "strengthStrong": "Forte",
-        "strengthModerate": "Moderata",
-        "strengthWeak": "Debole",
-        "strengthNone": "Nessuna",
         "source": "{n, plural, one {# giorno appaiato} other {# giorni appaiati}}, r = {r}",
         "emptyTitle": "Non ci sono ancora abbastanza dati appaiati",
         "emptyDescription": "Registra umore e questa metrica negli stessi giorni per vedere una correlazione.",
         "pendingDescription": "{n} di {needed, plural, one {# giorno appaiato} other {# giorni appaiati}}. La correlazione compare quando i giorni bastano a distinguere un pattern dal caso.",
         "noLinkTitle": "Nessun legame chiaro",
-        "noLinkDescription": "{n, plural, one {# giorno appaiato} other {# giorni appaiati}}, e nulla emerge oltre a quanto produrrebbe il caso.",
         "weightTitle": "Umore vs. peso",
         "bloodPressureTitle": "Umore vs. pressione sanguigna",
         "weightAxis": "Peso",
@@ -4652,7 +4583,6 @@
         "sourceLabel": "Come è stato calcolato"
       },
       "structuredTagsTitle": "Analisi etichette",
-      "inTargetCaption": "degli ultimi giorni nel tuo intervallo di buon umore",
       "narrative": {
         "title": "Cosa risalta",
         "weekdayDip": "Il tuo umore cala di più il {weekday}: {delta} sotto la tua settimana.",
@@ -4684,15 +4614,10 @@
         "title": "Stabilità"
       },
       "influence": {
-        "title": "Influenza sull'umore",
-        "detail": "Media di {withAvg} {withDays, plural, one {nel # giorno} other {nei # giorni}} in cui l'hai indicato, contro {withoutAvg} senza.",
-        "confidenceLow": "Affidabilità bassa",
-        "confidenceMedium": "Affidabilità media",
-        "confidenceHigh": "Affidabilità alta"
+        "title": "Influenza sull'umore"
       },
       "betterDays": {
-        "title": "Cosa accompagna le tue giornate migliori",
-        "description": "Tag e parametri che coincidono con le tue giornate di umore migliore e peggiore, ordinati per quanto si muovono insieme."
+        "title": "Cosa accompagna le tue giornate migliori"
       },
       "crosstab": {
         "title": "Tag e le tue metriche di salute",
@@ -4773,9 +4698,8 @@
       },
       "patterns": {
         "title": "Schemi nel tuo umore",
-        "basedOn": "Basato su {subject} e {comparison} giorni.",
         "previousDayHigher": "Dopo un giorno sotto la tua media, il giorno seguente tende a essere migliore ({subject} contro {comparison} dopo un giorno sopra).",
-        "previousDayLower": "Un giorno sotto la tua media tende a trascinarsi in quello seguente ({subject} contro {comparison} dopo un giorno sopra).",
+        "previousDayLower": "Dopo un giorno basso: {subject} contro {comparison}",
         "weekendHigher": "Il tuo umore tende a essere migliore nel fine settimana ({subject} contro {comparison} nei giorni feriali).",
         "weekendLower": "Il tuo umore tende a essere peggiore nel fine settimana ({subject} contro {comparison} nei giorni feriali).",
         "bestWeekday": "{weekday} tende a essere il tuo giorno migliore ({subject} contro {comparison} negli altri giorni).",
@@ -4820,22 +4744,15 @@
         "sectionTitle": "I tuoi parametri vitali",
         "loadingLabel": "Caricamento dei tuoi parametri vitali",
         "loadError": "Al momento non è stato possibile caricare i tuoi parametri vitali.",
-        "infoLabel": "Come viene calcolato questo dato?",
         "building": "Creazione del tuo intervallo abituale: {count} di {target, plural, one {# giorno} other {# giorni}}",
-        "typicalRange": "Abituale per te {low}–{high}",
-        "fitnessYounger": "Forma cardio di chi ha ~{years} anni in meno",
-        "fitnessOlder": "Forma cardio ~{years} anni oltre la tua età",
+        "fitnessYounger": "~{years} anni in meno",
+        "fitnessOlder": "~{years} anni in più",
         "fitnessTypical": "Forma cardio tipica per la tua età",
         "fitnessNoNorm": "Aggiungi età e sesso per inquadrare questo dato",
         "vascularBelow": "{years} anni sotto la tua età",
         "vascularAbove": "{years} anni sopra la tua età",
         "vascularMatch": "In linea con la tua età",
         "vascularNoAge": "Aggiungi la data di nascita per inquadrare questo dato",
-        "hrvBand": {
-          "balanced": "Equilibrato per te",
-          "unbalanced": "Sopra il tuo intervallo abituale",
-          "low": "Sotto il tuo intervallo abituale"
-        },
         "bmiCategory": {
           "underweight": "Sottopeso (OMS)",
           "normal": "Intervallo normale (OMS)",
@@ -4940,8 +4857,7 @@
           "method": "Una retta ai minimi quadrati adattata ai tuoi valori giornalieri recenti e proiettata in avanti su un breve orizzonte, con l’intervallo di previsione classico che si allarga man mano che si estende. Calcolata solo quando la tendenza recente è abbastanza marcata e la tua cronologia è abbastanza lunga e aggiornata; altrimenti non viene tracciata alcuna linea."
         },
         "SAME_TIME_BASELINE": {
-          "method": "Il tuo totale progressivo di oggi confrontato con la mediana della stessa ora locale nelle ultime quattro settimane, con una banda robusta mediana ± MAD attorno. Contano solo i giorni con abbastanza dettaglio registrato, e nessun confronto viene mostrato finché non ce ne sono almeno quattordici.",
-          "methodDailyTotal": "La tua fonte riporta ogni giorno come un unico totale, quindi non c'è un'ora a cui confrontare. Il totale progressivo di oggi, come la fonte l'ha riportato l'ultima volta, è messo a confronto con i tuoi totali giornalieri degli ultimi 14 giorni completi: la tacca ne segna la mediana, la fascia ombreggiata la metà centrale. L'intervallo compare non appena 7 di quei giorni hanno un totale."
+          "method": "Il tuo totale progressivo di oggi confrontato con la mediana della stessa ora locale nelle ultime quattro settimane, con una banda robusta mediana ± MAD attorno. Contano solo i giorni con abbastanza dettaglio registrato, e nessun confronto viene mostrato finché non ce ne sono almeno quattordici."
         }
       },
       "scores": {
@@ -4981,9 +4897,7 @@
         "sectionTitle": "Oggi finora",
         "learning": "Sto imparando la tua giornata tipo: {count} di {target, plural, one {# giorno} other {# giorni}}",
         "framing": "Abituale entro le {time}: {typical} {unit}",
-        "comparisonLabel": "La tua giornata tipo",
-        "dailyFraming": "Giornata intera abituale: {low}–{high} {unit}",
-        "dailyStamp": "{updated} ({source})"
+        "comparisonLabel": "La tua giornata tipo"
       }
     },
     "cardioFitness": {
@@ -4991,8 +4905,7 @@
       "description": "Il tuo VO₂ max nel tempo: la misura principale della forma aerobica.",
       "chartTitle": "VO₂ max (mL/(kg·min))",
       "emptyState": {
-        "title": "Nessun dato sul VO₂ max",
-        "description": "I valori di VO₂ max compaiono qui quando Apple Health li sincronizza dai tuoi allenamenti."
+        "title": "Nessun dato sul VO₂ max"
       }
     },
     "navCardioFitness": "VO₂ max",
@@ -5001,8 +4914,7 @@
       "description": "Di quanto cala la frequenza cardiaca un minuto dopo lo sforzo massimo.",
       "chartTitle": "Recupero cardiaco (bpm)",
       "emptyState": {
-        "title": "Nessun dato sul recupero cardiaco",
-        "description": "I valori di recupero cardiaco compaiono qui quando Apple Health li sincronizza da un allenamento."
+        "title": "Nessun dato sul recupero cardiaco"
       }
     },
     "navCardioRecovery": "Recupero cardiaco",
@@ -5011,8 +4923,7 @@
       "description": "La temperatura del polso durante la notte, rispetto al tuo valore di riferimento.",
       "chartTitle": "Temperatura del polso",
       "emptyState": {
-        "title": "Nessun dato sulla temperatura del polso",
-        "description": "I valori compaiono qui quando Apple Health sincronizza l'uso notturno."
+        "title": "Nessun dato sulla temperatura del polso"
       }
     },
     "navWristTemperature": "Temp. polso",
@@ -5021,8 +4932,7 @@
       "description": "Cadute forti rilevate dal tuo Apple Watch, contate al giorno.",
       "chartTitle": "Cadute al giorno",
       "emptyState": {
-        "title": "Nessun dato sulle cadute",
-        "description": "Le cadute rilevate compaiono qui quando Apple Health si sincronizza. Nessuna caduta è l'obiettivo."
+        "title": "Nessun dato sulle cadute"
       }
     },
     "navFalls": "Cadute",
@@ -5031,8 +4941,7 @@
       "description": "La stima di Apple di quanto potresti camminare in sei minuti.",
       "chartTitle": "Distanza in 6 minuti (m)",
       "emptyState": {
-        "title": "Nessun dato sul cammino di 6 minuti",
-        "description": "Le stime compaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato sul cammino di 6 minuti"
       }
     },
     "navSixMinuteWalk": "Cammino 6 min",
@@ -5041,8 +4950,7 @@
       "description": "Quanto velocemente sali le scale, misurato da iPhone o Watch.",
       "chartTitle": "Velocità in salita (m/s)",
       "emptyState": {
-        "title": "Nessun dato sulla salita delle scale",
-        "description": "I valori compaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato sulla salita delle scale"
       }
     },
     "navStairAscentSpeed": "Salita scale",
@@ -5051,8 +4959,7 @@
       "description": "Quanto velocemente scendi le scale, misurato da iPhone o Watch.",
       "chartTitle": "Velocità in discesa (m/s)",
       "emptyState": {
-        "title": "Nessun dato sulla discesa delle scale",
-        "description": "I valori compaiono qui quando Apple Health si sincronizza."
+        "title": "Nessun dato sulla discesa delle scale"
       }
     },
     "navStairDescentSpeed": "Discesa scale",
@@ -5061,8 +4968,7 @@
       "description": "Quanto spesso la tua respirazione è stata disturbata durante il sonno.",
       "chartTitle": "Disturbi respiratori nel sonno",
       "emptyState": {
-        "title": "Nessun dato sui disturbi respiratori",
-        "description": "I valori compaiono qui quando Apple Health li sincronizza da un Apple Watch compatibile."
+        "title": "Nessun dato sui disturbi respiratori"
       }
     },
     "navBreathingDisturbances": "Respirazione",
@@ -5138,19 +5044,6 @@
       "emptyTitle": "Ancora nessun dato di recupero",
       "emptyOuraPermission": "Il livello di resilienza di Oura richiede l'autorizzazione ai dati sullo stress, quindi ricollega Oura una volta in Integrazioni e consentila.",
       "emptyOuraNoResilience": "Oura è collegato e il suo livello di resilienza apparirà qui non appena Oura ne fornirà uno.",
-      "block": {
-        "ansChargeExplainer": "Quanto è carico il tuo sistema nervoso autonomo per la giornata: una lettura di ricarica ricavata dai segnali notturni di cuore e respiro.",
-        "dayStrainExplainer": "Il carico cardiovascolare della giornata sulla scala di sforzo del tuo dispositivo. Leggilo in rapporto al tuo recupero, non come obiettivo a sé.",
-        "workoutStrainExplainer": "Quanto è stato impegnativo un singolo allenamento sulla stessa scala di sforzo: il costo cardiovascolare di quella sessione.",
-        "cardioLoadExplainer": "Una stima del carico di allenamento che traccia il carico cardiovascolare accumulato. Confrontala con i tuoi giorni recenti.",
-        "averageHeartRateExplainer": "La tua frequenza cardiaca media nell'arco dell'intera giornata o ciclo, come riportata dal tuo wearable.",
-        "maxHeartRateExplainer": "La tua frequenza cardiaca massima nell'arco dell'intera giornata o ciclo, come riportata dal tuo wearable.",
-        "energyExpenditureKjExplainer": "L'energia che il tuo corpo ha consumato nella giornata, in kilojoule, come la riporta nativamente il tuo dispositivo.",
-        "bodyBatteryExplainer": "La tua riserva di energia sulla scala da 0 a 100 di Garmin, il livello più alto della giornata. Riposo e sonno la ricaricano, stress e attività la consumano.",
-        "trainingReadinessExplainer": "Quanto il tuo corpo è pronto per una sessione impegnativa, sulla scala da 0 a 100 di Garmin. Arriva tramite un ponte che hai configurato, perché Garmin non la condivide direttamente.",
-        "stressLevelExplainer": "Il livello di stress medio della giornata secondo Garmin, su una scala da 0 a 100, ricavato dalla variabilità della frequenza cardiaca. Più basso significa più calmo.",
-        "acuteTrainingLoadExplainer": "Il carico di allenamento acuto di Garmin: il carico ponderato delle tue attività degli ultimi sette giorni. Arriva tramite un ponte che hai configurato. Confrontalo con le tue settimane recenti."
-      },
       "loadError": "Non è stato possibile caricare i tuoi valori di recupero."
     },
     "bodyTempDeviation": {
@@ -5185,8 +5078,8 @@
       "sectionTitle": "Cosa è cambiato",
       "deviationAbove": "{vital} è sopra il tuo intervallo abituale.",
       "deviationBelow": "{vital} è sotto il tuo intervallo abituale.",
-      "shiftUp": "{vital} si è spostato verso l'alto rispetto alla tua norma recente.",
-      "shiftDown": "{vital} si è spostato verso il basso rispetto alla tua norma recente.",
+      "shiftUp": "{vital}: sopra la tua norma",
+      "shiftDown": "{vital}: sotto la tua norma",
       "rangeContext": "Ora {value}, di solito {low}–{high}.",
       "rangeContextTimeOfDay": "Ora {value}, di solito {low}–{high} a quest'ora del giorno.",
       "shiftContext": "Circa {before} prima, {after} da allora.",
@@ -5218,41 +5111,37 @@
     "navWaistToHeight": "Vita/altezza",
     "gripStrength": {
       "title": "Forza di presa",
-      "description": "Forza massima di presa della mano: un indicatore robusto della forza di tutto il corpo. Sotto la soglia specifica per sesso (uomini 27 kg, donne 16 kg) segnala una probabile sarcopenia; il tuo andamento personale guida la lettura.",
+      "description": "Forza massima di presa, un indicatore della forza di tutto il corpo.",
       "chartTitle": "Forza di presa",
       "emptyState": {
         "title": "Ancora nessuna forza di presa",
-        "description": "Registra una misura con un dinamometro manuale (annota la migliore di alcune strette) e l'andamento apparirà qui.",
         "cta": "Registra la forza di presa"
       }
     },
     "pain": {
       "title": "Dolore (0-10)",
-      "description": "Intensità del dolore riferita dal paziente sulla scala numerica 0–10, dove 0 è nessun dolore e 10 il peggiore immaginabile. Una variazione costante di 2 punti è il segnale da osservare.",
+      "description": "Dolore autovalutato su una scala 0–10, da nessuno al peggiore immaginabile.",
       "chartTitle": "Dolore (0-10)",
       "emptyState": {
         "title": "Ancora nessun punteggio del dolore",
-        "description": "Registra come senti il dolore in questo momento sulla scala 0–10 e l'andamento apparirà qui.",
         "cta": "Registra un punteggio del dolore"
       }
     },
     "waist": {
       "title": "Circonferenza vita",
-      "description": "Circonferenza della vita in centimetri: un marcatore del grasso addominale. La soglia di rischio aumentato dell'OMS dipende dal sesso (uomini 94 cm, donne 80 cm); il tuo andamento personale guida la lettura.",
+      "description": "Circonferenza vita in centimetri, un indicatore del grasso addominale.",
       "chartTitle": "Circonferenza vita",
       "emptyState": {
         "title": "Ancora nessuna misura della vita",
-        "description": "Misura la vita nel punto medio tra l'ultima costola e l'osso dell'anca, a fine espirazione normale, e registrala qui.",
         "cta": "Registra la circonferenza vita"
       }
     },
     "waistToHeight": {
       "title": "Rapporto vita-altezza",
-      "description": "La tua vita divisa per la tua altezza: il singolo numero più robusto tra le popolazioni. Tenerlo sotto 0,5 (vita inferiore alla metà dell'altezza) è l'obiettivo semplice.",
+      "description": "La tua vita divisa per la tua altezza.",
       "chartTitle": "Rapporto vita-altezza",
       "emptyState": {
         "title": "Ancora nessun rapporto vita-altezza",
-        "description": "Registra un rapporto vita-altezza e l'andamento apparirà qui. Regola pratica: tieni la vita sotto la metà della tua altezza.",
         "cta": "Registra il rapporto vita-altezza"
       }
     },
@@ -5297,8 +5186,6 @@
       "title": "Battito del giorno",
       "hourlyNote": "Media oraria per questo giorno. I giorni recenti mostrano il dettaglio completo a 10 minuti.",
       "empty": "Non ci sono ancora abbastanza misurazioni per questo giorno per mostrarne l'andamento.",
-      "coverageOne": "Basato su 1 misurazione in {hours} h.",
-      "coverageMany": "Basato su {count, plural, one {# misurazione} other {# misurazioni}} in {hours} h.",
       "baseline": "Riposo",
       "today": "Oggi",
       "previousDay": "Giorno precedente",
@@ -5314,12 +5201,12 @@
     "intradayVital": {
       "spo2": {
         "title": "SpO₂ del giorno",
-        "empty": "Non ci sono ancora abbastanza letture di SpO₂ per questo giorno per mostrarne l’andamento.",
+        "empty": "Troppo poche misurazioni di SpO₂ per questo giorno.",
         "label": "SpO₂"
       },
       "hrv": {
         "title": "HRV del giorno",
-        "empty": "Non ci sono ancora abbastanza letture di HRV per questo giorno per mostrarne l’andamento.",
+        "empty": "Troppo poche misurazioni di HRV per questo giorno.",
         "label": "HRV"
       }
     },
@@ -5368,8 +5255,7 @@
       "origin": {
         "estimate": "Stima",
         "device": "Valore del dispositivo"
-      },
-      "deviceNoFactors": "Questo valore arriva già calcolato dal tuo dispositivo. Non fornisce i singoli fattori."
+      }
     },
     "deviceScores": {
       "title": "Punteggi del dispositivo",
@@ -5420,8 +5306,7 @@
       "description": "Minuti al telefono ogni giorno.",
       "chartTitle": "Tempo schermo al giorno",
       "emptyState": {
-        "title": "Ancora nessun tempo schermo",
-        "description": "Il tempo schermo compare qui quando l'app di sincronizzazione Android ha accesso ai dati di utilizzo."
+        "title": "Ancora nessun tempo schermo"
       },
       "breakdown": {
         "title": "Ultimi 7 giorni",
@@ -5932,7 +5817,7 @@
         },
         "import": {
           "heading": "Importa",
-          "description": "Il server elimina ogni file dopo l’importazione, e lo stesso file due volte non aggiunge nulla due volte.",
+          "description": "I file vengono eliminati dopo l’importazione.",
           "charCount": "{used} / {max, plural, one {# carattere} other {# caratteri}}",
           "appleHealth": {
             "title": "Apple Salute",
@@ -6337,7 +6222,7 @@
         "error": "Salvataggio non riuscito. Riprova.",
         "toggleable": {
           "title": "Cosa monitori",
-          "description": "I moduli disattivati spariscono da navigazione, riquadri e analisi; i tuoi dati restano intatti."
+          "description": "I tuoi dati restano."
         },
         "manageIn": "Gestisci in {section}",
         "operatorDisabled": "Disattivato a livello di server",
@@ -6390,7 +6275,6 @@
         "backfillError": "Impossibile avviare il recupero.",
         "startDate": "Data di inizio",
         "endDate": "Data di fine",
-        "storedDays": "{count, plural, one {# giorno di meteo salvato.} other {# giorni di meteo salvati.}}",
         "home": {
           "title": "Posizioni principali",
           "description": "Una posizione approssimativa a livello di città, mai un tracciato preciso. Meteo e luce diurna vengono recuperati per questo luogo nei giorni senza un periodo di posizione, a partire dalla data in cui lo imposti.",
@@ -6431,10 +6315,8 @@
           "description": "Qualità dell’aria, pollini e UV giornalieri per la tua località, dal modello CAMS tramite Open-Meteo.",
           "toggle": "Includi qualità dell’aria e pollini",
           "operatorDisabled": "La qualità dell’aria è disattivata su questo server.",
-          "coverage": "{count, plural, one {# giorno} other {# giorni}} con dati sulla qualità dell’aria",
           "pollenEuropeOnly": "I dati sui pollini coprono solo l’Europa.",
           "historyProgress": "Recupero della qualità dell’aria: {done} di {total, plural, one {# giorno} other {# giorni}}",
-          "historyComplete": "La qualità dell’aria è completata per tutti i giorni passati con registrazioni coperti dalla fonte ({total, plural, one {# giorno} other {# giorni}}). I giorni più vecchi restano vuoti.",
           "attribution": "Fonti dei dati e licenze",
           "saveError": "Impossibile salvare l’impostazione.",
           "latest": "Giorno più recente ({date})"
@@ -6466,9 +6348,6 @@
           "empty": "Un punteggio di salute ha bisogno di almeno un ambito di salute da valutare. Tienine almeno uno selezionato: il punteggio dirà su quali ambiti si basa."
         },
         "notice": {
-          "upgrade": {
-            "title": "Ora sei tu a decidere cosa conta"
-          },
           "changed": {
             "title": "Hai cambiato cosa conta",
             "paused": "La variazione settimanale resta sospesa finché la finestra di confronto non ha superato il cambiamento."
@@ -6481,7 +6360,7 @@
           "dismiss": "Ho capito",
           "dismissError": "Non è stato possibile salvare. Riprova."
         },
-        "note": "I pilastri disattivati continuano a essere registrati e mostrati.",
+        "note": "I pilastri disattivati restano registrati.",
         "guideLink": "Come viene calcolato"
       },
       "access": {
@@ -6552,7 +6431,7 @@
       "removeTitle": "Rimuovere la foto del profilo?",
       "removeBody": "L’immagine viene eliminata dal tuo server e al suo posto compaiono le tue iniziali. Per caricarla di nuovo ti servirà il file originale.",
       "removeConfirm": "Rimuovi foto",
-      "hint": "JPEG, PNG o WebP, fino a 2 MB e 2048×2048 pixel.",
+      "hint": "JPEG, PNG, WebP fino a 2 MB",
       "uploaded": "Foto del profilo aggiornata",
       "removed": "Foto del profilo rimossa",
       "invalidType": "Tipo di immagine non supportato. Usa JPEG, PNG o WebP.",
@@ -6698,7 +6577,7 @@
       "namedChains": {
         "title": "Catene per attività",
         "description": "Assegna a un'attività la sua catena di provider; le attività su Predefinita mantengono le loro regole.",
-        "empty": "Ancora nessuna catena. Ogni attività segue la catena di fallback.",
+        "empty": "Ancora nessuna catena.",
         "newChain": "Nuova catena",
         "newChainName": "Catena {n}",
         "nameLabel": "Nome della catena",
@@ -6803,7 +6682,7 @@
         "forgetAllConfirmBody": "Questo rimuove tutte le informazioni memorizzate. Il Coach ripartirà da zero alla prossima chat. L'operazione non può essere annullata.",
         "forgetAllConfirmAction": "Dimentica tutto",
         "cancel": "Annulla",
-        "summaryNote": "Il Coach può anche conservare un breve riassunto progressivo di ogni conversazione. Non esiste un controllo per ogni voce: eliminando una conversazione si elimina anche il suo riassunto.",
+        "summaryNote": "I riassunti se ne vanno con la loro conversazione.",
         "loadError": "Impossibile caricare ciò che il Coach ricorda.",
         "forgotToast": "Informazione dimenticata.",
         "forgotError": "Impossibile dimenticare questa informazione. Riprova.",
@@ -6863,7 +6742,7 @@
       "responseTimeoutInvalid": "Inserisci un numero tra 10 e 600 secondi.",
       "autoRead": {
         "title": "Leggi i documenti automaticamente con l'IA",
-        "subLabel": "I documenti vengono letti e indicizzati dal provider di IA configurato, senza confermare ogni documento.",
+        "subLabel": "I nuovi documenti vanno al fornitore senza chiedere.",
         "honesty": "Quando è attivo, ogni documento che carichi viene inviato al provider di IA configurato per essere letto, descritto e indicizzato per la ricerca, senza conferma per singolo documento. Attivarlo agisce anche retroattivamente: i documenti che hai già caricato e che non hanno ancora un riassunto vengono inviati anch'essi, fino a 200 per ogni attivazione. Questo avviene sul server e il contenuto del documento lascia questa macchina verso quel provider. Se il provider configurato è una connessione in abbonamento (un account IA con accesso effettuato anziché una chiave API), si applicano le sue impostazioni sui dati: i provider in abbonamento possono usare il contenuto per migliorare i propri modelli e nessun accordo sul trattamento dei dati lo copre. I documenti letti da un modello locale self-hosted non lasciano mai il tuo server. Disattivato per impostazione predefinita; attivalo solo se accetti questo compromesso per i tuoi documenti.",
         "confirm": "Ho capito, attiva",
         "cancel": "Annulla",
@@ -6934,15 +6813,15 @@
         "levels": {
           "frugal": {
             "label": "Risparmio",
-            "hint": "Le schede si aggiornano al massimo una volta al giorno dopo una sincronizzazione, un riepilogo giornaliero breve, i documenti vengono letti solo su richiesta."
+            "hint": "Una volta al giorno"
           },
           "standard": {
             "label": "Standard",
-            "hint": "Le schede si aggiornano ogni poche ore dopo una sincronizzazione, il riepilogo giornaliero completo."
+            "hint": "Ogni poche ore"
           },
           "full": {
             "label": "Completo",
-            "hint": "Le schede si aggiornano fino a ogni ora con nuovi dati, come prima di questa impostazione."
+            "hint": "Ogni ora"
           }
         },
         "limited": "Limitato dall'amministratore del server.",
@@ -7241,14 +7120,13 @@
     "tokenTableActions": "Azioni",
     "tokenNeverUsed": "Mai",
     "dangerZone": "Elimina tutti i dati",
-    "dangerZoneDescription": "Cancella l’intera cartella sanitaria e ogni connessione di integrazione.",
+    "dangerZoneDescription": "Cancella tutti i dati sanitari; l’account resta.",
     "dangerZoneConfirm": "Eliminare tutti i dati?",
     "dangerZoneConfirmDescription": "Questa azione elimina definitivamente tutto ciò che contiene la tua cartella: misurazioni, farmaci, voci dell’umore, risultati di laboratorio, voci del ciclo, documenti, conversazioni con l’IA e ogni connessione di integrazione, insieme a tutto ciò che ne deriva e a tutto quello che avevi eliminato prima. I link di condivisione consegnati a uno studio medico smettono subito di funzionare. Il tuo account resta, insieme alle credenziali con cui accedi e alle impostazioni di visualizzazione come lingua, fuso orario e unità. Non può essere annullato.",
     "dangerZoneSuccess": "La tua cartella sanitaria è stata eliminata. Account e accesso restano invariati.",
     "dangerZoneDeleteFailed": "Eliminazione non riuscita",
     "finalDelete": "Elimina definitivamente",
     "deleteAccountCardTitle": "Elimina completamente l’account",
-    "deleteAccountCardDescription": "Elimina il tuo account insieme a passkey, registro di controllo e sessioni.",
     "deleteAccountCta": "Elimina account",
     "deleteAccountConfirmTitle": "Eliminare definitivamente l’account?",
     "deleteAccountConfirmTitleGrace": "Eliminare il tuo account?",
@@ -7272,7 +7150,7 @@
       "newerAvailable": "Nuova versione: {tag}",
       "support": {
         "title": "Assistenza",
-        "description": "Un riepilogo per una segnalazione di errore, senza nome, email o valori di salute.",
+        "description": "Senza nomi né valori.",
         "copy": "Copia le info di assistenza",
         "copied": "Copiato",
         "copyFailed": "Non è stato possibile raccogliere le info di assistenza."
@@ -7367,7 +7245,6 @@
       "labelPlaceholder": "es. Dott. Rossi, controllo annuale",
       "range": "Giorni di cronologia",
       "expiry": "Scade tra (giorni)",
-      "expiryHint": "Al massimo {max, plural, one {# giorno} other {# giorni}}.",
       "expiryInvalid": "La scadenza deve essere tra 1 e {max, plural, one {# giorno} other {# giorni}}.",
       "create": "Crea link",
       "tokenCreated": "Link di condivisione creato",
@@ -7393,7 +7270,7 @@
       "attachTitle": "Allega documenti",
       "attachButton": "Scegli documenti",
       "attachCount": "{count} di {max} selezionati",
-      "attachFrozen": "La selezione dei documenti è fissata alla creazione del link: dopo non è possibile aggiungere o rimuovere documenti.",
+      "attachFrozen": "Non modificabile in seguito.",
       "attachRemove": "Rimuovi {title}",
       "exifNote": "I metadati della fotocamera (EXIF/GPS) vengono rimossi dalle immagini JPEG, PNG e WebP durante la condivisione. I file PDF, TIFF, HEIC e Office vengono condivisi invariati.",
       "documentCount": "Documenti allegati: {count}",
@@ -7408,7 +7285,7 @@
       "scopeInsuranceExcluded": "I dati assicurativi non vengono mai condivisi tramite link.",
       "statusNeedsReselect": "Scegli di nuovo il contenuto",
       "reselectAction": "Crea un sostituto",
-      "createDetail": "Il token viene mostrato una sola volta alla creazione: salvalo subito, non può essere recuperato.",
+      "createDetail": "Il token viene mostrato una sola volta.",
       "revokedToast": "Link revocato.",
       "revokeFailed": "Impossibile revocare il link."
     },
@@ -7623,15 +7500,15 @@
     "privacy": {
       "encryption": {
         "title": "Cifrati a riposo",
-        "summary": "I tuoi dati sensibili sono cifrati a riposo con {algorithm} su {columns, plural, one {# campo} other {# campi}} in {models, plural, one {# tipo} other {# tipi}} di record.",
+        "summary": "{algorithm}, {columns, plural, one {# campo} other {# campi}}",
         "statement": "I tuoi dati sensibili sono cifrati a riposo con AES-256-GCM."
       },
       "stored": {
         "title": "Cosa viene memorizzato",
-        "measurements": "Misurazioni: peso, pressione, battito e ogni altro valore registrato da te o da un dispositivo",
+        "measurements": "Misurazioni",
         "integrations": "Token di integrazione (cifrati)",
-        "security": "Attività dell'account e di sicurezza (sessioni, registro degli accessi)",
-        "profile": "Il tuo profilo, l'anamnesi e i dati della cartella sanitaria",
+        "security": "Attività dell’account e di sicurezza",
+        "profile": "Profilo e anamnesi",
         "modules": "Dati di ogni modulo: {list}"
       },
       "workoutRoutes": {
@@ -7698,7 +7575,7 @@
     },
     "mcp": {
       "enableTitle": "Endpoint MCP remoto",
-      "enableDescription": "Consenti a un assistente compatibile con MCP (Claude.ai, ChatGPT) di leggere i tuoi dati sulla salute tramite un token limitato.",
+      "enableDescription": "Un assistente legge i tuoi dati tramite un token.",
       "endpointLabel": "URL del connettore",
       "tokensTitle": "Token del connettore",
       "writeScopeToggleLabel": "Consenti la registrazione (health:write)",
@@ -7790,7 +7667,6 @@
       "error": "Non è stato possibile salvare l'impostazione.",
       "guideLink": "Le due bande"
     },
-    "dangerZoneDetail": "Il tuo account e le credenziali con cui accedi restano.",
     "deleteAccountCardDetail": "Questa azione non può essere annullata.",
     "passkeyStepUpRequired": "Per sicurezza, accedi di nuovo prima di rimuovere una passkey.",
     "setup": {
@@ -8016,7 +7892,7 @@
     },
     "timezoneUseDevice": "Usa il fuso orario di questo dispositivo ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Questa azione elimina tutto ciò che contiene la tua cartella: misurazioni, farmaci, voci dell’umore, risultati di laboratorio, voci del ciclo, documenti, conversazioni con l’IA e ogni connessione di integrazione, insieme a tutto ciò che ne deriva e a tutto quello che avevi eliminato prima. I link di condivisione consegnati a uno studio medico smettono subito di funzionare. Il tuo account resta, insieme alle credenziali con cui accedi e alle impostazioni di visualizzazione come lingua, fuso orario e unità. Una copia della tua cartella viene conservata per {days, plural, one {# giorno} other {# giorni}}, così un amministratore di questo server può ripristinarla fino ad allora. Dopo, l’eliminazione è definitiva.",
-    "deleteAccountCardDetailGrace": "Il tuo account viene bloccato subito e cancellato dopo {days, plural, one {# giorno} other {# giorni}}. Fino ad allora un amministratore di questo server può annullare l’eliminazione.",
+    "deleteAccountCardDetailGrace": "Bloccato subito, cancellato dopo {days, plural, one {# giorno} other {# giorni}}.",
     "deleteAccountConfirmDescriptionGrace": "Vieni disconnesso e il tuo account viene bloccato subito. Dopo {days, plural, one {# giorno} other {# giorni}} viene cancellato definitivamente, con tutti i dati sanitari, le passkey, le sessioni e le voci di audit. Fino ad allora un amministratore di questo server può annullare l’eliminazione. Le copie nei backup di questo server scadono al termine del loro periodo di conservazione.",
     "deleteAccountScheduled": "Il tuo account è bloccato e verrà cancellato il {date}. Disconnessione in corso.",
     "dangerZoneSuccessGrace": "La tua cartella sanitaria è stata eliminata. Un amministratore di questo server può ripristinarla fino al {date}.",
@@ -8230,8 +8106,7 @@
     },
     "aiServerKey": {
       "title": "Chiave IA del server",
-      "description": "Una chiave dell'operatore per gli account che non ne hanno una propria.",
-      "baseUrlHint": "L'URL di base determina l'API: un URL Anthropic come https://api.anthropic.com/v1 viene riconosciuto, qualsiasi altro host viene chiamato tramite l'API compatibile con OpenAI.",
+      "baseUrlHint": "Un URL Anthropic usa l’API di Anthropic; qualsiasi altro host quella compatibile con OpenAI.",
       "keyLabel": "Chiave API",
       "keyPlaceholder": "sk-...",
       "keyPlaceholderSet": "Salvata ({preview}). Inserisci una nuova chiave per sostituirla",
@@ -8268,7 +8143,7 @@
       "typeCodex": "Accesso ChatGPT (personale)",
       "typeLocal": "Modello locale (personale)",
       "typeGateway": "Gateway compatibile OpenAI (personale)",
-      "spendToday": "Oggi, secondo il giorno di calendario di ciascun account: {total, plural, other {# token}}, di cui {operator} sulla chiave dell'operatore (account con consumo: {accounts}).",
+      "spendToday": "Oggi: {total, plural, one {# token} other {# token}}, {operator} sulla chiave dell’operatore",
       "statusPaused": "In pausa",
       "pausedHint": "In pausa dopo errori ripetuti per {count, plural, one {# utente} other {# utenti}} fino al {at}. Poi viene ritentato automaticamente.",
       "modelNotServed": "L’endpoint non offre più il modello {model}. Scegli nelle impostazioni IA un modello che offre.",
@@ -8278,7 +8153,7 @@
       "title": "Qualità delle analisi",
       "loading": "Caricamento riepilogo feedback…",
       "loadError": "Impossibile caricare il riepilogo sulla qualità delle analisi. Prova a ricaricare la pagina.",
-      "empty": "Ancora nessun feedback. L'aggregatore viene eseguito ogni giorno alle 04:00: non appena gli utenti valutano i consigli, qui compaiono i tassi di utilità.",
+      "empty": "Ancora nessun feedback.",
       "windowLabel": "{days, plural, =1 {Ultimo giorno} other {Ultimi # giorni}}",
       "generatedAtLabel": "Generato",
       "colSeverity": "Gravità",
@@ -8293,7 +8168,7 @@
       "title": "Feedback del Coach",
       "loading": "Caricamento riepilogo feedback del Coach…",
       "loadError": "Impossibile caricare il riepilogo dei feedback del Coach. Prova a ricaricare la pagina.",
-      "empty": "Ancora nessun feedback sul Coach. L'aggregatore viene eseguito ogni giorno alle 04:00: non appena gli utenti valutano le risposte del Coach, qui compaiono i tassi di utilità.",
+      "empty": "Ancora nessun feedback sul Coach.",
       "windowLabel": "{days, plural, =1 {Ultimo giorno} other {Ultimi # giorni}}",
       "generatedAtLabel": "Generato",
       "colPromptVersion": "Versione del prompt",
@@ -8319,7 +8194,6 @@
     "defaultUserTimezoneDescription": "Usato per i nuovi account senza fuso rilevato dal browser; gli account esistenti mantengono il proprio.",
     "defaultUserTimezoneFallback": "Europe/Berlin (predefinito)",
     "servicesGlobal": "Canali e API",
-    "servicesGlobalDescription": "I servizi disattivati non sono disponibili per alcun utente.",
     "integrationWebPush": "Web Push",
     "offlineGeoLabel": "Dati geografici",
     "offlineGeoEnabled": "Offline (GeoLite2)",
@@ -8368,7 +8242,7 @@
     "monitoringTestFailed": "Test di monitoraggio non riuscito",
     "assistant": {
       "title": "Assistente",
-      "description": "Ogni interruttore ferma il lavoro di IA che copre e ne nasconde il testo, mentre dati e punteggi continuano a caricarsi.",
+      "description": "Ferma il lavoro dell’IA; i dati restano visibili.",
       "master": {
         "title": "Assistente attivo",
         "description": "Interruttore principale per tutte le funzioni di IA. Se è disattivato, nulla viene inviato a un modello e tutti gli interruttori sottostanti sono disattivati."
@@ -8690,7 +8564,6 @@
         "emptyDescription": "Nessun evento corrisponde ancora ai filtri attuali. Premi Aggiorna dopo aver generato un po' di traffico.",
         "refresh": "Aggiorna",
         "eventDetails": "Dettagli dell'evento",
-        "processDetail": "Il buffer è volatile e limitato a 500 voci.",
         "cardTitle": "Eventi recenti",
         "filterErrorId": "ID errore"
       },
@@ -8731,7 +8604,7 @@
         "uploadTitle": "Carica backup",
         "uploadDescription": "Controlla una copia dell’account e la conserva accanto alle copie di questo server.",
         "uploadButton": "Carica file",
-        "uploadHelp": "Un backup di HealthLog in formato .json o .json.gz. Il file viene compresso prima del caricamento; compresso può arrivare a 512 MB.",
+        "uploadHelp": ".json o .json.gz, fino a 512 MB",
         "uploadSuccess": "Backup caricato ({count, plural, one {# record} other {# record}})",
         "uploadFailed": "Caricamento non riuscito",
         "restore": "Ripristina",
@@ -8878,7 +8751,6 @@
           "failedDescription": "{when}: {reason}",
           "disabled": "I dump del database sono disattivati (DB_BACKUP_ENABLED=false). Esegui il backup del database in un altro modo.",
           "noDirectoryOffhost": "Questo server non può scrivere in {dir}, quindi i dump vanno solo fuori sede e qui non ne resta nessuno. Monta il volume dei backup.",
-          "noDirectory": "Questo server non può scrivere in {dir} e non è configurato alcuno storage esterno, quindi non si può fare alcun dump. Monta il volume dei backup.",
           "retentionLocal": "Gli account eliminati restano nei dump finché questi non scadono: su questo server restano i {nights} dump notturni più recenti, e il dump fatto prima dell'ultimo aggiornamento resta fino al successivo.",
           "retentionOffhost": "La regola del ciclo di vita del bucket elimina le copie esterne dopo {days, plural, one {# giorno} other {# giorni}}.",
           "retentionOffhostMissing": "Nessuna regola del ciclo di vita del bucket copre database/, quindi i dump lì, e gli account eliminati che contengono, non vengono mai rimossi. Aggiungi una regola per quel prefisso.",
@@ -8952,7 +8824,6 @@
         "rotateEnqueued": "Rotazione avviata.",
         "rotateFailed": "Impossibile avviare la rotazione.",
         "stepUpNeeded": "È richiesto un secondo fattore recente. Conferma il secondo fattore oppure usa lo strumento da riga di comando se non ne hai configurato uno.",
-        "cliNote": "Per questo pulsante serve un secondo fattore. Senza, esegui scripts/rotate-encryption-key.ts da una copia dei sorgenti di questa versione; i passaggi sono in docs/ops/encryption-key-rotation.md.",
         "columnsTitle": "Copertura per colonna",
         "colColumn": "Colonna",
         "colTotal": "Totale",
@@ -8965,7 +8836,7 @@
           "failed": "Fallito"
         },
         "backupsTitle": "Chiavi di cui i backup hanno ancora bisogno",
-        "backupsDescription": "Una chiave ritirata resta necessaria finché un backup qui sotto la elenca ancora.",
+        "backupsDescription": "Conserva le chiavi ritirate finché un backup le elenca.",
         "backupsStoredLine": "Chiave {key}: {count, plural, one {# copia salvata, del {when}} other {# copie salvate, la più vecchia del {when}}}",
         "backupsUnrecordedLine": "{count, plural, one {# copia salvata è stata scritta prima che i backup registrassero le loro chiavi (il {when}). Può richiedere qualsiasi chiave esistente allora: conserva tutte le vecchie chiavi finché non viene sostituita o eliminata.} other {# copie salvate sono state scritte prima che i backup registrassero le loro chiavi (la più vecchia il {when}). Possono richiedere qualsiasi chiave esistente allora: conserva tutte le vecchie chiavi finché non vengono sostituite o eliminate.}}",
         "backupsOffhostLine": "Chiave {key}: l'ultima copia esterna che la richiede è entrata nel bucket il {when}; necessaria fino al {until}",
@@ -9071,14 +8942,13 @@
     "ipCopied": "Indirizzo IP copiato",
     "copyFailed": "Impossibile copiare.",
     "documentMaxFile": "Limite di caricamento documenti",
-    "documentMaxFileDescription": "Dimensione massima per file nell'archivio documenti (1–100 MB).",
+    "documentMaxFileDescription": "1–100 MB",
     "documentQuota": "Quota di archiviazione documenti",
-    "documentQuotaDescription": "Spazio documenti predefinito per account (0,1–1024 GB).",
+    "documentQuotaDescription": "0,1–1024 GB",
     "userDocumentQuota": "Quota documenti personalizzata",
     "userDocumentQuotaDefault": "Predefinito",
     "centralCodex": {
       "title": "Connessione IA condivisa",
-      "description": "Collega un account ChatGPT con accesso eseguito che qualsiasi utente di questo server può attivare per le funzioni IA.",
       "honesty": "È un unico account IA condiviso con accesso eseguito, non una chiave API. Tutti coloro che aderiscono inviano richieste attraverso di esso, quindi i limiti orari e settimanali dell'account sono condivisi tra loro, e gli stessi limiti alimentano già il Coach. I provider in abbonamento possono usare i contenuti per migliorare i loro modelli e nessun accordo sul trattamento dei dati lo copre, perciò non è mai l'opzione predefinita e resta dopo i provider senza addestramento nella lettura dei documenti. Collega solo un account che sei disposto a condividere in questo modo.",
       "statusConnected": "Connesso",
       "statusDisconnected": "Non connesso",
@@ -9096,7 +8966,7 @@
     "failingJobs": {
       "title": "Processi in background",
       "description": "Code i cui processi hanno rinunciato dopo i tentativi o la cui esecuzione è fallita per ogni account.",
-      "none": "Nessun processo è fallito {hours, plural, =1 {nell'ultima ora} other {nelle ultime # ore}}.",
+      "none": "Nessun errore in {hours} h.",
       "unavailable": "Nessuna coda da leggere: questo deployment funziona senza il worker in background.",
       "countOne": "{count} errore",
       "countFew": "{count} errori",
@@ -9122,7 +8992,7 @@
     "userColumn": "Utente",
     "supportReport": {
       "title": "Rapporto di assistenza",
-      "description": "Un riepilogo di questa istanza per una segnalazione di errore, senza email, ID o valori.",
+      "description": "Senza nomi né valori.",
       "body": "Gli account compaiono come “Account 1”, “Account 2” e così via. Leggi il rapporto prima di condividerlo.",
       "copy": "Copia",
       "copied": "Copiato",
@@ -9136,12 +9006,12 @@
       "defaultLabel": "Livello predefinito",
       "defaultAboveCeiling": "Il livello predefinito non può superare il livello più alto.",
       "gapLabel": "Ore tra due aggiornamenti delle schede dopo una sincronizzazione (Standard)",
-      "gapHint": "Ore intere da 1 a 48. Lascia vuoto per usare AI_SYNC_REGEN_GAP_HOURS, altrimenti 6. In vigore ora: {hours} h."
+      "gapHint": "1–48 h, vuoto = {hours} h"
     },
     "recoveryKit": {
       "title": "Kit di recupero",
       "description": "Ogni chiave necessaria per ripristinare questo server, con ID e impronta.",
-      "intro": "Conserva una copia di ciascuna chiave qui sotto fuori da questo server, per esempio in un gestore di password. Senza di esse non si possono più leggere né un dump del database né una copia di backup, e HealthLog si rifiuta di avviarsi se manca una chiave di cui ha bisogno.",
+      "intro": "Conserva una copia di ogni chiave fuori da questo server.",
       "loading": "Caricamento del kit di recupero…",
       "loadError": "Impossibile caricare il kit di recupero.",
       "badgeDue": "Da fare",
@@ -9177,25 +9047,12 @@
       },
       "notConfiguredHint": "Un backup ha ancora bisogno di questa chiave e questo server non ce l'ha. Solo una copia che conservi altrove può leggere quei backup. Conferma il kit quando hai quella copia.",
       "unreadableHint": "La variabile è impostata ma non contiene una chiave valida. Correggila prima di fare affidamento sulle copie fuori host.",
-      "whereTitle": "Dove sono impostate le chiavi",
-      "platform": {
-        "composeLabel": "Compose",
-        "composeWhere": "Le chiavi sono nel file .env accanto a docker-compose.yml: ENCRYPTION_KEY o ENCRYPTION_KEYS, API_TOKEN_HMAC_KEY e, con le copie fuori host, BACKUP_ENCRYPTION_KEY.",
-        "truenasLabel": "TrueNAS",
-        "truenasWhere": "Apri Apps, seleziona HealthLog e scegli Edit. Le chiavi sono sotto HealthLog Configuration; in un'app installata tramite YAML sono ENCRYPTION_KEY, API_TOKEN_HMAC_KEY e BACKUP_ENCRYPTION_KEY nelle impostazioni dell'ambiente.",
-        "coolifyLabel": "Coolify",
-        "coolifyWhere": "Apri l'applicazione in Coolify e copia ENCRYPTION_KEY, API_TOKEN_HMAC_KEY e BACKUP_ENCRYPTION_KEY dalle sue Environment Variables.",
-        "unraidLabel": "Unraid",
-        "unraidWhere": "Nella scheda Docker, modifica il container di HealthLog e copia ENCRYPTION_KEY, API_TOKEN_HMAC_KEY e BACKUP_ENCRYPTION_KEY dal modello, oppure dal .env del tuo stack di Compose Manager.",
-        "portainerLabel": "Portainer",
-        "portainerWhere": "Apri lo stack di HealthLog in Portainer e copia ENCRYPTION_KEY, API_TOKEN_HMAC_KEY e BACKUP_ENCRYPTION_KEY dalle sue variabili d'ambiente."
-      },
       "restoreLink": "Guida al ripristino dopo un disastro",
       "checkLabel": "Verifica la mia copia",
       "checkKeyLabel": "Chiave da verificare",
       "checkValueLabel": "La tua copia della chiave",
       "checkButton": "Verifica",
-      "checkNote": "La chiave incollata viene confrontata con quella presente su questo server e poi scartata. Non viene mai salvata né registrata.",
+      "checkNote": "Mai salvata.",
       "checkInsecureNote": "Questa pagina non è servita tramite https://, quindi la chiave incollata attraversa la rete in chiaro, come la tua password. Viene confrontata e scartata, mai salvata né registrata.",
       "checkMatches": "La tua copia corrisponde a questa chiave.",
       "checkNoMatch": "La tua copia non corrisponde a questa chiave. Controlla di aver copiato l'intero valore.",
@@ -9388,9 +9245,9 @@
         "noDevice": "Nessuno dei tuoi dispositivi usa ancora il relay; attivalo prima nell'app HealthLog sul tuo iPhone.",
         "line": "{device}: il relay ha risposto {answer}, consegna {delivery}",
         "unsigned": "niente di firmato (non raggiungibile o non verificato)",
-        "delivered": "{device}: consegnato al relay {delivered}, {opened}",
-        "opened": "aperto sul dispositivo {time}",
-        "notOpened": "non ancora aperto sul dispositivo",
+        "delivered": "{device}: consegnato {delivered}, {opened}",
+        "opened": "aperto {time}",
+        "notOpened": "non ancora aperto",
         "pending": "{device}: consegna {delivery}"
       },
       "rotate": {
@@ -9463,7 +9320,7 @@
     "serverSetup": {
       "notice": {
         "title": "Configura questo server",
-        "body": "Cinque brevi passaggi su registrazioni, notifiche, IA e privacy; puoi saltarli o cambiarli più tardi.",
+        "body": "Cinque passaggi, ognuno si può saltare.",
         "open": "Inizia la configurazione",
         "dismiss": "Non ora"
       }
@@ -10068,7 +9925,7 @@
     "edit": {
       "title": "Modifica range obiettivo: {metric}",
       "description": "Regola il range obiettivo usato in grafici, insights e referto medico. Valori in {unit}.",
-      "derivedHint": "Questa card è derivata da altre metriche. Modifica gli obiettivi sottostanti (es. pressione o peso).",
+      "derivedHint": "Deriva da altri obiettivi.",
       "minLabel": "Min",
       "maxLabel": "Max",
       "systolicMin": "Sistolica min",
@@ -10090,10 +9947,6 @@
     "currentValue": "Attuale: {value} {unit}",
     "targetRangeValue": "Range obiettivo: {min}–{max} {unit}",
     "sourceLabel": "Fonte {source}",
-    "sourceNames": {
-      "moodEntries": "Voci dell’umore",
-      "sevenDays": "7 giorni"
-    },
     "inTarget": "Nel range obiettivo",
     "aboveTarget": "{delta} {unit} sopra il range",
     "belowTarget": "{delta} {unit} sotto il range",
@@ -10361,7 +10214,6 @@
         "title": "Il tuo ciclo e il tuo corpo",
         "restingHeartRate": "La tua frequenza cardiaca a riposo è di circa {delta} {dir} nella fase luteale rispetto alla fase follicolare.",
         "heartRateVariability": "La tua variabilità della frequenza cardiaca è di circa {delta} {dir} nella fase luteale rispetto alla fase follicolare.",
-        "generic": "Il/la tuo/a {metric} è di circa {delta} {dir} nella fase luteale rispetto alla fase follicolare.",
         "dirHigher": "più alta",
         "dirLower": "più bassa",
         "empty": "Non ci sono ancora abbastanza cicli e rilevazioni per mostrare uno schema di fase. Continua a registrare: si completerà man mano che cresce il tuo storico."
@@ -10546,7 +10398,7 @@
       "symptoms": "Sintomi",
       "temperature": "Temperatura basale",
       "temperatureDisturbed": "Segna la misurazione come disturbata",
-      "temperatureDisturbedHint": "Febbre, malattia, alcol o una misurazione tardiva: esclusa dalla valutazione della temperatura.",
+      "temperatureDisturbedHint": "Esclusa dalla valutazione.",
       "ovulationTest": "Test di ovulazione",
       "mucus": "Muco cervicale",
       "cervix": "Cervice",
@@ -10576,7 +10428,6 @@
       "intimacySection": "Intimità e contraccezione",
       "testsSection": "Test",
       "phaseDayHeader": "Giorno {day}, {phase}",
-      "bbtHint": "Misurala appena sveglia, prima di alzarti.",
       "titleForDate": "Registrazione del {date}",
       "deleteBodyCycleStart": "Questo giorno apre un ciclo. Eliminandolo sparisce anche l'inizio delle mestruazioni, così il ciclo precedente prosegue come prima. Se ne va pure tutto ciò che è annotato qui: flusso, temperatura, sintomi e la tua nota. Non c'è modo di recuperarlo."
     },
@@ -10639,14 +10490,6 @@
       "ovulationConfirmed": "Ovulazione confermata"
     },
     "fieldInfo": {
-      "bbt": "La tua temperatura a riposo, misurata appena sveglia prima di alzarti. Dopo l'ovulazione sale leggermente (circa 0,2–0,3 °C).",
-      "bbtLabel": "Cos'è la temperatura basale?",
-      "mucus": "Le perdite vaginali cambiano durante il ciclo: da secche o appiccicose a cremose, poi acquose e simili ad albume nei giorni più fertili.",
-      "mucusLabel": "Cos'è il muco cervicale?",
-      "ovulationTest": "Un test delle urine domestico che rileva il picco di LH, l'aumento ormonale circa 24–36 h prima dell'ovulazione. Un positivo segnala la finestra più fertile.",
-      "ovulationTestLabel": "Cos'è un test di ovulazione?",
-      "spotting": "Lieve sanguinamento al di fuori delle mestruazioni.",
-      "spottingLabel": "Cos'è lo spotting tra le mestruazioni?",
       "pregnancyTest": "Risultato di un test di gravidanza (hCG) domestico.",
       "pregnancyTestLabel": "Cos'è un test di gravidanza?",
       "progesteroneTest": "Un test che conferma l'avvenuta ovulazione: il progesterone sale dopo.",
@@ -10667,7 +10510,7 @@
     "feed": {
       "title": "Abbonamento al calendario",
       "description": "Le tue prossime mestruazioni come eventi di un'intera giornata nell'app di calendario che usi già.",
-      "disclosure": "Il tuo fornitore di calendario (Google, iCloud, Outlook) conserva queste date sui suoi server. Disattivare l'abbonamento in seguito non elimina le copie che ha già.",
+      "disclosure": "Il tuo fornitore di calendario conserva delle copie.",
       "turnOn": "Attiva abbonamento",
       "error": "Non è stato possibile modificare l'abbonamento al calendario. Riprova.",
       "linkHidden": "È attivo un link che inizia con {prefix}. Viene mostrato una sola volta, quando viene creato; rinnovalo per averne uno nuovo.",
@@ -11057,20 +10900,19 @@
         "namePlaceholder": "es. Colesterolo LDL",
         "unit": "Unità",
         "unitPlaceholder": "es. mg/dL",
-        "unitLockedHint": "Quando questo marcatore ha già dei valori, la sua unità resta invariata. Altrimenti i valori salvati verrebbero mostrati in una nuova unità senza essere convertiti.",
+        "unitLockedHint": "L'unità resta fissa quando ci sono valori.",
         "unitStampTitle": "Assegnare a questo marcatore l'unità {unit}?",
         "unitStampBody": "{count, plural, one {Anche il # valore già salvato la adotta} other {Anche tutti i # valori già salvati la adottano}}, senza modifiche. Non si può annullare, quindi controlla che l'unità sia corretta.",
         "unitStampConfirm": "Imposta unità",
         "panel": "Panel",
         "panelPlaceholder": "es. Lipidi",
-        "panelHint": "Scegli un suggerimento o scrivine uno tuo. I panel del catalogo vengono riconosciuti in ogni lingua.",
         "lowerBound": "Riferimento minimo",
         "upperBound": "Riferimento massimo",
         "lowerPlaceholder": "Limite inferiore",
         "upperPlaceholder": "Limite superiore",
         "context": "Contesto",
         "contextPlaceholder": "Nota facoltativa su questo marcatore",
-        "rangeHint": "Entrambi i limiti sono facoltativi: lasciane uno vuoto per un intervallo aperto (es. LDL < 116).",
+        "rangeHint": "Uno dei limiti può restare vuoto.",
         "requiredError": "Nome e unità sono obbligatori.",
         "rangeOrderError": "Il limite inferiore non deve superare quello superiore.",
         "save": "Salva biomarcatore",
@@ -11306,7 +11148,7 @@
       "taken": "{alias} appartiene già a un altro biomarcatore.",
       "saveError": "Non è stato possibile salvare i nomi. Riprova.",
       "remove": "Rimuovi {alias}",
-      "empty": "Aggiungi i nomi che altri laboratori stampano per {name}, così i loro referti arrivano qui.",
+      "empty": "Ancora nessun altro nome.",
       "placeholder": "es. ALP",
       "addLabel": "Altro nome per questo biomarcatore",
       "add": "Aggiungi",
@@ -11355,8 +11197,8 @@
     "trend": {
       "title": "Andamento",
       "slope": {
-        "rising": "Sale di circa {amount} {unit} all'anno su {n, plural, one {# valore} other {# valori}} dal {since}.",
-        "falling": "Scende di circa {amount} {unit} all'anno su {n, plural, one {# valore} other {# valori}} dal {since}.",
+        "rising": "+{amount} {unit} all'anno",
+        "falling": "−{amount} {unit} all'anno",
         "flat": "Nessuna variazione su {n, plural, one {# valore} other {# valori}} dal {since}."
       },
       "projection": {
@@ -11365,13 +11207,11 @@
           "low": "Se questa retta proseguisse, raggiungerebbe il limite inferiore del tuo intervallo di riferimento verso il {date}. È una proiezione, non una previsione."
         },
         "beyond_horizon": "A questo ritmo la retta resta nel tuo intervallo di riferimento per più di {years, plural, one {# anno} other {# anni}}, il periodo coperto dai tuoi valori.",
-        "beyond_horizon_capped": "A questo ritmo la retta resta nel tuo intervallo di riferimento per più di {years, plural, one {# anno} other {# anni}}, fin dove arriva la proiezione.",
         "no_exit": "La retta si allontana dai limiti del tuo intervallo di riferimento.",
         "already_outside": "La retta è già fuori dal tuo intervallo di riferimento.",
         "no_clear_trend": "Su questi valori la variazione non si distingue chiaramente dall'assenza di variazione, quindi non si proietta nulla.",
         "stale": "Il valore più recente è del {date}, più di un anno fa. La retta è mostrata a quella data, senza proiezione."
-      },
-      "interval": "Intervallo al 95% della variazione annua: da {lo} a {hi} {unit}."
+      }
     },
     "unit": {
       "none": "Nessuna unità"
@@ -11398,92 +11238,70 @@
   },
   "modules": {
     "cycle": {
-      "label": "Ciclo",
-      "description": "Monitora mestruazioni, fasi e previsioni."
+      "label": "Ciclo"
     },
     "mood": {
-      "label": "Umore",
-      "description": "Registra umore quotidiano ed etichette."
+      "label": "Umore"
     },
     "sleep": {
-      "label": "Sonno",
-      "description": "Durata, fasi e cronologia del sonno."
+      "label": "Sonno"
     },
     "glucose": {
-      "label": "Glicemia",
-      "description": "Valori della glicemia e andamenti."
+      "label": "Glicemia"
     },
     "workouts": {
-      "label": "Allenamenti",
-      "description": "Sessioni di allenamento e attività."
+      "label": "Allenamenti"
     },
     "recovery": {
-      "label": "Recupero",
-      "description": "Metriche di recupero e carico dai tuoi dispositivi."
+      "label": "Recupero"
     },
     "labs": {
-      "label": "Esami di laboratorio",
-      "description": "Registra i referti di laboratorio e il loro storico."
+      "label": "Esami di laboratorio"
     },
     "achievements": {
-      "label": "Traguardi",
-      "description": "Badge e serie per la tua routine."
+      "label": "Traguardi"
     },
     "coach": {
-      "label": "Coach",
-      "description": "Chat IA basata sui tuoi dati."
+      "label": "Coach"
     },
     "insights": {
-      "label": "Analisi IA",
-      "description": "Briefing, note di stato e note sugli allenamenti scritte da un modello, mai i tuoi dati o punteggi."
+      "label": "Analisi IA"
     },
     "doctorReport": {
-      "label": "Referto medico",
-      "description": "Esportazione PDF e FHIR per il tuo studio."
+      "label": "Referto medico"
     },
     "medications": {
-      "label": "Farmaci",
-      "description": "Schemi, assunzioni e aderenza."
+      "label": "Farmaci"
     },
     "illness": {
-      "label": "Malattia",
-      "description": "Registra episodi di malattia e disturbi con una cronologia giornaliera dei sintomi."
+      "label": "Malattia"
     },
     "mcp": {
-      "label": "Accesso assistente esterno (MCP)",
-      "description": "Accesso in lettura per un assistente compatibile con MCP, tramite un token limitato."
+      "label": "Accesso assistente esterno (MCP)"
     },
     "environment": {
-      "label": "Ambiente",
-      "description": "Meteo e ore di luce giornaliere della tua posizione, accanto a umore, sonno e parametri vitali."
+      "label": "Ambiente"
     },
     "inboundDocuments": {
-      "label": "Documenti",
-      "description": "Lettere mediche, referti e scansioni in un archivio cifrato e ricercabile."
+      "label": "Documenti"
     },
     "mentalHealth": {
-      "label": "Benessere mentale",
-      "description": "Quattro questionari facoltativi, accanto al diario dell'umore."
+      "label": "Benessere mentale"
     },
     "nutrients": {
-      "label": "Assunzione di nutrienti",
-      "description": "Totali giornalieri da Apple Health o da un'app per l'alimentazione: acqua, energia, macro, vitamine, minerali."
+      "label": "Assunzione di nutrienti"
     },
     "vaccinations": {
-      "label": "Vaccinazioni",
-      "description": "Il libretto vaccinale strutturato: dose, serie, prossimo richiamo."
+      "label": "Vaccinazioni"
     },
     "timeline": {
-      "label": "Cronologia",
-      "description": "Anni a colpo d’occhio: malattie, farmaci e visite accanto ai tuoi valori, più i tuoi eventi di vita."
+      "label": "Cronologia"
     },
     "seizures": {
-      "label": "Diario delle crisi",
-      "description": "Registra le crisi con tipo, durata e farmaco di soccorso, visualizza i grappoli e i giorni liberi da crisi e aggiungi una sezione sulle crisi al referto medico."
+      "label": "Diario delle crisi"
     },
     "imaging": {
-      "label": "Diagnostica per immagini",
-      "description": "Risonanze, TAC, radiografie ed ecografie con referto e immagini."
+      "label": "Diagnostica per immagini"
     }
   },
   "moduleOff": {
@@ -11512,7 +11330,6 @@
     "form": {
       "date": "Data",
       "catalogLabel": "Vaccino",
-      "identityHint": "Scegli un vaccino dall'elenco o scrivilo sotto. Ne basta uno.",
       "catalogNone": "Scegli un vaccino",
       "catalogSearch": "Cerca vaccini",
       "catalogNoMatch": "Nessuna voce del catalogo trovata",
@@ -11704,9 +11521,7 @@
       "parent": "Parte di",
       "parentNone": "Non collegato",
       "resolved": "Conclusa il",
-      "resolvedHelp": "Lascia vuoto finché l'episodio è ancora in corso.",
-      "markOngoing": "Ancora in corso",
-      "bodySiteHint": "Ad esempio ginocchio o zona lombare."
+      "markOngoing": "Ancora in corso"
     },
     "sheet": {
       "title": "Registra {date}",
@@ -11875,7 +11690,7 @@
       "removeTitle": "Rimuovere questo piano?",
       "removeBody": "Il piano e il suo andamento spariscono dalla cronologia. Non può essere recuperato.",
       "removeConfirm": "Rimuovi piano",
-      "empty": "Ancora nessun piano. Quando in una conversazione ti impegni in un'intenzione concreta «se… allora», il Coach la propone qui per la conferma.",
+      "empty": "Ancora nessun piano.",
       "groupProposed": "Proposte",
       "groupActive": "Attivi",
       "groupPast": "Conclusi",
@@ -12118,12 +11933,6 @@
       "who5": "WHO-5 (benessere)",
       "sci": "SCI (sonno)"
     },
-    "topic": {
-      "phq9": "Umore",
-      "gad7": "Preoccupazione",
-      "who5": "Benessere",
-      "sci": "Sonno"
-    },
     "functionalOptionalHint": "Facoltativo: puoi inviare anche senza rispondere a questa domanda.",
     "result": {
       "title": "Il tuo risultato",
@@ -12256,7 +12065,7 @@
     },
     "historyLoadError": "Non è stato possibile caricare la cronologia dei test",
     "historyLoadErrorHint": "Questo non significa che non ci siano risultati: non è stato possibile recuperare l'elenco. Riprova.",
-    "privacyNote": "Le tue risposte sono salvate cifrate. Risposte e punteggi non raggiungono mai il Coach IA, un'altra funzione IA o un assistente IA che hai collegato.",
+    "privacyNote": "Salvato in forma cifrata. Non va a nessuna IA.",
     "trend": {
       "sincePrevious": "Dal tuo check-in precedente del {date}: {change, plural, one {# punto} other {# punti}}.",
       "sinceFirst": "Dal tuo primo check-in del {date}: {change, plural, one {# punto} other {# punti}}.",
@@ -12414,7 +12223,6 @@
       },
       "freeText": {
         "label": "Nota a testo libero (allergie e intolleranze)",
-        "hint": "Un'integrazione a testo libero all'elenco strutturato qui sopra, per il contesto che una singola voce non può contenere.",
         "savedToast": "Nota sulle allergie salvata",
         "saveError": "Impossibile salvare. Riprova."
       }
@@ -12508,7 +12316,6 @@
       "contactsPlaceholder": "Nome e numero di telefono di chi chiamare",
       "implantsPlaceholder": "es. pacemaker, microinfusore, impianto metallico",
       "notePlaceholder": "Qualsiasi cosa un medico dovrebbe sapere in emergenza",
-      "reportHint": "Compare sulla prima pagina del referto medico.",
       "save": "Salva",
       "savedToast": "Informazioni di emergenza salvate",
       "saveError": "Impossibile salvare le informazioni di emergenza.",
@@ -13020,7 +12827,6 @@
       "failUnknownBiomarker": "Il biomarcatore scelto non esiste più. Scegline un altro."
     },
     "contentIndex": {
-      "indexPrompt": "Rendi ricercabile il contenuto dei documenti.",
       "indexAll": "Indicizza tutto per la ricerca",
       "indexAllPending": "Avvio…",
       "indexAllQueued": "Indicizzazione di {count, plural, one {# documento} other {# documenti}} in background.",
@@ -13122,7 +12928,7 @@
     },
     "trash": {
       "title": "Eliminati di recente",
-      "subtitle": "I documenti eliminati restano qui per {days, plural, one {# giorno} other {# giorni}}, poi vengono rimossi definitivamente.",
+      "subtitle": "Eliminati definitivamente dopo {days, plural, one {# giorno} other {# giorni}}.",
       "back": "Documenti",
       "entryLabel": "Eliminati di recente ({count})",
       "loadError": "Impossibile caricare Eliminati di recente.",
@@ -13289,11 +13095,10 @@
     },
     "page": {
       "title": "Apporto di nutrienti",
-      "description": "Acqua, energia, macro, vitamine e minerali dall'app salute o da un'app per l'alimentazione, più l'acqua inserita a mano.",
+      "description": "Totali giornalieri dalla tua app salute o da un tracker.",
       "moduleOffDescription": "Attiva il modulo nutrienti per vedere qui idratazione, energia, macronutrienti e apporto di vitamine/minerali. I dati sincronizzati diventano parte dei dati che il Coach può leggere.",
       "moduleOffCta": "Attiva nutrienti",
       "emptyTitle": "Nessun dato sui nutrienti negli ultimi 30 giorni",
-      "emptyDescription": "I dati arrivano dalla sincronizzazione dell'app salute del telefono, da un'app per l'alimentazione con un token di misurazione o da una voce di acqua inserita manualmente.",
       "emptyTokenAction": "Crea un token per le misurazioni",
       "loadError": "Non è stato possibile caricare i tuoi dati sui nutrienti",
       "lastAttemptTitle": "È arrivata una sincronizzazione, ma non è stato possibile salvare nulla",
@@ -13307,7 +13112,7 @@
       }
     },
     "hydration": {
-      "referenceMeta": "Apporto di riferimento {value} {unit}/giorno ({authority})",
+      "referenceMeta": "Apporto di riferimento {value} {unit}/giorno",
       "loadError": "Impossibile caricare l'acqua."
     },
     "caffeine": {
@@ -13321,7 +13126,7 @@
         "mineral": "Minerali",
         "omega3": "Acidi grassi omega-3"
       },
-      "rowMeta": "{days} di {window, plural, one {# giorno} other {# giorni}}, rif. {value} {unit} ({authority})",
+      "rowMeta": "{days} di {window, plural, one {# giorno} other {# giorni}}, rif. {value} {unit}",
       "rowMetaNoRef": "{days} di {window, plural, one {# giorno} other {# giorni}}",
       "info": "Ciò che le tue app hanno registrato, non tutto ciò che hai mangiato: un valore basso di solito indica una registrazione incompleta, non una carenza. Se più app riportano lo stesso giorno, conta il totale più alto e gli integratori si aggiungono.",
       "loadError": "Non è stato possibile caricare i tuoi dati sui nutrienti",
@@ -13344,7 +13149,7 @@
     "macros": {
       "title": "Energia e macronutrienti",
       "pickLabel": "Nutriente",
-      "referenceMeta": "Riferimento {value} {unit}/giorno ({authority})",
+      "referenceMeta": "Riferimento {value} {unit}/giorno",
       "targetMeta": "Il tuo obiettivo {value} {unit}/giorno",
       "limitMeta": "Il tuo limite {value} {unit}/giorno",
       "sheetTitle": "Obiettivo giornaliero: {name}",
@@ -13368,12 +13173,10 @@
       "title": "Bilancio energetico",
       "loadError": "Non è stato possibile caricare il bilancio energetico.",
       "perDay": "{value} al giorno",
-      "means": "In {days, plural, one {# giorno} other {# giorni}}, in media {intake} kcal mangiate e {used} kcal consumate.",
-      "dayLine": "{intake} kcal mangiate, {used} kcal consumate",
       "estimated": "In {days} di questi giorni l'energia a riposo è una stima da peso, altezza, età e sesso (Mifflin-St Jeor), perché non è arrivata alcuna misura.",
       "needsProfile": "La tua assunzione c'è, ma non è arrivata energia a riposo. Aggiungi altezza, data di nascita e sesso al profilo, con una misura del peso, e il bilancio verrà stimato.",
       "needsExpenditure": "La tua assunzione c'è, ma negli stessi giorni non è arrivata energia attiva, quindi non c'è ancora un bilancio.",
-      "needsFinishedDay": "Il bilancio inizia quando la giornata è finita."
+      "needsFinishedDay": "Il bilancio inizia domani."
     },
     "meals": {
       "title": "Pasti",
@@ -13771,8 +13574,7 @@
     "applyStandard": "Applica {template}",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "Mostra le voci di {group}",
-    "sensitiveHint": "Qui non è mai preselezionato nulla.",
-    "scopeNone": "Ancora niente selezionato. Scegli cosa includere oppure applica il referto standard.",
+    "scopeNone": "Ancora niente selezionato.",
     "scopeCount": "{count, plural, one {# voce} other {# voci}} da {groups, plural, one {# area} other {# aree}}",
     "scopeSensitive": "incl. {names}",
     "leafVisits": "Visite mediche",
@@ -13830,7 +13632,7 @@
     },
     "invite": {
       "title": "Invita qualcuno",
-      "needsAccount": "Non viene inviato nulla. La persona lo accetta in Impostazioni > Accesso condiviso.",
+      "needsAccount": "Non viene inviato nulla.",
       "identifierLabel": "Nome utente o e-mail",
       "identifierPlaceholder": "Il nome con cui accede",
       "identifierHint": "Serve un account su questa istanza. Non è possibile inviare inviti a un indirizzo non registrato.",
@@ -13855,7 +13657,6 @@
       "scopeDocumentsNote": "Un documento può contenere qualsiasi cosa. Condividi questa sezione solo se quella persona può leggere tutto.",
       "scopeEmptyHint": "Scegli almeno una sezione oppure torna a condividere l'intera cartella.",
       "expiresLabel": "L'accesso termina il (facoltativo)",
-      "expiresHint": "Lascia vuoto per un accesso che dura finché qualcuno non lo termina.",
       "submit": "Invia invito",
       "submitting": "Invio…",
       "sent": "Invito inviato a {name}.",
@@ -13896,7 +13697,6 @@
     },
     "activity": {
       "title": "Quando è stata aperta la mia cartella",
-      "retention": "Copre {days, plural, =1 {l'ultimo giorno} other {gli ultimi # giorni}}. Le voci più vecchie vengono eliminate.",
       "loadError": "Non è stato possibile caricare l'attività.",
       "opened": "{name} ha aperto la tua cartella {count}×",
       "acted": "{name} ha fatto una modifica nella tua cartella",
@@ -14491,7 +14291,6 @@
       "title": "IA in background interrotta",
       "line": "{job}: {reason}",
       "repeated": "{count, plural, one {Non riuscita # volta, il {when}.} other {Non riuscita # volte di fila, l’ultima il {when}.}}",
-      "lastAt": "Ultimo tentativo il {when}.",
       "openDocument": "Apri il documento",
       "retry": "Riprova",
       "job": {
@@ -15216,7 +15015,6 @@
     },
     "crossLink": {
       "title": "Calendario attività",
-      "body": "I tuoi passi per mese, rispetto al tuo solito.",
       "cta": "Apri il calendario"
     },
     "caption": "Rispetto alle tue 12 settimane precedenti",
@@ -15225,14 +15023,12 @@
   },
   "sourceProvenance": {
     "title": "Da dove vengono i valori",
-    "description": "Quale fonte ha fornito un valore ogni giorno e quale usa la tua priorità delle fonti.",
     "metric": "Misura",
     "day": "Giorno",
     "dayTitle": "Fonti di questo giorno",
     "loadError": "Impossibile caricare le fonti.",
     "dayEmpty": "Nessun valore di questa misura in questo giorno.",
     "reason": {
-      "only_source": "{source} è l'unica fonte di questo giorno.",
       "highest_on_ladder": "Viene usata {source}: tra le fonti di questo giorno è la più alta nella tua priorità delle fonti.",
       "name_tiebreak": "Viene usata {source}: nessuna fonte di questo giorno è nella tua priorità, quindi ha deciso il nome.",
       "not_ranked": "Questa misura non ha una priorità delle fonti: contano i valori di tutte le fonti."
@@ -15244,9 +15040,7 @@
     },
     "used": "Usata",
     "readings": "{count, plural, one {# misurazione} other {# misurazioni}}, dispositivi: {devices}",
-    "ladder": "Il tuo ordine per questa misura: {ladder}",
-    "utcNote": "La fonte viene scelta per giorno, da mezzanotte a mezzanotte UTC, come nei grafici.",
-    "openSettings": "Cambia l'ordine in Priorità delle fonti",
+    "openSettings": "Cambia l'ordine",
     "compareTitle": "Confronta due fonti",
     "range": "Periodo",
     "rangeDays": "{days, plural, one {# giorno} other {# giorni}}",
@@ -15967,7 +15761,6 @@
     },
     "appleWallet": {
       "title": "Apple Wallet",
-      "lead": "La tua tessera in Wallet, che si aggiorna da sola.",
       "learnMore": "Scopri di più",
       "add": "Aggiungi a Apple Wallet",
       "addAnother": "Aggiungi su un altro dispositivo",
@@ -16014,7 +15807,7 @@
       },
       "relay": {
         "title": "Wallet ha bisogno del relay push",
-        "hint": "Richiede il relay push su questo server.",
+        "hint": "Richiede il relay push.",
         "askAdmin": "Chiedi a chi amministra il server di attivare le notifiche tramite il relay push.",
         "notNow": "Non ora",
         "starting": "Il relay push si sta avviando. Il pass arriva tra un minuto."
@@ -16022,7 +15815,8 @@
       "readyPush": {
         "title": "La tua tessera di emergenza è pronta",
         "body": "Aggiungila ad Apple Wallet su questo iPhone."
-      }
+      },
+      "showsCount": "Mostra {count, plural, one {# campo} other {# campi}}."
     },
     "fieldsCount": "{count} di {total}"
   },

@@ -147,7 +147,7 @@ describe("<SharingSection> — owner share-link surface (C7)", () => {
   it("surfaces the frozen-set warning so the write-once contract is explicit", () => {
     const html = render();
     // The set cannot be edited after creation — the UI must say so.
-    expect(html).toContain("fixed once you create the link");
+    expect(html).toContain("be changed later.");
   });
 
   it("shows a document-count badge on a link that carries documents", () => {

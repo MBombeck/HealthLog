@@ -160,7 +160,6 @@ function MacroSeries({ code }: { code: NutrientCode }) {
     meta = t("nutrients.macros.referenceMeta", {
       value: formatNutrientAmount(fmt, reference.value),
       unit,
-      authority: reference.authority ?? "EFSA",
     });
   }
 

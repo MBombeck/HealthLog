@@ -145,7 +145,7 @@ describe("card header descriptions — one sentence, ≤120 characters", () => {
 
   it("finds the description slots it is meant to check", () => {
     // A matcher that quietly matches nothing passes every assertion below it.
-    expect(keys.size).toBeGreaterThan(20);
+    expect(keys.size).toBeGreaterThan(15);
   });
 
   for (const locale of ["en", "de"] as const) {

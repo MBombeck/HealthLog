@@ -68,11 +68,6 @@ function ManagedProfileActivityList({ profileId }: { profileId: string }) {
   const entries = data?.entries ?? [];
   return (
     <div className="space-y-3">
-      {data && (
-        <p className="text-muted-foreground text-xs">
-          {t("recordSharing.activity.retention", { days: data.retentionDays })}
-        </p>
-      )}
       <ListCapNotice cap={data?.cap} />
       {isLoading && (
         <Loader2

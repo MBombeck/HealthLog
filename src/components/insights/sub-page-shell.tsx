@@ -16,10 +16,6 @@ import { useTranslations } from "@/lib/i18n/context";
 import { SUB_PAGE_SLUGS } from "@/lib/insights/sub-page-metric";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
-import {
-  MedicalDisclaimer,
-  type DisclaimerVariant,
-} from "@/components/common/medical-disclaimer";
 import { ChartContextProvider } from "@/components/charts/health-chart/context-scope";
 
 const INSIGHT_METRIC_RETURN_PATHS: Readonly<Record<string, true>> =
@@ -107,13 +103,6 @@ export interface SubPageShellProps {
    */
   statStrip?: ReactNode;
   /**
-   * The page's one self-description note, closing the spine. A metric page
-   * says once that HealthLog does not diagnose; a page about associations
-   * (mood, medication effect) says once that a pattern is not a cause. No
-   * tile, caption or explainer on the page repeats it.
-   */
-  disclaimer?: DisclaimerVariant;
-  /**
    * v1.21.2 — the "Coach read" strip, mounted between the stat strip and
    * the chart. A compact two-line own-baseline + lagged-association read that
    * makes the metric feel seen-in-context. Self-gating (renders nothing until
@@ -122,16 +111,6 @@ export interface SubPageShellProps {
    * metric paths. Omitted on the empty / loading / error branches.
    */
   coachReadStrip?: ReactNode;
-  /**
-   * v1.8.5 — measurement-diversity nudge.
-   *
-   * v1.8.6 — relocated from an inline block under the stat strip to a
-   * `Lightbulb` glyph beside the heading (a hover / focus Tooltip carries
-   * the hint copy). The node is `<MeasurementDiversityNudge>`, which is
-   * self-gating: it renders the glyph only when readings cluster on one
-   * weekday / time, and nothing when the spread is healthy.
-   */
-  diversityNudge?: ReactNode;
   /**
    * v1.8.6 — opt-in Coach launch in the page header.
    *
@@ -250,9 +229,7 @@ export function SubPageShell({
   explainerParams,
   focusOnMount = false,
   statStrip,
-  disclaimer = "notDiagnosis",
   coachReadStrip,
-  diversityNudge,
   // v1.21.0 — `coachLaunch` no longer renders a control (CCH-04
   // stands) but now gates whether the page registers its metric as the
   // Coach launch context's ambient scope, so the FAB opens contextual.
@@ -322,7 +299,7 @@ export function SubPageShell({
             rule: one reading edge across breakpoints). */}
         <header className="space-y-1.5 px-4 md:px-6">
           {/* v1.8.6 — the heading row pins the Coach icon top-right while the
-            title / nudge / badge wrap together on the left.
+            title / badge wrap together on the left.
 
             Design fix: the Coach icon is a `shrink-0` sibling of the
             left group (not an `ml-auto` member of a single flex-wrap row),
@@ -330,18 +307,13 @@ export function SubPageShell({
             375 px screen — it stays cleanly top-right and the title text
             reflows in the space that remains.
 
-            Design fix: the row reserves a constant `min-h-10` so the
-            baseline holds whether or not the self-gating diversity-nudge
-            glyph (a 44 px-tall touch target) is present — category pages
-            with and without a nudge now align. `items-start` keeps the
-            Coach icon at the top of the row when the title wraps to two
-            lines. */}
+            `items-start` keeps the Coach icon at the top of the row when
+            the title wraps to two lines. */}
           {/* The heading row is the canonical PageHeader: the H1 on the
             page-title tier, a programmatic focus target after a client
-            navigation, with the diversity nudge and the badge beside it
-            (outside the heading's name) and the action cluster pinned
-            top-right. The row keeps a constant `min-h-10` so the baseline
-            holds whether or not the 44 px nudge glyph is present. */}
+            navigation, with the (i) and the badge beside it (outside the
+            heading's name) and the action cluster pinned top-right. The row
+            keeps a constant `min-h-10` so the baseline holds across pages. */}
           <PageHeader
             title={title}
             titleId="insights-subpage-title"
@@ -349,7 +321,7 @@ export function SubPageShell({
             focusable
             className="[&_[data-slot=page-header-row]]:min-h-10"
             titleAccessory={
-              explainerMetric || info || diversityNudge || badge ? (
+              explainerMetric || info || badge ? (
                 <span className="inline-flex items-center gap-1">
                   {/* The definition sits behind the (i): the page opens on
                     its title alone. */}
@@ -372,10 +344,6 @@ export function SubPageShell({
                       }
                     />
                   ) : null}
-                  {/* v1.8.6 — the diversity nudge rides the heading as a
-                    `Lightbulb` glyph (the node self-gates to nothing when
-                    the spread is healthy). */}
-                  {diversityNudge}
                   {badge ? (
                     <Badge variant="outline" className="border text-xs">
                       {badge}
@@ -459,7 +427,6 @@ export function SubPageShell({
         <ChartContextProvider enabled={chartContext}>
           {children}
         </ChartContextProvider>
-        <MedicalDisclaimer variant={disclaimer} />
       </div>
     </TargetAdjustProvider>
   );

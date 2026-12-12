@@ -109,22 +109,6 @@ export function EnergyBalanceCard() {
             >
               {t("nutrients.energyBalance.perDay", { value: kcal(headline) })}
             </p>
-            {data.summary.meanIntakeKcal !== null &&
-            data.summary.meanExpenditureKcal !== null ? (
-              <p className="text-muted-foreground text-xs">
-                {t("nutrients.energyBalance.means", {
-                  days: data.summary.daysWithBalance,
-                  intake: formatNutrientAmount(
-                    fmt,
-                    data.summary.meanIntakeKcal,
-                  ),
-                  used: formatNutrientAmount(
-                    fmt,
-                    data.summary.meanExpenditureKcal,
-                  ),
-                })}
-              </p>
-            ) : null}
           </div>
         )}
         {listed.length > 0 ? (
@@ -140,15 +124,6 @@ export function EnergyBalanceCard() {
                 <span>{fmt.dateShortSmartCalendar(d.day)}</span>
                 <span className="font-medium tabular-nums">
                   {kcal(d.balanceKcal as number)}
-                </span>
-                <span className="text-muted-foreground col-span-2 text-xs">
-                  {t("nutrients.energyBalance.dayLine", {
-                    intake: formatNutrientAmount(fmt, d.intakeKcal as number),
-                    used: formatNutrientAmount(
-                      fmt,
-                      d.expenditureKcal as number,
-                    ),
-                  })}
                 </span>
               </li>
             ))}
