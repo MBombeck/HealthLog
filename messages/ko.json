@@ -11516,7 +11516,8 @@
       "doseN": "{position}회차"
     },
     "row": {
-      "lot": "로트 {lot}"
+      "lot": "로트 {lot}",
+      "lotExpires": "유효기한 {date}"
     },
     "form": {
       "date": "날짜",
@@ -11532,6 +11533,7 @@
       "doseNumber": "접종 차수",
       "seriesDoses": "총 접종 횟수",
       "lot": "로트 번호",
+      "lotExpiresOn": "유효기한",
       "site": "접종 부위",
       "siteNone": "지정 안 함",
       "practitioner": "의료기관 또는 의사",

@@ -11516,7 +11516,8 @@
       "doseN": "Dose {position}"
     },
     "row": {
-      "lot": "Lot {lot}"
+      "lot": "Lot {lot}",
+      "lotExpires": "expires {date}"
     },
     "form": {
       "date": "Date",
@@ -11532,6 +11533,7 @@
       "doseNumber": "Dose no.",
       "seriesDoses": "Doses in series",
       "lot": "Lot number",
+      "lotExpiresOn": "Expiry date",
       "site": "Injection site",
       "siteNone": "Not specified",
       "practitioner": "Practice or doctor",

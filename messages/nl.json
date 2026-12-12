@@ -11516,7 +11516,8 @@
       "doseN": "Dosis {position}"
     },
     "row": {
-      "lot": "Batch {lot}"
+      "lot": "Batch {lot}",
+      "lotExpires": "houdbaar tot {date}"
     },
     "form": {
       "date": "Datum",
@@ -11532,6 +11533,7 @@
       "doseNumber": "Dosisnr.",
       "seriesDoses": "Doses in serie",
       "lot": "Batchnummer",
+      "lotExpiresOn": "Houdbaar tot",
       "site": "Injectieplaats",
       "siteNone": "Niet opgegeven",
       "practitioner": "Praktijk of arts",

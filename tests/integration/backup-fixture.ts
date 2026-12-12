@@ -1411,6 +1411,7 @@ export async function seedEveryTwoEndedModel(
       doseNumber: 3,
       seriesDoses: 3,
       lotNumber: "RT-4471",
+      lotExpiresOn: new Date("2027-03-31T00:00:00.000Z"),
       site: "LEFT_ARM",
       practitionerId: practitioner.id,
       encounterId: encounter.id,

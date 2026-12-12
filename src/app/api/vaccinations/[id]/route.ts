@@ -23,6 +23,7 @@ import { overwriteDetails } from "@/lib/sharing/audit-details";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { vaccinationUpdateSchema } from "@/lib/validations/vaccinations";
 import { toVaccinationDTO } from "@/lib/vaccinations/dto";
 import {
@@ -165,6 +166,11 @@ export const PATCH = apiHandler(
       if (entry.doseNumber !== undefined) data.doseNumber = entry.doseNumber;
       if (entry.seriesDoses !== undefined) data.seriesDoses = entry.seriesDoses;
       if (entry.lotNumber !== undefined) data.lotNumber = entry.lotNumber;
+      if (entry.lotExpiresOn !== undefined) {
+        data.lotExpiresOn = entry.lotExpiresOn
+          ? dayKeyAsUtcMidnight(entry.lotExpiresOn)
+          : null;
+      }
       if (entry.site !== undefined) data.site = entry.site;
       if (entry.note !== undefined) {
         data.noteEncrypted = entry.note ? encryptToBytes(entry.note) : null;
