@@ -9546,7 +9546,16 @@
     "mfaGraceDaysDescription": "How long an account a policy newly covers has to add a second factor.",
     "mfaGraceDaysNone": "None",
     "mfaGraceDaysOption": "{count, plural, one {# day} other {# days}}",
-    "roleAdmin": "Admin"
+    "roleAdmin": "Admin",
+    "denseFold": {
+      "title": "Intraday samples",
+      "enabled": "Fold into hourly means",
+      "keep": "Keep every sample for",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "oneYear": "1 year",
+      "lockedByEnv": "Off through DENSE_INTRADAY_RETENTION_ENABLED",
+      "loadError": "Could not read the intraday sample setting."
+    }
   },
   "achievements": {
     "title": "Achievements",
@@ -16262,6 +16271,7 @@
         "signups": "Sign-ups",
         "relay": "Notifications",
         "ai": "AI",
+        "data": "Data",
         "recovery": "Recovery kit"
       },
       "claim": {
@@ -16318,6 +16328,11 @@
         "test": "Test",
         "testOk": "Key works",
         "testFailed": "The provider did not answer."
+      },
+      "data": {
+        "title": "How long should every sample stay?",
+        "body": "Pulse, oxygen saturation and HRV older than this become hourly means.",
+        "forever": "Keep every sample"
       },
       "recovery": {
         "title": "Save the recovery kit",

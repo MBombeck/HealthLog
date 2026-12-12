@@ -239,9 +239,9 @@ x-healthlog-env: &healthlog_env
   # in days (default 7). Raise it for a longer trend, lower it on a small
   # disk.
   HOST_METRIC_RETENTION_DAYS: "${HOST_METRIC_RETENTION_DAYS:-}"
-  # Thinning of dense intraday samples (heart rate, glucose) once they age
-  # out of the detail window. On by default; set "false" to keep every raw
-  # sample forever, at the cost of table growth.
+  # Folding of raw intraday heart rate, SpO2 and HRV samples into hourly
+  # means after the window set under Admin > System status. "false" keeps
+  # every raw sample forever, whatever the admin setting says.
   DENSE_INTRADAY_RETENTION_ENABLED: "${DENSE_INTRADAY_RETENTION_ENABLED:-}"
   # Consecutive failures before an integration is reported as persistently
   # failing and notified about (default 3, minimum 1). Raise it if a flaky

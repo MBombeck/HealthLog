@@ -6037,11 +6037,11 @@ model AppSettings {
   /// offered. Migration 0551 stamps instances that already had accounts, so an
   /// upgrade never offers it. Written by `PATCH /api/admin/server-setup`, read
   /// by its GET (the setup screens, the admin notice, the done screen line).
-  serverSetupCompletedAt DateTime? @map("server_setup_completed_at")
+  serverSetupCompletedAt   DateTime? @map("server_setup_completed_at")
   /// 1.49 — each server setup step's state, `[{ id, status }]` with the ids of
   /// `SERVER_SETUP_STEP_IDS` (`src/lib/admin/server-setup.ts`); NULL before
   /// the first step. Same writer and readers as the stamp above.
-  serverSetupStepsJson   Json?     @map("server_setup_steps_json")
+  serverSetupStepsJson     Json?     @map("server_setup_steps_json")
   /// 1.49 — the operator's answer to "Send push notifications through the
   /// HealthLog relay?": `on` once a registration at the relay succeeded, `off`
   /// once the admin said no or switched the relay off, NULL while nobody
@@ -6049,7 +6049,19 @@ model AppSettings {
   /// (`recordRelayDecision`) and the answer route; read by
   /// `operatorDecisionOf` (`operator-decision.ts`) for `/api/auth/me`
   /// `push.relay.operatorDecision` and the admin relay status.
-  pushRelayDecision      String?   @map("push_relay_decision")
+  pushRelayDecision        String?   @map("push_relay_decision")
+  /// 1.51 — whether the dense intraday fold runs: raw heart rate, SpO2 and
+  /// HRV samples older than `denseIntradayFoldDays` become hourly means.
+  /// On for every install that existed before the column, as before.
+  /// `DENSE_INTRADAY_RETENTION_ENABLED=false` overrides it. Written by
+  /// `PUT /api/admin/dense-intraday-fold` (Admin › System status, the server
+  /// setup's data step); read by `loadDenseIntradayFold`
+  /// (`dense-intraday-fold-setting.ts`) for the fold jobs and the workout
+  /// heart-rate series.
+  denseIntradayFoldEnabled Boolean   @default(true) @map("dense_intraday_fold_enabled")
+  /// 1.51 — how many days of raw samples the fold keeps: 90, 180 or 365
+  /// (CHECK in migration 0685). Same writer and readers as above.
+  denseIntradayFoldDays    Int       @default(90) @map("dense_intraday_fold_days")
 
   @@map("app_settings")
 }

@@ -54,8 +54,9 @@ const LOADERS: Record<AdminSectionSlug, () => Promise<ComponentType>> = {
       import("@/components/admin/setup-health-card"),
       import("@/components/admin/support-report-card"),
       import("@/components/admin/measurement-maintenance-card"),
+      import("@/components/admin/dense-intraday-fold-card"),
       import("@/components/admin/pulse-day-mean-card"),
-    ]).then(([status, version, setup, support, maintenance, pulse]) => {
+    ]).then(([status, version, setup, support, maintenance, fold, pulse]) => {
       const Body = framed(
         status.SystemStatusSection,
         // The running build, its image line, and whether the database
@@ -68,6 +69,8 @@ const LOADERS: Record<AdminSectionSlug, () => Promise<ComponentType>> = {
         support.SupportReportCard,
         // The table maintenance after the tombstone purge.
         maintenance.MeasurementMaintenanceCard,
+        // How long raw intraday samples stay before the fold.
+        fold.DenseIntradayFoldCard,
         // The pulse day-mean method, dry run before apply.
         pulse.PulseDayMeanCard,
       );

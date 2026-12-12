@@ -9546,7 +9546,16 @@
     "mfaGraceDaysDescription": "Cuánto tiempo tiene una cuenta recién cubierta por una regla para añadir un segundo factor.",
     "mfaGraceDaysNone": "Ninguno",
     "mfaGraceDaysOption": "{count, plural, one {# día} other {# días}}",
-    "roleAdmin": "Admin"
+    "roleAdmin": "Admin",
+    "denseFold": {
+      "title": "Muestras a lo largo del día",
+      "enabled": "Agrupar en medias por hora",
+      "keep": "Conservar cada muestra durante",
+      "days": "{count, plural, one {# día} other {# días}}",
+      "oneYear": "1 año",
+      "lockedByEnv": "Desactivado mediante DENSE_INTRADAY_RETENTION_ENABLED",
+      "loadError": "No se pudo leer el ajuste de muestras diarias."
+    }
   },
   "achievements": {
     "title": "Logros",
@@ -16262,6 +16271,7 @@
         "signups": "Registros",
         "relay": "Notificaciones",
         "ai": "IA",
+        "data": "Datos",
         "recovery": "Kit de recuperación"
       },
       "claim": {
@@ -16318,6 +16328,11 @@
         "test": "Probar",
         "testOk": "La clave funciona",
         "testFailed": "El proveedor no respondió."
+      },
+      "data": {
+        "title": "¿Cuánto tiempo se conserva cada muestra?",
+        "body": "Después, el pulso, la saturación de oxígeno y la VFC pasan a medias por hora.",
+        "forever": "Conservar todas las muestras"
       },
       "recovery": {
         "title": "Guarda el kit de recuperación",

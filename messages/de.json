@@ -9546,7 +9546,16 @@
     "mfaGraceDaysDescription": "Wie lange ein Konto, das eine Regel neu erfasst, Zeit hat, einen zweiten Faktor hinzuzufügen.",
     "mfaGraceDaysNone": "Keine",
     "mfaGraceDaysOption": "{count, plural, one {# Tag} other {# Tage}}",
-    "roleAdmin": "Admin"
+    "roleAdmin": "Admin",
+    "denseFold": {
+      "title": "Messwerte im Tagesverlauf",
+      "enabled": "Zu Stundenmitteln verdichten",
+      "keep": "Jeden Messwert behalten für",
+      "days": "{count, plural, one {# Tag} other {# Tage}}",
+      "oneYear": "1 Jahr",
+      "lockedByEnv": "Aus über DENSE_INTRADAY_RETENTION_ENABLED",
+      "loadError": "Die Einstellung zu Messwerten im Tagesverlauf ließ sich nicht laden."
+    }
   },
   "achievements": {
     "title": "Erfolge",
@@ -16262,6 +16271,7 @@
         "signups": "Registrierung",
         "relay": "Benachrichtigungen",
         "ai": "KI",
+        "data": "Daten",
         "recovery": "Wiederherstellungs-Kit"
       },
       "claim": {
@@ -16318,6 +16328,11 @@
         "test": "Test",
         "testOk": "Schlüssel funktioniert",
         "testFailed": "Der Anbieter hat nicht geantwortet."
+      },
+      "data": {
+        "title": "Wie lange bleibt jeder Messwert?",
+        "body": "Puls, Sauerstoffsättigung und HRV werden danach zu Stundenmitteln.",
+        "forever": "Jeden Messwert behalten"
       },
       "recovery": {
         "title": "Wiederherstellungs-Kit sichern",

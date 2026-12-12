@@ -1,7 +1,7 @@
 /**
  * 1.49 — the first-admin server setup, as data.
  *
- * Five short steps an operator meets once, before or beside their own setup,
+ * Short steps an operator meets once, before or beside their own setup,
  * each skippable and each recorded: who may sign up and how, how
  * notifications leave the server, what AI may do, what else leaves the server,
  * and a read-only check of the setup's health. Every step is the existing
@@ -27,6 +27,8 @@ export const SERVER_SETUP_STEP_IDS = [
   "signups",
   "relay",
   "ai",
+  // 1.51: how long raw intraday samples stay before the fold.
+  "data",
   "recovery",
 ] as const;
 
@@ -169,6 +171,7 @@ export const SERVER_SETUP_SEGMENTS = [
   "signups",
   "relay",
   "ai",
+  "data",
   "recovery",
 ] as const;
 

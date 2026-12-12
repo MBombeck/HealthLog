@@ -114,6 +114,9 @@ const PINNED_AFFORDANCES: Record<
   "src/components/admin/measurement-maintenance-card.tsx": {
     "toast.success": 1,
   },
+  // Fires only after the fold setting's PUT answered 200 with the stored
+  // choice, which the card then shows; the same "Saved" as the admin settings.
+  "src/components/admin/dense-intraday-fold-card.tsx": { "toast.success": 1 },
   // Fires only on a 202: the dry run was queued, or the method was applied.
   // The dry run's outcome itself is the status line.
   "src/components/admin/pulse-day-mean-card.tsx": {

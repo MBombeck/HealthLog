@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const findMany = vi.fn();
+const settingsFindUnique = vi.fn();
 
 vi.mock("@/lib/db", () => ({
-  prisma: { measurement: { findMany: (...a: unknown[]) => findMany(...a) } },
+  prisma: {
+    measurement: { findMany: (...a: unknown[]) => findMany(...a) },
+    appSettings: {
+      findUnique: (...a: unknown[]) => settingsFindUnique(...a),
+    },
+  },
 }));
 // The window folds in SQL; the fake folds the rows `findMany` hands back.
 vi.mock("@/lib/measurements/dense-bucket-read", async () => {
@@ -28,6 +34,9 @@ function storedSample(seconds: number, hr: number) {
 
 beforeEach(() => {
   findMany.mockReset();
+  // An install that never changed the setting: on, 90 days.
+  settingsFindUnique.mockReset();
+  settingsFindUnique.mockResolvedValue(null);
 });
 
 describe("adaptiveBucketSec", () => {
@@ -184,6 +193,34 @@ describe("buildWorkoutHrSeries", () => {
     const result = await buildWorkoutHrSeries({ ...old, storedSamples: null });
     expect(result).toBeNull();
     expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it("reads the pulse window past 90 days when the operator keeps a year", async () => {
+    settingsFindUnique.mockResolvedValue({
+      denseIntradayFoldEnabled: true,
+      denseIntradayFoldDays: 365,
+    });
+    findMany.mockResolvedValue([]);
+    await buildWorkoutHrSeries({
+      ...base,
+      now: new Date(startMs + 100 * 24 * 60 * 60 * 1000),
+      storedSamples: null,
+    });
+    expect(findMany).toHaveBeenCalled();
+  });
+
+  it("reads the pulse window at any age while the fold is off", async () => {
+    settingsFindUnique.mockResolvedValue({
+      denseIntradayFoldEnabled: false,
+      denseIntradayFoldDays: 90,
+    });
+    findMany.mockResolvedValue([]);
+    await buildWorkoutHrSeries({
+      ...base,
+      now: new Date(startMs + 2000 * 24 * 60 * 60 * 1000),
+      storedSamples: null,
+    });
+    expect(findMany).toHaveBeenCalled();
   });
 });
 

@@ -9546,7 +9546,16 @@
     "mfaGraceDaysDescription": "Quanto tempo ha un account appena coperto da una regola per aggiungere un secondo fattore.",
     "mfaGraceDaysNone": "Nessuno",
     "mfaGraceDaysOption": "{count, plural, one {# giorno} other {# giorni}}",
-    "roleAdmin": "Admin"
+    "roleAdmin": "Admin",
+    "denseFold": {
+      "title": "Misurazioni nel corso del giorno",
+      "enabled": "Raggruppa in medie orarie",
+      "keep": "Conserva ogni misurazione per",
+      "days": "{count, plural, one {# giorno} other {# giorni}}",
+      "oneYear": "1 anno",
+      "lockedByEnv": "Disattivato tramite DENSE_INTRADAY_RETENTION_ENABLED",
+      "loadError": "Impossibile leggere l'impostazione delle misurazioni giornaliere."
+    }
   },
   "achievements": {
     "title": "Traguardi",
@@ -16262,6 +16271,7 @@
         "signups": "Registrazioni",
         "relay": "Notifiche",
         "ai": "IA",
+        "data": "Dati",
         "recovery": "Kit di recupero"
       },
       "claim": {
@@ -16318,6 +16328,11 @@
         "test": "Verifica",
         "testOk": "La chiave funziona",
         "testFailed": "Il provider non ha risposto."
+      },
+      "data": {
+        "title": "Per quanto tempo conservare ogni misurazione?",
+        "body": "Dopo, polso, saturazione di ossigeno e HRV diventano medie orarie.",
+        "forever": "Conserva tutte le misurazioni"
       },
       "recovery": {
         "title": "Salva il kit di recupero",

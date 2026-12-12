@@ -9546,7 +9546,16 @@
     "mfaGraceDaysDescription": "새로 정책 대상이 된 계정이 2단계 인증을 추가할 수 있는 기간입니다.",
     "mfaGraceDaysNone": "없음",
     "mfaGraceDaysOption": "{count, plural, other {#일}}",
-    "roleAdmin": "관리자"
+    "roleAdmin": "관리자",
+    "denseFold": {
+      "title": "하루 중 측정값",
+      "enabled": "시간별 평균으로 묶기",
+      "keep": "모든 측정값 보관 기간",
+      "days": "{count, plural, other {#일}}",
+      "oneYear": "1년",
+      "lockedByEnv": "DENSE_INTRADAY_RETENTION_ENABLED로 꺼짐",
+      "loadError": "하루 중 측정값 설정을 읽을 수 없습니다."
+    }
   },
   "achievements": {
     "title": "업적",
@@ -16262,6 +16271,7 @@
         "signups": "가입",
         "relay": "알림",
         "ai": "AI",
+        "data": "데이터",
         "recovery": "복구 키트"
       },
       "claim": {
@@ -16318,6 +16328,11 @@
         "test": "테스트",
         "testOk": "키가 작동합니다",
         "testFailed": "제공자가 응답하지 않았습니다."
+      },
+      "data": {
+        "title": "각 측정값을 얼마나 보관할까요?",
+        "body": "그 이후 맥박, 산소포화도, HRV는 시간별 평균이 됩니다.",
+        "forever": "모든 측정값 보관"
       },
       "recovery": {
         "title": "복구 키트 보관하기",

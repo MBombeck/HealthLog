@@ -9546,7 +9546,16 @@
     "mfaGraceDaysDescription": "Ile czasu ma konto, które reguła właśnie objęła, na dodanie drugiego składnika.",
     "mfaGraceDaysNone": "Brak",
     "mfaGraceDaysOption": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
-    "roleAdmin": "Administrator"
+    "roleAdmin": "Administrator",
+    "denseFold": {
+      "title": "Pomiary w ciągu dnia",
+      "enabled": "Łącz w średnie godzinowe",
+      "keep": "Zachowaj każdy pomiar przez",
+      "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "oneYear": "1 rok",
+      "lockedByEnv": "Wyłączone przez DENSE_INTRADAY_RETENTION_ENABLED",
+      "loadError": "Nie udało się odczytać ustawienia pomiarów w ciągu dnia."
+    }
   },
   "achievements": {
     "title": "Osiągnięcia",
@@ -16262,6 +16271,7 @@
         "signups": "Rejestracja",
         "relay": "Powiadomienia",
         "ai": "AI",
+        "data": "Dane",
         "recovery": "Zestaw odzyskiwania"
       },
       "claim": {
@@ -16318,6 +16328,11 @@
         "test": "Testuj",
         "testOk": "Klucz działa",
         "testFailed": "Dostawca nie odpowiedział."
+      },
+      "data": {
+        "title": "Jak długo przechowywać każdy pomiar?",
+        "body": "Potem tętno, saturacja i HRV stają się średnimi godzinowymi.",
+        "forever": "Zachowaj wszystkie pomiary"
       },
       "recovery": {
         "title": "Zapisz zestaw odzyskiwania",

@@ -9546,7 +9546,16 @@
     "mfaGraceDaysDescription": "Quanto tempo uma conta recém-coberta por uma regra tem para adicionar um segundo fator.",
     "mfaGraceDaysNone": "Nenhum",
     "mfaGraceDaysOption": "{count, plural, one {# dia} other {# dias}}",
-    "roleAdmin": "Admin"
+    "roleAdmin": "Admin",
+    "denseFold": {
+      "title": "Medições ao longo do dia",
+      "enabled": "Agrupar em médias por hora",
+      "keep": "Manter cada medição por",
+      "days": "{count, plural, one {# dia} other {# dias}}",
+      "oneYear": "1 ano",
+      "lockedByEnv": "Desligado por DENSE_INTRADAY_RETENTION_ENABLED",
+      "loadError": "Não foi possível ler a configuração das medições do dia."
+    }
   },
   "achievements": {
     "title": "Conquistas",
@@ -16262,6 +16271,7 @@
         "signups": "Cadastros",
         "relay": "Notificações",
         "ai": "IA",
+        "data": "Dados",
         "recovery": "Kit de recuperação"
       },
       "claim": {
@@ -16318,6 +16328,11 @@
         "test": "Testar",
         "testOk": "A chave funciona",
         "testFailed": "O provedor não respondeu."
+      },
+      "data": {
+        "title": "Por quanto tempo manter cada medição?",
+        "body": "Depois disso, pulso, saturação de oxigênio e VFC viram médias por hora.",
+        "forever": "Manter todas as medições"
       },
       "recovery": {
         "title": "Guarde o kit de recuperação",
