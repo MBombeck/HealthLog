@@ -6,6 +6,10 @@
  * it as well as the server.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
+import {
+  HRV_MEASURE_DISPLAY_NAME,
+  type HrvMeasure,
+} from "@/lib/measurements/hrv-measure";
 
 export interface ResolvedPlanMetric {
   type: MeasurementType;
@@ -16,10 +20,18 @@ export interface ResolvedPlanMetric {
 }
 
 /**
- * The series behind a plan's metric, or `null` for a metric HealthLog does not
- * read (a screen then shows the key as written).
+ * An HRV plan names HRV, not one of its two measures: the series is the
+ * account's HRV measure (`hrv-measure.ts`), which the caller reads.
  */
-export function resolvePlanMetric(metric: string): ResolvedPlanMetric | null {
+const HRV_PLAN = "HRV";
+
+interface PlanMetricEntry {
+  series: MeasurementType | typeof HRV_PLAN;
+  label: string;
+  labelKey: string;
+}
+
+function planMetricEntry(metric: string): PlanMetricEntry | null {
   const m = metric
     .trim()
     .toUpperCase()
@@ -27,14 +39,14 @@ export function resolvePlanMetric(metric: string): ResolvedPlanMetric | null {
   switch (m) {
     case "WEIGHT":
       return {
-        type: "WEIGHT",
+        series: "WEIGHT",
         label: "weight",
         labelKey: "measurements.typeWeight",
       };
     case "SLEEP":
     case "SLEEP_DURATION":
       return {
-        type: "SLEEP_DURATION",
+        series: "SLEEP_DURATION",
         label: "sleep",
         labelKey: "measurements.typeSleep",
       };
@@ -42,41 +54,64 @@ export function resolvePlanMetric(metric: string): ResolvedPlanMetric | null {
     case "BLOOD_PRESSURE_SYS":
     case "SYSTOLIC":
       return {
-        type: "BLOOD_PRESSURE_SYS",
+        series: "BLOOD_PRESSURE_SYS",
         label: "systolic",
         labelKey: "measurements.typeBloodPressure",
       };
     case "STEPS":
     case "ACTIVITY_STEPS":
       return {
-        type: "ACTIVITY_STEPS",
+        series: "ACTIVITY_STEPS",
         label: "steps",
         labelKey: "measurements.typeSteps",
       };
     case "GLUCOSE":
     case "BLOOD_GLUCOSE":
       return {
-        type: "BLOOD_GLUCOSE",
+        series: "BLOOD_GLUCOSE",
         label: "glucose",
         labelKey: "measurements.typeBloodGlucose",
       };
     case "PULSE":
     case "RESTING_HEART_RATE":
       return {
-        type: "RESTING_HEART_RATE",
+        series: "RESTING_HEART_RATE",
         label: "resting heart rate",
         labelKey: "measurements.typeRestingHeartRate",
       };
     case "HRV":
     case "HEART_RATE_VARIABILITY":
-      return {
-        type: "HEART_RATE_VARIABILITY",
-        label: "HRV",
-        labelKey: "measurements.typeHeartRateVariability",
-      };
+      return { series: HRV_PLAN, label: "HRV", labelKey: "insights.hrv.title" };
     default:
       return null;
   }
+}
+
+/** Whether a plan's metric is HRV, whose series is the account's measure. */
+export function isHrvPlanMetric(metric: string): boolean {
+  return planMetricEntry(metric)?.series === HRV_PLAN;
+}
+
+/**
+ * The series behind a plan's metric, or `null` for a metric HealthLog does not
+ * read (a screen then shows the key as written). An HRV plan reads
+ * `hrvMeasure`, the account's HRV measure, and is `null` without one.
+ */
+export function resolvePlanMetric(
+  metric: string,
+  hrvMeasure: HrvMeasure | null,
+): ResolvedPlanMetric | null {
+  const entry = planMetricEntry(metric);
+  if (!entry) return null;
+  if (entry.series !== HRV_PLAN) {
+    return { type: entry.series, label: entry.label, labelKey: entry.labelKey };
+  }
+  if (!hrvMeasure) return null;
+  return {
+    type: hrvMeasure,
+    label: HRV_MEASURE_DISPLAY_NAME[hrvMeasure],
+    labelKey: entry.labelKey,
+  };
 }
 
 /**
@@ -87,6 +122,6 @@ export function planMetricLabel(
   metric: string,
   t: (key: string) => string,
 ): string {
-  const resolved = resolvePlanMetric(metric);
-  return resolved ? t(resolved.labelKey) : metric;
+  const entry = planMetricEntry(metric);
+  return entry ? t(entry.labelKey) : metric;
 }

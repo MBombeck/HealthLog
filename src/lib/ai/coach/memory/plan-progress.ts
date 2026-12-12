@@ -17,7 +17,9 @@
 import { aiCapabilityForRecord } from "@/lib/ai/capabilities/gate";
 import { prisma } from "@/lib/db";
 import { planDayValue } from "@/lib/jobs/coach-plan-review";
-import { resolvePlanMetric } from "@/lib/ai/coach/plan-metric";
+import { isHrvPlanMetric, resolvePlanMetric } from "@/lib/ai/coach/plan-metric";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { readDayAggregates } from "@/lib/measurements/day-aggregates";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
@@ -63,6 +65,11 @@ export interface PlanProgressContext {
   timeZone: string;
   units: UnitPreferences;
   now: Date;
+  /**
+   * The account's HRV measure, the series an HRV plan reads; read only when
+   * one of the plans names HRV, `null` otherwise or without HRV readings.
+   */
+  hrvMeasure: HrvMeasure | null;
   db?: Parameters<typeof readDayAggregates>[0]["db"];
 }
 
@@ -113,7 +120,7 @@ export async function computePlanProgress(
   plan: PlanProgressInput,
   ctx: PlanProgressContext,
 ): Promise<string | null> {
-  const resolved = resolvePlanMetric(plan.metric);
+  const resolved = resolvePlanMetric(plan.metric, ctx.hrvMeasure);
   if (!resolved) return null;
   const transform = getReadingTransform(resolved.type, ctx.units);
   const startKey = userDayKey(plan.startedAt, ctx.timeZone);
@@ -191,17 +198,23 @@ export async function computePlanProgress(
   return `${head}: ${parts.join("; ")}.`;
 }
 
-/** The person's day zone and units, read once per block. */
+/**
+ * The person's day zone and units, read once per block, and their HRV
+ * measure when one of `metrics` (the plans the caller holds) names HRV: an
+ * account without an HRV plan reads nothing more.
+ */
 export async function loadProgressContext(
   userId: string,
   now: Date,
+  metrics: readonly string[],
 ): Promise<PlanProgressContext> {
-  const [timeZone, row] = await Promise.all([
+  const [timeZone, row, hrvMeasure] = await Promise.all([
     resolveUserTimezone(userId),
     prisma.user.findUnique({
       where: { id: userId },
       select: { unitPreference: true, glucoseUnit: true },
     }),
+    metrics.some(isHrvPlanMetric) ? readPrimaryHrvMeasure(userId) : null,
   ]);
   return {
     userId,
@@ -211,6 +224,7 @@ export async function loadProgressContext(
       glucoseUnit: row?.glucoseUnit,
     }),
     now,
+    hrvMeasure,
   };
 }
 
@@ -246,7 +260,11 @@ export async function buildPlanProgressLines(
   });
   if (plans.length === 0) return [];
 
-  const ctx = await loadProgressContext(userId, opts.now ?? new Date());
+  const ctx = await loadProgressContext(
+    userId,
+    opts.now ?? new Date(),
+    plans.map((plan) => plan.metric),
+  );
   const lines: string[] = [];
   for (const plan of plans) {
     if (lines.length >= BRIEFING_PLAN_LINES) break;
