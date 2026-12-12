@@ -43,7 +43,10 @@ import {
   visibleChartTiles,
 } from "@/components/dashboard/tiles/chart-tiles";
 import type { DashboardTileContext } from "@/components/dashboard/tiles/tile-context";
-import { resolveDataFloors } from "@/components/dashboard/tiles/data-floors";
+import {
+  canReadPresence,
+  resolveDataFloors,
+} from "@/components/dashboard/tiles/data-floors";
 import { InsightsTabStrip } from "@/components/insights/insights-tab-strip";
 import { leavesScorePage } from "@/components/insights/score-page/score-page-leave";
 import { resolveDashboardFirstPaintGate } from "@/components/dashboard/dashboard-gates";
@@ -58,6 +61,7 @@ import { hasCount } from "@/lib/data/shown";
 const settledEmpty = {
   user: true,
   presence: {
+    readable: true,
     isLoading: false,
     isError: false,
     data: {
@@ -125,17 +129,55 @@ describe("dashboard: the data floors", () => {
   it("open when an answer failed: an outage hides nothing", () => {
     const { dataFloors } = resolveDataFloors({
       ...settledEmpty,
-      presence: { isLoading: false, isError: true, data: undefined },
+      presence: {
+        readable: true,
+        isLoading: false,
+        isError: true,
+        data: undefined,
+      },
       achievements: { isLoading: false, isError: true, unlockedCount: 0 },
     });
     expect(Object.values(dataFloors)).not.toContain(false);
+  });
+
+  it("open, and never wait, where the record may not ask", () => {
+    const { dataFloors, floorsPending } = resolveDataFloors({
+      ...settledEmpty,
+      presence: {
+        readable: false,
+        isLoading: true,
+        isError: false,
+        data: undefined,
+      },
+    });
+    expect([
+      dataFloors.medications,
+      dataFloors.workouts,
+      dataFloors.preventiveCare,
+    ]).toEqual([true, true, true]);
+    expect(floorsPending).toBe(false);
+  });
+
+  it("ask for presence only where the record can answer it", () => {
+    // The route is MANAGE-level; below that its refusal is the grant-loss
+    // code, and asking would evict a delegate from the record they opened.
+    expect(canReadPresence(null)).toBe(true);
+    expect(canReadPresence(undefined)).toBe(true);
+    expect(canReadPresence({ level: "manage" })).toBe(true);
+    expect(canReadPresence({ level: "write" })).toBe(false);
+    expect(canReadPresence({ level: "read" })).toBe(false);
   });
 
   it("hold the page's empty state while an answer is loading", () => {
     expect(
       resolveDataFloors({
         ...settledEmpty,
-        presence: { isLoading: true, isError: false, data: undefined },
+        presence: {
+          readable: true,
+          isLoading: true,
+          isError: false,
+          data: undefined,
+        },
       }).floorsPending,
     ).toBe(true);
     expect(
@@ -153,6 +195,7 @@ describe("dashboard: the data floors", () => {
     const { dataFloors } = resolveDataFloors({
       ...settledEmpty,
       presence: {
+        readable: true,
         isLoading: false,
         isError: false,
         data: {
