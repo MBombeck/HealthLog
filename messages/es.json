@@ -8209,7 +8209,7 @@
       "title": "Comentarios del Coach",
       "loading": "Cargando resumen de comentarios del Coach…",
       "loadError": "No se pudo cargar el resumen de comentarios del Coach. Prueba a recargar la página.",
-      "empty": "Aún no hay valoraciones.",
+      "empty": "Aún no hay valoraciones del Coach.",
       "windowLabel": "{days, plural, =1 {Último día} other {Últimos # días}}",
       "generatedAtLabel": "Generado",
       "colPromptVersion": "Versión del prompt",

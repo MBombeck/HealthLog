@@ -83,7 +83,7 @@ describe("<SubPageShell>", () => {
   });
 
   it("closes the page without a self-description note", () => {
-    // "Not a diagnosis" is said once, in Settings > About.
+    // "Not a diagnosis" is said once, on the About page (/about).
     const html = render(
       <SubPageShell title="Pulse">
         <span />

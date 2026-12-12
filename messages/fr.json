@@ -8209,7 +8209,7 @@
       "title": "Retours sur le Coach",
       "loading": "Chargement du résumé des retours sur le Coach…",
       "loadError": "Échec du chargement du résumé des retours sur le Coach. Essayez d'actualiser la page.",
-      "empty": "Aucun retour pour l’instant.",
+      "empty": "Aucun retour sur le Coach pour l’instant.",
       "windowLabel": "{days, plural, =1 {Dernier jour} other {# derniers jours}}",
       "generatedAtLabel": "Généré",
       "colPromptVersion": "Version du prompt",

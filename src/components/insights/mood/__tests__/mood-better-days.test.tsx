@@ -101,7 +101,7 @@ describe("<MoodBetterDays>", () => {
   it("renders no description and no local generic disclaimer", () => {
     const html = render(<MoodBetterDays factors={[tagFactor, metricFactor]} />);
     expect(html).not.toContain("ranked by how strongly");
-    // "Patterns, not causes" is said once, in Settings > About.
+    // "Patterns, not causes" is said once, on the About page (/about).
     expect(html).not.toContain("Associations only");
     // one row per factor
     expect(

@@ -8209,7 +8209,7 @@
       "title": "Coach-feedback",
       "loading": "Overzicht van Coach-feedback laden…",
       "loadError": "Overzicht van Coach-feedback laden mislukt. Probeer de pagina te vernieuwen.",
-      "empty": "Nog geen feedback.",
+      "empty": "Nog geen Coach-feedback.",
       "windowLabel": "Afgelopen {days, plural, one {# dag} other {# dagen}}",
       "generatedAtLabel": "Gegenereerd",
       "colPromptVersion": "Promptversie",

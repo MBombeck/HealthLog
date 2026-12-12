@@ -12,7 +12,7 @@ import { scanSourceMatches } from "./helpers/source-files";
  * three on one page and one per tile. Each statement now has one key under
  * `selfDescription.*`, rendered by the one component, `MedicalDisclaimer`
  * in components/common, and both are shown once for the whole app, in
- * Settings > About. Insights pages no longer close with either sentence; a
+ * the About page (/about). Insights pages no longer close with either sentence; a
  * footer repeated on sixty-five pages had become noise nobody read.
  *
  * This guard reads the English bundle and fails when any other string says
@@ -121,7 +121,7 @@ describe("the medical self-description is said once, centrally", () => {
 
 const SRC = join(__dirname, "..");
 
-describe("the self-description renders in Settings > About only", () => {
+describe("the self-description renders on the About page only", () => {
   // Both variants, so a floor of two matches: a scan that finds nothing
   // fails instead of passing.
   const renders = scanSourceMatches(
@@ -134,8 +134,8 @@ describe("the self-description renders in Settings > About only", () => {
     },
   );
 
-  it("is rendered by exactly one file, the About section", () => {
+  it("is rendered by exactly one file, the About page", () => {
     const files = new Set(renders.map((m) => m.file.replace(/\.tsx$/, "")));
-    expect([...files]).toEqual(["components/settings/about-section"]);
+    expect([...files]).toEqual(["app/about/page"]);
   });
 });

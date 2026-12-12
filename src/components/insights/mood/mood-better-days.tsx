@@ -14,7 +14,7 @@ import type { MoodInfluenceConfidence } from "./mood-tag-influence";
  * surface — the headline "relations" answer to "what goes with my good
  * days?". The merge + ranking is pre-computed in `mood-aggregates.ts`
  * (`computeBetterDays`); this component only paints. Observational only;
- * the "not a diagnosis" note is said once, in Settings > About.
+ * the "not a diagnosis" note is said once, on the About page (/about).
  */
 
 export interface MoodBetterDayFactor {

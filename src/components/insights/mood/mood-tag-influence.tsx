@@ -12,7 +12,7 @@ import { moodTagIcon } from "@/components/mood/mood-tag-icons";
  * sentence repeating the row. The math is pre-computed in
  * `mood-aggregates.ts` (shared with the LLM snapshot), gated on per-group
  * sample floors — sparse tags never reach here. Observational only: the
- * "patterns, not causes" note is said once, in Settings > About.
+ * "patterns, not causes" note is said once, on the About page (/about).
  */
 
 export type MoodInfluenceConfidence = "low" | "medium" | "high";

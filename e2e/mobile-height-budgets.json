@@ -50,7 +50,7 @@
       "target": 1000
     },
     "/settings/modules": {
-      "budget": 2000,
+      "budget": 1700,
       "target": 1200
     },
     "/medications": {
@@ -106,8 +106,8 @@
       "target": 800
     },
     "/insights/catalog": {
-      "budget": 7800,
-      "target": 7300
+      "budget": 4900,
+      "target": 4900
     },
     "/insights/workouts": {
       "budget": 1000,
@@ -126,8 +126,8 @@
       "target": 800
     },
     "/settings/score": {
-      "budget": 1000,
-      "target": 1000
+      "budget": 900,
+      "target": 900
     },
     "/settings/thresholds": {
       "budget": 1400,
@@ -158,8 +158,8 @@
       "target": 3100
     },
     "/admin/encryption": {
-      "budget": 2500,
-      "target": 2500
+      "budget": 2100,
+      "target": 2100
     },
     "/admin/app-logs": {
       "budget": 2700,
@@ -170,12 +170,12 @@
       "target": 2000
     },
     "/admin/module-availability": {
-      "budget": 1900,
-      "target": 1900
-    },
-    "/admin/services": {
       "budget": 1700,
       "target": 1700
+    },
+    "/admin/services": {
+      "budget": 1500,
+      "target": 1500
     },
     "/admin/general": {
       "budget": 1100,

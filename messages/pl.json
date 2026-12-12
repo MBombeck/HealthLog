@@ -8209,7 +8209,7 @@
       "title": "Opinie o Coachu",
       "loading": "Ładowanie podsumowania opinii o Coachu…",
       "loadError": "Nie udało się załadować podsumowania opinii o Coachu. Spróbuj odświeżyć stronę.",
-      "empty": "Brak opinii.",
+      "empty": "Brak opinii o Coachu.",
       "windowLabel": "{days, plural, one {Ostatni # dzień} few {Ostatnie # dni} many {Ostatnie # dni} other {Ostatnie # dnia}}",
       "generatedAtLabel": "Wygenerowano",
       "colPromptVersion": "Wersja promptu",

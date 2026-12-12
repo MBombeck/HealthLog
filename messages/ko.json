@@ -8184,7 +8184,7 @@
       "title": "코치 피드백",
       "loading": "코치 피드백 요약 불러오는 중…",
       "loadError": "코치 피드백 요약을 불러오지 못했어요. 페이지를 새로고침해 보세요.",
-      "empty": "아직 피드백이 없습니다.",
+      "empty": "아직 코치 피드백이 없습니다.",
       "windowLabel": "최근 {days, plural, other {#일}}",
       "generatedAtLabel": "생성 시각",
       "colPromptVersion": "프롬프트 버전",

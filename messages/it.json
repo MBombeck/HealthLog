@@ -8209,7 +8209,7 @@
       "title": "Feedback del Coach",
       "loading": "Caricamento riepilogo feedback del Coach…",
       "loadError": "Impossibile caricare il riepilogo dei feedback del Coach. Prova a ricaricare la pagina.",
-      "empty": "Ancora nessun feedback.",
+      "empty": "Ancora nessun feedback sul Coach.",
       "windowLabel": "{days, plural, =1 {Ultimo giorno} other {Ultimi # giorni}}",
       "generatedAtLabel": "Generato",
       "colPromptVersion": "Versione del prompt",

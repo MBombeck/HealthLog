@@ -37,8 +37,7 @@
     "/vaccinations": 1,
     "/settings/notifications": 2,
     "/settings/thresholds": 1,
-    "/settings/privacy": 1,
-    "/settings/about": 2
+    "/settings/privacy": 1
   },
   "aboutExplainers": "Explainers per route on a phone, counted by text-budget.spec.ts on the e2e-mobile-routes record: visible [data-slot=\"hint\"] (the (i) trigger, the inline Hint) plus free paragraphs, a muted sentence of four words or more written outside a hint or a data row. A route of the height budgets not named here has a budget of 0. The number is exact: lower it when a page gets quieter, raise it only in a reviewed change that names the reason (safety, consent, or an operation that cannot be understood otherwise). Measured 2026-11-28."
 }

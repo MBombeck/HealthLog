@@ -8209,7 +8209,7 @@
       "title": "Coach feedback",
       "loading": "Loading Coach feedback summary…",
       "loadError": "Failed to load Coach feedback summary. Try refreshing the page.",
-      "empty": "No feedback yet.",
+      "empty": "No Coach feedback yet.",
       "windowLabel": "Last {days, plural, one {# day} other {# days}}",
       "generatedAtLabel": "Generated",
       "colPromptVersion": "Prompt version",

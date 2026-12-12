@@ -8209,7 +8209,7 @@
       "title": "教练反馈",
       "loading": "正在加载教练反馈汇总……",
       "loadError": "无法加载教练反馈汇总。请尝试刷新页面。",
-      "empty": "暂无反馈。",
+      "empty": "暂无教练反馈。",
       "windowLabel": "最近 {days, plural, other {#天}}",
       "generatedAtLabel": "生成于",
       "colPromptVersion": "提示词版本",

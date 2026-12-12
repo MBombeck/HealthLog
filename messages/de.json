@@ -8209,7 +8209,7 @@
       "title": "Coach-Feedback",
       "loading": "Coach-Feedback-Zusammenfassung wird geladen…",
       "loadError": "Coach-Feedback-Zusammenfassung konnte nicht geladen werden. Bitte die Seite neu laden.",
-      "empty": "Noch kein Feedback.",
+      "empty": "Noch kein Coach-Feedback.",
       "windowLabel": "{days, plural, =1 {Letzter Tag} other {Letzte # Tage}}",
       "generatedAtLabel": "Erstellt",
       "colPromptVersion": "Prompt-Version",
