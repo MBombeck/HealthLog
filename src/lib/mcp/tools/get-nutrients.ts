@@ -9,6 +9,24 @@ import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
  * `nutrient` arg) or one nutrient's per-day series + reference. Every field
  * beyond `present` is optional so both shapes validate against one schema.
  */
+const summaryOutput = z.object({
+  mean: z.number().nullable(),
+  loggedDays: z.number(),
+  coverageDays: z.number(),
+  percent: z.number().nullable(),
+  percentOf: z.enum(["personal", "reference"]).nullable(),
+  daysAboveLimit: z.number().nullable(),
+  daysAboveUpperLimit: z.number().nullable(),
+  daysWithIntake: z.number(),
+});
+const effectiveTargetOutput = z
+  .object({
+    value: z.number(),
+    origin: z.enum(["personal", "reference"]),
+    direction: z.enum(["target", "limit"]),
+  })
+  .nullable();
+
 const getNutrientsOutput: z.ZodRawShape = {
   present: z.boolean(),
   reason: z.string().optional(),
@@ -23,14 +41,29 @@ const getNutrientsOutput: z.ZodRawShape = {
         latestDay: z.string(),
         latestAmount: z.number(),
         daysWithData: z.number(),
+        summary: summaryOutput.optional(),
+        effectiveTarget: effectiveTargetOutput.optional(),
       }),
     )
+    .optional(),
+  energyShares: z
+    .object({
+      days: z.number(),
+      carbohydrates: z.number(),
+      fat: z.number(),
+      protein: z.number(),
+      alcohol: z.number().nullable(),
+      proteinPerKg: z.number().nullable(),
+    })
+    .nullable()
     .optional(),
   // Per-nutrient mode.
   nutrient: z.string().optional(),
   label: z.string().optional(),
   unit: z.string().optional(),
   days: z.array(z.object({ day: z.string(), amount: z.number() })).optional(),
+  summary: summaryOutput.optional(),
+  effectiveTarget: effectiveTargetOutput.optional(),
   reference: z
     .object({
       authority: z.enum(["EFSA", "IOM", "NIH ODS"]).optional(),
@@ -54,7 +87,7 @@ export const getNutrientsTool: McpToolDefinition = {
   name: "get_nutrients",
   title: "Get nutrient intake",
   description:
-    "Fetch the user's nutrient intake — water, caffeine, the tracked vitamins and minerals (sodium and potassium included), dietary energy in kcal, the macronutrients (protein, carbohydrates, fat and its saturated, monounsaturated and polyunsaturated parts, sugar, fiber) in g, cholesterol in mg, and alcohol in g of ethanol — as day totals across sources. Apple Health, Health Connect and a food-tracker bridge each report the whole day, so only the largest of them counts; a manual water entry and taken supplements add on top. Omit `nutrient` for a presence overview across every logged code (latest logged day, latest day's total, days with data). Pass a catalog code, or the nutrient's display name in any language HealthLog ships (e.g. 'water', 'magnesium', 'vitamin_d', 'Magnésium', 'Żelazo'), for that nutrient's per-day series over a trailing window (`windowDays`), plus its dietary reference (with the authority that set it: EFSA, or IOM for protein and carbohydrates) resolved against the user's own profile sex — omitted, never guessed, when sex is not on file or the nutrient has none — and the target the user set for it, if any. The per-day series lists only days with logged data: a day missing from `days` was not logged, not zero intake, so leave it out of any average or total rather than counting it as 0. A day that is present with amount 0 was logged as zero. Gated on the opt-in `nutrients` module. Returns { present: false, reason: \"module_disabled\" } when the module is off, or { present: false } when nothing matches.",
+    "Fetch the user's nutrient intake — water, caffeine, the tracked vitamins and minerals (sodium and potassium included), dietary energy in kcal, the macronutrients (protein, carbohydrates, fat and its saturated, monounsaturated and polyunsaturated parts, sugar, fiber) in g, cholesterol in mg, and alcohol in g of ethanol — as day totals across sources. Apple Health, Health Connect and a food-tracker bridge each report the whole day, so only the largest of them counts; a manual water entry and taken supplements add on top. Omit `nutrient` for a presence overview across every logged code (latest logged day, latest day's total, days with data). Pass a catalog code, or the nutrient's display name in any language HealthLog ships (e.g. 'water', 'magnesium', 'vitamin_d', 'Magnésium', 'Żelazo'), for that nutrient's per-day series over a trailing window (`windowDays`), plus its dietary reference (with the authority that set it: EFSA, or IOM for protein and carbohydrates) resolved against the user's own profile sex — omitted, never guessed, when sex is not on file or the nutrient has none — and the target the user set for it, if any. The per-day series lists only days with logged data: a day missing from `days` was not logged, not zero intake, so leave it out of any average or total rather than counting it as 0. A day that is present with amount 0 was logged as zero. Both modes carry `summary` per nutrient, computed by HealthLog over the window's finished days (today excluded): `mean` per logged day, `loggedDays`, `coverageDays`, `percent` of `effectiveTarget` (the user's own target, else the reference; null under seven logged days or for a limit), `daysAboveLimit` and `daysAboveUpperLimit`. Quote these rather than averaging the series yourself. The overview also carries `energyShares`: percent of energy from carbohydrates, fat, protein and alcohol, and protein per kg of the latest weight. Gated on the opt-in `nutrients` module. Returns { present: false, reason: \"module_disabled\" } when the module is off, or { present: false } when nothing matches.",
   inputShape: {
     nutrient: z
       .string()
@@ -68,10 +101,10 @@ export const getNutrientsTool: McpToolDefinition = {
       .number()
       .int()
       .min(1)
-      .max(365)
+      .max(3650)
       .optional()
       .describe(
-        "Trailing window in days. Overview mode (no `nutrient`) defaults to 14, capped at 365. Per-nutrient mode defaults to 30, capped at 90.",
+        "Trailing window in days. Overview mode (no `nutrient`) defaults to 14, capped at 3650 (the whole record). Per-nutrient mode defaults to 30, capped at 90.",
       ),
   },
   annotations: READ_ONLY_ANNOTATIONS,
