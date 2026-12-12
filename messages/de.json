@@ -2547,8 +2547,7 @@
           "range": "{start} bis {end}",
           "autoRecorded": "wird automatisch erfasst",
           "reminderOn": "an, {minutes, plural, one {# Minute} other {# Minuten}}",
-          "addSchedule": "Zeitplan anlegen",
-          "appleHealthNoSchedule": "Apple Health teilt keine Zeitpläne"
+          "addSchedule": "Zeitplan anlegen"
         }
       }
     },
@@ -10807,8 +10806,7 @@
     "customize": "Laborwerte anpassen",
     "localOcr": {
       "heading": "Scans auf diesem Gerät lesen",
-      "description": "Liest das Foto auf deinem Gerät und sendet nur den erkannten Text an deinen KI-Anbieter, ohne den es nicht geht.",
-      "detail": "Nur nötig, wenn dein KI-Modell keine Bilder lesen kann. Ein Modell, das Bilder liest, braucht diese Einstellung nicht. Weniger genau, prüfe jeden Wert vor dem Speichern."
+      "description": "Liest das Foto auf deinem Gerät und sendet nur den Text an deinen KI-Anbieter."
     },
     "sort": {
       "heading": "Sortierung",
@@ -13120,7 +13118,6 @@
       "moduleOffCta": "Nährstoffe aktivieren",
       "emptyTitle": "Keine Nährstoffdaten in den letzten 30 Tagen",
       "emptyDescription": "Daten kommen aus der Synchronisierung der Gesundheits-App deines Telefons, von einem Ernährungstracker mit Messwert-Token oder aus einem manuellen Wassereintrag.",
-      "emptyAndroidHint": "Neue Mahlzeiten und Wasser kommen mit der nächsten Synchronisierung.",
       "emptyTokenAction": "Messwert-Token erstellen",
       "loadError": "Deine Nährstoffdaten konnten nicht geladen werden",
       "lastAttemptTitle": "Eine Synchronisierung ist angekommen, aber nichts konnte gespeichert werden",

@@ -2547,8 +2547,7 @@
           "range": "{start}至{end}",
           "autoRecorded": "自动记录",
           "reminderOn": "开启，提前{minutes, plural, other {#分钟}}",
-          "addSchedule": "添加服药计划",
-          "appleHealthNoSchedule": "Apple Health 不共享服药计划"
+          "addSchedule": "添加服药计划"
         }
       }
     },
@@ -10807,8 +10806,7 @@
     "customize": "自定义化验",
     "localOcr": {
       "heading": "在此设备上读取扫描件",
-      "description": "在你的设备上读取照片，只把提取出的文字发送给你的 AI 提供商，所以仍然需要 AI 提供商。",
-      "detail": "仅当你的 AI 模型读不了图片时才需要；能读图片的模型无需此设置即可读取扫描件。准确度较低：保存前请逐项核对。"
+      "description": "在你的设备上读取照片，只把文字发送给你的 AI 提供商。"
     },
     "sort": {
       "heading": "排序方式",
@@ -13120,7 +13118,6 @@
       "moduleOffCta": "开启营养素",
       "emptyTitle": "最近30天没有营养数据",
       "emptyDescription": "数据来自手机健康应用同步、带测量令牌的饮食记录应用，或手动记录的水量。",
-      "emptyAndroidHint": "新的餐食和饮水会在下次同步时到达。",
       "emptyTokenAction": "创建测量令牌",
       "loadError": "无法加载你的营养素数据",
       "lastAttemptTitle": "有同步到达，但没有任何内容被存储",
