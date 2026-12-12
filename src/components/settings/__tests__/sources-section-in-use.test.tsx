@@ -1,6 +1,7 @@
 /**
- * Settings → Source priority lists only the sources the account has connected
- * or holds data from, and opens one metric group at a time. The ladders it
+ * Settings → Source priority lists only the metrics with a value and the
+ * sources the account has connected or holds data from, and opens one metric
+ * group at a time. The ladders it
  * edits stay whole: a hidden source keeps its slot when a visible one moves.
  */
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,10 +13,20 @@ import { queryKeys } from "@/lib/query-keys";
 import { parseSourcePriority } from "@/lib/validations/source-priority";
 import { moveAmongVisible, SourcesSection } from "../sources-section";
 
-function render(inUse: string[] | undefined): string {
+const WITH_DATA = {
+  WEIGHT: { count: 9 },
+  ACTIVITY_STEPS: { count: 30 },
+  BLOOD_PRESSURE_SYS: { count: 4 },
+};
+
+function render(
+  inUse: string[] | undefined,
+  metrics: Record<string, { count: number }> = WITH_DATA,
+): string {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: 0, staleTime: Infinity } },
   });
+  client.setQueryData(queryKeys.insightsPresence(), { metrics });
   client.setQueryData(queryKeys.sourcePriority(), {
     ...parseSourcePriority(null),
     ...(inUse ? { inUse } : {}),
@@ -65,8 +76,15 @@ describe("Settings → Source priority, sources in use", () => {
     expect(winner).not.toMatch(/\bshrink-0\b/);
   });
 
-  it("says so when no source is in use at all", () => {
-    expect(render([])).toContain('data-testid="sources-none-in-use"');
+  it("lists no ladder when no source is in use at all", () => {
+    expect(render([])).not.toContain('data-testid="sources-metric-');
+  });
+
+  it("lists only metrics with a value", () => {
+    const html = render(["WITHINGS", "MANUAL"], { WEIGHT: { count: 2 } });
+    expect(html).toContain('data-testid="sources-metric-weight"');
+    expect(html).not.toContain('data-testid="sources-metric-bodyFat"');
+    expect(html).not.toContain('data-testid="sources-metric-bloodPressure"');
   });
 
   it("lists every source when the server sends no in-use list", () => {

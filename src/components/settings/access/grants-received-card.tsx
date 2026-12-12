@@ -15,7 +15,6 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { useAccountSwitch } from "@/hooks/use-account-switch";
 import { useTranslations } from "@/lib/i18n/context";
@@ -64,6 +63,10 @@ export function GrantsReceivedCard() {
   const switchAccount = useAccountSwitch();
 
   const received = data?.received ?? [];
+  // Nothing shared: no card (`src/lib/data/shown.ts`).
+  const nothing = !isLoading && !isError && received.length === 0;
+
+  if (nothing) return null;
 
   return (
     <SettingsCard flush data-slot="grants-received-card">
@@ -90,13 +93,6 @@ export function GrantsReceivedCard() {
               onRetry={() => void refetch()}
             />
           </div>
-        )}
-        {!isLoading && !isError && received.length === 0 && (
-          <EmptyState
-            variant="plain"
-            className="px-4 md:px-6"
-            title={t("recordSharing.received.emptyTitle")}
-          />
         )}
         {received.length > 0 && (
           <ul

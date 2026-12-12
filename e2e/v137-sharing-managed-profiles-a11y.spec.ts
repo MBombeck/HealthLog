@@ -257,7 +257,15 @@ test.describe("shared record accessibility states", () => {
     page,
   }) => {
     await openProfileRecord(page);
-    await expect(page.locator('[data-slot="profile-summary"]')).toBeVisible();
+    // The summary, or the page's one empty state when the profile holds
+    // nothing yet.
+    await expect(
+      page
+        .locator(
+          '[data-slot="profile-summary"], [data-slot="profile-summary-empty"]',
+        )
+        .first(),
+    ).toBeVisible();
 
     await scanForViolations(page);
     // Whose record this is comes before what is in it. A reader who meets the
@@ -266,7 +274,7 @@ test.describe("shared record accessibility states", () => {
     await expectReaderOrder(page, [
       '[data-slot="shared-record-banner"]',
       '[data-slot="shared-record-banner-context"]',
-      '[data-slot="profile-summary"]',
+      '[data-slot="profile-summary"], [data-slot="profile-summary-empty"]',
     ]);
     await expectContentContrast(
       page,
@@ -277,30 +285,30 @@ test.describe("shared record accessibility states", () => {
     await leaveRecord(page);
   });
 
-  test("[empty] nothing shared yet reads as an answer, not a failure", async ({
+  test("[empty] nothing shared yet shows no card, only the invitation", async ({
     page,
   }) => {
     // The delegate's own shared-access panel. They hold grants and have given
-    // none, so the "who can open my record" card is genuinely empty — which is
-    // a state the suite claimed to cover and never entered.
+    // none, so the "who can open my record" card has nothing to list and is
+    // not drawn (`src/lib/data/shown.ts`); the invitation is the way in.
     await page.goto("/settings/access");
-    await expect(
-      page.locator('[data-slot="grants-given-card"] [data-slot="empty-state"]'),
-    ).toBeVisible();
+    await expect(page.locator('[data-slot="grant-invite-card"]')).toBeVisible();
+    await expect(page.locator('[data-slot="grants-given-card"]')).toHaveCount(
+      0,
+    );
 
     await scanForViolations(page);
-    // The standing state comes before the form that changes it: the card's
-    // heading, its one empty answer, then the invitation.
+    // The invitation leads, with its field named before the field itself.
     await expectReaderOrder(page, [
-      '[data-slot="grants-given-card"]',
-      '[data-slot="grants-given-card"] [data-slot="empty-state"]',
       '[data-slot="grant-invite-card"]',
+      '[data-slot="grant-invite-card"] label[for="grant-invite-identifier"]',
+      '[data-slot="grant-invite-identifier"]',
     ]);
     await expectContentContrast(
       page,
-      '[data-slot="grants-given-card"] [data-slot="empty-state"] p',
+      '[data-slot="grant-invite-card"] label[for="grant-invite-identifier"]',
     );
-    // The way out of an empty state is the act that fills it.
+    // The act that fills it is reachable from the keyboard.
     await expectKeyboardReach(page, '[data-slot="grant-invite-identifier"]');
   });
 

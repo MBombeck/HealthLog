@@ -87,6 +87,7 @@ function ClearPillButton({
 export function FilterBar({
   isFiltered,
   onReset,
+  total,
   count,
   action,
   children,
@@ -95,6 +96,13 @@ export function FilterBar({
   isFiltered: boolean;
   /** Clears every dimension back to its default. */
   onReset: () => void;
+  /**
+   * How many records the list holds under the current filter, when known.
+   * Zero with no filter active means there is nothing to filter: the bar does
+   * not render. Zero under a filter keeps the pills (to reset them) and drops
+   * the count, so no "0" is ever shown (`src/lib/data/shown.ts`).
+   */
+  total?: number;
   /** Result count node (already translated/formatted by the caller). */
   count?: React.ReactNode;
   /** The list's own "⋯" (select, …), at the end of the count's line. */
@@ -102,6 +110,8 @@ export function FilterBar({
   children: React.ReactNode;
 }) {
   const { t } = useTranslations();
+  if (total === 0 && !isFiltered) return null;
+  const shownCount = total === 0 ? null : count;
   return (
     <div
       data-slot="filter-bar"
@@ -129,16 +139,16 @@ export function FilterBar({
           many results are left, not only when none are. `ml-auto` keeps it
           on the container's right edge when the pills wrap and it drops to
           a line of its own. */}
-      {count != null || action ? (
+      {shownCount != null || action ? (
         <div className="flex items-center justify-between gap-2 sm:ml-auto">
-          {count != null ? (
+          {shownCount != null ? (
             <span
               role="status"
               aria-live="polite"
               aria-atomic="true"
               className="text-muted-foreground text-sm tabular-nums"
             >
-              {count}
+              {shownCount}
             </span>
           ) : null}
           {action}

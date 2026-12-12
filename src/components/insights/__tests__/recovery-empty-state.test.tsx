@@ -79,13 +79,17 @@ beforeEach(() => {
 });
 
 describe("<RecoverySection> empty note", () => {
-  it.each([
-    ["oura_permission", "stress permission"],
-    ["general", "WHOOP or Polar"],
-  ])("renders the server's %s reason with the one action", (reason, text) => {
-    const html = render(reason);
-    expect(html).toContain(`data-empty-case="${reason}"`);
-    expect(html).toContain(text);
+  it("renders what Oura withheld with the one action", () => {
+    const html = render("oura_permission");
+    expect(html).toContain('data-empty-case="oura_permission"');
+    expect(html).toContain("stress permission");
+    expect(html).toContain('href="/settings/integrations"');
+  });
+
+  it("is its title and its action without a source, no sentence", () => {
+    const html = render("general");
+    expect(html).toContain('data-empty-case="general"');
+    expect(html).not.toContain('data-slot="recovery-empty-reason"');
     expect(html).toContain('href="/settings/integrations"');
   });
 

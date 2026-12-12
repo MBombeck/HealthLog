@@ -138,9 +138,7 @@ export function EnvironmentSection() {
   const fmt = useFormatters();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  // Date defaults are the user's own days. The UTC day was tomorrow for
-  // anyone east of UTC in the small hours and yesterday west of it in the
-  // evening.
+  // Date defaults are the user's own days, not the UTC day.
   const tz = validTimezoneOr(
     user?.timezone ?? detectBrowserTimezone(),
     DEFAULT_TIMEZONE,
@@ -345,12 +343,7 @@ export function EnvironmentSection() {
                 </li>
               ))}
             </ul>
-          ) : (
-            <EmptyState
-              variant="plain"
-              title={t("settings.sections.environment.travel.none")}
-            />
-          )}
+          ) : null}
 
           <form
             className="flex gap-2"
@@ -477,7 +470,7 @@ export function EnvironmentSection() {
             />
           </div>
         </div>
-        {data && (
+        {data && data.context.days > 0 && (
           <p className="text-muted-foreground text-xs">
             {t("settings.sections.environment.storedDays", {
               count: data.context.days,
@@ -546,14 +539,16 @@ export function EnvironmentSection() {
             </p>
           ) : data.airQuality.enabled ? (
             <div className="space-y-3">
-              <p className="text-muted-foreground text-xs">
-                {t("settings.sections.environment.airQuality.coverage", {
-                  count: data.airQuality.days,
-                })}
-                {data.airQuality.domain === "cams_global"
-                  ? ` ${t("settings.sections.environment.airQuality.pollenEuropeOnly")}`
-                  : ""}
-              </p>
+              {data.airQuality.days > 0 ? (
+                <p className="text-muted-foreground text-xs">
+                  {t("settings.sections.environment.airQuality.coverage", {
+                    count: data.airQuality.days,
+                  })}
+                  {data.airQuality.domain === "cams_global"
+                    ? ` ${t("settings.sections.environment.airQuality.pollenEuropeOnly")}`
+                    : ""}
+                </p>
+              ) : null}
               {data.airQuality.history && data.airQuality.history.total > 0 && (
                 <p
                   className="text-muted-foreground text-xs"

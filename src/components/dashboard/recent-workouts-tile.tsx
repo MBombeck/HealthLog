@@ -21,10 +21,7 @@ import { translateOrNull } from "@/lib/i18n/translate-code";
  * one row each, with the sport icon + the day + the duration. The
  * tile is gated on the `recentWorkouts` widget id in
  * `DEFAULT_DASHBOARD_LAYOUT` — operators / users opt out via Settings
- * → Dashboard. Empty-state mounts a neutral notice that steers the
- * user toward the Apple Health sync onboarding cue rather than a
- * dead "Add workout" button (the web has no manual workout-entry
- * form today; the iOS client owns the ingest path).
+ * → Dashboard. Without a workout the card does not render.
  *
  * Cache: shares the `["workouts", "recent", { limit: 3 }]` slot with
  * the canonical `useWorkouts({ limit: 3 })` consumer so navigating
@@ -63,6 +60,9 @@ export function RecentWorkoutsTile() {
   // the cell holds an answer yet.
   const showLoading = !data && !isError;
   const workouts = data?.workouts ?? [];
+
+  // No workout: no card (`src/lib/data/shown.ts`).
+  if (data && !isError && workouts.length === 0) return null;
 
   return (
     <Card data-slot="recent-workouts-tile" className="h-full">
@@ -111,15 +111,6 @@ export function RecentWorkoutsTile() {
             slot="recent-workouts-error"
             onRetry={() => void refetch()}
           />
-        ) : workouts.length === 0 ? (
-          <div data-slot="recent-workouts-empty" className="space-y-1">
-            <p className="text-sm">
-              {t("dashboard.recentWorkouts.empty.title")}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {t("dashboard.recentWorkouts.empty.cta")}
-            </p>
-          </div>
         ) : (
           <ul className="space-y-2">
             {workouts.map((workout) => {
