@@ -6,23 +6,23 @@
  * `health-score.ts` weighted-blend + null-redistribution pattern with
  * deviation-from-baseline components:
  *
- *   - **RHR deviation**   — resting HR below/at baseline scores high;
+ *   - **RHR deviation**:    resting HR below/at baseline scores high;
  *                           an elevation suppresses the score. Read from
  *                           the night (`readiness-night.ts`) when the
  *                           device has a baseline of nights, else the day.
- *   - **HRV deviation**   — HRV at/above baseline scores high; a drop
+ *   - **HRV deviation**:    HRV at/above baseline scores high; a drop
  *                           suppresses it. The account's one HRV measure
  *                           (`hrv-measure.ts`: RMSSD whenever it has any,
  *                           SDNN only without), from the night when it
  *                           can, against that measure's own baseline,
  *                           never the two mixed.
- *   - **Sleep adequacy**  — the Sleep Score (#6) folded in as a 0..100
+ *   - **Sleep adequacy**:   the Sleep Score (#6) folded in as a 0..100
  *                           component (stubbed behind coverage so this
  *                           builds independently and lights up when sleep
  *                           data exists).
- *   - **Respiratory-rate stability** — closeness to the personal baseline.
- *   - **Mood stability**  — the existing mood-aggregate stability score.
- *   - **Load** and **sleep debt** — the last days' training load against
+ *   - **Respiratory-rate stability**: closeness to the personal baseline.
+ *   - **Mood stability**:   the existing mood-aggregate stability score.
+ *   - **Load** and **sleep debt**: the last days' training load against
  *                           the longer load, and the five-night sleep debt
  *                           (`readiness-factors.ts`).
  *
@@ -53,7 +53,7 @@ import {
 import { computeMoodStability } from "@/lib/insights/mood-aggregates";
 import { MS_PER_DAY } from "@/lib/time-constants";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
-import { hourInTz, shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { hourInTz, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { bandForScoreKind } from "@/lib/analytics/score/shared";
@@ -69,7 +69,9 @@ import type { BaselineProfile } from "./baseline";
 import {
   damperDeduction,
   loadFactorOf,
+  isCurrentNight,
   readDampers,
+  readinessInputAge,
   TEMPERATURE_DAMPER_LADDER,
   scoreDeviation,
   scoreVitalAgainstBaseline,
@@ -480,7 +482,8 @@ async function readReadinessParts(
     "OXYGEN_SATURATION",
   ].filter((t): t is MeasurementType => t !== null && coverage.has(t));
   // The night and load reads are additions to the blend: a failed read
-  // leaves their parts out (the day values stand in), never the score.
+  // leaves their parts out (the day values stand in), never the score. They
+  // are one statement, so a failed night read drops the load part as well.
   const [nightRead, resp, sleep, mood] = await Promise.all([
     readNightVitals(userId, nights, nightMeasures, now).catch(() => null),
     day("RESPIRATORY_RATE", "lower-better")(),
@@ -498,9 +501,13 @@ async function readReadinessParts(
   const load: FactorRead = nightRead
     ? loadFactorOf(nightRead.load, todayKey)
     : { value: null, day: null, reading: null };
-  const dampers = await readDampers(userId, profile, ctx, night);
+  const dampers = await readDampers(userId, profile, ctx, night, {
+    todayKey,
+    hour,
+    latest: nightRead?.latest ?? new Map(),
+  });
   const current = (v: NightVital | undefined): v is NightVital =>
-    v !== undefined && readinessInputAge(v.day, todayKey, hour) !== "quiet";
+    isCurrentNight(v, todayKey, hour);
   const nightRhr = night.get("PULSE");
   const nightHrv = hrvMeasure ? night.get(hrvMeasure) : undefined;
   const rhr = current(nightRhr)
@@ -606,30 +613,6 @@ function tooFewInputs(
     confidence,
     provenance,
   });
-}
-
-/**
- * How old one dated input is for the blend of `todayKey`: from today;
- * "pending" when it is from yesterday and the local morning (before noon) is
- * not over, so the night or the morning's readings may still sync; "quiet"
- * otherwise, and a quiet input is left out of the blend. Pure; exported for
- * tests.
- */
-export const READINESS_PENDING_UNTIL_HOUR = 12;
-
-export function readinessInputAge(
-  day: string | null,
-  todayKey: string,
-  localHour: number,
-): "today" | "pending" | "quiet" {
-  if (day === todayKey) return "today";
-  if (
-    day === shiftDateKey(todayKey, -1) &&
-    localHour < READINESS_PENDING_UNTIL_HOUR
-  ) {
-    return "pending";
-  }
-  return "quiet";
 }
 
 /**

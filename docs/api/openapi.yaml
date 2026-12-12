@@ -91084,7 +91084,7 @@ components:
                   - name
                   - url
                 additionalProperties: false
-              description: 1.51 — the study or guideline behind each input that has one of its own, listed as rows under the standard.
+              description: The study or guideline behind each input that has one of its own, listed as rows under the standard.
           required:
             - origin
             - inputs

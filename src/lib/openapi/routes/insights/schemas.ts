@@ -925,7 +925,7 @@ export const scoreDetail = z
             }),
           )
           .describe(
-            "1.51 — the study or guideline behind each input that has one of its own, listed as rows under the standard.",
+            "The study or guideline behind each input that has one of its own, listed as rows under the standard.",
           ),
       })
       .describe(
