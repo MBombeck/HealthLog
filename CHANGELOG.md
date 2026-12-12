@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.50.1] - 2026-12-12
+
 ### Fixed
 
 - Page-speed samples from current Chrome and Edge reach the log again. The bundled web-vitals library reports a route change inside the app as a navigation of its own kind, `soft-navigation`, and the internal web-vitals route refused that value, so every sample after the first route change was dropped with a 400.
