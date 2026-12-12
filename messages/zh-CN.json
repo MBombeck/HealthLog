@@ -914,11 +914,7 @@
     "staleHintMonthsFew": "上次读数在 {count}个月前",
     "recentWorkouts": {
       "title": "最近的运动",
-      "viewAll": "查看全部",
-      "empty": {
-        "title": "还没有运动",
-        "cta": "在设置中连接数据来源，即可在此看到运动。"
-      }
+      "viewAll": "查看全部"
     },
     "metric": {
       "title": {
@@ -2990,7 +2986,6 @@
     "needMoreDistinctDaysTitle": "需要更多不同的日期",
     "needMoreDistinctDaysDescription": "在更多日期记录即可解锁趋势线。",
     "noDataInRangeTitle": "此范围内没有数据",
-    "noDataInRangeDescription": "所选范围内没有测量。请切换范围或记录新的测量。",
     "errorTitle": "无法加载数据",
     "loadErrorTitle": "无法加载图表",
     "loadErrorReload": "重新加载",
@@ -3034,7 +3029,6 @@
       "complianceHeatmap": "服药依从性热力图，{start} 至 {end}，{days}个有效日。",
       "complianceHeatmapEmpty": "服药依从性热力图，还没有有效日。"
     },
-    "medicationsEmptyAction": "添加药物",
     "rangeLabel": "时间范围"
   },
   "chart": {
@@ -3280,9 +3274,6 @@
       "cardioLinkCta": "打开最大摄氧量"
     },
     "trendAnnotation": {
-      "emptyBp": "等待更多数据，以便为这个趋势添加注解。",
-      "emptyWeight": "等待更多数据，以便为这个趋势添加注解。",
-      "emptyMood": "等待更多数据，以便为这个趋势添加注解。",
       "confidenceHigh": "高置信度",
       "confidenceModerate": "中等置信度",
       "confidenceLow": "低置信度",
@@ -3800,8 +3791,7 @@
       "emptyState": {
         "title": "还没有心率变异性采样",
         "description": "当 Apple Watch（或兼容的 Withings 设备）开始同步每晚读数后，心率变异性采样就会出现在这里。"
-      },
-      "coachPrefill": "我还没有记录过心率变异性数据。心率变异性说明了什么，我该怎么采集它？"
+      }
     },
     "restingHr": {
       "title": "静息心率",
@@ -3810,8 +3800,7 @@
       "emptyState": {
         "title": "还没有静息心率",
         "description": "当 Apple Watch 或兼容的 Withings 设备戴过一整个安静的日子后，静息心率就会出现。"
-      },
-      "coachPrefill": "我还没有记录过静息心率。每天的静息值与即时脉搏有什么不同，我该怎么改善它？"
+      }
     },
     "oxygenSaturation": {
       "title": "血氧饱和度",
@@ -3820,8 +3809,7 @@
       "emptyState": {
         "title": "还没有 SpO₂ 采样",
         "description": "兼容的可穿戴设备（Apple Watch、Withings ScanWatch）采集到读数后，SpO₂ 采样就会出现在这里。"
-      },
-      "coachPrefill": "我还没有记录过血氧数据。SpO₂ 说明了什么，我应该以什么范围为目标？"
+      }
     },
     "bodyTemperature": {
       "title": "体温",
@@ -3831,8 +3819,7 @@
         "title": "还没有体温",
         "description": "记录一次体温，或让可穿戴设备同步一次，趋势就会出现在这里。",
         "cta": "记录体温"
-      },
-      "coachPrefill": "我还没有记录过体温。健康范围是多少，如果它偏离我该怎么做？"
+      }
     },
     "steps": {
       "title": "步数",
@@ -3841,8 +3828,7 @@
       "emptyState": {
         "title": "还没有步数数据",
         "description": "Apple Health 或活动设备同步一天的活动后，每日步数总计就会出现在这里。"
-      },
-      "coachPrefill": "我还没有记录过步数。合理的每日步数目标是多少，多走路如何帮助我的健康？"
+      }
     },
     "activeEnergy": {
       "title": "活动能量",
@@ -3851,8 +3837,7 @@
       "emptyState": {
         "title": "还没有活动能量数据",
         "description": "Apple Health 或 Withings 活动设备同步一天的活动后，活动能量总计就会出现在这里。"
-      },
-      "coachPrefill": "我还没有记录过活动能量。合理的每日目标是多少，它与总卡路里是什么关系？"
+      }
     },
     "subPage": {
       "loadError": "目前无法加载该指标。",
@@ -3951,8 +3936,7 @@
       "valuesBack": "返回洞察",
       "valuesBackToMetric": "返回{metric}",
       "scoresBack": "返回洞察",
-      "ecgDescription": "来自你设备的单导联心电图记录，每条都带设备自身给出的结果。",
-      "emptyCoachPrefill": "{metric}：我还没有在这里记录任何内容。这个指标能说明我的健康什么，我该怎么改善？"
+      "ecgDescription": "来自你设备的单导联心电图记录，每条都带设备自身给出的结果。"
     },
     "units": {
       "steps": "步",
@@ -4082,32 +4066,27 @@
       "bloodPressure": {
         "title": "还没有血压记录",
         "description": "记录一次血压，趋势图、区间内占比与 WHO 分类就会出现在这里。",
-        "cta": "记录血压",
-        "coachPrefill": "我还没有记录过血压。它为什么重要，开始之前我该知道什么？"
+        "cta": "记录血压"
       },
       "weight": {
         "title": "还没有体重记录",
         "description": "记录一次体重，趋势、移动平均与目标区间会自动出现。",
-        "cta": "记录体重",
-        "coachPrefill": "我还没有记录过体重。它为什么重要，开始追踪之前我该知道什么？"
+        "cta": "记录体重"
       },
       "pulse": {
         "title": "还没有脉搏记录",
         "description": "记录一次脉搏，静息脉搏、心率变异性与最大摄氧量就会出现在此视图中。",
-        "cta": "记录脉搏",
-        "coachPrefill": "我还没有记录过静息脉搏。它为什么重要，开始之前我该知道什么？"
+        "cta": "记录脉搏"
       },
       "bmi": {
         "title": "尚未计算 BMI",
         "description": "一旦有身高与至少一条体重记录，带 WHO 分区的 BMI 趋势就会出现在这里。",
-        "cta": "记录体重",
-        "coachPrefill": "我还没有记录过体重。BMI 对我为什么重要，开始追踪之前我该知道什么？"
+        "cta": "记录体重"
       },
       "mood": {
         "title": "还没有心情记录",
         "description": "记录一次心情，趋势、稳定性区间与相关性就会出现。",
-        "cta": "记录心情",
-        "coachPrefill": "我还没有记录过心情。追踪心情为什么重要，我该怎么开始？"
+        "cta": "记录心情"
       },
       "medication": {
         "title": "还没有设置用药",
@@ -4117,8 +4096,7 @@
       "sleep": {
         "title": "还没有睡眠记录",
         "description": "睡眠数据到位后（手动记录，或来自 Withings / Apple Health），每晚的阶段构成就会出现在这里。",
-        "cta": "连接来源",
-        "coachPrefill": "我还没有睡眠数据。追踪睡眠为什么重要，连接来源之前我该知道什么？"
+        "cta": "连接来源"
       }
     },
     "navWorkouts": "运动",
@@ -4876,8 +4854,7 @@
         "outOf": "/100",
         "contributorsLabel": "贡献项",
         "contributorValue": "{value}，权重 {weight}%",
-        "contributorMissing": "无数据",
-        "insufficient": "数据还不足以评分。继续记录，它会出现在这里。"
+        "contributorMissing": "无数据"
       },
       "composite": {
         "SLEEP_SCORE": {
@@ -5046,8 +5023,7 @@
       "emptyState": {
         "title": "还没有跌倒数据",
         "description": "Apple Health 同步后，检测到的跌倒就会出现在这里。目标是零次跌倒。"
-      },
-      "coachPrefill": "我还没有记录过跌倒数据。这个指标能说明我的健康什么，我该怎么降低跌倒风险？"
+      }
     },
     "navFalls": "跌倒",
     "sixMinuteWalk": {
@@ -5160,10 +5136,8 @@
       "title": "恢复",
       "description": "你的身体恢复得如何：穿戴设备在夜间记录的恢复、负荷与负担信号。",
       "emptyTitle": "还没有恢复数据",
-      "empty": "此页面会填入 WHOOP 或 Polar 的恢复、负荷与负担读数，以及 Oura 的恢复力等级。",
       "emptyOuraPermission": "Oura 的恢复力等级需要压力权限，因此请在“集成”中重新连接 Oura 并授予该权限。",
       "emptyOuraNoResilience": "Oura 已连接，一旦 Oura 提供恢复力等级，它就会显示在这里。",
-      "emptyAction": "打开集成",
       "block": {
         "ansChargeExplainer": "你接下来一天的自主神经“电量”：依据夜间心脏与呼吸信号得出的恢复读数。",
         "dayStrainExplainer": "设备负担量表上你这一天的全身心血管负荷。请对照你的恢复来读，而不是把它当成独立目标。",
@@ -5250,8 +5224,7 @@
         "title": "还没有握力数据",
         "description": "用握力计记录一次读数（几次用力中取最好成绩），趋势就会出现在这里。",
         "cta": "记录握力"
-      },
-      "coachPrefill": "我还没有记录过握力。它对肌肉健康说明了什么，我该怎么测量与改善？"
+      }
     },
     "pain": {
       "title": "疼痛（0-10）",
@@ -5261,8 +5234,7 @@
         "title": "还没有疼痛评分",
         "description": "按 0–10 量表记录你此刻的疼痛感受，趋势就会出现在这里。",
         "cta": "记录疼痛评分"
-      },
-      "coachPrefill": "我还没有记录过疼痛评分。我该怎么用 0–10 量表追踪疼痛，多大的变化才算有意义？"
+      }
     },
     "waist": {
       "title": "腰围",
@@ -5272,8 +5244,7 @@
         "title": "还没有腰围测量",
         "description": "在最低肋骨与髋骨之间的中点、正常呼气末测量腰围，并在此记录。",
         "cta": "记录腰围"
-      },
-      "coachPrefill": "我还没有记录过腰围。我该怎么正确测量腰围，这个数字对我的健康意味着什么？"
+      }
     },
     "waistToHeight": {
       "title": "腰高比",
@@ -5283,8 +5254,7 @@
         "title": "还没有腰高比",
         "description": "记录一次腰高比，趋势就会出现在这里。经验法则：腰围保持在身高的一半以下。",
         "cta": "记录腰高比"
-      },
-      "coachPrefill": "我还没有记录过腰高比。它为什么是个有用的数字，我该怎么把它保持在 0.5 以下？"
+      }
     },
     "ecg": {
       "sectionTitle": "心电图记录",
@@ -5362,12 +5332,6 @@
       "action": "设置 AI",
       "dismiss": "暂不"
     },
-    "bmiHeight": {
-      "coachPrefill": "我还没有设置身高。BMI 为什么重要，配置之前我该知道什么？"
-    },
-    "medicationsEmpty": {
-      "coachPrefill": "我还没有添加任何用药。在这里开始追踪服药依从性之前，我该知道什么？"
-    },
     "bpTimeOfDay": {
       "title": "按时段",
       "part": {
@@ -5377,9 +5341,7 @@
       },
       "filterAll": "全天",
       "filterLabel": "在图表中显示",
-      "notEnough": "读数太少",
       "hourRange": "{start}–{end}",
-      "emptyTitle": "此范围内没有完整读数",
       "error": "无法加载时段平均值。",
       "chartTitle": {
         "morning": "早晨血压",
@@ -5855,7 +5817,6 @@
         "saveError": "无法保存来源优先级。",
         "resetSuccess": "来源优先级已恢复默认",
         "perMetricToggle": "按指标覆盖（{count}）",
-        "perMetricEmpty": "没有按指标的覆盖。所有指标都使用上面的全局阶梯。",
         "resetMetric": "恢复",
         "deviceTypeToggle": "设备类型优先级（{count}）",
         "deviceTypeDefault": "默认设备类型阶梯",
@@ -5919,8 +5880,7 @@
           "latest": "{date} 为 {amount} {unit}",
           "daysWithData": "{days, plural, other {#天}}中有 {count}天",
           "moduleHintLink": "管理模块"
-        },
-        "noneInUse": "还没有可排序的来源。请在“集成”中连接一个，或记录一个数值。"
+        }
       },
       "ai": {
         "title": "AI 提供商"
@@ -6434,7 +6394,6 @@
         "home": {
           "title": "家庭位置列表",
           "description": "一个粗略到城市级的位置，绝不是精确轨迹。在没有位置时段覆盖的日子，从你设定之日起，天气与日照按该地点获取。",
-          "none": "还没有保存家庭位置。",
           "activeSince": "自 {date} 起使用",
           "activate": "设为当前",
           "activated": "已切换当前家庭位置",
@@ -6449,7 +6408,6 @@
         "travel": {
           "title": "位置时段",
           "description": "添加一个地点和日期范围，例如一次旅行或一段更早的历史。该时段在其覆盖的日子里取代家庭位置，使天气与你实际所在的地方相符。这也是修正过去的方式。",
-          "none": "还没有位置时段。",
           "add": "添加 {label}",
           "remove": "移除位置时段",
           "removeConfirmTitle": "移除这次旅行？",
@@ -6491,7 +6449,6 @@
           "countsFor": "将{pillar}计入评分"
         },
         "state": {
-          "waiting": "已选中，等待数据",
           "crisis": "上次自评之后未计入。你的选择没有问题。",
           "readFailed": "上次运行时无法读取这个方面。"
         },
@@ -6632,7 +6589,6 @@
       "continueToProvider": "继续前往登录"
     },
     "passkeyName": "名称",
-    "noPasskeys": "尚未注册通行密钥。",
     "addPasskey": "添加通行密钥",
     "passkeyRegistrationFailed": "通行密钥注册失败",
     "passkeyRegistrationCancelled": "通行密钥注册已取消",
@@ -6832,7 +6788,6 @@
       "testReasonUnreachable": "无法连接 AI 提供商。",
       "coachMemory": {
         "title": "教练记住的内容",
-        "empty": "教练还没有保存任何事实。随着对话进行，它会记住你分享的长期细节（目标、疾病、偏好），你可以随时在此清除。",
         "learnedPrefix": "学于 {when}",
         "categoryPreference": "偏好",
         "categoryCondition": "疾病",
@@ -6859,7 +6814,6 @@
       "coachReminders": {
         "title": "你的提醒",
         "description": "你让教练以后提醒你的事。",
-        "empty": "还没有提醒。让教练提醒你某事，它就会出现在这里。",
         "loadError": "无法加载你的提醒。",
         "dueHeading": "现在到期",
         "allHeading": "已保存",
@@ -7285,7 +7239,6 @@
     "tokenTableCreated": "创建时间",
     "tokenTableLastUsed": "上次使用",
     "tokenTableActions": "操作",
-    "noActiveTokens": "没有有效的令牌。",
     "tokenNeverUsed": "从未",
     "dangerZone": "删除全部数据",
     "dangerZoneDescription": "抹除你的整份健康记录与所有集成连接。",
@@ -7623,7 +7576,6 @@
       "keys": {
         "title": "安全密钥",
         "description": "注册一个硬件或平台安全密钥作为第二因素。",
-        "empty": "尚未注册安全密钥。",
         "add": "添加安全密钥",
         "addFailed": "无法注册该安全密钥。",
         "rename": "重命名",
@@ -7751,7 +7703,6 @@
       "tokensTitle": "连接器令牌",
       "writeScopeToggleLabel": "允许记录（health:write）",
       "connectionsTitle": "已连接的助手",
-      "noConnections": "没有已连接的助手。",
       "connectionLastUsed": "上次使用",
       "connectionRevoke": "断开连接",
       "connectionRevokeDescription": "这会立即终止该助手的访问并阻止其续期。重新连接需要重新授权。",
@@ -9878,8 +9829,7 @@
     },
     "dashboardCard": {
       "title": "最近解锁",
-      "viewAll": "查看全部",
-      "empty": "还没有成就。继续记录以解锁第一个。"
+      "viewAll": "查看全部"
     }
   },
   "notifications": {
@@ -10968,10 +10918,6 @@
     },
     "manage": {
       "empty": "还没有可自定义的提醒。"
-    },
-    "dashboard": {
-      "empty": "没有即将到期的体检提醒。",
-      "openLink": "打开保健"
     },
     "showMeasurements": "显示测量",
     "loadError": "无法加载你的提醒。",
@@ -12368,7 +12314,6 @@
       "fill": "填写",
       "history": "历史",
       "lastTaken": "上次填写",
-      "neverTaken": "尚未填写",
       "questions": "{count, plural, other {# 题}}"
     }
   },
@@ -12393,7 +12338,6 @@
       "smokingLabel": "吸烟状况",
       "alcoholLabel": "饮酒情况",
       "shiftLabel": "工作作息",
-      "notRecorded": "未记录",
       "remove": "移除{kind}",
       "values": {
         "SMOKING_STATUS": {
@@ -13928,7 +13872,6 @@
     },
     "given": {
       "title": "谁可以打开我的记录",
-      "emptyTitle": "没有其他人能打开你的记录",
       "loadError": "无法加载该列表。",
       "revoke": "终止访问",
       "withdrawInvite": "撤回",
@@ -13940,7 +13883,6 @@
     },
     "received": {
       "title": "我可以打开的记录",
-      "emptyTitle": "没有人与你共享记录",
       "loadError": "无法加载该列表。",
       "accept": "接受",
       "accepting": "正在接受……",
@@ -13955,7 +13897,6 @@
     "activity": {
       "title": "我的记录何时被打开",
       "retention": "覆盖最近 {days, plural, other {#天}}。更早的条目会被删除。",
-      "emptyTitle": "没有人打开过你的记录",
       "loadError": "无法加载活动。",
       "opened": "{name} 打开了你的记录 {count}次",
       "acted": "{name} 在你的记录中做了更改",
@@ -13965,7 +13906,6 @@
       "title": "{name} 档案中的活动",
       "hint": "谁在这个档案里做了什么：每位监护人的更改，包括你自己的。",
       "action": "显示活动",
-      "emptyTitle": "还没有记录",
       "you": "你",
       "opened": "{name} 打开了该档案 {count}次",
       "acted": "{name} 在该档案中做了更改",
@@ -15310,7 +15250,6 @@
     "compareTitle": "比较两个来源",
     "range": "范围",
     "rangeDays": "{days, plural, other {#天}}",
-    "compareNeedsTwo": "此范围内只有一个来源有该指标的读数。",
     "side": {
       "a": "第一个来源",
       "b": "第二个来源"

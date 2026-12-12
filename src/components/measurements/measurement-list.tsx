@@ -188,11 +188,11 @@ export function MeasurementList({
         {/* The filter rail; on the locked-type page (the metric is fixed by
             the route) only the count line remains. */}
         {lockedType ? (
-          data?.meta?.total !== undefined && (
+          (data?.meta?.total ?? 0) > 0 && (
             <div className="flex items-center justify-end">
               <span className="text-muted-foreground text-sm tabular-nums">
                 {t("measurements.measurementCount", {
-                  count: fmt.integer(data.meta.total),
+                  count: fmt.integer(data?.meta?.total ?? 0),
                 })}
               </span>
             </div>

@@ -121,7 +121,6 @@ export default function InsightsGewichtPage() {
               </Link>
             </Button>
           }
-          coachPrefill={t("insights.emptyState.weight.coachPrefill")}
         />
       </SubPageShell>
     );

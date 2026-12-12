@@ -7,7 +7,6 @@ import dynamic from "next/dynamic";
 
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { useTranslations } from "@/lib/i18n/context";
 import { buildOxygenSaturationBands } from "@/lib/analytics/value-bands";
 import { useOwnTargetRange } from "@/lib/queries/use-own-target-range";
 
@@ -35,7 +34,6 @@ const IntradayChart = dynamic(
  * `/targets`, and the clinical bands otherwise.
  */
 export default function InsightsOxygenSaturationPage() {
-  const { t } = useTranslations();
   const { user } = useAuth();
   const ownRange = useOwnTargetRange("OXYGEN_SATURATION");
   return (
@@ -56,7 +54,6 @@ export default function InsightsOxygenSaturationPage() {
       captureType="OXYGEN_SATURATION"
       // The day's readings, ten minutes at a time, like the pulse page.
       afterChart={<IntradayChart metric="spo2" userTimezone={user?.timezone} />}
-      coachPrefill={t("insights.oxygenSaturation.coachPrefill")}
     />
   );
 }

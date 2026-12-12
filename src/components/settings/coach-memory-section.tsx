@@ -39,7 +39,6 @@ import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { formatDateOrRelative } from "@/lib/i18n/relative-time";
@@ -294,7 +293,8 @@ export function CoachMemorySection({
   }, [facts]);
 
   if (hideWhenEmpty && (query.isPending || query.isError)) return null;
-  if (hideWhenEmpty && facts.length === 0) return null;
+  // Nothing remembered: no card (`src/lib/data/shown.ts`).
+  if (query.isSuccess && facts.length === 0) return null;
 
   return (
     <SettingsCard
@@ -318,13 +318,7 @@ export function CoachMemorySection({
         />
       )}
 
-      {!query.isError && facts.length === 0 ? (
-        <EmptyState
-          data-testid="settings-coach-memory-empty"
-          variant="plain"
-          title={t("settings.ai.coachMemory.empty")}
-        />
-      ) : (
+      {facts.length === 0 ? null : (
         <div className="space-y-4">
           {grouped.map((group) => (
             <div key={group.category} className="space-y-2">

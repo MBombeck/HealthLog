@@ -914,11 +914,7 @@
     "staleHintMonthsFew": "Dernière valeur il y a {count} mois",
     "recentWorkouts": {
       "title": "Entraînements récents",
-      "viewAll": "Tout voir",
-      "empty": {
-        "title": "Aucun entraînement",
-        "cta": "Connectez une source de données dans les réglages pour afficher les entraînements ici."
-      }
+      "viewAll": "Tout voir"
     },
     "metric": {
       "title": {
@@ -2990,7 +2986,6 @@
     "needMoreDistinctDaysTitle": "Plus de jours distincts requis",
     "needMoreDistinctDaysDescription": "Saisissez sur plusieurs jours pour débloquer la courbe de tendance.",
     "noDataInRangeTitle": "Aucune donnée sur cette période",
-    "noDataInRangeDescription": "Aucune mesure ne tombe dans la plage sélectionnée. Changez de plage ou saisissez une nouvelle mesure.",
     "errorTitle": "Impossible de charger les données",
     "loadErrorTitle": "Impossible de charger le graphique",
     "loadErrorReload": "Recharger",
@@ -3034,7 +3029,6 @@
       "complianceHeatmap": "Carte thermique d'observance des médicaments du {start} au {end}, {days} jours actifs.",
       "complianceHeatmapEmpty": "Carte thermique d'observance des médicaments, aucun jour actif pour l'instant."
     },
-    "medicationsEmptyAction": "Ajouter un médicament",
     "rangeLabel": "Période"
   },
   "chart": {
@@ -3280,9 +3274,6 @@
       "cardioLinkCta": "Ouvrir VO₂ max"
     },
     "trendAnnotation": {
-      "emptyBp": "Il faut plus de données pour commenter cette tendance.",
-      "emptyWeight": "Il faut plus de données pour commenter cette tendance.",
-      "emptyMood": "Il faut plus de données pour commenter cette tendance.",
       "confidenceHigh": "Confiance élevée",
       "confidenceModerate": "Confiance moyenne",
       "confidenceLow": "Confiance faible",
@@ -3800,8 +3791,7 @@
       "emptyState": {
         "title": "Aucune mesure de VFC",
         "description": "Les mesures de VFC apparaîtront ici dès que l'Apple Watch (ou un appareil Withings compatible) synchronisera des relevés nocturnes."
-      },
-      "coachPrefill": "Je n’ai pas encore enregistré de données de VFC. Que m’apprend la variabilité de la fréquence cardiaque, et comment la mesurer ?"
+      }
     },
     "restingHr": {
       "title": "FC au repos",
@@ -3810,8 +3800,7 @@
       "emptyState": {
         "title": "Aucune FC au repos",
         "description": "La FC au repos arrive dès que l'Apple Watch ou un appareil Withings compatible a porté une journée calme."
-      },
-      "coachPrefill": "Je n'ai pas encore enregistré de fréquence cardiaque au repos. Pourquoi la valeur quotidienne au repos diffère-t-elle d'un pouls ponctuel, et comment l'améliorer ?"
+      }
     },
     "oxygenSaturation": {
       "title": "Saturation en oxygène",
@@ -3820,8 +3809,7 @@
       "emptyState": {
         "title": "Aucune mesure SpO₂",
         "description": "Les mesures SpO₂ apparaîtront dès qu'un wearable compatible (Apple Watch, Withings ScanWatch) en capturera une."
-      },
-      "coachPrefill": "Je n’ai pas encore enregistré de saturation en oxygène. Que m’apprend la SpO₂, et quelle plage viser ?"
+      }
     },
     "bodyTemperature": {
       "title": "Température corporelle",
@@ -3831,8 +3819,7 @@
         "title": "Aucune température corporelle",
         "description": "Enregistrez une mesure ou laissez votre wearable en synchroniser une, et la tendance apparaîtra ici.",
         "cta": "Enregistrer la température"
-      },
-      "coachPrefill": "Je n’ai pas encore enregistré de température corporelle. Quelle est la plage normale, et que faire si elle s’en écarte ?"
+      }
     },
     "steps": {
       "title": "Pas",
@@ -3841,8 +3828,7 @@
       "emptyState": {
         "title": "Aucune donnée de pas",
         "description": "Les totaux de pas quotidiens apparaîtront ici dès qu'Apple Santé ou un appareil d'activité synchronise une journée complète."
-      },
-      "coachPrefill": "Je n’ai pas encore enregistré de pas. Quel objectif quotidien de pas est raisonnable, et en quoi le fait de marcher davantage aide-t-il ma santé ?"
+      }
     },
     "activeEnergy": {
       "title": "Énergie active",
@@ -3851,8 +3837,7 @@
       "emptyState": {
         "title": "Aucune donnée d'énergie active",
         "description": "Les totaux d'énergie active apparaîtront dès qu'Apple Santé ou un appareil Withings activité synchronise une journée complète."
-      },
-      "coachPrefill": "Je n’ai pas encore enregistré d’énergie active. Quel objectif quotidien est raisonnable, et comment se compare-t-il aux calories totales ?"
+      }
     },
     "subPage": {
       "loadError": "Impossible de charger cette mesure pour le moment.",
@@ -3951,8 +3936,7 @@
       "valuesBack": "Retour aux analyses",
       "valuesBackToMetric": "Retour à {metric}",
       "scoresBack": "Retour aux analyses",
-      "ecgDescription": "Enregistrements ECG à dérivation unique de votre appareil, chacun accompagné du résultat de l'appareil.",
-      "emptyCoachPrefill": "{metric} : je n’ai encore rien enregistré ici. Que dit cette mesure sur ma santé, et comment l’améliorer ?"
+      "ecgDescription": "Enregistrements ECG à dérivation unique de votre appareil, chacun accompagné du résultat de l'appareil."
     },
     "units": {
       "steps": "pas",
@@ -4082,32 +4066,27 @@
       "bloodPressure": {
         "title": "Aucune mesure de tension artérielle",
         "description": "Enregistrez une mesure de tension : la tendance, la part dans la cible et la classification ESH s'afficheront ici.",
-        "cta": "Enregistrer une tension",
-        "coachPrefill": "Je n’ai pas encore enregistré de tension artérielle. Pourquoi est-ce important, et que dois-je savoir avant de commencer ?"
+        "cta": "Enregistrer une tension"
       },
       "weight": {
         "title": "Aucune mesure de poids",
         "description": "Enregistrez un poids : la tendance, la moyenne glissante et la zone cible apparaîtront automatiquement.",
-        "cta": "Enregistrer un poids",
-        "coachPrefill": "Je n’ai pas encore enregistré de poids. Pourquoi est-ce important, et que dois-je savoir avant de commencer le suivi ?"
+        "cta": "Enregistrer un poids"
       },
       "pulse": {
         "title": "Aucune mesure de pouls",
         "description": "Enregistrez un pouls : pouls au repos, VFC et VO₂ max apparaîtront dans cette vue.",
-        "cta": "Enregistrer un pouls",
-        "coachPrefill": "Je n’ai pas encore enregistré de pouls au repos. Pourquoi est-ce important, et que dois-je savoir avant de commencer ?"
+        "cta": "Enregistrer un pouls"
       },
       "bmi": {
         "title": "IMC pas encore calculé",
         "description": "Dès qu'une taille et au moins un poids sont enregistrés, la tendance IMC avec les zones OMS s'affichera ici.",
-        "cta": "Enregistrer un poids",
-        "coachPrefill": "Je n’ai pas encore enregistré de poids. Pourquoi l’IMC compte-t-il pour moi, et que dois-je savoir avant de le suivre ?"
+        "cta": "Enregistrer un poids"
       },
       "mood": {
         "title": "Aucune entrée d'humeur",
         "description": "Enregistrez une humeur : la tendance, la bande de stabilité et les corrélations s'afficheront.",
-        "cta": "Enregistrer une humeur",
-        "coachPrefill": "Je n’ai pas encore enregistré d’humeur. Pourquoi suivre mon humeur, et comment commencer ?"
+        "cta": "Enregistrer une humeur"
       },
       "medication": {
         "title": "Aucun médicament configuré",
@@ -4117,8 +4096,7 @@
       "sleep": {
         "title": "Aucune donnée de sommeil",
         "description": "Dès que des données de sommeil sont disponibles (manuel ou via Withings / Apple Health), la répartition par stade apparaîtra ici.",
-        "cta": "Connecter une source",
-        "coachPrefill": "Je n’ai pas encore de données de sommeil. Pourquoi suivre mon sommeil, et que dois-je savoir avant de connecter une source ?"
+        "cta": "Connecter une source"
       }
     },
     "navWorkouts": "Entraînements",
@@ -4876,8 +4854,7 @@
         "outOf": "/100",
         "contributorsLabel": "Facteurs",
         "contributorValue": "{value}, pondération {weight} %",
-        "contributorMissing": "aucune donnée",
-        "insufficient": "Pas encore assez de données pour l’évaluer. Continuez à enregistrer et cela apparaîtra ici."
+        "contributorMissing": "aucune donnée"
       },
       "composite": {
         "SLEEP_SCORE": {
@@ -5046,8 +5023,7 @@
       "emptyState": {
         "title": "Pas encore de données de chutes",
         "description": "Les chutes détectées apparaissent ici dès qu'Apple Santé se synchronise. L'objectif est zéro chute."
-      },
-      "coachPrefill": "Je n’ai pas encore enregistré de données de chute. Que dit cette mesure sur ma santé, et comment réduire mon risque de chute ?"
+      }
     },
     "navFalls": "Chutes",
     "sixMinuteWalk": {
@@ -5160,10 +5136,8 @@
       "title": "Récupération",
       "description": "À quel point votre corps a récupéré : les signaux de récupération, de charge et d'effort que votre wearable enregistre la nuit.",
       "emptyTitle": "Pas encore de données de récupération",
-      "empty": "Cette page se remplit avec les valeurs de récupération, d'effort et de charge de WHOOP ou Polar et avec le niveau de résilience d'Oura.",
       "emptyOuraPermission": "Le niveau de résilience d'Oura demande l'autorisation d'accès aux données de stress : reconnectez Oura une fois dans Intégrations et autorisez-la.",
       "emptyOuraNoResilience": "Oura est connecté, et son niveau de résilience apparaîtra ici dès qu'Oura en fournira un.",
-      "emptyAction": "Ouvrir les intégrations",
       "block": {
         "ansChargeExplainer": "À quel point votre système nerveux autonome est rechargé pour la journée : une mesure de recharge issue de vos signaux nocturnes de cœur et de respiration.",
         "dayStrainExplainer": "La charge cardiovasculaire de la journée sur l'échelle d'effort de votre appareil. Lisez-la au regard de votre récupération, pas comme un objectif en soi.",
@@ -5250,8 +5224,7 @@
         "title": "Pas encore de force de préhension",
         "description": "Enregistrez une mesure avec un dynamomètre à main (notez le meilleur de plusieurs serrages) et la tendance apparaîtra ici.",
         "cta": "Enregistrer la force de préhension"
-      },
-      "coachPrefill": "Je n'ai pas encore enregistré de force de préhension. Que dit-elle sur ma santé musculaire, et comment la mesurer et l'améliorer ?"
+      }
     },
     "pain": {
       "title": "Douleur (0-10)",
@@ -5261,8 +5234,7 @@
         "title": "Pas encore de scores de douleur",
         "description": "Enregistrez votre douleur actuelle sur l'échelle 0–10 et la tendance apparaîtra ici.",
         "cta": "Enregistrer un score de douleur"
-      },
-      "coachPrefill": "Je n'ai pas encore enregistré de score de douleur. Comment suivre la douleur sur l'échelle 0–10, et qu'est-ce qu'un changement significatif ?"
+      }
     },
     "waist": {
       "title": "Tour de taille",
@@ -5272,8 +5244,7 @@
         "title": "Pas encore de mesures de tour de taille",
         "description": "Mesurez votre tour de taille à mi-chemin entre la dernière côte et l'os de la hanche, en fin d'expiration normale, et enregistrez-le ici.",
         "cta": "Enregistrer le tour de taille"
-      },
-      "coachPrefill": "Je n'ai pas encore enregistré de tour de taille. Comment le mesurer correctement, et que signifie ce chiffre pour ma santé ?"
+      }
     },
     "waistToHeight": {
       "title": "Rapport taille-hauteur",
@@ -5283,8 +5254,7 @@
         "title": "Pas encore de rapport taille-hauteur",
         "description": "Enregistrez un rapport taille-hauteur et la tendance apparaîtra ici. Règle simple : gardez votre tour de taille sous la moitié de votre taille.",
         "cta": "Enregistrer le rapport taille-hauteur"
-      },
-      "coachPrefill": "Je n'ai pas encore enregistré de rapport taille-hauteur. Pourquoi est-ce un chiffre utile, et comment le maintenir sous 0,5 ?"
+      }
     },
     "ecg": {
       "sectionTitle": "Enregistrements ECG",
@@ -5362,12 +5332,6 @@
       "action": "Configurer l'IA",
       "dismiss": "Pas maintenant"
     },
-    "bmiHeight": {
-      "coachPrefill": "Je n’ai pas encore indiqué ma taille. Pourquoi l’IMC compte-t-il, et que dois-je savoir avant de la renseigner ?"
-    },
-    "medicationsEmpty": {
-      "coachPrefill": "Je n’ai encore ajouté aucun médicament. Que dois-je savoir avant de suivre ici l’observance ?"
-    },
     "bpTimeOfDay": {
       "title": "Selon le moment de la journée",
       "part": {
@@ -5377,9 +5341,7 @@
       },
       "filterAll": "Toute la journée",
       "filterLabel": "Afficher dans le graphique",
-      "notEnough": "Trop peu de mesures",
       "hourRange": "{start}–{end}",
-      "emptyTitle": "Aucune mesure complète sur cette période",
       "error": "Impossible de charger les moyennes selon le moment de la journée.",
       "chartTitle": {
         "morning": "Tension artérielle le matin",
@@ -5855,7 +5817,6 @@
         "saveError": "Échec de l’enregistrement de la priorité des sources.",
         "resetSuccess": "Priorité des sources rétablie aux valeurs par défaut",
         "perMetricToggle": "Réglages par métrique ({count})",
-        "perMetricEmpty": "Aucun réglage par métrique : chaque métrique utilise l’ordre global ci-dessus.",
         "resetMetric": "Réinitialiser",
         "deviceTypeToggle": "Priorité par type d’appareil ({count})",
         "deviceTypeDefault": "Ordre par défaut des types d’appareil",
@@ -5919,8 +5880,7 @@
           "latest": "{amount} {unit} le {date}",
           "daysWithData": "{count, plural, one {# jour} other {# jours}} sur {days, plural, other {#}}",
           "moduleHintLink": "Gérer les modules"
-        },
-        "noneInUse": "Aucune source à classer pour l'instant. Connectez-en une dans Intégrations ou saisissez une valeur."
+        }
       },
       "ai": {
         "title": "Fournisseur d'IA"
@@ -6434,7 +6394,6 @@
         "home": {
           "title": "Lieux de référence",
           "description": "Une localisation approximative à l'échelle de la ville, jamais un tracé précis. La météo et la lumière du jour sont récupérées pour ce lieu les jours sans période de localisation, à partir de la date où vous le définissez.",
-          "none": "Aucun lieu de référence enregistré.",
           "activeSince": "Actif depuis le {date}",
           "activate": "Activer",
           "activated": "Lieu actif changé",
@@ -6449,7 +6408,6 @@
         "travel": {
           "title": "Périodes de localisation",
           "description": "Ajoutez un lieu et une plage de dates : un voyage ou une portion de votre historique passé. La période remplace votre domicile pour les jours qu'elle couvre, afin que la météo corresponde à l'endroit où vous étiez réellement. C'est ainsi que vous corrigez le passé.",
-          "none": "Aucune période de localisation pour l'instant.",
           "add": "Ajouter {label}",
           "remove": "Supprimer la période de localisation",
           "removeConfirmTitle": "Retirer ce voyage ?",
@@ -6491,7 +6449,6 @@
           "countsFor": "Compter {pillar} dans le score"
         },
         "state": {
-          "waiting": "Sélectionné, en attente de données",
           "crisis": "Non compté après votre dernier bilan. Votre sélection n'est pas en cause.",
           "readFailed": "Ce pilier n'a pas pu être lu lors du dernier calcul."
         },
@@ -6632,7 +6589,6 @@
       "continueToProvider": "Continuer vers la connexion"
     },
     "passkeyName": "Nom",
-    "noPasskeys": "Aucune clé d’accès enregistrée.",
     "addPasskey": "Ajouter une clé d’accès",
     "passkeyRegistrationFailed": "Échec de l’enregistrement de la clé d’accès",
     "passkeyRegistrationCancelled": "Enregistrement de la clé d’accès annulé",
@@ -6832,7 +6788,6 @@
       "testReasonUnreachable": "Impossible de joindre le fournisseur d’IA.",
       "coachMemory": {
         "title": "Ce dont le Coach se souvient",
-        "empty": "Le Coach n'a encore enregistré aucune information. Au fil de vos échanges, il retient les détails durables que vous partagez (vos objectifs, vos affections, vos préférences) et vous pouvez les effacer ici à tout moment.",
         "learnedPrefix": "appris {when}",
         "categoryPreference": "Préférences",
         "categoryCondition": "Affections",
@@ -6859,7 +6814,6 @@
       "coachReminders": {
         "title": "Vos rappels",
         "description": "Les choses que vous avez demandé au Coach de vous rappeler plus tard.",
-        "empty": "Aucun rappel pour l'instant. Demandez au Coach de vous rappeler quelque chose et cela apparaîtra ici.",
         "loadError": "Impossible de charger vos rappels.",
         "dueHeading": "À échéance",
         "allHeading": "Enregistrés",
@@ -7285,7 +7239,6 @@
     "tokenTableCreated": "Créé",
     "tokenTableLastUsed": "Dernière utilisation",
     "tokenTableActions": "Actions",
-    "noActiveTokens": "Aucun jeton actif disponible.",
     "tokenNeverUsed": "Jamais",
     "dangerZone": "Supprimer toutes les données",
     "dangerZoneDescription": "Efface l’intégralité de votre dossier de santé et toutes les connexions d’intégration.",
@@ -7623,7 +7576,6 @@
       "keys": {
         "title": "Clés de sécurité",
         "description": "Enregistrez une clé de sécurité matérielle ou de plateforme comme second facteur.",
-        "empty": "Aucune clé de sécurité enregistrée pour le moment.",
         "add": "Ajouter une clé de sécurité",
         "addFailed": "Impossible d'enregistrer la clé de sécurité.",
         "rename": "Renommer",
@@ -7751,7 +7703,6 @@
       "tokensTitle": "Jetons du connecteur",
       "writeScopeToggleLabel": "Autoriser l'enregistrement (health:write)",
       "connectionsTitle": "Assistants connectés",
-      "noConnections": "Aucun assistant connecté.",
       "connectionLastUsed": "Dernière utilisation",
       "connectionRevoke": "Déconnecter",
       "connectionRevokeDescription": "Cela met fin immédiatement à l'accès de l'assistant et l'empêche de se renouveler. Une nouvelle autorisation sera nécessaire pour le reconnecter.",
@@ -9878,8 +9829,7 @@
     },
     "dashboardCard": {
       "title": "Débloqués récemment",
-      "viewAll": "Tout voir",
-      "empty": "Pas encore de réussites. Continuez à suivre pour débloquer la première."
+      "viewAll": "Tout voir"
     }
   },
   "notifications": {
@@ -10968,10 +10918,6 @@
     },
     "manage": {
       "empty": "Aucun rappel à personnaliser pour l'instant."
-    },
-    "dashboard": {
-      "empty": "Aucun rappel d’examen à venir.",
-      "openLink": "Ouvrir les examens"
     },
     "showMeasurements": "Afficher les mesures",
     "loadError": "Impossible de charger vos rappels.",
@@ -12368,7 +12314,6 @@
       "fill": "Remplir",
       "history": "Historique",
       "lastTaken": "Dernière fois",
-      "neverTaken": "Pas encore rempli",
       "questions": "{count, plural, one {# question} other {# questions}}"
     }
   },
@@ -12393,7 +12338,6 @@
       "smokingLabel": "Tabagisme",
       "alcoholLabel": "Habitudes de consommation d'alcool",
       "shiftLabel": "Organisation du travail",
-      "notRecorded": "Non renseigné",
       "remove": "Supprimer : {kind}",
       "values": {
         "SMOKING_STATUS": {
@@ -13928,7 +13872,6 @@
     },
     "given": {
       "title": "Qui peut ouvrir mon dossier",
-      "emptyTitle": "Personne d'autre ne peut ouvrir votre dossier",
       "loadError": "La liste n'a pas pu être chargée.",
       "revoke": "Mettre fin à l'accès",
       "withdrawInvite": "Retirer",
@@ -13940,7 +13883,6 @@
     },
     "received": {
       "title": "Dossiers que je peux ouvrir",
-      "emptyTitle": "Personne n'a partagé de dossier avec vous",
       "loadError": "La liste n'a pas pu être chargée.",
       "accept": "Accepter",
       "accepting": "Acceptation…",
@@ -13955,7 +13897,6 @@
     "activity": {
       "title": "Quand mon dossier a été ouvert",
       "retention": "Cela couvre {days, plural, =1 {le dernier jour} other {les # derniers jours}}. Les entrées plus anciennes sont supprimées.",
-      "emptyTitle": "Personne n'a ouvert votre dossier",
       "loadError": "L'activité n'a pas pu être chargée.",
       "opened": "{name} a ouvert votre dossier {count}×",
       "acted": "{name} a fait une modification dans votre dossier",
@@ -13965,7 +13906,6 @@
       "title": "Activité dans le profil de {name}",
       "hint": "Qui a fait quoi dans ce profil : les modifications de chaque personne responsable, les vôtres comprises.",
       "action": "Afficher l'activité",
-      "emptyTitle": "Rien d'enregistré pour l'instant",
       "you": "Vous",
       "opened": "{name} a ouvert le profil {count}×",
       "acted": "{name} a modifié quelque chose dans le profil",
@@ -15310,7 +15250,6 @@
     "compareTitle": "Comparer deux sources",
     "range": "Période",
     "rangeDays": "{days, plural, one {# jour} other {# jours}}",
-    "compareNeedsTwo": "Une seule source a des valeurs de cette mesure sur cette période.",
     "side": {
       "a": "Première source",
       "b": "Deuxième source"

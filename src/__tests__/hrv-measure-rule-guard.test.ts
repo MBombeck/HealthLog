@@ -144,6 +144,8 @@ const SDNN_ALLOWED: Readonly<Record<string, string>> = {
   "lib/measurements/dense-intraday-sources.ts":
     "the intra-day tier's types; SDNN is the intra-day HRV",
   "lib/measurements/categories.ts": "the category of each type",
+  "components/settings/sources-section.tsx":
+    "the SDNN source ladder's own type: it shows the ladder once SDNN has a reading, it picks no HRV",
   "lib/sync-stall/device-ingest.ts":
     "which types count as a device's ingest; it picks no HRV",
   "lib/insights/metric-status-registry.ts":

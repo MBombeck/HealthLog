@@ -1,7 +1,7 @@
 {
   "$comment": "Route literals for a page src/lib/links/hrefs.ts owns, per file under src outside the registry and tests. Maintained by src/__tests__/route-literal-guard.test.ts.",
-  "count": 126,
-  "total": 254,
+  "count": 125,
+  "total": 253,
   "entries": {
     "app/coach/page-client.tsx": 1,
     "app/custom-metrics/[id]/page.tsx": 1,
@@ -27,7 +27,6 @@
     "app/medications/page-client.tsx": 2,
     "app/mood/page-client.tsx": 1,
     "components/body-sites/body-sites-section.tsx": 4,
-    "components/charts/medication-compliance-chart.tsx": 1,
     "components/command-palette/build-index.ts": 1,
     "components/custom-metrics/custom-metric-detail.tsx": 1,
     "components/cycle/cycle-insight-summary-card.tsx": 1,
