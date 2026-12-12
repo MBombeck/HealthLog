@@ -11516,7 +11516,8 @@
       "doseN": "Dose {position}"
     },
     "row": {
-      "lot": "Lote {lot}"
+      "lot": "Lote {lot}",
+      "lotExpires": "validade {date}"
     },
     "form": {
       "date": "Data",
@@ -11532,6 +11533,7 @@
       "doseNumber": "Nº da dose",
       "seriesDoses": "Doses na série",
       "lot": "Número do lote",
+      "lotExpiresOn": "Data de validade",
       "site": "Local da injeção",
       "siteNone": "Não especificado",
       "practitioner": "Clínica ou médico",

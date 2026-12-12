@@ -412,9 +412,9 @@ const VACCINATION_SELECT = {
   doseNumber: true,
   seriesDoses: true,
   lotNumber: true,
+  lotExpiresOn: true,
   site: true,
   practitioner: PRACTITIONER_SELECT,
-  // v1.42 (#1005) — the person's own definition, for its name and antigens.
   customVaccineId: true,
   customVaccine: { select: CUSTOM_VACCINE_RESOLVE_SELECT },
 } as const;
@@ -1233,7 +1233,6 @@ async function fetchVaccination(
     },
   });
   if (!row) return notFound(id, "vaccination", origin);
-
   const documents = kinds.has("document")
     ? await listTargets(prisma, {
         userId,
@@ -1302,6 +1301,7 @@ async function fetchVaccination(
       doseNumber: row.doseNumber,
       seriesDoses: row.seriesDoses,
       lotNumber: row.lotNumber ? scrubFenceMarkers(row.lotNumber) : null,
+      lotExpiresOn: dateOnly(row.lotExpiresOn),
       site: row.site,
       practitioner: practitioner ? scrubFenceMarkers(practitioner.name) : null,
       links,

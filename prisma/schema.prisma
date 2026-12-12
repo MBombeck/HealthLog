@@ -11627,6 +11627,9 @@ model VaccinationRecord {
   /// Chargenbezeichnung (IfSG §22). A batch code, not a secret: plaintext and
   /// bounded so the list and the report can render it without a decrypt.
   lotNumber       String?          @map("lot_number")
+  /// The batch's expiry date, printed next to the batch code on the card.
+  /// Date-only; it may lie before or after the dose. NULL = not recorded.
+  lotExpiresOn    DateTime?        @map("lot_expires_on") @db.Date
   site            VaccinationSite?
   practitionerId  String?          @map("practitioner_id")
   encounterId     String?          @map("encounter_id")

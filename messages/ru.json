@@ -11516,7 +11516,8 @@
       "doseN": "Доза {position}"
     },
     "row": {
-      "lot": "Серия {lot}"
+      "lot": "Серия {lot}",
+      "lotExpires": "годен до {date}"
     },
     "form": {
       "date": "Дата",
@@ -11532,6 +11533,7 @@
       "doseNumber": "№ дозы",
       "seriesDoses": "Доз в серии",
       "lot": "Номер серии",
+      "lotExpiresOn": "Годен до",
       "site": "Место инъекции",
       "siteNone": "Не указано",
       "practitioner": "Клиника или врач",

@@ -11516,7 +11516,8 @@
       "doseN": "{position}. Dosis"
     },
     "row": {
-      "lot": "Charge {lot}"
+      "lot": "Charge {lot}",
+      "lotExpires": "haltbar bis {date}"
     },
     "form": {
       "date": "Datum",
@@ -11532,6 +11533,7 @@
       "doseNumber": "Dosis-Nr.",
       "seriesDoses": "Dosen in Serie",
       "lot": "Chargennummer",
+      "lotExpiresOn": "Haltbar bis",
       "site": "Impfstelle",
       "siteNone": "Keine Angabe",
       "practitioner": "Praxis oder Arzt",

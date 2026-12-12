@@ -11516,7 +11516,8 @@
       "doseN": "第 {position} 剂"
     },
     "row": {
-      "lot": "批号 {lot}"
+      "lot": "批号 {lot}",
+      "lotExpires": "有效期至 {date}"
     },
     "form": {
       "date": "日期",
@@ -11532,6 +11533,7 @@
       "doseNumber": "剂次",
       "seriesDoses": "本系列共几剂",
       "lot": "批号",
+      "lotExpiresOn": "有效期至",
       "site": "注射部位",
       "siteNone": "未指定",
       "practitioner": "诊所或医生",

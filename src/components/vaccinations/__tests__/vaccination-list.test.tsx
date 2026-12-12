@@ -24,6 +24,7 @@ function record(
     doseNumber: null,
     seriesDoses: null,
     lotNumber: null,
+    lotExpiresOn: null,
     site: null,
     catalogEntry: null,
     customVaccineId: null,
@@ -241,5 +242,24 @@ describe("VaccinationList renewal state (#1005)", () => {
   it("shows nothing when there is no renewal or the grant withholds it", () => {
     expect(renderWith([])).not.toContain("vaccination-renewal");
     expect(renderWith(null)).not.toContain("vaccination-renewal");
+  });
+});
+
+describe("VaccinationList batch", () => {
+  it("shows the batch expiry beside the lot, and nothing when it is absent", () => {
+    const withExpiry = record({
+      id: "lot-1",
+      vaccineName: "Brand",
+      lotNumber: "AB12",
+      lotExpiresOn: "2027-03-31",
+      series: [],
+    });
+    const html = render([withExpiry]);
+    expect(html).toContain('data-slot="vaccination-lot-expires-on"');
+    expect(html).toMatch(/expires [^<]*2027/);
+
+    const without = render([{ ...withExpiry, lotExpiresOn: null }]);
+    expect(without).toContain('data-slot="vaccination-lot"');
+    expect(without).not.toContain("vaccination-lot-expires-on");
   });
 });

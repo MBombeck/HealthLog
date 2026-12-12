@@ -11516,7 +11516,8 @@
       "doseN": "Dosis {position}"
     },
     "row": {
-      "lot": "Lote {lot}"
+      "lot": "Lote {lot}",
+      "lotExpires": "caduca el {date}"
     },
     "form": {
       "date": "Fecha",
@@ -11532,6 +11533,7 @@
       "doseNumber": "N.º de dosis",
       "seriesDoses": "Dosis en la serie",
       "lot": "Número de lote",
+      "lotExpiresOn": "Fecha de caducidad",
       "site": "Lugar de aplicación",
       "siteNone": "Sin especificar",
       "practitioner": "Consulta o médico",

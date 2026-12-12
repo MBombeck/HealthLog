@@ -11516,7 +11516,8 @@
       "doseN": "Dawka {position}"
     },
     "row": {
-      "lot": "Seria {lot}"
+      "lot": "Seria {lot}",
+      "lotExpires": "ważna do {date}"
     },
     "form": {
       "date": "Data",
@@ -11532,6 +11533,7 @@
       "doseNumber": "Nr dawki",
       "seriesDoses": "Dawki w serii",
       "lot": "Numer serii",
+      "lotExpiresOn": "Data ważności",
       "site": "Miejsce podania",
       "siteNone": "Nie podano",
       "practitioner": "Gabinet lub lekarz",
