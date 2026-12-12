@@ -42,14 +42,14 @@ test.describe("server setup — the first admin", () => {
   test.beforeEach(resetServerSetup);
   test.afterEach(resetServerSetup);
 
-  test("walks the five steps and stamps the setup", async ({ page }) => {
+  test("walks the steps and stamps the setup", async ({ page }) => {
     test.setTimeout(120_000);
 
     await page.goto("/onboarding/server");
     await expectScreen(page, "account-mfa");
     await expect(page.locator('[data-slot="stepper"]')).toHaveAttribute(
       "data-count",
-      "5",
+      "6",
     );
     // Later is an answer; nothing is enrolled.
     await page.locator('[data-slot="onboarding-skip"]').click();
