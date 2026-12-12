@@ -21,6 +21,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { isStableExternalId } from "@/lib/validations/external-id";
+import { HC_MAX_EXERCISE_TYPE_CODE } from "@/lib/validations/health-connect-sync";
 import {
   HC_EXERCISE_TYPE_SCHEME_KEY,
   mapHealthConnectSportType,
@@ -44,9 +45,16 @@ export async function settleResentExerciseTypes(
   sessions: readonly ResentExerciseType[],
   scheme: HcExerciseTypeScheme,
 ): Promise<Set<string>> {
+  // An export reads any integer as the code (`hcInt`); one outside the range
+  // a sport code takes (the sync's bound) decides no sport and would not fit
+  // the `int[]` bind below, so it is left out rather than failing the batch.
   const coded = sessions.filter(
     (s): s is ResentExerciseType & { exerciseType: number } =>
-      s.exerciseType != null && isStableExternalId(s.externalId),
+      s.exerciseType != null &&
+      Number.isSafeInteger(s.exerciseType) &&
+      s.exerciseType >= 0 &&
+      s.exerciseType <= HC_MAX_EXERCISE_TYPE_CODE &&
+      isStableExternalId(s.externalId),
   );
   if (coded.length === 0) return new Set();
   const ids = coded.map((s) => s.externalId);

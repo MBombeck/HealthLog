@@ -170,3 +170,30 @@ describe("Health Connect exercise type on a session sent again", () => {
     });
   });
 });
+
+describe("an export code outside the range a sport code can take", () => {
+  beforeEach(async () => {
+    await truncateAllTables(prisma);
+  });
+
+  it("decides nothing for that session and still settles the others", async () => {
+    const user = await makeUser();
+    const huge = await stored(user.id, "other", {
+      healthConnectExerciseType: 3_000_000_000,
+    });
+    const run = await stored(user.id, "other", {
+      healthConnectExerciseType: 56,
+    });
+
+    const outcomes = await new HealthConnectSink(prisma, user.id).writeWorkouts(
+      [again(huge, 3_000_000_000), again(run, 56)],
+      "androidx",
+    );
+    expect(outcomes).toEqual([{ status: "unchanged" }, { status: "updated" }]);
+    expect(await read(huge.id)).toMatchObject({
+      sportType: "other",
+      updatedAt: CREATED,
+    });
+    expect((await read(run.id)).sportType).toBe("running");
+  });
+});
