@@ -30,6 +30,24 @@ import {
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 /**
+ * The medication the form starts on. A medication the sheet was opened for
+ * (a Take on a dose ask) that the list does not offer (paused meanwhile, a
+ * stale list) selects nothing, so Save waits for a choice instead of logging
+ * another medication; otherwise the user's pick or the auto-pick.
+ */
+function intakeSelectionId(
+  medications: MedicationOption[],
+  now: Date,
+  tz: string,
+  { override, target }: { override: string | null; target: string | null },
+): string {
+  if (override == null && target != null) {
+    return medications.some((m) => m.id === target) ? target : "";
+  }
+  return resolveMedicationSelectionId(medications, override, now, tz) ?? "";
+}
+
+/**
  * v1.4.37 — dashboard "Hinzufügen" → "Medikamenteneinnahme" quick-add.
  *
  * The maintainer's brief: the dashboard's top-right "Hinzufügen" menu logs
@@ -108,6 +126,12 @@ interface MedicationIntakeQuickAddProps {
    * form is opened from that day. Defaults to now.
    */
   defaultDate?: string;
+  /**
+   * The medication to start on, when the form is opened for one dose (a
+   * "Take" on the dashboard's asks). An id the list does not offer selects
+   * nothing, so Save waits for a choice.
+   */
+  initialMedicationId?: string | null;
 }
 
 export function MedicationIntakeQuickAdd({
@@ -115,6 +139,7 @@ export function MedicationIntakeQuickAdd({
   onCancel,
   footerSlot,
   defaultDate,
+  initialMedicationId = null,
 }: MedicationIntakeQuickAddProps) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
@@ -176,13 +201,10 @@ export function MedicationIntakeQuickAdd({
   const formId = useId();
   const fmt = useFormatters();
 
-  const medicationId =
-    resolveMedicationSelectionId(
-      medications,
-      medicationOverride,
-      selectionNow,
-      userTz,
-    ) ?? "";
+  const medicationId = intakeSelectionId(medications, selectionNow, userTz, {
+    override: medicationOverride,
+    target: initialMedicationId,
+  });
   const selectedMedication = sortedMedications.find(
     (m) => m.id === medicationId,
   );

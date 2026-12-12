@@ -2805,6 +2805,7 @@
       "snoozeFailed": "No se pudo posponer {name}. Inténtalo de nuevo"
     },
     "intakeForm": {
+      "choose": "Elige un medicamento",
       "title": "Registrar toma",
       "description": "Registra una dosis tomada u omitida, también después.",
       "medicationLabel": "Medicamento",

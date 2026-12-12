@@ -2805,6 +2805,7 @@
       "snoozeFailed": "{name} 알림을 미루지 못했어요. 다시 시도해 주세요"
     },
     "intakeForm": {
+      "choose": "약 선택",
       "title": "복용 기록",
       "description": "복용하거나 건너뛴 용량을 나중에라도 기록해요.",
       "medicationLabel": "약",

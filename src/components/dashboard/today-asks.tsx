@@ -55,7 +55,7 @@ import {
   useRecordCapabilities,
   holdsOwnerRights,
 } from "@/hooks/use-record-capabilities";
-import { ASK_INTENT } from "@/lib/daily/ask-intents";
+import { ASK_INTENT, doseMedicationId } from "@/lib/daily/ask-intents";
 import type { DailyAsk, DailyAskKind } from "@/lib/daily/asks";
 import { apiPost } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
@@ -82,8 +82,11 @@ export function TodayAsks({
   onLogDose,
 }: {
   asks: DailyAsk[];
-  /** Opens the intake sheet; absent where no dose may be logged here. */
-  onLogDose?: () => void;
+  /**
+   * Opens the intake sheet on the ask's medication; absent where no dose may
+   * be logged here.
+   */
+  onLogDose?: (medicationId: string | null) => void;
 }) {
   const { t } = useTranslations();
   const headingId = useId();
@@ -110,7 +113,13 @@ export function TodayAsks({
   );
 }
 
-function AskRow({ ask, onLogDose }: { ask: DailyAsk; onLogDose?: () => void }) {
+function AskRow({
+  ask,
+  onLogDose,
+}: {
+  ask: DailyAsk;
+  onLogDose?: (medicationId: string | null) => void;
+}) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
   const titleId = useId();
@@ -150,7 +159,14 @@ function AskRow({ ask, onLogDose }: { ask: DailyAsk; onLogDose?: () => void }) {
     const label = t(action.labelKey);
     const key = action.intent;
     if (action.intent === DOSE_LOG_INTENT && sheetAvailable) {
-      return { key, label, onClick: () => onLogDose?.() };
+      // The row's own medication: without it the sheet falls back to its
+      // auto-pick, which names another medication when two doses are due
+      // at the same time.
+      return {
+        key,
+        label,
+        onClick: () => onLogDose?.(doseMedicationId(ask.itemKey)),
+      };
     }
     if (action.href) return { key, label, href: action.href };
     // Everything below writes the caller's own record or the server.

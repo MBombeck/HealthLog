@@ -2805,6 +2805,7 @@
       "snoozeFailed": "Não foi possível adiar {name}. Tente de novo"
     },
     "intakeForm": {
+      "choose": "Escolha um medicamento",
       "title": "Registrar tomada",
       "description": "Registre uma dose tomada ou pulada, também depois.",
       "medicationLabel": "Medicamento",

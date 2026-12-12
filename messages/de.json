@@ -2805,6 +2805,7 @@
       "snoozeFailed": "{name} konnte nicht verschoben werden. Bitte erneut versuchen"
     },
     "intakeForm": {
+      "choose": "Medikament auswählen",
       "title": "Einnahme erfassen",
       "description": "Erfasse eine genommene oder übersprungene Dosis, auch nachträglich.",
       "medicationLabel": "Medikament",
