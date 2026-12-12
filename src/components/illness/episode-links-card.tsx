@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * "Verknüpfungen" on a condition's page: its documents, its visits and
- * whatever else the server relates it to (the medications that treat it, the
+ * "Verknüpfungen" on a condition's page: its documents, its visits, the
+ * treatment series given for it and whatever else the server relates it to (the medications that treat it, the
  * lab results it shares a visit with), as one row of chips in one tile.
  *
  * It replaces three tiles (documents, visits, related) that each wrote a
@@ -51,7 +51,8 @@ import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { useEncounters } from "@/hooks/use-encounters";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { apiGet } from "@/lib/api/api-fetch";
-import { careVisitPath } from "@/lib/encounters/visit-links";
+import { useTreatmentSeriesList } from "@/hooks/use-treatment-series";
+import { careSeriesPath, careVisitPath } from "@/lib/encounters/visit-links";
 import { pageHref } from "@/lib/links/hrefs";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { RelatedLink } from "@/lib/links/related";
@@ -102,9 +103,7 @@ export function EpisodeLinksCard({
       return apiGet<ListPage>(`/api/documents/inbound?${sp.toString()}`);
     },
   });
-  // The filter runs in SQL: the two arms of the response are separately
-  // bounded, so narrowing here would page wrongly on a long history.
-  const visits = useEncounters(illnessOn, { episodeId });
+  const visits = useEpisodeVisitChips(episodeId, illnessOn);
 
   const vaultHref = `${pageHref("documents")}?episode=${encodeURIComponent(episodeId)}`;
   const shownDocuments = (documents.data?.documents ?? []).slice(
@@ -114,11 +113,6 @@ export function EpisodeLinksCard({
   const moreDocuments =
     (documents.data?.documents.length ?? 0) > DOCUMENT_PREVIEW_LIMIT ||
     documents.data?.nextCursor != null;
-  const visitList = [
-    ...(visits.data?.upcoming ?? []),
-    ...(visits.data?.past ?? []),
-  ];
-
   const chips: RecordLinkChipData[] = [
     ...(documentsOn ? shownDocuments : []).map((doc) => ({
       kind: "document" as const,
@@ -127,15 +121,7 @@ export function EpisodeLinksCard({
       dateLabel: documentDate(doc),
       href: `${vaultHref}&doc=${encodeURIComponent(doc.id)}`,
     })),
-    ...(illnessOn ? visitList : []).map((visit) => ({
-      kind: "encounter" as const,
-      id: visit.id,
-      label:
-        visit.practitioner?.name ??
-        encounterKindText(t, visit.kind as EncounterKind),
-      dateLabel: format.date(visit.occurredAt),
-      href: careVisitPath(visit.id),
-    })),
+    ...(illnessOn ? visits.chips : []),
     ...relatedChips(t, format, calendarDate, related, [
       "document",
       "encounter",
@@ -171,7 +157,7 @@ export function EpisodeLinksCard({
   }
 
   const pending =
-    (documentsOn && documents.isPending) || (illnessOn && visits.isPending);
+    (documentsOn && documents.isPending) || (illnessOn && visits.pending);
   const status = (
     <>
       {documentsOn && documents.isError ? (
@@ -182,18 +168,18 @@ export function EpisodeLinksCard({
           onRetry={() => void documents.refetch()}
         />
       ) : null}
-      {illnessOn && visits.isError ? (
+      {illnessOn && visits.failed ? (
         <QueryErrorRow
           inset
           error={visits.error}
           message={t("encounters.loadError")}
-          onRetry={() => void visits.refetch()}
+          onRetry={visits.retry}
         />
       ) : null}
     </>
   );
   const failed =
-    (documentsOn && documents.isError) || (illnessOn && visits.isError);
+    (documentsOn && documents.isError) || (illnessOn && visits.failed);
 
   if (!pending && !failed && chips.length === 0 && addOptions.length === 0) {
     return null;
@@ -265,4 +251,46 @@ export function EpisodeLinksCard({
       ) : null}
     </>
   );
+}
+
+/**
+ * The visits and the treatment series filed against the condition, as chips,
+ * read from the condition side ONLY (see the file comment). The visit filter
+ * runs in SQL: the two arms of the response are separately bounded, so
+ * narrowing here would page wrongly on a long history. A series is visits, so
+ * it rides the visits' gate and their chip.
+ */
+function useEpisodeVisitChips(episodeId: string, enabled: boolean) {
+  const { t } = useTranslations();
+  const format = useFormatters();
+  const calendarDate = useCalendarDate();
+  const visits = useEncounters(enabled, { episodeId });
+  const series = useTreatmentSeriesList(enabled, episodeId);
+  const chips: RecordLinkChipData[] = [
+    ...[...(visits.data?.upcoming ?? []), ...(visits.data?.past ?? [])].map(
+      (visit) => ({
+        kind: "encounter" as const,
+        id: visit.id,
+        label:
+          visit.practitioner?.name ??
+          encounterKindText(t, visit.kind as EncounterKind),
+        dateLabel: format.date(visit.occurredAt),
+        href: careVisitPath(visit.id),
+      }),
+    ),
+    ...(series.data ?? []).map((row) => ({
+      kind: "encounter" as const,
+      id: row.id,
+      label: row.title ?? t("treatmentSeries.untitled"),
+      dateLabel: calendarDate(row.startsOn),
+      href: careSeriesPath(row.id),
+    })),
+  ];
+  return {
+    chips,
+    pending: visits.isPending || series.isPending,
+    failed: visits.isError || series.isError,
+    error: visits.error ?? series.error,
+    retry: () => void Promise.all([visits.refetch(), series.refetch()]),
+  };
 }

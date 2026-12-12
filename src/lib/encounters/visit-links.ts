@@ -91,3 +91,8 @@ export function visitsPath(ids: readonly string[]): string {
 export function treatmentSeriesPath(id: string): string {
   return `${CARE_WIRE_PATH}?series=${encodeURIComponent(id)}`;
 }
+
+/** One treatment series, as a link the web app renders itself. */
+export function careSeriesPath(id: string): string {
+  return `${CARE_WEB_PATH}?series=${encodeURIComponent(id)}`;
+}

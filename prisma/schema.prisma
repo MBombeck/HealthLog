@@ -1259,6 +1259,7 @@ model User {
   encounterConditionLinks                   EncounterConditionLink[]
   // Courses of several visits (physiotherapy, radiation, a dental plan).
   treatmentSeries                           TreatmentSeries[]
+  treatmentSeriesConditionLinks             TreatmentSeriesConditionLink[]
   // v1.38.0 — the immunization log. One row per administered dose, plus the
   // link table that files the scanned Impfpass page beside it. Gated by the
   // `vaccinations` module key, which governs the surfaces and not the store.
@@ -9732,18 +9733,20 @@ model IllnessEpisode {
   /// Soft-delete tombstone. NULL = live; non-NULL = deleted at the instant.
   deletedAt         DateTime?        @map("deleted_at")
 
-  user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                 User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Parent condition for a flare/recurrence (self-relation).
-  parent          IllnessEpisode?           @relation("IllnessFlares", fields: [parentConditionId], references: [id], onDelete: SetNull)
-  flares          IllnessEpisode[]          @relation("IllnessFlares")
-  dayLogs         IllnessDayLog[]
-  documentLinks   DocumentConditionLink[]
-  encounterLinks  EncounterConditionLink[]
-  medicationLinks MedicationConditionLink[]
+  parent               IllnessEpisode?                @relation("IllnessFlares", fields: [parentConditionId], references: [id], onDelete: SetNull)
+  flares               IllnessEpisode[]               @relation("IllnessFlares")
+  dayLogs              IllnessDayLog[]
+  documentLinks        DocumentConditionLink[]
+  encounterLinks       EncounterConditionLink[]
+  medicationLinks      MedicationConditionLink[]
+  /// Read-only since 1.51 (`TreatmentSeries.episodeId`); removal in 1.52.
+  treatmentSeries      TreatmentSeries[]
   /// Treatment series given for this condition.
-  treatmentSeries TreatmentSeries[]
+  treatmentSeriesLinks TreatmentSeriesConditionLink[]
   /// Symptom events the person filed against this episode while it was open.
-  symptomEvents   SymptomEvent[]
+  symptomEvents        SymptomEvent[]
 
   @@index([userId, deletedAt])
   @@index([userId, onsetAt])
@@ -11367,9 +11370,11 @@ model TreatmentSeries {
   /// Who gives it, usually a practice rather than a person, since the
   /// therapist changes from session to session. A new session starts with it.
   performerId     String?       @map("performer_id")
-  /// The condition it treats. One scalar rather than a link table: a
-  /// prescription carries one indication, and the sessions can still link any
-  /// number of conditions themselves.
+  /// Read-only since 1.51 and dropped in 1.52: the conditions a series treats
+  /// are `conditionLinks`. Migration 0690 copied every value into the link
+  /// table; nothing writes or reads this column any more, and it stays only so
+  /// the previous image still reads it after a rollback.
+  /// @internal: superseded by `TreatmentSeriesConditionLink`, removal in 1.52
   episodeId       String?       @map("episode_id")
   /// Free-text note, AES-256-GCM.
   noteEncrypted   Bytes?        @map("note_encrypted")
@@ -11378,11 +11383,13 @@ model TreatmentSeries {
   /// Soft-delete tombstone. NULL = live; non-NULL = deleted at the instant.
   deletedAt       DateTime?     @map("deleted_at")
 
-  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  prescriber Practitioner?   @relation("TreatmentSeriesPrescriber", fields: [prescriberId], references: [id], onDelete: SetNull)
-  performer  Practitioner?   @relation("TreatmentSeriesPerformer", fields: [performerId], references: [id], onDelete: SetNull)
-  episode    IllnessEpisode? @relation(fields: [episodeId], references: [id], onDelete: SetNull)
-  sessions   Encounter[]
+  user           User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prescriber     Practitioner?                  @relation("TreatmentSeriesPrescriber", fields: [prescriberId], references: [id], onDelete: SetNull)
+  performer      Practitioner?                  @relation("TreatmentSeriesPerformer", fields: [performerId], references: [id], onDelete: SetNull)
+  episode        IllnessEpisode?                @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+  sessions       Encounter[]
+  /// The conditions it treats, as many as a visit can name.
+  conditionLinks TreatmentSeriesConditionLink[]
 
   @@index([userId, deletedAt, startsOn])
   @@index([prescriberId])
@@ -11555,6 +11562,26 @@ model EncounterConditionLink {
   @@index([episodeId])
   @@index([userId])
   @@map("encounter_condition_links")
+}
+
+/// Treatment series ↔ condition episode (1.51), in the shape of
+/// `EncounterConditionLink`: a course of physiotherapy can treat the knee and
+/// the back at once, exactly as a single visit can be about both.
+model TreatmentSeriesConditionLink {
+  id        String   @id @default(cuid())
+  seriesId  String   @map("series_id")
+  episodeId String   @map("episode_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  series  TreatmentSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  episode IllnessEpisode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([seriesId, episodeId])
+  @@index([episodeId])
+  @@index([userId])
+  @@map("treatment_series_condition_links")
 }
 
 // ─── Vaccinations ─────────────────────────────────────────────

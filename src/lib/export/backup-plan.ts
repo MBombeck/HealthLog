@@ -175,6 +175,7 @@ export const BACKED_UP_MODELS = [
   // ── Visits ────────────────────────────────────────────────────────────────
   "Practitioner",
   "TreatmentSeries",
+  "TreatmentSeriesConditionLink",
   "Encounter",
   "EncounterDocumentLink",
   "EncounterLabLink",
@@ -434,6 +435,7 @@ export const TWO_ENDED_MODELS = [
   // same loss, one layer deeper — so the links land carried rather than owed.
   "Practitioner",
   "TreatmentSeries",
+  "TreatmentSeriesConditionLink",
   "Encounter",
   "EncounterDocumentLink",
   "EncounterLabLink",

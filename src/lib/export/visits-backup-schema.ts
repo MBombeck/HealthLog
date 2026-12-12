@@ -77,6 +77,15 @@ export const encounterLinkBackupSchema = z
   })
   .passthrough();
 
+/** One condition a series treats. Absent in a file written before 1.51. */
+export const treatmentSeriesConditionLinkBackupSchema = z
+  .object({
+    seriesId: z.string().min(1),
+    targetId: z.string().min(1),
+    createdAt: isoDateTime,
+  })
+  .passthrough();
+
 /** A course of several visits. Absent in a file written before it. */
 export const treatmentSeriesBackupSchema = z
   .object({
@@ -96,6 +105,7 @@ export const treatmentSeriesBackupSchema = z
       .optional(),
     prescriberId: z.string().nullable().optional(),
     performerId: z.string().nullable().optional(),
+    // Written by 1.50 only: the one condition a series had then.
     episodeId: z.string().nullable().optional(),
     titleEncrypted: base64BytesSchema.nullable().optional(),
     noteEncrypted: base64BytesSchema.nullable().optional(),

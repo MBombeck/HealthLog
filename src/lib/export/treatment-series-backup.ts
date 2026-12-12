@@ -3,10 +3,15 @@
  *
  * They ride the visits section (`visits-backup.ts` calls in here) and restore
  * between the address book and the visits: a series names two practitioners
- * and a condition, and a visit names its series. A reference the file does not
- * carry drops to NULL and is named in the skip report, never left dangling.
+ * and its conditions, and a visit names its series. A reference the file does
+ * not carry drops to NULL (a condition link is not written) and is named in
+ * the skip report, never left dangling.
  */
-import type { EncounterKind, Prisma } from "@/generated/prisma/client";
+import type {
+  EncounterKind,
+  Prisma,
+  PrismaClient,
+} from "@/generated/prisma/client";
 
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import {
@@ -33,7 +38,12 @@ export interface TreatmentSeriesBackupEntry {
   endedOn: string | null;
   prescriberId: string | null;
   performerId: string | null;
-  episodeId: string | null;
+  /**
+   * Written by 1.50 files only: the one condition a series had then. A
+   * restore turns it into the series' link. This release writes the links
+   * (`treatmentSeriesConditionLinks`) and never this key.
+   */
+  episodeId?: string | null;
   /** Base64 ciphertext; disaster-recovery payloads only. */
   titleEncrypted?: string | null;
   noteEncrypted?: string | null;
@@ -78,12 +88,48 @@ export const TREATMENT_SERIES_BACKUP_SELECT = {
   endedOn: true,
   prescriberId: true,
   performerId: true,
-  episodeId: true,
   noteEncrypted: true,
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
 } as const;
+
+/** One condition a series treats, as the file carries it. */
+export interface TreatmentSeriesConditionLinkBackupEntry {
+  seriesId: string;
+  targetId: string;
+  createdAt: string;
+}
+
+export const TREATMENT_SERIES_CONDITION_LINK_BACKUP_SELECT = {
+  seriesId: true,
+  episodeId: true,
+  createdAt: true,
+} as const;
+
+/**
+ * The account's series-condition links, in the order they were filed. Only
+ * the links of a series the file carries: a portable file leaves a deleted
+ * series out, and its links with it.
+ */
+export async function buildTreatmentSeriesConditionLinks(
+  prisma: Pick<PrismaClient, "treatmentSeriesConditionLink">,
+  userId: string,
+  exportedSeries: ReadonlySet<string>,
+): Promise<TreatmentSeriesConditionLinkBackupEntry[]> {
+  const rows = await prisma.treatmentSeriesConditionLink.findMany({
+    where: { userId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: TREATMENT_SERIES_CONDITION_LINK_BACKUP_SELECT,
+  });
+  return rows
+    .filter((row) => exportedSeries.has(row.seriesId))
+    .map((row) => ({
+      seriesId: row.seriesId,
+      targetId: row.episodeId,
+      createdAt: row.createdAt.toISOString(),
+    }));
+}
 
 type SeriesRow = Prisma.TreatmentSeriesGetPayload<{
   select: typeof TREATMENT_SERIES_BACKUP_SELECT;
@@ -103,7 +149,6 @@ export function toTreatmentSeriesBackupEntry(
     endedOn: row.endedOn ? dateOnlyKey(row.endedOn) : null,
     prescriberId: row.prescriberId,
     performerId: row.performerId,
-    episodeId: row.episodeId,
     ...(disasterRecovery
       ? {
           titleEncrypted: encodeSealedBytes(row.titleEncrypted),
@@ -128,13 +173,15 @@ export function toTreatmentSeriesBackupEntry(
 }
 
 /**
- * Write the file's series back, after the practitioners and the condition
- * episodes, and answer which ids came back so the visits can remap theirs.
+ * Write the file's series and their condition links back, after the
+ * practitioners and the condition episodes, and answer which ids came back so
+ * the visits can remap theirs.
  */
 export async function restoreTreatmentSeries(
   tx: Prisma.TransactionClient,
   ownerId: string,
   entries: readonly RestoredTreatmentSeries[],
+  links: readonly TreatmentSeriesConditionLinkBackupEntry[],
   restoredPractitioners: ReadonlySet<string>,
   skips: RestoreSkipLog,
   unopened: string[],
@@ -175,7 +222,6 @@ export async function restoreTreatmentSeries(
         endedOn: entry.endedOn ? dayToDate(entry.endedOn) : null,
         prescriberId: keep(entry.prescriberId, restoredPractitioners),
         performerId: keep(entry.performerId, restoredPractitioners),
-        episodeId: keep(entry.episodeId, restoredEpisodes),
         noteEncrypted: sealBytesForRestore(
           entry.noteEncrypted,
           entry.note,
@@ -188,6 +234,66 @@ export async function restoreTreatmentSeries(
       })),
     });
   }
+  const restoredSeries = new Set(entries.map((entry) => entry.id));
+  await restoreSeriesConditionLinks(
+    tx,
+    ownerId,
+    seriesConditionLinks(entries, links),
+    restoredSeries,
+    restoredEpisodes,
+    dropped,
+  );
   recordUnknownKeys(skips, "visitReference", [...new Set(dropped)], dropped);
-  return new Set(entries.map((entry) => entry.id));
+  return restoredSeries;
+}
+
+/**
+ * The links a file names: its own link rows, and for a file written by 1.50
+ * the one condition each series carried in `episodeId`, filed at the series'
+ * own creation instant.
+ */
+function seriesConditionLinks(
+  entries: readonly RestoredTreatmentSeries[],
+  links: readonly TreatmentSeriesConditionLinkBackupEntry[],
+): TreatmentSeriesConditionLinkBackupEntry[] {
+  const out = [...links];
+  const named = new Set(links.map((l) => `${l.seriesId}:${l.targetId}`));
+  for (const entry of entries) {
+    if (entry.episodeId && !named.has(`${entry.id}:${entry.episodeId}`)) {
+      out.push({
+        seriesId: entry.id,
+        targetId: entry.episodeId,
+        createdAt: entry.createdAt,
+      });
+    }
+  }
+  return out;
+}
+
+/** Write the links whose two ends came back, and name the rest as dropped. */
+async function restoreSeriesConditionLinks(
+  tx: Prisma.TransactionClient,
+  ownerId: string,
+  links: readonly TreatmentSeriesConditionLinkBackupEntry[],
+  restoredSeries: ReadonlySet<string>,
+  restoredEpisodes: ReadonlySet<string>,
+  dropped: string[],
+): Promise<void> {
+  const writable = links.filter((link) => {
+    const ok =
+      restoredSeries.has(link.seriesId) && restoredEpisodes.has(link.targetId);
+    if (!ok) dropped.push(link.targetId);
+    return ok;
+  });
+  if (writable.length === 0) return;
+  await tx.treatmentSeriesConditionLink.createMany({
+    data: writable.map((link) => ({
+      userId: ownerId,
+      seriesId: link.seriesId,
+      episodeId: link.targetId,
+      createdAt: new Date(link.createdAt),
+    })),
+    // A file naming one pair twice is one link.
+    skipDuplicates: true,
+  });
 }

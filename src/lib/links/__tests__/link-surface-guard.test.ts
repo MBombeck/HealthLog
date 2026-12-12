@@ -48,6 +48,8 @@ const LINK_DELEGATES = [
   "encounterVaccinationLink",
   "medicationDocumentLink",
   "medicationConditionLink",
+  // 1.51 — a treatment series' conditions.
+  "treatmentSeriesConditionLink",
 ] as const;
 
 /**
@@ -83,6 +85,8 @@ const RESTORE_EXEMPTIONS = [
   "lib/export/document-filing-backup.ts",
   // The five relation links (v1.43), same standing rule.
   "lib/export/relation-links-backup.ts",
+  // A treatment series' conditions (1.51), same standing rule.
+  "lib/export/treatment-series-backup.ts",
 ].sort();
 
 /** Every non-test, non-generated source file under `src/`, relative to `src/`. */
@@ -149,6 +153,7 @@ describe("link-surface guard — the tables have one gateway", () => {
       [
         "lib/export/document-filing-backup.ts",
         "lib/export/relation-links-backup.ts",
+        "lib/export/treatment-series-backup.ts",
         "lib/export/vaccinations-backup.ts",
         "lib/export/visit-links-restore.ts",
         "lib/export/visits-backup.ts",

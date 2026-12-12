@@ -86,6 +86,7 @@ export const SERVER_FEATURES = [
   "insights.score-activity-parts",
   "insights.readiness-night-parts",
   "dashboard.hero-rings",
+  "care.treatment-series-conditions",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -250,4 +251,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "PUT /api/dashboard/widgets over Bearer keeps the stored state of every ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch sends the header; one that does not know it can write back the rail kinds it knows without switching the offers off.",
   "insights.vital-intraday":
     "GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which), from one source, the one the account's source order ranks first, with type and source named. HRV is the measure with more readings that day, SDNN on a tie. Draw the series as given.",
+  "care.treatment-series-conditions":
+    "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
 };

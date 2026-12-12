@@ -35,7 +35,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import type { ModuleKey } from "@/lib/modules/registry";
 import type { IllnessEpisodeDTO } from "@/lib/illness/dto";
-import type { EncounterLinksDTO } from "@/lib/encounters/dto";
+import type { EncounterLinkDTO, EncounterLinksDTO } from "@/lib/encounters/dto";
 import {
   EntityLinkPicker,
   serverPagingFrom,
@@ -153,13 +153,6 @@ export function EncounterLinkPickers({
     fetchPage: fetchLabPage,
   });
 
-  const episodes = useLinkPickerPages<IllnessEpisodeDTO>({
-    enabled: illnessOn,
-    pivot,
-    queryKey: queryKeys.illnessEpisodesPicker,
-    fetchPage: fetchEpisodePage,
-  });
-
   const known = useMemo(() => {
     const date = (iso: string) => format.date(iso);
     const keep = (
@@ -171,11 +164,6 @@ export function EncounterLinkPickers({
         .filter(keep),
       labResults: (links?.labResults ?? [])
         .map((link) => linkedOption(link, date))
-        .filter(keep),
-      conditions: (links?.conditions ?? [])
-        .map((link) =>
-          linkedOption(link, date, `/illness/${encodeURIComponent(link.id)}`),
-        )
         .filter(keep),
     };
   }, [links, format, calendarDate]);
@@ -197,14 +185,6 @@ export function EncounterLinkPickers({
       },
     };
   });
-
-  // Episodes stay flat, newest onset first.
-  const episodeOptions: EntityLinkOption[] = episodes.items.map((episode) => ({
-    id: episode.id,
-    label: episode.label,
-    dateLabel: episode.onsetAt ? format.date(episode.onsetAt) : null,
-    href: `/illness/${encodeURIComponent(episode.id)}`,
-  }));
 
   return (
     <div className="space-y-4 border-t pt-4" data-slot="encounter-link-pickers">
@@ -258,23 +238,84 @@ export function EncounterLinkPickers({
       ) : null}
 
       {illnessOn ? (
-        <EntityLinkPicker
-          icon={Stethoscope}
-          title={t("encounters.form.linkConditions")}
+        <ConditionLinkPicker
           slot="encounter-link-conditions"
-          pending={episodes.pending}
-          error={episodes.error}
-          errorLabel={t("links.picker.loadError")}
-          onRetry={episodes.retry}
+          anchor={anchor}
+          linked={links?.conditions}
           selected={episodeIds}
           onChange={(ids) => onChange({ episodeIds: ids })}
-          options={episodeOptions}
-          server={serverPagingFrom(episodes)}
-          knownOptions={known.conditions}
-          searchPlaceholder={t("links.picker.searchPlaceholder")}
-          emptyLabel={t("encounters.form.linkNothingToOffer")}
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The conditions picker a visit and a treatment series share: many
+ * conditions, opened on the ones around the record's date. The caller gates
+ * it on the illness module.
+ */
+export function ConditionLinkPicker({
+  slot,
+  anchor,
+  linked,
+  selected,
+  onChange,
+  enabled = true,
+}: {
+  slot: string;
+  /** The record's own date: where the picker opens. */
+  anchor: string | null;
+  /** What the record links already, as its own read names it (an edit). */
+  linked?: readonly EncounterLinkDTO[] | null;
+  selected: string[];
+  onChange: (ids: string[]) => void;
+  /** False while the surrounding sheet is closed, so the picker does not read. */
+  enabled?: boolean;
+}) {
+  const { t } = useTranslations();
+  const format = useFormatters();
+  const episodes = useLinkPickerPages<IllnessEpisodeDTO>({
+    enabled,
+    pivot: pickerPivot(anchor),
+    queryKey: queryKeys.illnessEpisodesPicker,
+    fetchPage: fetchEpisodePage,
+  });
+  const known = useMemo(
+    () =>
+      (linked ?? []).flatMap((link) => {
+        const option = linkedOption(
+          link,
+          (iso) => format.date(iso),
+          `/illness/${encodeURIComponent(link.id)}`,
+        );
+        return option ? [option] : [];
+      }),
+    [linked, format],
+  );
+  // Episodes stay flat, newest onset first.
+  const options: EntityLinkOption[] = episodes.items.map((episode) => ({
+    id: episode.id,
+    label: episode.label,
+    dateLabel: episode.onsetAt ? format.date(episode.onsetAt) : null,
+    href: `/illness/${encodeURIComponent(episode.id)}`,
+  }));
+  return (
+    <EntityLinkPicker
+      icon={Stethoscope}
+      title={t("encounters.form.linkConditions")}
+      slot={slot}
+      pending={episodes.pending}
+      error={episodes.error}
+      errorLabel={t("links.picker.loadError")}
+      onRetry={episodes.retry}
+      selected={selected}
+      onChange={onChange}
+      options={options}
+      server={serverPagingFrom(episodes)}
+      knownOptions={known}
+      searchPlaceholder={t("links.picker.searchPlaceholder")}
+      emptyLabel={t("encounters.form.linkNothingToOffer")}
+    />
   );
 }
