@@ -2569,8 +2569,7 @@
           "range": "{start} tot {end}",
           "autoRecorded": "wordt automatisch vastgelegd",
           "reminderOn": "aan, {minutes, plural, one {# minuut} other {# minuten}}",
-          "addSchedule": "Schema toevoegen",
-          "appleHealthNoSchedule": "Apple Health deelt geen schema's"
+          "addSchedule": "Schema toevoegen"
         }
       }
     },
@@ -11005,8 +11004,7 @@
     "customize": "Labuitslagen aanpassen",
     "localOcr": {
       "heading": "Scans op dit apparaat lezen",
-      "description": "Leest de foto op je apparaat en stuurt alleen de herkende tekst naar je AI-provider, die je dus nog steeds nodig hebt.",
-      "detail": "Alleen nodig als je AI-model geen afbeeldingen kan lezen; een model dat dat wel kan, leest de scan ook zonder. Minder nauwkeurig: controleer elke waarde voordat je opslaat."
+      "description": "Leest de foto op je apparaat en stuurt alleen de tekst naar je AI-provider."
     },
     "sort": {
       "heading": "Sorteervolgorde",
@@ -13351,7 +13349,6 @@
       "moduleOffCta": "Voedingsstoffen aanzetten",
       "emptyTitle": "Geen voedingsgegevens in de afgelopen 30 dagen",
       "emptyDescription": "Gegevens komen binnen via de synchronisatie met de gezondheidsapp op je telefoon, via een voedingsapp met een metingentoken of via handmatig ingevoerd water.",
-      "emptyAndroidHint": "Nieuwe maaltijden en water komen binnen bij de volgende synchronisatie. Koppel voor oudere je telefoon opnieuw in HealthLog Sync.",
       "emptyTokenAction": "Metingtoken aanmaken",
       "loadError": "Je gegevens over voedingsstoffen konden niet worden geladen",
       "lastAttemptTitle": "Er is een synchronisatie binnengekomen, maar er kon niets worden opgeslagen",
@@ -13431,7 +13428,7 @@
       "estimated": "Op {days} van deze dagen is de rustenergie een schatting uit gewicht, lengte, leeftijd en geslacht (Mifflin-St Jeor), omdat er geen meting binnenkwam.",
       "needsProfile": "Je inname is er, maar er kwam geen rustenergie binnen. Vul lengte, geboortedatum en geslacht in je profiel in, met een gewichtsmeting, en de balans wordt geschat.",
       "needsExpenditure": "Je inname is er, maar op dezelfde dagen kwam geen actieve energie binnen, dus er is nog geen balans.",
-      "needsFinishedDay": "Er is tot nu toe alleen inname van vandaag. De dag loopt nog, dus de balans begint zodra hij voorbij is."
+      "needsFinishedDay": "De balans begint zodra vandaag voorbij is."
     },
     "meals": {
       "title": "Maaltijden",

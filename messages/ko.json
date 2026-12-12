@@ -2569,8 +2569,7 @@
           "range": "{start}~{end}",
           "autoRecorded": "자동 기록",
           "reminderOn": "켜짐, {minutes, plural, other {#분}}",
-          "addSchedule": "일정 추가",
-          "appleHealthNoSchedule": "Apple Health는 일정을 공유하지 않습니다"
+          "addSchedule": "일정 추가"
         }
       }
     },
@@ -11005,8 +11004,7 @@
     "customize": "검사 화면 설정",
     "localOcr": {
       "heading": "이 기기에서 스캔 읽기",
-      "description": "사진을 이 기기에서 읽고 추출한 텍스트만 AI 제공자에게 보내므로 AI 제공자는 여전히 필요해요.",
-      "detail": "AI 모델이 이미지를 읽지 못할 때만 필요해요. 이미지를 읽는 모델은 이 설정 없이도 스캔을 읽어요. 정확도가 낮으니 저장 전에 모든 값을 확인하세요."
+      "description": "사진을 이 기기에서 읽고 텍스트만 AI 제공자에게 보내요."
     },
     "sort": {
       "heading": "정렬 순서",
@@ -13351,7 +13349,6 @@
       "moduleOffCta": "영양소 켜기",
       "emptyTitle": "최근 30일 동안 영양소 데이터가 없습니다",
       "emptyDescription": "휴대폰 건강 앱 동기화, 측정값 토큰을 쓰는 식단 기록 앱, 또는 직접 입력한 수분 기록에서 데이터가 들어와요.",
-      "emptyAndroidHint": "새 식사와 수분 기록은 다음 동기화 때 들어옵니다. 이전 기록을 받으려면 HealthLog Sync에서 휴대폰을 다시 연결하세요.",
       "emptyTokenAction": "측정 토큰 만들기",
       "loadError": "영양소 데이터를 불러오지 못했어요",
       "lastAttemptTitle": "동기화는 도착했지만 아무것도 저장하지 못했어요",
@@ -13431,7 +13428,7 @@
       "estimated": "이 중 {days}일은 측정값이 없어 휴식 에너지를 체중, 키, 나이, 성별로 추정했습니다(Mifflin-St Jeor).",
       "needsProfile": "섭취량은 있지만 휴식 에너지가 들어오지 않았습니다. 프로필에 키, 생년월일, 성별을 추가하고 체중을 기록하면 균형이 추정됩니다.",
       "needsExpenditure": "섭취량은 있지만 같은 날 활동 에너지가 들어오지 않아 아직 보여 줄 균형이 없습니다.",
-      "needsFinishedDay": "지금까지는 오늘 섭취량만 있습니다. 오늘은 아직 진행 중이므로 하루가 끝나면 균형이 표시됩니다."
+      "needsFinishedDay": "균형은 오늘이 끝나면 표시됩니다."
     },
     "meals": {
       "title": "식사",
