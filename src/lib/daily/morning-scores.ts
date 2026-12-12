@@ -257,7 +257,9 @@ export function withHeroRings(
   scores: DailyMorning["scores"],
 ): Pick<DailyMorning, "scores" | "heroRings"> {
   const tile: Record<HeroRingId, unknown> = {
-    HEALTH_SCORE: input.healthScored || null,
+    // The Health score is the digest's: the row always carries the ring and
+    // the client draws it only with the digest's value (`scoresWithValue`).
+    HEALTH_SCORE: true,
     SLEEP_SCORE: scores.sleep,
     READINESS: scores.readiness,
     RECOVERY_SCORE: scores.recovery,

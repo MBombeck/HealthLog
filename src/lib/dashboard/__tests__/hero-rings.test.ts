@@ -99,7 +99,6 @@ describe("the row draws what the server resolved", () => {
     medications: tile(67, "2/3"),
   };
   const input = {
-    healthScored: true,
     heroRingsStored: ["MED_COMPLIANCE", "READINESS", "HEALTH_SCORE"],
   } as unknown as MorningInput;
 

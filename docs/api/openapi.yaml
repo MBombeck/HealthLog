@@ -54666,7 +54666,8 @@ components:
             default HEALTH_SCORE, SLEEP_SCORE, READINESS). GET /api/daily/morning heroRings carries chosen, shown (the
             chosen rings with a value today, in order) and choices (the rings a picker offers: those with a value and
             the chosen ones); scores adds recovery (the device's own score of today) and medications (today's doses,
-            line is the tally). Draw shown and offer choices as given."
+            line is the tally). HEALTH_SCORE is always in choices and in shown when chosen; draw it only when
+            DailyDigest.score has a value. Draw shown and offer choices as given."
       required:
         - version
         - buildSha
@@ -110531,8 +110532,9 @@ components:
             (`DashboardLayout.heroRings`, default HEALTH_SCORE, SLEEP_SCORE, READINESS). `shown` is what the row draws:
             the chosen rings with a value today, in the chosen order; a ring without a value has no place. `choices` is
             what a ring picker offers: every ring with a value today and the chosen ones. Draw and offer these as given;
-            never work them out on the client. HEALTH_SCORE reads `DailyDigest.score`, the rest the tile of the same
-            name in `scores`. Feature key `dashboard.hero-rings`."
+            never work them out on the client. HEALTH_SCORE is always listed when chosen and reads `DailyDigest.score`,
+            drawn only when that has a value; the rest read the tile of the same name in `scores`. Feature key
+            `dashboard.hero-rings`."
           type: object
           properties:
             chosen:
