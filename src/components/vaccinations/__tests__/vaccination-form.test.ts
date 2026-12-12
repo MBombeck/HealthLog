@@ -26,6 +26,7 @@ describe("vaccination form draft", () => {
     expect(body!.vaccineName).toBeNull();
     expect(body!.doseNumber).toBeNull();
     expect(body!.lotNumber).toBeNull();
+    expect(body!.lotExpiresOn).toBeNull();
     expect(body!.site).toBeNull();
     expect(body!.practitionerId).toBeNull();
   });
@@ -61,6 +62,7 @@ describe("vaccination form draft", () => {
         doseNumber: "3",
         seriesDoses: "3",
         lotNumber: "AB123",
+        lotExpiresOn: "2022-03-31",
         site: "LEFT_ARM",
         note: "sore arm",
       }),
@@ -69,6 +71,7 @@ describe("vaccination form draft", () => {
       doseNumber: 3,
       seriesDoses: 3,
       lotNumber: "AB123",
+      lotExpiresOn: "2022-03-31",
       site: "LEFT_ARM",
       note: "sore arm",
     });
@@ -91,6 +94,7 @@ describe("vaccination form document links", () => {
     doseNumber: null,
     seriesDoses: null,
     lotNumber: null,
+    lotExpiresOn: null,
     site: null,
     catalogEntry: null,
     customVaccineId: null,

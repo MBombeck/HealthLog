@@ -34,7 +34,7 @@ import {
   weightTrendReferenceKg,
 } from "@/lib/targets/weight-trend";
 
-import { resolveDataFloors } from "./data-floors";
+import { canReadPresence, resolveDataFloors } from "./data-floors";
 import type { DashboardData } from "./use-dashboard-data";
 import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
 
@@ -247,13 +247,21 @@ export function useDashboardTileContext({
   // cards): the server's presence answer and the achievements cell the
   // shell's unlock notifier already keeps warm. No card reads a query of its
   // own to decide whether it exists.
-  const presenceQuery = useInsightsPresence(Boolean(user));
+  // Asked only where the record on screen may answer: below MANAGE the
+  // refusal would read as a lost grant and evict the visitor.
+  const presenceReadable = canReadPresence(user?.accountAccess?.active);
+  const presenceQuery = useInsightsPresence(Boolean(user) && presenceReadable);
   const achievementsQuery = useAchievementsQuery({
     enabled: Boolean(user) && user?.modules?.achievements !== false,
   });
   const { dataFloors, floorsPending } = resolveDataFloors({
     user: Boolean(user),
-    presence: presenceQuery,
+    presence: {
+      readable: presenceReadable,
+      isLoading: presenceQuery.isLoading,
+      isError: presenceQuery.isError,
+      data: presenceQuery.data,
+    },
     achievements: {
       isLoading: achievementsQuery.isLoading,
       isError: achievementsQuery.isError,

@@ -97,6 +97,8 @@ export const encounterKeys = {
   practitionerList: (q?: string) =>
     ["practitioners", "list", q ?? null] as const,
   practitioner: (id: string) => ["practitioners", "detail", id] as const,
+  /** What the add-doctor form offers back; evicted with every address-book write. */
+  practitionerSuggestions: () => ["practitioners", "suggestions"] as const,
 
   /* ── mutation keys ──────────────────────────────────────────────── */
 

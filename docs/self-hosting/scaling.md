@@ -314,7 +314,10 @@ turns the limit off).
   the raw readings while that tier is incomplete are fast again once it has
   finished.
 - Heart rate older than 90 days is folded into one mean per hour, for Apple
-  Health, Health Connect, Google Health and Oura alike. The DAY summaries keep
+  Health, Health Connect, Google Health, Oura and Garmin alike (Garmin's SpO2
+  and overnight HRV readings too). Admin, System status sets how long raw
+  samples stay (90, 180 or 365 days) or switches the fold off; a new install
+  asks once during the server setup. The DAY summaries keep
   the figures taken from the raw samples, and a later backfill or full sync
   does not write the folded samples back. On an account with a dense history
   the first fold works through the backlog over a few nights, one day per
@@ -324,8 +327,12 @@ turns the limit off).
   maintenance job from Admin, System status, once the backlog is through
   (`docs/ops/measurement-maintenance.md`).
   The fold deletes the raw samples; the DAY summaries keep their figures and
-  the last 90 days keep every sample. `DENSE_INTRADAY_RETENTION_ENABLED=false`
-  stops future folds, but it does not restore hours that are already folded.
+  the chosen window keeps every sample. The same card counts the heart-rate,
+  SpO2 and HRV rows per year with an estimate of their size on disk.
+  Switching the fold off or choosing a longer window stops further folds, but
+  it does not restore hours that are already folded.
+  `DENSE_INTRADAY_RETENTION_ENABLED=false` keeps the fold off whatever the
+  setting says; the card then shows the switch locked.
 
 ### When to raise the limit
 

@@ -22,10 +22,12 @@
  * readings must not paint a two-point "curve".
  */
 import { readElapsedBuckets } from "@/lib/measurements/dense-bucket-read";
+import {
+  loadDenseIntradayFold,
+  rawSampleWindowDays,
+} from "@/lib/measurements/dense-intraday-fold-setting";
 import { median } from "@/lib/stats/central";
 
-/** Dense raw-PULSE retention. Older days keep only hourly folds. */
-const DENSE_INTRADAY_RETENTION_DAYS = 90;
 /** ± padding around the session for the fallback window. */
 const WINDOW_PAD_MS = 5 * 60 * 1000;
 /** Fallback gate: raw samples required in the padded window. */
@@ -216,9 +218,10 @@ export async function buildWorkoutHrSeries(
     }
   }
 
-  // 2. Pulse-window fallback — only within the dense-retention horizon.
+  // 2. Pulse-window fallback — only within the operator's raw window
+  // (`loadDenseIntradayFold`); older days keep only hourly folds.
   const ageDays = (now.getTime() - startMs) / (24 * 60 * 60 * 1000);
-  if (ageDays > DENSE_INTRADAY_RETENTION_DAYS) return null;
+  if (ageDays > rawSampleWindowDays(await loadDenseIntradayFold())) return null;
 
   const windowStart = new Date(startMs - WINDOW_PAD_MS);
   const windowEnd = new Date(endedAt.getTime() + WINDOW_PAD_MS);

@@ -19,7 +19,6 @@ import {
 import { runDenseIntradayHourlyRebuildForUser } from "@/lib/jobs/dense-intraday-hourly-rebuild";
 import type { DenseIntradayHourlyRebuildPayload } from "@/lib/jobs/dense-intraday-hourly-rebuild";
 import {
-  DENSE_INTRADAY_RETENTION_ENABLED,
   runDenseIntradayRetentionForUser,
   type DenseIntradayRetentionPayload,
 } from "@/lib/jobs/dense-intraday-retention";
@@ -44,6 +43,7 @@ import {
   MEAN_CONSOLIDATION_CUTOFF_HOURS,
 } from "@/lib/measurements/consolidate-daily-mean";
 import { runDenseIntradayRetention } from "@/lib/measurements/dense-intraday-retention";
+import { loadDenseIntradayFold } from "@/lib/measurements/dense-intraday-fold-setting";
 import {
   drainPerSampleCumulative,
   DRAIN_CUMULATIVE_CUTOFF_HOURS,
@@ -545,20 +545,22 @@ export function drainCumulativeHandler(
       }
 
       // The dense intra-day retention drain: HRV and pulse only, keeping the
-      // last DENSE_INTRADAY_RETENTION_DAYS raw for the Stress engine. These
-      // types are never in the destructive daily-mean allowlist.
+      // operator's window raw (`loadDenseIntradayFold`). These types are
+      // never in the destructive daily-mean allowlist.
       try {
-        if (!DENSE_INTRADAY_RETENTION_ENABLED) {
+        const fold = await loadDenseIntradayFold();
+        if (!fold.active) {
           denseSkipped = true;
           workerLog(
             "info",
-            "[dense-intraday-retention] disabled via DENSE_INTRADAY_RETENTION_ENABLED — skipping the nightly walk (operator kill-switch)",
+            `[dense-intraday-retention] switched off (${fold.lockedByEnv ? "DENSE_INTRADAY_RETENTION_ENABLED" : "admin setting"}), skipping the nightly walk`,
           );
         } else {
           const denseSummary = await runDenseIntradayRetention(
             getWorkerPrisma(),
             {
               dryRun: false,
+              retentionDays: fold.days,
               shouldStop,
               deferUser: isRollupFullBackfillPending,
               log: (line) => workerLog("info", line),

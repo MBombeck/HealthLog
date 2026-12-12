@@ -59,6 +59,8 @@ export const adminKeys = {
   adminEncryptionStatus: () => ["admin", "encryption", "status"] as const,
   adminMeasurementMaintenance: () =>
     ["admin", "maintenance", "measurements"] as const,
+  /** 1.51 — the dense intraday fold setting and its per-year estimate. */
+  adminDenseIntradayFold: () => ["admin", "dense-intraday-fold"] as const,
   /** v1.43 — the pulse day-mean method, its dry run and apply step. */
   adminPulseDayMean: () => ["admin", "maintenance", "pulse-day-mean"] as const,
   /** The recovery kit (admin Encryption section + dashboard banner). */
