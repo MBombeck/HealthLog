@@ -1158,7 +1158,7 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
   },
   "app/api/practitioners/suggestions/route.ts": {
     domain: "profile",
-    why: "The practices and specialties the record's own address book holds, offered back by the add-doctor form. A read over the resolved user's rows only.",
+    why: "The practices and specialties the record's own address book holds, offered back by the add-doctor form. A read over the resolved user's rows; on the caller's own record also over the address books shared with them for reading, frozen by `session-surface-guard.test.ts` (S7).",
   },
   "app/api/illness/episodes/route.ts": {
     domain: "illness",

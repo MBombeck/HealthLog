@@ -4,20 +4,35 @@
  * add-doctor form to offer back.
  *
  * Same section and level as the address book itself (`("read", "profile")`).
- * `userId` is narrowed from auth and fed to the Prisma `where`, so the lists
- * come from the record's own rows and never from another account's. The fold
- * is in `src/lib/practitioners/suggestions.ts`.
+ * `userId` is narrowed from auth and fed to the Prisma `where`. On their own
+ * record the caller is also offered the address books they may read through a
+ * share (`readableGrantorIds`: live, at least READ, covering `profile`); a
+ * delegate inside another record sees that record's list alone. Nothing is
+ * copied until the form saves the pick. The fold is in
+ * `src/lib/practitioners/suggestions.ts`.
  */
 import { prisma } from "@/lib/db";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess } from "@/lib/api-response";
 import { loadPractitionerSuggestions } from "@/lib/practitioners/suggestions";
+import { readableGrantorIds } from "@/lib/sharing/grant-access";
+import { recordDelegatedAccess } from "@/lib/auth/audit";
+import { runDetached } from "@/lib/logging/detached";
+import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 
 export const GET = apiHandler(async () => {
-  const { user } = await requireRecordAuth("read", "profile");
+  const { user, grantId } = await requireRecordAuth("read", "profile");
 
-  const body = await loadPractitionerSuggestions(prisma, user.id);
+  const shared =
+    grantId === null ? await readableGrantorIds(user.id, "profile") : [];
+  const body = await loadPractitionerSuggestions(prisma, user.id, shared);
+  // The owner's trail says who read their record, as for a switched read.
+  for (const ownerId of shared) {
+    trackBackgroundTask(
+      runDetached(() => recordDelegatedAccess(ownerId, user.id)),
+    );
+  }
 
   annotate({
     action: {
@@ -27,6 +42,7 @@ export const GET = apiHandler(async () => {
     meta: {
       practices: body.practices.length,
       specialties: body.specialties.length,
+      shared_records: shared.length,
     },
   });
 
