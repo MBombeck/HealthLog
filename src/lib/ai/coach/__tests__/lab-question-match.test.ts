@@ -62,14 +62,95 @@ describe("labMarkersNamedIn", () => {
     expect(named("Is salt bad for my blood pressure?")).toEqual([]);
   });
 
-  it("matches an alias of the account, case and folding aside", () => {
+  it("matches an alias of the account as written, folding aside", () => {
     expect(named("Mein Na war zuletzt?")).toEqual(["na"]);
+    expect(named("Mein NA war zuletzt?")).toEqual(["na"]);
     expect(named("natrium bitte")).toEqual(["na"]);
+  });
+
+  it("reads a short catalog name only in capitals", () => {
+    expect(named("Alt werden ist nicht leicht")).toEqual([]);
+    expect(named("Gpt trend please")).toEqual([]);
   });
 
   it("keeps the order the question names them in, at most three, hidden left out", () => {
     expect(
       named("Compare vitamin d, AST, ALT and vitamin B12 and my ferritin"),
     ).toEqual(["d", "ast", "alt"]);
+  });
+
+  it("does not read a neutral qualifier in parentheses as a name of its own", () => {
+    const glossed: MarkerIndex = {
+      markers: [
+        marker("bili", "Bilirubin (Total)"),
+        marker("prot", "Protein (gesamt)"),
+        marker("ca", "Calcium (Serum)"),
+        marker("chol", "Cholesterol (Total)"),
+      ],
+      aliases: [],
+    };
+    const ids = (message: string) =>
+      labMarkersNamedIn(glossed, message).map((m) => m.id);
+    expect(ids("What is my total cholesterol?")).toEqual(["chol"]);
+    expect(ids("Wie ist mein Gesamtwert im Serum?")).toEqual([]);
+    expect(ids("Show my bilirubin")).toEqual(["bili"]);
+    expect(ids("Calcium over the years")).toEqual(["ca"]);
+  });
+
+  it("does not read a qualifier that names something else as the marker", () => {
+    const ionised: MarkerIndex = {
+      markers: [marker("ica", "Calcium (ionisiert)")],
+      aliases: [],
+    };
+    expect(
+      labMarkersNamedIn(ionised, "my calcium please").map((m) => m.id),
+    ).toEqual([]);
+    expect(
+      labMarkersNamedIn(ionised, "my calcium ionisiert please").map(
+        (m) => m.id,
+      ),
+    ).toEqual(["ica"]);
+  });
+
+  it("keeps ALT and ALP apart", () => {
+    const liver: MarkerIndex = {
+      markers: [marker("alt", "ALT (GPT)"), marker("alp", "ALP")],
+      aliases: [],
+    };
+    const ids = (message: string) =>
+      labMarkersNamedIn(liver, message).map((m) => m.id);
+    expect(ids("What is my ALT?")).toEqual(["alt"]);
+    expect(ids("What is my ALP?")).toEqual(["alp"]);
+    expect(ids("How is my alkaline phosphatase?")).toEqual(["alp"]);
+    expect(ids("Wie ist meine AP?")).toEqual(["alp"]);
+  });
+
+  it("does not read 'cholesterol' inside 'HDL cholesterol' as total cholesterol", () => {
+    const lipids: MarkerIndex = {
+      markers: [
+        marker("chol", "Cholesterol (Total)"),
+        marker("hdl", "HDL"),
+        marker("ldl", "LDL-C"),
+      ],
+      aliases: [],
+    };
+    const ids = (message: string) =>
+      labMarkersNamedIn(lipids, message).map((m) => m.id);
+    expect(ids("What is my HDL cholesterol?")).toEqual(["hdl"]);
+    expect(ids("Compare my LDL cholesterol and HDL")).toEqual(["ldl", "hdl"]);
+    expect(ids("And my cholesterol?")).toEqual(["chol"]);
+  });
+
+  it("refuses a name two markers answer to alike instead of guessing", () => {
+    const twice: MarkerIndex = {
+      markers: [marker("a", "Ferritin"), marker("b", "Ferritin (Serum)")],
+      aliases: [],
+    };
+    expect(
+      labMarkersNamedIn(twice, "my ferritin please").map((m) => m.id),
+    ).toEqual([]);
+    expect(
+      labMarkersNamedIn(twice, "my ferritin serum please").map((m) => m.id),
+    ).toEqual(["b"]);
   });
 });

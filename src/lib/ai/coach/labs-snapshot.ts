@@ -192,6 +192,33 @@ export interface CoachLabsBlock {
   omitted?: number;
 }
 
+/**
+ * The last lever of the snapshot budget: when the snapshot is still over
+ * `maxChars` after every degradable block has been shed, the labs block
+ * (never shed whole) keeps fewer markers. They go from the end of the ranked
+ * list, so the newest panel's out-of-range markers stay longest, and each one
+ * cut is counted in `omitted`. Returns how many it cut.
+ */
+export function condenseLabsToBudget(
+  snapshot: Record<string, unknown>,
+  maxChars: number,
+): number {
+  const read = snapshot.labs as CoachLabsBlock | undefined;
+  if (!read || !Array.isArray(read.recent)) return 0;
+  if (JSON.stringify(snapshot).length <= maxChars) return 0;
+  // A copy: the block read may be shared with another snapshot build.
+  const labs: CoachLabsBlock = { ...read, recent: [...read.recent] };
+  snapshot.labs = labs;
+  const left = labs.omitted ?? 0;
+  let cut = 0;
+  while (labs.recent.length > 0 && JSON.stringify(snapshot).length > maxChars) {
+    labs.recent.pop();
+    cut += 1;
+    labs.omitted = left + cut;
+  }
+  return cut;
+}
+
 const OUT_OF_RANGE: ReadonlySet<CoachLabReading["rangeStatus"]> = new Set([
   "above",
   "below",

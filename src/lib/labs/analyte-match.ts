@@ -166,6 +166,11 @@ const NEUTRAL_GLOSSES = new Set([
   "krew",
 ]);
 
+/** Whether a parenthetical qualifier leaves the measurement as it is. */
+export function isNeutralGloss(gloss: string): boolean {
+  return NEUTRAL_GLOSSES.has(foldWithoutDots(gloss));
+}
+
 function lookupWhole(name: string): string | null {
   catalogCache ??= catalogNameIndex().index;
   return (
@@ -189,7 +194,7 @@ export function catalogKeyForName(name: string): string | null {
   const outer = lookupWhole(glossed[1]);
   if (!outer) return null;
   const gloss = glossed[2];
-  if (NEUTRAL_GLOSSES.has(foldWithoutDots(gloss))) return outer;
+  if (isNeutralGloss(gloss)) return outer;
   return lookupWhole(gloss) === outer ? outer : null;
 }
 
