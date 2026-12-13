@@ -22,9 +22,10 @@
  * run of nap-only days since is stepped over (each stays reachable by its
  * `date`). An account that has only ever napped gets its latest nap day.
  *
- * Only the stage rows within a day and a half of the night are read, as the
- * list's drill-down reads them (`readNightSessions`), so any past night is
- * answered and a long history never reaches the heap.
+ * Only the stage rows within a day and a half of the night are read, the
+ * reach the list's drill-down reads (`readNightSessions`), together with the
+ * night's rating in the same statement (`readNightAndRating`), so any past
+ * night is answered and a long history never reaches the heap.
  *
  * `overlays` (#1419) carries the night metrics the timeline can draw as lines
  * over the stages: pulse, HRV, breathing rate, SpO2, skin and room
@@ -39,6 +40,10 @@
  * totals, while the WHOOP app writes the night's asleep and awake times to
  * Apple Health, so such a night is drawn from those, labelled as theirs, and
  * its totals stay WHOOP's.
+ *
+ * `rating` is the person's own rating of the night, 1 (very poor) to 5 (very
+ * good), set through `PUT /api/sleep/rating` for the same wake day; null when
+ * the night is not rated (`src/lib/sleep/rating.ts`).
  *
  * Auth: cookie session OR Bearer token (`requireAuth`). Soft-delete-filtered.
  */
@@ -56,14 +61,12 @@ import {
   type SleepSegment,
   type SleepSession,
 } from "@/lib/analytics/sleep-night";
-import {
-  latestMainSleepNight,
-  readNightSessions,
-} from "@/lib/measurements/list/sleep-nights";
+import { latestMainSleepNight } from "@/lib/measurements/list/sleep-nights";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { isCalendarDateKey } from "@/lib/tz/date-only";
+import { readNightAndRating } from "@/lib/sleep/rating";
 import {
   readNightOverlays,
   visibleOverlayTypes,
@@ -176,12 +179,13 @@ export const GET = apiHandler(async (request: NextRequest) => {
     date ??
     (await latestMainSleepNight(user.id, tz, priorityJson)) ??
     undefined;
-  const { main, naps } = targetDay
-    ? pickMainNightAndNaps(
-        (await readNightSessions(user.id, targetDay, tz, priorityJson))
-          .sessions,
-      )
+  const night = targetDay
+    ? await readNightAndRating(user.id, targetDay, tz, priorityJson)
+    : null;
+  const { main, naps } = night
+    ? pickMainNightAndNaps(night.sessions)
     : { main: null, naps: [] };
+  const rating = night?.rating ?? null;
 
   // The lines lie over whichever timeline is drawn: the night's own, or the
   // order another writer recorded for a night of stage totals.
@@ -213,6 +217,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
       night: targetDay ?? null,
       has_main: main != null,
       nap_count: naps.length,
+      rated: rating !== null,
       overlay_kinds: overlays?.metrics.map((m) => m.kind).join(",") ?? null,
     },
   });
@@ -223,5 +228,6 @@ export const GET = apiHandler(async (request: NextRequest) => {
     main: main ? serializeSession(main) : null,
     naps: naps.map(serializeSession),
     overlays,
+    rating,
   });
 });

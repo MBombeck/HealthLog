@@ -211,6 +211,7 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   SLEEP_CONSISTENCY: { min: 0, max: 100 },
   // Recommended sleep duration in minutes — 0..1440 covers the 24-hour day.
   SLEEP_NEED: { min: 0, max: 1440 },
+  SLEEP_QUALITY_SELF: { min: 1, max: 5 },
   // Sleep debt in minutes: 0 is a settled balance, a day is the ceiling.
   SLEEP_DEBT: { min: 0, max: 1440 },
   SCREEN_TIME: { min: 0, max: 1440 },

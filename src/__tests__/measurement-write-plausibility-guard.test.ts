@@ -90,6 +90,7 @@ const WRITERS: Record<string, Disposition> = {
     validatedIn: "lib/measurements/batch-ingest/prepare.ts",
   },
   "lib/mcp/writes.ts": { kind: "validator" },
+  "lib/sleep/rating.ts": { kind: "validator" },
   "lib/measurements/create-from-telegram.ts": { kind: "validator" },
   "lib/measurements/import-apple-health-export-writer.ts": {
     kind: "validator",

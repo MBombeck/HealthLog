@@ -35,6 +35,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
   "src/lib/mental-health/score-projection.ts":
     "the server's projection of a questionnaire score",
   "src/lib/mcp/writes.ts": "the person's own entry through the assistant",
+  "src/lib/sleep/rating.ts":
+    "the person's own rating of a night, never an integration's reading",
   "src/lib/measurements/create-from-telegram.ts":
     "the person's own reply to a reminder",
   "src/lib/import/csv-write.ts":

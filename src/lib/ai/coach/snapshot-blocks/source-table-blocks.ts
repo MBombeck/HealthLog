@@ -13,7 +13,11 @@ import type { RegisterBlock } from "../series-condense";
 import type { CoachProvenance, CoachScopeSource } from "../types";
 import type { CoachProvenanceMetric } from "../provenance-metric";
 import { buildGlucoseBlock } from "./glucose-block";
-import { buildSleepRhythmBlock, buildSleepTimelineBlock } from "./sleep-block";
+import {
+  buildSleepRhythmBlock,
+  buildSleepTimelineBlock,
+  type SleepRatingRow,
+} from "./sleep-block";
 import { buildWorkoutsBlock } from "./workouts-block";
 
 type GlucoseInputs = Parameters<typeof buildGlucoseBlock>[0];
@@ -23,6 +27,8 @@ interface SourceTableBlocksContext {
   userId: string;
   sources: ReadonlySet<CoachScopeSource>;
   sleepRows: SleepStageRow[] | null;
+  /** The person's own night ratings over the same window, or null. */
+  sleepRatingRows?: SleepRatingRow[] | null;
   sleepRhythmRows: SleepStageRow[] | null;
   workoutRows: WorkoutInputs["workoutRows"] | null;
   measurementRows: GlucoseInputs["measurementRows"];
@@ -63,6 +69,8 @@ export async function buildSourceTableBlocks(
   if (sources.has("sleep") && sleepRows) {
     buildSleepTimelineBlock({
       sleepRows: sleepRows,
+      ratingRows: ctx.sleepRatingRows ?? [],
+      now: ctx.now,
       sourcePriorityJson: ctx.sourcePriorityJson,
       userTz,
       weekStart,

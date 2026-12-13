@@ -28,10 +28,11 @@
  * medication) and "Later" snoozes it the way the medication card does; a
  * coach check-in is answered in the Coach; a check-up, a visit and a broken
  * connection open where they live; an admin answers the relay question (No,
- * Yes); any other "Later", the server setup's included, sets the ask aside
- * until tomorrow.
+ * Yes); last night's rating opens the five faces in a sheet, where one tap
+ * saves and closes; any other "Later", the server setup's included, sets the
+ * ask aside until tomorrow.
  */
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarCheck,
@@ -39,6 +40,7 @@ import {
   CloudOff,
   Compass,
   MessageCircle,
+  Moon,
   Pill,
   RefreshCw,
   Send,
@@ -50,6 +52,11 @@ import { usePushRelayAnswer } from "@/components/admin/push-relay-question";
 import { useDoseSnooze } from "@/components/medications/card-parts/use-dose-snooze";
 import { AskActions, type AskAction } from "@/components/dashboard/ask-actions";
 import { Card } from "@/components/ui/card";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import {
+  SleepRatingFaces,
+  useSaveSleepRating,
+} from "@/components/insights/sleep/sleep-rating";
 import { InlineAction } from "@/components/ui/inline-action";
 import {
   useRecordCapabilities,
@@ -72,6 +79,7 @@ const KIND_ICON: Record<DailyAskKind, LucideIcon> = {
   push_relay: Send,
   server_setup: Compass,
   emergency_wallet: Wallet,
+  sleep_rating: Moon,
 };
 
 /** The dose action's intent; on the web it opens the intake sheet. */
@@ -128,6 +136,7 @@ function AskRow({ ask, onLogDose }: { ask: DailyAsk; onLogDose?: () => void }) {
     onSuccess: refreshAsks,
   });
   const relay = usePushRelayAnswer(refreshAsks);
+  const [rating, setRating] = useState(false);
 
   // The dose's own snooze, as the medication card offers it: only while a
   // dose of it is open, in the person's own record.
@@ -173,6 +182,9 @@ function AskRow({ ask, onLogDose }: { ask: DailyAsk; onLogDose?: () => void }) {
     }
     if (action.intent === ASK_INTENT.relayNo) {
       return { key, label, onClick: relay.no };
+    }
+    if (action.intent === ASK_INTENT.sleepRate) {
+      return { key, label, onClick: () => setRating(true) };
     }
     return null;
   };
@@ -236,6 +248,48 @@ function AskRow({ ask, onLogDose }: { ask: DailyAsk; onLogDose?: () => void }) {
       </div>
       <AskActions actions={actions} pending={pending} describedBy={titleId} />
       {ask.kind === "push_relay" ? relay.dialog : null}
+      {ask.kind === "sleep_rating" ? (
+        <SleepRatingSheet
+          open={rating}
+          onOpenChange={setRating}
+          title={ask.title}
+          night={ask.itemKey.slice(ask.itemKey.indexOf(":") + 1)}
+        />
+      ) : null}
     </li>
+  );
+}
+
+/**
+ * Last night's five faces, behind the ask's Rate: one tap saves the rating
+ * and closes the sheet, and the ask goes with the next digest read.
+ */
+function SleepRatingSheet({
+  open,
+  onOpenChange,
+  title,
+  night,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  night: string;
+}) {
+  const save = useSaveSleepRating(() => onOpenChange(false));
+  const titleId = useId();
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<span id={titleId}>{title}</span>}
+      contentWidth="md"
+    >
+      <SleepRatingFaces
+        value={save.isPending ? (save.variables?.rating ?? null) : null}
+        labelledBy={titleId}
+        disabled={save.isPending}
+        onSelect={(value) => save.mutate({ date: night, rating: value })}
+      />
+    </ResponsiveSheet>
   );
 }

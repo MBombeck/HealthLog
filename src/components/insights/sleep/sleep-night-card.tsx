@@ -16,6 +16,7 @@ import {
   sourceDisplayName,
 } from "@/components/insights/sleep-source-discrepancy-marker";
 import { useSleepNight } from "@/hooks/use-sleep-night";
+import { SleepNightRating } from "@/components/insights/sleep/sleep-rating";
 import {
   SleepNightOverlayChips,
   SleepNightOverlayFacts,
@@ -270,6 +271,9 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
             <SleepNightOverlayChips state={overlayState} />
             <SleepNightOverlayFacts state={overlayState} />
           </div>
+        ) : null}
+        {session && shownNight && !query.isError ? (
+          <SleepNightRating night={shownNight} rating={data?.rating ?? null} />
         ) : null}
       </CardContent>
     </Card>

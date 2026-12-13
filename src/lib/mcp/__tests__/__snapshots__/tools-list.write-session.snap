@@ -1515,7 +1515,7 @@
   {
     "name": "get_sleep",
     "title": "Get sleep",
-    "description": "Fetch the user's sleep: per-night asleep + stage minutes plus the sleep-rhythm summary (sleep debt + chronotype). Returns { present: false } when no sleep is tracked.",
+    "description": "Fetch the user's sleep: per-night asleep + stage minutes, the user's own rating of each night (ownRating, 1 very poor to 5 very good, felt not measured) with its summary, plus the sleep-rhythm summary (sleep debt + chronotype). Returns { present: false } when no sleep is tracked.",
     "inputSchema": {
       "type": "object",
       "properties": {

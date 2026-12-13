@@ -39,6 +39,7 @@
  */
 import {
   measurementTypeEnum,
+  ROUTE_OWNED_MEASUREMENT_TYPES,
   glucoseContextEnum,
   validateMeasurementRange,
 } from "@/lib/validations/measurement";
@@ -250,7 +251,12 @@ function parseMeasuredAt(raw: string): ParsedInstant {
   };
 }
 
-const KNOWN_TYPES = new Set(measurementTypeEnum.options as readonly string[]);
+// A route-owned type (the night rating) is no type a file may bring.
+const KNOWN_TYPES = new Set(
+  (measurementTypeEnum.options as readonly string[]).filter(
+    (type) => !ROUTE_OWNED_MEASUREMENT_TYPES.has(type),
+  ),
+);
 const KNOWN_GLUCOSE_CONTEXTS = new Set(
   glucoseContextEnum.options as readonly string[],
 );

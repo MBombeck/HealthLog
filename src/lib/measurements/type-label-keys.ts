@@ -60,6 +60,7 @@ export const MEASUREMENT_TYPE_SHORT_LABEL_KEYS: Partial<
   BREATHING_DISTURBANCE_EVENT:
     "measurements.shortTypeBreathingDisturbanceEvent",
   SLEEP_NEED: "measurements.shortTypeSleepNeed",
+  SLEEP_QUALITY_SELF: "measurements.shortTypeSleepQualitySelf",
   AVERAGE_HEART_RATE: "measurements.shortTypeAverageHeartRate",
   MAX_HEART_RATE: "measurements.shortTypeMaxHeartRate",
   BODY_TEMPERATURE_DEVIATION: "measurements.shortTypeBodyTemperatureDeviation",
