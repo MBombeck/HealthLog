@@ -597,6 +597,8 @@ function seizureVerb(
   const line = (key: string) =>
     t(`recordSharing.activityVerb.${key}`, { name });
   switch (action) {
+    case "sleep.rating.save":
+      return line("sleepRatingSave");
     case "seizures.event.create":
       return line("seizureEventCreate");
     case "seizures.rescue.create":

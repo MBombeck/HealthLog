@@ -48,6 +48,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "the person's own re-import of an export brings its rows back by design",
   "src/lib/measurements/create/create-readings.ts":
     "the person entering the reading again by hand",
+  "src/lib/sleep/rating.ts":
+    "the person rating the night again by hand; no sync writes this row",
   "src/lib/measurements/consolidate-daily-mean.ts":
     "folds live samples into the server's own day mean; a day the person deleted has no live samples left to fold",
   "src/lib/measurements/consolidate-legacy-steps.ts":

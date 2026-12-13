@@ -117,6 +117,10 @@ const MEASUREMENT_TYPES_WITHOUT_HK_COUNTERPART = new Set<MeasurementType>([
   "SCREEN_TIME",
   "SCREEN_TIME_EVENING",
   "PHONE_UNLOCKS",
+  // The person's own rating of a night: HealthKit has no type for it (sleep
+  // analysis carries stages only, State of Mind is emotional valence). No HK
+  // mapping by design.
+  "SLEEP_QUALITY_SELF",
   // Garmin and Withings: the Body Scan's body-water split and its Nerve
   // Response Score, and the day's moderate and vigorous minutes. They ingest
   // server-side; HealthKit has no identifier for any of them (its exercise

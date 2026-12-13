@@ -334,6 +334,7 @@
         "SLEEP_EFFICIENCY": null,
         "SLEEP_CONSISTENCY": null,
         "SLEEP_NEED": null,
+        "SLEEP_QUALITY_SELF": null,
         "ENERGY_EXPENDITURE_KJ": null,
         "AVERAGE_HEART_RATE": null,
         "MAX_HEART_RATE": null,

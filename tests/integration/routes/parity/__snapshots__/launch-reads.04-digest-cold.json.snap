@@ -68,7 +68,27 @@
       },
       "line": "Your health score for today is ready.",
       "worthALook": [],
-      "asks": [],
+      "asks": [
+        {
+          "kind": "sleep_rating",
+          "tier": "due",
+          "itemKey": "sleep_rating:day+0",
+          "title": "Last night",
+          "body": "5h 55m",
+          "subject": null,
+          "actions": [
+            {
+              "labelKey": "daily.action.rate",
+              "intent": "sleep.rate"
+            },
+            {
+              "labelKey": "daily.action.later",
+              "intent": "ask.later:ask-later:day+0:sleep_rating:day+0"
+            }
+          ],
+          "learnMore": null
+        }
+      ],
       "justIn": null,
       "reactionLine": null,
       "ai": {

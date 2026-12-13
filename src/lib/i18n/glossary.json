@@ -6726,6 +6726,78 @@
       }
     },
     {
+      "id": "metric.sleepQualitySelf",
+      "description": "The person's own rating of a night (SLEEP_QUALITY_SELF), the Consensus Sleep Diary quality item.",
+      "decision": "The full name says it is the person's own rating, apart from every measured sleep figure; the short form names it for one-line headings.",
+      "terms": {
+        "de": {
+          "name": "Schlafqualität (eigene Bewertung)",
+          "short": "Schlafbewertung"
+        },
+        "en": {
+          "name": "Sleep quality (own rating)",
+          "short": "Sleep rating"
+        },
+        "fr": {
+          "name": "Qualité du sommeil (note personnelle)",
+          "short": "Note du sommeil"
+        },
+        "es": {
+          "name": "Calidad del sueño (valoración propia)",
+          "short": "Valoración del sueño"
+        },
+        "it": {
+          "name": "Qualità del sonno (valutazione personale)",
+          "short": "Valutazione del sonno"
+        },
+        "pl": {
+          "name": "Jakość snu (własna ocena)",
+          "short": "Ocena snu"
+        },
+        "ko": {
+          "name": "수면의 질 (직접 평가)",
+          "short": "수면 평가"
+        },
+        "nl": {
+          "name": "Slaapkwaliteit (eigen beoordeling)",
+          "short": "Slaapbeoordeling"
+        },
+        "pt-BR": {
+          "name": "Qualidade do sono (avaliação própria)",
+          "short": "Avaliação do sono"
+        },
+        "ru": {
+          "name": "Качество сна (своя оценка)",
+          "short": "Оценка сна"
+        },
+        "zh-CN": {
+          "name": "睡眠质量（自评）",
+          "short": "睡眠自评"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeSleepQualitySelf",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "shortKey": "measurements.shortTypeSleepQualitySelf",
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
       "id": "metric.sleepDebt",
       "description": "The Sleep debt metric (SLEEP_DEBT): the sleep debt a device reports for the night.",
       "decision": "One name for the debt, whichever source it comes from: the card on the sleep page and the metric carry the same words.",

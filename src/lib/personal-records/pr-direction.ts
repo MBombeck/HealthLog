@@ -256,6 +256,8 @@ const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   SLEEP_EFFICIENCY: "none",
   SLEEP_CONSISTENCY: "none",
   SLEEP_NEED: "none",
+  // A felt rating, not a performance: no best night to beat.
+  SLEEP_QUALITY_SELF: "none",
   SLEEP_DEBT: "none",
   // Phone usage: neither direction is a personal best.
   SCREEN_TIME: "none",

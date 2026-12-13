@@ -110,6 +110,7 @@ export const ALLOWED_CHART_TOKENS = [
   "metric:SLEEP_EFFICIENCY",
   "metric:SLEEP_CONSISTENCY",
   "metric:SLEEP_NEED",
+  "metric:SLEEP_QUALITY_SELF",
   "metric:SLEEP_DEBT",
   "metric:SCREEN_TIME",
   "metric:SCREEN_TIME_EVENING",
