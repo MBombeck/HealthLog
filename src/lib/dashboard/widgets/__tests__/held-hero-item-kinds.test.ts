@@ -16,10 +16,8 @@ import {
   serializeDashboardLayout,
   type DashboardLayout,
 } from "@/lib/dashboard-layout";
-import {
-  heldHeroItemKinds,
-  layoutToStore,
-} from "@/lib/dashboard/widgets/merge-stored";
+import { heldHeroItemKinds } from "@/lib/dashboard/widgets/held-kinds";
+import { layoutToStore } from "@/lib/dashboard/widgets/merge-stored";
 
 const RAIL_ONLY = ["dose_window", "preventive_care"] as const;
 

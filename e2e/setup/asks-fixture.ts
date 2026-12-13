@@ -125,7 +125,7 @@ export function asksFixtureInput(
     dismissedItemKeys: new Set<string>(),
     adminAsk: "server_setup",
     emergencyWalletAsk: true,
-    sleepRatedToday: false,
+    sleepAskOpen: true,
     localTime,
     locale,
   };

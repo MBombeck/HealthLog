@@ -31,11 +31,17 @@ describe("own sleep rating in the Coach sleep block", () => {
         night("2026-12-12", 480),
       ],
       ratingRows: [
-        { value: 4, externalId: "sleep-rating:2026-12-10" },
-        { value: 2, externalId: "sleep-rating:2026-12-11" },
-        { value: 4, externalId: "sleep-rating:2026-12-12" },
+        { value: 4, externalId: "sleep-rating:2026-12-10", source: "MANUAL" },
+        { value: 2, externalId: "sleep-rating:2026-12-11", source: "MANUAL" },
+        { value: 4, externalId: "sleep-rating:2026-12-12", source: "MANUAL" },
         // Not a rating row: ignored.
-        { value: 5, externalId: "uuid-1" },
+        { value: 5, externalId: "uuid-1", source: "MANUAL" },
+        // A rating id on another source is no rating of the person's.
+        {
+          value: 1,
+          externalId: "sleep-rating:2026-12-09",
+          source: "APPLE_HEALTH",
+        },
       ],
       now: new Date("2026-12-12T09:00:00.000Z"),
       sourcePriorityJson: null,
@@ -71,6 +77,29 @@ describe("own sleep rating in the Coach sleep block", () => {
       { rating: 4, nights: 2, meanMeasuredAsleepMinutes: 450 },
       { rating: 2, nights: 1, meanMeasuredAsleepMinutes: 360 },
     ]);
+  });
+
+  it("summarises the ratings even when no measured night is in the window", () => {
+    const snapshot: Record<string, unknown> = {};
+    buildSleepTimelineBlock({
+      sleepRows: [],
+      ratingRows: [
+        { value: 3, externalId: "sleep-rating:2026-12-11", source: "MANUAL" },
+      ],
+      now: new Date("2026-12-12T09:00:00.000Z"),
+      sourcePriorityJson: null,
+      userTz: TZ,
+      weekStart: 1,
+      recentCutoff: new Date("2026-12-01T00:00:00.000Z"),
+      snapshot,
+      metrics: new Set(),
+      counts: {},
+      registerBlock: () => {},
+      groundingValues: new Map(),
+    });
+    expect(
+      (snapshot.sleep as { ownRating?: { last7: unknown } }).ownRating?.last7,
+    ).toEqual({ nights: 1, mean: 3 });
   });
 
   it("adds nothing when no night is rated", () => {

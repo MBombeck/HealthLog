@@ -46,6 +46,7 @@ import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 export interface SleepRatingRow {
   value: number;
   externalId: string | null;
+  source: string;
 }
 
 /** The felt side of the sleep block, labelled apart from the measured one. */
@@ -142,7 +143,9 @@ export function buildSleepTimelineBlock(
   } = ctx;
   const ratings = new Map<string, number>();
   for (const row of ctx.ratingRows ?? []) {
-    const night = sleepRatingDay(row.externalId);
+    // The rating route's rows only: MANUAL under `sleep-rating:<day>`.
+    const night =
+      row.source === "MANUAL" ? sleepRatingDay(row.externalId) : null;
     if (night) ratings.set(night, row.value);
   }
   // The SLEEP_DURATION rows (with the `sleepStage` column) are read in
@@ -230,6 +233,18 @@ export function buildSleepTimelineBlock(
         groundingValues.set("SLEEP_DURATION", meanMin / 60);
       }
     }
+    return;
+  }
+  // Rated nights with no measured night in the window (a person who rates
+  // without a tracker): the felt side alone, still labelled as felt.
+  const ownRating = summariseOwnRatings(
+    ratings,
+    new Map(),
+    userDayKey(ctx.now ?? new Date(), userTz),
+  );
+  if (ownRating) {
+    snapshot.sleep = { ownRating };
+    metrics.add("sleep");
   }
 }
 

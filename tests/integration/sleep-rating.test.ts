@@ -176,6 +176,12 @@ describe("PUT /api/sleep/rating", () => {
     expect((await put({ date: NIGHT, rating: 6 })).status).toBe(422);
     expect((await put({ date: NIGHT, rating: 2.5 })).status).toBe(422);
     expect((await put({ date: "2026-02-30", rating: 3 })).status).toBe(422);
+    // At most a year back: a night older than that is no diary entry.
+    const old = await put({ date: "1900-01-01", rating: 3 });
+    expect(old.status).toBe(422);
+    expect(
+      ((await old.json()) as { meta?: { errorCode?: string } }).meta?.errorCode,
+    ).toBe("sleep.rating.too_old");
   });
 
   it("is closed while the sleep module is off", async () => {

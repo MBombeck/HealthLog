@@ -32,6 +32,8 @@ import {
 import {
   glucoseContextEnum,
   measurementTypeEnum,
+  ROUTE_OWNED_MEASUREMENT_TYPES,
+  routeOwnedTypeRefusal,
   validateMeasurementRange,
 } from "@/lib/validations/measurement";
 import { moodContextSchema, moodLevelEnum } from "@/lib/validations/mood";
@@ -99,6 +101,10 @@ export const jsonImportMeasurementSchema = z
       data.valueMax === undefined ||
       data.valueMin <= data.valueMax,
     { message: "valueMin must be <= valueMax", path: ["valueMin"] },
+  )
+  .refine(
+    (data) => !ROUTE_OWNED_MEASUREMENT_TYPES.has(data.type),
+    routeOwnedTypeRefusal,
   );
 
 /**

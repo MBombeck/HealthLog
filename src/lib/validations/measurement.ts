@@ -327,6 +327,22 @@ export {
   validateMeasurementRange,
 } from "@/lib/measurements/value-ranges";
 
+/**
+ * Types only their own route writes. The person's night rating is keyed on
+ * its night by `PUT /api/sleep/rating`; a row of it from any other path would
+ * be one the night card and the start page cannot see. The generic write
+ * paths (the single and array POST, the CSV and JSON imports) refuse them.
+ */
+export const ROUTE_OWNED_MEASUREMENT_TYPES: ReadonlySet<string> = new Set([
+  "SLEEP_QUALITY_SELF",
+]);
+
+/** The refusal of a route-owned type on a generic write path. */
+export const routeOwnedTypeRefusal = {
+  message: "This type is written only through its own route",
+  path: ["type"],
+};
+
 export const createMeasurementSchema = z
   .object({
     type: measurementTypeEnum,
@@ -367,6 +383,10 @@ export const createMeasurementSchema = z
   .refine((data) => validateMeasurementRange(data.type, data.value) === null, {
     message: "Value out of plausible range",
   })
+  .refine(
+    (data) => !ROUTE_OWNED_MEASUREMENT_TYPES.has(data.type),
+    routeOwnedTypeRefusal,
+  )
   // Deliberately asymmetric with the bulk ingest paths. This schema backs the
   // hand-entry surface, where a person is present at the reading and knows
   // whether it was fasting, after a meal, random or at bedtime — the form

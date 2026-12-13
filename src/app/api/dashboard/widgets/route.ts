@@ -38,8 +38,8 @@ import { reportLayoutValidationFailure } from "@/lib/dashboard/widgets/validatio
 import {
   HERO_ITEM_KINDS_HEADER,
   heldHeroItemKinds,
-  layoutToStore,
-} from "@/lib/dashboard/widgets/merge-stored";
+} from "@/lib/dashboard/widgets/held-kinds";
+import { layoutToStore } from "@/lib/dashboard/widgets/merge-stored";
 import { resetDashboardLayout } from "@/lib/dashboard/widgets/reset-layout";
 import { HERO_ITEM_KINDS } from "@/lib/daily/priority-item";
 import {

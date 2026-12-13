@@ -6707,8 +6707,8 @@ paths:
         `MANUAL`, `externalId` `sleep-rating:<date>`, `measuredAt` the main night's end or noon of the day), so it
         lists, exports and backs up like any reading and is removed by deleting that reading (`DELETE
         /api/measurements/{id}`). A night after today in the profile zone is refused (422, `meta.errorCode`
-        `sleep.rating.future_night`). Cookie session or a full-access token; gated on the sleep module. Feature
-        `sleep.night-rating`."
+        `sleep.rating.future_night`), and so is one more than a year back (422, `sleep.rating.too_old`). Cookie session
+        or a full-access token; gated on the sleep module. Feature `sleep.night-rating`."
       requestBody:
         required: true
         content:
@@ -51021,20 +51021,20 @@ components:
                 sharing.renounce.not_found, sharing.revoke.already_ended, sharing.revoke.not_found,
                 sharing.session.changed, sharing.switch.invalid, sharing.switch.wrong_transport; source-priority —
                 source-priority.body.invalid_json, source-priority.body.invalid_shape; sleep —
-                sleep.rating.future_night; symptoms — symptoms.batch.invalid, symptoms.batch.too_large,
-                symptoms.definition.limitReached, symptoms.definition.notFound, symptoms.episode.notOpen,
-                symptoms.event.notFound, symptoms.invalid; timeline — timeline.invalid; treatment_series —
-                treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
-                tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
-                tokens.measurements.ceiling_reached, tokens.mirror.not_measurement_token,
-                tokens.workouts.ceiling_reached; vaccination — vaccination.booster-invalid,
-                vaccination.booster-no-antigen, vaccination.booster-out-of-scope, vaccination.custom-vaccine-not-found,
-                vaccination.custom.invalid, vaccination.custom.name-taken, vaccination.custom.not-found,
-                vaccination.encounter-not-found, vaccination.identity-required, vaccination.invalid,
-                vaccination.link.invalid, vaccination.not-found, vaccination.practitioner-not-found; workout —
-                workout.batch.invalid, workout.batch.payload_too_large, workout.batch.source_not_permitted,
-                workout.batch.too_large, workout.no_garmin_file; (unprefixed) — about_me_conflict,
-                ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
+                sleep.rating.future_night, sleep.rating.too_old; symptoms — symptoms.batch.invalid,
+                symptoms.batch.too_large, symptoms.definition.limitReached, symptoms.definition.notFound,
+                symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; timeline — timeline.invalid;
+                treatment_series — treatment_series.condition-not-found, treatment_series.invalid,
+                treatment_series.practitioner-not-found; tokens — tokens.documents.ceiling_reached,
+                tokens.environment_home.ceiling_reached, tokens.measurements.ceiling_reached,
+                tokens.mirror.not_measurement_token, tokens.workouts.ceiling_reached; vaccination —
+                vaccination.booster-invalid, vaccination.booster-no-antigen, vaccination.booster-out-of-scope,
+                vaccination.custom-vaccine-not-found, vaccination.custom.invalid, vaccination.custom.name-taken,
+                vaccination.custom.not-found, vaccination.encounter-not-found, vaccination.identity-required,
+                vaccination.invalid, vaccination.link.invalid, vaccination.not-found,
+                vaccination.practitioner-not-found; workout — workout.batch.invalid, workout.batch.payload_too_large,
+                workout.batch.source_not_permitted, workout.batch.too_large, workout.no_garmin_file; (unprefixed) —
+                about_me_conflict, ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
                 health_score_config_conflict, insights_layout_conflict, invalid_base_updated_at,
                 json_carries_no_intake_time, json_not_an_array, medication_layout_conflict, missing_required_columns,
                 modules_conflict, mood_tag_layout_conflict, not_configured, notification_prefs_conflict, oidc_only,
@@ -54771,15 +54771,17 @@ components:
             most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a practice
             fills its address and phone into the fields still empty. `sleep.night-rating`: The person's own rating of a
             night, 1 very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating
-            } stores it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today),
-            GET /api/sleep/night carries it as rating (null when unrated). Stored as a SLEEP_QUALITY_SELF measurement
-            (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading, part of no score. GET
-            /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night
-            is in and unrated: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web
-            opens the five faces in a sheet, the app its own) and Later
-            (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category
-            sleep_rating in enabledHeroItemKinds, which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds."
+            } stores it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today,
+            sleep.rating.too_old for one more than a year back), GET /api/sleep/night carries it as rating (null when
+            unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by
+            deleting that reading, part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due,
+            itemKey sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over
+            Bearer, only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three Laters within 14 days
+            with no night rated since pause it until the oldest leaves the window: title Last night, body its time
+            asleep; actions Rate (intent sleep.rate, no href: the web opens the five faces in a sheet, the app its own)
+            and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only
+            category sleep_rating in enabledHeroItemKinds (a layout stored before it keeps it off), which a Bearer save
+            keeps unless named in X-HealthLog-Hero-Item-Kinds."
       required:
         - version
         - buildSha
@@ -110832,8 +110834,10 @@ components:
             reader's emergency card for Apple Wallet once (`itemKey` `emergency_wallet:offer`, follows the
             `feature_offer` switch, feature `daily.ask-emergency-wallet`); `sleep_rating` asks for the reader's own
             rating of last night once it is in and not rated (`itemKey` `sleep_rating:<today>`, follows the
-            `sleep_rating` switch, feature `sleep.night-rating`); `push_relay` and `server_setup` are the admin question
-            the admin start page asks (only on a browser session on the admin's own record, never on a Bearer request).
+            `sleep_rating` switch; only on the reader's own record, over Bearer only when the request names
+            `sleep_rating` in `X-HealthLog-Hero-Item-Kinds`; three Laters within 14 days with no night rated since pause
+            it; feature `sleep.night-rating`); `push_relay` and `server_setup` are the admin question the admin start
+            page asks (only on a browser session on the admin's own record, never on a Bearer request).
         tier:
           type: string
           enum:

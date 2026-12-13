@@ -104,7 +104,7 @@ import {
   loadQuietSources,
   wordQuietSources,
 } from "@/lib/sync-stall/quiet-load";
-import { readAskInputs } from "@/lib/daily/asks-load";
+import { readAskInputs, type AskReaderOptions } from "@/lib/daily/asks-load";
 
 /** Integration states that mean "your action is needed to keep data flowing". */
 const SYNC_ISSUE_STATES = ["error_reauth", "parked"] as const;
@@ -536,7 +536,7 @@ function toDigestArrival(
   };
 }
 
-export interface DailyDigestLoadOptions {
+export interface DailyDigestLoadOptions extends AskReaderOptions {
   /**
    * Overrides the dashboard's hero visibility for non-hero consumers.
    * Passing `PRIORITY_ITEM_KINDS` keeps notification eligibility independent
@@ -549,10 +549,6 @@ export interface DailyDigestLoadOptions {
    * resolves the locale from the request.
    */
   locale?: Locale;
-  /** Ask the admin question; a browser session on its own record only. */
-  adminAsks?: boolean;
-  /** The origin reached, on the reader's own record: the Wallet ask's. */
-  walletOrigin?: string | null;
 }
 
 /**

@@ -3,7 +3,8 @@
  *
  * The person's own rating of a night (`src/lib/sleep/rating.ts`): one per
  * wake day, the key `GET /api/sleep/night?date=` answers for, which returns
- * it as `rating`. A second PUT for the same night overwrites the first. The
+ * it as `rating`. A second PUT for the same night overwrites the first. A
+ * night after today, or more than a year back, is refused. The
  * rating is a reading like any other: the measurement list shows it and
  * deletes it. A night in the future is refused; any past night can be rated.
  *
@@ -22,11 +23,14 @@ import { requireModuleEnabled } from "@/lib/modules/gate";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { SLEEP_RATING_TYPE, writeSleepRating } from "@/lib/sleep/rating";
-import { userDayKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { putSleepRatingSchema } from "@/lib/validations/sleep-rating";
 
 export const dynamic = "force-dynamic";
+
+/** The oldest night a rating may name, in days before today. */
+const SLEEP_RATING_MAX_AGE_DAYS = 366;
 
 // A tap per night; the limit only caps a runaway client loop.
 const RATING_RATE_LIMIT = 30;
@@ -60,7 +64,14 @@ export const PUT = apiHandler(async (req: NextRequest) => {
   const { date, rating } = parsed.data;
 
   const tz = await resolveUserTimezone(user.id);
-  if (date > userDayKey(new Date(), tz)) {
+  const today = userDayKey(new Date(), tz);
+  // A diary entry is of a night not long ago: at most a year back.
+  if (date < shiftDateKey(today, -SLEEP_RATING_MAX_AGE_DAYS)) {
+    return apiError("A night more than a year back cannot be rated", 422, {
+      errorCode: "sleep.rating.too_old",
+    });
+  }
+  if (date > today) {
     return apiError("A night in the future cannot be rated", 422, {
       errorCode: "sleep.rating.future_night",
     });

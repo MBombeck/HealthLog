@@ -320,11 +320,14 @@ export function readSleepRatingRows(userId: string, since: Date) {
     where: {
       userId,
       type: "SLEEP_QUALITY_SELF" as never,
+      // The rating route's own rows only (`sleep-rating:<day>`, MANUAL).
+      source: "MANUAL",
+      externalId: { startsWith: "sleep-rating:" },
       measuredAt: { gte: since },
       deletedAt: null,
     },
     orderBy: { measuredAt: "asc" },
-    select: { value: true, externalId: true },
+    select: { value: true, externalId: true, source: true },
   });
 }
 

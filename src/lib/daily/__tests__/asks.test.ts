@@ -389,7 +389,7 @@ describe("sleep_rating", () => {
     );
   });
 
-  it("reaches the digest only while last night is in, unrated, with sleep on", () => {
+  it("reaches the digest only while the loader opened it, last night is in and sleep is on", () => {
     const base = {
       ...asksFixtureInput("en"),
       lastNight: {
@@ -399,24 +399,22 @@ describe("sleep_rating", () => {
     };
     const kinds = (input: DailyDigestInput) =>
       (buildDailyDigest(input, t).asks ?? []).map((a) => a.kind);
-    expect(kinds({ ...base, sleepRatedToday: false })).toContain(
+    expect(kinds({ ...base, sleepAskOpen: true })).toContain("sleep_rating");
+    expect(kinds({ ...base, sleepAskOpen: false })).not.toContain(
       "sleep_rating",
     );
-    expect(kinds({ ...base, sleepRatedToday: true })).not.toContain(
-      "sleep_rating",
-    );
-    expect(kinds({ ...base, sleepRatedToday: undefined })).not.toContain(
+    expect(kinds({ ...base, sleepAskOpen: undefined })).not.toContain(
       "sleep_rating",
     );
     expect(
       kinds({
         ...base,
-        sleepRatedToday: false,
+        sleepAskOpen: true,
         lastNight: { sleep: null, sleepPending: false },
       }),
     ).not.toContain("sleep_rating");
     expect(
-      kinds({ ...base, sleepRatedToday: false, modules: { sleep: false } }),
+      kinds({ ...base, sleepAskOpen: true, modules: { sleep: false } }),
     ).not.toContain("sleep_rating");
   });
 });

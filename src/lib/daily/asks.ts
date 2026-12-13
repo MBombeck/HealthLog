@@ -271,8 +271,11 @@ export interface AskLoadInputs {
   snoozedDoseItemKeys?: ReadonlySet<string>;
   /** Offer the emergency card for Wallet (`readEmergencyWalletAsk`). */
   emergencyWalletAsk?: boolean;
-  /** Last night carries the person's rating; absent or true asks nothing. */
-  sleepRatedToday?: boolean;
+  /**
+   * The loader found last night unrated, the question not paused, and this
+   * reader one it may be put to (`readSleepAskOpen`); absent asks nothing.
+   */
+  sleepAskOpen?: boolean;
 }
 
 /** One digest candidate and what the policy needs to know about it. */
