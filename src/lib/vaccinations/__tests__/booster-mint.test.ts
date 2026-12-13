@@ -24,6 +24,9 @@ function fakeTx() {
     },
     measurementReminder: {
       findFirst: vi.fn(async () => null),
+      // The settle that follows reads the rows back; the anchor is what this
+      // file pins, so it finds nothing to move.
+      findMany: vi.fn(async () => []),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         created.push(data);
         return { id: "reminder-1" };
