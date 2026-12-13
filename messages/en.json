@@ -9421,7 +9421,10 @@
       "days": "{count, plural, one {# day} other {# days}}",
       "oneYear": "1 year",
       "lockedByEnv": "Off through DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "Could not read the intraday sample setting."
+      "loadError": "Could not read the intraday sample setting.",
+      "confirmTitle": "Fold older samples?",
+      "confirmBody": "At the next nightly run, samples older than {period} become hourly means. The single samples cannot be brought back.",
+      "confirmAction": "Fold"
     }
   },
   "achievements": {

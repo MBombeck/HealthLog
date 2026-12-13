@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, Plus } from "lucide-react";
 
 import { useContextLinks } from "@/components/layout/context-links";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { PageFoot } from "@/components/layout/page-foot";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -128,8 +129,35 @@ export function ProfileSummary({
   );
 }
 
+/**
+ * Nothing recorded: the page's one empty state. The capture link leads into
+ * settings, which open in one's own record only, so a delegate gets the
+ * title alone.
+ */
+export function ProfileSummaryEmpty({ canCapture }: { canCapture: boolean }) {
+  const { t } = useTranslations();
+  return (
+    <EmptyState
+      data-slot="profile-summary-empty"
+      icon={<ClipboardList className="size-6" />}
+      title={t("timeline.noDataYet")}
+      action={
+        canCapture ? (
+          <Button size="sm" asChild>
+            <Link href="/settings/anamnesis">
+              <Plus className="size-4" />
+              {t("day.captureShort")}
+            </Link>
+          </Button>
+        ) : undefined
+      }
+    />
+  );
+}
+
 export function ProfileSummaryPage() {
   const { t } = useTranslations();
+  const { inSharedRecord } = useRecordCapabilities();
   const summary = useQuery({
     queryKey: queryKeys.profileSummary(),
     queryFn: () => apiGet<ProfileSummaryPayload>("/api/profile/summary"),
@@ -161,20 +189,7 @@ export function ProfileSummaryPage() {
       {summary.data && hasProfileSummaryData(summary.data) ? (
         <ProfileSummary summary={summary.data} />
       ) : summary.data ? (
-        // Nothing recorded: the page's one empty state.
-        <EmptyState
-          data-slot="profile-summary-empty"
-          icon={<ClipboardList className="size-6" />}
-          title={t("timeline.noDataYet")}
-          action={
-            <Button size="sm" asChild>
-              <Link href="/settings/anamnesis">
-                <Plus className="size-4" />
-                {t("day.captureShort")}
-              </Link>
-            </Button>
-          }
-        />
+        <ProfileSummaryEmpty canCapture={!inSharedRecord} />
       ) : null}
       <PageFoot links={footLinks} />
     </div>

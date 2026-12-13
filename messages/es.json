@@ -9421,7 +9421,10 @@
       "days": "{count, plural, one {# día} other {# días}}",
       "oneYear": "1 año",
       "lockedByEnv": "Desactivado mediante DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "No se pudo leer el ajuste de muestras diarias."
+      "loadError": "No se pudo leer el ajuste de muestras diarias.",
+      "confirmTitle": "¿Agrupar las muestras antiguas?",
+      "confirmBody": "En la próxima ejecución nocturna, las muestras de más de {period} se convierten en medias por hora. Las muestras individuales no se pueden recuperar.",
+      "confirmAction": "Agrupar"
     }
   },
   "achievements": {

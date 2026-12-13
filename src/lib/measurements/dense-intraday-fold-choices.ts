@@ -19,3 +19,22 @@ export interface DenseIntradayFoldPolicy {
   /** Whether the fold runs: stored on and not locked off by the env. */
   active: boolean;
 }
+
+/**
+ * The window a change starts folding, when it folds samples the current
+ * choice keeps: switching the fold on, or shortening the window while it
+ * runs. Null for a change that folds nothing new (a longer window, switching
+ * it off, or any change while the environment locks the fold off). The fold
+ * cannot be undone, so the controls ask before such a change.
+ */
+export function foldChangeLosesSamples(
+  current: DenseIntradayFoldPolicy,
+  change: { enabled?: boolean; days?: DenseIntradayFoldDays },
+): DenseIntradayFoldDays | null {
+  if (current.lockedByEnv) return null;
+  const enabled = change.enabled ?? current.enabled;
+  const days = change.days ?? current.days;
+  if (!enabled) return null;
+  if (!current.active || days < current.days) return days;
+  return null;
+}

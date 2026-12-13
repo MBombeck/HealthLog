@@ -35,3 +35,28 @@ describe("buildFoldEstimate", () => {
     expect(buildFoldEstimate([], 120)).toEqual({ years: [], bytesPerRow: 120 });
   });
 });
+
+describe("readCachedDenseIntradayFoldEstimate", () => {
+  it("counts once an hour, and reads in between share the answer", async () => {
+    const { readCachedDenseIntradayFoldEstimate, FOLD_ESTIMATE_TTL_MS } =
+      await import("@/lib/admin/dense-intraday-fold-estimate");
+    let counts = 0;
+    const client = async () => {
+      counts++;
+      return null;
+    };
+    const t0 = 1_000_000;
+    await readCachedDenseIntradayFoldEstimate(client, t0);
+    await readCachedDenseIntradayFoldEstimate(client, t0 + 1_000);
+    await readCachedDenseIntradayFoldEstimate(
+      client,
+      t0 + FOLD_ESTIMATE_TTL_MS - 1,
+    );
+    expect(counts).toBe(1);
+    await readCachedDenseIntradayFoldEstimate(
+      client,
+      t0 + FOLD_ESTIMATE_TTL_MS,
+    );
+    expect(counts).toBe(2);
+  });
+});

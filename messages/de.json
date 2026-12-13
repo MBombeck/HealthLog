@@ -9421,7 +9421,10 @@
       "days": "{count, plural, one {# Tag} other {# Tage}}",
       "oneYear": "1 Jahr",
       "lockedByEnv": "Aus über DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "Die Einstellung zu Messwerten im Tagesverlauf ließ sich nicht laden."
+      "loadError": "Die Einstellung zu Messwerten im Tagesverlauf ließ sich nicht laden.",
+      "confirmTitle": "Ältere Messwerte verdichten?",
+      "confirmBody": "Beim nächsten nächtlichen Lauf werden Messwerte, die älter als {period} sind, zu Stundenmitteln. Die einzelnen Messwerte lassen sich nicht zurückholen.",
+      "confirmAction": "Verdichten"
     }
   },
   "achievements": {

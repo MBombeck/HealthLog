@@ -9421,7 +9421,10 @@
       "days": "{count, plural, one {# giorno} other {# giorni}}",
       "oneYear": "1 anno",
       "lockedByEnv": "Disattivato tramite DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "Impossibile leggere l'impostazione delle misurazioni giornaliere."
+      "loadError": "Impossibile leggere l'impostazione delle misurazioni giornaliere.",
+      "confirmTitle": "Raggruppare le misurazioni più vecchie?",
+      "confirmBody": "Alla prossima esecuzione notturna, le misurazioni più vecchie di {period} diventano medie orarie. Le singole misurazioni non si possono recuperare.",
+      "confirmAction": "Raggruppa"
     }
   },
   "achievements": {

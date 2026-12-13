@@ -9421,7 +9421,10 @@
       "days": "{count, plural, other {#일}}",
       "oneYear": "1년",
       "lockedByEnv": "DENSE_INTRADAY_RETENTION_ENABLED로 꺼짐",
-      "loadError": "하루 중 측정값 설정을 읽을 수 없습니다."
+      "loadError": "하루 중 측정값 설정을 읽을 수 없습니다.",
+      "confirmTitle": "이전 측정값을 묶을까요?",
+      "confirmBody": "다음 야간 실행 때 {period}보다 오래된 측정값은 시간별 평균이 됩니다. 개별 측정값은 되돌릴 수 없습니다.",
+      "confirmAction": "묶기"
     }
   },
   "achievements": {

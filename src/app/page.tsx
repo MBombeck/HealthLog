@@ -15,6 +15,7 @@ import {
 import { resolveDashboardLayout } from "@/lib/dashboard-layout";
 import { settleWithin } from "@/lib/async/settle-within";
 import { loadDailyDigest } from "@/lib/daily/load-digest";
+import { offersSleepAsk } from "@/lib/daily/sleep-rating-ask";
 import { loadDailyMorning, settleTodayPair } from "@/lib/daily/morning-load";
 import { readSeriesBatch } from "@/lib/measurements/series-batch-read";
 import { readRecoveryKit } from "@/lib/recovery/kit";
@@ -143,10 +144,16 @@ export default async function DashboardPage() {
       // other, so the budget covers both at once.
       const now = new Date();
       // The digest route's own answer for a browser session on its own
-      // record, which this is: the admin question is asked here too.
-      const digestWork = loadDailyDigest(user, now, { adminAsks: true }).catch(
-        () => undefined,
-      );
+      // record, which this is: the admin question and the night rating are
+      // asked here too, so the first paint already holds them.
+      const digestWork = loadDailyDigest(user, now, {
+        adminAsks: true,
+        sleepAsk: offersSleepAsk({
+          authMethod: "cookie",
+          grantId: null,
+          declared: null,
+        }),
+      }).catch(() => undefined);
       const morningWork = loadDailyMorning(user, now).catch(() => undefined);
       const seriesWork =
         batchWindow && seriesTypes.length > 0
