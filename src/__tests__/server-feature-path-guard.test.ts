@@ -64,6 +64,7 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/emergency-card/wallet/apple/pass":
     "profile.emergency-card-apple-wallet",
   "/api/health-cards": "records.smart-health-card",
+  "/api/practitioners/suggestions": "practitioners.suggestions",
 };
 
 /** Paths added since v1.49.0 that no client gates on, each with its reason. */

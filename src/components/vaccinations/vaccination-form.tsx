@@ -67,6 +67,8 @@ export interface VaccinationDraft {
   doseNumber: string;
   seriesDoses: string;
   lotNumber: string;
+  /** `YYYY-MM-DD` or empty, the `DateField` contract. */
+  lotExpiresOn: string;
   site: string;
   practitioner: Practitioner | null;
   encounterId: string | null;
@@ -101,6 +103,7 @@ export function emptyDraft(
     doseNumber: "",
     seriesDoses: "",
     lotNumber: "",
+    lotExpiresOn: "",
     site: "",
     practitioner: null,
     encounterId: null,
@@ -120,6 +123,7 @@ export function draftFromVaccination(row: Vaccination): VaccinationDraft {
     doseNumber: row.doseNumber?.toString() ?? "",
     seriesDoses: row.seriesDoses?.toString() ?? "",
     lotNumber: row.lotNumber ?? "",
+    lotExpiresOn: row.lotExpiresOn ?? "",
     site: row.site ?? "",
     practitioner: row.practitioner,
     encounterId: row.encounter?.id ?? null,
@@ -168,6 +172,9 @@ export function draftToBody(
     doseNumber: toInt(draft.doseNumber),
     seriesDoses: toInt(draft.seriesDoses),
     lotNumber: draft.lotNumber.trim() || null,
+    lotExpiresOn: isCalendarDateKey(draft.lotExpiresOn)
+      ? draft.lotExpiresOn
+      : null,
     site: draft.site || null,
     practitionerId: draft.practitioner?.id ?? null,
     encounterId: draft.encounterId,
@@ -323,13 +330,7 @@ export function VaccinationForm({
         </InlineAction>
       )}
 
-      <FieldGroup htmlFor="vaccination-lot" label={t("vaccinations.form.lot")}>
-        <Input
-          id="vaccination-lot"
-          value={draft.lotNumber}
-          onChange={(event) => patch({ lotNumber: event.target.value })}
-        />
-      </FieldGroup>
+      <BatchFields draft={draft} patch={patch} />
 
       <FieldGroup
         htmlFor="vaccination-site"
@@ -393,6 +394,40 @@ export function VaccinationForm({
         onRetrySeed={savedDocuments?.retry}
         onChange={(documentIds) => patch({ documentIds })}
       />
+    </div>
+  );
+}
+
+/** The batch code and its expiry date, side by side as the card prints them. */
+function BatchFields({
+  draft,
+  patch,
+}: {
+  draft: VaccinationDraft;
+  patch: (part: Partial<VaccinationDraft>) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <FieldGroup htmlFor="vaccination-lot" label={t("vaccinations.form.lot")}>
+        <Input
+          id="vaccination-lot"
+          value={draft.lotNumber}
+          onChange={(event) => patch({ lotNumber: event.target.value })}
+        />
+      </FieldGroup>
+      <FieldGroup
+        htmlFor="vaccination-lot-expires-on"
+        label={t("vaccinations.form.lotExpiresOn")}
+      >
+        <DateField
+          id="vaccination-lot-expires-on"
+          range="span"
+          value={draft.lotExpiresOn}
+          onChange={(value) => patch({ lotExpiresOn: value })}
+          data-testid="vaccination-lot-expires-on"
+        />
+      </FieldGroup>
     </div>
   );
 }

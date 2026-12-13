@@ -13,8 +13,13 @@
  * Reachable two ways — from the address-book page and nested inside the visit
  * form's picker — so it owns no navigation of its own and reports what it
  * created back to whoever opened it.
+ *
+ * The practice and specialty fields offer what the address book already holds
+ * (the browser's `datalist`, like the body-site field), so a practice is not
+ * typed twice. Picking a known practice fills its address and phone into the
+ * fields still empty; nothing typed is overwritten.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { Button } from "@/components/ui/button";
@@ -26,9 +31,11 @@ import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   usePractitionerMutations,
+  usePractitionerSuggestions,
   type Practitioner,
   type PractitionerWriteBody,
 } from "@/hooks/use-practitioners";
+import type { PracticeSuggestion } from "@/lib/practitioners/suggestions";
 
 export interface Draft {
   name: string;
@@ -47,6 +54,29 @@ const EMPTY: Draft = {
   phone: "",
   note: "",
 };
+
+/**
+ * The draft after the practice field changed: a known practice fills its
+ * address and phone into the fields still empty.
+ */
+export function withPractice(
+  prev: Draft,
+  practice: string,
+  known: readonly PracticeSuggestion[],
+): Draft {
+  const key = practice.trim().toLowerCase();
+  const match = key
+    ? known.find((entry) => entry.practice.toLowerCase() === key)
+    : undefined;
+  return {
+    ...prev,
+    practice,
+    location: prev.location.trim()
+      ? prev.location
+      : (match?.location ?? prev.location),
+    phone: prev.phone.trim() ? prev.phone : (match?.phone ?? prev.phone),
+  };
+}
 
 function draftFrom(row: Practitioner | null): Draft {
   if (!row) return EMPTY;
@@ -106,6 +136,10 @@ export function PractitionerSheet({
   const [seed] = useState<Draft>(() => draftFrom(practitioner));
   const [draft, setDraft] = useState<Draft>(seed);
   const [error, setError] = useState<string | null>(null);
+  const listId = useId();
+  const suggestions = usePractitionerSuggestions(open).data;
+  const practices = suggestions?.practices ?? [];
+  const specialties = suggestions?.specialties ?? [];
 
   const pending = create.isPending || update.isPending;
   const body = practitionerBody(draft);
@@ -178,14 +212,48 @@ export function PractitionerSheet({
           htmlFor="practitioner-specialty"
           label={t("practitioners.specialty")}
         >
-          <Input id="practitioner-specialty" {...field("specialty")} />
+          <Input
+            id="practitioner-specialty"
+            autoComplete="off"
+            list={specialties.length > 0 ? `${listId}-specialties` : undefined}
+            {...field("specialty")}
+          />
+          {specialties.length > 0 ? (
+            <datalist
+              id={`${listId}-specialties`}
+              data-slot="practitioner-specialty-suggestions"
+            >
+              {specialties.map((specialty) => (
+                <option key={specialty} value={specialty} />
+              ))}
+            </datalist>
+          ) : null}
         </FieldGroup>
 
         <FieldGroup
           htmlFor="practitioner-practice"
           label={t("practitioners.practice")}
         >
-          <Input id="practitioner-practice" {...field("practice")} />
+          <Input
+            id="practitioner-practice"
+            autoComplete="off"
+            list={practices.length > 0 ? `${listId}-practices` : undefined}
+            value={draft.practice}
+            onChange={(event) => {
+              const practice = event.target.value;
+              setDraft((prev) => withPractice(prev, practice, practices));
+            }}
+          />
+          {practices.length > 0 ? (
+            <datalist
+              id={`${listId}-practices`}
+              data-slot="practitioner-practice-suggestions"
+            >
+              {practices.map((entry) => (
+                <option key={entry.practice} value={entry.practice} />
+              ))}
+            </datalist>
+          ) : null}
         </FieldGroup>
 
         <FieldGroup

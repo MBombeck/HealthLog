@@ -242,6 +242,10 @@ const UNPUBLISHED: Readonly<Record<string, Exemption>> = {
     methods: ["POST"],
   },
   "/api/admin/data": { kind: "adminConsole", methods: ["DELETE"] },
+  "/api/admin/dense-intraday-fold": {
+    kind: "adminConsole",
+    methods: ["GET", "PUT"],
+  },
   "/api/admin/drain-per-sample-cumulative": {
     kind: "adminConsole",
     methods: ["POST"],

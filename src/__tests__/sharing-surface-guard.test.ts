@@ -1145,6 +1145,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "profile",
     why: "One practitioner of the record, fetch-then-guard against the resolved user.",
   },
+  "app/api/practitioners/suggestions/route.ts": {
+    domain: "profile",
+    why: "The practices and specialties the record's own address book holds, offered back by the add-doctor form. A read over the resolved user's rows only.",
+  },
   "app/api/illness/episodes/route.ts": {
     domain: "illness",
     why: "The record's illness episodes. Module-gated on the record on both arms, so a delegate gets the surface only where the owner switched it on; the create arm is a delegable write.",
@@ -2723,8 +2727,11 @@ const ACTOR_ROUTES: Record<string, string> = {
  * "Delete all matching" (`measurements/delete-matching`) leaves the record
  * list and the manage literal: the owner rule (`requireAuth`), because every
  * reading it matches is stamped as the person's own deletion. 371 -> 369.
+ *
+ * The address book's suggestions (`practitioners/suggestions`) join the record
+ * list beside the address book itself. 369 -> 370.
  */
-const FROZEN_ENTRY_COUNT = 369;
+const FROZEN_ENTRY_COUNT = 370;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

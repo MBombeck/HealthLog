@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * The score row on the start page: the Health score, last night's sleep
- * score and today's readiness, each one link to its page.
+ * The score row on the start page: the rings the person chose, in their
+ * order (`DailyMorning.heroRings.shown`), each one link to its page; by
+ * default the Health score, last night's sleep score and today's readiness.
  *
  * Wide (the tile strip below fits four or more columns): one tile per score,
  * each two strip columns wide, so at six columns its edges sit on the strip's
@@ -16,7 +17,8 @@
  * Nothing is decided here. The Health score is the digest's, the sleep and
  * readiness tiles the morning's (`DailyMorning.scores`), worded and resolved
  * on the server. A score appears only with a value (`@/lib/scores/shown`):
- * without one it has no tile, and the row holds the rest, one to three.
+ * without one it has no tile, and the row holds the rest. From four rings on
+ * the same grid wraps: two by two for four, three to a row beyond.
  *
  * `line` is still resolved: it feeds the rings' accessible names, and the
  * morning payload's `line` is read by the iOS client too, so the server
@@ -26,6 +28,7 @@
 import Link from "next/link";
 import {
   BatteryCharging,
+  Droplets,
   Gauge,
   HeartPulse,
   Moon,
@@ -48,12 +51,13 @@ import { scoresWithValue } from "@/lib/scores/shown";
 import { cn } from "@/lib/utils";
 import type { DailyDigest } from "@/lib/daily/digest";
 import type { DailyMorning, DailyMorningScore } from "@/lib/daily/morning";
+import type { DailyMorningCycleScore } from "@/lib/daily/morning-scores";
 
 /** One tile, resolved for display. */
 export interface ScoreTileView {
-  id: "health" | "sleep" | "readiness" | "recovery" | "medications";
+  id: "health" | "sleep" | "readiness" | "recovery" | "medications" | "cycle";
   label: string;
-  /** The name under a ring in the narrow tile, three to a row. */
+  /** The name under a ring in the narrow tile. */
   shortLabel: string;
   icon: LucideIcon;
   href: string;
@@ -63,7 +67,10 @@ export interface ScoreTileView {
   /** A past value exists: the stale face ("—", "not from today"). */
   stale: boolean;
   line: string | null;
-  /** A tally in the ring's centre ("1/3" doses), instead of the score. */
+  /**
+   * What the ring's centre shows instead of the score: the dose tally
+   * ("1/3"), the cycle day ("12").
+   */
   valueText?: string;
 }
 
@@ -110,6 +117,7 @@ const MORNING_ICON: Record<MorningTileId, LucideIcon> = {
   readiness: Gauge,
   recovery: BatteryCharging,
   medications: Pill,
+  cycle: Droplets,
 };
 
 type MorningTileId = Exclude<ScoreTileView["id"], "health">;
@@ -121,6 +129,7 @@ const RING_ID: Record<ScoreTileView["id"], string> = {
   readiness: "READINESS",
   recovery: "RECOVERY_SCORE",
   medications: "MED_COMPLIANCE",
+  cycle: "CYCLE",
 };
 
 function morningTile(
@@ -143,6 +152,9 @@ function morningTile(
     stale: !fresh && tile.ring.asOfDay !== null,
     line: tile.line,
     ...(id === "medications" && tile.line ? { valueText: tile.line } : {}),
+    ...(id === "cycle" && "cycle" in tile
+      ? { valueText: String((tile as DailyMorningCycleScore).cycle.day) }
+      : {}),
   };
 }
 
@@ -183,6 +195,7 @@ export function scoreTiles(
       scoreShortLabel("RECOVERY_SCORE", t),
     ],
     medications: [t("dashboard.medications"), t("dashboard.medications")],
+    cycle: [t("nav.cycle"), t("nav.cycle")],
   };
   for (const id of Object.keys(titles) as MorningTileId[]) {
     const tile = scores?.[id];
@@ -201,19 +214,32 @@ export function scoreTiles(
   return scoresWithValue(chosen);
 }
 
-/** The grid span of one wide tile: the row is six strip columns. */
+/**
+ * The grid span of one wide tile: the row is six strip columns. From four
+ * rings on the row wraps: four as two by two, more three to a row.
+ */
 const WIDE_SPAN: Record<number, string> = {
   1: "col-span-6",
   2: "col-span-3",
   3: "col-span-2",
+  4: "col-span-3",
 };
 
-/** The narrow tile's columns, one per ring. */
+/** The narrow tile's columns: one per ring up to three, then wrapping. */
 const COMPACT_COLS: Record<number, string> = {
   1: "grid-cols-1",
   2: "grid-cols-2",
   3: "grid-cols-3",
+  4: "grid-cols-2",
 };
+
+function wideSpan(count: number): string {
+  return WIDE_SPAN[count] ?? "col-span-2";
+}
+
+function compactCols(count: number): string {
+  return COMPACT_COLS[count] ?? "grid-cols-3";
+}
 
 function compactRing(tile: ScoreTileView) {
   return (
@@ -261,7 +287,7 @@ export function TodayScores({
             data-slot="today-score-tile"
             data-score={tile.id}
             data-fresh={tile.score !== null ? "true" : "false"}
-            className={cn("min-w-0", WIDE_SPAN[tiles.length])}
+            className={cn("min-w-0", wideSpan(tiles.length))}
           >
             <ScoreRingTile
               size="wide"
@@ -285,7 +311,7 @@ export function TodayScores({
         data-slot="today-scores-compact"
         className={cn(
           "grid gap-3 md:p-4 @min-[44.25rem]:hidden",
-          COMPACT_COLS[tiles.length],
+          compactCols(tiles.length),
         )}
       >
         {tiles.map((tile) => (

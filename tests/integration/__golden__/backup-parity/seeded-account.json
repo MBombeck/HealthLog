@@ -1870,14 +1870,15 @@
         "doseNumber": null,
         "seriesDoses": null,
         "lotNumber": null,
+        "lotExpiresOn": null,
         "site": null,
         "practitionerId": null,
         "encounterId": null,
         "reminderId": null,
         "customVaccineId": null,
         "noteEncrypted": null,
-        "createdAt": "2026-05-05T10:34:01.000Z",
-        "updatedAt": "2026-05-05T10:35:01.000Z",
+        "createdAt": "2026-05-05T10:35:01.000Z",
+        "updatedAt": "2026-05-05T10:36:01.000Z",
         "deletedAt": "<tombstone>"
       },
       {
@@ -1889,14 +1890,15 @@
         "doseNumber": 3,
         "seriesDoses": 3,
         "lotNumber": "RT-4471",
+        "lotExpiresOn": "2026-05-05T00:00:00.000Z",
         "site": "LEFT_ARM",
         "practitionerId": "<id:87>",
         "encounterId": "<id:90>",
         "reminderId": "<id:91>",
         "customVaccineId": "<id:97>",
         "noteEncrypted": "<sealed:v1:sore arm for a day, nothing else>",
-        "createdAt": "2026-05-05T10:34:00.000Z",
-        "updatedAt": "2026-05-05T10:35:00.000Z",
+        "createdAt": "2026-05-05T10:35:00.000Z",
+        "updatedAt": "2026-05-05T10:36:00.000Z",
         "deletedAt": null
       }
     ],
@@ -3143,7 +3145,9 @@
       "serverSetupStepsJson": {
         "roundTrip": "rt-AppSettings-serverSetupStepsJson"
       },
-      "pushRelayDecision": "off"
+      "pushRelayDecision": "off",
+      "denseIntradayFoldEnabled": false,
+      "denseIntradayFoldDays": 180
     }
   }
 }

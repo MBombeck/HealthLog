@@ -55,6 +55,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { ModuleKey } from "@/lib/modules/gate";
 import { SCORE_RING_IDS, type ScoreRingId } from "@/lib/dashboard-layout";
+import { legacyScoreRingSelection } from "@/lib/dashboard/hero-rings";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import {
   isProxyRecovery,
@@ -168,7 +169,9 @@ export async function buildScoreRingsBlock(
   /** The user's row the request already holds: the profile needs no read. */
   profileUser?: BaselineProfileUser,
 ): Promise<DashboardScoreRing[]> {
-  const eligible = selected.filter((id) => {
+  // An app built before the start page's own row knows at most three rings
+  // and no cycle ring (`legacyScoreRingSelection`).
+  const eligible = legacyScoreRingSelection(selected).filter((id) => {
     if (!(SCORE_RING_IDS as readonly string[]).includes(id)) return false;
     return isSurfaceVisible(`score-ring:${id}`, modules);
   });

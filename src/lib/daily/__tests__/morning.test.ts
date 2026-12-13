@@ -74,6 +74,8 @@ function input(over: Partial<MorningInput> = {}): MorningInput {
     dosesToday: 0,
     dosesTaken: 0,
     heroRingOrder: [],
+    cycleRing: "off",
+    cycle: null,
     healthScore: 80,
     visitToday: null,
     readinessAsOfLabel: null,
@@ -908,6 +910,7 @@ describe("morning scores: the start page's sleep and readiness tiles", () => {
       readiness: null,
       recovery: null,
       medications: null,
+      cycle: null,
     });
     // Partial: readiness without a night.
     const partial = buildDailyMorning(
@@ -1000,5 +1003,120 @@ describe("morning scores: recovery and today's doses", () => {
       "SLEEP_SCORE",
       "MED_COMPLIANCE",
     ]);
+  });
+  it("shows every chosen ring with a value, in order, without a cap", () => {
+    const value = {
+      source: "WHOOP",
+      label: "WHOOP Recovery",
+      value: 58,
+      scaleMax: 100,
+      measuredAt: "2026-06-02T06:00:00Z",
+    };
+    const m = buildDailyMorning(
+      input({
+        dosesToday: 2,
+        dosesTaken: 2,
+        recoverySourceValues: [value],
+        heroRingOrder: [
+          "RECOVERY_SCORE",
+          "MED_COMPLIANCE",
+          "HEALTH_SCORE",
+          "SLEEP_SCORE",
+          "READINESS",
+        ],
+      }),
+      t,
+    );
+    expect(m.heroRings?.chosen).toHaveLength(5);
+    expect(m.heroRings?.shown).toEqual([
+      "RECOVERY_SCORE",
+      "MED_COMPLIANCE",
+      "HEALTH_SCORE",
+    ]);
+  });
+});
+
+describe("morning scores: the cycle ring", () => {
+  const cycle = {
+    dayOfCycle: 12,
+    phase: "FOLLICULAR" as const,
+    expectedLength: 28,
+    nextPeriodStart: "2026-12-14",
+  };
+
+  it("is the progress through the cycle, with the day and the phase", () => {
+    const m = buildDailyMorning(
+      input({
+        cycleRing: "offered",
+        cycle,
+        heroRingOrder: ["HEALTH_SCORE", "CYCLE"],
+      }),
+      t,
+    );
+    expect(m.scores.cycle).toMatchObject({
+      ring: { score: 43, band: null, fresh: true },
+      line: "Day 12",
+      href: "/cycle",
+      cycle: { day: 12, phase: "FOLLICULAR", nextStart: "2026-12-14" },
+    });
+    expect(m.heroRings?.shown).toEqual(["HEALTH_SCORE", "CYCLE"]);
+    expect(m.heroRings?.choices).toContain("CYCLE");
+  });
+
+  it("caps the progress at the full ring past the expected length", () => {
+    const m = buildDailyMorning(
+      input({
+        cycleRing: "offered",
+        cycle: { ...cycle, dayOfCycle: 31 },
+        heroRingOrder: ["CYCLE"],
+      }),
+      t,
+    );
+    expect(m.scores.cycle?.ring.score).toBe(100);
+  });
+
+  it("is offered while the cycle is tracked, before it is chosen", () => {
+    const m = buildDailyMorning(input({ cycleRing: "offered" }), t);
+    expect(m.scores.cycle).toBeNull();
+    expect(m.heroRings?.shown).not.toContain("CYCLE");
+    expect(m.heroRings?.choices).toContain("CYCLE");
+  });
+
+  it("is absent without the cycle module or a profile", () => {
+    const m = buildDailyMorning(
+      input({ cycleRing: "off", heroRingOrder: ["HEALTH_SCORE"] }),
+      t,
+    );
+    expect(m.scores.cycle).toBeNull();
+    expect(m.heroRings?.choices).not.toContain("CYCLE");
+  });
+
+  it("is chosen but not shown without a current cycle", () => {
+    const m = buildDailyMorning(
+      input({
+        cycleRing: "offered",
+        cycle: null,
+        heroRingOrder: ["HEALTH_SCORE", "CYCLE"],
+      }),
+      t,
+    );
+    expect(m.heroRings?.chosen).toEqual(["HEALTH_SCORE", "CYCLE"]);
+    expect(m.heroRings?.shown).toEqual(["HEALTH_SCORE"]);
+    expect(m.heroRings?.choices).toContain("CYCLE");
+  });
+
+  it("never shows, offers or names the cycle under the discreet mode", () => {
+    const m = buildDailyMorning(
+      input({
+        cycleRing: "hidden",
+        cycle,
+        heroRingOrder: ["HEALTH_SCORE", "CYCLE"],
+      }),
+      t,
+    );
+    expect(m.scores.cycle).toBeNull();
+    expect(m.heroRings?.chosen).toEqual(["HEALTH_SCORE", "CYCLE"]);
+    expect(m.heroRings?.shown).toEqual(["HEALTH_SCORE"]);
+    expect(m.heroRings?.choices).not.toContain("CYCLE");
   });
 });

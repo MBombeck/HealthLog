@@ -8,7 +8,7 @@ import {
   DASHBOARD_WIDGET_CATALOGUE_IDS,
   IOS_PIN_ONLY_WIDGET_IDS,
   DEFAULT_HERO_RING_ORDER,
-  resolveHeroRingOrder,
+  resolveChosenHeroRings,
   LAYOUT_FIELD_MERGE_DISPOSITION,
   PRESERVED_LAYOUT_FIELDS,
   layoutNeedsPreserveRead,
@@ -753,9 +753,8 @@ describe("resolveDashboardLayout() — iOS-only id retention (v1.7.0)", () => {
 
 /**
  * Hero score rings (`selectedScoreRings`, `heroRingOrder`). Closed id set,
- * dedupe and unknown-drop on read; since 1.51 the hero holds exactly three,
- * the first three of the order, filled from Health, sleep, readiness
- * (`dashboard/hero-rings.ts`).
+ * dedupe and unknown-drop on read; since 1.51 any number of rings in the
+ * person's order, three by default (`dashboard/hero-rings.ts`).
  */
 describe("resolveDashboardLayout() — selectedScoreRings", () => {
   const base = {
@@ -783,12 +782,13 @@ describe("resolveDashboardLayout() — selectedScoreRings", () => {
     }
   });
 
-  it("fills an empty selection to three rings", () => {
+  it("keeps an empty selection: the Health score alone", () => {
     const resolved = resolveDashboardLayout({
       ...base,
       selectedScoreRings: [],
     });
-    expect(resolved.selectedScoreRings).toEqual(["SLEEP_SCORE", "READINESS"]);
+    expect(resolved.selectedScoreRings).toEqual([]);
+    expect(resolved.heroRingOrder).toEqual(["HEALTH_SCORE"]);
   });
 
   it("drops unknown ids and dedupes, preserving selection order", () => {
@@ -804,7 +804,7 @@ describe("resolveDashboardLayout() — selectedScoreRings", () => {
     expect(resolved.selectedScoreRings).toEqual(["SLEEP_SCORE", "READINESS"]);
   });
 
-  it("keeps the first three rings of the order, the Health score first by default", () => {
+  it("keeps every selected ring, the Health score first by default", () => {
     const resolved = resolveDashboardLayout({
       ...base,
       selectedScoreRings: [
@@ -812,15 +812,21 @@ describe("resolveDashboardLayout() — selectedScoreRings", () => {
         "RECOVERY_SCORE",
         "SLEEP_SCORE",
         "MED_COMPLIANCE",
+        "CYCLE",
       ],
     });
     expect(resolved.selectedScoreRings).toEqual([
       "READINESS",
       "RECOVERY_SCORE",
+      "SLEEP_SCORE",
+      "MED_COMPLIANCE",
+      "CYCLE",
     ]);
+    expect(resolved.heroRingOrder?.[0]).toBe("HEALTH_SCORE");
+    expect(resolved.heroRingOrder).toHaveLength(6);
   });
 
-  it("serializeDashboardLayout persists the three rings explicitly", () => {
+  it("serializeDashboardLayout persists the chosen rings explicitly", () => {
     const serialized = serializeDashboardLayout({
       ...DEFAULT_DASHBOARD_LAYOUT,
       selectedScoreRings: [
@@ -832,16 +838,19 @@ describe("resolveDashboardLayout() — selectedScoreRings", () => {
       ],
       heroRingOrder: ["MED_COMPLIANCE", "READINESS", "RECOVERY_SCORE"],
     } as DashboardLayout);
+    // The order leads; a selected ring it lacks follows; the Health score,
+    // not in the order, is not chosen.
     expect(serialized.selectedScoreRings).toEqual([
       "MED_COMPLIANCE",
       "READINESS",
       "RECOVERY_SCORE",
+      "SLEEP_SCORE",
     ]);
     expect(serialized.heroRingOrder).toEqual([
       "MED_COMPLIANCE",
       "READINESS",
       "RECOVERY_SCORE",
-      "HEALTH_SCORE",
+      "SLEEP_SCORE",
     ]);
   });
 
@@ -929,56 +938,72 @@ describe("resolveDashboardLayout() — enabledHeroItemKinds", () => {
  * leads by default. The order rides the layout blob (no migration) and the
  * resolver reconciles it against the selected set on every read/serialize.
  */
-describe("resolveHeroRingOrder()", () => {
+describe("resolveChosenHeroRings()", () => {
   it("defaults a missing / malformed order to health-score-first", () => {
     for (const bad of [undefined, null, "READINESS", 3, { a: 1 }]) {
       expect(
-        resolveHeroRingOrder(bad, ["READINESS", "MED_COMPLIANCE"]),
+        resolveChosenHeroRings(["READINESS", "MED_COMPLIANCE"], bad),
       ).toEqual(["HEALTH_SCORE", "READINESS", "MED_COMPLIANCE"]);
     }
   });
 
   it("honours a stored order that moves the health-score ring off the lead", () => {
     expect(
-      resolveHeroRingOrder(
-        ["READINESS", "HEALTH_SCORE", "MED_COMPLIANCE"],
+      resolveChosenHeroRings(
         ["READINESS", "MED_COMPLIANCE"],
+        ["READINESS", "HEALTH_SCORE", "MED_COMPLIANCE"],
       ),
     ).toEqual(["READINESS", "HEALTH_SCORE", "MED_COMPLIANCE"]);
   });
 
   it("drops an ordered id whose ring is no longer selected", () => {
     expect(
-      resolveHeroRingOrder(
-        ["READINESS", "HEALTH_SCORE", "SLEEP_SCORE"],
+      resolveChosenHeroRings(
         ["READINESS"], // SLEEP_SCORE deselected
+        ["READINESS", "HEALTH_SCORE", "SLEEP_SCORE"],
       ),
     ).toEqual(["READINESS", "HEALTH_SCORE"]);
   });
 
   it("appends a newly-selected ring the stored order didn't place", () => {
     expect(
-      resolveHeroRingOrder(
+      resolveChosenHeroRings(
+        ["READINESS", "SLEEP_SCORE"],
         ["HEALTH_SCORE", "READINESS"],
-        ["READINESS", "MED_COMPLIANCE"], // MED_COMPLIANCE freshly added
       ),
-    ).toEqual(["HEALTH_SCORE", "READINESS", "MED_COMPLIANCE"]);
+    ).toEqual(["HEALTH_SCORE", "READINESS", "SLEEP_SCORE"]);
   });
 
-  it("drops unknown ids and collapses duplicates, always keeping the health-score ring", () => {
+  it("drops unknown ids and collapses duplicates", () => {
     expect(
-      resolveHeroRingOrder(
-        ["READINESS", "BOGUS", "READINESS", "HEALTH_SCORE"],
+      resolveChosenHeroRings(
         ["READINESS"],
+        ["READINESS", "BOGUS", "READINESS", "HEALTH_SCORE"],
       ),
     ).toEqual(["READINESS", "HEALTH_SCORE"]);
   });
 
-  it("appends the health-score ring when a corrupt order omits it entirely", () => {
-    expect(resolveHeroRingOrder(["READINESS"], ["READINESS"])).toEqual([
+  it("leaves the health-score ring out when the order does", () => {
+    expect(resolveChosenHeroRings(["READINESS"], ["READINESS"])).toEqual([
       "READINESS",
-      "HEALTH_SCORE",
     ]);
+  });
+
+  it("keeps every ring, in order, with no cap", () => {
+    const all = [
+      "CYCLE",
+      "MED_COMPLIANCE",
+      "HEALTH_SCORE",
+      "RECOVERY_SCORE",
+      "SLEEP_SCORE",
+      "READINESS",
+    ];
+    expect(
+      resolveChosenHeroRings(
+        all.filter((id) => id !== "HEALTH_SCORE"),
+        all,
+      ),
+    ).toEqual(all);
   });
 });
 

@@ -33,6 +33,7 @@ function dose(over: Partial<VaccinationDTO>): VaccinationDTO {
     doseNumber: null,
     seriesDoses: null,
     lotNumber: null,
+    lotExpiresOn: null,
     site: null,
     catalogEntry: null,
     customVaccineId: OWN.id,

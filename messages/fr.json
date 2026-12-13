@@ -9403,7 +9403,16 @@
     "mfaGraceDaysDescription": "Le temps dont dispose un compte nouvellement concerné par une règle pour ajouter un second facteur.",
     "mfaGraceDaysNone": "Aucun",
     "mfaGraceDaysOption": "{count, plural, one {# jour} other {# jours}}",
-    "roleAdmin": "Admin"
+    "roleAdmin": "Admin",
+    "denseFold": {
+      "title": "Mesures au fil de la journée",
+      "enabled": "Regrouper en moyennes horaires",
+      "keep": "Garder chaque mesure pendant",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "oneYear": "1 an",
+      "lockedByEnv": "Désactivé par DENSE_INTRADAY_RETENTION_ENABLED",
+      "loadError": "Impossible de lire le réglage des mesures de la journée."
+    }
   },
   "achievements": {
     "title": "Réussites",
@@ -11325,7 +11334,8 @@
       "doseN": "Dose {position}"
     },
     "row": {
-      "lot": "Lot {lot}"
+      "lot": "Lot {lot}",
+      "lotExpires": "expire le {date}"
     },
     "form": {
       "date": "Date",
@@ -11340,6 +11350,7 @@
       "doseNumber": "N° de dose",
       "seriesDoses": "Doses dans la série",
       "lot": "Numéro de lot",
+      "lotExpiresOn": "Date d'expiration",
       "site": "Site d'injection",
       "siteNone": "Non précisé",
       "practitioner": "Cabinet ou médecin",
@@ -13111,14 +13122,6 @@
         "unknown": "Ces entrées sont arrivées mais n'ont pas pu être enregistrées."
       }
     },
-    "hydration": {
-      "referenceMeta": "Apport de référence {value} {unit}/jour",
-      "loadError": "Impossible de charger l'eau."
-    },
-    "caffeine": {
-      "ceilingMeta": "Plafond de sécurité {value} {unit}/jour ({authority})",
-      "loadError": "Impossible de charger la caféine."
-    },
     "micronutrients": {
       "title": "Micronutriments",
       "groups": {
@@ -13126,19 +13129,7 @@
         "mineral": "Minéraux",
         "omega3": "Acides gras oméga-3"
       },
-      "rowMeta": "{days} sur {window, plural, one {# jour} other {# jours}}, réf. {value} {unit}",
-      "rowMetaNoRef": "{days} sur {window, plural, one {# jour} other {# jours}}",
-      "info": "Ce que vos applis ont enregistré, pas tout ce que vous avez mangé : une valeur basse indique le plus souvent un suivi incomplet, pas une carence. Quand plusieurs applis indiquent le même jour, le total le plus élevé compte et les compléments s'y ajoutent.",
-      "loadError": "Vos données de nutriments n'ont pas pu être chargées",
-      "sourcePart": "{source} {value} {unit}",
-      "aboveUpperLimit": "Au-dessus de la limite supérieure de sécurité pour les adultes de {value} {unit} par jour ({source}).",
-      "aboveUpperLimitSupplemental": "La part des compléments dépasse la limite supérieure de sécurité pour les adultes de {value} {unit} par jour pour les compléments ({source}).",
-      "upperLimitForm": {
-        "retinol": "La limite ne concerne que la vitamine A préformée (rétinol) : si la quantité provient du bêta-carotène, elle ne s'applique pas.",
-        "folic_acid": "La limite concerne l'acide folique des compléments et des aliments enrichis, pas les folates de l'alimentation courante.",
-        "magnesium_salts": "La limite concerne les sels de magnésium facilement dissociables des compléments, pas le magnésium des aliments.",
-        "alpha_tocopherol": "La limite est fixée pour l'alpha-tocophérol."
-      }
+      "loadError": "Vos données de nutriments n'ont pas pu être chargées"
     },
     "units": {
       "IU": "UI"
@@ -13147,11 +13138,8 @@
       "SUPPLEMENT": "Compléments"
     },
     "macros": {
-      "title": "Énergie et macronutriments",
+      "title": "Macronutriments",
       "pickLabel": "Nutriment",
-      "referenceMeta": "Référence {value} {unit}/jour",
-      "targetMeta": "Votre objectif {value} {unit}/jour",
-      "limitMeta": "Votre limite {value} {unit}/jour",
       "sheetTitle": "Objectif quotidien : {name}",
       "sheetDescription": "Une quantité par jour à atteindre ou à ne pas dépasser, tracée en pointillés sur le graphique.",
       "clearTarget": "Supprimer l'objectif",
@@ -13166,17 +13154,14 @@
       "loadError": "Impossible de charger l'énergie et les macronutriments.",
       "gearLabel": "Définir l’objectif quotidien pour {name}"
     },
-    "alcohol": {
-      "loadError": "Impossible de charger l'alcool."
-    },
     "energyBalance": {
       "title": "Bilan énergétique",
       "loadError": "Le bilan énergétique n'a pas pu être chargé.",
-      "perDay": "{value} par jour",
-      "estimated": "Sur {days} de ces jours, l'énergie au repos est une estimation à partir de votre poids, votre taille, votre âge et votre sexe (Mifflin-St Jeor), faute de mesure.",
       "needsProfile": "Votre apport est là, mais aucune énergie au repos n'est arrivée. Ajoutez votre taille, votre date de naissance et votre sexe au profil, avec une mesure de poids, et le bilan sera estimé.",
       "needsExpenditure": "Votre apport est là, mais aucune énergie active n'est arrivée les mêmes jours, il n'y a donc pas encore de bilan.",
-      "needsFinishedDay": "Le bilan commence demain."
+      "needsFinishedDay": "Le bilan commence demain.",
+      "eaten": "Consommé",
+      "used": "Dépensé"
     },
     "meals": {
       "title": "Repas",
@@ -13203,6 +13188,35 @@
         "before": "30 min avant {value}",
         "nothing": "Rien d’enregistré sur cette durée."
       }
+    },
+    "summary": {
+      "mean": "Ø {value}",
+      "shareReference": "{percent} % de la référence",
+      "shareTarget": "{percent} % de votre objectif",
+      "aboveLimit": "plus de {value} sur {count, plural, one {# jour} other {# jours}}",
+      "onDays": "sur {count, plural, one {# jour} other {# jours}}",
+      "days": "{count, plural, one {# jour} other {# jours}}"
+    },
+    "shares": {
+      "title": "Parts d’énergie",
+      "range": "{min} à {max} %",
+      "perKg": "{value} g/kg",
+      "percent": "{value} %"
+    },
+    "detail": {
+      "chartTitle": "{name}, {unit}",
+      "period": "Période",
+      "mean": "Moyenne",
+      "logged": "Saisi",
+      "loggedOf": "{logged} sur {count, plural, one {# jour} other {# jours}}",
+      "above": "Plus de {value}",
+      "aboveUpperLimit": "Au-dessus de la limite",
+      "reference": "Référence",
+      "personalTarget": "Votre objectif",
+      "setTarget": "Définir",
+      "upperLimit": "Limite supérieure",
+      "perLoggedDay": "par jour saisi",
+      "shareFrom": "Part dès"
     }
   },
   "daily": {
@@ -16055,6 +16069,7 @@
         "signups": "Inscriptions",
         "relay": "Notifications",
         "ai": "IA",
+        "data": "Données",
         "recovery": "Kit de récupération"
       },
       "claim": {
@@ -16111,6 +16126,11 @@
         "test": "Tester",
         "testOk": "La clé fonctionne",
         "testFailed": "Le fournisseur n'a pas répondu."
+      },
+      "data": {
+        "title": "Combien de temps garder chaque mesure ?",
+        "body": "Ensuite, le pouls, la saturation en oxygène et la VFC deviennent des moyennes horaires.",
+        "forever": "Garder toutes les mesures"
       },
       "recovery": {
         "title": "Sauvegardez le kit de récupération",

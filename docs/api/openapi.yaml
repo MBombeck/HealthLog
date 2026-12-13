@@ -22119,6 +22119,26 @@ paths:
         "409": *a7
         "422": *a4
         "429": *a5
+  /api/practitioners/suggestions:
+    get:
+      tags:
+        - Records
+      summary: List practice and specialty suggestions
+      description: "What a form adding a practitioner offers back: the distinct practices, each with its address and phone,
+        and the distinct specialties of the caller's address book. The address and phone are encrypted at rest, so the
+        fold runs server-side after the decrypt, over at most 500 entries. Read at the same section and level as the
+        address book."
+      responses:
+        "200":
+          description: The suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PractitionerSuggestionsEnvelope"
+        "401": *a1
+        "403": *a18
+        "422": *a4
+        "429": *a5
   /api/practitioners/{id}:
     get:
       tags:
@@ -25844,7 +25864,7 @@ paths:
             default: 14
             type: integer
             minimum: 1
-            maximum: 365
+            maximum: 3650
       responses:
         "200":
           description: The window summary.
@@ -25884,7 +25904,7 @@ paths:
             default: 30
             type: integer
             minimum: 1
-            maximum: 90
+            maximum: 3650
       responses:
         "200":
           description: The day-bucketed series + resolved reference.
@@ -36886,6 +36906,7 @@ components:
             - signups
             - relay
             - ai
+            - data
             - recovery
         status:
           type: string
@@ -44616,6 +44637,12 @@ components:
               minLength: 1
               maxLength: 64
             - type: "null"
+        lotExpiresOn:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            - type: "null"
         site:
           anyOf:
             - type: string
@@ -44712,6 +44739,12 @@ components:
             - type: string
               minLength: 1
               maxLength: 64
+            - type: "null"
+        lotExpiresOn:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
             - type: "null"
         site:
           anyOf:
@@ -47880,7 +47913,9 @@ components:
               - showTrendArrow
               - showTargetRange
         selectedScoreRings:
-          maxItems: 3
+          description: The chosen score rings other than the Health score, each id at most once. Since 1.51 any number may be
+            chosen (no cap below the id set). Kept in step with heroRingOrder.
+          maxItems: 5
           type: array
           items:
             type: string
@@ -47889,8 +47924,13 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         heroRingOrder:
-          maxItems: 4
+          description: The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order
+            only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only
+            (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.
+          minItems: 1
+          maxItems: 6
           type: array
           items:
             type: string
@@ -47900,6 +47940,7 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
@@ -54362,6 +54403,7 @@ components:
               - insights.score-activity-parts
               - insights.readiness-night-parts
               - dashboard.hero-rings
+              - practitioners.suggestions
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -54659,12 +54701,19 @@ components:
             (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
             ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout
             without a heart-rate series by its rated effort. `dashboard.hero-rings`: The start page's score row holds
-            exactly three rings: the first three of the layout's heroRingOrder, whose selectedScoreRings stays capped at
-            three, filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS. A layout with four keeps its first
-            three. GET /api/daily/morning heroRings carries chosen, shown (the chosen rings with a value today, in
-            order) and choices (the rings a picker offers: those with a value and the chosen ones); scores adds recovery
-            (the device's own score of today) and medications (today's doses, line is the tally). Draw shown and offer
-            choices as given."
+            the rings the person chose, in their order: three by default (HEALTH_SCORE, SLEEP_SCORE, READINESS), any
+            number from one up to every ring (no cap on selectedScoreRings or heroRingOrder, each id once; HEALTH_SCORE
+            is in heroRingOrder only when chosen). GET /api/daily/morning heroRings carries chosen (the full choice in
+            order), shown (the chosen rings with a value today, in order, not capped) and choices (the rings a picker
+            offers: those with a value, the chosen ones, and CYCLE while the cycle module is on and a cycle profile
+            exists; never CYCLE under the cycle's discreet mode); scores adds recovery (the device's own score of
+            today), medications (today's doses, line is the tally) and cycle (the CYCLE ring: ring.score the progress
+            through the cycle, band null, line the cycle day, cycle { day, phase, nextStart }). The snapshot's
+            scoreRings keeps resolving at most three known rings for builds that predate this. Draw shown and offer
+            choices as given. `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices
+            (practice, location, phone, decrypted) and specialties the caller's own address book holds, newest first, at
+            most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a practice
+            fills its address and phone into the fields still empty."
       required:
         - version
         - buildSha
@@ -55241,6 +55290,16 @@ components:
                         - on
                         - off
                     - type: "null"
+                denseIntradayFoldEnabled:
+                  type: boolean
+                denseIntradayFoldDays:
+                  anyOf:
+                    - type: number
+                      const: 90
+                    - type: number
+                      const: 180
+                    - type: number
+                      const: 365
               required:
                 - id
                 - registrationEnabled
@@ -60905,6 +60964,12 @@ components:
                 type:
                   - string
                   - "null"
+              lotExpiresOn:
+                anyOf:
+                  - type: string
+                    format: date
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                  - type: "null"
               site:
                 anyOf:
                   - type: string
@@ -71138,6 +71203,7 @@ components:
                   - signups
                   - relay
                   - ai
+                  - data
                   - recovery
               status:
                 type: string
@@ -71528,6 +71594,7 @@ components:
                         - signups
                         - relay
                         - ai
+                        - data
                         - recovery
                     - type: "null"
                 steps:
@@ -71542,6 +71609,7 @@ components:
                           - signups
                           - relay
                           - ai
+                          - data
                           - recovery
                       status:
                         type: string
@@ -100767,6 +100835,58 @@ components:
         - data
         - error
       additionalProperties: false
+    PractitionerSuggestionsEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/PractitionerSuggestions"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    PractitionerSuggestions:
+      type: object
+      properties:
+        practices:
+          type: array
+          items:
+            type: object
+            properties:
+              practice:
+                type: string
+              location:
+                type:
+                  - string
+                  - "null"
+              phone:
+                type:
+                  - string
+                  - "null"
+            required:
+              - practice
+              - location
+              - phone
+            additionalProperties: false
+        specialties:
+          type: array
+          items:
+            type: string
+      required:
+        - practices
+        - specialties
+      additionalProperties: false
+      description: The practices and specialties the caller's address book already holds, newest first, at most 50 of each. A
+        practice is listed once however it was cased or spaced, with the address and phone of the newest entry that has
+        them, decrypted. An entry saved under its name alone counts as a practice when it has an address. Read from the
+        caller's own live entries only.
     GetPractitionerEnvelope:
       type: object
       properties:
@@ -101289,6 +101409,11 @@ components:
           type:
             - string
             - "null"
+        lotExpiresOn:
+          description: The batch's expiry date as the card prints it, `YYYY-MM-DD`, or null when not recorded.
+          type:
+            - string
+            - "null"
         site:
           anyOf:
             - type: string
@@ -101352,6 +101477,7 @@ components:
         - doseNumber
         - seriesDoses
         - lotNumber
+        - lotExpiresOn
         - site
         - catalogEntry
         - customVaccineId
@@ -105903,6 +106029,14 @@ components:
                 type:
                   - boolean
                   - "null"
+              summary:
+                description: v1.51 — the window's finished days, summarised.
+                $ref: "#/components/schemas/NutrientPeriodSummary"
+              effectiveTarget:
+                description: v1.51 — the line the summary is measured against.
+                anyOf:
+                  - $ref: "#/components/schemas/EffectiveNutrientTarget"
+                  - type: "null"
             required:
               - nutrient
               - unit
@@ -105910,6 +106044,16 @@ components:
               - latestAmount
               - daysWithData
             additionalProperties: false
+        energyShares:
+          description: v1.51 — the energy shares of the macronutrients over the window; null without a day logging all three.
+          anyOf:
+            - $ref: "#/components/schemas/NutrientEnergyShares"
+            - type: "null"
+        firstDay:
+          description: v1.51 — the first day the record holds any nutrient, or null.
+          type:
+            - string
+            - "null"
         lastAttempt:
           anyOf:
             - type: object
@@ -105954,6 +106098,134 @@ components:
         HEALTH_CONNECT and EXTERNAL each report the whole day, usually the same meals, so only the largest of them
         counts and the others are absent here; MANUAL and SUPPLEMENT add on top. The values sum to the day's total. A
         source that did not count is absent. Decode unknown keys leniently."
+    NutrientPeriodSummary:
+      type: object
+      properties:
+        mean:
+          description: Mean per logged day; null without one. Missing days never count as zero.
+          type:
+            - number
+            - "null"
+        loggedDays:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        coverageDays:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: "The days the code could have been logged on: days with energy logged or the code itself; for water,
+            caffeine and alcohol every day from the code's first logged day in the window."
+        percent:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Rounded share of the mean in `effectiveTarget` when that is an amount to reach; null below seven logged
+            days, for a limit, or without a target.
+        percentOf:
+          anyOf:
+            - type: string
+              enum:
+                - personal
+                - reference
+            - type: "null"
+        daysAboveLimit:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Logged days above `effectiveTarget` when that is a limit (sodium, caffeine, or a limit the person set);
+            null otherwise.
+        daysAboveUpperLimit:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: Logged days above the upper intake level; null without one.
+        daysWithIntake:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Logged days with an amount above zero.
+      required:
+        - mean
+        - loggedDays
+        - coverageDays
+        - percent
+        - percentOf
+        - daysAboveLimit
+        - daysAboveUpperLimit
+        - daysWithIntake
+      additionalProperties: false
+      description: The window's finished days (today is still running and stays out), summarised by the server so every client
+        shows the same numbers. A day without a row is missing, never zero intake; a logged zero counts.
+    EffectiveNutrientTarget:
+      type: object
+      properties:
+        value:
+          type: number
+        origin:
+          type: string
+          enum:
+            - personal
+            - reference
+        direction:
+          type: string
+          enum:
+            - target
+            - limit
+      required:
+        - value
+        - origin
+        - direction
+      additionalProperties: false
+      description: The person's own target if set, else the dietary reference (an upper-guidance reference reads as `limit`).
+        Null when neither exists. Clients draw and compare against this and never rank the two themselves.
+    NutrientEnergyShares:
+      type: object
+      properties:
+        days:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        carbohydrates:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        fat:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        protein:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        alcohol:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        proteinPerKg:
+          type:
+            - number
+            - "null"
+      required:
+        - days
+        - carbohydrates
+        - fat
+        - protein
+        - alcohol
+        - proteinPerKg
+      additionalProperties: false
+      description: "Percent of energy from carbohydrates, fat, protein and alcohol (4, 4, 9 and 7 kcal per gram) over the
+        window's finished days that log all three macronutrients; `alcohol` is null when none was logged on those days.
+        `proteinPerKg` is the mean protein per kilogram of the latest weight, null without one. EFSA ranges:
+        carbohydrates 45 to 60 %, fat 20 to 35 %, protein 0.83 g/kg."
     NutrientDailySeriesEnvelope:
       type: object
       properties:
@@ -105999,6 +106271,13 @@ components:
                 type:
                   - boolean
                   - "null"
+              logged:
+                description: v1.51 — whether the day holds a recorded amount. False is a missing day (its `amount` 0 is a placeholder,
+                  not intake); a logged zero is true.
+                type: boolean
+              partial:
+                description: "v1.51 — today, still running: outside `summary`."
+                type: boolean
             required:
               - day
               - amount
@@ -106048,6 +106327,19 @@ components:
           anyOf:
             - $ref: "#/components/schemas/NutrientUpperLimit"
             - type: "null"
+        effectiveTarget:
+          description: v1.51 — the line the series is measured against.
+          anyOf:
+            - $ref: "#/components/schemas/EffectiveNutrientTarget"
+            - type: "null"
+        summary:
+          description: v1.51 — the window's finished days, summarised.
+          $ref: "#/components/schemas/NutrientPeriodSummary"
+        firstDay:
+          description: v1.51 — the first day the record holds any nutrient, or null.
+          type:
+            - string
+            - "null"
       required:
         - nutrient
         - unit
@@ -106055,10 +106347,10 @@ components:
         - days
         - reference
       additionalProperties: false
-      description: Dense day-bucketed series (one entry per day in the window, 0 for a day with no data). A day's amount is
-        the largest of the day-total sources plus the additive ones (see NutrientAmountBySource). Carries the dietary
-        reference resolved against the caller's profile sex (null when sex is unknown on the profile or the nutrient has
-        none) and the user's own target, if set.
+      description: "Dense day-bucketed series (one entry per day in the window, 0 and `logged: false` for a day with no data;
+        a window above 90 days starts at `firstDay`). A day's amount is the largest of the day-total sources plus the
+        additive ones (see NutrientAmountBySource). Carries the dietary reference resolved against the caller's profile
+        sex (null when sex is unknown on the profile or the nutrient has none) and the user's own target, if set."
     NutrientPersonalTarget:
       type: object
       properties:
@@ -110599,6 +110891,12 @@ components:
               anyOf:
                 - $ref: "#/components/schemas/DailyMorningScore"
                 - type: "null"
+            cycle:
+              description: "1.51: today's place in the cycle, the CYCLE ring. Resolved only when CYCLE is chosen; null otherwise,
+                without a current cycle, with the cycle module off or under the cycle's discreet mode."
+              anyOf:
+                - $ref: "#/components/schemas/DailyMorningCycleScore"
+                - type: "null"
           required:
             - sleep
             - readiness
@@ -110607,16 +110905,16 @@ components:
             not shown. Additive since 1.50.
         heroRings:
           description: "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen`
-            is the account's three rings: the first three of `DashboardLayout.heroRingOrder` (the order and
-            `selectedScoreRings` stay the stored choice), filled from the default HEALTH_SCORE, SLEEP_SCORE, READINESS.
-            `shown` is what the row draws: the chosen rings with a value today, in that order. `choices` is what a ring
-            picker offers: every ring with a value today and the chosen ones. HEALTH_SCORE draws `DailyDigest.score`,
-            the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`."
+            is the account's full choice in order (`DashboardLayout.heroRingOrder`, at least one ring, no cap), the
+            default HEALTH_SCORE, SLEEP_SCORE, READINESS. `shown` is what the row draws: the chosen rings with a value
+            today, in that order, as many as there are. `choices` is what a ring picker offers: every ring with a value
+            today, the chosen ones, and CYCLE while the cycle module is on and a cycle profile exists. Under the cycle's
+            discreet mode CYCLE is neither shown nor offered. HEALTH_SCORE draws `DailyDigest.score`, CYCLE
+            `scores.cycle`, the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`."
           type: object
           properties:
             chosen:
-              minItems: 3
-              maxItems: 3
+              minItems: 1
               type: array
               items:
                 type: string
@@ -110626,8 +110924,8 @@ components:
                   - RECOVERY_SCORE
                   - SLEEP_SCORE
                   - MED_COMPLIANCE
+                  - CYCLE
             shown:
-              maxItems: 3
               type: array
               items:
                 type: string
@@ -110637,6 +110935,7 @@ components:
                   - RECOVERY_SCORE
                   - SLEEP_SCORE
                   - MED_COMPLIANCE
+                  - CYCLE
             choices:
               type: array
               items:
@@ -110647,6 +110946,7 @@ components:
                   - RECOVERY_SCORE
                   - SLEEP_SCORE
                   - MED_COMPLIANCE
+                  - CYCLE
           required:
             - chosen
             - shown
@@ -110842,6 +111142,61 @@ components:
         - ring
         - line
         - href
+      additionalProperties: false
+    DailyMorningCycleScore:
+      type: object
+      properties:
+        shortLabel:
+          type: string
+          description: The score's short name for the tile, from the score registry and worded in the response language
+            ("Schlafscore", "Bereitschaft"). Render it as is. Feature key `daily.scores-short-labels`.
+        ring:
+          description: "`score` is the progress through the current cycle: day of the expected length × 100, at most 100. `band`
+            is always null."
+          $ref: "#/components/schemas/DailyMorningRing"
+        line:
+          description: The cycle day, worded on the server ("Day 12").
+          type:
+            - string
+            - "null"
+        href:
+          type: string
+          description: The score's own page.
+        cycle:
+          type: object
+          properties:
+            day:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+              description: 1-based day of the cycle.
+            phase:
+              anyOf:
+                - type: string
+                  enum:
+                    - MENSTRUAL
+                    - FOLLICULAR
+                    - OVULATORY
+                    - LUTEAL
+                - type: "null"
+              description: Today's phase as the cycle page names it; null while it is still learning.
+            nextStart:
+              description: The forecast's next period start (`YYYY-MM-DD`), or null without a forecast.
+              type:
+                - string
+                - "null"
+          required:
+            - day
+            - phase
+            - nextStart
+          additionalProperties: false
+          description: The facts behind the ring, as the cycle page shows them.
+      required:
+        - shortLabel
+        - ring
+        - line
+        - href
+        - cycle
       additionalProperties: false
     DismissPriorityItemEnvelope:
       type: object
@@ -111399,7 +111754,9 @@ components:
               - showTargetRange
             additionalProperties: false
         selectedScoreRings:
-          maxItems: 3
+          description: The chosen score rings other than the Health score, each id at most once. Since 1.51 any number may be
+            chosen (no cap below the id set). Kept in step with heroRingOrder.
+          maxItems: 5
           type: array
           items:
             type: string
@@ -111408,8 +111765,13 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         heroRingOrder:
-          maxItems: 4
+          description: The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order
+            only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only
+            (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.
+          minItems: 1
+          maxItems: 6
           type: array
           items:
             type: string
@@ -111419,6 +111781,7 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
@@ -111706,7 +112069,9 @@ components:
               - showTargetRange
             additionalProperties: false
         selectedScoreRings:
-          maxItems: 3
+          description: The chosen score rings other than the Health score, each id at most once. Since 1.51 any number may be
+            chosen (no cap below the id set). Kept in step with heroRingOrder.
+          maxItems: 5
           type: array
           items:
             type: string
@@ -111715,8 +112080,13 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         heroRingOrder:
-          maxItems: 4
+          description: The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order
+            only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only
+            (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.
+          minItems: 1
+          maxItems: 6
           type: array
           items:
             type: string
@@ -111726,6 +112096,7 @@ components:
               - RECOVERY_SCORE
               - SLEEP_SCORE
               - MED_COMPLIANCE
+              - CYCLE
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a

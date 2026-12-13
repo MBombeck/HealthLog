@@ -473,6 +473,11 @@ export function ImmunizationsSection({
             dose.lotNumber
               ? `${t("doctorReport.immunizationsColLot")} ${dose.lotNumber}`
               : null,
+            dose.lotExpiresOn
+              ? t("vaccinations.row.lotExpires", {
+                  date: fmtCalendarDate(dose.lotExpiresOn),
+                })
+              : null,
           ])}
         />
       ))}
