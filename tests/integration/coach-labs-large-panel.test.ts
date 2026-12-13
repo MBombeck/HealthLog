@@ -14,7 +14,10 @@ import {
   HEALTH_DATA_FENCE_START,
 } from "@/lib/ai/coach/data-fence";
 import { buildLabsSnapshotBlock } from "@/lib/ai/coach/labs-snapshot";
-import { __resetCoachSnapshotCacheForTests } from "@/lib/ai/coach/snapshot";
+import {
+  __resetCoachSnapshotCacheForTests,
+  buildCoachSnapshot,
+} from "@/lib/ai/coach/snapshot";
 import { assembleTurnContext } from "@/lib/ai/coach/turn/context";
 
 import { makeUser } from "../kit/factories";
@@ -257,5 +260,20 @@ describe("Coach labs with one large panel", () => {
     expect(ctx.labsAsked?.recent.map((r) => r.value)).toEqual([75]);
     expect(ctx.labsAsked!.recent[0]!.history?.count).toBe(6);
     expect(ctx.userPrompt).not.toContain("999");
+  });
+
+  it("condenses the labs block of a 65-marker panel to the snapshot bound", async () => {
+    const user = await seedPanel();
+    const bound = 4_000;
+    const snapshot = await buildCoachSnapshot(user.id, {}, { maxChars: bound });
+    expect(snapshot.snapshotJson.length).toBeLessThanOrEqual(bound);
+    const labs = (
+      JSON.parse(snapshot.snapshotJson) as {
+        labs: { recent: Array<{ analyte: string }>; omitted: number };
+      }
+    ).labs;
+    // The out-of-range marker of the newest panel stays, the rest is counted.
+    expect(labs.recent[0]!.analyte).toBe("ALT (GPT)");
+    expect(labs.recent.length + labs.omitted).toBe(65);
   });
 });
