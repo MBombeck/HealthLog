@@ -4,7 +4,7 @@
  * of `managed-profile-handover-stepup-sso.test.ts`).
  *
  *   - the question is asked only after an SSO sign-in confirmed with the own
- *     factor, never after a recovery code, at most twice;
+ *     factor, never after a recovery code, exactly once;
  *   - with `PROVIDER` stored, an SSO sign-in skips the factor and is audited
  *     as such, while step-up and a password sign-in still demand it;
  *   - an MFA policy covering the account overrides the choice and blocks it;
@@ -355,10 +355,9 @@ describe("the SSO second-factor choice", () => {
     expect(first.meta?.ssoFactorChoice).toBe(true);
     const asked = await prisma.user.findUniqueOrThrow({
       where: { id: user.id },
-      select: { ssoSecondFactorAskedAt: true, ssoSecondFactor: true },
+      select: { ssoSecondFactor: true },
     });
-    expect(asked.ssoSecondFactorAskedAt).not.toBeNull();
-    expect(asked.ssoSecondFactor).toBeNull();
+    expect(asked.ssoSecondFactor).toBe("APP");
 
     // "Yes, ask only there", seconds after the factor.
     const chosen = await choose("PROVIDER");
@@ -467,10 +466,11 @@ describe("the SSO second-factor choice", () => {
       where: { id: user.id },
       select: { ssoSecondFactor: true },
     });
-    expect(row.ssoSecondFactor).toBeNull();
+    // Still what the question stored: neither refusal moved it.
+    expect(row.ssoSecondFactor).toBe("APP");
   });
 
-  it("asks at most twice, and not after a recovery code", async () => {
+  it("asks exactly once, and not after a recovery code", async () => {
     const { user, secret, identity } = await ssoAccountWithTotp();
 
     // A recovery-code sign-in does not ask.
@@ -492,11 +492,7 @@ describe("the SSO second-factor choice", () => {
       undefined,
     );
 
-    // First and second showing, left unanswered; the second stores APP.
-    expect((await ssoWithFactor(identity, secret)).meta?.ssoFactorChoice).toBe(
-      true,
-    );
-    advance(MINUTE);
+    // Shown once, left unanswered: it stores APP and never comes back.
     expect((await ssoWithFactor(identity, secret)).meta?.ssoFactorChoice).toBe(
       true,
     );
@@ -509,6 +505,8 @@ describe("the SSO second-factor choice", () => {
     expect(
       (await ssoWithFactor(identity, secret)).meta?.ssoFactorChoice,
     ).toBeUndefined();
+    // Nothing changed, so nothing is audited.
+    expect(await auditDetails(user.id, "auth.mfa.sso_choice.app")).toEqual([]);
   });
 
   it("goes with the last factor", async () => {
@@ -529,11 +527,8 @@ describe("the SSO second-factor choice", () => {
     expect(disabled.status).toBe(200);
     const row = await getPrismaClient().user.findUniqueOrThrow({
       where: { id: user.id },
-      select: { ssoSecondFactor: true, ssoSecondFactorAskedAt: true },
+      select: { ssoSecondFactor: true },
     });
-    expect(row).toEqual({
-      ssoSecondFactor: null,
-      ssoSecondFactorAskedAt: null,
-    });
+    expect(row.ssoSecondFactor).toBeNull();
   });
 });

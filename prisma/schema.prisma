@@ -946,16 +946,15 @@ model User {
   mfaEnforced                  Boolean          @default(false) @map("mfa_enforced")
   passkeyUpgradeNudgeDismissed Boolean          @default(false) @map("passkey_upgrade_nudge_dismissed")
   /// v1.51 — whether a single sign-on sign-in still asks for this account's
-  /// own second factor. Null: never chosen (asked). APP: ask. PROVIDER: the
-  /// identity provider's own second step is enough at SSO sign-in; the factor
-  /// stays enrolled, password sign-ins and every step-up still demand it, and
-  /// an admin MFA policy overrides the choice. Set only with a fresh factor
-  /// proof (`PUT /api/auth/me/sso-second-factor`), cleared with the last
-  /// factor. Readers: `startOidcSecondFactor`, `GET /api/auth/me/mfa`.
+  /// own second factor. Null: never asked. APP: ask, stored when the one-time
+  /// question is shown. PROVIDER: the identity provider's own second step is
+  /// enough at SSO sign-in; the factor stays enrolled, password sign-ins and
+  /// every step-up still demand it, and an admin MFA policy overrides it.
+  /// Changed only with a fresh factor proof
+  /// (`PUT /api/auth/me/sso-second-factor`), cleared with the last factor.
+  /// Readers: `startOidcSecondFactor`, `offerSsoFactorChoice`,
+  /// `GET /api/auth/me/mfa`.
   ssoSecondFactor              SsoSecondFactor? @map("sso_second_factor")
-  /// When the sign-in question was first shown; it is shown at most twice.
-  /// Reader: `offerSsoFactorChoice`.
-  ssoSecondFactorAskedAt       DateTime?        @map("sso_second_factor_asked_at")
   /// One-time admin notices this admin account has dismissed, by id
   /// (`server_setup_available`). Reader: the admin start page, which shows a
   /// notice only while its id is absent here. The push relay's notice

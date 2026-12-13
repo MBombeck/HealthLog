@@ -60,7 +60,6 @@ export const SSO_CHOICE_USER_SELECT = {
   oidcIssuer: true,
   totpConfirmedAt: true,
   ssoSecondFactor: true,
-  ssoSecondFactorAskedAt: true,
 } as const;
 
 interface AvailabilityUser extends ChoiceUser {
@@ -91,14 +90,14 @@ export async function ssoFactorChoiceAvailable(
 
 /**
  * Whether a web sign-in that just confirmed the own factor after SSO asks the
- * question. Asked while the account has never chosen, at most twice: the
- * second showing stores `APP`, so a question left unanswered does not come
- * back. Not after a recovery code, which points at a lost device.
+ * question. Asked exactly once: showing it stores `APP`, the default it
+ * already lives with, so a question closed unanswered never comes back and
+ * "Keep both" changes nothing. Only "Yes, ask only there" moves the choice.
+ * Not after a recovery code, which points at a lost device.
  */
 export async function offerSsoFactorChoice(
   userId: string,
   method: "totp" | "recovery" | "webauthn",
-  ip: string,
 ): Promise<boolean> {
   if (method === "recovery") return false;
   const user = await prisma.user.findUnique({
@@ -107,14 +106,11 @@ export async function offerSsoFactorChoice(
   });
   if (!user || user.ssoSecondFactor !== null) return false;
   if (!(await ssoFactorChoiceAvailable(user))) return false;
-  if (user.ssoSecondFactorAskedAt === null) {
-    await prisma.user.update({
-      where: { id: userId },
-      data: { ssoSecondFactorAskedAt: new Date() },
-    });
-  } else {
-    await recordSsoFactorChoice(userId, "APP", "sign_in", ip);
-  }
+  // Not audited: the account keeps the behaviour it had, nothing changes.
+  await prisma.user.update({
+    where: { id: userId },
+    data: { ssoSecondFactor: "APP" },
+  });
   return true;
 }
 
@@ -128,7 +124,6 @@ export async function ssoChoiceMeta(
   kind: MfaChallengeKind,
   userId: string,
   method: "totp" | "recovery" | "webauthn",
-  ip: string,
   request: Request,
 ): Promise<Record<string, unknown> | undefined> {
   if (kind !== "login.oidc") return undefined;
@@ -138,7 +133,7 @@ export async function ssoChoiceMeta(
   ) {
     return undefined;
   }
-  return (await offerSsoFactorChoice(userId, method, ip))
+  return (await offerSsoFactorChoice(userId, method))
     ? { ssoFactorChoice: true }
     : undefined;
 }
@@ -178,6 +173,6 @@ export async function clearSsoFactorChoiceWithoutFactor(
   if (!user || user.totpConfirmedAt || keys > 0) return;
   await prisma.user.update({
     where: { id: userId },
-    data: { ssoSecondFactor: null, ssoSecondFactorAskedAt: null },
+    data: { ssoSecondFactor: null },
   });
 }

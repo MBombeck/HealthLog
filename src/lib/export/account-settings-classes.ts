@@ -92,7 +92,6 @@ export const USER_COLUMNS_OUTSIDE_SETTINGS = {
   totpConfirmedAt: "CREDENTIAL",
   totpLastStep: "CREDENTIAL",
   ssoSecondFactor: "CREDENTIAL",
-  ssoSecondFactorAskedAt: "CREDENTIAL",
   codexAccessTokenEncrypted: "CREDENTIAL",
   codexRefreshTokenEncrypted: "CREDENTIAL",
   codexTokenExpiresAt: "CREDENTIAL",

@@ -27,19 +27,18 @@ export function MfaSignInStep(props: ComponentProps<typeof MfaLoginStep>) {
 }
 
 /**
- * The question itself, in the anatomy of the factor step: the factor was
- * proved seconds ago, so the answer needs no further confirmation. "Keep
- * both" stores `APP` and is the default; the sign-in ends whatever the
- * server answers, since an unanswered question comes back once and Settings,
- * Security holds the switch.
+ * The question itself, in the anatomy of the factor step. It is asked once:
+ * the server stored "Keep both" (`APP`) when it asked, so that button only
+ * finishes the sign-in, and "Yes, ask only there" stores `PROVIDER`. The
+ * factor was proved seconds ago, so neither needs a further confirmation.
  */
 function SsoFactorChoiceStep({ onDone }: { onDone: () => void }) {
   const { t } = useTranslations();
   const [pending, setPending] = useState(false);
 
-  async function choose(choice: "APP" | "PROVIDER") {
+  async function relyOnProvider() {
     setPending(true);
-    await saveSsoFactorChoiceAtSignIn(choice);
+    await saveSsoFactorChoiceAtSignIn("PROVIDER");
     onDone();
   }
 
@@ -56,7 +55,7 @@ function SsoFactorChoiceStep({ onDone }: { onDone: () => void }) {
           className="w-full"
           size="lg"
           disabled={pending}
-          onClick={() => choose("APP")}
+          onClick={onDone}
         >
           {t("auth.mfa.ssoChoice.keepBoth")}
         </Button>
@@ -67,7 +66,7 @@ function SsoFactorChoiceStep({ onDone }: { onDone: () => void }) {
           className="w-full"
           size="lg"
           disabled={pending}
-          onClick={() => choose("PROVIDER")}
+          onClick={relyOnProvider}
         >
           {t("auth.mfa.ssoChoice.providerOnly")}
         </Button>

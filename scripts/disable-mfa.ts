@@ -76,7 +76,7 @@ async function main(): Promise<void> {
     if (keys === 0) {
       await tx.user.update({
         where: { id: user.id },
-        data: { ssoSecondFactor: null, ssoSecondFactorAskedAt: null },
+        data: { ssoSecondFactor: null },
       });
     }
     // v1.23 (M-review) — removing the second factor is a security-state

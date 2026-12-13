@@ -4,10 +4,10 @@ import { apiPut } from "@/lib/api/api-fetch";
  * Store the answer to the sign-in question. Sent seconds after the factor
  * step stamped the session, so the fresh-factor gate passes without the
  * re-proof dialog; a refusal is swallowed, because the session is open
- * either way and an unanswered question comes back once.
+ * either way and the question is not asked again.
  */
 export async function saveSsoFactorChoiceAtSignIn(
-  choice: "APP" | "PROVIDER",
+  choice: "PROVIDER",
 ): Promise<void> {
   try {
     await apiPut("/api/auth/me/sso-second-factor", {

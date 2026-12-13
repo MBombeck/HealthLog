@@ -185,6 +185,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
     userAgent: ua,
     source: "mfa.verify",
     mfaVerified: true,
-    webMeta: await ssoChoiceMeta(challenge.kind, user.id, method, ip, request),
+    webMeta: await ssoChoiceMeta(challenge.kind, user.id, method, request),
   });
 });
