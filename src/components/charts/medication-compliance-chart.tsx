@@ -48,7 +48,6 @@ import {
 } from "recharts";
 import { ArrowDown, ArrowRight, ArrowUp, Pill } from "lucide-react";
 import { ComplianceInfoTip } from "@/components/medications/card-parts/compliance-info-tip";
-import { TileHeader } from "@/components/insights/tile-header";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,6 +62,7 @@ import {
 import { makeFormatters } from "@/lib/format-locale";
 import { cn } from "@/lib/utils";
 import { RichChartTooltip, type RichTooltipRow } from "./chart-tooltip";
+import { ChartCardTitle } from "./chart-card-title";
 import { ChartDataTable } from "./chart-data-table";
 import { ChartEmptyState } from "./chart-empty-state";
 import { ChartErrorState } from "./chart-error-state";
@@ -488,10 +488,9 @@ export function MedicationComplianceChart({
           ≥sm: original side-by-side layout. */}
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Canonical tile header (foreground h-5 icon, text-base title) so
-              this card reads in the same language as its sibling HealthChart
-              tiles instead of the old muted h-4 / text-sm row. */}
-          <TileHeader icon={Pill} title={displayTitle} />
+          {/* The dashboard's chart-card title, the same one its sibling
+              HealthChart cards use. */}
+          <ChartCardTitle title={displayTitle} />
           {/* `?` explainer for what the adherence percentage measures —
               shares the i18n body with the per-card bars. */}
           <ComplianceInfoTip />
