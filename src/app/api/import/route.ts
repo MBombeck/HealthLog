@@ -27,6 +27,7 @@ import {
   JSON_IMPORT_MAX_BYTES,
   jsonImportSchema,
 } from "@/lib/import/json/schema";
+import { JSON_IMPORT_MAX_ROWS } from "@/lib/import/json/limits";
 
 export const POST = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAuth();
@@ -46,6 +47,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
   if (jsonError) return jsonError;
   const normalized = normalizeJsonImportFile(body);
   const parsed = jsonImportSchema.safeParse(normalized.file);
+  if (normalized.sleepRatings.length > JSON_IMPORT_MAX_ROWS) {
+    return apiError("Too many night ratings in one file", 422);
+  }
   if (!parsed.success) {
     return apiValidationError(
       parsed.error.issues[0]?.message ?? "Invalid import payload",
@@ -63,6 +67,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   } = await runJsonImport({
     userId: user.id,
     measurements: parsed.data.measurements,
+    sleepRatings: normalized.sleepRatings,
     moodEntries: parsed.data.moodEntries,
     customMoodTagCategories: parsed.data.customMoodTagCategories,
     customMoodTags: parsed.data.customMoodTags,

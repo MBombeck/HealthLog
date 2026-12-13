@@ -34,6 +34,11 @@ import {
   compactionTombstoneCoverId,
 } from "@/lib/measurements/folded-window";
 import type { BackupMeasurement } from "@/lib/validations/backup";
+import {
+  SLEEP_RATING_TYPE,
+  sleepRatingExternalId,
+} from "@/lib/sleep/rating-levels";
+import { userDayKey } from "@/lib/tz/format";
 
 /** Both unique identities of a row, as it would be filed under `HRV_RMSSD`. */
 function rmssdTwinKeysOf(row: BackupMeasurement): string[] {
@@ -248,6 +253,58 @@ function toRestoredMeasurementData(
   };
 }
 
+/** The zone the account will have once the restore commits. */
+async function restoredTimeZone(ctx: RestoreContext): Promise<string> {
+  const { tx, ownerId, payload } = ctx;
+  return resolveUserTimezone(
+    payload.accountSettings?.timezone ??
+      (
+        await tx.user.findUnique({
+          where: { id: ownerId },
+          select: { timezone: true },
+        })
+      )?.timezone ??
+      null,
+  );
+}
+
+/**
+ * The person's own night ratings keep their key.
+ *
+ * A rating is a MANUAL `SLEEP_QUALITY_SELF` row keyed on its night
+ * (`sleep-rating:<wake day>`, `src/lib/sleep/rating.ts`), and the night card,
+ * the morning question and the coach find it by that key. A disaster-recovery
+ * file carries the key. A portable file carries no external ids at all, so a
+ * rating restored from one came back as an unkeyed reading nothing looks for,
+ * and the morning question asked about a night already rated. The key is
+ * given back from the day of the row's instant in the account's zone, which
+ * is where the writer put it (the main sleep's end, else noon). Only a row
+ * whose file left the id out entirely is keyed, and only once per night: a
+ * second row of the same night keeps no key rather than colliding with the
+ * first on the unique index.
+ */
+function ratingKeyRestorer(
+  tz: string,
+): (measurement: BackupMeasurement) => BackupMeasurement {
+  const keyed = new Set<string>();
+  return (measurement) => {
+    if (
+      measurement.type !== SLEEP_RATING_TYPE ||
+      (measurement.source ?? "MANUAL") !== "MANUAL" ||
+      measurement.externalId !== undefined ||
+      measurement.deletedAt != null
+    ) {
+      return measurement;
+    }
+    const externalId = sleepRatingExternalId(
+      userDayKey(new Date(measurement.measuredAt), tz),
+    );
+    if (keyed.has(externalId)) return measurement;
+    keyed.add(externalId);
+    return { ...measurement, externalId };
+  };
+}
+
 /**
  * Which deleted readings the file carries are not written back.
  *
@@ -288,16 +345,7 @@ async function expiredTombstoneFilter(
 ): Promise<(measurement: BackupMeasurement) => boolean> {
   const { tx, ownerId, payload } = ctx;
   const tombstoneHorizonMs = Date.now() - TOMBSTONE_RETENTION_DAYS * 86_400_000;
-  const foldTz = resolveUserTimezone(
-    payload.accountSettings?.timezone ??
-      (
-        await tx.user.findUnique({
-          where: { id: ownerId },
-          select: { timezone: true },
-        })
-      )?.timezone ??
-      null,
-  );
+  const foldTz = await restoredTimeZone(ctx);
   // Only once the fold repair has been through the means this file holds.
   // The repair recomputes a mean an older release folded from part of its
   // day, and these tombstones are what it reads. A file exported after the
@@ -417,6 +465,7 @@ export async function restoreMeasurements(ctx: RestoreContext): Promise<void> {
   const measurementBatchSize = 1_000;
   const isExpiredTombstone = await expiredTombstoneFilter(ctx);
   const { isShadowedLegacyRmssd } = ctx.measurementPrepass;
+  const withRatingKey = ratingKeyRestorer(await restoredTimeZone(ctx));
   // Tokens are not part of a backup; the ones the account holds now decide
   // which token links come back.
   const ownTokenIds = new Set(
@@ -452,9 +501,9 @@ export async function restoreMeasurements(ctx: RestoreContext): Promise<void> {
         (measurement) => !isExpiredTombstone(measurement),
       );
       ctx.outputs.expiredTombstonesSkipped += fileBatch.length - kept.length;
-      const batch = kept.filter(
-        (measurement) => !isShadowedLegacyRmssd(measurement),
-      );
+      const batch = kept
+        .filter((measurement) => !isShadowedLegacyRmssd(measurement))
+        .map(withRatingKey);
       await learnZones(batch);
       const stableRows = batch.flatMap((measurement): MeasurementInsertRow[] =>
         measurement.id

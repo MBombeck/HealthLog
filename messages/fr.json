@@ -9421,7 +9421,10 @@
       "days": "{count, plural, one {# jour} other {# jours}}",
       "oneYear": "1 an",
       "lockedByEnv": "Désactivé par DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "Impossible de lire le réglage des mesures de la journée."
+      "loadError": "Impossible de lire le réglage des mesures de la journée.",
+      "confirmTitle": "Regrouper les anciennes mesures ?",
+      "confirmBody": "Lors du prochain passage nocturne, les mesures de plus de {period} deviennent des moyennes horaires. Les mesures individuelles ne peuvent pas être récupérées.",
+      "confirmAction": "Regrouper"
     }
   },
   "achievements": {

@@ -9421,7 +9421,10 @@
       "days": "{count, plural, other {#天}}",
       "oneYear": "1年",
       "lockedByEnv": "已通过 DENSE_INTRADAY_RETENTION_ENABLED 关闭",
-      "loadError": "无法读取日内测量值设置。"
+      "loadError": "无法读取日内测量值设置。",
+      "confirmTitle": "汇总较早的测量值？",
+      "confirmBody": "在下一次夜间运行时，早于 {period} 的测量值将变为每小时平均值。单个测量值无法恢复。",
+      "confirmAction": "汇总"
     }
   },
   "achievements": {

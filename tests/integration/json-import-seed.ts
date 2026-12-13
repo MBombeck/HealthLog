@@ -191,6 +191,20 @@ export async function seedJsonImportOwner(
       },
     });
   }
+  // The person's own rating of that night, as its writer stores it: keyed on
+  // the wake day, at the main sleep's end. Neither file carries the key, and
+  // the import hands the row back to the same writer.
+  await prisma.measurement.create({
+    data: {
+      userId: ownerId,
+      type: "SLEEP_QUALITY_SELF",
+      value: 4,
+      unit: "score",
+      measuredAt: new Date("2026-09-13T05:15:00.000Z"),
+      source: "MANUAL",
+      externalId: "sleep-rating:2026-09-13",
+    },
+  });
   // A reading deleted before the backup: its row is the record of a
   // deletion, and the import leaves it out.
   await prisma.measurement.create({
