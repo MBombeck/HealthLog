@@ -113,6 +113,8 @@ function immunizationResource(v: CardVaccination): Json {
     patient: { reference: "resource:0" },
     // A dose is a date-only value stored at a fixed hour of its UTC day.
     occurrenceDateTime: dateOnlyKey(v.occurredAt),
+    // The batch expiry stays off the card: the data-minimised Immunization
+    // profile a health card follows has no room for `expirationDate`.
     ...(lot ? { lotNumber: lot } : {}),
   };
 }

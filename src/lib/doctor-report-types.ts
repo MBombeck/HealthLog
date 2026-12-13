@@ -430,6 +430,8 @@ export interface DoctorReportData {
     antigenSlug: string | null;
     vaccineName: string | null;
     lotNumber: string | null;
+    /** The batch's expiry date, `YYYY-MM-DD`. */
+    lotExpiresOn: string | null;
     site: string | null;
     practitionerName: string | null;
     series: Array<{

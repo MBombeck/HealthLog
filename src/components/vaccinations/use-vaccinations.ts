@@ -50,6 +50,8 @@ export interface VaccinationWriteBody {
   doseNumber?: number | null;
   seriesDoses?: number | null;
   lotNumber?: string | null;
+  /** `YYYY-MM-DD`. */
+  lotExpiresOn?: string | null;
   site?: string | null;
   practitionerId?: string | null;
   encounterId?: string | null;

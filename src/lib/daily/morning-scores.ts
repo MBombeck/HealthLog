@@ -13,6 +13,9 @@ import { scoreShortLabel } from "@/lib/scores/registry";
 import { hasScoreValue } from "@/lib/scores/shown";
 import { resolveHeroRings } from "@/lib/dashboard/hero-rings";
 import type { HeroRingId } from "@/lib/dashboard-layout";
+import type { CyclePhase } from "@/lib/cycle/types";
+import type { TodayCycleRead } from "@/lib/cycle/today-verdict";
+import type { CycleRingState } from "@/lib/dashboard/hero-rings";
 import type {
   DailyMorning,
   DailyMorningRing,
@@ -178,7 +181,7 @@ function readinessScoreTile(
 }
 
 /** A tile only with a value (`hasScoreValue`): no empty or stale ring. */
-function withValue(tile: DailyMorningScore | null): DailyMorningScore | null {
+function withValue<T extends DailyMorningScore>(tile: T | null): T | null {
   return tile && hasScoreValue(tile.ring.score) ? tile : null;
 }
 
@@ -226,6 +229,61 @@ function medicationsTile(
   };
 }
 
+/** The morning's cycle facts: whether the ring may show, and its read. */
+export interface MorningCycleInput {
+  cycleRing: CycleRingState;
+  /** `readTodayCycle`, read only when the ring is chosen. */
+  cycle: TodayCycleRead | null;
+}
+
+/**
+ * 1.51: the cycle ring. `ring.score` is the progress through the current
+ * cycle (day of expected length, at most 100), with no band; `cycle` carries
+ * the facts the cycle page shows. Never served under the discreet mode.
+ */
+export interface DailyMorningCycleScore extends DailyMorningScore {
+  cycle: {
+    /** 1-based day of the current cycle. */
+    day: number;
+    /** The cycle page's phase for today; null while it is still learning. */
+    phase: CyclePhase | null;
+    /** The forecast's next period start (`YYYY-MM-DD`), or null. */
+    nextStart: string | null;
+  };
+}
+
+/**
+ * Today's place in the cycle, from the cycle page's own read
+ * (`readTodayCycle`): the ring is the progress through the cycle's expected
+ * length (`expectedLength`), with no band, and the line the cycle day. Only while the ring may
+ * be offered, so never under the discreet mode.
+ */
+function cycleTile(
+  input: MorningInput,
+  t: Translate,
+): DailyMorningCycleScore | null {
+  const cycle = input.cycle;
+  if (input.cycleRing !== "offered" || !cycle) return null;
+  const length = cycle.expectedLength;
+  if (!(length > 0)) return null;
+  return {
+    shortLabel: t("nav.cycle"),
+    ring: {
+      score: Math.min(100, Math.round((cycle.dayOfCycle / length) * 100)),
+      band: null,
+      fresh: true,
+      asOfDay: input.todayKey,
+    },
+    line: t("daily.todayFact.cycle.dayOnly", { day: cycle.dayOfCycle }),
+    href: pageHref("cycle"),
+    cycle: {
+      day: cycle.dayOfCycle,
+      phase: cycle.phase,
+      nextStart: cycle.nextPeriodStart,
+    },
+  };
+}
+
 /** Every score tile, from the morning's one set of facts. */
 export function buildMorningScores(
   input: MorningInput,
@@ -237,13 +295,14 @@ export function buildMorningScores(
     readiness: withValue(readinessScoreTile(input, facts, t)),
     recovery: withValue(recoveryTile(input, t)),
     medications: withValue(medicationsTile(input, t)),
+    cycle: withValue(cycleTile(input, t)),
   };
 }
 
 /**
  * The score row's rings as both clients draw them: `shown` the chosen rings
  * with a value, in order; `choices` what the picker offers; `chosen` the
- * stored three. Neither client works this out for itself.
+ * stored choice, in order. Neither client works this out for itself.
  */
 export interface MorningHeroRings {
   chosen: HeroRingId[];
@@ -263,9 +322,14 @@ export function withHeroRings(
     READINESS: scores.readiness,
     RECOVERY_SCORE: scores.recovery,
     MED_COMPLIANCE: scores.medications,
+    CYCLE: scores.cycle,
   };
   return {
     scores,
-    heroRings: resolveHeroRings(input.heroRingOrder, (id) => Boolean(tile[id])),
+    heroRings: resolveHeroRings(
+      input.heroRingOrder,
+      (id) => Boolean(tile[id]),
+      input.cycleRing,
+    ),
   };
 }

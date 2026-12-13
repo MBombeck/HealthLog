@@ -133,6 +133,7 @@ export const HERO_RING_LABEL_KEYS: Record<HeroRingId, string> = {
   READINESS: "insights.derived.composite.READINESS.title",
   RECOVERY_SCORE: "insights.derived.scores.recovery",
   MED_COMPLIANCE: "dashboard.medications",
+  CYCLE: "nav.cycle",
 };
 
 export const HERO_ITEM_LABEL_KEYS: Record<HeroItemKind, string> = {

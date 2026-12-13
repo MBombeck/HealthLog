@@ -187,10 +187,20 @@ function DoseRow({
   const lot = record.lotNumber
     ? t("vaccinations.row.lot", { lot: record.lotNumber })
     : null;
+  const lotExpires = record.lotExpiresOn
+    ? t("vaccinations.row.lotExpires", {
+        date: formatCalendarDate(record.lotExpiresOn, dateFormat, locale),
+      })
+    : null;
   const meta = [
     { key: "date", text: series ? date : null },
     { key: "identity", text: showIdentity ? identity : null },
     { key: "lot", text: lot, slot: "vaccination-lot" },
+    {
+      key: "lotExpires",
+      text: lotExpires,
+      slot: "vaccination-lot-expires-on",
+    },
     { key: "practitioner", text: record.practitioner?.name ?? null },
   ].filter((part) => !!part.text);
   return (

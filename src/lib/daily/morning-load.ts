@@ -32,7 +32,9 @@ import {
   morningExtrasCacheKey,
   readLastNight,
 } from "@/lib/daily/last-night";
-import { resolveModuleMap } from "@/lib/modules/gate";
+import { cycleRingFacts, resolveModuleMap } from "@/lib/modules/gate";
+import { readTodayCycle, type TodayCycleRead } from "@/lib/cycle/today-verdict";
+import type { CycleRingState } from "@/lib/dashboard/hero-rings";
 import { resolveRestMode } from "@/lib/illness/rest-mode";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { translateOrNull } from "@/lib/i18n/translate-code";
@@ -300,6 +302,39 @@ function loadMorningExtrasCached(
   );
 }
 
+/**
+ * Today's place in the cycle for the start page's cycle ring: the cycle
+ * page's own read (`readTodayCycle`), in its own day cell, paid only by a
+ * record that chose the ring. A cycle write evicts it with the rest of the
+ * record's cells (`invalidateUserHealthContext`).
+ */
+function loadMorningCycleCached(
+  user: SessionUser,
+  todayKey: string,
+  now: Date,
+): Promise<{ cycle: TodayCycleRead | null }> {
+  return cachedSwr(
+    caches.analytics as ServerCache<{ cycle: TodayCycleRead | null }>,
+    `${morningCacheKey(user.id, todayKey)}|cycle`,
+    async () => ({
+      cycle: await readTodayCycle(user.id, user.timezone, now).catch(
+        () => null,
+      ),
+    }),
+    annotate,
+    MORNING_CACHE_TTL_MS,
+  );
+}
+
+/** Whether the cycle ring may be offered, from the gate's profile read. */
+function cycleRingState(
+  cycleOn: boolean,
+  facts: { tracked: boolean; discreet: boolean } | null,
+): CycleRingState {
+  if (!cycleOn || !facts?.tracked) return "off";
+  return facts.discreet ? "hidden" : "offered";
+}
+
 /** The confirmed floor reasons of the last 24 hours, newest first. */
 async function readFloorReasons(userId: string, now: Date): Promise<string[]> {
   try {
@@ -559,6 +594,7 @@ export async function loadDailyMorning(
     { floor, floorReading },
     quiet,
     visit,
+    cycleFacts,
   ] = await Promise.all([
     readDashboardSnapshotCached(user, undefined, {
       locale: options.locale,
@@ -591,7 +627,19 @@ export async function loadDailyMorning(
         select: { occurredAt: true },
       })
       .catch(() => null),
+    // The gate's own read of the cycle profile, no read of its own.
+    modulesRead.then((m) =>
+      m.cycle !== false ? cycleRingFacts(user.id).catch(() => null) : null,
+    ),
   ]);
+
+  // The cycle ring: its facts only when chosen and allowed to show.
+  const heroRingOrder = snapshot.layout.heroRingOrder ?? [];
+  const cycleRing = cycleRingState(modules.cycle !== false, cycleFacts);
+  const cycle =
+    cycleRing === "offered" && heroRingOrder.includes("CYCLE")
+      ? (await loadMorningCycleCached(user, todayKey, now)).cycle
+      : null;
 
   const { t } = getServerTranslator(locale);
   const formatters = makeFormatters(
@@ -675,8 +723,10 @@ export async function loadDailyMorning(
         : [],
     dosesToday: snapshot.medsToday.scheduledToday,
     dosesTaken: snapshot.medsToday.takenToday,
-    heroRingOrder: snapshot.layout.heroRingOrder ?? [],
+    heroRingOrder,
     healthScore: snapshot.healthScore?.score ?? null,
+    cycleRing,
+    cycle,
     visitToday: visit ? { timeLabel: formatters.time(visit.occurredAt) } : null,
     readinessAsOfLabel: readiness?.asOfDay
       ? shortDate(readiness.asOfDay, locale)

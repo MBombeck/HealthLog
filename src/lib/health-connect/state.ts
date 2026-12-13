@@ -13,7 +13,7 @@ import { isModuleEnabled } from "@/lib/modules/gate";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { loadFoldTimezone } from "@/lib/measurements/folded-window";
-import { HC_RAW_PULSE_WINDOW_MS } from "@/lib/import/health-connect/mapper";
+import { loadRawSampleWindowMs } from "@/lib/measurements/dense-intraday-fold-setting";
 import {
   connectedDirectIntegrations,
   packagesToSkip,
@@ -116,13 +116,22 @@ export async function buildHealthConnectState(
 ) {
   const now = input.now ?? new Date();
   const types = Object.values(NEWEST_TYPE);
-  const [wanted, integrations, tz, newest, workout, meal, cycleDay] =
-    await Promise.all([
-      wantedNow(input.userId),
-      connectedDirectIntegrations(prisma, input.userId),
-      loadFoldTimezone(prisma, input.userId),
-      // One indexed probe per type: the newest live Health Connect row.
-      prisma.$queryRaw<Array<{ type: MeasurementType; at: Date | null }>>`
+  const [
+    wanted,
+    integrations,
+    tz,
+    rawWindowMs,
+    newest,
+    workout,
+    meal,
+    cycleDay,
+  ] = await Promise.all([
+    wantedNow(input.userId),
+    connectedDirectIntegrations(prisma, input.userId),
+    loadFoldTimezone(prisma, input.userId),
+    loadRawSampleWindowMs(prisma),
+    // One indexed probe per type: the newest live Health Connect row.
+    prisma.$queryRaw<Array<{ type: MeasurementType; at: Date | null }>>`
       SELECT t.type::text AS type, m.measured_at AS at
         FROM unnest(${types}::text[]) AS t(type)
         LEFT JOIN LATERAL (
@@ -134,32 +143,32 @@ export async function buildHealthConnectState(
            ORDER BY measured_at DESC
            LIMIT 1
         ) m ON true`,
-      prisma.workout.findFirst({
-        where: { userId: input.userId, source: "HEALTH_CONNECT" },
-        orderBy: { startedAt: "desc" },
-        select: { startedAt: true },
-      }),
-      prisma.mealEntry.findFirst({
-        where: { userId: input.userId, source: "HEALTH_CONNECT" },
-        orderBy: { occurredAt: "desc" },
-        select: { occurredAt: true },
-      }),
-      prisma.cycleDayLog.findFirst({
-        where: {
-          userId: input.userId,
-          source: "HEALTH_CONNECT",
-          deletedAt: null,
-        },
-        orderBy: { date: "desc" },
-        select: { date: true },
-      }),
-    ]);
+    prisma.workout.findFirst({
+      where: { userId: input.userId, source: "HEALTH_CONNECT" },
+      orderBy: { startedAt: "desc" },
+      select: { startedAt: true },
+    }),
+    prisma.mealEntry.findFirst({
+      where: { userId: input.userId, source: "HEALTH_CONNECT" },
+      orderBy: { occurredAt: "desc" },
+      select: { occurredAt: true },
+    }),
+    prisma.cycleDayLog.findFirst({
+      where: {
+        userId: input.userId,
+        source: "HEALTH_CONNECT",
+        deletedAt: null,
+      },
+      orderBy: { date: "desc" },
+      select: { date: true },
+    }),
+  ]);
   // A cycle day is a calendar date; its newest is that day's local start.
   const cycleAt = cycleDay ? startOfLocalDayKey(cycleDay.date, tz) : null;
   const cycleTypes: ReadonlySet<string> = new Set(HC_CYCLE_RECORD_TYPES);
   const byType = new Map(newest.map((r) => [r.type, r.at]));
   const typesOut: Record<string, { newestAt: string | null }> = {};
-  const rawFrom = foldBoundary(now, HC_RAW_PULSE_WINDOW_MS, tz).toISOString();
+  const rawFrom = foldBoundary(now, rawWindowMs, tz).toISOString();
   for (const recordType of HC_SYNC_RECORD_TYPES) {
     const at =
       recordType === "ExerciseSessionRecord"
@@ -183,10 +192,11 @@ export async function buildHealthConnectState(
     wantedTypes: wanted.types,
     wantedAggregates: wanted.aggregates,
     skipPackages: [...packagesToSkip(integrations)].sort(),
-    rawHeartRateDays: Math.round(HC_RAW_PULSE_WINDOW_MS / 86_400_000),
+    rawHeartRateDays: Math.round(rawWindowMs / 86_400_000),
     // The instant the export import and the nightly fold split heart rate
     // and SpO2 at: day-aligned in the account's zone, so a day is never half
-    // raw. The fold takes both at the same age (`DENSE_INTRADAY_RETENTION_DAYS`).
+    // raw. The fold takes both at the same age, the operator's window
+    // (`loadRawSampleWindowMs`), a century while the fold is off.
     rawHeartRateFrom: rawFrom,
     rawDenseFrom: rawFrom,
     historyFrom: null,

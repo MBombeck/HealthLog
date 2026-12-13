@@ -1,6 +1,6 @@
 /**
- * The score row's rings: three, the first three of the layout's existing
- * ring order; what the row shows, what the picker offers, and the web row
+ * The score row's rings: the person's choice in order, three by default and
+ * no cap; what the row shows, what the picker offers, and the web row
  * drawing exactly what the server resolved.
  */
 import { describe, expect, it } from "vitest";
@@ -11,6 +11,7 @@ import {
   HERO_RING_CHOICES,
   chosenHeroRings,
   heroRingFields,
+  legacyScoreRingSelection,
   resolveHeroRings,
 } from "@/lib/dashboard/hero-rings";
 import {
@@ -34,37 +35,51 @@ describe("hero ring choice", () => {
     expect([...HERO_RING_CHOICES].sort()).toEqual([...HERO_RING_IDS].sort());
   });
 
-  it("takes the first three of an order and fills a shorter one from the default", () => {
+  it("keeps the whole order with no cap, and falls back to the default", () => {
     expect(
       chosenHeroRings([
         "READINESS",
         "MED_COMPLIANCE",
         "HEALTH_SCORE",
         "SLEEP_SCORE",
+        "CYCLE",
       ]),
-    ).toEqual(["READINESS", "MED_COMPLIANCE", "HEALTH_SCORE"]);
+    ).toEqual([
+      "READINESS",
+      "MED_COMPLIANCE",
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+      "CYCLE",
+    ]);
+    expect(chosenHeroRings(["READINESS"])).toEqual(["READINESS"]);
+    expect(chosenHeroRings([])).toEqual(DEFAULT_HERO_RINGS);
+    expect(chosenHeroRings(["STRAIN_SCORE", "READINESS", "READINESS"])).toEqual(
+      ["READINESS"],
+    );
+    // The untouched 1.50 default is filled to three.
     expect(chosenHeroRings(["HEALTH_SCORE", "MED_COMPLIANCE"])).toEqual([
       "HEALTH_SCORE",
       "MED_COMPLIANCE",
       "SLEEP_SCORE",
     ]);
-    expect(chosenHeroRings([])).toEqual(DEFAULT_HERO_RINGS);
-    expect(chosenHeroRings(["STRAIN_SCORE", "READINESS", "READINESS"])).toEqual(
-      ["READINESS", "HEALTH_SCORE", "SLEEP_SCORE"],
-    );
   });
 
-  it("stores three in the existing fields, the Health score fourth when not chosen", () => {
+  it("stores the choice in the existing fields, the Health score only when chosen", () => {
     expect(
-      heroRingFields(["READINESS", "MED_COMPLIANCE", "RECOVERY_SCORE"]),
-    ).toEqual({
-      selectedScoreRings: ["READINESS", "MED_COMPLIANCE", "RECOVERY_SCORE"],
-      heroRingOrder: [
+      heroRingFields([
         "READINESS",
         "MED_COMPLIANCE",
         "RECOVERY_SCORE",
-        "HEALTH_SCORE",
+        "CYCLE",
+      ]),
+    ).toEqual({
+      selectedScoreRings: [
+        "READINESS",
+        "MED_COMPLIANCE",
+        "RECOVERY_SCORE",
+        "CYCLE",
       ],
+      heroRingOrder: ["READINESS", "MED_COMPLIANCE", "RECOVERY_SCORE", "CYCLE"],
     });
     expect(
       heroRingFields(["MED_COMPLIANCE", "HEALTH_SCORE", "READINESS"]),
@@ -74,12 +89,11 @@ describe("hero ring choice", () => {
     });
   });
 
-  it("defaults to Health, sleep and readiness and keeps the first three of four", () => {
+  it("defaults to Health, sleep and readiness and keeps a stored order whole", () => {
     const fresh = resolveDashboardLayout(null);
     expect(chosenHeroRings(fresh.heroRingOrder ?? [])).toEqual(
       DEFAULT_HERO_RINGS,
     );
-    // A layout saved with three selected rings and the Health score.
     const four = layoutOf({
       selectedScoreRings: ["READINESS", "RECOVERY_SCORE", "MED_COMPLIANCE"],
       heroRingOrder: [
@@ -89,11 +103,11 @@ describe("hero ring choice", () => {
         "MED_COMPLIANCE",
       ],
     });
-    expect(four.selectedScoreRings).toEqual(["READINESS", "RECOVERY_SCORE"]);
-    expect(chosenHeroRings(four.heroRingOrder ?? [])).toEqual([
+    expect(four.heroRingOrder).toEqual([
       "HEALTH_SCORE",
       "READINESS",
       "RECOVERY_SCORE",
+      "MED_COMPLIANCE",
     ]);
     // The old default (Health score and today's doses) is filled to three.
     const old = layoutOf({
@@ -101,16 +115,19 @@ describe("hero ring choice", () => {
       heroRingOrder: ["HEALTH_SCORE", "MED_COMPLIANCE"],
     });
     expect(old.selectedScoreRings).toEqual(["MED_COMPLIANCE", "SLEEP_SCORE"]);
-    // A choice without the Health score round-trips through storage.
-    const noHealth = layoutOf(
-      heroRingFields(["SLEEP_SCORE", "READINESS", "MED_COMPLIANCE"]),
-    );
-    const stored = resolveDashboardLayout(serializeDashboardLayout(noHealth));
-    expect(chosenHeroRings(stored.heroRingOrder ?? [])).toEqual([
+    // Every ring, in a chosen order, round-trips through storage.
+    const order: HeroRingId[] = [
+      "CYCLE",
       "SLEEP_SCORE",
       "READINESS",
       "MED_COMPLIANCE",
-    ]);
+      "RECOVERY_SCORE",
+      "HEALTH_SCORE",
+    ];
+    const stored = resolveDashboardLayout(
+      serializeDashboardLayout(layoutOf(heroRingFields(order))),
+    );
+    expect(stored.heroRingOrder).toEqual(order);
   });
 
   it("shows the chosen rings with a value and offers the rings with one", () => {
@@ -125,13 +142,36 @@ describe("hero ring choice", () => {
     );
     expect(r.shown).toEqual(["MED_COMPLIANCE", "HEALTH_SCORE"]);
     // Sleep has no value but is chosen, so it stays in the list; recovery
-    // has neither and is not offered.
+    // has neither and is not offered, nor is the cycle without its module.
     expect(r.choices).toEqual([
       "HEALTH_SCORE",
       "SLEEP_SCORE",
       "READINESS",
       "MED_COMPLIANCE",
     ]);
+  });
+
+  it("offers the cycle ring while it is tracked, never under the discreet mode", () => {
+    const has = (id: HeroRingId) => id === "HEALTH_SCORE" || id === "CYCLE";
+    expect(resolveHeroRings(["HEALTH_SCORE"], has, "offered").choices).toEqual([
+      "HEALTH_SCORE",
+      "CYCLE",
+    ]);
+    const hidden = resolveHeroRings(["HEALTH_SCORE", "CYCLE"], has, "hidden");
+    expect(hidden.shown).toEqual(["HEALTH_SCORE"]);
+    expect(hidden.choices).toEqual(["HEALTH_SCORE"]);
+  });
+
+  it("hands an app built before the row at most three rings it knows", () => {
+    expect(
+      legacyScoreRingSelection([
+        "CYCLE",
+        "MED_COMPLIANCE",
+        "READINESS",
+        "SLEEP_SCORE",
+        "RECOVERY_SCORE",
+      ]),
+    ).toEqual(["MED_COMPLIANCE", "READINESS", "SLEEP_SCORE"]);
   });
 });
 
@@ -178,6 +218,43 @@ describe("the row draws what the server resolved", () => {
     );
     expect(heroRings?.shown).toEqual(["SLEEP_SCORE", "MED_COMPLIANCE"]);
     expect(heroRings?.choices).not.toContain("HEALTH_SCORE");
+  });
+
+  it("paints five rings, the cycle among them, with the day in its centre", () => {
+    const cycle = {
+      ...tile(43, "Day 12"),
+      ring: { score: 43, band: null, fresh: true, asOfDay: "2026-12-12" },
+      cycle: { day: 12, phase: null, nextStart: null },
+    };
+    const five = { ...scores, readiness: tile(70, "x"), cycle };
+    const { heroRings } = withHeroRings(
+      {
+        healthScore: 82,
+        cycleRing: "offered",
+        heroRingOrder: [
+          "HEALTH_SCORE",
+          "SLEEP_SCORE",
+          "READINESS",
+          "MED_COMPLIANCE",
+          "CYCLE",
+        ],
+      } as unknown as MorningInput,
+      five,
+    );
+    expect(heroRings?.shown).toHaveLength(5);
+    const morning = { scores: five, heroRings } as unknown as DailyMorning;
+    const digest = {
+      score: { value: 82, band: "green" },
+    } as unknown as DailyDigest;
+    const tiles = scoreTiles(digest, morning, t, "en");
+    expect(tiles.map((x) => x.id)).toEqual([
+      "health",
+      "sleep",
+      "readiness",
+      "medications",
+      "cycle",
+    ]);
+    expect(tiles[4]).toMatchObject({ score: 43, valueText: "12" });
   });
 
   it("keeps the old row for a morning cached before the choice", () => {
