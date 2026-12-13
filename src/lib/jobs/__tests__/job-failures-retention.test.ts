@@ -18,15 +18,16 @@ describe("pg-boss failed-row ledger retention", () => {
     ) as { version: string };
     const plans = readFileSync(join(PG_BOSS_ROOT, "dist/plans.js"), "utf8");
 
-    expect(packageJson.version).toBe("12.40.1");
+    expect(packageJson.version).toBe("12.41.0");
     expect(plans).toContain("retention_seconds: FORTEEN_DAYS");
     expect(plans).toContain("deletion_seconds: SEVEN_DAYS");
     // Since 12.37 the clock is read through job_now(), which is
     // pg_catalog.now() unless a test clock opts in, so the seven-day deletion
     // is unchanged. 12.39 and 12.40 changed schedules, queue pausing and
     // warnings; 12.40.1 escapes inlined SQL literals and moves a redriven flow
-    // parent's dependencies. The failed-row retention and deletion are as they
-    // were.
+    // parent's dependencies. 12.41.0 runs only BAM commands its own migrations
+    // queued and retries a failed LISTEN; the schema stays at 48. The
+    // failed-row retention and deletion are as they were.
     expect(plans).toContain(
       "completed_on + deletion_seconds * interval '1s' < ${schema}.job_now()",
     );
