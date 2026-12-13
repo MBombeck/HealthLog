@@ -13,13 +13,24 @@ import { recordSignInDevice } from "@/lib/auth/login-alert";
 import { createMfaChallenge } from "@/lib/auth/mfa/challenge";
 import { syncMfaEnrollCookie } from "@/lib/auth/mfa-enrollment";
 import { mintNativeHandoff } from "@/lib/auth/oidc-native-handoff";
+import { skipsOwnFactorAtSso } from "@/lib/auth/sso-second-factor";
 
 export type MfaMethod = "totp" | "recovery" | "webauthn";
 
 /**
+ * What an SSO sign-in asks next: the account's own factor (`challenge`),
+ * nothing because it has none (`none`), or nothing because the account chose
+ * to rely on its identity provider's second step (`provider`).
+ */
+export type OidcSecondFactorStep =
+  | { kind: "challenge"; ticket: string; methods: MfaMethod[] }
+  | { kind: "none" }
+  | { kind: "provider" };
+
+/**
  * OIDC is a DELEGATED factor: it proves the IdP authenticated someone, but it
- * never substitutes for this app's own second factor. An account with a
- * confirmed TOTP secret or a registered security key gets the same MFA
+ * never substitutes for this app's own second factor on its own. An account
+ * with a confirmed TOTP secret or a registered security key gets the same MFA
  * challenge step password login gets: no session is minted, and the
  * single-use ticket goes to the login page (web) or the custom scheme
  * (native), which render the same challenge UI and complete at
@@ -27,21 +38,33 @@ export type MfaMethod = "totp" | "recovery" | "webauthn";
  * path: its cookie is SameSite=Strict, which the browser withholds on an
  * IdP-initiated redirect chain.)
  *
- * Answers the challenge, or null when the account has no second factor.
+ * The one exception is the account's own, proven choice
+ * (`User.ssoSecondFactor = PROVIDER`, see `sso-second-factor.ts`), honoured
+ * only while no MFA policy covers the account. The factor stays enrolled and
+ * the session is minted without `mfaVerifiedAt`, so every step-up still asks
+ * for it.
  */
 export async function startOidcSecondFactor(
   user: User,
   ip: string,
   native: boolean,
-): Promise<{ ticket: string; methods: MfaMethod[] } | null> {
+): Promise<OidcSecondFactorStep> {
   const hasTotp = Boolean(user.totpConfirmedAt);
   const webauthnKeyCount = await prisma.webauthnMfaCredential.count({
     where: { userId: user.id },
   });
   const hasWebauthn = webauthnKeyCount > 0;
-  if (!hasTotp && !hasWebauthn) return null;
+  if (!hasTotp && !hasWebauthn) return { kind: "none" };
 
-  const challenge = await createMfaChallenge(user.id, "login");
+  if (await skipsOwnFactorAtSso(user)) {
+    annotate({
+      action: { name: "auth.mfa.sso_skipped" },
+      meta: { mfa_required: false, second_factor: "provider" },
+    });
+    return { kind: "provider" };
+  }
+
+  const challenge = await createMfaChallenge(user.id, "login.oidc");
   const methods: MfaMethod[] = [];
   if (hasTotp) methods.push("totp", "recovery");
   if (hasWebauthn) methods.push("webauthn");
@@ -54,7 +77,17 @@ export async function startOidcSecondFactor(
     action: { name: "auth.mfa.challenge" },
     meta: { mfa_required: true },
   });
-  return { ticket: challenge.ticket, methods };
+  return { kind: "challenge", ticket: challenge.ticket, methods };
+}
+
+/**
+ * The audit detail an SSO sign-in carries when the account's own factor was
+ * skipped by its choice, so an operator sees which sign-ins were single-step.
+ */
+function secondFactorDetail(
+  step: OidcSecondFactorStep["kind"] | undefined,
+): Record<string, unknown> | undefined {
+  return step === "provider" ? { second_factor: "provider" } : undefined;
 }
 
 /**
@@ -70,6 +103,7 @@ export async function mintOidcNativeHandoff(input: {
   appCodeChallenge: string;
   ip: string;
   userAgent: string | null;
+  secondFactor?: OidcSecondFactorStep["kind"];
 }): Promise<string> {
   const { code } = await mintNativeHandoff({
     userId: input.userId,
@@ -80,6 +114,7 @@ export async function mintOidcNativeHandoff(input: {
   await auditLog("auth.oidc.native.handoff_minted", {
     userId: input.userId,
     ipAddress: input.ip,
+    details: secondFactorDetail(input.secondFactor),
   });
   annotate({ action: { name: "auth.oidc.native.handoff_minted" } });
   return code;
@@ -90,6 +125,7 @@ export async function openOidcSession(
   user: User,
   ip: string,
   userAgent: string | null,
+  secondFactor?: OidcSecondFactorStep["kind"],
 ): Promise<void> {
   // Parity with password login: the admin-enforced-MFA hint cookie sends a
   // single-factor account into forced enrollment after sign-in.
@@ -109,5 +145,9 @@ export async function openOidcSession(
 
   void recordSignInDevice({ userId: user.id, ip, userAgent });
 
-  await auditLog("auth.oidc.login", { userId: user.id, ipAddress: ip });
+  await auditLog("auth.oidc.login", {
+    userId: user.id,
+    ipAddress: ip,
+    details: secondFactorDetail(secondFactor),
+  });
 }

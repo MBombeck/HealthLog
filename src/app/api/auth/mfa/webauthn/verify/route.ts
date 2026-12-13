@@ -28,6 +28,7 @@ import { prisma } from "@/lib/db";
 import { checkAuthSurfaceRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { finishLogin } from "@/lib/auth/login-response";
 import {
+  isLoginChallengeKind,
   loadActiveChallenge,
   reserveChallengeAttempt,
   recordChallengeFailure,
@@ -39,6 +40,7 @@ import { mintTrustedDevice } from "@/lib/auth/trusted-device";
 import { coarseDeviceLabel } from "@/lib/auth/device-fingerprint";
 import { setMfaEnrollCookie } from "@/lib/auth/mfa-enrollment";
 import { refuseWhenCookieCannotStick } from "@/lib/auth/transport-refusal";
+import { ssoChoiceMeta } from "@/lib/auth/sso-second-factor";
 
 export const dynamic = "force-dynamic";
 
@@ -83,8 +85,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   // Only a login-issued challenge may be redeemed for a session here. A future
   // step-up or non-login challenge kind must never mint a login session through
-  // this endpoint, so reject anything but "login" with the same generic 401.
-  if (challenge.kind !== "login") {
+  // this endpoint, so reject anything but a login kind with the same generic 401.
+  if (!isLoginChallengeKind(challenge.kind)) {
     annotate({ action: { name: "auth.mfa.verify.invalid_ticket" } });
     return apiError("Invalid or expired challenge", 401);
   }
@@ -170,5 +172,12 @@ export const POST = apiHandler(async (request: NextRequest) => {
     userAgent: ua,
     source: "mfa.webauthn.verify",
     mfaVerified: true,
+    webMeta: await ssoChoiceMeta(
+      challenge.kind,
+      user.id,
+      "webauthn",
+      ip,
+      request,
+    ),
   });
 });

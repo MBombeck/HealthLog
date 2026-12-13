@@ -28,8 +28,17 @@ import { hashToken } from "@/lib/auth/hmac";
 import { prisma } from "@/lib/db";
 import { assertAccountNotPendingDeletion } from "@/lib/account-deletion/pending";
 
-/** Login step-up: the only `kind` in use. */
-export type MfaChallengeKind = "login";
+/**
+ * Login step-up. `login.oidc` is the same ticket minted after a single
+ * sign-on, so the verify routes know the sign-in came through SSO (and may
+ * offer the SSO second-factor choice); nothing else differs.
+ */
+export type MfaChallengeKind = "login" | "login.oidc";
+
+/** Whether a challenge kind may be redeemed for a sign-in. */
+export function isLoginChallengeKind(kind: string): kind is MfaChallengeKind {
+  return kind === "login" || kind === "login.oidc";
+}
 
 /** 5-minute ticket life — long enough to read a code, short enough to bound replay. */
 export const MFA_CHALLENGE_TTL_MS = 5 * 60 * 1000;

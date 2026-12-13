@@ -18,6 +18,10 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Input } from "@/components/ui/input";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import {
+  SsoFactorSwitch,
+  type SsoSecondFactorStatus,
+} from "./sso-factor-switch";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
@@ -78,9 +82,11 @@ export function describeStepUp(
 export function SecurityKeysCard({
   keys,
   totpEnabled = false,
+  ssoSecondFactor,
 }: {
   keys: WebauthnKeyInfo[];
   totpEnabled?: boolean;
+  ssoSecondFactor?: SsoSecondFactorStatus;
 }) {
   const [{ t }, fmt] = [useTranslations(), useFormatters()];
   const queryClient = useQueryClient();
@@ -88,13 +94,11 @@ export function SecurityKeysCard({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
 
-  // Adding a key right after signing in goes straight through; later, the
-  // server asks for a fresh proof first (401 `auth.reproof.required`) and the
-  // options call is retried with it from the dialog.
+  // Adding a key right after signing in goes straight through; later the server
+  // asks for a fresh proof (401 `auth.reproof.required`), retried from the dialog.
   const [reauthOpen, setReauthOpen] = useState(false);
   const [reauthError, setReauthError] = useState<string | null>(null);
-  // An account with a second factor confirms with that factor or a passkey;
-  // the server refuses a password there and names what it will take.
+  // With a second factor, that factor or a passkey confirms; never a password.
   const hasSecondFactor = totpEnabled || keys.length > 0;
   const [offeredMethods, setOfferedMethods] = useState<ReauthMethod[] | null>(
     null,
@@ -170,8 +174,7 @@ export function SecurityKeysCard({
   });
 
   // Removing a key needs the second factor proved within five minutes; the
-  // shared dialog collects it when the server asks, then the removal runs
-  // again.
+  // shared dialog collects it when the server asks, then the removal reruns.
   const recentProof = useRecentProof({
     description: t("settings.reproof.descriptionChange"),
   });
@@ -314,6 +317,7 @@ export function SecurityKeysCard({
           </ul>
         )}
 
+        {!totpEnabled && <SsoFactorSwitch status={ssoSecondFactor} />}
         {error && (
           <div
             role="alert"

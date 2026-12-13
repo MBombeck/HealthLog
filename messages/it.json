@@ -745,7 +745,13 @@
       "useRecoveryCode": "Usa un codice di recupero",
       "useAuthenticator": "Usa la tua app di autenticazione",
       "backToLogin": "Torna all'accesso",
-      "rememberDevice": "Considera attendibile questo dispositivo per 30 giorni"
+      "rememberDevice": "Considera attendibile questo dispositivo per 30 giorni",
+      "ssoChoice": {
+        "title": "Il tuo servizio di accesso chiede già un secondo passaggio?",
+        "consequence": "Allora HealthLog non lo chiede più all'accesso SSO, solo prima delle azioni sensibili.",
+        "keepBoth": "Mantieni entrambi",
+        "providerOnly": "Sì, chiedi solo lì"
+      }
     },
     "enrollMfa": {
       "title": "Configura un secondo fattore",
@@ -7424,7 +7430,9 @@
         "accountDelete": "Account eliminato",
         "dataClear": "Dati azzerati",
         "export": "Esportazione dati",
-        "other": "Evento di sicurezza"
+        "other": "Evento di sicurezza",
+        "ssoFactorOff": "Secondo fattore all'accesso SSO disattivato",
+        "ssoFactorOn": "Secondo fattore all'accesso SSO riattivato"
       },
       "stepUpRequired": "Per la tua sicurezza, accedi di nuovo per modificare il secondo fattore.",
       "useRecoveryCode": "Usa invece un codice di recupero",
@@ -7505,7 +7513,10 @@
       "signOutEverywhereInvites": "Gli inviti alla tua cartella che nessuno ha ancora accettato vengono ritirati. Chi ha già accettato mantiene l'accesso; puoi revocarlo subito dopo.",
       "signOutEverywhereInvitesDone": "{count, plural, one {Ritirato # invito non accettato.} other {Ritirati # inviti non accettati.}}",
       "grantsKeptTitle": "Queste persone possono ancora vedere la tua cartella",
-      "grantsKeptBody": "Disconnettersi non revoca l'accesso che hai dato a qualcuno. Revocalo qui se non l'hai dato tu o se non vuoi più che lo abbia."
+      "grantsKeptBody": "Disconnettersi non revoca l'accesso che hai dato a qualcuno. Revocalo qui se non l'hai dato tu o se non vuoi più che lo abbia.",
+      "ssoFactor": {
+        "ask": "Chiedi anche all'accesso SSO"
+      }
     },
     "privacy": {
       "encryption": {

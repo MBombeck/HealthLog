@@ -390,14 +390,13 @@ export const GET = apiHandler(async (req: NextRequest) => {
     }
 
     const secondFactor = await startOidcSecondFactor(user, ip, isNative);
-    if (secondFactor) {
+    if (secondFactor.kind === "challenge") {
       // Native: hand the app the SAME single-use ticket via the custom scheme.
       // No `OIDC_MFA_COOKIE` (it exists only to ferry the ticket to the web
       // login page's script) and no session — the app completes at the
       // existing native-capable `/api/auth/mfa/verify{,/webauthn}` endpoints,
       // which end in `finishLogin` and return the native bundle directly. The
-      // ticket alone is inert: single-use, hashed at rest, 5-minute TTL,
-      // 5-attempt cap, factor-gated.
+      // ticket alone is inert: single-use, hashed, 5-minute TTL, 5 attempts.
       if (isNative) {
         return nativeRedirect(stored, {
           mfa_ticket: secondFactor.ticket,
@@ -417,11 +416,12 @@ export const GET = apiHandler(async (req: NextRequest) => {
         appCodeChallenge: stored.appCodeChallenge as string,
         ip,
         userAgent: ua,
+        secondFactor: secondFactor.kind,
       });
       return nativeRedirect(stored, { code: handoffCode });
     }
 
-    await openOidcSession(user, ip, ua);
+    await openOidcSession(user, ip, ua, secondFactor.kind);
 
     const response = NextResponse.redirect(oidcAppUrl(stored.next));
     deleteStateCookie(response);

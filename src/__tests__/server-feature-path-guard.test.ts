@@ -70,6 +70,8 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
 
 /** Paths added since v1.49.0 that no client gates on, each with its reason. */
 const NO_FEATURE_KEY: Record<string, string> = {
+  "/api/auth/me/sso-second-factor":
+    "The web's sign-in question and Security switch, which ship with the server they call; the apps follow the stored choice at sign-in and do not set it.",
   "/api/import/daylio-csv":
     "The web's Daylio import sheet, which ships with the server it calls; the native apps offer no file import.",
   "/api/export/workouts/{id}/fit":

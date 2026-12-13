@@ -28,6 +28,7 @@ import {
   mfaVerifySchema,
   totpConfirmSchema,
   mfaDisableSchema,
+  ssoSecondFactorSchema,
   mfaWebauthnRegisterVerifySchema,
   mfaWebauthnRenameSchema,
   mfaWebauthnLoginOptionsSchema,
@@ -351,8 +352,28 @@ const mfaStatusResponse = z
       .describe(
         "The ways this account can confirm it is you, the same list a recent-proof refusal names in `meta.methods`. `password` and `oidc` only on an account without a second factor; `oidc` is a browser round trip to the identity provider (`GET /api/auth/oidc/reproof`) and is never offered to a token.",
       ),
+    ssoSecondFactor: z
+      .object({
+        choosable: z
+          .boolean()
+          .describe(
+            "Whether the account may choose (PUT /api/auth/me/sso-second-factor): single sign-on is configured, the account has a linked identity and an authenticator app or security key, and no MFA policy covers it.",
+          ),
+        askAtSsoSignIn: z
+          .boolean()
+          .describe(
+            "Whether a single sign-on sign-in asks for the account's own second factor. Always true while `choosable` is false.",
+          ),
+      })
+      .describe(
+        "The account's choice for its own second factor at single sign-on. Password sign-ins and step-up always ask for the factor regardless.",
+      ),
   })
   .meta({ id: "MfaStatusResponse" });
+
+const ssoSecondFactorResponse = z
+  .object({ choice: z.enum(["APP", "PROVIDER"]) })
+  .meta({ id: "SsoSecondFactorResponse" });
 
 const webauthnOptionsResponse = z
   .object({
@@ -1077,7 +1098,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Auth"],
       summary: "Complete a second-factor login challenge",
       description:
-        "Presents the `mfaTicket` from the login `meta.mfaRequired` response plus a TOTP or recovery code. On success returns the SAME token bundle / session the password path issues, with the session marked second-factor-verified. The ticket is single-use; wrong codes are throttled and the ticket is burned at the attempt cap.",
+        "Presents the `mfaTicket` from the login `meta.mfaRequired` response plus a TOTP or recovery code. On success returns the SAME token bundle / session the password path issues, with the session marked second-factor-verified. The ticket is single-use; wrong codes are throttled and the ticket is burned at the attempt cap. After a single sign-on with the account's own factor, a browser response may carry `meta.ssoFactorChoice: true`: the page then asks once whether the identity provider already asks for a second step (PUT /api/auth/me/sso-second-factor). A token transport never carries it.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: mfaVerifySchema } },
@@ -1433,6 +1454,36 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
   },
+  "/api/auth/me/sso-second-factor": {
+    put: {
+      tags: ["Auth"],
+      summary: "Choose whether SSO sign-in asks for the own second factor",
+      description:
+        "`PROVIDER` stops asking for the account's own authenticator app or security key after a single sign-on sign-in; `APP` asks again. The factor stays enrolled: password sign-ins and every step-up still ask for it, and an MFA policy covering the account overrides the choice. Cookie session only, with a second factor proved within the last five minutes (401 `auth.stepup.required` otherwise); a Bearer token is refused. `PROVIDER` is refused with 409 `auth.sso_factor.unavailable` when the choice is not open to the account. Each change writes an `auth.mfa.sso_choice.app` or `auth.mfa.sso_choice.provider` audit row.",
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: ssoSecondFactorSchema } },
+      },
+      responses: {
+        "200": {
+          description: "Choice stored.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                ssoSecondFactorResponse,
+                "SsoSecondFactorEnvelope",
+              ),
+            },
+          },
+        },
+        "409": {
+          description:
+            "`auth.sso_factor.unavailable`: the choice is not open to this account.",
+        },
+        ...stdResponses,
+      },
+    },
+  },
   "/api/auth/me/mfa/webauthn/register/options": {
     post: {
       tags: ["Auth"],
@@ -1590,7 +1641,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Auth"],
       summary: "Complete a security-key second-factor login challenge",
       description:
-        "Presents the login `mfaTicket` plus the assertion. On success returns the SAME token bundle / session the password path issues, with the session marked second-factor-verified. The ticket is single-use; failures are throttled and the ticket is burned at the attempt cap.",
+        "Presents the login `mfaTicket` plus the assertion. On success returns the SAME token bundle / session the password path issues, with the session marked second-factor-verified. The ticket is single-use; failures are throttled and the ticket is burned at the attempt cap. After a single sign-on with the account's own factor, a browser response may carry `meta.ssoFactorChoice: true`: the page then asks once whether the identity provider already asks for a second step (PUT /api/auth/me/sso-second-factor). A token transport never carries it.",
       requestBody: {
         required: true,
         content: {

@@ -745,7 +745,13 @@
       "useRecoveryCode": "Utiliser un code de récupération",
       "useAuthenticator": "Utiliser votre application d'authentification",
       "backToLogin": "Retour à la connexion",
-      "rememberDevice": "Faire confiance à cet appareil pendant 30 jours"
+      "rememberDevice": "Faire confiance à cet appareil pendant 30 jours",
+      "ssoChoice": {
+        "title": "Votre service de connexion demande-t-il déjà une deuxième étape ?",
+        "consequence": "Alors HealthLog ne demande plus à la connexion SSO, seulement avant les actions sensibles.",
+        "keepBoth": "Garder les deux",
+        "providerOnly": "Oui, seulement là-bas"
+      }
     },
     "enrollMfa": {
       "title": "Configurer un second facteur",
@@ -7424,7 +7430,9 @@
         "accountDelete": "Compte supprimé",
         "dataClear": "Données réinitialisées",
         "export": "Export de données",
-        "other": "Événement de sécurité"
+        "other": "Événement de sécurité",
+        "ssoFactorOff": "Second facteur à la connexion SSO désactivé",
+        "ssoFactorOn": "Second facteur à la connexion SSO réactivé"
       },
       "stepUpRequired": "Pour votre sécurité, reconnectez-vous pour modifier votre second facteur.",
       "useRecoveryCode": "Utiliser plutôt un code de récupération",
@@ -7505,7 +7513,10 @@
       "signOutEverywhereInvites": "Les invitations à votre dossier que personne n'a encore acceptées sont retirées. Les personnes qui ont déjà accepté gardent leur accès ; vous pourrez y mettre fin ensuite.",
       "signOutEverywhereInvitesDone": "{count, plural, one {# invitation non acceptée retirée.} other {# invitations non acceptées retirées.}}",
       "grantsKeptTitle": "Ces personnes peuvent toujours voir votre dossier",
-      "grantsKeptBody": "Se déconnecter ne met pas fin à l'accès que vous avez donné à quelqu'un. Mettez-y fin ici si vous ne l'avez pas donné ou si vous ne le souhaitez plus."
+      "grantsKeptBody": "Se déconnecter ne met pas fin à l'accès que vous avez donné à quelqu'un. Mettez-y fin ici si vous ne l'avez pas donné ou si vous ne le souhaitez plus.",
+      "ssoFactor": {
+        "ask": "Demander aussi à la connexion SSO"
+      }
     },
     "privacy": {
       "encryption": {

@@ -745,7 +745,13 @@
       "useRecoveryCode": "使用恢复码",
       "useAuthenticator": "使用身份验证器应用",
       "backToLogin": "返回登录",
-      "rememberDevice": "在此设备上信任 30天"
+      "rememberDevice": "在此设备上信任 30天",
+      "ssoChoice": {
+        "title": "你的登录服务是否已要求第二步验证？",
+        "consequence": "那么 HealthLog 在 SSO 登录时不再询问，只在敏感操作前询问。",
+        "keepBoth": "两者都保留",
+        "providerOnly": "是，只在那里询问"
+      }
     },
     "enrollMfa": {
       "title": "设置两步验证",
@@ -7424,7 +7430,9 @@
         "accountDelete": "账户已删除",
         "dataClear": "数据已重置",
         "export": "数据导出",
-        "other": "安全事件"
+        "other": "安全事件",
+        "ssoFactorOff": "已关闭 SSO 登录时的第二因素",
+        "ssoFactorOn": "已重新开启 SSO 登录时的第二因素"
       },
       "stepUpRequired": "出于安全考虑，修改第二因素前请重新登录。",
       "useRecoveryCode": "改用恢复码",
@@ -7505,7 +7513,10 @@
       "signOutEverywhereInvites": "尚未被接受的邀请会被撤回。已接受的人保留其访问权，你可以随后终止。",
       "signOutEverywhereInvitesDone": "已撤回 {count, plural, other {#份}}无人接受的邀请。",
       "grantsKeptTitle": "这些人仍可查看你的记录",
-      "grantsKeptBody": "退出登录不会终止你授予他人的访问权。如果不是你授予的，或你不再希望对方拥有，请在此终止。"
+      "grantsKeptBody": "退出登录不会终止你授予他人的访问权。如果不是你授予的，或你不再希望对方拥有，请在此终止。",
+      "ssoFactor": {
+        "ask": "SSO 登录时也询问"
+      }
     },
     "privacy": {
       "encryption": {

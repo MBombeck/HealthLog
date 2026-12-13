@@ -16,6 +16,7 @@ import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import { forgetMfaFactors } from "@/lib/auth/mfa-enrollment";
+import { clearSsoFactorChoiceWithoutFactor } from "@/lib/auth/sso-second-factor";
 import { mfaWebauthnRenameSchema } from "@/lib/validations/mfa";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,7 @@ export const DELETE = apiHandler(
 
     await prisma.webauthnMfaCredential.delete({ where: { id } });
     forgetMfaFactors(user.id);
+    await clearSsoFactorChoiceWithoutFactor(user.id);
 
     await auditLog("auth.mfa.webauthn.remove", {
       userId: user.id,

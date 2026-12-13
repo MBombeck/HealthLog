@@ -41,6 +41,10 @@ export const USER_KEPT_FIELDS: Readonly<Record<string, string>> = {
   totpLastStep:
     "second-factor replay guard; clearing it re-opens a replay window",
   mfaEnforced: "the operator's per-account second-factor policy",
+  ssoSecondFactor:
+    "how sign-in asks for the second factor after single sign-on; sign-in state, not record content",
+  ssoSecondFactorAskedAt:
+    "when the single sign-on second-factor question was shown; sign-in state",
   passkeyUpgradeNudgeDismissed:
     "an interface nudge the person already dismissed",
   adminNoticesDismissed:

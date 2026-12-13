@@ -16,7 +16,7 @@
  * satisfy step-up regardless.
  */
 import type { NextRequest } from "next/server";
-import { apiSuccess } from "@/lib/api-response";
+import { apiSuccess, apiSuccessWithMeta } from "@/lib/api-response";
 import { auditLog } from "@/lib/auth/audit";
 import { createSession } from "@/lib/auth/session";
 import { issueApiToken, isNativeClientRequest } from "@/lib/auth/issue-token";
@@ -55,6 +55,12 @@ export interface FinishLoginParams {
    * cookie path carries the stamp.
    */
   mfaVerified?: boolean;
+  /**
+   * Success-side `meta` for the browser response only (the SSO
+   * second-factor question, `meta.ssoFactorChoice`). A token transport never
+   * carries it.
+   */
+  webMeta?: Record<string, unknown>;
 }
 
 /**
@@ -66,7 +72,7 @@ export interface FinishLoginParams {
 export async function finishLogin(
   params: FinishLoginParams,
 ): Promise<Response> {
-  const { user, request, ip, userAgent, source, mfaVerified } = params;
+  const { user, request, ip, userAgent, source, mfaVerified, webMeta } = params;
 
   // Every sign-in completes here (password, second factor, the native and
   // single sign-on token exchanges), so no credential leaves for an account
@@ -134,9 +140,8 @@ export async function finishLogin(
     mfaVerified ? new Date() : null,
   );
 
-  return apiSuccess({
-    user: { id: user.id, username: user.username },
-  });
+  const data = { user: { id: user.id, username: user.username } };
+  return webMeta ? apiSuccessWithMeta(data, webMeta) : apiSuccess(data);
 }
 
 /** The token pair (or the single access token) a token-transport caller gets. */
