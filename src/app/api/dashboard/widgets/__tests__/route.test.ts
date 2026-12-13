@@ -1257,13 +1257,13 @@ describe("dashboard widgets — the deprecated pin is never stored", () => {
     expect(persistedSleep()?.tileVisible).toBe(true);
   });
 
-  it("reads a pin an older client still sends as a switched-on tile", async () => {
+  it("drops a pin an older client still sends and keeps the tile off", async () => {
     mockStoredLayout();
 
     const res = await putWidgets({ tileVisible: false, pinned: true });
     expect(res.status).toBe(200);
     expect(persistedSleep()?.pinned).toBeUndefined();
-    expect(persistedSleep()?.tileVisible).toBe(true);
+    expect(persistedSleep()?.tileVisible).toBe(false);
   });
 });
 

@@ -47780,7 +47780,7 @@ components:
               pinned:
                 deprecated: true
                 description: "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A
-                  PUT that still sends `true` switches the tile on (`tileVisible: true`); `false` is ignored."
+                  PUT that still sends it is accepted and the field dropped; it switches nothing on or off."
                 type: boolean
             required:
               - id
@@ -54714,12 +54714,12 @@ components:
             scoreRings keeps resolving at most three known rings for builds that predate this. Draw shown and offer
             choices as given. `dashboard.saved-tile-order`: GET /api/dashboard/snapshot tiles.order is every switched-on
             tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and
-            widgets[].pinned is gone (never stored or served; a PUT that sends pinned true switches the tile on). The
-            chart row follows the same saved order. Show the tiles in tiles.order. `practitioners.suggestions`: GET
-            /api/practitioners/suggestions returns the practices (practice, location, phone, decrypted) and specialties
-            the caller's own address book holds, newest first, at most 50 each, folded across case and spacing. Offer
-            them while a practitioner is added; picking a practice fills its address and phone into the fields still
-            empty."
+            widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches
+            nothing). The chart row follows the same saved order. Show the tiles in tiles.order.
+            `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice, location,
+            phone, decrypted) and specialties the caller's own address book holds, newest first, at most 50 each, folded
+            across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and
+            phone into the fields still empty."
       required:
         - version
         - buildSha
@@ -111625,7 +111625,7 @@ components:
               pinned:
                 deprecated: true
                 description: "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A
-                  PUT that still sends `true` switches the tile on (`tileVisible: true`); `false` is ignored."
+                  PUT that still sends it is accepted and the field dropped; it switches nothing on or off."
                 type: boolean
             required:
               - id
@@ -111941,7 +111941,7 @@ components:
               pinned:
                 deprecated: true
                 description: "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A
-                  PUT that still sends `true` switches the tile on (`tileVisible: true`); `false` is ignored."
+                  PUT that still sends it is accepted and the field dropped; it switches nothing on or off."
                 type: boolean
             required:
               - id

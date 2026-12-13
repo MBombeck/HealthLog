@@ -159,9 +159,9 @@ describe("isTileChoiceDeliberate", () => {
         ),
       });
     expect(edit({ tileVisible: true }, "energyIntake")).toBe(true);
-    // A deprecated pin is no choice of its own: it only reads as switched on.
+    // A deprecated pin is no choice and switches nothing on.
     expect(edit({ pinned: true }, "weight")).toBe(false);
-    expect(edit({ pinned: true }, "energyIntake")).toBe(true);
+    expect(edit({ pinned: true }, "energyIntake")).toBe(false);
   });
 
   it("keeps the marker through storage and drops it on a reset", () => {

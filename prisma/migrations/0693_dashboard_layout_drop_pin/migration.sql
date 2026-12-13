@@ -1,11 +1,12 @@
 -- The dashboard layout drops the pinned tile (1.51): the tiles follow the
 -- saved order alone, so "always in the row" has nothing left to do.
 --
--- A pinned tile was a switched-on tile; it stays switched on
--- (`tileVisible: true`), and the pin is removed. The tile and chart switches
--- of every other widget are left exactly as they are. An account with a pin
--- had chosen its tiles, and keeps that choice as `tilesCustomized`, since the
--- pin that showed it is gone.
+-- The pin is removed and the tile keeps exactly the state it showed until
+-- now: `tileVisible` as stored, or `visible` for an entry without it. A
+-- pinned tile that was switched off stays off, since the pin never showed a
+-- switched-off tile. The chart switch (`visible`) is left as it is. An
+-- account with a pin had chosen its tiles and keeps that choice as
+-- `tilesCustomized`, since the pin that showed it is gone.
 --
 -- Only layouts that hold a pin are touched (the serializer stored only
 -- `true`); a stored value whose `widgets` is not a list is left alone.
@@ -27,9 +28,12 @@ BEGIN
             SELECT jsonb_agg(
               CASE
                 WHEN jsonb_typeof(w) <> 'object' OR NOT (w ? 'pinned') THEN w
-                WHEN w -> 'pinned' = 'true'::jsonb
-                  THEN (w - 'pinned') || '{"tileVisible": true}'::jsonb
-                ELSE w - 'pinned'
+                WHEN jsonb_typeof(w -> 'tileVisible') = 'boolean'
+                  THEN w - 'pinned'
+                ELSE (w - 'pinned') || jsonb_build_object(
+                  'tileVisible',
+                  COALESCE(w -> 'visible', 'false'::jsonb)
+                )
               END
               ORDER BY ord
             )

@@ -114,16 +114,19 @@ describe("orderStripWidgets", () => {
     expect(order).not.toContain("achievements");
   });
 
-  it("reads a deprecated pin as a switched-on tile, without moving it", () => {
+  it("ignores a deprecated pin: a switched-off tile stays off and nothing moves", () => {
     const layout = resolveDashboardLayout({
       ...DEFAULT_DASHBOARD_LAYOUT,
       widgets: DEFAULT_DASHBOARD_LAYOUT.widgets.map((w) =>
-        w.id === "energyIntake" ? { ...w, pinned: true } : w,
+        w.id === "energyIntake" || w.id === "steps"
+          ? { ...w, pinned: true }
+          : w,
       ),
     });
     const order = orderStripWidgets(layout);
-    expect(order.at(-1)).toBe("energyIntake");
+    expect(order).not.toContain("energyIntake");
     expect(order.slice(0, 3)).toEqual(["weight", "bp", "pulse"]);
+    expect(order.indexOf("steps")).toBeGreaterThan(order.indexOf("sleep"));
   });
 });
 
@@ -139,10 +142,10 @@ describe("layout fields", () => {
     });
     expect(stored).not.toHaveProperty("tilesExpanded");
     expect(stored.widgets.some((w) => "pinned" in w)).toBe(false);
-    // The pinned tile was switched off; the pin switches it on.
+    // The pinned tile was switched off and stays off.
     expect(
       stored.widgets.find((w) => w.id === "energyIntake")?.tileVisible,
-    ).toBe(true);
+    ).toBe(false);
     const open = resolveDashboardLayout({ ...stored, tilesExpanded: true });
     expect(open.tilesExpanded).toBe(true);
     expect(resolveDashboardLayout(stored).tilesExpanded).toBe(false);
