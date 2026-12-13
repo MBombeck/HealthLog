@@ -37,6 +37,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { VaccinationList } from "./vaccination-list";
 import { BoosterMintPrompt, boosterOfferFor } from "./booster-mint-prompt";
 import { CustomVaccineList } from "./custom-vaccine-list";
+import { VaccinationViewToggle } from "./vaccination-view-toggle";
 
 // The add and edit sheet (form, catalogue picker, document and practitioner
 // pickers) is the heaviest part of the page and is needed only on a tap: its
@@ -130,6 +131,7 @@ export function VaccinationsView() {
         // empty; the header offers it once there is a list to add to.
         actions={
           <>
+            {records.length > 0 ? <VaccinationViewToggle /> : null}
             {feedLinks.length > 0 ? (
               <PageCustomizeButton onClick={() => setCustomizeOpen(true)} />
             ) : null}

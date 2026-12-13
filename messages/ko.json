@@ -11338,6 +11338,10 @@
   "vaccinations": {
     "title": "예방접종",
     "listLoadError": "예방접종 기록을 불러오지 못했어요.",
+    "view": {
+      "byVaccine": "백신별",
+      "byDate": "날짜별"
+    },
     "series": {
       "booster": "추가 접종",
       "ofTotal": "{total}회 중 {position}회차",

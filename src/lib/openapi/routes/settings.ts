@@ -53,7 +53,7 @@ const moduleListPrefsEntry = z
     groupBy: z
       .enum(MODULE_GROUP_BYS)
       .describe(
-        'Whether the labs list shows its server-resolved categories (`category`) or one flat list (`none`). Default "none". The labs list stays flat while `GET /api/labs/overview` answers `grouped: false`. The other lists ignore it.',
+        'Whether the labs list shows its server-resolved categories (`category`) or one flat list (`none`). Default "none". The labs list stays flat while `GET /api/labs/overview` answers `grouped: false`. The vaccinations list shows its doses grouped by vaccine (`category`, its default) or every dose by date, newest first (`none`). The other lists ignore it.',
       ),
     groupsOpen: z
       .enum(MODULE_GROUPS_OPEN)
@@ -91,12 +91,13 @@ const moduleListLayoutSchema = z
       illness: moduleListPrefsEntry,
       vorsorge: moduleListPrefsEntry,
       workouts: moduleListPrefsEntry,
+      vaccinations: moduleListPrefsEntry,
     }),
   })
   .meta({
     id: "ModuleListLayout",
     description:
-      "Per-user presentation of the labs, illness, checkups and workouts pages. Display-only; a client that does not render a list ignores it.",
+      "Per-user presentation of the labs, illness, checkups, workouts and vaccinations pages. Display-only; a client that does not render a list ignores it.",
   });
 
 // v1.16.11 — the one threshold read every dose-status consumer makes

@@ -11338,6 +11338,10 @@
   "vaccinations": {
     "title": "疫苗接种",
     "listLoadError": "无法加载接种记录。",
+    "view": {
+      "byVaccine": "按疫苗",
+      "byDate": "按日期"
+    },
     "series": {
       "booster": "加强针",
       "ofTotal": "第 {position} 剂，共 {total} 剂",
