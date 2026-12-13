@@ -210,18 +210,13 @@ export function SystemStatusSection() {
               }
               tone={status.worker.running ? "success" : "destructive"}
             />
-            {/* Always present: the check runs every 15 minutes, so a tile
-                that appeared only after the first run moved the page under
-                anyone who opened it soon after a restart. */}
-            <StatusItem
-              icon={Bell}
-              label={t("admin.lastReminderCheck")}
-              value={
-                status.worker.lastReminderCheck
-                  ? fmt.dateTime(status.worker.lastReminderCheck)
-                  : t("admin.lastReminderCheckNone")
-              }
-            />
+            {status.worker.lastReminderCheck && (
+              <StatusItem
+                icon={Bell}
+                label={t("admin.lastReminderCheck")}
+                value={fmt.dateTime(status.worker.lastReminderCheck)}
+              />
+            )}
             {status.integrations.umami && (
               <StatusItem
                 icon={Activity}

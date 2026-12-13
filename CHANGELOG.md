@@ -56,7 +56,6 @@
 
 ### Fixed
 
-- The admin system status no longer grows by a tile a few minutes after a restart. "Last reminder check" appeared only once the first check had run; it is there from the start now and reads "Not yet" until then.
 - Someone with read or write access to a whole shared record sees the dashboard's medication, workouts and preventive-care cards only where the record has that data, as the owner does, and opening a GLP-1 medication's effect tab no longer throws them out of the record. `GET /api/insights/presence` and `GET /api/insights/glp1-plateau` now answer a grant over the whole record at read level; both were MANAGE only.
 - A workout from HealthLog Sync for Android keeps only the heart-rate points and route points that fall inside the session, give or take a minute. A phone that sent points from hours before or after no longer bends the curve, the zones or the climb.
 - The assessment panel on a metric page no longer says "Could not load" when there is nothing to assess. The HRV page charts RMSSD for accounts that only have RMSSD (Garmin, Oura, WHOOP and others), while the assessment reads SDNN; the server answered correctly that there was nothing to assess, and the card read that empty answer as a failed request. It now shows the plain "no assessment yet" state. Thanks to @Gen-X-Jim for the report while testing Garmin intraday readings (#1831).

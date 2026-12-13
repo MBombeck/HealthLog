@@ -8182,7 +8182,6 @@
     "workerRunning": "Aktiv",
     "workerStopped": "Gestoppt",
     "lastReminderCheck": "Letzter Reminder-Check",
-    "lastReminderCheckNone": "Noch nicht",
     "appSettings": "Anwendungseinstellungen",
     "appSettingsDescription": "Globale Standardwerte für Registrierung, Sprache und Zeitzone neuer Konten.",
     "registrationEnabled": "Registrierung erlauben",
