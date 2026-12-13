@@ -257,6 +257,8 @@ const COUNT_BACK: Record<
   Encounter: (p, userId) => p.encounter.count({ where: { userId } }),
   TreatmentSeries: (p, userId) =>
     p.treatmentSeries.count({ where: { userId } }),
+  TreatmentSeriesConditionLink: (p, userId) =>
+    p.treatmentSeriesConditionLink.count({ where: { userId } }),
   EncounterDocumentLink: (p, userId) =>
     p.encounterDocumentLink.count({ where: { userId } }),
   EncounterLabLink: (p, userId) =>
@@ -1464,7 +1466,10 @@ describe("every model the plan claims two-ended survives a real restore", () => 
     // names it.
     const restoredSeries = await prisma.treatmentSeries.findFirstOrThrow({
       where: { userId: OWNER_ID },
-      include: { sessions: { select: { id: true } } },
+      include: {
+        sessions: { select: { id: true } },
+        conditionLinks: { select: { episodeId: true } },
+      },
     });
     expect({
       title: decryptFromBytes(restoredSeries.titleEncrypted),
@@ -1478,7 +1483,7 @@ describe("every model the plan claims two-ended survives a real restore", () => 
       endedOn: restoredSeries.endedOn?.toISOString().slice(0, 10),
       prescriber: restoredSeries.prescriberId !== null,
       performer: restoredSeries.performerId !== null,
-      episode: restoredSeries.episodeId !== null,
+      conditions: restoredSeries.conditionLinks.length,
       sessions: restoredSeries.sessions.length,
     }).toEqual({
       title: "Physiotherapy, left knee",
@@ -1490,7 +1495,7 @@ describe("every model the plan claims two-ended survives a real restore", () => 
       endedOn: "2026-07-30",
       prescriber: true,
       performer: true,
-      episode: true,
+      conditions: 1,
       sessions: 1,
     });
 

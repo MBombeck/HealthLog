@@ -119,6 +119,9 @@ export const WIPE_MODELS = [
   "LabResultDocumentLink",
   "MedicationDocumentLink",
   "MedicationConditionLink",
+  // A series' condition links cascade from the series and from the condition
+  // alike, so they go before either, for the same reason.
+  "TreatmentSeriesConditionLink",
   "Encounter",
   // The series after the sessions that name it (SetNull), before the
   // practitioners and conditions it names.

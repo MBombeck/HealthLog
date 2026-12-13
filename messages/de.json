@@ -898,8 +898,7 @@
     "moveDown": "Nach unten",
     "layoutTileColumn": "Kachel",
     "layoutChartColumn": "Diagramm",
-    "layoutPinColumn": "Immer in der Reihe",
-    "layoutPinShort": "Fest",
+    "layoutWidgetsTitle": "Kacheln und Diagramme",
     "layoutNativeOnlyTitle": "In der mobilen App sichtbar",
     "dragHandle": "Zum Verschieben ziehen",
     "dragHandleHint": "Pfeiltasten Hoch/Runter, oder Leertaste plus Pfeiltasten am fokussierten Griff.",
@@ -15869,7 +15868,6 @@
     "addSession": "Sitzung hinzufügen",
     "prescriber": "Verordnet von",
     "performer": "Durchgeführt von",
-    "condition": "Erkrankung",
     "form": {
       "title": "Bezeichnung",
       "titlePlaceholder": "Physiotherapie, linkes Knie",

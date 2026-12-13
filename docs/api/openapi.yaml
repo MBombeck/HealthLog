@@ -44443,7 +44443,19 @@ components:
               minLength: 1
               maxLength: 40
             - type: "null"
+        episodeIds:
+          description: The conditions the series treats, replacing the whole set; an empty array unlinks every one. Up to 100, the
+            cap a visit's `episodeIds` has.
+          maxItems: 100
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
         episodeId:
+          deprecated: true
+          description: "Deprecated since 1.51, removed in 1.52: one condition, read as `episodeIds` of that one id (null: none).
+            Send `episodeIds`."
           anyOf:
             - type: string
               minLength: 1
@@ -44461,9 +44473,10 @@ components:
       description: "Start a treatment series: a course of several visits such as a physiotherapy prescription. `title` and
         `startsOn` are required; `title` and `note` are encrypted at rest. `plannedSessions` is the count the
         prescription covers (null: open-ended), `validUntil` its last valid day. `prescriberId` and `performerId` name
-        two entries of the caller's address book (who ordered it, who gives it), `episodeId` the condition it treats. An
-        id naming nothing the caller owns is a 404. The sessions are visits filed with this series' id (`seriesId` on
-        `POST /api/encounters`)."
+        two entries of the caller's address book (who ordered it, who gives it), `episodeIds` the conditions it treats
+        (the deprecated `episodeId` still names one; sending both is a 422). An id naming nothing the caller owns, or a
+        condition in the trash, is a 404 and nothing is written. The sessions are visits filed with this series' id
+        (`seriesId` on `POST /api/encounters`)."
     UpdateTreatmentSeriesRequest:
       type: object
       properties:
@@ -44517,7 +44530,19 @@ components:
               minLength: 1
               maxLength: 40
             - type: "null"
+        episodeIds:
+          description: The conditions the series treats, replacing the whole set; an empty array unlinks every one. Up to 100, the
+            cap a visit's `episodeIds` has.
+          maxItems: 100
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
         episodeId:
+          deprecated: true
+          description: "Deprecated since 1.51, removed in 1.52: one condition, read as `episodeIds` of that one id (null: none).
+            Send `episodeIds`."
           anyOf:
             - type: string
               minLength: 1
@@ -44530,7 +44555,8 @@ components:
             - type: "null"
       additionalProperties: false
       description: Partial edit; an omitted key is left alone, an explicit null clears it, and a body naming nothing is a 422.
-        `endedOn` ends the series on that day (completed, whatever the count says); null reopens it.
+        `endedOn` ends the series on that day (completed, whatever the count says); null reopens it. `episodeIds`
+        replaces the condition set, the way a visit's does.
     CreateCustomVaccineRequest:
       type: object
       properties:
@@ -47831,8 +47857,9 @@ components:
                 minimum: 0
                 maximum: 99
               pinned:
-                description: v1.50 — the tile always makes the dashboard's one row, ahead of the tiles with something to say. Only
-                  `true` is stored. Additive.
+                deprecated: true
+                description: "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A
+                  PUT that still sends it is accepted and the field dropped; it switches nothing on or off."
                 type: boolean
             required:
               - id
@@ -48034,12 +48061,12 @@ components:
           type: boolean
         tilesCustomized:
           description: "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
-            off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot
-            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile
-            switched on or off against the default). The server decides on a PUT: on an account still on the default
-            set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a
-            tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE)
-            clears it. Only `true` is stored. Additive."
+            off, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in
+            `tiles.defaultTiles`, unless the stored widgets already show a choice (any tile switched on or off against
+            the default). The server decides on a PUT: on an account still on the default set, a save that sends the
+            served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch is stored and
+            marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored.
+            Additive."
           type: boolean
         baseUpdatedAt:
           description: "Optimistic-concurrency base token: the `updatedAt` the client last read for this resource. Omit it for the
@@ -54458,6 +54485,8 @@ components:
               - insights.score-activity-parts
               - insights.readiness-night-parts
               - dashboard.hero-rings
+              - dashboard.saved-tile-order
+              - care.treatment-series-conditions
               - practitioners.suggestions
               - sleep.night-rating
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
@@ -54663,12 +54692,12 @@ components:
             widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat,
             vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count
             included), and the published layout switches every other tile off, so tiles.order is that set; null once the
-            owner chose (tilesCustomized, a pinned tile, or any tile switched on or off against the default), and a
-            chosen set shows whole. The layout carries tilesCustomized: send true with a save that changes a tile; the
-            server marks an unmarked tile change too and keeps the stored tiles when a save sends the served set back.
-            Show every tile in tiles.order (two to a row on a phone); there is no All values switch.
-            `health-connect.sync`: The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time
-            code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a
+            owner chose (tilesCustomized, or any tile switched on or off against the default), and a chosen set shows
+            whole. The layout carries tilesCustomized: send true with a save that changes a tile; the server marks an
+            unmarked tile change too and keeps the stored tiles when a save sends the served set back. Show every tile
+            in tiles.order (two to a row on a phone); there is no All values switch. `health-connect.sync`: The Android
+            Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR
+            healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a
             health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and
             limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item.
             Early preview. `daily.ask-emergency-wallet`: GET /api/daily/digest asks may carry kind emergency_wallet
@@ -54766,22 +54795,30 @@ components:
             today), medications (today's doses, line is the tally) and cycle (the CYCLE ring: ring.score the progress
             through the cycle, band null, line the cycle day, cycle { day, phase, nextStart }). The snapshot's
             scoreRings keeps resolving at most three known rings for builds that predate this. Draw shown and offer
-            choices as given. `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices
-            (practice, location, phone, decrypted) and specialties the caller's own address book holds, newest first, at
-            most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a practice
-            fills its address and phone into the fields still empty. `sleep.night-rating`: The person's own rating of a
-            night, 1 very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating
-            } stores it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today,
-            sleep.rating.too_old for one more than a year back), GET /api/sleep/night carries it as rating (null when
-            unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by
-            deleting that reading, part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due,
-            itemKey sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over
-            Bearer, only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three Laters within 14 days
-            with no night rated since pause it until the oldest leaves the window: title Last night, body its time
-            asleep; actions Rate (intent sleep.rate, no href: the web opens the five faces in a sheet, the app its own)
-            and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only
-            category sleep_rating in enabledHeroItemKinds (a layout stored before it keeps it off), which a Bearer save
-            keeps unless named in X-HealthLog-Hero-Item-Kinds."
+            choices as given. `dashboard.saved-tile-order`: GET /api/dashboard/snapshot tiles.order is every switched-on
+            tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and
+            widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches
+            nothing). The chart row follows the same saved order. Show the tiles in tiles.order.
+            `care.treatment-series-conditions`: A treatment series links any number of conditions: POST and PATCH
+            /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller
+            or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and
+            condition on reads remain for one minor, deprecated, and go in 1.52. `practitioners.suggestions`: GET
+            /api/practitioners/suggestions returns the practices (practice, location, phone, decrypted) and specialties
+            the caller's own address book holds, newest first, at most 50 each, folded across case and spacing. Offer
+            them while a practitioner is added; picking a practice fills its address and phone into the fields still
+            empty. `sleep.night-rating`: The person's own rating of a night, 1 very poor to 5 very good (Consensus Sleep
+            Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake day (201 first, 200 replaced;
+            422 sleep.rating.future_night for a night after today, sleep.rating.too_old for one more than a year back),
+            GET /api/sleep/night carries it as rating (null when unrated). Stored as a SLEEP_QUALITY_SELF measurement
+            (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading, part of no score. GET
+            /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night
+            is in and unrated, only on the reader's own record and, over Bearer, only when the request names
+            sleep_rating in X-HealthLog-Hero-Item-Kinds; three Laters within 14 days with no night rated since pause it
+            until the oldest leaves the window: title Last night, body its time asleep; actions Rate (intent sleep.rate,
+            no href: the web opens the five faces in a sheet, the app its own) and Later
+            (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category
+            sleep_rating in enabledHeroItemKinds (a layout stored before it keeps it off), which a Bearer save keeps
+            unless named in X-HealthLog-Hero-Item-Kinds."
       required:
         - version
         - buildSha
@@ -60798,6 +60835,26 @@ components:
               - createdAt
               - updatedAt
             additionalProperties: {}
+        treatmentSeriesConditionLinks:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              seriesId:
+                type: string
+                minLength: 1
+              targetId:
+                type: string
+                minLength: 1
+              createdAt:
+                type: string
+                minLength: 1
+            required:
+              - seriesId
+              - targetId
+              - createdAt
+            additionalProperties: {}
         encounters:
           default: []
           type: array
@@ -62741,6 +62798,7 @@ components:
         - onboardingRecord
         - practitioners
         - treatmentSeries
+        - treatmentSeriesConditionLinks
         - encounters
         - encounterDocumentLinks
         - encounterLabLinks
@@ -86071,26 +86129,26 @@ components:
                   - today
             defaultTiles:
               description: "Server feature `dashboard.default-six-tiles`: the default tile set while the owner has not chosen the
-                tiles, null once they have. Chosen means `layout.tilesCustomized`, a pinned tile, or any tile switched
-                on or off against the server default; only a stored tile set equal to the default's reads as untouched,
-                and a chosen set is shown whole, however many tiles it holds. At most six widget ids, picked in a fixed
-                order (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat,
-                vo2Max, then the rest) among the tiles switched on with a reading from the last 90 days; an odd count
-                stays as it is. The published `layout` already has every other tile switched off. A settings screen
-                shows these as the switched-on tiles and sends `tilesCustomized: true` with the first tile edit; the
-                server marks any other change to a tile's switch or pin as a choice too, and a save that sends the
-                served tiles back unchanged keeps the account on the default set."
+                tiles, null once they have. Chosen means `layout.tilesCustomized` or any tile switched on or off against
+                the server default; only a stored tile set equal to the default's reads as untouched, and a chosen set
+                is shown whole, however many tiles it holds. At most six widget ids, picked in a fixed order (bp, pulse,
+                sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the
+                rest) among the tiles switched on with a reading from the last 90 days; an odd count stays as it is. The
+                published `layout` already has every other tile switched off. A settings screen shows these as the
+                switched-on tiles and sends `tilesCustomized: true` with the first tile edit; the server marks any other
+                change to a tile's switch as a choice too, and a save that sends the served tiles back unchanged keeps
+                the account on the default set."
               anyOf:
                 - type: array
                   items:
                     type: string
                 - type: "null"
             order:
-              description: 'v1.50 — every widget whose tile is switched on, in the order the tile row shows them: pinned widgets
-                (`widgets[].pinned`) first, then those in `attention` (range, change, today), then the rest; each group
-                by saved order. Show every one: the web lays them out six to a row on a wide screen, three where six do
-                not fit, two on a phone, with four, five or fewer tiles one row where they fit. There is no "All values"
-                switch. Widgets without data are not removed here; skip them when rendering.'
+              description: 'v1.50 — every widget whose tile is switched on, in the order the tile row shows them. Since 1.51 that is
+                the saved order (`widgets[].order`) alone, on every client; nothing moves a tile up (the pin and the
+                ordering by `attention` are gone). Show every one: the web lays them out six to a row on a wide screen,
+                three where six do not fit, two on a phone, with four, five or fewer tiles one row where they fit. There
+                is no "All values" switch. Widgets without data are not removed here; skip them when rendering.'
               type: array
               items:
                 type: string
@@ -101194,12 +101252,18 @@ components:
           anyOf:
             - $ref: "#/components/schemas/Practitioner"
             - type: "null"
+        conditions:
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterLinkedTarget"
+          description: "The conditions it treats, in the order they were linked (1.51). Each is `redacted: true` with no label
+            when the caller's grant does not cover the illness section. A condition in the trash is left out."
         condition:
           anyOf:
             - $ref: "#/components/schemas/EncounterLinkedTarget"
             - type: "null"
-          description: "The condition it treats. `redacted: true` with no label when the caller's grant does not cover the illness
-            section."
+          deprecated: true
+          description: "Deprecated since 1.51, removed in 1.52: the first of `conditions`, or null."
         note:
           type:
             - string
@@ -101228,6 +101292,7 @@ components:
         - nextSessionAt
         - prescriber
         - performer
+        - conditions
         - condition
         - note
         - createdAt
@@ -111758,8 +111823,9 @@ components:
                 minimum: 0
                 maximum: 99
               pinned:
-                description: v1.50 — the tile always makes the dashboard's one row, ahead of the tiles with something to say. Only
-                  `true` is stored. Additive.
+                deprecated: true
+                description: "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A
+                  PUT that still sends it is accepted and the field dropped; it switches nothing on or off."
                 type: boolean
             required:
               - id
@@ -111963,12 +112029,12 @@ components:
           type: boolean
         tilesCustomized:
           description: "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
-            off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot
-            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile
-            switched on or off against the default). The server decides on a PUT: on an account still on the default
-            set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a
-            tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE)
-            clears it. Only `true` is stored. Additive."
+            off, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in
+            `tiles.defaultTiles`, unless the stored widgets already show a choice (any tile switched on or off against
+            the default). The server decides on a PUT: on an account still on the default set, a save that sends the
+            served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch is stored and
+            marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored.
+            Additive."
           type: boolean
         updatedAt:
           description: "Optimistic-concurrency token: this resource's own revision at read/write time, which moves only when this
@@ -112075,8 +112141,9 @@ components:
                 minimum: 0
                 maximum: 99
               pinned:
-                description: v1.50 — the tile always makes the dashboard's one row, ahead of the tiles with something to say. Only
-                  `true` is stored. Additive.
+                deprecated: true
+                description: "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A
+                  PUT that still sends it is accepted and the field dropped; it switches nothing on or off."
                 type: boolean
             required:
               - id
@@ -112280,12 +112347,12 @@ components:
           type: boolean
         tilesCustomized:
           description: "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
-            off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot
-            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile
-            switched on or off against the default). The server decides on a PUT: on an account still on the default
-            set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a
-            tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE)
-            clears it. Only `true` is stored. Additive."
+            off, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in
+            `tiles.defaultTiles`, unless the stored widgets already show a choice (any tile switched on or off against
+            the default). The server decides on a PUT: on an account still on the default set, a save that sends the
+            served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch is stored and
+            marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored.
+            Additive."
           type: boolean
         updatedAt:
           description: "Optimistic-concurrency token: this resource's own revision at read/write time, which moves only when this

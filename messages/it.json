@@ -898,8 +898,7 @@
     "moveDown": "Sposta giù",
     "layoutTileColumn": "Riquadro",
     "layoutChartColumn": "Grafico",
-    "layoutPinColumn": "Sempre nella riga",
-    "layoutPinShort": "Fissa",
+    "layoutWidgetsTitle": "Riquadri e grafici",
     "layoutNativeOnlyTitle": "Visibile nell'app mobile",
     "dragHandle": "Trascina per riordinare",
     "dragHandleHint": "Trascina la maniglia per riordinare questo widget. Puoi anche usare i pulsanti freccia Su e Giù, oppure mettere a fuoco la maniglia e premere Spazio e i tasti freccia.",
@@ -15869,7 +15868,6 @@
     "addSession": "Aggiungi seduta",
     "prescriber": "Prescritto da",
     "performer": "Eseguito da",
-    "condition": "Patologia",
     "form": {
       "title": "Nome",
       "titlePlaceholder": "Fisioterapia, ginocchio sinistro",

@@ -898,8 +898,7 @@
     "moveDown": "Вниз",
     "layoutTileColumn": "Плитка",
     "layoutChartColumn": "График",
-    "layoutPinColumn": "Всегда в ряду",
-    "layoutPinShort": "Фикс",
+    "layoutWidgetsTitle": "Плитки и графики",
     "layoutNativeOnlyTitle": "Показывается в мобильном приложении",
     "dragHandle": "Перетащите, чтобы изменить порядок",
     "dragHandleHint": "Перетащите маркер, чтобы изменить порядок виджета. Можно также использовать кнопки со стрелками вверх и вниз или сфокусировать маркер и нажать пробел и стрелки.",
@@ -15869,7 +15868,6 @@
     "addSession": "Добавить сеанс",
     "prescriber": "Назначил(а)",
     "performer": "Проводит",
-    "condition": "Заболевание",
     "form": {
       "title": "Название",
       "titlePlaceholder": "Физиотерапия, левое колено",

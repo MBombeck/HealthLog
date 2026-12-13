@@ -898,8 +898,7 @@
     "moveDown": "Move down",
     "layoutTileColumn": "Tile",
     "layoutChartColumn": "Chart",
-    "layoutPinColumn": "Always in the row",
-    "layoutPinShort": "Fixed",
+    "layoutWidgetsTitle": "Tiles and charts",
     "layoutNativeOnlyTitle": "Shown in the mobile app",
     "dragHandle": "Drag to reorder",
     "dragHandleHint": "Drag the handle to reorder this widget. You can also use the Up and Down arrow buttons, or focus the handle and press Space and the arrow keys.",
@@ -15869,7 +15868,6 @@
     "addSession": "Add session",
     "prescriber": "Ordered by",
     "performer": "Given by",
-    "condition": "Condition",
     "form": {
       "title": "Name",
       "titlePlaceholder": "Physiotherapy, left knee",

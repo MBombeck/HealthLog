@@ -898,8 +898,7 @@
     "moveDown": "Bajar",
     "layoutTileColumn": "Tarjeta",
     "layoutChartColumn": "Gráfico",
-    "layoutPinColumn": "Siempre en la fila",
-    "layoutPinShort": "Fija",
+    "layoutWidgetsTitle": "Tarjetas y gráficos",
     "layoutNativeOnlyTitle": "Visible en la app móvil",
     "dragHandle": "Arrastra para reordenar",
     "dragHandleHint": "Arrastra el manejador para reordenar este widget. También puedes usar los botones de flecha Arriba y Abajo, o enfocar el manejador y pulsar Espacio más las flechas.",
@@ -15869,7 +15868,6 @@
     "addSession": "Añadir sesión",
     "prescriber": "Indicada por",
     "performer": "Realizada por",
-    "condition": "Afección",
     "form": {
       "title": "Nombre",
       "titlePlaceholder": "Fisioterapia, rodilla izquierda",

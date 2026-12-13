@@ -898,8 +898,7 @@
     "moveDown": "Mover para baixo",
     "layoutTileColumn": "Bloco",
     "layoutChartColumn": "Gráfico",
-    "layoutPinColumn": "Sempre na fileira",
-    "layoutPinShort": "Fixa",
+    "layoutWidgetsTitle": "Blocos e gráficos",
     "layoutNativeOnlyTitle": "Exibido no aplicativo móvel",
     "dragHandle": "Arraste para reordenar",
     "dragHandleHint": "Arraste a alça para reordenar este widget. Você também pode usar os botões de seta para cima e para baixo, ou focar a alça e pressionar Espaço e as setas.",
@@ -15869,7 +15868,6 @@
     "addSession": "Adicionar sessão",
     "prescriber": "Indicada por",
     "performer": "Realizada por",
-    "condition": "Condição",
     "form": {
       "title": "Nome",
       "titlePlaceholder": "Fisioterapia, joelho esquerdo",

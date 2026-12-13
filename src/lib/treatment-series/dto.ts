@@ -1,10 +1,11 @@
 /**
  * Treatment series row → wire DTO, and the series reference a visit carries.
  *
- * Published resolved: the two practitioners as objects, the condition with its
- * label (or redacted), and every count, date and the status computed from the
- * sessions (`./derive.ts`). A client that re-derived any of them would drift
- * from the server the first time the rule changed on one side only.
+ * Published resolved: the two practitioners as objects, the conditions with
+ * their labels (or redacted), and every count, date and the status computed
+ * from the sessions (`./derive.ts`). A client that re-derived any of them
+ * would drift from the server the first time the rule changed on one side
+ * only.
  */
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import type {
@@ -13,6 +14,7 @@ import type {
   TreatmentSeries,
 } from "@/generated/prisma/client";
 import type { EncounterDTO, EncounterLinkDTO } from "@/lib/encounters/dto";
+import type { LinkedTarget } from "@/lib/links/link-service";
 import { getEvent } from "@/lib/logging/context";
 import {
   toPractitionerDTO,
@@ -51,7 +53,16 @@ export interface TreatmentSeriesDTO {
   nextSessionAt: string | null;
   prescriber: PractitionerDTO | null;
   performer: PractitionerDTO | null;
-  /** The condition, redacted when the caller's grant does not cover illness. */
+  /**
+   * The conditions it treats, in the order they were linked, each redacted
+   * when the caller's grant does not cover illness. A condition in the trash
+   * is left out.
+   */
+  conditions: EncounterLinkDTO[];
+  /**
+   * Deprecated since 1.51, removed in 1.52: the first of `conditions`, for a
+   * client that reads one condition per series.
+   */
   condition: EncounterLinkDTO | null;
   note: string | null;
   /** The detail read only: every live session, oldest first. */
@@ -89,17 +100,13 @@ export function decryptSeriesText(
 export type TreatmentSeriesWithRelations = TreatmentSeries & {
   prescriber: Practitioner | null;
   performer: Practitioner | null;
-  episode: {
-    id: string;
-    label: string;
-    onsetAt: Date;
-    deletedAt: Date | null;
-  } | null;
 };
 
 export function toTreatmentSeriesDTO(
   row: TreatmentSeriesWithRelations,
   sessions: readonly SeriesSessionFact[],
+  /** The live conditions it links, in link order (`listTargetsBySource`). */
+  linkedConditions: readonly LinkedTarget[],
   context: {
     now: Date;
     /** The owner's calendar day. */
@@ -110,8 +117,11 @@ export function toTreatmentSeriesDTO(
   const summary = summarizeSessions(sessions, context.now);
   const validUntil = row.validUntil ? dateOnlyKey(row.validUntil) : null;
   const endedOn = row.endedOn ? dateOnlyKey(row.endedOn) : null;
-  const episode =
-    row.episode && row.episode.deletedAt === null ? row.episode : null;
+  const conditions: EncounterLinkDTO[] = linkedConditions.map((target) =>
+    context.illnessVisible
+      ? { ...target, redacted: false }
+      : { id: target.id, label: null, date: null, redacted: true },
+  );
   return {
     id: row.id,
     title: decryptSeriesText(row.titleEncrypted, "title"),
@@ -139,16 +149,8 @@ export function toTreatmentSeriesDTO(
     nextSessionAt: summary.nextSessionAt?.toISOString() ?? null,
     prescriber: row.prescriber ? toPractitionerDTO(row.prescriber) : null,
     performer: row.performer ? toPractitionerDTO(row.performer) : null,
-    condition: episode
-      ? context.illnessVisible
-        ? {
-            id: episode.id,
-            label: episode.label,
-            date: episode.onsetAt.toISOString(),
-            redacted: false,
-          }
-        : { id: episode.id, label: null, date: null, redacted: true }
-      : null,
+    conditions,
+    condition: conditions[0] ?? null,
     note: decryptSeriesText(row.noteEncrypted, "note"),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

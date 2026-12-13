@@ -198,7 +198,8 @@ export function summarizeBackup(payload: BackupPayload): BackupSummary {
     encounterLinks:
       payload.encounterDocumentLinks.length +
       payload.encounterLabLinks.length +
-      payload.encounterConditionLinks.length,
+      payload.encounterConditionLinks.length +
+      payload.treatmentSeriesConditionLinks.length,
     vaccinations: payload.vaccinations.length,
     vaccinationLinks: payload.vaccinationDocumentLinks.length,
     relationLinks:

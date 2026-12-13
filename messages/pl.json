@@ -898,8 +898,7 @@
     "moveDown": "W dół",
     "layoutTileColumn": "Kafelek",
     "layoutChartColumn": "Wykres",
-    "layoutPinColumn": "Zawsze w rzędzie",
-    "layoutPinShort": "Stałe",
+    "layoutWidgetsTitle": "Kafelki i wykresy",
     "layoutNativeOnlyTitle": "Widoczne w aplikacji mobilnej",
     "dragHandle": "Przeciągnij, aby zmienić kolejność",
     "dragHandleHint": "Strzałki Góra/Dół, lub Spacja plus strzałki na zaznaczonym uchwycie.",
@@ -15869,7 +15868,6 @@
     "addSession": "Dodaj zabieg",
     "prescriber": "Zlecił(a)",
     "performer": "Wykonuje",
-    "condition": "Schorzenie",
     "form": {
       "title": "Nazwa",
       "titlePlaceholder": "Fizjoterapia, lewe kolano",

@@ -92,8 +92,8 @@ const layoutSchema = z.object({
         // updated; the resolver mirrors `visible` when omitted.
         tileVisible: z.boolean().optional(),
         order: z.number().int().min(0).max(99),
-        // The tile always makes the dashboard's one row. Optional and
-        // additive; only `true` is stored.
+        // Deprecated since 1.51, removed in 1.52: accepted from older
+        // clients and dropped, never stored, switches nothing.
         pinned: z.boolean().optional(),
       }),
     )

@@ -898,8 +898,7 @@
     "moveDown": "下移",
     "layoutTileColumn": "卡片",
     "layoutChartColumn": "图表",
-    "layoutPinColumn": "固定在行内",
-    "layoutPinShort": "固定",
+    "layoutWidgetsTitle": "卡片和图表",
     "layoutNativeOnlyTitle": "在移动应用中显示",
     "dragHandle": "拖动以重新排序",
     "dragHandleHint": "拖动把手可以重新排序这个组件。也可以使用上移和下移按钮，或聚焦把手后按空格键与方向键。",
@@ -15869,7 +15868,6 @@
     "addSession": "添加一次",
     "prescriber": "开具者",
     "performer": "执行者",
-    "condition": "病症",
     "form": {
       "title": "名称",
       "titlePlaceholder": "物理治疗，左膝",

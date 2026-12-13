@@ -269,7 +269,7 @@ describe("PUT /api/dashboard/widgets — Save persists full layouts", () => {
     expect(getBody.data.chartOverlayPrefs?.bp?.rangePoints).toBe(90);
   });
 
-  it("keeps a stored pin when a client that predates the field saves its layout", async () => {
+  it("drops a stored pin on the next save and keeps the tile on", async () => {
     const { userId } = await seedUser();
     const { PUT, GET } = await import("@/app/api/dashboard/widgets/route");
 
@@ -301,9 +301,12 @@ describe("PUT /api/dashboard/widgets — Save persists full layouts", () => {
     const getBody = (await getRes.json()) as {
       data: { widgets: Array<{ id: string; pinned?: boolean }> };
     };
+    expect(getBody.data.widgets.some((w) => "pinned" in w)).toBe(false);
     expect(
-      getBody.data.widgets.filter((w) => w.pinned).map((w) => w.id),
-    ).toEqual(["sleep"]);
+      (
+        getBody.data.widgets as Array<{ id: string; tileVisible?: boolean }>
+      ).find((w) => w.id === "sleep")?.tileVisible,
+    ).toBe(true);
   });
 
   it("preserves the night timeline's stored lines when the full-layout payload omits them (#1419)", async () => {

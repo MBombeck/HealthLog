@@ -1933,11 +1933,11 @@
         },
         "order": [
           "weight",
-          "pulse",
-          "steps",
           "bp",
+          "pulse",
+          "mood",
           "sleep",
-          "mood"
+          "steps"
         ],
         "comparison": {
           "weight": {

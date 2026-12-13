@@ -898,8 +898,7 @@
     "moveDown": "아래로 이동",
     "layoutTileColumn": "타일",
     "layoutChartColumn": "차트",
-    "layoutPinColumn": "항상 첫 줄에",
-    "layoutPinShort": "고정",
+    "layoutWidgetsTitle": "타일 및 차트",
     "layoutNativeOnlyTitle": "모바일 앱에 표시",
     "dragHandle": "끌어서 순서 변경",
     "dragHandleHint": "핸들을 끌어 이 위젯의 순서를 바꿔요. 위·아래 화살표 버튼을 쓰거나, 핸들에 포커스를 두고 스페이스와 화살표 키를 눌러도 돼요.",
@@ -15869,7 +15868,6 @@
     "addSession": "회차 추가",
     "prescriber": "처방",
     "performer": "시행",
-    "condition": "질환",
     "form": {
       "title": "이름",
       "titlePlaceholder": "물리치료, 왼쪽 무릎",
