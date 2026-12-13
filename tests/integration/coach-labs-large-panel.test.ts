@@ -9,6 +9,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  HEALTH_DATA_FENCE_END,
+  HEALTH_DATA_FENCE_START,
+} from "@/lib/ai/coach/data-fence";
 import { buildLabsSnapshotBlock } from "@/lib/ai/coach/labs-snapshot";
 import { __resetCoachSnapshotCacheForTests } from "@/lib/ai/coach/snapshot";
 import { assembleTurnContext } from "@/lib/ai/coach/turn/context";
@@ -78,7 +82,12 @@ async function seedPanel() {
   return user;
 }
 
-function turn(userId: string, message: string, toolMode: boolean) {
+function turn(
+  userId: string,
+  message: string,
+  toolMode: boolean,
+  snapshotChars?: number,
+) {
   return assembleTurnContext({
     userId,
     locale: "en",
@@ -92,7 +101,47 @@ function turn(userId: string, message: string, toolMode: boolean) {
       priorSummary: null,
     } as never,
     toolMode,
+    snapshotChars,
   });
+}
+
+/** The fenced SNAPSHOT payload of a turn's user prompt, as the model reads it. */
+function snapshotPayload(userPrompt: string): string {
+  // The frame prose names the markers too; the fence puts each on its own line.
+  const open = `${HEALTH_DATA_FENCE_START}\n`;
+  const start = userPrompt.indexOf(open) + open.length;
+  const end = userPrompt.indexOf(`\n${HEALTH_DATA_FENCE_END}`, start);
+  return userPrompt.slice(start, end);
+}
+
+/**
+ * Markers with long names and a long history each: fifteen yearly readings
+ * and five recent ones, so a named read carries the whole shape.
+ */
+async function seedLongHistories(userId: string, names: string[]) {
+  const now = Date.now();
+  for (const name of names) {
+    const marker = await prisma.biomarker.create({
+      data: { userId, name, unit: "U/L", lowerBound: 0, upperBound: 50 },
+    });
+    const takenAt = [
+      ...[1, 2, 3, 4, 5, 6].map((months) => now - months * 30 * DAY_MS),
+      ...Array.from(
+        { length: 15 },
+        (_, years) => now - (years + 1) * 365 * DAY_MS - 200 * DAY_MS,
+      ),
+    ];
+    await prisma.labResult.createMany({
+      data: takenAt.map((at, i) => ({
+        userId,
+        biomarkerId: marker.id,
+        analyte: name,
+        value: 20 + i + 0.123,
+        unit: "U/L",
+        takenAt: new Date(at),
+      })),
+    });
+  }
 }
 
 describe("Coach labs with one large panel", () => {
@@ -147,5 +196,66 @@ describe("Coach labs with one large panel", () => {
     const plain = await turn(user.id, "Wie alt bin ich?", false);
     expect(plain.labsAsked).toBeNull();
     expect(plain.userPrompt).not.toContain('"labsAsked"');
+  });
+
+  it("keeps the snapshot and the named markers together within the snapshot bound", async () => {
+    const user = await makeUser();
+    await seedLongHistories(user.id, [
+      "Alanine aminotransferase (ALT)",
+      "Aspartate aminotransferase (AST)",
+      "Gamma-Glutamyltransferase (GGT)",
+    ]);
+    const message = "Show my ALT, AST and GGT history in full";
+    const open = await turn(user.id, message, false);
+    expect(open.labsAsked?.recent).toHaveLength(3);
+    const openChars = snapshotPayload(open.userPrompt).length;
+
+    const bound = 4_000;
+    expect(openChars).toBeGreaterThan(bound);
+    const ctx = await turn(user.id, message, false, bound);
+    const payload = snapshotPayload(ctx.userPrompt);
+    expect(payload.length).toBeLessThanOrEqual(bound);
+    const asked = (JSON.parse(payload) as { labsAsked?: unknown }).labsAsked;
+    expect(asked).toEqual(ctx.labsAsked);
+    // The first marker the question names keeps its history; the ones cut
+    // for the bound are counted.
+    const kept = ctx.labsAsked!.recent;
+    expect(kept[0]!.analyte).toBe("Alanine aminotransferase (ALT)");
+    expect(kept[0]!.history?.count).toBe(21);
+    expect(kept.length + (ctx.labsAsked!.omitted ?? 0)).toBe(3);
+  });
+
+  it("counts a named marker past the cap", async () => {
+    const user = await seedPanel();
+    await seedLongHistories(user.id, ["AST", "GGT", "Ferritin"]);
+    const ctx = await turn(user.id, "ALT, AST, GGT and Ferritin?", false);
+    expect(ctx.labsAsked?.recent.map((r) => r.analyte)).toEqual([
+      "ALT (GPT)",
+      "AST",
+      "GGT",
+    ]);
+    expect(ctx.labsAsked?.omitted).toBe(1);
+  });
+
+  it("reads only the asking account's marker when another account has one of the same name", async () => {
+    const user = await seedPanel();
+    const other = await makeUser();
+    const marker = await prisma.biomarker.create({
+      data: { userId: other.id, name: "ALT (GPT)", unit: "U/L" },
+    });
+    await prisma.labResult.create({
+      data: {
+        userId: other.id,
+        biomarkerId: marker.id,
+        analyte: "ALT (GPT)",
+        value: 999,
+        unit: "U/L",
+        takenAt: new Date(Date.now() - DAY_MS),
+      },
+    });
+    const ctx = await turn(user.id, "What is my ALT history?", false);
+    expect(ctx.labsAsked?.recent.map((r) => r.value)).toEqual([75]);
+    expect(ctx.labsAsked!.recent[0]!.history?.count).toBe(6);
+    expect(ctx.userPrompt).not.toContain("999");
   });
 });
