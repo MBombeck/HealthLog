@@ -33,7 +33,11 @@ import {
   type CoachTurnContext,
 } from "@/lib/ai/coach/chat-request-builder";
 import { buildWorkoutEvidenceSection } from "@/lib/ai/coach/workout-evidence-builder";
-import { readLabsNamedIn } from "@/lib/ai/coach/lab-question-match";
+import {
+  fitLabsAsked,
+  readLabsNamedIn,
+} from "@/lib/ai/coach/lab-question-match";
+import { MAX_SNAPSHOT_CHARS } from "@/lib/ai/coach/snapshot-prelude";
 import type { CoachLabsBlock } from "@/lib/ai/coach/labs-snapshot";
 import {
   getScheduledDosePlan,
@@ -93,6 +97,29 @@ export interface TurnContext {
   turnNotes: string;
 }
 
+/**
+ * A chain without tools never reaches `get_labs`: the history of a marker the
+ * person names is read from the question instead. Fail-open: a failed read
+ * leaves the snapshot as it was. It rides inside the snapshot bound, at most
+ * half of it, and the snapshot gets what is left.
+ */
+async function readLabsAskedWithinBound(
+  userId: string,
+  message: string,
+  reach: CoachHistoryReach,
+  args: { snapshotChars?: number; toolMode?: boolean },
+): Promise<{ labsAsked: CoachLabsBlock | null; snapshotChars?: number }> {
+  if (args.toolMode)
+    return { labsAsked: null, snapshotChars: args.snapshotChars };
+  const bound = args.snapshotChars ?? MAX_SNAPSHOT_CHARS;
+  const read = await readLabsNamedIn(userId, message, reach).catch(() => null);
+  const labsAsked = read ? fitLabsAsked(read, Math.floor(bound / 2)) : null;
+  if (!labsAsked) return { labsAsked: null, snapshotChars: args.snapshotChars };
+  // `,"labsAsked":` beside the block's own JSON.
+  const chars = JSON.stringify(labsAsked).length + ',"labsAsked":'.length;
+  return { labsAsked, snapshotChars: bound - chars };
+}
+
 export async function assembleTurnContext(args: {
   userId: string;
   locale: Locale;
@@ -148,9 +175,15 @@ export async function assembleTurnContext(args: {
       ? { window: clampWindow(requestedWindow, reach) }
       : {}),
   };
+  const { labsAsked, snapshotChars } = await readLabsAskedWithinBound(
+    userId,
+    message,
+    reach,
+    args,
+  );
   const snapshot = await buildCoachSnapshot(userId, effectiveScope, {
     reach,
-    maxChars: args.snapshotChars,
+    maxChars: snapshotChars,
   });
   // v1.15.20 — the user-authored "about me" self-description (Settings →
   // AI) rides the system prompt as a delimited, user-provided context
@@ -250,12 +283,6 @@ export async function assembleTurnContext(args: {
       },
     });
   }
-  // A chain without tools never reaches `get_labs`: the history of a marker
-  // the person names is read from the question instead. Fail-open: a failed
-  // read leaves the snapshot as it was.
-  const labsAsked = args.toolMode
-    ? null
-    : await readLabsNamedIn(userId, message, reach).catch(() => null);
   const { systemPrompt, userPrompt } = buildCoachProviderPrompts({
     baseSystemPrompt,
     rememberAddendum: buildRememberAddendum(locale),

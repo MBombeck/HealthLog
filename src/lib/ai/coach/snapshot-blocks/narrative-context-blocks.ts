@@ -66,7 +66,8 @@ export function buildNarrativeContextBlocks(
 
   // Lab-result context (#65). Attached WITHOUT a cluster registration (like
   // illness/scope): the budget degrader never sheds it, so the Coach can
-  // always answer a lab question from the user's own readings.
+  // always answer a lab question from the user's own readings. As the last
+  // lever it keeps fewer markers and counts the rest (`condenseLabsToBudget`).
   // Server-authoritative + grounded — resolved name/value/unit/range per
   // biomarker, never the decrypted note.
   if (ctx.labsBlock) {
