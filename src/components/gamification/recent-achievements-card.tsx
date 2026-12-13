@@ -130,13 +130,14 @@ export function RecentAchievementsCard() {
 
   return (
     <Card data-slot="recent-achievements-card" className="gap-3 md:gap-3">
-      {/* Canonical tile header (foreground h-5 icon, text-base h2) so the
-          dashboard card matches its sibling tiles instead of the old muted
-          h-4 / text-sm row. The "view all" link rides the header's right slot
+      {/* The compact tile header the dashboard's other chart-row cards use
+          (`size="sm"`, h2), so the card's title reads at the size of the
+          charts around it. The "view all" link rides the header's right slot
           (§11 inline-action-row). */}
       <CardHeader>
         <TileHeader
           icon={Trophy}
+          size="sm"
           titleAs="h2"
           title={t("achievements.dashboardCard.title")}
           right={
