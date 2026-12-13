@@ -1,16 +1,7 @@
 "use client";
 
 import { Footprints } from "lucide-react";
-import {
-  useTranslations,
-  useFormatters,
-  useDisplayTimezone,
-} from "@/lib/i18n/context";
-import { formatUpdatedLabel } from "@/lib/i18n/relative-time";
-import {
-  MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS,
-  type MeasurementSourceValue,
-} from "@/lib/i18n/source-labels";
+import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { MEASUREMENT_TYPE_ICONS } from "@/components/measurements/measurement-list-meta";
 import { metricName } from "@/lib/measurements/type-label-keys";
@@ -23,13 +14,7 @@ import type { InsightsLayout } from "@/lib/insights-layout";
 // Type-only — the compute payload never drags the server graph into the bundle.
 import type { SameTimeBaselineValue } from "@/lib/insights/derived/same-time-baseline";
 import { SparklineDeltaTile } from "./sparkline-delta-tile";
-import { SAME_TIME_DAILY_TOTAL_PROVENANCE } from "./standards";
-import {
-  BuildingTile,
-  MetricProvenance,
-  tileVisible,
-  type TileProps,
-} from "./tile-parts";
+import { BuildingTile, tileVisible, type TileProps } from "./tile-parts";
 import { SECTION_CUMULATIVE } from "./use-dashboard-derived";
 import { type DerivedBatchRead } from "./use-derived-metric";
 import { UsualDayTrack } from "./usual-day-track";
@@ -88,7 +73,6 @@ export function SameTimeBaselineTile({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const displayTz = useDisplayTimezone();
   const unitDisplay = useUnitDisplay();
   const data = read<SameTimeBaselineValue>({
     metric: "SAME_TIME_BASELINE",
@@ -134,13 +118,10 @@ export function SameTimeBaselineTile({
   const precision = unitDisplay.isTransformed(type) ? 1 : 0;
 
   // The source reports the day as one total: today's running total against
-  // the usual full day, with when the total last arrived. No hour, no curve,
-  // no arrow, because nothing behind the number knows the hour.
+  // the usual full day, drawn as a track. No hour, no curve, no arrow,
+  // because nothing behind the number knows the hour; no "usual full day"
+  // line and no timestamp, which the metric page carries.
   if (v.mode === "daily_total") {
-    const sourceKey =
-      MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS[
-        v.source as MeasurementSourceValue
-      ];
     return (
       <div
         data-slot="same-time-tile"
@@ -163,28 +144,6 @@ export function SameTimeBaselineTile({
             />
           }
           precision={precision}
-          framing={t("insights.derived.sameTime.dailyFraming", {
-            low: fmt.number(toShown(v.typicalLow), precision),
-            high: fmt.number(toShown(v.typicalHigh), precision),
-            unit,
-          })}
-          caption={t("insights.derived.sameTime.dailyStamp", {
-            updated: formatUpdatedLabel(
-              v.updatedAt,
-              t,
-              fmt.dateShort,
-              fmt.time,
-              displayTz,
-            ),
-            source: sourceKey ? t(sourceKey) : v.source,
-          })}
-          provenance={
-            <MetricProvenance
-              metric="SAME_TIME_BASELINE"
-              meta={SAME_TIME_DAILY_TOTAL_PROVENANCE}
-              provenance={data.provenance}
-            />
-          }
           footer={<LearnMoreLink concept={tileId} />}
         />
       </div>
@@ -219,12 +178,6 @@ export function SameTimeBaselineTile({
           typical: fmt.number(toShown(v.typicalValue), precision),
           unit,
         })}
-        provenance={
-          <MetricProvenance
-            metric="SAME_TIME_BASELINE"
-            provenance={data.provenance}
-          />
-        }
         footer={<LearnMoreLink concept={tileId} />}
       />
     </div>

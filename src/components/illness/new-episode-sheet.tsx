@@ -255,7 +255,7 @@ export function NewEpisodeSheet({
           laterality={laterality}
           onBodySiteChange={setBodySite}
           onLateralityChange={setLaterality}
-          hint={t("illness.new.bodySiteHint")}
+          hint={null}
         />
 
         <div className="space-y-1.5">
@@ -336,9 +336,6 @@ export function NewEpisodeSheet({
               </Button>
             ) : null}
           </div>
-          <p className="text-muted-foreground text-xs">
-            {t("illness.new.resolvedHelp")}
-          </p>
         </div>
 
         <div className="space-y-1.5">

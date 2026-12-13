@@ -80,10 +80,6 @@ const EXCEPTIONS: { match: RegExp; reason: string }[] = [
     reason: "one band shows at a time",
   },
   {
-    match: /^insights\.mood\.(?:influence\.detail|crosstab\.detailSameDay)$/,
-    reason: "a data template filled with different values",
-  },
-  {
     match: /^mentalHealth\.followUpHint\./,
     reason: "a result page shows one questionnaire",
   },

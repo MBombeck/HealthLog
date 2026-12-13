@@ -149,7 +149,9 @@ describe("SourceProvenanceView", () => {
     expect(html).toContain('data-source="OURA" data-picked="false"');
     expect(html).toContain("stands highest in your source priority");
     expect(html).toContain("Lower in your source priority.");
-    expect(html).toContain("Your order for this metric: WHOOP, Oura");
+    // The order is a link to change it, not a list of every source.
+    expect(html).not.toContain("Your order for this metric");
+    expect(html).toContain("Change the order");
     expect(html).toContain('href="/settings/sources"');
   });
 

@@ -198,6 +198,16 @@ test.describe("Settings → Health Score", () => {
   test("renders the score notice and lets it be dismissed", async ({
     page,
   }) => {
+    // The note speaks only to an account that changed what counts, so the
+    // configuration read reports a chosen recipe.
+    await page.route(/\/api\/auth\/me\/health-score-config$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const body = await response.json();
+      body.data.version = Math.max(1, body.data.version ?? 0);
+      body.data.changedAt ??= "2026-07-31T09:00:00.000Z";
+      await route.fulfill({ response, json: body });
+    });
     await page.goto("/settings/score", { waitUntil: "domcontentloaded" });
     const notice = page.locator('[data-slot="score-change-notice"]');
     await settleBeforeMeasure(page, notice);

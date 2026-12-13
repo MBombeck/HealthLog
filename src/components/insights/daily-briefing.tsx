@@ -38,7 +38,6 @@ import { cn } from "@/lib/utils";
 import type {
   DailyBriefing as DailyBriefingPayload,
   DailyBriefingKeyFinding,
-  DailyBriefingSignal,
 } from "@/lib/ai/schema";
 import type { BriefingFailureClass } from "@/lib/insights/briefing-failure-marker";
 import { InsightSectionCard } from "./insight-section-card";
@@ -261,24 +260,6 @@ function KeyFindingRow({ finding }: { finding: DailyBriefingKeyFinding }) {
       body={finding.detail}
       delta={finding.delta}
       dataSlot="daily-briefing-finding"
-    />
-  );
-}
-
-/**
- * v1.18.7 — "Signals of the day" row. The present-focused lead of the
- * briefing: a NOW-anchored headline + a concrete nudge the user can act on.
- * Shares `BriefingRow` with the key-finding row.
- */
-function SignalRow({ signal }: { signal: DailyBriefingSignal }) {
-  return (
-    <BriefingRow
-      sourceMetric={signal.sourceMetric}
-      tone={signal.tone}
-      headline={signal.headline}
-      body={signal.nudge}
-      delta={signal.delta}
-      dataSlot="daily-briefing-signal"
     />
   );
 }
@@ -523,51 +504,32 @@ function BriefingParagraph({ text }: { text: string | null | undefined }) {
 }
 
 /**
- * What the day flags and what stands out over the longer run, together in
- * one card under the briefing text. Nothing when neither list has a row.
+ * What stands out over the longer run, in one card under the briefing text.
+ * The day's signals are not listed again here: the briefing text and these
+ * findings already say what they said. (`signalsOfDay` stays on the payload
+ * for the native clients.) Nothing when there is no finding.
  */
 function BriefingLists({ briefing }: { briefing: DailyBriefingPayload }) {
   const { t } = useTranslations();
-  const signals = briefing.signalsOfDay ?? [];
-  if (signals.length === 0 && briefing.keyFindings.length === 0) return null;
+  if (briefing.keyFindings.length === 0) return null;
   return (
     <InsightSectionCard slot="daily-briefing-lists" className="overflow-hidden">
-      {signals.length > 0 && (
-        <div className="space-y-2">
-          <p
-            data-slot="daily-briefing-signals-title"
-            className="text-foreground text-xs font-semibold"
-          >
-            {t("insights.dailyBriefing.signalsTitle")}
-          </p>
-          <div data-slot="daily-briefing-signals" className="space-y-2">
-            {signals.map((signal, index) => (
-              <SignalRow
-                key={`${signal.sourceMetric}-${index}`}
-                signal={signal}
-              />
-            ))}
-          </div>
+      <div className="space-y-2">
+        <p
+          data-slot="daily-briefing-findings-title"
+          className="text-foreground text-xs font-semibold"
+        >
+          {t("insights.dailyBriefing.keyFindingsTitle")}
+        </p>
+        <div data-slot="daily-briefing-findings" className="space-y-2">
+          {briefing.keyFindings.map((finding, index) => (
+            <KeyFindingRow
+              key={`${finding.sourceMetric}-${index}`}
+              finding={finding}
+            />
+          ))}
         </div>
-      )}
-      {briefing.keyFindings.length > 0 && (
-        <div className="space-y-2">
-          <p
-            data-slot="daily-briefing-findings-title"
-            className="text-foreground text-xs font-semibold"
-          >
-            {t("insights.dailyBriefing.keyFindingsTitle")}
-          </p>
-          <div data-slot="daily-briefing-findings" className="space-y-2">
-            {briefing.keyFindings.map((finding, index) => (
-              <KeyFindingRow
-                key={`${finding.sourceMetric}-${index}`}
-                finding={finding}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+      </div>
     </InsightSectionCard>
   );
 }
