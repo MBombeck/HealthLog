@@ -148,8 +148,6 @@ export const jsonImportSleepRatingSchema = z
     night: externalId === undefined ? null : sleepRatingDay(externalId),
   }));
 
-export type JsonImportSleepRating = z.infer<typeof jsonImportSleepRatingSchema>;
-
 /**
  * A multi-select of the day context. The backup writes it as the stored JSON
  * string, unparsed; every other writer sends the list. Both read as the list.
