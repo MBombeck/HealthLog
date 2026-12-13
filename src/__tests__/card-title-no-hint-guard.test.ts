@@ -144,7 +144,6 @@ const ALLOWED: Record<string, [number, string]> = {
   "src/components/insights/metric-target-summary.tsx": [1, DATA],
   "src/components/insights/mood/mood-prognosis-card.tsx": [1, DATA],
   "src/components/insights/mood/mood-stability-tile.tsx": [1, DATA],
-  "src/components/insights/nutrients/micronutrients-card.tsx": [1, DATA],
   "src/components/insights/rest-mode-banner.tsx": [1, STATE],
   "src/components/insights/sleep/average-sleep-card.tsx": [1, DATA],
   "src/components/insights/sleep/chronotype-card.tsx": [2, DATA],
