@@ -2805,6 +2805,7 @@
       "snoozeFailed": "Could not snooze {name}. Try again"
     },
     "intakeForm": {
+      "choose": "Choose a medication",
       "title": "Log intake",
       "description": "Log a dose you took or skipped, also afterwards.",
       "medicationLabel": "Medication",

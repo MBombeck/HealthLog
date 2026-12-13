@@ -2805,6 +2805,7 @@
       "snoozeFailed": "Nie udało się odłożyć {name}. Spróbuj ponownie"
     },
     "intakeForm": {
+      "choose": "Wybierz lek",
       "title": "Zarejestruj przyjęcie",
       "description": "Zapisz przyjętą lub pominiętą dawkę, także później.",
       "medicationLabel": "Lek",

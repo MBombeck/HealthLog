@@ -2805,6 +2805,7 @@
       "snoozeFailed": "Impossible de reporter {name}. Réessayez"
     },
     "intakeForm": {
+      "choose": "Choisir un médicament",
       "title": "Saisir une prise",
       "description": "Enregistrez une dose prise ou sautée, même après coup.",
       "medicationLabel": "Médicament",

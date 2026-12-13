@@ -2805,6 +2805,7 @@
       "snoozeFailed": "{name} kon niet worden uitgesteld. Probeer het opnieuw"
     },
     "intakeForm": {
+      "choose": "Kies een medicijn",
       "title": "Inname vastleggen",
       "description": "Leg een ingenomen of overgeslagen dosis vast, ook achteraf.",
       "medicationLabel": "Medicijn",

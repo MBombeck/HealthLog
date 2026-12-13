@@ -2805,6 +2805,7 @@
       "snoozeFailed": "无法延后{name}的提醒。请重试"
     },
     "intakeForm": {
+      "choose": "选择药物",
       "title": "记录服药",
       "description": "记录你已服或跳过的某次用药，事后再补记也可以。",
       "medicationLabel": "药物",

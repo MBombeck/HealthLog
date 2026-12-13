@@ -2805,6 +2805,7 @@
       "snoozeFailed": "Impossibile rinviare {name}. Riprova"
     },
     "intakeForm": {
+      "choose": "Scegli un farmaco",
       "title": "Registra assunzione",
       "description": "Registra una dose assunta o saltata, anche in un secondo momento.",
       "medicationLabel": "Farmaco",
