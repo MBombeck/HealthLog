@@ -70,6 +70,13 @@ import { join, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { PRESENCE_RULE } from "@/components/dashboard/tiles/data-floors";
+import { GLP1_PLATEAU_RULE } from "@/components/insights/glp1-plateau-note";
+import { isSharedRecordPathOpen } from "@/lib/navigation/shared-record";
+import type {
+  RecordRouteRule,
+  RecordViewer,
+} from "@/lib/sharing/record-page-surfaces";
 import { ENTIRE_RECORD, SHARE_DOMAINS } from "@/lib/sharing/scope";
 import type { ShareScope } from "@/lib/sharing/scope";
 
@@ -1713,7 +1720,7 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
   },
   "app/api/insights/presence/route.ts": {
     domain: "record",
-    why: "Which Insights pages have data: reading counts per type and four presence flags, the gate of the tab strip over the overview. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
+    why: "Which surfaces have data: reading counts per type and presence flags, the floor of the Insights tab strip and of the dashboard's data-floored cards. Counts and flags only, no values, bound to the resolved user id, no provider on the path. Read level, because the dashboard a read grant opens needs the answer; leg (k) holds it there.",
   },
   "app/api/insights/correlations/route.ts": {
     domain: "record",
@@ -1721,7 +1728,7 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
   },
   "app/api/insights/glp1-plateau/route.ts": {
     domain: "record",
-    why: "A deterministic plateau read. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
+    why: "A deterministic plateau read over the record's medication and weight series, bound to the resolved user id, no provider on the path. Read level, because the note sits on the medication page a read grant opens; leg (k) holds it there.",
   },
   "app/api/insights/glp1-timeline/route.ts": {
     domain: "record",
@@ -2315,20 +2322,10 @@ const DELEGABLE_MANAGE_ROUTES: Record<string, ManageEntry> = {
     conditions: [],
     why: "The heaviest SQL aggregation in the product, cached per record; no provider on the path.",
   },
-  "app/api/insights/presence/route.ts": {
-    domain: "record",
-    conditions: [],
-    why: "Counts and flags only, no values, from the cells the overview and the summaries slice already serve; no provider on the path.",
-  },
   "app/api/insights/correlations/route.ts": {
     domain: "record",
     conditions: [],
     why: "Correlations over the record's own series. No LLM, no cache table.",
-  },
-  "app/api/insights/glp1-plateau/route.ts": {
-    domain: "record",
-    conditions: [],
-    why: "A deterministic plateau read.",
   },
   "app/api/insights/glp1-timeline/route.ts": {
     domain: "record",
@@ -2730,8 +2727,13 @@ const ACTOR_ROUTES: Record<string, string> = {
  *
  * The address book's suggestions (`practitioners/suggestions`) join the record
  * list beside the address book itself. 369 -> 370.
+ *
+ * The presence answer (`insights/presence`) and the GLP-1 plateau note
+ * (`insights/glp1-plateau`) leave the manage literal: both are reads that a
+ * page a read grant opens depends on, so they declare read level (leg (k)).
+ * 370 -> 368.
  */
-const FROZEN_ENTRY_COUNT = 370;
+const FROZEN_ENTRY_COUNT = 368;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —
@@ -4079,6 +4081,304 @@ describe("(i) delegated replay is re-authorized", () => {
 /* -------------------------------------------------------------------------- */
 /* The counter-test: quiet on the innocent tree                               */
 /* -------------------------------------------------------------------------- */
+
+/* -------------------------------------------------------------------------- */
+/* (k) a MANAGE read never sits on a page a lower grant opens                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The class behind the dashboard's empty cards: `GET /api/insights/presence`
+ * declared MANAGE while the dashboard that reads it opens to every grant over
+ * the whole record. Below MANAGE the refusal is `sharing.access.denied`, the
+ * grant-loss code, so the client either asks and evicts its visitor or stops
+ * asking and shows cards with nothing behind them. Neither is a fix; the read
+ * has to declare the level of the page it sits on.
+ *
+ * So for every route module whose GET declares `"manage"`, this walks the
+ * client source from each file naming the route's URL (string and template
+ * literals, not comments) up the import graph (static, re-exported and
+ * dynamic imports) to the `page.tsx` / `layout.tsx` files that mount it, and
+ * asks the browser's own page gate (`isSharedRecordPathOpen`) whether a
+ * delegate below MANAGE opens that page. One that does is an offender.
+ *
+ * A MANAGE read that must stay on such a page anyway names its reason here.
+ */
+const MANAGE_READS_ON_OPEN_PAGES: Record<string, string> = {
+  "app/api/insights/biomarker-assessment/route.ts":
+    "Model-written text, and a miss enqueues a generation. The lab detail asks only when the `statusText` capability is available, and a delegate's provider credential policy is `deny`, so the capability is unavailable to every viewer this route refuses.",
+  "app/api/insights/metric-status/route.ts":
+    "Model-written text behind the same `useInsightStatus` hook and the same `statusText` gate as the biomarker assessment; reached from the lab detail only through that hook's module.",
+};
+
+/** Delegates below MANAGE: the whole record, and each section on its own. */
+const BELOW_MANAGE_VIEWERS: readonly RecordViewer[] = [
+  {
+    inSharedRecord: true,
+    recordKind: "shared",
+    level: "write",
+    sections: null,
+  },
+  ...SHARE_DOMAINS.map((domain): RecordViewer => ({
+    inSharedRecord: true,
+    recordKind: "shared",
+    level: "write",
+    sections: [domain],
+  })),
+];
+
+/** Client source: everything but the request handlers and the tests. */
+function clientSourceFiles(): string[] {
+  return sourceFiles().filter(
+    (rel) => !rel.startsWith("app/api/") && !rel.endsWith("/route.ts"),
+  );
+}
+
+let importersCache: Map<string, Set<string>> | null = null;
+
+/** Resolve an `@/` or relative specifier to a client source file, or null. */
+function resolveSpecifier(
+  from: string,
+  spec: string,
+  known: ReadonlySet<string>,
+): string | null {
+  let base: string;
+  if (spec.startsWith("@/")) base = spec.slice(2);
+  else if (spec.startsWith(".")) {
+    const parts = from.split("/").slice(0, -1);
+    for (const seg of spec.split("/")) {
+      if (seg === "..") parts.pop();
+      else if (seg !== ".") parts.push(seg);
+    }
+    base = parts.join("/");
+  } else return null;
+  for (const candidate of [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    `${base}/index.ts`,
+    `${base}/index.tsx`,
+  ]) {
+    if (known.has(candidate)) return candidate;
+  }
+  return null;
+}
+
+/** file -> the files that import it, from `ts.preProcessFile` (comment-aware). */
+function importers(): Map<string, Set<string>> {
+  if (importersCache) return importersCache;
+  const files = clientSourceFiles();
+  const known = new Set(files);
+  const graph = new Map<string, Set<string>>();
+  for (const rel of files) {
+    const info = ts.preProcessFile(read(rel), true, true);
+    for (const ref of info.importedFiles) {
+      const target = resolveSpecifier(rel, ref.fileName, known);
+      if (target === null) continue;
+      if (!graph.has(target)) graph.set(target, new Set());
+      graph.get(target)!.add(rel);
+    }
+  }
+  importersCache = graph;
+  return graph;
+}
+
+/**
+ * The names a barrel re-exports from `target` (`export { A, B as C } from`),
+ * or null when it does not name them (an import, or `export *`). A barrel
+ * such as `chart-runtime` re-exports every chart, so a page that loads it for
+ * one chart does not mount the others; the walk follows the barrel only to the
+ * importers that name what it re-exports.
+ */
+function reexportedFrom(barrel: string, target: string): string[] | null {
+  const known = new Set(clientSourceFiles());
+  const names: string[] = [];
+  const pattern = /export\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
+  for (const match of read(barrel).matchAll(pattern)) {
+    if (resolveSpecifier(barrel, match[2], known) !== target) continue;
+    for (const item of match[1].split(",")) {
+      const name = item
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()
+        ?.trim();
+      if (name) names.push(name.replace(/^type\s+/, ""));
+    }
+  }
+  return names.length > 0 ? names : null;
+}
+
+const literalCache = new Map<string, string[]>();
+
+/**
+ * The URL literals a module passes on: a template's holes read as `X`.
+ * A literal that is a property key or an element of a list is a name for the
+ * route (the OpenAPI registry, the proxy's bypass list), not a request.
+ */
+function apiLiteralsIn(rel: string): string[] {
+  const cached = literalCache.get(rel);
+  if (cached) return cached;
+  const text = read(rel);
+  const found: string[] = [];
+  if (text.includes("/api/")) {
+    const parsed = ts.createSourceFile(
+      rel,
+      text,
+      ts.ScriptTarget.Latest,
+      true,
+      rel.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+    const isName = (node: ts.Node): boolean =>
+      ts.isArrayLiteralExpression(node.parent) ||
+      (ts.isPropertyAssignment(node.parent) && node.parent.name === node) ||
+      ts.isLiteralTypeNode(node.parent);
+    const walk = (node: ts.Node): void => {
+      if (
+        (ts.isStringLiteral(node) ||
+          ts.isNoSubstitutionTemplateLiteral(node)) &&
+        !isName(node)
+      ) {
+        found.push(node.text);
+      } else if (ts.isTemplateExpression(node) && !isName(node)) {
+        found.push(
+          node.head.text +
+            node.templateSpans.map((span) => `X${span.literal.text}`).join(""),
+        );
+      }
+      node.forEachChild(walk);
+    };
+    walk(parsed);
+  }
+  const literals = found.filter((literal) => literal.startsWith("/api/"));
+  literalCache.set(rel, literals);
+  return literals;
+}
+
+/** `app/api/a/[id]/route.ts` -> a matcher for `/api/a/<anything>[?…]`. */
+function routeUrlPattern(rel: string): RegExp {
+  const path = rel.slice("app".length, -"/route.ts".length);
+  const body = path
+    .split("/")
+    .map((seg) =>
+      /^\[.+\]$/.test(seg) ? "[^/?]+" : seg.replace(/[.*+?^${}()|\\]/g, "\\$&"),
+    )
+    .join("/");
+  return new RegExp(`^${body}(\\?.*)?$`);
+}
+
+/** `app/(g)/a/[id]/page.tsx` -> `/a/x`, the browser path the page serves. */
+function pagePathOf(rel: string): string | null {
+  const match = /^app\/(?:(.*)\/)?(page|layout)\.tsx$/.exec(rel);
+  if (!match) return null;
+  const segments = (match[1] ?? "")
+    .split("/")
+    .filter((seg) => seg !== "" && !/^\(.+\)$/.test(seg))
+    .map((seg) => (/^\[.+\]$/.test(seg) ? "x" : seg));
+  return `/${segments.join("/")}`;
+}
+
+/** The browser paths of every page or layout that mounts a file naming the URL. */
+function pagesReaching(routeRel: string): string[] {
+  const pattern = routeUrlPattern(routeRel);
+  const callers = clientSourceFiles().filter((rel) =>
+    apiLiteralsIn(rel).some((literal) => pattern.test(literal)),
+  );
+  const graph = importers();
+  // A state is a file plus, when it was reached as a barrel, the names the
+  // next importer must use to mount what the walk came from.
+  const seen = new Set<string>(callers);
+  const queue: [string, string[] | null][] = callers.map((rel) => [rel, null]);
+  while (queue.length > 0) {
+    const [rel, names] = queue.pop()!;
+    for (const parent of graph.get(rel) ?? []) {
+      if (
+        names !== null &&
+        !names.some((name) => new RegExp(`\\b${name}\\b`).test(read(parent)))
+      ) {
+        continue;
+      }
+      if (seen.has(parent)) continue;
+      seen.add(parent);
+      queue.push([parent, reexportedFrom(parent, rel)]);
+    }
+  }
+  return [...seen]
+    .map(pagePathOf)
+    .filter((path): path is string => path !== null)
+    .sort();
+}
+
+function manageReads(): string[] {
+  return routeModules().filter((rel) =>
+    resolverVerbsIn(rel, "manage").includes("GET"),
+  );
+}
+
+describe(
+  "(k) a MANAGE read never sits on a page a lower grant opens",
+  {
+    timeout: 60_000,
+  },
+  () => {
+    it("the walk reaches the pages it should", () => {
+      // Non-zero evidence for every step. The presence route is read by the
+      // dashboard, so its walk must arrive at `/`; the MANAGE reads as a set
+      // must arrive at Insights pages; and the population must not be empty.
+      expect(pagesReaching("app/api/insights/presence/route.ts")).toContain(
+        "/",
+      );
+      expect(pagesReaching("app/api/insights/glp1-plateau/route.ts")).toContain(
+        "/medications/x",
+      );
+      const reads = manageReads();
+      expect(reads.length).toBeGreaterThan(20);
+      const reached = reads.flatMap(pagesReaching);
+      expect(reached.some((path) => path.startsWith("/insights"))).toBe(true);
+    });
+
+    it("no page a delegate below MANAGE opens reaches a MANAGE read", () => {
+      const offenders: string[] = [];
+      for (const rel of manageReads()) {
+        if (rel in MANAGE_READS_ON_OPEN_PAGES) continue;
+        for (const path of pagesReaching(rel)) {
+          const open = BELOW_MANAGE_VIEWERS.some((viewer) =>
+            isSharedRecordPathOpen(path, viewer),
+          );
+          if (open) offenders.push(`${rel} <- ${path}`);
+        }
+      }
+      expect(
+        offenders,
+        'A read on a page a lower grant opens declares the level of that page: requireRecordAuth("read", …), and the client asks only where the rule admits the viewer.',
+      ).toEqual([]);
+    });
+
+    it("every exemption is still a MANAGE read and carries a reason", () => {
+      const reads = new Set(manageReads());
+      for (const [rel, reason] of Object.entries(MANAGE_READS_ON_OPEN_PAGES)) {
+        expect(reads.has(rel), rel).toBe(true);
+        expect(reason.trim().length, rel).toBeGreaterThan(0);
+      }
+    });
+
+    it("the client asks where the route admits, by the route's own rule", () => {
+      const declared = (rel: string): RecordRouteRule => {
+        const call = callSites(rel).find((c) => c.name === RECORD_RESOLVER);
+        expect(call, rel).toBeDefined();
+        return {
+          guard: "record",
+          level: call!.firstArg as "read" | "write" | "manage",
+          scope: call!.secondArg as ShareScope,
+        };
+      };
+      expect(declared("app/api/insights/presence/route.ts")).toEqual(
+        PRESENCE_RULE,
+      );
+      expect(declared("app/api/insights/glp1-plateau/route.ts")).toEqual(
+        GLP1_PLATEAU_RULE,
+      );
+    });
+  },
+);
 
 describe("the guard is quiet on the tree it was written against", () => {
   it("the bare-requireAuth population is scanned and produces no findings", () => {
