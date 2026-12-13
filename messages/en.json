@@ -8182,6 +8182,7 @@
     "workerRunning": "Running",
     "workerStopped": "Stopped",
     "lastReminderCheck": "Last reminder check",
+    "lastReminderCheckNone": "Not yet",
     "appSettings": "Application settings",
     "appSettingsDescription": "Global defaults for registration, language, and the timezone of new accounts.",
     "registrationEnabled": "Allow registration",

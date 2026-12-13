@@ -14,7 +14,7 @@
       "target": 2500
     },
     "/admin/system-status": {
-      "budget": 3300,
+      "budget": 3400,
       "target": 2200
     },
     "/settings/layout/dashboard": {

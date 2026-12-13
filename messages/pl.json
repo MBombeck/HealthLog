@@ -8182,6 +8182,7 @@
     "workerRunning": "Działa",
     "workerStopped": "Zatrzymano",
     "lastReminderCheck": "Ostatnie sprawdzenie przypomnień",
+    "lastReminderCheckNone": "Jeszcze nie",
     "appSettings": "Ustawienia aplikacji",
     "appSettingsDescription": "Globalne ustawienia domyślne rejestracji, języka i strefy czasowej nowych kont.",
     "registrationEnabled": "Zezwól na rejestrację",

@@ -8182,6 +8182,7 @@
     "workerRunning": "In esecuzione",
     "workerStopped": "Arrestato",
     "lastReminderCheck": "Ultimo controllo dei promemoria",
+    "lastReminderCheckNone": "Non ancora",
     "appSettings": "Impostazioni dell'applicazione",
     "appSettingsDescription": "Impostazioni globali predefinite per registrazione, lingua e fuso orario dei nuovi account.",
     "registrationEnabled": "Consentire la registrazione",

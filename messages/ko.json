@@ -8157,6 +8157,7 @@
     "workerRunning": "실행 중",
     "workerStopped": "중지됨",
     "lastReminderCheck": "마지막 알림 점검",
+    "lastReminderCheckNone": "아직 없음",
     "appSettings": "애플리케이션 설정",
     "appSettingsDescription": "회원가입, 언어, 새 계정 시간대의 전역 기본값이에요.",
     "registrationEnabled": "회원가입 허용",

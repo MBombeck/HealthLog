@@ -8182,6 +8182,7 @@
     "workerRunning": "Работает",
     "workerStopped": "Остановлен",
     "lastReminderCheck": "Последняя проверка напоминаний",
+    "lastReminderCheckNone": "Пока нет",
     "appSettings": "Настройки приложения",
     "appSettingsDescription": "Глобальные значения по умолчанию для регистрации, языка и часового пояса новых аккаунтов.",
     "registrationEnabled": "Разрешить регистрацию",

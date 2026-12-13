@@ -8182,6 +8182,7 @@
     "workerRunning": "Actief",
     "workerStopped": "Gestopt",
     "lastReminderCheck": "Laatste herinneringscontrole",
+    "lastReminderCheckNone": "Nog niet",
     "appSettings": "Applicatie-instellingen",
     "appSettingsDescription": "Algemene standaardwaarden voor registratie, taal en de tijdzone van nieuwe accounts.",
     "registrationEnabled": "Registratie toestaan",
