@@ -7,6 +7,7 @@ import {
   resolveGlucoseTiles,
 } from "@/components/dashboard/dashboard-gates";
 import type { AuthUser } from "@/hooks/use-auth";
+import { useRecordViewer } from "@/hooks/use-record-surface";
 import {
   useUnitDisplayOnceMounted,
   type UnitDisplay,
@@ -247,9 +248,9 @@ export function useDashboardTileContext({
   // cards): the server's presence answer and the achievements cell the
   // shell's unlock notifier already keeps warm. No card reads a query of its
   // own to decide whether it exists.
-  // Asked only where the record on screen may answer: below MANAGE the
-  // refusal would read as a lost grant and evict the visitor.
-  const presenceReadable = canReadPresence(user?.accountAccess?.active);
+  // Asked only where the route admits the record on screen: a refusal would
+  // read as a lost grant and evict the visitor.
+  const presenceReadable = canReadPresence(useRecordViewer());
   const presenceQuery = useInsightsPresence(Boolean(user) && presenceReadable);
   const achievementsQuery = useAchievementsQuery({
     enabled: Boolean(user) && user?.modules?.achievements !== false,

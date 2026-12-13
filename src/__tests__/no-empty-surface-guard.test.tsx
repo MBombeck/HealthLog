@@ -140,7 +140,7 @@ describe("dashboard: the data floors", () => {
     expect(Object.values(dataFloors)).not.toContain(false);
   });
 
-  it("open, and never wait, where the record may not ask", () => {
+  it("stay closed, and never wait, where the record may not ask", () => {
     const { dataFloors, floorsPending } = resolveDataFloors({
       ...settledEmpty,
       presence: {
@@ -154,18 +154,38 @@ describe("dashboard: the data floors", () => {
       dataFloors.medications,
       dataFloors.workouts,
       dataFloors.preventiveCare,
-    ]).toEqual([true, true, true]);
+    ]).toEqual([false, false, false]);
     expect(floorsPending).toBe(false);
   });
 
-  it("ask for presence only where the record can answer it", () => {
-    // The route is MANAGE-level; below that its refusal is the grant-loss
-    // code, and asking would evict a delegate from the record they opened.
-    expect(canReadPresence(null)).toBe(true);
-    expect(canReadPresence(undefined)).toBe(true);
-    expect(canReadPresence({ level: "manage" })).toBe(true);
-    expect(canReadPresence({ level: "write" })).toBe(false);
-    expect(canReadPresence({ level: "read" })).toBe(false);
+  it("ask for presence wherever the dashboard opens", () => {
+    // The route is a read over the whole record: every whole-record grant,
+    // read level included, opens the dashboard and gets the answer. A grant
+    // scoped to sections opens no dashboard, and the route refuses it, so it
+    // never asks (a refusal is the grant-loss code and would evict).
+    const viewer = (
+      level: "read" | "write" | "manage",
+      sections: ("labs" | "medications")[] | null,
+    ) => ({
+      inSharedRecord: true,
+      recordKind: "shared" as const,
+      level,
+      sections,
+    });
+    expect(
+      canReadPresence({
+        inSharedRecord: false,
+        recordKind: "self",
+        level: null,
+        sections: null,
+      }),
+    ).toBe(true);
+    expect(canReadPresence(viewer("read", null))).toBe(true);
+    expect(canReadPresence(viewer("write", null))).toBe(true);
+    expect(canReadPresence(viewer("manage", null))).toBe(true);
+    expect(canReadPresence(viewer("manage", ["labs", "medications"]))).toBe(
+      false,
+    );
   });
 
   it("hold the page's empty state while an answer is loading", () => {

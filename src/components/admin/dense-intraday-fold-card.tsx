@@ -6,9 +6,9 @@
  *
  * A switch (fold on or off) and a select (how long raw samples stay), in the
  * row anatomy of the second-factor policy rows (`mfa-policy-settings.tsx`):
- * `SwitchRow` plus `SettingRow` with a `RowValueSelect`. Below them one row
- * per year with the live dense rows per type and their estimated size, as
- * plain numbers. While `DENSE_INTRADAY_RETENTION_ENABLED=false` is set, both
+ * `SwitchRow` plus `SettingRow` with a `RowValueSelect`. The keep row's meta
+ * line lists each year with the live dense rows per type and their estimated
+ * size, as plain numbers, rather than a row per year. While `DENSE_INTRADAY_RETENTION_ENABLED=false` is set, both
  * controls are locked and the switch row names the variable.
  */
 import { Layers } from "lucide-react";
@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
-import { RowValue, RowValueSelect } from "@/components/ui/row-value";
+import { RowValueSelect } from "@/components/ui/row-value";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -73,6 +73,16 @@ export function DenseIntradayFoldCard() {
     );
   }
 
+  // One meta line on the keep row: "2026: Pulse 801, HRV 640, 1.4 MB; 2025: …".
+  const yearsMeta = (state.estimate?.years ?? [])
+    .map((year) => {
+      const counts = Object.entries(year.counts).map(
+        ([type, count]) => `${metricName(type, t).short} ${fmt.integer(count)}`,
+      );
+      if (year.bytes !== null) counts.push(formatBytes(year.bytes, locale));
+      return `${year.year}: ${counts.join(", ")}`;
+    })
+    .join("; ");
   const locked = state.lockedByEnv;
   const busy = update.isPending;
   return (
@@ -99,6 +109,9 @@ export function DenseIntradayFoldCard() {
         <SettingRow
           label={t("admin.denseFold.keep")}
           labelFor="admin-dense-fold-days"
+          // The meta line is figures, not an explanation (text budget).
+          data-record-meta=""
+          meta={yearsMeta || undefined}
           trailing={
             <RowValueSelect
               id="admin-dense-fold-days"
@@ -120,24 +133,6 @@ export function DenseIntradayFoldCard() {
             </RowValueSelect>
           }
         />
-        {state.estimate?.years.map((year) => (
-          <SettingRow
-            key={year.year}
-            data-slot="dense-fold-year"
-            label={String(year.year)}
-            meta={Object.entries(year.counts)
-              .map(
-                ([type, count]) =>
-                  `${metricName(type, t).short} ${fmt.integer(count)}`,
-              )
-              .join(", ")}
-            trailing={
-              year.bytes === null ? null : (
-                <RowValue>{formatBytes(year.bytes, locale)}</RowValue>
-              )
-            }
-          />
-        ))}
       </SettingRows>
     </SettingsCard>
   );

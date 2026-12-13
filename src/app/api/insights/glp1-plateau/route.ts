@@ -24,9 +24,10 @@ import {
 export const dynamic = "force-dynamic";
 
 export const GET = apiHandler(async () => {
-  // v1.37.0 — MANAGE-level read: computed over the whole record, with no
-  // provider anywhere on the path.
-  const { user } = await requireRecordAuth("manage", "record");
+  // A read over the whole record (the medication and the weight series), with
+  // no provider anywhere on the path. Read level, because the note sits on
+  // the medication detail page, which a read grant over the record opens.
+  const { user } = await requireRecordAuth("read", "record");
 
   const plateau = await detectGlp1Plateau(user.id);
 

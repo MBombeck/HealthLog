@@ -331,10 +331,38 @@ describe("GET /api/insights/presence", () => {
     expect((await presence(auth)).hasDeviceRecovery).toBe(false);
   });
 
-  it("refuses a delegate whose grant only reads", async () => {
+  it("answers a delegate whose grant only reads: the dashboard's cards have data", async () => {
+    // The dashboard opens to every grant over the whole record, read level
+    // included, and its medication, workout and preventive-care cards show
+    // only where this answer says there is data. A refusal here left a read
+    // delegate with cards and nothing behind them.
     const owner = await makeUser();
     const delegate = await makeUser();
+    await seedEverything(owner);
     await makeGrant(owner, delegate);
+    const auth = await makeSession(delegate);
+    await switchSessionTo(auth.sessionId, owner.id);
+
+    expect(await presence(auth)).toMatchObject({
+      metrics: { WEIGHT: { count: 2 } },
+      hasMedication: true,
+      hasWorkouts: true,
+    });
+    expect((await presence(auth, true)).records).toMatchObject({
+      medications: true,
+    });
+  });
+
+  it("refuses a delegate whose grant covers sections only", async () => {
+    // A sectioned grant opens no dashboard, and the answer spans every
+    // section, so it stays a whole-record read.
+    const owner = await makeUser();
+    const delegate = await makeUser();
+    await seedEverything(owner);
+    await makeGrant(owner, delegate, {
+      access: "MANAGE",
+      scopeJson: ["medications"],
+    });
     const auth = await makeSession(delegate);
     await switchSessionTo(auth.sessionId, owner.id);
 

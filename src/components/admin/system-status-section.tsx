@@ -142,7 +142,7 @@ export function SystemStatusSection() {
             // branches below it are a load error and a spinner, so the
             // marker cannot stand for a section still waiting on the read.
             data-slot="system-status-grid"
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
           >
             <StatusItem
               icon={Database}

@@ -14,8 +14,11 @@
  * value, the score pages' floor) are read whatever the module switches say;
  * the surfaces that read them carry their own module gate.
  *
- * No AI gate: every field is computed from the record. MANAGE-level read over
- * the whole record, like the overview the strip sits on.
+ * No AI gate: every field is computed from the record. A read over the whole
+ * record at read level, like the dashboard snapshot beside it: counts and
+ * flags only, nothing a read grant over the record does not already see on
+ * the dashboard. A delegate below MANAGE opens the dashboard, and its
+ * data-floored cards need this answer to know which of them have data.
  */
 import type { NextRequest } from "next/server";
 
@@ -97,7 +100,7 @@ async function readRecordPresence(userId: string) {
 }
 
 export const GET = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireRecordAuth("manage", "record");
+  const { user } = await requireRecordAuth("read", "record");
   // The report picker's sections and the score pages' floor cost a dozen
   // reads the tab strip and the dashboard never use, so only `?detail=1`
   // asks for them.
