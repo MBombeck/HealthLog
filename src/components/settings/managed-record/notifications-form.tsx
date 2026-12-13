@@ -67,6 +67,7 @@ export function NotificationsSettingsForm({
           max="23"
           min="0"
           name="reminderHour"
+          step={1}
           type="number"
         />
       </FieldGroup>
@@ -87,6 +88,7 @@ export function NotificationsSettingsForm({
           max="60"
           min="1"
           name="lowStockRunwayDays"
+          step={1}
           type="number"
         />
       </FieldGroup>
@@ -103,6 +105,7 @@ export function NotificationsSettingsForm({
           max="60"
           min="0"
           name="reorderLeadDays"
+          step={1}
           type="number"
         />
       </FieldGroup>

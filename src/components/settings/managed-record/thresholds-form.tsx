@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
 
+import { GoalValueInput } from "@/components/targets/goal-value-input";
 import { FieldGroup } from "@/components/ui/field-group";
-import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
   METRIC_BOUNDS,
   type ThresholdMetric,
 } from "@/lib/analytics/effective-range";
+import { resolveGlucoseUnit } from "@/lib/glucose";
 import { useTranslations } from "@/lib/i18n/context";
+import { resolveTargetUnitAdapter } from "@/lib/targets/target-unit-display";
 import { ALL_METRICS } from "@/lib/validations/thresholds";
 
 import { METRIC_LABEL_KEYS } from "../managed-record-settings-labels";
@@ -33,6 +35,16 @@ export function ThresholdsSettingsForm({
   const overrideRange = asRecord(overrides[metric]);
   const defaultRange = asRecord(asRecord(effective[metric]).range);
   const bounds = METRIC_BOUNDS[metric];
+  // The managed record's goals are edited in the canonical unit (the form
+  // has no unit preference of its own, and `bounds.unit` resolves glucose to
+  // its stored mg/dL), so the adapter takes its identity path: no conversion, but the same step and rounding as the goals card
+  // on the user's own record.
+  const units = resolveTargetUnitAdapter(
+    metric,
+    bounds.unit,
+    "metric",
+    resolveGlucoseUnit(bounds.unit),
+  );
   const minimum = asNumber(
     overrideRange.min,
     asNumber(defaultRange.greenMin, bounds.min),
@@ -79,28 +91,30 @@ export function ThresholdsSettingsForm({
         htmlFor="managed-threshold-minimum"
         label={t("settings.sharedRecord.managedSettings.thresholds.minimum")}
       >
-        <Input
-          defaultValue={minimum}
+        <GoalValueInput
+          bounds={bounds}
+          defaultValue={units.toDisplay(minimum)}
           disabled={disabled}
           id="managed-threshold-minimum"
           key={`${metric}-minimum`}
           name="minimum"
           required
-          type="number"
+          units={units}
         />
       </FieldGroup>
       <FieldGroup
         htmlFor="managed-threshold-maximum"
         label={t("settings.sharedRecord.managedSettings.thresholds.maximum")}
       >
-        <Input
-          defaultValue={maximum}
+        <GoalValueInput
+          bounds={bounds}
+          defaultValue={units.toDisplay(maximum)}
           disabled={disabled}
           id="managed-threshold-maximum"
           key={`${metric}-maximum`}
           name="maximum"
           required
-          type="number"
+          units={units}
         />
       </FieldGroup>
       <FormFooter

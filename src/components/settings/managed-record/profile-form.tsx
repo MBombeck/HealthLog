@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { locales } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
+import { HEIGHT_CM_STEP } from "@/lib/profile/height-unit-display";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 import { asString, FormFooter, type SettingsFormProps } from "./form-kit";
@@ -62,6 +63,7 @@ export function ProfileSettingsForm({
           max="300"
           min="30"
           name="heightCm"
+          step={HEIGHT_CM_STEP}
           type="number"
         />
       </FieldGroup>
