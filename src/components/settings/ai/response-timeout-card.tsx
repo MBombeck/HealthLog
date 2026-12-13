@@ -121,6 +121,7 @@ export function ResponseTimeoutCard({
         </Label>
         <Input
           id="ai-response-timeout"
+          step={1}
           type="number"
           inputMode="numeric"
           min={10}
