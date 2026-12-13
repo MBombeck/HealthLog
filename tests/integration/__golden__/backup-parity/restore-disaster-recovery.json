@@ -2287,14 +2287,15 @@
         "doseNumber": null,
         "seriesDoses": null,
         "lotNumber": null,
+        "lotExpiresOn": null,
         "site": null,
         "practitionerId": null,
         "encounterId": null,
         "reminderId": null,
         "customVaccineId": null,
         "noteEncrypted": null,
-        "createdAt": "2026-05-05T12:14:01.000Z",
-        "updatedAt": "2026-05-05T12:15:01.000Z",
+        "createdAt": "2026-05-05T12:15:01.000Z",
+        "updatedAt": "2026-05-05T12:16:01.000Z",
         "deletedAt": "<tombstone>"
       },
       {
@@ -2306,14 +2307,15 @@
         "doseNumber": 3,
         "seriesDoses": 3,
         "lotNumber": "RT-4471",
+        "lotExpiresOn": "2026-05-05T00:00:00.000Z",
         "site": "LEFT_ARM",
         "practitionerId": "<id:86>",
         "encounterId": "<id:90>",
         "reminderId": "<id:91>",
         "customVaccineId": "<id:97>",
         "noteEncrypted": "<sealed:v1:sore arm for a day, nothing else>",
-        "createdAt": "2026-05-05T12:14:00.000Z",
-        "updatedAt": "2026-05-05T12:15:00.000Z",
+        "createdAt": "2026-05-05T12:15:00.000Z",
+        "updatedAt": "2026-05-05T12:16:00.000Z",
         "deletedAt": null
       }
     ],
@@ -3574,7 +3576,9 @@
       "serverSetupStepsJson": {
         "roundTrip": "rt-AppSettings-serverSetupStepsJson"
       },
-      "pushRelayDecision": "off"
+      "pushRelayDecision": "off",
+      "denseIntradayFoldEnabled": false,
+      "denseIntradayFoldDays": 180
     }
   },
   "reexport": {
@@ -3636,7 +3640,9 @@
       "serverSetupStepsJson": {
         "roundTrip": "rt-AppSettings-serverSetupStepsJson"
       },
-      "pushRelayDecision": "off"
+      "pushRelayDecision": "off",
+      "denseIntradayFoldEnabled": false,
+      "denseIntradayFoldDays": 180
     },
     "accountSettings": {
       "heightCm": 2.5,
@@ -5467,14 +5473,15 @@
         "doseNumber": 3,
         "seriesDoses": 3,
         "lotNumber": "RT-4471",
+        "lotExpiresOn": "2026-05-05",
         "site": "LEFT_ARM",
         "practitionerId": "<id:72>",
         "encounterId": "<id:74>",
         "reminderId": "<id:75>",
         "customVaccineId": "<id:78>",
         "noteEncrypted": "<sealed:v1:sore arm for a day, nothing else>",
-        "createdAt": "2026-05-05T12:14:00.000Z",
-        "updatedAt": "2026-05-05T12:15:00.000Z",
+        "createdAt": "2026-05-05T12:15:00.000Z",
+        "updatedAt": "2026-05-05T12:16:00.000Z",
         "deletedAt": null
       },
       {
@@ -5485,14 +5492,15 @@
         "doseNumber": null,
         "seriesDoses": null,
         "lotNumber": null,
+        "lotExpiresOn": null,
         "site": null,
         "practitionerId": null,
         "encounterId": null,
         "reminderId": null,
         "customVaccineId": null,
         "noteEncrypted": null,
-        "createdAt": "2026-05-05T12:14:01.000Z",
-        "updatedAt": "2026-05-05T12:15:01.000Z",
+        "createdAt": "2026-05-05T12:15:01.000Z",
+        "updatedAt": "2026-05-05T12:16:01.000Z",
         "deletedAt": "<tombstone>"
       }
     ],

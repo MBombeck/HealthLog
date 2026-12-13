@@ -1273,7 +1273,9 @@
       "serverSetupStepsJson": {
         "roundTrip": "rt-AppSettings-serverSetupStepsJson"
       },
-      "pushRelayDecision": "off"
+      "pushRelayDecision": "off",
+      "denseIntradayFoldEnabled": false,
+      "denseIntradayFoldDays": 180
     }
   },
   "reexport": {
@@ -1333,7 +1335,9 @@
       "serverSetupStepsJson": {
         "roundTrip": "rt-AppSettings-serverSetupStepsJson"
       },
-      "pushRelayDecision": "off"
+      "pushRelayDecision": "off",
+      "denseIntradayFoldEnabled": false,
+      "denseIntradayFoldDays": 180
     },
     "accountSettings": {
       "heightCm": null,

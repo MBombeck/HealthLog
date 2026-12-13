@@ -72,9 +72,7 @@ describe("intraday chart for SpO2 and HRV", () => {
   it("titles the HRV day and says so when it has too few readings", () => {
     const { html } = render("hrv", day("HRV_RMSSD", 1));
     expect(html).toContain("HRV over the day");
-    expect(html).toContain(
-      "Not enough HRV readings for this day to show its shape yet.",
-    );
+    expect(html).toContain("Too few HRV readings for this day.");
   });
 
   it("keeps the pulse chart as it was", () => {

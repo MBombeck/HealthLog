@@ -29,7 +29,6 @@ import {
   MetricStatStripSkeleton,
 } from "@/components/insights/metric-stat-strip";
 import { CoachReadStrip } from "@/components/insights/derived/coach-read-strip";
-import { MeasurementDiversityNudge } from "@/components/insights/measurement-diversity-nudge";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 
@@ -77,7 +76,7 @@ export interface HealthKitMetricPageProps {
   chartKey: ChartOverlayKey;
   /**
    * i18n key prefix that drives `title`, `description`, `chartTitle`,
-   * `emptyState.title`, `emptyState.description`, `emptyState.cta`.
+   * `emptyState.title`, `emptyState.cta`.
    * Pages pass e.g. `"insights.hrv"` and the scaffold resolves each
    * sub-key off the prefix.
    */
@@ -436,13 +435,6 @@ export function HealthKitMetricPage({
           unit={resolvedYAxisUnit ?? resolvedUnit ?? ""}
           fractionDigits={resolvedFractionDigits}
           valueScale={resolvedScale}
-        />
-      }
-      diversityNudge={
-        <MeasurementDiversityNudge
-          measurementType={effectiveType}
-          metricLabel={title}
-          timeZone={user?.timezone ?? undefined}
         />
       }
       coachLaunch

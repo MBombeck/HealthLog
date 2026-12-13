@@ -297,7 +297,6 @@ function WalletBody({ apple }: { apple: EmergencyWalletApple }) {
 
   return (
     <>
-      <p className="text-sm">{t("emergencyCard.appleWallet.lead")}</p>
       {gated && !apple.relayHintDismissed ? (
         <p
           className="text-muted-foreground text-sm"
@@ -394,9 +393,6 @@ function LiveQrCode({ pass }: { pass: Pass }) {
 /** What the pass shows, and its one line of state. */
 function PassFacts({ pass }: { pass: Pass }) {
   const { t, locale } = useTranslations();
-  const items = pass.fields
-    .map((f) => t(`emergencyCard.fields.${f}`))
-    .join(", ");
   const when = (iso: string) => formatRelativeTime(iso, t, locale);
   const state =
     pass.state === "voided"
@@ -414,7 +410,11 @@ function PassFacts({ pass }: { pass: Pass }) {
     <>
       {/* A withdrawn pass shows nothing any more. */}
       {pass.state === "voided" ? null : (
-        <p className="text-sm">{t("emergencyCard.link.shows", { items })}</p>
+        <p className="text-sm">
+          {t("emergencyCard.appleWallet.showsCount", {
+            count: pass.fields.length,
+          })}
+        </p>
       )}
       <p className="text-muted-foreground text-sm" data-slot="wallet-pass-line">
         {state}

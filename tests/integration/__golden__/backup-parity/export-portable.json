@@ -1278,14 +1278,15 @@
         "doseNumber": 3,
         "seriesDoses": 3,
         "lotNumber": "RT-4471",
+        "lotExpiresOn": "2026-05-05",
         "site": "LEFT_ARM",
         "practitionerId": "<id:22>",
         "encounterId": "<id:24>",
         "reminderId": "<id:25>",
         "customVaccineId": "<id:26>",
         "note": "sore arm for a day, nothing else",
-        "createdAt": "2026-05-05T12:14:00.000Z",
-        "updatedAt": "2026-05-05T12:15:00.000Z"
+        "createdAt": "2026-05-05T12:15:00.000Z",
+        "updatedAt": "2026-05-05T12:16:00.000Z"
       }
     ],
     "vaccinationDocumentLinks": [
@@ -3883,14 +3884,15 @@
         "doseNumber": 3,
         "seriesDoses": 3,
         "lotNumber": "RT-4471",
+        "lotExpiresOn": "2026-05-05",
         "site": "LEFT_ARM",
         "practitionerId": "<id:22>",
         "encounterId": "<id:24>",
         "reminderId": "<id:25>",
         "customVaccineId": "<id:26>",
         "note": "sore arm for a day, nothing else",
-        "createdAt": "2026-05-05T12:14:00.000Z",
-        "updatedAt": "2026-05-05T12:15:00.000Z"
+        "createdAt": "2026-05-05T12:15:00.000Z",
+        "updatedAt": "2026-05-05T12:16:00.000Z"
       }
     ],
     "vaccinationDocumentLinks": [

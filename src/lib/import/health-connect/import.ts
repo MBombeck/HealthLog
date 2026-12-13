@@ -75,8 +75,8 @@ import {
   isHeavierFlow,
   hcExternalId,
   hcHourlyPulseExternalId,
-  HC_RAW_PULSE_WINDOW_MS,
 } from "./mapper";
+import { loadRawSampleWindowMs } from "@/lib/measurements/dense-intraday-fold-setting";
 import {
   HealthConnectSink,
   roundPendingRow,
@@ -481,14 +481,14 @@ class ImportRun {
       return;
     }
     // The nightly fold folds this source's raw samples once their local day
-    // is over in full, 90 days back (`foldBoundary`). Splitting the export at
+    // is over in full, its window back (`foldBoundary`). Splitting the export at
     // the same instant keeps every day on one side: a day cut at
     // `now - 90 days` itself got an hourly mean of its first part here and
     // raw samples for the rest, and the fold then overwrote the boundary
     // hour's mean with the mean of the raw part alone.
     const cutoff = foldBoundary(
       this.now,
-      HC_RAW_PULSE_WINDOW_MS,
+      await loadRawSampleWindowMs(this.prisma),
       await this.sink.foldTimezone(),
     ).getTime();
     await this.importHourlyPulse(cutoff);

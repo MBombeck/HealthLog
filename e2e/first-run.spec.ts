@@ -132,6 +132,9 @@ test("a fresh server, from the setup code to the owner's dashboard", async ({
   }
   await expectScreen(page, "ai");
   await page.locator('[data-slot="onboarding-skip"]').click();
+  // Raw samples keep today's 90 days.
+  await expectScreen(page, "data");
+  await next(page);
   await expectScreen(page, "recovery");
   await page.locator('[data-slot="onboarding-skip"]').click();
 

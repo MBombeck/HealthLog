@@ -410,6 +410,7 @@ export async function loadImmunizations(
       antigenSlug: true,
       vaccineName: true,
       lotNumber: true,
+      lotExpiresOn: true,
       seriesDoses: true,
       doseNumber: true,
       site: true,
@@ -441,6 +442,7 @@ export async function loadImmunizations(
     vaccineName:
       row.vaccineName ?? resolveVaccineEntry(row, customs)?.name ?? null,
     lotNumber: row.lotNumber,
+    lotExpiresOn: row.lotExpiresOn ? dateOnlyKey(row.lotExpiresOn) : null,
     site: row.site,
     practitionerName: row.practitioner?.name ?? null,
     series: (series.get(row.id) ?? []).map((position) => ({

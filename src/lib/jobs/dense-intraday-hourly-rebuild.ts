@@ -29,8 +29,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
-import { DENSE_INTRADAY_RETENTION_ENABLED } from "@/lib/jobs/dense-intraday-retention";
-import { DENSE_INTRADAY_RETENTION_DAYS } from "@/lib/measurements/dense-intraday-retention";
+import { loadDenseIntradayFold } from "@/lib/measurements/dense-intraday-fold-setting";
 import { HEALTH_STORE_DENSE_TYPES } from "@/lib/measurements/dense-intraday-sources";
 import { runDenseIntradayHourlyRebuild } from "@/lib/measurements/dense-intraday-hourly-rebuild";
 import { DENSE_INTRADAY_HOURLY_REBUILD_QUEUE } from "./dense-intraday-hourly-rebuild-queue";
@@ -66,9 +65,10 @@ export async function runDenseIntradayHourlyRebuildForUser(
   /** The job's budget ran out first; see the queue handler. */
   stoppedEarly: boolean;
 }> {
-  // Shares the retention drain's kill-switch: when an operator disables the
-  // dense tier, no-op so any already-queued backlog drains cleanly.
-  if (!DENSE_INTRADAY_RETENTION_ENABLED) {
+  // Shares the retention drain's setting: while the fold is off, no-op so
+  // any already-queued backlog drains cleanly.
+  const policy = await loadDenseIntradayFold();
+  if (!policy.active) {
     return {
       daysRebuilt: 0,
       hourlyRowsUpserted: 0,
@@ -80,6 +80,7 @@ export async function runDenseIntradayHourlyRebuildForUser(
   }
   const summary = await runDenseIntradayHourlyRebuild(prisma, {
     userId,
+    retentionDays: policy.days,
     shouldStop,
     log: () => {
       // Silent inside the queue handler — the worker logs the totals.
@@ -181,17 +182,18 @@ export async function enqueueBootTimeDenseIntradayHourlyRebuild(): Promise<{
   skipped: number;
   error: string | null;
 }> {
-  if (!DENSE_INTRADAY_RETENTION_ENABLED) {
-    return { enqueued: 0, skipped: 0, error: null };
-  }
   const boss = getGlobalBoss();
   if (!boss) {
     return { enqueued: 0, skipped: 0, error: null };
   }
 
   try {
+    const policy = await loadDenseIntradayFold();
+    if (!policy.active) {
+      return { enqueued: 0, skipped: 0, error: null };
+    }
     const windowStart = new Date(
-      Date.now() - DENSE_INTRADAY_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+      Date.now() - policy.days * 24 * 60 * 60 * 1000,
     );
     const userIds = await findHourlyRebuildCandidateUserIds(
       prisma,

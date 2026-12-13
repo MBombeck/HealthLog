@@ -3,10 +3,6 @@
 import { History, Loader2 } from "lucide-react";
 
 import { GRANT_CARD_BODY } from "@/components/settings/access/grant-row";
-import {
-  SettingsCardNote,
-  SettingsCardWithNote,
-} from "@/components/settings/_card-note";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -51,60 +47,46 @@ export function RecordActivityCard() {
   if (!isLoading && !isError && entries.length === 0) return null;
 
   return (
-    <SettingsCardWithNote>
-      <SettingsCard flush data-slot="record-activity-card">
-        <SettingsCardHeader
-          rows
-          anchor="record-activity"
-          icon={History}
-          title={t("recordSharing.activity.title")}
-        />
-        <div className={GRANT_CARD_BODY}>
-          {isLoading && (
-            <div className="flex min-h-14 items-center px-4 py-2 md:px-6">
-              <Loader2
-                className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
-                aria-label={t("common.loading")}
-              />
-            </div>
-          )}
-          {isError && (
-            <div className="p-4 md:px-6">
-              <QueryErrorCard
-                error={error}
-                title={t("recordSharing.activity.loadError")}
-                onRetry={() => void refetch()}
-              />
-            </div>
-          )}
-          {entries.length > 0 && (
-            <ul
-              data-slot="record-activity-list"
-              className="divide-border/70 divide-y"
-            >
-              {entries.map((entry) => (
-                <ActivityRow key={entry.id} entry={entry} />
-              ))}
-            </ul>
-          )}
-          {/* The second completeness claim: the window says how far back
-              this can see, the cap how many rows came back. Rendered only
-              when the ceiling was actually hit. */}
-          <ListCapNotice cap={data?.cap} className="px-4 py-2 md:px-6" />
-        </div>
-      </SettingsCard>
-      {/* The window, stated: older entries are deleted, which the list does
-          not show. Rendered only once the server has said what it is — a
-          placeholder number here would be exactly the invented value the
-          sentence exists to avoid. */}
-      {data && (
-        <SettingsCardNote reason="safety" slot="record-activity-retention">
-          {t("recordSharing.activity.retention", {
-            days: data.retentionDays,
-          })}
-        </SettingsCardNote>
-      )}
-    </SettingsCardWithNote>
+    <SettingsCard flush data-slot="record-activity-card">
+      <SettingsCardHeader
+        rows
+        anchor="record-activity"
+        icon={History}
+        title={t("recordSharing.activity.title")}
+      />
+      <div className={GRANT_CARD_BODY}>
+        {isLoading && (
+          <div className="flex min-h-14 items-center px-4 py-2 md:px-6">
+            <Loader2
+              className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
+              aria-label={t("common.loading")}
+            />
+          </div>
+        )}
+        {isError && (
+          <div className="p-4 md:px-6">
+            <QueryErrorCard
+              error={error}
+              title={t("recordSharing.activity.loadError")}
+              onRetry={() => void refetch()}
+            />
+          </div>
+        )}
+        {entries.length > 0 && (
+          <ul
+            data-slot="record-activity-list"
+            className="divide-border/70 divide-y"
+          >
+            {entries.map((entry) => (
+              <ActivityRow key={entry.id} entry={entry} />
+            ))}
+          </ul>
+        )}
+        {/* The completeness claim: the cap says how many rows came back.
+              Rendered only when the ceiling was actually hit. */}
+        <ListCapNotice cap={data?.cap} className="px-4 py-2 md:px-6" />
+      </div>
+    </SettingsCard>
   );
 }
 

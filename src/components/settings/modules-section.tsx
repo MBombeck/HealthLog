@@ -146,7 +146,6 @@ export function ModulesSection() {
                   moduleKey={key}
                   icon={MODULE_ICONS[key]}
                   label={t(def.labelKey)}
-                  description={t(def.descriptionKey)}
                   enabled={enabled}
                   pending={toggle.isPending}
                   manageLink={manageLink}

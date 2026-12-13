@@ -67,6 +67,12 @@ import type { NextRequest } from "next/server";
 // workarounds (`byMergingIosOnlyDefaults` / `byRestoringIosOnlyWidgets`).
 // The web surface still renders only its 16 tiles and retains the other
 // 11 untouched in the stored blob.
+
+/** A ring list names each ring at most once. */
+function distinctRings(ids: readonly string[]): boolean {
+  return new Set(ids).size === ids.length;
+}
+
 const widgetIdEnum = z.enum(DASHBOARD_WIDGET_CATALOGUE_IDS);
 
 // v1.4.43 — dedup helper extracted to `src/lib/audit-dedup.ts` so both
@@ -151,21 +157,23 @@ const layoutSchema = z.object({
       }),
     )
     .optional(),
-  // v1.27.7 — hero score rings (max 3, closed id set). Optional with the
-  // same preserve-when-absent contract as `chartOverlayPrefs`; the resolver
-  // dedupes on read/serialize, `.max()` bounds the wire length.
+  // The chosen score rings other than the Health score: each id of the
+  // closed set at most once. Optional with the same preserve-when-absent
+  // contract as `chartOverlayPrefs`. Since 1.51 any number may be chosen.
   selectedScoreRings: z
     .array(z.enum(SCORE_RING_IDS))
     .max(MAX_SELECTED_SCORE_RINGS)
+    .refine(distinctRings, { message: "Each ring at most once" })
     .optional(),
-  // v1.27.27 — hero ring display order (health-score ring + selected score
-  // rings). Optional with the same preserve-when-absent contract; the
-  // resolver reconciles it against the selected set on read/serialize, so a
-  // stale or over-long array is clamped rather than rejected. `.max()`
-  // bounds the wire length (health-score + up to three score rings).
+  // The chosen rings in display order, the Health score among them only
+  // when chosen: at least one, each once. Optional with the same
+  // preserve-when-absent contract; the resolver reconciles it against the
+  // selection on read/serialize.
   heroRingOrder: z
     .array(z.enum(HERO_RING_IDS))
+    .min(1)
     .max(MAX_HERO_RING_ORDER)
+    .refine(distinctRings, { message: "Each ring at most once" })
     .optional(),
   // Today hero item visibility. Empty is an explicit all-off choice; omission
   // preserves the stored value for clients that predate this field.

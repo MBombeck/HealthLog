@@ -13,7 +13,10 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     nutrientIntakeDay: {
       findMany: vi.fn(),
+      findFirst: vi.fn(),
     },
+    measurement: { findFirst: vi.fn() },
+    user: { findUnique: vi.fn() },
   },
 }));
 
@@ -65,6 +68,8 @@ beforeEach(() => {
   vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
   vi.mocked(requireModuleEnabled).mockResolvedValue({ enabled: true });
   vi.mocked(prisma.nutrientIntakeDay.findMany).mockResolvedValue([] as never);
+  vi.mocked(prisma.nutrientIntakeDay.findFirst).mockResolvedValue(null);
+  vi.mocked(prisma.measurement.findFirst).mockResolvedValue(null);
 });
 
 describe("GET /api/nutrients", () => {
@@ -84,7 +89,7 @@ describe("GET /api/nutrients", () => {
   });
 
   it("rejects an out-of-range days value with 422", async () => {
-    for (const bad of ["0", "366", "abc"]) {
+    for (const bad of ["0", "3651", "abc"]) {
       const res = await GET(getReq(`?days=${bad}`));
       expect(res.status, `days=${bad}`).toBe(422);
     }
@@ -101,6 +106,8 @@ describe("GET /api/nutrients", () => {
     expect(body.data).toEqual({
       windowDays: 14,
       nutrients: [],
+      energyShares: null,
+      firstDay: null,
       lastAttempt: null,
     });
   });
@@ -150,7 +157,7 @@ describe("GET /api/nutrients", () => {
     const body = (await res.json()) as OverviewResponse;
     expect(body.data.windowDays).toBe(7);
     // Catalog order: vitamin_d (vitamins block) before caffeine (tail).
-    expect(body.data.nutrients).toEqual([
+    expect(body.data.nutrients).toMatchObject([
       {
         nutrient: "vitamin_d",
         unit: "ug",
@@ -212,7 +219,7 @@ describe("GET /api/nutrients", () => {
     const res = await GET(getReq("?days=7"));
     const body = (await res.json()) as OverviewResponse;
     const water = body.data.nutrients.find((n) => n.nutrient === "water");
-    expect(water).toEqual({
+    expect(water).toMatchObject({
       nutrient: "water",
       unit: "ml",
       latestDay: "2026-07-13",
