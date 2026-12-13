@@ -33,6 +33,8 @@ import {
   type CoachTurnContext,
 } from "@/lib/ai/coach/chat-request-builder";
 import { buildWorkoutEvidenceSection } from "@/lib/ai/coach/workout-evidence-builder";
+import { readLabsNamedIn } from "@/lib/ai/coach/lab-question-match";
+import type { CoachLabsBlock } from "@/lib/ai/coach/labs-snapshot";
 import {
   getScheduledDosePlan,
   type ScheduledDose,
@@ -76,6 +78,12 @@ export interface TurnContext {
   medicationNames: string[];
   turnContext: CoachTurnContext;
   workoutEvidence: Record<string, unknown> | null;
+  /**
+   * The lab markers the message names, with their history, for a chain that
+   * cannot call tools (`lab-question-match.ts`); `null` in tool mode, where
+   * the model reads them through `get_labs`, and when the message names none.
+   */
+  labsAsked: CoachLabsBlock | null;
   systemPrompt: string;
   userPrompt: string;
   /**
@@ -95,6 +103,11 @@ export async function assembleTurnContext(args: {
   conversation: TurnConversation;
   /** The snapshot cap the turn's provider chain allows. */
   snapshotChars?: number;
+  /**
+   * Whether the chain calls tools. Without them the markers the message names
+   * are read here, as `get_labs` would have read them.
+   */
+  toolMode?: boolean;
 }): Promise<TurnContext> {
   const { userId, locale, message, scope, guidedQuestion, workoutId } = args;
   const { conversationId, priorTurns, priorSummary } = args.conversation;
@@ -237,6 +250,12 @@ export async function assembleTurnContext(args: {
       },
     });
   }
+  // A chain without tools never reaches `get_labs`: the history of a marker
+  // the person names is read from the question instead. Fail-open: a failed
+  // read leaves the snapshot as it was.
+  const labsAsked = args.toolMode
+    ? null
+    : await readLabsNamedIn(userId, message, reach).catch(() => null);
   const { systemPrompt, userPrompt } = buildCoachProviderPrompts({
     baseSystemPrompt,
     rememberAddendum: buildRememberAddendum(locale),
@@ -245,6 +264,7 @@ export async function assembleTurnContext(args: {
     snapshotJson: snapshot.snapshotJson,
     referenceGrounding: snapshot.referenceGrounding,
     workoutEvidence,
+    labsAsked,
     turnContext,
   });
 
@@ -260,6 +280,7 @@ export async function assembleTurnContext(args: {
     medicationNames,
     turnContext,
     workoutEvidence,
+    labsAsked,
     systemPrompt,
     userPrompt,
     turnNotes,

@@ -9,9 +9,11 @@
 - Every chart on the start page titles itself at the same size. The mood chart and the medication adherence chart used a larger heading than the weight, blood pressure, body fat and sleep charts beside them, and the recent achievements card did too. All of them now share one chart heading. On the mood page the chart keeps its full-size heading, now with the mood icon like the other metric pages.
 - A Coach plan aimed at HRV measures its progress by the HRV rule: RMSSD whenever the account has any, SDNN only without, and names the measure it reads. It read SDNN, so with only RMSSD the Coach saw no progress, and with both it measured the plan on SDNN while every other HRV surface showed RMSSD. The plans page calls such a plan "HRV". (#2013)
 - Take on a dose in the start page's to-do list opens the intake form on that dose's medication again. With two doses overdue at the same time, every Take opened the form on the same medication, the one first in the list, so a plain Save logged the wrong medication. If that medication is no longer in the form's list, the form now starts with nothing selected and waits for a choice. (#2054)
+- The Coach reads a large lab panel fairly and finds a marker you name. When one panel held more markers than the Coach is shown, it kept whichever ones the database returned first; it now keeps the newest day's out-of-range markers first, then the rest by name, and tells the model how many it left out. A marker asked for by an abbreviation or another common name ("ALT" or "GPT" for "ALT (GPT)") is found, and a self-hosted model without tool calling now gets the history of the markers a question names, as the "What I can see" setting describes. Before, such a model only saw the latest values and answered that the marker was not on file. Thanks to @Magasul for the detailed report. (#2063)
 
 ### Thanks
 
+- @Magasul for reporting the Coach losing lab markers from a large panel, with the import that made it reproducible. (#2063)
 - @Jozef-Franc for tracing the to-do list's Take to the wrong medication and fixing it. (#2054, #2055)
 - @AntonPalmqvist for noticing the idle database traffic in a container dashboard. (#2017)
 - @Mannilie for the request to read visit notes in full, with the case that makes it matter: a checklist of questions read in the waiting room. (#2043)
