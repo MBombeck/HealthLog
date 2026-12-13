@@ -24,6 +24,15 @@
  * second. The satisfy matcher has usually already re-anchored it during the
  * create, so the common path simply confirms the new due date. Breaking this
  * branch mints a duplicate, which is the watched-red the mint owes (WR-9).
+ *
+ * ── Counted from the latest dose ───────────────────────────────────────────
+ *
+ * Whichever dose the offer came from, the reminder ends up counting from the
+ * newest live dose of its antigen: the mint hands the row to the same
+ * `settleBoostersOnLatestDose` every dose write runs. Planning from the newest
+ * dose and transcribing the older Pass pages afterwards therefore leaves the
+ * due date where the newest dose put it, and re-planning from an older dose
+ * never pulls it back (#1116, #2072).
  */
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -35,6 +44,7 @@ import {
   componentsForDose,
   loadCustomVaccineLookup,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
+import { settleBoostersOnLatestDose } from "@/lib/vaccinations/satisfy-matching";
 
 /** What the confirm carries. All three are the user's edited-or-accepted values. */
 export interface BoosterMintInput {
@@ -139,10 +149,17 @@ export async function mintOrReanchorBooster(
   // is re-anchored, never duplicated.
   const existing = await tx.measurementReminder.findFirst({
     where: { userId, deletedAt: null, vaccinationAntigen: antigen },
-    select: { id: true },
+    select: { id: true, lastSatisfiedAt: true, lastSkippedAt: true },
   });
 
   if (existing) {
+    // A reminder that already counts from a dose (or a skip) keeps counting
+    // from it at the confirmed interval; the dose this offer came from may be
+    // older, and must not pull the due date back.
+    const counted =
+      [existing.lastSatisfiedAt, existing.lastSkippedAt]
+        .filter((at): at is Date => at !== null)
+        .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
     await tx.measurementReminder.update({
       where: { id: existing.id },
       data: {
@@ -151,13 +168,27 @@ export async function mintOrReanchorBooster(
         rrule: null,
         anchorDate,
         notifyHour,
-        nextDueAt,
+        nextDueAt: counted
+          ? computeReminderNextDueAt(
+              {
+                intervalDays,
+                rrule: null,
+                anchorDate,
+                notifyHour,
+                lastSatisfiedAt: counted,
+                createdAt: now,
+              },
+              timezone,
+              counted,
+            )
+          : nextDueAt,
       },
     });
     await tx.vaccinationRecord.update({
       where: { id: record.id },
       data: { reminderId: existing.id },
     });
+    await settleBoostersOnLatestDose(tx, userId, [antigen], timezone);
     return { outcome: "reanchored", reminderId: existing.id, antigen };
   }
 
@@ -182,5 +213,6 @@ export async function mintOrReanchorBooster(
     where: { id: record.id },
     data: { reminderId: created.id },
   });
+  await settleBoostersOnLatestDose(tx, userId, [antigen], timezone);
   return { outcome: "minted", reminderId: created.id, antigen };
 }
