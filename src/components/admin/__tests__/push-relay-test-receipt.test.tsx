@@ -40,7 +40,7 @@ function render() {
 const SENT_AT = "2026-12-10T10:00:00.000Z";
 
 describe("relay test push receipt", () => {
-  it("shows delivered at the relay and opened on the device", () => {
+  it("shows delivered and opened per device", () => {
     state.sent = undefined;
     state.last = {
       sentAt: SENT_AT,
@@ -62,10 +62,10 @@ describe("relay test push receipt", () => {
       ],
     };
     const html = render();
-    expect(html).toContain("iPhone16,1: delivered at the relay");
-    expect(html).toContain("opened on the device");
-    expect(html).toContain("iPad14,1: delivered at the relay");
-    expect(html).toContain("not opened on the device yet");
+    expect(html).toContain("iPhone16,1: delivered ");
+    expect(html).toContain(", opened ");
+    expect(html).toContain("iPad14,1: delivered ");
+    expect(html).toContain("not opened yet");
     expect(html.match(/data-opened="true"/g)).toHaveLength(1);
     expect(html.match(/data-opened="false"/g)).toHaveLength(1);
   });
@@ -98,7 +98,7 @@ describe("relay test push receipt", () => {
     };
     const html = render();
     expect(html).toContain("iPhone16,1: relay answered nothing signed");
-    expect(html).not.toContain("opened on the device");
+    expect(html).not.toContain("opened");
   });
 
   it("asks again only while a receipt is due and the test is recent", () => {

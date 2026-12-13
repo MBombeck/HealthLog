@@ -71,11 +71,12 @@ describe("<NutrientTargetSheet>", () => {
     );
   });
 
-  it("names the bounds and orders the footer menu, Cancel, Save", () => {
+  it("shows no standing bounds hint and orders the footer menu, Cancel, Save", () => {
     const html = render({ value: 120, direction: "limit" });
     expect(html).toContain("Daily target: Protein");
     expect(html).toContain("Protein per day (g)");
-    expect(html).toContain("Above 0, at most");
+    // The bounds show only once an entry breaks them.
+    expect(html).not.toContain("Above 0, at most");
     const remove = html.indexOf('data-slot="nutrients-target-more"');
     const cancel = html.indexOf(">Cancel<");
     const save = html.indexOf('data-slot="nutrients-target-save"');

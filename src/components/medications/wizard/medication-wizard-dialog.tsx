@@ -99,7 +99,7 @@ type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
  * Steps whose heading carries a sentence under it. The cadence, its details
  * and the review say what they ask in the heading and the choices alone.
  */
-const STEPS_WITH_SUBLINE: ReadonlySet<number> = new Set([1, 2, 3, 4, 7]);
+const STEPS_WITH_SUBLINE: ReadonlySet<number> = new Set([2, 3, 4, 7]);
 
 /**
  * Whether closing would lose input: what a save would send now against what

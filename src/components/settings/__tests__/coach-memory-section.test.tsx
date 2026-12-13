@@ -145,7 +145,7 @@ describe("Settings — CoachMemorySection", () => {
 
   it("shows the rolling-summary note beside the facts", () => {
     // It has no per-row control: deleting a conversation removes its summary.
-    expect(render(buildFacts())).toContain("rolling summary");
+    expect(render(buildFacts())).toContain("Conversation summaries go with");
   });
 
   it("says where each fact came from, and offers to edit it", () => {
