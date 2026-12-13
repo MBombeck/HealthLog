@@ -1,7 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 import { I18nProvider } from "@/lib/i18n/context";
+import { queryKeys } from "@/lib/query-keys";
+import {
+  resolveModuleListLayout,
+  type ModuleGroupBy,
+} from "@/lib/settings/module-list-layout";
 import type { VaccinationDTO } from "@/lib/vaccinations/dto";
 import type { SeriesPosition } from "@/lib/vaccinations/series";
 
@@ -39,11 +46,25 @@ function record(
   };
 }
 
-function render(records: VaccinationDTO[]): string {
+/** The list reads the account's view choice; `groupBy` seeds it. */
+function withProviders(children: ReactNode, groupBy?: ModuleGroupBy) {
+  const client = new QueryClient();
+  if (groupBy) {
+    client.setQueryData(
+      queryKeys.moduleListLayout(),
+      resolveModuleListLayout({ vaccinations: { groupBy } }),
+    );
+  }
+  return (
+    <QueryClientProvider client={client}>
+      <I18nProvider initialLocale="en">{children}</I18nProvider>
+    </QueryClientProvider>
+  );
+}
+
+function render(records: VaccinationDTO[], groupBy?: ModuleGroupBy): string {
   return renderToStaticMarkup(
-    <I18nProvider initialLocale="en">
-      <VaccinationList records={records} />
-    </I18nProvider>,
+    withProviders(<VaccinationList records={records} />, groupBy),
   );
 }
 
@@ -152,9 +173,7 @@ describe("VaccinationList renewal state (#1005)", () => {
     renewals: Parameters<typeof VaccinationList>[0]["renewals"],
   ): string {
     return renderToStaticMarkup(
-      <I18nProvider initialLocale="en">
-        <VaccinationList records={[tdap]} renewals={renewals} />
-      </I18nProvider>,
+      withProviders(<VaccinationList records={[tdap]} renewals={renewals} />),
     );
   }
 
@@ -261,5 +280,60 @@ describe("VaccinationList batch", () => {
     const without = render([{ ...withExpiry, lotExpiresOn: null }]);
     expect(without).toContain('data-slot="vaccination-lot"');
     expect(without).not.toContain("vaccination-lot-expires-on");
+  });
+});
+
+describe("VaccinationList by date (#2062)", () => {
+  const tdap = record({
+    id: "tdap-1",
+    antigenSlug: "tdap",
+    occurredAt: "2024-06-01T00:00:00.000Z",
+    catalogEntry: { slug: "tdap", atc: "J07AJ52", category: "standard" },
+    series: [
+      { antigen: "tetanus", position: 3, total: 3, booster: false },
+      { antigen: "pertussis", position: 1, total: 3, booster: false },
+    ],
+  });
+  const tetanus = record({
+    id: "tet-1",
+    antigenSlug: "tetanus",
+    occurredAt: "2010-05-05T00:00:00.000Z",
+    catalogEntry: { slug: "tetanus", atc: "J07AM01", category: "standard" },
+    series: [{ antigen: "tetanus", position: 2, total: 3, booster: false }],
+  });
+  const free = record({
+    id: "free-1",
+    vaccineName: "Travel shot",
+    occurredAt: "2001-01-01T00:00:00.000Z",
+    series: [],
+  });
+
+  it("opens grouped by vaccine when nothing is chosen", () => {
+    const html = render([tdap, tetanus]);
+    expect(html).toContain('data-slot="vaccination-group"');
+    expect(html).not.toContain('data-vaccination-view="date"');
+  });
+
+  it("lists every dose once, in the server's newest-first order, named by its vaccine", () => {
+    const html = render([tdap, tetanus, free], "none");
+    expect(html).toContain('data-vaccination-view="date"');
+    expect(html).not.toContain('data-slot="vaccination-group"');
+    const ids = [...html.matchAll(/data-vaccination-id="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(ids).toEqual(["tdap-1", "tet-1", "free-1"]);
+    const names = [
+      ...html.matchAll(/data-slot="vaccination-name">([^<]+)</g),
+    ].map((match) => match[1]);
+    expect(names).toHaveLength(3);
+    expect(names[2]).toBe("Travel shot");
+    expect(names[0]).not.toBe(names[1]);
+  });
+
+  it("keeps a single-antigen dose's place in its series and drops it for a combined dose", () => {
+    const html = render([tdap, tetanus], "none");
+    const rows = html.split('data-vaccination-id="').slice(1);
+    expect(rows[0]).not.toMatch(/of 3/);
+    expect(rows[1]).toMatch(/2 of 3/);
   });
 });

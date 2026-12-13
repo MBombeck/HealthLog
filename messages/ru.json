@@ -11341,6 +11341,10 @@
   "vaccinations": {
     "title": "Вакцинации",
     "listLoadError": "Не удалось загрузить вакцинации.",
+    "view": {
+      "byVaccine": "По вакцине",
+      "byDate": "По дате"
+    },
     "series": {
       "booster": "Ревакцинация",
       "ofTotal": "Доза {position} из {total}",

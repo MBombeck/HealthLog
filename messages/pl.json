@@ -11341,6 +11341,10 @@
   "vaccinations": {
     "title": "Szczepienia",
     "listLoadError": "Nie udało się załadować szczepień.",
+    "view": {
+      "byVaccine": "Według szczepionki",
+      "byDate": "Według daty"
+    },
     "series": {
       "booster": "Dawka przypominająca",
       "ofTotal": "Dawka {position} z {total}",

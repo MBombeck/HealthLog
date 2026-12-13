@@ -11341,6 +11341,10 @@
   "vaccinations": {
     "title": "Vaccinazioni",
     "listLoadError": "Impossibile caricare le vaccinazioni.",
+    "view": {
+      "byVaccine": "Per vaccino",
+      "byDate": "Per data"
+    },
     "series": {
       "booster": "Richiamo",
       "ofTotal": "Dose {position} di {total}",

@@ -11341,6 +11341,10 @@
   "vaccinations": {
     "title": "Vaccinaties",
     "listLoadError": "De vaccinaties konden niet worden geladen.",
+    "view": {
+      "byVaccine": "Per vaccin",
+      "byDate": "Op datum"
+    },
     "series": {
       "booster": "Booster",
       "ofTotal": "Dosis {position} van {total}",

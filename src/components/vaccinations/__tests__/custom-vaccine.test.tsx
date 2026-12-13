@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { I18nProvider } from "@/lib/i18n/context";
 import type { VaccinationDTO } from "@/lib/vaccinations/dto";
@@ -85,9 +86,11 @@ describe("the booster offer", () => {
 describe("the list", () => {
   it("files the dose under each antigen, marked with the own vaccine's name", () => {
     const html = renderToStaticMarkup(
-      <I18nProvider initialLocale="en">
-        <VaccinationList records={[dose({})]} />
-      </I18nProvider>,
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider initialLocale="en">
+          <VaccinationList records={[dose({})]} />
+        </I18nProvider>
+      </QueryClientProvider>,
     );
     expect(html).toContain('data-antigen="typhoid"');
     expect(html).toContain('data-antigen="hepatitis-a"');

@@ -11341,6 +11341,10 @@
   "vaccinations": {
     "title": "Impfungen",
     "listLoadError": "Impfungen konnten nicht geladen werden.",
+    "view": {
+      "byVaccine": "Nach Impfstoff",
+      "byDate": "Nach Datum"
+    },
     "series": {
       "booster": "Auffrischung",
       "ofTotal": "Dosis {position} von {total}",

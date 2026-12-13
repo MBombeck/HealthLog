@@ -41296,6 +41296,7 @@ components:
             - illness
             - vorsorge
             - workouts
+            - vaccinations
         view:
           type: string
           enum:
@@ -95625,18 +95626,21 @@ components:
               $ref: "#/components/schemas/ModuleListPrefs"
             workouts:
               $ref: "#/components/schemas/ModuleListPrefs"
+            vaccinations:
+              $ref: "#/components/schemas/ModuleListPrefs"
           required:
             - labs
             - illness
             - vorsorge
             - workouts
+            - vaccinations
           additionalProperties: false
       required:
         - version
         - lists
       additionalProperties: false
-      description: Per-user presentation of the labs, illness, checkups and workouts pages. Display-only; a client that does
-        not render a list ignores it.
+      description: Per-user presentation of the labs, illness, checkups, workouts and vaccinations pages. Display-only; a
+        client that does not render a list ignores it.
     ModuleListPrefs:
       type: object
       properties:
@@ -95667,8 +95671,9 @@ components:
             - none
             - category
           description: 'Whether the labs list shows its server-resolved categories (`category`) or one flat list (`none`). Default
-            "none". The labs list stays flat while `GET /api/labs/overview` answers `grouped: false`. The other lists
-            ignore it.'
+            "none". The labs list stays flat while `GET /api/labs/overview` answers `grouped: false`. The vaccinations
+            list shows its doses grouped by vaccine (`category`, its default) or every dose by date, newest first
+            (`none`). The other lists ignore it.'
         groupsOpen:
           type: string
           enum:

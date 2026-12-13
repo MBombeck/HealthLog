@@ -1,7 +1,7 @@
 /**
  * The immunization log, proven end to end.
  *
- * Five flows, one script each, each assertion addressed to a stable
+ * Six flows, one script each, each assertion addressed to a stable
  * `data-slot` / `data-*` attribute and never to viewport text — the copy is
  * i18n-driven and the same slots paint at a different size on the mobile
  * project, so a text assertion would break for the wrong reason.
@@ -10,12 +10,14 @@
  *      its antigen group with a resolved series label.
  *   2. Combination — one Tdap renders a row in each of its three component
  *      groups, the render-only duplication the series design exists for.
- *   3. Mint + satisfy — confirming the booster prompt writes an ordinary
+ *   3. By date — the header switch lists every dose once, newest first, and
+ *      the choice is saved to the account (#2062).
+ *   4. Mint + satisfy — confirming the booster prompt writes an ordinary
  *      Vorsorge reminder that shows on `/care`; logging the next dose moves
  *      its due date forward through the real satisfy matcher.
- *   4. Module off — turning the module off in settings drops the nav entry and
+ *   5. Module off — turning the module off in settings drops the nav entry and
  *      the direct visit lands on the module-off notice, not a crash.
- *   5. a11y — axe over the list and the capture form, serious/critical only.
+ *   6. a11y — axe over the list and the capture form, serious/critical only.
  *
  * The flows mutate the one seeded account, so — like `visits.spec.ts` — this
  * file runs in a single project (see `playwright.config.ts`) and serial, and
@@ -187,6 +189,50 @@ test.describe("vaccinations", () => {
         timeout: 15_000,
       });
     }
+  });
+
+  test("the header switch lists every dose once by date and keeps the choice (#2062)", async ({
+    page,
+    request,
+  }) => {
+    const layout = "/api/settings/module-list-layout";
+    const grouped = { version: 1, list: "vaccinations", groupBy: "category" };
+    expect((await request.put(layout, { data: grouped })).status()).toBe(200);
+
+    await page.goto("/vaccinations");
+    await captureDose(page, { catalogSlug: "tdap", booster: "decline" });
+    const [id] = await listVaccinationIds(request);
+    expect(id, "the Tdap dose was written").toBeTruthy();
+
+    await page.locator('[data-slot="vaccination-view-none"]').click();
+    const byDate = page.locator('[data-vaccination-view="date"]');
+    await expect(byDate).toBeVisible();
+    // Once, not once per component, and named rather than grouped.
+    await expect(byDate.locator(`[data-vaccination-id="${id}"]`)).toHaveCount(
+      1,
+    );
+    await expect(
+      byDate.locator('[data-slot="vaccination-name"]').first(),
+    ).toBeVisible();
+    await expect(page.locator('[data-slot="vaccination-group"]')).toHaveCount(
+      0,
+    );
+
+    // The choice is the account's: a reload opens on it.
+    await expect
+      .poll(async () => {
+        const res = await request.get(layout);
+        return (await res.json()).data.lists.vaccinations.groupBy;
+      })
+      .toBe("none");
+    await page.reload();
+    await expect(byDate).toBeVisible();
+
+    await page.locator('[data-slot="vaccination-view-category"]').click();
+    await expect(
+      page.locator('[data-slot="vaccination-group"]').first(),
+    ).toBeVisible();
+    expect((await request.put(layout, { data: grouped })).status()).toBe(200);
   });
 
   test("confirming the booster prompt mints a reminder that a logged next dose re-anchors", async ({
