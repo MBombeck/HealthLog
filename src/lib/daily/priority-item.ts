@@ -55,10 +55,8 @@ export type PriorityItemKind = (typeof PRIORITY_ITEM_KINDS)[number];
  * Switches of the start page that are no rail kind: categories only the
  * asks know (`feature_offer`, `sleep_rating`, `asks.ts`). Stored beside the
  * rail kinds in `enabledHeroItemKinds`, under the same rule, so a new one
- * needs the data migration described above (0580 for `feature_offer`) to
- * reach a stored list. `sleep_rating` has none on purpose: a layout saved
- * before it keeps the question off until the person switches it on, so no
- * existing account is asked something new without choosing it.
+ * needs the data migration described above (0580 for `feature_offer`, 0696
+ * for `sleep_rating`) to reach a stored list.
  */
 export const ASK_ONLY_CATEGORIES = ["feature_offer", "sleep_rating"] as const;
 

@@ -54817,8 +54817,8 @@ components:
             until the oldest leaves the window: title Last night, body its time asleep; actions Rate (intent sleep.rate,
             no href: the web opens the five faces in a sheet, the app its own) and Later
             (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category
-            sleep_rating in enabledHeroItemKinds (a layout stored before it keeps it off), which a Bearer save keeps
-            unless named in X-HealthLog-Hero-Item-Kinds."
+            sleep_rating in enabledHeroItemKinds (on for every account, stored layouts included, unless every category
+            is off), which a Bearer save keeps unless named in X-HealthLog-Hero-Item-Kinds."
       required:
         - version
         - buildSha
