@@ -93,10 +93,6 @@ const DELEGATES: Record<string, string[]> = {
   "src/app/api/onboarding/answers/route.ts": [
     "src/lib/onboarding/needs-apply.ts",
   ],
-  // `requestedEpisodeIds` reads the deprecated `episodeId` beside `episodeIds`.
-  "src/app/api/treatment-series/[id]/route.ts": [
-    "src/lib/validations/treatment-series.ts",
-  ],
 };
 
 /**
