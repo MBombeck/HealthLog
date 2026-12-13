@@ -9,14 +9,12 @@
     "/admin/system-status": ["How to fix it"],
     "/care/practitioners": ["Allgemeinmedizin und Innere Medizin"],
     "/coach": ["Building your typical range: 6 of 7 days"],
-    "/insights/catalog": ["Not tracked yet", "Connect a source"],
-    "/medications": ["No doses yet"],
+    "/insights/catalog": ["Connect a source"],
     "/settings/advanced": ["Delete all data"],
     "/settings/anamnesis": ["Not answered yet"],
     "/settings/health-record": [
       "Apply Standard doctor report",
-      "Nothing here is ever preselected.",
-      "Nothing selected yet. Choose what to include, or apply the standard report."
+      "Nothing selected yet."
     ],
     "/settings/privacy": ["Delete or reset"]
   }

@@ -120,8 +120,9 @@ describe("<MoodInsightsBreakdowns> — in-target dedup", () => {
     expect((html.match(/72%/g) ?? []).length).toBe(1);
     // The feed's in-target sentence is suppressed.
     expect(html).not.toContain("of the last 30 days");
-    // The tile is still present.
-    expect(html).toContain("of recent days in your good-mood range");
+    // The tile is still present, as its title and number alone.
+    expect(html).toContain("In your range");
+    expect(html).not.toContain("of recent days in your good-mood range");
     // Other narratives survive.
     expect(html).toContain("5 days in a row");
   });

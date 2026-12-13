@@ -127,6 +127,7 @@ import {
   encounterLinkBackupSchema,
   practitionerBackupSchema,
   treatmentSeriesBackupSchema,
+  treatmentSeriesConditionLinkBackupSchema,
 } from "@/lib/export/visits-backup-schema";
 import { syncExclusionBackupSchema } from "@/lib/export/sync-exclusions-backup-schema";
 import { documentFolderSourceBackupSchema } from "@/lib/export/document-folders-backup-schema";
@@ -265,6 +266,11 @@ export const backupPayloadSchema = z
     practitioners: z.array(practitionerBackupSchema).default([]),
     // Treatment series; a file written before them has no key.
     treatmentSeries: z.array(treatmentSeriesBackupSchema).default([]),
+    // The conditions each series treats (1.51); a file written before them
+    // carries the one condition in the series' own `episodeId`.
+    treatmentSeriesConditionLinks: z
+      .array(treatmentSeriesConditionLinkBackupSchema)
+      .default([]),
     encounters: z.array(encounterBackupSchema).default([]),
     encounterDocumentLinks: z.array(encounterLinkBackupSchema).default([]),
     encounterLabLinks: z.array(encounterLinkBackupSchema).default([]),

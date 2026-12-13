@@ -131,7 +131,7 @@ describe("MedicationLeafletRow", () => {
     expect(link).toContain('data-registry="AU"');
     expect(link).toContain('data-prefill="nameAndStrength"');
     expect(html).toContain('data-slot="medication-leaflet-disclaimer"');
-    expect(html).toContain("national medicine registry");
+    expect(html).toContain("Check name and strength.");
   });
 
   it("builds no search of its own when the read carried none", () => {

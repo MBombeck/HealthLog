@@ -246,7 +246,6 @@ export function VaccinationForm({
       <FieldGroup
         htmlFor="vaccination-catalog-trigger"
         label={t("vaccinations.form.catalogLabel")}
-        hint={t("vaccinations.form.identityHint")}
       >
         <CatalogPicker
           value={draft.antigenSlug}

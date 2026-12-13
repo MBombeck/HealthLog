@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { DerivedValuesCard } from "@/components/insights/value-row";
 import { HealthChartDynamic } from "@/components/charts/health-chart-dynamic";
 import { SlugInsightStatusCard } from "@/components/insights/slug-insight-status-card";
-import { MeasurementDiversityNudge } from "@/components/insights/measurement-diversity-nudge";
 import { MetricEmptyState } from "@/components/insights/metric-empty-state";
 import { MetricStatStrip } from "@/components/insights/metric-stat-strip";
 import { CoachReadStrip } from "@/components/insights/derived/coach-read-strip";
@@ -163,13 +162,6 @@ export default function InsightsBlutdruckPage() {
               windowPending: !statsSettled,
             },
           ]}
-        />
-      }
-      diversityNudge={
-        <MeasurementDiversityNudge
-          measurementType="BLOOD_PRESSURE_SYS"
-          metricLabel={t("insights.bloodPressureSectionTitle")}
-          timeZone={user?.timezone ?? undefined}
         />
       }
       captureType="BLOOD_PRESSURE"

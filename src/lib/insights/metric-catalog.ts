@@ -12,17 +12,10 @@
  * This module is the one place that lists every capability regardless of
  * whether the account has data for it yet.
  *
- * Every entry's name + source copy is SOURCED from the existing, already-
- * localised per-metric empty-state strings — never hand-duplicated here.
- * `insights.<slug>.emptyState.description` (the `HealthKitMetricPage`
- * pattern) or `insights.emptyState.<key>.description` (the seven
- * specialised metrics) already say honestly, per metric, what supplies it
- * ("HRV samples land here once Apple Watch — or a compatible Withings
- * device — starts syncing nightly readings."). Reusing them means the
- * catalog cannot drift from the copy shown on the metric's own empty
- * state, and adding a new sub-page's source line is a one-place change
- * (write its `emptyState.description`; the catalog picks it up via the
- * same derivation the tab strip already uses for the pill label).
+ * A row is the metric's name and one action: "View" once it has data,
+ * otherwise "Connect" or the manual log action. Names reuse the tab strip's
+ * pill labels. Rows carry no "lands here once…" line and no tracked / not
+ * tracked chip: the action already says both.
  */
 import type { InsightMetric } from "@/lib/insights/metric-availability";
 import {
@@ -43,11 +36,6 @@ export interface CatalogEntry {
   group: ManagerGroup;
   /** i18n key resolving to the display name (reused from the tab-strip pill label). */
   nameKey: string;
-  /**
-   * i18n key resolving to the one-line "what supplies this" copy; null for a
-   * row whose source the connect action already names, so it adds no line.
-   */
-  sourceKey: string | null;
   kind: CatalogEntryKind;
   /** `kind === "metric"` — the gating metric `hasMetricData` reads. Absent for the ECG row, which resolves presence from its own probe. */
   metric?: InsightMetric;
@@ -83,33 +71,6 @@ export const CATALOG_GROUP_HEADER_KEYS: Record<ManagerGroup, string> = {
 export const CATALOG_GROUP_ORDER: readonly ManagerGroup[] = MANAGER_GROUP_ORDER;
 
 /**
- * The eight slugs whose source copy does NOT live at
- * `insights.<camelSlug>.emptyState.description` (the `HealthKitMetricPage`
- * convention) — the seven specialised metrics carry it at
- * `insights.emptyState.<key>.description` instead, and nutrients (event-
- * driven, module-gated) carries it under its own page namespace. Every
- * value below is an EXISTING key already shown on that metric's own
- * empty-state branch — see `src/app/insights/<slug>/page.tsx`.
- */
-const SOURCE_KEY_OVERRIDES: Partial<Record<SubPageSlug, string>> = {
-  "blood-pressure": "insights.emptyState.bloodPressure.description",
-  pulse: "insights.emptyState.pulse.description",
-  weight: "insights.emptyState.weight.description",
-  bmi: "insights.emptyState.bmi.description",
-  sleep: "insights.emptyState.sleep.description",
-  mood: "insights.emptyState.mood.description",
-  medications: "insights.emptyState.medication.description",
-  nutrients: "nutrients.page.emptyDescription",
-  // The nav-key → emptyState-key derivation (below) strips the `nav`
-  // prefix and lowercases the first letter; these two sub-pages' empty
-  // state key is shorter than their nav label suffix (`navPainNrs` →
-  // `pain`, not `painNrs`; `navWaistCircumference` → `waist`, not
-  // `waistCircumference`), so they need an explicit override.
-  pain: "insights.pain.emptyState.description",
-  waist: "insights.waist.emptyState.description",
-};
-
-/**
  * Metrics with no device path at all — manual entry is the only source.
  * Mood and medications are inherently self-report (no sensor produces a
  * mood score or an adherence event). Pain, grip strength, waist-to-height
@@ -119,9 +80,8 @@ const SOURCE_KEY_OVERRIDES: Partial<Record<SubPageSlug, string>> = {
  * 0–10 self-rating, grip strength is read off a hand dynamometer,
  * waist-to-height is logged directly (not derived like BMI), and ketones
  * come off a fingerstick meter that no integration reads. Cross-
- * checked against every routed sub-page's `emptyStateCtaType` +
- * `emptyState.description` copy so this list can't silently drift from
- * what the metric's own empty state actually offers.
+ * checked against every routed sub-page's `emptyStateCtaType` so this
+ * list can't silently drift from what the metric's own empty state offers.
  */
 const MANUAL_ONLY_SLUGS: ReadonlySet<SubPageSlug> = new Set([
   "mood",
@@ -158,46 +118,15 @@ const MANUAL_CTA: Partial<
   },
 };
 
-/**
- * Derive the `insights.<camel>.emptyState.*` namespace segment from a
- * `SUB_PAGE_TABS` nav label key (`insights.navOxygenSaturation` →
- * `oxygenSaturation`). Mirrors the pill label exactly, so a slug whose nav
- * key and empty-state key already agree (41 of the 49 routed sub-pages)
- * needs no entry in `SOURCE_KEY_OVERRIDES` at all.
- */
-function camelFromNavLabelKey(labelKey: string): string {
-  const suffix = labelKey.replace(/^insights\.nav/, "");
-  return suffix.charAt(0).toLowerCase() + suffix.slice(1);
-}
-
-/**
- * Rows without a source line. Screen time comes from the Android sync app,
- * whose setup the connect action and the app itself explain; a line here
- * would only repeat that. The Body Scan's body-water split and nerve reading
- * sit beside body water, whose row already names the scale.
- */
-const NO_SOURCE_LINE: ReadonlySet<SubPageSlug> = new Set([
-  "screen-time",
-  "extracellular-water",
-  "intracellular-water",
-  "nerve-response",
-]);
-
 function buildMetricEntries(): CatalogEntry[] {
   return SUB_PAGE_SLUGS.map((slug) => {
     const tab = SUB_PAGE_TABS[slug];
     const group = SUB_PAGE_MANAGER_GROUP[slug];
-    const camel = camelFromNavLabelKey(tab.labelKey);
-    const sourceKey = NO_SOURCE_LINE.has(slug)
-      ? null
-      : (SOURCE_KEY_OVERRIDES[slug] ??
-        `insights.${camel}.emptyState.description`);
     const manual = MANUAL_CTA[slug];
     const entry: CatalogEntry = {
       id: slug,
       group,
       nameKey: tab.labelKey,
-      sourceKey,
       kind: "metric",
       metric: tab.metric,
       href: `${INSIGHTS_OVERVIEW_PATH}/${slug}`,
@@ -217,13 +146,12 @@ function buildMetricEntries(): CatalogEntry[] {
  * `summaries[…].count` — so it is not a `SUB_PAGE_SLUGS` entry and needs
  * its own catalog row. Source is Withings ScanWatch today; Apple Watch ECG
  * (`HKElectrocardiogramType`) is explicitly deferred in the HealthKit
- * ingest map, so the copy names ScanWatch only rather than overclaiming.
+ * ingest map.
  */
 const ECG_ENTRY: CatalogEntry = {
   id: "ecg",
   group: "heart",
   nameKey: "insights.ecg.sectionTitle",
-  sourceKey: "metricCatalog.ecg.source",
   kind: "metric",
   // v1.30 — ECG now has its own routed page; the catalog "View" button
   // points there instead of the overview teaser anchor.
@@ -239,15 +167,13 @@ const ECG_ENTRY: CatalogEntry = {
  * alert" must not render an alarming empty shell), but nothing anywhere
  * told the user they were running. This is the "single line" fix the
  * audit recommended in place of per-card empty states: an always-shown
- * info row, no present/absent gate, no CTA. The description copy covers
- * all four watchdogs — extend it (not a new catalog row) if a fifth one
- * ships.
+ * info row, no present/absent gate, no CTA. Its title covers all four
+ * watchdogs; what each one watches is in the docs, not under the title.
  */
 const WATCHDOG_ENTRY: CatalogEntry = {
   id: "watchdog",
   group: "heart",
   nameKey: "metricCatalog.watchdog.title",
-  sourceKey: "metricCatalog.watchdog.description",
   kind: "info",
   connectable: false,
 };

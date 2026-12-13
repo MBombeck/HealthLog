@@ -137,7 +137,6 @@ export function ModuleAvailabilitySection() {
               <SettingsToggle
                 key={key}
                 label={t(def.labelKey)}
-                description={t(def.descriptionKey)}
                 checked={available}
                 onCheckedChange={(checked) =>
                   mutation.mutate({

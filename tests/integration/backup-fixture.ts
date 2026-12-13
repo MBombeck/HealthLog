@@ -1323,9 +1323,10 @@ export async function seedEveryTwoEndedModel(
     },
   });
 
-  // A treatment series with every column set, naming the practice
-  // twice (ordered by, given by) and the condition, so the restore has to
-  // remap all three; the encounter below is one of its sessions.
+  // A treatment series with every live column set, naming the practice
+  // twice (ordered by, given by) and linking the condition, so the restore has
+  // to remap all three; the encounter below is one of its sessions. The
+  // read-only `episodeId` stays null: the link row is what a 1.51 file carries.
   const series = await prisma.treatmentSeries.create({
     data: {
       userId: OWNER_ID,
@@ -1337,9 +1338,11 @@ export async function seedEveryTwoEndedModel(
       endedOn: new Date("2026-07-30T00:00:00.000Z"),
       prescriberId: practitioner.id,
       performerId: practitioner.id,
-      episodeId: episode.id,
       noteEncrypted: encryptToBytes("bring a towel"),
     },
+  });
+  await prisma.treatmentSeriesConditionLink.create({
+    data: { userId: OWNER_ID, seriesId: series.id, episodeId: episode.id },
   });
 
   const encounter = await prisma.encounter.create({

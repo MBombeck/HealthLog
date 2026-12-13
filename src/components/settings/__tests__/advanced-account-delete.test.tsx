@@ -95,13 +95,13 @@ describe("<AdvancedSection> danger-zone shaping (v1.4.43 M3 + L5)", () => {
   it("M3: the account-delete card surfaces tight DE copy under the 'de' locale", () => {
     const html = render("de");
     expect(html).toContain("Konto vollständig löschen");
-    // The descriptive sentence calls out the cascade scope plainly.
-    expect(html).toContain("Passkeys");
+    // One line under the title: the consequence, not the cascade list.
+    expect(html).not.toContain("Passkeys");
   });
 
   it("M3: the account-delete card surfaces tight EN copy under the 'en' locale", () => {
     const html = render("en");
     expect(html).toContain("Delete account entirely");
-    expect(html).toContain("passkeys");
+    expect(html).not.toContain("passkeys");
   });
 });

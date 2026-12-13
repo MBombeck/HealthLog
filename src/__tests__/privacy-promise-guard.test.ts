@@ -88,7 +88,7 @@ const PROMISES: Record<string, () => void> = {
     // Changing the sentence means re-reading what it promises against the
     // classification below.
     expect(en.mentalHealth.privacyNote).toMatch(
-      /Answers and scores never reach the AI Coach, any other AI feature or an AI assistant you connected\./,
+      /^Stored encrypted\. Goes to no AI\.$/,
     );
     expect(isModelVisibleSection("assessments")).toBe(false);
     expect(MODEL_EXCLUDED_SECTIONS.has("assessments")).toBe(true);

@@ -18,7 +18,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +30,6 @@ import { isSurfaceVisible } from "@/lib/modules/surface";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
-import { cn } from "@/lib/utils";
 import { useAnalyticsQuery } from "@/lib/queries/use-analytics-query";
 import {
   hasMetricData,
@@ -91,25 +89,6 @@ const GROUP_ICONS: Record<ManagerGroup, LucideIcon> = {
   events: Pill,
 };
 
-function StatusBadge({ present }: { present: boolean }) {
-  const { t } = useTranslations();
-  if (present) {
-    return (
-      <Badge
-        variant="outline"
-        className="border-success/40 bg-success/15 text-success shrink-0"
-      >
-        {t("metricCatalog.statusPresent")}
-      </Badge>
-    );
-  }
-  return (
-    <span className="text-muted-foreground shrink-0 text-xs">
-      {t("metricCatalog.statusAbsent")}
-    </span>
-  );
-}
-
 /**
  * Row placeholder shown while the availability probes are still
  * in flight — same anatomy as a loaded `CatalogRow` (name line + a
@@ -122,13 +101,12 @@ function CatalogRowSkeleton() {
   return (
     <div
       data-slot="catalog-row-skeleton"
-      className="flex items-start justify-between gap-3 py-2"
+      className="flex items-center justify-between gap-3 py-2"
     >
-      {/* Sized to the loaded row (a 22 px name-and-badge line over a 16 px
-          source line), so the groups below do not move when it lands. */}
-      <div className="min-w-0 flex-1 space-y-1">
-        <Skeleton className="h-5.5 w-32" />
-        <Skeleton className="h-3 w-48" />
+      {/* Sized to the loaded row (one name line), so the groups below do
+          not move when it lands. */}
+      <div className="min-w-0 flex-1">
+        <Skeleton className="h-5 w-32" />
       </div>
       <Skeleton className="h-8 w-20 shrink-0" />
     </div>
@@ -147,17 +125,15 @@ function CatalogRow({
 
   if (entry.kind === "info") {
     return (
-      <div data-slot="catalog-row-info" className="flex items-start gap-2 py-2">
-        <Siren className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+      <div
+        data-slot="catalog-row-info"
+        className="flex items-center gap-2 py-2"
+      >
+        <Siren className="text-muted-foreground size-4 shrink-0" />
         <div className="min-w-0 flex-1">
           <p className="text-foreground text-sm font-medium">
             {t(entry.nameKey)}
           </p>
-          {entry.sourceKey ? (
-            <p className="text-muted-foreground text-xs">
-              {t(entry.sourceKey)}
-            </p>
-          ) : null}
         </div>
       </div>
     );
@@ -170,23 +146,13 @@ function CatalogRow({
     <div
       data-slot="catalog-row"
       data-metric-id={entry.id}
-      // A row without a source line is one line high: its action centres on
-      // the name instead of hanging below it.
-      className={cn(
-        "flex justify-between gap-3 py-2",
-        entry.sourceKey ? "items-start" : "items-center",
-      )}
+      // One line: the name, and the action that says whether it has data.
+      className="flex items-center justify-between gap-3 py-2"
     >
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-foreground text-sm font-medium">
-            {t(entry.nameKey)}
-          </span>
-          {unknown ? null : <StatusBadge present={isPresent} />}
-        </div>
-        {entry.sourceKey ? (
-          <p className="text-muted-foreground text-xs">{t(entry.sourceKey)}</p>
-        ) : null}
+        <span className="text-foreground text-sm font-medium">
+          {t(entry.nameKey)}
+        </span>
       </div>
       <div className="shrink-0">
         {unknown ? null : isPresent && entry.href ? (

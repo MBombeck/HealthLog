@@ -391,7 +391,8 @@ export interface DoctorReportData {
     lastSessionAt: string | null;
     prescriberName: string | null;
     performerName: string | null;
-    conditionLabel: string | null;
+    /** Labels of the conditions the series treats, in link order. */
+    conditionLabels: string[];
   }> | null;
   /**
    * The surgical history (v1.39.1): every visit of kind PROCEDURE that

@@ -123,7 +123,7 @@ export function withTileOrder<
     tiles: {
       ...snapshot.tiles,
       attention,
-      order: orderStripWidgets(snapshot.layout, attention),
+      order: orderStripWidgets(snapshot.layout),
       comparison: resolveTileComparison({
         summaries: snapshot.tiles.summaries,
         bands: snapshot.targetBands,
