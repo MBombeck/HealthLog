@@ -32,7 +32,7 @@ import { destroyOtherSessions } from "@/lib/auth/session";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { loadFactorUser, verifyMfaFactor } from "@/lib/auth/mfa/verify-factor";
 import { mfaDisableSchema } from "@/lib/validations/mfa";
-import { clearSsoFactorChoiceWithoutFactor } from "@/lib/auth/sso-second-factor";
+import { resetSsoFactorChoice } from "@/lib/auth/sso-second-factor";
 
 export const dynamic = "force-dynamic";
 
@@ -109,7 +109,7 @@ export const POST = apiHandler(async (req: Request) => {
   });
   // With the last factor SSO asks for gone, the SSO choice goes too, so a
   // factor enrolled later is asked about again.
-  await clearSsoFactorChoiceWithoutFactor(user.id);
+  await resetSsoFactorChoice(user.id, "factor_removed", getClientIp(req));
 
   // v1.23 (M-review) — removing the second factor is a security-state
   // change: drop every OTHER web session, every native refresh token, and

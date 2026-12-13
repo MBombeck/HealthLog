@@ -39,7 +39,7 @@ vi.mock("@/lib/auth/mfa/verify-factor", () => ({
 
 vi.mock("@/lib/logging/transports", () => ({ emitIfSampled: vi.fn() }));
 vi.mock("@/lib/auth/sso-second-factor", () => ({
-  clearSsoFactorChoiceWithoutFactor: vi.fn(async () => {}),
+  resetSsoFactorChoice: vi.fn(async () => {}),
 }));
 
 import { POST } from "../route";

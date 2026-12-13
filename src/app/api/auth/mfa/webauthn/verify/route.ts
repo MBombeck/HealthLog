@@ -40,7 +40,10 @@ import { mintTrustedDevice } from "@/lib/auth/trusted-device";
 import { coarseDeviceLabel } from "@/lib/auth/device-fingerprint";
 import { setMfaEnrollCookie } from "@/lib/auth/mfa-enrollment";
 import { refuseWhenCookieCannotStick } from "@/lib/auth/transport-refusal";
-import { ssoChoiceMeta } from "@/lib/auth/sso-second-factor";
+import {
+  markSsoFactorChoiceAsked,
+  ssoChoiceDue,
+} from "@/lib/auth/sso-second-factor";
 
 export const dynamic = "force-dynamic";
 
@@ -165,13 +168,23 @@ export const POST = apiHandler(async (request: NextRequest) => {
     await mintTrustedDevice(user.id, coarseDeviceLabel(ua));
   }
 
-  return finishLogin({
+  // The SSO second-factor question: decided before, stored as asked only
+  // once the sign-in has gone through.
+  const webMeta = await ssoChoiceDue(
+    challenge.kind,
+    user.id,
+    "webauthn",
+    request,
+  );
+  const response = await finishLogin({
     user,
     request,
     ip,
     userAgent: ua,
     source: "mfa.webauthn.verify",
     mfaVerified: true,
-    webMeta: await ssoChoiceMeta(challenge.kind, user.id, "webauthn", request),
+    webMeta,
   });
+  if (webMeta && response.ok) await markSsoFactorChoiceAsked(user.id);
+  return response;
 });

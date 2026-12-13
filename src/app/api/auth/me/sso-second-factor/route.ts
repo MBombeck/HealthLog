@@ -53,15 +53,26 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   });
   if (!account) return apiError("Not found", 404);
 
-  if (choice === "PROVIDER" && !(await ssoFactorChoiceAvailable(account))) {
+  const unavailable = () => {
     annotate({ action: { name: "auth.mfa.sso_choice.unavailable" } });
     return apiError("Not available for this account", 409, {
       errorCode: "auth.sso_factor.unavailable",
     });
+  };
+  if (choice === "PROVIDER" && !(await ssoFactorChoiceAvailable(account))) {
+    return unavailable();
   }
-
-  if (account.ssoSecondFactor !== choice) {
-    await recordSsoFactorChoice(user.id, choice, source, getClientIp(request));
+  if (
+    account.ssoSecondFactor !== choice &&
+    !(await recordSsoFactorChoice(
+      user.id,
+      choice,
+      source,
+      getClientIp(request),
+    ))
+  ) {
+    // The factor went between the check and the write.
+    return unavailable();
   }
   annotate({
     action: { name: "auth.mfa.sso_choice" },

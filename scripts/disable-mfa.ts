@@ -69,15 +69,32 @@ async function main(): Promise<void> {
     });
     await tx.mfaRecoveryCode.deleteMany({ where: { userId: user.id } });
     // Without a security key left, the SSO second-factor choice goes with the
-    // factor, so a factor enrolled later is asked about again.
+    // factor, so a factor enrolled later is asked about again. A skip that
+    // ends this way is audited like any other change back to asking.
     const keys = await tx.webauthnMfaCredential.count({
       where: { userId: user.id },
     });
-    if (keys === 0) {
+    const choice = await tx.user.findUnique({
+      where: { id: user.id },
+      select: { ssoSecondFactor: true },
+    });
+    if (keys === 0 && choice?.ssoSecondFactor) {
       await tx.user.update({
         where: { id: user.id },
         data: { ssoSecondFactor: null },
       });
+      if (choice.ssoSecondFactor === "PROVIDER") {
+        await tx.auditLog.create({
+          data: {
+            action: "auth.mfa.sso_choice.app",
+            userId: user.id,
+            details: JSON.stringify({
+              choice: "app",
+              source: "factor_removed",
+            }),
+          },
+        });
+      }
     }
     // v1.23 (M-review) — removing the second factor is a security-state
     // change. Out-of-band there is no "current" session to keep, so drop every

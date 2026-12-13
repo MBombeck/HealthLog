@@ -137,12 +137,23 @@ let sequence = 0;
  * The browser's trip: the login route, the provider, the callback. Returns the
  * callback's answer; the session (when one is minted) lands in the cookie jar.
  */
-async function signInThroughProvider(identity: {
-  sub: string;
-  email: string;
-}): Promise<Response> {
+async function signInThroughProvider(
+  identity: {
+    sub: string;
+    email: string;
+  },
+  native = false,
+): Promise<Response> {
   const { GET: login } = await import("@/app/api/auth/oidc/login/route");
-  const started = await login(new NextRequest(`${APP}/api/auth/oidc/login`));
+  // The app's own PKCE challenge, as the iPhone app sends it.
+  const appChallenge = s256("native-app-verifier-0123456789abcdefghijklmnop");
+  const started = await login(
+    new NextRequest(
+      native
+        ? `${APP}/api/auth/oidc/login?client=native&code_challenge=${appChallenge}`
+        : `${APP}/api/auth/oidc/login`,
+    ),
+  );
   const location = new URL(started.headers.get("location") ?? "");
   expect(location.origin + location.pathname).toBe(`${ISSUER}/authorize`);
   const stateCookie = setCookie(started, "oidc_auth_state");
@@ -406,6 +417,24 @@ describe("the SSO second-factor choice", () => {
     expect(cookieJar.get("healthlog_session")).toBeUndefined();
   });
 
+  it("skips the factor only on the web: a native SSO sign-in still asks for it", async () => {
+    const { user, identity } = await ssoAccountWithTotp({
+      ssoSecondFactor: "PROVIDER",
+    });
+
+    const cb = await signInThroughProvider(identity, true);
+    expect([302, 303, 307]).toContain(cb.status);
+    const back = new URL(cb.headers.get("location") ?? "");
+    // The app gets the factor ticket, never a handoff code.
+    expect(back.searchParams.get("mfa_ticket")).toBeTruthy();
+    expect(back.searchParams.get("code")).toBeNull();
+    expect(
+      await getPrismaClient().oidcNativeHandoff.count({
+        where: { userId: user.id },
+      }),
+    ).toBe(0);
+  });
+
   it("is overridden and blocked by an MFA policy covering the account", async () => {
     const { user, secret, identity } = await ssoAccountWithTotp({
       ssoSecondFactor: "PROVIDER",
@@ -530,5 +559,45 @@ describe("the SSO second-factor choice", () => {
       select: { ssoSecondFactor: true },
     });
     expect(row.ssoSecondFactor).toBeNull();
+    // The end of the skip is audited like any change back to asking.
+    expect(await auditDetails(user.id, "auth.mfa.sso_choice.app")).toEqual([
+      { choice: "app", source: "factor_removed" },
+    ]);
+  });
+
+  it("never leaves a skip behind without a factor, and a first factor starts over", async () => {
+    const { user } = await ssoAccountWithTotp({ totpConfirmedAt: null });
+    const { recordSsoFactorChoice, resetSsoFactorChoice } =
+      await import("@/lib/auth/sso-second-factor");
+    const prisma = getPrismaClient();
+    const choiceOf = async () =>
+      (
+        await prisma.user.findUniqueOrThrow({
+          where: { id: user.id },
+          select: { ssoSecondFactor: true },
+        })
+      ).ssoSecondFactor;
+
+    // A factor removed between the route's check and the write: the write
+    // itself refuses, so no skip waits for a factor enrolled later.
+    expect(
+      await recordSsoFactorChoice(user.id, "PROVIDER", "settings", null),
+    ).toBe(false);
+    expect(await choiceOf()).toBeNull();
+    expect(await auditDetails(user.id, "auth.mfa.sso_choice.provider")).toEqual(
+      [],
+    );
+
+    // A skip that is there anyway (written before this rule) is cleared, and
+    // audited, when the first factor is enrolled again.
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { ssoSecondFactor: "PROVIDER", totpConfirmedAt: new Date() },
+    });
+    await resetSsoFactorChoice(user.id, "factor_added", null);
+    expect(await choiceOf()).toBeNull();
+    expect(await auditDetails(user.id, "auth.mfa.sso_choice.app")).toEqual([
+      { choice: "app", source: "factor_added" },
+    ]);
   });
 });

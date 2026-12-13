@@ -39,6 +39,10 @@ vi.mock("@/lib/auth/mfa/challenge", () => ({
 vi.mock("@/lib/auth/mfa/verify-factor", () => ({
   verifyMfaFactor: vi.fn(),
 }));
+vi.mock("@/lib/auth/sso-second-factor", () => ({
+  ssoChoiceDue: vi.fn().mockResolvedValue(undefined),
+  markSsoFactorChoiceAsked: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => ({ get: () => null })),
   cookies: vi.fn(async () => ({
@@ -58,6 +62,10 @@ import {
   claimChallenge,
 } from "@/lib/auth/mfa/challenge";
 import { verifyMfaFactor } from "@/lib/auth/mfa/verify-factor";
+import {
+  markSsoFactorChoiceAsked,
+  ssoChoiceDue,
+} from "@/lib/auth/sso-second-factor";
 
 function verifyRequest(body: unknown) {
   return new Request("http://localhost/api/auth/mfa/verify", {
@@ -104,6 +112,35 @@ describe("POST /api/auth/mfa/verify", () => {
     const arg = vi.mocked(finishLogin).mock.calls[0][0];
     expect(arg.mfaVerified).toBe(true);
     expect(arg.source).toBe("mfa.verify");
+  });
+
+  it("stores the SSO question as asked only once the sign-in went through", async () => {
+    vi.mocked(loadActiveChallenge).mockResolvedValue({
+      ...ACTIVE_CHALLENGE,
+      kind: "login.oidc",
+    });
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(
+      MFA_USER as Awaited<ReturnType<typeof prisma.user.findUnique>>,
+    );
+    vi.mocked(verifyMfaFactor).mockResolvedValue({ ok: true, replay: false });
+    vi.mocked(claimChallenge).mockResolvedValue(true);
+    vi.mocked(ssoChoiceDue).mockResolvedValue({ ssoFactorChoice: true });
+
+    // The sign-in is refused after the factor: the question stays unasked.
+    vi.mocked(finishLogin).mockResolvedValueOnce(
+      new Response(JSON.stringify({ data: null, error: "refused" }), {
+        status: 403,
+      }),
+    );
+    expect((await POST(verifyRequest(GOOD_BODY))).status).toBe(403);
+    expect(markSsoFactorChoiceAsked).not.toHaveBeenCalled();
+
+    // It goes through: now it is stored, and the meta rides the response.
+    expect((await POST(verifyRequest(GOOD_BODY))).status).toBe(200);
+    expect(markSsoFactorChoiceAsked).toHaveBeenCalledWith("user-1");
+    expect(vi.mocked(finishLogin).mock.calls[1][0].webMeta).toEqual({
+      ssoFactorChoice: true,
+    });
   });
 
   it("no attempt left to reserve → 401 before the factor is evaluated", async () => {

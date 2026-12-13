@@ -396,7 +396,8 @@ export const GET = apiHandler(async (req: NextRequest) => {
       // login page's script) and no session — the app completes at the
       // existing native-capable `/api/auth/mfa/verify{,/webauthn}` endpoints,
       // which end in `finishLogin` and return the native bundle directly. The
-      // ticket alone is inert: single-use, hashed, 5-minute TTL, 5 attempts.
+      // ticket alone is inert: single-use, hashed at rest, 5-minute TTL,
+      // 5-attempt cap, factor-gated.
       if (isNative) {
         return nativeRedirect(stored, {
           mfa_ticket: secondFactor.ticket,
@@ -416,7 +417,6 @@ export const GET = apiHandler(async (req: NextRequest) => {
         appCodeChallenge: stored.appCodeChallenge as string,
         ip,
         userAgent: ua,
-        secondFactor: secondFactor.kind,
       });
       return nativeRedirect(stored, { code: handoffCode });
     }

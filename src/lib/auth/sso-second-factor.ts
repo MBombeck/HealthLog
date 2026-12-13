@@ -35,7 +35,8 @@ export const SSO_CHOICE_AUDIT_ACTIONS = {
   PROVIDER: "auth.mfa.sso_choice.provider",
 } as const satisfies Record<SsoSecondFactor, string>;
 
-export type SsoChoiceSource = "sign_in" | "settings";
+export type SsoChoiceSource =
+  "sign_in" | "settings" | "factor_removed" | "factor_added";
 
 interface ChoiceUser {
   role: string;
@@ -89,90 +90,116 @@ export async function ssoFactorChoiceAvailable(
 }
 
 /**
- * Whether a web sign-in that just confirmed the own factor after SSO asks the
- * question. Asked exactly once: showing it stores `APP`, the default it
- * already lives with, so a question closed unanswered never comes back and
- * "Keep both" changes nothing. Only "Yes, ask only there" moves the choice.
- * Not after a recovery code, which points at a lost device.
- */
-export async function offerSsoFactorChoice(
-  userId: string,
-  method: "totp" | "recovery" | "webauthn",
-): Promise<boolean> {
-  if (method === "recovery") return false;
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: SSO_CHOICE_USER_SELECT,
-  });
-  if (!user || user.ssoSecondFactor !== null) return false;
-  if (!(await ssoFactorChoiceAvailable(user))) return false;
-  // Not audited: the account keeps the behaviour it had, nothing changes.
-  await prisma.user.update({
-    where: { id: userId },
-    data: { ssoSecondFactor: "APP" },
-  });
-  return true;
-}
-
-/**
  * The success `meta` of a second-factor sign-in: `{ ssoFactorChoice: true }`
- * when the browser should ask the question, otherwise nothing. Only for a
- * ticket minted after SSO, and only on the browser transport (the apps do not
- * ask; their sign-in follows the stored choice all the same).
+ * when the browser should ask the question, otherwise nothing. Read only; the
+ * route stores the asking with `markSsoFactorChoiceAsked` once the sign-in
+ * has succeeded. Only for a ticket minted after SSO, only on the browser
+ * transport (a native SSO sign-in always asks for the factor), only while the
+ * account has never been asked, and not after a recovery code, which points
+ * at a lost device.
  */
-export async function ssoChoiceMeta(
+export async function ssoChoiceDue(
   kind: MfaChallengeKind,
   userId: string,
   method: "totp" | "recovery" | "webauthn",
   request: Request,
 ): Promise<Record<string, unknown> | undefined> {
-  if (kind !== "login.oidc") return undefined;
+  if (kind !== "login.oidc" || method === "recovery") return undefined;
   if (
     shouldIssueBearerToken(request.headers) ||
     isNativeClientRequest(request.headers)
   ) {
     return undefined;
   }
-  return (await offerSsoFactorChoice(userId, method))
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: SSO_CHOICE_USER_SELECT,
+  });
+  if (!user || user.ssoSecondFactor !== null) return undefined;
+  return (await ssoFactorChoiceAvailable(user))
     ? { ssoFactorChoice: true }
     : undefined;
 }
 
-/** Store the choice and write its audit row. */
+/**
+ * Record that the question was shown: the account stores `APP`, the default
+ * it already lives with, so it is asked exactly once and "Keep both" (or a
+ * tab closed unanswered) changes nothing. Not audited, since nothing changes.
+ * Conditional, so it never overwrites an answer given in another tab.
+ */
+export async function markSsoFactorChoiceAsked(userId: string): Promise<void> {
+  await prisma.user.updateMany({
+    where: { id: userId, ssoSecondFactor: null },
+    data: { ssoSecondFactor: "APP" },
+  });
+}
+
+/** An account that still has a factor SSO asks for. */
+const HAS_SSO_FACTOR = {
+  OR: [
+    { totpConfirmedAt: { not: null } },
+    { webauthnMfaCredentials: { some: {} } },
+  ],
+};
+
+/**
+ * Store the choice and write its audit row. `PROVIDER` is written only while
+ * the account still has a factor, in the same statement, so a factor removed
+ * between the availability check and this write cannot leave a skip behind
+ * for a factor enrolled later. Answers whether it was stored.
+ */
 export async function recordSsoFactorChoice(
   userId: string,
   choice: SsoSecondFactor,
   source: SsoChoiceSource,
   ip: string | null,
-): Promise<void> {
-  await prisma.user.update({
-    where: { id: userId },
+): Promise<boolean> {
+  const { count } = await prisma.user.updateMany({
+    where:
+      choice === "PROVIDER"
+        ? { id: userId, ...HAS_SSO_FACTOR }
+        : { id: userId },
     data: { ssoSecondFactor: choice },
   });
+  if (count === 0) return false;
   await auditLog(SSO_CHOICE_AUDIT_ACTIONS[choice], {
     userId,
     ipAddress: ip,
     details: { choice: choice.toLowerCase(), source },
   });
+  return true;
 }
 
 /**
- * Clear the choice when the account's last factor SSO asks for is gone, so a
- * factor enrolled later is asked about once again.
+ * Reset the choice when the factor set it was made for is gone or starts
+ * over: after the last factor is removed (`factor_removed`), and when a first
+ * factor is enrolled again (`factor_added`), so a new factor is asked about
+ * once and never skipped unasked. A reset of `PROVIDER` is audited like any
+ * other change back to asking.
  */
-export async function clearSsoFactorChoiceWithoutFactor(
+export async function resetSsoFactorChoice(
   userId: string,
+  reason: "factor_removed" | "factor_added",
+  ip: string | null,
 ): Promise<void> {
   const [user, keys] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { totpConfirmedAt: true },
+      select: { totpConfirmedAt: true, ssoSecondFactor: true },
     }),
     prisma.webauthnMfaCredential.count({ where: { userId } }),
   ]);
-  if (!user || user.totpConfirmedAt || keys > 0) return;
-  await prisma.user.update({
-    where: { id: userId },
+  if (!user || user.ssoSecondFactor === null) return;
+  const factors = (user.totpConfirmedAt ? 1 : 0) + keys;
+  if (factors !== (reason === "factor_removed" ? 0 : 1)) return;
+  const { count } = await prisma.user.updateMany({
+    where: { id: userId, ssoSecondFactor: user.ssoSecondFactor },
     data: { ssoSecondFactor: null },
+  });
+  if (count === 0 || user.ssoSecondFactor !== "PROVIDER") return;
+  await auditLog(SSO_CHOICE_AUDIT_ACTIONS.APP, {
+    userId,
+    ipAddress: ip,
+    details: { choice: "app", source: reason },
   });
 }

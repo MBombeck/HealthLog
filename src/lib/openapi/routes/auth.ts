@@ -362,7 +362,7 @@ const mfaStatusResponse = z
         askAtSsoSignIn: z
           .boolean()
           .describe(
-            "Whether a single sign-on sign-in asks for the account's own second factor. Always true while `choosable` is false.",
+            "Whether a browser single sign-on sign-in asks for the account's own second factor (a native one always does). Always true while `choosable` is false.",
           ),
       })
       .describe(
@@ -1459,7 +1459,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Auth"],
       summary: "Choose whether SSO sign-in asks for the own second factor",
       description:
-        "`PROVIDER` stops asking for the account's own authenticator app or security key after a single sign-on sign-in; `APP` asks again. The factor stays enrolled: password sign-ins and every step-up still ask for it, and an MFA policy covering the account overrides the choice. Cookie session only, with a second factor proved within the last five minutes (401 `auth.stepup.required` otherwise); a Bearer token is refused. `PROVIDER` is refused with 409 `auth.sso_factor.unavailable` when the choice is not open to the account. Each change writes an `auth.mfa.sso_choice.app` or `auth.mfa.sso_choice.provider` audit row.",
+        "`PROVIDER` stops asking for the account's own authenticator app or security key after a single sign-on sign-in in the browser; `APP` asks again. A native SSO sign-in always asks for the factor. The factor stays enrolled: password sign-ins and every step-up still ask for it, and an MFA policy covering the account overrides the choice. Cookie session only, with a second factor proved within the last five minutes (401 `auth.stepup.required` otherwise); a Bearer token is refused. `PROVIDER` is refused with 409 `auth.sso_factor.unavailable` when the choice is not open to the account. Each change writes an `auth.mfa.sso_choice.app` or `auth.mfa.sso_choice.provider` audit row.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: ssoSecondFactorSchema } },

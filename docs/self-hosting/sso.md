@@ -108,8 +108,9 @@ Client registration essentials only — the IdP's own docs cover the rest.
   sign-in, because HealthLog cannot see what your identity provider
   checked. The first time that happens, HealthLog asks once whether your
   provider already asks for a second step; answering yes, right after you
-  confirmed your factor, stops the extra prompt at SSO sign-in, and you
-  can turn it back on under Settings > Security. Your factor stays
+  confirmed your factor, stops the extra prompt at SSO sign-in in the
+  browser (the apps still ask for it), and you can turn it back on under
+  Settings > Security. Your factor stays
   enrolled either way: password sign-ins and sensitive actions such as
   exports, deleting the account or managing profiles still ask for it,
   and the choice is not offered while an admin requires a second factor

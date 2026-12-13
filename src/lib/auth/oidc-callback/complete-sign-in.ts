@@ -40,7 +40,7 @@ export type OidcSecondFactorStep =
  *
  * The one exception is the account's own, proven choice
  * (`User.ssoSecondFactor = PROVIDER`, see `sso-second-factor.ts`), honoured
- * only while no MFA policy covers the account. The factor stays enrolled and
+ * only on a web sign-in and only while no MFA policy covers the account. The factor stays enrolled and
  * the session is minted without `mfaVerifiedAt`, so every step-up still asks
  * for it.
  */
@@ -56,7 +56,10 @@ export async function startOidcSecondFactor(
   const hasWebauthn = webauthnKeyCount > 0;
   if (!hasTotp && !hasWebauthn) return { kind: "none" };
 
-  if (await skipsOwnFactorAtSso(user)) {
+  // Web only. A native sign-in ends in a wildcard token pair, and a token is
+  // its own recent proof on some routes (a share link), so skipping the factor
+  // there would hand those to the provider alone.
+  if (!native && (await skipsOwnFactorAtSso(user))) {
     annotate({
       action: { name: "auth.mfa.sso_skipped" },
       meta: { mfa_required: false, second_factor: "provider" },
@@ -103,7 +106,6 @@ export async function mintOidcNativeHandoff(input: {
   appCodeChallenge: string;
   ip: string;
   userAgent: string | null;
-  secondFactor?: OidcSecondFactorStep["kind"];
 }): Promise<string> {
   const { code } = await mintNativeHandoff({
     userId: input.userId,
@@ -114,7 +116,6 @@ export async function mintOidcNativeHandoff(input: {
   await auditLog("auth.oidc.native.handoff_minted", {
     userId: input.userId,
     ipAddress: input.ip,
-    details: secondFactorDetail(input.secondFactor),
   });
   annotate({ action: { name: "auth.oidc.native.handoff_minted" } });
   return code;
