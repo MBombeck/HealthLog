@@ -108,14 +108,17 @@ export function VaccinationsView() {
     open: canManageProfile ? openEdit : undefined,
   });
 
+  // Icon-only under `sm`: beside the view switch and the wrench, the label
+  // left the title a column narrower than its own word.
   const addButton = canAddDose ? (
     <Button
-      className="min-h-11 sm:min-h-9"
+      className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-0"
       data-slot="vaccination-add"
+      aria-label={t("common.add")}
       onClick={openCreate}
     >
       <Plus className="size-4" />
-      {t("common.add")}
+      <span className="hidden sm:inline">{t("common.add")}</span>
     </Button>
   ) : null;
 
