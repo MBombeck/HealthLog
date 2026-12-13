@@ -42585,7 +42585,8 @@ components:
         Everything else is optional, so a decades-old paper entry with nothing but a date and a name is loggable. `note`
         is encrypted at rest. `documentIds` pre-links the scanned pages; an id naming nothing the caller owns is dropped
         rather than refused, so a link never blocks a save. Logging a dose satisfies any booster reminder keyed to one
-        of its component antigens, the antigens of an own definition included."
+        of its component antigens, the antigens of an own definition included, at the latest live dose of that antigen:
+        the next booster is due one interval after the newest dose, whatever order the doses are entered in."
     UpdateVaccinationRequest:
       type: object
       properties:
@@ -42671,10 +42672,11 @@ components:
             maxLength: 40
       additionalProperties: false
       description: "Partial edit of a dose; an omitted key leaves the column untouched, and a body naming nothing is a 422.
-        `occurredAt` is editable because a transcription typo is the common case — and editing it deliberately does NOT
-        re-run the booster satisfaction, so correcting a date can never move a reminder's due date. An edit that would
-        leave the record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks
-        the dose from its own definition. A present `documentIds` array replaces the links, empty array included."
+        `occurredAt` is editable because a transcription typo is the common case. An edit to the date or the identity
+        re-runs the booster satisfaction against the latest live dose of each antigen involved; it only ever moves a due
+        date forward, so correcting a date backwards never re-opens a booster. An edit that would leave the record with
+        no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks the dose from its own
+        definition. A present `documentIds` array replaces the links, empty array included."
     VaccinationBoosterRequest:
       type: object
       properties:

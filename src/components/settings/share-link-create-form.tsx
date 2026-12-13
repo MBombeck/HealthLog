@@ -329,30 +329,22 @@ export function ShareLinkCreateForm({
           {!documentOnly ? (
             <div className="space-y-1.5">
               <Label htmlFor="share-range">{t("settings.sharing.range")}</Label>
-              <Input
+              <DaysInput
                 id="share-range"
-                type="number"
-                min={1}
                 max={3650}
                 value={rangeDays}
-                onChange={(e) =>
-                  setRangeDays(Math.max(1, Number(e.target.value) || 1))
-                }
+                onValue={setRangeDays}
               />
             </div>
           ) : null}
           <div className="space-y-1.5">
             <Label htmlFor="share-expiry">{t("settings.sharing.expiry")}</Label>
-            <Input
+            <DaysInput
               id="share-expiry"
-              type="number"
-              min={1}
               max={MAX_DAYS}
               value={expiryDays}
-              onChange={(e) =>
-                setExpiryDays(Math.max(1, Number(e.target.value) || 1))
-              }
-              aria-invalid={expiryDays < 1 || expiryDays > MAX_DAYS}
+              onValue={setExpiryDays}
+              invalid={expiryDays < 1 || expiryDays > MAX_DAYS}
             />
             <p className="text-muted-foreground text-xs">
               {t("settings.sharing.expiryHint", { max: MAX_DAYS })}
@@ -597,5 +589,33 @@ export function ShareLinkCreateForm({
         </div>
       )}
     </>
+  );
+}
+
+/** A whole number of days from 1 to `max`; a cleared field reads as 1. */
+function DaysInput({
+  id,
+  max,
+  value,
+  onValue,
+  invalid,
+}: {
+  id: string;
+  max: number;
+  value: number;
+  onValue: (days: number) => void;
+  invalid?: boolean;
+}) {
+  return (
+    <Input
+      id={id}
+      step={1}
+      type="number"
+      min={1}
+      max={max}
+      value={value}
+      onChange={(e) => onValue(Math.max(1, Number(e.target.value) || 1))}
+      aria-invalid={invalid}
+    />
   );
 }
