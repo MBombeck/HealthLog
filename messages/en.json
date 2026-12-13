@@ -11338,6 +11338,10 @@
   "vaccinations": {
     "title": "Vaccinations",
     "listLoadError": "Vaccinations could not be loaded.",
+    "view": {
+      "byVaccine": "By vaccine",
+      "byDate": "By date"
+    },
     "series": {
       "booster": "Booster",
       "ofTotal": "Dose {position} of {total}",

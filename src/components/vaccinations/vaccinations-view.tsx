@@ -37,6 +37,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { VaccinationList } from "./vaccination-list";
 import { BoosterMintPrompt, boosterOfferFor } from "./booster-mint-prompt";
 import { CustomVaccineList } from "./custom-vaccine-list";
+import { VaccinationViewToggle } from "./vaccination-view-toggle";
 
 // The add and edit sheet (form, catalogue picker, document and practitioner
 // pickers) is the heaviest part of the page and is needed only on a tap: its
@@ -107,14 +108,17 @@ export function VaccinationsView() {
     open: canManageProfile ? openEdit : undefined,
   });
 
+  // Icon-only under `sm`: beside the view switch and the wrench, the label
+  // left the title a column narrower than its own word.
   const addButton = canAddDose ? (
     <Button
-      className="min-h-11 sm:min-h-9"
+      className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-0"
       data-slot="vaccination-add"
+      aria-label={t("common.add")}
       onClick={openCreate}
     >
       <Plus className="size-4" />
-      {t("common.add")}
+      <span className="hidden sm:inline">{t("common.add")}</span>
     </Button>
   ) : null;
 
@@ -130,6 +134,7 @@ export function VaccinationsView() {
         // empty; the header offers it once there is a list to add to.
         actions={
           <>
+            {records.length > 0 ? <VaccinationViewToggle /> : null}
             {feedLinks.length > 0 ? (
               <PageCustomizeButton onClick={() => setCustomizeOpen(true)} />
             ) : null}

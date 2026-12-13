@@ -32,6 +32,13 @@
  * tinted only when it has passed or is close. Dose rows stay neutral —
  * content in foreground, meta in muted, no tint. One card per antigen, one
  * row per dose (`ListGroup` / `ListItem`).
+ *
+ * ── By date ────────────────────────────────────────────────────────────────
+ *
+ * The other view the header switch offers (`groupBy: "none"` of the
+ * `vaccinations` list layout): every dose once, newest first, in the server's
+ * own order, one card. With no heading above it, the row names the vaccine and
+ * the date moves into the meta line.
  */
 import { AlarmClock, Syringe } from "lucide-react";
 
@@ -45,6 +52,7 @@ import {
 } from "@/lib/i18n/context";
 import type { SeriesPosition } from "@/lib/vaccinations/series";
 import type { VaccinationRenewalDTO } from "@/lib/vaccinations/renewal";
+import { useModuleListPrefs } from "@/lib/module-list-prefs";
 import type { Vaccination } from "./use-vaccinations";
 import { CatalogInfo, catalogInfoAvailable } from "./catalog-info";
 import { formatDate as formatCalendarDate } from "@/lib/date-format";
@@ -158,9 +166,12 @@ function groupByAntigen(records: readonly Vaccination[]): AntigenGroup[] {
 
 function DoseRow({
   row,
+  byDate = false,
   onEdit,
 }: {
   row: GroupRow;
+  /** The flat date view: the row names the vaccine, the date is meta. */
+  byDate?: boolean;
   onEdit?: (record: Vaccination) => void;
 }) {
   const { t, locale } = useTranslations();
@@ -172,7 +183,12 @@ function DoseRow({
   // antigen — a combined shot — so the reader sees it was a Tdap, not a
   // monovalent tetanus. In a free-text group the heading already is the name.
   const showIdentity =
-    position !== null && record.catalogEntry?.slug !== position.antigen;
+    !byDate &&
+    position !== null &&
+    record.catalogEntry?.slug !== position.antigen;
+  // By date there is no heading to name the dose, so the row does; a dead
+  // slug with no wording falls back the way its group heading would.
+  const name = byDate ? (identity ?? record.antigenSlug ?? "—") : null;
 
   // Content in the foreground, meta muted (UI standards §3): the dose's
   // place in the series names the row. A free-text group has no series; its
@@ -193,7 +209,8 @@ function DoseRow({
       })
     : null;
   const meta = [
-    { key: "date", text: series ? date : null },
+    { key: "date", text: series || name ? date : null },
+    { key: "series", text: name ? series : null },
     { key: "identity", text: showIdentity ? identity : null },
     { key: "lot", text: lot, slot: "vaccination-lot" },
     {
@@ -213,7 +230,13 @@ function DoseRow({
       data-vaccination-id={record.id}
       onSelect={onEdit ? () => onEdit(record) : undefined}
       title={
-        series ? <span data-slot="vaccination-series">{series}</span> : date
+        name ? (
+          <span data-slot="vaccination-name">{name}</span>
+        ) : series ? (
+          <span data-slot="vaccination-series">{series}</span>
+        ) : (
+          date
+        )
       }
       meta={
         meta.length > 0
@@ -275,6 +298,26 @@ export function VaccinationList({
   onEdit?: (record: Vaccination) => void;
 }) {
   const { t } = useTranslations();
+  const { prefs } = useModuleListPrefs("vaccinations");
+  if (prefs.groupBy === "none") {
+    return (
+      <ListGroup data-vaccination-view="date">
+        {records.map((record) => (
+          <DoseRow
+            key={record.id}
+            // A combined dose has no one place in a series; a single-antigen
+            // dose keeps its "2 of 3".
+            row={{
+              record,
+              position: record.series.length === 1 ? record.series[0] : null,
+            }}
+            byDate
+            onEdit={onEdit}
+          />
+        ))}
+      </ListGroup>
+    );
+  }
   const groups = groupByAntigen(records);
   const renewalByAntigen = new Map(
     (renewals ?? []).map((renewal) => [renewal.antigen, renewal]),
