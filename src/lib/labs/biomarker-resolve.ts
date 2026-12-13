@@ -134,7 +134,7 @@ function preferred(candidates: IndexedMarker[]): IndexedMarker | null {
 }
 
 /** The catalog analytes a marker answers to: through its name and its aliases. */
-function markerCatalogKeys(
+export function markerCatalogKeys(
   index: MarkerIndex,
   marker: IndexedMarker,
 ): Set<string> {

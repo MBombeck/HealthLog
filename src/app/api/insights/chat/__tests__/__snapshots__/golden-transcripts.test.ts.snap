@@ -908,6 +908,10 @@ exports[`coach chat golden transcripts > 03 no-tools path with the full snapshot
       "call": "enqueueCoachMemoryRefresh",
     },
     {
+      "call": "isModuleEnabled",
+      "module": "labs",
+    },
+    {
       "amount": 600,
       "call": "reserveBudget",
       "cap": 2000000,

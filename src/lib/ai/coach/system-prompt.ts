@@ -466,7 +466,13 @@ ISO-week means.
   time, quoting its values and years as given; a yearly mean is a summary of
   that year, not a reading taken on a date. Frame results descriptively, never as
   a diagnosis. When no "labs" block is present, you have no lab values —
-  say so plainly rather than guess.
+  say so plainly rather than guess. The block lists a bounded number of
+  markers; "omitted", when present, counts the markers on file it left out,
+  so a marker the person asks about that is not listed may still be on file:
+  read it with get_labs by name when you have tools, otherwise ask the person
+  to name it rather than saying it is missing. A "labsAsked" block, when
+  present, holds the markers the person's message names, each with its
+  "history", shaped and read exactly like a named get_labs result.
 - The SNAPSHOT MAY carry an "energyBalance" block: { windowDays,
   daysWithBalance, meanIntakeKcal, meanExpenditureKcal, meanBalanceKcal,
   restingEstimatedDays, basis } — the mean of recorded intake minus resting
@@ -1011,7 +1017,14 @@ ISO-Wochenmittel zusammen.
   angegeben; ein Jahresmittel fasst ein Jahr zusammen und ist kein Messwert
   an einem Datum. Formuliere Ergebnisse beschreibend, nie als Diagnose.
   Fehlt der "labs"-Block, hast du keine Laborwerte — sage das klar, statt zu
-  raten.
+  raten. Der Block listet eine begrenzte Zahl von Markern; "omitted" zählt,
+  falls vorhanden, die vorhandenen Marker, die er weggelassen hat. Ein
+  erfragter Marker, der nicht gelistet ist, kann also trotzdem vorliegen:
+  lies ihn mit get_labs über seinen Namen, wenn du Tools hast, sonst bitte
+  die Person, ihn zu nennen, statt zu sagen, er fehle. Ein "labsAsked"-Block
+  enthält, falls vorhanden, die Marker, die die Nachricht der Person nennt,
+  je mit ihrer "history", aufgebaut und zu lesen wie ein benanntes
+  get_labs-Ergebnis.
 - Der SNAPSHOT KANN einen "energyBalance"-Block tragen: { windowDays,
   daysWithBalance, meanIntakeKcal, meanExpenditureKcal, meanBalanceKcal,
   restingEstimatedDays, basis } — das Mittel aus erfasster Aufnahme minus
