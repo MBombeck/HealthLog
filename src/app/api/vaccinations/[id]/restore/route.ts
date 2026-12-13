@@ -6,9 +6,10 @@
  *
  * The document links survived the soft delete — they cascade only on a hard
  * one — so a restored dose comes back with the page it was transcribed from
- * still filed against it. The booster satisfy matcher does not run: restoring
- * is not logging a dose, and the reminder it once satisfied was never rewound
- * by the deletion either.
+ * still filed against it. A restored dose is back in the history, so the one
+ * booster rule runs again: a booster counts from the latest live dose of its
+ * antigen. The deletion never rewound the reminder, so a dose that was already
+ * the latest changes nothing.
  */
 import { NextRequest } from "next/server";
 
@@ -21,9 +22,11 @@ import { toVaccinationDTO } from "@/lib/vaccinations/dto";
 import {
   VACCINATION_INCLUDE,
   loadVaccinationDocuments,
+  resolveOwnerTimezone,
   resolveSeriesFor,
 } from "@/lib/vaccinations/service";
 import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
+import { settleBoostersForDoses } from "@/lib/vaccinations/satisfy-matching";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -40,9 +43,13 @@ export const POST = apiHandler(
     }
 
     if (existing.deletedAt !== null) {
-      await prisma.vaccinationRecord.update({
-        where: { id },
-        data: { deletedAt: null },
+      const timezone = await resolveOwnerTimezone(user.id);
+      await prisma.$transaction(async (tx) => {
+        await tx.vaccinationRecord.update({
+          where: { id },
+          data: { deletedAt: null },
+        });
+        await settleBoostersForDoses(tx, user.id, [existing], timezone);
       });
     }
 
