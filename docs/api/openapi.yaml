@@ -22176,8 +22176,9 @@ paths:
       summary: List practice and specialty suggestions
       description: "What a form adding a practitioner offers back: the distinct practices, each with its address and phone,
         and the distinct specialties of the caller's address book. The address and phone are encrypted at rest, so the
-        fold runs server-side after the decrypt, over at most 500 entries. Read at the same section and level as the
-        address book."
+        fold runs server-side after the decrypt, over at most 500 own and 500 shared entries. Read at the same section
+        and level as the address book; the shared address books are read by the same rule a switched read of them would
+        pass, and nothing is copied."
       responses:
         "200":
           description: The suggestions.
@@ -101084,8 +101085,10 @@ components:
       additionalProperties: false
       description: The practices and specialties the caller's address book already holds, newest first, at most 50 of each. A
         practice is listed once however it was cased or spaced, with the address and phone of the newest entry that has
-        them, decrypted. An entry saved under its name alone counts as a practice when it has an address. Read from the
-        caller's own live entries only.
+        them, decrypted. An entry saved under its name alone counts as a practice when it has an address. On the
+        caller's own record, the caller's entries come first, then those of the address books shared with the caller for
+        reading (a live grant of at least READ covering the `profile` section, on a record not pending deletion). A
+        delegate inside another record gets that record's entries alone.
     GetPractitionerEnvelope:
       type: object
       properties:

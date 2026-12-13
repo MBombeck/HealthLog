@@ -248,6 +248,44 @@ export async function findActiveGrant(
   return isGrantActive(live, now) ? live : null;
 }
 
+/** How many shared records {@link readableGrantorIds} answers for at most. */
+export const READABLE_GRANTOR_LIMIT = 50;
+
+/**
+ * The records `granteeId` may read `domain` of right now, without switching
+ * into them: the grantor of every live grant the record resolver would admit
+ * for a read of that section.
+ *
+ * The same three facts `requireRecordAuth("read", domain)` decides a switched
+ * request by, re-read here for a caller on their own record: the grant is
+ * active and at least READ, its scope covers the section, and the record is
+ * not pending deletion. A surface that offers another record's rows back to
+ * the caller (the add-doctor suggestions) asks this and nothing else, so it
+ * cannot show more than the share already shows. Frozen to its callers by
+ * `src/__tests__/session-surface-guard.test.ts`.
+ */
+export async function readableGrantorIds(
+  granteeId: string,
+  domain: ShareScope,
+  db: Pick<Prisma.TransactionClient, "accountGrant"> = prisma,
+  now: Date = new Date(),
+): Promise<string[]> {
+  const live = await db.accountGrant.findMany({
+    where: { granteeId, revokedAt: null },
+    include: { grantor: { select: { deletionRequestedAt: true } } },
+    orderBy: { createdAt: "desc" },
+    take: READABLE_GRANTOR_LIMIT,
+  });
+  return live
+    .filter(
+      (grant) =>
+        grantAllows(grant, "read", now) &&
+        grantCoversDomain(grant, domain) &&
+        grant.grantor.deletionRequestedAt === null,
+    )
+    .map((grant) => grant.grantorId);
+}
+
 /**
  * Stamp `lastUsedAt` on a grant that was just exercised.
  *

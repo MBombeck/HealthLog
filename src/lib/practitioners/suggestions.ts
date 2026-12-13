@@ -7,8 +7,12 @@
  * or spaced, and its address and phone come from the newest entry that has
  * them. An entry saved under its name alone (a clinic with no one named, the
  * practice field left empty) counts as a practice when it has an address.
- * Read over the record's own live rows only, newest first, bounded on both
- * ends.
+ * Read over the record's own live rows, newest first, bounded on both ends.
+ *
+ * The caller's own rows come first; after them, the rows of the records the
+ * caller may read the address book of through a share (`sharedUserIds`, from
+ * `readableGrantorIds`), folded into the same lists. A shared practice the
+ * caller already has adds nothing but a field the caller's entry left empty.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -32,24 +36,34 @@ export interface PractitionerSuggestionsDTO {
 
 const fold = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
+const SUGGESTION_SELECT = {
+  name: true,
+  practice: true,
+  specialty: true,
+  location: true,
+  locationEncrypted: true,
+  phone: true,
+  phoneEncrypted: true,
+} as const;
+
 export async function loadPractitionerSuggestions(
   prisma: Pick<PrismaClient, "practitioner">,
   userId: string,
+  sharedUserIds: readonly string[] = [],
 ): Promise<PractitionerSuggestionsDTO> {
-  const rows = await prisma.practitioner.findMany({
-    where: { userId, deletedAt: null },
-    select: {
-      name: true,
-      practice: true,
-      specialty: true,
-      location: true,
-      locationEncrypted: true,
-      phone: true,
-      phoneEncrypted: true,
-    },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    take: SUGGESTION_SCAN_ROWS,
-  });
+  const scan = (where: { userId: string | { in: string[] } }) =>
+    prisma.practitioner.findMany({
+      where: { ...where, deletedAt: null },
+      select: SUGGESTION_SELECT,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      take: SUGGESTION_SCAN_ROWS,
+    });
+  const own = await scan({ userId });
+  const shared =
+    sharedUserIds.length > 0
+      ? await scan({ userId: { in: [...sharedUserIds] } })
+      : [];
+  const rows = [...own, ...shared];
 
   const practices = new Map<string, PracticeSuggestion>();
   const specialties = new Map<string, string>();
