@@ -9421,7 +9421,10 @@
       "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
       "oneYear": "1 rok",
       "lockedByEnv": "Wyłączone przez DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "Nie udało się odczytać ustawienia pomiarów w ciągu dnia."
+      "loadError": "Nie udało się odczytać ustawienia pomiarów w ciągu dnia.",
+      "confirmTitle": "Połączyć starsze pomiary?",
+      "confirmBody": "Przy następnym nocnym przebiegu pomiary starsze niż {period} staną się średnimi godzinowymi. Pojedynczych pomiarów nie da się przywrócić.",
+      "confirmAction": "Połącz"
     }
   },
   "achievements": {

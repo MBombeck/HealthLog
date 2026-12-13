@@ -19,18 +19,24 @@
  *     not a reading, and is left out (and counted as skipped);
  *   - a measurement in a unit the app converts on every other way in (lb,
  *     °F, in, mmol/L, as the CSV import does) is converted to the stored
- *     unit, so a file kept in display units does not land as stored values.
+ *     unit, so a file kept in display units does not land as stored values;
+ *   - the person's own night ratings (`SLEEP_QUALITY_SELF`) are taken out of
+ *     the measurements: the type has one writer, which the import hands them
+ *     to (`sleep-ratings.ts`), and the generic measurement schema refuses it.
  *
  * Validation stays where it was: the schema in the route still bounds every
  * value and instant.
  */
 import { resolveToCanonicalUnit } from "@/lib/measurements/unit-aliases";
+import { SLEEP_RATING_TYPE } from "@/lib/sleep/rating-levels";
 
 export interface NormalizedJsonImportFile {
   /** The file in the import schema's terms, ready for `safeParse`. */
   file: unknown;
   /** Entries left out before validation: deletion records from a backup. */
   skipped: number;
+  /** The night ratings the file's measurements carried, unvalidated. */
+  sleepRatings: unknown[];
 }
 
 type Entry = Record<string, unknown>;
@@ -83,7 +89,7 @@ function readEntries(
 export function normalizeJsonImportFile(
   body: unknown,
 ): NormalizedJsonImportFile {
-  if (!isRecord(body)) return { file: body, skipped: 0 };
+  if (!isRecord(body)) return { file: body, skipped: 0, sleepRatings: [] };
   const source =
     !("measurements" in body) && !("moodEntries" in body) && isRecord(body.data)
       ? body.data
@@ -91,9 +97,16 @@ export function normalizeJsonImportFile(
 
   const file: Entry = {};
   let skipped = 0;
+  const sleepRatings: unknown[] = [];
   if ("measurements" in source) {
     const read = readEntries(source.measurements, inStoredUnit);
-    file.measurements = read.entries;
+    file.measurements = Array.isArray(read.entries)
+      ? read.entries.filter((entry) => {
+          if (!isRecord(entry) || entry.type !== SLEEP_RATING_TYPE) return true;
+          sleepRatings.push(entry);
+          return false;
+        })
+      : read.entries;
     skipped += read.skipped;
   }
   if ("moodEntries" in source) {
@@ -110,5 +123,5 @@ export function normalizeJsonImportFile(
       file[section] = readEntries(source[section], (entry) => entry).entries;
     }
   }
-  return { file, skipped };
+  return { file, skipped, sleepRatings };
 }

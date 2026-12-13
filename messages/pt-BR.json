@@ -9421,7 +9421,10 @@
       "days": "{count, plural, one {# dia} other {# dias}}",
       "oneYear": "1 ano",
       "lockedByEnv": "Desligado por DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "Não foi possível ler a configuração das medições do dia."
+      "loadError": "Não foi possível ler a configuração das medições do dia.",
+      "confirmTitle": "Agrupar medições antigas?",
+      "confirmBody": "Na próxima execução noturna, medições com mais de {period} viram médias por hora. As medições individuais não podem ser recuperadas.",
+      "confirmAction": "Agrupar"
     }
   },
   "achievements": {

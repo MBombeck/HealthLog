@@ -10,7 +10,9 @@
  *
  * The count reads the dense types across every account, which on a large
  * host is a long scan: it runs under its own statement timeout, and a read
- * that times out answers null instead of failing the card.
+ * that times out answers null instead of failing the card. The card reads it
+ * through `readCachedDenseIntradayFoldEstimate`, which keeps one answer for
+ * an hour, so a refetch or a revisit does not scan the table again.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { DENSE_INTRADAY_RETENTION_TYPES } from "@/lib/measurements/dense-intraday-sources";
@@ -105,4 +107,30 @@ export async function readDenseIntradayFoldEstimate(
   } catch {
     return null;
   }
+}
+
+/** How long one count answers every read. */
+export const FOLD_ESTIMATE_TTL_MS = 60 * 60_000;
+
+let cachedEstimate: {
+  at: number;
+  value: Promise<DenseIntradayFoldEstimate | null>;
+} | null = null;
+
+/**
+ * The estimate, counted at most once an hour per process. Reads that arrive
+ * while a count runs share it. A count that timed out is kept too: on the
+ * host where the scan is too slow, asking again on every visit is the cost
+ * this exists to stop.
+ */
+export function readCachedDenseIntradayFoldEstimate(
+  count: () => Promise<DenseIntradayFoldEstimate | null>,
+  now: number = Date.now(),
+): Promise<DenseIntradayFoldEstimate | null> {
+  if (cachedEstimate && now - cachedEstimate.at < FOLD_ESTIMATE_TTL_MS) {
+    return cachedEstimate.value;
+  }
+  const value = count();
+  cachedEstimate = { at: now, value };
+  return value;
 }

@@ -9421,7 +9421,10 @@
       "days": "{count, plural, one {# dag} other {# dagen}}",
       "oneYear": "1 jaar",
       "lockedByEnv": "Uit via DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "De instelling voor metingen door de dag kon niet worden gelezen."
+      "loadError": "De instelling voor metingen door de dag kon niet worden gelezen.",
+      "confirmTitle": "Oudere metingen samenvoegen?",
+      "confirmBody": "Bij de volgende nachtelijke run worden metingen ouder dan {period} uurgemiddelden. De losse metingen zijn niet terug te halen.",
+      "confirmAction": "Samenvoegen"
     }
   },
   "achievements": {

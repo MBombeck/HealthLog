@@ -464,6 +464,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "measurement.excluded",
       "measurement.restore.invalid",
       "measurement.update.glucose_context_not_glucose",
+      "measurement.update.night_rating",
       "measurement.update.server_owned_source",
     ],
     medication: [

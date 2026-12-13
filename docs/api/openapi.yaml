@@ -6351,11 +6351,13 @@ paths:
       tags:
         - Measurements
       summary: Update a measurement
-      description: Edits a row. A value change on a row owned by a connected source is refused with 409
+      description: "Edits a row. A value change on a row owned by a connected source is refused with 409
         `measurement.update.server_owned_source`; a timestamp collision with an existing row is refused with 409
         `measurement.duplicate_timestamp`. `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE` reading from
         any source, and `null` clears it; sent for any other type it is refused with 422
-        `measurement.update.glucose_context_not_glucose`.
+        `measurement.update.glucose_context_not_glucose`. A `SLEEP_QUALITY_SELF` row (the night rating) takes another
+        whole level only: a fractional value or a new `measuredAt` is refused with 422
+        `measurement.update.night_rating`; another night is rated through `PUT /api/sleep/rating`."
       parameters:
         - in: path
           name: id
@@ -51001,17 +51003,17 @@ components:
                 measurement.delete-matching.count_changed, measurement.delete-matching.invalid,
                 measurement.delete.too_large, measurement.deleted_in_healthlog, measurement.duplicate_timestamp,
                 measurement.excluded, measurement.restore.invalid, measurement.update.glucose_context_not_glucose,
-                measurement.update.server_owned_source; medication — medication.intake.import.invalid_format,
-                medication.intake.notTracked, medication.link.invalid; medications — medications.category.invalid,
-                medications.category.limitReached, medications.category.unknown, medications.course.currentOpen,
-                medications.course.invalid, medications.course.invalidRange, medications.course.notFound,
-                medications.course.notRunning, medications.course.oneShot, medications.course.overlap,
-                medications.course.windowRequired, medications.ingredients.extract.budgetExceeded,
-                medications.ingredients.extract.failed, medications.ingredients.extract.fileTooLarge,
-                medications.ingredients.extract.fileType, medications.ingredients.extract.rateLimited,
-                medications.ingredients.invalid, medications.ingredients.unitMismatch,
-                medications.intake.bulk.apple_health_not_mirrored, medications.intake.bulk.invalid,
-                medications.intake.bulk.too_large, medications.intake.changedSinceSeen,
+                measurement.update.night_rating, measurement.update.server_owned_source; medication —
+                medication.intake.import.invalid_format, medication.intake.notTracked, medication.link.invalid;
+                medications — medications.category.invalid, medications.category.limitReached,
+                medications.category.unknown, medications.course.currentOpen, medications.course.invalid,
+                medications.course.invalidRange, medications.course.notFound, medications.course.notRunning,
+                medications.course.oneShot, medications.course.overlap, medications.course.windowRequired,
+                medications.ingredients.extract.budgetExceeded, medications.ingredients.extract.failed,
+                medications.ingredients.extract.fileTooLarge, medications.ingredients.extract.fileType,
+                medications.ingredients.extract.rateLimited, medications.ingredients.invalid,
+                medications.ingredients.unitMismatch, medications.intake.bulk.apple_health_not_mirrored,
+                medications.intake.bulk.invalid, medications.intake.bulk.too_large, medications.intake.changedSinceSeen,
                 medications.intake.invalidPrecondition, medications.intake.force_slot.invalid,
                 medications.intake.force_slot.occupied, medications.intake.injection_site.disallowed,
                 medications.intake.taken_at.before_start, medications.mirror.limit_exceeded, medications.notFound;
