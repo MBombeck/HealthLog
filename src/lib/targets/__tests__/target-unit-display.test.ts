@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import { METRIC_BOUNDS } from "@/lib/analytics/effective-range";
-import { resolveTargetUnitAdapter } from "../target-unit-display";
+import { resolveTargetUnitAdapter, stepDecimals } from "../target-unit-display";
 import { toCanonicalMgdl } from "@/lib/glucose";
 
 /**
@@ -22,14 +22,40 @@ describe("resolveTargetUnitAdapter — metric account (identity)", () => {
     const units = resolveTargetUnitAdapter("WEIGHT", "kg", "metric", "mg/dL");
     expect(units.rescales).toBe(false);
     expect(units.unit).toBe("kg");
-    // Not "close to" — exactly the same double, in both directions.
+    // Not "close to" — exactly the same double on the way in.
     for (const value of [30, 68.04, 72.5, 300, 88.123456789]) {
-      expect(units.toDisplay(value)).toBe(value);
       expect(units.toCanonical(value)).toBe(value);
       expect(units.toDisplayDelta(value)).toBe(value);
     }
+    // A value on the field's 0.1 kg grid reads as itself.
+    for (const value of [30, 72.5, 300]) {
+      expect(units.toDisplay(value)).toBe(value);
+    }
     expect(units.bounds(METRIC_BOUNDS.WEIGHT)).toEqual({ min: 1, max: 300 });
     expect(units.step).toBe(0.1);
+  });
+
+  it("shows a canonical value on the field's own grid", () => {
+    // The height-derived band, 24.9 × h², is not a typed value: unrounded it
+    // printed 75.381239999999 and anchored the input's step there.
+    const weight = resolveTargetUnitAdapter("WEIGHT", "kg", "metric", "mg/dL");
+    expect(weight.toDisplay(75.381239999999)).toBe(75.4);
+    expect(weight.toDisplay(18.5 * 1.4 ** 2)).toBe(36.3);
+    expect(weight.toDisplay(24.9 * 1.4 ** 2)).toBe(48.8);
+    const steps = resolveTargetUnitAdapter(
+      "ACTIVITY_STEPS",
+      "steps",
+      "metric",
+      "mg/dL",
+    );
+    expect(steps.toDisplay(8000.4)).toBe(8000);
+  });
+
+  it("derives a field's decimals from its step", () => {
+    expect(stepDecimals(0.1)).toBe(1);
+    expect(stepDecimals(0.01)).toBe(2);
+    expect(stepDecimals(1)).toBe(0);
+    expect(stepDecimals(100)).toBe(0);
   });
 
   it("leaves an untransformed metric alone under either preference", () => {

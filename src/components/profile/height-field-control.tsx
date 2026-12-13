@@ -18,9 +18,10 @@
  */
 import { Input } from "@/components/ui/input";
 import { useTranslations } from "@/lib/i18n/context";
-import type {
-  HeightDraft,
-  HeightUnitAdapter,
+import {
+  HEIGHT_CM_STEP,
+  type HeightDraft,
+  type HeightUnitAdapter,
 } from "@/lib/profile/height-unit-display";
 
 interface HeightFieldControlProps {
@@ -62,7 +63,7 @@ export function HeightFieldControl({
         placeholder="175"
         min={bounds.cm.min}
         max={bounds.cm.max}
-        step={0.1}
+        step={HEIGHT_CM_STEP}
         autoComplete={autoComplete}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
