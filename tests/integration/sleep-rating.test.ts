@@ -193,3 +193,93 @@ describe("PUT /api/sleep/rating", () => {
     expect((await put({ date: NIGHT, rating: 3 })).status).toBe(403);
   });
 });
+
+describe("GET /api/sleep/night with a rating", () => {
+  it("reads the rating beside the night without folding it into the night", async () => {
+    await seed();
+    const { GET } = await import("@/app/api/sleep/night/route");
+    const read = async (date: string) =>
+      (
+        (await (
+          await GET(
+            new NextRequest(`http://localhost/api/sleep/night?date=${date}`),
+          )
+        ).json()) as {
+          data: {
+            main: { asleepMinutes: number } | null;
+            naps: unknown[];
+            rating: number | null;
+          };
+        }
+      ).data;
+    const before = await read(NIGHT);
+    await put({ date: NIGHT, rating: 2 });
+    const after = await read(NIGHT);
+    expect(after.rating).toBe(2);
+    expect(after.main).toEqual(before.main);
+    expect(after.naps).toEqual(before.naps);
+
+    // A day rated without a night: the rating at noon, no night drawn.
+    await put({ date: "2026-03-05", rating: 1 });
+    const bare = await read("2026-03-05");
+    expect(bare.rating).toBe(1);
+    expect(bare.main).toBeNull();
+    // The neighbouring night does not see the other day's rating.
+    expect((await read("2026-03-06")).rating).toBeNull();
+  });
+});
+
+describe("the start page's sleep question (readAskInputs)", () => {
+  const TODAY = "2026-03-10";
+  const NOW = new Date("2026-03-10T09:00:00.000Z");
+  const later = (day: string) => `ask-later:${day}:sleep_rating:${day}`;
+
+  async function open(
+    user: { id: string },
+    { lastNightIn = true, sleepAsk = true } = {},
+  ) {
+    const { readAskInputs } = await import("@/lib/daily/asks-load");
+    const sessionUser = { id: user.id, timezone: TZ, role: "USER" } as never;
+    return (
+      await readAskInputs(
+        sessionUser,
+        {} as never,
+        NOW,
+        { sleepAsk },
+        lastNightIn,
+      )
+    ).sleepAskOpen;
+  }
+
+  it("asks while last night is unrated, and never without a night or the switch", async () => {
+    const user = await seed();
+    expect(await open(user)).toBe(true);
+    expect(await open(user, { lastNightIn: false })).toBe(false);
+    expect(await open(user, { sleepAsk: false })).toBe(false);
+    await put({ date: TODAY, rating: 4 });
+    expect(await open(user)).toBe(false);
+  });
+
+  it("holds for the day after Later, and rests after three in two weeks until a rating", async () => {
+    const user = await seed();
+    const prisma = getPrismaClient();
+    await prisma.dismissedPriorityItem.create({
+      data: { userId: user.id, itemKey: later(TODAY) },
+    });
+    expect(await open(user)).toBe(false);
+
+    await prisma.dismissedPriorityItem.deleteMany({
+      where: { userId: user.id },
+    });
+    await prisma.dismissedPriorityItem.createMany({
+      data: ["2026-03-02", "2026-03-05", "2026-03-08"].map((day) => ({
+        userId: user.id,
+        itemKey: later(day),
+      })),
+    });
+    expect(await open(user)).toBe(false);
+    // A night rated since the first Later lifts the rest.
+    await put({ date: "2026-03-06", rating: 3 });
+    expect(await open(user)).toBe(true);
+  });
+});

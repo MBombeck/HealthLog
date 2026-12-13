@@ -17,7 +17,15 @@
  */
 import { prisma } from "@/lib/db";
 import { pickMainNightAndNaps } from "@/lib/analytics/sleep-night";
-import { readNightSessions } from "@/lib/measurements/list/sleep-nights";
+import {
+  NIGHT_READ_REACH_MS,
+  SLEEP_ROW_ORDER,
+  SLEEP_ROW_SELECT,
+  readNightSessions,
+} from "@/lib/measurements/list/sleep-nights";
+import { reconstructSleepSessions } from "@/lib/analytics/sleep-night";
+import type { SleepSession } from "@/lib/analytics/sleep-night";
+import { localDayWindow } from "@/lib/tz/local-day";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { localHmAsUtc, startOfLocalDayKey } from "@/lib/tz/local-day";
 import { validateMeasurementRange } from "@/lib/measurements/value-ranges";
@@ -59,12 +67,49 @@ export async function readSleepRatings(
   return out;
 }
 
-/** One night's rating, or null. */
-export async function readSleepRating(
+/**
+ * One night's sessions and its rating in one statement: the night's stage
+ * rows (`readNightSessions`) and the rating row, which always sits inside the
+ * same reach, since it is written at the main sleep's end or at noon of the
+ * wake day (`ratingInstant`). The night page reads both on every visit.
+ */
+export async function readNightAndRating(
   userId: string,
   wakeDay: string,
-): Promise<number | null> {
-  return (await readSleepRatings(userId, [wakeDay])).get(wakeDay) ?? null;
+  tz: string,
+  priorityJson: unknown,
+): Promise<{ sessions: SleepSession[]; rating: number | null }> {
+  const { dayStart, dayEnd } = localDayWindow(wakeDay, tz);
+  const rows = await prisma.measurement.findMany({
+    where: {
+      userId,
+      deletedAt: null,
+      measuredAt: {
+        gte: new Date(dayStart.getTime() - NIGHT_READ_REACH_MS),
+        lte: new Date(dayEnd.getTime() + NIGHT_READ_REACH_MS),
+      },
+      OR: [
+        { type: "SLEEP_DURATION" },
+        {
+          type: SLEEP_RATING_TYPE,
+          source: "MANUAL",
+          externalId: sleepRatingExternalId(wakeDay),
+        },
+      ],
+    },
+    orderBy: SLEEP_ROW_ORDER,
+    select: { ...SLEEP_ROW_SELECT, type: true },
+  });
+  let rating: number | null = null;
+  const stageRows = [];
+  for (const { type, ...row } of rows) {
+    if (type === SLEEP_RATING_TYPE) rating = row.value;
+    else stageRows.push(row);
+  }
+  const sessions = reconstructSleepSessions(stageRows, tz, priorityJson).filter(
+    (s) => s.night === wakeDay,
+  );
+  return { sessions, rating };
 }
 
 /** Where a night's rating sits in time: the main sleep's end, else noon. */
