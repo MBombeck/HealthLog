@@ -123,7 +123,7 @@ function render(
 }
 
 describe("RecoveryKitCard", () => {
-  it("lists every key by id and fingerprint, opens the hinted platform, links the guide, and shows no key material", () => {
+  it("lists every key by id and fingerprint, links the guide, and shows no key material", () => {
     const html = render(<RecoveryKitCard />, DUE);
     for (const k of KEYS) {
       expect(html).toContain(
@@ -132,7 +132,8 @@ describe("RecoveryKitCard", () => {
     }
     expect(html).toContain("a1b2c3d4e5f6");
     expect(html).toContain("112233445566");
-    expect(html).toContain("Apps, select HealthLog");
+    // Where each platform sets the keys is the guide's, not the card's.
+    expect(html).not.toContain("Apps, select HealthLog");
     expect(html).toContain(DISASTER_RECOVERY_GUIDE_URL);
     expect(html).not.toMatch(/[0-9a-f]{64}/);
   });

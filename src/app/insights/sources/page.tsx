@@ -32,10 +32,7 @@ function SourcesPageBody() {
 export default function InsightsSourcesPage() {
   const { t } = useTranslations();
   return (
-    <SubPageShell
-      title={t("sourceProvenance.title")}
-      info={t("sourceProvenance.description")}
-    >
+    <SubPageShell title={t("sourceProvenance.title")}>
       <Suspense fallback={null}>
         <SourcesPageBody />
       </Suspense>

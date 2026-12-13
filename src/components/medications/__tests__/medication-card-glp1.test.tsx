@@ -210,8 +210,8 @@ describe("<Glp1MedicationCard> — GLP-1 variant rendering", () => {
       client,
     );
 
-    // Category is OTHER → "Other" badge wins.
-    expect(html).toContain("Other");
+    // No category chip on the card.
+    expect(html).not.toContain(">Other<");
     expect(html).not.toContain("GLP-1 injection");
     // v1.4.28 — the Syringe glyph + middle-dot separator on the
     // list row are gone. The list row reads as the canonical two-line
@@ -277,9 +277,8 @@ describe("<Glp1MedicationCard> — GLP-1 variant rendering", () => {
       client,
     );
 
-    // Default card shows the localised category label, not the
-    // GLP-1 badge.
-    expect(html).toContain("Blood pressure");
+    // Default card shows no category chip and no GLP-1 badge.
+    expect(html).not.toContain("Blood pressure");
     expect(html).not.toContain("GLP-1 injection");
     expect(html).not.toMatch(/lucide-syringe/i);
     // The dose-history disclosure is GLP-1-only; default card omits it.
@@ -561,11 +560,8 @@ describe("<Glp1MedicationCard> — GLP-1 variant rendering", () => {
       "de",
     );
 
-    // v1.4.37 — the German category badge now comes from the
-    // shared category-label lookup (Sonstiges for OTHER) instead of
-    // the hard-coded "GLP-1-Injektion" label, so the GLP-1 card stays
-    // visually symmetric with the generic card on the medications list.
-    expect(html).toContain("Sonstiges");
+    // Neither a category chip nor the old hard-coded treatment label.
+    expect(html).not.toContain("Sonstiges");
     expect(html).not.toContain("GLP-1-Injektion");
     // v1.15.8 — unified onto the generic "Letzte Einnahme" label (the
     // appointment-phrased "Letzter Termin:" override is gone). v1.15.9 — the

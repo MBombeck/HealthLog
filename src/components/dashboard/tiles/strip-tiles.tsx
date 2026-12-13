@@ -176,9 +176,6 @@ function metricCard(
         props.staleType === undefined ? props.type : props.staleType,
       )}
       valueAdornment={props.valueAdornment}
-      deviationLine={
-        props.range === undefined ? null : ctx.tileComparison?.[id]?.line
-      }
     />
   );
 }
@@ -289,7 +286,6 @@ export const STRIP_TILES: readonly StripTile[] = [
               compareBaseline={ctx.compareBaseline}
               compareDelta={ctx.tileCompareDelta(sys)}
               staleDays={ctx.tileStaleDays("BLOOD_PRESSURE_SYS")}
-              deviationLine={tone?.line}
             />
           ),
         },

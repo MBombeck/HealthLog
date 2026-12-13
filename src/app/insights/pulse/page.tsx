@@ -16,7 +16,6 @@ import { MetricEmptyState } from "@/components/insights/metric-empty-state";
 import { MetricStatStrip } from "@/components/insights/metric-stat-strip";
 import { CoachReadStrip } from "@/components/insights/derived/coach-read-strip";
 import { MetricCorrelationCard } from "@/components/insights/metric-correlation-card";
-import { MeasurementDiversityNudge } from "@/components/insights/measurement-diversity-nudge";
 import { EcgCrossLink } from "@/components/insights/ecg-cross-link";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import dynamic from "next/dynamic";
@@ -137,13 +136,6 @@ export default function InsightsPulsPage() {
       coachReadStrip={
         <CoachReadStrip metricType="PULSE" unit="bpm" fractionDigits={0} />
       }
-      diversityNudge={
-        <MeasurementDiversityNudge
-          measurementType="PULSE"
-          metricLabel={t("insights.pulseSectionTitle")}
-          timeZone={user?.timezone ?? undefined}
-        />
-      }
       coachLaunch
       captureType="PULSE"
       showAllValuesType="PULSE"
@@ -191,14 +183,13 @@ export default function InsightsPulsPage() {
           duplicating a second, divergent VO₂ max view here.
 
           The card is the shared `CrossLinkCard`: the canonical `TileHeader`
-          (foreground `Gauge` glyph), the body and the CTA beneath. */}
+          (foreground `Gauge` glyph) and the CTA beneath. */}
       {hasVo2 ? (
         <CrossLinkCard
           href="/insights/cardio-fitness"
           slot="vo2-cardio-link"
           icon={Gauge}
           title={t("insights.vo2Max.cardioLinkTitle")}
-          body={t("insights.vo2Max.cardioLinkBody")}
           cta={t("insights.vo2Max.cardioLinkCta")}
         />
       ) : null}
