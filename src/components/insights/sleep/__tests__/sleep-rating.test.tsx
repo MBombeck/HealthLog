@@ -44,7 +44,7 @@ describe("<SleepNightRating>", () => {
     ]);
     expect(html).not.toContain('aria-checked="true"');
     // No visible words: every name sits in an attribute, never as text.
-    expect(html.replace(/<[^>]+>/g, "")).toBe("");
+    expect(html).not.toMatch(/>[^<]+</);
   });
 
   it("marks the stored rating as the value", () => {
