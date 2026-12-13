@@ -92,6 +92,11 @@ const DECISIONS: Record<string, Decision> = {
   },
   // The restore also keeps the first entry of a day and drops a repeat.
   environment_home_days_user_id_date_key: { reason: CAME_WITH_TABLE },
+  // The restore also writes a 1.50 file's one condition only when the file's
+  // own links do not name that pair, and skips a duplicate pair.
+  treatment_series_condition_links_series_id_episode_id_key: {
+    reason: CAME_WITH_TABLE,
+  },
 };
 
 const UNIQUE_INDEX =

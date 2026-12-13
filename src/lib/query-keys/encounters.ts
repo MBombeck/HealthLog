@@ -58,7 +58,9 @@ export const encounterKeys = {
    * series' counts are its sessions, so every visit write must evict them,
    * and a series write evicts the visit cards that name it.
    */
-  treatmentSeriesList: () => ["encounters", "series", "list"] as const,
+  /** Every series, or those naming one condition (its page). */
+  treatmentSeriesList: (episodeId?: string) =>
+    ["encounters", "series", "list", episodeId ?? null] as const,
   treatmentSeries: (id: string) =>
     ["encounters", "series", "detail", id] as const,
   /**
