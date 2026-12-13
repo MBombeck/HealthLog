@@ -12,6 +12,8 @@
 
 ### Thanks
 
+- @Jozef-Franc for tracing the to-do list's Take to the wrong medication and fixing it. (#2054, #2055)
+- @AntonPalmqvist for noticing the idle database traffic in a container dashboard. (#2017)
 - @Mannilie for the request to read visit notes in full, with the case that makes it matter: a checklist of questions read in the waiting room. (#2043)
 
 ## [1.50.1] - 2026-12-12
