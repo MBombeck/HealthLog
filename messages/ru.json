@@ -15854,7 +15854,6 @@
     "addSession": "Добавить сеанс",
     "prescriber": "Назначил(а)",
     "performer": "Проводит",
-    "condition": "Заболевание",
     "form": {
       "title": "Название",
       "titlePlaceholder": "Физиотерапия, левое колено",

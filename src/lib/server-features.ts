@@ -87,6 +87,7 @@ export const SERVER_FEATURES = [
   "insights.readiness-night-parts",
   "dashboard.hero-rings",
   "dashboard.saved-tile-order",
+  "care.treatment-series-conditions",
   "practitioners.suggestions",
 ] as const;
 
@@ -256,4 +257,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which), from one source, the one the account's source order ranks first, with type and source named. HRV is the measure with more readings that day, SDNN on a tie. Draw the series as given.",
   "dashboard.saved-tile-order":
     "GET /api/dashboard/snapshot tiles.order is every switched-on tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and widgets[].pinned is gone (never stored or served; a PUT that still sends it has it dropped, and it switches nothing). The chart row follows the same saved order. Show the tiles in tiles.order.",
+  "care.treatment-series-conditions":
+    "A treatment series links any number of conditions: POST and PATCH /api/treatment-series take episodeIds (replace semantics, up to 100, every id a live condition of the caller or a 404), and every series read carries conditions[] in link order. The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.",
 };

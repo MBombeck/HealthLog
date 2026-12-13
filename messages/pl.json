@@ -15854,7 +15854,6 @@
     "addSession": "Dodaj zabieg",
     "prescriber": "Zlecił(a)",
     "performer": "Wykonuje",
-    "condition": "Schorzenie",
     "form": {
       "title": "Nazwa",
       "titlePlaceholder": "Fizjoterapia, lewe kolano",
