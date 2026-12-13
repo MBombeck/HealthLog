@@ -54,12 +54,14 @@ test.describe("page heights on a phone", () => {
       if (path === "/admin/system-status") {
         // The status grid gains a "Last reminder check" tile once the
         // 15-minute reminder check has run in this process, so the height
-        // would depend on the clock. Measure the state before the first
-        // check, which every server passes through after a restart.
+        // would depend on the clock. Measure the taller state, with the
+        // tile, whether or not the check has run when the spec gets here.
         await page.route("**/api/admin/status", async (route) => {
           const response = await route.fetch();
           const body = await response.json();
-          if (body?.data?.worker) body.data.worker.lastReminderCheck = null;
+          if (body?.data?.worker) {
+            body.data.worker.lastReminderCheck ??= "2026-01-01T08:00:00.000Z";
+          }
           await route.fulfill({ response, json: body });
         });
       }
