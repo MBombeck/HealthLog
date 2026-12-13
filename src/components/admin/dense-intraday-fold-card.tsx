@@ -109,6 +109,8 @@ export function DenseIntradayFoldCard() {
         <SettingRow
           label={t("admin.denseFold.keep")}
           labelFor="admin-dense-fold-days"
+          // The meta line is figures, not an explanation (text budget).
+          data-record-meta=""
           meta={yearsMeta || undefined}
           trailing={
             <RowValueSelect
