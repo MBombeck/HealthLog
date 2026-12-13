@@ -2977,6 +2977,7 @@
       "totpLastStep": null,
       "mfaEnforced": false,
       "passkeyUpgradeNudgeDismissed": true,
+      "ssoSecondFactor": null,
       "adminNoticesDismissed": [],
       "walletRelayHintDismissed": false,
       "walletReadyPushDismissed": false,

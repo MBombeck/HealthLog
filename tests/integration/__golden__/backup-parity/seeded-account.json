@@ -3074,6 +3074,7 @@
       "totpLastStep": "bigint:5",
       "mfaEnforced": true,
       "passkeyUpgradeNudgeDismissed": true,
+      "ssoSecondFactor": "APP",
       "adminNoticesDismissed": [
         "rt-User-adminNoticesDismissed"
       ],
