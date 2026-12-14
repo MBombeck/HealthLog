@@ -31,6 +31,17 @@ export const ASK_INTENT = {
   sleepRate: "sleep.rate",
 } as const;
 
+/**
+ * The medication id a dose item key names (`dose_window:<id>:<dueAt>`, see
+ * `doseWindowItemKey`). Here, not in `asks.ts`, so the ask card can name the
+ * dose's medication when it opens the intake sheet.
+ */
+export function doseMedicationId(itemKey: string | undefined): string | null {
+  if (!itemKey?.startsWith("dose_window:")) return null;
+  const id = itemKey.split(":")[1];
+  return id && id !== "-" ? id : null;
+}
+
 /** The dismiss-ledger namespace of a "later" on an ask. */
 export const ASK_LATER_KEY_PREFIX = "ask-later";
 

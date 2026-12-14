@@ -26,9 +26,19 @@
  *    older folded into one mean / min / max / count per calendar year, at
  *    most `LAB_HISTORY_MAX_YEARS` years (older years are counted, not
  *    listed).
- *  - At most `MAX_BIOMARKERS` biomarkers, the most recently measured first,
- *    and at most `MAX_ROWS` rows read, so a heavy history can never balloon
- *    the prompt.
+ *  - At most `MAX_BIOMARKERS` biomarkers and at most `MAX_ROWS` rows read,
+ *    so a heavy history can never balloon the prompt. Which markers make the
+ *    cut is decided on every marker the read found, not on the order rows
+ *    came back in: the most recently measured day first, within one day the
+ *    out-of-range readings before the rest, then by name. A single panel of
+ *    sixty markers on one timestamp used to keep whichever two dozen the
+ *    database happened to return first. The block says how many it left out
+ *    (`omitted`), so the model knows a marker it does not see may still be
+ *    on file and asks for it by name.
+ *  - A named read finds a marker by its name, an alias of the account or a
+ *    name the catalog knows for the same analyte ("GPT" for "ALT (GPT)"),
+ *    through the same resolver the MCP read uses (`resolveMarkerForRead`),
+ *    as well as by a part of its name.
  *
  * Qualitative readings (`value` null, `valueText` "negativ" / …) are included
  * with a neutral `"unknown"` range status — there is nothing to compare against
@@ -70,6 +80,7 @@ import { sanitizeForPrompt } from "@/lib/insights/sanitize";
 import { prisma } from "@/lib/db";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
+import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
 
 /** Cap on distinct biomarkers in the block (newest reading first). */
 const MAX_BIOMARKERS = 24;
@@ -174,6 +185,67 @@ export interface CoachLabHistory {
 export interface CoachLabsBlock {
   /** Most-recent reading per biomarker, newest first; bounded. */
   recent: Array<CoachLabReading & { history?: CoachLabHistory }>;
+  /**
+   * Markers the read found but left out of `recent` for the cap. Absent when
+   * none were. A named read still finds each of them.
+   */
+  omitted?: number;
+}
+
+/**
+ * The last lever of the snapshot budget: when the snapshot is still over
+ * `maxChars` after every degradable block has been shed, the labs block
+ * (never shed whole) keeps fewer markers. They go from the end of the ranked
+ * list, so the newest panel's out-of-range markers stay longest, and each one
+ * cut is counted in `omitted`. Returns how many it cut.
+ */
+export function condenseLabsToBudget(
+  snapshot: Record<string, unknown>,
+  maxChars: number,
+): number {
+  const read = snapshot.labs as CoachLabsBlock | undefined;
+  if (!read || !Array.isArray(read.recent)) return 0;
+  if (JSON.stringify(snapshot).length <= maxChars) return 0;
+  // A copy: the block read may be shared with another snapshot build.
+  const labs: CoachLabsBlock = { ...read, recent: [...read.recent] };
+  snapshot.labs = labs;
+  const left = labs.omitted ?? 0;
+  let cut = 0;
+  while (labs.recent.length > 0 && JSON.stringify(snapshot).length > maxChars) {
+    labs.recent.pop();
+    cut += 1;
+    labs.omitted = left + cut;
+  }
+  return cut;
+}
+
+const OUT_OF_RANGE: ReadonlySet<CoachLabReading["rangeStatus"]> = new Set([
+  "above",
+  "below",
+]);
+
+/**
+ * The order the marker cap keeps markers in: the most recently measured
+ * (UTC) day first, within one day the out-of-range readings first, then the
+ * later reading, then the name. Total and independent of the order rows came
+ * back in, so one large panel on one timestamp is cut the same way every time.
+ */
+function compareLabEntries(
+  a: { reading: CoachLabReading; takenAt: Date },
+  b: { reading: CoachLabReading; takenAt: Date },
+): number {
+  const dayA = a.reading.takenAt.slice(0, 10);
+  const dayB = b.reading.takenAt.slice(0, 10);
+  if (dayA !== dayB) return dayA < dayB ? 1 : -1;
+  const flagA = OUT_OF_RANGE.has(a.reading.rangeStatus) ? 0 : 1;
+  const flagB = OUT_OF_RANGE.has(b.reading.rangeStatus) ? 0 : 1;
+  if (flagA !== flagB) return flagA - flagB;
+  const time = b.takenAt.getTime() - a.takenAt.getTime();
+  if (time !== 0) return time;
+  const nameA = a.reading.analyte.toLowerCase();
+  const nameB = b.reading.analyte.toLowerCase();
+  if (nameA !== nameB) return nameA < nameB ? -1 : 1;
+  return 0;
 }
 
 /** One numeric reading as the history shaping sees it. */
@@ -320,6 +392,11 @@ export async function buildLabsSnapshotBlock(
      */
     analyte?: string;
     /**
+     * Only these markers, each with its `history`: the markers a question
+     * named (`lab-question-match.ts`). Ignored when `analyte` is given.
+     */
+    biomarkerIds?: readonly string[];
+    /**
      * Carry each reading's lab result id, so a caller can list what the
      * reading is linked to. The Coach never asks: an id means nothing to it.
      */
@@ -328,6 +405,17 @@ export async function buildLabsSnapshotBlock(
 ): Promise<CoachLabsBlock | null> {
   if (!(await isModuleEnabled(userId, "labs"))) return null;
   const wanted = options.analyte?.trim().toLowerCase() || null;
+  const ids =
+    !wanted && options.biomarkerIds && options.biomarkerIds.length > 0
+      ? [...options.biomarkerIds]
+      : null;
+  const named = wanted !== null || ids !== null;
+  // A name that is an alias or a catalog name of one of the account's markers
+  // ("GPT", "Alanine aminotransferase" for "ALT (GPT)") reads that marker,
+  // beside every marker whose name contains the text.
+  const marker = wanted
+    ? await resolveMarkerForRead(userId, options.analyte ?? "")
+    : null;
   const floor = reachFloor(reach, now);
 
   // Newest reading first: the first row seen per biomarker is its MOST RECENT
@@ -344,6 +432,7 @@ export async function buildLabsSnapshotBlock(
       userId,
       deletedAt: null,
       takenAt: floor ? { gte: floor, lte: now } : { lte: now },
+      ...(ids ? { biomarkerId: { in: ids } } : {}),
       OR: wanted
         ? [
             {
@@ -353,10 +442,13 @@ export async function buildLabsSnapshotBlock(
             {
               biomarker: { name: textContains(wanted) },
             },
+            ...(marker ? [{ biomarkerId: marker.id }] : []),
           ]
         : undefined,
     },
-    orderBy: { takenAt: "desc" },
+    // The id breaks a tie between two rows of one marker on one timestamp,
+    // so the same one is the latest on every read.
+    orderBy: [{ takenAt: "desc" }, { id: "desc" }],
     take: MAX_ROWS,
     select: LAB_READING_SELECT,
   });
@@ -379,14 +471,20 @@ export async function buildLabsSnapshotBlock(
   >();
   for (const row of rows) {
     const resolved = resolveLabFields(row, row.biomarker);
-    if (wanted && !resolved.analyte.toLowerCase().includes(wanted)) continue;
+    if (
+      wanted &&
+      !(marker && row.biomarkerId === marker.id) &&
+      !resolved.analyte.toLowerCase().includes(wanted)
+    ) {
+      continue;
+    }
     const key = row.biomarkerId ?? `analyte:${resolved.analyte.toLowerCase()}`;
     const id = options.withIds ? { id: row.id } : {};
     const existing = entries.get(key);
     if (existing) {
       // One unit written two ways ("mg/dl", "mg/dL") is one series.
       if (
-        wanted &&
+        named &&
         row.value !== null &&
         sameLabUnit(resolved.unit, existing.unit)
       ) {
@@ -402,8 +500,6 @@ export async function buildLabsSnapshotBlock(
       }
       continue;
     }
-    if (entries.size >= MAX_BIOMARKERS) continue;
-
     entries.set(key, {
       unit: resolved.unit,
       takenAt: row.takenAt,
@@ -412,13 +508,18 @@ export async function buildLabsSnapshotBlock(
     });
   }
 
+  // Every marker the read found is ranked before the cap (see the header).
+  const ranked = [...entries.values()].sort(compareLabEntries);
+  const kept = ranked.slice(0, MAX_BIOMARKERS);
+  const omitted = ranked.length - kept.length;
+
   const recent: CoachLabsBlock["recent"] = [];
-  for (const entry of entries.values()) {
+  for (const entry of kept) {
     // History is numeric and in the latest reading's unit; a qualitative
     // latest reading has no unit to hold the earlier values to. Collected
     // only for a named read (see the header).
     const history =
-      wanted && entry.reading.value !== null
+      named && entry.reading.value !== null
         ? shapeLabHistory(entry.takenAt, entry.earlier)
         : null;
     recent.push(history ? { ...entry.reading, history } : entry.reading);
@@ -426,7 +527,7 @@ export async function buildLabsSnapshotBlock(
 
   if (recent.length === 0) return null;
 
-  return { recent };
+  return omitted > 0 ? { recent, omitted } : { recent };
 }
 
 /**

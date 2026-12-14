@@ -60,6 +60,7 @@ import { pluralKey } from "@/lib/i18n/plural";
 import {
   ASK_INTENT,
   askLaterKey,
+  doseMedicationId,
   OPTIONAL_ASK_KINDS,
 } from "@/lib/daily/ask-intents";
 import {
@@ -377,13 +378,6 @@ export function askTier(
         ? "due"
         : null;
   }
-}
-
-/** The medication id a dose item key names (`dose_window:<id>:<dueAt>`). */
-function doseMedicationId(itemKey: string | undefined): string | null {
-  if (!itemKey?.startsWith("dose_window:")) return null;
-  const id = itemKey.split(":")[1];
-  return id && id !== "-" ? id : null;
 }
 
 function toAsk(

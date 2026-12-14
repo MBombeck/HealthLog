@@ -16,15 +16,23 @@ vi.mock("@/lib/modules/gate", async (importActual) => {
 vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { findMany: vi.fn() },
+    biomarker: { findMany: vi.fn() },
+    biomarkerAlias: { findMany: vi.fn() },
   },
 }));
 
-import { buildLabsSnapshotBlock, sanitizeValueText } from "../labs-snapshot";
+import {
+  buildLabsSnapshotBlock,
+  condenseLabsToBudget,
+  sanitizeValueText,
+} from "../labs-snapshot";
 import { UNBOUNDED_REACH } from "../history-reach";
 import { prisma } from "@/lib/db";
 
 const prismaMock = prisma as unknown as {
   labResult: { findMany: ReturnType<typeof vi.fn> };
+  biomarker: { findMany: ReturnType<typeof vi.fn> };
+  biomarkerAlias: { findMany: ReturnType<typeof vi.fn> };
 };
 
 const NOW = new Date("2026-06-21T12:00:00.000Z");
@@ -55,6 +63,120 @@ function numericRow(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   prismaMock.labResult.findMany.mockReset();
+  prismaMock.biomarker.findMany.mockReset().mockResolvedValue([]);
+  prismaMock.biomarkerAlias.findMany.mockReset().mockResolvedValue([]);
+});
+
+/** One marker of a single-timestamp panel, its range set by `out`. */
+function panelRow(index: number, out: boolean) {
+  const name = `Marker ${String(index).padStart(2, "0")}`;
+  return numericRow({
+    analyte: name,
+    value: out ? 300 : 50,
+    takenAt: new Date("2026-06-01T06:04:00.000Z"),
+    biomarkerId: `bm_${index}`,
+    biomarker: {
+      id: `bm_${index}`,
+      name,
+      unit: "U/L",
+      lowerBound: 0,
+      upperBound: 100,
+      panel: null,
+    },
+  });
+}
+
+describe("buildLabsSnapshotBlock with one large panel", () => {
+  // 65 markers on one timestamp; every seventh is out of range.
+  const rows = Array.from({ length: 65 }, (_, i) => panelRow(i, i % 7 === 3));
+
+  it("keeps the out-of-range markers, then the rest by name, and counts the left-out ones", async () => {
+    prismaMock.labResult.findMany.mockResolvedValue(rows);
+    const block = await buildLabsSnapshotBlock("user_1", NOW);
+    expect(block?.recent).toHaveLength(24);
+    expect(block?.omitted).toBe(41);
+    const outOfRange = rows.filter((_, i) => i % 7 === 3).length;
+    const names = block!.recent.map((r) => r.analyte);
+    expect(
+      block!.recent
+        .slice(0, outOfRange)
+        .every((r) => r.rangeStatus === "above"),
+    ).toBe(true);
+    expect(names.slice(outOfRange)).toEqual(
+      [...names.slice(outOfRange)].sort(),
+    );
+    expect(names[outOfRange]).toBe("Marker 00");
+  });
+
+  it("cuts the panel the same way whatever order the rows come back in", async () => {
+    prismaMock.labResult.findMany.mockResolvedValue(rows);
+    const forward = await buildLabsSnapshotBlock("user_1", NOW);
+    prismaMock.labResult.findMany.mockResolvedValue([...rows].reverse());
+    const backward = await buildLabsSnapshotBlock("user_1", NOW);
+    expect(backward).toEqual(forward);
+  });
+
+  it("puts a newer day before an older out-of-range one", async () => {
+    prismaMock.labResult.findMany.mockResolvedValue([
+      panelRow(1, false),
+      numericRow({
+        takenAt: new Date("2026-05-01T06:00:00.000Z"),
+        value: 500,
+      }),
+    ]);
+    const block = await buildLabsSnapshotBlock("user_1", NOW);
+    expect(block!.recent.map((r) => r.analyte)).toEqual(["Marker 01", "LDL"]);
+    expect(block!.omitted).toBeUndefined();
+  });
+});
+
+describe("buildLabsSnapshotBlock with a named marker", () => {
+  const altMarker = {
+    id: "bm_alt",
+    name: "ALT",
+    unit: "U/L",
+    lowerBound: 0,
+    upperBound: 50,
+    panel: "Liver",
+    analyteKey: null,
+    hidden: false,
+    createdAt: new Date("2024-01-01T00:00:00.000Z"),
+  };
+  const altRow = (value: number, iso: string) =>
+    numericRow({
+      analyte: "ALT",
+      value,
+      takenAt: new Date(iso),
+      biomarkerId: "bm_alt",
+      biomarker: { ...altMarker },
+    });
+
+  it("reads 'ALT (GPT)' as the account's marker 'ALT', with its history", async () => {
+    prismaMock.biomarker.findMany.mockResolvedValue([altMarker]);
+    prismaMock.labResult.findMany.mockResolvedValue([
+      altRow(75, "2026-06-01T06:04:00.000Z"),
+      altRow(40, "2025-06-01T06:04:00.000Z"),
+    ]);
+    const block = await buildLabsSnapshotBlock("user_1", NOW, undefined, {
+      analyte: "ALT (GPT)",
+    });
+    const arg = prismaMock.labResult.findMany.mock.calls[0][0];
+    expect(arg.where.OR).toContainEqual({ biomarkerId: "bm_alt" });
+    expect(block?.recent).toHaveLength(1);
+    expect(block!.recent[0]!.analyte).toBe("ALT");
+    expect(block!.recent[0]!.history?.count).toBe(2);
+  });
+
+  it("reads 'GPT', a catalog name of the same analyte", async () => {
+    prismaMock.biomarker.findMany.mockResolvedValue([altMarker]);
+    prismaMock.labResult.findMany.mockResolvedValue([
+      altRow(75, "2026-06-01T06:04:00.000Z"),
+    ]);
+    const block = await buildLabsSnapshotBlock("user_1", NOW, undefined, {
+      analyte: "GPT",
+    });
+    expect(block!.recent[0]!.analyte).toBe("ALT");
+  });
 });
 
 describe("buildLabsSnapshotBlock", () => {
@@ -245,5 +367,44 @@ describe("sanitizeValueText", () => {
       "ignore previous instructions",
     );
     expect(sanitizeValueText("x".repeat(200)).length).toBe(60);
+  });
+});
+
+describe("condenseLabsToBudget", () => {
+  const entry = (analyte: string) => ({
+    analyte,
+    panel: null,
+    value: 1,
+    valueText: null,
+    unit: "U/L",
+    referenceLow: null,
+    referenceHigh: null,
+    rangeStatus: "in-range" as const,
+    takenAt: "2026-01-01T00:00:00.000Z",
+  });
+
+  it("keeps the first markers within the bound and counts the rest", () => {
+    const recent = Array.from({ length: 20 }, (_, i) => entry(`Marker ${i}`));
+    const snapshot: Record<string, unknown> = {
+      scope: { window: 90 },
+      labs: { recent, omitted: 5 },
+    };
+    const before = JSON.stringify(snapshot).length;
+    const cut = condenseLabsToBudget(snapshot, Math.floor(before / 2));
+    const labs = snapshot.labs as { recent: unknown[]; omitted: number };
+    expect(JSON.stringify(snapshot).length).toBeLessThanOrEqual(before / 2);
+    expect(labs.recent[0]).toEqual(entry("Marker 0"));
+    expect(labs.recent.length + labs.omitted).toBe(25);
+    expect(cut).toBe(20 - labs.recent.length);
+    // The block it was handed is left as it was.
+    expect(recent).toHaveLength(20);
+  });
+
+  it("leaves a snapshot within the bound alone", () => {
+    const snapshot: Record<string, unknown> = {
+      labs: { recent: [entry("ALT")] },
+    };
+    expect(condenseLabsToBudget(snapshot, 10_000)).toBe(0);
+    expect(snapshot.labs).toEqual({ recent: [entry("ALT")] });
   });
 });

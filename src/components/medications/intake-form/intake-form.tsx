@@ -304,6 +304,11 @@ export function IntakeFormFields({
               form.resetForMedication();
             }}
           >
+            {!medication && (
+              <option value="" disabled>
+                {t("medications.intakeForm.choose")}
+              </option>
+            )}
             {medications.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.dose ? `${m.name} ${formatDose(m.dose, t, locale)}` : m.name}

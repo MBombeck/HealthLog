@@ -6,12 +6,11 @@
  * Owner-scoped by fetch-then-guard. `userId` is narrowed from auth; the body
  * never carries it.
  *
- * PATCH deliberately does NOT re-run the booster satisfy matcher. An edit is a
- * correction of a transcription, not a new clinical event, and re-satisfying
- * on edit would make `occurredAt` edits side-effectful in a way no other
- * clinical model here is: fixing a typo in a date would silently push a
- * booster reminder's next due date out. The side effect belongs to the act of
- * logging a dose, which happens once.
+ * A PATCH runs the one booster rule again, for the antigens of the dose before
+ * and after the edit: a booster counts from the latest dose of its antigen,
+ * and a corrected date or vaccine can make a dose the latest one. The rule is
+ * forward-only, so an edit that changes neither settles nothing and a date
+ * corrected backwards never re-opens a booster.
  */
 import { NextRequest } from "next/server";
 
@@ -26,6 +25,7 @@ import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { vaccinationUpdateSchema } from "@/lib/validations/vaccinations";
 import { toVaccinationDTO } from "@/lib/vaccinations/dto";
+import { settleBoostersForDoses } from "@/lib/vaccinations/satisfy-matching";
 import {
   VACCINATION_INCLUDE,
   applyVaccinationLinks,
@@ -95,9 +95,10 @@ export const PATCH = apiHandler(
       return apiError("Vaccination not found", 404);
     }
 
+    const timezone = await resolveOwnerTimezone(user.id);
     const parsed = await parseJsonBody(
       request,
-      vaccinationUpdateSchema(await resolveOwnerTimezone(user.id)),
+      vaccinationUpdateSchema(timezone),
       {
         maxBytes: 32 * 1024,
         errorCode: "vaccination.invalid",
@@ -196,6 +197,7 @@ export const PATCH = apiHandler(
         data,
       });
       await applyVaccinationLinks(tx, user.id, id, entry.documentIds);
+      await settleBoostersForDoses(tx, user.id, [existing, updated], timezone);
       return { updated };
     });
 

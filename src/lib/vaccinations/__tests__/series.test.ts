@@ -245,3 +245,37 @@ describe("a record with no resolvable antigen yields nothing", () => {
     expect(series.get("t2")?.[0].position).toBe(2);
   });
 });
+
+describe("a skipped booster leaves the numbering alone", () => {
+  it("numbers a COVID-19 base series and calls every later dose a booster, gap or not", () => {
+    const series = deriveSeries([
+      record("c1", 70, "covid-19"),
+      record("c2", 69, "covid-19"),
+      record("c3", 58, "covid-19"),
+      // Three yearly refreshers skipped.
+      record("c4", 1, "covid-19"),
+    ]);
+    expect(series.get("c2")?.[0]).toMatchObject({
+      position: 2,
+      booster: false,
+    });
+    expect(series.get("c3")?.[0]).toMatchObject({ position: 3, booster: true });
+    expect(series.get("c4")?.[0]).toMatchObject({
+      position: 4,
+      total: 2,
+      booster: true,
+    });
+  });
+
+  it("counts a seasonal vaccine on without a total, gap or not", () => {
+    const series = deriveSeries([
+      record("f1", 49, "influenza"),
+      record("f2", 1, "influenza"),
+    ]);
+    expect(series.get("f2")?.[0]).toMatchObject({
+      position: 2,
+      total: null,
+      booster: false,
+    });
+  });
+});

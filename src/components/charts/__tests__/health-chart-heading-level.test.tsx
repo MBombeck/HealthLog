@@ -81,7 +81,11 @@ describe("<HealthChart> — card heading level", () => {
 
     // The title is a real heading carrying the real title text, not a styled
     // div — assert both halves so a silent demotion to a `<span>` fails too.
-    expect(html).toContain('<h2 class="text-sm font-semibold">Pulse</h2>');
+    // It is the shared chart-card title (`ChartCardTitle`): the compact
+    // `TileHeader`, the same header every other dashboard chart card uses.
+    expect(html).toMatch(
+      /<div data-slot="tile-header"[^>]*><h2 data-slot="card-title"[^>]*class="[^"]*\btext-sm\b[^"]*">Pulse<\/h2>/,
+    );
     expect(html).not.toContain("<h3");
 
     vi.doUnmock("@tanstack/react-query");

@@ -244,6 +244,44 @@ describe("<MedicationIntakeQuickAdd> — SSR contract", () => {
     }
   });
 
+  // A "Take" on a dashboard ask names its dose's medication. Two doses
+  // overdue at the same time tie in the auto-pick, which then names the
+  // first in list order: the ask's own medication must win instead.
+  it("starts on the medication it was opened for, not the auto-pick", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-12T09:00:00.000Z"));
+    const overdue = {
+      nextDueAt: "2026-05-12T07:30:00.000Z",
+      nextDueOverdue: true,
+    };
+    mockUseQuery.mockReturnValue({
+      data: [
+        makeMed("protein", { name: "Protein", ...overdue }),
+        makeMed("aspirin", { name: "Aspirin", ...overdue }),
+      ],
+      isLoading: false,
+    });
+
+    try {
+      expect(
+        renderSSR(<MedicationIntakeQuickAdd initialMedicationId="aspirin" />),
+      ).toMatch(/<option value="[^"]+" selected="">Aspirin/);
+      // An id the list does not offer (paused meanwhile, a stale list)
+      // selects nothing, so Save waits for a choice.
+      const gone = renderSSR(
+        <MedicationIntakeQuickAdd initialMedicationId="gone" />,
+      );
+      expect(gone).toMatch(/<option value="" disabled="" selected="">/);
+      expect(gone).not.toMatch(/<option value="[^"]+" selected="">/);
+      // Without one, the sheet keeps its own pick.
+      expect(renderSSR(<MedicationIntakeQuickAdd />)).toMatch(
+        /<option value="[^"]+" selected="">Protein/,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // #1040 — the picker offers what the server calls actionable, nothing
   // it re-derives. An ended course is still `active` (nobody paused it),
   // which is exactly the case the old `active && trackIntake` filter let
