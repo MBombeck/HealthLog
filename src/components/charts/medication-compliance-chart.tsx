@@ -45,7 +45,7 @@ import {
   Tooltip,
   ReferenceLine,
 } from "recharts";
-import { ArrowDown, ArrowRight, ArrowUp, Pill } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 import { ComplianceInfoTip } from "@/components/medications/card-parts/compliance-info-tip";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";

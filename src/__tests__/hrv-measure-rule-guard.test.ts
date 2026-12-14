@@ -219,7 +219,7 @@ const HRV_NAME_ALLOWED: Readonly<Record<string, string>> = {
     "the alias finds the HRV entry; `withHrvMeasure` rewrites it to the account's measure",
   "lib/daily/briefing-today.ts":
     "the precision lookup; `SIGNAL_READING_TYPES` reads both measures",
-  "lib/daily/morning.ts":
+  "lib/daily/morning-scores.ts":
     "the readiness contributor's link to the HRV page, which chooses itself",
 };
 

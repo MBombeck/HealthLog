@@ -470,7 +470,9 @@ describe("coach chat — workout scope on later turns", () => {
 
   it("leaves a later turn unscoped when the workouts module is off", async () => {
     storedConversation.workoutId = "w1";
-    isModuleEnabled.mockResolvedValueOnce(false);
+    isModuleEnabled.mockImplementation(
+      async (_userId: string, module: string) => module !== "workouts",
+    );
     withPriorTurns(2);
     await postAndDrain({ conversationId: "c1", message: "And my pace?" });
 
