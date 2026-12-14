@@ -1,4 +1,4 @@
-import { ApiError } from "./api-fetch";
+import { ApiError, readApiError } from "./api-fetch";
 import { defaultErrorCodeForStatus } from "./default-error-codes";
 import { translateCode } from "@/lib/i18n/translate-code";
 
@@ -23,6 +23,15 @@ export function localizedApiError(
       ? error.meta.errorCode
       : defaultErrorCodeForStatus(error.status);
   return translateCode(t, "apiErrors", errorCode, fallbackKey);
+}
+
+/** {@link localizedApiError} for a refused raw `Response` (see `apiFetchRaw`). */
+export async function localizedResponseError(
+  res: Response,
+  t: Translate,
+  fallbackKey: string,
+): Promise<string> {
+  return localizedApiError(await readApiError(res), t, fallbackKey);
 }
 
 /**

@@ -39,6 +39,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
+import { localizedResponseError } from "@/lib/api/localized-error";
 import {
   recentProofErrorMessage,
   throwIfReproofRequired,
@@ -256,14 +257,13 @@ function McpTokensCard() {
           }),
         ),
       );
-      const json = await res.json();
       if (res.ok) {
-        setNewToken(json.data.token);
+        setNewToken((await res.json()).data.token);
         setNewName("");
         setAllowWrite(false);
         queryClient.invalidateQueries({ queryKey: queryKeys.mcpTokens() });
       } else {
-        setTokenMsg(json.error || t("common.error"));
+        setTokenMsg(await localizedResponseError(res, t, "common.error"));
       }
     } catch (err) {
       setTokenMsg(recentProofErrorMessage(err, t("common.networkError")));
