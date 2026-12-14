@@ -5,6 +5,7 @@
  * (`src/lib/telegram-webhook-state.ts`). Counts only, never an account.
  */
 import { prisma } from "@/lib/db";
+import { countSendOnlyTelegramChannels } from "@/lib/telegram-webhook-state";
 import { supportLine } from "./redact";
 
 /** How far back the notification tallies reach. */
@@ -40,13 +41,7 @@ export async function collectNotificationFacts(
       where: { createdAt: { gte: since }, result: { not: "ok" } },
       _count: { _all: true },
     }),
-    prisma.notificationChannel.count({
-      where: {
-        type: "TELEGRAM",
-        enabled: true,
-        webhookUnreachableAt: { not: null },
-      },
-    }),
+    countSendOnlyTelegramChannels(),
   ]);
   const channels = new Map<string, NotificationChannelFact>();
   const channelOf = (channel: string) => {

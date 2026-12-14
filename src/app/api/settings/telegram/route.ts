@@ -57,8 +57,9 @@ export const GET = apiHandler(async () => {
   const enabled = dbUser?.telegramEnabled ?? false;
   return apiSuccess({
     enabled,
-    // Null while the channel is off. A channel switched on before the row
-    // existed registered its webhook, so a missing row reads as active.
+    // Null while the channel is off. Every enable writes the channel row, so
+    // a missing row is an account switched on before rows existed, which
+    // could only switch on with a registered webhook.
     webhook: enabled
       ? telegramWebhookState(channel ?? { webhookUnreachableAt: null })
       : null,
@@ -143,10 +144,33 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       where: { id: user.id },
       data: { telegramEnabled: enabled },
     });
-    await prisma.notificationChannel.updateMany({
-      where: { userId: user.id, type: "TELEGRAM" },
-      data: { enabled, webhookUnreachableAt: webhookUnreachableAtFor(webhook) },
-    });
+    const webhookUnreachableAt = webhookUnreachableAtFor(webhook);
+    if (enabled && currentTokenPlain && current.telegramChatId) {
+      // An account set up before the channel row existed gets it here, so
+      // the send-only mark has a row to live on.
+      const config = encrypt(
+        JSON.stringify({
+          botToken: currentTokenPlain,
+          chatId: current.telegramChatId,
+        }),
+      );
+      await prisma.notificationChannel.upsert({
+        where: { userId_type: { userId: user.id, type: "TELEGRAM" } },
+        create: {
+          userId: user.id,
+          type: "TELEGRAM",
+          enabled,
+          config,
+          webhookUnreachableAt,
+        },
+        update: { enabled, webhookUnreachableAt },
+      });
+    } else {
+      await prisma.notificationChannel.updateMany({
+        where: { userId: user.id, type: "TELEGRAM" },
+        data: { enabled, webhookUnreachableAt },
+      });
+    }
 
     if (!enabled && currentTokenPlain) {
       await deleteTelegramWebhook(currentTokenPlain).catch(() => {});

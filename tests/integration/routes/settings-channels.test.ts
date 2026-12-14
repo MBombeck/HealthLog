@@ -144,7 +144,9 @@ beforeEach(async () => {
   upstream.tokenRejected = false;
   process.env.APP_URL = "https://health.example";
   delete process.env.NEXT_PUBLIC_APP_URL;
-  delete process.env.TELEGRAM_WEBHOOK_SECRET;
+  // The webhook route refuses every update without it, so an enable without
+  // it is send only; the cases below set it unless they test its absence.
+  process.env.TELEGRAM_WEBHOOK_SECRET = "webhook-secret-for-tests";
   delete process.env.NOTIFICATION_PRIVATE_ORIGINS;
 });
 
@@ -372,6 +374,7 @@ describe("the toggle-only body", () => {
     );
     expect(JSON.parse(upstream.requests[0].body)).toEqual({
       url: "https://health.example/api/telegram/webhook",
+      secret_token: "webhook-secret-for-tests",
       drop_pending_updates: false,
     });
     const stored = await prisma.user.findUniqueOrThrow({
@@ -431,6 +434,59 @@ describe("Telegram switched on where Telegram cannot reach the server", () => {
       expect(row?.webhookUnreachableAt).toBeInstanceOf(Date);
     },
   );
+
+  it("no TELEGRAM_WEBHOOK_SECRET switches the channel on as send only, registering nothing", async () => {
+    delete process.env.TELEGRAM_WEBHOOK_SECRET;
+
+    const { res, stored, user } = await enableStored();
+
+    expect(res.status).toBe(200);
+    expect(stored.telegramEnabled).toBe(true);
+    expect(upstream.requests.map((r) => r.url)).toEqual([
+      "https://api.telegram.org/botsaved-token/getMe",
+    ]);
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeInstanceOf(Date);
+  });
+
+  it("an account without a channel row gets one on enable, carrying the send-only mark", async () => {
+    upstream.refuse = true;
+    const user = await makeUser({
+      telegramBotToken: encrypt("saved-token"),
+      telegramChatId: "legacy-chat",
+      telegramEnabled: false,
+    });
+
+    const res = await save(
+      "telegram",
+      { enabled: true },
+      await makeSession(user),
+    );
+
+    expect(res.status).toBe(200);
+    const row = await channel(user.id, "TELEGRAM");
+    expect(row?.enabled).toBe(true);
+    expect(row?.webhookUnreachableAt).toBeInstanceOf(Date);
+    expect(JSON.parse(decrypt(row!.config))).toEqual({
+      botToken: "saved-token",
+      chatId: "legacy-chat",
+    });
+  });
+
+  it("the daily retry asks Telegram nothing while the address rules the webhook out", async () => {
+    process.env.APP_URL = "http://health.lan";
+    const { user } = await enableStored();
+    upstream.requests.length = 0;
+
+    const result = await retryUnreachableTelegramWebhooks();
+
+    expect(result).toEqual({ checked: 0, restored: 0 });
+    expect(upstream.requests).toEqual([]);
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeInstanceOf(Date);
+  });
 
   it("a webhook Telegram refuses switches the channel on as send only", async () => {
     upstream.refuse = true;

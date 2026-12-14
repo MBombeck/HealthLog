@@ -163,8 +163,9 @@ chat ID. The token is encrypted at rest.
 Sending a message needs nothing from your server's address, but button
 presses and replies come back through a webhook, and Telegram only delivers
 it to a public HTTPS address on port 443, 80, 88 or 8443, the one set in
-`APP_URL`. An instance on a LAN, behind a VPN or on plain HTTP still switches
-Telegram on, as send only: reminders and notifications arrive, but without
+`APP_URL`, and HealthLog only answers it with `TELEGRAM_WEBHOOK_SECRET` set.
+An instance on a LAN, behind a VPN, on plain HTTP or without the secret still
+switches Telegram on, as send only: reminders and notifications arrive, but without
 buttons, and replies to the bot are not read. The card says "Send only:
 replies need a public address", Admin > System status counts the accounts in
 this state, and the support report lists them.

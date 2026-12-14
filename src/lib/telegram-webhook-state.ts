@@ -23,11 +23,15 @@ const WEBHOOK_PORTS = new Set(["80", "88", "443", "8443"]);
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 /**
- * The webhook address Telegram would accept for this server, or null when
- * `APP_URL` is missing, unparseable, not HTTPS, local, or on a port Telegram
- * refuses. Telegram makes the final call; this only spares it the request.
+ * The webhook address Telegram would deliver to and this server would
+ * answer, or null when it could not work: `APP_URL` missing, unparseable, not
+ * HTTPS, local, or on a port Telegram refuses, or no `TELEGRAM_WEBHOOK_SECRET`,
+ * without which `/api/telegram/webhook` refuses every update. Null is the one
+ * rule for send only. Telegram makes the final call on the address; this only
+ * spares it the request.
  */
 export function telegramWebhookUrl(): string | null {
+  if (!process.env.TELEGRAM_WEBHOOK_SECRET) return null;
   const appUrl = envValue("APP_URL") ?? envValue("NEXT_PUBLIC_APP_URL");
   if (!appUrl) return null;
   let base: URL;
@@ -81,6 +85,18 @@ export function telegramWebhookState(row: {
   return row.webhookUnreachableAt ? "unreachable" : "active";
 }
 
+/** Switched-on Telegram channels that send without the way back. */
+const SEND_ONLY_TELEGRAM = {
+  type: "TELEGRAM",
+  enabled: true,
+  webhookUnreachableAt: { not: null },
+} as const;
+
+/** How many channels are send only, for the admin status and the report. */
+export function countSendOnlyTelegramChannels(): Promise<number> {
+  return prisma.notificationChannel.count({ where: SEND_ONLY_TELEGRAM });
+}
+
 /**
  * Try the registration again for every switched-on send-only channel, and
  * clear the mark where it now succeeds. A channel that stays unreachable,
@@ -94,12 +110,11 @@ export async function retryUnreachableTelegramWebhooks(): Promise<{
   if (!(await isChannelGloballyEnabled("TELEGRAM"))) {
     return { checked: 0, restored: 0 };
   }
+  // Nothing can change while the address or the secret rules the webhook
+  // out, so the pass asks Telegram nothing.
+  if (!telegramWebhookUrl()) return { checked: 0, restored: 0 };
   const rows = await prisma.notificationChannel.findMany({
-    where: {
-      type: "TELEGRAM",
-      enabled: true,
-      webhookUnreachableAt: { not: null },
-    },
+    where: SEND_ONLY_TELEGRAM,
     select: { id: true, config: true },
     orderBy: { webhookUnreachableAt: "asc" },
     take: 500,
@@ -115,11 +130,13 @@ export async function retryUnreachableTelegramWebhooks(): Promise<{
     }
     if (!botToken) continue;
     if ((await registerTelegramWebhook(botToken)) !== "active") continue;
-    await prisma.notificationChannel.update({
-      where: { id: row.id },
+    // Bound to the row still being on and marked: a channel switched off
+    // during the pass keeps the state its switch wrote.
+    const cleared = await prisma.notificationChannel.updateMany({
+      where: { id: row.id, ...SEND_ONLY_TELEGRAM },
       data: { webhookUnreachableAt: null },
     });
-    restored += 1;
+    restored += cleared.count;
   }
   return { checked: rows.length, restored };
 }

@@ -95187,10 +95187,11 @@ components:
                 - active
                 - unreachable
             - type: "null"
-          description: "Whether Telegram can reach this server. `active`: the webhook is registered, so buttons and replies come
-            back. `unreachable`: registering it failed (typically a LAN-only `APP_URL`), so the channel is send only and
-            its messages carry no buttons. Registration is retried on every save that keeps the channel on and once a
-            day. Null while the channel is off."
+          description: "Whether the bot's webhook is registered. `active`: Telegram accepted this server's webhook address, so
+            messages carry buttons; it does not prove that updates get through a firewall. `unreachable`: the webhook
+            could not be registered (an `APP_URL` Telegram cannot reach, typically a LAN-only instance, or no
+            `TELEGRAM_WEBHOOK_SECRET`), so the channel is send only and its messages carry no buttons. Registration is
+            retried on every save that keeps the channel on and once a day. Null while the channel is off."
       required:
         - enabled
         - hasBotToken

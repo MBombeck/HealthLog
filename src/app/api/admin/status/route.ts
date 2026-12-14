@@ -9,6 +9,7 @@ import {
   readFailingQueues,
 } from "@/lib/jobs/job-failures";
 import { readGoneHolds } from "@/lib/notifications/gone-registrations";
+import { countSendOnlyTelegramChannels } from "@/lib/telegram-webhook-state";
 import { readFileSync } from "node:fs";
 import {
   containerMemoryLimitMb,
@@ -66,13 +67,7 @@ export const GET = apiHandler(async () => {
     prisma.appSettings.findUnique({ where: { id: "singleton" } }),
     // Switched-on Telegram channels Telegram cannot reach back
     // (`telegram-webhook-state.ts`): they send, but no button or reply returns.
-    prisma.notificationChannel.count({
-      where: {
-        type: "TELEGRAM",
-        enabled: true,
-        webhookUnreachableAt: { not: null },
-      },
-    }),
+    countSendOnlyTelegramChannels(),
   ]);
 
   const umamiConfigured = Boolean(
