@@ -74,6 +74,29 @@ export function isNudgeUnread(
   return seenStamp !== status.nudgedAt;
 }
 
+export type CoachFabTarget =
+  | { kind: "context" }
+  | { kind: "thread"; conversationId: string }
+  | { kind: "drawer" };
+
+/**
+ * Where one tap on the FAB lands. A page with a Coach context (a metric, a
+ * workout) gets a fresh conversation with it; an unread Coach message wins
+ * only on a page without one, so a page's context is never traded for an
+ * older thread.
+ */
+export function coachFabTarget(input: {
+  unread: boolean;
+  conversationId: string | null;
+  pageContext: boolean;
+}): CoachFabTarget {
+  if (input.pageContext) return { kind: "context" };
+  if (input.unread && input.conversationId) {
+    return { kind: "thread", conversationId: input.conversationId };
+  }
+  return { kind: "drawer" };
+}
+
 /**
  * The seizure diary is an emergency surface: a carer reads the threshold
  * alert and taps the call button there, and the launcher covered the end of
@@ -200,6 +223,11 @@ export function LayoutCoachFab() {
     : t("insights.coach.fabLabel");
 
   const handleOpen = () => {
+    const target = coachFabTarget({
+      unread,
+      conversationId: status?.conversationId ?? null,
+      pageContext: launch?.hasPageContext() ?? false,
+    });
     if (nudgedAt !== null) {
       setSeenStamp(nudgedAt);
       try {
@@ -212,15 +240,10 @@ export function LayoutCoachFab() {
     // device, not just this one. The local stamp above already hid the
     // dot for an instant paint; the mutation makes it durable.
     if (unread) markSeen.mutate();
-    // v1.22 — when the Coach has written an UNREAD proactive message,
-    // deep-link straight into that conversation (`/coach?c=<id>`) so the
-    // user lands on what the Coach said, rather than opening a blank new
-    // chat in the drawer. The full page honours `?c=` →
-    // `initialConversationId`. Fall back to the in-place drawer for the
-    // ordinary launcher case (no unread, or no conversation id yet).
-    const conversationId = status?.conversationId ?? null;
-    if (unread && conversationId) {
-      router.push(`/coach?c=${conversationId}`);
+    // An unread proactive message on a page without a context: land on
+    // what the Coach said (`/coach?c=<id>`). Otherwise the in-place drawer.
+    if (target.kind === "thread") {
+      router.push(`/coach?c=${target.conversationId}`);
       return;
     }
     // v1.16.11 — open the side drawer in place (the launch context the

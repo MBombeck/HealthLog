@@ -23,7 +23,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/lib/i18n/context";
 import { CoachLaunchProvider } from "@/lib/insights/coach-launch-context";
 
-import { isNudgeUnread, LayoutCoachFab } from "../layout-coach-fab";
+import {
+  coachFabTarget,
+  isNudgeUnread,
+  LayoutCoachFab,
+} from "../layout-coach-fab";
 
 /**
  * v1.16.8 — the FAB is a permanent launcher on every authenticated
@@ -216,5 +220,51 @@ describe("isNudgeUnread", () => {
         nudgedAt,
       ),
     ).toBe(false);
+  });
+});
+
+describe("coachFabTarget", () => {
+  it("starts a fresh chat with the page's context, even over an unread thread", () => {
+    expect(
+      coachFabTarget({
+        unread: true,
+        conversationId: "c-1",
+        pageContext: true,
+      }),
+    ).toEqual({ kind: "context" });
+    expect(
+      coachFabTarget({
+        unread: false,
+        conversationId: null,
+        pageContext: true,
+      }),
+    ).toEqual({ kind: "context" });
+  });
+
+  it("resumes the unread thread on a page without a context", () => {
+    expect(
+      coachFabTarget({
+        unread: true,
+        conversationId: "c-1",
+        pageContext: false,
+      }),
+    ).toEqual({ kind: "thread", conversationId: "c-1" });
+  });
+
+  it("opens the drawer when nothing is unread and the page has no context", () => {
+    expect(
+      coachFabTarget({
+        unread: false,
+        conversationId: "c-1",
+        pageContext: false,
+      }),
+    ).toEqual({ kind: "drawer" });
+    expect(
+      coachFabTarget({
+        unread: true,
+        conversationId: null,
+        pageContext: false,
+      }),
+    ).toEqual({ kind: "drawer" });
   });
 });
