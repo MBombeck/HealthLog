@@ -11,8 +11,10 @@
  *
  * The caller's own rows come first; after them, the rows of the records the
  * caller may read the address book of through a share (`sharedUserIds`, from
- * `readableGrantorIds`), folded into the same lists. A shared practice the
+ * `readableGrants`), folded into the same lists. A shared practice the
  * caller already has adds nothing but a field the caller's entry left empty.
+ * `sharedFrom` names the shared records whose rows put something into the
+ * answer, for the owners' access trail.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -37,6 +39,7 @@ export interface PractitionerSuggestionsDTO {
 const fold = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
 const SUGGESTION_SELECT = {
+  userId: true,
   name: true,
   practice: true,
   specialty: true,
@@ -50,7 +53,7 @@ export async function loadPractitionerSuggestions(
   prisma: Pick<PrismaClient, "practitioner">,
   userId: string,
   sharedUserIds: readonly string[] = [],
-): Promise<PractitionerSuggestionsDTO> {
+): Promise<{ body: PractitionerSuggestionsDTO; sharedFrom: string[] }> {
   const scan = (where: { userId: string | { in: string[] } }) =>
     prisma.practitioner.findMany({
       where: { ...where, deletedAt: null },
@@ -67,8 +70,10 @@ export async function loadPractitionerSuggestions(
 
   const practices = new Map<string, PracticeSuggestion>();
   const specialties = new Map<string, string>();
+  const sharedFrom = new Set<string>();
 
   for (const row of rows) {
+    let used = false;
     const location = readPractitionerContact(
       row.locationEncrypted,
       row.location,
@@ -82,26 +87,38 @@ export async function loadPractitionerSuggestions(
       if (!entry && practices.size < SUGGESTION_LIMIT) {
         entry = { practice, location: null, phone: null };
         practices.set(key, entry);
+        used = true;
       }
       // A field the newest entry left empty is taken from an older one.
-      if (entry && !entry.location) entry.location = location;
+      if (entry && !entry.location && location) {
+        entry.location = location;
+        used = true;
+      }
       if (entry && !entry.phone) {
         entry.phone = readPractitionerContact(
           row.phoneEncrypted,
           row.phone,
           "phone",
         );
+        if (entry.phone) used = true;
       }
     }
     const specialty = row.specialty?.trim();
     if (specialty && specialties.size < SUGGESTION_LIMIT) {
       const key = fold(specialty);
-      if (!specialties.has(key)) specialties.set(key, specialty);
+      if (!specialties.has(key)) {
+        specialties.set(key, specialty);
+        used = true;
+      }
     }
+    if (used && row.userId !== userId) sharedFrom.add(row.userId);
   }
 
   return {
-    practices: [...practices.values()],
-    specialties: [...specialties.values()],
+    body: {
+      practices: [...practices.values()],
+      specialties: [...specialties.values()],
+    },
+    sharedFrom: [...sharedFrom],
   };
 }
