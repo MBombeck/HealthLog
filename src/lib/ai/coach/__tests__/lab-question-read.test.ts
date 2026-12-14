@@ -1,0 +1,56 @@
+/**
+ * A Coach turn without tools reads the markers a question names. It checks
+ * the labs module once: the block it builds is read behind that same check,
+ * not behind a second one.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const gate = vi.hoisted(() => ({ isModuleEnabled: vi.fn(async () => true) }));
+const db = vi.hoisted(() => ({
+  prisma: {
+    biomarker: { findMany: vi.fn(async (): Promise<unknown[]> => []) },
+    biomarkerAlias: { findMany: vi.fn(async () => []) },
+    labResult: { findMany: vi.fn(async () => []) },
+  },
+}));
+
+vi.mock("@/lib/modules/gate", () => gate);
+vi.mock("@/lib/db", () => db);
+
+import { UNBOUNDED_REACH } from "../history-reach";
+import { readLabsNamedIn } from "../lab-question-match";
+import type { IndexedMarker } from "@/lib/labs/biomarker-resolve";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  const markers: IndexedMarker[] = [
+    {
+      id: "alt",
+      name: "ALT (GPT)",
+      unit: "U/L",
+      lowerBound: null,
+      upperBound: null,
+      panel: null,
+      analyteKey: null,
+      hidden: false,
+      createdAt: new Date("2024-01-01T00:00:00.000Z"),
+    },
+  ];
+  db.prisma.biomarker.findMany.mockResolvedValue(markers);
+});
+
+describe("readLabsNamedIn", () => {
+  it("checks the labs module once per question", async () => {
+    await readLabsNamedIn("u1", "What is my ALT history?", UNBOUNDED_REACH);
+    expect(db.prisma.labResult.findMany).toHaveBeenCalledTimes(1);
+    expect(gate.isModuleEnabled).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads nothing when the labs module is off", async () => {
+    gate.isModuleEnabled.mockResolvedValueOnce(false);
+    expect(
+      await readLabsNamedIn("u1", "What is my ALT history?", UNBOUNDED_REACH),
+    ).toBeNull();
+    expect(db.prisma.labResult.findMany).not.toHaveBeenCalled();
+  });
+});
