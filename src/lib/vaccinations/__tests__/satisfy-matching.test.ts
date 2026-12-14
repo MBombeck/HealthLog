@@ -46,6 +46,7 @@ function fakeTx(doses: FakeDose[]) {
       }),
     },
     measurementReminderEvent: { create: vi.fn(async () => ({})) },
+    customVaccine: { findMany: vi.fn(async () => []) },
     // Newest first, as the query orders it.
     vaccinationRecord: {
       findMany: vi.fn(async () =>
