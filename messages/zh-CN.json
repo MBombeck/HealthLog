@@ -81,6 +81,28 @@
     "optionalMark": "（可选）"
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "无法开启 Telegram，因为此服务器未设置公网地址。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。",
+        "invalid": "无法开启 Telegram，因为 APP_URL 中的服务器地址不是有效的 URL。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。"
+      },
+      "credentials": {
+        "missing": "开启 Telegram 前，请先保存机器人令牌和聊天 ID。"
+      },
+      "disabledByOperator": "运营者已在此服务器上关闭 Telegram，因此无法开启。",
+      "settings": {
+        "invalid": "部分 Telegram 信息未被接受，因此没有做任何更改。请检查后重试。"
+      },
+      "user": {
+        "notFound": "找不到你的账户，因此没有做任何更改。请重新登录后继续。"
+      },
+      "webhook": {
+        "localhost": "无法开启 Telegram，因为 APP_URL 中的服务器地址是 localhost，Telegram 无法访问。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。",
+        "notHttps": "无法开启 Telegram，因为 APP_URL 中的服务器地址未使用 HTTPS。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。",
+        "portNotAllowed": "无法开启 Telegram，因为 APP_URL 中的服务器地址使用了 Telegram 不接受的端口。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。",
+        "registrationFailed": "Telegram 未接受此服务器的地址，因此未开启该渠道。请检查机器人令牌是否仍然有效。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。"
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "请检查测量详情后重试。"

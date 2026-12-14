@@ -56,6 +56,7 @@ async function registerTelegramWebhook(botToken: string) {
     return apiError(
       "Server configuration error: APP_URL (or NEXT_PUBLIC_APP_URL) is missing.",
       500,
+      { errorCode: "telegram.appUrl.missing" },
     );
   }
 
@@ -63,13 +64,16 @@ async function registerTelegramWebhook(botToken: string) {
   try {
     appBaseUrl = new URL(appUrl);
   } catch {
-    return apiError("Server configuration error: APP_URL is invalid.", 500);
+    return apiError("Server configuration error: APP_URL is invalid.", 500, {
+      errorCode: "telegram.appUrl.invalid",
+    });
   }
 
   if (appBaseUrl.protocol !== "https:") {
     return apiError(
       "Telegram webhook requires a public HTTPS URL (no http/localhost).",
       422,
+      { errorCode: "telegram.webhook.notHttps" },
     );
   }
 
@@ -78,6 +82,7 @@ async function registerTelegramWebhook(botToken: string) {
     return apiError(
       "Telegram webhook requires a publicly reachable domain (localhost is not allowed).",
       422,
+      { errorCode: "telegram.webhook.localhost" },
     );
   }
 
@@ -88,6 +93,7 @@ async function registerTelegramWebhook(botToken: string) {
     return apiError(
       "Telegram webhook only allows ports 80, 88, 443, or 8443.",
       422,
+      { errorCode: "telegram.webhook.portNotAllowed" },
     );
   }
 
@@ -98,6 +104,7 @@ async function registerTelegramWebhook(botToken: string) {
     return apiError(
       "Failed to set Telegram webhook. Check bot token and reachability.",
       422,
+      { errorCode: "telegram.webhook.registrationFailed" },
     );
   }
 
@@ -118,7 +125,11 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       telegramEnabled: true,
     },
   });
-  if (!current) return apiError("User not found", 404);
+  if (!current) {
+    return apiError("User not found", 404, {
+      errorCode: "telegram.user.notFound",
+    });
+  }
 
   const { data: body, error: jsonError } = await safeJson(request, {
     maxBytes: 64 * 1024,
@@ -134,13 +145,16 @@ export const PUT = apiHandler(async (request: NextRequest) => {
         action: { name: "settings.telegram.update" },
         meta: { refused: "globally_disabled" },
       });
-      return apiError(TELEGRAM_GLOBALLY_DISABLED, 403);
+      return apiError(TELEGRAM_GLOBALLY_DISABLED, 403, {
+        errorCode: "telegram.disabledByOperator",
+      });
     }
 
     if (enabled && (!current.telegramBotToken || !current.telegramChatId)) {
       return apiError(
         "Bot token and chat ID are required when Telegram is enabled",
         422,
+        { errorCode: "telegram.credentials.missing" },
       );
     }
 
@@ -178,6 +192,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       "Invalid input",
       sanitiseZodIssues(result.error.issues),
       422,
+      { errorCode: "telegram.settings.invalid" },
     );
   }
 
@@ -195,13 +210,16 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       action: { name: "settings.telegram.update" },
       meta: { refused: "globally_disabled" },
     });
-    return apiError(TELEGRAM_GLOBALLY_DISABLED, 403);
+    return apiError(TELEGRAM_GLOBALLY_DISABLED, 403, {
+      errorCode: "telegram.disabledByOperator",
+    });
   }
 
   if (enabled && (!hasTokenAfter || !hasChatIdAfter)) {
     return apiError(
       "Bot token and chat ID are required when Telegram is enabled",
       422,
+      { errorCode: "telegram.credentials.missing" },
     );
   }
 
