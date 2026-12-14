@@ -29,7 +29,7 @@
     "lib/cycle/prediction.ts": 883,
     "lib/daily/asks.ts": 900,
     "lib/daily/digest.ts": 1232,
-    "lib/daily/load-digest.ts": 1008,
+    "lib/daily/load-digest.ts": 994,
     "lib/dashboard/snapshot.ts": 1387,
     "lib/day/records.ts": 1154,
     "lib/export/coach-backup.ts": 1020,
