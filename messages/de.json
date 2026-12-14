@@ -83,24 +83,24 @@
   "apiErrors": {
     "telegram": {
       "appUrl": {
-        "missing": "Telegram lässt sich nicht einschalten, weil für diesen Server keine öffentliche Adresse eingetragen ist. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein.",
-        "invalid": "Telegram lässt sich nicht einschalten, weil die Serveradresse in APP_URL keine gültige URL ist. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein."
+        "missing": "APP_URL ist nicht gesetzt, Telegram erreicht diesen Server nicht.",
+        "invalid": "APP_URL ist keine gültige Adresse, Telegram erreicht diesen Server nicht."
       },
       "credentials": {
-        "missing": "Speichere ein Bot-Token und eine Chat-ID, bevor du Telegram einschaltest."
+        "missing": "Speichere Bot-Token und Chat-ID, bevor du Telegram einschaltest."
       },
-      "disabledByOperator": "Der Betreiber hat Telegram auf diesem Server abgeschaltet, daher lässt es sich nicht einschalten.",
+      "disabledByOperator": "Telegram ist auf diesem Server ausgeschaltet.",
       "settings": {
-        "invalid": "Einige Telegram-Angaben wurden nicht angenommen, daher wurde nichts geändert. Prüfe sie und versuche es erneut."
+        "invalid": "Einige Telegram-Angaben wurden nicht angenommen. Nichts wurde geändert."
       },
       "user": {
-        "notFound": "Dein Konto wurde nicht gefunden, daher wurde nichts geändert. Melde dich erneut an, um weiterzumachen."
+        "notFound": "Dein Konto wurde nicht gefunden. Melde dich erneut an."
       },
       "webhook": {
-        "localhost": "Telegram lässt sich nicht einschalten, weil die Serveradresse in APP_URL localhost ist und Telegram sie nicht erreichen kann. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein.",
-        "notHttps": "Telegram lässt sich nicht einschalten, weil die Serveradresse in APP_URL kein HTTPS verwendet. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein.",
-        "portNotAllowed": "Telegram lässt sich nicht einschalten, weil die Serveradresse in APP_URL einen Port verwendet, den Telegram nicht annimmt. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein.",
-        "registrationFailed": "Telegram hat die Adresse dieses Servers nicht angenommen, daher wurde der Kanal nicht eingeschaltet. Prüfe, ob das Bot-Token noch gültig ist. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein."
+        "localhost": "APP_URL zeigt auf localhost, das Telegram nicht erreicht.",
+        "notHttps": "Telegram braucht eine HTTPS-Adresse in APP_URL.",
+        "portNotAllowed": "Telegram nimmt in APP_URL nur die Ports 443, 80, 88 und 8443 an.",
+        "registrationFailed": "Telegram hat die Serveradresse abgelehnt. Prüfe Bot-Token und APP_URL."
       }
     },
     "measurement": {

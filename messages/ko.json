@@ -83,24 +83,24 @@
   "apiErrors": {
     "telegram": {
       "appUrl": {
-        "missing": "이 서버에 공개 주소가 설정되어 있지 않아 Telegram을 켤 수 없습니다. Telegram이 포트 443, 80, 88 또는 8443의 공개 HTTPS 주소로 이 서버에 접속할 수 있어야 하며, 운영자가 이 주소를 APP_URL에 설정합니다.",
-        "invalid": "APP_URL의 서버 주소가 올바른 URL이 아니어서 Telegram을 켤 수 없습니다. Telegram이 포트 443, 80, 88 또는 8443의 공개 HTTPS 주소로 이 서버에 접속할 수 있어야 하며, 운영자가 이 주소를 APP_URL에 설정합니다."
+        "missing": "APP_URL이 설정되지 않아 Telegram이 이 서버에 접속할 수 없습니다.",
+        "invalid": "APP_URL이 올바른 주소가 아니어서 Telegram이 이 서버에 접속할 수 없습니다."
       },
       "credentials": {
         "missing": "Telegram을 켜기 전에 봇 토큰과 채팅 ID를 저장하세요."
       },
-      "disabledByOperator": "운영자가 이 서버에서 Telegram을 꺼 두어서 켤 수 없습니다.",
+      "disabledByOperator": "이 서버에서는 Telegram이 꺼져 있습니다.",
       "settings": {
-        "invalid": "일부 Telegram 입력값이 받아들여지지 않아 아무것도 변경되지 않았습니다. 확인한 후 다시 시도하세요."
+        "invalid": "일부 Telegram 항목이 거부되었습니다. 변경된 내용은 없습니다."
       },
       "user": {
-        "notFound": "계정을 찾을 수 없어 아무것도 변경되지 않았습니다. 계속하려면 다시 로그인하세요."
+        "notFound": "계정을 찾을 수 없습니다. 다시 로그인하세요."
       },
       "webhook": {
-        "localhost": "APP_URL의 서버 주소가 Telegram이 접속할 수 없는 localhost여서 Telegram을 켤 수 없습니다. Telegram이 포트 443, 80, 88 또는 8443의 공개 HTTPS 주소로 이 서버에 접속할 수 있어야 하며, 운영자가 이 주소를 APP_URL에 설정합니다.",
-        "notHttps": "APP_URL의 서버 주소가 HTTPS를 사용하지 않아 Telegram을 켤 수 없습니다. Telegram이 포트 443, 80, 88 또는 8443의 공개 HTTPS 주소로 이 서버에 접속할 수 있어야 하며, 운영자가 이 주소를 APP_URL에 설정합니다.",
-        "portNotAllowed": "APP_URL의 서버 주소가 Telegram이 허용하지 않는 포트를 사용해서 Telegram을 켤 수 없습니다. Telegram이 포트 443, 80, 88 또는 8443의 공개 HTTPS 주소로 이 서버에 접속할 수 있어야 하며, 운영자가 이 주소를 APP_URL에 설정합니다.",
-        "registrationFailed": "Telegram이 이 서버의 주소를 받아들이지 않아 채널을 켜지 못했습니다. 봇 토큰이 아직 유효한지 확인하세요. Telegram이 포트 443, 80, 88 또는 8443의 공개 HTTPS 주소로 이 서버에 접속할 수 있어야 하며, 운영자가 이 주소를 APP_URL에 설정합니다."
+        "localhost": "APP_URL이 localhost를 가리켜 Telegram이 접속할 수 없습니다.",
+        "notHttps": "Telegram에는 APP_URL의 HTTPS 주소가 필요합니다.",
+        "portNotAllowed": "Telegram은 APP_URL에서 포트 443, 80, 88, 8443만 허용합니다.",
+        "registrationFailed": "Telegram이 서버 주소를 거부했습니다. 봇 토큰과 APP_URL을 확인하세요."
       }
     },
     "measurement": {

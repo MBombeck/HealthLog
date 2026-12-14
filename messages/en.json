@@ -83,24 +83,24 @@
   "apiErrors": {
     "telegram": {
       "appUrl": {
-        "missing": "Telegram can't be switched on because this server has no public address set. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL.",
-        "invalid": "Telegram can't be switched on because the server address in APP_URL is not a valid URL. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL."
+        "missing": "APP_URL is not set, so Telegram cannot reach this server.",
+        "invalid": "APP_URL is not a valid address, so Telegram cannot reach this server."
       },
       "credentials": {
         "missing": "Save a bot token and a chat ID before switching Telegram on."
       },
-      "disabledByOperator": "The operator has switched Telegram off on this server, so it can't be switched on.",
+      "disabledByOperator": "Telegram is switched off on this server.",
       "settings": {
-        "invalid": "Some of the Telegram entries were not accepted, so nothing was changed. Check them and try again."
+        "invalid": "Some Telegram entries were not accepted. Nothing was changed."
       },
       "user": {
-        "notFound": "Your account could not be found, so nothing was changed. Sign in again to continue."
+        "notFound": "Your account was not found. Sign in again."
       },
       "webhook": {
-        "localhost": "Telegram can't be switched on because the server address in APP_URL is localhost, which Telegram can't reach. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL.",
-        "notHttps": "Telegram can't be switched on because the server address in APP_URL does not use HTTPS. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL.",
-        "portNotAllowed": "Telegram can't be switched on because the server address in APP_URL uses a port Telegram doesn't accept. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL.",
-        "registrationFailed": "Telegram didn't accept this server's address, so the channel was not switched on. Check that the bot token is still valid. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL."
+        "localhost": "APP_URL points to localhost, which Telegram cannot reach.",
+        "notHttps": "Telegram needs an HTTPS address in APP_URL.",
+        "portNotAllowed": "Telegram accepts only ports 443, 80, 88 and 8443 in APP_URL.",
+        "registrationFailed": "Telegram refused this server's address. Check the bot token and APP_URL."
       }
     },
     "measurement": {
