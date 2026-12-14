@@ -48680,9 +48680,12 @@ components:
                 source-priority.body.invalid_json, source-priority.body.invalid_shape; symptoms —
                 symptoms.batch.invalid, symptoms.batch.too_large, symptoms.definition.limitReached,
                 symptoms.definition.notFound, symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid;
-                timeline — timeline.invalid; treatment_series — treatment_series.condition-not-found,
-                treatment_series.invalid, treatment_series.practitioner-not-found; tokens —
-                tokens.documents.ceiling_reached, tokens.measurements.ceiling_reached,
+                telegram — telegram.appUrl.invalid, telegram.appUrl.missing, telegram.credentials.missing,
+                telegram.disabledByOperator, telegram.settings.invalid, telegram.user.notFound,
+                telegram.webhook.localhost, telegram.webhook.notHttps, telegram.webhook.portNotAllowed,
+                telegram.webhook.registrationFailed; timeline — timeline.invalid; treatment_series —
+                treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
+                tokens — tokens.documents.ceiling_reached, tokens.measurements.ceiling_reached,
                 tokens.mirror.not_measurement_token, tokens.workouts.ceiling_reached; vaccination —
                 vaccination.booster-invalid, vaccination.booster-no-antigen, vaccination.booster-out-of-scope,
                 vaccination.custom-vaccine-not-found, vaccination.custom.invalid, vaccination.custom.name-taken,

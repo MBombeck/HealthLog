@@ -55,6 +55,7 @@ import { getPrismaClient, truncateAllTables } from "../setup";
 
 const upstream = vi.hoisted(() => ({
   requests: [] as Array<{ url: string; body: string }>,
+  refuse: false,
 }));
 
 vi.mock("@/lib/safe-fetch", async (importOriginal) => {
@@ -70,6 +71,12 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
         url: String(url),
         body: typeof init.body === "string" ? init.body : "",
       });
+      if (upstream.refuse) {
+        return new Response(
+          JSON.stringify({ ok: false, description: "Bad Request" }),
+          { status: 400, headers: { "content-type": "application/json" } },
+        );
+      }
       return new Response(JSON.stringify({ ok: true, result: true }), {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -111,6 +118,7 @@ afterAll(() => {
 beforeEach(async () => {
   await truncateAllTables(prisma);
   upstream.requests.length = 0;
+  upstream.refuse = false;
   process.env.APP_URL = "https://health.example";
   delete process.env.NEXT_PUBLIC_APP_URL;
   delete process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -352,6 +360,75 @@ describe("the toggle-only body", () => {
     const after = await channel(user.id, "TELEGRAM");
     expect(after?.enabled).toBe(true);
     expect(after?.config).toBe(row.config);
+  });
+});
+
+describe("a refused Telegram enable names its reason", () => {
+  async function enableStored() {
+    const user = await makeUser({
+      telegramBotToken: encrypt("saved-token"),
+      telegramChatId: "saved-chat",
+      telegramEnabled: false,
+    });
+    const res = await save(
+      "telegram",
+      { enabled: true },
+      await makeSession(user),
+    );
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
+    return { res, stored };
+  }
+
+  it.each([
+    ["http://health.example", 422, "telegram.webhook.notHttps"],
+    ["https://localhost", 422, "telegram.webhook.localhost"],
+    ["https://health.example:3000", 422, "telegram.webhook.portNotAllowed"],
+    ["not a url", 500, "telegram.appUrl.invalid"],
+    [undefined, 500, "telegram.appUrl.missing"],
+  ] as const)(
+    "APP_URL %s answers %i with %s and registers nothing",
+    async (appUrl, status, errorCode) => {
+      if (appUrl === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = appUrl;
+
+      const { res, stored } = await enableStored();
+
+      expect(res.status).toBe(status);
+      expect(res.meta?.errorCode).toBe(errorCode);
+      expect(upstream.requests).toEqual([]);
+      expect(stored.telegramEnabled).toBe(false);
+    },
+  );
+
+  it("a webhook Telegram refuses answers 422 with telegram.webhook.registrationFailed", async () => {
+    upstream.refuse = true;
+
+    const { res, stored } = await enableStored();
+
+    expect(res.status).toBe(422);
+    expect(res.meta?.errorCode).toBe("telegram.webhook.registrationFailed");
+    expect(upstream.requests).toHaveLength(1);
+    expect(stored.telegramEnabled).toBe(false);
+  });
+
+  it("an enable without stored credentials answers 422 with telegram.credentials.missing, on both body shapes", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+
+    const toggle = await save("telegram", { enabled: true }, session);
+    const full = await save(
+      "telegram",
+      { botToken: "", chatId: "", enabled: true },
+      session,
+    );
+
+    for (const res of [toggle, full]) {
+      expect(res.status).toBe(422);
+      expect(res.meta?.errorCode).toBe("telegram.credentials.missing");
+    }
+    expect(upstream.requests).toEqual([]);
   });
 });
 
@@ -979,6 +1056,7 @@ describe("the operator's instance-wide channel switches", () => {
     );
 
     expect(res.status).toBe(403);
+    expect(res.meta?.errorCode).toBe("telegram.disabledByOperator");
     expect(upstream.requests).toEqual([]);
     const stored = await prisma.user.findUniqueOrThrow({
       where: { id: user.id },
