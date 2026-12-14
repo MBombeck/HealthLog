@@ -425,10 +425,12 @@ test.describe("Coach launch surfaces on insights sub-pages", () => {
         }),
       }),
     );
-    let chatBody: { workoutId?: string; conversationId?: string } | null = null;
+    const sent: {
+      body: { workoutId?: string; conversationId?: string } | null;
+    } = { body: null };
     await page.route(/\/api\/insights\/chat(\?.*)?$/, (route) => {
       if (route.request().method() !== "POST") return route.fallback();
-      chatBody = route.request().postDataJSON();
+      sent.body = route.request().postDataJSON();
       return route.abort();
     });
 
@@ -454,7 +456,7 @@ test.describe("Coach launch surfaces on insights sub-pages", () => {
       .locator('[data-slot="coach-input-textarea"]')
       .fill("How did this run go?");
     await drawer.locator('[data-slot="coach-input-send"]').click();
-    await expect.poll(() => chatBody?.workoutId ?? null).toBe(workoutId);
-    expect(chatBody?.conversationId ?? null).toBeNull();
+    await expect.poll(() => sent.body?.workoutId ?? null).toBe(workoutId);
+    expect(sent.body?.conversationId ?? null).toBeNull();
   });
 });
