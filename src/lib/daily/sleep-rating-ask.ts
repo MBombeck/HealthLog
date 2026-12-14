@@ -72,28 +72,52 @@ export function sleepRatingAskFor(
   return buildSleepRatingAsk(t, input.todayLocalDate, night.minutes);
 }
 
-/** "Later" this many times within {@link SLEEP_ASK_PAUSE_DAYS} pauses it. */
+/**
+ * `sleep_rating.shown:<day>`: the dismiss-ledger row noting that the digest
+ * put the question on that morning (`recordSleepAskShown`), so a morning it
+ * was left unanswered can be told from one it was never asked.
+ */
+export function sleepAskShownKey(day: string): string {
+  return `${SLEEP_RATING_ASK_KIND}.shown:${day}`;
+}
+
+/**
+ * Mornings left unanswered this many times within
+ * {@link SLEEP_ASK_PAUSE_DAYS} pause the question.
+ */
 export const SLEEP_ASK_PAUSE_AFTER = 3;
-/** The window the Laters are counted in, today included. */
+/** The window the unanswered mornings are counted in, today included. */
 export const SLEEP_ASK_PAUSE_DAYS = 14;
 
 /**
- * Whether the question rests: {@link SLEEP_ASK_PAUSE_AFTER} "Later" on it
- * within the last {@link SLEEP_ASK_PAUSE_DAYS} days, and no night rated since
- * the first of them. It asks again once the oldest of those leaves the
- * window, or as soon as a night is rated anywhere (the night card).
+ * Whether the question rests: {@link SLEEP_ASK_PAUSE_AFTER} mornings left
+ * unanswered within the last {@link SLEEP_ASK_PAUSE_DAYS} days, and no night
+ * rated since the first of them. A morning is unanswered when it was set
+ * aside with "Later", or when the question was put and the day ended with
+ * that night unrated: ignoring it counts like "Later". It asks again once the
+ * oldest of those leaves the window, or as soon as a night is rated anywhere
+ * (the night card).
  */
 export function sleepAskPaused(args: {
   today: string;
   /** Days the question was set aside with "Later" (`YYYY-MM-DD`). */
   laterDays: readonly string[];
+  /** Days the question was put (`sleepAskShownKey`). */
+  shownDays?: readonly string[];
   /** Wake days rated within the window. */
   ratedDays: readonly string[];
 }): boolean {
   const from = shiftDateKey(args.today, -(SLEEP_ASK_PAUSE_DAYS - 1));
-  const later = args.laterDays.filter((d) => d >= from && d <= args.today);
-  if (later.length < SLEEP_ASK_PAUSE_AFTER) return false;
-  const first = later.reduce((a, b) => (a < b ? a : b));
+  const rated = new Set(args.ratedDays);
+  const unanswered = new Set(
+    args.laterDays.filter((d) => d >= from && d <= args.today),
+  );
+  // Today's question is still open until the day is over.
+  for (const d of args.shownDays ?? []) {
+    if (d >= from && d < args.today && !rated.has(d)) unanswered.add(d);
+  }
+  if (unanswered.size < SLEEP_ASK_PAUSE_AFTER) return false;
+  const first = [...unanswered].reduce((a, b) => (a < b ? a : b));
   return !args.ratedDays.some((d) => d >= first);
 }
 

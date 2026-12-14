@@ -303,6 +303,61 @@ describe("GET /api/practitioners/suggestions over shared records", () => {
     expect(await read()).toEqual({ practices: [], specialties: [] });
   });
 
+  it("finds a live share behind fifty newer ones that confer nothing", async () => {
+    const live = await sharer("Praxis hinter der Grenze", "Rheumatologie");
+    await share(live.id);
+    const prisma = getPrismaClient();
+    for (let i = 0; i < 50; i++) {
+      const pending = await prisma.user.create({
+        data: {
+          username: `practitioner-suggest-pending-${i}`,
+          email: `practitioner-suggest-pending-${i}@example.test`,
+        },
+      });
+      await share(
+        pending.id,
+        i % 2 === 0
+          ? { acceptedAt: null }
+          : { expiresAt: new Date(Date.now() - 1000) },
+      );
+    }
+
+    expect((await read()).practices.map((p) => p.practice)).toEqual([
+      "Praxis hinter der Grenze",
+    ]);
+  });
+
+  it("files the owner's access trail only for a share whose rows were offered", async () => {
+    const offered = await sharer("Angebotene Praxis", "Kardiologie");
+    const offeredGrant = await share(offered.id);
+    const prisma = getPrismaClient();
+    const empty = await prisma.user.create({
+      data: {
+        username: "practitioner-suggest-empty",
+        email: "practitioner-suggest-empty@example.test",
+      },
+    });
+    const emptyGrant = await share(empty.id);
+
+    await read();
+    const { settleBackgroundTasks } =
+      await import("@/lib/logging/background-tasks");
+    await settleBackgroundTasks();
+
+    const trail = await prisma.auditLog.findMany({
+      where: { action: "sharing.record.accessed", actorUserId: OWNER_ID },
+      select: { userId: true },
+    });
+    expect(trail.map((r) => r.userId)).toEqual([offered.id]);
+    const grants = await prisma.accountGrant.findMany({
+      where: { id: { in: [offeredGrant.id, emptyGrant.id] } },
+      select: { id: true, lastUsedAt: true },
+    });
+    const used = new Map(grants.map((g) => [g.id, g.lastUsedAt]));
+    expect(used.get(offeredGrant.id)).not.toBeNull();
+    expect(used.get(emptyGrant.id)).toBeNull();
+  });
+
   it("serves only the record a delegate is inside", async () => {
     const inside = await sharer("Praxis im Datensatz", "Dermatologie");
     await share(inside.id);

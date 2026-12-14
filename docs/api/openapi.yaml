@@ -19983,17 +19983,18 @@ paths:
       description: "Imports the app's own files back: the JSON export (`GET /api/export?format=json`, read inside its `data`
         envelope) or the portable full backup (`GET /api/export/full-backup`). Every field either file writes for a
         reading or a mood entry is carried, apart from the row ids, the source and the sync bookkeeping; a backup's
-        deletion records are skipped and counted. Up to 10 000 measurements plus 10 000 mood entries per call, body ≤ 16
-        MB. Rows carrying an `externalId` upsert idempotently (re-import updates in place); rows without one are
-        first-write-wins and dedup against the existing unique keys, so an exact duplicate is `skipped` rather than
-        doubled. A row with an unstable `externalId` is skipped while the rest of the file still lands. Every imported
-        row stores `source = IMPORT`; a mood entry without `a1` derives pleasantness from its label. Writes are per-row,
-        not transactional: on a mid-file write failure the response is 503 (`meta.errorCode` = `import.write_failed`,
-        `meta.retryable` = true) with `meta.stats` carrying what landed — rows already written stay written, and a retry
-        is only safe against duplication for rows that carry an `externalId`. Validation is fail-fast (the 422 carries
-        the first issue's message, not the multi-issue envelope). Rate-limited per user through the `import:` bucket it
-        shares with the CSV importers, 5 an hour by default, set by the operator through `IMPORT_RATE_LIMIT_PER_HOUR` (a
-        whole number from 1 to 1000; anything else falls back to 5); the 429 message names the value in force."
+        deletion records are skipped and counted. Up to 10 000 measurements (night ratings included; more is a 422 with
+        `meta.errorCode` = `import.rows.too_many`) plus 10 000 mood entries per call, body ≤ 16 MB. Rows carrying an
+        `externalId` upsert idempotently (re-import updates in place); rows without one are first-write-wins and dedup
+        against the existing unique keys, so an exact duplicate is `skipped` rather than doubled. A row with an unstable
+        `externalId` is skipped while the rest of the file still lands. Every imported row stores `source = IMPORT`; a
+        mood entry without `a1` derives pleasantness from its label. Writes are per-row, not transactional: on a
+        mid-file write failure the response is 503 (`meta.errorCode` = `import.write_failed`, `meta.retryable` = true)
+        with `meta.stats` carrying what landed — rows already written stay written, and a retry is only safe against
+        duplication for rows that carry an `externalId`. Validation is fail-fast (the 422 carries the first issue's
+        message, not the multi-issue envelope). Rate-limited per user through the `import:` bucket it shares with the
+        CSV importers, 5 an hour by default, set by the operator through `IMPORT_RATE_LIMIT_PER_HOUR` (a whole number
+        from 1 to 1000; anything else falls back to 5); the 429 message names the value in force."
       requestBody:
         required: true
         content:
@@ -50978,10 +50979,10 @@ components:
                 import.health_connect.remote.https_required, import.health_connect.remote.invalid_url,
                 import.health_connect.remote.not_configured, import.health_connect.remote.origin_config_invalid,
                 import.health_connect.remote.password_required,
-                import.health_connect.remote.private_origin_not_approved, import.rate_limited, import.write_failed;
-                ingest — ingest.idempotencyKey.reused, ingest.medication.notFound, ingest.rate_limited; integrations —
-                integrations.sync-exclusions.invalid; insights — insights.context.invalid,
-                insights.generate.budgetExceeded, insights.generate.outboundScreened,
+                import.health_connect.remote.private_origin_not_approved, import.rate_limited, import.rows.too_many,
+                import.write_failed; ingest — ingest.idempotencyKey.reused, ingest.medication.notFound,
+                ingest.rate_limited; integrations — integrations.sync-exclusions.invalid; insights —
+                insights.context.invalid, insights.generate.budgetExceeded, insights.generate.outboundScreened,
                 insights.generate.profileScopeChanged, insights.generate.scopeChanged; labs —
                 labs.biomarker.alias.taken, labs.biomarker.create.invalid, labs.biomarker.duplicate,
                 labs.biomarker.merge.invalid, labs.biomarker.merge.unitMismatch, labs.biomarker.notFound,
@@ -54817,12 +54818,13 @@ components:
             (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading, part of no score. GET
             /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night
             is in and unrated, only on the reader's own record and, over Bearer, only when the request names
-            sleep_rating in X-HealthLog-Hero-Item-Kinds; three Laters within 14 days with no night rated since pause it
-            until the oldest leaves the window: title Last night, body its time asleep; actions Rate (intent sleep.rate,
-            no href: the web opens the five faces in a sheet, the app its own) and Later
-            (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category
-            sleep_rating in enabledHeroItemKinds (on for every account, stored layouts included, unless every category
-            is off), which a Bearer save keeps unless named in X-HealthLog-Hero-Item-Kinds."
+            sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered within 14 days (Later, or the
+            question put and the night not rated that day) with no night rated since pause it until the oldest leaves
+            the window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens
+            the five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>,
+            until tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every
+            account, stored layouts included, unless every category is off), which a Bearer save keeps unless named in
+            X-HealthLog-Hero-Item-Kinds."
       required:
         - version
         - buildSha
@@ -110910,9 +110912,10 @@ components:
             `feature_offer` switch, feature `daily.ask-emergency-wallet`); `sleep_rating` asks for the reader's own
             rating of last night once it is in and not rated (`itemKey` `sleep_rating:<today>`, follows the
             `sleep_rating` switch; only on the reader's own record, over Bearer only when the request names
-            `sleep_rating` in `X-HealthLog-Hero-Item-Kinds`; three Laters within 14 days with no night rated since pause
-            it; feature `sleep.night-rating`); `push_relay` and `server_setup` are the admin question the admin start
-            page asks (only on a browser session on the admin's own record, never on a Bearer request).
+            `sleep_rating` in `X-HealthLog-Hero-Item-Kinds`; three mornings left unanswered within 14 days (Later, or
+            put and not rated that day) with no night rated since pause it; feature `sleep.night-rating`); `push_relay`
+            and `server_setup` are the admin question the admin start page asks (only on a browser session on the
+            admin's own record, never on a Bearer request).
         tier:
           type: string
           enum:

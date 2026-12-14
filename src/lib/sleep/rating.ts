@@ -117,8 +117,8 @@ async function ratingInstant(
   userId: string,
   wakeDay: string,
   tz: string,
+  priorityJson: unknown,
 ): Promise<Date> {
-  const priorityJson = await loadUserSourcePriority(userId);
   const { main } = pickMainNightAndNaps(
     (await readNightSessions(userId, wakeDay, tz, priorityJson)).sessions,
   );
@@ -131,20 +131,32 @@ async function ratingInstant(
  * Rates a night, or rates it again: one row per wake day, overwritten in
  * place (a tombstoned row comes back). One upsert on the external-id unique,
  * so two taps racing each other end on one row. `created` is whether the
- * night had no live rating before.
+ * night had no live rating before. `priorityJson` is the account's source
+ * priority (`loadUserSourcePriority`), read here when the caller has not
+ * read it once for many nights.
  */
 export async function writeSleepRating(args: {
   userId: string;
   wakeDay: string;
   rating: number;
   tz: string;
+  priorityJson?: unknown;
 }): Promise<{ created: boolean; measuredAt: Date }> {
   // The route's schema already holds the scale; the shared band check stays
   // so no other caller can store a value off it.
   const outOfRange = validateMeasurementRange(SLEEP_RATING_TYPE, args.rating);
   if (outOfRange) throw new RangeError(outOfRange);
   const externalId = sleepRatingExternalId(args.wakeDay);
-  const measuredAt = await ratingInstant(args.userId, args.wakeDay, args.tz);
+  const priorityJson =
+    args.priorityJson === undefined
+      ? await loadUserSourcePriority(args.userId)
+      : args.priorityJson;
+  const measuredAt = await ratingInstant(
+    args.userId,
+    args.wakeDay,
+    args.tz,
+    priorityJson,
+  );
   const key = {
     userId: args.userId,
     type: SLEEP_RATING_TYPE,

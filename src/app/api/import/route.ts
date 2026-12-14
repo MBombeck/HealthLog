@@ -47,15 +47,20 @@ export const POST = apiHandler(async (request: NextRequest) => {
   if (jsonError) return jsonError;
   const normalized = normalizeJsonImportFile(body);
   const parsed = jsonImportSchema.safeParse(normalized.file);
-  if (normalized.sleepRatings.length > JSON_IMPORT_MAX_ROWS) {
-    return apiError("Too many night ratings in one file", 422);
-  }
   if (!parsed.success) {
     return apiValidationError(
       parsed.error.issues[0]?.message ?? "Invalid import payload",
       sanitiseZodIssues(parsed.error.issues),
       422,
     );
+  }
+  // The night ratings arrive as measurements and count against their limit.
+  const measurementRows =
+    (parsed.data.measurements?.length ?? 0) + normalized.sleepRatings.length;
+  if (measurementRows > JSON_IMPORT_MAX_ROWS) {
+    return apiError("Too many measurements in one file", 422, {
+      errorCode: "import.rows.too_many",
+    });
   }
 
   const {
