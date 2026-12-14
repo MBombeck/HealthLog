@@ -10,6 +10,15 @@
  *
  * Auth: cookie session or a full-access Bearer (`requireRecordAuth`, no
  * narrow scope), writing the record in hand. Gated on the sleep module.
+ *
+ * A delegate with write access may rate a night of the record, deliberately:
+ * the rating is the person's account of the night, and someone who enters the
+ * record's readings for them (a carer, a guardian) may enter it the way they
+ * enter the night's other readings by hand. The audit row names the delegate
+ * as actor. The start page asks only the person on their own record
+ * (`offersSleepAsk`); a delegate's answer there would be about their own
+ * night, not the record's. Listed in `DELEGABLE_WRITE_ROUTES`
+ * (`sharing-surface-guard.test.ts`).
  */
 import type { NextRequest } from "next/server";
 

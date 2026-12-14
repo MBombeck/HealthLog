@@ -248,13 +248,19 @@ export async function findActiveGrant(
   return isGrantActive(live, now) ? live : null;
 }
 
-/** How many shared records {@link readableGrantorIds} answers for at most. */
+/** How many shared records {@link readableGrants} answers for at most. */
 export const READABLE_GRANTOR_LIMIT = 50;
+
+/** A record the caller may read through a share, and the grant that opens it. */
+export interface ReadableGrant {
+  grantorId: string;
+  grantId: string;
+}
 
 /**
  * The records `granteeId` may read `domain` of right now, without switching
  * into them: the grantor of every live grant the record resolver would admit
- * for a read of that section.
+ * for a read of that section, with the grant.
  *
  * The same three facts `requireRecordAuth("read", domain)` decides a switched
  * request by, re-read here for a caller on their own record: the grant is
@@ -263,15 +269,26 @@ export const READABLE_GRANTOR_LIMIT = 50;
  * the caller (the add-doctor suggestions) asks this and nothing else, so it
  * cannot show more than the share already shows. Frozen to its callers by
  * `src/__tests__/session-surface-guard.test.ts`.
+ *
+ * The query already leaves out the grants that confer nothing (pending,
+ * expired, on a record being deleted), so the limit counts only grants that
+ * may: fifty stale invitations cannot crowd out a live share. The state
+ * machine still decides every row it returns.
  */
-export async function readableGrantorIds(
+export async function readableGrants(
   granteeId: string,
   domain: ShareScope,
   db: Pick<Prisma.TransactionClient, "accountGrant"> = prisma,
   now: Date = new Date(),
-): Promise<string[]> {
+): Promise<ReadableGrant[]> {
   const live = await db.accountGrant.findMany({
-    where: { granteeId, revokedAt: null },
+    where: {
+      granteeId,
+      revokedAt: null,
+      acceptedAt: { not: null },
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      grantor: { deletionRequestedAt: null },
+    },
     include: { grantor: { select: { deletionRequestedAt: true } } },
     orderBy: { createdAt: "desc" },
     take: READABLE_GRANTOR_LIMIT,
@@ -283,7 +300,7 @@ export async function readableGrantorIds(
         grantCoversDomain(grant, domain) &&
         grant.grantor.deletionRequestedAt === null,
     )
-    .map((grant) => grant.grantorId);
+    .map((grant) => ({ grantorId: grant.grantorId, grantId: grant.id }));
 }
 
 /**

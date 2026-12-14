@@ -16,9 +16,12 @@
  * The route's one-year floor is not applied: it bounds a new diary entry,
  * and an archive of older nights is still the person's own record. A night
  * the account already holds with the same rating is left alone, so the
- * account's own file coming back writes nothing.
+ * account's own file coming back writes nothing. The ratings count against
+ * the file's measurement limit (`POST /api/import`), since they arrive as
+ * measurements.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { readSleepRatings, writeSleepRating } from "@/lib/sleep/rating";
 import { SLEEP_RATING_TYPE } from "@/lib/sleep/rating-levels";
 import { userDayKey } from "@/lib/tz/format";
@@ -52,6 +55,9 @@ export async function importJsonSleepRatings(
   }
 
   const held = await readSleepRatings(userId, [...byNight.keys()]);
+  // One read for the file, not one per night.
+  const priorityJson =
+    byNight.size > 0 ? await loadUserSourcePriority(userId) : null;
   const touched: Array<{ type: MeasurementType; measuredAt: Date }> = [];
   for (const [wakeDay, rating] of byNight) {
     if (held.get(wakeDay) === rating) continue;
@@ -61,6 +67,7 @@ export async function importJsonSleepRatings(
         wakeDay,
         rating,
         tz,
+        priorityJson,
       });
       touched.push({ type: SLEEP_RATING_TYPE, measuredAt });
       tally.stats.measurements++;

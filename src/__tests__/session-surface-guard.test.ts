@@ -602,7 +602,7 @@ describe("S7 — reads of another record without switching into it are frozen", 
    * request through `requireRecordAuth`, which switches into it. The add-doctor
    * suggestions read the address books of every record shared with the
    * caller, on the caller's own record, without a switch. They ask
-   * `readableGrantorIds` which records those are, and that helper decides by
+   * `readableGrants` which records those are, and that helper decides by
    * the resolver's own predicates. What this freezes is who may ask it, and
    * that it keeps asking the same three questions.
    */
@@ -612,19 +612,20 @@ describe("S7 — reads of another record without switching into it are frozen", 
   };
 
   it("no file under src/app reads shared records unlisted", () => {
-    const readers = appFilesMatching(/\breadableGrantorIds\s*\(/);
+    const readers = appFilesMatching(/\breadableGrants\s*\(/);
     expect(readers.length).toBeGreaterThan(0);
     expect(readers).toEqual(Object.keys(CROSS_RECORD_ALLOWLIST).sort());
   });
 
   it("the helper decides by the record resolver's predicates", () => {
     const src = readSource("src/lib/sharing/grant-access.ts", [
-      "export async function readableGrantorIds(",
+      "export async function readableGrants(",
     ]);
-    const start = src.indexOf("export async function readableGrantorIds(");
+    const start = src.indexOf("export async function readableGrants(");
     expect(start).toBeGreaterThan(-1);
     const body = src.slice(start, src.indexOf("\n}\n", start));
     expect(body).toContain("revokedAt: null");
+    expect(body).toContain("acceptedAt: { not: null }");
     expect(body).toContain('grantAllows(grant, "read", now)');
     expect(body).toContain("grantCoversDomain(grant, domain)");
     expect(body).toContain("deletionRequestedAt === null");
@@ -633,10 +634,10 @@ describe("S7 — reads of another record without switching into it are frozen", 
 
   it("the route asks only on the caller's own record", () => {
     const src = readSource("src/app/api/practitioners/suggestions/route.ts", [
-      "readableGrantorIds",
+      "readableGrants",
     ]);
     expect(src).toMatch(
-      /grantId === null\s*\?\s*await readableGrantorIds\(user\.id, "profile"\)/,
+      /grantId === null\s*\?\s*await readableGrants\(user\.id, "profile"\)/,
     );
   });
 
