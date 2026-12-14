@@ -641,16 +641,11 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "symptoms.invalid",
     ],
     telegram: [
-      "telegram.appUrl.invalid",
-      "telegram.appUrl.missing",
+      "telegram.credentials.invalid",
       "telegram.credentials.missing",
       "telegram.disabledByOperator",
       "telegram.settings.invalid",
       "telegram.user.notFound",
-      "telegram.webhook.localhost",
-      "telegram.webhook.notHttps",
-      "telegram.webhook.portNotAllowed",
-      "telegram.webhook.registrationFailed",
     ],
     timeline: ["timeline.invalid"],
     treatment_series: [

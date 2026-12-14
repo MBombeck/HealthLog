@@ -116,18 +116,7 @@ describe("the sentence a refused channel save leaves", () => {
   });
 
   it.each([
-    ["telegram.webhook.notHttps", en.apiErrors.telegram.webhook.notHttps],
-    ["telegram.webhook.localhost", en.apiErrors.telegram.webhook.localhost],
-    [
-      "telegram.webhook.portNotAllowed",
-      en.apiErrors.telegram.webhook.portNotAllowed,
-    ],
-    [
-      "telegram.webhook.registrationFailed",
-      en.apiErrors.telegram.webhook.registrationFailed,
-    ],
-    ["telegram.appUrl.missing", en.apiErrors.telegram.appUrl.missing],
-    ["telegram.appUrl.invalid", en.apiErrors.telegram.appUrl.invalid],
+    ["telegram.credentials.invalid", en.apiErrors.telegram.credentials.invalid],
     ["telegram.credentials.missing", en.apiErrors.telegram.credentials.missing],
     ["telegram.disabledByOperator", en.apiErrors.telegram.disabledByOperator],
   ])(

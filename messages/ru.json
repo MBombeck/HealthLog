@@ -91,11 +91,8 @@
   },
   "apiErrors": {
     "telegram": {
-      "appUrl": {
-        "missing": "Не удаётся включить Telegram: для этого сервера не задан публичный адрес. Telegram должен достучаться до этого сервера по публичному HTTPS-адресу на порту 443, 80, 88 или 8443. Этот адрес оператор задаёт в APP_URL.",
-        "invalid": "Не удаётся включить Telegram: адрес сервера в APP_URL не является корректным URL. Telegram должен достучаться до этого сервера по публичному HTTPS-адресу на порту 443, 80, 88 или 8443. Этот адрес оператор задаёт в APP_URL."
-      },
       "credentials": {
+        "invalid": "Telegram не принял токен бота. Проверьте его и сохраните снова.",
         "missing": "Сохраните токен бота и ID чата, прежде чем включать Telegram."
       },
       "disabledByOperator": "Оператор отключил Telegram на этом сервере, поэтому его нельзя включить.",
@@ -104,12 +101,6 @@
       },
       "user": {
         "notFound": "Ваша учётная запись не найдена, поэтому ничего не изменено. Войдите снова, чтобы продолжить."
-      },
-      "webhook": {
-        "localhost": "Не удаётся включить Telegram: адрес сервера в APP_URL указывает на localhost, недоступный для Telegram. Telegram должен достучаться до этого сервера по публичному HTTPS-адресу на порту 443, 80, 88 или 8443. Этот адрес оператор задаёт в APP_URL.",
-        "notHttps": "Не удаётся включить Telegram: адрес сервера в APP_URL не использует HTTPS. Telegram должен достучаться до этого сервера по публичному HTTPS-адресу на порту 443, 80, 88 или 8443. Этот адрес оператор задаёт в APP_URL.",
-        "portNotAllowed": "Не удаётся включить Telegram: адрес сервера в APP_URL использует порт, который Telegram не принимает. Telegram должен достучаться до этого сервера по публичному HTTPS-адресу на порту 443, 80, 88 или 8443. Этот адрес оператор задаёт в APP_URL.",
-        "registrationFailed": "Telegram не принял адрес этого сервера, поэтому канал не включён. Проверьте, что токен бота всё ещё действителен. Telegram должен достучаться до этого сервера по публичному HTTPS-адресу на порту 443, 80, 88 или 8443. Этот адрес оператор задаёт в APP_URL."
       }
     },
     "measurement": {
@@ -6521,6 +6512,7 @@
     "telegramStep1": "Создайте бота через @BotFather в Telegram и скопируйте токен.",
     "telegramStep2": "Отправьте /start своему боту, чтобы активировать чат.",
     "telegramStep3": "Узнайте свой Chat ID через @userinfobot или Bot API.",
+    "telegramSendOnly": "Только отправка: для ответов нужен публичный адрес",
     "ntfy": "ntfy",
     "ntfyEnable": "Включить ntfy",
     "ntfyServer": "URL сервера",
@@ -8228,6 +8220,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (по умолчанию)",
     "servicesGlobal": "Каналы и API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Только отправка у {count} аккаунта",
+    "telegramSendOnlyFew": "Только отправка у {count} аккаунтов",
+    "telegramSendOnlyOther": "Только отправка у {count} аккаунтов",
     "offlineGeoLabel": "Геоданные",
     "offlineGeoEnabled": "Офлайн (GeoLite2)",
     "offlineGeoFallback": "Онлайн ({host}). Смонтируйте базы GeoLite2 и задайте GEOLITE2_DIR",

@@ -9,6 +9,7 @@ vi.mock("@/lib/db", () => ({
     apiToken: { count: vi.fn() },
     session: { count: vi.fn() },
     appSettings: { findUnique: vi.fn() },
+    notificationChannel: { count: vi.fn() },
   },
 }));
 
@@ -106,6 +107,7 @@ beforeEach(() => {
   vi.mocked(prisma.apiToken.count).mockResolvedValue(0);
   vi.mocked(prisma.session.count).mockResolvedValue(0);
   vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(null);
+  vi.mocked(prisma.notificationChannel.count).mockResolvedValue(0);
   vi.mocked(readFailingQueues).mockResolvedValue([]);
   vi.mocked(readGoneHolds).mockResolvedValue([]);
 });
@@ -129,6 +131,23 @@ describe("GET /api/admin/status (integration health summary)", () => {
       umami: null,
       glitchtip: null,
       webPush: null,
+      telegram: null,
+    });
+  });
+
+  it("counts the switched-on Telegram channels Telegram cannot reach back", async () => {
+    vi.mocked(prisma.notificationChannel.count).mockResolvedValue(3);
+    const res = await GET();
+    const body = (await res.json()) as {
+      data: { integrations: { telegram: unknown } };
+    };
+    expect(body.data.integrations.telegram).toEqual({ sendOnly: 3 });
+    expect(prisma.notificationChannel.count).toHaveBeenCalledWith({
+      where: {
+        type: "TELEGRAM",
+        enabled: true,
+        webhookUnreachableAt: { not: null },
+      },
     });
   });
 

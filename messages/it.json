@@ -91,11 +91,8 @@
   },
   "apiErrors": {
     "telegram": {
-      "appUrl": {
-        "missing": "Impossibile attivare Telegram perché per questo server non è impostato alcun indirizzo pubblico. Telegram deve raggiungere questo server a un indirizzo HTTPS pubblico sulla porta 443, 80, 88 o 8443, che l'operatore imposta in APP_URL.",
-        "invalid": "Impossibile attivare Telegram perché l'indirizzo del server in APP_URL non è un URL valido. Telegram deve raggiungere questo server a un indirizzo HTTPS pubblico sulla porta 443, 80, 88 o 8443, che l'operatore imposta in APP_URL."
-      },
       "credentials": {
+        "invalid": "Telegram non ha accettato il token del bot. Controllalo e salva di nuovo.",
         "missing": "Salva un token del bot e un ID chat prima di attivare Telegram."
       },
       "disabledByOperator": "L'operatore ha disattivato Telegram su questo server, quindi non può essere attivato.",
@@ -104,12 +101,6 @@
       },
       "user": {
         "notFound": "Il tuo account non è stato trovato, quindi non è cambiato nulla. Accedi di nuovo per continuare."
-      },
-      "webhook": {
-        "localhost": "Impossibile attivare Telegram perché l'indirizzo del server in APP_URL è localhost, che Telegram non può raggiungere. Telegram deve raggiungere questo server a un indirizzo HTTPS pubblico sulla porta 443, 80, 88 o 8443, che l'operatore imposta in APP_URL.",
-        "notHttps": "Impossibile attivare Telegram perché l'indirizzo del server in APP_URL non usa HTTPS. Telegram deve raggiungere questo server a un indirizzo HTTPS pubblico sulla porta 443, 80, 88 o 8443, che l'operatore imposta in APP_URL.",
-        "portNotAllowed": "Impossibile attivare Telegram perché l'indirizzo del server in APP_URL usa una porta che Telegram non accetta. Telegram deve raggiungere questo server a un indirizzo HTTPS pubblico sulla porta 443, 80, 88 o 8443, che l'operatore imposta in APP_URL.",
-        "registrationFailed": "Telegram non ha accettato l'indirizzo di questo server, quindi il canale non è stato attivato. Controlla che il token del bot sia ancora valido. Telegram deve raggiungere questo server a un indirizzo HTTPS pubblico sulla porta 443, 80, 88 o 8443, che l'operatore imposta in APP_URL."
       }
     },
     "measurement": {
@@ -6521,6 +6512,7 @@
     "telegramStep1": "Crea un bot tramite @BotFather su Telegram e copia il token.",
     "telegramStep2": "Invia /start al tuo bot per attivare la chat.",
     "telegramStep3": "Trova il tuo ID chat tramite @userinfobot o l’API del bot.",
+    "telegramSendOnly": "Solo invio: le risposte richiedono un indirizzo pubblico",
     "ntfy": "ntfy",
     "ntfyEnable": "Attiva ntfy",
     "ntfyServer": "URL del server",
@@ -8228,6 +8220,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (predefinito)",
     "servicesGlobal": "Canali e API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Solo invio per {count} account",
+    "telegramSendOnlyFew": "Solo invio per {count} account",
+    "telegramSendOnlyOther": "Solo invio per {count} account",
     "offlineGeoLabel": "Dati geografici",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}): monta i database GeoLite2 e imposta GEOLITE2_DIR",

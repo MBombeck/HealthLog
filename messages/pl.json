@@ -91,11 +91,8 @@
   },
   "apiErrors": {
     "telegram": {
-      "appUrl": {
-        "missing": "Nie można włączyć Telegrama, ponieważ dla tego serwera nie ustawiono publicznego adresu. Telegram musi mieć dostęp do tego serwera pod publicznym adresem HTTPS na porcie 443, 80, 88 lub 8443, który operator ustawia w APP_URL.",
-        "invalid": "Nie można włączyć Telegrama, ponieważ adres serwera w APP_URL nie jest prawidłowym adresem URL. Telegram musi mieć dostęp do tego serwera pod publicznym adresem HTTPS na porcie 443, 80, 88 lub 8443, który operator ustawia w APP_URL."
-      },
       "credentials": {
+        "invalid": "Telegram nie przyjął tokenu bota. Sprawdź go i zapisz ponownie.",
         "missing": "Zapisz token bota i ID czatu, zanim włączysz Telegrama."
       },
       "disabledByOperator": "Operator wyłączył Telegrama na tym serwerze, więc nie można go włączyć.",
@@ -104,12 +101,6 @@
       },
       "user": {
         "notFound": "Nie znaleziono Twojego konta, więc nic nie zmieniono. Zaloguj się ponownie, aby kontynuować."
-      },
-      "webhook": {
-        "localhost": "Nie można włączyć Telegrama, ponieważ adres serwera w APP_URL to localhost, do którego Telegram nie ma dostępu. Telegram musi mieć dostęp do tego serwera pod publicznym adresem HTTPS na porcie 443, 80, 88 lub 8443, który operator ustawia w APP_URL.",
-        "notHttps": "Nie można włączyć Telegrama, ponieważ adres serwera w APP_URL nie używa HTTPS. Telegram musi mieć dostęp do tego serwera pod publicznym adresem HTTPS na porcie 443, 80, 88 lub 8443, który operator ustawia w APP_URL.",
-        "portNotAllowed": "Nie można włączyć Telegrama, ponieważ adres serwera w APP_URL używa portu, którego Telegram nie akceptuje. Telegram musi mieć dostęp do tego serwera pod publicznym adresem HTTPS na porcie 443, 80, 88 lub 8443, który operator ustawia w APP_URL.",
-        "registrationFailed": "Telegram nie zaakceptował adresu tego serwera, więc kanał nie został włączony. Sprawdź, czy token bota jest nadal ważny. Telegram musi mieć dostęp do tego serwera pod publicznym adresem HTTPS na porcie 443, 80, 88 lub 8443, który operator ustawia w APP_URL."
       }
     },
     "measurement": {
@@ -6521,6 +6512,7 @@
     "telegramStep1": "Utwórz bota przez @BotFather w Telegramie i skopiuj token.",
     "telegramStep2": "Wyślij /start do swojego bota, aby aktywować czat.",
     "telegramStep3": "Znajdź swoje ID czatu przez @userinfobot lub API bota.",
+    "telegramSendOnly": "Tylko wysyłanie: odpowiedzi wymagają publicznego adresu",
     "ntfy": "ntfy",
     "ntfyEnable": "Włącz ntfy",
     "ntfyServer": "Adres URL serwera",
@@ -8228,6 +8220,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (domyślna)",
     "servicesGlobal": "Kanały i API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Tylko wysyłanie dla {count} konta",
+    "telegramSendOnlyFew": "Tylko wysyłanie dla {count} kont",
+    "telegramSendOnlyOther": "Tylko wysyłanie dla {count} kont",
     "offlineGeoLabel": "Dane geograficzne",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}): podłącz bazy GeoLite2 i ustaw GEOLITE2_DIR",

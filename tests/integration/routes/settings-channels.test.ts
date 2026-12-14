@@ -46,7 +46,11 @@ import {
 } from "@/app/api/settings/webhook/route";
 import { PUT as putNtfy } from "@/app/api/settings/ntfy/route";
 import { PUT as putEmail } from "@/app/api/settings/email/route";
-import { PUT as putTelegram } from "@/app/api/settings/telegram/route";
+import {
+  GET as getTelegram,
+  PUT as putTelegram,
+} from "@/app/api/settings/telegram/route";
+import { retryUnreachableTelegramWebhooks } from "@/lib/telegram-webhook-state";
 import { POST as subscribeWebPush } from "@/app/api/notifications/web-push/route";
 
 import { anonymous, callRoute, type RouteAuth } from "../../kit/call-route";
@@ -55,7 +59,11 @@ import { getPrismaClient, truncateAllTables } from "../setup";
 
 const upstream = vi.hoisted(() => ({
   requests: [] as Array<{ url: string; body: string }>,
+  // Telegram answers setWebhook with "bad webhook", as it does for an
+  // address it cannot reach.
   refuse: false,
+  // Telegram refuses the bot token on every method.
+  tokenRejected: false,
 }));
 
 vi.mock("@/lib/safe-fetch", async (importOriginal) => {
@@ -71,9 +79,23 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
         url: String(url),
         body: typeof init.body === "string" ? init.body : "",
       });
-      if (upstream.refuse) {
+      if (upstream.tokenRejected) {
         return new Response(
-          JSON.stringify({ ok: false, description: "Bad Request" }),
+          JSON.stringify({
+            ok: false,
+            error_code: 401,
+            description: "Unauthorized",
+          }),
+          { status: 401, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (upstream.refuse && String(url).endsWith("/setWebhook")) {
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error_code: 400,
+            description: "Bad Request: bad webhook",
+          }),
           { status: 400, headers: { "content-type": "application/json" } },
         );
       }
@@ -119,6 +141,7 @@ beforeEach(async () => {
   await truncateAllTables(prisma);
   upstream.requests.length = 0;
   upstream.refuse = false;
+  upstream.tokenRejected = false;
   process.env.APP_URL = "https://health.example";
   delete process.env.NEXT_PUBLIC_APP_URL;
   delete process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -363,54 +386,172 @@ describe("the toggle-only body", () => {
   });
 });
 
-describe("a refused Telegram enable names its reason", () => {
-  async function enableStored() {
+describe("Telegram switched on where Telegram cannot reach the server", () => {
+  async function enableStored(chatId = "saved-chat") {
     const user = await makeUser({
       telegramBotToken: encrypt("saved-token"),
-      telegramChatId: "saved-chat",
+      telegramChatId: chatId,
       telegramEnabled: false,
     });
-    const res = await save(
-      "telegram",
-      { enabled: true },
-      await makeSession(user),
+    await storeChannel(
+      user.id,
+      "TELEGRAM",
+      { botToken: "saved-token", chatId },
+      false,
     );
+    const session = await makeSession(user);
+    const res = await save("telegram", { enabled: true }, session);
     const stored = await prisma.user.findUniqueOrThrow({
       where: { id: user.id },
     });
-    return { res, stored };
+    return { res, stored, user, session };
   }
 
   it.each([
-    ["http://health.example", 422, "telegram.webhook.notHttps"],
-    ["https://localhost", 422, "telegram.webhook.localhost"],
-    ["https://health.example:3000", 422, "telegram.webhook.portNotAllowed"],
-    ["not a url", 500, "telegram.appUrl.invalid"],
-    [undefined, 500, "telegram.appUrl.missing"],
+    ["http://health.example"],
+    ["https://localhost"],
+    ["https://health.example:3000"],
+    ["not a url"],
+    [undefined],
   ] as const)(
-    "APP_URL %s answers %i with %s and registers nothing",
-    async (appUrl, status, errorCode) => {
+    "APP_URL %s switches the channel on as send only, asking Telegram only about the token",
+    async (appUrl) => {
       if (appUrl === undefined) delete process.env.APP_URL;
       else process.env.APP_URL = appUrl;
 
-      const { res, stored } = await enableStored();
+      const { res, stored, user } = await enableStored();
 
-      expect(res.status).toBe(status);
-      expect(res.meta?.errorCode).toBe(errorCode);
-      expect(upstream.requests).toEqual([]);
-      expect(stored.telegramEnabled).toBe(false);
+      expect(res.status).toBe(200);
+      expect(stored.telegramEnabled).toBe(true);
+      expect(upstream.requests.map((r) => r.url)).toEqual([
+        "https://api.telegram.org/botsaved-token/getMe",
+      ]);
+      const row = await channel(user.id, "TELEGRAM");
+      expect(row?.enabled).toBe(true);
+      expect(row?.webhookUnreachableAt).toBeInstanceOf(Date);
     },
   );
 
-  it("a webhook Telegram refuses answers 422 with telegram.webhook.registrationFailed", async () => {
+  it("a webhook Telegram refuses switches the channel on as send only", async () => {
     upstream.refuse = true;
 
-    const { res, stored } = await enableStored();
+    const { res, stored, user } = await enableStored();
+
+    expect(res.status).toBe(200);
+    expect(stored.telegramEnabled).toBe(true);
+    expect(upstream.requests.map((r) => r.url)).toEqual([
+      "https://api.telegram.org/botsaved-token/setWebhook",
+      "https://api.telegram.org/botsaved-token/getMe",
+    ]);
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeInstanceOf(Date);
+  });
+
+  it("reads back as unreachable, and as active once a save registers the webhook", async () => {
+    upstream.refuse = true;
+    const { session, user } = await enableStored();
+
+    const before = await callRoute<{ webhook: string | null }>(getTelegram, {
+      method: "GET",
+      route: "/api/settings/telegram",
+      auth: session,
+    });
+    expect(before.data.webhook).toBe("unreachable");
+
+    upstream.refuse = false;
+    const saved = await save("telegram", { enabled: true }, session);
+    expect(saved.status).toBe(200);
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeNull();
+
+    const after = await callRoute<{ webhook: string | null }>(getTelegram, {
+      method: "GET",
+      route: "/api/settings/telegram",
+      auth: session,
+    });
+    expect(after.data.webhook).toBe("active");
+  });
+
+  it("a full card save retries the registration and clears the mark", async () => {
+    upstream.refuse = true;
+    const { session, user } = await enableStored();
+
+    upstream.refuse = false;
+    const saved = await save(
+      "telegram",
+      { chatId: "saved-chat", enabled: true },
+      session,
+    );
+
+    expect(saved.status).toBe(200);
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeNull();
+  });
+
+  it("switching off clears the mark and reads back as null", async () => {
+    upstream.refuse = true;
+    const { session, user } = await enableStored();
+
+    await save("telegram", { enabled: false }, session);
+
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeNull();
+    const read = await callRoute<{ webhook: string | null }>(getTelegram, {
+      method: "GET",
+      route: "/api/settings/telegram",
+      auth: session,
+    });
+    expect(read.data.webhook).toBeNull();
+  });
+
+  it("a bot token Telegram refuses keeps the channel off with telegram.credentials.invalid", async () => {
+    upstream.tokenRejected = true;
+
+    const { res, stored, user } = await enableStored();
 
     expect(res.status).toBe(422);
-    expect(res.meta?.errorCode).toBe("telegram.webhook.registrationFailed");
-    expect(upstream.requests).toHaveLength(1);
+    expect(res.meta?.errorCode).toBe("telegram.credentials.invalid");
     expect(stored.telegramEnabled).toBe(false);
+    expect((await channel(user.id, "TELEGRAM"))?.enabled).toBe(false);
+  });
+
+  it("the daily retry flips a send-only channel to active once Telegram accepts the webhook", async () => {
+    upstream.refuse = true;
+    const { user } = await enableStored();
+    const other = await enableStored("other-chat");
+
+    upstream.refuse = false;
+    upstream.requests.length = 0;
+    const result = await retryUnreachableTelegramWebhooks();
+
+    expect(result).toEqual({ checked: 2, restored: 2 });
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeNull();
+    expect(
+      (await channel(other.user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeNull();
+    expect(upstream.requests.map((r) => r.url)).toEqual([
+      "https://api.telegram.org/botsaved-token/setWebhook",
+      "https://api.telegram.org/botsaved-token/setWebhook",
+    ]);
+  });
+
+  it("the daily retry keeps the mark while Telegram still cannot reach the server", async () => {
+    upstream.refuse = true;
+    const { user } = await enableStored();
+    const marked = (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt;
+
+    const result = await retryUnreachableTelegramWebhooks();
+
+    expect(result).toEqual({ checked: 1, restored: 0 });
+    expect((await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt).toEqual(
+      marked,
+    );
   });
 
   it("an enable without stored credentials answers 422 with telegram.credentials.missing, on both body shapes", async () => {

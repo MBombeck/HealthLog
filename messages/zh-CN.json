@@ -91,11 +91,8 @@
   },
   "apiErrors": {
     "telegram": {
-      "appUrl": {
-        "missing": "无法开启 Telegram，因为此服务器未设置公网地址。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。",
-        "invalid": "无法开启 Telegram，因为 APP_URL 中的服务器地址不是有效的 URL。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。"
-      },
       "credentials": {
+        "invalid": "Telegram 未接受该机器人令牌。请检查后重新保存。",
         "missing": "开启 Telegram 前，请先保存机器人令牌和聊天 ID。"
       },
       "disabledByOperator": "运营者已在此服务器上关闭 Telegram，因此无法开启。",
@@ -104,12 +101,6 @@
       },
       "user": {
         "notFound": "找不到你的账户，因此没有做任何更改。请重新登录后继续。"
-      },
-      "webhook": {
-        "localhost": "无法开启 Telegram，因为 APP_URL 中的服务器地址是 localhost，Telegram 无法访问。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。",
-        "notHttps": "无法开启 Telegram，因为 APP_URL 中的服务器地址未使用 HTTPS。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。",
-        "portNotAllowed": "无法开启 Telegram，因为 APP_URL 中的服务器地址使用了 Telegram 不接受的端口。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。",
-        "registrationFailed": "Telegram 未接受此服务器的地址，因此未开启该渠道。请检查机器人令牌是否仍然有效。 Telegram 需要通过端口 443、80、88 或 8443 上的公网 HTTPS 地址访问此服务器，该地址由运营者在 APP_URL 中设置。"
       }
     },
     "measurement": {
@@ -6521,6 +6512,7 @@
     "telegramStep1": "在 Telegram 中通过 @BotFather 创建机器人，并复制令牌。",
     "telegramStep2": "向你的机器人发送 /start 以激活会话。",
     "telegramStep3": "通过 @userinfobot 或 Bot API 获取你的 Chat ID。",
+    "telegramSendOnly": "仅发送：接收回复需要公网地址",
     "ntfy": "ntfy",
     "ntfyEnable": "开启 ntfy",
     "ntfyServer": "服务器地址",
@@ -8228,6 +8220,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin（默认）",
     "servicesGlobal": "渠道与 API",
     "integrationWebPush": "Web 推送",
+    "telegramSendOnlyOne": "{count}个账户仅发送",
+    "telegramSendOnlyFew": "{count}个账户仅发送",
+    "telegramSendOnlyOther": "{count}个账户仅发送",
     "offlineGeoLabel": "地理数据",
     "offlineGeoEnabled": "离线（GeoLite2）",
     "offlineGeoFallback": "在线（{host}）。请挂载 GeoLite2 数据库并设置 GEOLITE2_DIR",

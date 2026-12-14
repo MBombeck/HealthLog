@@ -75,6 +75,7 @@ type MockChannel = {
   config: string;
   consecutiveFailures: number;
   nextRetryAt: Date | null;
+  webhookUnreachableAt: Date | null;
   preferences: { eventType: string; enabled: boolean }[];
 };
 
@@ -87,6 +88,7 @@ function makeChannel(over: Partial<MockChannel> = {}): MockChannel {
     config: JSON.stringify({}),
     consecutiveFailures: 0,
     nextRetryAt: null,
+    webhookUnreachableAt: null,
     preferences: [],
     ...over,
   };
@@ -824,4 +826,36 @@ describe("dispatchNotification — a security alert reaches every channel", () =
     expect(sendViaWebPushMock).toHaveBeenCalledTimes(1);
     expect(outcome.channelsSucceeded).toBe(4);
   });
+});
+
+describe("dispatchNotification — a send-only Telegram channel", () => {
+  it.each([
+    [new Date("2026-12-14T08:00:00Z"), true],
+    [null, false],
+  ])(
+    "hands the sender sendOnly from the channel's webhook mark (%s)",
+    async (webhookUnreachableAt, sendOnly) => {
+      vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
+        makeChannel({
+          id: "ch-tg",
+          type: "TELEGRAM",
+          config: JSON.stringify({ botToken: "t", chatId: "c" }),
+          webhookUnreachableAt,
+        }),
+      ] as unknown as Awaited<
+        ReturnType<typeof prisma.notificationChannel.findMany>
+      >);
+      sendViaTelegramMock.mockResolvedValueOnce({ ok: true });
+
+      await dispatchNotification({
+        eventType: "MEDICATION_REMINDER",
+        userId: "u-1",
+        title: "Reminder",
+        message: "Take it",
+      });
+
+      expect(sendViaTelegramMock).toHaveBeenCalledTimes(1);
+      expect(sendViaTelegramMock.mock.calls[0][2]).toEqual({ sendOnly });
+    },
+  );
 });

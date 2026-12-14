@@ -91,11 +91,8 @@
   },
   "apiErrors": {
     "telegram": {
-      "appUrl": {
-        "missing": "Telegram can't be switched on because this server has no public address set. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL.",
-        "invalid": "Telegram can't be switched on because the server address in APP_URL is not a valid URL. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL."
-      },
       "credentials": {
+        "invalid": "Telegram didn't accept the bot token. Check it and save again.",
         "missing": "Save a bot token and a chat ID before switching Telegram on."
       },
       "disabledByOperator": "The operator has switched Telegram off on this server, so it can't be switched on.",
@@ -104,12 +101,6 @@
       },
       "user": {
         "notFound": "Your account could not be found, so nothing was changed. Sign in again to continue."
-      },
-      "webhook": {
-        "localhost": "Telegram can't be switched on because the server address in APP_URL is localhost, which Telegram can't reach. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL.",
-        "notHttps": "Telegram can't be switched on because the server address in APP_URL does not use HTTPS. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL.",
-        "portNotAllowed": "Telegram can't be switched on because the server address in APP_URL uses a port Telegram doesn't accept. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL.",
-        "registrationFailed": "Telegram didn't accept this server's address, so the channel was not switched on. Check that the bot token is still valid. Telegram needs to reach this server at a public HTTPS address on port 443, 80, 88 or 8443, which the operator sets in APP_URL."
       }
     },
     "measurement": {
@@ -6521,6 +6512,7 @@
     "telegramStep1": "Create a bot via @BotFather in Telegram and copy the token.",
     "telegramStep2": "Send /start to your bot to activate the chat.",
     "telegramStep3": "Find your Chat ID via @userinfobot or the Bot API.",
+    "telegramSendOnly": "Send only: replies need a public address",
     "ntfy": "ntfy",
     "ntfyEnable": "Enable ntfy",
     "ntfyServer": "Server URL",
@@ -8228,6 +8220,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (default)",
     "servicesGlobal": "Channels and API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Send only for {count} account",
+    "telegramSendOnlyFew": "Send only for {count} accounts",
+    "telegramSendOnlyOther": "Send only for {count} accounts",
     "offlineGeoLabel": "Geo data",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}). Mount GeoLite2 databases and set GEOLITE2_DIR",

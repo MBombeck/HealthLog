@@ -91,11 +91,8 @@
   },
   "apiErrors": {
     "telegram": {
-      "appUrl": {
-        "missing": "Telegram lässt sich nicht einschalten, weil für diesen Server keine öffentliche Adresse eingetragen ist. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein.",
-        "invalid": "Telegram lässt sich nicht einschalten, weil die Serveradresse in APP_URL keine gültige URL ist. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein."
-      },
       "credentials": {
+        "invalid": "Telegram hat das Bot-Token nicht angenommen. Prüfe es und speichere erneut.",
         "missing": "Speichere ein Bot-Token und eine Chat-ID, bevor du Telegram einschaltest."
       },
       "disabledByOperator": "Der Betreiber hat Telegram auf diesem Server abgeschaltet, daher lässt es sich nicht einschalten.",
@@ -104,12 +101,6 @@
       },
       "user": {
         "notFound": "Dein Konto wurde nicht gefunden, daher wurde nichts geändert. Melde dich erneut an, um weiterzumachen."
-      },
-      "webhook": {
-        "localhost": "Telegram lässt sich nicht einschalten, weil die Serveradresse in APP_URL localhost ist und Telegram sie nicht erreichen kann. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein.",
-        "notHttps": "Telegram lässt sich nicht einschalten, weil die Serveradresse in APP_URL kein HTTPS verwendet. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein.",
-        "portNotAllowed": "Telegram lässt sich nicht einschalten, weil die Serveradresse in APP_URL einen Port verwendet, den Telegram nicht annimmt. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein.",
-        "registrationFailed": "Telegram hat die Adresse dieses Servers nicht angenommen, daher wurde der Kanal nicht eingeschaltet. Prüfe, ob das Bot-Token noch gültig ist. Telegram muss diesen Server unter einer öffentlichen HTTPS-Adresse auf Port 443, 80, 88 oder 8443 erreichen. Der Betreiber trägt sie in APP_URL ein."
       }
     },
     "measurement": {
@@ -6521,6 +6512,7 @@
     "telegramStep1": "Erstelle einen Bot über @BotFather in Telegram und kopiere den Token.",
     "telegramStep2": "Sende /start an deinen Bot, um den Chat zu aktivieren.",
     "telegramStep3": "Finde deine Chat-ID über @userinfobot oder die Bot-API.",
+    "telegramSendOnly": "Nur Senden: Antworten brauchen eine öffentliche Adresse",
     "ntfy": "ntfy",
     "ntfyEnable": "ntfy aktivieren",
     "ntfyServer": "Server-URL",
@@ -8228,6 +8220,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (Standard)",
     "servicesGlobal": "Kanäle und API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Nur Senden bei {count} Konto",
+    "telegramSendOnlyFew": "Nur Senden bei {count} Konten",
+    "telegramSendOnlyOther": "Nur Senden bei {count} Konten",
     "offlineGeoLabel": "Geodaten",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}). GeoLite2-Datenbanken einbinden und GEOLITE2_DIR setzen",

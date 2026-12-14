@@ -14,6 +14,7 @@ import {
   Loader2,
   Map,
   MemoryStick,
+  MessageCircle,
   Users,
 } from "lucide-react";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -126,7 +127,7 @@ export function FailingJobsCard({
 }
 
 export function SystemStatusSection() {
-  const { t } = useTranslations();
+  const { t, tCount } = useTranslations();
   const fmt = useFormatters();
   const { data: status, isError, error, refetch } = useSystemStatus();
 
@@ -253,6 +254,17 @@ export function SystemStatusSection() {
                 label={t("admin.integrationWebPush")}
                 value={t("admin.configured")}
                 tone="success"
+              />
+            )}
+            {status.integrations.telegram && (
+              <StatusItem
+                icon={MessageCircle}
+                label="Telegram"
+                value={tCount(
+                  "admin.telegramSendOnly",
+                  status.integrations.telegram.sendOnly,
+                )}
+                tone="warning"
               />
             )}
             {/* v1.4.27 — offline GeoLite2 availability, read from the

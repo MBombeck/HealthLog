@@ -91,11 +91,8 @@
   },
   "apiErrors": {
     "telegram": {
-      "appUrl": {
-        "missing": "Telegram kan niet worden ingeschakeld, omdat voor deze server geen openbaar adres is ingesteld. Telegram moet deze server kunnen bereiken op een openbaar HTTPS-adres op poort 443, 80, 88 of 8443, dat de beheerder instelt in APP_URL.",
-        "invalid": "Telegram kan niet worden ingeschakeld, omdat het serveradres in APP_URL geen geldige URL is. Telegram moet deze server kunnen bereiken op een openbaar HTTPS-adres op poort 443, 80, 88 of 8443, dat de beheerder instelt in APP_URL."
-      },
       "credentials": {
+        "invalid": "Telegram heeft het bottoken niet geaccepteerd. Controleer het en sla opnieuw op.",
         "missing": "Sla een bottoken en een chat-ID op voordat je Telegram inschakelt."
       },
       "disabledByOperator": "De beheerder heeft Telegram op deze server uitgeschakeld, dus het kan niet worden ingeschakeld.",
@@ -104,12 +101,6 @@
       },
       "user": {
         "notFound": "Je account is niet gevonden, dus er is niets gewijzigd. Log opnieuw in om verder te gaan."
-      },
-      "webhook": {
-        "localhost": "Telegram kan niet worden ingeschakeld, omdat het serveradres in APP_URL localhost is, en dat kan Telegram niet bereiken. Telegram moet deze server kunnen bereiken op een openbaar HTTPS-adres op poort 443, 80, 88 of 8443, dat de beheerder instelt in APP_URL.",
-        "notHttps": "Telegram kan niet worden ingeschakeld, omdat het serveradres in APP_URL geen HTTPS gebruikt. Telegram moet deze server kunnen bereiken op een openbaar HTTPS-adres op poort 443, 80, 88 of 8443, dat de beheerder instelt in APP_URL.",
-        "portNotAllowed": "Telegram kan niet worden ingeschakeld, omdat het serveradres in APP_URL een poort gebruikt die Telegram niet accepteert. Telegram moet deze server kunnen bereiken op een openbaar HTTPS-adres op poort 443, 80, 88 of 8443, dat de beheerder instelt in APP_URL.",
-        "registrationFailed": "Telegram heeft het adres van deze server niet geaccepteerd, dus het kanaal is niet ingeschakeld. Controleer of het bottoken nog geldig is. Telegram moet deze server kunnen bereiken op een openbaar HTTPS-adres op poort 443, 80, 88 of 8443, dat de beheerder instelt in APP_URL."
       }
     },
     "measurement": {
@@ -6521,6 +6512,7 @@
     "telegramStep1": "Maak in Telegram een bot aan via @BotFather en kopieer de token.",
     "telegramStep2": "Stuur /start naar je bot om de chat te activeren.",
     "telegramStep3": "Zoek je Chat-ID op via @userinfobot of de Bot API.",
+    "telegramSendOnly": "Alleen verzenden: antwoorden vereisen een openbaar adres",
     "ntfy": "ntfy",
     "ntfyEnable": "ntfy inschakelen",
     "ntfyServer": "Server-URL",
@@ -8228,6 +8220,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (standaard)",
     "servicesGlobal": "Kanalen en API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Alleen verzenden voor {count} account",
+    "telegramSendOnlyFew": "Alleen verzenden voor {count} accounts",
+    "telegramSendOnlyOther": "Alleen verzenden voor {count} accounts",
     "offlineGeoLabel": "Geogegevens",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}). Koppel GeoLite2-databases en stel GEOLITE2_DIR in",

@@ -138,6 +138,7 @@ function seededFacts(): SupportReportFacts {
         topReasons: [[`http_500 ${SEEDS.ids}`, 2]],
       },
     ],
+    telegramSendOnly: 2,
     backups: {
       newestLocalAt: "2026-10-12T03:00:00.000Z",
       localCopies: 2,
@@ -201,6 +202,7 @@ describe("support report redaction", () => {
     expect(text).toContain("2026-10-15T09:30:00.000Z");
     expect(text).toContain("0410_relation_links");
     expect(text).toContain("environment-fetch");
+    expect(text).toContain("Telegram send only (webhook unreachable): 2");
   });
 
   it("says what to raise when the heap limit is low, and keeps it through redaction", () => {

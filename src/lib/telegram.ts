@@ -9,6 +9,7 @@ interface TelegramResponse {
   ok: boolean;
   result?: unknown;
   description?: string;
+  error_code?: number;
 }
 
 /** A callback button, or a button that opens a URL (`https` only). */
@@ -173,4 +174,16 @@ export async function deleteTelegramWebhook(
     return false;
   }
   return true;
+}
+
+/**
+ * Whether Telegram refuses this bot token outright: 401 for a token it does
+ * not know, 404 for one that is not shaped like a token. Any other answer,
+ * a network failure included, is not a verdict on the token.
+ */
+export async function isTelegramBotTokenRejected(
+  botToken: string,
+): Promise<boolean> {
+  const json = await telegramApiRequest(botToken, "getMe", {});
+  return !json.ok && (json.error_code === 401 || json.error_code === 404);
 }

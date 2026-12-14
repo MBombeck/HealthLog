@@ -489,3 +489,88 @@ describe("sendViaTelegram — a dose reminder without its own keyboard", () => {
     expect(sent).not.toContain("Genommen");
   });
 });
+
+describe("sendViaTelegram — send only (Telegram cannot reach the server)", () => {
+  beforeEach(() => {
+    sendTelegramMessageMock.mockResolvedValue({ ok: true, messageId: 7 });
+    deleteMessageMock.mockResolvedValue(undefined);
+    findUniqueMock.mockResolvedValue(null);
+    upsertMock.mockResolvedValue(undefined);
+    userFindUniqueMock.mockResolvedValue({ locale: "en" });
+    scheduleTelegramAutoDeleteMock.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const tap = {
+    path: "/medications",
+    url: "https://health.example/medications",
+    label: "Open in HealthLog",
+  };
+  const quickActions = [
+    {
+      id: "mood-good" as const,
+      label: "Good",
+      url: "https://health.example/api/notifications/action/na1.token",
+    },
+  ];
+
+  it.each([
+    [
+      "a dose reminder with the job's own keyboard",
+      {
+        ...reminderPayload({
+          replyMarkup: {
+            inline_keyboard: [
+              [{ text: "Taken", callback_data: "taken:med-1" }],
+            ],
+          },
+        }),
+      },
+    ],
+    ["a dose reminder without one", reminderPayload()],
+    [
+      "a mood reminder carrying quick-answer tokens",
+      {
+        eventType: "MOOD_REMINDER" as const,
+        userId: "user-1",
+        title: "t",
+        message: "m",
+        quickActions,
+      },
+    ],
+    [
+      "a measurement reminder",
+      {
+        eventType: "MEASUREMENT_REMINDER" as const,
+        userId: "user-1",
+        title: "t",
+        message: "m",
+        metadata: { reminderId: "rem-1" },
+      },
+    ],
+  ])("%s goes out with no buttons at all", async (_name, payload) => {
+    await sendViaTelegram(config, { ...payload, tap }, { sendOnly: true });
+
+    const [, , text, opts] = sendTelegramMessageMock.mock.calls[0] as [
+      string,
+      string,
+      string,
+      { replyMarkup?: unknown },
+    ];
+    expect(opts.replyMarkup).toBeUndefined();
+    expect(text).not.toContain("na1.token");
+    // The link still arrives, as text Telegram opens without the server.
+    expect(text).toContain('href="https://health.example/medications"');
+    expect(scheduleTelegramAutoDeleteMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the buttons when the webhook is active", async () => {
+    await sendViaTelegram(config, reminderPayload(), { sendOnly: false });
+
+    const opts = sendTelegramMessageMock.mock.calls[0][3];
+    expect(opts.replyMarkup?.inline_keyboard?.length).toBeGreaterThan(0);
+  });
+});

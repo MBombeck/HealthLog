@@ -18367,8 +18367,8 @@ paths:
       tags:
         - Notifications
       summary: Read the caller's Telegram channel config
-      description: Returns the enabled flag, the chat id and `hasBotToken`. The bot token is never returned. Auth via cookie
-        or Bearer.
+      description: Returns the enabled flag, the chat id, `hasBotToken` and `webhook`, whether Telegram can reach this server.
+        The bot token is never returned. Auth via cookie or Bearer.
       responses:
         "200":
           description: Stored Telegram config.
@@ -18387,8 +18387,10 @@ paths:
       description: >-
         Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the
         Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail
-        the write; webhook REGISTRATION is not — a rejected registration aborts the whole call and nothing is stored.
-        The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.
+        the write. A registration that fails because Telegram cannot reach `APP_URL` still switches the channel on, as
+        send only: `GET` then reads `webhook: "unreachable"`. Only a bot token Telegram refuses aborts the call (422,
+        `telegram.credentials.invalid`) and stores nothing. The response is `{ updated: true }` with no config echo.
+        Auth via cookie or Bearer.
 
 
         An operator can switch Telegram off for the whole instance. While that switch is off, a body that sets `enabled`
@@ -18434,13 +18436,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a5
-        "500":
-          description: The deployment cannot register a Telegram webhook because `APP_URL` (or `NEXT_PUBLIC_APP_URL`) is missing
-            or unparseable. An operator configuration problem, not a client one — retrying will not help.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
   /api/settings/webhook:
     get:
       tags:
@@ -51056,13 +51051,11 @@ components:
                 source-priority.body.invalid_json, source-priority.body.invalid_shape; sleep —
                 sleep.rating.future_night, sleep.rating.too_old; symptoms — symptoms.batch.invalid,
                 symptoms.batch.too_large, symptoms.definition.limitReached, symptoms.definition.notFound,
-                symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; telegram — telegram.appUrl.invalid,
-                telegram.appUrl.missing, telegram.credentials.missing, telegram.disabledByOperator,
-                telegram.settings.invalid, telegram.user.notFound, telegram.webhook.localhost,
-                telegram.webhook.notHttps, telegram.webhook.portNotAllowed, telegram.webhook.registrationFailed;
-                timeline — timeline.invalid; treatment_series — treatment_series.condition-not-found,
-                treatment_series.invalid, treatment_series.practitioner-not-found; tokens —
-                tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
+                symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; telegram —
+                telegram.credentials.invalid, telegram.credentials.missing, telegram.disabledByOperator,
+                telegram.settings.invalid, telegram.user.notFound; timeline — timeline.invalid; treatment_series —
+                treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
+                tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
                 tokens.measurements.ceiling_reached, tokens.mirror.not_measurement_token,
                 tokens.workouts.ceiling_reached; vaccination — vaccination.booster-invalid,
                 vaccination.booster-no-antigen, vaccination.booster-out-of-scope, vaccination.custom-vaccine-not-found,
@@ -95185,10 +95178,22 @@ components:
           type:
             - string
             - "null"
+        webhook:
+          anyOf:
+            - type: string
+              enum:
+                - active
+                - unreachable
+            - type: "null"
+          description: "Whether Telegram can reach this server. `active`: the webhook is registered, so buttons and replies come
+            back. `unreachable`: registering it failed (typically a LAN-only `APP_URL`), so the channel is send only and
+            its messages carry no buttons. Registration is retried on every save that keeps the channel on and once a
+            day. Null while the channel is off."
       required:
         - enabled
         - hasBotToken
         - chatId
+        - webhook
       additionalProperties: false
       description: Stored Telegram channel config, with the bot token reduced to a presence flag.
     PutTelegramSettingsResponse:

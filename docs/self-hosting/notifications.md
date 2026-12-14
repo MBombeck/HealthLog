@@ -158,6 +158,22 @@ you already live in Telegram or want push without running a browser.
 One bot can serve every user on the instance; each user pairs their own
 chat ID. The token is encrypted at rest.
 
+### Send only, when Telegram cannot reach your server
+
+Sending a message needs nothing from your server's address, but button
+presses and replies come back through a webhook, and Telegram only delivers
+it to a public HTTPS address on port 443, 80, 88 or 8443, the one set in
+`APP_URL`. An instance on a LAN, behind a VPN or on plain HTTP still switches
+Telegram on, as send only: reminders and notifications arrive, but without
+buttons, and replies to the bot are not read. The card says "Send only:
+replies need a public address", Admin > System status counts the accounts in
+this state, and the support report lists them.
+
+HealthLog registers the webhook again whenever the Telegram card is saved
+and once a day, so after you give the instance a public address in
+`APP_URL` and restart, the buttons come back within a day, or at once when
+you save the card. A bot token Telegram refuses still keeps the channel off.
+
 ## ntfy
 
 [ntfy](https://ntfy.sh) is the most self-hoster-native option: a tiny
@@ -500,7 +516,7 @@ How each channel carries it:
 - **Telegram**: an **Open in HealthLog** button under the message, below any
   action buttons. Telegram only accepts `https` button links on a public
   host, so a plain-HTTP instance gets a text link instead, and an instance
-  on `localhost` gets no link.
+  on `localhost` gets no link. A send-only channel gets the text link too.
 - **Web Push**: the service worker opens the page, or focuses an open
   HealthLog tab and navigates it there.
 - **APNs**: the path rides the payload as `url`.

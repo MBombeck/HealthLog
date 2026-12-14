@@ -115,6 +115,8 @@ export interface SystemStatus {
     umami: { configured: boolean; enabled: boolean } | null;
     glitchtip: { configured: boolean; enabled: boolean } | null;
     webPush: { configured: boolean } | null;
+    /** Switched-on Telegram channels Telegram cannot reach back; null when none. */
+    telegram: { sendOnly: number } | null;
   };
   /** Login-IP geolocation state (admin-only since v1.42). */
   geo: AdminGeoStatus;
