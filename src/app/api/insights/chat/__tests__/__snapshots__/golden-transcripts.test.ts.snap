@@ -902,10 +902,6 @@ exports[`coach chat golden transcripts > 03 no-tools path with the full snapshot
       ],
     },
     {
-      "call": "isModuleEnabled",
-      "module": "labs",
-    },
-    {
       "call": "storeDeterministicFacts",
     },
     {
