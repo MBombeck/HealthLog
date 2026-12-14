@@ -13,6 +13,13 @@ vi.mock("@/lib/modules/gate", async (importActual) => {
   };
 });
 
+// The record's own zone; UTC unless a test moves it.
+const { zone } = vi.hoisted(() => ({ zone: { tz: "UTC" } }));
+vi.mock("@/lib/tz/resolver", async (importActual) => ({
+  ...(await importActual<typeof import("@/lib/tz/resolver")>()),
+  resolveUserTimezone: async () => zone.tz,
+}));
+
 vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { findMany: vi.fn() },
@@ -114,6 +121,30 @@ describe("buildLabsSnapshotBlock with one large panel", () => {
     prismaMock.labResult.findMany.mockResolvedValue([...rows].reverse());
     const backward = await buildLabsSnapshotBlock("user_1", NOW);
     expect(backward).toEqual(forward);
+  });
+
+  it("reads the day on the record's own calendar, not in UTC", async () => {
+    // 15:00 UTC and 03:00 UTC the next day are both 31 May in Los Angeles,
+    // so the out-of-range reading leads; by UTC days the other one did.
+    zone.tz = "America/Los_Angeles";
+    onTestFinished(() => {
+      zone.tz = "UTC";
+    });
+    prismaMock.labResult.findMany.mockResolvedValue(
+      [
+        panelRow(1, false),
+        numericRow({
+          takenAt: new Date("2026-05-31T15:00:00.000Z"),
+          value: 500,
+        }),
+      ].map((row, i) =>
+        i === 0
+          ? { ...row, takenAt: new Date("2026-06-01T03:00:00.000Z") }
+          : row,
+      ),
+    );
+    const block = await buildLabsSnapshotBlock("user_1", NOW);
+    expect(block!.recent.map((r) => r.analyte)).toEqual(["LDL", "Marker 01"]);
   });
 
   it("puts a newer day before an older out-of-range one", async () => {

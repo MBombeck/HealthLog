@@ -38,31 +38,36 @@
  * ── Cold path only ─────────────────────────────────────────────────────────
  *
  * It runs inside the transaction of the writes that change a person's dose
- * history — create, edit, restore — and of the booster mint. Never on a cron,
- * never on an ingest hook: the never-nag query in
+ * history — create, edit, delete, restore — and of the booster mint. Never on
+ * a cron, never on an ingest hook: the never-nag query in
  * `src/lib/jobs/measurement-reminder.ts` is untouched by this feature.
  *
- * ── The two properties that come from `satisfyReminder` ────────────────────
+ * ── Forward through `satisfyReminder`, back only over what a dose wrote ────
  *
- * Both are the design rather than an accident, and both have a fixture:
- *
- *   - **Forward-only.** A latest dose no newer than the reminder's
- *     `lastSatisfiedAt` is a no-op. Transcribing a 1987 Pass page can never
- *     clear a booster that is due today, which is the property that makes
- *     bulk back-entry safe; deleting a dose or moving its date back never
- *     re-opens a booster either.
- *   - **Re-anchored.** `nextDueAt` recomputes from the satisfy instant, so
- *     logging a tetanus dose from 2019 against a ten-year reminder moves the
- *     due date to 2029 — and logging one old enough that the recomputed date
- *     is already past leaves the reminder due, which is correct. An old dose
- *     does not silence a real gap.
+ *   - **Forward.** A newer latest dose satisfies through the engine's one
+ *     primitive, which re-anchors `nextDueAt` on the dose: logging a tetanus
+ *     dose from 2019 against a ten-year reminder moves the due date to 2029,
+ *     and one old enough that the recomputed date is already past leaves the
+ *     reminder due. An old dose does not silence a real gap.
+ *   - **Back.** When the latest dose is now older than `lastSatisfiedAt` (its
+ *     date was corrected back, or it was deleted), the reminder follows it
+ *     back, but only when `lastSatisfiedAt` was written by a dose: the ledger
+ *     holds a `vaccination` event at exactly that instant. The dose-written
+ *     events past the new anchor go with it, because the doses they recorded
+ *     no longer exist on those days. A booster marked done by hand, or one
+ *     satisfied before the ledger existed, keeps its date: transcribing a 1987
+ *     Pass page never clears or re-opens a booster somebody settled
+ *     themselves, which keeps bulk back-entry safe. A skip still holds the
+ *     due date where the skip put it.
  */
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 import {
   SATISFIABLE_REMINDER_SELECT,
   satisfyReminder,
+  type SatisfiableReminder,
 } from "@/lib/measurement-reminders/satisfy";
+import { computeReminderNextDueAt } from "@/lib/measurement-reminders/scheduling";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import {
@@ -70,6 +75,7 @@ import {
   loadCustomVaccineLookup,
   type VaccineIdentity,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
+import { VACCINE_CATALOG } from "@/lib/vaccinations/vaccine-catalog";
 
 /** What the create route needs back: which reminders moved, and the first. */
 export interface BoosterSatisfyResult {
@@ -100,18 +106,33 @@ export interface SettledBooster {
 /**
  * The newest live dose of each antigen, by record id and date. Ties on one
  * day break on the larger id, the reverse of the series walk's order, so the
- * dose the series numbers last is the one the booster counts from.
+ * dose the series numbers last is the one the booster counts from. Reads only
+ * the doses whose catalogue entry or own definition can contain one of the
+ * antigens.
  */
 async function latestDoseByAntigen(
   tx: Prisma.TransactionClient,
   userId: string,
   antigens: ReadonlySet<string>,
 ): Promise<Map<string, { id: string; occurredAt: Date }>> {
+  const customs = await loadCustomVaccineLookup(tx, userId);
+  const contains = (components: readonly string[]) =>
+    components.some((component) => antigens.has(component));
+  const catalogSlugs = VACCINE_CATALOG.filter((entry) =>
+    contains(entry.components),
+  ).map((entry) => entry.slug);
+  const customIds = [...customs.values()]
+    .filter((custom) => contains(custom.components))
+    .map((custom) => custom.id);
+
   const records = await tx.vaccinationRecord.findMany({
     where: {
       userId,
       deletedAt: null,
-      OR: [{ antigenSlug: { not: null } }, { customVaccineId: { not: null } }],
+      OR: [
+        { antigenSlug: { in: catalogSlugs } },
+        { customVaccineId: { in: customIds } },
+      ],
     },
     select: {
       id: true,
@@ -121,9 +142,6 @@ async function latestDoseByAntigen(
     },
     orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
   });
-  const customs = records.some((record) => record.customVaccineId)
-    ? await loadCustomVaccineLookup(tx, userId)
-    : undefined;
 
   const latest = new Map<string, { id: string; occurredAt: Date }>();
   for (const record of records) {
@@ -138,10 +156,115 @@ async function latestDoseByAntigen(
 }
 
 /**
- * Satisfy every live booster reminder keyed on one of `antigens` at the newest
- * live dose of its antigen. The one rule every dose-history write runs.
+ * Pull a reminder back to `doseAt`, the start of the day of its newest live
+ * dose (null when none is left). A no-op unless a dose wrote the current
+ * `lastSatisfiedAt`; see the file comment. Returns whether it moved.
+ */
+async function rewindToLatestDose(
+  tx: Prisma.TransactionClient,
+  reminder: SatisfiableReminder,
+  doseAt: Date | null,
+  timezone: string,
+): Promise<boolean> {
+  const current = reminder.lastSatisfiedAt;
+  if (current === null) return false;
+  const writtenByDose = await tx.measurementReminderEvent.findFirst({
+    where: {
+      reminderId: reminder.id,
+      kind: "SATISFIED",
+      source: "vaccination",
+      occurredAt: current,
+    },
+    select: { id: true },
+  });
+  if (!writtenByDose) return false;
+
+  // Anything else that settled the reminder (done by hand, a visit) is a
+  // floor the rewind never passes.
+  const otherwise = await tx.measurementReminderEvent.findFirst({
+    where: {
+      reminderId: reminder.id,
+      kind: "SATISFIED",
+      source: { not: "vaccination" },
+    },
+    orderBy: { occurredAt: "desc" },
+    select: { occurredAt: true },
+  });
+  const floor = otherwise?.occurredAt ?? null;
+  const target =
+    doseAt && (!floor || doseAt.getTime() > floor.getTime()) ? doseAt : floor;
+  if (target && target.getTime() >= current.getTime()) return false;
+
+  const anchorAt =
+    reminder.lastSkippedAt &&
+    (!target || reminder.lastSkippedAt.getTime() > target.getTime())
+      ? reminder.lastSkippedAt
+      : target;
+  const nextDueAt = computeReminderNextDueAt(
+    {
+      intervalDays: reminder.intervalDays,
+      rrule: reminder.rrule,
+      anchorDate: reminder.anchorDate,
+      notifyHour: reminder.notifyHour,
+      lastSatisfiedAt: anchorAt,
+      createdAt: reminder.createdAt,
+      endsOn: reminder.endsOn,
+    },
+    timezone,
+    anchorAt ?? reminder.createdAt,
+  );
+
+  const moved = await tx.measurementReminder.updateMany({
+    where: { id: reminder.id, lastSatisfiedAt: current },
+    data: { lastSatisfiedAt: target, nextDueAt, snoozedUntil: null },
+  });
+  if (moved.count === 0) return false;
+
+  await tx.measurementReminderEvent.deleteMany({
+    where: {
+      reminderId: reminder.id,
+      kind: "SATISFIED",
+      source: "vaccination",
+      ...(target ? { occurredAt: { gt: target } } : {}),
+    },
+  });
+  // The anchor is a dose again, so the ledger says so: the next correction
+  // can only rewind over what a dose wrote.
+  if (target && doseAt && target.getTime() === doseAt.getTime()) {
+    const held = await tx.measurementReminderEvent.findFirst({
+      where: {
+        reminderId: reminder.id,
+        kind: "SATISFIED",
+        source: "vaccination",
+        occurredAt: target,
+      },
+      select: { id: true },
+    });
+    if (!held) {
+      await tx.measurementReminderEvent.create({
+        data: {
+          userId: reminder.userId,
+          reminderId: reminder.id,
+          kind: "SATISFIED",
+          occurredAt: target,
+          onTime: true,
+          source: "vaccination",
+        },
+      });
+    }
+  }
+  return true;
+}
+
+/**
+ * Make every live booster reminder keyed on one of `antigens` count from the
+ * newest live dose of its antigen. The one rule every dose-history write runs.
  *
- * Takes the transaction client the write runs in, so the reminder advance and
+ * `reschedule` is for the booster mint, which has just changed the cadence:
+ * a reminder already anchored on its latest dose gets its due date computed
+ * again at the new interval instead of being left as it was.
+ *
+ * Takes the transaction client the write runs in, so the reminder change and
  * the record change commit or roll back together: a dose that failed to save
  * must not leave a booster looking settled.
  */
@@ -150,6 +273,7 @@ export async function settleBoostersOnLatestDose(
   userId: string,
   antigens: readonly string[],
   timezone: string,
+  options: { reschedule?: boolean } = {},
 ): Promise<SettledBooster[]> {
   if (antigens.length === 0) return [];
 
@@ -181,28 +305,54 @@ export async function settleBoostersOnLatestDose(
   const settled: SettledBooster[] = [];
   for (const { vaccinationAntigen, ...reminder } of ordered) {
     const dose = latest.get(vaccinationAntigen ?? "");
-    if (!dose) continue;
     // The dose date is a calendar date at UTC midnight, the evening before
     // west of UTC; the reminder engine reads an instant in the person's zone,
     // so it gets the start of that day there, as the booster mint does.
-    const satisfiedAt = startOfLocalDayKey(
-      dateOnlyKey(dose.occurredAt),
-      timezone,
-    );
-    // `satisfyReminder` types its client as the full `PrismaClient` because
-    // every other caller hands it one; the only members it touches are
-    // `measurementReminder.updateMany` and `measurementReminderEvent.create`,
-    // which a transaction client has. The cast is confined to this line so
-    // the advance stays inside the caller's transaction.
-    const result = await satisfyReminder(
-      tx as unknown as PrismaClient,
-      reminder,
-      timezone,
-      satisfiedAt,
-      "vaccination",
-    );
-    if (result.satisfied) {
+    const doseAt = dose
+      ? startOfLocalDayKey(dateOnlyKey(dose.occurredAt), timezone)
+      : null;
+    const current = reminder.lastSatisfiedAt;
+
+    let moved = false;
+    if (doseAt && (!current || doseAt.getTime() > current.getTime())) {
+      // `satisfyReminder` types its client as the full `PrismaClient` because
+      // every other caller hands it one; the only members it touches are
+      // `measurementReminder.updateMany` and `measurementReminderEvent.create`,
+      // which a transaction client has. The cast is confined to this line so
+      // the advance stays inside the caller's transaction.
+      moved = (
+        await satisfyReminder(
+          tx as unknown as PrismaClient,
+          reminder,
+          timezone,
+          doseAt,
+          "vaccination",
+        )
+      ).satisfied;
+    } else if (current && (!doseAt || doseAt.getTime() < current.getTime())) {
+      moved = await rewindToLatestDose(tx, reminder, doseAt, timezone);
+    }
+    if (moved && dose) {
       settled.push({ reminderId: reminder.id, doseId: dose.id });
+    }
+
+    if (!moved && options.reschedule) {
+      const anchorAt =
+        reminder.lastSkippedAt &&
+        (!current || reminder.lastSkippedAt.getTime() > current.getTime())
+          ? reminder.lastSkippedAt
+          : current;
+      await tx.measurementReminder.update({
+        where: { id: reminder.id },
+        data: {
+          nextDueAt: computeReminderNextDueAt(
+            { ...reminder, lastSatisfiedAt: anchorAt },
+            timezone,
+            anchorAt ?? reminder.createdAt,
+          ),
+          snoozedUntil: null,
+        },
+      });
     }
   }
   return settled;
@@ -239,7 +389,8 @@ export async function satisfyBoostersForDose(
 /**
  * Run the rule for every antigen the given dose identities contain — an edit
  * passes the row before and after, so a dose moved to another vaccine settles
- * both. Unchanged identities and dates settle nothing, being forward-only.
+ * both, and a delete passes the row it removed. Unchanged identities and dates
+ * settle nothing.
  */
 export async function settleBoostersForDoses(
   tx: Prisma.TransactionClient,

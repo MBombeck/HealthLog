@@ -157,7 +157,7 @@ importers:
         specifier: ^1.5.4
         version: 1.5.4
       radix-ui:
-        specifier: ^1.8.1
+        specifier: 1.8.1
         version: 1.8.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: 19.3.1

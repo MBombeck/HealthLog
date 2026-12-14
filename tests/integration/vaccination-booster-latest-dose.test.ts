@@ -18,7 +18,11 @@ process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 import { POST as createVaccination } from "@/app/api/vaccinations/route";
-import { PATCH as patchVaccination } from "@/app/api/vaccinations/[id]/route";
+import {
+  DELETE as deleteVaccination,
+  PATCH as patchVaccination,
+} from "@/app/api/vaccinations/[id]/route";
+import { POST as restoreVaccination } from "@/app/api/vaccinations/[id]/restore/route";
 import { POST as mintBooster } from "@/app/api/vaccinations/[id]/booster/route";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -118,6 +122,40 @@ async function correctDate(vaccinationId: string, day: string) {
   expect(res.status, JSON.stringify(await res.clone().json())).toBe(200);
 }
 
+async function removeDose(vaccinationId: string) {
+  const res = await deleteVaccination(
+    new Request(`http://localhost/api/vaccinations/${vaccinationId}`, {
+      method: "DELETE",
+    }) as never,
+    { params: Promise.resolve({ id: vaccinationId }) },
+  );
+  expect(res.status, JSON.stringify(await res.clone().json())).toBe(200);
+}
+
+async function restoreDose(vaccinationId: string) {
+  const res = await restoreVaccination(
+    new Request(`http://localhost/api/vaccinations/${vaccinationId}/restore`, {
+      method: "POST",
+    }) as never,
+    { params: Promise.resolve({ id: vaccinationId }) },
+  );
+  expect(res.status, JSON.stringify(await res.clone().json())).toBe(200);
+}
+
+/** The days the reminder's ledger says a dose settled it, oldest first. */
+async function vaccinationEventDays(antigen: string): Promise<string[]> {
+  const reminder = await boosterFor(antigen);
+  const events = await getPrismaClient().measurementReminderEvent.findMany({
+    where: {
+      reminderId: reminder.id,
+      kind: "SATISFIED",
+      source: "vaccination",
+    },
+    orderBy: { occurredAt: "asc" },
+  });
+  return events.map((event) => userDayKey(event.occurredAt, TZ));
+}
+
 async function boosterFor(antigen: string) {
   return getPrismaClient().measurementReminder.findFirstOrThrow({
     where: { userId: OWNER_ID, deletedAt: null, vaccinationAntigen: antigen },
@@ -190,6 +228,15 @@ describe("COVID-19: two doses, one booster, a gap, one more booster", () => {
 
     await expectDueAfter("covid-19", latest, 12);
   });
+
+  it("counts a changed interval from the latest dose when the booster is planned again", async () => {
+    const latestId = await createDose("covid-19", latest);
+    await plan(latestId, 12);
+    const oldId = await createDose("covid-19", booster1);
+    await plan(oldId, 24);
+
+    await expectDueAfter("covid-19", latest, 24);
+  });
 });
 
 describe("every catalogue vaccine with a booster interval, across a gap", () => {
@@ -222,4 +269,71 @@ describe("every catalogue vaccine with a booster interval, across a gap", () => 
       await expectDueAfter(entry.components[0]!, latest, months);
     },
   );
+});
+
+describe("tetanus: a mistyped date is reversible", () => {
+  const older = dayKeyAgo(9 * 365);
+  const original = dayKeyAgo(8 * 365);
+  const typo = dayKeyAgo(30);
+
+  it("counts from the corrected date when a date moved forward by mistake is moved back", async () => {
+    await createDose("tetanus", older);
+    const id = await createDose("tetanus", original);
+    await plan(id, 120);
+
+    await correctDate(id, typo);
+    await expectDueAfter("tetanus", typo, 120);
+
+    await correctDate(id, original);
+    await expectDueAfter("tetanus", original, 120);
+    expect(await vaccinationEventDays("tetanus")).not.toContain(typo);
+  });
+
+  it("counts from the dose that is left when the newest dose is deleted", async () => {
+    await createDose("tetanus", older);
+    const typoId = await createDose("tetanus", typo);
+    await plan(typoId, 120);
+
+    await removeDose(typoId);
+    await expectDueAfter("tetanus", older, 120);
+    expect(await vaccinationEventDays("tetanus")).not.toContain(typo);
+
+    await restoreDose(typoId);
+    await expectDueAfter("tetanus", typo, 120);
+  });
+
+  it("counts from nothing once the only dose is deleted", async () => {
+    const id = await createDose("tetanus", typo);
+    await plan(id, 120);
+
+    await removeDose(id);
+    const reminder = await boosterFor("tetanus");
+    expect(reminder.lastSatisfiedAt).toBeNull();
+    expect(await vaccinationEventDays("tetanus")).toEqual([]);
+  });
+
+  it("keeps a booster marked done by hand where the person put it", async () => {
+    const id = await createDose("tetanus", original);
+    await plan(id, 120);
+    const reminder = await boosterFor("tetanus");
+    const doneAt = startOfLocalDayKey(dayKeyAgo(10), TZ);
+    await getPrismaClient().measurementReminder.update({
+      where: { id: reminder.id },
+      data: { lastSatisfiedAt: doneAt },
+    });
+    await getPrismaClient().measurementReminderEvent.create({
+      data: {
+        userId: OWNER_ID,
+        reminderId: reminder.id,
+        kind: "SATISFIED",
+        occurredAt: doneAt,
+        onTime: true,
+        source: "manual",
+      },
+    });
+
+    await correctDate(id, older);
+    await removeDose(id);
+    expect((await boosterFor("tetanus")).lastSatisfiedAt).toEqual(doneAt);
+  });
 });

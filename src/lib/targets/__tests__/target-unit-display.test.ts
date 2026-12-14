@@ -94,14 +94,62 @@ describe("resolveTargetUnitAdapter — metric account (identity)", () => {
     }
   });
 
-  it("keeps the whole-hundred step for a step-count target", () => {
+  it("counts a step-count target in whole steps", () => {
     for (const preference of ["metric", "imperial"] as const) {
-      expect(
-        resolveTargetUnitAdapter("ACTIVITY_STEPS", "steps", preference, "mg/dL")
-          .step,
-      ).toBe(100);
+      const steps = resolveTargetUnitAdapter(
+        "ACTIVITY_STEPS",
+        "steps",
+        preference,
+        "mg/dL",
+      );
+      expect(steps.step).toBe(1);
+      expect(steps.toDisplay(8050)).toBe(8050);
     }
   });
+});
+
+/**
+ * The browser refuses a number off the grid `min + k * step`, so a stored
+ * goal the field seeds with must lie on it, whatever unit the reader uses.
+ * A step goal of 8 050 under a whole-hundred step blocked the form (#2068).
+ */
+describe("every goal seeds on its field's grid", () => {
+  const onGrid = (value: number, min: number, step: number) => {
+    const k = (value - min) / step;
+    return Math.abs(k - Math.round(k)) < 1e-6;
+  };
+
+  for (const [metric, { min, max, unit }] of Object.entries(METRIC_BOUNDS)) {
+    for (const preference of ["metric", "imperial"] as const) {
+      for (const glucoseUnit of ["mg/dL", "mmol/L"] as const) {
+        it(`${metric}, ${preference}, ${glucoseUnit}`, () => {
+          const units = resolveTargetUnitAdapter(
+            metric,
+            unit,
+            preference,
+            glucoseUnit,
+          );
+          const bounds = units.bounds({ min, max });
+          expect(onGrid(bounds.max, bounds.min, units.step)).toBe(true);
+          const samples = [
+            min,
+            max,
+            (min + max) / 2,
+            Math.round((min + max) / 2) + 50,
+            min + (max - min) / 3,
+            min + 0.37,
+          ];
+          for (const canonical of samples) {
+            const shown = units.toDisplay(canonical);
+            expect(
+              onGrid(shown, bounds.min, units.step),
+              `${canonical} shows as ${shown}, off ${bounds.min} + k * ${units.step}`,
+            ).toBe(true);
+          }
+        });
+      }
+    }
+  }
 });
 
 describe("resolveTargetUnitAdapter — imperial weight class", () => {
