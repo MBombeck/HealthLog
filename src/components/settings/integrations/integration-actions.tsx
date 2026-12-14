@@ -17,7 +17,8 @@ import {
   TestConnectionFailure,
   type ConnectionTestResult,
 } from "@/components/settings/test-connection-button";
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
+import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   invalidateKeys,
@@ -78,6 +79,7 @@ export function useStandardSync({
             }
           : { method: "POST" },
       );
+      const refusal = res.ok ? null : await readApiError(res.clone());
       const json = await res.json();
       const result = res.ok ? readSyncOutcome(json) : null;
       if (result) {
@@ -100,7 +102,7 @@ export function useStandardSync({
       } else {
         setSyncResult({
           outcome: "failed",
-          message: json?.error || t(`${i18nPrefix}SyncFailed`),
+          message: localizedApiError(refusal, t, `${i18nPrefix}SyncFailed`),
         });
       }
     } catch {

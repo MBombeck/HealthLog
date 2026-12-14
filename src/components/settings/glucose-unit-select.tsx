@@ -11,7 +11,7 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { apiFetchRaw, throwApiError } from "@/lib/api/api-fetch";
 import { resolveGlucoseUnit, type GlucoseUnit } from "@/lib/glucose";
 
 /**
@@ -56,12 +56,7 @@ export function GlucoseUnitSelect({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ glucoseUnit: next }),
       });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        throw new Error(json.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) await throwApiError(res);
       return next;
     },
     onSuccess: () => {

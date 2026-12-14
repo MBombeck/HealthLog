@@ -11,6 +11,7 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { localizedResponseError } from "@/lib/api/localized-error";
 import {
   recentProofErrorMessage,
   throwIfReproofRequired,
@@ -100,12 +101,18 @@ function DataResetCard() {
           }),
         ),
       );
-      const json = await res.json();
       if (!res.ok) {
-        setMsg(json.error || t("settings.dangerZoneDeleteFailed"));
+        setMsg(
+          await localizedResponseError(
+            res,
+            t,
+            "settings.dangerZoneDeleteFailed",
+          ),
+        );
         setMsgType("error");
         return;
       }
+      const json = await res.json();
 
       await queryClient.invalidateQueries();
       const restorableUntil: unknown = json?.data?.restorableUntil;
@@ -240,12 +247,9 @@ function AccountDeleteCard() {
         ),
       );
       if (!res.ok) {
-        try {
-          const json = await res.json();
-          setMsg(json.error || t("settings.deleteAccountFailed"));
-        } catch {
-          setMsg(t("settings.deleteAccountFailed"));
-        }
+        setMsg(
+          await localizedResponseError(res, t, "settings.deleteAccountFailed"),
+        );
         setMsgType("error");
         setDeleting(false);
         return;
