@@ -158,7 +158,7 @@
     "components/settings/account-section/index.tsx :: AccountSection": 628,
     "components/settings/ai/codex-provider-form.tsx :: CodexProviderForm": 257,
     "components/settings/ai/fallback-chain-card.tsx :: FallbackChainCard": 219,
-    "components/settings/ai/runtime-actions-row.tsx :: RuntimeActionsRow": 272,
+    "components/settings/ai/runtime-actions-row.tsx :: RuntimeActionsRow": 258,
     "components/settings/coach-nudge-card.tsx :: CoachNudgeCard": 223,
     "components/settings/coach-prefs-section.tsx :: CoachPrefsSection": 258,
     "components/settings/environment-section.tsx :: EnvironmentSection": 638,
