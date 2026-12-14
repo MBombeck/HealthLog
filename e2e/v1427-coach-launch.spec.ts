@@ -377,7 +377,7 @@ test.describe("Coach launch surfaces on insights sub-pages", () => {
     await expect(page.locator('[data-slot="coach-drawer"]')).toBeVisible({
       timeout: 10_000,
     });
-    expect(new URL(page.url()).pathname).toBe("/insights/blutdruck");
+    expect(new URL(page.url()).pathname).toBe("/insights/blood-pressure");
   });
 
   test("on a workout page the FAB starts a chat about that workout", async ({
