@@ -15,6 +15,7 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { apiFetchRaw, apiPut } from "@/lib/api/api-fetch";
+import { localizedResponseError } from "@/lib/api/localized-error";
 import { useAiCapability } from "@/hooks/use-ai-capability";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { translateCodeOrNull } from "@/lib/i18n/translate-code";
@@ -217,20 +218,12 @@ export function RuntimeActionsRow({
         );
         return;
       }
-      let json: { error?: string | null };
-      try {
-        json = await res.json();
-      } catch {
-        setRegenOk(false);
-        setRegenMsg(t("settings.ai.testUnexpectedResponse"));
-        return;
-      }
       if (!res.ok) {
         setRegenOk(false);
         setRegenMsg(
           res.status === 429
             ? t("settings.regenerateRateLimit")
-            : json.error || t("settings.savingError"),
+            : await localizedResponseError(res, t, "settings.savingError"),
         );
         return;
       }

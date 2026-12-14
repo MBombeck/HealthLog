@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { localizedResponseError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -76,14 +77,10 @@ export function CredentialsForm({
           queryKey: queryKeys.integrationsStatus(),
         });
       } else {
-        let text = t("settings.savingError");
-        try {
-          const json = await res.json();
-          if (json.error) text = json.error;
-        } catch {
-          // keep the generic message
-        }
-        setMsg({ kind: "error", text });
+        setMsg({
+          kind: "error",
+          text: await localizedResponseError(res, t, "settings.savingError"),
+        });
       }
     } catch {
       setMsg({ kind: "error", text: t("common.networkError") });
