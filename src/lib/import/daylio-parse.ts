@@ -10,9 +10,12 @@
  * the wall-clock time (`13:12`, or `1:12 PM` on a 12-hour phone), `mood` is
  * the mood's NAME (the person can rename every mood, so it is a word rather
  * than a number), `activities` is a ` | `-separated list, and the note comes
- * as a title and a body. Some exports carry a `scales` column with entries
- * like `pain 8/10, sleep 3/5`; a scale item in the activity list is read the
- * same way.
+ * as a title and a body. Exports since Daylio added scales carry a `scales`
+ * column between `activities` and `note_title`, one ` | `-separated item per
+ * scale: `Name: n/max` for a rating, with the step's own word beside it on a
+ * worded scale (`Pain: Mild 2/5`, `Energy: High (4/5)`), `Name: n` for a
+ * number and `Name: h:mm` for a duration. A `name n/max` item among the
+ * activities is read as a rating too.
  *
  * The export has no row id. An entry is identified by its date and minute,
  * which is what Daylio itself shows as the entry's identity; a second entry
@@ -71,59 +74,116 @@ export function daylioTime(raw: string): string | null {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
-/** A scale reading: `pain 8/10` → name `pain`, value 8 of 10. */
+/**
+ * A scale reading. `max` is the top of a rating (`pain 8/10` → 10); a number
+ * scale has none, and a duration counts minutes.
+ */
 export interface DaylioScale {
   name: string;
   value: number;
-  max: number;
+  kind: "rating" | "number" | "duration";
+  max: number | null;
 }
 
-const SCALE =
-  /^(.{1,120}?)\s*[:=]?\s+(\d{1,4}(?:[.,]\d{1,2})?)\s*\/\s*(\d{1,4})$/u;
+const VALUE = String.raw`(-?\d{1,6}(?:[.,]\d{1,3})?)`;
+/** `2/5`, `Mild 2/5`, `High (4/5)`, `2/5 mild`: the step word is not read. */
+const RATING = new RegExp(
+  String.raw`^(?:.*?\s)?\(?\s*${VALUE}\s*\/\s*(\d{1,4})\s*\)?(?:\s+\D.*)?$`,
+  "u",
+);
+const NUMBER = new RegExp(String.raw`^${VALUE}$`, "u");
+const DURATION = /^(\d{1,3}):([0-5]\d)$/u;
+/** `pain 8/10` without a colon, the shape an activity can carry. */
+const BARE_RATING = new RegExp(
+  String.raw`^(.{1,120}?)\s*=?\s+${VALUE}\s*\/\s*(\d{1,4})$`,
+  "u",
+);
 
-export function parseScale(item: string): DaylioScale | null {
-  const m = SCALE.exec(item.trim());
-  if (!m) return null;
-  const name = m[1].trim();
-  const value = Number(m[2].replace(",", "."));
-  const max = Number(m[3]);
+const num = (raw: string) => Number(raw.replace(",", "."));
+
+function rating(name: string, value: number, max: number): DaylioScale | null {
   if (!name || max < 1 || value < 0 || value > max) return null;
-  return { name, value, max };
+  return { name, value, kind: "rating", max };
 }
 
-/** The unit a scale's custom metric carries: `/10`. */
-export function scaleUnit(max: number): string {
-  return `/${max}`;
+/**
+ * One scale item, or null when it is not one. The name is everything before
+ * the first colon, so a worded step never becomes part of it: `Pain: Mild
+ * 2/5` and `Pain: Strong 4/5` are both the scale `Pain`.
+ */
+export function parseScale(item: string): DaylioScale | null {
+  const text = item.trim();
+  const colon = text.indexOf(":");
+  if (colon > 0) {
+    const name = text.slice(0, colon).trim();
+    const rest = text.slice(colon + 1).trim();
+    if (name.length > 120) return null;
+    const duration = DURATION.exec(rest);
+    if (duration) {
+      return {
+        name,
+        value: Number(duration[1]) * 60 + Number(duration[2]),
+        kind: "duration",
+        max: null,
+      };
+    }
+    const plain = NUMBER.exec(rest);
+    if (plain) return { name, value: num(plain[1]), kind: "number", max: null };
+    const step = RATING.exec(rest);
+    if (step) return rating(name, num(step[1]), Number(step[2]));
+  }
+  const bare = BARE_RATING.exec(text);
+  return bare ? rating(bare[1].trim(), num(bare[2]), Number(bare[3])) : null;
+}
+
+/** The unit a scale's custom metric carries: `/10`, `min`, or none. */
+export function scaleUnit(scale: Pick<DaylioScale, "kind" | "max">): string {
+  if (scale.kind === "rating") return `/${scale.max}`;
+  return scale.kind === "duration" ? "min" : "";
 }
 
 /**
  * An activity cell and a scales cell → the entry's activities (deduplicated,
- * file spelling of the first occurrence kept) and its scale readings (a scale
- * named twice keeps the last value). A scale item in the activity list is a
- * scale, not an activity.
+ * file spelling of the first occurrence kept), its scale readings (a scale
+ * named twice keeps the last value) and the items of the scales cell that
+ * are not a scale. A `name n/max` item in the activity list is a scale; every
+ * other activity stays an activity, whatever it reads like.
  */
 export function splitDaylioItems(
   activitiesCell: string,
   scalesCell: string,
-): { activities: string[]; scales: DaylioScale[] } {
+): { activities: string[]; scales: DaylioScale[]; unreadScales: string[] } {
   const activities = new Map<string, string>();
   const scales = new Map<string, DaylioScale>();
-  const add = (item: string) => {
+  const unreadScales: string[] = [];
+  for (const item of activitiesCell.split("|")) {
     const text = item.trim();
-    if (!text) return;
-    const scale = parseScale(text);
+    if (!text) continue;
+    const scale = BARE_RATING.test(text) ? parseScale(text) : null;
     if (scale) {
       scales.set(foldLabel(scale.name), scale);
-      return;
+      continue;
     }
     const key = foldLabel(text);
     if (key && !activities.has(key)) activities.set(key, text);
+  }
+  // Daylio separates scales with ` | `. A cell without one may list them
+  // with commas; a comma followed by a digit is a decimal comma.
+  const items = scalesCell.includes("|")
+    ? scalesCell.split("|")
+    : scalesCell.split(/\s*;\s*|,(?!\d)/u);
+  for (const item of items) {
+    const text = item.trim();
+    if (!text) continue;
+    const scale = parseScale(text);
+    if (scale) scales.set(foldLabel(scale.name), scale);
+    else unreadScales.push(text);
+  }
+  return {
+    activities: [...activities.values()],
+    scales: [...scales.values()],
+    unreadScales,
   };
-  activitiesCell.split("|").forEach(add);
-  // A scales cell lists `pain 8/10, sleep 3/5`; a comma followed by a digit
-  // is a decimal comma inside a value, not a separator.
-  scalesCell.split(/\s*[|;]\s*|,(?!\d)/u).forEach(add);
-  return { activities: [...activities.values()], scales: [...scales.values()] };
 }
 
 /** Title and body as one note; Daylio's line breaks kept, its `<br>` too. */

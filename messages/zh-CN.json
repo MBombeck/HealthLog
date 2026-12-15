@@ -1384,6 +1384,7 @@
     "bulkDeleteConfirmBodyOne": "选中的心情记录将被删除。之后短暂时间内可以撤销。",
     "customize": "自定义心情标签",
     "addTagInline": "添加标签",
+    "tagSearch": "搜索标签",
     "manage": {
       "groupsTitle": "分组",
       "groupsDescription": "创建自己的分组，并设定选择器中显示的顺序。",
@@ -15195,7 +15196,7 @@
       "unassigned": "未指定",
       "tagsMatched": "已匹配到你的标签：",
       "tagsCreated": "新标签：",
-      "tagsOverLimit": "已作为文本保留，标签数量已达上限：",
+      "tooManyTags": "文件中的活动多于导入可创建的 {max}个标签。未导入任何内容。",
       "metricsMatched": "已匹配到你的自定义指标：",
       "metricsCreated": "新的自定义指标："
     }

@@ -11,7 +11,11 @@
  *   - a renamed mood is refused until it is placed, then lands;
  *   - the same file again writes nothing, and an entry deleted in HealthLog
  *     since stays deleted;
- *   - a scale on another range than its metric refuses that row only.
+ *   - a scale on another range than its metric refuses that row only;
+ *   - an old export with more activities than the hand-made tag cap stores
+ *     every activity as a tag, never as text;
+ *   - a scales export lands one metric per scale, whatever the step's word;
+ *   - a file past the import ceiling of custom tags is refused whole.
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +23,12 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 import { readNote } from "@/lib/crypto/note-cipher";
 import { textToStream } from "@/lib/import/csv-stream";
 import { importDaylioCsv } from "@/lib/import/daylio-csv";
-import { decryptCustomLabel, encryptCustomLabel } from "@/lib/mood/custom-tags";
+import {
+  MAX_CUSTOM_TAGS_PER_USER,
+  MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
+  decryptCustomLabel,
+  encryptCustomLabel,
+} from "@/lib/mood/custom-tags";
 import { daylioCsvQuerySchema } from "@/lib/validations/record-import";
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
@@ -29,6 +38,9 @@ vi.mock("@/lib/jobs/boss-instance", () => ({
 const prisma = getPrismaClient();
 const EN_USER = "daylio-en";
 const DE_USER = "daylio-de";
+const OLD_USER = "daylio-2022";
+const NEW_USER = "daylio-scales";
+const CAP_USER = "daylio-cap";
 const TZ = "Europe/Berlin";
 const NOW = new Date("2026-12-01T12:00:00Z");
 
@@ -71,7 +83,7 @@ async function run(
 
 beforeAll(async () => {
   await truncateAllTables(prisma);
-  for (const id of [EN_USER, DE_USER]) {
+  for (const id of [EN_USER, DE_USER, OLD_USER, NEW_USER, CAP_USER]) {
     await prisma.user.create({ data: { id, username: id, timezone: TZ } });
   }
   // The German account already tracks "Sport" as its own tag.
@@ -137,7 +149,6 @@ describe("Daylio CSV import, English export", { shuffle: false }, () => {
     expect(result.daylio?.tags).toEqual({
       matched: ["friends"],
       created: ["Board games", "work"],
-      overLimit: [],
     });
     expect(result.daylio?.metrics).toEqual({ matched: [], created: ["pain"] });
     expect(await prisma.moodEntry.count({ where: { userId: EN_USER } })).toBe(
@@ -232,7 +243,6 @@ describe("Daylio CSV import, German export", { shuffle: false }, () => {
     expect(check.daylio?.tags).toEqual({
       matched: ["Freunde", "gelesen", "Sport"],
       created: [],
-      overLimit: [],
     });
     expect(check.daylio?.metrics).toEqual({
       matched: ["Schmerz"],
@@ -271,3 +281,104 @@ describe("Daylio CSV import, German export", { shuffle: false }, () => {
     ).rejects.toMatchObject({ errorCode: "import.daylio.not_daylio" });
   });
 });
+
+/** A pre-scales export: 60 activities over three rows, one of them twice. */
+const OLD_ACTIVITIES = Array.from({ length: 60 }, (_, i) => `hobby ${i + 1}`);
+const OLD = [
+  "full_date,date,weekday,time,mood,activities,note_title,note",
+  `2022-05-14,May 14,Saturday,8:12 PM,rad,${OLD_ACTIVITIES.slice(0, 30).join(" | ")},,`,
+  `2022-05-13,May 13,Friday,7:40 AM,meh,${OLD_ACTIVITIES.slice(30).join(" | ")} | hobby 1,,Just a note.`,
+  "",
+].join("\n");
+
+/** A scales export: worded, numbered, number and duration scales. */
+const SCALES = [
+  "full_date,date,weekday,time,mood,activities,scales,note_title,note",
+  "2025-03-02,March 2,Sunday,21:40,rad,friends,Pain: Mild 2/5 | Energy: High (4/5) | Sleep: 7:30,,",
+  "2025-03-01,March 1,Saturday,08:00,meh,work,Pain: Strong 4/5 | Weight: 72.5,,",
+  "2025-02-28,February 28,Friday,22:00,good,,Pain: 1/5 None,,",
+  "2025-02-27,February 27,Thursday,22:00,good,,Pain: Mild 2/5 | Mood: ???,,",
+  "",
+].join("\n");
+
+describe(
+  "Daylio CSV import, both export generations",
+  { shuffle: false },
+  () => {
+    it("an old export stores every activity as a tag, past the hand-made cap", async () => {
+      expect(OLD_ACTIVITIES.length).toBeGreaterThan(MAX_CUSTOM_TAGS_PER_USER);
+      const result = await run(OLD_USER, OLD);
+      expect(result).toMatchObject({ inserted: 2, failed: 0 });
+      expect(result.daylio?.tags.created).toHaveLength(60);
+      const entries = await prisma.moodEntry.findMany({
+        where: { userId: OLD_USER },
+        orderBy: { moodLoggedAt: "desc" },
+      });
+      expect(entries.map((e) => e.tags)).toEqual([null, null]);
+      expect(await tagLabels(OLD_USER, entries[0].id)).toHaveLength(30);
+      expect(await tagLabels(OLD_USER, entries[1].id)).toHaveLength(31);
+      expect(readNote(entries[1].noteEncrypted, null)).toBe("Just a note.");
+      expect(await prisma.moodTag.count({ where: { userId: OLD_USER } })).toBe(
+        60,
+      );
+    });
+
+    it("a scales export lands one metric per scale, whatever the step's word", async () => {
+      const result = await run(NEW_USER, SCALES);
+      expect(result).toMatchObject({ inserted: 3, failed: 1 });
+      expect(result.errors).toEqual([
+        { line: 5, reason: "invalid_number", field: "scales" },
+      ]);
+      const metrics = await prisma.customMetric.findMany({
+        where: { userId: NEW_USER },
+        include: { entries: { orderBy: { measuredAt: "desc" } } },
+        orderBy: { name: "asc" },
+      });
+      expect(
+        metrics.map((m) => [m.name, m.unit, m.entries.map((e) => e.value)]),
+      ).toEqual([
+        ["Energy", "/5", [4]],
+        ["Pain", "/5", [2, 4, 1]],
+        ["Sleep", "min", [450]],
+        ["Weight", "", [72.5]],
+      ]);
+      const entries = await prisma.moodEntry.findMany({
+        where: { userId: NEW_USER },
+      });
+      expect(entries.every((e) => e.tags === null)).toBe(true);
+    });
+
+    it("refuses a file past the import ceiling whole, and fits one at it", async () => {
+      const held = MAX_IMPORTED_CUSTOM_TAGS_PER_USER - 2;
+      await prisma.moodTag.createMany({
+        data: Array.from({ length: held }, (_, i) => ({
+          categoryId: "mtc_custom",
+          key: `custom:cap-${i}`,
+          labelKey: `custom:cap-${i}`,
+          labelEncrypted: encryptCustomLabel(`held ${i}`),
+          kind: "BINARY" as const,
+          userId: CAP_USER,
+        })),
+      });
+      const file = (acts: string) =>
+        `full_date,date,weekday,time,mood,activities,note_title,note\n2025-03-01,,,08:00,good,${acts},,\n2025-03-02,,,08:00,good,held 3,,\n`;
+      for (const dryRun of ["1", "0"]) {
+        await expect(
+          run(CAP_USER, file("new a | new b | new c"), { dryRun }),
+        ).rejects.toMatchObject({ errorCode: "import.daylio.too_many_tags" });
+      }
+      expect(
+        await prisma.moodEntry.count({ where: { userId: CAP_USER } }),
+      ).toBe(0);
+      expect(await prisma.moodTag.count({ where: { userId: CAP_USER } })).toBe(
+        held,
+      );
+
+      const fits = await run(CAP_USER, file("new a | new b | held 1"));
+      expect(fits).toMatchObject({ inserted: 2, failed: 0 });
+      expect(await prisma.moodTag.count({ where: { userId: CAP_USER } })).toBe(
+        MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
+      );
+    });
+  },
+);

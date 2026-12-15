@@ -292,11 +292,6 @@ export const recordImportResultSchema = z
           .object({
             matched: z.array(z.string()),
             created: z.array(z.string()),
-            overLimit: z
-              .array(z.string())
-              .describe(
-                "Activities past the custom-tag limit; kept on the entry as text tags.",
-              ),
           })
           .describe("How the activities meet the mood tags, each at most 200."),
         metrics: z
@@ -305,7 +300,7 @@ export const recordImportResultSchema = z
             created: z.array(z.string()),
           })
           .describe(
-            "How the scales (`pain 8/10`) meet the custom metrics, each at most 200.",
+            "How the scales (`Pain: Mild 2/5`) meet the custom metrics, one per scale name, each at most 200.",
           ),
       })
       .optional()

@@ -1384,6 +1384,7 @@
     "bulkDeleteConfirmBodyOne": "A entrada de humor selecionada será excluída. Você pode desfazer isso por um curto momento depois.",
     "customize": "Personalizar tags de humor",
     "addTagInline": "Adicionar tag",
+    "tagSearch": "Buscar tags",
     "manage": {
       "groupsTitle": "Grupos",
       "groupsDescription": "Crie seus próprios grupos e defina a ordem em que o seletor os exibe.",
@@ -15195,7 +15196,7 @@
       "unassigned": "Não atribuído",
       "tagsMatched": "Associadas às suas tags:",
       "tagsCreated": "Novas tags:",
-      "tagsOverLimit": "Mantidas como texto, limite de tags atingido:",
+      "tooManyTags": "O arquivo tem mais atividades do que as {max} tags que uma importação pode criar. Nada foi importado.",
       "metricsMatched": "Associadas às suas métricas personalizadas:",
       "metricsCreated": "Novas métricas personalizadas:"
     }

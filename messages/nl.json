@@ -1384,6 +1384,7 @@
     "bulkDeleteConfirmBodyOne": "De geselecteerde stemmingsregistratie wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
     "customize": "Stemmingstags aanpassen",
     "addTagInline": "Tag toevoegen",
+    "tagSearch": "Tags zoeken",
     "manage": {
       "groupsTitle": "Groepen",
       "groupsDescription": "Maak je eigen groepen aan en bepaal in welke volgorde de kiezer ze toont.",
@@ -15195,7 +15196,7 @@
       "unassigned": "Niet toegewezen",
       "tagsMatched": "Gekoppeld aan je tags:",
       "tagsCreated": "Nieuwe tags:",
-      "tagsOverLimit": "Als tekst bewaard, taglimiet bereikt:",
+      "tooManyTags": "Het bestand heeft meer activiteiten dan de {max} tags die een import mag aanmaken. Er is niets geïmporteerd.",
       "metricsMatched": "Gekoppeld aan je eigen metingen:",
       "metricsCreated": "Nieuwe eigen metingen:"
     }

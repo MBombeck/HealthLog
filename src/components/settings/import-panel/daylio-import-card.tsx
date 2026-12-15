@@ -13,6 +13,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { apiFetch, ApiError } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { guessFormat, readHead, type FileHead } from "@/lib/import/csv-mapping";
+import { MAX_IMPORTED_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
 import { MOOD_ENUM_BY_SCORE, MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import {
   invalidateKeys,
@@ -162,16 +163,7 @@ function DaylioImportSheet({
         void refetchInactiveDailyReads(queryClient);
       }
     } catch (err) {
-      const status = err instanceof ApiError ? err.status : 0;
-      setError(
-        status === 429
-          ? t("recordImport.error.rateLimited")
-          : status === 413
-            ? t("recordImport.error.tooLarge")
-            : status === 422
-              ? t("recordImport.error.invalid")
-              : t("recordImport.error.failed"),
-      );
+      setError(importErrorText(err, t));
     } finally {
       setBusy(false);
     }
@@ -384,4 +376,25 @@ function FileHeadTable({ head }: { head: FileHead }) {
       </table>
     </div>
   );
+}
+
+/** The sheet's line for a refused or failed check or import. */
+function importErrorText(
+  err: unknown,
+  t: ReturnType<typeof useTranslations>["t"],
+): string {
+  const status = err instanceof ApiError ? err.status : 0;
+  if (status === 429) return t("recordImport.error.rateLimited");
+  if (status === 413) return t("recordImport.error.tooLarge");
+  if (
+    err instanceof ApiError &&
+    err.meta?.errorCode === "import.daylio.too_many_tags"
+  ) {
+    return t("recordImport.daylio.tooManyTags", {
+      max: MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
+    });
+  }
+  return status === 422
+    ? t("recordImport.error.invalid")
+    : t("recordImport.error.failed");
 }
