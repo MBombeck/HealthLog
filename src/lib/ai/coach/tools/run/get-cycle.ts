@@ -11,7 +11,7 @@ import {
   cycleRecorded,
   subjectForTool,
 } from "../availability";
-import { badArgs, emptyRead, pickSection } from "./shared";
+import { badArgs, emptyRead, pickSection, sliceOf } from "./shared";
 import type { CoachToolResult } from "./types";
 
 export async function getCycle(
@@ -38,11 +38,11 @@ export async function getCycle(
   // Prefer the turn's shared full-source scope so this read
   // lands the inventory's cache entry; the empty-source scope is the fallback
   // when no shared scope is threaded.
-  const snapshot = await buildCoachSnapshot(
-    userId,
-    sharedScope ?? { sources: [] },
-    { reach },
-  );
+  const scope = sharedScope ?? { sources: [] };
+  const snapshot = await buildCoachSnapshot(userId, scope, {
+    reach,
+    ...sliceOf(scope, sharedScope, ["cycle"]),
+  });
   const cycle = pickSection(snapshot.sections, "cycle");
   if (cycle === undefined) {
     // No row-backed subject: the cycle block is gated by the per-user toggle

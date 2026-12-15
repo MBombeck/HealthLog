@@ -73,6 +73,22 @@ export function scopeFor(
 }
 
 /**
+ * The build options that limit a tool's own snapshot to the blocks it reads.
+ * A read that lands on the turn's shared build keeps every block: that build
+ * is the inventory's cache entry, and the hit is the point of reading it. Any
+ * other build is the tool's own, and computes only `sectionKeys` (plus the
+ * per-source blocks its scope admits), so a sleep read does not pay for the
+ * correlation scan, the trajectory or the memory block it never returns.
+ */
+export function sliceOf(
+  scope: CoachScope,
+  sharedScope: CoachScope | undefined,
+  sectionKeys: ReadonlyArray<string>,
+): { only?: ReadonlyArray<string> } {
+  return scope === sharedScope ? {} : { only: sectionKeys };
+}
+
+/**
  * The snapshot a tool slices its block(s) out of.
  *
  * Reads under `scopeFor` first, which lands on the turn's shared full-source
@@ -97,9 +113,13 @@ export async function readToolSnapshot(
     return buildCoachSnapshot(userId, scope, {
       reach,
       condenseRequested: true,
+      only: sectionKeys,
     });
   }
-  const snapshot = await buildCoachSnapshot(userId, scope, { reach });
+  const snapshot = await buildCoachSnapshot(userId, scope, {
+    reach,
+    ...sliceOf(scope, sharedScope, sectionKeys),
+  });
   const cut = sectionKeys.filter((key) =>
     snapshot.degradedBlocks?.includes(key),
   );
@@ -111,7 +131,7 @@ export async function readToolSnapshot(
   return buildCoachSnapshot(
     userId,
     { sources, window: scope.window },
-    { reach, condenseRequested: true },
+    { reach, condenseRequested: true, only: sectionKeys },
   );
 }
 

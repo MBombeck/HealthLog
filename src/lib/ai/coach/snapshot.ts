@@ -157,12 +157,21 @@ export async function buildCoachSnapshot(
      * keeps `MAX_SNAPSHOT_CHARS`.
      */
     maxChars?: number;
+    /**
+     * The blocks the caller reads out of `sections`. A read that slices one
+     * domain names its blocks here, and the context blocks it does not name
+     * (correlations, trajectory, derived, memory, labs, …) are neither read
+     * nor computed. Omitted, every block is built: the Coach prompt and the
+     * turn's shared build carry them all.
+     */
+    only?: ReadonlyArray<string>;
   },
 ): Promise<CoachSnapshotResult> {
   const reach = options?.reach ?? UNBOUNDED_REACH;
   const condenseRequested = options?.condenseRequested === true;
   const maxChars = options?.maxChars ?? MAX_SNAPSHOT_CHARS;
-  const key = `${snapshotCacheKey(userId, scope, reach)}${condenseRequested ? "|condense" : ""}${maxChars === MAX_SNAPSHOT_CHARS ? "" : `|chars:${maxChars}`}`;
+  const only = options?.only ? new Set(options.only) : null;
+  const key = `${snapshotCacheKey(userId, scope, reach)}${condenseRequested ? "|condense" : ""}${maxChars === MAX_SNAPSHOT_CHARS ? "" : `|chars:${maxChars}`}${only ? `|only:${Array.from(only).sort().join(",")}` : ""}`;
   const cached = readSnapshotCache(key);
   if (cached) return cached;
   const result = await buildCoachSnapshotImpl(
@@ -171,6 +180,7 @@ export async function buildCoachSnapshot(
     reach,
     condenseRequested,
     maxChars,
+    only,
   );
   writeSnapshotCache(key, result);
   return result;
@@ -182,6 +192,7 @@ async function buildCoachSnapshotImpl(
   reach: CoachHistoryReach,
   condenseRequested: boolean,
   maxChars: number,
+  only: ReadonlySet<string> | null,
 ): Promise<CoachSnapshotResult> {
   // Prefs, module gates and the admitted sources — see `snapshot-prelude.ts`.
   // The lookback limit caps the narration window there, whatever the caller
@@ -316,6 +327,7 @@ async function buildCoachSnapshotImpl(
     excludesMedications,
     derivedProfile,
     derivedActive,
+    wants: (block) => only === null || only.has(block),
   });
 
   await assembleSnapshotBlocks({

@@ -30,7 +30,7 @@ import {
   scopeAdmits,
   tableRangeWithinReach,
 } from "./prior-results";
-import { badArgs, limitWindow } from "./shared";
+import { badArgs, limitWindow, sliceOf } from "./shared";
 import type { CoachToolResult, CoachToolTurnContext } from "./types";
 
 /**
@@ -121,14 +121,15 @@ export async function showResult(
   // this conversation's scope, is not sent to the model again either.
   const domain = target.meta.source.domain;
   if (isCoachScopeSource(domain)) {
-    const gate = await buildCoachSnapshot(
-      userId,
-      sharedScope ?? {
-        sources: [domain],
-        window: limitWindow(target.meta.source.window, reach),
-      },
-      { reach },
-    );
+    // The gate reads the `scope` block alone (see `get-metric-table.ts`).
+    const gateScope = sharedScope ?? {
+      sources: [domain],
+      window: limitWindow(target.meta.source.window, reach),
+    };
+    const gate = await buildCoachSnapshot(userId, gateScope, {
+      reach,
+      ...sliceOf(gateScope, sharedScope, []),
+    });
     if (!scopeAdmits(gate.sections, domain)) {
       return { present: false, reason: "unavailable_in_scope" };
     }

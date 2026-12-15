@@ -51,6 +51,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "./source-measurement-types";
 import { sourceCluster } from "./clusters";
+import { COACH_SOURCE_SNAPSHOT_KEY } from "./tools/source-keys";
 import { buildCoachSnapshot, type CoachSnapshotResult } from "./snapshot";
 import {
   DAILY_TIMELINE_DAYS,
@@ -127,12 +128,14 @@ export async function buildCoachSourceSnapshot(
   window: CoachScopeWindow | undefined,
 ): Promise<CoachSourceSnapshot> {
   const scope = { sources: [source], window };
+  // Either fallback below is the full builder, kept to the one block read.
+  const only = [COACH_SOURCE_SNAPSHOT_KEY[source] ?? source];
   if (!buildsSourceSection(source)) {
     annotate({
       action: { name: "coach.source_snapshot.full" },
       meta: { source, reason: "unsupported_source" },
     });
-    return buildCoachSnapshot(userId, scope);
+    return buildCoachSnapshot(userId, scope, { only });
   }
 
   const prelude = await resolveSnapshotPrelude(userId, scope);
@@ -245,7 +248,7 @@ export async function buildCoachSourceSnapshot(
       action: { name: "coach.source_snapshot.full" },
       meta: { source, reason: "section_size", chars: size },
     });
-    return buildCoachSnapshot(userId, scope);
+    return buildCoachSnapshot(userId, scope, { only });
   }
 
   const referenceGrounding = buildReferenceGroundingBlock({
