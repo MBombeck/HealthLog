@@ -222,7 +222,7 @@ export async function scoreVitalAgainstBaseline(
     opts.windowDays,
     opts.now,
     opts.tz,
-    { plausibleOnly: false, untilNow: opts.untilNow },
+    { untilNow: opts.untilNow },
   );
   if (
     latest == null ||
