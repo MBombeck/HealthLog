@@ -5,7 +5,7 @@
  * (`src/lib/telegram-webhook-state.ts`). Counts only, never an account.
  */
 import { prisma } from "@/lib/db";
-import { countSendOnlyTelegramChannels } from "@/lib/telegram-webhook-state";
+import { sendOnlyTelegramReasons } from "@/lib/telegram-webhook-state";
 import { supportLine } from "./redact";
 
 /** How far back the notification tallies reach. */
@@ -21,7 +21,8 @@ export interface NotificationChannelFact {
 
 export interface NotificationFacts {
   notifications: NotificationChannelFact[];
-  telegramSendOnly: number;
+  /** Send-only Telegram channels by reason, an `apiErrors` code each. */
+  telegramSendOnly: Array<{ reason: string; count: number }>;
 }
 
 export async function collectNotificationFacts(
@@ -41,7 +42,7 @@ export async function collectNotificationFacts(
       where: { createdAt: { gte: since }, result: { not: "ok" } },
       _count: { _all: true },
     }),
-    countSendOnlyTelegramChannels(),
+    sendOnlyTelegramReasons(),
   ]);
   const channels = new Map<string, NotificationChannelFact>();
   const channelOf = (channel: string) => {
@@ -76,4 +77,13 @@ export async function collectNotificationFacts(
     ),
     telegramSendOnly,
   };
+}
+
+/** The send-only reasons as one report line: `<code> <count>, …`. */
+export function sendOnlyLine(
+  facts: Pick<NotificationFacts, "telegramSendOnly">,
+): string {
+  return facts.telegramSendOnly
+    .map((r) => `${supportLine(r.reason, 60)} ${r.count}`)
+    .join(", ");
 }

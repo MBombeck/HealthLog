@@ -9,8 +9,11 @@ vi.mock("@/lib/db", () => ({
     apiToken: { count: vi.fn() },
     session: { count: vi.fn() },
     appSettings: { findUnique: vi.fn() },
-    notificationChannel: { count: vi.fn() },
   },
+}));
+
+vi.mock("@/lib/telegram-webhook-state", () => ({
+  sendOnlyTelegramReasons: vi.fn(),
 }));
 
 vi.mock("@/lib/api-handler", async () => {
@@ -86,6 +89,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin, HttpError } from "@/lib/api-handler";
 import { readFailingQueues } from "@/lib/jobs/job-failures";
 import { readGoneHolds } from "@/lib/notifications/gone-registrations";
+import { sendOnlyTelegramReasons } from "@/lib/telegram-webhook-state";
 
 const ADMIN_CTX = {
   authMethod: "cookie" as const,
@@ -107,7 +111,7 @@ beforeEach(() => {
   vi.mocked(prisma.apiToken.count).mockResolvedValue(0);
   vi.mocked(prisma.session.count).mockResolvedValue(0);
   vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(null);
-  vi.mocked(prisma.notificationChannel.count).mockResolvedValue(0);
+  vi.mocked(sendOnlyTelegramReasons).mockResolvedValue([]);
   vi.mocked(readFailingQueues).mockResolvedValue([]);
   vi.mocked(readGoneHolds).mockResolvedValue([]);
 });
@@ -135,19 +139,18 @@ describe("GET /api/admin/status (integration health summary)", () => {
     });
   });
 
-  it("counts the switched-on Telegram channels Telegram cannot reach back", async () => {
-    vi.mocked(prisma.notificationChannel.count).mockResolvedValue(3);
+  it("counts the send-only Telegram channels and names the most frequent reason", async () => {
+    vi.mocked(sendOnlyTelegramReasons).mockResolvedValue([
+      { reason: "telegram.webhook.tls", count: 2 },
+      { reason: "telegram.webhook.notHttps", count: 1 },
+    ]);
     const res = await GET();
     const body = (await res.json()) as {
       data: { integrations: { telegram: unknown } };
     };
-    expect(body.data.integrations.telegram).toEqual({ sendOnly: 3 });
-    expect(prisma.notificationChannel.count).toHaveBeenCalledWith({
-      where: {
-        type: "TELEGRAM",
-        enabled: true,
-        webhookUnreachableAt: { not: null },
-      },
+    expect(body.data.integrations.telegram).toEqual({
+      sendOnly: 3,
+      reason: "telegram.webhook.tls",
     });
   });
 

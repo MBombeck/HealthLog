@@ -18387,10 +18387,10 @@ paths:
       description: >-
         Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the
         Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail
-        the write. A registration that fails because Telegram cannot reach `APP_URL` still switches the channel on, as
-        send only: `GET` then reads `webhook: "unreachable"`. Only a bot token Telegram refuses aborts the call (422,
-        `telegram.credentials.invalid`) and stores nothing. The response is `{ updated: true }` with no config echo.
-        Auth via cookie or Bearer.
+        the write. A registration that fails because Telegram cannot reach `APP_URL`, or because
+        `TELEGRAM_WEBHOOK_SECRET` is not set, still switches the channel on, as send only: `GET` then reads `webhook:
+        "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.webhook.invalidToken`) and
+        stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.
 
 
         An operator can switch Telegram off for the whole instance. While that switch is off, a body that sets `enabled`
@@ -51053,8 +51053,8 @@ components:
                 sleep.rating.future_night, sleep.rating.too_old; symptoms — symptoms.batch.invalid,
                 symptoms.batch.too_large, symptoms.definition.limitReached, symptoms.definition.notFound,
                 symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; telegram —
-                telegram.credentials.invalid, telegram.credentials.missing, telegram.disabledByOperator,
-                telegram.settings.invalid, telegram.user.notFound; timeline — timeline.invalid; treatment_series —
+                telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
+                telegram.user.notFound, telegram.webhook.invalidToken; timeline — timeline.invalid; treatment_series —
                 treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
                 tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
                 tokens.measurements.ceiling_reached, tokens.mirror.not_measurement_token,

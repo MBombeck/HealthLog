@@ -76,6 +76,7 @@ type MockChannel = {
   consecutiveFailures: number;
   nextRetryAt: Date | null;
   webhookUnreachableAt: Date | null;
+  webhookUnreachableReason: string | null;
   preferences: { eventType: string; enabled: boolean }[];
 };
 
@@ -89,6 +90,7 @@ function makeChannel(over: Partial<MockChannel> = {}): MockChannel {
     consecutiveFailures: 0,
     nextRetryAt: null,
     webhookUnreachableAt: null,
+    webhookUnreachableReason: null,
     preferences: [],
     ...over,
   };

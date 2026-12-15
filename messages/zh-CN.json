@@ -91,8 +91,11 @@
   },
   "apiErrors": {
     "telegram": {
+      "appUrl": {
+        "missing": "未设置 APP_URL，Telegram 无法访问此服务器。",
+        "invalid": "APP_URL 不是有效地址，Telegram 无法访问此服务器。"
+      },
       "credentials": {
-        "invalid": "Telegram 未接受该机器人令牌。请检查后重新保存。",
         "missing": "开启 Telegram 前，请先保存机器人令牌和聊天 ID。"
       },
       "disabledByOperator": "此服务器已关闭 Telegram。",
@@ -101,6 +104,17 @@
       },
       "user": {
         "notFound": "找不到你的账户，请重新登录。"
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram 无法解析 APP_URL 的主机，请检查其公共 DNS 记录。",
+        "invalidToken": "Telegram 不接受该机器人令牌，请在 BotFather 中核对。",
+        "localhost": "APP_URL 指向 localhost，Telegram 无法访问。",
+        "notHttps": "Telegram 需要 APP_URL 中的 HTTPS 地址。",
+        "portNotAllowed": "Telegram 在 APP_URL 中只接受端口 443、80、88 和 8443。",
+        "privateAddress": "APP_URL 的主机解析到私有地址，请检查其公共 DNS 记录。",
+        "registrationFailed": "Telegram 拒绝了服务器地址，请检查机器人令牌和 APP_URL。",
+        "secretMissing": "未设置 TELEGRAM_WEBHOOK_SECRET，此服务器无法响应 Telegram。",
+        "tls": "Telegram 拒绝了 APP_URL 的 HTTPS 证书，请检查证书链。"
       }
     },
     "measurement": {

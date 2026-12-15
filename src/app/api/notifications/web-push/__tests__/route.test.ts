@@ -84,6 +84,7 @@ function channelRow(over: Partial<NotificationChannel>): NotificationChannel {
     lastFailureReason: null,
     nextRetryAt: null,
     webhookUnreachableAt: null,
+    webhookUnreachableReason: null,
     ...over,
   };
 }

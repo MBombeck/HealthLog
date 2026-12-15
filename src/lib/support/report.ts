@@ -54,6 +54,7 @@ import { offlineGeoReady } from "@/lib/geo";
 import { configuredNotificationPrivateOrigins } from "@/lib/notifications/egress-policy";
 import { isEmailConfigured } from "@/lib/notifications/senders/email-config";
 import {
+  sendOnlyLine,
   collectNotificationFacts,
   SUPPORT_REPORT_NOTIFICATION_DAYS,
   type NotificationFacts,
@@ -146,8 +147,7 @@ export interface SupportReportFacts {
     }>;
   };
   notifications: NotificationFacts["notifications"];
-  /** Switched-on Telegram channels Telegram cannot reach back. */
-  telegramSendOnly: number;
+  telegramSendOnly: NotificationFacts["telegramSendOnly"];
   backups: {
     newestLocalAt: string | null;
     localCopies: number;
@@ -796,8 +796,8 @@ export function renderSupportReport(facts: SupportReportFacts): string {
   }
 
   section(`Notifications (${SUPPORT_REPORT_NOTIFICATION_DAYS} days)`);
-  if (facts.telegramSendOnly > 0) {
-    row("Telegram send only (webhook unreachable)", facts.telegramSendOnly);
+  if (facts.telegramSendOnly.length > 0) {
+    row("Telegram send only (webhook unreachable)", sendOnlyLine(facts));
   }
   if (facts.notifications.length === 0) {
     row("Delivery attempts", "none");

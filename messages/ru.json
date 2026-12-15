@@ -91,8 +91,11 @@
   },
   "apiErrors": {
     "telegram": {
+      "appUrl": {
+        "missing": "APP_URL не задан, поэтому Telegram не может достучаться до сервера.",
+        "invalid": "APP_URL не является корректным адресом, поэтому Telegram не видит сервер."
+      },
       "credentials": {
-        "invalid": "Telegram не принял токен бота. Проверьте его и сохраните снова.",
         "missing": "Сохраните токен бота и ID чата, прежде чем включать Telegram."
       },
       "disabledByOperator": "Telegram отключён на этом сервере.",
@@ -101,6 +104,17 @@
       },
       "user": {
         "notFound": "Учётная запись не найдена. Войдите снова."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram не может разрешить хост из APP_URL, проверьте публичную DNS-запись.",
+        "invalidToken": "Telegram не принимает токен бота, проверьте его в BotFather.",
+        "localhost": "APP_URL указывает на localhost, недоступный для Telegram.",
+        "notHttps": "Telegram нужен HTTPS-адрес в APP_URL.",
+        "portNotAllowed": "Telegram принимает в APP_URL только порты 443, 80, 88 и 8443.",
+        "privateAddress": "Хост из APP_URL указывает на частный адрес, проверьте публичную DNS-запись.",
+        "registrationFailed": "Telegram отклонил адрес сервера. Проверьте токен бота и APP_URL.",
+        "secretMissing": "TELEGRAM_WEBHOOK_SECRET не задан, поэтому этот сервер не может отвечать Telegram.",
+        "tls": "Telegram отклонил HTTPS-сертификат APP_URL, проверьте цепочку сертификатов."
       }
     },
     "measurement": {

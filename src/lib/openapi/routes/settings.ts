@@ -530,7 +530,7 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Notifications"],
       summary: "Update the caller's Telegram channel config",
       description:
-        'Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail the write. A registration that fails because Telegram cannot reach `APP_URL` still switches the channel on, as send only: `GET` then reads `webhook: "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.credentials.invalid`) and stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.\n\n' +
+        'Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail the write. A registration that fails because Telegram cannot reach `APP_URL`, or because `TELEGRAM_WEBHOOK_SECRET` is not set, still switches the channel on, as send only: `GET` then reads `webhook: "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.webhook.invalidToken`) and stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.\n\n' +
         "An operator can switch Telegram off for the whole instance. While that switch is off, a body that sets `enabled` to true is refused with 403 before any webhook call and nothing is stored. Disabling the channel keeps working either way. Read the switch from `GET /api/settings/global-services`.",
       requestBody: {
         required: true,

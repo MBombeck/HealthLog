@@ -52,5 +52,14 @@ describe("readLabsNamedIn", () => {
       await readLabsNamedIn("u1", "What is my ALT history?", UNBOUNDED_REACH),
     ).toBeNull();
     expect(db.prisma.labResult.findMany).not.toHaveBeenCalled();
+    // The module is asked before the marker index: with labs off, a Coach
+    // turn reads no index at all.
+    expect(db.prisma.biomarker.findMany).not.toHaveBeenCalled();
+  });
+
+  it("asks the module once even when the question names no marker", async () => {
+    await readLabsNamedIn("u1", "How did I sleep?", UNBOUNDED_REACH);
+    expect(gate.isModuleEnabled).toHaveBeenCalledTimes(1);
+    expect(db.prisma.labResult.findMany).not.toHaveBeenCalled();
   });
 });

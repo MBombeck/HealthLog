@@ -6174,19 +6174,22 @@ model NotificationChannel {
   // OR was disabled manually (in which case `enabled=false` alone
   // is enough — no automated process should treat that as
   // re-enable-able).
-  disabledReason       String?   @map("disabled_reason")
-  consecutiveFailures  Int       @default(0) @map("consecutive_failures")
-  lastSuccessAt        DateTime? @map("last_success_at")
-  lastFailureAt        DateTime? @map("last_failure_at")
-  lastFailureReason    String?   @map("last_failure_reason")
+  disabledReason           String?   @map("disabled_reason")
+  consecutiveFailures      Int       @default(0) @map("consecutive_failures")
+  lastSuccessAt            DateTime? @map("last_success_at")
+  lastFailureAt            DateTime? @map("last_failure_at")
+  lastFailureReason        String?   @map("last_failure_reason")
   // The next time the dispatcher is allowed to attempt a send for
   // this channel after a transient failure. NULL = no cooldown.
   // Hard rejects flip `enabled=false` instead of writing this.
-  nextRetryAt          DateTime? @map("next_retry_at")
+  nextRetryAt              DateTime? @map("next_retry_at")
   // Telegram only: when registering the webhook last failed, so the bot
   // sends but nothing comes back (no buttons, no replies). NULL = the webhook
   // is registered. Set and cleared by `src/lib/telegram-webhook-state.ts`.
-  webhookUnreachableAt DateTime? @map("webhook_unreachable_at")
+  webhookUnreachableAt     DateTime? @map("webhook_unreachable_at")
+  // Why: the `apiErrors` code of the address or secret this server checked,
+  // or of Telegram's refusal. Read by the admin status and support report.
+  webhookUnreachableReason String?   @map("webhook_unreachable_reason")
 
   user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   preferences NotificationPreference[]

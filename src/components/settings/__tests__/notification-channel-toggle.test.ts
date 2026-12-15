@@ -116,7 +116,10 @@ describe("the sentence a refused channel save leaves", () => {
   });
 
   it.each([
-    ["telegram.credentials.invalid", en.apiErrors.telegram.credentials.invalid],
+    [
+      "telegram.webhook.invalidToken",
+      en.apiErrors.telegram.webhook.invalidToken,
+    ],
     ["telegram.credentials.missing", en.apiErrors.telegram.credentials.missing],
     ["telegram.disabledByOperator", en.apiErrors.telegram.disabledByOperator],
   ])(

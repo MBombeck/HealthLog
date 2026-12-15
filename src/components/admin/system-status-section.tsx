@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { translateCode } from "@/lib/i18n/translate-code";
 import {
   geoLookupState,
   type AdminGeoStatus,
@@ -259,10 +260,15 @@ export function SystemStatusSection() {
             {status.integrations.telegram && (
               <StatusItem
                 icon={MessageCircle}
-                label="Telegram"
-                value={tCount(
+                label={tCount(
                   "admin.telegramSendOnly",
                   status.integrations.telegram.sendOnly,
+                )}
+                value={translateCode(
+                  t,
+                  "apiErrors",
+                  status.integrations.telegram.reason,
+                  "apiErrors.telegram.webhook.registrationFailed",
                 )}
                 tone="warning"
               />

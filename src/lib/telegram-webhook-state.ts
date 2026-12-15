@@ -14,7 +14,11 @@ import { decrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { envValue } from "@/lib/env";
 import { isChannelGloballyEnabled } from "@/lib/app-settings";
-import { isTelegramBotTokenRejected, setTelegramWebhook } from "@/lib/telegram";
+import {
+  isTelegramBotTokenRejected,
+  setTelegramWebhook,
+  type TelegramWebhookRefusal,
+} from "@/lib/telegram";
 
 export type TelegramWebhookState = "active" | "unreachable";
 
@@ -23,28 +27,56 @@ const WEBHOOK_PORTS = new Set(["80", "88", "443", "8443"]);
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 /**
- * The webhook address Telegram would deliver to and this server would
- * answer, or null when it could not work: `APP_URL` missing, unparseable, not
- * HTTPS, local, or on a port Telegram refuses, or no `TELEGRAM_WEBHOOK_SECRET`,
- * without which `/api/telegram/webhook` refuses every update. Null is the one
- * rule for send only. Telegram makes the final call on the address; this only
+ * Why a channel is send only, as the catalogue code of its sentence under
+ * `apiErrors`: the address or the secret this server checks itself, or the
+ * reason Telegram named when it refused the webhook. Shown to the operator
+ * (admin status, support report), never on the person's card.
+ */
+export type TelegramSendOnlyReason =
+  | "telegram.appUrl.missing"
+  | "telegram.appUrl.invalid"
+  | "telegram.webhook.notHttps"
+  | "telegram.webhook.localhost"
+  | "telegram.webhook.portNotAllowed"
+  | "telegram.webhook.secretMissing"
+  | Exclude<TelegramWebhookRefusal, "telegram.webhook.invalidToken">;
+
+/**
+ * The webhook address Telegram would deliver to and this server would answer,
+ * or why it could not work: `APP_URL` missing, unparseable, not HTTPS, local,
+ * or on a port Telegram refuses, or no `TELEGRAM_WEBHOOK_SECRET`, without
+ * which `/api/telegram/webhook` refuses every update. A reason is the one rule
+ * for send only. Telegram makes the final call on the address; this only
  * spares it the request.
  */
-export function telegramWebhookUrl(): string | null {
-  if (!process.env.TELEGRAM_WEBHOOK_SECRET) return null;
+export function telegramWebhookTarget():
+  { url: string } | { reason: TelegramSendOnlyReason } {
+  if (!process.env.TELEGRAM_WEBHOOK_SECRET) {
+    return { reason: "telegram.webhook.secretMissing" };
+  }
   const appUrl = envValue("APP_URL") ?? envValue("NEXT_PUBLIC_APP_URL");
-  if (!appUrl) return null;
+  if (!appUrl) return { reason: "telegram.appUrl.missing" };
   let base: URL;
   try {
     base = new URL(appUrl);
   } catch {
-    return null;
+    return { reason: "telegram.appUrl.invalid" };
   }
-  if (base.protocol !== "https:") return null;
-  if (LOCAL_HOSTS.has(base.hostname.toLowerCase())) return null;
-  if (base.port && !WEBHOOK_PORTS.has(base.port)) return null;
-  return new URL("/api/telegram/webhook", base).toString();
+  if (base.protocol !== "https:")
+    return { reason: "telegram.webhook.notHttps" };
+  if (LOCAL_HOSTS.has(base.hostname.toLowerCase())) {
+    return { reason: "telegram.webhook.localhost" };
+  }
+  if (base.port && !WEBHOOK_PORTS.has(base.port)) {
+    return { reason: "telegram.webhook.portNotAllowed" };
+  }
+  return { url: new URL("/api/telegram/webhook", base).toString() };
 }
+
+export type TelegramWebhookOutcome =
+  | { state: "active" }
+  | { state: "unreachable"; reason: TelegramSendOnlyReason }
+  | { state: "token_rejected" };
 
 /**
  * Register the webhook for this bot. `token_rejected` when Telegram refuses
@@ -53,29 +85,37 @@ export function telegramWebhookUrl(): string | null {
  */
 export async function registerTelegramWebhook(
   botToken: string,
-): Promise<TelegramWebhookState | "token_rejected"> {
-  const url = telegramWebhookUrl();
-  if (
-    url &&
-    (await setTelegramWebhook(
+): Promise<TelegramWebhookOutcome> {
+  const target = telegramWebhookTarget();
+  if ("url" in target) {
+    const registered = await setTelegramWebhook(
       botToken,
-      url,
+      target.url,
       process.env.TELEGRAM_WEBHOOK_SECRET,
-    ))
-  ) {
-    return "active";
+    );
+    if (registered.ok) return { state: "active" };
+    if (registered.reason === "telegram.webhook.invalidToken") {
+      return { state: "token_rejected" };
+    }
+    return { state: "unreachable", reason: registered.reason };
   }
+  // Nothing was sent to Telegram, so the token is asked about on its own.
   return (await isTelegramBotTokenRejected(botToken))
-    ? "token_rejected"
-    : "unreachable";
+    ? { state: "token_rejected" }
+    : { state: "unreachable", reason: target.reason };
 }
 
-/** The stored column for a state: when it was found unreachable, or null. */
-export function webhookUnreachableAtFor(
-  state: TelegramWebhookState,
+/** The stored columns for an outcome: when and why it was unreachable. */
+export function webhookColumnsFor(
+  outcome: TelegramWebhookOutcome,
   now: Date = new Date(),
-): Date | null {
-  return state === "unreachable" ? now : null;
+): {
+  webhookUnreachableAt: Date | null;
+  webhookUnreachableReason: string | null;
+} {
+  return outcome.state === "unreachable"
+    ? { webhookUnreachableAt: now, webhookUnreachableReason: outcome.reason }
+    : { webhookUnreachableAt: null, webhookUnreachableReason: null };
 }
 
 /** The state a channel row stands in. */
@@ -92,9 +132,25 @@ const SEND_ONLY_TELEGRAM = {
   webhookUnreachableAt: { not: null },
 } as const;
 
-/** How many channels are send only, for the admin status and the report. */
-export function countSendOnlyTelegramChannels(): Promise<number> {
-  return prisma.notificationChannel.count({ where: SEND_ONLY_TELEGRAM });
+/**
+ * The send-only channels by reason, most frequent first, for the admin status
+ * and the support report.
+ */
+export async function sendOnlyTelegramReasons(): Promise<
+  Array<{ reason: string; count: number }>
+> {
+  const rows = await prisma.notificationChannel.groupBy({
+    by: ["webhookUnreachableReason"],
+    where: SEND_ONLY_TELEGRAM,
+    _count: { _all: true },
+  });
+  return rows
+    .map((row) => ({
+      reason:
+        row.webhookUnreachableReason ?? "telegram.webhook.registrationFailed",
+      count: row._count._all,
+    }))
+    .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
 }
 
 /**
@@ -110,9 +166,17 @@ export async function retryUnreachableTelegramWebhooks(): Promise<{
   if (!(await isChannelGloballyEnabled("TELEGRAM"))) {
     return { checked: 0, restored: 0 };
   }
-  // Nothing can change while the address or the secret rules the webhook
-  // out, so the pass asks Telegram nothing.
-  if (!telegramWebhookUrl()) return { checked: 0, restored: 0 };
+  // While the address or the secret rules the webhook out, nothing Telegram
+  // could say changes that: the pass asks it nothing and only brings every
+  // mark's reason up to date.
+  const target = telegramWebhookTarget();
+  if (!("url" in target)) {
+    await prisma.notificationChannel.updateMany({
+      where: SEND_ONLY_TELEGRAM,
+      data: { webhookUnreachableReason: target.reason },
+    });
+    return { checked: 0, restored: 0 };
+  }
   const rows = await prisma.notificationChannel.findMany({
     where: SEND_ONLY_TELEGRAM,
     select: { id: true, config: true },
@@ -129,13 +193,19 @@ export async function retryUnreachableTelegramWebhooks(): Promise<{
       continue;
     }
     if (!botToken) continue;
-    if ((await registerTelegramWebhook(botToken)) !== "active") continue;
+    const outcome = await registerTelegramWebhook(botToken);
+    if (outcome.state === "token_rejected") continue;
     // Bound to the row still being on and marked: a channel switched off
-    // during the pass keeps the state its switch wrote.
+    // during the pass keeps the state its switch wrote. A channel that stays
+    // unreachable keeps its time and takes Telegram's latest reason.
     const cleared = await prisma.notificationChannel.updateMany({
       where: { id: row.id, ...SEND_ONLY_TELEGRAM },
-      data: { webhookUnreachableAt: null },
+      data:
+        outcome.state === "active"
+          ? webhookColumnsFor(outcome)
+          : { webhookUnreachableReason: outcome.reason },
     });
+    if (outcome.state !== "active") continue;
     restored += cleared.count;
   }
   return { checked: rows.length, restored };

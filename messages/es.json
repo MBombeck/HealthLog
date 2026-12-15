@@ -91,8 +91,11 @@
   },
   "apiErrors": {
     "telegram": {
+      "appUrl": {
+        "missing": "APP_URL no está definida, así que Telegram no llega a este servidor.",
+        "invalid": "APP_URL no es una dirección válida, así que Telegram no llega a este servidor."
+      },
       "credentials": {
-        "invalid": "Telegram no aceptó el token del bot. Revísalo y vuelve a guardar.",
         "missing": "Guarda un token de bot y un ID de chat antes de activar Telegram."
       },
       "disabledByOperator": "Telegram está desactivado en este servidor.",
@@ -101,6 +104,17 @@
       },
       "user": {
         "notFound": "No se encontró tu cuenta. Vuelve a iniciar sesión."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram no puede resolver el host de APP_URL; revisa su registro DNS público.",
+        "invalidToken": "Telegram no acepta el token del bot; revísalo en BotFather.",
+        "localhost": "APP_URL apunta a localhost, al que Telegram no puede llegar.",
+        "notHttps": "Telegram necesita una dirección HTTPS en APP_URL.",
+        "portNotAllowed": "Telegram solo acepta los puertos 443, 80, 88 y 8443 en APP_URL.",
+        "privateAddress": "El host de APP_URL apunta a una dirección privada; revisa su registro DNS público.",
+        "registrationFailed": "Telegram rechazó la dirección del servidor. Revisa el token del bot y APP_URL.",
+        "secretMissing": "Falta TELEGRAM_WEBHOOK_SECRET, así que este servidor no puede responder a Telegram.",
+        "tls": "Telegram rechazó el certificado HTTPS de APP_URL; revisa la cadena de certificados."
       }
     },
     "measurement": {

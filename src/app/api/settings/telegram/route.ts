@@ -11,8 +11,8 @@ import { deleteTelegramWebhook } from "@/lib/telegram";
 import {
   registerTelegramWebhook,
   telegramWebhookState,
-  webhookUnreachableAtFor,
-  type TelegramWebhookState,
+  webhookColumnsFor,
+  type TelegramWebhookOutcome,
 } from "@/lib/telegram-webhook-state";
 import { telegramSettingsSchema } from "@/lib/validations/telegram";
 import { notificationChannelEnabledSchema } from "@/lib/validations/notifications";
@@ -75,11 +75,11 @@ export const GET = apiHandler(async () => {
  */
 async function webhookForEnable(
   botToken: string,
-): Promise<TelegramWebhookState | Response> {
-  const state = await registerTelegramWebhook(botToken);
-  if (state !== "token_rejected") return state;
+): Promise<TelegramWebhookOutcome | Response> {
+  const outcome = await registerTelegramWebhook(botToken);
+  if (outcome.state !== "token_rejected") return outcome;
   return apiError("Telegram refused the bot token", 422, {
-    errorCode: "telegram.credentials.invalid",
+    errorCode: "telegram.webhook.invalidToken",
   });
 }
 
@@ -90,23 +90,23 @@ async function webhookForEnable(
 async function writeToggleChannelRow(
   userId: string,
   enabled: boolean,
-  webhook: TelegramWebhookState,
+  webhook: TelegramWebhookOutcome,
   credentials: { botToken: string | null; chatId: string | null },
 ): Promise<void> {
-  const webhookUnreachableAt = webhookUnreachableAtFor(webhook);
+  const columns = webhookColumnsFor(webhook);
   const { botToken, chatId } = credentials;
   if (!enabled || !botToken || !chatId) {
     await prisma.notificationChannel.updateMany({
       where: { userId, type: "TELEGRAM" },
-      data: { enabled, webhookUnreachableAt },
+      data: { enabled, ...columns },
     });
     return;
   }
   const config = encrypt(JSON.stringify({ botToken, chatId }));
   await prisma.notificationChannel.upsert({
     where: { userId_type: { userId, type: "TELEGRAM" } },
-    create: { userId, type: "TELEGRAM", enabled, config, webhookUnreachableAt },
-    update: { enabled, webhookUnreachableAt },
+    create: { userId, type: "TELEGRAM", enabled, config, ...columns },
+    update: { enabled, ...columns },
   });
 }
 
@@ -160,7 +160,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     const currentTokenPlain = current.telegramBotToken
       ? decrypt(current.telegramBotToken)
       : null;
-    let webhook: TelegramWebhookState = "active";
+    let webhook: TelegramWebhookOutcome = { state: "active" };
     if (enabled && currentTokenPlain) {
       const outcome = await webhookForEnable(currentTokenPlain);
       if (outcome instanceof Response) return outcome;
@@ -182,7 +182,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 
     annotate({
       action: { name: "settings.telegram.update" },
-      meta: { enabled, webhook },
+      meta: { enabled, webhook: webhook.state },
     });
     return apiSuccess({ updated: true });
   }
@@ -229,13 +229,13 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     : null;
   const tokenForWebhook = trimmedToken || currentTokenPlain;
 
-  let webhook: TelegramWebhookState = "active";
+  let webhook: TelegramWebhookOutcome = { state: "active" };
   if (enabled && tokenForWebhook) {
     const outcome = await webhookForEnable(tokenForWebhook);
     if (outcome instanceof Response) return outcome;
     webhook = outcome;
   }
-  const webhookUnreachableAt = webhookUnreachableAtFor(webhook);
+  const columns = webhookColumnsFor(webhook);
 
   const data: Record<string, unknown> = { telegramEnabled: enabled };
 
@@ -272,12 +272,12 @@ export const PUT = apiHandler(async (request: NextRequest) => {
         type: "TELEGRAM",
         enabled,
         config: channelConfig,
-        webhookUnreachableAt,
+        ...columns,
       },
       update: {
         enabled,
         config: channelConfig,
-        webhookUnreachableAt,
+        ...columns,
       },
     });
   } else if (!enabled) {
@@ -296,7 +296,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 
   annotate({
     action: { name: "settings.telegram.update" },
-    meta: { enabled, webhook },
+    meta: { enabled, webhook: webhook.state },
   });
 
   return apiSuccess({ updated: true });

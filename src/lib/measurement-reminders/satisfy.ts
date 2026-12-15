@@ -121,6 +121,44 @@ function deriveOnTime(preEventNextDueAt: Date | null, occurredAt: Date) {
 }
 
 /**
+ * The due date that follows a reminder satisfied at `satisfiedAt` (null: by
+ * nothing, so it counts from its creation). The one re-anchor every write of
+ * `lastSatisfiedAt` uses, forward here and backward in the vaccination rewind.
+ *
+ * v1.37.20 (#223) — skip-aware anchor: a backdated real result (an old
+ * reading synced late, a corrected visit date) is honestly recorded as
+ * `lastSatisfiedAt`, but the NEXT due date never lands behind a skip the
+ * user made after that event. Without the max() a fresh skip's re-anchor
+ * would be silently undone by any older reading arriving afterwards.
+ */
+export function satisfiedNextDueAt(
+  reminder: SatisfiableReminder,
+  timezone: string,
+  satisfiedAt: Date | null,
+): Date | null {
+  const anchorAt =
+    reminder.lastSkippedAt !== null &&
+    (satisfiedAt === null ||
+      reminder.lastSkippedAt.getTime() > satisfiedAt.getTime())
+      ? reminder.lastSkippedAt
+      : satisfiedAt;
+  const scheduleInput: ReminderScheduleInput = {
+    intervalDays: reminder.intervalDays,
+    rrule: reminder.rrule,
+    anchorDate: reminder.anchorDate,
+    notifyHour: reminder.notifyHour,
+    lastSatisfiedAt: anchorAt,
+    createdAt: reminder.createdAt,
+    endsOn: reminder.endsOn,
+  };
+  return computeReminderNextDueAt(
+    scheduleInput,
+    timezone,
+    anchorAt ?? reminder.createdAt,
+  );
+}
+
+/**
  * Mark a reminder's cadence satisfied at `satisfiedAt` and reschedule.
  *
  * Forward-only: if `satisfiedAt` is not strictly after the existing
@@ -150,27 +188,7 @@ export async function satisfyReminder(
     return { satisfied: false, nextDueAt: null };
   }
 
-  // v1.37.20 (#223) — skip-aware anchor: a backdated real result (an old
-  // reading synced late, a corrected visit date) is honestly recorded as
-  // `lastSatisfiedAt`, but the NEXT due date never lands behind a skip the
-  // user made after that event. Without the max() a fresh skip's re-anchor
-  // would be silently undone by any older reading arriving afterwards.
-  const anchorAt =
-    reminder.lastSkippedAt !== null &&
-    reminder.lastSkippedAt.getTime() > satisfiedAt.getTime()
-      ? reminder.lastSkippedAt
-      : satisfiedAt;
-
-  const scheduleInput: ReminderScheduleInput = {
-    intervalDays: reminder.intervalDays,
-    rrule: reminder.rrule,
-    anchorDate: reminder.anchorDate,
-    notifyHour: reminder.notifyHour,
-    lastSatisfiedAt: anchorAt,
-    createdAt: reminder.createdAt,
-    endsOn: reminder.endsOn,
-  };
-  const nextDueAt = computeReminderNextDueAt(scheduleInput, timezone, anchorAt);
+  const nextDueAt = satisfiedNextDueAt(reminder, timezone, satisfiedAt);
 
   // v1.18.1 — close the forward-only TOCTOU: the in-memory guard above can
   // pass concurrently in the cron poll AND the eventful worker for the same
