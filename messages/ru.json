@@ -97,10 +97,14 @@
         "notFound": "Учётная запись не найдена. Войдите снова."
       },
       "webhook": {
+        "hostUnresolved": "Telegram не может разрешить хост из APP_URL, проверьте публичную DNS-запись.",
+        "invalidToken": "Telegram не принимает токен бота, проверьте его в BotFather.",
         "localhost": "APP_URL указывает на localhost, недоступный для Telegram.",
         "notHttps": "Telegram нужен HTTPS-адрес в APP_URL.",
         "portNotAllowed": "Telegram принимает в APP_URL только порты 443, 80, 88 и 8443.",
-        "registrationFailed": "Telegram отклонил адрес сервера. Проверьте токен бота и APP_URL."
+        "privateAddress": "Хост из APP_URL указывает на частный адрес, проверьте публичную DNS-запись.",
+        "registrationFailed": "Telegram отклонил адрес сервера. Проверьте токен бота и APP_URL.",
+        "tls": "Telegram отклонил HTTPS-сертификат APP_URL, проверьте цепочку сертификатов."
       }
     },
     "measurement": {

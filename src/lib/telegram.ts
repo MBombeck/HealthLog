@@ -8,6 +8,7 @@ import { safeFetch } from "@/lib/safe-fetch";
 interface TelegramResponse {
   ok: boolean;
   result?: unknown;
+  error_code?: number;
   description?: string;
 }
 
@@ -126,11 +127,54 @@ export async function answerTelegramCallbackQuery(
   return json.ok;
 }
 
+/**
+ * Why Telegram refused a webhook, as a closed set of wire codes the client
+ * names in its own language. Telegram's `description` is free text in varying
+ * case and wording; it stays in the wide event and never reaches the client.
+ * Checked in order, so a token refusal wins over anything its text mentions.
+ */
+const WEBHOOK_REFUSAL_ERROR_CODES = [
+  ["telegram.webhook.invalidToken", /^\s*(unauthori[sz]ed|not found)\b/i],
+  [
+    "telegram.webhook.portNotAllowed",
+    /\bonly on ports?\b|\bports? (is )?not (allowed|supported)\b/i,
+  ],
+  [
+    "telegram.webhook.privateAddress",
+    /\breserved\b|\bprivate (ip|address|network)\b/i,
+  ],
+  [
+    "telegram.webhook.hostUnresolved",
+    /resolve host|name or service not known|no address associated|nxdomain|unknown host|host not found/i,
+  ],
+  ["telegram.webhook.tls", /\bssl\b|\btls\b|certificate|handshake/i],
+] as const;
+
+/** Anything Telegram says that none of the patterns name. */
+const WEBHOOK_REFUSED_CODE = "telegram.webhook.registrationFailed";
+
+type TelegramWebhookRefusal =
+  (typeof WEBHOOK_REFUSAL_ERROR_CODES)[number][0] | typeof WEBHOOK_REFUSED_CODE;
+
+function classifyWebhookRefusal(
+  description: string | undefined,
+  errorCode?: number,
+): TelegramWebhookRefusal {
+  if (errorCode === 401 || errorCode === 404) {
+    return "telegram.webhook.invalidToken";
+  }
+  const text = description ?? "";
+  for (const [code, pattern] of WEBHOOK_REFUSAL_ERROR_CODES) {
+    if (pattern.test(text)) return code;
+  }
+  return WEBHOOK_REFUSED_CODE;
+}
+
 export async function setTelegramWebhook(
   botToken: string,
   webhookUrl: string,
   secretToken?: string,
-): Promise<boolean> {
+): Promise<{ ok: true } | { ok: false; errorCode: TelegramWebhookRefusal }> {
   const json = await telegramApiRequest(botToken, "setWebhook", {
     url: webhookUrl,
     ...(secretToken ? { secret_token: secretToken } : {}),
@@ -138,9 +182,12 @@ export async function setTelegramWebhook(
   });
   if (!json.ok) {
     getEvent()?.addWarning(`[telegram] setWebhook failed: ${json.description}`);
-    return false;
+    return {
+      ok: false,
+      errorCode: classifyWebhookRefusal(json.description, json.error_code),
+    };
   }
-  return true;
+  return { ok: true };
 }
 
 export async function deleteMessage(

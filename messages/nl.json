@@ -97,10 +97,14 @@
         "notFound": "Je account is niet gevonden. Meld je opnieuw aan."
       },
       "webhook": {
+        "hostUnresolved": "Telegram kan de host van APP_URL niet vinden; controleer het publieke DNS-record.",
+        "invalidToken": "Telegram accepteert het bottoken niet; controleer het in BotFather.",
         "localhost": "APP_URL wijst naar localhost, dat Telegram niet kan bereiken.",
         "notHttps": "Telegram heeft een HTTPS-adres in APP_URL nodig.",
         "portNotAllowed": "Telegram accepteert in APP_URL alleen de poorten 443, 80, 88 en 8443.",
-        "registrationFailed": "Telegram weigerde het serveradres. Controleer het bottoken en APP_URL."
+        "privateAddress": "De host van APP_URL wijst naar een privéadres; controleer het publieke DNS-record.",
+        "registrationFailed": "Telegram weigerde het serveradres. Controleer het bottoken en APP_URL.",
+        "tls": "Telegram weigert het HTTPS-certificaat van APP_URL; controleer de certificaatketen."
       }
     },
     "measurement": {

@@ -99,12 +99,17 @@ async function registerTelegramWebhook(botToken: string) {
 
   const webhookUrl = new URL("/api/telegram/webhook", appBaseUrl).toString();
   const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  const ok = await setTelegramWebhook(botToken, webhookUrl, webhookSecret);
-  if (!ok) {
+  const registered = await setTelegramWebhook(
+    botToken,
+    webhookUrl,
+    webhookSecret,
+  );
+  if (!registered.ok) {
+    // The code names Telegram's reason; its own wording stays in the wide event.
     return apiError(
       "Failed to set Telegram webhook. Check bot token and reachability.",
       422,
-      { errorCode: "telegram.webhook.registrationFailed" },
+      { errorCode: registered.errorCode },
     );
   }
 

@@ -56,6 +56,10 @@ import { getPrismaClient, truncateAllTables } from "../setup";
 const upstream = vi.hoisted(() => ({
   requests: [] as Array<{ url: string; body: string }>,
   refuse: false,
+  refusal: { error_code: 400, description: "Bad Request" } as {
+    error_code: number;
+    description: string;
+  },
 }));
 
 vi.mock("@/lib/safe-fetch", async (importOriginal) => {
@@ -73,8 +77,11 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
       });
       if (upstream.refuse) {
         return new Response(
-          JSON.stringify({ ok: false, description: "Bad Request" }),
-          { status: 400, headers: { "content-type": "application/json" } },
+          JSON.stringify({ ok: false, ...upstream.refusal }),
+          {
+            status: upstream.refusal.error_code,
+            headers: { "content-type": "application/json" },
+          },
         );
       }
       return new Response(JSON.stringify({ ok: true, result: true }), {
@@ -119,6 +126,7 @@ beforeEach(async () => {
   await truncateAllTables(prisma);
   upstream.requests.length = 0;
   upstream.refuse = false;
+  upstream.refusal = { error_code: 400, description: "Bad Request" };
   process.env.APP_URL = "https://health.example";
   delete process.env.NEXT_PUBLIC_APP_URL;
   delete process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -412,6 +420,43 @@ describe("a refused Telegram enable names its reason", () => {
     expect(upstream.requests).toHaveLength(1);
     expect(stored.telegramEnabled).toBe(false);
   });
+
+  it.each([
+    [
+      400,
+      "Bad Request: bad webhook: Failed to resolve host: Name or service not known",
+      "telegram.webhook.hostUnresolved",
+    ],
+    [
+      400,
+      "Bad Request: bad webhook: IP address 192.168.1.10 is reserved",
+      "telegram.webhook.privateAddress",
+    ],
+    [
+      400,
+      "Bad Request: bad webhook: SSL error {certificate verify failed}",
+      "telegram.webhook.tls",
+    ],
+    [401, "Unauthorized", "telegram.webhook.invalidToken"],
+    [
+      400,
+      "Bad Request: bad webhook: Webhook can be set up only on ports 80, 88, 443 or 8443",
+      "telegram.webhook.portNotAllowed",
+    ],
+  ] as const)(
+    "Telegram's own reason (%i %s) answers with %s and never echoes its text",
+    async (status, description, errorCode) => {
+      upstream.refuse = true;
+      upstream.refusal = { error_code: status, description };
+
+      const { res, stored } = await enableStored();
+
+      expect(res.status).toBe(422);
+      expect(res.meta?.errorCode).toBe(errorCode);
+      expect(JSON.stringify(res.body)).not.toContain(description);
+      expect(stored.telegramEnabled).toBe(false);
+    },
+  );
 
   it("an enable without stored credentials answers 422 with telegram.credentials.missing, on both body shapes", async () => {
     const user = await makeUser();
