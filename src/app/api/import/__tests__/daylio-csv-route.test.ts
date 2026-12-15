@@ -1,7 +1,9 @@
 /**
  * The request side of `/api/import/daylio-csv` (#1694): the mood module's
- * gate, the strict query with its mood map, the whole-file refusal of a file
- * that is not a Daylio export, and the audit row only for a real import.
+ * gate, the strict query, the mood and tag maps in the form beside the file
+ * (never in the address, where a proxy logs them), the whole-file refusal of
+ * a file that is not a Daylio export, and the audit row only for a real
+ * import.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
@@ -56,12 +58,26 @@ const RESULT = {
   preview: [],
 };
 
-function post(query: string, type = "text/csv") {
+const CSV = "full_date,time,mood\n2025-03-01,21:40,good\n";
+
+function post(query: string, fields: Record<string, string> = {}) {
+  const form = new FormData();
+  form.set("file", new Blob([CSV], { type: "text/csv" }), "daylio.csv");
+  for (const [k, v] of Object.entries(fields)) form.set(k, v);
   return (POST as unknown as (r: NextRequest) => Promise<Response>)(
     new NextRequest(`http://localhost/api/import/daylio-csv?${query}`, {
       method: "POST",
+      body: form,
+    }),
+  );
+}
+
+function postRaw(type: string) {
+  return (POST as unknown as (r: NextRequest) => Promise<Response>)(
+    new NextRequest("http://localhost/api/import/daylio-csv", {
+      method: "POST",
       headers: { "content-type": type },
-      body: "full_date,time,mood\n2025-03-01,21:40,good\n",
+      body: CSV,
     }),
   );
 }
@@ -85,13 +101,25 @@ describe("POST /api/import/daylio-csv", () => {
   });
 
   it("refuses an unknown parameter and an unreadable mood or tag map", async () => {
+    for (const q of ["dryrun=1", "delimiter=comma"]) {
+      expect((await post(q)).status).toBe(422);
+    }
+    for (const fields of [
+      { moods: "{not-json" },
+      { moods: '{"tired":6}' },
+      { tags: "{not-json" },
+      { tags: '{"gym":3}' },
+      { note: "x" },
+    ] as Array<Record<string, string>>) {
+      expect((await post("", fields)).status).toBe(422);
+    }
+    expect(mocks.importDaylioCsv).not.toHaveBeenCalled();
+  });
+
+  it("refuses the maps in the address, where a proxy would log them", async () => {
     for (const q of [
-      "dryrun=1",
-      "delimiter=comma",
-      "moods=%7Bnot-json",
-      `moods=${encodeURIComponent('{"tired":6}')}`,
-      "tags=%7Bnot-json",
-      `tags=${encodeURIComponent('{"gym":3}')}`,
+      `moods=${encodeURIComponent('{"müde":2}')}`,
+      `tags=${encodeURIComponent('{"Therapy":"worked_out"}')}`,
     ]) {
       expect((await post(q)).status).toBe(422);
     }
@@ -99,9 +127,10 @@ describe("POST /api/import/daylio-csv", () => {
   });
 
   it("hands the mood and tag maps, the date order and the account zone on", async () => {
-    const res = await post(
-      `dateOrder=dmy&moods=${encodeURIComponent('{"müde":2,"Super":5}')}&tags=${encodeURIComponent('{"Gym":"worked_out"}')}`,
-    );
+    const res = await post("dateOrder=dmy", {
+      moods: '{"müde":2,"Super":5}',
+      tags: '{"Gym":"worked_out"}',
+    });
     expect(res.status).toBe(200);
     const args = mocks.importDaylioCsv.mock.calls[0][0];
     expect(args.tz).toBe("Europe/Berlin");
@@ -137,7 +166,26 @@ describe("POST /api/import/daylio-csv", () => {
     expect((await res.json()).meta.errorCode).toBe("import.daylio.not_daylio");
   });
 
-  it("refuses a body that is not CSV", async () => {
-    expect((await post("", "application/json")).status).toBe(415);
+  it("reads the file from the form", async () => {
+    await post("dryRun=1");
+    const stream = mocks.importDaylioCsv.mock.calls[0][0].stream;
+    expect(await new Response(stream).text()).toBe(CSV);
+  });
+
+  it("refuses a body that is not a form with the file", async () => {
+    expect((await postRaw("application/json")).status).toBe(415);
+    expect((await postRaw("text/csv")).status).toBe(415);
+    const empty = new FormData();
+    empty.set("moods", "{}");
+    const res = await (
+      POST as unknown as (r: NextRequest) => Promise<Response>
+    )(
+      new NextRequest("http://localhost/api/import/daylio-csv", {
+        method: "POST",
+        body: empty,
+      }),
+    );
+    expect(res.status).toBe(422);
+    expect(mocks.importDaylioCsv).not.toHaveBeenCalled();
   });
 });

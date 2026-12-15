@@ -97,11 +97,46 @@ export type RecordWriteOrigin = "sync" | "file-import";
  * Whether a deletion by the person keeps a record of this write out. The one
  * rule for measurements and workouts: no sync ever brings a deleted record
  * back, while a file the person imports on purpose lifts the deletion for
- * the records that file holds. Read by the measurement reconciler and by
- * the workout tombstones (`withoutDeletedWorkouts`), so the two cannot drift.
+ * the records that file holds. Read by the measurement reconciler, by the
+ * workout tombstones (`withoutDeletedWorkouts`) and, through
+ * {@link importRevives}, by every import path that writes measurements, so
+ * none of them can drift (`import-person-deletion-guard.test.ts`).
  */
 export function personDeletionHolds(origin: RecordWriteOrigin): boolean {
   return origin === "sync";
+}
+
+/**
+ * The stored row of a record this write carries is deleted, and the write
+ * brings it back: a file import, under {@link personDeletionHolds}. A sync
+ * leaves a deleted row deleted.
+ */
+export function importRevives(
+  row: { deletedAt: Date | null },
+  origin: RecordWriteOrigin,
+): boolean {
+  return row.deletedAt !== null && !personDeletionHolds(origin);
+}
+
+/**
+ * The columns a revived row is written with: live, and without a memory of
+ * who deleted it, so a later deletion is judged on its own.
+ */
+export const REVIVED_ROW = {
+  deletedAt: null,
+  deletedByPersonAt: null,
+  appleHealthDeletedAt: null,
+} as const;
+
+/**
+ * What an update of a stored row writes about its deletion: {@link REVIVED_ROW}
+ * for a file import, which brings a deleted row back (and changes nothing on
+ * a live one), nothing for a sync.
+ */
+export function revivalColumns(
+  origin: RecordWriteOrigin,
+): typeof REVIVED_ROW | Record<string, never> {
+  return personDeletionHolds(origin) ? {} : REVIVED_ROW;
 }
 
 /**

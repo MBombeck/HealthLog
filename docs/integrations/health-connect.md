@@ -152,8 +152,10 @@ out.
 Every row is keyed by the record's Health Connect ID (`hc:<uuid>`),
 day totals and hourly means by their `stats:` ID. Importing the same
 export again writes nothing; a newer export that overlaps an older one
-adds only what is new. A value that changed on the phone is updated;
-a value you deleted in HealthLog stays deleted.
+adds only what is new. A value that changed on the phone is updated.
+A value or workout you deleted in HealthLog comes back with an export
+that holds it, since you chose to import that file; the sync from the
+phone leaves it deleted.
 
 Heart rate imported per minute ages the way Apple Health heart rate
 does: once a minute is older than 90 days, the nightly pass folds its

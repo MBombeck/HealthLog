@@ -7,6 +7,10 @@
  * `import-apple-health-export.ts` owns the order the flushes run in.
  */
 import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
+import {
+  revivalColumns,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
 import { Prisma } from "@/generated/prisma/client";
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import {
@@ -46,6 +50,12 @@ import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger"
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { validateMeasurementRange } from "@/lib/validations/measurement";
 import { ownRecord, type OwnRecord } from "@/lib/own-key";
+
+/**
+ * Every write here is the person's own export (`personDeletionHolds`): it
+ * brings back the readings, totals and workouts it holds that they deleted.
+ */
+const FILE_IMPORT: RecordWriteOrigin = "file-import";
 
 /** The Prisma surface the import writes through. */
 export type ExportImportPrisma = Pick<
@@ -539,6 +549,9 @@ export class ExportImportWriter {
           externalSourceVersion: row.externalSourceVersion,
           sleepStage: row.sleepStage ?? null,
           deviceType: row.deviceType,
+          // The person's own export brings a reading they deleted back
+          // (`personDeletionHolds`); on a live row this changes nothing.
+          ...revivalColumns(FILE_IMPORT),
         },
       });
       stat.updated += 1;
@@ -582,7 +595,7 @@ export class ExportImportWriter {
         session: row,
       }),
       prisma,
-      "file-import",
+      FILE_IMPORT,
     );
     if (all.length === 0) return;
     // #1414: a session the iPhone app already stored under its HealthKit
@@ -735,10 +748,12 @@ export class ExportImportWriter {
         });
       }
       const writeStart = Date.now();
+      // The person's own export: a day total they deleted comes back
+      // (`personDeletionHolds`), as its workouts and single readings do.
       const verdicts = await reconcileExternalMeasurementsInChunks(
         prisma,
         writes,
-        { exactExternalMatch: "update" },
+        { exactExternalMatch: "update", origin: FILE_IMPORT },
       );
       verdicts.forEach((verdict, index) => {
         // The reconciler carries the same plausibility gate the block above
