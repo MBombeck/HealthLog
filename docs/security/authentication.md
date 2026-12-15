@@ -2,7 +2,7 @@
 
 Every way into a HealthLog account, how strong each one is, what stops
 guessing, how long a sign-in lasts, and the rules for the first account and
-for second factors. Values are as of 1.50.0. The structural tests named in the
+for second factors. Values are as of 1.51.0. The structural tests named in the
 last column fail the build when a pathway is added or widened without being
 listed.
 
@@ -20,8 +20,8 @@ unless stated.
 | Security key (`/api/auth/mfa/webauthn/*`)                                                  | second factor after the password                                                                                                                                                               | as TOTP                                                                                       | yes                                        |                                          |
 | Recovery code (`/api/auth/mfa/verify`)                                                     | replaces the second factor once; each code is single use                                                                                                                                       | as TOTP                                                                                       | no                                         |                                          |
 | Trusted device (cookie, 30 days)                                                           | skips the second factor on a browser that completed it before; the password is still required                                                                                                  | as password                                                                                   | never                                      |                                          |
-| SSO, web (`/api/auth/oidc/*`)                                                              | whatever the identity provider checked; HealthLog's own second factor too when enrolled                                                                                                        | login 10, callback 20 per IP                                                                  | no; an SSO sign-in is one delegated factor | `session-surface-guard.test.ts`          |
-| SSO, native (`GET /api/auth/oidc/login?client=native`, `POST /api/auth/oidc/native/token`) | as SSO web, then a one-time `hlh_` code bound to the app's PKCE verifier                                                                                                                       | 10 per IP; code lives 90 seconds                                                              | no (Bearer)                                | `session-surface-guard.test.ts`          |
+| SSO, web (`/api/auth/oidc/*`)                                                              | whatever the identity provider checked; HealthLog's own second factor too when enrolled, unless the account chose its provider's ([below](#second-factors))                                    | login 10, callback 20 per IP                                                                  | no; an SSO sign-in is one delegated factor | `session-surface-guard.test.ts`          |
+| SSO, native (`GET /api/auth/oidc/login?client=native`, `POST /api/auth/oidc/native/token`) | as SSO web, but always with the own factor when enrolled, then a one-time `hlh_` code bound to the app's PKCE verifier                                                                         | 10 per IP; code lives 90 seconds                                                              | no (Bearer)                                | `session-surface-guard.test.ts`          |
 | Native web hand-off (`/api/auth/native/login`, `/complete`, `/token`)                      | the web sign-in above, inside the app's browser sheet, then a PKCE-bound one-time code                                                                                                         | 10, 20, 10 per IP; the session must be newer than the hand-off start                          | no (Bearer)                                | `session-surface-guard.test.ts`          |
 | Native password or passkey (`POST /api/auth/login` from the app)                           | as password or passkey; returns a 1-day access token and a refresh token                                                                                                                       | as password                                                                                   | no (Bearer)                                |                                          |
 | Refresh (`POST /api/auth/refresh`)                                                         | the refresh token; one-time use, reuse revokes the device's token family                                                                                                                       | 10 per IP                                                                                     | no                                         |                                          |
@@ -113,7 +113,14 @@ effect keeps working until its family lifetime ends ([Sessions](#sessions)).
 **SSO accounts.** HealthLog cannot see what the identity provider checked, so
 an SSO sign-in counts as one factor: put the second factor in the provider's
 policy, and use HealthLog's own for the step-up gates
-([`self-hosting/sso.md`](../self-hosting/sso.md#security-model)).
+([`self-hosting/sso.md`](../self-hosting/sso.md#security-model)). An account
+with its own factor is asked for it after every SSO sign-in, unless it said,
+right after proving that factor, that its provider already asks for a second
+step. From then on a browser SSO sign-in skips the own factor; the apps,
+password sign-ins and the step-up gates still ask for it. The choice is
+audited, can be undone under Settings > Security, and is neither offered nor
+applied while an admin requires a second factor for the account. HealthLog
+never reads the provider's `amr` or `acr` claims.
 
 **A lost factor.** Recovery codes replace it once each. Without them, the
 operator clears the factor after verifying the person's identity:
