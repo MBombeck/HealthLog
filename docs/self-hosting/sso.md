@@ -1,7 +1,7 @@
 # SSO login (OIDC)
 
 HealthLog can delegate sign-in to a self-hosted OpenID Connect identity
-provider — Authentik, Keycloak, Authelia, Pocket-ID, or anything else
+provider: Authentik, Keycloak, Authelia, Pocket-ID, or anything else
 that serves a standard discovery document. The flow is the OIDC
 authorization-code flow with PKCE against a single, env-configured
 provider; by default it is **additive** (the SSO button appears next to
@@ -32,7 +32,7 @@ way in.
    ```
 
    The issuer must serve
-   `<issuer>/.well-known/openid-configuration`. Prefer HTTPS — the
+   `<issuer>/.well-known/openid-configuration`. Prefer HTTPS: the
    authorization code and the token response carrying the ID token cross
    this connection. Plain HTTP is defensible only on a fully trusted
    private network (IdP and app on the same box, a Tailscale mesh, a
@@ -48,7 +48,7 @@ way in.
 
 4. Remember the compose env whitelist: every `OIDC_*` var must appear
    under `environment:` in `docker-compose.yml` (the shipped file lists
-   them) — vars not on the whitelist never reach the container even when
+   them); vars not on the whitelist never reach the container even when
    `.env` has them.
 
 `pnpm check-env` knows all six vars and flags a partially configured
@@ -56,18 +56,18 @@ provider group.
 
 ## Per-IdP notes
 
-Client registration essentials only — the IdP's own docs cover the rest.
+Client registration essentials only; the IdP's own docs cover the rest.
 
 - **Authentik.** Create a _Provider_ of type OAuth2/OpenID (confidential
   client), bind it to an _Application_, and use the provider's issuer URL
-  (shaped like `https://authentik.example.com/application/o/<app-slug>/`
-  — the trailing slash is part of Authentik's issuer; the discovery
+  (shaped like `https://authentik.example.com/application/o/<app-slug>/`;
+  the trailing slash is part of Authentik's issuer; the discovery
   check tolerates the difference). Signing key: any RSA/EC key; the
   default RS256 works.
 - **Keycloak.** Create a client with _Client authentication_ ON and the
   _Standard flow_ enabled. The issuer is
   `https://keycloak.example.com/realms/<realm>`. Keep the default RS256
-  signature algorithm; do not switch the client to `HS256` — HealthLog
+  signature algorithm; do not switch the client to `HS256`: HealthLog
   rejects HMAC-signed ID tokens.
 - **Authelia.** Define a client under `identity_providers.oidc.clients`
   with `token_endpoint_auth_method: client_secret_post` (HealthLog sends
@@ -100,8 +100,8 @@ Client registration essentials only — the IdP's own docs cover the rest.
 - **SSO sessions never satisfy step-up.** Destructive actions (disabling
   MFA, rotating encryption keys, encrypted export, account deletion)
   require a _fresh_ second factor confirmed by HealthLog itself. An OIDC
-  login is a delegated factor — whatever the IdP checked, this app did
-  not see it — so an SSO session always has to confirm a native factor
+  login is a delegated factor (whatever the IdP checked, this app did
+  not see it), so an SSO session always has to confirm a native factor
   (or the password path) when it hits one of those gates.
 - **Accounts with native 2FA keep it.** An account with its own
   authenticator app or security key is asked for it after every SSO
@@ -119,7 +119,7 @@ Client registration essentials only — the IdP's own docs cover the rest.
   account's own MFA by itself: HealthLog does not read the provider's
   `amr` or `acr` claims, and each change of the choice is audited.
 - **MFA belongs at the IdP.** For SSO-provisioned accounts, enforce
-  MFA in the IdP's policy engine — that is the point of delegating
+  MFA in the IdP's policy engine; that is the point of delegating
   authentication. HealthLog-side 2FA remains available on top for the
   step-up gates above.
 - **Claiming a managed profile binds a fresh identity only.** When a
@@ -164,7 +164,7 @@ Consequences to accept before turning it on:
   `OIDC_ONLY` works with app builds that carry the handoff; older
   password/passkey-only builds are locked out.
 - **Existing sessions survive.** The flag gates new sign-ins, not live
-  sessions — nobody is thrown out at flip time, including
+  sessions: nobody is thrown out at flip time, including
   password-authenticated sessions.
 - **Self-disabling on half-config.** The flag only takes effect while
   the three provider vars are fully set, so a typo in the provider group
@@ -191,10 +191,10 @@ Consequences to accept before turning it on:
 | Symptom                                                                                       | Cause / fix                                                                                                                                                                                                                                                     |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Login page shows "Single sign-on failed", log says `discovery issuer mismatch`                | `OIDC_ISSUER_URL` must equal the `issuer` inside the discovery document. A single trailing slash either way is tolerated; anything else (scheme, host, port, path, `//`) is a hard reject.                                                                      |
-| `discovery request failed: 3xx`                                                               | Discovery redirects are not followed (egress policy pins `redirect: "manual"`). Point `OIDC_ISSUER_URL` at the final URL — e.g. include the realm/application path, match `http` vs `https`, add/remove `www`.                                                  |
-| IdP shows its own "invalid redirect URI" page                                                 | The mismatch happens **at the IdP**, before HealthLog is involved. Compare the registered URI against `${NEXT_PUBLIC_APP_URL}/api/auth/oidc/callback` byte for byte — scheme and port included.                                                                 |
+| `discovery request failed: 3xx`                                                               | Discovery redirects are not followed (egress policy pins `redirect: "manual"`). Point `OIDC_ISSUER_URL` at the final URL: include the realm/application path, match `http` vs `https`, add/remove `www`.                                                        |
+| IdP shows its own "invalid redirect URI" page                                                 | The mismatch happens **at the IdP**, before HealthLog is involved. Compare the registered URI against `${NEXT_PUBLIC_APP_URL}/api/auth/oidc/callback` byte for byte, scheme and port included.                                                                  |
 | Sign-in loops back with "failed" and the log shows an `exp`/`nbf` claim error                 | Clock skew beyond the 60 s tolerance. Fix NTP on the IdP or app box.                                                                                                                                                                                            |
-| "Your identity provider did not mark your email address as verified"                          | The IdP omits `email_verified` or sends `false`. Mark the address verified at the IdP (Keycloak: user > Email verified; Authentik: verify the email stage) — HealthLog will not link or provision without it.                                                   |
+| "Your identity provider did not mark your email address as verified"                          | The IdP omits `email_verified` or sends `false`. Mark the address verified at the IdP (Keycloak: user > Email verified; Authentik: verify the email stage); HealthLog will not link or provision without it.                                                    |
 | "An account with this email address already exists here. Sign in to it once …"                | The IdP email matches a local account that is not linked yet. Sign in to that account with its password or passkey within ten minutes and the link is made. If nobody knows that account's password, an operator decides which account the identity belongs to. |
 | "That email address belongs to an account that is already linked to a different SSO identity" | Deliberate: identities never re-bind silently. See "Linking is once" above.                                                                                                                                                                                     |
 | SSO button missing                                                                            | One of the three provider vars is empty or not whitelisted in compose. `pnpm check-env` shows which.                                                                                                                                                            |
