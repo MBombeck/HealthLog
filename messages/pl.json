@@ -1411,6 +1411,7 @@
     "bulkDeleteConfirmBodyOne": "Wybrany wpis nastroju zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
     "customize": "Dostosuj tagi nastroju",
     "addTagInline": "Dodaj tag",
+    "tagSearch": "Szukaj tagów",
     "manage": {
       "groupsTitle": "Grupy",
       "groupsDescription": "Twórz własne grupy i ustal ich kolejność w wyborze.",
@@ -15227,7 +15228,7 @@
       "unassigned": "Nieprzypisany",
       "tagsMatched": "Przypisane do Twoich tagów:",
       "tagsCreated": "Nowe tagi:",
-      "tagsOverLimit": "Zachowane jako tekst, osiągnięto limit tagów:",
+      "tooManyTags": "Plik ma więcej aktywności niż {max} tagów, które może utworzyć import. Nic nie zaimportowano.",
       "metricsMatched": "Przypisane do Twoich metryk własnych:",
       "metricsCreated": "Nowe metryki własne:"
     }

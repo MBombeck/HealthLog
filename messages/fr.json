@@ -1411,6 +1411,7 @@
     "bulkDeleteConfirmBodyOne": "L'entrée d'humeur sélectionnée sera supprimée. Vous pourrez annuler cette action pendant un court instant juste après.",
     "customize": "Personnaliser les étiquettes d’humeur",
     "addTagInline": "Ajouter une étiquette",
+    "tagSearch": "Rechercher des étiquettes",
     "manage": {
       "groupsTitle": "Groupes",
       "groupsDescription": "Créez vos propres groupes et définissez leur ordre dans le sélecteur.",
@@ -15227,7 +15228,7 @@
       "unassigned": "Non attribuée",
       "tagsMatched": "Associées à vos étiquettes :",
       "tagsCreated": "Nouvelles étiquettes :",
-      "tagsOverLimit": "Gardées en texte, limite d'étiquettes atteinte :",
+      "tooManyTags": "Le fichier contient plus d'activités que les {max} étiquettes qu'un import peut créer. Rien n'a été importé.",
       "metricsMatched": "Associées à vos mesures personnalisées :",
       "metricsCreated": "Nouvelles mesures personnalisées :"
     }

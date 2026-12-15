@@ -34,7 +34,6 @@ export function RecordImportOutcome({
     lists.push(
       [t("recordImport.daylio.tagsMatched"), result.daylio.tags.matched],
       [t("recordImport.daylio.tagsCreated"), result.daylio.tags.created],
-      [t("recordImport.daylio.tagsOverLimit"), result.daylio.tags.overLimit],
       [t("recordImport.daylio.metricsMatched"), result.daylio.metrics.matched],
       [t("recordImport.daylio.metricsCreated"), result.daylio.metrics.created],
     );

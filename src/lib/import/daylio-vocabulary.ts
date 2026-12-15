@@ -12,11 +12,12 @@ import { buildLocalisedLabelIndex } from "@/lib/i18n/localised-label-index";
 import { MOOD_ENUM_BY_SCORE, MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import {
   CUSTOM_CATEGORY_ID,
-  MAX_CUSTOM_TAGS_PER_USER,
+  MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
   decryptCustomLabel,
   encryptCustomLabel,
   mintCustomTagKey,
 } from "@/lib/mood/custom-tags";
+import { RecordImportRefusal } from "@/lib/import/record-import-report";
 import { ownValue } from "@/lib/own-key";
 import { getScoreForMood } from "@/lib/validations/mood";
 
@@ -88,11 +89,18 @@ export class DaylioMoodBook {
   }
 }
 
-/** Activities → mood tag keys: the person's own tags, then the catalogue. */
+/** The label an activity is stored and matched under. */
+function tagLabel(raw: string): string {
+  return raw.slice(0, TAG_LABEL_MAX).trim();
+}
+
+/**
+ * Activities → mood tag keys: the person's own tags, then the catalogue, else
+ * a new custom tag. Every activity becomes a tag; none is kept as text.
+ */
 export class DaylioTagBook {
   readonly matched: string[] = [];
   readonly created: string[] = [];
-  readonly overLimit: string[] = [];
   private readonly listed = new Set<string>();
   private readonly byLabel = new Map<string, string>();
   private customCount = 0;
@@ -129,24 +137,33 @@ export class DaylioTagBook {
     return book;
   }
 
-  /** Tag keys for the activities, and those kept as text past the limit. */
-  async resolve(
-    activities: string[],
-  ): Promise<{ keys: string[]; text: string[] }> {
-    const keys: string[] = [];
-    const text: string[] = [];
+  /**
+   * Throws when the activities would take the person past the import
+   * ceiling of custom tags. Called with every activity of the file before
+   * the first row is written, so a file that does not fit writes nothing.
+   */
+  assertRoom(activities: Iterable<string>): void {
+    const fresh = new Set<string>();
     for (const raw of activities) {
-      const label = raw.slice(0, TAG_LABEL_MAX).trim();
+      const folded = foldLabel(tagLabel(raw));
+      if (folded && !this.byLabel.has(folded)) fresh.add(folded);
+    }
+    if (this.customCount + fresh.size > MAX_IMPORTED_CUSTOM_TAGS_PER_USER) {
+      throw new RecordImportRefusal("import.daylio.too_many_tags");
+    }
+  }
+
+  /** Tag keys for the activities, creating the ones that are missing. */
+  async resolve(activities: string[]): Promise<string[]> {
+    const keys: string[] = [];
+    for (const raw of activities) {
+      const label = tagLabel(raw);
       const folded = foldLabel(label);
+      if (!folded) continue;
       const known = this.byLabel.get(folded);
       if (known) {
         push(this.matched, this.listed, label);
-        keys.push(known);
-        continue;
-      }
-      if (this.customCount >= MAX_CUSTOM_TAGS_PER_USER) {
-        push(this.overLimit, this.listed, label);
-        text.push(label);
+        if (!keys.includes(known)) keys.push(known);
         continue;
       }
       const key = this.dryRun
@@ -157,7 +174,7 @@ export class DaylioTagBook {
       push(this.created, this.listed, label);
       keys.push(key);
     }
-    return { keys: keys.filter((k) => !k.startsWith("pending:")), text };
+    return keys.filter((k) => !k.startsWith("pending:"));
   }
 
   private async create(label: string): Promise<string> {
@@ -224,18 +241,22 @@ export class DaylioMetricBook {
   }
 
   /**
-   * The metric a scale reading lands on, or `null` when that metric counts
-   * on another scale (`/5` where the file says `/10`).
+   * The metric a scale reading lands on: one metric per scale name, whatever
+   * the step. `null` when that metric counts on another range (`/5` where
+   * the file says `/10`, or a rating where it holds plain numbers).
    */
   async resolve(
     scale: DaylioScale,
   ): Promise<{ id: string; unit: string } | null> {
-    const unit = scaleUnit(scale.max);
+    const unit = scaleUnit(scale);
     const name = scale.name.slice(0, METRIC_NAME_MAX).trim();
     const key = foldLabel(name);
     const held = this.byName.get(key);
     if (held) {
-      if (/^\/\d+$/.test(held.unit) && held.unit !== unit) return null;
+      const heldRating = /^\/\d+$/.test(held.unit);
+      if ((heldRating || scale.kind === "rating") && held.unit !== unit) {
+        return null;
+      }
       if (held.deleted && !this.dryRun) {
         await prisma.customMetric.update({
           where: { id: held.id },

@@ -1411,6 +1411,7 @@
     "bulkDeleteConfirmBodyOne": "The selected mood entry will be deleted. You can undo this for a short moment afterwards.",
     "customize": "Customize mood tags",
     "addTagInline": "Add tag",
+    "tagSearch": "Search tags",
     "manage": {
       "groupsTitle": "Groups",
       "groupsDescription": "Create your own groups and set the order the picker shows them in.",
@@ -15227,7 +15228,7 @@
       "unassigned": "Not assigned",
       "tagsMatched": "Matched to your tags:",
       "tagsCreated": "New tags:",
-      "tagsOverLimit": "Kept as text, tag limit reached:",
+      "tooManyTags": "The file has more activities than the {max} tags an import may create. Nothing was imported.",
       "metricsMatched": "Matched to your custom metrics:",
       "metricsCreated": "New custom metrics:"
     }

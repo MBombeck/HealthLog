@@ -1411,6 +1411,7 @@
     "bulkDeleteConfirmBodyOne": "La entrada de estado de ánimo seleccionada se eliminará. Justo después podrás deshacerlo durante un breve momento.",
     "customize": "Personalizar etiquetas de ánimo",
     "addTagInline": "Añadir etiqueta",
+    "tagSearch": "Buscar etiquetas",
     "manage": {
       "groupsTitle": "Grupos",
       "groupsDescription": "Crea tus propios grupos y define su orden en el selector.",
@@ -15227,7 +15228,7 @@
       "unassigned": "Sin asignar",
       "tagsMatched": "Asignadas a tus etiquetas:",
       "tagsCreated": "Etiquetas nuevas:",
-      "tagsOverLimit": "Guardadas como texto, límite de etiquetas alcanzado:",
+      "tooManyTags": "El archivo tiene más actividades que las {max} etiquetas que puede crear una importación. No se importó nada.",
       "metricsMatched": "Asignadas a tus métricas personalizadas:",
       "metricsCreated": "Métricas personalizadas nuevas:"
     }
