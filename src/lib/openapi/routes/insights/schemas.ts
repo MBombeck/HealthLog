@@ -4059,7 +4059,7 @@ export const intradayVitalResponse = z
     type: measurementTypeEnum
       .nullable()
       .describe(
-        "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) or `HRV_RMSSD`, whichever holds more readings that day, SDNN on a tie. Null when the day holds no reading.",
+        "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) or `HRV_RMSSD`, the account's HRV measure, the other only on a day without it. Null when the day holds no reading.",
       ),
     source: measurementSourceEnum
       .nullable()

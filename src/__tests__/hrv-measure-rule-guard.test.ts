@@ -79,6 +79,8 @@ const CHOOSERS = [
   "lib/dashboard/score-narrative.ts",
   "lib/sleep/night-overlays.ts",
   "lib/ai/coach/memory/plan-progress.ts",
+  "lib/analytics/intraday-vital-io.ts",
+  "lib/personal-records/pr-detection-worker.ts",
 ] as const;
 
 /**
@@ -223,6 +225,24 @@ const HRV_NAME_ALLOWED: Readonly<Record<string, string>> = {
     "the readiness contributor's link to the HRV page, which chooses itself",
 };
 
+/**
+ * The two HRV measures written out as a list (`["HEART_RATE_VARIABILITY",
+ * "HRV_RMSSD"]`), in either order. A list of exactly the pair is "HRV" and
+ * is `HRV_MEASURES`: the intraday day chart walked such a list SDNN first and
+ * charted whichever measure had more readings, so the HRV page's day chart
+ * could draw SDNN under an RMSSD headline, and the dashboard tile's attention
+ * judged SDNN first while the tile showed RMSSD. Only the rule spells the
+ * pair out.
+ */
+const HRV_PAIR_LITERAL = new RegExp(
+  `\\[\\s*${MEASURE}\\s*,\\s*${MEASURE}\\s*,?\\s*\\]`,
+  "g",
+);
+
+const HRV_PAIR_ALLOWED: ReadonlySet<string> = new Set([
+  "lib/measurements/hrv-measure.ts",
+]);
+
 function isSource(rel: string): boolean {
   return (
     !rel.startsWith("generated/") &&
@@ -366,6 +386,37 @@ describe("no reader picks its own HRV measure (#2013)", () => {
     expect(
       Object.keys(HRV_NAME_ALLOWED).filter((rel) => !matched.has(rel)),
     ).toEqual([]);
+  });
+
+  it("matches the HRV pair written out as a list", () => {
+    for (const line of [
+      `hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],`,
+      `(["HEART_RATE_VARIABILITY", "HRV_RMSSD"] as const).map(read)`,
+      `const T = [\n  "HRV_RMSSD",\n  "HEART_RATE_VARIABILITY",\n];`,
+    ]) {
+      expect(line.match(HRV_PAIR_LITERAL), line).not.toBeNull();
+    }
+    for (const line of [
+      `hrv: HRV_MEASURES,`,
+      `["RESTING_HEART_RATE", "HEART_RATE_VARIABILITY", "HRV_RMSSD"]`,
+      `metric === "hrv" ? [type, x] : [type]`,
+    ]) {
+      expect(line.match(HRV_PAIR_LITERAL), line).toBeNull();
+    }
+  });
+
+  it("spells the HRV pair out only in the rule", () => {
+    const matches = scanSourceMatches(SRC, HRV_PAIR_LITERAL, {
+      fileFloor: 3000,
+      // The rule's own `HRV_MEASURES`.
+      matchFloor: 1,
+      include: isSource,
+      stripComments: true,
+    });
+    const offenders = matches
+      .filter((m) => !HRV_PAIR_ALLOWED.has(m.file))
+      .map((m) => `${m.file}:${m.line}  ${m.text.replace(/\s+/g, " ")}`);
+    expect(offenders).toEqual([]);
   });
 
   it("breaks a tie between the two measures RMSSD first", () => {

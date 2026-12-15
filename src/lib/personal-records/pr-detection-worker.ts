@@ -39,6 +39,7 @@
  */
 import { prisma as defaultPrisma } from "@/lib/db";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import {
   iterateDayBuckets,
@@ -266,6 +267,7 @@ export async function detectPersonalRecordsForUser(
     weightGoal: pregnant
       ? null
       : resolveWeightGoalDirection(weightTarget, latestWeightKg),
+    hrvMeasure: await readPrimaryHrvMeasure(userId),
   };
 
   // ── Measurement-driven PRs (metricSlot = null) ─────────────

@@ -1,4 +1,5 @@
 import type { DashboardWidgetId } from "@/lib/dashboard-layout";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 /**
  * Widget ids that actually paint a tile in the strip on the
@@ -42,7 +43,8 @@ export const TILE_TYPES: Readonly<Record<string, readonly string[]>> = {
   weight: ["WEIGHT"],
   bp: ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"],
   pulse: ["RESTING_HEART_RATE", "PULSE"],
-  hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],
+  // RMSSD first, the order the HRV rule takes them (`hrv-measure.ts`).
+  hrv: HRV_MEASURES,
   oxygenSaturation: ["OXYGEN_SATURATION"],
   respiratoryRate: ["RESPIRATORY_RATE"],
   wristTemperature: ["WRIST_TEMPERATURE"],

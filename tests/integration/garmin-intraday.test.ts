@@ -443,10 +443,14 @@ describe("Garmin readings in the views", () => {
     expect(reordered.series.every((b) => b.mean === 88)).toBe(true);
   });
 
-  it("charts the HRV measure with more readings that day", async () => {
+  it("charts the account's HRV measure, not the one with more readings that day", async () => {
+    // RMSSD is the account's HRV (`hrv-measure.ts`): the day chart draws it
+    // under the RMSSD headline even when a watch wrote more SDNN samples.
     const user = await makeUser({ timezone: "UTC" });
     const day = dayKeyAgo(3);
-    const night = readingsOn(day).hrv;
+    const night = readingsOn(day)
+      .hrv.filter((r) => r.measuredAt.toISOString().slice(0, 10) === day)
+      .slice(0, 2);
     await writeGarminIntraday(user.id, night, { emitArrivals: false });
     // A watch's few SDNN samples through Apple Health the same day.
     await prisma.measurement.createMany({
@@ -473,6 +477,32 @@ describe("Garmin readings in the views", () => {
       null,
     );
     expect(hrv).toMatchObject({ type: "HRV_RMSSD", source: "GARMIN" });
+    expect(hrv.series.reduce((n, b) => n + b.count, 0)).toBe(2);
+    // A day without RMSSD falls back to SDNN.
+    const otherDay = dayKeyAgo(4);
+    await prisma.measurement.create({
+      data: {
+        userId: user.id,
+        type: "HEART_RATE_VARIABILITY",
+        value: 44,
+        unit: "ms",
+        source: "APPLE_HEALTH",
+        measuredAt: new Date(`${otherDay}T09:05:00Z`),
+        externalId: "uuid-sdnn-other-day",
+      },
+    });
+    const fallback = await loadIntradayVital(
+      user.id,
+      "UTC",
+      otherDay,
+      "hrv",
+      visible,
+      null,
+    );
+    expect(fallback).toMatchObject({
+      type: "HEART_RATE_VARIABILITY",
+      source: "APPLE_HEALTH",
+    });
     // Without the recovery module the SDNN samples are what is left.
     const sdnn = await loadIntradayVital(
       user.id,

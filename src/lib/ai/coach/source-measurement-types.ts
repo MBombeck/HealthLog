@@ -16,6 +16,7 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { CoachScopeSource } from "@/lib/ai/coach/types";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 export const COACH_SOURCE_MEASUREMENT_TYPES: Readonly<
   Record<CoachScopeSource, readonly MeasurementType[]>
@@ -32,7 +33,7 @@ export const COACH_SOURCE_MEASUREMENT_TYPES: Readonly<
   // resolving SDNN alone here made a ring/strap-only user's Coach context
   // + the `get_metric_series`/rich-read MCP paths report a false
   // `{present:false}` for HRV even though the app charts it.
-  hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],
+  hrv: HRV_MEASURES,
   sleep: ["SLEEP_DURATION"],
   resting_hr: ["RESTING_HEART_RATE"],
   steps: ["ACTIVITY_STEPS"],
