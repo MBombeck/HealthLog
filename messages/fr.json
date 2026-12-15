@@ -350,6 +350,11 @@
       "invalid": "Vérifiez les données de la série et réessayez.",
       "practitioner-not-found": "Ce cabinet ou ce médecin n’existe plus. Choisissez-en un autre ou aucun.",
       "condition-not-found": "Cette affection n’existe plus. Choisissez-en une autre ou aucune."
+    },
+    "import": {
+      "rows": {
+        "too_many": "Le fichier contient trop de mesures pour un import. Divisez-le et importez les parties."
+      }
     }
   },
   "doctorReport": {

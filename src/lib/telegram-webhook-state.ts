@@ -76,12 +76,14 @@ export function telegramWebhookTarget():
 export type TelegramWebhookOutcome =
   | { state: "active" }
   | { state: "unreachable"; reason: TelegramSendOnlyReason }
-  | { state: "token_rejected" };
+  | { state: "token_rejected" }
+  | { state: "no_answer" };
 
 /**
  * Register the webhook for this bot. `token_rejected` when Telegram refuses
  * the token itself, which no address can fix and which would fail every send
- * too; otherwise the channel works, with or without the way back.
+ * too; `no_answer` when Telegram was not reached, which says nothing about
+ * the address; otherwise the channel works, with or without the way back.
  */
 export async function registerTelegramWebhook(
   botToken: string,
@@ -94,6 +96,7 @@ export async function registerTelegramWebhook(
       process.env.TELEGRAM_WEBHOOK_SECRET,
     );
     if (registered.ok) return { state: "active" };
+    if (registered.reason === null) return { state: "no_answer" };
     if (registered.reason === "telegram.webhook.invalidToken") {
       return { state: "token_rejected" };
     }
@@ -105,14 +108,27 @@ export async function registerTelegramWebhook(
     : { state: "unreachable", reason: target.reason };
 }
 
-/** The stored columns for an outcome: when and why it was unreachable. */
+/**
+ * The stored columns for an outcome: when and why it was unreachable.
+ * Telegram not answering leaves a channel that was already on, with the same
+ * bot, as it was: its webhook stands at Telegram (`keepsRunning`, no columns
+ * to write). Any other channel is send only until a later registration gets
+ * through, since a switch-off removed its webhook.
+ */
 export function webhookColumnsFor(
   outcome: TelegramWebhookOutcome,
-  now: Date = new Date(),
+  { keepsRunning = false, now = new Date() } = {},
 ): {
-  webhookUnreachableAt: Date | null;
-  webhookUnreachableReason: string | null;
+  webhookUnreachableAt?: Date | null;
+  webhookUnreachableReason?: string | null;
 } {
+  if (outcome.state === "no_answer") {
+    if (keepsRunning) return {};
+    return {
+      webhookUnreachableAt: now,
+      webhookUnreachableReason: "telegram.webhook.registrationFailed",
+    };
+  }
   return outcome.state === "unreachable"
     ? { webhookUnreachableAt: now, webhookUnreachableReason: outcome.reason }
     : { webhookUnreachableAt: null, webhookUnreachableReason: null };
@@ -194,7 +210,10 @@ export async function retryUnreachableTelegramWebhooks(): Promise<{
     }
     if (!botToken) continue;
     const outcome = await registerTelegramWebhook(botToken);
-    if (outcome.state === "token_rejected") continue;
+    // Not answered: nothing learned, the mark stays as it is.
+    if (outcome.state === "token_rejected" || outcome.state === "no_answer") {
+      continue;
+    }
     // Bound to the row still being on and marked: a channel switched off
     // during the pass keeps the state its switch wrote. A channel that stays
     // unreachable keeps its time and takes Telegram's latest reason.
