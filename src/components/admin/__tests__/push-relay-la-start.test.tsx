@@ -79,13 +79,13 @@ describe("<LiveActivityStartLine>", () => {
     const html = render([{ liveActivityStart: "binding_provisional" }], {
       ownApnsKey: true,
     });
-    expect(html).toContain("has not confirmed this iPhone");
+    expect(html).toContain("has not confirmed this iPhone yet");
     expect(diag.enabledSeen).toEqual([true]);
   });
 
   it("names an iPhone nobody has used for two weeks", () => {
     expect(render([{ liveActivityStart: "device_idle" }])).toContain(
-      "not been used for two weeks",
+      "not used for two weeks",
     );
   });
 

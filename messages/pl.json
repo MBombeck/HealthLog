@@ -15937,8 +15937,8 @@
     "notBound": "Lek ma Live Activity, ale przekaźnik nie dociera do tego iPhone'a: serwer nie jest w nim zarejestrowany albo iPhone nie jest z nim powiązany.",
     "noConsent": "Lek ma Aktywność na żywo, ale Twój iPhone nie zezwolił na nią przez przekaźnik.",
     "noStartToken": "Lek ma Aktywność na żywo, ale Twój iPhone nie wysłał jeszcze tokenu startowego.",
-    "deviceIdle": "Lek ma Live Activity, ale ten iPhone nie był używany od dwóch tygodni, więc żadna się na nim nie uruchamia.",
-    "bindingProvisional": "Lek ma Live Activity, ale przekaźnik nie potwierdził jeszcze powiązania tego iPhone'a. Serwer je potwierdza; potem się uruchomią."
+    "deviceIdle": "Ten iPhone nie był używany od dwóch tygodni, więc nie uruchamia się na nim Live Activity.",
+    "bindingProvisional": "Przekaźnik nie potwierdził jeszcze tego iPhone'a; potem uruchomią się Live Activity."
   },
   "serverText": {
     "alerts": {

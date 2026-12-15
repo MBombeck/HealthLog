@@ -15937,8 +15937,8 @@
     "notBound": "Un medicamento tiene una Live Activity, pero el relay no llega a este iPhone: el servidor no está registrado en él o el iPhone no está vinculado.",
     "noConsent": "Un medicamento tiene una Actividad en directo, pero tu iPhone no la ha permitido a través del relay.",
     "noStartToken": "Un medicamento tiene una Actividad en directo, pero tu iPhone aún no ha enviado un token de inicio.",
-    "deviceIdle": "Un medicamento tiene una Live Activity, pero este iPhone no se ha usado en dos semanas, así que no se inicia ninguna en él.",
-    "bindingProvisional": "Un medicamento tiene una Live Activity, pero el relay aún no ha confirmado la vinculación de este iPhone. El servidor la está confirmando; después se iniciarán."
+    "deviceIdle": "Este iPhone no se usó en dos semanas, así que no se inicia ninguna Live Activity.",
+    "bindingProvisional": "El relay aún no ha confirmado este iPhone; las Live Activities empiezan después."
   },
   "serverText": {
     "alerts": {
