@@ -5,7 +5,7 @@ import type { CoachHistoryReach } from "@/lib/ai/coach/history-reach";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { getLabsArgsSchema } from "../definitions";
 import { subjectForTool } from "../availability";
-import { badArgs, emptyRead, pickSection, scopeFor } from "./shared";
+import { badArgs, emptyRead, pickSection, scopeFor, sliceOf } from "./shared";
 import type { CoachToolResult } from "./types";
 
 export async function getLabs(
@@ -34,11 +34,17 @@ export async function getLabs(
   // Prefer the turn's shared full-source scope so this read
   // lands the inventory's cache entry; fall back to a tight empty-source scope
   // (labs ride unconditionally) when no shared scope or a window mismatch.
-  const snapshot = await buildCoachSnapshot(
-    userId,
-    scopeFor([], fallbackWindow, fallbackWindow, sharedScope, reach),
-    { reach },
+  const scope = scopeFor(
+    [],
+    fallbackWindow,
+    fallbackWindow,
+    sharedScope,
+    reach,
   );
+  const snapshot = await buildCoachSnapshot(userId, scope, {
+    reach,
+    ...sliceOf(scope, sharedScope, ["labs"]),
+  });
   const labs = pickSection(snapshot.sections, "labs") as
     { recent?: Array<{ name?: string; analyte?: string }> } | undefined;
   if (labs === undefined) {
