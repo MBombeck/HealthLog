@@ -2037,7 +2037,7 @@
     "lib/insights/coach-launch-context.tsx": 9,
     "lib/insights/comprehensive-aggregator.ts": 26,
     "lib/insights/comprehensive-generate.ts": 17,
-    "lib/insights/correlation-channel-series.ts": 15,
+    "lib/insights/correlation-channel-series.ts": 13,
     "lib/insights/correlation-discovery.ts": 18,
     "lib/insights/correlation-series-builders.ts": 1,
     "lib/insights/correlations.ts": 4,

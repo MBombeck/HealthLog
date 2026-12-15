@@ -172,7 +172,13 @@ export async function buildCoachSourceSnapshot(
           prefsRow?.sourcePriorityJson ?? null,
         )
       : undefined,
-    readSnapshotMeasurementRows(userId, wantedTypes, cutoff),
+    readSnapshotMeasurementRows(
+      userId,
+      wantedTypes,
+      cutoff,
+      userTz,
+      prefsRow?.sourcePriorityJson ?? null,
+    ),
   ]);
   const moodRows =
     source === "mood" && admitted && features?.mood

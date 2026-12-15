@@ -97,6 +97,25 @@ describe("resolveTileAttention", () => {
     });
     expect(attention).toEqual({});
   });
+
+  it("judges the HRV tile by the measure it shows, RMSSD before SDNN", () => {
+    // The tile shows RMSSD for an account with both (`hrv-measure.ts`); a
+    // SDNN sample read today must not make it speak.
+    const attention = resolveTileAttention({
+      summaries: {
+        HEART_RATE_VARIABILITY: summary({ latest: 40 }),
+        HRV_RMSSD: summary({ latest: 30 }),
+      },
+      lastSeenByType: {
+        HEART_RATE_VARIABILITY: seen("2026-11-26T08:00:00Z"),
+        HRV_RMSSD: seen("2026-11-24T06:00:00Z"),
+      },
+      bands,
+      now: NOW,
+      timezone: TZ,
+    });
+    expect(attention).toEqual({});
+  });
 });
 
 describe("orderStripWidgets", () => {

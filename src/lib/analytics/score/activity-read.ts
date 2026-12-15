@@ -30,18 +30,17 @@ import {
 } from "@/lib/workouts/canonical-read";
 
 import { activityWindowKeys } from "./activity";
+import {
+  canonicalDeviceMinuteRows,
+  DEVICE_EXERCISE_MINUTE_TYPES,
+  deviceExerciseDays,
+} from "./device-exercise-minutes";
 import { uniqueSources } from "./shared";
 import type { ActivityExerciseInput, ExerciseDay } from "./types";
 
 /** How far back a workout still marks the account as one that trains. */
 const EXERCISE_TRACE_DAYS = 90;
 const MINUTE_LEAD_DAYS = 14;
-
-const MINUTE_TYPES = [
-  "EXERCISE_MINUTES",
-  "MODERATE_ACTIVITY_MINUTES",
-  "VIGOROUS_ACTIVITY_MINUTES",
-] as const satisfies readonly MeasurementType[];
 
 export interface ActivityRead {
   days: Array<{ day: string; value: number }>;
@@ -115,14 +114,7 @@ export async function readActivityDays(args: {
     })),
     path: "live",
     exercise: exerciseInput({
-      minutes: pickCanonicalSourceRows(
-        rows.filter((row) =>
-          (MINUTE_TYPES as readonly string[]).includes(row.type),
-        ),
-        "steps",
-        args.priority,
-        dayOf,
-      ).canonicalRows,
+      minutes: canonicalDeviceMinuteRows(rows, args.priority, dayOf),
       workouts: workouts ?? [],
       dayOf,
       inWindow,
@@ -195,7 +187,7 @@ async function readActivityRows(
   };
   const withWorkouts = args.workouts !== false;
   const types = Prisma.join(
-    ["ACTIVITY_STEPS", ...MINUTE_TYPES].map(
+    ["ACTIVITY_STEPS", ...DEVICE_EXERCISE_MINUTE_TYPES].map(
       (t) => Prisma.sql`${t}::measurement_type`,
     ),
   );
@@ -280,20 +272,12 @@ function exerciseInput(args: {
   inWindow: (day: string) => boolean;
 }): ActivityExerciseInput | null {
   const { dayOf, inWindow } = args;
-  const devices = new Map<string, ExerciseDay>();
-  for (const row of args.minutes) {
-    const day = dayOf(row.measuredAt);
-    const slot = devices.get(day) ?? { day, moderate: 0, vigorous: 0 };
-    if (row.type === "VIGOROUS_ACTIVITY_MINUTES") slot.vigorous += row.value;
-    // Apple does not split its exercise minutes; they count as moderate.
-    else slot.moderate += row.value;
-    devices.set(day, slot);
-  }
-  const deviceDays = [...devices.keys()];
+  const devices: ExerciseDay[] = deviceExerciseDays(args.minutes, dayOf);
+  const deviceDays = devices.map((d) => d.day);
   if (args.workouts.length === 0 && !deviceDays.some(inWindow)) return null;
   const workoutDays = args.workouts.map((w) => dayOf(w.startedAt));
   return {
-    devices: [...devices.values()].filter((d) => inWindow(d.day)),
+    devices: devices.filter((d) => inWindow(d.day)),
     workouts: args.workouts.map((w) => ({
       sportType: w.sportType,
       startedAt: w.startedAt,

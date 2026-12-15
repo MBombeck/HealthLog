@@ -206,6 +206,16 @@ const WORKOUT_SLOTS: WorkoutSlotDefinition[] = [
 ];
 
 /**
+ * The account's HRV measure, through the one rule. Loaded on use, so the
+ * job registry's static import graph stays free of the work.
+ */
+async function accountHrvMeasure(userId: string) {
+  const { readPrimaryHrvMeasure } =
+    await import("@/lib/measurements/hrv-measure-read");
+  return readPrimaryHrvMeasure(userId);
+}
+
+/**
  * Scan a single user's history and write `PersonalRecord` rows for
  * every all-time best across every PR-trackable metric and every
  * workout slot.
@@ -246,10 +256,8 @@ export async function detectPersonalRecordsForUser(
       : DEFAULT_TIMEZONE;
   const priorityJson = userRow?.sourcePriorityJson ?? null;
 
-  // v1.34 — resolve the weight goal once per run: the user's own target band
-  // plus their latest reading decide which end of the scale is the record.
-  // The latest-weight read only fires when a target actually exists, so an
-  // account without one pays nothing.
+  // v1.34 — the weight goal, once per run: the target band and the latest
+  // reading (read only when a target exists) pick the record's end.
   const weightTarget = resolveWeightTargetOverride(userRow?.thresholdsJson);
   let latestWeightKg: number | null = null;
   if (weightTarget) {
@@ -266,6 +274,7 @@ export async function detectPersonalRecordsForUser(
     weightGoal: pregnant
       ? null
       : resolveWeightGoalDirection(weightTarget, latestWeightKg),
+    hrvMeasure: await accountHrvMeasure(userId),
   };
 
   // ── Measurement-driven PRs (metricSlot = null) ─────────────

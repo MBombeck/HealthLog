@@ -94,7 +94,6 @@ describe("today's value of a ranked vital", () => {
       30,
       NOW,
       TZ,
-      { plausibleOnly: false },
     );
     expect(latest?.day).toBe("2026-11-20");
     expect(latest?.value).toBe(54);
@@ -121,7 +120,6 @@ describe("today's value of a ranked vital", () => {
       NOW,
       TZ,
       {
-        plausibleOnly: false,
         sourcePriority: {
           restingHeartRate: ["GARMIN", "GOOGLE_HEALTH"],
         },

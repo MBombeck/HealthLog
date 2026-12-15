@@ -138,6 +138,7 @@ function exercisePart(
     ageYears: input.ageYears,
     devices: exercise.devices,
     workouts: exercise.workouts,
+    earliestDay: exercise.earliestDay,
   });
   const scores = exerciseScores(week);
   return {

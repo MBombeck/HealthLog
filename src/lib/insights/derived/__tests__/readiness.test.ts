@@ -173,6 +173,67 @@ describe("computeReadiness gating", () => {
     }
   });
 
+  it("leaves an implausible day value out of a part (plausibility bounds)", async () => {
+    // A typo of 400 bpm beside today's 58, on a day without night data: the
+    // resting heart rate part reads today's plausible value, as the night
+    // path and the baseline do, and does not lose its points to the typo.
+    const days = (type: string, base: number) =>
+      Array.from({ length: 10 }, (_, i) => ({
+        value: base,
+        measuredAt: new Date(
+          new Date("2026-06-02T07:00:00Z").getTime() - i * 86_400_000,
+        ),
+        type,
+      }));
+    measurementFindMany.mockImplementation(
+      async (args: { where: { type: unknown } }) => {
+        const type = args.where.type;
+        if (type === "RESTING_HEART_RATE") {
+          return [
+            ...days(type, 58),
+            {
+              value: 400,
+              measuredAt: new Date("2026-06-02T07:30:00Z"),
+              type,
+            },
+          ];
+        }
+        if (type === "HEART_RATE_VARIABILITY") return days(type, 65);
+        return [];
+      },
+    );
+    const result = await computeReadiness("u1", PROFILE, { now: NOW });
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    const rhr = result.value.components.find((c) => c.key === "rhr");
+    expect(rhr?.value).toBe(100);
+    expect(rhr?.observed?.value).toBe(58);
+  });
+
+  it("reads local days, not 24-hour steps, around a clock change", async () => {
+    // Berlin moved to summer time on 2026-03-29: that local day is 23 hours.
+    const now = new Date("2026-03-30T08:00:00Z");
+    const findFirst = prisma.measurement.findFirst as ReturnType<typeof vi.fn>;
+    findFirst.mockResolvedValue(null);
+    await computeReadiness("u1", PROFILE, { now, tz: "Europe/Berlin" });
+    // The stored blend is read up to the start of yesterday (local), the
+    // last instant whose wake day is before today.
+    const stored = findFirst.mock.calls.map(
+      ([args]) => (args as { where: { measuredAt: { lt: Date } } }).where,
+    );
+    expect(stored.length).toBeGreaterThan(0);
+    for (const where of stored) {
+      expect(where.measuredAt.lt.toISOString()).toBe(
+        "2026-03-28T23:00:00.000Z",
+      );
+    }
+    // Mood entries newest first, so the cap never drops today's.
+    const mood = moodFindMany.mock.calls.map(
+      ([args]) => (args as { orderBy: unknown }).orderBy,
+    );
+    expect(mood).toEqual([{ moodLoggedAt: "desc" }]);
+  });
+
   it("reads RMSSD as the HRV part for an account whose only HRV is RMSSD", async () => {
     // Fitbit, Google Health, Garmin, Oura and WHOOP file nightly HRV as
     // `HRV_RMSSD`. Readiness reads the account's one HRV measure, so such an
