@@ -127,12 +127,14 @@ describe("activity pillar: exercise part through the reader", () => {
     await seedSwims(user.id);
 
     const value = await activity(user.id);
-    expect(value.score).toBe(68);
+    // Twelve 45-minute swims, the first on the window's third day: 540
+    // minutes over the 26 days the record covers, 145 a week.
+    expect(value.score).toBe(73);
     expect(value.deltaIdentity).toBe("ACTIVITY_STEPS_EXERCISE");
     expect(value.activityParts).toMatchObject({
       decidedBy: "exercise",
       steps: { score: 40 },
-      exercise: { aerobicScore: 90, moderateMinPerWeek: 135 },
+      exercise: { aerobicScore: 97, moderateMinPerWeek: 145 },
     });
   });
 
@@ -143,8 +145,8 @@ describe("activity pillar: exercise part through the reader", () => {
     await seedSwims(user.id, "STRAVA");
 
     const value = await activity(user.id);
-    expect(value.activityParts?.exercise?.moderateMinPerWeek).toBe(135);
-    expect(value.score).toBe(68);
+    expect(value.activityParts?.exercise?.moderateMinPerWeek).toBe(145);
+    expect(value.score).toBe(73);
   });
 
   it("leaves the workouts out while the workouts module is off", async () => {
