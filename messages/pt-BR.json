@@ -350,6 +350,11 @@
       "invalid": "Confira os dados da série e tente novamente.",
       "practitioner-not-found": "Este consultório ou médico não existe mais. Escolha outro ou nenhum.",
       "condition-not-found": "Esta condição não existe mais. Escolha outra ou nenhuma."
+    },
+    "import": {
+      "rows": {
+        "too_many": "O arquivo tem medições demais para uma importação. Divida-o e importe as partes."
+      }
     }
   },
   "doctorReport": {

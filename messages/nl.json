@@ -350,6 +350,11 @@
       "invalid": "Controleer de gegevens van de reeks en probeer het opnieuw.",
       "practitioner-not-found": "Deze praktijk of arts bestaat niet meer. Kies een andere of geen.",
       "condition-not-found": "Deze aandoening bestaat niet meer. Kies een andere of geen."
+    },
+    "import": {
+      "rows": {
+        "too_many": "Het bestand heeft te veel metingen voor één import. Splits het en importeer de delen."
+      }
     }
   },
   "doctorReport": {

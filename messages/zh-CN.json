@@ -350,6 +350,11 @@
       "invalid": "请检查序列详情后重试。",
       "practitioner-not-found": "该诊所或医生已不存在。请选择其他项或不选择。",
       "condition-not-found": "该病症已不存在。请选择其他项或不选择。"
+    },
+    "import": {
+      "rows": {
+        "too_many": "文件中的测量值过多，无法一次导入。请拆分后分别导入。"
+      }
     }
   },
   "doctorReport": {

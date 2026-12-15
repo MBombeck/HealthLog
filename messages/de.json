@@ -350,6 +350,11 @@
       "invalid": "Prüfe die Angaben zur Serie und versuche es erneut.",
       "practitioner-not-found": "Diese Praxis oder dieser Arzt existiert nicht mehr. Wähle eine andere Angabe oder keine.",
       "condition-not-found": "Diese Erkrankung gibt es nicht mehr. Wähle eine andere oder keine."
+    },
+    "import": {
+      "rows": {
+        "too_many": "Die Datei hat zu viele Messwerte für einen Import. Teile sie und importiere die Teile."
+      }
     }
   },
   "doctorReport": {

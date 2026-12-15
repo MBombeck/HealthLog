@@ -350,6 +350,11 @@
       "invalid": "Controlla i dati del ciclo e riprova.",
       "practitioner-not-found": "Questo studio o questo medico non esiste più. Scegline un altro o nessuno.",
       "condition-not-found": "Questa patologia non esiste più. Scegline un'altra o nessuna."
+    },
+    "import": {
+      "rows": {
+        "too_many": "Il file ha troppe misurazioni per un'importazione. Dividilo e importa le parti."
+      }
     }
   },
   "doctorReport": {
