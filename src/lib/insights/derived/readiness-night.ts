@@ -202,6 +202,9 @@ async function readNightMeans(
     }),
     " OR ",
   );
+  // The newest reading of each type keeps to the same bounds: an implausible
+  // value never makes a quiet type look current.
+  const bounds = types.map((type) => plausibleMetricRange(type));
   // The training load rides in the same statement (`trainingLoadSql`), so
   // the night and the load cost the hot routes one round trip between them.
   const rows = await prisma.$queryRaw<
@@ -237,7 +240,11 @@ async function readNightMeans(
     GROUP BY w.idx, m."type", writer, date_trunc('hour', m."measured_at")
     UNION ALL
     SELECT 'latest', NULL, lt."type", NULL, NULL, NULL, x.last_at, NULL, NULL
-    FROM unnest(${[...types]}::text[]) AS lt("type")
+    FROM unnest(
+      ${[...types]}::text[],
+      ${bounds.map((b) => b?.min ?? null)}::float8[],
+      ${bounds.map((b) => b?.max ?? null)}::float8[]
+    ) AS lt("type", lo, hi)
     CROSS JOIN LATERAL (
       SELECT max(m."measured_at") AS last_at
       FROM "measurements" m
@@ -245,6 +252,7 @@ async function readNightMeans(
         AND m."deleted_at" IS NULL
         AND m."type" = lt."type"::measurement_type
         AND m."measured_at" <= ${stamp(now)}::timestamp
+        AND (lt.lo IS NULL OR m."value" BETWEEN lt.lo AND lt.hi)
     ) AS x
     WHERE x.last_at IS NOT NULL
     UNION ALL

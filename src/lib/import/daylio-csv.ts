@@ -30,6 +30,7 @@ import {
   RecordImportReport,
 } from "@/lib/import/record-import-report";
 import { withUnit } from "@/lib/format/unit-join";
+import { importZone } from "@/lib/import/import-zone";
 import { annotate } from "@/lib/logging/context";
 import { moodDateKey } from "@/lib/mood/date-key";
 import { levelAForWrite } from "@/lib/mood/level-a";
@@ -152,19 +153,20 @@ export function readDaylioRow(
 
 async function writeRow(args: {
   userId: string;
-  tz: string;
+  /** The import's zone: the one the row's time was read in. */
+  zone: string;
   row: DaylioRow;
   tagKeys: string[];
   values: Array<{ id: string; unit: string; value: number }>;
 }): Promise<string> {
-  const { userId, tz, row } = args;
-  const date = moodDateKey(row.instant, tz);
+  const { userId, zone, row } = args;
+  const date = moodDateKey(row.instant, zone);
   await prisma.$transaction(async (tx) => {
     const entry = await tx.moodEntry.create({
       data: {
         userId,
         date,
-        tz,
+        tz: zone,
         mood: row.mood,
         score: getScoreForMood(row.mood),
         ...levelAForWrite(row.mood),
@@ -213,8 +215,9 @@ export async function importDaylioCsv(args: {
   now?: Date;
   onWritten?: (rows: number) => void;
 }): Promise<RecordImportResult> {
-  const { userId, tz, query } = args;
+  const { userId, query } = args;
   const dryRun = query.dryRun;
+  const zone = importZone(query.timezone, args.tz);
   const report = new RecordImportReport("daylio", dryRun);
   const now = args.now ?? new Date();
   const moods = new DaylioMoodBook(query.moods);
@@ -261,7 +264,7 @@ export async function importDaylioCsv(args: {
           ? "oversized_row"
           : readDaylioRow(record, header, {
               dateOrder: query.dateOrder,
-              timezone: query.timezone ?? tz,
+              timezone: zone,
               now,
               moods,
               occurrence,
@@ -330,7 +333,7 @@ export async function importDaylioCsv(args: {
         touched.add(
           await writeRow({
             userId,
-            tz,
+            zone,
             row,
             tagKeys,
             values,

@@ -51,6 +51,8 @@
 // never considered. `pulse`, `bmi` and `workouts` were flat by historical
 // accident only — they now collapse into their correct group (`heart`,
 // `body`, `activity`) like every sibling metric.
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
+
 const SUB_PAGE_METRIC = {
   // ── vitals ──
   "blood-pressure": ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA", "PULSE"],
@@ -128,7 +130,7 @@ const SUB_PAGE_METRIC = {
   // Google Health). A
   // ring / strap user stores only RMSSD; listing both keeps the tab,
   // pill, and dashboard tile lit whichever source the user has.
-  hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],
+  hrv: HRV_MEASURES,
   // v1.7.0 — Withings cardiovascular risk markers.
   "pulse-wave-velocity": ["PULSE_WAVE_VELOCITY"],
   "vascular-age": ["VASCULAR_AGE"],

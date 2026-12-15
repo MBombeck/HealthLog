@@ -15,9 +15,12 @@
  *     `deletedByPerson()` first, or is listed with the reason it may not.
  *
  * The write matcher looks for a `data:` or `update:` object that sets
- * `deletedAt: null` in a file that writes measurements, tolerant of
+ * `deletedAt: null`, or spreads the shared revival columns (`REVIVED_ROW`,
+ * `revivalColumns(...)`), in a file that writes measurements, tolerant of
  * whitespace and line breaks, and asserts a floor, so a matcher that finds
- * nothing fails instead of passing.
+ * nothing fails instead of passing. A file import reads the same rule through
+ * `importRevives` / `revivalColumns`: a file the person imports lifts their
+ * deletion, a sync never does (`personDeletionHolds`).
  */
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -37,15 +40,12 @@ const PERSON_DELETES = [
   "src/lib/measurements/delete-matching.ts",
 ];
 
-const REVIVE = /\b(data|update)\s*:\s*\{[^{}]*?\bdeletedAt\s*:\s*null/;
+const REVIVE =
+  /\b(data|update)\s*:\s*\{[^{}]*?(\bdeletedAt\s*:\s*null|\.\.\.\s*(REVIVED_ROW\b|revivalColumns\s*\())/;
 
 const EXEMPT: Readonly<Record<string, string>> = {
   "src/app/api/measurements/restore/route.ts":
     "the person's own Undo of their delete; it clears the stamp with the tombstone",
-  "src/lib/import/csv-write.ts":
-    "the person's own re-import of a file brings its rows back by design",
-  "src/lib/measurements/import-unchanged-rows.ts":
-    "the person's own re-import of an export brings its rows back by design",
   "src/lib/measurements/create/create-readings.ts":
     "the person entering the reading again by hand",
   "src/lib/sleep/rating.ts":
@@ -85,8 +85,12 @@ describe("a reading the person deletes stays deleted", () => {
     "%s asks deletedByPerson() before it revives a row",
     (file) => {
       const source = stripComments(readSourceText(join(ROOT, file)));
-      // `deletionKeepsOut` is `deletedByPerson` under the write's origin.
-      expect(source).toMatch(/\b(deletedByPerson|deletionKeepsOut)\s*\(/);
+      // `deletionKeepsOut` is `deletedByPerson` under the write's origin;
+      // `importRevives` and `revivalColumns` are the same rule on the
+      // import paths.
+      expect(source).toMatch(
+        /\b(deletedByPerson|deletionKeepsOut|importRevives|revivalColumns)\s*\(/,
+      );
     },
   );
 

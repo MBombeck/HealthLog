@@ -8,7 +8,11 @@
  * import folds them into its per-type counters; the batch route turns them
  * into per-item results. No outcome carries a value.
  */
-import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
+import {
+  importRevives,
+  REVIVED_ROW,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
 import {
   WORKOUT_DELETED_IN_HEALTHLOG_REASON,
   withoutDeletedWorkouts,
@@ -17,14 +21,11 @@ import {
   SYNC_EXCLUDED_REASON,
   withoutExcludedReadings,
 } from "@/lib/sync-exclusions/filter";
-import { importValue } from "@/lib/integrations/import-value";
 import type {
-  GlucoseContext,
   MeasurementType,
   Prisma,
   PrismaClient,
   RecordingMethod,
-  SleepStage,
 } from "@/generated/prisma/client";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
@@ -48,6 +49,7 @@ import {
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
 import { noteRefusedValues } from "./refused-values";
+import type { PendingRow, PendingWorkout, RowOutcome } from "./pending";
 
 import {
   WORKOUT_NOTES_MAX,
@@ -60,7 +62,6 @@ import {
   keepsRoutes,
   workoutTotalsColumns,
   writeWorkoutDetails,
-  type HcWorkoutDetail,
 } from "./workout-detail";
 import {
   HC_EXERCISE_TYPE_SCHEME_KEY,
@@ -73,74 +74,12 @@ import { settleResentExerciseTypes } from "./exercise-type-resend";
 export const HC_SOURCE = "HEALTH_CONNECT" as const;
 const HOUR_MS = 3_600_000;
 
-/** One measurement on its way to the table. */
-export interface PendingRow {
-  type: MeasurementType;
-  value: number;
-  valueMin?: number | null;
-  valueMax?: number | null;
-  measuredAt: Date;
-  externalId: string;
-  sleepStage: SleepStage | null;
-  glucoseContext?: GlucoseContext | null;
-  deviceType: string | null;
-  /**
-   * The app and device behind the record (`buildHealthConnectOrigin`),
-   * stored as `externalSourceVersion`. Absent on aggregates, which Health
-   * Connect folds from several apps.
-   */
-  origin?: string | null;
-  /**
-   * How the record came about (`hcRecordingMethod`). Absent when the app
-   * did not say; a row stored without one learns it when its record comes
-   * again.
-   */
-  recordingMethod?: RecordingMethod | null;
-  /**
-   * The free text a session carried (its title and note), stored encrypted
-   * on the row. Absent when the app sent none; a changed text updates it.
-   */
-  note?: string | null;
-}
-
-/** What became of one row. */
-export type RowOutcome =
-  | { status: "inserted" | "updated" | "unchanged" }
-  | { status: "skipped"; reason: string };
-
-/**
- * The one import rounding every value takes: a mapper's unit factor (grams
- * to kilograms, millis to minutes) leaves binary noise that would otherwise
- * be stored and compared as is.
- */
-export function roundPendingRow(row: PendingRow): PendingRow {
-  return {
-    ...row,
-    value: importValue(row.value),
-    valueMin: row.valueMin == null ? row.valueMin : importValue(row.valueMin),
-    valueMax: row.valueMax == null ? row.valueMax : importValue(row.valueMax),
-  };
-}
-
-/** A workout session on its way to the table. */
-export interface PendingWorkout {
-  uuid: string;
-  start: number;
-  end: number;
-  exerciseType: number | null;
-  externalId: string;
-  /** The app and device behind the session, as on {@link PendingRow}. */
-  origin?: string | null;
-  /**
-   * The session's title and note, stored encrypted. `undefined` when the app
-   * did not send them (an app before `record-detail`), so nothing stored is
-   * cleared; `null` when the session has none.
-   */
-  title?: string | null;
-  notes?: string | null;
-  /** Totals, curve and route (`workout-detail`); absent when not sent. */
-  detail?: HcWorkoutDetail;
-}
+export {
+  roundPendingRow,
+  type PendingRow,
+  type PendingWorkout,
+  type RowOutcome,
+} from "./pending";
 
 /** One account's writer. Holds the fold zone once it was needed. */
 export class HealthConnectSink {
@@ -151,10 +90,10 @@ export class HealthConnectSink {
     private readonly userId: string,
     /**
      * `file-import` for the person's own Health Connect export: it lifts the
-     * deletions of what it holds (`personDeletionHolds`). The phone's sync
-     * by default.
+     * deletions of what it holds (`personDeletionHolds`); `sync` for the
+     * phone's. No default, so every writer says which it is.
      */
-    private readonly origin: RecordWriteOrigin = "sync",
+    private readonly origin: RecordWriteOrigin,
   ) {}
 
   /** The zone the nightly fold keys its hours in, read once. */
@@ -297,6 +236,7 @@ export class HealthConnectSink {
     // Changed values, by row id: a record sent twice in one batch updates
     // its row once, with the later value, as two updates in turn would.
     const changes = new Map<string, ValueChange>();
+    const revivals = new Map<string, ValueChange>();
     for (const i of indexes) {
       const row = rows[i]!;
       const prior = byKey.get(`${row.type}|${row.externalId}`);
@@ -305,7 +245,19 @@ export class HealthConnectSink {
         continue;
       }
       if (prior.deletedAt !== null) {
-        outcomes[i] = { status: "skipped", reason: "deleted_in_healthlog" };
+        // The person's own export brings the reading back; the phone's sync
+        // never does (`personDeletionHolds`).
+        if (importRevives(prior, this.origin)) {
+          revivals.set(prior.id, {
+            id: prior.id,
+            value: row.value,
+            valueMin: row.valueMin ?? null,
+            valueMax: row.valueMax ?? null,
+          });
+          outcomes[i] = { status: "updated" };
+        } else {
+          outcomes[i] = { status: "skipped", reason: "deleted_in_healthlog" };
+        }
         continue;
       }
       completions.add(prior.id, prior.externalSourceVersion, row.origin);
@@ -349,6 +301,18 @@ export class HealthConnectSink {
       });
     }
     await updateValues(this.prisma, this.userId, [...changes.values()]);
+    for (const revival of revivals.values()) {
+      await this.prisma.measurement.updateMany({
+        where: { id: revival.id, userId: this.userId },
+        data: {
+          value: revival.value,
+          valueMin: revival.valueMin,
+          valueMax: revival.valueMax,
+          ...REVIVED_ROW,
+          syncVersion: { increment: 1 },
+        },
+      });
+    }
     for (const [origin, { ids, from }] of completions) {
       await this.prisma.measurement.updateMany({
         where: {

@@ -199,7 +199,7 @@ describe("sync exclusions", () => {
     expect(inserted.map((row) => row.externalId)).toEqual(["garmin:vo2-new"]);
 
     // The Health Connect write answers it.
-    const sink = new HealthConnectSink(prisma, user.id);
+    const sink = new HealthConnectSink(prisma, user.id, "sync");
     const outcomes = await sink.writeRows(
       [
         {

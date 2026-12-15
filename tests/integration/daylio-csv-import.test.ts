@@ -31,7 +31,10 @@ import {
   MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
 } from "@/lib/mood/custom-tag-limits";
 import { decryptCustomLabel, encryptCustomLabel } from "@/lib/mood/custom-tags";
-import { daylioCsvQuerySchema } from "@/lib/validations/record-import";
+import {
+  daylioCsvFormSchema,
+  daylioCsvQuerySchema,
+} from "@/lib/validations/record-import";
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
   getGlobalBoss: vi.fn(() => null),
@@ -65,8 +68,13 @@ const DE = [
   "",
 ].join("\n");
 
+/** The query and the form fields, as the route hands them on together. */
 function query(over: Record<string, string> = {}) {
-  return daylioCsvQuerySchema.parse(over);
+  const { moods, tags, ...rest } = over;
+  return {
+    ...daylioCsvQuerySchema.parse(rest),
+    ...daylioCsvFormSchema.parse({ moods, tags }),
+  };
 }
 
 async function run(
@@ -530,13 +538,40 @@ describe(
     });
 
     it("the mapping is a JSON object from activity to tag key", async () => {
-      const query = daylioCsvQuerySchema.parse({
+      const form = daylioCsvFormSchema.parse({
         tags: JSON.stringify({ Gym: "custom:workout" }),
       });
-      expect(query.tags).toEqual({ Gym: "custom:workout" });
+      expect(form.tags).toEqual({ Gym: "custom:workout" });
       expect(() =>
-        daylioCsvQuerySchema.parse({ tags: JSON.stringify({ Gym: 3 }) }),
+        daylioCsvFormSchema.parse({ tags: JSON.stringify({ Gym: 3 }) }),
       ).toThrow();
     });
   },
 );
+
+describe("Daylio CSV import, a zone other than the account's", () => {
+  it("files the entry under the day the check showed, in the chosen zone", async () => {
+    const userId = "daylio-zone";
+    await prisma.user.create({
+      data: { id: userId, username: userId, timezone: TZ },
+    });
+    const csv = [
+      "full_date,date,weekday,time,mood,activities,note_title,note",
+      "2025-03-01,March 1,Saturday,11:30 PM,good,,,",
+      "",
+    ].join("\n");
+    const q = { timezone: "America/New_York" };
+    const check = await run(userId, csv, { ...q, dryRun: "1" });
+    expect(check.preview.map((p) => p.date)).toEqual(["2025-03-01"]);
+    await run(userId, csv, q);
+    const entry = await prisma.moodEntry.findFirstOrThrow({
+      where: { userId },
+      select: { date: true, tz: true, moodLoggedAt: true },
+    });
+    expect(entry).toEqual({
+      date: "2025-03-01",
+      tz: "America/New_York",
+      moodLoggedAt: new Date("2025-03-02T04:30:00Z"),
+    });
+  });
+});

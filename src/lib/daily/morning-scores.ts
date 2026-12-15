@@ -50,20 +50,21 @@ export const CONTRIBUTOR_LABEL_KEY: Record<
   spo2: "insights.derived.composite.READINESS.component.spo2",
 };
 
-/** The metric each readiness contributor is read from. */
-export const CONTRIBUTOR_METRIC: Record<
-  MorningReadinessComponent["key"],
-  string
+/**
+ * The metric a readiness contributor links to when it read no single
+ * measurement. A part that did carries its own `measure` (the resting heart
+ * rate part reads the night's pulse, HRV the account's measure), and its
+ * line links there; the dampers are never named (`heaviestDeductions`).
+ */
+export const CONTRIBUTOR_METRIC: Partial<
+  Record<MorningReadinessComponent["key"], string>
 > = {
   rhr: "RESTING_HEART_RATE",
-  hrv: "HEART_RATE_VARIABILITY",
   sleep: "sleep_score",
   respiratory: "RESPIRATORY_RATE",
   mood: "mood",
   load: "strain_score",
   sleepDebt: "sleep",
-  temperature: "WRIST_TEMPERATURE",
-  spo2: "OXYGEN_SATURATION",
 };
 
 /**

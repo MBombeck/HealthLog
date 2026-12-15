@@ -330,6 +330,22 @@ describe("which parts are readable", () => {
     expect(onTime.activityParts?.exercise).not.toBeNull();
   });
 
+  it("averages the exercise over the weeks the record covers", () => {
+    // A record starting on the window's eighth day holds three weeks: 150
+    // minutes in each of them is 150 a week, not 150 spread over four.
+    const start = WINDOW_DAYS[7]!;
+    const week = exerciseWeek({
+      ...WINDOW,
+      timezone: TZ,
+      ageYears: 40,
+      devices: appleMinutes(150).filter((d) => d.day >= start),
+      workouts: [],
+      earliestDay: start,
+    });
+    expect(week.moderateMinPerWeek).toBeCloseTo(150, 6);
+    expect(week.weeklyEquivalents).toHaveLength(3);
+  });
+
   it("stays insufficient with neither part", () => {
     const result = computeActivityPillar({ ...stepsInput(8_000), days: [] });
     expect(result.status).toBe("insufficient");

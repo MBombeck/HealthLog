@@ -13,6 +13,7 @@
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { revivalColumns } from "@/lib/sync/tombstone-repost";
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import type { CsvRowResult } from "@/lib/import/csv-measurements";
 import type { NormalisedMeasurementRow } from "@/lib/import/csv-measurements";
@@ -333,11 +334,10 @@ async function writeRows(
             notesEncrypted: encryptNote(m.notes ?? null),
             glucoseContext:
               (m.glucoseContext as GlucoseContext | undefined) ?? null,
-            // No-op on a live row, a deliberate RESURRECTION on a tombstoned
-            // one: IMPORT rows are re-importable by design, so a re-imported
-            // externalId brings the row back (mirrors the source-owned sync
-            // resurrect rule).
-            deletedAt: null,
+            // No-op on a live row; a deleted one comes back, without the
+            // memory of who deleted it: the person's own file
+            // (`personDeletionHolds`), as on every import path.
+            ...revivalColumns("file-import"),
           },
         }),
       ),

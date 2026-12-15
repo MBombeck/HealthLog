@@ -38,7 +38,7 @@
  * Re-importing the same export, or a later one that overlaps it, writes
  * nothing twice: spot rows and stages are keyed by the record's UUID, day
  * totals and hourly means by their `stats:` id. A record whose value changed
- * since the last import is updated; a row the person deleted stays deleted.
+ * since the last import is updated; a reading the person deleted comes back.
  *
  * Privacy: the result carries counts only, per type and per app. No value,
  * no timestamp and nothing a person typed (notes, titles) leaves this module.

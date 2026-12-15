@@ -22,7 +22,7 @@
  */
 import { tanakaHrMax } from "@/lib/insights/strain-score";
 import type { WorkoutSportType } from "@/lib/validations/workout";
-import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import type { ExerciseDay, ExerciseWorkout } from "./types";
 
@@ -146,12 +146,15 @@ export function unitedWorkoutMinutes(
 }
 
 export interface ExerciseWeek {
-  /** Moderate minutes a week, the mean over the window's four weeks. */
+  /**
+   * Moderate minutes a week, the mean over the window's days the training
+   * record covers (four weeks, or fewer for a record that starts later).
+   */
   moderateMinPerWeek: number;
   vigorousMinPerWeek: number;
   /** Muscle-strengthening days a week, the same mean. */
   strengthDaysPerWeek: number;
-  /** Each of the window's weeks as moderate-equivalent minutes. */
+  /** Each covered week of the window as moderate-equivalent minutes. */
   weeklyEquivalents: number[];
   /** The newest window day with any counted minute, or null. */
   latestDay: string | null;
@@ -169,6 +172,8 @@ export function exerciseWeek(args: {
   ageYears: number | null;
   devices: readonly ExerciseDay[];
   workouts: readonly ExerciseWorkout[];
+  /** The first day of the training record; a later start shortens the mean. */
+  earliestDay?: string;
 }): ExerciseWeek {
   const { startDay, endDay, timezone } = args;
   const inWindow = (day: string) => day >= startDay && day <= endDay;
@@ -226,12 +231,19 @@ export function exerciseWeek(args: {
     if (latestDay === null || day > latestDay) latestDay = day;
   }
 
-  const count = weeks.length;
+  // A record that starts inside the window is averaged over the days it
+  // covers, so three weeks of 150 minutes read 150 a week, not 112.5.
+  const from =
+    args.earliestDay && args.earliestDay > startDay
+      ? args.earliestDay
+      : startDay;
+  const coveredDays = daysBetweenDateKeys(from, endDay) + 1;
+  const count = coveredDays / 7;
   return {
     moderateMinPerWeek: weeks.reduce((s, w) => s + w.moderate, 0) / count,
     vigorousMinPerWeek: weeks.reduce((s, w) => s + w.vigorous, 0) / count,
     strengthDaysPerWeek: strengthDays.size / count,
-    weeklyEquivalents: weeks.map(equivalent),
+    weeklyEquivalents: weeks.slice(weekIndex(startDay, from)).map(equivalent),
     latestDay,
   };
 }

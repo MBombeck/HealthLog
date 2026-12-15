@@ -923,7 +923,7 @@ describe("batch", () => {
     // The request's log line carries the type, the count and the lowest and
     // highest refused value; no time, no record id.
     const event = new WideEventBuilder("http");
-    const sink = new HealthConnectSink(getPrismaClient(), p.userId);
+    const sink = new HealthConnectSink(getPrismaClient(), p.userId, "sync");
     const outcomes = await eventStorage.run(event, () =>
       sink.writeRows(
         rates.map((value, n) => ({

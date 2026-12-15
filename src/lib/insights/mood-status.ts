@@ -495,6 +495,9 @@ async function readCrossMetricMeasurements(
       measuredAt: row.measuredAt,
       source: row.source,
       deviceType: row.deviceType,
+      ingestTokenId: row.ingestTokenId,
+      externalId: row.externalId,
+      sleepStage: row.sleepStage,
     }));
   for (const [type, cells] of cellsByType) {
     for (const cell of cells) {
@@ -505,6 +508,9 @@ async function readCrossMetricMeasurements(
         // `bySource` sets the source on every cell.
         source: cell.source!,
         deviceType: cell.deviceType,
+        ingestTokenId: null,
+        externalId: null,
+        sleepStage: null,
       });
     }
   }

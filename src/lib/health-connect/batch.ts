@@ -146,7 +146,7 @@ export async function ingestHealthConnectBatch(
   const run: BatchRun = {
     prisma,
     mealDays: new Set(),
-    sink: new HealthConnectSink(prisma, input.userId),
+    sink: new HealthConnectSink(prisma, input.userId, "sync"),
     input,
     results: [],
     touched: [],

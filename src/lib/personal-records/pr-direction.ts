@@ -11,7 +11,8 @@
  *   MAX direction:
  *     * Activity & daylight — more is the achievement.
  *     * VO2 max, HRV, fat-free / muscle mass, total body water,
- *       bone mass — biomarkers where a higher value is the goal.
+ *       bone mass — biomarkers where a higher value is the goal. HRV keeps
+ *       one record, on the account's HRV measure (`hrv-measure.ts`).
  *
  *   MIN direction:
  *     * Resting heart rate — lower = better cardiovascular fitness.
@@ -47,6 +48,7 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import { PersonalRecordDirection } from "@/generated/prisma/client";
 import { weightTargetPosition } from "@/lib/targets/weight-trend";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 
 /**
  * v1.34 — the user-goal facts the resolver needs for the goal-dependent
@@ -61,6 +63,12 @@ export interface PRDirectionContext {
    * keep the historical "no record direction" answer.
    */
   weightGoal: "lower" | "higher" | null;
+  /**
+   * The account's HRV measure (`readPrimaryHrvMeasure`): the one HRV record
+   * is kept on it, so an account with both measures never holds two, and an
+   * RMSSD-only account holds one. `null` with neither.
+   */
+  hrvMeasure: HrvMeasure | null;
 }
 
 /**
@@ -90,10 +98,11 @@ export function resolveWeightGoalDirection(
 /**
  * Which way each measurement type's record points: `max` and `min` are the
  * stored directions, `goal` follows the person's own target (weight and
- * BMI), `none` has no record. A `Record` over the enum, so a new
+ * BMI), `hrv` is a higher-is-better record on the account's HRV measure
+ * only, `none` has no record. A `Record` over the enum, so a new
  * MeasurementType does not compile until it is placed here.
  */
-type RecordAxis = "max" | "min" | "goal" | "none";
+type RecordAxis = "max" | "min" | "goal" | "hrv" | "none";
 
 const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   // MAX direction — higher value is the record.
@@ -104,7 +113,7 @@ const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   WHEELCHAIR_PUSHES: "max",
   WHEELCHAIR_DISTANCE: "max",
   VO2_MAX: "max",
-  HEART_RATE_VARIABILITY: "max",
+  HEART_RATE_VARIABILITY: "hrv",
   TOTAL_BODY_WATER: "max",
   BONE_MASS: "max",
   MUSCLE_MASS: "max",
@@ -233,10 +242,11 @@ const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   RECOVERY_SCORE: "none",
   STRESS_SCORE: "none",
   STRAIN_SCORE: "none",
+  // RMSSD is HRV like SDNN: the record sits on the account's measure.
+  HRV_RMSSD: "hrv",
   // v1.11.0 — WHOOP-native score classes: device-derived composites, not a
   // goal axis (day-strain is neither good nor bad, sleep need a
-  // recommendation, RMSSD one nightly composite, never a second HRV record).
-  HRV_RMSSD: "none",
+  // recommendation).
   DAY_STRAIN: "none",
   WORKOUT_STRAIN: "none",
   // Apple effort and the sport quantities (#1415) describe a session, not
@@ -274,7 +284,7 @@ const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   // baseline-relative autonomic deviation (homeostatic, not a goal axis) and
   // CARDIO_LOAD is a device-derived cardiovascular-load composite — neither a
   // higher nor a lower value is an achievement, so they stay null like the
-  // other device-derived scores (HRV_RMSSD / DAY_STRAIN).
+  // other device-derived scores (DAY_STRAIN).
   ANS_CHARGE: "none",
   CARDIO_LOAD: "none",
   // Garmin's day scores and the bridged training figures are
@@ -328,6 +338,10 @@ export function getPRDirection(
       if (context.weightGoal === "lower") return PersonalRecordDirection.MIN;
       if (context.weightGoal === "higher") return PersonalRecordDirection.MAX;
       return null;
+    case "hrv":
+      return context.hrvMeasure === metricType
+        ? PersonalRecordDirection.MAX
+        : null;
     case "none":
       return null;
   }

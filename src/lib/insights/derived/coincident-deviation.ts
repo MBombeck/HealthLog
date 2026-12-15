@@ -47,6 +47,7 @@ import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { VITALS_BASELINE_TYPES } from "./registry";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 import type { Derived, DerivedProvenanceSource } from "./types";
 import { hasActiveIllnessEpisode } from "@/lib/illness/rest-mode";
 import { plausibleMetricRange } from "@/lib/measurements/value-domain";
@@ -78,7 +79,7 @@ export const COINCIDENT_MIN_BANDS = 2;
 export const SIGNAL_FAMILIES = {
   bloodPressure: BLOOD_PRESSURE_PAIR.components,
   heartRate: ["RESTING_HEART_RATE", "PULSE"],
-  hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],
+  hrv: HRV_MEASURES,
   respiratoryRate: ["RESPIRATORY_RATE"],
   oxygenSaturation: ["OXYGEN_SATURATION"],
   temperature: ["BODY_TEMPERATURE", "SKIN_TEMPERATURE"],
@@ -339,7 +340,9 @@ export interface CoincidentDeviationOpts {
  * the newest 50 rows, which on a stream sampled every few minutes is the last
  * hours of the day and not the day.
  *
- * The readiness score reads the same day with `plausibleOnly: false`.
+ * The readiness score reads its day values here too, under the same bounds
+ * its night read and every baseline apply: one plausibility rule for every
+ * readiness input.
  *
  * The day keeps to its ladder-winning source, as the metric page does. A
  * watch worn only in the day and a ring worn through the night both report
@@ -355,7 +358,6 @@ export async function readLatestDayMean(
   now: Date,
   tz: string,
   opts: {
-    plausibleOnly?: boolean;
     sourcePriority?: unknown;
     /** Read nothing after `now` (a past day's value). */
     untilNow?: boolean;
@@ -367,8 +369,7 @@ export async function readLatestDayMean(
     since: new Date(now.getTime() - windowDays * MS_PER_DAY),
     ...(opts.untilNow ? { until: now } : {}),
     timeZone: tz,
-    valueRange:
-      opts.plausibleOnly === false ? undefined : plausibleMetricRange(type),
+    valueRange: plausibleMetricRange(type),
     latestDayOnly: true,
     sourcePriority:
       opts.sourcePriority !== undefined || !isSourceRankedType(type)

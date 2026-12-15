@@ -15,6 +15,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import { classifyExternalId } from "@/lib/validations/external-id";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { isP2002, isP2025 } from "@/lib/prisma-errors";
+import { revivalColumns } from "@/lib/sync/tombstone-repost";
 import { isStorableTimeZone } from "@/lib/tz/reading-zone";
 import { zonesKnownToPostgres } from "@/lib/tz/reading-zone-sql";
 
@@ -194,7 +195,9 @@ export async function importJsonMeasurements(
                   externalId: m.externalId,
                 },
               },
-              data: columns,
+              // The person's own file brings a reading they deleted back
+              // (`personDeletionHolds`), as every import path does.
+              data: { ...columns, ...revivalColumns("file-import") },
             });
           } catch (err) {
             if (isP2025(err)) {
