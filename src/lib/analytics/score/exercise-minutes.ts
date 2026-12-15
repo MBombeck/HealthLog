@@ -237,7 +237,8 @@ export function exerciseWeek(args: {
     args.earliestDay && args.earliestDay > startDay
       ? args.earliestDay
       : startDay;
-  const count = (daysBetweenDateKeys(from, endDay) + 1) / 7;
+  const coveredDays = daysBetweenDateKeys(from, endDay) + 1;
+  const count = coveredDays / 7;
   return {
     moderateMinPerWeek: weeks.reduce((s, w) => s + w.moderate, 0) / count,
     vigorousMinPerWeek: weeks.reduce((s, w) => s + w.vigorous, 0) / count,
