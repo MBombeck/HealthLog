@@ -772,7 +772,13 @@
       "useRecoveryCode": "Een herstelcode gebruiken",
       "useAuthenticator": "Je authenticator-app gebruiken",
       "backToLogin": "Terug naar inloggen",
-      "rememberDevice": "Dit apparaat 30 dagen vertrouwen"
+      "rememberDevice": "Dit apparaat 30 dagen vertrouwen",
+      "ssoChoice": {
+        "title": "Vraagt je inlogdienst al om een tweede stap?",
+        "consequence": "Dan vraagt HealthLog er bij SSO niet meer om, alleen nog vóór gevoelige acties.",
+        "keepBoth": "Beide houden",
+        "providerOnly": "Ja, alleen daar vragen"
+      }
     },
     "enrollMfa": {
       "title": "Stel een tweede factor in",
@@ -7454,7 +7460,9 @@
         "accountDelete": "Account verwijderd",
         "dataClear": "Gegevens gewist",
         "export": "Gegevensexport",
-        "other": "Beveiligingsgebeurtenis"
+        "other": "Beveiligingsgebeurtenis",
+        "ssoFactorOff": "Tweede factor bij SSO-aanmelding uitgeschakeld",
+        "ssoFactorOn": "Tweede factor bij SSO-aanmelding weer ingeschakeld"
       },
       "stepUpRequired": "Log voor je veiligheid opnieuw in om je tweede factor te wijzigen.",
       "useRecoveryCode": "Gebruik in plaats daarvan een herstelcode",
@@ -7535,7 +7543,10 @@
       "signOutEverywhereInvites": "Uitnodigingen voor je dossier die nog niemand heeft geaccepteerd, worden ingetrokken. Mensen die al hebben geaccepteerd, houden hun toegang; die kun je hierna beëindigen.",
       "signOutEverywhereInvitesDone": "{count, plural, one {# uitnodiging} other {# uitnodigingen}} ingetrokken die niemand had geaccepteerd.",
       "grantsKeptTitle": "Deze mensen kunnen je dossier nog steeds zien",
-      "grantsKeptBody": "Uitloggen beëindigt geen toegang die je iemand hebt gegeven. Beëindig die hier als je die niet hebt gegeven, of als je niet meer wilt dat iemand die heeft."
+      "grantsKeptBody": "Uitloggen beëindigt geen toegang die je iemand hebt gegeven. Beëindig die hier als je die niet hebt gegeven, of als je niet meer wilt dat iemand die heeft.",
+      "ssoFactor": {
+        "ask": "Ook vragen bij SSO-aanmelding"
+      }
     },
     "privacy": {
       "encryption": {

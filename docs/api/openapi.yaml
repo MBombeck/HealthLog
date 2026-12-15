@@ -3438,10 +3438,12 @@ paths:
       tags:
         - Auth
       summary: Complete a second-factor login challenge
-      description: Presents the `mfaTicket` from the login `meta.mfaRequired` response plus a TOTP or recovery code. On
+      description: "Presents the `mfaTicket` from the login `meta.mfaRequired` response plus a TOTP or recovery code. On
         success returns the SAME token bundle / session the password path issues, with the session marked
         second-factor-verified. The ticket is single-use; wrong codes are throttled and the ticket is burned at the
-        attempt cap.
+        attempt cap. After a single sign-on with the account's own factor, a browser response may carry
+        `meta.ssoFactorChoice: true`: the page then asks once whether the identity provider already asks for a second
+        step (PUT /api/auth/me/sso-second-factor). A token transport never carries it."
       requestBody:
         required: true
         content:
@@ -3884,6 +3886,37 @@ paths:
         "403": *a9
         "422": *a4
         "429": *a5
+  /api/auth/me/sso-second-factor:
+    put:
+      tags:
+        - Auth
+      summary: Choose whether SSO sign-in asks for the own second factor
+      description: "`PROVIDER` stops asking for the account's own authenticator app or security key after a single sign-on
+        sign-in in the browser; `APP` asks again. A native SSO sign-in always asks for the factor. The factor stays
+        enrolled: password sign-ins and every step-up still ask for it, and an MFA policy covering the account overrides
+        the choice. Cookie session only, with a second factor proved within the last five minutes (401
+        `auth.stepup.required` otherwise); a Bearer token is refused. `PROVIDER` is refused with 409
+        `auth.sso_factor.unavailable` when the choice is not open to the account. Each change writes an
+        `auth.mfa.sso_choice.app` or `auth.mfa.sso_choice.provider` audit row."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SsoSecondFactorRequest"
+      responses:
+        "200":
+          description: Choice stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SsoSecondFactorEnvelope"
+        "401": *a1
+        "403": *a9
+        "409":
+          description: "`auth.sso_factor.unavailable`: the choice is not open to this account."
+        "422": *a4
+        "429": *a5
   /api/auth/me/mfa/webauthn/register/options:
     post:
       tags:
@@ -4056,9 +4089,11 @@ paths:
       tags:
         - Auth
       summary: Complete a security-key second-factor login challenge
-      description: Presents the login `mfaTicket` plus the assertion. On success returns the SAME token bundle / session the
+      description: "Presents the login `mfaTicket` plus the assertion. On success returns the SAME token bundle / session the
         password path issues, with the session marked second-factor-verified. The ticket is single-use; failures are
-        throttled and the ticket is burned at the attempt cap.
+        throttled and the ticket is burned at the attempt cap. After a single sign-on with the account's own factor, a
+        browser response may carry `meta.ssoFactorChoice: true`: the page then asks once whether the identity provider
+        already asks for a second step (PUT /api/auth/me/sso-second-factor). A token transport never carries it."
       requestBody:
         required: true
         content:
@@ -35220,6 +35255,26 @@ components:
       required:
         - code
       description: Disable the second factor. Requires fresh step-up plus a current TOTP or recovery code.
+    SsoSecondFactorRequest:
+      type: object
+      properties:
+        choice:
+          type: string
+          enum:
+            - APP
+            - PROVIDER
+        source:
+          type: string
+          enum:
+            - sign_in
+            - settings
+          description: Where the choice was made; recorded in the audit row.
+      required:
+        - choice
+        - source
+      additionalProperties: false
+      description: Whether a single sign-on sign-in asks for this account's own second factor. Requires a second factor proved
+        within the last five minutes.
     MfaWebauthnRegisterVerifyRequest:
       type: object
       properties:
@@ -50905,47 +50960,47 @@ components:
                 auth.refresh.invalid, auth.refresh.reuse, auth.refresh.revoked, auth.refresh.superseded,
                 auth.register.invite_invalid, auth.register.setup_required, auth.register.taken, auth.reproof.failed,
                 auth.reproof.required, auth.reproof.too_weak, auth.scope.insufficient, auth.session.insecure_transport,
-                auth.session.unavailable, auth.setup.already_claimed, auth.setup.token_invalid, auth.stepup.required,
-                auth.token.expired, auth.token.invalid; backup — backup.foreign_reference, backup.key.missing,
-                backup.owner.exists, backup.owner.missing, backup.payload.undecryptable, backup.restore.active,
-                backup.restore.rows_exist_elsewhere, backup.section.missing, backup.target.admin_account,
-                backup.target.holds_records, backup.target.managed_profile, backup.target.not_found,
-                backup.target.pending_deletion, backup.target.unconfirmed, backup.target.username_taken,
-                backup.upload.too_large; biomarkers — biomarkers.unit.confirmStamp, biomarkers.unit.locked; body-site —
-                body-site.invalid; care — care.feed.api_disabled, care.feed.cookie_only, care.feed.exists,
-                care.feed.none, care.feed.notFound, care.feed.rateLimited; coach — coach.budget.exceeded,
-                coach.conversation.invalidTitle, coach.conversation.notFound, coach.fenced.attachmentConflict,
-                coach.fenced.attachmentLimit, coach.fenced.attachmentNotFound, coach.fenced.attachmentNotIndexed,
-                coach.fenced.attachmentRequired, coach.fenced.attachmentUnavailable, coach.fenced.invalid,
-                coach.request.invalid; coach-prefs — coach-prefs.body.invalid_json, coach-prefs.body.invalid_shape;
-                consent — consent.ai.confirmRequired, consent.ai.required; customMetric — customMetric.name_taken; cycle
-                — cycle.bulk.invalid, cycle.bulk.too_large, cycle.calendar.invalid, cycle.calendar.range,
-                cycle.cycles.invalid, cycle.day-log.conflict, cycle.day-log.deleted_in_healthlog, cycle.day-log.invalid,
-                cycle.disabled, cycle.feed.api_disabled, cycle.feed.cookie_only, cycle.feed.exists,
-                cycle.feed.fertile_goal, cycle.feed.none, cycle.feed.notFound, cycle.feed.rateLimited,
-                cycle.period.invalid, cycle.symptom.custom.invalid, cycle.symptom.custom.limit; cycle-prefs —
-                cycle-prefs.body.invalid_json, cycle-prefs.invalid, cycle-prefs.pregnancy.delivery_in_future,
-                cycle-prefs.pregnancy.delivery_required, cycle-prefs.pregnancy.due_before_start,
-                cycle-prefs.pregnancy.start_in_future; disable-coach — disable-coach.body.invalid_json; data_wipe —
-                data_wipe.copy_failed; dawarich — dawarich.credentials_rejected, dawarich.home_place_unknown,
-                dawarich.invalid, dawarich.not_connected, dawarich.rate_limited, dawarich.unreachable; day —
-                day.invalid; demo — demo.readOnly; documents — documents.chat.conversationNotFound,
-                documents.chat.invalid, documents.folders.adminOnly, documents.folders.browserOnly,
-                documents.folders.notConfigured, documents.folders.rate_limited, documents.folders.serverUnavailable,
-                documents.inbound.alreadyConfirmed, documents.inbound.alreadyPartlyConfirmed,
-                documents.inbound.budgetExceeded, documents.inbound.decryptFailed, documents.inbound.encounterNotFound,
-                documents.inbound.episodeNotFound, documents.inbound.extractFailed, documents.inbound.factNotFound,
-                documents.inbound.factNotPending, documents.inbound.factTypeMismatch, documents.inbound.fileTooLarge,
-                documents.inbound.fileType, documents.inbound.invalidMetadata, documents.inbound.invalidQuery,
-                documents.inbound.invalidUpdate, documents.inbound.localOcrDisabled, documents.inbound.notDeleted,
-                documents.inbound.notFound, documents.inbound.notIndexed, documents.inbound.outputLimit,
-                documents.inbound.pdfRendererUnavailable, documents.inbound.providerUnsupported,
-                documents.inbound.quotaExceeded, documents.inbound.rateLimited, documents.inbound.restoreDuplicate,
-                documents.inbound.restoreGone, documents.inbound.sourceAliasLimit, documents.inbound.uploadBusy,
-                documents.inbound.uploadTimeout, documents.inbound.vaccinationNotFound, documents.sources.authRefused,
-                documents.sources.badResponse, documents.sources.browserOnly, documents.sources.invalidAddress,
-                documents.sources.linkTargetNotFound, documents.sources.notConnected, documents.sources.notFound,
-                documents.sources.organizationRequired, documents.sources.originNotAllowed,
+                auth.session.unavailable, auth.sso_factor.unavailable, auth.setup.already_claimed,
+                auth.setup.token_invalid, auth.stepup.required, auth.token.expired, auth.token.invalid; backup —
+                backup.foreign_reference, backup.key.missing, backup.owner.exists, backup.owner.missing,
+                backup.payload.undecryptable, backup.restore.active, backup.restore.rows_exist_elsewhere,
+                backup.section.missing, backup.target.admin_account, backup.target.holds_records,
+                backup.target.managed_profile, backup.target.not_found, backup.target.pending_deletion,
+                backup.target.unconfirmed, backup.target.username_taken, backup.upload.too_large; biomarkers —
+                biomarkers.unit.confirmStamp, biomarkers.unit.locked; body-site — body-site.invalid; care —
+                care.feed.api_disabled, care.feed.cookie_only, care.feed.exists, care.feed.none, care.feed.notFound,
+                care.feed.rateLimited; coach — coach.budget.exceeded, coach.conversation.invalidTitle,
+                coach.conversation.notFound, coach.fenced.attachmentConflict, coach.fenced.attachmentLimit,
+                coach.fenced.attachmentNotFound, coach.fenced.attachmentNotIndexed, coach.fenced.attachmentRequired,
+                coach.fenced.attachmentUnavailable, coach.fenced.invalid, coach.request.invalid; coach-prefs —
+                coach-prefs.body.invalid_json, coach-prefs.body.invalid_shape; consent — consent.ai.confirmRequired,
+                consent.ai.required; customMetric — customMetric.name_taken; cycle — cycle.bulk.invalid,
+                cycle.bulk.too_large, cycle.calendar.invalid, cycle.calendar.range, cycle.cycles.invalid,
+                cycle.day-log.conflict, cycle.day-log.deleted_in_healthlog, cycle.day-log.invalid, cycle.disabled,
+                cycle.feed.api_disabled, cycle.feed.cookie_only, cycle.feed.exists, cycle.feed.fertile_goal,
+                cycle.feed.none, cycle.feed.notFound, cycle.feed.rateLimited, cycle.period.invalid,
+                cycle.symptom.custom.invalid, cycle.symptom.custom.limit; cycle-prefs — cycle-prefs.body.invalid_json,
+                cycle-prefs.invalid, cycle-prefs.pregnancy.delivery_in_future, cycle-prefs.pregnancy.delivery_required,
+                cycle-prefs.pregnancy.due_before_start, cycle-prefs.pregnancy.start_in_future; disable-coach —
+                disable-coach.body.invalid_json; data_wipe — data_wipe.copy_failed; dawarich —
+                dawarich.credentials_rejected, dawarich.home_place_unknown, dawarich.invalid, dawarich.not_connected,
+                dawarich.rate_limited, dawarich.unreachable; day — day.invalid; demo — demo.readOnly; documents —
+                documents.chat.conversationNotFound, documents.chat.invalid, documents.folders.adminOnly,
+                documents.folders.browserOnly, documents.folders.notConfigured, documents.folders.rate_limited,
+                documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
+                documents.inbound.alreadyPartlyConfirmed, documents.inbound.budgetExceeded,
+                documents.inbound.decryptFailed, documents.inbound.encounterNotFound, documents.inbound.episodeNotFound,
+                documents.inbound.extractFailed, documents.inbound.factNotFound, documents.inbound.factNotPending,
+                documents.inbound.factTypeMismatch, documents.inbound.fileTooLarge, documents.inbound.fileType,
+                documents.inbound.invalidMetadata, documents.inbound.invalidQuery, documents.inbound.invalidUpdate,
+                documents.inbound.localOcrDisabled, documents.inbound.notDeleted, documents.inbound.notFound,
+                documents.inbound.notIndexed, documents.inbound.outputLimit, documents.inbound.pdfRendererUnavailable,
+                documents.inbound.providerUnsupported, documents.inbound.quotaExceeded, documents.inbound.rateLimited,
+                documents.inbound.restoreDuplicate, documents.inbound.restoreGone, documents.inbound.sourceAliasLimit,
+                documents.inbound.uploadBusy, documents.inbound.uploadTimeout, documents.inbound.vaccinationNotFound,
+                documents.sources.authRefused, documents.sources.badResponse, documents.sources.browserOnly,
+                documents.sources.invalidAddress, documents.sources.linkTargetNotFound, documents.sources.notConnected,
+                documents.sources.notFound, documents.sources.organizationRequired, documents.sources.originNotAllowed,
                 documents.sources.permissionMissing, documents.sources.rateLimited, documents.sources.redirected,
                 documents.sources.tokenRequired, documents.sources.unavailable, documents.sources.unreachable,
                 documents.sources.versionTooOld; encounter — encounter.invalid, encounter.link.invalid,
@@ -63416,12 +63471,30 @@ components:
           description: The ways this account can confirm it is you, the same list a recent-proof refusal names in `meta.methods`.
             `password` and `oidc` only on an account without a second factor; `oidc` is a browser round trip to the
             identity provider (`GET /api/auth/oidc/reproof`) and is never offered to a token.
+        ssoSecondFactor:
+          type: object
+          properties:
+            choosable:
+              type: boolean
+              description: "Whether the account may choose (PUT /api/auth/me/sso-second-factor): single sign-on is configured, the
+                account has a linked identity and an authenticator app or security key, and no MFA policy covers it."
+            askAtSsoSignIn:
+              type: boolean
+              description: Whether a browser single sign-on sign-in asks for the account's own second factor (a native one always
+                does). Always true while `choosable` is false.
+          required:
+            - choosable
+            - askAtSsoSignIn
+          additionalProperties: false
+          description: The account's choice for its own second factor at single sign-on. Password sign-ins and step-up always ask
+            for the factor regardless.
       required:
         - totp
         - recoveryCodesRemaining
         - webauthn
         - passkeyNudgeDismissed
         - proofMethods
+        - ssoSecondFactor
       additionalProperties: false
     WebauthnMfaCredentialInfo:
       type: object
@@ -63445,6 +63518,34 @@ components:
         - name
         - createdAt
         - lastUsedAt
+      additionalProperties: false
+    SsoSecondFactorEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SsoSecondFactorResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SsoSecondFactorResponse:
+      type: object
+      properties:
+        choice:
+          type: string
+          enum:
+            - APP
+            - PROVIDER
+      required:
+        - choice
       additionalProperties: false
     MfaWebauthnRegisterOptionsEnvelope:
       type: object

@@ -50,6 +50,10 @@ const SELF_ROUTES: Record<string, Reason> = {
     kind: "identity",
     why: "Ending one of the caller's sessions.",
   },
+  "auth/me/sso-second-factor": {
+    kind: "identity",
+    why: "How the caller's own sign-in asks for its second factor after single sign-on.",
+  },
   "auth/me/security-activity": {
     kind: "identity",
     why: "The caller's sign-in and security events.",

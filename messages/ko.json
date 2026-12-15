@@ -772,7 +772,13 @@
       "useRecoveryCode": "복구 코드 사용",
       "useAuthenticator": "인증 앱 사용",
       "backToLogin": "로그인으로 돌아가기",
-      "rememberDevice": "이 기기를 30일간 신뢰"
+      "rememberDevice": "이 기기를 30일간 신뢰",
+      "ssoChoice": {
+        "title": "로그인 서비스가 이미 두 번째 단계를 요청하나요?",
+        "consequence": "그러면 HealthLog는 SSO 로그인 시 더 묻지 않고, 민감한 작업 전에만 묻습니다.",
+        "keepBoth": "둘 다 유지",
+        "providerOnly": "예, 그곳에서만 요청"
+      }
     },
     "enrollMfa": {
       "title": "2차 인증 수단 설정",
@@ -7454,7 +7460,9 @@
         "accountDelete": "계정 삭제",
         "dataClear": "데이터 초기화",
         "export": "데이터 내보내기",
-        "other": "보안 이벤트"
+        "other": "보안 이벤트",
+        "ssoFactorOff": "SSO 로그인 시 2단계 인증 끔",
+        "ssoFactorOn": "SSO 로그인 시 2단계 인증 다시 켬"
       },
       "stepUpRequired": "보안을 위해 2단계 인증을 바꾸려면 다시 로그인해 주세요.",
       "useRecoveryCode": "복구 코드로 대신 인증하기",
@@ -7535,7 +7543,10 @@
       "signOutEverywhereInvites": "아직 아무도 수락하지 않은 기록 공유 초대는 철회됩니다. 이미 수락한 사람은 접근 권한을 유지하며, 이어서 끝낼 수 있어요.",
       "signOutEverywhereInvitesDone": "수락되지 않은 초대 {count, plural, other {#개를}} 철회했어요.",
       "grantsKeptTitle": "이 사람들은 여전히 내 기록을 볼 수 있어요",
-      "grantsKeptBody": "로그아웃해도 다른 사람에게 준 접근 권한은 끝나지 않아요. 직접 준 적이 없거나 더 이상 원하지 않으면 여기에서 끝내세요."
+      "grantsKeptBody": "로그아웃해도 다른 사람에게 준 접근 권한은 끝나지 않아요. 직접 준 적이 없거나 더 이상 원하지 않으면 여기에서 끝내세요.",
+      "ssoFactor": {
+        "ask": "SSO 로그인 시에도 요청"
+      }
     },
     "privacy": {
       "encryption": {

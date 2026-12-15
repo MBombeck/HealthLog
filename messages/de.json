@@ -772,7 +772,13 @@
       "useRecoveryCode": "Wiederherstellungscode verwenden",
       "useAuthenticator": "Authenticator-App verwenden",
       "backToLogin": "Zurück zur Anmeldung",
-      "rememberDevice": "Diesem Gerät 30 Tage vertrauen"
+      "rememberDevice": "Diesem Gerät 30 Tage vertrauen",
+      "ssoChoice": {
+        "title": "Fragt dein Anmeldedienst schon nach einem zweiten Schritt?",
+        "consequence": "Dann fragt HealthLog bei SSO nicht mehr, nur noch vor heiklen Aktionen.",
+        "keepBoth": "Beide behalten",
+        "providerOnly": "Ja, nur dort fragen"
+      }
     },
     "enrollMfa": {
       "title": "Zweiten Faktor einrichten",
@@ -7454,7 +7460,9 @@
         "accountDelete": "Konto gelöscht",
         "dataClear": "Daten zurückgesetzt",
         "export": "Datenexport",
-        "other": "Sicherheitsereignis"
+        "other": "Sicherheitsereignis",
+        "ssoFactorOff": "Zweiter Faktor bei SSO-Anmeldung abgeschaltet",
+        "ssoFactorOn": "Zweiter Faktor bei SSO-Anmeldung wieder eingeschaltet"
       },
       "stepUpRequired": "Melde dich aus Sicherheitsgründen erneut an, um deinen zweiten Faktor zu ändern.",
       "useRecoveryCode": "Stattdessen Wiederherstellungscode verwenden",
@@ -7535,7 +7543,10 @@
       "signOutEverywhereInvites": "Einladungen zu deiner Akte, die noch niemand angenommen hat, werden zurückgezogen. Wer schon angenommen hat, behält den Zugriff; du kannst ihn gleich danach beenden.",
       "signOutEverywhereInvitesDone": "{count, plural, one {# nicht angenommene Einladung} other {# nicht angenommene Einladungen}} zurückgezogen.",
       "grantsKeptTitle": "Diese Personen sehen deine Akte weiterhin",
-      "grantsKeptBody": "Das Abmelden beendet keinen Zugriff, den du jemandem gegeben hast. Beende ihn hier, wenn du ihn nicht gegeben hast oder nicht mehr willst."
+      "grantsKeptBody": "Das Abmelden beendet keinen Zugriff, den du jemandem gegeben hast. Beende ihn hier, wenn du ihn nicht gegeben hast oder nicht mehr willst.",
+      "ssoFactor": {
+        "ask": "Auch bei SSO-Anmeldung fragen"
+      }
     },
     "privacy": {
       "encryption": {

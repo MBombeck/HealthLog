@@ -772,7 +772,13 @@
       "useRecoveryCode": "Usar um código de recuperação",
       "useAuthenticator": "Usar seu app autenticador",
       "backToLogin": "Voltar ao login",
-      "rememberDevice": "Confiar neste dispositivo por 30 dias"
+      "rememberDevice": "Confiar neste dispositivo por 30 dias",
+      "ssoChoice": {
+        "title": "Seu serviço de login já pede uma segunda etapa?",
+        "consequence": "Então o HealthLog não pede mais no login por SSO, só antes de ações sensíveis.",
+        "keepBoth": "Manter os dois",
+        "providerOnly": "Sim, pedir só lá"
+      }
     },
     "enrollMfa": {
       "title": "Configurar um segundo fator",
@@ -7454,7 +7460,9 @@
         "accountDelete": "Conta excluída",
         "dataClear": "Dados redefinidos",
         "export": "Exportação de dados",
-        "other": "Evento de segurança"
+        "other": "Evento de segurança",
+        "ssoFactorOff": "Segundo fator no login por SSO desativado",
+        "ssoFactorOn": "Segundo fator no login por SSO reativado"
       },
       "stepUpRequired": "Pela sua segurança, entre novamente para alterar seu segundo fator.",
       "useRecoveryCode": "Use um código de recuperação em vez disso",
@@ -7535,7 +7543,10 @@
       "signOutEverywhereInvites": "Convites para o seu registro que ninguém aceitou ainda são retirados. Pessoas que já aceitaram mantêm o acesso; você pode encerrá-lo depois.",
       "signOutEverywhereInvitesDone": "{count, plural, one {# convite que ninguém havia aceitado foi retirado.} other {# convites que ninguém havia aceitado foram retirados.}}",
       "grantsKeptTitle": "Estas pessoas ainda podem ver seu registro",
-      "grantsKeptBody": "Sair não encerra o acesso que você deu a alguém. Encerre aqui se você não o deu ou não quer mais que a pessoa tenha."
+      "grantsKeptBody": "Sair não encerra o acesso que você deu a alguém. Encerre aqui se você não o deu ou não quer mais que a pessoa tenha.",
+      "ssoFactor": {
+        "ask": "Pedir também no login por SSO"
+      }
     },
     "privacy": {
       "encryption": {

@@ -133,6 +133,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "auth.scope.insufficient",
       "auth.session.insecure_transport",
       "auth.session.unavailable",
+      "auth.sso_factor.unavailable",
       "auth.setup.already_claimed",
       "auth.setup.token_invalid",
       "auth.stepup.required",

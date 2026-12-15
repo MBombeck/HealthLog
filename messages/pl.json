@@ -772,7 +772,13 @@
       "useRecoveryCode": "Użyj kodu odzyskiwania",
       "useAuthenticator": "Użyj aplikacji uwierzytelniającej",
       "backToLogin": "Powrót do logowania",
-      "rememberDevice": "Zaufaj temu urządzeniu na 30 dni"
+      "rememberDevice": "Zaufaj temu urządzeniu na 30 dni",
+      "ssoChoice": {
+        "title": "Czy Twoja usługa logowania już prosi o drugi krok?",
+        "consequence": "Wtedy HealthLog nie pyta przy logowaniu SSO, tylko przed wrażliwymi działaniami.",
+        "keepBoth": "Zachowaj oba",
+        "providerOnly": "Tak, pytaj tylko tam"
+      }
     },
     "enrollMfa": {
       "title": "Skonfiguruj drugi składnik",
@@ -7454,7 +7460,9 @@
         "accountDelete": "Konto usunięte",
         "dataClear": "Zresetowano dane",
         "export": "Eksport danych",
-        "other": "Zdarzenie zabezpieczeń"
+        "other": "Zdarzenie zabezpieczeń",
+        "ssoFactorOff": "Drugi składnik przy logowaniu SSO wyłączony",
+        "ssoFactorOn": "Drugi składnik przy logowaniu SSO ponownie włączony"
       },
       "stepUpRequired": "Ze względów bezpieczeństwa zaloguj się ponownie, aby zmienić drugi składnik.",
       "useRecoveryCode": "Użyj zamiast tego kodu odzyskiwania",
@@ -7535,7 +7543,10 @@
       "signOutEverywhereInvites": "Zaproszenia do Twojej karty, których nikt jeszcze nie przyjął, zostaną wycofane. Osoby, które już je przyjęły, zachowują dostęp; możesz go zakończyć zaraz potem.",
       "signOutEverywhereInvitesDone": "Wycofano {count, plural, one {# nieprzyjęte zaproszenie} few {# nieprzyjęte zaproszenia} many {# nieprzyjętych zaproszeń} other {# nieprzyjętego zaproszenia}}.",
       "grantsKeptTitle": "Te osoby nadal widzą Twoją kartę",
-      "grantsKeptBody": "Wylogowanie nie kończy dostępu, który komuś dałeś. Zakończ go tutaj, jeśli go nie dawałeś albo już nie chcesz, żeby go miał."
+      "grantsKeptBody": "Wylogowanie nie kończy dostępu, który komuś dałeś. Zakończ go tutaj, jeśli go nie dawałeś albo już nie chcesz, żeby go miał.",
+      "ssoFactor": {
+        "ask": "Pytaj też przy logowaniu SSO"
+      }
     },
     "privacy": {
       "encryption": {

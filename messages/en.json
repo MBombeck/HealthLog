@@ -772,7 +772,13 @@
       "useRecoveryCode": "Use a recovery code",
       "useAuthenticator": "Use your authenticator app",
       "backToLogin": "Back to login",
-      "rememberDevice": "Trust this device for 30 days"
+      "rememberDevice": "Trust this device for 30 days",
+      "ssoChoice": {
+        "title": "Does your sign-in service already ask for a second step?",
+        "consequence": "Then HealthLog stops asking at SSO sign-in, and asks only before sensitive actions.",
+        "keepBoth": "Keep both",
+        "providerOnly": "Yes, ask only there"
+      }
     },
     "enrollMfa": {
       "title": "Set up a second factor",
@@ -7454,7 +7460,9 @@
         "accountDelete": "Account deleted",
         "dataClear": "Data reset",
         "export": "Data export",
-        "other": "Security event"
+        "other": "Security event",
+        "ssoFactorOff": "Second factor at SSO sign-in turned off",
+        "ssoFactorOn": "Second factor at SSO sign-in turned back on"
       },
       "stepUpRequired": "For your security, sign in again to change your second factor.",
       "useRecoveryCode": "Use a recovery code instead",
@@ -7535,7 +7543,10 @@
       "signOutEverywhereInvites": "Invitations to your record that nobody has accepted yet are withdrawn. People who already accepted keep their access; you can end it next.",
       "signOutEverywhereInvitesDone": "Withdrew {count, plural, one {# invitation} other {# invitations}} nobody had accepted.",
       "grantsKeptTitle": "These people can still see your record",
-      "grantsKeptBody": "Signing out does not end access you gave someone. End it here if you did not give it, or no longer want them to have it."
+      "grantsKeptBody": "Signing out does not end access you gave someone. End it here if you did not give it, or no longer want them to have it.",
+      "ssoFactor": {
+        "ask": "Also ask at SSO sign-in"
+      }
     },
     "privacy": {
       "encryption": {
