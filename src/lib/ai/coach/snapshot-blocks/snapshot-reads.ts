@@ -180,6 +180,11 @@ export interface SnapshotReadsContext {
   excludesMedications: boolean;
   derivedProfile: BaselineProfile;
   derivedActive: boolean;
+  /**
+   * Whether the caller reads this block. A context block nobody reads is
+   * not computed: a sleep read does not pay for the correlation scan.
+   */
+  wants: (block: string) => boolean;
 }
 
 /** The compliance ledger read: each medication's schedules, eras and events. */
@@ -308,33 +313,38 @@ function startSourceReads(ctx: Readonly<SnapshotReadsContext>) {
 
 /** The helper-block reads: recovery layer, memory, cycle, illness, labs, visits. */
 async function startContextReads(ctx: Readonly<SnapshotReadsContext>) {
-  const { userId, now, userTz, reach, derivedProfile, derivedActive } = ctx;
-  const glp1BlockPromise = ctx.excludesMedications
-    ? null
-    : buildGlp1SnapshotBlock(userId, now, userTz, reach);
-  const derivedBlockPromise = derivedActive
-    ? buildDerivedSnapshotBlock(userId, derivedProfile, now, userTz, reach)
-    : null;
+  const { userId, now, userTz, reach, derivedProfile, derivedActive, wants } =
+    ctx;
+  const glp1BlockPromise =
+    ctx.excludesMedications || !wants("weeklyContext")
+      ? null
+      : buildGlp1SnapshotBlock(userId, now, userTz, reach);
+  const derivedBlockPromise =
+    derivedActive && wants("derived")
+      ? buildDerivedSnapshotBlock(userId, derivedProfile, now, userTz, reach)
+      : null;
   // WHOOP-native day strain (0–21), distinct from the COMPUTED
   // STRAIN_SCORE (0–100) the derived block carries. Gated on the same
   // wellness/activity signals so it rides the existing parallel batch; the
   // block is omitted when the account has no DAY_STRAIN rows (every
   // non-WHOOP account). Native-over-computed mirrors how recovery resolves.
-  const dayStrainRowsPromise = derivedActive
-    ? prisma.measurement.findMany({
-        where: {
-          userId,
-          type: "DAY_STRAIN",
-          measuredAt: { gte: ctx.cutoff },
-          deletedAt: null,
-        },
-        orderBy: { measuredAt: "asc" },
-        select: { value: true, measuredAt: true },
-      })
-    : null;
-  const trajectoryBlockPromise = derivedActive
-    ? buildTrajectorySnapshotBlock(userId, derivedProfile, now, reach)
-    : null;
+  const dayStrainRowsPromise =
+    derivedActive && wants("dayStrain")
+      ? prisma.measurement.findMany({
+          where: {
+            userId,
+            type: "DAY_STRAIN",
+            measuredAt: { gte: ctx.cutoff },
+            deletedAt: null,
+          },
+          orderBy: { measuredAt: "asc" },
+          select: { value: true, measuredAt: true },
+        })
+      : null;
+  const trajectoryBlockPromise =
+    derivedActive && wants("trajectory")
+      ? buildTrajectorySnapshotBlock(userId, derivedProfile, now, reach)
+      : null;
   // Discovered cross-metric driver pairs for the no-tools
   // snapshot floor. Reuses the SAME gated/ranked output the get_correlations
   // tool serves (effect-size floor + family-tautology exclusion + shrinkage +
@@ -342,16 +352,13 @@ async function startContextReads(ctx: Readonly<SnapshotReadsContext>) {
   // local/no-tools provider reaches parity on the flagship cross-metric layer
   // instead of getting only the coincident flag. Gated on `derivedActive` (it
   // is the recovery / cross-metric layer) and fail-soft to null.
-  const correlationsBlockPromise = derivedActive
-    ? buildCorrelationsSnapshotBlock(userId, ctx.coachLocale, reach)
+  const correlationsBlockPromise =
+    derivedActive && wants("correlations")
+      ? buildCorrelationsSnapshotBlock(userId, ctx.coachLocale, reach)
+      : null;
+  const memoryBlockPromise = wants("memory")
+    ? buildCoachMemoryBlock(userId, derivedProfile, now, ctx.coachLocale, reach)
     : null;
-  const memoryBlockPromise = buildCoachMemoryBlock(
-    userId,
-    derivedProfile,
-    now,
-    ctx.coachLocale,
-    reach,
-  );
   // Cycle/phase block, gated on the resolved cycle module so a
   // non-cycle account issues no query (the helper short-circuits to null
   // before any read for a disabled account). The block is descriptive only —
@@ -361,7 +368,8 @@ async function startContextReads(ctx: Readonly<SnapshotReadsContext>) {
   // (`isCycleAvailableForUser` → the per-user toggle AND the operator
   // server-wide kill-switch), so an operator-off instance never injects the
   // cycle block into the coach prompt.
-  const cycleEnabled = await isCycleAvailableForUser(userId);
+  const cycleEnabled =
+    wants("cycle") && (await isCycleAvailableForUser(userId));
   // The cycle block predicts from every logged cycle, of any age, so that its
   // "day N, period in M days" matches the calendar. Any lookback limit leaves
   // it out rather than predicting from a part of the history.
@@ -375,22 +383,28 @@ async function startContextReads(ctx: Readonly<SnapshotReadsContext>) {
   // account). It is CONTEXT, not a scope-gated metric: appended like
   // anthropometrics/scope without a `registerBlock` so the budget
   // degrader never sheds it — the Coach needs to know about Rest Mode.
-  const illnessBlockPromise = buildIllnessSnapshotBlock(userId, now, reach);
+  const illnessBlockPromise = wants("illness")
+    ? buildIllnessSnapshotBlock(userId, now, reach)
+    : null;
 
   // Lab-result context (#65). Like illness it is CONTEXT, not a
   // scope-gated metric: attached without a `registerBlock` so the budget
   // degrader never sheds it. Module-gated inside: with Labs off it reads
   // nothing. It carries the latest reading per biomarker (whole record or the
   // lookback limit, capped) so the Coach can answer "what was my LDL".
-  const labsBlockPromise = buildLabsSnapshotBlock(userId, now, reach);
+  const labsBlockPromise = wants("labs")
+    ? buildLabsSnapshotBlock(userId, now, reach)
+    : null;
 
   // The seizure diary: counts, clusters and dates, module-gated inside. Like
   // illness it is context and not shed: a carer asking about seizures must
   // not get "no data" because a series ran long.
-  const seizuresBlockPromise = buildSeizuresSnapshotBlock(userId, userTz, now, {
-    reach,
-    excludesMedications: ctx.excludesMedications,
-  });
+  const seizuresBlockPromise = wants("seizures")
+    ? buildSeizuresSnapshotBlock(userId, userTz, now, {
+        reach,
+        excludesMedications: ctx.excludesMedications,
+      })
+    : null;
 
   // Doctor-visit context. Like illness/labs it is attempted always (a
   // visit is core, never module-gated) and short-circuits to null when there is
@@ -398,12 +412,15 @@ async function startContextReads(ctx: Readonly<SnapshotReadsContext>) {
   // UNLIKE illness/labs it IS registered for degradation (against the
   // lowest-priority cluster), because a visit history is low-frequency context
   // the Coach can lose under budget pressure without losing a safety flag.
-  const visitsBlockPromise = buildVisitsSnapshotBlock(userId, now, reach);
+  const visitsBlockPromise = wants("visits")
+    ? buildVisitsSnapshotBlock(userId, now, reach)
+    : null;
   // The energy-balance line: nutrients-module gated inside, and left out when
   // the person keeps active energy away from the Coach.
-  const energyBalanceBlockPromise = ctx.sources.has("active_energy")
-    ? buildEnergyBalanceSnapshotBlock(userId, userTz, reach)
-    : null;
+  const energyBalanceBlockPromise =
+    ctx.sources.has("active_energy") && wants("energyBalance")
+      ? buildEnergyBalanceSnapshotBlock(userId, userTz, reach)
+      : null;
   return {
     glp1BlockPromise,
     derivedBlockPromise,

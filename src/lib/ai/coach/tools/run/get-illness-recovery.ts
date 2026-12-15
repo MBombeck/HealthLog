@@ -11,7 +11,13 @@ import {
   illnessBeyondReach,
   subjectForTool,
 } from "../availability";
-import { emptyRead, limitWindow, pickSection, scopeFor } from "./shared";
+import {
+  emptyRead,
+  limitWindow,
+  pickSection,
+  scopeFor,
+  sliceOf,
+} from "./shared";
 import type { CoachToolResult } from "./types";
 
 export async function getIllnessRecovery(
@@ -34,17 +40,22 @@ export async function getIllnessRecovery(
   // Prefer the turn's shared full-source scope (which already
   // carries hrv/resting_hr/vo2_max + illness + derived) so this read lands the
   // inventory's cache entry; the narrow scope is the window-mismatch fallback.
-  const snapshot = await buildCoachSnapshot(
-    userId,
-    scopeFor(
-      ["hrv", "resting_hr", "vo2_max"],
-      fallbackWindow,
-      fallbackWindow,
-      sharedScope,
-      reach,
-    ),
-    { reach },
+  const scope = scopeFor(
+    ["hrv", "resting_hr", "vo2_max"],
+    fallbackWindow,
+    fallbackWindow,
+    sharedScope,
+    reach,
   );
+  const snapshot = await buildCoachSnapshot(userId, scope, {
+    reach,
+    ...sliceOf(scope, sharedScope, [
+      "illness",
+      "derived",
+      "dayStrain",
+      "trajectory",
+    ]),
+  });
   const illness = pickSection(snapshot.sections, "illness");
   const derived = pickSection(snapshot.sections, "derived");
   const dayStrain = pickSection(snapshot.sections, "dayStrain");
