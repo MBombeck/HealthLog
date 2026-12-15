@@ -11,8 +11,6 @@
  * listed here.
  */
 import { describe, expect, it } from "vitest";
-import { globSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
 import { z } from "zod/v4";
 
 import {
@@ -22,7 +20,10 @@ import {
   medicationsCsvQuerySchema,
 } from "@/lib/validations/record-import";
 
-const ROOT = process.cwd();
+import { readSource, readSourceFolder } from "./helpers/source-files";
+
+const notATest = (rel: string) =>
+  !/(^|\/)__tests__\//.test(rel) && !rel.endsWith(".test.ts");
 
 const QUERIES = {
   csvImportQuerySchema,
@@ -63,19 +64,24 @@ describe("import queries", () => {
   });
 
   it("are read only through the listed schemas", () => {
-    const readers = ["src/app/api/import/**/*.ts", "src/lib/import/**/*.ts"]
-      .flatMap((pattern) => globSync(pattern, { cwd: ROOT }))
-      .filter((file) => !file.includes(`${sep}__tests__${sep}`))
-      .filter((file) =>
-        /\.searchParams\b(?!\s*\.\s*set\b)/.test(
-          readFileSync(join(ROOT, file), "utf8"),
-        ),
-      )
-      .map((file) => file.split(sep).join("/"))
+    const scanned = (
+      [
+        ["src/app/api/import", 10],
+        ["src/lib/import", 60],
+      ] as const
+    ).flatMap(([dir, floor]) =>
+      readSourceFolder(dir, { floor, include: notATest }).map(
+        ([rel, text]) => [`${dir}/${rel}`, text] as const,
+      ),
+    );
+    const readers = scanned
+      .filter(([, text]) => /\.searchParams\b(?!\s*\.\s*set\b)/.test(text))
+      .map(([file]) => file)
       .sort();
     expect(readers).toEqual(QUERY_READERS);
-    const routes = globSync("src/app/api/import/**/route.ts", { cwd: ROOT })
-      .map((file) => readFileSync(join(ROOT, file), "utf8"))
+    const routes = scanned
+      .filter(([file]) => file.endsWith("/route.ts"))
+      .map(([, text]) => text)
       .join("\n");
     for (const name of Object.keys(QUERIES)) {
       expect(routes, name).toMatch(new RegExp(`\\b${name}\\b`));
@@ -83,9 +89,9 @@ describe("import queries", () => {
   });
 
   it("leave the Daylio maps to the form", () => {
-    const card = readFileSync(
-      join(ROOT, "src/components/settings/import-panel/daylio-import-card.tsx"),
-      "utf8",
+    const card = readSource(
+      "src/components/settings/import-panel/daylio-import-card.tsx",
+      "daylioForm",
     );
     expect(card).not.toMatch(/params\s*\.\s*set\(\s*["'](moods|tags)["']/);
     expect(card).toMatch(/form\s*\.\s*set\(\s*["']moods["']/);

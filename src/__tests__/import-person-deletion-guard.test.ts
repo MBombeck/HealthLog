@@ -21,15 +21,19 @@
  * import (their own guards and tests).
  */
 import { describe, expect, it } from "vitest";
-import { globSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
 
-const ROOT = process.cwd();
+import { readSourceFolder } from "./helpers/source-files";
 
-const IMPORT_CODE = [
-  "src/lib/import/**/*.ts",
-  "src/lib/measurements/import-*.ts",
-  "src/lib/fit/**/*.ts",
+const notATest = (rel: string) =>
+  !/(^|\/)__tests__\//.test(rel) && !rel.endsWith(".test.ts");
+
+/** The import code: folder, floor, and which of its files count. */
+const IMPORT_CODE: ReadonlyArray<
+  readonly [string, number, (rel: string) => boolean]
+> = [
+  ["src/lib/import", 60, notATest],
+  ["src/lib/measurements", 5, (rel) => /^import-[^/]*\.ts$/.test(rel)],
+  ["src/lib/fit", 3, notATest],
 ];
 
 const WRITES_MEASUREMENTS =
@@ -47,14 +51,15 @@ const WRITERS = [
   "src/lib/measurements/import-unchanged-rows.ts",
 ];
 
-function sources(patterns: string[]): Array<{ file: string; text: string }> {
-  return [...new Set(patterns.flatMap((p) => globSync(p, { cwd: ROOT })))]
-    .filter((file) => !file.includes(`${sep}__tests__${sep}`))
-    .filter((file) => !file.endsWith(".test.ts"))
-    .map((file) => ({
-      file: file.split(sep).join("/"),
-      text: readFileSync(join(ROOT, file), "utf8"),
-    }));
+function sources(
+  folders: ReadonlyArray<readonly [string, number, (rel: string) => boolean]>,
+): Array<{ file: string; text: string }> {
+  return folders.flatMap(([dir, floor, include]) =>
+    readSourceFolder(dir, { floor, include }).map(([rel, text]) => ({
+      file: `${dir}/${rel}`,
+      text,
+    })),
+  );
 }
 
 describe("a person's deletion on the import paths", () => {
@@ -93,7 +98,10 @@ describe("a person's deletion on the import paths", () => {
   });
 
   it("every Health Connect writer names its origin", () => {
-    const built = sources(["src/**/*.ts"]).flatMap(({ file, text }) =>
+    const built = sources([
+      ["src/lib", 1000, notATest],
+      ["src/app", 500, notATest],
+    ]).flatMap(({ file, text }) =>
       [...text.matchAll(/new\s+HealthConnectSink\s*\(([^;]*?)\)/g)].map(
         (m) => ({ file, args: m[1]! }),
       ),

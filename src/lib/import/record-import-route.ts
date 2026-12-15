@@ -115,12 +115,13 @@ async function readImportBody<F extends z.ZodType>(
   const file = body.get("file");
   if (!(file instanceof Blob) || file.size === 0) return empty();
   if (file.size > RECORD_IMPORT_MAX_BYTES) return tooLarge();
-  const values: Record<string, string> = {};
-  for (const [key, value] of body.entries()) {
-    if (key === "file") continue;
-    values[key] = typeof value === "string" ? value : "";
-  }
-  const parsed = form.safeParse(values);
+  const parsed = form.safeParse(
+    Object.fromEntries(
+      [...body.entries()]
+        .filter(([key]) => key !== "file")
+        .map(([key, value]) => [key, typeof value === "string" ? value : ""]),
+    ),
+  );
   if (!parsed.success) {
     return {
       refused: returnAllZodIssues(parsed.error, 422, undefined, form),

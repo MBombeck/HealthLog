@@ -11,20 +11,22 @@
  * found the importers, so an empty match set fails.
  */
 import { describe, expect, it } from "vitest";
-import { globSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
 
-const ROOT = process.cwd();
+import { readSource, readSourceFolder } from "./helpers/source-files";
 
 function importSources(): Array<{ file: string; text: string }> {
-  return ["src/lib/import/**/*.ts", "src/app/api/import/**/*.ts"]
-    .flatMap((pattern) => globSync(pattern, { cwd: ROOT }))
-    .filter((file) => !file.includes(`${sep}__tests__${sep}`))
-    .filter((file) => !file.endsWith(".test.ts"))
-    .map((file) => ({
-      file: file.split(sep).join("/"),
-      text: readFileSync(join(ROOT, file), "utf8"),
-    }));
+  return (
+    [
+      ["src/lib/import", 60],
+      ["src/app/api/import", 10],
+    ] as const
+  ).flatMap(([dir, floor]) =>
+    readSourceFolder(dir, {
+      floor,
+      include: (rel) =>
+        !/(^|\/)__tests__\//.test(rel) && !rel.endsWith(".test.ts"),
+    }).map(([rel, text]) => ({ file: `${dir}/${rel}`, text })),
+  );
 }
 
 describe("the import zone", () => {
@@ -47,10 +49,7 @@ describe("the import zone", () => {
   });
 
   it("is the zone a Daylio entry is filed under", () => {
-    const text = readFileSync(
-      join(ROOT, "src/lib/import/daylio-csv.ts"),
-      "utf8",
-    );
+    const text = readSource("src/lib/import/daylio-csv.ts", "writeRow");
     // The writer takes the import's zone, never the account's.
     expect(text).toMatch(/moodDateKey\(\s*row\.instant\s*,\s*zone\s*\)/);
     expect(text).toMatch(/\btz\s*:\s*zone\b/);

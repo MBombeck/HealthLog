@@ -161,13 +161,9 @@ function DaylioImportSheet({
       setBusy(false);
       return;
     }
-    const params = new URLSearchParams({
-      dryRun: dryRun ? "1" : "0",
-      dateOrder,
-    });
     try {
       const result = await apiFetch<RecordImportResult>(
-        `/api/import/daylio-csv?${params}`,
+        `/api/import/daylio-csv?dryRun=${dryRun ? 1 : 0}&dateOrder=${dateOrder}`,
         {
           method: "POST",
           body,
