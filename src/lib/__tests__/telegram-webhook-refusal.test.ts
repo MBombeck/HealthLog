@@ -125,16 +125,15 @@ describe("setTelegramWebhook names Telegram's reason", () => {
     });
   });
 
-  it("a request that never reached Telegram stays registrationFailed", async () => {
+  // A timeout, a dropped connection or a proxy's page carries no Telegram
+  // error code: it says nothing about the address, so it names no reason.
+  it("an answer without Telegram's error code names no reason", async () => {
     reply.status = 502;
     reply.body = {} as Record<string, unknown>;
     const result = await setTelegramWebhook(
       "token",
       "https://health.example/api/telegram/webhook",
     );
-    expect(result).toEqual({
-      ok: false,
-      reason: "telegram.webhook.registrationFailed",
-    });
+    expect(result).toEqual({ ok: false, reason: null });
   });
 });

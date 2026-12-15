@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import {
   apiError,
   apiSuccess,
@@ -88,22 +89,22 @@ async function webhookForEnable(
  * existed gets it on enable, so the send-only mark has a row to live on.
  */
 async function writeToggleChannelRow(
+  db: Prisma.TransactionClient,
   userId: string,
   enabled: boolean,
-  webhook: TelegramWebhookOutcome,
+  columns: ReturnType<typeof webhookColumnsFor>,
   credentials: { botToken: string | null; chatId: string | null },
 ): Promise<void> {
-  const columns = webhookColumnsFor(webhook);
   const { botToken, chatId } = credentials;
   if (!enabled || !botToken || !chatId) {
-    await prisma.notificationChannel.updateMany({
+    await db.notificationChannel.updateMany({
       where: { userId, type: "TELEGRAM" },
       data: { enabled, ...columns },
     });
     return;
   }
   const config = encrypt(JSON.stringify({ botToken, chatId }));
-  await prisma.notificationChannel.upsert({
+  await db.notificationChannel.upsert({
     where: { userId_type: { userId, type: "TELEGRAM" } },
     create: { userId, type: "TELEGRAM", enabled, config, ...columns },
     update: { enabled, ...columns },
@@ -167,13 +168,20 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       webhook = outcome;
     }
 
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { telegramEnabled: enabled },
+    // One transaction: a switch without its channel row would let the
+    // dispatcher create the row unmarked.
+    const columns = webhookColumnsFor(webhook, {
+      keepsRunning: current.telegramEnabled,
     });
-    await writeToggleChannelRow(user.id, enabled, webhook, {
-      botToken: currentTokenPlain,
-      chatId: current.telegramChatId,
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { telegramEnabled: enabled },
+      });
+      await writeToggleChannelRow(tx, user.id, enabled, columns, {
+        botToken: currentTokenPlain,
+        chatId: current.telegramChatId,
+      });
     });
 
     if (!enabled && currentTokenPlain) {
@@ -235,7 +243,11 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     if (outcome instanceof Response) return outcome;
     webhook = outcome;
   }
-  const columns = webhookColumnsFor(webhook);
+  const columns = webhookColumnsFor(webhook, {
+    keepsRunning:
+      current.telegramEnabled &&
+      (botToken === undefined || trimmedToken === currentTokenPlain),
+  });
 
   const data: Record<string, unknown> = { telegramEnabled: enabled };
 
@@ -247,48 +259,35 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     data.telegramChatId = trimmedChatId || null;
   }
 
-  await prisma.user.update({
-    where: { id: user.id },
-    data,
-  });
-
-  // Sync to NotificationChannel so the dispatcher can find Telegram
+  // Sync to NotificationChannel so the dispatcher can find Telegram, in the
+  // same transaction as the account's switch.
   const finalToken = trimmedToken ? trimmedToken : currentTokenPlain;
   const finalChatId = trimmedChatId ?? current.telegramChatId;
 
-  if (finalToken && finalChatId) {
-    const channelConfig = encrypt(
-      JSON.stringify({ botToken: finalToken, chatId: finalChatId }),
-    );
-    await prisma.notificationChannel.upsert({
-      where: {
-        userId_type: {
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: user.id }, data });
+    if (finalToken && finalChatId) {
+      const config = encrypt(
+        JSON.stringify({ botToken: finalToken, chatId: finalChatId }),
+      );
+      await tx.notificationChannel.upsert({
+        where: { userId_type: { userId: user.id, type: "TELEGRAM" } },
+        create: {
           userId: user.id,
           type: "TELEGRAM",
+          enabled,
+          config,
+          ...columns,
         },
-      },
-      create: {
-        userId: user.id,
-        type: "TELEGRAM",
-        enabled,
-        config: channelConfig,
-        ...columns,
-      },
-      update: {
-        enabled,
-        config: channelConfig,
-        ...columns,
-      },
-    });
-  } else if (!enabled) {
-    // Remove the channel record if disabled and no credentials
-    await prisma.notificationChannel.deleteMany({
-      where: {
-        userId: user.id,
-        type: "TELEGRAM",
-      },
-    });
-  }
+        update: { enabled, config, ...columns },
+      });
+    } else if (!enabled) {
+      // Remove the channel record if disabled and no credentials
+      await tx.notificationChannel.deleteMany({
+        where: { userId: user.id, type: "TELEGRAM" },
+      });
+    }
+  });
 
   if (!enabled && tokenForWebhook) {
     await deleteTelegramWebhook(tokenForWebhook).catch(() => {});
