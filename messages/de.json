@@ -1384,6 +1384,7 @@
     "bulkDeleteConfirmBodyOne": "Der ausgewählte Stimmungseintrag wird gelöscht. Direkt danach kannst du das kurz rückgängig machen.",
     "customize": "Stimmungs-Tags anpassen",
     "addTagInline": "Tag hinzufügen",
+    "tagSearch": "Tags durchsuchen",
     "manage": {
       "groupsTitle": "Gruppen",
       "groupsDescription": "Lege eigene Gruppen an und bestimme ihre Reihenfolge in der Auswahl.",
@@ -15195,7 +15196,7 @@
       "unassigned": "Nicht zugeordnet",
       "tagsMatched": "Deinen Tags zugeordnet:",
       "tagsCreated": "Neue Tags:",
-      "tagsOverLimit": "Als Text behalten, Tag-Grenze erreicht:",
+      "tooManyTags": "Die Datei hat mehr Aktivitäten als die {max} Tags, die ein Import anlegen darf. Nichts wurde importiert.",
       "metricsMatched": "Deinen eigenen Metriken zugeordnet:",
       "metricsCreated": "Neue eigene Metriken:"
     }

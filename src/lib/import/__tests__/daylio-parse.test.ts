@@ -12,8 +12,42 @@ import {
   daylioNote,
   daylioTime,
   parseScale,
+  scaleUnit,
   splitDaylioItems,
 } from "../daylio-parse";
+
+/**
+ * Synthetic exports of the two generations. 2022: no `scales` column, and an
+ * activity may carry a colon or a slash in its name. Since scales: a `scales`
+ * column after `activities`, ` | `-separated, worded steps beside the number.
+ */
+const DAYLIO_2022 = [
+  "full_date,date,weekday,time,mood,activities,note_title,note",
+  '2022-05-14,May 14,Saturday,8:12 PM,rad,friends | movies & tv | good meal | Spaziergang: Stadtpark | Work 9/5 shift,,"Barbecue, then a film."',
+  "2022-05-13,May 13,Friday,7:40 AM,meh,work | headache | Work,,",
+].join("\n");
+const DAYLIO_2022_ROWS = [
+  {
+    activities:
+      "friends | movies & tv | good meal | Spaziergang: Stadtpark | Work 9/5 shift",
+  },
+  { activities: "work | headache | Work" },
+];
+
+const DAYLIO_2025 = [
+  "full_date,date,weekday,time,mood,activities,scales,note_title,note",
+  "2025-03-02,March 2,Sunday,21:40,rad,friends | reading,Pain: Mild 2/5 | Energy: High (4/5) | Sleep: 7:30,,",
+  "2025-03-01,March 1,Saturday,08:00,meh,work,Pain: Strong 4/5 | Weight: 72.5,,",
+  "2025-02-28,February 28,Friday,22:00,good,,Pain: 1/5 None,,",
+].join("\n");
+const DAYLIO_2025_ROWS = [
+  {
+    activities: "friends | reading",
+    scales: "Pain: Mild 2/5 | Energy: High (4/5) | Sleep: 7:30",
+  },
+  { activities: "work", scales: "Pain: Strong 4/5 | Weight: 72.5" },
+  { activities: "", scales: "Pain: 1/5 None" },
+];
 
 describe("daylio-parse", () => {
   it("finds the columns by name, whatever their order", () => {
@@ -64,16 +98,49 @@ describe("daylio-parse", () => {
     expect(parseScale("pain 8/10")).toEqual({
       name: "pain",
       value: 8,
+      kind: "rating",
       max: 10,
     });
     expect(parseScale("Schmerz: 3 / 5")).toEqual({
       name: "Schmerz",
       value: 3,
+      kind: "rating",
       max: 5,
     });
     expect(parseScale("Sleep 8 hours")).toBeNull();
     expect(parseScale("movies / tv")).toBeNull();
     expect(parseScale("pain 11/10")).toBeNull();
+    expect(parseScale("Pain: whatever")).toBeNull();
+  });
+
+  it("reads a worded step as its number, never as part of the name", () => {
+    const steps = [
+      "Pain: Mild 1/5",
+      "Pain: Moderate 2/5",
+      "Pain: Strong (4/5)",
+      "Pain: 5/5 Unbearable",
+    ].map(parseScale);
+    expect(steps.map((s) => s?.name)).toEqual(["Pain", "Pain", "Pain", "Pain"]);
+    expect(steps.map((s) => s?.value)).toEqual([1, 2, 4, 5]);
+    expect(steps.every((s) => s?.kind === "rating" && s.max === 5)).toBe(true);
+  });
+
+  it("reads a number scale and a duration scale", () => {
+    expect(parseScale("Weight: 72,5")).toEqual({
+      name: "Weight",
+      value: 72.5,
+      kind: "number",
+      max: null,
+    });
+    expect(parseScale("Sleep: 7:30")).toEqual({
+      name: "Sleep",
+      value: 450,
+      kind: "duration",
+      max: null,
+    });
+    expect(scaleUnit({ kind: "rating", max: 5 })).toBe("/5");
+    expect(scaleUnit({ kind: "duration", max: null })).toBe("min");
+    expect(scaleUnit({ kind: "number", max: null })).toBe("");
   });
 
   it("splits activities from scales, in either column", () => {
@@ -85,12 +152,62 @@ describe("daylio-parse", () => {
     ).toEqual({
       activities: ["Sleep 8 hours", "Read book"],
       scales: [
-        { name: "pain", value: 3, max: 10 },
-        { name: "energy", value: 4, max: 5 },
-        { name: "stress", value: 7.5, max: 10 },
+        { name: "pain", value: 3, kind: "rating", max: 10 },
+        { name: "energy", value: 4, kind: "rating", max: 5 },
+        { name: "stress", value: 7.5, kind: "rating", max: 10 },
       ],
+      unreadScales: [],
     });
-    expect(splitDaylioItems("", "")).toEqual({ activities: [], scales: [] });
+    expect(splitDaylioItems("", "")).toEqual({
+      activities: [],
+      scales: [],
+      unreadScales: [],
+    });
+  });
+
+  it("reads a pre-scales export (2022): every activity is an activity", () => {
+    const header = DAYLIO_2022.split("\n")[0].split(",");
+    const columns = daylioColumns(header);
+    expect(columns?.scales).toBeUndefined();
+    const all = DAYLIO_2022_ROWS.map((cells) =>
+      splitDaylioItems(cells.activities, ""),
+    );
+    expect(all.flatMap((r) => r.scales)).toEqual([]);
+    expect(all[0].activities).toEqual([
+      "friends",
+      "movies & tv",
+      "good meal",
+      "Spaziergang: Stadtpark",
+      "Work 9/5 shift",
+    ]);
+    // The same activity from two groups is one tag.
+    expect(all[1].activities).toEqual(["work", "headache"]);
+  });
+
+  it("reads a scales export: one scale per name, worded or not", () => {
+    const header = DAYLIO_2025.split("\n")[0].split(",");
+    expect(daylioColumns(header)).toMatchObject({ activities: 5, scales: 6 });
+    const all = DAYLIO_2025_ROWS.map((cells) =>
+      splitDaylioItems(cells.activities, cells.scales),
+    );
+    expect(all.flatMap((r) => r.unreadScales)).toEqual([]);
+    const names = new Set(all.flatMap((r) => r.scales.map((s) => s.name)));
+    expect([...names].sort()).toEqual(["Energy", "Pain", "Sleep", "Weight"]);
+    expect(
+      all.map((r) => r.scales.find((s) => s.name === "Pain")?.value),
+    ).toEqual([2, 4, 1]);
+    // Scale text never becomes an activity.
+    expect(all.flatMap((r) => r.activities)).not.toContainEqual(
+      expect.stringMatching(/\d\/\d|:/u),
+    );
+  });
+
+  it("keeps an unreadable scales item apart from the activities", () => {
+    expect(splitDaylioItems("work", "Pain: Mild 2/5 | Mood: ???")).toEqual({
+      activities: ["work"],
+      scales: [{ name: "Pain", value: 2, kind: "rating", max: 5 }],
+      unreadScales: ["Mood: ???"],
+    });
   });
 
   it("joins title and body into one note", () => {

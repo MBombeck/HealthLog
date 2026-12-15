@@ -1384,6 +1384,7 @@
     "bulkDeleteConfirmBodyOne": "선택한 기분 기록을 삭제해요. 잠깐 동안은 되돌릴 수 있어요.",
     "customize": "기분 태그 관리",
     "addTagInline": "태그 추가",
+    "tagSearch": "태그 검색",
     "manage": {
       "groupsTitle": "그룹",
       "groupsDescription": "직접 그룹을 만들고 선택기에 보이는 순서를 정하세요.",
@@ -15195,7 +15196,7 @@
       "unassigned": "지정 안 됨",
       "tagsMatched": "내 태그와 연결됨:",
       "tagsCreated": "새 태그:",
-      "tagsOverLimit": "텍스트로 보관됨, 태그 한도 도달:",
+      "tooManyTags": "파일의 활동이 가져오기로 만들 수 있는 태그 {max}개보다 많습니다. 아무것도 가져오지 않았습니다.",
       "metricsMatched": "내 사용자 지표와 연결됨:",
       "metricsCreated": "새 사용자 지표:"
     }

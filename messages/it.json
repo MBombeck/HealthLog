@@ -1384,6 +1384,7 @@
     "bulkDeleteConfirmBodyOne": "La voce dell'umore selezionata verrà eliminata. Subito dopo potrai annullare l’operazione per un breve momento.",
     "customize": "Personalizza i tag dell’umore",
     "addTagInline": "Aggiungi tag",
+    "tagSearch": "Cerca tag",
     "manage": {
       "groupsTitle": "Gruppi",
       "groupsDescription": "Crea i tuoi gruppi e definisci il loro ordine nel selettore.",
@@ -15195,7 +15196,7 @@
       "unassigned": "Non assegnato",
       "tagsMatched": "Associati ai tuoi tag:",
       "tagsCreated": "Nuovi tag:",
-      "tagsOverLimit": "Tenuti come testo, limite dei tag raggiunto:",
+      "tooManyTags": "Il file ha più attività dei {max} tag che un'importazione può creare. Non è stato importato nulla.",
       "metricsMatched": "Associate alle tue metriche personalizzate:",
       "metricsCreated": "Nuove metriche personalizzate:"
     }
