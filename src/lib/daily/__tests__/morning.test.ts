@@ -752,6 +752,25 @@ describe("morning cards", () => {
     ]);
   });
 
+  it("links a readiness part to the measure it read", () => {
+    // Since 1.51 the resting heart rate part reads the night's pulse; its
+    // line leads to that metric, not to the resting-pulse page.
+    const card = buildDailyMorning(
+      input({
+        readiness: readiness({
+          components: [
+            { key: "rhr", value: 40, weight: 0.5, measure: "PULSE" },
+            { key: "hrv", value: 70, weight: 0.5, measure: "HRV_RMSSD" },
+          ],
+        }),
+      }),
+      t,
+    ).cards.find((c) => c.kind === "today_different");
+    const hrefs = card?.lines.slice(1).map((l) => l.href);
+    expect(hrefs).toEqual([metricHref("PULSE"), metricHref("HRV_RMSSD")]);
+    expect(metricHref("PULSE")).not.toBe(metricHref("RESTING_HEART_RATE"));
+  });
+
   it("carries no card for an empty account", () => {
     expect(buildDailyMorning(input(), t).cards).toEqual([]);
   });

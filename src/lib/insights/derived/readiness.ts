@@ -52,7 +52,13 @@ import { computeMoodStability } from "@/lib/insights/mood-aggregates";
 import { MS_PER_DAY } from "@/lib/time-constants";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { memoizePerRequest } from "@/lib/request-cache";
-import { hourInTz, userDayKey } from "@/lib/tz/format";
+import {
+  daysBetweenDateKeys,
+  hourInTz,
+  shiftDateKey,
+  userDayKey,
+} from "@/lib/tz/format";
+import { annotate } from "@/lib/logging/context";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { bandForScoreKind } from "@/lib/analytics/score/shared";
@@ -489,7 +495,10 @@ async function readReadinessParts(
   // leaves their parts out (the day values stand in), never the score. They
   // are one statement, so a failed night read drops the load part as well.
   const [nightRead, resp, sleep, mood] = await Promise.all([
-    readNightVitals(userId, nights, nightMeasures, now).catch(() => null),
+    readNightVitals(userId, nights, nightMeasures, now).catch(() => {
+      annotate({ meta: { readinessNightReadFailed: true } });
+      return null;
+    }),
     day("RESPIRATORY_RATE", "lower-better")(),
     computeSleepScore(userId, profile, {
       windowDays,
@@ -499,7 +508,7 @@ async function readReadinessParts(
       rows: sleepRows,
       ...(untilNow ? { until: now } : {}),
     }),
-    readMoodStability(userId, windowDays, now, untilNow),
+    readMoodStability(userId, windowDays, now, tz, untilNow),
   ]);
   const night = nightRead?.vitals ?? new Map<MeasurementType, NightVital>();
   const load: FactorRead = nightRead
@@ -700,7 +709,7 @@ async function readLastStoredReadiness(
         deletedAt: null,
         measuredAt: {
           gte: new Date(now.getTime() - windowDays * MS_PER_DAY),
-          lt: new Date(startOfLocalDayKey(todayKey, tz).getTime() - MS_PER_DAY),
+          lt: startOfLocalDayKey(shiftDateKey(todayKey, -1), tz),
         },
       },
       select: { value: true, measuredAt: true, source: true },
@@ -747,23 +756,28 @@ async function readMoodStability(
   userId: string,
   windowDays: number,
   now: Date,
+  tz: string,
   untilNow = false,
 ): Promise<{ value: number | null; historyDays: number }> {
   const since = new Date(now.getTime() - windowDays * MS_PER_DAY);
   const logged = untilNow ? { gte: since, lte: now } : { gte: since };
+  // Newest first, so the cap drops the oldest entries, never today's.
   const rows = await prisma.moodEntry.findMany({
     where: { userId, deletedAt: null, moodLoggedAt: logged },
-    orderBy: { moodLoggedAt: "asc" },
+    orderBy: { moodLoggedAt: "desc" },
     take: 2000,
     select: { score: true, moodLoggedAt: true },
   });
   if (rows.length === 0) return { value: null, historyDays: 0 };
   // Collapse to daily means keyed by dayOffset (newest = 0), matching the
-  // mood-aggregate DailyPoint shape.
+  // mood-aggregate DailyPoint shape. A day is the reader's local day, not a
+  // rolling 24 hours back from now.
+  const todayKey = userDayKey(now, tz);
   const byDay = new Map<number, { sum: number; count: number }>();
   for (const r of rows) {
-    const offset = Math.floor(
-      (now.getTime() - r.moodLoggedAt.getTime()) / MS_PER_DAY,
+    const offset = daysBetweenDateKeys(
+      userDayKey(r.moodLoggedAt, tz),
+      todayKey,
     );
     const acc = byDay.get(offset) ?? { sum: 0, count: 0 };
     acc.sum += r.score;

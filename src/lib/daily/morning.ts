@@ -233,6 +233,8 @@ export interface MorningReadinessComponent {
   key: ReadinessComponentKey;
   value: number | null;
   weight: number;
+  /** The measurement the part read, when it is one; its line links there. */
+  measure?: string;
 }
 
 export interface MorningReadiness {
@@ -734,7 +736,7 @@ function todayDifferentCard(
             name: t(CONTRIBUTOR_LABEL_KEY[c.key]),
             value: Math.round(c.value as number),
           }),
-          href: lineHref(CONTRIBUTOR_METRIC[c.key]),
+          href: lineHref(c.measure ?? CONTRIBUTOR_METRIC[c.key] ?? ""),
         });
       }
     } else {

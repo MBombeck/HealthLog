@@ -80,7 +80,7 @@ const CHOOSERS = [
   "lib/sleep/night-overlays.ts",
   "lib/ai/coach/memory/plan-progress.ts",
   "lib/analytics/intraday-vital-io.ts",
-  "lib/personal-records/pr-detection-worker.ts",
+  "lib/personal-records/pr-direction.ts",
 ] as const;
 
 /**
@@ -221,8 +221,6 @@ const HRV_NAME_ALLOWED: Readonly<Record<string, string>> = {
     "the alias finds the HRV entry; `withHrvMeasure` rewrites it to the account's measure",
   "lib/daily/briefing-today.ts":
     "the precision lookup; `SIGNAL_READING_TYPES` reads both measures",
-  "lib/daily/morning-scores.ts":
-    "the readiness contributor's link to the HRV page, which chooses itself",
 };
 
 /**
