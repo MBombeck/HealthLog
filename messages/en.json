@@ -9213,8 +9213,7 @@
       "seesTiming": "Timing can still tell something. A medication reminder over the relay shows the relay and Apple when a dose is due, and when you log a dose on one device and another of your devices gets the confirmation, they see that something happened at that moment.",
       "toggleLabel": "Offer to this server's users",
       "ownApns": {
-        "inUse": "Pushes go straight to Apple with this server's own APNs key; remove the APNS_* variables to use the relay.",
-        "registered": "Pushes go straight to Apple with this server's own APNs key, so the relay carries nothing."
+        "inUse": "Pushes go straight to Apple with this server's own APNs key; remove the APNS_* variables to use the relay."
       },
       "devices": "{count, plural, one {# device bound} other {# devices bound}}",
       "unbindsPending": "Device unbinds waiting for the relay: {count}",

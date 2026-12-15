@@ -9213,8 +9213,7 @@
       "seesTiming": "时间点仍可能透露一些信息。经中继的用药提醒会让中继与 Apple 知道某个剂量何时到期；当你在一个设备上记录剂量、你的另一个设备收到确认时，它们会知道那一刻发生了某件事。",
       "toggleLabel": "向本服务器的用户提供",
       "ownApns": {
-        "inUse": "推送会使用本服务器自有的 APNs 密钥直接发往 Apple；移除 APNS_* 变量即可改用中继。",
-        "registered": "推送会使用本服务器自有的 APNs 密钥直接发往 Apple，因此中继不承载任何内容。"
+        "inUse": "推送会使用本服务器自有的 APNs 密钥直接发往 Apple；移除 APNS_* 变量即可改用中继。"
       },
       "devices": "{count, plural, other {# 台设备已绑定}}",
       "unbindsPending": "等待中继处理的设备解绑：{count}",

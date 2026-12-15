@@ -9213,8 +9213,7 @@
       "seesTiming": "Der Zeitpunkt kann trotzdem etwas verraten. Eine Medikamentenerinnerung über das Relay zeigt Relay und Apple, wann eine Dosis fällig ist, und erfasst du auf einem Gerät eine Dosis und ein anderes Gerät von dir bekommt die Bestätigung, sehen beide, dass in diesem Moment etwas geschah.",
       "toggleLabel": "Den Nutzern dieses Servers anbieten",
       "ownApns": {
-        "inUse": "Push-Nachrichten gehen mit dem eigenen APNs-Schlüssel dieses Servers direkt an Apple; entferne die APNS_*-Variablen, um das Relay zu nutzen.",
-        "registered": "Push-Nachrichten gehen mit dem eigenen APNs-Schlüssel dieses Servers direkt an Apple, das Relay trägt also nichts."
+        "inUse": "Push-Nachrichten gehen mit dem eigenen APNs-Schlüssel dieses Servers direkt an Apple; entferne die APNS_*-Variablen, um das Relay zu nutzen."
       },
       "devices": "{count, plural, one {# Gerät verbunden} other {# Geräte verbunden}}",
       "unbindsPending": "Geräte-Abmeldungen, die auf das Relay warten: {count}",

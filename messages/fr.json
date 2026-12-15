@@ -9213,8 +9213,7 @@
       "seesTiming": "Le moment peut tout de même révéler quelque chose. Un rappel de médicament via le relais montre au relais et à Apple quand une dose est à prendre, et si vous enregistrez une dose sur un appareil et qu’un autre de vos appareils reçoit la confirmation, ils voient que quelque chose s’est passé à cet instant.",
       "toggleLabel": "Proposer aux utilisateurs de ce serveur",
       "ownApns": {
-        "inUse": "Les notifications push partent directement chez Apple avec la clé APNs propre à ce serveur ; supprimez les variables APNS_* pour utiliser le relais.",
-        "registered": "Les notifications push partent directement chez Apple avec la clé APNs propre à ce serveur ; le relais ne transporte donc rien."
+        "inUse": "Les notifications push partent directement chez Apple avec la clé APNs propre à ce serveur ; supprimez les variables APNS_* pour utiliser le relais."
       },
       "devices": "{count, plural, one {# appareil lié} other {# appareils liés}}",
       "unbindsPending": "Désinscriptions d’appareils en attente du relais : {count}",

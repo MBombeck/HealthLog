@@ -9213,8 +9213,7 @@
       "seesTiming": "O momento ainda pode dizer algo. Um lembrete de medicamento pelo relay mostra ao relay e à Apple quando é hora de uma dose, e se você registra uma dose em um dispositivo e outro dispositivo seu recebe a confirmação, eles veem que algo aconteceu naquele momento.",
       "toggleLabel": "Oferecer aos usuários deste servidor",
       "ownApns": {
-        "inUse": "As notificações push vão direto para a Apple com a chave APNs própria deste servidor; remova as variáveis APNS_* para usar o relay.",
-        "registered": "As notificações push vão direto para a Apple com a chave APNs própria deste servidor, então o relay não leva nada."
+        "inUse": "As notificações push vão direto para a Apple com a chave APNs própria deste servidor; remova as variáveis APNS_* para usar o relay."
       },
       "devices": "{count, plural, one {# dispositivo vinculado} other {# dispositivos vinculados}}",
       "unbindsPending": "Desvínculos de dispositivos aguardando o relay: {count}",

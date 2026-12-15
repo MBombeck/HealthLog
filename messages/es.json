@@ -9213,8 +9213,7 @@
       "seesTiming": "El momento aún puede decir algo. Un recordatorio de medicación por el relé muestra al relé y a Apple cuándo es la hora de una dosis, y si registras una dosis en un dispositivo y otro de tus dispositivos recibe la confirmación, ven que algo pasó en ese momento.",
       "toggleLabel": "Ofrecer a los usuarios de este servidor",
       "ownApns": {
-        "inUse": "Las notificaciones push van directamente a Apple con la clave APNs propia de este servidor; elimina las variables APNS_* para usar el relé.",
-        "registered": "Las notificaciones push van directamente a Apple con la clave APNs propia de este servidor, así que el relé no transporta nada."
+        "inUse": "Las notificaciones push van directamente a Apple con la clave APNs propia de este servidor; elimina las variables APNS_* para usar el relé."
       },
       "devices": "{count, plural, one {# dispositivo vinculado} other {# dispositivos vinculados}}",
       "unbindsPending": "Bajas de dispositivos que esperan al relé: {count}",

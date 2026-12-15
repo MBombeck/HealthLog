@@ -9213,8 +9213,7 @@
       "seesTiming": "Sam moment może jednak coś zdradzić. Przypomnienie o leku przez przekaźnik pokazuje przekaźnikowi i Apple, kiedy dawka jest do przyjęcia, a gdy zapiszesz dawkę na jednym urządzeniu i inne Twoje urządzenie dostanie potwierdzenie, widzą, że w tej chwili coś się stało.",
       "toggleLabel": "Udostępnij użytkownikom tego serwera",
       "ownApns": {
-        "inUse": "Powiadomienia push trafiają bezpośrednio do Apple z własnym kluczem APNs tego serwera; usuń zmienne APNS_*, aby korzystać z przekaźnika.",
-        "registered": "Powiadomienia push trafiają bezpośrednio do Apple z własnym kluczem APNs tego serwera, więc przekaźnik niczego nie przenosi."
+        "inUse": "Powiadomienia push trafiają bezpośrednio do Apple z własnym kluczem APNs tego serwera; usuń zmienne APNS_*, aby korzystać z przekaźnika."
       },
       "devices": "{count, plural, one {# powiązane urządzenie} few {# powiązane urządzenia} many {# powiązanych urządzeń} other {# powiązanego urządzenia}}",
       "unbindsPending": "Odłączenia urządzeń czekające na przekaźnik: {count}",
