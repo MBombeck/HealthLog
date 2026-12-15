@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Tag } from "lucide-react";
 
@@ -93,15 +93,17 @@ function isLongCatalog(categories: CatalogCategory[]): boolean {
 /** One binary tag as a toggle tile. */
 function TagTile({
   tag,
+  icon,
   active,
   onToggle,
 }: {
   tag: CatalogTag;
+  /** The tag's glyph, resolved by the caller (`moodTagIcon`). */
+  icon: ReactNode;
   active: boolean;
   onToggle: (tagKey: string) => void;
 }) {
   const { t } = useTranslations();
-  const TagIcon = moodTagIcon(tag.icon);
   // v1.17 — a custom tag carries its decrypted label; catalogue tags keep
   // resolving their i18n key.
   const label = tag.label ?? t(tag.labelKey);
@@ -117,7 +119,7 @@ function TagTile({
           : "border-border/70 bg-muted text-foreground/75 hover:bg-accent hover:text-foreground"
       }`}
     >
-      <TagIcon className="h-5 w-5" aria-hidden="true" />
+      {icon}
       <span className="text-2xs leading-tight [overflow-wrap:anywhere] hyphens-auto">
         {label}
       </span>
@@ -266,14 +268,18 @@ export function MoodTagPicker({
 
             {showBinary && (
               <div className="flex flex-wrap gap-2">
-                {binaryTags.map((tag) => (
-                  <TagTile
-                    key={tag.key}
-                    tag={tag}
-                    active={selectedSet.has(tag.key)}
-                    onToggle={onToggle}
-                  />
-                ))}
+                {binaryTags.map((tag) => {
+                  const TagIcon = moodTagIcon(tag.icon);
+                  return (
+                    <TagTile
+                      key={tag.key}
+                      tag={tag}
+                      icon={<TagIcon className="h-5 w-5" aria-hidden="true" />}
+                      active={selectedSet.has(tag.key)}
+                      onToggle={onToggle}
+                    />
+                  );
+                })}
                 {!searching && (
                   <AddTagTile
                     label={t("mood.addTagInline")}
