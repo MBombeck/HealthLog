@@ -5943,6 +5943,7 @@
             "import": "Import",
             "invalidJson": "That isn't valid JSON. Check the syntax and try again.",
             "invalidPayload": "The data doesn't match the import schema.",
+            "tooManyRows": "The file has too many measurements for one import.",
             "rateLimited": "Too many imports this hour (limit 5). Please try again later.",
             "failed": "The import failed. Please try again.",
             "readFailed": "Couldn't read that file.",
@@ -15239,9 +15240,11 @@
       "unassigned": "Not assigned",
       "activities": "Which activity is which tag",
       "newTag": "Create new",
+      "tagsOver": "{over} new tags past the limit of {max}. Map some to tags you have.",
+      "mapTooLong": "Too many rows changed to send at once. Leave more on their suggestion.",
       "tagsMatched": "Matched to your tags:",
       "tagsCreated": "New tags:",
-      "tooManyTags": "The file has more activities than the {max} tags an import may create. Nothing was imported.",
+      "tooManyTags": "This import would take you past {max} own tags.",
       "metricsMatched": "Matched to your custom metrics:",
       "metricsCreated": "New custom metrics:"
     }

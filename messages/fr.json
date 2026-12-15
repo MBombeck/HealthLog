@@ -5943,6 +5943,7 @@
             "import": "Importer",
             "invalidJson": "Ce n'est pas du JSON valide. Vérifiez la syntaxe et réessayez.",
             "invalidPayload": "Les données ne correspondent pas au schéma d'import.",
+            "tooManyRows": "Le fichier contient trop de mesures pour une importation.",
             "rateLimited": "Trop d'imports cette heure-ci (limite 5). Réessayez plus tard.",
             "failed": "L'import a échoué. Veuillez réessayer.",
             "readFailed": "Impossible de lire ce fichier.",
@@ -15239,9 +15240,11 @@
       "unassigned": "Non attribuée",
       "activities": "Quelle activité correspond à quelle étiquette",
       "newTag": "Créer une nouvelle",
+      "tagsOver": "{over} nouvelles étiquettes au-delà de la limite de {max}. Associez-en à vos étiquettes.",
+      "mapTooLong": "Trop de lignes modifiées à la fois. Laissez-en plus sur leur suggestion.",
       "tagsMatched": "Associées à vos étiquettes :",
       "tagsCreated": "Nouvelles étiquettes :",
-      "tooManyTags": "Le fichier contient plus d'activités que les {max} étiquettes qu'un import peut créer. Rien n'a été importé.",
+      "tooManyTags": "Cette importation dépasserait {max} étiquettes personnelles.",
       "metricsMatched": "Associées à vos mesures personnalisées :",
       "metricsCreated": "Nouvelles mesures personnalisées :"
     }

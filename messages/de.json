@@ -5943,6 +5943,7 @@
             "import": "Importieren",
             "invalidJson": "Das ist kein gültiges JSON. Bitte die Syntax prüfen und erneut versuchen.",
             "invalidPayload": "Die Daten passen nicht zum Import-Schema.",
+            "tooManyRows": "Die Datei hat zu viele Messwerte für einen Import.",
             "rateLimited": "Zu viele Importe in dieser Stunde (Grenze 5). Bitte später erneut versuchen.",
             "failed": "Der Import ist fehlgeschlagen. Bitte erneut versuchen.",
             "readFailed": "Diese Datei konnte nicht gelesen werden.",
@@ -15239,9 +15240,11 @@
       "unassigned": "Nicht zugeordnet",
       "activities": "Welche Aktivität ist welcher Tag",
       "newTag": "Neu anlegen",
+      "tagsOver": "{over} neue Tags über der Grenze von {max}. Ordne einige vorhandenen Tags zu.",
+      "mapTooLong": "Zu viele geänderte Zeilen auf einmal. Lass mehr beim Vorschlag.",
       "tagsMatched": "Deinen Tags zugeordnet:",
       "tagsCreated": "Neue Tags:",
-      "tooManyTags": "Die Datei hat mehr Aktivitäten als die {max} Tags, die ein Import anlegen darf. Nichts wurde importiert.",
+      "tooManyTags": "Mit diesem Import hättest du mehr als {max} eigene Tags.",
       "metricsMatched": "Deinen eigenen Metriken zugeordnet:",
       "metricsCreated": "Neue eigene Metriken:"
     }

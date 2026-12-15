@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Tag } from "lucide-react";
 
@@ -153,6 +153,26 @@ export function matchesTagSearch(label: string, search: string): boolean {
   return needle === "" || foldLabel(label).includes(needle);
 }
 
+/**
+ * Each tag's label in its match form, folded once per catalogue: the picker
+ * updates the search field at once and the tiles a keystroke behind, so a
+ * catalogue of hundreds of tags does not stall typing.
+ */
+function useFoldedLabels(
+  data: CatalogResponse | undefined,
+): ReadonlyMap<string, string> {
+  const { t } = useTranslations();
+  return useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of data?.categories ?? []) {
+      for (const tag of c.tags) {
+        map.set(tag.key, foldLabel(tag.label ?? t(tag.labelKey)));
+      }
+    }
+    return map;
+  }, [data, t]);
+}
+
 export function MoodTagPicker({
   selected,
   onToggle,
@@ -188,13 +208,14 @@ export function MoodTagPicker({
 
   const { data, error, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.moodTagCatalog(),
-    queryFn: async () => {
-      return apiGet<CatalogResponse>("/api/mood/tags");
-    },
+    queryFn: async () => apiGet<CatalogResponse>("/api/mood/tags"),
     enabled: isAuthenticated,
     // The catalog only changes on a migration / admin edit.
     staleTime: 60 * 60 * 1000,
   });
+
+  const needle = foldLabel(useDeferredValue(search));
+  const foldedLabels = useFoldedLabels(data);
 
   // The placeholder stays: the catalogue ships seeded, so the picker nearly
   // always fills it. A failed read says so with a retry; it used to leave the
@@ -233,11 +254,11 @@ export function MoodTagPicker({
   // reachable.
   const hasCustomGroup = data.categories.some((c) => c.key === "custom");
   const searchable = showBinary && isLongCatalog(data.categories);
-  const searching = searchable && search.trim() !== "";
+  const searching = searchable && needle !== "";
   const shown = (tag: CatalogTag) =>
-    !searchable ||
+    !searching ||
     selectedSet.has(tag.key) ||
-    matchesTagSearch(tag.label ?? t(tag.labelKey), search);
+    (foldedLabels.get(tag.key) ?? "").includes(needle);
 
   return (
     <div className="space-y-4" data-slot="mood-tag-picker">

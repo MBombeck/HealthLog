@@ -5943,6 +5943,7 @@
             "import": "导入",
             "invalidJson": "这不是有效的 JSON，请检查语法后重试。",
             "invalidPayload": "数据与导入结构不匹配。",
+            "tooManyRows": "文件中的测量值太多，无法一次导入。",
             "rateLimited": "本小时导入次数过多（上限 5次），请稍后再试。",
             "failed": "导入失败，请重试。",
             "readFailed": "无法读取该文件。",
@@ -15239,9 +15240,11 @@
       "unassigned": "未指定",
       "activities": "每项活动对应哪个标签",
       "newTag": "新建",
+      "tagsOver": "有{over}个新标签超出{max}个的上限。请将部分映射到已有标签。",
+      "mapTooLong": "一次更改的行太多。请让更多行保留建议。",
       "tagsMatched": "已匹配到你的标签：",
       "tagsCreated": "新标签：",
-      "tooManyTags": "文件中的活动多于导入可创建的 {max}个标签。未导入任何内容。",
+      "tooManyTags": "此次导入会使你的自定义标签超过{max}个。",
       "metricsMatched": "已匹配到你的自定义指标：",
       "metricsCreated": "新的自定义指标："
     }

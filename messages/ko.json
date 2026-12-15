@@ -5943,6 +5943,7 @@
             "import": "불러오기",
             "invalidJson": "올바른 JSON이 아니에요. 문법을 확인하고 다시 시도해 주세요.",
             "invalidPayload": "데이터가 불러오기 스키마와 맞지 않아요.",
+            "tooManyRows": "한 번에 가져오기에는 파일의 측정값이 너무 많습니다.",
             "rateLimited": "이번 시간에 너무 많이 불러왔어요 (최대 5회). 나중에 다시 시도해 주세요.",
             "failed": "불러오지 못했어요. 다시 시도해 주세요.",
             "readFailed": "파일을 읽지 못했어요.",
@@ -15239,9 +15240,11 @@
       "unassigned": "지정 안 됨",
       "activities": "어떤 활동이 어떤 태그에 해당하나요",
       "newTag": "새로 만들기",
+      "tagsOver": "새 태그 {over}개가 한도 {max}개를 넘습니다. 일부를 기존 태그에 연결하세요.",
+      "mapTooLong": "한 번에 바꾼 행이 너무 많습니다. 더 많은 행을 제안대로 두세요.",
       "tagsMatched": "내 태그와 연결됨:",
       "tagsCreated": "새 태그:",
-      "tooManyTags": "파일의 활동이 가져오기로 만들 수 있는 태그 {max}개보다 많습니다. 아무것도 가져오지 않았습니다.",
+      "tooManyTags": "이 가져오기로 내 태그가 {max}개를 넘게 됩니다.",
       "metricsMatched": "내 사용자 지표와 연결됨:",
       "metricsCreated": "새 사용자 지표:"
     }

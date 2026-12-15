@@ -5943,6 +5943,7 @@
             "import": "Importeren",
             "invalidJson": "Dat is geen geldige JSON. Controleer de syntaxis en probeer het opnieuw.",
             "invalidPayload": "De gegevens komen niet overeen met het importschema.",
+            "tooManyRows": "Het bestand bevat te veel metingen voor één import.",
             "rateLimited": "Te veel imports dit uur (limiet 5). Probeer het later opnieuw.",
             "failed": "De import is mislukt. Probeer het opnieuw.",
             "readFailed": "Dat bestand kon niet worden gelezen.",
@@ -15239,9 +15240,11 @@
       "unassigned": "Niet toegewezen",
       "activities": "Welke activiteit is welke tag",
       "newTag": "Nieuw aanmaken",
+      "tagsOver": "{over} nieuwe tags boven de grens van {max}. Koppel er een paar aan bestaande tags.",
+      "mapTooLong": "Te veel gewijzigde rijen tegelijk. Laat er meer op hun voorstel.",
       "tagsMatched": "Gekoppeld aan je tags:",
       "tagsCreated": "Nieuwe tags:",
-      "tooManyTags": "Het bestand heeft meer activiteiten dan de {max} tags die een import mag aanmaken. Er is niets geïmporteerd.",
+      "tooManyTags": "Met deze import kom je boven {max} eigen tags.",
       "metricsMatched": "Gekoppeld aan je eigen metingen:",
       "metricsCreated": "Nieuwe eigen metingen:"
     }
