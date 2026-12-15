@@ -65,6 +65,18 @@ export interface CoachLaunchScope {
 
 export type CoachCloseIntent = "dismiss" | "navigate";
 
+/**
+ * What the page on screen hands the floating button: a metric scope with its
+ * seed question (a metric page), or the one workout the page shows. A page
+ * that registers one gets a fresh conversation with it from the button; a
+ * page without one leaves the button on its default target.
+ */
+export interface CoachPageContext {
+  scope?: CoachLaunchScope | null;
+  prefill?: string | null;
+  workoutId?: string | null;
+}
+
 interface CoachLaunchValue {
   /** Whether the Coach drawer is currently open. */
   open: boolean;
@@ -120,19 +132,14 @@ interface CoachLaunchValue {
     workoutId?: string | null,
   ) => void;
   /**
-   * v1.21.0 — register the metric surface the user is currently
-   * looking at so the global FAB (which calls `askCoach()` with no args)
-   * still opens the Coach pre-scoped to that page. The optional
-   * `seedPrefill` is the composer opener the FAB seeds when it inherits
-   * this ambient scope. Returns a cleanup that clears the ambient scope; a
-   * metric page calls it from an effect so the scope lifts when the user
-   * navigates away. This keeps the FAB the single app-wide entry point
-   * (CCH-04) while making it contextual.
+   * Register the page context (see `CoachPageContext`) so the global FAB,
+   * which calls `askCoach()` with no args, opens the Coach with it. Returns a
+   * cleanup that lifts the context; a page calls it from an effect so the
+   * context lifts when the user navigates away.
    */
-  registerScope: (
-    scope: CoachLaunchScope,
-    seedPrefill?: string | null,
-  ) => () => void;
+  registerContext: (context: CoachPageContext) => () => void;
+  /** Whether the page on screen has registered a context. */
+  hasPageContext: () => boolean;
   /**
    * Direct setter for the drawer's controlled open state. Navigation actions
    * identify themselves so the originating surface can preserve its return
@@ -163,6 +170,7 @@ export function resolveLaunchState(input: {
   nextWorkoutId?: string | null;
   ambientScope: CoachLaunchScope | null;
   ambientPrefill: string | null;
+  ambientWorkoutId?: string | null;
 }): ResolvedLaunchState {
   // An explicit scope (insight card, metric-card affordance) wins; otherwise
   // inherit the metric page's ambient scope. The composer seed follows the
@@ -180,9 +188,14 @@ export function resolveLaunchState(input: {
     // A document scope is always explicit (the vault "Ask the Coach" action);
     // it is never inherited from ambient page state.
     documentId: input.nextDocumentId ?? null,
-    // Same rule for the workout scope — explicit only, never ambient. A metric
-    // page's ambient scope must not silently pin an unrelated workout.
-    workoutId: input.nextWorkoutId ?? null,
+    // The workout scope is explicit, or the workout page's own context on a
+    // plain open. A card naming its own scope or a document drops it.
+    workoutId:
+      input.nextWorkoutId ??
+      (usingAmbientScope && !input.nextDocumentId
+        ? input.ambientWorkoutId
+        : null) ??
+      null,
   };
 }
 
@@ -227,13 +240,10 @@ export function CoachLaunchProvider({ children }: CoachLaunchProviderProps) {
   const [documentId, setDocumentId] = useState<string | null>(null);
   // Workout scope of the open conversation. `null` → no workout section.
   const [workoutId, setWorkoutId] = useState<string | null>(null);
-  // Ambient scope + seed opener of the metric surface currently on screen.
-  // The FAB's `askCoach()` (no args) falls back to these so opening the
-  // Coach from a metric page still lands a pre-scoped, pre-seeded
-  // conversation without re-adding a per-metric header icon (CCH-04). Refs,
-  // not state — registering must not re-render the provider's subtree.
-  const ambientScopeRef = useRef<CoachLaunchScope | null>(null);
-  const ambientPrefillRef = useRef<string | null>(null);
+  // The context of the page currently on screen. The FAB's `askCoach()` (no
+  // args) falls back to it. A ref, not state — registering must not
+  // re-render the provider's subtree.
+  const ambientRef = useRef<CoachPageContext | null>(null);
 
   const askCoach = useCallback(
     (
@@ -253,8 +263,9 @@ export function CoachLaunchProvider({ children }: CoachLaunchProviderProps) {
         nextAutoSend,
         nextDocumentId,
         nextWorkoutId,
-        ambientScope: ambientScopeRef.current,
-        ambientPrefill: ambientPrefillRef.current,
+        ambientScope: ambientRef.current?.scope ?? null,
+        ambientPrefill: ambientRef.current?.prefill ?? null,
+        ambientWorkoutId: ambientRef.current?.workoutId ?? null,
       });
       setScope(resolved.scope);
       setPrefill(resolved.prefill);
@@ -267,22 +278,16 @@ export function CoachLaunchProvider({ children }: CoachLaunchProviderProps) {
     [],
   );
 
-  const registerScope = useCallback(
-    (next: CoachLaunchScope, seedPrefill?: string | null) => {
-      ambientScopeRef.current = next;
-      ambientPrefillRef.current = seedPrefill ?? null;
-      return () => {
-        // Only clear if this registration is still the active one — guards
-        // against a fast route change where the next page registers before
-        // the previous page's cleanup runs.
-        if (ambientScopeRef.current === next) {
-          ambientScopeRef.current = null;
-          ambientPrefillRef.current = null;
-        }
-      };
-    },
-    [],
-  );
+  const registerContext = useCallback((next: CoachPageContext) => {
+    ambientRef.current = next;
+    return () => {
+      // Only clear if this registration is still the active one — guards
+      // against a fast route change where the next page registers before
+      // the previous page's cleanup runs.
+      if (ambientRef.current === next) ambientRef.current = null;
+    };
+  }, []);
+  const hasPageContext = useCallback(() => ambientRef.current !== null, []);
 
   const handleSetOpen = useCallback(
     (next: boolean, nextCloseIntent: CoachCloseIntent = "dismiss") => {
@@ -314,7 +319,8 @@ export function CoachLaunchProvider({ children }: CoachLaunchProviderProps) {
             documentId,
             workoutId,
             askCoach,
-            registerScope,
+            registerContext,
+            hasPageContext,
             setOpen: handleSetOpen,
           },
     [
@@ -327,7 +333,8 @@ export function CoachLaunchProvider({ children }: CoachLaunchProviderProps) {
       documentId,
       workoutId,
       askCoach,
-      registerScope,
+      registerContext,
+      hasPageContext,
       handleSetOpen,
     ],
   );

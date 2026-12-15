@@ -95,12 +95,12 @@
         "invalid": "O Telegram não aceitou o token do bot. Confira e salve de novo.",
         "missing": "Salve um token de bot e um ID de chat antes de ativar o Telegram."
       },
-      "disabledByOperator": "O operador desativou o Telegram neste servidor, então ele não pode ser ativado.",
+      "disabledByOperator": "O Telegram está desativado neste servidor.",
       "settings": {
-        "invalid": "Alguns dados do Telegram não foram aceitos, então nada foi alterado. Verifique-os e tente novamente."
+        "invalid": "Alguns dados do Telegram não foram aceitos. Nada foi alterado."
       },
       "user": {
-        "notFound": "Sua conta não foi encontrada, então nada foi alterado. Entre novamente para continuar."
+        "notFound": "Sua conta não foi encontrada. Entre novamente."
       }
     },
     "measurement": {

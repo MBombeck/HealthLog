@@ -93,14 +93,14 @@
     "telegram": {
       "credentials": {
         "invalid": "Telegram n'a pas accepté le jeton du bot. Vérifiez-le et enregistrez à nouveau.",
-        "missing": "Enregistrez un jeton de bot et un identifiant de chat avant d'activer Telegram."
+        "missing": "Enregistrez un jeton de bot et un ID de chat avant d'activer Telegram."
       },
-      "disabledByOperator": "L'opérateur a désactivé Telegram sur ce serveur, il ne peut donc pas être activé.",
+      "disabledByOperator": "Telegram est désactivé sur ce serveur.",
       "settings": {
-        "invalid": "Certaines saisies Telegram n'ont pas été acceptées, rien n'a donc été modifié. Vérifiez-les puis réessayez."
+        "invalid": "Certaines entrées Telegram n'ont pas été acceptées. Rien n'a changé."
       },
       "user": {
-        "notFound": "Votre compte est introuvable, rien n'a donc été modifié. Reconnectez-vous pour continuer."
+        "notFound": "Votre compte est introuvable. Reconnectez-vous."
       }
     },
     "measurement": {

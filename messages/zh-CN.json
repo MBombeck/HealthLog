@@ -95,12 +95,12 @@
         "invalid": "Telegram 未接受该机器人令牌。请检查后重新保存。",
         "missing": "开启 Telegram 前，请先保存机器人令牌和聊天 ID。"
       },
-      "disabledByOperator": "运营者已在此服务器上关闭 Telegram，因此无法开启。",
+      "disabledByOperator": "此服务器已关闭 Telegram。",
       "settings": {
-        "invalid": "部分 Telegram 信息未被接受，因此没有做任何更改。请检查后重试。"
+        "invalid": "部分 Telegram 设置未被接受，未做任何更改。"
       },
       "user": {
-        "notFound": "找不到你的账户，因此没有做任何更改。请重新登录后继续。"
+        "notFound": "找不到你的账户，请重新登录。"
       }
     },
     "measurement": {

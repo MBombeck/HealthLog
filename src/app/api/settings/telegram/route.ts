@@ -84,6 +84,33 @@ async function webhookForEnable(
 }
 
 /**
+ * The channel row behind a switch-only save. An account set up before the row
+ * existed gets it on enable, so the send-only mark has a row to live on.
+ */
+async function writeToggleChannelRow(
+  userId: string,
+  enabled: boolean,
+  webhook: TelegramWebhookState,
+  credentials: { botToken: string | null; chatId: string | null },
+): Promise<void> {
+  const webhookUnreachableAt = webhookUnreachableAtFor(webhook);
+  const { botToken, chatId } = credentials;
+  if (!enabled || !botToken || !chatId) {
+    await prisma.notificationChannel.updateMany({
+      where: { userId, type: "TELEGRAM" },
+      data: { enabled, webhookUnreachableAt },
+    });
+    return;
+  }
+  const config = encrypt(JSON.stringify({ botToken, chatId }));
+  await prisma.notificationChannel.upsert({
+    where: { userId_type: { userId, type: "TELEGRAM" } },
+    create: { userId, type: "TELEGRAM", enabled, config, webhookUnreachableAt },
+    update: { enabled, webhookUnreachableAt },
+  });
+}
+
+/**
  * Update Telegram notification settings.
  */
 export const PUT = apiHandler(async (request: NextRequest) => {
@@ -144,33 +171,10 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       where: { id: user.id },
       data: { telegramEnabled: enabled },
     });
-    const webhookUnreachableAt = webhookUnreachableAtFor(webhook);
-    if (enabled && currentTokenPlain && current.telegramChatId) {
-      // An account set up before the channel row existed gets it here, so
-      // the send-only mark has a row to live on.
-      const config = encrypt(
-        JSON.stringify({
-          botToken: currentTokenPlain,
-          chatId: current.telegramChatId,
-        }),
-      );
-      await prisma.notificationChannel.upsert({
-        where: { userId_type: { userId: user.id, type: "TELEGRAM" } },
-        create: {
-          userId: user.id,
-          type: "TELEGRAM",
-          enabled,
-          config,
-          webhookUnreachableAt,
-        },
-        update: { enabled, webhookUnreachableAt },
-      });
-    } else {
-      await prisma.notificationChannel.updateMany({
-        where: { userId: user.id, type: "TELEGRAM" },
-        data: { enabled, webhookUnreachableAt },
-      });
-    }
+    await writeToggleChannelRow(user.id, enabled, webhook, {
+      botToken: currentTokenPlain,
+      chatId: current.telegramChatId,
+    });
 
     if (!enabled && currentTokenPlain) {
       await deleteTelegramWebhook(currentTokenPlain).catch(() => {});

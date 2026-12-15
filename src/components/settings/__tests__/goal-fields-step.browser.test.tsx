@@ -78,6 +78,37 @@ describe("managed-record goals form", () => {
   });
 });
 
+describe("a step goal off the whole hundreds", () => {
+  it("is valid as stored and saves unchanged", async () => {
+    const onSave = vi.fn();
+    await renderWithApp(
+      <ThresholdsSettingsForm
+        settings={{
+          overrides: { ACTIVITY_STEPS: { min: 8050, max: 12345 } },
+          effective: {},
+        }}
+        disabled={false}
+        onSave={onSave}
+        saveLabel="Save"
+      />,
+    );
+    await page
+      .elementLocator(input("#managed-threshold-metric"))
+      .selectOptions("ACTIVITY_STEPS");
+    await expect
+      .poll(() => input("#managed-threshold-minimum").value)
+      .toBe("8050");
+    expect(input("#managed-threshold-minimum").validity.valid).toBe(true);
+    expect(input("#managed-threshold-maximum").validity.valid).toBe(true);
+
+    input("#managed-threshold-minimum").form!.requestSubmit();
+    await expect.poll(() => onSave.mock.calls.length).toBe(1);
+    expect(onSave.mock.calls[0][0]).toEqual({
+      overrides: { ACTIVITY_STEPS: { min: 8050, max: 12345 } },
+    });
+  });
+});
+
 describe("goals card on the user's own record", () => {
   it("seeds the band rounded and accepts 75.4", async () => {
     stubFetch().on("GET", "/api/user/thresholds", {

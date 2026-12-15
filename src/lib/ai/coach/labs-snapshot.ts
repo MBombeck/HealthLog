@@ -78,6 +78,8 @@ import { classifyAgainstEffectiveRange } from "@/lib/labs/reference-range";
 import { resolveLabFields } from "@/lib/labs/serialise";
 import { sanitizeForPrompt } from "@/lib/insights/sanitize";
 import { prisma } from "@/lib/db";
+import { userDayKey } from "@/lib/tz/format";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
@@ -225,18 +227,17 @@ const OUT_OF_RANGE: ReadonlySet<CoachLabReading["rangeStatus"]> = new Set([
 ]);
 
 /**
- * The order the marker cap keeps markers in: the most recently measured
- * (UTC) day first, within one day the out-of-range readings first, then the
- * later reading, then the name. Total and independent of the order rows came
- * back in, so one large panel on one timestamp is cut the same way every time.
+ * The order the marker cap keeps markers in: the most recently measured day
+ * on the record's own calendar first, within one day the out-of-range
+ * readings first, then the later reading, then the name. Total and
+ * independent of the order rows came back in, so one large panel on one
+ * timestamp is cut the same way every time.
  */
 function compareLabEntries(
-  a: { reading: CoachLabReading; takenAt: Date },
-  b: { reading: CoachLabReading; takenAt: Date },
+  a: { reading: CoachLabReading; takenAt: Date; day: string },
+  b: { reading: CoachLabReading; takenAt: Date; day: string },
 ): number {
-  const dayA = a.reading.takenAt.slice(0, 10);
-  const dayB = b.reading.takenAt.slice(0, 10);
-  if (dayA !== dayB) return dayA < dayB ? 1 : -1;
+  if (a.day !== b.day) return a.day < b.day ? 1 : -1;
   const flagA = OUT_OF_RANGE.has(a.reading.rangeStatus) ? 0 : 1;
   const flagB = OUT_OF_RANGE.has(b.reading.rangeStatus) ? 0 : 1;
   if (flagA !== flagB) return flagA - flagB;
@@ -509,7 +510,10 @@ export async function buildLabsSnapshotBlock(
   }
 
   // Every marker the read found is ranked before the cap (see the header).
-  const ranked = [...entries.values()].sort(compareLabEntries);
+  const timezone = await resolveUserTimezone(userId);
+  const ranked = [...entries.values()]
+    .map((entry) => ({ ...entry, day: userDayKey(entry.takenAt, timezone) }))
+    .sort(compareLabEntries);
   const kept = ranked.slice(0, MAX_BIOMARKERS);
   const omitted = ranked.length - kept.length;
 

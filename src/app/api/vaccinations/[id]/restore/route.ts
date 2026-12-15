@@ -8,8 +8,7 @@
  * one — so a restored dose comes back with the page it was transcribed from
  * still filed against it. A restored dose is back in the history, so the one
  * booster rule runs again: a booster counts from the latest live dose of its
- * antigen. The deletion never rewound the reminder, so a dose that was already
- * the latest changes nothing.
+ * antigen, the same rule the deletion ran.
  */
 import { NextRequest } from "next/server";
 

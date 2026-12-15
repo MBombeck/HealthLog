@@ -95,12 +95,12 @@
         "invalid": "Telegram heeft het bottoken niet geaccepteerd. Controleer het en sla opnieuw op.",
         "missing": "Sla een bottoken en een chat-ID op voordat je Telegram inschakelt."
       },
-      "disabledByOperator": "De beheerder heeft Telegram op deze server uitgeschakeld, dus het kan niet worden ingeschakeld.",
+      "disabledByOperator": "Telegram is op deze server uitgeschakeld.",
       "settings": {
-        "invalid": "Sommige Telegram-gegevens zijn niet geaccepteerd, dus er is niets gewijzigd. Controleer ze en probeer het opnieuw."
+        "invalid": "Sommige Telegram-gegevens zijn niet geaccepteerd. Er is niets gewijzigd."
       },
       "user": {
-        "notFound": "Je account is niet gevonden, dus er is niets gewijzigd. Log opnieuw in om verder te gaan."
+        "notFound": "Je account is niet gevonden. Meld je opnieuw aan."
       }
     },
     "measurement": {

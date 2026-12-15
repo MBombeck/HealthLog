@@ -342,4 +342,121 @@ test.describe("Coach launch surfaces on insights sub-pages", () => {
       page.locator('[data-slot="coach-drawer-history-tray"]'),
     ).toHaveCount(0);
   });
+
+  test("an unread Coach message does not trade a page's own topic for the old thread", async ({
+    page,
+  }) => {
+    // A metric page registers its topic, so the FAB opens a fresh chat with
+    // it in place, even with an unread message in another conversation.
+    await page.route("**/api/insights/coach/nudge-status*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            nudgedAt: "2026-06-09T06:00:00.000Z",
+            unread: true,
+            conversationId: "conv-unread",
+          },
+          error: null,
+        }),
+      }),
+    );
+    const fabHydrated = page.waitForResponse(
+      /\/api\/insights\/coach\/nudge-status/,
+    );
+    await page.goto("/insights/blutdruck", { waitUntil: "domcontentloaded" });
+    await fabHydrated;
+
+    const fab = page.locator('[data-slot="coach-fab"]');
+    await expect(fab).toHaveAttribute("data-unread", "true", {
+      timeout: 10_000,
+    });
+    await fab.click();
+
+    await expect(page.locator('[data-slot="coach-drawer"]')).toBeVisible({
+      timeout: 10_000,
+    });
+    expect(new URL(page.url()).pathname).toBe("/insights/blood-pressure");
+  });
+
+  test("on a workout page the FAB starts a chat about that workout", async ({
+    page,
+  }) => {
+    // A real workout for the seeded user, so the detail page loads it.
+    const externalId = `e2e-coach-fab-${Date.now()}`;
+    const startedAt = new Date(Date.now() - 2 * 86_400_000);
+    const created = await page.request.post("/api/workouts/batch", {
+      data: {
+        workouts: [
+          {
+            sportType: "running",
+            startedAt: startedAt.toISOString(),
+            endedAt: new Date(startedAt.getTime() + 30 * 60_000).toISOString(),
+            source: "APPLE_HEALTH",
+            externalId,
+            distanceM: 5000,
+          },
+        ],
+      },
+    });
+    expect(created.ok()).toBe(true);
+    const list = (await (
+      await page.request.get("/api/workouts?limit=100")
+    ).json()) as {
+      data: { workouts: Array<{ id: string; externalId: string | null }> };
+    };
+    const workoutId = list.data.workouts.find(
+      (w) => w.externalId === externalId,
+    )?.id;
+    expect(workoutId).toBeTruthy();
+
+    await page.route("**/api/insights/coach/nudge-status*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            nudgedAt: "2026-06-09T06:00:00.000Z",
+            unread: true,
+            conversationId: "conv-unread",
+          },
+          error: null,
+        }),
+      }),
+    );
+    const sent: {
+      body: { workoutId?: string; conversationId?: string } | null;
+    } = { body: null };
+    await page.route(/\/api\/insights\/chat(\?.*)?$/, (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      sent.body = route.request().postDataJSON();
+      return route.abort();
+    });
+
+    const fabHydrated = page.waitForResponse(
+      /\/api\/insights\/coach\/nudge-status/,
+    );
+    await page.goto(`/insights/workouts/${workoutId}`, {
+      waitUntil: "domcontentloaded",
+    });
+    await fabHydrated;
+    await expect(
+      page.locator('[data-slot="workout-detail-loading"]'),
+    ).toHaveCount(0, { timeout: 15_000 });
+
+    await page.locator('[data-slot="coach-fab"]').click();
+    const drawer = page.locator('[data-slot="coach-drawer"]');
+    await expect(drawer).toBeVisible({ timeout: 10_000 });
+    expect(new URL(page.url()).pathname).toBe(
+      `/insights/workouts/${workoutId}`,
+    );
+
+    await drawer
+      .locator('[data-slot="coach-input-textarea"]')
+      .fill("How did this run go?");
+    await drawer.locator('[data-slot="coach-input-send"]').click();
+    await expect.poll(() => sent.body?.workoutId ?? null).toBe(workoutId);
+    expect(sent.body?.conversationId ?? null).toBeNull();
+  });
 });

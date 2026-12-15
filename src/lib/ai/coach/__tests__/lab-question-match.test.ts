@@ -68,6 +68,12 @@ describe("labMarkersNamedIn", () => {
     expect(named("natrium bitte")).toEqual(["na"]);
   });
 
+  it("does not read a model name with a number hyphened on as a marker", () => {
+    expect(named("Did GPT-4 get my labs right?")).toEqual([]);
+    expect(named("GPT 4 Wochen nach der Kur?")).toEqual(["alt"]);
+    expect(named("ALT-Wert bitte")).toEqual(["alt"]);
+  });
+
   it("reads a short catalog name only in capitals", () => {
     expect(named("Alt werden ist nicht leicht")).toEqual([]);
     expect(named("Gpt trend please")).toEqual([]);

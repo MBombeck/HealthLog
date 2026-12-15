@@ -61,8 +61,11 @@ import {
 /** Canonical decimals a converted threshold value persists with. */
 const CANONICAL_DECIMALS = 2;
 
-/** Numeric `step` for a step-counting target — whole hundreds, not 0.1. */
-const STEP_COUNT_INPUT_STEP = 100;
+/**
+ * Numeric `step` for a step-counting target: whole steps, a count's own grid.
+ * A whole-hundred step refused a stored goal of 8 050 (#2068).
+ */
+const STEP_COUNT_INPUT_STEP = 1;
 
 /** Fallback input step for a metric with no registered transform. */
 const DEFAULT_INPUT_STEP = 0.1;

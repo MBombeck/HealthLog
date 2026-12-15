@@ -65,7 +65,7 @@ const updateVaccinationRequest = vaccinationUpdateSchema(
 ).meta({
   id: "UpdateVaccinationRequest",
   description:
-    "Partial edit of a dose; an omitted key leaves the column untouched, and a body naming nothing is a 422. `occurredAt` is editable because a transcription typo is the common case. An edit to the date or the identity re-runs the booster satisfaction against the latest live dose of each antigen involved; it only ever moves a due date forward, so correcting a date backwards never re-opens a booster. An edit that would leave the record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks the dose from its own definition. A present `documentIds` array replaces the links, empty array included.",
+    "Partial edit of a dose; an omitted key leaves the column untouched, and a body naming nothing is a 422. `occurredAt` is editable because a transcription typo is the common case. An edit to the date or the identity re-runs the booster rule for each antigen involved: the reminder counts from the latest live dose, so a date corrected backwards moves it back. A booster marked done by hand keeps its date. An edit that would leave the record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks the dose from its own definition. A present `documentIds` array replaces the links, empty array included.",
 });
 
 const listVaccinationsQuery = vaccinationListQuerySchema.meta({
@@ -498,7 +498,7 @@ export const vaccinationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Records"],
       summary: "Edit a vaccination",
       description:
-        "Partial edit; omitted fields are left untouched. Never re-runs booster satisfaction. Audits as `vaccination.record.update`. Owner-scoped.",
+        "Partial edit; omitted fields are left untouched. Re-runs the booster rule for the antigens before and after the edit. Audits as `vaccination.record.update`. Owner-scoped.",
       requestParams: idPath,
       requestBody: {
         required: true,
@@ -522,7 +522,7 @@ export const vaccinationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Records"],
       summary: "Soft-delete a vaccination",
       description:
-        "Stamps `deletedAt`. A booster reminder the dose once satisfied is deliberately not rewound: the reminder belongs to the preventive-care list and outlives the record, and tidying a transcription is not evidence the dose never happened. Idempotent. Audits as `vaccination.record.delete`.",
+        "Stamps `deletedAt` and re-runs the booster rule: a reminder this dose settled counts from the latest dose left, or from none. A booster marked done by hand keeps its date. Idempotent. Audits as `vaccination.record.delete`.",
       requestParams: idPath,
       responses: {
         ...recordRefusal(),

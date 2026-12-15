@@ -95,12 +95,12 @@
         "invalid": "Telegram didn't accept the bot token. Check it and save again.",
         "missing": "Save a bot token and a chat ID before switching Telegram on."
       },
-      "disabledByOperator": "The operator has switched Telegram off on this server, so it can't be switched on.",
+      "disabledByOperator": "Telegram is switched off on this server.",
       "settings": {
-        "invalid": "Some of the Telegram entries were not accepted, so nothing was changed. Check them and try again."
+        "invalid": "Some Telegram entries were not accepted. Nothing was changed."
       },
       "user": {
-        "notFound": "Your account could not be found, so nothing was changed. Sign in again to continue."
+        "notFound": "Your account was not found. Sign in again."
       }
     },
     "measurement": {

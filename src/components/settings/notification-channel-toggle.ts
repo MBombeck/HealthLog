@@ -34,6 +34,7 @@ interface EnabledSettings {
 export function channelSaveError(
   err: unknown,
   t: (key: string) => string,
+  fallbackKey = "settings.savingError",
 ): string {
   const code = err instanceof ApiError ? err.meta?.errorCode : undefined;
   return (
@@ -41,7 +42,7 @@ export function channelSaveError(
       t,
       "settings.testConnection.errors",
       typeof code === "string" ? code : null,
-    ) ?? localizedApiError(err, t, "settings.savingError")
+    ) ?? localizedApiError(err, t, fallbackKey)
   );
 }
 

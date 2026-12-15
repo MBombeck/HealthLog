@@ -95,12 +95,12 @@
         "invalid": "Telegram이 봇 토큰을 받아들이지 않았습니다. 확인한 뒤 다시 저장하세요.",
         "missing": "Telegram을 켜기 전에 봇 토큰과 채팅 ID를 저장하세요."
       },
-      "disabledByOperator": "운영자가 이 서버에서 Telegram을 꺼 두어서 켤 수 없습니다.",
+      "disabledByOperator": "이 서버에서는 Telegram이 꺼져 있습니다.",
       "settings": {
-        "invalid": "일부 Telegram 입력값이 받아들여지지 않아 아무것도 변경되지 않았습니다. 확인한 후 다시 시도하세요."
+        "invalid": "일부 Telegram 항목이 거부되었습니다. 변경된 내용은 없습니다."
       },
       "user": {
-        "notFound": "계정을 찾을 수 없어 아무것도 변경되지 않았습니다. 계속하려면 다시 로그인하세요."
+        "notFound": "계정을 찾을 수 없습니다. 다시 로그인하세요."
       }
     },
     "measurement": {

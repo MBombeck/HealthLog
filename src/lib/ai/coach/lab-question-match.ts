@@ -20,7 +20,8 @@
  *    names a different measurement, and only the whole name matches.
  *  - A short name of letters only ("ALT", "Na") is a common word in some
  *    language ("alt" is German for "old"), so it matches only when the
- *    question writes it in capitals, or exactly as the account writes it.
+ *    question writes it in capitals, or exactly as the account writes it,
+ *    and never with a number attached ("GPT-4" is not the liver enzyme).
  *  - Where one marker's name covers a longer stretch of the question than
  *    another's ("HDL cholesterol" against "cholesterol"), the longer one wins.
  *  - Where two markers answer to the same stretch of the question equally,
@@ -41,7 +42,6 @@ import {
   type IndexedMarker,
   type MarkerIndex,
 } from "@/lib/labs/biomarker-resolve";
-import { isModuleEnabled } from "@/lib/modules/gate";
 
 import type { CoachHistoryReach } from "./history-reach";
 import { buildLabsSnapshotBlock, type CoachLabsBlock } from "./labs-snapshot";
@@ -59,16 +59,29 @@ function foldedWords(raw: string): string[] {
     .filter(Boolean);
 }
 
-/** One word of the question: folded for matching, as written for casing. */
+/**
+ * One word of the question: folded for matching, as written for casing.
+ * `numbered` marks a word with a number hyphened on ("GPT-4"), which names
+ * something else and is never a short marker name.
+ */
 interface QuestionWord {
   folded: string;
   written: string;
+  numbered: boolean;
 }
 
 function questionWords(message: string): QuestionWord[] {
   const out: QuestionWord[] = [];
-  for (const written of message.split(/[^\p{L}\p{N}]+/u)) {
-    for (const folded of foldedWords(written)) out.push({ folded, written });
+  // Words and the separators between them, alternating.
+  const parts = message.split(/([^\p{L}\p{N}]+)/u);
+  for (let i = 0; i < parts.length; i += 2) {
+    const written = parts[i];
+    const numbered =
+      /^[-\u2010\u2011]$/u.test(parts[i + 1] ?? "") &&
+      /^\p{N}/u.test(parts[i + 2] ?? "");
+    for (const folded of foldedWords(written)) {
+      out.push({ folded, written, numbered });
+    }
   }
   return out;
 }
@@ -142,7 +155,13 @@ function spansOf(
     for (let i = 0; i < length && fits; i += 1) {
       fits = question[start + i].folded === name.words[i];
     }
-    if (fits && short && !casingFits(question[start], name)) fits = false;
+    if (
+      fits &&
+      short &&
+      (question[start].numbered || !casingFits(question[start], name))
+    ) {
+      fits = false;
+    }
     if (fits) spans.push([start, start + length]);
   }
   return spans;
@@ -241,7 +260,8 @@ export async function readLabsNamedIn(
   now: Date = new Date(),
 ): Promise<CoachLabsBlock | null> {
   if (!message.trim()) return null;
-  if (!(await isModuleEnabled(userId, "labs"))) return null;
+  // The labs module is asked once, by the block read below: a question
+  // with no marker in it never needs to know.
   const index = await loadMarkerIndex(prisma, userId);
   const named = markersNamedIn(index, message);
   const markers = named.slice(0, MAX_ASKED_LAB_MARKERS);

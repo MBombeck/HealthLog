@@ -149,17 +149,13 @@ export async function mintOrReanchorBooster(
   // is re-anchored, never duplicated.
   const existing = await tx.measurementReminder.findFirst({
     where: { userId, deletedAt: null, vaccinationAntigen: antigen },
-    select: { id: true, lastSatisfiedAt: true, lastSkippedAt: true },
+    select: { id: true },
   });
 
   if (existing) {
-    // A reminder that already counts from a dose (or a skip) keeps counting
-    // from it at the confirmed interval; the dose this offer came from may be
-    // older, and must not pull the due date back.
-    const counted =
-      [existing.lastSatisfiedAt, existing.lastSkippedAt]
-        .filter((at): at is Date => at !== null)
-        .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+    // Only the cadence changes here. Where the reminder counts from is the
+    // one rule's business: the newest live dose, never the dose this offer
+    // came from, which may be older.
     await tx.measurementReminder.update({
       where: { id: existing.id },
       data: {
@@ -168,27 +164,15 @@ export async function mintOrReanchorBooster(
         rrule: null,
         anchorDate,
         notifyHour,
-        nextDueAt: counted
-          ? computeReminderNextDueAt(
-              {
-                intervalDays,
-                rrule: null,
-                anchorDate,
-                notifyHour,
-                lastSatisfiedAt: counted,
-                createdAt: now,
-              },
-              timezone,
-              counted,
-            )
-          : nextDueAt,
       },
     });
     await tx.vaccinationRecord.update({
       where: { id: record.id },
       data: { reminderId: existing.id },
     });
-    await settleBoostersOnLatestDose(tx, userId, [antigen], timezone);
+    await settleBoostersOnLatestDose(tx, userId, [antigen], timezone, {
+      reschedule: true,
+    });
     return { outcome: "reanchored", reminderId: existing.id, antigen };
   }
 

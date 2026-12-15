@@ -95,12 +95,12 @@
         "invalid": "Telegram nie przyjął tokenu bota. Sprawdź go i zapisz ponownie.",
         "missing": "Zapisz token bota i ID czatu, zanim włączysz Telegrama."
       },
-      "disabledByOperator": "Operator wyłączył Telegrama na tym serwerze, więc nie można go włączyć.",
+      "disabledByOperator": "Telegram jest wyłączony na tym serwerze.",
       "settings": {
-        "invalid": "Niektóre dane Telegrama nie zostały przyjęte, więc nic nie zmieniono. Sprawdź je i spróbuj ponownie."
+        "invalid": "Niektóre dane Telegrama nie zostały przyjęte. Nic nie zmieniono."
       },
       "user": {
-        "notFound": "Nie znaleziono Twojego konta, więc nic nie zmieniono. Zaloguj się ponownie, aby kontynuować."
+        "notFound": "Nie znaleziono konta. Zaloguj się ponownie."
       }
     },
     "measurement": {

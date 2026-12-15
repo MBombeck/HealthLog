@@ -45,6 +45,12 @@ updates:
     # address bar and a step waits for the layer. Measured after both fixes:
     # 200 of 200 repeated runs of the three journeys, and another 80 of 80
     # each for the `?doc=` and day-key journeys.
+    ignore:
+      # radix-ui is pinned at 1.8.1 in package.json: 1.8.4 adds about 1.9 KB
+      # gzip to every first load and puts /vaccinations past its drift
+      # allowance, which is not raised. Lift this once that page is lighter;
+      # review with the 1.51.0 release gate (2027-01-02).
+      - dependency-name: "radix-ui"
   # The Dockerfile's `prisma-cli` stage installs from its own npm lockfile
   # under docker/prisma-cli, which the root entry above never reads. Versions
   # there move with the app's `prisma` and `dotenv` entries, and

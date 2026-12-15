@@ -7,6 +7,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { useWorkoutDetail } from "@/hooks/use-workouts";
 import { BackLink } from "@/components/ui/back-link";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
+import { useCoachWorkoutContext } from "@/components/insights/use-coach-metric-scope";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { canonicalWorkoutDetailHref } from "@/lib/workouts/canonical-detail-route";
@@ -60,6 +61,9 @@ export default function InsightsWorkoutDetailPage({
   useEffect(() => {
     if (canonicalHref) router.replace(canonicalHref);
   }, [canonicalHref, router]);
+  // The floating Coach button opens a fresh chat about this workout once it
+  // has loaded (and is the canonical twin the chat will be scoped to).
+  useCoachWorkoutContext(data && !canonicalHref ? id : undefined);
 
   return (
     <SubPageShell

@@ -6,11 +6,10 @@
  * Owner-scoped by fetch-then-guard. `userId` is narrowed from auth; the body
  * never carries it.
  *
- * A PATCH runs the one booster rule again, for the antigens of the dose before
- * and after the edit: a booster counts from the latest dose of its antigen,
- * and a corrected date or vaccine can make a dose the latest one. The rule is
- * forward-only, so an edit that changes neither settles nothing and a date
- * corrected backwards never re-opens a booster.
+ * A PATCH or DELETE runs the one booster rule again, for the antigens of the
+ * dose before and after: a booster counts from the latest live dose of its
+ * antigen, so a mistyped date can be corrected or deleted and the reminder
+ * follows. A booster marked done by hand keeps its date.
  */
 import { NextRequest } from "next/server";
 
@@ -287,15 +286,14 @@ export const DELETE = apiHandler(
     }
 
     // Already tombstoned: deleting twice is a no-op that still succeeds.
-    //
-    // A booster reminder this dose satisfied is deliberately NOT re-opened.
-    // The reminder belongs to the person's preventive-care list and outlives
-    // the record; rewinding its due date because a transcription was tidied up
-    // would turn a correction into a nudge.
     if (existing.deletedAt === null) {
-      await prisma.vaccinationRecord.update({
-        where: { id },
-        data: { deletedAt: new Date() },
+      const timezone = await resolveOwnerTimezone(user.id);
+      await prisma.$transaction(async (tx) => {
+        await tx.vaccinationRecord.update({
+          where: { id },
+          data: { deletedAt: new Date() },
+        });
+        await settleBoostersForDoses(tx, user.id, [existing], timezone);
       });
     }
 

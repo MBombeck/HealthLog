@@ -93,14 +93,14 @@
     "telegram": {
       "credentials": {
         "invalid": "Telegram hat das Bot-Token nicht angenommen. Prüfe es und speichere erneut.",
-        "missing": "Speichere ein Bot-Token und eine Chat-ID, bevor du Telegram einschaltest."
+        "missing": "Speichere Bot-Token und Chat-ID, bevor du Telegram einschaltest."
       },
-      "disabledByOperator": "Der Betreiber hat Telegram auf diesem Server abgeschaltet, daher lässt es sich nicht einschalten.",
+      "disabledByOperator": "Telegram ist auf diesem Server ausgeschaltet.",
       "settings": {
-        "invalid": "Einige Telegram-Angaben wurden nicht angenommen, daher wurde nichts geändert. Prüfe sie und versuche es erneut."
+        "invalid": "Einige Telegram-Angaben wurden nicht angenommen. Nichts wurde geändert."
       },
       "user": {
-        "notFound": "Dein Konto wurde nicht gefunden, daher wurde nichts geändert. Melde dich erneut an, um weiterzumachen."
+        "notFound": "Dein Konto wurde nicht gefunden. Melde dich erneut an."
       }
     },
     "measurement": {
