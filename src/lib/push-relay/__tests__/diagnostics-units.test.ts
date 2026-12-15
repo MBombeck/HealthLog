@@ -177,7 +177,12 @@ describe("diagnostic shapes", () => {
         relayBindingKey: null,
         relayDeliveries: [],
       },
-      { liveActivityWanted: true, push: null, now: at },
+      {
+        liveActivityWanted: true,
+        push: null,
+        now: at,
+        provenActive: new Set(),
+      },
     );
     expect(device.hasApnsToken).toBe(false);
     // No relay context read: no relay start to judge.
@@ -205,12 +210,13 @@ describe("liveActivityStartState", () => {
     laStartToken: "5a".repeat(32),
     laStartSignature: "sig",
     laStartStatement: { iat },
+    lastSeen: new Date("2026-11-25T08:00:00Z"),
   };
   const push = {
     registration: { instanceId: "inst-1" },
     keys: {},
   } as unknown as Parameters<typeof liveActivityStartState>[1]["push"];
-  const on = { wanted: true, push, now };
+  const on = { wanted: true, push, now, provenActive: new Set(["d1"]) };
 
   it("is ready when nothing is in the way", () => {
     vi.stubEnv("PUSH_RELAY_LIVE_ACTIVITY", "on");
@@ -250,6 +256,31 @@ describe("liveActivityStartState", () => {
     expect(liveActivityStartState({ ...ready, laStartToken: null }, on)).toBe(
       "no_start_token",
     );
+  });
+
+  it("names an idle device, then a binding not proven active, as the pass does", () => {
+    vi.stubEnv("PUSH_RELAY_LIVE_ACTIVITY", "on");
+    const idle = { ...ready, lastSeen: new Date("2026-11-10T09:00:00Z") };
+    expect(liveActivityStartState(idle, on)).toBe("device_idle");
+    expect(
+      liveActivityStartState(idle, { ...on, provenActive: new Set() }),
+    ).toBe("device_idle");
+    expect(
+      liveActivityStartState(ready, { ...on, provenActive: new Set() }),
+    ).toBe("binding_provisional");
+    expect(
+      liveActivityStartState(
+        { ...ready, laStartToken: null },
+        { ...on, provenActive: new Set() },
+      ),
+    ).toBe("binding_provisional");
+    // What the operator or the person must fix first still comes first.
+    expect(
+      liveActivityStartState(
+        { ...ready, liveActivityConsentAt: null },
+        { ...on, provenActive: new Set() },
+      ),
+    ).toBe("no_consent");
   });
 
   it("counts a start statement the relay no longer takes as no token", () => {

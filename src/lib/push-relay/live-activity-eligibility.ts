@@ -111,6 +111,20 @@ export function laDeviceIdle(device: { lastSeen: Date }, now: Date): boolean {
  */
 export type LaDeviceHold = "device_idle" | "binding_provisional";
 
+/**
+ * The {@link LaDeviceHold} of a device the verdict lets through, or null:
+ * idle first, then a binding not proven active. The pass and the admin
+ * diagnostic both read it.
+ */
+export function laDeviceHold(
+  device: { lastSeen: Date },
+  now: Date,
+  bindingProven: boolean,
+): LaDeviceHold | null {
+  if (laDeviceIdle(device, now)) return "device_idle";
+  return bindingProven ? null : "binding_provisional";
+}
+
 /** What the relay may do to `device`'s Live Activities now. */
 export interface LaVerdict {
   start: boolean;

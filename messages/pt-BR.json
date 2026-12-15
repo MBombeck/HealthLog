@@ -15933,10 +15933,12 @@
     "cyclePhases": "Fases do ciclo"
   },
   "adminLiveActivityStart": {
-    "switchOff": "Um medicamento tem uma Atividade ao Vivo, mas PUSH_RELAY_LIVE_ACTIVITY está desligado, então nenhuma começa.",
+    "switchOff": "Um medicamento tem uma Live Activity, mas PUSH_RELAY_LIVE_ACTIVITY está desligado, então nenhuma começa.",
     "notBound": "Um medicamento tem uma Live Activity, mas o relay não alcança este iPhone: o servidor não está registrado nele ou o iPhone não está vinculado.",
-    "noConsent": "Um medicamento tem uma Atividade ao Vivo, mas seu iPhone não a permitiu pelo relay.",
-    "noStartToken": "Um medicamento tem uma Atividade ao Vivo, mas seu iPhone ainda não enviou um token de início."
+    "noConsent": "Um medicamento tem uma Live Activity, mas seu iPhone não a permitiu pelo relay.",
+    "noStartToken": "Um medicamento tem uma Live Activity, mas seu iPhone ainda não enviou um token de início.",
+    "deviceIdle": "Um medicamento tem uma Live Activity, mas este iPhone não é usado há duas semanas, então nenhuma inicia nele.",
+    "bindingProvisional": "Um medicamento tem uma Live Activity, mas o relay ainda não confirmou o vínculo deste iPhone. O servidor está confirmando; depois elas iniciam."
   },
   "serverText": {
     "alerts": {

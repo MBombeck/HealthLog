@@ -204,6 +204,7 @@ const SWEEPS: Sweep[] = [
     floor: 3,
     home: ["lib/push-relay/binding-proof.ts"],
     exact: [
+      "app/api/admin/notifications/diagnostic/route.ts", // says it as the pass
       "lib/push-relay/binding-proof.ts",
       "lib/push-relay/live-activity-settle.ts",
       "lib/push-relay/live-activity.ts",
