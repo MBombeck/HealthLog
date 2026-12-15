@@ -30,6 +30,7 @@
  * The matching (`labMarkersNamedIn`) is pure over a {@link MarkerIndex}.
  */
 import { prisma } from "@/lib/db";
+import { isModuleEnabled } from "@/lib/modules/gate";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import {
   catalogKeyForName,
@@ -260,14 +261,16 @@ export async function readLabsNamedIn(
   now: Date = new Date(),
 ): Promise<CoachLabsBlock | null> {
   if (!message.trim()) return null;
-  // The labs module is asked once, by the block read below: a question
-  // with no marker in it never needs to know.
+  // The labs module is asked once, here, before the marker index: with labs
+  // off, a turn reads no index. The block read below trusts this answer.
+  if (!(await isModuleEnabled(userId, "labs"))) return null;
   const index = await loadMarkerIndex(prisma, userId);
   const named = markersNamedIn(index, message);
   const markers = named.slice(0, MAX_ASKED_LAB_MARKERS);
   if (markers.length === 0) return null;
   const block = await buildLabsSnapshotBlock(userId, now, reach, {
     biomarkerIds: markers.map((marker) => marker.id),
+    labsEnabled: true,
   });
   // A named marker past the cap is counted, so the model can ask for it.
   const omitted = (block?.omitted ?? 0) + named.length - markers.length;

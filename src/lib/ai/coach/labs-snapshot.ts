@@ -402,9 +402,13 @@ export async function buildLabsSnapshotBlock(
      * reading is linked to. The Coach never asks: an id means nothing to it.
      */
     withIds?: boolean;
+    /** The caller has just found the labs module on in this same read. */
+    labsEnabled?: true;
   } = {},
 ): Promise<CoachLabsBlock | null> {
-  if (!(await isModuleEnabled(userId, "labs"))) return null;
+  if (!options.labsEnabled && !(await isModuleEnabled(userId, "labs"))) {
+    return null;
+  }
   const wanted = options.analyte?.trim().toLowerCase() || null;
   const ids =
     !wanted && options.biomarkerIds && options.biomarkerIds.length > 0
