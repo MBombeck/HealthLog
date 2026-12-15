@@ -6,18 +6,23 @@
  * walks the same decisions without writing, so the preview's "new tags" and
  * "new metrics" are exactly what the import then creates.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { foldLabel } from "@/lib/i18n/fold-label";
 import { buildLocalisedLabelIndex } from "@/lib/i18n/localised-label-index";
 import { MOOD_ENUM_BY_SCORE, MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import {
   CUSTOM_CATEGORY_ID,
-  MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
   decryptCustomLabel,
   encryptCustomLabel,
   mintCustomTagKey,
 } from "@/lib/mood/custom-tags";
 import { RecordImportRefusal } from "@/lib/import/record-import-report";
+import {
+  countOwnCustomTags,
+  lockOwnCustomTags,
+} from "@/lib/mood/custom-tag-count";
+import { MAX_IMPORTED_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
 import { ownValue } from "@/lib/own-key";
 import { getScoreForMood } from "@/lib/validations/mood";
 import { DAYLIO_MAX_ACTIVITIES } from "@/lib/validations/record-import";
@@ -126,7 +131,10 @@ export class DaylioTagBook {
     string,
     { name: string; rows: number; tag: string | null }
   >();
-  private customCount = 0;
+  /** Keys of the person's own active tags, as `countOwnCustomTags` counts. */
+  private ownKeys = new Set<string>();
+  /** Activities the import would create a tag for (`survey`). */
+  private fresh = 0;
   private pending = 0;
 
   private constructor(
@@ -144,14 +152,25 @@ export class DaylioTagBook {
     mapping: Record<string, string> = {},
   ): Promise<DaylioTagBook> {
     const book = new DaylioTagBook(userId, dryRun);
-    const rows = await prisma.moodTag.findMany({
+    // One read for the catalogue and every own tag, so the names the book
+    // matches and the count it checks the ceiling against are one snapshot.
+    const all = await prisma.moodTag.findMany({
       where: {
         isActive: true,
-        kind: "BINARY",
-        OR: [{ userId: null }, { userId }],
+        OR: [{ userId: null, kind: "BINARY" }, { userId }],
       },
-      select: { key: true, labelKey: true, userId: true, labelEncrypted: true },
+      select: {
+        key: true,
+        kind: true,
+        labelKey: true,
+        userId: true,
+        labelEncrypted: true,
+      },
     });
+    book.ownKeys = new Set(
+      all.filter((r) => r.userId !== null).map((r) => r.key),
+    );
+    const rows = all.filter((r) => r.kind === "BINARY");
     const keys = new Set(rows.map((r) => r.key));
     const catalogue = buildLocalisedLabelIndex(
       rows
@@ -168,7 +187,6 @@ export class DaylioTagBook {
     // The person's own tags win over a catalogue tag of the same name.
     for (const r of rows) {
       if (r.userId === null) continue;
-      book.customCount += 1;
       const label = decryptCustomLabel(r.labelEncrypted);
       if (label) book.byLabel.set(foldLabel(label), r.key);
     }
@@ -180,10 +198,9 @@ export class DaylioTagBook {
   }
 
   /**
-   * Reads every row's activities before the first row is written: lists each
-   * activity with the tag it meets unmapped, and throws when the ones that
-   * meet none and are not mapped would take the person past the import
-   * ceiling of custom tags, so a file that does not fit writes nothing.
+   * Reads the activities of every row the import would write, before the
+   * first one is written: lists each activity with the tag it meets unmapped,
+   * and counts the ones that meet none and are not mapped.
    */
   survey(rows: Iterable<string[]>): void {
     const fresh = new Set<string>();
@@ -203,7 +220,26 @@ export class DaylioTagBook {
         if (tag === null && !this.mapped.has(folded)) fresh.add(folded);
       }
     }
-    if (this.customCount + fresh.size > MAX_IMPORTED_CUSTOM_TAGS_PER_USER) {
+    this.fresh = fresh.size;
+  }
+
+  /** The new tags the import would make, and the room under the ceiling. */
+  ceiling(): { fresh: number; room: number } {
+    return {
+      fresh: this.fresh,
+      room: Math.max(0, MAX_IMPORTED_CUSTOM_TAGS_PER_USER - this.ownKeys.size),
+    };
+  }
+
+  /**
+   * Throws when the new tags would take the person past the import ceiling.
+   * A writing import calls it after `survey`, so a file that does not fit
+   * writes nothing; a check reports `ceiling()` instead, so the activities
+   * can still be mapped onto existing tags.
+   */
+  assertRoom(): void {
+    const { fresh, room } = this.ceiling();
+    if (fresh > room) {
       throw new RecordImportRefusal("import.daylio.too_many_tags");
     }
   }
@@ -228,30 +264,73 @@ export class DaylioTagBook {
       const key = this.dryRun
         ? `pending:${(this.pending += 1)}`
         : await this.create(label);
-      this.customCount += 1;
       this.byLabel.set(folded, key);
       push(this.created, this.listed, label);
-      keys.push(key);
+      if (!keys.includes(key)) keys.push(key);
     }
     return keys.filter((k) => !k.startsWith("pending:"));
   }
 
+  /**
+   * Creates the tag under the person's custom-tag lock. When another write
+   * changed the person's tags since the book last looked (a second import at
+   * the same time), a tag of the same name made there is used instead, and
+   * the ceiling is checked against the count as it is now.
+   */
   private async create(label: string): Promise<string> {
-    const key = mintCustomTagKey();
-    await prisma.moodTag.create({
-      data: {
-        categoryId: CUSTOM_CATEGORY_ID,
-        key,
-        labelKey: key,
-        labelEncrypted: encryptCustomLabel(label),
-        icon: null,
-        kind: "BINARY",
-        sortOrder: this.customCount,
-        userId: this.userId,
-      },
-      select: { id: true },
+    return prisma.$transaction(async (tx) => {
+      await lockOwnCustomTags(this.userId, tx);
+      const held = await countOwnCustomTags(this.userId, tx);
+      if (held !== this.ownKeys.size) {
+        const twin = await this.adoptForeignWrites(label, tx);
+        if (twin) return twin;
+      }
+      if (this.ownKeys.size >= MAX_IMPORTED_CUSTOM_TAGS_PER_USER) {
+        throw new RecordImportRefusal("import.daylio.too_many_tags");
+      }
+      const key = mintCustomTagKey();
+      await tx.moodTag.create({
+        data: {
+          categoryId: CUSTOM_CATEGORY_ID,
+          key,
+          labelKey: key,
+          labelEncrypted: encryptCustomLabel(label),
+          icon: null,
+          kind: "BINARY",
+          sortOrder: this.ownKeys.size,
+          userId: this.userId,
+        },
+        select: { id: true },
+      });
+      this.ownKeys.add(key);
+      return key;
     });
-    return key;
+  }
+
+  /**
+   * Re-reads the person's tags and learns the names of the binary ones this
+   * book did not know, so a later activity of the same name lands on them
+   * too; returns the key of the one named `label`, if there is one.
+   */
+  private async adoptForeignWrites(
+    label: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<string | null> {
+    const rows = await tx.moodTag.findMany({
+      where: { userId: this.userId, isActive: true },
+      select: { key: true, kind: true, labelEncrypted: true },
+    });
+    let twin: string | null = null;
+    const folded = foldLabel(label);
+    for (const r of rows) {
+      if (this.ownKeys.has(r.key) || r.kind !== "BINARY") continue;
+      const name = foldLabel(decryptCustomLabel(r.labelEncrypted) ?? "");
+      if (!name) continue;
+      this.byLabel.set(name, r.key);
+      if (name === folded) twin = r.key;
+    }
+    this.ownKeys = new Set(rows.map((r) => r.key));
+    return twin;
   }
 }
 

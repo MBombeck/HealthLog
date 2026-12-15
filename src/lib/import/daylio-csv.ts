@@ -238,7 +238,7 @@ export async function importDaylioCsv(args: {
 
   // The whole file is read before the first write (it is bounded by
   // `maxBytes`): whether its activities fit the tag ceiling is known only
-  // once every row is seen, and a file that does not fit writes nothing.
+  // once every row is read, and a file that does not fit writes nothing.
   const records: CsvRecord[] = [];
   for await (const record of readCsvRecords(args.stream, {
     maxBytes: args.maxBytes,
@@ -253,34 +253,38 @@ export async function importDaylioCsv(args: {
   }
   if (columns === null) throw new RecordImportRefusal("import.daylio.empty");
   const header = columns;
-  tags.survey(
-    records
-      .slice(0, DAYLIO_CSV_MAX_ROWS)
-      .filter((r) => !r.oversized)
-      .map((r) => {
-        const cell = cellOf(r, header);
-        return splitDaylioItems(cell("activities"), cell("scales")).activities;
-      }),
+  const read = records.map(
+    (record, i): RowResult | "row_limit" | "oversized_row" =>
+      i >= DAYLIO_CSV_MAX_ROWS
+        ? "row_limit"
+        : record.oversized
+          ? "oversized_row"
+          : readDaylioRow(record, header, {
+              dateOrder: query.dateOrder,
+              timezone: query.timezone ?? tz,
+              now,
+              moods,
+              occurrence,
+            }),
   );
+  // Only the rows this import would write count against the tag ceiling.
+  tags.survey(
+    read.flatMap((r) =>
+      typeof r === "object" && r.ok && !held.has(r.row.externalId)
+        ? [r.row.activities]
+        : [],
+    ),
+  );
+  if (!dryRun) tags.assertRoom();
 
   try {
-    for (const record of records) {
+    for (const [i, record] of records.entries()) {
       report.rows += 1;
-      if (report.rows > DAYLIO_CSV_MAX_ROWS) {
-        report.fail(record.line, "row_limit");
+      const result = read[i]!;
+      if (typeof result === "string") {
+        report.fail(record.line, result);
         continue;
       }
-      if (record.oversized) {
-        report.fail(record.line, "oversized_row");
-        continue;
-      }
-      const result = readDaylioRow(record, header, {
-        dateOrder: query.dateOrder,
-        timezone: query.timezone ?? tz,
-        now,
-        moods,
-        occurrence,
-      });
       if (!result.ok) {
         report.fail(record.line, result.reason, result.field);
         continue;
@@ -366,6 +370,7 @@ export async function importDaylioCsv(args: {
     daylio: {
       moods: moods.report(),
       activities: tags.report(),
+      tagCeiling: tags.ceiling(),
       tags: { matched: tags.matched, created: tags.created },
       metrics: { matched: metrics.matched, created: metrics.created },
     },

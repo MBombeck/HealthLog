@@ -24,11 +24,6 @@ export const CUSTOM_TAG_KEY_PREFIX = "custom:";
 /** Stable category key + seeded id every custom tag hangs under. */
 export const CUSTOM_CATEGORY_ID = "mtc_custom";
 
-export {
-  MAX_CUSTOM_TAGS_PER_USER,
-  MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
-} from "./custom-tag-limits";
-
 /** v1.17.0 — reserved key prefix for a user-minted custom group. */
 export const CUSTOM_CATEGORY_KEY_PREFIX = "customcat:";
 

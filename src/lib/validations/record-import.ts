@@ -16,6 +16,7 @@
 import { z } from "zod/v4";
 
 import { MAX_COLUMNS } from "@/lib/import/csv-stream";
+import { DAYLIO_TAG_MAP_MAX_CHARS } from "@/lib/import/daylio-limits";
 import { isValidTimezone } from "@/lib/tz/format";
 import { ownValue } from "@/lib/own-key";
 
@@ -166,7 +167,7 @@ export const medicationsCsvQuerySchema = z
 
 export type MedicationsCsvQuery = z.infer<typeof medicationsCsvQuerySchema>;
 
-/** The activities a Daylio report lists, and a tag map may name. */
+/** The activities a Daylio report lists. */
 export const DAYLIO_MAX_ACTIVITIES = 500;
 
 /** The five places of the mood scale a Daylio mood name can be put on. */
@@ -198,14 +199,13 @@ export const daylioCsvQuerySchema = z
       ),
     tags: z
       .string()
-      .max(12_000)
+      .max(DAYLIO_TAG_MAP_MAX_CHARS)
       .optional()
       .transform((raw, ctx) => {
         if (raw === undefined) return {} as Record<string, string>;
         try {
           return z
             .record(z.string().min(1).max(80), z.string().min(1).max(80))
-            .refine((v) => Object.keys(v).length <= DAYLIO_MAX_ACTIVITIES)
             .parse(JSON.parse(raw));
         } catch {
           ctx.addIssue({ code: "custom", message: "Unreadable tag map" });
@@ -213,7 +213,7 @@ export const daylioCsvQuerySchema = z
         }
       })
       .describe(
-        'JSON object from an activity as the file writes it to the key of an existing mood tag it lands on, e.g. `{"gym":"worked_out"}`. An activity without an entry lands on the tag listed for it in `daylio.activities`, or on a new tag. A key that is not one of the caller\'s active tags is ignored.',
+        'JSON object from an activity as the file writes it to the key of an existing mood tag it lands on, e.g. `{"gym":"worked_out"}`. An activity without an entry lands on the tag listed for it in `daylio.activities`, or on a new tag. A key that is not one of the caller\'s active tags is ignored. At most 6000 characters, so send only the activities that differ from their listed tag.',
       ),
   })
   .strict();
@@ -324,6 +324,24 @@ export const recordImportResultSchema = z
             }),
           )
           .describe("Every activity in the file, at most 500."),
+        tagCeiling: z
+          .object({
+            fresh: z
+              .number()
+              .int()
+              .describe(
+                "Activities of the rows to be written that would become new tags, after `tags`.",
+              ),
+            room: z
+              .number()
+              .int()
+              .describe(
+                "New custom tags the account can still take under the import ceiling.",
+              ),
+          })
+          .describe(
+            "A check over the ceiling (`fresh` > `room`) still lists every activity, so some can be mapped onto existing tags; the import itself is refused with `import.daylio.too_many_tags` until it fits.",
+          ),
         tags: z
           .object({
             matched: z.array(z.string()),
