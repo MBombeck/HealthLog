@@ -18,11 +18,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { FieldGroup } from "@/components/ui/field-group";
-import { Label } from "@/components/ui/label";
 import { ListChecks, Loader2, RotateCcw, StickyNote } from "lucide-react";
 import { toast } from "sonner";
 import { showEntrySavedToast } from "@/components/forms/entry-saved-toast";
@@ -446,32 +444,17 @@ export function MoodForm({
               second symptom form. */}
           <MoodLinkedDaySection linked={linked} />
 
-          {/* v1.17.0 — "Note & details": free-text tags, GLP-1 quick-tags,
-              and the note field. The badge counts whichever of these carry
+          {/* v1.17.0 — "Note & details": GLP-1 quick-tags and the note
+              field. The badge counts whichever of these carry
               input. */}
           <SheetSection
             title={t("mood.sectionNoteDetails")}
             icon={<StickyNote />}
             summary={<SheetSectionCount count={detailsCount} />}
           >
+            {/* A new entry takes tags from the picker only; the free-text
+                field lives on in the edit dialog, for an entry that has some. */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="tags" optional>
-                  {t("mood.tags")}
-                </Label>
-                <span className="text-muted-foreground text-xs">
-                  {t("mood.tagsHelp")}
-                </span>
-              </div>
-              <Input
-                id="tags"
-                value={tagsInput}
-                onChange={(e) => setTagsInput(e.target.value)}
-                placeholder={t("mood.tagsPlaceholder")}
-                enterKeyHint="done"
-                autoCapitalize="none"
-                autoComplete="off"
-              />
               {/* GLP-1 side-effect quick-tags. Tapping a chip appends the
               localised label to the free-text tag list. The catalogue is
               shared with the server-side matcher, which indexes every shipped
