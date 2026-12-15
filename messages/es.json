@@ -15194,6 +15194,8 @@
       "rowMeta": "Estado de ánimo, actividades y escalas",
       "moods": "Qué estado de ánimo es cuál",
       "unassigned": "Sin asignar",
+      "activities": "Qué actividad es qué etiqueta",
+      "newTag": "Crear nueva",
       "tagsMatched": "Asignadas a tus etiquetas:",
       "tagsCreated": "Etiquetas nuevas:",
       "tooManyTags": "El archivo tiene más actividades que las {max} etiquetas que puede crear una importación. No se importó nada.",

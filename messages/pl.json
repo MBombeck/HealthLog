@@ -15194,6 +15194,8 @@
       "rowMeta": "Nastrój, aktywności i skale",
       "moods": "Który nastrój jest który",
       "unassigned": "Nieprzypisany",
+      "activities": "Która aktywność jest którym tagiem",
+      "newTag": "Utwórz nowy",
       "tagsMatched": "Przypisane do Twoich tagów:",
       "tagsCreated": "Nowe tagi:",
       "tooManyTags": "Plik ma więcej aktywności niż {max} tagów, które może utworzyć import. Nic nie zaimportowano.",

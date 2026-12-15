@@ -15194,6 +15194,8 @@
       "rowMeta": "Stimmung, Aktivitäten und Skalen",
       "moods": "Welche Stimmung ist welche",
       "unassigned": "Nicht zugeordnet",
+      "activities": "Welche Aktivität ist welcher Tag",
+      "newTag": "Neu anlegen",
       "tagsMatched": "Deinen Tags zugeordnet:",
       "tagsCreated": "Neue Tags:",
       "tooManyTags": "Die Datei hat mehr Aktivitäten als die {max} Tags, die ein Import anlegen darf. Nichts wurde importiert.",

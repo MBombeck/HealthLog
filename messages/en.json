@@ -15194,6 +15194,8 @@
       "rowMeta": "Mood, activities and scales",
       "moods": "Which mood is which",
       "unassigned": "Not assigned",
+      "activities": "Which activity is which tag",
+      "newTag": "Create new",
       "tagsMatched": "Matched to your tags:",
       "tagsCreated": "New tags:",
       "tooManyTags": "The file has more activities than the {max} tags an import may create. Nothing was imported.",

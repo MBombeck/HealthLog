@@ -15194,6 +15194,8 @@
       "rowMeta": "Stemming, activiteiten en schalen",
       "moods": "Welke stemming is welke",
       "unassigned": "Niet toegewezen",
+      "activities": "Welke activiteit is welke tag",
+      "newTag": "Nieuw aanmaken",
       "tagsMatched": "Gekoppeld aan je tags:",
       "tagsCreated": "Nieuwe tags:",
       "tooManyTags": "Het bestand heeft meer activiteiten dan de {max} tags die een import mag aanmaken. Er is niets geïmporteerd.",

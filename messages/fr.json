@@ -15194,6 +15194,8 @@
       "rowMeta": "Humeur, activités et échelles",
       "moods": "Quelle humeur correspond à quoi",
       "unassigned": "Non attribuée",
+      "activities": "Quelle activité correspond à quelle étiquette",
+      "newTag": "Créer une nouvelle",
       "tagsMatched": "Associées à vos étiquettes :",
       "tagsCreated": "Nouvelles étiquettes :",
       "tooManyTags": "Le fichier contient plus d'activités que les {max} étiquettes qu'un import peut créer. Rien n'a été importé.",

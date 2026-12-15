@@ -15194,6 +15194,8 @@
       "rowMeta": "Umore, attività e scale",
       "moods": "Quale umore è quale",
       "unassigned": "Non assegnato",
+      "activities": "Quale attività è quale tag",
+      "newTag": "Crea nuovo",
       "tagsMatched": "Associati ai tuoi tag:",
       "tagsCreated": "Nuovi tag:",
       "tooManyTags": "Il file ha più attività dei {max} tag che un'importazione può creare. Non è stato importato nulla.",

@@ -84,21 +84,23 @@ describe("POST /api/import/daylio-csv", () => {
     expect(mocks.importDaylioCsv).not.toHaveBeenCalled();
   });
 
-  it("refuses an unknown parameter and an unreadable mood map", async () => {
+  it("refuses an unknown parameter and an unreadable mood or tag map", async () => {
     for (const q of [
       "dryrun=1",
       "delimiter=comma",
       "moods=%7Bnot-json",
       `moods=${encodeURIComponent('{"tired":6}')}`,
+      "tags=%7Bnot-json",
+      `tags=${encodeURIComponent('{"gym":3}')}`,
     ]) {
       expect((await post(q)).status).toBe(422);
     }
     expect(mocks.importDaylioCsv).not.toHaveBeenCalled();
   });
 
-  it("hands the mood map, the date order and the account zone on", async () => {
+  it("hands the mood and tag maps, the date order and the account zone on", async () => {
     const res = await post(
-      `dateOrder=dmy&moods=${encodeURIComponent('{"müde":2,"Super":5}')}`,
+      `dateOrder=dmy&moods=${encodeURIComponent('{"müde":2,"Super":5}')}&tags=${encodeURIComponent('{"Gym":"worked_out"}')}`,
     );
     expect(res.status).toBe(200);
     const args = mocks.importDaylioCsv.mock.calls[0][0];
@@ -107,6 +109,7 @@ describe("POST /api/import/daylio-csv", () => {
       dryRun: false,
       dateOrder: "dmy",
       moods: { müde: 2, Super: 5 },
+      tags: { Gym: "worked_out" },
     });
     expect(mocks.auditLog).toHaveBeenCalledWith(
       "import.daylio.csv",

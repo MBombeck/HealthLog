@@ -15194,6 +15194,8 @@
       "rowMeta": "Humor, atividades e escalas",
       "moods": "Qual humor é qual",
       "unassigned": "Não atribuído",
+      "activities": "Qual atividade é qual tag",
+      "newTag": "Criar nova",
       "tagsMatched": "Associadas às suas tags:",
       "tagsCreated": "Novas tags:",
       "tooManyTags": "O arquivo tem mais atividades do que as {max} tags que uma importação pode criar. Nada foi importado.",

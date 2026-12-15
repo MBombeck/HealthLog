@@ -4,7 +4,8 @@
  * Each row becomes one mood entry (source `DAYLIO`): the mood name sits on
  * the 1-5 scale (Daylio's default names and HealthLog's own are known, any
  * other name is assigned on the preview), every activity becomes a mood tag
- * (never text), each scale becomes a value of one custom metric per scale
+ * (never text): the tag the person picked for it on the preview, else
+ * the one of the same name, else a new one; each scale becomes a value of one custom metric per scale
  * name (`Pain: Mild 2/5` → `Pain`, 2 on `/5`), and the note title and body
  * become the entry's note. A file whose activities would take the person
  * past the import ceiling of custom tags is refused before anything is
@@ -218,7 +219,7 @@ export async function importDaylioCsv(args: {
   const now = args.now ?? new Date();
   const moods = new DaylioMoodBook(query.moods);
   const [tags, metrics, existing] = await Promise.all([
-    DaylioTagBook.load(userId, dryRun),
+    DaylioTagBook.load(userId, dryRun, query.tags),
     DaylioMetricBook.load(userId, dryRun),
     prisma.moodEntry.findMany({
       where: { userId, source: "DAYLIO", externalId: { not: null } },
@@ -252,11 +253,11 @@ export async function importDaylioCsv(args: {
   }
   if (columns === null) throw new RecordImportRefusal("import.daylio.empty");
   const header = columns;
-  tags.assertRoom(
+  tags.survey(
     records
       .slice(0, DAYLIO_CSV_MAX_ROWS)
       .filter((r) => !r.oversized)
-      .flatMap((r) => {
+      .map((r) => {
         const cell = cellOf(r, header);
         return splitDaylioItems(cell("activities"), cell("scales")).activities;
       }),
@@ -364,6 +365,7 @@ export async function importDaylioCsv(args: {
   return report.toResult({
     daylio: {
       moods: moods.report(),
+      activities: tags.report(),
       tags: { matched: tags.matched, created: tags.created },
       metrics: { matched: metrics.matched, created: metrics.created },
     },

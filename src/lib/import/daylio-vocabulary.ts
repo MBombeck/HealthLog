@@ -20,6 +20,7 @@ import {
 import { RecordImportRefusal } from "@/lib/import/record-import-report";
 import { ownValue } from "@/lib/own-key";
 import { getScoreForMood } from "@/lib/validations/mood";
+import { DAYLIO_MAX_ACTIVITIES } from "@/lib/validations/record-import";
 
 import {
   DAYLIO_DEFAULT_MOODS,
@@ -34,9 +35,11 @@ const MAX_MOODS = 60;
 const TAG_LABEL_MAX = 40;
 const METRIC_NAME_MAX = 120;
 
+/** Lists a value once, however the file spells it again. */
 function push(list: string[], seen: Set<string>, value: string) {
-  if (seen.has(value)) return;
-  seen.add(value);
+  const key = foldLabel(value);
+  if (seen.has(key)) return;
+  seen.add(key);
   if (list.length < MAX_LISTED) list.push(value);
 }
 
@@ -95,14 +98,34 @@ function tagLabel(raw: string): string {
 }
 
 /**
- * Activities → mood tag keys: the person's own tags, then the catalogue, else
- * a new custom tag. Every activity becomes a tag; none is kept as text.
+ * Daylio's default activities whose words are not a catalogue label in any
+ * language but mean one active catalogue tag: word → catalogue key.
+ * A word is only here when the meaning is the same, not merely near.
+ */
+const DAYLIO_ACTIVITY_SYNONYMS: Readonly<Record<string, string>> = {
+  "eat healthy": "ate_well",
+  walk: "walked",
+  sport: "worked_out",
+  exercise: "worked_out",
+  "movies & tv": "movies",
+  smoking: "nicotine",
+};
+
+/**
+ * Activities → mood tag keys: the person's mapping, then their own tags, then
+ * the catalogue, else a new custom tag. Every activity becomes a tag; none is
+ * kept as text.
  */
 export class DaylioTagBook {
   readonly matched: string[] = [];
   readonly created: string[] = [];
   private readonly listed = new Set<string>();
   private readonly byLabel = new Map<string, string>();
+  private readonly mapped = new Map<string, string>();
+  private readonly activities = new Map<
+    string,
+    { name: string; rows: number; tag: string | null }
+  >();
   private customCount = 0;
   private pending = 0;
 
@@ -111,7 +134,15 @@ export class DaylioTagBook {
     private readonly dryRun: boolean,
   ) {}
 
-  static async load(userId: string, dryRun: boolean): Promise<DaylioTagBook> {
+  /**
+   * `mapping` is the person's choice per activity (`daylioCsvQuerySchema`'s
+   * `tags`); a key that is not one of their active tags is dropped.
+   */
+  static async load(
+    userId: string,
+    dryRun: boolean,
+    mapping: Record<string, string> = {},
+  ): Promise<DaylioTagBook> {
     const book = new DaylioTagBook(userId, dryRun);
     const rows = await prisma.moodTag.findMany({
       where: {
@@ -121,12 +152,19 @@ export class DaylioTagBook {
       },
       select: { key: true, labelKey: true, userId: true, labelEncrypted: true },
     });
+    const keys = new Set(rows.map((r) => r.key));
     const catalogue = buildLocalisedLabelIndex(
       rows
         .filter((r) => r.userId === null)
         .map((r) => ({ id: r.key, messageKey: r.labelKey, value: r.key })),
     ).index;
     for (const [label, key] of catalogue) book.byLabel.set(label, key);
+    for (const [word, key] of Object.entries(DAYLIO_ACTIVITY_SYNONYMS)) {
+      const folded = foldLabel(word);
+      if (keys.has(key) && !book.byLabel.has(folded)) {
+        book.byLabel.set(folded, key);
+      }
+    }
     // The person's own tags win over a catalogue tag of the same name.
     for (const r of rows) {
       if (r.userId === null) continue;
@@ -134,23 +172,44 @@ export class DaylioTagBook {
       const label = decryptCustomLabel(r.labelEncrypted);
       if (label) book.byLabel.set(foldLabel(label), r.key);
     }
+    for (const [activity, key] of Object.entries(mapping)) {
+      const folded = foldLabel(tagLabel(activity));
+      if (folded && keys.has(key)) book.mapped.set(folded, key);
+    }
     return book;
   }
 
   /**
-   * Throws when the activities would take the person past the import
-   * ceiling of custom tags. Called with every activity of the file before
-   * the first row is written, so a file that does not fit writes nothing.
+   * Reads every row's activities before the first row is written: lists each
+   * activity with the tag it meets unmapped, and throws when the ones that
+   * meet none and are not mapped would take the person past the import
+   * ceiling of custom tags, so a file that does not fit writes nothing.
    */
-  assertRoom(activities: Iterable<string>): void {
+  survey(rows: Iterable<string[]>): void {
     const fresh = new Set<string>();
-    for (const raw of activities) {
-      const folded = foldLabel(tagLabel(raw));
-      if (folded && !this.byLabel.has(folded)) fresh.add(folded);
+    for (const activities of rows) {
+      const inRow = new Set<string>();
+      for (const raw of activities) {
+        const label = tagLabel(raw);
+        const folded = foldLabel(label);
+        if (!folded || inRow.has(folded)) continue;
+        inRow.add(folded);
+        const tag = this.byLabel.get(folded) ?? null;
+        const seen = this.activities.get(folded);
+        if (seen) seen.rows += 1;
+        else if (this.activities.size < DAYLIO_MAX_ACTIVITIES) {
+          this.activities.set(folded, { name: label, rows: 1, tag });
+        }
+        if (tag === null && !this.mapped.has(folded)) fresh.add(folded);
+      }
     }
     if (this.customCount + fresh.size > MAX_IMPORTED_CUSTOM_TAGS_PER_USER) {
       throw new RecordImportRefusal("import.daylio.too_many_tags");
     }
+  }
+
+  report() {
+    return [...this.activities.values()];
   }
 
   /** Tag keys for the activities, creating the ones that are missing. */
@@ -160,7 +219,7 @@ export class DaylioTagBook {
       const label = tagLabel(raw);
       const folded = foldLabel(label);
       if (!folded) continue;
-      const known = this.byLabel.get(folded);
+      const known = this.mapped.get(folded) ?? this.byLabel.get(folded);
       if (known) {
         push(this.matched, this.listed, label);
         if (!keys.includes(known)) keys.push(known);

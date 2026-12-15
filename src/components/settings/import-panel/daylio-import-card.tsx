@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Smile } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -9,8 +9,9 @@ import { FilePicker } from "@/components/ui/file-picker";
 import { Label } from "@/components/ui/label";
 import { ListItem } from "@/components/ui/list-row";
 import { NativeSelect } from "@/components/ui/native-select";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { apiFetch, ApiError } from "@/lib/api/api-fetch";
+import { apiFetch, apiGet, ApiError } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { guessFormat, readHead, type FileHead } from "@/lib/import/csv-mapping";
 import { MAX_IMPORTED_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
@@ -36,12 +37,29 @@ const ANCHOR = "import-daylio-csv";
 
 type DateOrder = "iso" | "dmy" | "mdy";
 type MoodName = NonNullable<RecordImportResult["daylio"]>["moods"][number];
+type Activity = NonNullable<RecordImportResult["daylio"]>["activities"][number];
+
+/** The part of `GET /api/mood/tags` the activity mapping reads. */
+interface TagCatalog {
+  categories: Array<{
+    key: string;
+    labelKey: string | null;
+    label?: string | null;
+    tags: Array<{
+      key: string;
+      labelKey: string | null;
+      label?: string | null;
+      kind: "BINARY" | "RATED";
+    }>;
+  }>;
+}
 
 /**
  * Settings > Export & Import: a Daylio CSV export (#1694). The sheet is the
  * spreadsheet import's, with the column mapping replaced by the mood names:
  * the check lists every name in the file, a name the server does not know is
- * placed on the scale here, and the next check reads it so.
+ * placed on the scale here, and the next check reads it so. Each activity
+ * lists the tag it meets by name; any of them can be pointed at another tag.
  */
 export function DaylioImportSource() {
   const { t } = useTranslations();
@@ -85,6 +103,18 @@ export function DaylioImportSource() {
   );
 }
 
+/** The map with `name` set to `value`, or without it when `value` is null. */
+function withEntry<V>(
+  map: Record<string, V>,
+  name: string,
+  value: V | null,
+): Record<string, V> {
+  const next = { ...map };
+  if (value === null) delete next[name];
+  else next[name] = value;
+  return next;
+}
+
 function DaylioImportSheet({
   onOpenChange,
 }: {
@@ -99,6 +129,8 @@ function DaylioImportSheet({
   const [dateOrder, setDateOrder] = useState<DateOrder>("iso");
   const [names, setNames] = useState<MoodName[]>([]);
   const [assigned, setAssigned] = useState<Record<string, number>>({});
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [mapped, setMapped] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [check, setCheck] = useState<RecordImportResult | null>(null);
@@ -112,6 +144,8 @@ function DaylioImportSheet({
     setError(null);
     setNames([]);
     setAssigned({});
+    setActivities([]);
+    setMapped({});
     if (!picked) return;
     if (picked.size > MAX_FILE_BYTES) {
       setError(t("recordImport.error.tooLarge"));
@@ -140,6 +174,9 @@ function DaylioImportSheet({
     if (Object.keys(assigned).length > 0) {
       params.set("moods", JSON.stringify(assigned));
     }
+    if (Object.keys(mapped).length > 0) {
+      params.set("tags", JSON.stringify(mapped));
+    }
     try {
       const result = await apiFetch<RecordImportResult>(
         `/api/import/daylio-csv?${params}`,
@@ -153,6 +190,7 @@ function DaylioImportSheet({
       if (dryRun) {
         setCheck(result);
         setNames(result.daylio?.moods ?? []);
+        setActivities(result.daylio?.activities ?? []);
       } else {
         setDone(result);
         void invalidateKeys(queryClient, [
@@ -227,12 +265,17 @@ function DaylioImportSheet({
                 assigned={assigned}
                 onAssign={(name, score) => {
                   setCheck(null);
-                  setAssigned((a) => {
-                    const next = { ...a };
-                    if (score === null) delete next[name];
-                    else next[name] = score;
-                    return next;
-                  });
+                  setAssigned((a) => withEntry(a, name, score));
+                }}
+              />
+            ) : null}
+            {activities.length > 0 ? (
+              <ActivityMapping
+                activities={activities}
+                mapped={mapped}
+                onMap={(name, key) => {
+                  setCheck(null);
+                  setMapped((m) => withEntry(m, name, key));
                 }}
               />
             ) : null}
@@ -313,6 +356,95 @@ function MoodMapping({
                 <option key={score} value={String(score)}>
                   {t(MOOD_LABEL_KEYS[MOOD_ENUM_BY_SCORE[score]])}
                 </option>
+              ))}
+            </NativeSelect>
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+/**
+ * One select per activity in the file: the tag it lands on. Prefilled with
+ * the tag the server matched by name, else "create new"; a matched activity
+ * offers no new tag, so it can never become a second tag of one name.
+ */
+function ActivityMapping({
+  activities,
+  mapped,
+  onMap,
+}: {
+  activities: Activity[];
+  mapped: Record<string, string>;
+  onMap: (name: string, key: string | null) => void;
+}) {
+  const { t } = useTranslations();
+  const { data, error, isError, refetch } = useQuery({
+    queryKey: queryKeys.moodTagCatalog(),
+    queryFn: async () => apiGet<TagCatalog>("/api/mood/tags"),
+    staleTime: 60 * 60 * 1000,
+  });
+  const groups = (data?.categories ?? [])
+    .map((c) => ({
+      key: c.key,
+      label: c.label ?? t(c.labelKey ?? ""),
+      tags: c.tags
+        .filter((tag) => tag.kind === "BINARY")
+        .map((tag) => ({
+          key: tag.key,
+          label: tag.label ?? t(tag.labelKey ?? ""),
+        })),
+    }))
+    .filter((g) => g.tags.length > 0);
+  const listed = new Set(groups.flatMap((g) => g.tags.map((tag) => tag.key)));
+  return (
+    <fieldset
+      className="grid gap-4 sm:grid-cols-2"
+      data-slot="record-import-tag-mapping"
+    >
+      <legend className="mb-2 text-sm font-medium">
+        {t("recordImport.daylio.activities")}
+      </legend>
+      {isError && !data ? (
+        <QueryErrorRow
+          inset
+          error={error}
+          message={t("mood.tagCatalogLoadError")}
+          onRetry={() => void refetch()}
+          className="sm:col-span-2"
+        />
+      ) : null}
+      {activities.map((a, i) => {
+        const value = mapped[a.name] ?? a.tag ?? "";
+        return (
+          <div key={a.name} className="grid gap-1.5">
+            <Label htmlFor={`daylio-activity-${i}`}>{a.name}</Label>
+            <NativeSelect
+              id={`daylio-activity-${i}`}
+              data-slot="record-import-map-tag"
+              value={value}
+              onChange={(e) =>
+                onMap(
+                  a.name,
+                  e.target.value === (a.tag ?? "") ? null : e.target.value,
+                )
+              }
+            >
+              {a.tag === null ? (
+                <option value="">{t("recordImport.daylio.newTag")}</option>
+              ) : listed.has(a.tag) ? null : (
+                // Matched to a tag the picker hides: it keeps its own name.
+                <option value={a.tag}>{a.name}</option>
+              )}
+              {groups.map((g) => (
+                <optgroup key={g.key} label={g.label}>
+                  {g.tags.map((tag) => (
+                    <option key={tag.key} value={tag.key}>
+                      {tag.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </NativeSelect>
           </div>

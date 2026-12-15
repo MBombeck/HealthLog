@@ -19939,6 +19939,17 @@ paths:
             maxLength: 4000
           description: JSON object from a mood name as the file writes it to its place on the 1-5 scale, e.g. `{"tired":2}`. Names
             the server knows (Daylio's defaults and HealthLog's own five) need no entry; an entry overrides them.
+        - in: query
+          name: tags
+          schema:
+            description: JSON object from an activity as the file writes it to the key of an existing mood tag it lands on, e.g.
+              `{"gym":"worked_out"}`. An activity without an entry lands on the tag listed for it in
+              `daylio.activities`, or on a new tag. A key that is not one of the caller's active tags is ignored.
+            type: string
+            maxLength: 12000
+          description: JSON object from an activity as the file writes it to the key of an existing mood tag it lands on, e.g.
+            `{"gym":"worked_out"}`. An activity without an entry lands on the tag listed for it in `daylio.activities`,
+            or on a new tag. A key that is not one of the caller's active tags is ignored.
       requestBody:
         required: true
         content:
@@ -96650,6 +96661,32 @@ components:
                   - score
                 additionalProperties: false
               description: Every mood name in the file, at most 60.
+            activities:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    description: The activity as the file writes it.
+                  rows:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                    description: Rows carrying it.
+                  tag:
+                    description: The key of the existing tag it lands on without an entry in `tags` (the person's own, a catalogue tag in
+                      any shipped language, or one of Daylio's default activity words); `null` when it becomes a new
+                      tag.
+                    type:
+                      - string
+                      - "null"
+                required:
+                  - name
+                  - rows
+                  - tag
+                additionalProperties: false
+              description: Every activity in the file, at most 500.
             tags:
               type: object
               properties:
@@ -96684,6 +96721,7 @@ components:
               description: "How the scales (`Pain: Mild 2/5`) meet the custom metrics, one per scale name, each at most 200."
           required:
             - moods
+            - activities
             - tags
             - metrics
           additionalProperties: false

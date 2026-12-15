@@ -15194,6 +15194,8 @@
       "rowMeta": "기분, 활동, 척도",
       "moods": "어떤 기분이 어디에 해당하나요",
       "unassigned": "지정 안 됨",
+      "activities": "어떤 활동이 어떤 태그에 해당하나요",
+      "newTag": "새로 만들기",
       "tagsMatched": "내 태그와 연결됨:",
       "tagsCreated": "새 태그:",
       "tooManyTags": "파일의 활동이 가져오기로 만들 수 있는 태그 {max}개보다 많습니다. 아무것도 가져오지 않았습니다.",

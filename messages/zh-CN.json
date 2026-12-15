@@ -15194,6 +15194,8 @@
       "rowMeta": "心情、活动和量表",
       "moods": "每种心情对应哪一级",
       "unassigned": "未指定",
+      "activities": "每项活动对应哪个标签",
+      "newTag": "新建",
       "tagsMatched": "已匹配到你的标签：",
       "tagsCreated": "新标签：",
       "tooManyTags": "文件中的活动多于导入可创建的 {max}个标签。未导入任何内容。",
