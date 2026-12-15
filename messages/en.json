@@ -97,10 +97,14 @@
         "notFound": "Your account was not found. Sign in again."
       },
       "webhook": {
+        "hostUnresolved": "Telegram cannot resolve the APP_URL host, so check its public DNS record.",
+        "invalidToken": "Telegram does not accept the bot token, so check it in BotFather.",
         "localhost": "APP_URL points to localhost, which Telegram cannot reach.",
         "notHttps": "Telegram needs an HTTPS address in APP_URL.",
         "portNotAllowed": "Telegram accepts only ports 443, 80, 88 and 8443 in APP_URL.",
-        "registrationFailed": "Telegram refused this server's address. Check the bot token and APP_URL."
+        "privateAddress": "The APP_URL host resolves to a private address, so check its public DNS record.",
+        "registrationFailed": "Telegram refused this server's address. Check the bot token and APP_URL.",
+        "tls": "Telegram rejected the HTTPS certificate of APP_URL, so check the certificate chain."
       }
     },
     "measurement": {
