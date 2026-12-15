@@ -67,6 +67,8 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   // import waiting and sent nothing (`integration-backfill-claim.ts`).
   "already_waiting",
   "appointment_addresses_cleared",
+  // The nightly ledger retention: the asks' day rows (`ledger-retention-cleanup`).
+  "ask_day_rows_deleted",
   "assessments_warmed",
   "auto_resolved",
   "backed",
