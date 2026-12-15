@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RAIL_ICONS } from "@/components/layout/destination-icons/rail";
@@ -97,15 +97,22 @@ export function coachFabTarget(input: {
   return { kind: "drawer" };
 }
 
+/** The subscription without a launch provider: nothing ever changes. */
+function subscribeNothing(): () => void {
+  return () => {};
+}
+
 /**
- * Whether one tap reads the unread Coach message: only when it opens the
- * conversation that holds it. A fresh chat with a page's context does not
- * show that message, so it stays unread, dot included, until it is opened.
+ * Whether the page on screen registered a Coach context. A page registers
+ * from an effect, after the launcher renders, so it is read as a subscription.
  */
-export function fabTapReadsUnread(
-  target: CoachFabTarget,
-): target is Extract<CoachFabTarget, { kind: "thread" }> {
-  return target.kind === "thread";
+function usePageContext(launch: ReturnType<typeof useCoachLaunch>): boolean {
+  const read = () => launch?.hasPageContext() ?? false;
+  return useSyncExternalStore(
+    launch?.subscribePageContext ?? subscribeNothing,
+    read,
+    read,
+  );
 }
 
 /**
@@ -139,6 +146,7 @@ export function LayoutCoachFab() {
   });
 
   const coachAvailable = !!launch && coach.available;
+  const pageContext = usePageContext(launch);
   const onCoachPage = pathname?.startsWith("/coach") ?? false;
   const queryClient = useQueryClient();
 
@@ -229,21 +237,21 @@ export function LayoutCoachFab() {
   // The Coach chat page IS the destination — no launcher on top of it.
   if (onCoachPage || isEmergencySurface(pathname)) return null;
 
-  const accessibleLabel = unread
-    ? t("insights.coach.nudgeBubbleLabel")
-    : t("insights.coach.fabLabel");
+  const target = coachFabTarget({
+    unread,
+    conversationId: status?.conversationId ?? null,
+    pageContext,
+  });
+  const accessibleLabel =
+    target.kind === "thread"
+      ? t("insights.coach.nudgeBubbleLabel")
+      : t("insights.coach.fabLabel");
 
   const handleOpen = () => {
-    const target = coachFabTarget({
-      unread,
-      conversationId: status?.conversationId ?? null,
-      pageContext: launch?.hasPageContext() ?? false,
-    });
-    // An unread proactive message on a page without a context: land on
-    // what the Coach said (`/coach?c=<id>`) and count it as read, locally for
-    // an instant paint and on the server for every device. Otherwise the
-    // in-place drawer, and the unread message keeps its dot.
-    if (fabTapReadsUnread(target)) {
+    // The label names what this does. An unread message on a page without a
+    // context opens it (`/coach?c=<id>`) and counts as read; a page's own chat
+    // leaves it unread, dot included. Otherwise the in-place drawer.
+    if (target.kind === "thread") {
       if (nudgedAt !== null) {
         setSeenStamp(nudgedAt);
         try {
