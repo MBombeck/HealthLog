@@ -23,6 +23,7 @@ import { NextRequest } from "next/server";
 import { droppedLinkKeysForWire } from "@/lib/mood/tag-links";
 import { normalizeJsonImportFile } from "@/lib/import/json/normalize";
 import { runJsonImport } from "@/lib/import/json/run";
+import { RecordImportRefusal } from "@/lib/import/record-import-report";
 import {
   JSON_IMPORT_MAX_BYTES,
   jsonImportSchema,
@@ -63,21 +64,34 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
   }
 
+  let outcome: Awaited<ReturnType<typeof runJsonImport>>;
+  try {
+    outcome = await runJsonImport({
+      userId: user.id,
+      measurements: parsed.data.measurements,
+      sleepRatings: normalized.sleepRatings,
+      moodEntries: parsed.data.moodEntries,
+      customMoodTagCategories: parsed.data.customMoodTagCategories,
+      customMoodTags: parsed.data.customMoodTags,
+      ipAddress: getClientIp(request),
+    });
+  } catch (err) {
+    // The file's own mood tags would take the account past the import
+    // ceiling; nothing was written.
+    if (err instanceof RecordImportRefusal) {
+      return apiError("Too many custom mood tags for this account", 422, {
+        errorCode: err.errorCode,
+      });
+    }
+    throw err;
+  }
   const {
     stats: written,
     writeFailed,
     droppedLinkKeys,
     keptMoodTagKeys,
     keptMoodCategoryKeys,
-  } = await runJsonImport({
-    userId: user.id,
-    measurements: parsed.data.measurements,
-    sleepRatings: normalized.sleepRatings,
-    moodEntries: parsed.data.moodEntries,
-    customMoodTagCategories: parsed.data.customMoodTagCategories,
-    customMoodTags: parsed.data.customMoodTags,
-    ipAddress: getClientIp(request),
-  });
+  } = outcome;
   const stats = {
     ...written,
     skipped: written.skipped + normalized.skipped,

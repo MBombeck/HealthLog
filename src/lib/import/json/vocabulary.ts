@@ -22,20 +22,30 @@
  *     importing the same file twice finds the copy rather than making a
  *     second one;
  *   - anything else (a key neither the catalogue nor the file knows, the
- *     wrong kind for its link, a tag past the account's custom-tag cap) is
- *     dropped from the entries and named.
+ *     wrong kind for its link) is dropped from the entries and named.
+ *
+ * The account's own tags go up to the import ceiling, the one the Daylio
+ * import uses (`custom-tag-limits.ts`), not the cap for tags made by hand, so
+ * a backup moves between accounts whole. A file that would take the account
+ * past it is refused before the first row of the import is written
+ * (`assertMoodTagRoom`).
  */
 import { createHash } from "node:crypto";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { sealForRestore } from "@/lib/export/sealed-text";
+import { RecordImportRefusal } from "@/lib/import/record-import-report";
+import {
+  countOwnCustomTags,
+  lockOwnCustomTags,
+} from "@/lib/mood/custom-tag-count";
+import { MAX_IMPORTED_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
 import {
   CUSTOM_CATEGORY_KEY_PREFIX,
   CUSTOM_TAG_KEY_PREFIX,
   decryptCustomLabel,
   MAX_CUSTOM_GROUPS_PER_USER,
-  MAX_CUSTOM_TAGS_PER_USER,
 } from "@/lib/mood/custom-tags";
 
 import type {
@@ -104,7 +114,6 @@ function sealedLabel(
 
 class Vocabulary {
   private readonly categoryIds = new Map<string, string | null>();
-  private ownTags = 0;
   private ownGroups = 0;
 
   constructor(
@@ -114,10 +123,9 @@ class Vocabulary {
   ) {}
 
   async countOwn(): Promise<void> {
-    [this.ownTags, this.ownGroups] = await Promise.all([
-      prisma.moodTag.count({ where: { userId: this.userId, isActive: true } }),
-      prisma.moodTagCategory.count({ where: { userId: this.userId } }),
-    ]);
+    this.ownGroups = await prisma.moodTagCategory.count({
+      where: { userId: this.userId },
+    });
   }
 
   /** The importing account's group for a tag of the file, or null. */
@@ -197,28 +205,87 @@ class Vocabulary {
     key: string,
   ): Promise<ImportLinkTag | null> {
     const active = tag.isActive ?? true;
-    if (active && this.ownTags >= MAX_CUSTOM_TAGS_PER_USER) return null;
     const categoryId = await this.category(tag.categoryId);
     if (categoryId === null) return null;
-    const created = await prisma.moodTag.create({
-      data: {
-        userId: this.userId,
-        key,
-        labelKey: tag.labelKey,
-        categoryId,
-        kind: tag.kind,
-        isActive: active,
-        icon: tag.icon ?? null,
-        sortOrder: tag.sortOrder ?? 0,
-        labelEncrypted: sealedLabel(tag, `customMoodTags.${tag.key}`),
-        scaleMin: tag.scaleMin ?? 1,
-        scaleMax: tag.scaleMax ?? 5,
-        inverse: tag.inverse ?? false,
-      },
-      select: LINK_TAG_SELECT,
+    return prisma.$transaction(async (tx) => {
+      await lockOwnCustomTags(this.userId, tx);
+      if (
+        active &&
+        (await countOwnCustomTags(this.userId, tx)) >=
+          MAX_IMPORTED_CUSTOM_TAGS_PER_USER
+      ) {
+        return null;
+      }
+      return tx.moodTag.create({
+        data: {
+          userId: this.userId,
+          key,
+          labelKey: tag.labelKey,
+          categoryId,
+          kind: tag.kind,
+          isActive: active,
+          icon: tag.icon ?? null,
+          sortOrder: tag.sortOrder ?? 0,
+          labelEncrypted: sealedLabel(tag, `customMoodTags.${tag.key}`),
+          scaleMin: tag.scaleMin ?? 1,
+          scaleMax: tag.scaleMax ?? 5,
+          inverse: tag.inverse ?? false,
+        },
+        select: LINK_TAG_SELECT,
+      });
     });
-    if (active) this.ownTags += 1;
-    return created;
+  }
+}
+
+/** The rows the file's keys and their per-account copies hold now. */
+async function vocabularyRows(
+  userId: string,
+  definitions: ReadonlyMap<string, JsonImportMoodTag>,
+  keys: ReadonlySet<string>,
+) {
+  const derived = new Map(
+    [...definitions.keys()].map((key) => [
+      key,
+      derivedVocabularyKey(CUSTOM_TAG_KEY_PREFIX, userId, key),
+    ]),
+  );
+  const rows = await prisma.moodTag.findMany({
+    where: { key: { in: [...keys, ...derived.values()] } },
+    select: LINK_TAG_SELECT,
+  });
+  return { derived, byKey: new Map(rows.map((row) => [row.key, row])) };
+}
+
+/**
+ * Throws `import.mood_tags.too_many` when the active tags the file would
+ * create take the account past the import ceiling. Called before the first
+ * row of the import is written, so such a file writes nothing.
+ */
+export async function assertMoodTagRoom(input: {
+  userId: string;
+  tags: readonly JsonImportMoodTag[];
+}): Promise<void> {
+  const { userId } = input;
+  const definitions = new Map(input.tags.map((tag) => [tag.key, tag]));
+  if (definitions.size === 0) return;
+  const { derived, byKey } = await vocabularyRows(
+    userId,
+    definitions,
+    new Set(definitions.keys()),
+  );
+  let fresh = 0;
+  for (const [key, tag] of definitions) {
+    const row = byKey.get(key);
+    if (row && (row.userId === null || row.userId === userId)) continue;
+    if (row && byKey.has(derived.get(key)!)) continue;
+    if (tag.isActive ?? true) fresh += 1;
+  }
+  if (
+    fresh > 0 &&
+    (await countOwnCustomTags(userId)) + fresh >
+      MAX_IMPORTED_CUSTOM_TAGS_PER_USER
+  ) {
+    throw new RecordImportRefusal("import.mood_tags.too_many");
   }
 }
 
@@ -245,17 +312,7 @@ export async function resolveMoodVocabulary(input: {
   const resolved = new Map<string, ImportLinkTag>();
   if (keys.size === 0) return resolved;
 
-  const derived = new Map(
-    [...definitions.keys()].map((key) => [
-      key,
-      derivedVocabularyKey(CUSTOM_TAG_KEY_PREFIX, userId, key),
-    ]),
-  );
-  const rows = await prisma.moodTag.findMany({
-    where: { key: { in: [...keys, ...derived.values()] } },
-    select: LINK_TAG_SELECT,
-  });
-  const byKey = new Map(rows.map((row) => [row.key, row]));
+  const { derived, byKey } = await vocabularyRows(userId, definitions, keys);
   const vocabulary = new Vocabulary(userId, input.categories, tally);
   await vocabulary.countOwn();
 

@@ -5,6 +5,7 @@ import { Download, FileJson, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/lib/i18n/context";
+import { MAX_IMPORTED_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
 
 import { ImportSource } from "./import-card-shell";
@@ -158,7 +159,16 @@ export function JsonImportSource() {
         return;
       }
       if (res.status === 422) {
-        setError(t("settings.sections.export.import.json.invalidPayload"));
+        const code = (await res.json().catch(() => null))?.meta?.errorCode;
+        setError(
+          code === "import.rows.too_many"
+            ? t("settings.sections.export.import.json.tooManyRows")
+            : code === "import.mood_tags.too_many"
+              ? t("recordImport.daylio.tooManyTags", {
+                  max: MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
+                })
+              : t("settings.sections.export.import.json.invalidPayload"),
+        );
         return;
       }
       if (res.status === 503) {

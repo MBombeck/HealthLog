@@ -22,7 +22,7 @@ import { importJsonMoodEntries, type JsonImportMoodEntry } from "./mood";
 import { importJsonSleepRatings } from "./sleep-ratings";
 import type { JsonImportMoodTag, JsonImportMoodTagCategory } from "./schema";
 import { newJsonImportTally, type JsonImportTally } from "./tally";
-import { resolveMoodVocabulary } from "./vocabulary";
+import { assertMoodTagRoom, resolveMoodVocabulary } from "./vocabulary";
 
 export async function runJsonImport(input: {
   userId: string;
@@ -42,6 +42,9 @@ export async function runJsonImport(input: {
 > {
   const { userId } = input;
   const tally = newJsonImportTally();
+  // Before the first row: a file that would pass the tag ceiling writes
+  // nothing.
+  await assertMoodTagRoom({ userId, tags: input.customMoodTags ?? [] });
 
   const written = input.measurements?.length
     ? await importJsonMeasurements(userId, input.measurements, tally)
