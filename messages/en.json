@@ -354,6 +354,9 @@
     "import": {
       "rows": {
         "too_many": "The file has too many readings for one import. Split it and import the parts."
+      },
+      "mood_tags": {
+        "too_many": "This file would take you past the number of own tags an import may reach."
       }
     }
   },
@@ -15242,9 +15245,13 @@
       "rowMeta": "Mood, activities and scales",
       "moods": "Which mood is which",
       "unassigned": "Not assigned",
+      "activities": "Which activity is which tag",
+      "newTag": "Create new",
+      "tagsOver": "{over} new tags past the limit of {max}. Map some to tags you have.",
+      "mapTooLong": "Too many rows changed to send at once. Leave more on their suggestion.",
       "tagsMatched": "Matched to your tags:",
       "tagsCreated": "New tags:",
-      "tooManyTags": "The file has more activities than the {max} tags an import may create. Nothing was imported.",
+      "tooManyTags": "This import would take you past {max} own tags.",
       "metricsMatched": "Matched to your custom metrics:",
       "metricsCreated": "New custom metrics:"
     }

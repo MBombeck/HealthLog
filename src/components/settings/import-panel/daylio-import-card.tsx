@@ -13,6 +13,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { apiFetch, ApiError } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { guessFormat, readHead, type FileHead } from "@/lib/import/csv-mapping";
+import { DAYLIO_TAG_MAP_MAX_CHARS } from "@/lib/import/daylio-limits";
 import { MAX_IMPORTED_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
 import { MOOD_ENUM_BY_SCORE, MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import {
@@ -28,6 +29,10 @@ import {
   SourceIcon,
   useOpenOnAnchor,
 } from "./import-card-shell";
+import {
+  ActivityMapping,
+  type DaylioActivity,
+} from "./daylio-activity-mapping";
 import { RecordImportOutcome } from "./record-import-outcome";
 
 const HEAD_BYTES = 64 * 1024;
@@ -41,7 +46,8 @@ type MoodName = NonNullable<RecordImportResult["daylio"]>["moods"][number];
  * Settings > Export & Import: a Daylio CSV export (#1694). The sheet is the
  * spreadsheet import's, with the column mapping replaced by the mood names:
  * the check lists every name in the file, a name the server does not know is
- * placed on the scale here, and the next check reads it so.
+ * placed on the scale here, and the next check reads it so. Each activity
+ * lists the tag it meets by name; any of them can be pointed at another tag.
  */
 export function DaylioImportSource() {
   const { t } = useTranslations();
@@ -85,6 +91,18 @@ export function DaylioImportSource() {
   );
 }
 
+/** The map with `name` set to `value`, or without it when `value` is null. */
+function withEntry<V>(
+  map: Record<string, V>,
+  name: string,
+  value: V | null,
+): Record<string, V> {
+  const next = { ...map };
+  if (value === null) delete next[name];
+  else next[name] = value;
+  return next;
+}
+
 function DaylioImportSheet({
   onOpenChange,
 }: {
@@ -99,6 +117,8 @@ function DaylioImportSheet({
   const [dateOrder, setDateOrder] = useState<DateOrder>("iso");
   const [names, setNames] = useState<MoodName[]>([]);
   const [assigned, setAssigned] = useState<Record<string, number>>({});
+  const [activities, setActivities] = useState<DaylioActivity[]>([]);
+  const [mapped, setMapped] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [check, setCheck] = useState<RecordImportResult | null>(null);
@@ -112,6 +132,8 @@ function DaylioImportSheet({
     setError(null);
     setNames([]);
     setAssigned({});
+    setActivities([]);
+    setMapped({});
     if (!picked) return;
     if (picked.size > MAX_FILE_BYTES) {
       setError(t("recordImport.error.tooLarge"));
@@ -133,12 +155,11 @@ function DaylioImportSheet({
     if (!file) return;
     setBusy(true);
     setError(null);
-    const params = new URLSearchParams({
-      dryRun: dryRun ? "1" : "0",
-      dateOrder,
-    });
-    if (Object.keys(assigned).length > 0) {
-      params.set("moods", JSON.stringify(assigned));
+    const params = daylioParams({ dryRun, dateOrder, assigned, mapped });
+    if (!params) {
+      setError(t("recordImport.daylio.mapTooLong"));
+      setBusy(false);
+      return;
     }
     try {
       const result = await apiFetch<RecordImportResult>(
@@ -153,6 +174,7 @@ function DaylioImportSheet({
       if (dryRun) {
         setCheck(result);
         setNames(result.daylio?.moods ?? []);
+        setActivities(result.daylio?.activities ?? []);
       } else {
         setDone(result);
         void invalidateKeys(queryClient, [
@@ -169,6 +191,7 @@ function DaylioImportSheet({
     }
   }
 
+  const over = tagsOver(check);
   const unassigned = names.filter(
     (m) => m.score === null && assigned[m.name] === undefined,
   );
@@ -192,7 +215,7 @@ function DaylioImportSheet({
             </Button>
             <Button
               type="button"
-              disabled={!check || busy || check.inserted === 0}
+              disabled={!check || busy || check.inserted === 0 || over > 0}
               data-slot="record-import-run"
               onClick={() => send(false)}
             >
@@ -227,12 +250,18 @@ function DaylioImportSheet({
                 assigned={assigned}
                 onAssign={(name, score) => {
                   setCheck(null);
-                  setAssigned((a) => {
-                    const next = { ...a };
-                    if (score === null) delete next[name];
-                    else next[name] = score;
-                    return next;
-                  });
+                  setAssigned((a) => withEntry(a, name, score));
+                }}
+              />
+            ) : null}
+            <TagsOverLine over={over} />
+            {activities.length > 0 ? (
+              <ActivityMapping
+                activities={activities}
+                mapped={mapped}
+                onMap={(name, key) => {
+                  setCheck(null);
+                  setMapped((m) => withEntry(m, name, key));
                 }}
               />
             ) : null}
@@ -322,6 +351,55 @@ function MoodMapping({
   );
 }
 
+/**
+ * The request's query: the date order, the placed moods and the changed rows
+ * of the activity mapping; null when those rows are too long to ride in the
+ * request's address.
+ */
+function daylioParams(q: {
+  dryRun: boolean;
+  dateOrder: DateOrder;
+  assigned: Record<string, number>;
+  mapped: Record<string, string>;
+}): URLSearchParams | null {
+  const params = new URLSearchParams({
+    dryRun: q.dryRun ? "1" : "0",
+    dateOrder: q.dateOrder,
+  });
+  if (Object.keys(q.assigned).length > 0) {
+    params.set("moods", JSON.stringify(q.assigned));
+  }
+  if (Object.keys(q.mapped).length > 0) {
+    const map = JSON.stringify(q.mapped);
+    if (encodeURIComponent(map).length > DAYLIO_TAG_MAP_MAX_CHARS) return null;
+    params.set("tags", map);
+  }
+  return params;
+}
+
+/** New tags past the import ceiling, after the mapping the check read. */
+function tagsOver(check: RecordImportResult | null): number {
+  const ceiling = check?.daylio?.tagCeiling;
+  return ceiling ? Math.max(0, ceiling.fresh - ceiling.room) : 0;
+}
+
+/** How many new tags a checked file has past the import ceiling. */
+function TagsOverLine({ over }: { over: number }) {
+  const { t } = useTranslations();
+  if (over === 0) return null;
+  return (
+    <p
+      className="text-muted-foreground text-xs"
+      data-slot="record-import-tags-over"
+    >
+      {t("recordImport.daylio.tagsOver", {
+        over,
+        max: MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
+      })}
+    </p>
+  );
+}
+
 function DateOrderField({
   value,
   onChange,
@@ -386,6 +464,7 @@ function importErrorText(
   const status = err instanceof ApiError ? err.status : 0;
   if (status === 429) return t("recordImport.error.rateLimited");
   if (status === 413) return t("recordImport.error.tooLarge");
+  if (status === 414) return t("recordImport.daylio.mapTooLong");
   if (
     err instanceof ApiError &&
     err.meta?.errorCode === "import.daylio.too_many_tags"

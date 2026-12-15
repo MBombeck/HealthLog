@@ -354,6 +354,9 @@
     "import": {
       "rows": {
         "too_many": "Plik ma za dużo pomiarów na jeden import. Podziel go i zaimportuj części."
+      },
+      "mood_tags": {
+        "too_many": "Ten plik przekroczyłby liczbę własnych tagów dozwoloną dla importu."
       }
     }
   },
@@ -15242,9 +15245,13 @@
       "rowMeta": "Nastrój, aktywności i skale",
       "moods": "Który nastrój jest który",
       "unassigned": "Nieprzypisany",
+      "activities": "Która aktywność jest którym tagiem",
+      "newTag": "Utwórz nowy",
+      "tagsOver": "{over} nowych tagów ponad limit {max}. Przypisz część do istniejących.",
+      "mapTooLong": "Za dużo zmienionych wierszy naraz. Zostaw więcej przy sugestii.",
       "tagsMatched": "Przypisane do Twoich tagów:",
       "tagsCreated": "Nowe tagi:",
-      "tooManyTags": "Plik ma więcej aktywności niż {max} tagów, które może utworzyć import. Nic nie zaimportowano.",
+      "tooManyTags": "Ten import przekroczyłby {max} własnych tagów.",
       "metricsMatched": "Przypisane do Twoich metryk własnych:",
       "metricsCreated": "Nowe metryki własne:"
     }

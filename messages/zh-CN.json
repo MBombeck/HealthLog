@@ -354,6 +354,9 @@
     "import": {
       "rows": {
         "too_many": "文件中的测量值过多，无法一次导入。请拆分后分别导入。"
+      },
+      "mood_tags": {
+        "too_many": "此文件会使你的自定义标签超过导入允许的数量。"
       }
     }
   },
@@ -15242,9 +15245,13 @@
       "rowMeta": "心情、活动和量表",
       "moods": "每种心情对应哪一级",
       "unassigned": "未指定",
+      "activities": "每项活动对应哪个标签",
+      "newTag": "新建",
+      "tagsOver": "有{over}个新标签超出{max}个的上限。请将部分映射到已有标签。",
+      "mapTooLong": "一次更改的行太多。请让更多行保留建议。",
       "tagsMatched": "已匹配到你的标签：",
       "tagsCreated": "新标签：",
-      "tooManyTags": "文件中的活动多于导入可创建的 {max}个标签。未导入任何内容。",
+      "tooManyTags": "此次导入会使你的自定义标签超过{max}个。",
       "metricsMatched": "已匹配到你的自定义指标：",
       "metricsCreated": "新的自定义指标："
     }

@@ -354,6 +354,9 @@
     "import": {
       "rows": {
         "too_many": "Die Datei hat zu viele Messwerte für einen Import. Teile sie und importiere die Teile."
+      },
+      "mood_tags": {
+        "too_many": "Mit dieser Datei hättest du mehr eigene Tags, als ein Import anlegen darf."
       }
     }
   },
@@ -15242,9 +15245,13 @@
       "rowMeta": "Stimmung, Aktivitäten und Skalen",
       "moods": "Welche Stimmung ist welche",
       "unassigned": "Nicht zugeordnet",
+      "activities": "Welche Aktivität ist welcher Tag",
+      "newTag": "Neu anlegen",
+      "tagsOver": "{over} neue Tags über der Grenze von {max}. Ordne einige vorhandenen Tags zu.",
+      "mapTooLong": "Zu viele geänderte Zeilen auf einmal. Lass mehr beim Vorschlag.",
       "tagsMatched": "Deinen Tags zugeordnet:",
       "tagsCreated": "Neue Tags:",
-      "tooManyTags": "Die Datei hat mehr Aktivitäten als die {max} Tags, die ein Import anlegen darf. Nichts wurde importiert.",
+      "tooManyTags": "Mit diesem Import hättest du mehr als {max} eigene Tags.",
       "metricsMatched": "Deinen eigenen Metriken zugeordnet:",
       "metricsCreated": "Neue eigene Metriken:"
     }

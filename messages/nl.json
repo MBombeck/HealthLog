@@ -354,6 +354,9 @@
     "import": {
       "rows": {
         "too_many": "Het bestand heeft te veel metingen voor één import. Splits het en importeer de delen."
+      },
+      "mood_tags": {
+        "too_many": "Met dit bestand kom je boven het aantal eigen tags dat een import mag bereiken."
       }
     }
   },
@@ -15242,9 +15245,13 @@
       "rowMeta": "Stemming, activiteiten en schalen",
       "moods": "Welke stemming is welke",
       "unassigned": "Niet toegewezen",
+      "activities": "Welke activiteit is welke tag",
+      "newTag": "Nieuw aanmaken",
+      "tagsOver": "{over} nieuwe tags boven de grens van {max}. Koppel er een paar aan bestaande tags.",
+      "mapTooLong": "Te veel gewijzigde rijen tegelijk. Laat er meer op hun voorstel.",
       "tagsMatched": "Gekoppeld aan je tags:",
       "tagsCreated": "Nieuwe tags:",
-      "tooManyTags": "Het bestand heeft meer activiteiten dan de {max} tags die een import mag aanmaken. Er is niets geïmporteerd.",
+      "tooManyTags": "Met deze import kom je boven {max} eigen tags.",
       "metricsMatched": "Gekoppeld aan je eigen metingen:",
       "metricsCreated": "Nieuwe eigen metingen:"
     }

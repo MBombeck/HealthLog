@@ -37,6 +37,19 @@ describe("jsonImportRefusal", () => {
     expect(text).not.toBe("apiErrors.import.rows.too_many");
   });
 
+  it("names a file past the import ceiling of own tags", async () => {
+    const text = await jsonImportRefusal(
+      refusal({
+        data: null,
+        error: "Too many custom mood tags for this account",
+        meta: { errorCode: "import.mood_tags.too_many" },
+      }),
+      t,
+    );
+    expect(text).toBe(t("apiErrors.import.mood_tags.too_many"));
+    expect(text).not.toBe("apiErrors.import.mood_tags.too_many");
+  });
+
   it("reads a schema refusal as a file that does not match", async () => {
     const text = await jsonImportRefusal(
       refusal({

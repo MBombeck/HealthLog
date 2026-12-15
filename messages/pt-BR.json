@@ -354,6 +354,9 @@
     "import": {
       "rows": {
         "too_many": "O arquivo tem medições demais para uma importação. Divida-o e importe as partes."
+      },
+      "mood_tags": {
+        "too_many": "Este arquivo passaria do número de tags próprias que uma importação pode atingir."
       }
     }
   },
@@ -15242,9 +15245,13 @@
       "rowMeta": "Humor, atividades e escalas",
       "moods": "Qual humor é qual",
       "unassigned": "Não atribuído",
+      "activities": "Qual atividade é qual tag",
+      "newTag": "Criar nova",
+      "tagsOver": "{over} tags novas acima do limite de {max}. Associe algumas às que você tem.",
+      "mapTooLong": "Linhas demais alteradas de uma vez. Deixe mais na sugestão.",
       "tagsMatched": "Associadas às suas tags:",
       "tagsCreated": "Novas tags:",
-      "tooManyTags": "O arquivo tem mais atividades do que as {max} tags que uma importação pode criar. Nada foi importado.",
+      "tooManyTags": "Esta importação passaria de {max} tags próprias.",
       "metricsMatched": "Associadas às suas métricas personalizadas:",
       "metricsCreated": "Novas métricas personalizadas:"
     }

@@ -354,6 +354,9 @@
     "import": {
       "rows": {
         "too_many": "Le fichier contient trop de mesures pour un import. Divisez-le et importez les parties."
+      },
+      "mood_tags": {
+        "too_many": "Ce fichier dépasserait le nombre d'étiquettes personnelles qu'une importation peut atteindre."
       }
     }
   },
@@ -15242,9 +15245,13 @@
       "rowMeta": "Humeur, activités et échelles",
       "moods": "Quelle humeur correspond à quoi",
       "unassigned": "Non attribuée",
+      "activities": "Quelle activité correspond à quelle étiquette",
+      "newTag": "Créer une nouvelle",
+      "tagsOver": "{over} nouvelles étiquettes au-delà de la limite de {max}. Associez-en à vos étiquettes.",
+      "mapTooLong": "Trop de lignes modifiées à la fois. Laissez-en plus sur leur suggestion.",
       "tagsMatched": "Associées à vos étiquettes :",
       "tagsCreated": "Nouvelles étiquettes :",
-      "tooManyTags": "Le fichier contient plus d'activités que les {max} étiquettes qu'un import peut créer. Rien n'a été importé.",
+      "tooManyTags": "Cette importation dépasserait {max} étiquettes personnelles.",
       "metricsMatched": "Associées à vos mesures personnalisées :",
       "metricsCreated": "Nouvelles mesures personnalisées :"
     }

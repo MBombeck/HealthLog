@@ -354,6 +354,9 @@
     "import": {
       "rows": {
         "too_many": "El archivo tiene demasiadas mediciones para una importación. Divídelo e importa partes."
+      },
+      "mood_tags": {
+        "too_many": "Este archivo superaría el número de etiquetas propias que permite una importación."
       }
     }
   },
@@ -15242,9 +15245,13 @@
       "rowMeta": "Estado de ánimo, actividades y escalas",
       "moods": "Qué estado de ánimo es cuál",
       "unassigned": "Sin asignar",
+      "activities": "Qué actividad es qué etiqueta",
+      "newTag": "Crear nueva",
+      "tagsOver": "{over} etiquetas nuevas por encima del límite de {max}. Asigna algunas a las que tienes.",
+      "mapTooLong": "Demasiadas filas cambiadas a la vez. Deja más con su sugerencia.",
       "tagsMatched": "Asignadas a tus etiquetas:",
       "tagsCreated": "Etiquetas nuevas:",
-      "tooManyTags": "El archivo tiene más actividades que las {max} etiquetas que puede crear una importación. No se importó nada.",
+      "tooManyTags": "Esta importación superaría las {max} etiquetas propias.",
       "metricsMatched": "Asignadas a tus métricas personalizadas:",
       "metricsCreated": "Métricas personalizadas nuevas:"
     }

@@ -4,7 +4,8 @@
  * Each row becomes one mood entry (source `DAYLIO`): the mood name sits on
  * the 1-5 scale (Daylio's default names and HealthLog's own are known, any
  * other name is assigned on the preview), every activity becomes a mood tag
- * (never text), each scale becomes a value of one custom metric per scale
+ * (never text): the tag the person picked for it on the preview, else
+ * the one of the same name, else a new one; each scale becomes a value of one custom metric per scale
  * name (`Pain: Mild 2/5` → `Pain`, 2 on `/5`), and the note title and body
  * become the entry's note. A file whose activities would take the person
  * past the import ceiling of custom tags is refused before anything is
@@ -218,7 +219,7 @@ export async function importDaylioCsv(args: {
   const now = args.now ?? new Date();
   const moods = new DaylioMoodBook(query.moods);
   const [tags, metrics, existing] = await Promise.all([
-    DaylioTagBook.load(userId, dryRun),
+    DaylioTagBook.load(userId, dryRun, query.tags),
     DaylioMetricBook.load(userId, dryRun),
     prisma.moodEntry.findMany({
       where: { userId, source: "DAYLIO", externalId: { not: null } },
@@ -237,7 +238,7 @@ export async function importDaylioCsv(args: {
 
   // The whole file is read before the first write (it is bounded by
   // `maxBytes`): whether its activities fit the tag ceiling is known only
-  // once every row is seen, and a file that does not fit writes nothing.
+  // once every row is read, and a file that does not fit writes nothing.
   const records: CsvRecord[] = [];
   for await (const record of readCsvRecords(args.stream, {
     maxBytes: args.maxBytes,
@@ -252,34 +253,38 @@ export async function importDaylioCsv(args: {
   }
   if (columns === null) throw new RecordImportRefusal("import.daylio.empty");
   const header = columns;
-  tags.assertRoom(
-    records
-      .slice(0, DAYLIO_CSV_MAX_ROWS)
-      .filter((r) => !r.oversized)
-      .flatMap((r) => {
-        const cell = cellOf(r, header);
-        return splitDaylioItems(cell("activities"), cell("scales")).activities;
-      }),
+  const read = records.map(
+    (record, i): RowResult | "row_limit" | "oversized_row" =>
+      i >= DAYLIO_CSV_MAX_ROWS
+        ? "row_limit"
+        : record.oversized
+          ? "oversized_row"
+          : readDaylioRow(record, header, {
+              dateOrder: query.dateOrder,
+              timezone: query.timezone ?? tz,
+              now,
+              moods,
+              occurrence,
+            }),
   );
+  // Only the rows this import would write count against the tag ceiling.
+  tags.survey(
+    read.flatMap((r) =>
+      typeof r === "object" && r.ok && !held.has(r.row.externalId)
+        ? [r.row.activities]
+        : [],
+    ),
+  );
+  if (!dryRun) tags.assertRoom();
 
   try {
-    for (const record of records) {
+    for (const [i, record] of records.entries()) {
       report.rows += 1;
-      if (report.rows > DAYLIO_CSV_MAX_ROWS) {
-        report.fail(record.line, "row_limit");
+      const result = read[i]!;
+      if (typeof result === "string") {
+        report.fail(record.line, result);
         continue;
       }
-      if (record.oversized) {
-        report.fail(record.line, "oversized_row");
-        continue;
-      }
-      const result = readDaylioRow(record, header, {
-        dateOrder: query.dateOrder,
-        timezone: query.timezone ?? tz,
-        now,
-        moods,
-        occurrence,
-      });
       if (!result.ok) {
         report.fail(record.line, result.reason, result.field);
         continue;
@@ -364,6 +369,8 @@ export async function importDaylioCsv(args: {
   return report.toResult({
     daylio: {
       moods: moods.report(),
+      activities: tags.report(),
+      tagCeiling: tags.ceiling(),
       tags: { matched: tags.matched, created: tags.created },
       metrics: { matched: metrics.matched, created: metrics.created },
     },

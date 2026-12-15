@@ -15,7 +15,10 @@
  *   - an old export with more activities than the hand-made tag cap stores
  *     every activity as a tag, never as text;
  *   - a scales export lands one metric per scale, whatever the step's word;
- *   - a file past the import ceiling of custom tags is refused whole.
+ *   - a file past the import ceiling of custom tags is refused whole;
+ *   - each activity is listed with the tag it meets (own, catalogue in any
+ *     language, Daylio's default words), the person can point any of them at
+ *     another tag, and a mapped activity creates no tag.
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -26,9 +29,8 @@ import { importDaylioCsv } from "@/lib/import/daylio-csv";
 import {
   MAX_CUSTOM_TAGS_PER_USER,
   MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
-  decryptCustomLabel,
-  encryptCustomLabel,
-} from "@/lib/mood/custom-tags";
+} from "@/lib/mood/custom-tag-limits";
+import { decryptCustomLabel, encryptCustomLabel } from "@/lib/mood/custom-tags";
 import { daylioCsvQuerySchema } from "@/lib/validations/record-import";
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
@@ -41,6 +43,7 @@ const DE_USER = "daylio-de";
 const OLD_USER = "daylio-2022";
 const NEW_USER = "daylio-scales";
 const CAP_USER = "daylio-cap";
+const MAP_USER = "daylio-map";
 const TZ = "Europe/Berlin";
 const NOW = new Date("2026-12-01T12:00:00Z");
 
@@ -83,7 +86,7 @@ async function run(
 
 beforeAll(async () => {
   await truncateAllTables(prisma);
-  for (const id of [EN_USER, DE_USER, OLD_USER, NEW_USER, CAP_USER]) {
+  for (const id of [EN_USER, DE_USER, OLD_USER, NEW_USER, CAP_USER, MAP_USER]) {
     await prisma.user.create({ data: { id, username: id, timezone: TZ } });
   }
   // The German account already tracks "Sport" as its own tag.
@@ -348,7 +351,7 @@ describe(
       expect(entries.every((e) => e.tags === null)).toBe(true);
     });
 
-    it("refuses a file past the import ceiling whole, and fits one at it", async () => {
+    it("a check past the ceiling lists the activities, a mapping makes it fit", async () => {
       const held = MAX_IMPORTED_CUSTOM_TAGS_PER_USER - 2;
       await prisma.moodTag.createMany({
         data: Array.from({ length: held }, (_, i) => ({
@@ -360,13 +363,23 @@ describe(
           userId: CAP_USER,
         })),
       });
+      // The third row is refused (an unplaced mood) and its activity, a
+      // fourth new one, does not count against the ceiling.
       const file = (acts: string) =>
-        `full_date,date,weekday,time,mood,activities,note_title,note\n2025-03-01,,,08:00,good,${acts},,\n2025-03-02,,,08:00,good,held 3,,\n`;
-      for (const dryRun of ["1", "0"]) {
-        await expect(
-          run(CAP_USER, file("new a | new b | new c"), { dryRun }),
-        ).rejects.toMatchObject({ errorCode: "import.daylio.too_many_tags" });
-      }
+        `full_date,date,weekday,time,mood,activities,note_title,note\n2025-03-01,,,08:00,good,${acts},,\n2025-03-02,,,08:00,good,held 3,,\n2025-03-03,,,08:00,sleepy,new d,,\n`;
+      const check = await run(CAP_USER, file("new a | new b | new c"), {
+        dryRun: "1",
+      });
+      expect(check.daylio?.tagCeiling).toEqual({ fresh: 3, room: 2 });
+      expect(check.daylio?.activities?.map((a) => a.name)).toEqual([
+        "new a",
+        "new b",
+        "new c",
+        "held 3",
+      ]);
+      await expect(
+        run(CAP_USER, file("new a | new b | new c")),
+      ).rejects.toMatchObject({ errorCode: "import.daylio.too_many_tags" });
       expect(
         await prisma.moodEntry.count({ where: { userId: CAP_USER } }),
       ).toBe(0);
@@ -374,11 +387,156 @@ describe(
         held,
       );
 
-      const fits = await run(CAP_USER, file("new a | new b | held 1"));
-      expect(fits).toMatchObject({ inserted: 2, failed: 0 });
+      const mapping = { tags: JSON.stringify({ "new c": "custom:cap-1" }) };
+      const mapped = await run(CAP_USER, file("new a | new b | new c"), {
+        dryRun: "1",
+        ...mapping,
+      });
+      expect(mapped.daylio?.tagCeiling).toEqual({ fresh: 2, room: 2 });
+      const fits = await run(CAP_USER, file("new a | new b | new c"), mapping);
+      expect(fits).toMatchObject({ inserted: 2, failed: 1 });
       expect(await prisma.moodTag.count({ where: { userId: CAP_USER } })).toBe(
         MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
       );
+    });
+
+    it("two imports at once stay under the ceiling and make no twin tags", async () => {
+      const user = "daylio-race";
+      await prisma.user.create({
+        data: { id: user, username: user, timezone: TZ },
+      });
+      const held = MAX_IMPORTED_CUSTOM_TAGS_PER_USER - 3;
+      await prisma.moodTag.createMany({
+        data: Array.from({ length: held }, (_, i) => ({
+          categoryId: "mtc_custom",
+          key: `custom:race-${i}`,
+          labelKey: `custom:race-${i}`,
+          labelEncrypted: encryptCustomLabel(`held ${i}`),
+          kind: "BINARY" as const,
+          userId: user,
+        })),
+      });
+      const one = `full_date,date,weekday,time,mood,activities,note_title,note\n2025-04-01,,,08:00,good,x | y | z,,\n`;
+      const two = `full_date,date,weekday,time,mood,activities,note_title,note\n2025-04-02,,,08:00,good,z | y | x,,\n`;
+      const results = await Promise.allSettled([
+        run(user, one),
+        run(user, two),
+      ]);
+      expect(
+        results.map((r) =>
+          r.status === "rejected" ? String(r.reason) : r.status,
+        ),
+      ).toEqual(["fulfilled", "fulfilled"]);
+      const own = await prisma.moodTag.findMany({
+        where: { userId: user },
+        select: { labelEncrypted: true },
+      });
+      expect(own).toHaveLength(MAX_IMPORTED_CUSTOM_TAGS_PER_USER);
+      const labels = own.map((t) => decryptCustomLabel(t.labelEncrypted));
+      expect(new Set(labels).size).toBe(labels.length);
+    });
+  },
+);
+
+/** Default Daylio words, a German catalogue word, and a hand-mapped one. */
+const MAP = [
+  "full_date,date,weekday,time,mood,activities,note_title,note",
+  "2025-03-02,,,21:40,good,eat healthy | Smoking | Gym | Board games | gym | Lifting,,",
+  "2025-03-01,,,08:00,good,Nikotin | board games | Elsewhere,,",
+  "",
+].join("\n");
+
+describe(
+  "Daylio CSV import, activity to tag mapping",
+  { shuffle: false },
+  () => {
+    beforeAll(async () => {
+      await prisma.moodTag.create({
+        data: {
+          categoryId: "mtc_custom",
+          key: "custom:workout",
+          labelKey: "custom:workout",
+          labelEncrypted: encryptCustomLabel("Workout"),
+          kind: "BINARY",
+          userId: MAP_USER,
+        },
+      });
+    });
+
+    it("a check lists each activity with the tag it meets, or none", async () => {
+      const check = await run(MAP_USER, MAP, { dryRun: "1" });
+      expect(check.daylio?.activities).toEqual([
+        { name: "eat healthy", rows: 1, tag: "ate_well" },
+        { name: "Smoking", rows: 1, tag: "nicotine" },
+        { name: "Gym", rows: 1, tag: null },
+        { name: "Board games", rows: 2, tag: null },
+        { name: "Lifting", rows: 1, tag: null },
+        { name: "Nikotin", rows: 1, tag: "nicotine" },
+        { name: "Elsewhere", rows: 1, tag: null },
+      ]);
+      // A mapping shows in the plan; the list keeps the unmapped match.
+      const mapped = await run(MAP_USER, MAP, {
+        dryRun: "1",
+        tags: JSON.stringify({ gym: "custom:workout", Smoking: "alcohol" }),
+      });
+      expect(mapped.daylio?.activities?.[1]).toEqual({
+        name: "Smoking",
+        rows: 1,
+        tag: "nicotine",
+      });
+      expect(mapped.daylio?.tags).toEqual({
+        matched: ["eat healthy", "Smoking", "Gym", "Nikotin"],
+        created: ["Board games", "Lifting", "Elsewhere"],
+      });
+      expect(await prisma.moodTag.count({ where: { userId: MAP_USER } })).toBe(
+        1,
+      );
+    });
+
+    it("a mapped activity links its tag and creates none", async () => {
+      const result = await run(MAP_USER, MAP, {
+        tags: JSON.stringify({
+          Gym: "custom:workout",
+          Lifting: "custom:workout",
+          Smoking: "alcohol",
+          // Neither a tag the person can see nor one that exists: ignored.
+          Elsewhere: "custom:sport",
+          "Board games": "no-such-tag",
+        }),
+      });
+      expect(result).toMatchObject({ inserted: 2, failed: 0 });
+      const entries = await prisma.moodEntry.findMany({
+        where: { userId: MAP_USER },
+        orderBy: { moodLoggedAt: "desc" },
+      });
+      expect(await tagLabels(MAP_USER, entries[0].id)).toEqual([
+        "Board games",
+        "Workout",
+        "alcohol",
+        "ate_well",
+      ]);
+      expect(await tagLabels(MAP_USER, entries[1].id)).toEqual([
+        "Board games",
+        "Elsewhere",
+        "nicotine",
+      ]);
+      const own = await prisma.moodTag.findMany({
+        where: { userId: MAP_USER },
+        select: { labelEncrypted: true },
+      });
+      expect(
+        own.map((t) => decryptCustomLabel(t.labelEncrypted)).sort(),
+      ).toEqual(["Board games", "Elsewhere", "Workout"]);
+    });
+
+    it("the mapping is a JSON object from activity to tag key", async () => {
+      const query = daylioCsvQuerySchema.parse({
+        tags: JSON.stringify({ Gym: "custom:workout" }),
+      });
+      expect(query.tags).toEqual({ Gym: "custom:workout" });
+      expect(() =>
+        daylioCsvQuerySchema.parse({ tags: JSON.stringify({ Gym: 3 }) }),
+      ).toThrow();
     });
   },
 );

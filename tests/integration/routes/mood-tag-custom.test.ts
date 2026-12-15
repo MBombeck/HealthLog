@@ -32,9 +32,9 @@ import {
 import {
   CUSTOM_CATEGORY_ID,
   MAX_CUSTOM_GROUPS_PER_USER,
-  MAX_CUSTOM_TAGS_PER_USER,
   decryptCustomLabel,
 } from "@/lib/mood/custom-tags";
+import { MAX_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
 
 import { anonymous, callRoute } from "../../kit/call-route";
 import { makeSession, makeUser } from "../../kit/factories";

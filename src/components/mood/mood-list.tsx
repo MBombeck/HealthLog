@@ -31,7 +31,6 @@ import {
   useSeededFormDismissal,
 } from "@/components/forms/use-seeded-form-dismissal";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Label } from "@/components/ui/label";
@@ -84,6 +83,7 @@ import {
 } from "@/components/data-list";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
 import { useEntryEditLink } from "@/components/forms/use-entry-edit-link";
+import { FreeTextTagsField } from "./free-text-tags-field";
 import { MoodTagPicker, type RatedFactor } from "./mood-tag-picker";
 import {
   EMPTY_LEVEL_A,
@@ -911,22 +911,11 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
               />
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="edit-tags" optional>
-                  {t("mood.tags")}
-                </Label>
-                <span className="text-muted-foreground text-xs">
-                  {t("mood.tagsHelp")}
-                </span>
-              </div>
-              <Input
-                id="edit-tags"
-                value={editTagsInput}
-                onChange={(e) => setEditTagsInput(e.target.value)}
-                placeholder={t("mood.tagsPlaceholder")}
-              />
-            </div>
+            <FreeTextTagsField
+              entryTags={editing.tags}
+              value={editTagsInput}
+              onChange={setEditTagsInput}
+            />
 
             {/* v1.8.5 — structured-tag taxonomy picker. */}
             <div className="space-y-2">

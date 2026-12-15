@@ -386,6 +386,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "import.health_connect.remote.origin_config_invalid",
       "import.health_connect.remote.password_required",
       "import.health_connect.remote.private_origin_not_approved",
+      "import.mood_tags.too_many",
       "import.rate_limited",
       "import.rows.too_many",
       "import.write_failed",
