@@ -14,7 +14,8 @@ import { useTranslations } from "@/lib/i18n/context";
 import { weekdayName } from "@/lib/i18n/weekdays";
 import { WEEK_START_OPTIONS, type WeekStartPreference } from "@/lib/week-start";
 import { queryKeys } from "@/lib/query-keys";
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
+import { localizedApiError } from "@/lib/api/localized-error";
 
 /**
  * First day of the week (#1809), a row beside the date format. Saving PATCHes
@@ -44,12 +45,7 @@ export function WeekStartSelect({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ weekStart: next }),
       });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        throw new Error(json.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw await readApiError(res);
       return next;
     },
     onSuccess: (next) => {
@@ -60,7 +56,12 @@ export function WeekStartSelect({
     },
     onError: (err) => {
       setOptimistic(null);
-      showErrorToast(t("settings.weekStart.saveError"), { cause: err });
+      showErrorToast(
+        localizedApiError(err, t, "settings.weekStart.saveError"),
+        {
+          cause: err,
+        },
+      );
     },
   });
 
