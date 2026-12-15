@@ -540,3 +540,30 @@ describe(
     });
   },
 );
+
+describe("Daylio CSV import, a zone other than the account's", () => {
+  it("files the entry under the day the check showed, in the chosen zone", async () => {
+    const userId = "daylio-zone";
+    await prisma.user.create({
+      data: { id: userId, username: userId, timezone: TZ },
+    });
+    const csv = [
+      "full_date,date,weekday,time,mood,activities,note_title,note",
+      "2025-03-01,March 1,Saturday,11:30 PM,good,,,",
+      "",
+    ].join("\n");
+    const q = { timezone: "America/New_York" };
+    const check = await run(userId, csv, { ...q, dryRun: "1" });
+    expect(check.preview.map((p) => p.date)).toEqual(["2025-03-01"]);
+    await run(userId, csv, q);
+    const entry = await prisma.moodEntry.findFirstOrThrow({
+      where: { userId },
+      select: { date: true, tz: true, moodLoggedAt: true },
+    });
+    expect(entry).toEqual({
+      date: "2025-03-01",
+      tz: "America/New_York",
+      moodLoggedAt: new Date("2025-03-02T04:30:00Z"),
+    });
+  });
+});
