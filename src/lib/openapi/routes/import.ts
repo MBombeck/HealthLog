@@ -29,6 +29,7 @@ import {
 import { isoDateTime } from "@/lib/validations/datetime";
 import {
   csvImportQuerySchema,
+  daylioCsvFormSchema,
   daylioCsvQuerySchema,
   labsCsvQuerySchema,
   medicationsCsvQuerySchema,
@@ -725,21 +726,30 @@ export const importPaths: NonNullable<ZodOpenApiObject["paths"]> = {
     post: {
       tags: ["Import"],
       summary: "Import a Daylio CSV export",
-      description: `${RECORD_IMPORT_COMMON} Reads Daylio's export columns by name (\`full_date\`, \`time\`, \`mood\`, \`activities\`, \`note_title\`, \`note\`, and \`scales\` when present); a file without \`full_date\` and \`mood\` is refused with \`import.daylio.not_daylio\`. Each row becomes a mood entry with source \`DAYLIO\`. The mood name is placed on the 1-5 scale: Daylio's default names and HealthLog's own five are known, any other name is placed through \`moods\` and its rows are refused with \`unknown_mood\` until it is; \`daylio.moods\` lists every name in the file. Every activity becomes a mood tag: an existing tag of the same name (the account's own, then the catalogue in any shipped language), otherwise a new custom tag, never a text tag. Imported custom tags may go past the limit for tags created by hand up to the import ceiling. A check over it still lists every activity and reports \`daylio.tagCeiling\`, so activities can be mapped onto existing tags through \`tags\`; the import itself is refused whole with \`import.daylio.too_many_tags\` while the new tags would pass the ceiling, before anything is written. Scales (\`|\`-separated in the \`scales\` column: \`Pain: Mild 2/5\`, \`Energy: High (4/5)\`, \`Weight: 72.5\`, \`Sleep: 7:30\`; a \`pain 8/10\` among the activities) become values of one custom metric per scale name, whatever the step's word, created with the unit \`/5\` (a rating), \`min\` (a duration) or none (a number) when missing; a metric that counts on another range refuses the row with \`unit_mismatch\`, and a scales item that is none of these with \`invalid_number\`. Title and body become the note (at most 500 characters). The export carries no row id: an entry is identified by its date and minute (a second entry in the same minute by its order), so a later export that repeats older entries skips them. At most 20 000 data rows.`,
+      description: `${RECORD_IMPORT_COMMON} Here the file is the \`file\` field of a \`multipart/form-data\` body instead, read whole, with \`moods\` and \`tags\` as fields beside it: they hold the person's own words, so the address never carries them, and in the query they are refused. Reads Daylio's export columns by name (\`full_date\`, \`time\`, \`mood\`, \`activities\`, \`note_title\`, \`note\`, and \`scales\` when present); a file without \`full_date\` and \`mood\` is refused with \`import.daylio.not_daylio\`. Each row becomes a mood entry with source \`DAYLIO\`. The mood name is placed on the 1-5 scale: Daylio's default names and HealthLog's own five are known, any other name is placed through \`moods\` and its rows are refused with \`unknown_mood\` until it is; \`daylio.moods\` lists every name in the file. Every activity becomes a mood tag: an existing tag of the same name (the account's own, then the catalogue in any shipped language), otherwise a new custom tag, never a text tag. Imported custom tags may go past the limit for tags created by hand up to the import ceiling. A check over it still lists every activity and reports \`daylio.tagCeiling\`, so activities can be mapped onto existing tags through \`tags\`; the import itself is refused whole with \`import.daylio.too_many_tags\` while the new tags would pass the ceiling, before anything is written. Scales (\`|\`-separated in the \`scales\` column: \`Pain: Mild 2/5\`, \`Energy: High (4/5)\`, \`Weight: 72.5\`, \`Sleep: 7:30\`; a \`pain 8/10\` among the activities) become values of one custom metric per scale name, whatever the step's word, created with the unit \`/5\` (a rating), \`min\` (a duration) or none (a number) when missing; a metric that counts on another range refuses the row with \`unit_mismatch\`, and a scales item that is none of these with \`invalid_number\`. Title and body become the note (at most 500 characters). The export carries no row id: an entry is identified by its date and minute (a second entry in the same minute by its order), so a later export that repeats older entries skips them. At most 20 000 data rows.`,
       requestParams: { query: daylioCsvQuerySchema },
       requestBody: {
         required: true,
         content: {
-          "text/csv": {
-            schema: {
-              type: "string",
-              example:
-                "full_date,date,weekday,time,mood,activities,note_title,note\n2025-03-01,1. März,Samstag,21:40,good,friends | walk | pain 3/10,,Long walk\n2025-02-28,28. Feb.,Freitag,8:15 PM,meh,work,,",
-            },
+          "multipart/form-data": {
+            schema: daylioCsvFormSchema.extend({
+              file: z.string().meta({
+                format: "binary",
+                description:
+                  "The Daylio CSV export, up to 16 MB. Example: `full_date,date,weekday,time,mood,activities,note_title,note` then `2025-03-01,1. März,Samstag,21:40,good,friends | walk | pain 3/10,,Long walk`.",
+              }),
+            }),
           },
         },
       },
-      responses: recordImportResponses("DaylioCsvImportEnvelope"),
+      responses: {
+        ...recordImportResponses("DaylioCsvImportEnvelope"),
+        "415": {
+          description:
+            "`import.csv.content_type`: the body is not `multipart/form-data`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
     },
   },
   "/api/import": {

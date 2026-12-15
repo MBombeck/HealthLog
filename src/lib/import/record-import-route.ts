@@ -23,6 +23,7 @@ import {
   returnAllZodIssues,
 } from "@/lib/api-response";
 import { auditLog } from "@/lib/auth/audit";
+import { readBodyBytesCapped } from "@/lib/http/read-capped";
 import { CsvTooLargeError } from "@/lib/import/csv-stream";
 import { RecordImportRefusal } from "@/lib/import/record-import-report";
 import {
@@ -41,20 +42,114 @@ export const RECORD_IMPORT_MAX_BYTES = 16 * 1024 * 1024;
 const PREVIEW_PER_HOUR = 30;
 const HOUR_MS = 60 * 60 * 1000;
 
+/** Room for a form's own fields beside the file it carries. */
+const FORM_FIELDS_MAX_BYTES = 64 * 1024;
+
+/**
+ * The file, streamed as the raw body (`text/csv`), or, for an import with
+ * `form` fields, the `file` field of a `multipart/form-data` body with those
+ * fields beside it, read whole under the same cap.
+ */
+async function readImportBody<F extends z.ZodType>(
+  request: NextRequest,
+  form: F | undefined,
+): Promise<
+  | { stream: ReadableStream<Uint8Array>; fields: z.infer<F> | undefined }
+  | { refused: Response }
+> {
+  const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
+  const tooLarge = () => ({
+    refused: apiError("CSV exceeds the 16 MB limit", 413, {
+      errorCode: "import.csv.too_large",
+    }),
+  });
+  const empty = () => ({
+    refused: apiError("The CSV file is empty", 422, {
+      errorCode: "import.csv.empty",
+    }),
+  });
+  if (!form) {
+    if (
+      !contentType.includes("text/csv") &&
+      !contentType.includes("text/plain")
+    ) {
+      return {
+        refused: apiError("Content-Type must be text/csv", 415, {
+          errorCode: "import.csv.content_type",
+        }),
+      };
+    }
+    const declared = Number(request.headers.get("content-length") ?? "0");
+    if (Number.isFinite(declared) && declared > RECORD_IMPORT_MAX_BYTES) {
+      return tooLarge();
+    }
+    if (!request.body) return empty();
+    return { stream: request.body, fields: undefined };
+  }
+
+  if (!contentType.includes("multipart/form-data")) {
+    return {
+      refused: apiError("Content-Type must be multipart/form-data", 415, {
+        errorCode: "import.csv.content_type",
+      }),
+    };
+  }
+  const read = await readBodyBytesCapped(
+    request,
+    RECORD_IMPORT_MAX_BYTES + FORM_FIELDS_MAX_BYTES,
+  );
+  if (!read.ok) return tooLarge();
+  let body: FormData;
+  try {
+    body = await new Response(
+      new Blob([read.bytes as Uint8Array<ArrayBuffer>]),
+      {
+        headers: { "content-type": contentType },
+      },
+    ).formData();
+  } catch {
+    return {
+      refused: apiError("Invalid multipart body", 400),
+    };
+  }
+  const file = body.get("file");
+  if (!(file instanceof Blob) || file.size === 0) return empty();
+  if (file.size > RECORD_IMPORT_MAX_BYTES) return tooLarge();
+  const values: Record<string, string> = {};
+  for (const [key, value] of body.entries()) {
+    if (key === "file") continue;
+    values[key] = typeof value === "string" ? value : "";
+  }
+  const parsed = form.safeParse(values);
+  if (!parsed.success) {
+    return {
+      refused: returnAllZodIssues(parsed.error, 422, undefined, form),
+    };
+  }
+  return { stream: file.stream(), fields: parsed.data };
+}
+
 export async function handleRecordImport<
   S extends z.ZodType<{ dryRun: boolean }>,
+  F extends z.ZodType<object> = z.ZodType<object>,
 >(
   request: NextRequest,
   opts: {
     kind: RecordImportResult["kind"];
     module: ModuleKey;
     schema: S;
+    /**
+     * Fields read from a `multipart/form-data` body beside its `file`, for
+     * what must not ride in the address (the person's own words). Without
+     * it the body is the raw CSV.
+     */
+    form?: F;
     run: (args: {
       userId: string;
       tz: string;
       stream: ReadableStream<Uint8Array>;
       maxBytes: number;
-      query: z.infer<S>;
+      query: z.infer<S> & z.infer<F>;
       onWritten: (rows: number) => void;
     }) => Promise<RecordImportResult>;
   },
@@ -94,26 +189,8 @@ export async function handleRecordImport<
     );
   }
 
-  const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
-  if (
-    !contentType.includes("text/csv") &&
-    !contentType.includes("text/plain")
-  ) {
-    return apiError("Content-Type must be text/csv", 415, {
-      errorCode: "import.csv.content_type",
-    });
-  }
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > RECORD_IMPORT_MAX_BYTES) {
-    return apiError("CSV exceeds the 16 MB limit", 413, {
-      errorCode: "import.csv.too_large",
-    });
-  }
-  if (!request.body) {
-    return apiError("The CSV file is empty", 422, {
-      errorCode: "import.csv.empty",
-    });
-  }
+  const body = await readImportBody(request, opts.form);
+  if ("refused" in body) return body.refused;
 
   const tz = await resolveUserTimezone(user.id);
   let result: RecordImportResult | null = null;
@@ -122,9 +199,9 @@ export async function handleRecordImport<
     result = await opts.run({
       userId: user.id,
       tz,
-      stream: request.body,
+      stream: body.stream,
       maxBytes: RECORD_IMPORT_MAX_BYTES,
-      query,
+      query: { ...query, ...body.fields } as z.infer<S> & z.infer<F>,
       onWritten: (rows) => {
         written += rows;
       },

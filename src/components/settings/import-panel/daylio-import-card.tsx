@@ -155,19 +155,22 @@ function DaylioImportSheet({
     if (!file) return;
     setBusy(true);
     setError(null);
-    const params = daylioParams({ dryRun, dateOrder, assigned, mapped });
-    if (!params) {
+    const body = daylioForm({ file, assigned, mapped });
+    if (!body) {
       setError(t("recordImport.daylio.mapTooLong"));
       setBusy(false);
       return;
     }
+    const params = new URLSearchParams({
+      dryRun: dryRun ? "1" : "0",
+      dateOrder,
+    });
     try {
       const result = await apiFetch<RecordImportResult>(
         `/api/import/daylio-csv?${params}`,
         {
           method: "POST",
-          headers: { "Content-Type": "text/csv" },
-          body: file,
+          body,
           signal: AbortSignal.timeout(5 * 60_000),
         },
       );
@@ -352,29 +355,27 @@ function MoodMapping({
 }
 
 /**
- * The request's query: the date order, the placed moods and the changed rows
- * of the activity mapping; null when those rows are too long to ride in the
- * request's address.
+ * The request's form: the file, the placed moods and the changed rows of the
+ * activity mapping. The two maps hold the person's own words, so they go in
+ * the body, never in the address. Null when the mapping is longer than the
+ * route takes.
  */
-function daylioParams(q: {
-  dryRun: boolean;
-  dateOrder: DateOrder;
+function daylioForm(q: {
+  file: File;
   assigned: Record<string, number>;
   mapped: Record<string, string>;
-}): URLSearchParams | null {
-  const params = new URLSearchParams({
-    dryRun: q.dryRun ? "1" : "0",
-    dateOrder: q.dateOrder,
-  });
+}): FormData | null {
+  const form = new FormData();
+  form.set("file", q.file);
   if (Object.keys(q.assigned).length > 0) {
-    params.set("moods", JSON.stringify(q.assigned));
+    form.set("moods", JSON.stringify(q.assigned));
   }
   if (Object.keys(q.mapped).length > 0) {
     const map = JSON.stringify(q.mapped);
-    if (encodeURIComponent(map).length > DAYLIO_TAG_MAP_MAX_CHARS) return null;
-    params.set("tags", map);
+    if (map.length > DAYLIO_TAG_MAP_MAX_CHARS) return null;
+    form.set("tags", map);
   }
-  return params;
+  return form;
 }
 
 /** New tags past the import ceiling, after the mapping the check read. */

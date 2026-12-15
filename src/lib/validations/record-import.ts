@@ -173,11 +173,24 @@ export const DAYLIO_MAX_ACTIVITIES = 500;
 /** The five places of the mood scale a Daylio mood name can be put on. */
 const moodScore = z.number().int().min(1).max(5);
 
+/**
+ * Query of `POST /api/import/daylio-csv`: how to read the file, nothing the
+ * person typed. The mood and tag maps carry the person's own words (a renamed
+ * mood, an activity such as "therapy"), so they travel in the form beside the
+ * file ({@link daylioCsvFormSchema}), never in the address, which every
+ * reverse proxy writes to its access log.
+ */
 export const daylioCsvQuerySchema = z
   .object({
     dryRun: formatFields.dryRun,
     dateOrder: formatFields.dateOrder,
     timezone: formatFields.timezone,
+  })
+  .strict();
+
+/** The form fields of `POST /api/import/daylio-csv` beside its `file`. */
+export const daylioCsvFormSchema = z
+  .object({
     moods: z
       .string()
       .max(4000)
@@ -218,7 +231,8 @@ export const daylioCsvQuerySchema = z
   })
   .strict();
 
-export type DaylioCsvQuery = z.infer<typeof daylioCsvQuerySchema>;
+export type DaylioCsvQuery = z.infer<typeof daylioCsvQuerySchema> &
+  z.infer<typeof daylioCsvFormSchema>;
 
 export const RECORD_IMPORT_ROW_REASONS = [
   "missing_value",
