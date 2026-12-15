@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Tag } from "lucide-react";
 
+import { Input } from "@/components/ui/input";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { queryKeys } from "@/lib/query-keys";
+import { foldLabel } from "@/lib/i18n/fold-label";
 import { useTranslations } from "@/lib/i18n/context";
 import { moodTagIcon } from "./mood-tag-icons";
 import { TagEditorSheet } from "./manage/tag-editor-sheet";
@@ -73,6 +75,84 @@ export interface RatedFactor {
   rating: number;
 }
 
+/** Past this many tags the picker offers a search. */
+export const TAG_SEARCH_FROM = 40;
+
+/**
+ * A long catalogue (an import brings hundreds of tags) gets a search; a
+ * selected tag stays visible whatever the search says.
+ */
+function isLongCatalog(categories: CatalogCategory[]): boolean {
+  let binary = 0;
+  for (const c of categories) {
+    binary += c.tags.filter((tag) => tag.kind !== "RATED").length;
+  }
+  return binary > TAG_SEARCH_FROM;
+}
+
+/** One binary tag as a toggle tile. */
+function TagTile({
+  tag,
+  icon,
+  active,
+  onToggle,
+}: {
+  tag: CatalogTag;
+  /** The tag's glyph, resolved by the caller (`moodTagIcon`). */
+  icon: ReactNode;
+  active: boolean;
+  onToggle: (tagKey: string) => void;
+}) {
+  const { t } = useTranslations();
+  // v1.17 — a custom tag carries its decrypted label; catalogue tags keep
+  // resolving their i18n key.
+  const label = tag.label ?? t(tag.labelKey);
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(tag.key)}
+      aria-pressed={active}
+      data-slot="mood-tag-tile"
+      className={`flex min-h-16 w-[4.5rem] flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center transition-colors ${
+        active
+          ? "border-primary bg-primary/15 text-primary"
+          : "border-border/70 bg-muted text-foreground/75 hover:bg-accent hover:text-foreground"
+      }`}
+    >
+      {icon}
+      <span className="text-2xs leading-tight [overflow-wrap:anywhere] hyphens-auto">
+        {label}
+      </span>
+    </button>
+  );
+}
+
+function TagSearch({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <Input
+      type="search"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={t("mood.tagSearch")}
+      aria-label={t("mood.tagSearch")}
+      data-slot="mood-tag-search"
+    />
+  );
+}
+
+/** A tag label matches a search in any case and with or without accents. */
+export function matchesTagSearch(label: string, search: string): boolean {
+  const needle = foldLabel(search);
+  return needle === "" || foldLabel(label).includes(needle);
+}
+
 export function MoodTagPicker({
   selected,
   onToggle,
@@ -104,6 +184,7 @@ export function MoodTagPicker({
   // v1.17 — inline-create sheet state: the group key the tapped "+"
   // tile belongs to, or null when closed.
   const [createGroupKey, setCreateGroupKey] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const { data, error, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.moodTagCatalog(),
@@ -151,17 +232,25 @@ export function MoodTagPicker({
   // synthesize the bootstrap group so inline creation is always
   // reachable.
   const hasCustomGroup = data.categories.some((c) => c.key === "custom");
+  const searchable = showBinary && isLongCatalog(data.categories);
+  const searching = searchable && search.trim() !== "";
+  const shown = (tag: CatalogTag) =>
+    !searchable ||
+    selectedSet.has(tag.key) ||
+    matchesTagSearch(tag.label ?? t(tag.labelKey), search);
 
   return (
     <div className="space-y-4" data-slot="mood-tag-picker">
+      {searchable && <TagSearch value={search} onChange={setSearch} />}
       {data.categories.map((category) => {
         const CategoryIcon = moodTagIcon(category.icon);
         const binaryTags = showBinary
-          ? category.tags.filter((tag) => tag.kind !== "RATED")
+          ? category.tags.filter((tag) => tag.kind !== "RATED" && shown(tag))
           : [];
-        const ratedTags = showRated
-          ? category.tags.filter((tag) => tag.kind === "RATED")
-          : [];
+        const ratedTags =
+          showRated && !searching
+            ? category.tags.filter((tag) => tag.kind === "RATED")
+            : [];
         // Self-gate an empty category (e.g. a RATED-only category when no
         // `onRateFactor` is wired, or a mode that filters all tags out) so
         // the picker never shows a bare heading.
@@ -181,32 +270,22 @@ export function MoodTagPicker({
               <div className="flex flex-wrap gap-2">
                 {binaryTags.map((tag) => {
                   const TagIcon = moodTagIcon(tag.icon);
-                  const isActive = selectedSet.has(tag.key);
-                  // v1.17 — a custom tag carries its decrypted label;
-                  // catalogue tags keep resolving their i18n key.
-                  const label = tag.label ?? t(tag.labelKey);
                   return (
-                    <button
+                    <TagTile
                       key={tag.key}
-                      type="button"
-                      onClick={() => onToggle(tag.key)}
-                      aria-pressed={isActive}
-                      data-slot="mood-tag-tile"
-                      className={`flex min-h-16 w-[4.5rem] flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center transition-colors ${
-                        isActive
-                          ? "border-primary bg-primary/15 text-primary"
-                          : "border-border/70 bg-muted text-foreground/75 hover:bg-accent hover:text-foreground"
-                      }`}
-                    >
-                      <TagIcon className="h-5 w-5" aria-hidden="true" />
-                      <span className="text-2xs leading-tight">{label}</span>
-                    </button>
+                      tag={tag}
+                      icon={<TagIcon className="h-5 w-5" aria-hidden="true" />}
+                      active={selectedSet.has(tag.key)}
+                      onToggle={onToggle}
+                    />
                   );
                 })}
-                <AddTagTile
-                  label={t("mood.addTagInline")}
-                  onClick={() => setCreateGroupKey(category.key)}
-                />
+                {!searching && (
+                  <AddTagTile
+                    label={t("mood.addTagInline")}
+                    onClick={() => setCreateGroupKey(category.key)}
+                  />
+                )}
               </div>
             )}
 

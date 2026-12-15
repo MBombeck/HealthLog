@@ -105,6 +105,7 @@ import {
   wordQuietSources,
 } from "@/lib/sync-stall/quiet-load";
 import { readAskInputs, type AskReaderOptions } from "@/lib/daily/asks-load";
+import { afterDigestBuilt } from "@/lib/daily/digest-built";
 import { readDismissedItemKeys } from "@/lib/daily/dismissed-keys";
 
 /** Integration states that mean "your action is needed to keep data flowing". */
@@ -914,6 +915,13 @@ export async function loadDailyDigest(
     : null;
 
   const nextOpensAt = nextDoseOpensAt(snapshot.medsToday);
+  const { sleepAskShownToday, ...askInputs } = await readAskInputs(
+    user,
+    snapshot.medsToday,
+    now,
+    options,
+    lastNight.sleep !== null,
+  );
   const digest = buildDailyDigest(
     {
       now,
@@ -959,13 +967,7 @@ export async function loadDailyDigest(
         toTodayVital(v, units, resolvedLocale, t),
       ),
       cycle,
-      ...(await readAskInputs(
-        user,
-        snapshot.medsToday,
-        now,
-        options,
-        lastNight.sleep !== null,
-      )),
+      ...askInputs,
       scoreSteady: score
         ? steadyRun(scoreDays ?? [], todayLocalDate, {
             value: score.value,
@@ -982,22 +984,10 @@ export async function loadDailyDigest(
     t,
   );
 
-  annotate({
-    action: { name: "daily.digest.build" },
-    meta: {
-      daily_digest_phase: digest.phase,
-      daily_digest_sleep_pending: digest.sleepPending,
-      daily_digest_item_count: digest.worthALook.length,
-      daily_digest_has_score: digest.score !== null,
-      daily_digest_has_checkin: digest.worthALook.some(
-        (i) => i.kind === "coach_checkin",
-      ),
-      daily_digest_has_milestone: digest.worthALook.some(
-        (i) => i.kind === "milestone",
-      ),
-      daily_digest_just_in_kind: digest.justIn?.kind ?? null,
-      daily_digest_has_reaction_line: digest.reactionLine !== null,
-    },
+  await afterDigestBuilt(digest, {
+    userId: user.id,
+    today: todayLocalDate,
+    sleepAskShownToday,
   });
 
   return digest;

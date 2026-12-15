@@ -222,7 +222,11 @@ async function loadPlans(userId: string, now: Date): Promise<PlanEntry[]> {
     },
   });
   if (rows.length === 0) return [];
-  const ctx = await loadProgressContext(userId, now);
+  const ctx = await loadProgressContext(
+    userId,
+    now,
+    rows.map((row) => row.metric),
+  );
   const plans: PlanEntry[] = [];
   for (const row of rows) {
     if (plans.length >= PLANS_INJECT_TOP_N) break;

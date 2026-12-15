@@ -56,6 +56,14 @@ const INCHES_PER_FOOT = 12;
 /** Decimals a converted height persists with (the entry-form dialect). */
 const CANONICAL_DECIMALS = 2;
 
+/**
+ * `step` of a centimetres field. It is the stored precision, because the
+ * metric draft seeds the stored number unrounded: a height entered in feet
+ * and inches persists as 180.34 cm, and a 0.1 grid made the browser refuse
+ * that seed and with it every save of the form it sits in.
+ */
+export const HEIGHT_CM_STEP = 10 ** -CANONICAL_DECIMALS;
+
 /** Inward-rounded imperial equivalents of the canonical window. */
 const MIN_TOTAL_INCHES = Math.ceil(MIN_CM / CM_PER_INCH);
 const MAX_TOTAL_INCHES = Math.floor(MAX_CM / CM_PER_INCH);

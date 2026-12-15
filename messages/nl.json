@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL is niet ingesteld, dus Telegram bereikt deze server niet.",
+        "invalid": "APP_URL is geen geldig adres, dus Telegram bereikt deze server niet."
+      },
+      "credentials": {
+        "missing": "Sla een bottoken en een chat-ID op voordat je Telegram inschakelt."
+      },
+      "disabledByOperator": "Telegram is op deze server uitgeschakeld.",
+      "settings": {
+        "invalid": "Sommige Telegram-gegevens zijn niet geaccepteerd. Er is niets gewijzigd."
+      },
+      "user": {
+        "notFound": "Je account is niet gevonden. Meld je opnieuw aan."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram kan de host van APP_URL niet vinden; controleer het publieke DNS-record.",
+        "invalidToken": "Telegram accepteert het bottoken niet; controleer het in BotFather.",
+        "localhost": "APP_URL wijst naar localhost, dat Telegram niet kan bereiken.",
+        "notHttps": "Telegram heeft een HTTPS-adres in APP_URL nodig.",
+        "portNotAllowed": "Telegram accepteert in APP_URL alleen de poorten 443, 80, 88 en 8443.",
+        "privateAddress": "De host van APP_URL wijst naar een privéadres; controleer het publieke DNS-record.",
+        "registrationFailed": "Telegram weigerde het serveradres. Controleer het bottoken en APP_URL.",
+        "secretMissing": "TELEGRAM_WEBHOOK_SECRET is niet ingesteld, dus deze server kan Telegram niet antwoorden.",
+        "tls": "Telegram weigert het HTTPS-certificaat van APP_URL; controleer de certificaatketen."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "Controleer de gegevens van de meting en probeer het opnieuw."
@@ -1390,6 +1417,7 @@
     "bulkDeleteConfirmBodyOne": "De geselecteerde stemmingsregistratie wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
     "customize": "Stemmingstags aanpassen",
     "addTagInline": "Tag toevoegen",
+    "tagSearch": "Tags zoeken",
     "manage": {
       "groupsTitle": "Groepen",
       "groupsDescription": "Maak je eigen groepen aan en bepaal in welke volgorde de kiezer ze toont.",
@@ -2819,6 +2847,7 @@
       "snoozeFailed": "{name} kon niet worden uitgesteld. Probeer het opnieuw"
     },
     "intakeForm": {
+      "choose": "Kies een medicijn",
       "title": "Inname vastleggen",
       "description": "Leg een ingenomen of overgeslagen dosis vast, ook achteraf.",
       "medicationLabel": "Medicijn",
@@ -6504,6 +6533,7 @@
     "telegramStep1": "Maak in Telegram een bot aan via @BotFather en kopieer de token.",
     "telegramStep2": "Stuur /start naar je bot om de chat te activeren.",
     "telegramStep3": "Zoek je Chat-ID op via @userinfobot of de Bot API.",
+    "telegramSendOnly": "Alleen verzenden: antwoorden vereisen een openbaar adres",
     "ntfy": "ntfy",
     "ntfyEnable": "ntfy inschakelen",
     "ntfyServer": "Server-URL",
@@ -8216,6 +8246,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (standaard)",
     "servicesGlobal": "Kanalen en API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Alleen verzenden voor {count} account",
+    "telegramSendOnlyFew": "Alleen verzenden voor {count} accounts",
+    "telegramSendOnlyOther": "Alleen verzenden voor {count} accounts",
     "offlineGeoLabel": "Geogegevens",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}). Koppel GeoLite2-databases en stel GEOLITE2_DIR in",
@@ -9432,7 +9465,10 @@
       "days": "{count, plural, one {# dag} other {# dagen}}",
       "oneYear": "1 jaar",
       "lockedByEnv": "Uit via DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "De instelling voor metingen door de dag kon niet worden gelezen."
+      "loadError": "De instelling voor metingen door de dag kon niet worden gelezen.",
+      "confirmTitle": "Oudere metingen samenvoegen?",
+      "confirmBody": "Bij de volgende nachtelijke run worden metingen ouder dan {period} uurgemiddelden. De losse metingen zijn niet terug te halen.",
+      "confirmAction": "Samenvoegen"
     }
   },
   "achievements": {
@@ -15203,7 +15239,7 @@
       "unassigned": "Niet toegewezen",
       "tagsMatched": "Gekoppeld aan je tags:",
       "tagsCreated": "Nieuwe tags:",
-      "tagsOverLimit": "Als tekst bewaard, taglimiet bereikt:",
+      "tooManyTags": "Het bestand heeft meer activiteiten dan de {max} tags die een import mag aanmaken. Er is niets geïmporteerd.",
       "metricsMatched": "Gekoppeld aan je eigen metingen:",
       "metricsCreated": "Nieuwe eigen metingen:"
     }

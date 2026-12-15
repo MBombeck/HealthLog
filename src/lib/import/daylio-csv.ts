@@ -3,9 +3,12 @@
  *
  * Each row becomes one mood entry (source `DAYLIO`): the mood name sits on
  * the 1-5 scale (Daylio's default names and HealthLog's own are known, any
- * other name is assigned on the preview), the activities become mood tags,
- * the scales (`pain 8/10`) become values of custom metrics, and the note
- * title and body become the entry's note.
+ * other name is assigned on the preview), every activity becomes a mood tag
+ * (never text), each scale becomes a value of one custom metric per scale
+ * name (`Pain: Mild 2/5` → `Pain`, 2 on `/5`), and the note title and body
+ * become the entry's note. A file whose activities would take the person
+ * past the import ceiling of custom tags is refused before anything is
+ * written.
  *
  * The entry's identity is its Daylio date and minute (`daylio-parse.ts`),
  * stored as the entry's external id. A re-upload of the same export, or of a
@@ -25,6 +28,7 @@ import {
   RecordImportRefusal,
   RecordImportReport,
 } from "@/lib/import/record-import-report";
+import { withUnit } from "@/lib/format/unit-join";
 import { annotate } from "@/lib/logging/context";
 import { moodDateKey } from "@/lib/mood/date-key";
 import { levelAForWrite } from "@/lib/mood/level-a";
@@ -42,6 +46,7 @@ import {
   daylioExternalId,
   daylioNote,
   daylioTime,
+  scaleUnit,
   splitDaylioItems,
   type DaylioColumns,
 } from "./daylio-parse";
@@ -68,6 +73,13 @@ export interface DaylioRow {
   scales: ReturnType<typeof splitDaylioItems>["scales"];
 }
 
+const cellOf =
+  (record: Pick<CsvRecord, "fields">, columns: DaylioColumns) =>
+  (c: keyof DaylioColumns) => {
+    const i = columns[c];
+    return i === undefined ? "" : (record.fields[i] ?? "").trim();
+  };
+
 type RowResult =
   | { ok: true; row: DaylioRow }
   | { ok: false; reason: RecordImportRowReason; field: string };
@@ -84,10 +96,7 @@ export function readDaylioRow(
     occurrence: (base: string) => number;
   },
 ): RowResult {
-  const cell = (c: keyof DaylioColumns) => {
-    const i = columns[c];
-    return i === undefined ? "" : (record.fields[i] ?? "").trim();
-  };
+  const cell = cellOf(record, columns);
   const fail = (reason: RecordImportRowReason, field: string): RowResult => ({
     ok: false,
     reason,
@@ -116,10 +125,11 @@ export function readDaylioRow(
     return fail("text_too_long", "note");
   }
 
-  const { activities, scales } = splitDaylioItems(
+  const { activities, scales, unreadScales } = splitDaylioItems(
     cell("activities"),
     cell("scales"),
   );
+  if (unreadScales.length > 0) return fail("invalid_number", "scales");
   const nth = opts.occurrence(daylioExternalId(date.dateKey, time, 1));
   return {
     ok: true,
@@ -144,7 +154,6 @@ async function writeRow(args: {
   tz: string;
   row: DaylioRow;
   tagKeys: string[];
-  textTags: string[];
   values: Array<{ id: string; unit: string; value: number }>;
 }): Promise<string> {
   const { userId, tz, row } = args;
@@ -158,7 +167,7 @@ async function writeRow(args: {
         mood: row.mood,
         score: getScoreForMood(row.mood),
         ...levelAForWrite(row.mood),
-        tags: args.textTags.length > 0 ? JSON.stringify(args.textTags) : null,
+        tags: null,
         note: null,
         noteEncrypted: encryptNote(row.note),
         source: "DAYLIO",
@@ -226,16 +235,35 @@ export async function importDaylioCsv(args: {
   const touched = new Set<string>();
   let columns: DaylioColumns | null = null;
 
+  // The whole file is read before the first write (it is bounded by
+  // `maxBytes`): whether its activities fit the tag ceiling is known only
+  // once every row is seen, and a file that does not fit writes nothing.
+  const records: CsvRecord[] = [];
+  for await (const record of readCsvRecords(args.stream, {
+    maxBytes: args.maxBytes,
+  })) {
+    if (columns === null) {
+      columns = daylioColumns(record.fields);
+      if (columns === null)
+        throw new RecordImportRefusal("import.daylio.not_daylio");
+      continue;
+    }
+    records.push(record);
+  }
+  if (columns === null) throw new RecordImportRefusal("import.daylio.empty");
+  const header = columns;
+  tags.assertRoom(
+    records
+      .slice(0, DAYLIO_CSV_MAX_ROWS)
+      .filter((r) => !r.oversized)
+      .flatMap((r) => {
+        const cell = cellOf(r, header);
+        return splitDaylioItems(cell("activities"), cell("scales")).activities;
+      }),
+  );
+
   try {
-    for await (const record of readCsvRecords(args.stream, {
-      maxBytes: args.maxBytes,
-    })) {
-      if (columns === null) {
-        columns = daylioColumns(record.fields);
-        if (columns === null)
-          throw new RecordImportRefusal("import.daylio.not_daylio");
-        continue;
-      }
+    for (const record of records) {
       report.rows += 1;
       if (report.rows > DAYLIO_CSV_MAX_ROWS) {
         report.fail(record.line, "row_limit");
@@ -245,7 +273,7 @@ export async function importDaylioCsv(args: {
         report.fail(record.line, "oversized_row");
         continue;
       }
-      const result = readDaylioRow(record, columns, {
+      const result = readDaylioRow(record, header, {
         dateOrder: query.dateOrder,
         timezone: query.timezone ?? tz,
         now,
@@ -272,7 +300,7 @@ export async function importDaylioCsv(args: {
         report.fail(row.line, "unit_mismatch", "scales");
         continue;
       }
-      const linked = await tags.resolve(row.activities);
+      const tagKeys = await tags.resolve(row.activities);
       held.add(row.externalId);
       if (dryRun) {
         report.valid += 1;
@@ -284,7 +312,11 @@ export async function importDaylioCsv(args: {
           mood: getScoreForMood(row.mood),
           activities: row.activities.join(" | "),
           scales: row.scales
-            .map((s) => `${s.name} ${s.value}/${s.max}`)
+            .map((s) =>
+              s.kind === "rating"
+                ? `${s.name} ${s.value}${scaleUnit(s)}`
+                : [s.name, withUnit(s.value, scaleUnit(s))].join(" "),
+            )
             .join(", "),
         });
         continue;
@@ -295,8 +327,7 @@ export async function importDaylioCsv(args: {
             userId,
             tz,
             row,
-            tagKeys: linked.keys,
-            textTags: linked.text,
+            tagKeys,
             values,
           }),
         );
@@ -330,16 +361,10 @@ export async function importDaylioCsv(args: {
       }
     }
   }
-  if (columns === null) throw new RecordImportRefusal("import.daylio.empty");
-
   return report.toResult({
     daylio: {
       moods: moods.report(),
-      tags: {
-        matched: tags.matched,
-        created: tags.created,
-        overLimit: tags.overLimit,
-      },
+      tags: { matched: tags.matched, created: tags.created },
       metrics: { matched: metrics.matched, created: metrics.created },
     },
   });

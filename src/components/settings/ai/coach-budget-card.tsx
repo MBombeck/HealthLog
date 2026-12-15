@@ -178,6 +178,7 @@ export function CoachBudgetCard({
               <Label htmlFor={id}>{t(FIELD_LABEL_KEYS[name])}</Label>
               <Input
                 id={id}
+                step={1}
                 type="number"
                 inputMode="numeric"
                 min={min}

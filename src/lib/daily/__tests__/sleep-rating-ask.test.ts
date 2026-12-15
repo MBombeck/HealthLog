@@ -48,6 +48,57 @@ describe("sleepAskPaused", () => {
       }),
     ).toBe(false);
   });
+
+  it("counts a morning it was shown and left unanswered like a Later", () => {
+    const shown = ["2026-12-17", "2026-12-18", "2026-12-19"];
+    expect(
+      sleepAskPaused({
+        today: TODAY,
+        laterDays: [],
+        shownDays: shown,
+        ratedDays: [],
+      }),
+    ).toBe(true);
+    // A Later and two ignored mornings are three as well.
+    expect(
+      sleepAskPaused({
+        today: TODAY,
+        laterDays: ["2026-12-17"],
+        shownDays: shown,
+        ratedDays: [],
+      }),
+    ).toBe(true);
+  });
+
+  it("does not count a shown morning whose night was rated, or today's", () => {
+    expect(
+      sleepAskPaused({
+        today: TODAY,
+        laterDays: [],
+        shownDays: ["2026-12-17", "2026-12-18", "2026-12-19"],
+        ratedDays: ["2026-12-18"],
+      }),
+    ).toBe(false);
+    expect(
+      sleepAskPaused({
+        today: TODAY,
+        laterDays: [],
+        shownDays: ["2026-12-18", "2026-12-19", TODAY],
+        ratedDays: [],
+      }),
+    ).toBe(false);
+  });
+
+  it("asks again once a night is rated after the ignored mornings", () => {
+    expect(
+      sleepAskPaused({
+        today: TODAY,
+        laterDays: [],
+        shownDays: ["2026-12-15", "2026-12-16", "2026-12-17"],
+        ratedDays: ["2026-12-19"],
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("offersSleepAsk", () => {

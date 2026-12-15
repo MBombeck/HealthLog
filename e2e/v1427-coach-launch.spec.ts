@@ -20,9 +20,10 @@ import { aiBlockAvailable, serveAiBlock } from "./setup/ai-capabilities";
  *      bottom-sheet (`data-variant="bottom-sheet"`) on `<sm`, as a
  *      right-side sheet (`data-variant="side-sheet"`) on `>=sm`.
  *
- *   3. With an unread nudge the FAB carries the dot; clicking the FAB
- *      opens the Coach drawer in place (v1.16.11 — no navigation, the
- *      page underneath stays) and the dot clears.
+ *   3. With an unread nudge the FAB carries the dot. On a page with a
+ *      Coach context, clicking the FAB opens a fresh chat in the drawer in
+ *      place and the message stays unread with its dot; on a page without
+ *      one, it opens the unread conversation and marks it read.
  *
  *   4. The drawer's "Conversations" button no longer opens an in-panel
  *      tray; it hands off to the full-page route `/coach`.
@@ -238,7 +239,7 @@ test.describe("Coach launch surfaces on insights sub-pages", () => {
     await expect(drawer).toHaveAttribute("data-variant", "side-sheet");
   });
 
-  test("an unread Coach nudge paints the FAB dot and clicking the FAB opens the Coach drawer in place", async ({
+  test("an unread Coach nudge paints the FAB dot and a page's own chat leaves it unread", async ({
     page,
   }, testInfo) => {
     // The FAB contract is viewport-independent — the test runs on
@@ -270,6 +271,15 @@ test.describe("Coach launch surfaces on insights sub-pages", () => {
       timeout: 10_000,
     });
     await expect(page.locator('[data-slot="coach-fab-unread"]')).toBeVisible();
+    const seenPosts: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        request.url().includes("/api/insights/coach/seen")
+      ) {
+        seenPosts.push(request.url());
+      }
+    });
     await fab.click();
 
     // v1.16.11 — the FAB opens the side drawer in place instead of
@@ -284,10 +294,48 @@ test.describe("Coach launch surfaces on insights sub-pages", () => {
     );
     expect(new URL(page.url()).pathname).not.toContain("/coach");
 
-    // Opening the Coach counts as reading the nudge on this device —
-    // the dot clears and the unread flag drops off the FAB.
-    await expect(page.locator('[data-slot="coach-fab-unread"]')).toHaveCount(0);
-    await expect(fab).not.toHaveAttribute("data-unread", "true");
+    // The drawer holds a fresh chat with the page's topic, not the unread
+    // message, so the message stays unread: no read stamp, and the dot stays.
+    await expect(fab).toHaveAttribute("data-unread", "true");
+    expect(seenPosts).toEqual([]);
+  });
+
+  test("on a page without a context the FAB opens the unread conversation and reads it", async ({
+    page,
+  }) => {
+    await page.route("**/api/insights/coach/nudge-status*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            nudgedAt: "2026-06-09T06:00:00.000Z",
+            unread: true,
+            conversationId: "conv-unread",
+          },
+          error: null,
+        }),
+      }),
+    );
+    const fabHydrated = page.waitForResponse(
+      /\/api\/insights\/coach\/nudge-status/,
+    );
+    await page.goto("/insights", { waitUntil: "domcontentloaded" });
+    await fabHydrated;
+
+    const fab = page.locator('[data-slot="coach-fab"]');
+    await expect(fab).toHaveAttribute("data-unread", "true", {
+      timeout: 10_000,
+    });
+    const seen = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        request.url().includes("/api/insights/coach/seen"),
+    );
+    await fab.click();
+
+    await seen;
+    await page.waitForURL(/\/coach\?c=conv-unread/, { timeout: 10_000 });
   });
 
   test("the drawer's Conversations button hands off to the full-page chat on Desktop Chrome", async ({
@@ -341,5 +389,122 @@ test.describe("Coach launch surfaces on insights sub-pages", () => {
     await expect(
       page.locator('[data-slot="coach-drawer-history-tray"]'),
     ).toHaveCount(0);
+  });
+
+  test("an unread Coach message does not trade a page's own topic for the old thread", async ({
+    page,
+  }) => {
+    // A metric page registers its topic, so the FAB opens a fresh chat with
+    // it in place, even with an unread message in another conversation.
+    await page.route("**/api/insights/coach/nudge-status*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            nudgedAt: "2026-06-09T06:00:00.000Z",
+            unread: true,
+            conversationId: "conv-unread",
+          },
+          error: null,
+        }),
+      }),
+    );
+    const fabHydrated = page.waitForResponse(
+      /\/api\/insights\/coach\/nudge-status/,
+    );
+    await page.goto("/insights/blutdruck", { waitUntil: "domcontentloaded" });
+    await fabHydrated;
+
+    const fab = page.locator('[data-slot="coach-fab"]');
+    await expect(fab).toHaveAttribute("data-unread", "true", {
+      timeout: 10_000,
+    });
+    await fab.click();
+
+    await expect(page.locator('[data-slot="coach-drawer"]')).toBeVisible({
+      timeout: 10_000,
+    });
+    expect(new URL(page.url()).pathname).toBe("/insights/blood-pressure");
+  });
+
+  test("on a workout page the FAB starts a chat about that workout", async ({
+    page,
+  }) => {
+    // A real workout for the seeded user, so the detail page loads it.
+    const externalId = `e2e-coach-fab-${Date.now()}`;
+    const startedAt = new Date(Date.now() - 2 * 86_400_000);
+    const created = await page.request.post("/api/workouts/batch", {
+      data: {
+        workouts: [
+          {
+            sportType: "running",
+            startedAt: startedAt.toISOString(),
+            endedAt: new Date(startedAt.getTime() + 30 * 60_000).toISOString(),
+            source: "APPLE_HEALTH",
+            externalId,
+            distanceM: 5000,
+          },
+        ],
+      },
+    });
+    expect(created.ok()).toBe(true);
+    const list = (await (
+      await page.request.get("/api/workouts?limit=100")
+    ).json()) as {
+      data: { workouts: Array<{ id: string; externalId: string | null }> };
+    };
+    const workoutId = list.data.workouts.find(
+      (w) => w.externalId === externalId,
+    )?.id;
+    expect(workoutId).toBeTruthy();
+
+    await page.route("**/api/insights/coach/nudge-status*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            nudgedAt: "2026-06-09T06:00:00.000Z",
+            unread: true,
+            conversationId: "conv-unread",
+          },
+          error: null,
+        }),
+      }),
+    );
+    const sent: {
+      body: { workoutId?: string; conversationId?: string } | null;
+    } = { body: null };
+    await page.route(/\/api\/insights\/chat(\?.*)?$/, (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      sent.body = route.request().postDataJSON();
+      return route.abort();
+    });
+
+    const fabHydrated = page.waitForResponse(
+      /\/api\/insights\/coach\/nudge-status/,
+    );
+    await page.goto(`/insights/workouts/${workoutId}`, {
+      waitUntil: "domcontentloaded",
+    });
+    await fabHydrated;
+    await expect(
+      page.locator('[data-slot="workout-detail-loading"]'),
+    ).toHaveCount(0, { timeout: 15_000 });
+
+    await page.locator('[data-slot="coach-fab"]').click();
+    const drawer = page.locator('[data-slot="coach-drawer"]');
+    await expect(drawer).toBeVisible({ timeout: 10_000 });
+    expect(new URL(page.url()).pathname).toBe(
+      `/insights/workouts/${workoutId}`,
+    );
+
+    await drawer
+      .locator('[data-slot="coach-input-textarea"]')
+      .fill("How did this run go?");
+    await drawer.locator('[data-slot="coach-input-send"]').click();
+    await expect.poll(() => sent.body?.workoutId ?? null).toBe(workoutId);
+    expect(sent.body?.conversationId ?? null).toBeNull();
   });
 });

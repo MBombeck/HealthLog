@@ -7,8 +7,14 @@
  * or spaced, and its address and phone come from the newest entry that has
  * them. An entry saved under its name alone (a clinic with no one named, the
  * practice field left empty) counts as a practice when it has an address.
- * Read over the record's own live rows only, newest first, bounded on both
- * ends.
+ * Read over the record's own live rows, newest first, bounded on both ends.
+ *
+ * The caller's own rows come first; after them, the rows of the records the
+ * caller may read the address book of through a share (`sharedUserIds`, from
+ * `readableGrants`), folded into the same lists. A shared practice the
+ * caller already has adds nothing but a field the caller's entry left empty.
+ * `sharedFrom` names the shared records whose rows put something into the
+ * answer, for the owners' access trail.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -32,29 +38,42 @@ export interface PractitionerSuggestionsDTO {
 
 const fold = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
+const SUGGESTION_SELECT = {
+  userId: true,
+  name: true,
+  practice: true,
+  specialty: true,
+  location: true,
+  locationEncrypted: true,
+  phone: true,
+  phoneEncrypted: true,
+} as const;
+
 export async function loadPractitionerSuggestions(
   prisma: Pick<PrismaClient, "practitioner">,
   userId: string,
-): Promise<PractitionerSuggestionsDTO> {
-  const rows = await prisma.practitioner.findMany({
-    where: { userId, deletedAt: null },
-    select: {
-      name: true,
-      practice: true,
-      specialty: true,
-      location: true,
-      locationEncrypted: true,
-      phone: true,
-      phoneEncrypted: true,
-    },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    take: SUGGESTION_SCAN_ROWS,
-  });
+  sharedUserIds: readonly string[] = [],
+): Promise<{ body: PractitionerSuggestionsDTO; sharedFrom: string[] }> {
+  const scan = (where: { userId: string | { in: string[] } }) =>
+    prisma.practitioner.findMany({
+      where: { ...where, deletedAt: null },
+      select: SUGGESTION_SELECT,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      take: SUGGESTION_SCAN_ROWS,
+    });
+  const own = await scan({ userId });
+  const shared =
+    sharedUserIds.length > 0
+      ? await scan({ userId: { in: [...sharedUserIds] } })
+      : [];
+  const rows = [...own, ...shared];
 
   const practices = new Map<string, PracticeSuggestion>();
   const specialties = new Map<string, string>();
+  const sharedFrom = new Set<string>();
 
   for (const row of rows) {
+    let used = false;
     const location = readPractitionerContact(
       row.locationEncrypted,
       row.location,
@@ -68,26 +87,38 @@ export async function loadPractitionerSuggestions(
       if (!entry && practices.size < SUGGESTION_LIMIT) {
         entry = { practice, location: null, phone: null };
         practices.set(key, entry);
+        used = true;
       }
       // A field the newest entry left empty is taken from an older one.
-      if (entry && !entry.location) entry.location = location;
+      if (entry && !entry.location && location) {
+        entry.location = location;
+        used = true;
+      }
       if (entry && !entry.phone) {
         entry.phone = readPractitionerContact(
           row.phoneEncrypted,
           row.phone,
           "phone",
         );
+        if (entry.phone) used = true;
       }
     }
     const specialty = row.specialty?.trim();
     if (specialty && specialties.size < SUGGESTION_LIMIT) {
       const key = fold(specialty);
-      if (!specialties.has(key)) specialties.set(key, specialty);
+      if (!specialties.has(key)) {
+        specialties.set(key, specialty);
+        used = true;
+      }
     }
+    if (used && row.userId !== userId) sharedFrom.add(row.userId);
   }
 
   return {
-    practices: [...practices.values()],
-    specialties: [...specialties.values()],
+    body: {
+      practices: [...practices.values()],
+      specialties: [...specialties.values()],
+    },
+    sharedFrom: [...sharedFrom],
   };
 }

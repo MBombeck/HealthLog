@@ -6,6 +6,7 @@ import { Download, FileSpreadsheet, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
+
 import { ImportSource } from "./import-card-shell";
 import { ImportErrorLine, ImportPasteBody } from "./import-paste";
 import { IMPORT_GUIDE_URL } from "./constants";
@@ -63,11 +64,7 @@ export function CsvImportSource() {
         return;
       }
       if (res.status === 422) {
-        const body = await res.json().catch(() => null);
-        setError(
-          body?.error ??
-            t("settings.sections.export.import.csv.invalidPayload"),
-        );
+        setError(t("settings.sections.export.import.csv.invalidPayload"));
         return;
       }
       if (!res.ok) {

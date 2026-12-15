@@ -10,12 +10,15 @@ import {
 import { ChoiceChip } from "@/components/onboarding/choice-chip";
 import { StepActions } from "@/components/onboarding/step-actions";
 import { StepHeading } from "@/components/onboarding/step-heading";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   DENSE_INTRADAY_FOLD_DAY_CHOICES,
+  foldChangeLosesSamples,
   type DenseIntradayFoldDays,
 } from "@/lib/measurements/dense-intraday-fold-choices";
+import type { DenseIntradayFoldUpdate } from "@/lib/validations/dense-intraday-fold";
 
 import { useServerStep } from "./use-server-step";
 
@@ -27,7 +30,8 @@ type Keep = `${DenseIntradayFoldDays}` | "forever";
  * chosen (90 days unless changed), and "Keep every sample" switches the fold
  * off. Written through the admin fold route that Admin › System status uses.
  * While the environment locks the fold off, the step says so and asks
- * nothing.
+ * nothing. A choice that folds samples the server keeps now (switching the
+ * fold on, a shorter window) is confirmed first, as on the admin card.
  */
 export function DataStep() {
   const { t } = useTranslations();
@@ -45,20 +49,26 @@ export function DataStep() {
   const selected = choice ?? current;
   const locked = state?.lockedByEnv === true;
 
+  const [confirming, setConfirming] = useState(false);
+  const change: DenseIntradayFoldUpdate | null =
+    !selected || locked || selected === current
+      ? null
+      : selected === "forever"
+        ? { enabled: false }
+        : { enabled: true, days: Number(selected) as DenseIntradayFoldDays };
+  const losesFrom =
+    state && change ? foldChangeLosesSamples(state, change) : null;
+
   async function next() {
     if (!selected || working) return;
+    if (losesFrom !== null && !confirming) {
+      setConfirming(true);
+      return;
+    }
+    setConfirming(false);
     setWorking(true);
     try {
-      if (!locked && selected !== current) {
-        await update.mutateAsync(
-          selected === "forever"
-            ? { enabled: false }
-            : {
-                enabled: true,
-                days: Number(selected) as DenseIntradayFoldDays,
-              },
-        );
-      }
+      if (change) await update.mutateAsync(change);
       await step.record("done");
     } catch (err) {
       setWorking(false);
@@ -120,6 +130,18 @@ export function DataStep() {
           disabled: !selected,
         }}
         pending={working || step.pending}
+      />
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={t("admin.denseFold.confirmTitle")}
+        body={t("admin.denseFold.confirmBody", {
+          period: losesFrom === null ? "" : foldDaysLabel(losesFrom, t),
+        })}
+        confirmLabel={t("admin.denseFold.confirmAction")}
+        onConfirm={() => void next()}
+        destructive
+        slot="dense-fold-confirm"
       />
     </section>
   );

@@ -6,7 +6,8 @@
  *                                       `DENSE_INTRADAY_RETENTION_ENABLED=false`
  *                                       locks it off, whether the fold runs,
  *                                       and the per-year estimate (a count per
- *                                       dense type and year, bytes estimated)
+ *                                       dense type and year, bytes estimated,
+ *                                       counted at most once an hour)
  *  PUT /api/admin/dense-intraday-fold   `{ enabled?, days? }` with days 90,
  *                                       180 or 365
  *
@@ -22,7 +23,10 @@ import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { readDenseIntradayFoldEstimate } from "@/lib/admin/dense-intraday-fold-estimate";
+import {
+  readCachedDenseIntradayFoldEstimate,
+  readDenseIntradayFoldEstimate,
+} from "@/lib/admin/dense-intraday-fold-estimate";
 import { loadDenseIntradayFold } from "@/lib/measurements/dense-intraday-fold-setting";
 import {
   denseIntradayFoldUpdateSchema,
@@ -35,7 +39,9 @@ export const GET = apiHandler(async () => {
   await requireAdmin();
   const [policy, estimate] = await Promise.all([
     loadDenseIntradayFold(),
-    readDenseIntradayFoldEstimate(prisma),
+    readCachedDenseIntradayFoldEstimate(() =>
+      readDenseIntradayFoldEstimate(prisma),
+    ),
   ]);
   annotate({
     action: { name: "admin.dense_intraday_fold.get" },

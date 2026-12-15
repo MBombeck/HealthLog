@@ -116,6 +116,14 @@ interface Envelope<T, M = Record<string, unknown>> {
 
 /** Throw the `ApiError` for a refused raw `Response` (see `apiFetchRaw`). */
 export async function throwApiError(res: Response): Promise<never> {
+  throw await readApiError(res);
+}
+
+/**
+ * The `ApiError` for a refused raw `Response`, for call sites that show the
+ * refusal rather than throw it (pass it to `localizedApiError`).
+ */
+export async function readApiError(res: Response): Promise<ApiError> {
   let meta: Record<string, unknown> | undefined;
   let issuePaths: string[] = [];
   try {
@@ -146,7 +154,7 @@ export async function throwApiError(res: Response): Promise<never> {
   // A server-side failure is worth an id in the session's support info,
   // whether or not the call site ends up showing it.
   if (error.status >= 500 && error.requestId) recordErrorId(error.requestId);
-  throw error;
+  return error;
 }
 
 async function parseEnvelope<T, M>(

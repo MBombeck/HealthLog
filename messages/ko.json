@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL이 설정되지 않아 Telegram이 이 서버에 접속할 수 없습니다.",
+        "invalid": "APP_URL이 올바른 주소가 아니어서 Telegram이 이 서버에 접속할 수 없습니다."
+      },
+      "credentials": {
+        "missing": "Telegram을 켜기 전에 봇 토큰과 채팅 ID를 저장하세요."
+      },
+      "disabledByOperator": "이 서버에서는 Telegram이 꺼져 있습니다.",
+      "settings": {
+        "invalid": "일부 Telegram 항목이 거부되었습니다. 변경된 내용은 없습니다."
+      },
+      "user": {
+        "notFound": "계정을 찾을 수 없습니다. 다시 로그인하세요."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram이 APP_URL 호스트를 찾지 못했으니 공개 DNS 레코드를 확인하세요.",
+        "invalidToken": "Telegram이 봇 토큰을 받아들이지 않으니 BotFather에서 확인하세요.",
+        "localhost": "APP_URL이 localhost를 가리켜 Telegram이 접속할 수 없습니다.",
+        "notHttps": "Telegram에는 APP_URL의 HTTPS 주소가 필요합니다.",
+        "portNotAllowed": "Telegram은 APP_URL에서 포트 443, 80, 88, 8443만 허용합니다.",
+        "privateAddress": "APP_URL 호스트가 사설 주소로 연결되니 공개 DNS 레코드를 확인하세요.",
+        "registrationFailed": "Telegram이 서버 주소를 거부했습니다. 봇 토큰과 APP_URL을 확인하세요.",
+        "secretMissing": "TELEGRAM_WEBHOOK_SECRET이 설정되지 않아 이 서버가 Telegram에 응답할 수 없습니다.",
+        "tls": "Telegram이 APP_URL의 HTTPS 인증서를 거부했으니 인증서 체인을 확인하세요."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "측정 내용을 확인하고 다시 시도해 주세요."
@@ -1390,6 +1417,7 @@
     "bulkDeleteConfirmBodyOne": "선택한 기분 기록을 삭제해요. 잠깐 동안은 되돌릴 수 있어요.",
     "customize": "기분 태그 관리",
     "addTagInline": "태그 추가",
+    "tagSearch": "태그 검색",
     "manage": {
       "groupsTitle": "그룹",
       "groupsDescription": "직접 그룹을 만들고 선택기에 보이는 순서를 정하세요.",
@@ -2819,6 +2847,7 @@
       "snoozeFailed": "{name} 알림을 미루지 못했어요. 다시 시도해 주세요"
     },
     "intakeForm": {
+      "choose": "약 선택",
       "title": "복용 기록",
       "description": "복용하거나 건너뛴 용량을 나중에라도 기록해요.",
       "medicationLabel": "약",
@@ -6504,6 +6533,7 @@
     "telegramStep1": "Telegram에서 @BotFather로 봇을 만들고 토큰을 복사하세요.",
     "telegramStep2": "봇에게 /start를 보내 채팅을 활성화하세요.",
     "telegramStep3": "@userinfobot이나 Bot API로 채팅 ID를 확인하세요.",
+    "telegramSendOnly": "보내기 전용: 답장을 받으려면 공개 주소가 필요합니다",
     "ntfy": "ntfy",
     "ntfyEnable": "ntfy 켜기",
     "ntfyServer": "서버 URL",
@@ -8191,6 +8221,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (기본값)",
     "servicesGlobal": "채널과 API",
     "integrationWebPush": "웹 푸시",
+    "telegramSendOnlyOne": "계정 {count}개 보내기 전용",
+    "telegramSendOnlyFew": "계정 {count}개 보내기 전용",
+    "telegramSendOnlyOther": "계정 {count}개 보내기 전용",
     "offlineGeoLabel": "위치 데이터",
     "offlineGeoEnabled": "오프라인 (GeoLite2)",
     "offlineGeoFallback": "온라인 ({host}). GeoLite2 데이터베이스를 마운트하고 GEOLITE2_DIR을 설정하세요",
@@ -9432,7 +9465,10 @@
       "days": "{count, plural, other {#일}}",
       "oneYear": "1년",
       "lockedByEnv": "DENSE_INTRADAY_RETENTION_ENABLED로 꺼짐",
-      "loadError": "하루 중 측정값 설정을 읽을 수 없습니다."
+      "loadError": "하루 중 측정값 설정을 읽을 수 없습니다.",
+      "confirmTitle": "이전 측정값을 묶을까요?",
+      "confirmBody": "다음 야간 실행 때 {period}보다 오래된 측정값은 시간별 평균이 됩니다. 개별 측정값은 되돌릴 수 없습니다.",
+      "confirmAction": "묶기"
     }
   },
   "achievements": {
@@ -15203,7 +15239,7 @@
       "unassigned": "지정 안 됨",
       "tagsMatched": "내 태그와 연결됨:",
       "tagsCreated": "새 태그:",
-      "tagsOverLimit": "텍스트로 보관됨, 태그 한도 도달:",
+      "tooManyTags": "파일의 활동이 가져오기로 만들 수 있는 태그 {max}개보다 많습니다. 아무것도 가져오지 않았습니다.",
       "metricsMatched": "내 사용자 지표와 연결됨:",
       "metricsCreated": "새 사용자 지표:"
     }

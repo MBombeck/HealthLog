@@ -27,6 +27,7 @@ import {
   JSON_IMPORT_MAX_BYTES,
   jsonImportSchema,
 } from "@/lib/import/json/schema";
+import { JSON_IMPORT_MAX_ROWS } from "@/lib/import/json/limits";
 
 export const POST = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAuth();
@@ -53,6 +54,14 @@ export const POST = apiHandler(async (request: NextRequest) => {
       422,
     );
   }
+  // The night ratings arrive as measurements and count against their limit.
+  const measurementRows =
+    (parsed.data.measurements?.length ?? 0) + normalized.sleepRatings.length;
+  if (measurementRows > JSON_IMPORT_MAX_ROWS) {
+    return apiError("Too many measurements in one file", 422, {
+      errorCode: "import.rows.too_many",
+    });
+  }
 
   const {
     stats: written,
@@ -63,6 +72,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   } = await runJsonImport({
     userId: user.id,
     measurements: parsed.data.measurements,
+    sleepRatings: normalized.sleepRatings,
     moodEntries: parsed.data.moodEntries,
     customMoodTagCategories: parsed.data.customMoodTagCategories,
     customMoodTags: parsed.data.customMoodTags,

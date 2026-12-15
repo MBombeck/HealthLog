@@ -33,10 +33,13 @@
  *      passes.
  *
  * For a metric user every transformed type resolves to factor 1 /
- * offset 0, `rescales` is false, and all four helpers return their
- * argument untouched — no rounding, no re-derivation. A metric
- * account's stored thresholds are therefore bit-for-bit unchanged by
- * this release.
+ * offset 0 and `rescales` is false: no conversion, no re-derivation.
+ * `toDisplay` still rounds to the precision of the field's `step`
+ * (0.1 kg, whole steps), because a canonical value is not always a typed
+ * one. The height-derived weight band is 24.9 × h², which a field
+ * printed as 75.381239999999 and which, as the input's step base, put
+ * every ordinary value off the step grid. The stored value is untouched
+ * until the user saves.
  */
 import {
   applyDisplayTransform,
@@ -58,8 +61,11 @@ import {
 /** Canonical decimals a converted threshold value persists with. */
 const CANONICAL_DECIMALS = 2;
 
-/** Numeric `step` for a step-counting target — whole hundreds, not 0.1. */
-const STEP_COUNT_INPUT_STEP = 100;
+/**
+ * Numeric `step` for a step-counting target: whole steps, a count's own grid.
+ * A whole-hundred step refused a stored goal of 8 050 (#2068).
+ */
+const STEP_COUNT_INPUT_STEP = 1;
 
 /** Fallback input step for a metric with no registered transform. */
 const DEFAULT_INPUT_STEP = 0.1;
@@ -111,14 +117,26 @@ function floorTo(value: number, decimals: number): number {
   return Math.floor(value * scale) / scale;
 }
 
-/** The pass-through adapter: canonical unit, no arithmetic at all. */
+/**
+ * Decimals a value on a `step` grid is shown with: 0.1 gives 1, 0.01
+ * gives 2, and any step of 1 or more gives whole numbers.
+ */
+export function stepDecimals(step: number): number {
+  return Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
+}
+
+/** The pass-through adapter: canonical unit, no conversion. */
 function identityAdapter(metric: string, unit: string): TargetUnitAdapter {
+  const step =
+    metric === "ACTIVITY_STEPS" ? STEP_COUNT_INPUT_STEP : DEFAULT_INPUT_STEP;
+  const decimals = stepDecimals(step);
   return {
     unit,
-    step:
-      metric === "ACTIVITY_STEPS" ? STEP_COUNT_INPUT_STEP : DEFAULT_INPUT_STEP,
+    step,
     rescales: false,
-    toDisplay: (canonical) => canonical,
+    // Rounded to the field's own grid, so the seed is a value the field
+    // accepts and never the anchor of a grid of its own.
+    toDisplay: (canonical) => roundTo(canonical, decimals),
     toCanonical: (display) => display,
     toDisplayDelta: (canonicalDelta) => canonicalDelta,
     bounds: (canonical) => ({ min: canonical.min, max: canonical.max }),

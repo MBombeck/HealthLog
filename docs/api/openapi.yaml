@@ -6386,11 +6386,13 @@ paths:
       tags:
         - Measurements
       summary: Update a measurement
-      description: Edits a row. A value change on a row owned by a connected source is refused with 409
+      description: "Edits a row. A value change on a row owned by a connected source is refused with 409
         `measurement.update.server_owned_source`; a timestamp collision with an existing row is refused with 409
         `measurement.duplicate_timestamp`. `glucoseContext` corrects the meal context of a `BLOOD_GLUCOSE` reading from
         any source, and `null` clears it; sent for any other type it is refused with 422
-        `measurement.update.glucose_context_not_glucose`.
+        `measurement.update.glucose_context_not_glucose`. A `SLEEP_QUALITY_SELF` row (the night rating) takes another
+        whole level only: a fractional value or a new `measuredAt` is refused with 422
+        `measurement.update.night_rating`; another night is rated through `PUT /api/sleep/rating`."
       parameters:
         - in: path
           name: id
@@ -18400,8 +18402,8 @@ paths:
       tags:
         - Notifications
       summary: Read the caller's Telegram channel config
-      description: Returns the enabled flag, the chat id and `hasBotToken`. The bot token is never returned. Auth via cookie
-        or Bearer.
+      description: Returns the enabled flag, the chat id, `hasBotToken` and `webhook`, whether Telegram can reach this server.
+        The bot token is never returned. Auth via cookie or Bearer.
       responses:
         "200":
           description: Stored Telegram config.
@@ -18420,8 +18422,10 @@ paths:
       description: >-
         Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the
         Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail
-        the write; webhook REGISTRATION is not — a rejected registration aborts the whole call and nothing is stored.
-        The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.
+        the write. A registration that fails because Telegram cannot reach `APP_URL`, or because
+        `TELEGRAM_WEBHOOK_SECRET` is not set, still switches the channel on, as send only: `GET` then reads `webhook:
+        "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.webhook.invalidToken`) and
+        stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.
 
 
         An operator can switch Telegram off for the whole instance. While that switch is off, a body that sets `enabled`
@@ -18467,13 +18471,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a5
-        "500":
-          description: The deployment cannot register a Telegram webhook because `APP_URL` (or `NEXT_PUBLIC_APP_URL`) is missing
-            or unparseable. An operator configuration problem, not a client one — retrying will not help.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
   /api/settings/webhook:
     get:
       tags:
@@ -19917,13 +19914,17 @@ paths:
         `full_date` and `mood` is refused with `import.daylio.not_daylio`. Each row becomes a mood entry with source
         `DAYLIO`. The mood name is placed on the 1-5 scale: Daylio's default names and HealthLog's own five are known,
         any other name is placed through `moods` and its rows are refused with `unknown_mood` until it is;
-        `daylio.moods` lists every name in the file. Activities become mood tags: an existing tag of the same name (the
-        account's own, then the catalogue in any shipped language), otherwise a new custom tag, and past the custom-tag
-        limit a text tag. Scale items (`pain 8/10`, in the `scales` column or among the activities) become values of the
-        custom metric of that name, created with the unit `/10` when missing; a metric that counts on another scale
-        refuses the row with `unit_mismatch`. Title and body become the note (at most 500 characters). The export
-        carries no row id: an entry is identified by its date and minute (a second entry in the same minute by its
-        order), so a later export that repeats older entries skips them. At most 20 000 data rows."
+        `daylio.moods` lists every name in the file. Every activity becomes a mood tag: an existing tag of the same name
+        (the account's own, then the catalogue in any shipped language), otherwise a new custom tag, never a text tag.
+        Imported custom tags may go past the limit for tags created by hand up to the import ceiling; a file whose
+        activities would pass it is refused whole with `import.daylio.too_many_tags`, before anything is written. Scales
+        (`|`-separated in the `scales` column: `Pain: Mild 2/5`, `Energy: High (4/5)`, `Weight: 72.5`, `Sleep: 7:30`; a
+        `pain 8/10` among the activities) become values of one custom metric per scale name, whatever the step's word,
+        created with the unit `/5` (a rating), `min` (a duration) or none (a number) when missing; a metric that counts
+        on another range refuses the row with `unit_mismatch`, and a scales item that is none of these with
+        `invalid_number`. Title and body become the note (at most 500 characters). The export carries no row id: an
+        entry is identified by its date and minute (a second entry in the same minute by its order), so a later export
+        that repeats older entries skips them. At most 20 000 data rows."
       parameters:
         - in: query
           name: dryRun
@@ -20016,17 +20017,18 @@ paths:
       description: "Imports the app's own files back: the JSON export (`GET /api/export?format=json`, read inside its `data`
         envelope) or the portable full backup (`GET /api/export/full-backup`). Every field either file writes for a
         reading or a mood entry is carried, apart from the row ids, the source and the sync bookkeeping; a backup's
-        deletion records are skipped and counted. Up to 10 000 measurements plus 10 000 mood entries per call, body ≤ 16
-        MB. Rows carrying an `externalId` upsert idempotently (re-import updates in place); rows without one are
-        first-write-wins and dedup against the existing unique keys, so an exact duplicate is `skipped` rather than
-        doubled. A row with an unstable `externalId` is skipped while the rest of the file still lands. Every imported
-        row stores `source = IMPORT`; a mood entry without `a1` derives pleasantness from its label. Writes are per-row,
-        not transactional: on a mid-file write failure the response is 503 (`meta.errorCode` = `import.write_failed`,
-        `meta.retryable` = true) with `meta.stats` carrying what landed — rows already written stay written, and a retry
-        is only safe against duplication for rows that carry an `externalId`. Validation is fail-fast (the 422 carries
-        the first issue's message, not the multi-issue envelope). Rate-limited per user through the `import:` bucket it
-        shares with the CSV importers, 5 an hour by default, set by the operator through `IMPORT_RATE_LIMIT_PER_HOUR` (a
-        whole number from 1 to 1000; anything else falls back to 5); the 429 message names the value in force."
+        deletion records are skipped and counted. Up to 10 000 measurements (night ratings included; more is a 422 with
+        `meta.errorCode` = `import.rows.too_many`) plus 10 000 mood entries per call, body ≤ 16 MB. Rows carrying an
+        `externalId` upsert idempotently (re-import updates in place); rows without one are first-write-wins and dedup
+        against the existing unique keys, so an exact duplicate is `skipped` rather than doubled. A row with an unstable
+        `externalId` is skipped while the rest of the file still lands. Every imported row stores `source = IMPORT`; a
+        mood entry without `a1` derives pleasantness from its label. Writes are per-row, not transactional: on a
+        mid-file write failure the response is 503 (`meta.errorCode` = `import.write_failed`, `meta.retryable` = true)
+        with `meta.stats` carrying what landed — rows already written stay written, and a retry is only safe against
+        duplication for rows that carry an `externalId`. Validation is fail-fast (the 422 carries the first issue's
+        message, not the multi-issue envelope). Rate-limited per user through the `import:` bucket it shares with the
+        CSV importers, 5 an hour by default, set by the operator through `IMPORT_RATE_LIMIT_PER_HOUR` (a whole number
+        from 1 to 1000; anything else falls back to 5); the 429 message names the value in force."
       requestBody:
         required: true
         content:
@@ -22211,8 +22213,9 @@ paths:
       summary: List practice and specialty suggestions
       description: "What a form adding a practitioner offers back: the distinct practices, each with its address and phone,
         and the distinct specialties of the caller's address book. The address and phone are encrypted at rest, so the
-        fold runs server-side after the decrypt, over at most 500 entries. Read at the same section and level as the
-        address book."
+        fold runs server-side after the decrypt, over at most 500 own and 500 shared entries. Read at the same section
+        and level as the address book; the shared address books are read by the same rule a switched read of them would
+        pass, and nothing is copied."
       responses:
         "200":
           description: The suggestions.
@@ -22728,8 +22731,8 @@ paths:
       tags:
         - Records
       summary: Edit a vaccination
-      description: Partial edit; omitted fields are left untouched. Never re-runs booster satisfaction. Audits as
-        `vaccination.record.update`. Owner-scoped.
+      description: Partial edit; omitted fields are left untouched. Re-runs the booster rule for the antigens before and after
+        the edit. Audits as `vaccination.record.update`. Owner-scoped.
       parameters:
         - in: path
           name: id
@@ -22758,9 +22761,9 @@ paths:
       tags:
         - Records
       summary: Soft-delete a vaccination
-      description: "Stamps `deletedAt`. A booster reminder the dose once satisfied is deliberately not rewound: the reminder
-        belongs to the preventive-care list and outlives the record, and tidying a transcription is not evidence the
-        dose never happened. Idempotent. Audits as `vaccination.record.delete`."
+      description: "Stamps `deletedAt` and re-runs the booster rule: a reminder this dose settled counts from the latest dose
+        left, or from none. A booster marked done by hand keeps its date. Idempotent. Audits as
+        `vaccination.record.delete`."
       parameters:
         - in: path
           name: id
@@ -44833,7 +44836,8 @@ components:
         Everything else is optional, so a decades-old paper entry with nothing but a date and a name is loggable. `note`
         is encrypted at rest. `documentIds` pre-links the scanned pages; an id naming nothing the caller owns is dropped
         rather than refused, so a link never blocks a save. Logging a dose satisfies any booster reminder keyed to one
-        of its component antigens, the antigens of an own definition included."
+        of its component antigens, the antigens of an own definition included, at the latest live dose of that antigen:
+        the next booster is due one interval after the newest dose, whatever order the doses are entered in."
     UpdateVaccinationRequest:
       type: object
       properties:
@@ -44925,10 +44929,11 @@ components:
             maxLength: 40
       additionalProperties: false
       description: "Partial edit of a dose; an omitted key leaves the column untouched, and a body naming nothing is a 422.
-        `occurredAt` is editable because a transcription typo is the common case — and editing it deliberately does NOT
-        re-run the booster satisfaction, so correcting a date can never move a reminder's due date. An edit that would
-        leave the record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks
-        the dose from its own definition. A present `documentIds` array replaces the links, empty array included."
+        `occurredAt` is editable because a transcription typo is the common case. An edit to the date or the identity
+        re-runs the booster rule for each antigen involved: the reminder counts from the latest live dose, so a date
+        corrected backwards moves it back. A booster marked done by hand keeps its date. An edit that would leave the
+        record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks the dose
+        from its own definition. A present `documentIds` array replaces the links, empty array included."
     VaccinationBoosterRequest:
       type: object
       properties:
@@ -51030,10 +51035,10 @@ components:
                 import.health_connect.remote.https_required, import.health_connect.remote.invalid_url,
                 import.health_connect.remote.not_configured, import.health_connect.remote.origin_config_invalid,
                 import.health_connect.remote.password_required,
-                import.health_connect.remote.private_origin_not_approved, import.rate_limited, import.write_failed;
-                ingest — ingest.idempotencyKey.reused, ingest.medication.notFound, ingest.rate_limited; integrations —
-                integrations.sync-exclusions.invalid; insights — insights.context.invalid,
-                insights.generate.budgetExceeded, insights.generate.outboundScreened,
+                import.health_connect.remote.private_origin_not_approved, import.rate_limited, import.rows.too_many,
+                import.write_failed; ingest — ingest.idempotencyKey.reused, ingest.medication.notFound,
+                ingest.rate_limited; integrations — integrations.sync-exclusions.invalid; insights —
+                insights.context.invalid, insights.generate.budgetExceeded, insights.generate.outboundScreened,
                 insights.generate.profileScopeChanged, insights.generate.scopeChanged; labs —
                 labs.biomarker.alias.taken, labs.biomarker.create.invalid, labs.biomarker.duplicate,
                 labs.biomarker.merge.invalid, labs.biomarker.merge.unitMismatch, labs.biomarker.notFound,
@@ -51055,17 +51060,17 @@ components:
                 measurement.delete-matching.count_changed, measurement.delete-matching.invalid,
                 measurement.delete.too_large, measurement.deleted_in_healthlog, measurement.duplicate_timestamp,
                 measurement.excluded, measurement.restore.invalid, measurement.update.glucose_context_not_glucose,
-                measurement.update.server_owned_source; medication — medication.intake.import.invalid_format,
-                medication.intake.notTracked, medication.link.invalid; medications — medications.category.invalid,
-                medications.category.limitReached, medications.category.unknown, medications.course.currentOpen,
-                medications.course.invalid, medications.course.invalidRange, medications.course.notFound,
-                medications.course.notRunning, medications.course.oneShot, medications.course.overlap,
-                medications.course.windowRequired, medications.ingredients.extract.budgetExceeded,
-                medications.ingredients.extract.failed, medications.ingredients.extract.fileTooLarge,
-                medications.ingredients.extract.fileType, medications.ingredients.extract.rateLimited,
-                medications.ingredients.invalid, medications.ingredients.unitMismatch,
-                medications.intake.bulk.apple_health_not_mirrored, medications.intake.bulk.invalid,
-                medications.intake.bulk.too_large, medications.intake.changedSinceSeen,
+                measurement.update.night_rating, measurement.update.server_owned_source; medication —
+                medication.intake.import.invalid_format, medication.intake.notTracked, medication.link.invalid;
+                medications — medications.category.invalid, medications.category.limitReached,
+                medications.category.unknown, medications.course.currentOpen, medications.course.invalid,
+                medications.course.invalidRange, medications.course.notFound, medications.course.notRunning,
+                medications.course.oneShot, medications.course.overlap, medications.course.windowRequired,
+                medications.ingredients.extract.budgetExceeded, medications.ingredients.extract.failed,
+                medications.ingredients.extract.fileTooLarge, medications.ingredients.extract.fileType,
+                medications.ingredients.extract.rateLimited, medications.ingredients.invalid,
+                medications.ingredients.unitMismatch, medications.intake.bulk.apple_health_not_mirrored,
+                medications.intake.bulk.invalid, medications.intake.bulk.too_large, medications.intake.changedSinceSeen,
                 medications.intake.invalidPrecondition, medications.intake.force_slot.invalid,
                 medications.intake.force_slot.occupied, medications.intake.injection_site.disallowed,
                 medications.intake.taken_at.before_start, medications.mirror.limit_exceeded, medications.notFound;
@@ -51106,18 +51111,20 @@ components:
                 source-priority.body.invalid_json, source-priority.body.invalid_shape; sleep —
                 sleep.rating.future_night, sleep.rating.too_old; symptoms — symptoms.batch.invalid,
                 symptoms.batch.too_large, symptoms.definition.limitReached, symptoms.definition.notFound,
-                symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; timeline — timeline.invalid;
-                treatment_series — treatment_series.condition-not-found, treatment_series.invalid,
-                treatment_series.practitioner-not-found; tokens — tokens.documents.ceiling_reached,
-                tokens.environment_home.ceiling_reached, tokens.measurements.ceiling_reached,
-                tokens.mirror.not_measurement_token, tokens.workouts.ceiling_reached; vaccination —
-                vaccination.booster-invalid, vaccination.booster-no-antigen, vaccination.booster-out-of-scope,
-                vaccination.custom-vaccine-not-found, vaccination.custom.invalid, vaccination.custom.name-taken,
-                vaccination.custom.not-found, vaccination.encounter-not-found, vaccination.identity-required,
-                vaccination.invalid, vaccination.link.invalid, vaccination.not-found,
-                vaccination.practitioner-not-found; workout — workout.batch.invalid, workout.batch.payload_too_large,
-                workout.batch.source_not_permitted, workout.batch.too_large, workout.no_garmin_file; (unprefixed) —
-                about_me_conflict, ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
+                symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; telegram —
+                telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
+                telegram.user.notFound, telegram.webhook.invalidToken; timeline — timeline.invalid; treatment_series —
+                treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
+                tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
+                tokens.measurements.ceiling_reached, tokens.mirror.not_measurement_token,
+                tokens.workouts.ceiling_reached; vaccination — vaccination.booster-invalid,
+                vaccination.booster-no-antigen, vaccination.booster-out-of-scope, vaccination.custom-vaccine-not-found,
+                vaccination.custom.invalid, vaccination.custom.name-taken, vaccination.custom.not-found,
+                vaccination.encounter-not-found, vaccination.identity-required, vaccination.invalid,
+                vaccination.link.invalid, vaccination.not-found, vaccination.practitioner-not-found; workout —
+                workout.batch.invalid, workout.batch.payload_too_large, workout.batch.source_not_permitted,
+                workout.batch.too_large, workout.no_garmin_file; (unprefixed) — about_me_conflict,
+                ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
                 health_score_config_conflict, insights_layout_conflict, invalid_base_updated_at,
                 json_carries_no_intake_time, json_not_an_array, medication_layout_conflict, missing_required_columns,
                 modules_conflict, mood_tag_layout_conflict, not_configured, notification_prefs_conflict, oidc_only,
@@ -54869,12 +54876,13 @@ components:
             (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading, part of no score. GET
             /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night
             is in and unrated, only on the reader's own record and, over Bearer, only when the request names
-            sleep_rating in X-HealthLog-Hero-Item-Kinds; three Laters within 14 days with no night rated since pause it
-            until the oldest leaves the window: title Last night, body its time asleep; actions Rate (intent sleep.rate,
-            no href: the web opens the five faces in a sheet, the app its own) and Later
-            (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category
-            sleep_rating in enabledHeroItemKinds (on for every account, stored layouts included, unless every category
-            is off), which a Bearer save keeps unless named in X-HealthLog-Hero-Item-Kinds."
+            sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered within 14 days (Later, or the
+            question put and the night not rated that day) with no night rated since pause it until the oldest leaves
+            the window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens
+            the five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>,
+            until tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every
+            account, stored layouts included, unless every category is off), which a Bearer save keeps unless named in
+            X-HealthLog-Hero-Item-Kinds."
       required:
         - version
         - buildSha
@@ -95277,10 +95285,23 @@ components:
           type:
             - string
             - "null"
+        webhook:
+          anyOf:
+            - type: string
+              enum:
+                - active
+                - unreachable
+            - type: "null"
+          description: "Whether the bot's webhook is registered. `active`: Telegram accepted this server's webhook address, so
+            messages carry buttons; it does not prove that updates get through a firewall. `unreachable`: the webhook
+            could not be registered (an `APP_URL` Telegram cannot reach, typically a LAN-only instance, or no
+            `TELEGRAM_WEBHOOK_SECRET`), so the channel is send only and its messages carry no buttons. Registration is
+            retried on every save that keeps the channel on and once a day. Null while the channel is off."
       required:
         - enabled
         - hasBotToken
         - chatId
+        - webhook
       additionalProperties: false
       description: Stored Telegram channel config, with the bot token reduced to a presence flag.
     PutTelegramSettingsResponse:
@@ -96753,15 +96774,9 @@ components:
                   type: array
                   items:
                     type: string
-                overLimit:
-                  type: array
-                  items:
-                    type: string
-                  description: Activities past the custom-tag limit; kept on the entry as text tags.
               required:
                 - matched
                 - created
-                - overLimit
               additionalProperties: false
               description: How the activities meet the mood tags, each at most 200.
             metrics:
@@ -96779,7 +96794,7 @@ components:
                 - matched
                 - created
               additionalProperties: false
-              description: How the scales (`pain 8/10`) meet the custom metrics, each at most 200.
+              description: "How the scales (`Pain: Mild 2/5`) meet the custom metrics, one per scale name, each at most 200."
           required:
             - moods
             - tags
@@ -101185,8 +101200,10 @@ components:
       additionalProperties: false
       description: The practices and specialties the caller's address book already holds, newest first, at most 50 of each. A
         practice is listed once however it was cased or spaced, with the address and phone of the newest entry that has
-        them, decrypted. An entry saved under its name alone counts as a practice when it has an address. Read from the
-        caller's own live entries only.
+        them, decrypted. An entry saved under its name alone counts as a practice when it has an address. On the
+        caller's own record, the caller's entries come first, then those of the address books shared with the caller for
+        reading (a live grant of at least READ covering the `profile` section, on a record not pending deletion). A
+        delegate inside another record gets that record's entries alone.
     GetPractitionerEnvelope:
       type: object
       properties:
@@ -111006,9 +111023,10 @@ components:
             `feature_offer` switch, feature `daily.ask-emergency-wallet`); `sleep_rating` asks for the reader's own
             rating of last night once it is in and not rated (`itemKey` `sleep_rating:<today>`, follows the
             `sleep_rating` switch; only on the reader's own record, over Bearer only when the request names
-            `sleep_rating` in `X-HealthLog-Hero-Item-Kinds`; three Laters within 14 days with no night rated since pause
-            it; feature `sleep.night-rating`); `push_relay` and `server_setup` are the admin question the admin start
-            page asks (only on a browser session on the admin's own record, never on a Bearer request).
+            `sleep_rating` in `X-HealthLog-Hero-Item-Kinds`; three mornings left unanswered within 14 days (Later, or
+            put and not rated that day) with no night rated since pause it; feature `sleep.night-rating`); `push_relay`
+            and `server_setup` are the admin question the admin start page asks (only on a browser session on the
+            admin's own record, never on a Bearer request).
         tier:
           type: string
           enum:

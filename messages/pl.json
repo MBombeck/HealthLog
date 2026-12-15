@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL nie jest ustawiony, więc Telegram nie dociera do tego serwera.",
+        "invalid": "APP_URL nie jest prawidłowym adresem, więc Telegram nie dociera do serwera."
+      },
+      "credentials": {
+        "missing": "Zapisz token bota i ID czatu, zanim włączysz Telegrama."
+      },
+      "disabledByOperator": "Telegram jest wyłączony na tym serwerze.",
+      "settings": {
+        "invalid": "Niektóre dane Telegrama nie zostały przyjęte. Nic nie zmieniono."
+      },
+      "user": {
+        "notFound": "Nie znaleziono konta. Zaloguj się ponownie."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram nie może rozwiązać hosta z APP_URL, sprawdź publiczny rekord DNS.",
+        "invalidToken": "Telegram nie akceptuje tokenu bota, sprawdź go w BotFather.",
+        "localhost": "APP_URL wskazuje na localhost, do którego Telegram nie dociera.",
+        "notHttps": "Telegram wymaga adresu HTTPS w APP_URL.",
+        "portNotAllowed": "Telegram przyjmuje w APP_URL tylko porty 443, 80, 88 i 8443.",
+        "privateAddress": "Host z APP_URL wskazuje na adres prywatny, sprawdź publiczny rekord DNS.",
+        "registrationFailed": "Telegram odrzucił adres serwera. Sprawdź token bota i APP_URL.",
+        "secretMissing": "Brak TELEGRAM_WEBHOOK_SECRET, więc ten serwer nie odpowie Telegramowi.",
+        "tls": "Telegram odrzucił certyfikat HTTPS dla APP_URL, sprawdź łańcuch certyfikatów."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "Sprawdź dane pomiaru i spróbuj ponownie."
@@ -1390,6 +1417,7 @@
     "bulkDeleteConfirmBodyOne": "Wybrany wpis nastroju zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
     "customize": "Dostosuj tagi nastroju",
     "addTagInline": "Dodaj tag",
+    "tagSearch": "Szukaj tagów",
     "manage": {
       "groupsTitle": "Grupy",
       "groupsDescription": "Twórz własne grupy i ustal ich kolejność w wyborze.",
@@ -2819,6 +2847,7 @@
       "snoozeFailed": "Nie udało się odłożyć {name}. Spróbuj ponownie"
     },
     "intakeForm": {
+      "choose": "Wybierz lek",
       "title": "Zarejestruj przyjęcie",
       "description": "Zapisz przyjętą lub pominiętą dawkę, także później.",
       "medicationLabel": "Lek",
@@ -6504,6 +6533,7 @@
     "telegramStep1": "Utwórz bota przez @BotFather w Telegramie i skopiuj token.",
     "telegramStep2": "Wyślij /start do swojego bota, aby aktywować czat.",
     "telegramStep3": "Znajdź swoje ID czatu przez @userinfobot lub API bota.",
+    "telegramSendOnly": "Tylko wysyłanie: odpowiedzi wymagają publicznego adresu",
     "ntfy": "ntfy",
     "ntfyEnable": "Włącz ntfy",
     "ntfyServer": "Adres URL serwera",
@@ -8216,6 +8246,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (domyślna)",
     "servicesGlobal": "Kanały i API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Tylko wysyłanie dla {count} konta",
+    "telegramSendOnlyFew": "Tylko wysyłanie dla {count} kont",
+    "telegramSendOnlyOther": "Tylko wysyłanie dla {count} kont",
     "offlineGeoLabel": "Dane geograficzne",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}): podłącz bazy GeoLite2 i ustaw GEOLITE2_DIR",
@@ -9432,7 +9465,10 @@
       "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
       "oneYear": "1 rok",
       "lockedByEnv": "Wyłączone przez DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "Nie udało się odczytać ustawienia pomiarów w ciągu dnia."
+      "loadError": "Nie udało się odczytać ustawienia pomiarów w ciągu dnia.",
+      "confirmTitle": "Połączyć starsze pomiary?",
+      "confirmBody": "Przy następnym nocnym przebiegu pomiary starsze niż {period} staną się średnimi godzinowymi. Pojedynczych pomiarów nie da się przywrócić.",
+      "confirmAction": "Połącz"
     }
   },
   "achievements": {
@@ -15203,7 +15239,7 @@
       "unassigned": "Nieprzypisany",
       "tagsMatched": "Przypisane do Twoich tagów:",
       "tagsCreated": "Nowe tagi:",
-      "tagsOverLimit": "Zachowane jako tekst, osiągnięto limit tagów:",
+      "tooManyTags": "Plik ma więcej aktywności niż {max} tagów, które może utworzyć import. Nic nie zaimportowano.",
       "metricsMatched": "Przypisane do Twoich metryk własnych:",
       "metricsCreated": "Nowe metryki własne:"
     }

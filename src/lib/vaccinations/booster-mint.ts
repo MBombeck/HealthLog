@@ -24,6 +24,15 @@
  * second. The satisfy matcher has usually already re-anchored it during the
  * create, so the common path simply confirms the new due date. Breaking this
  * branch mints a duplicate, which is the watched-red the mint owes (WR-9).
+ *
+ * ── Counted from the latest dose ───────────────────────────────────────────
+ *
+ * Whichever dose the offer came from, the reminder ends up counting from the
+ * newest live dose of its antigen: the mint hands the row to the same
+ * `settleBoostersOnLatestDose` every dose write runs. Planning from the newest
+ * dose and transcribing the older Pass pages afterwards therefore leaves the
+ * due date where the newest dose put it, and re-planning from an older dose
+ * never pulls it back (#1116, #2072).
  */
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -35,6 +44,7 @@ import {
   componentsForDose,
   loadCustomVaccineLookup,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
+import { settleBoostersOnLatestDose } from "@/lib/vaccinations/satisfy-matching";
 
 /** What the confirm carries. All three are the user's edited-or-accepted values. */
 export interface BoosterMintInput {
@@ -143,6 +153,9 @@ export async function mintOrReanchorBooster(
   });
 
   if (existing) {
+    // Only the cadence changes here. Where the reminder counts from is the
+    // one rule's business: the newest live dose, never the dose this offer
+    // came from, which may be older.
     await tx.measurementReminder.update({
       where: { id: existing.id },
       data: {
@@ -151,12 +164,14 @@ export async function mintOrReanchorBooster(
         rrule: null,
         anchorDate,
         notifyHour,
-        nextDueAt,
       },
     });
     await tx.vaccinationRecord.update({
       where: { id: record.id },
       data: { reminderId: existing.id },
+    });
+    await settleBoostersOnLatestDose(tx, userId, [antigen], timezone, {
+      reschedule: true,
     });
     return { outcome: "reanchored", reminderId: existing.id, antigen };
   }
@@ -182,5 +197,6 @@ export async function mintOrReanchorBooster(
     where: { id: record.id },
     data: { reminderId: created.id },
   });
+  await settleBoostersOnLatestDose(tx, userId, [antigen], timezone);
   return { outcome: "minted", reminderId: created.id, antigen };
 }

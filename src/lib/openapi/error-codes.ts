@@ -387,6 +387,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "import.health_connect.remote.password_required",
       "import.health_connect.remote.private_origin_not_approved",
       "import.rate_limited",
+      "import.rows.too_many",
       "import.write_failed",
     ],
     ingest: [
@@ -465,6 +466,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "measurement.excluded",
       "measurement.restore.invalid",
       "measurement.update.glucose_context_not_glucose",
+      "measurement.update.night_rating",
       "measurement.update.server_owned_source",
     ],
     medication: [
@@ -639,6 +641,13 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "symptoms.episode.notOpen",
       "symptoms.event.notFound",
       "symptoms.invalid",
+    ],
+    telegram: [
+      "telegram.credentials.missing",
+      "telegram.disabledByOperator",
+      "telegram.settings.invalid",
+      "telegram.user.notFound",
+      "telegram.webhook.invalidToken",
     ],
     timeline: ["timeline.invalid"],
     treatment_series: [

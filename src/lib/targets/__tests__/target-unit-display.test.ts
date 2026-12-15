@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import { METRIC_BOUNDS } from "@/lib/analytics/effective-range";
-import { resolveTargetUnitAdapter } from "../target-unit-display";
+import { resolveTargetUnitAdapter, stepDecimals } from "../target-unit-display";
 import { toCanonicalMgdl } from "@/lib/glucose";
 
 /**
@@ -22,14 +22,40 @@ describe("resolveTargetUnitAdapter — metric account (identity)", () => {
     const units = resolveTargetUnitAdapter("WEIGHT", "kg", "metric", "mg/dL");
     expect(units.rescales).toBe(false);
     expect(units.unit).toBe("kg");
-    // Not "close to" — exactly the same double, in both directions.
+    // Not "close to" — exactly the same double on the way in.
     for (const value of [30, 68.04, 72.5, 300, 88.123456789]) {
-      expect(units.toDisplay(value)).toBe(value);
       expect(units.toCanonical(value)).toBe(value);
       expect(units.toDisplayDelta(value)).toBe(value);
     }
+    // A value on the field's 0.1 kg grid reads as itself.
+    for (const value of [30, 72.5, 300]) {
+      expect(units.toDisplay(value)).toBe(value);
+    }
     expect(units.bounds(METRIC_BOUNDS.WEIGHT)).toEqual({ min: 1, max: 300 });
     expect(units.step).toBe(0.1);
+  });
+
+  it("shows a canonical value on the field's own grid", () => {
+    // The height-derived band, 24.9 × h², is not a typed value: unrounded it
+    // printed 75.381239999999 and anchored the input's step there.
+    const weight = resolveTargetUnitAdapter("WEIGHT", "kg", "metric", "mg/dL");
+    expect(weight.toDisplay(75.381239999999)).toBe(75.4);
+    expect(weight.toDisplay(18.5 * 1.4 ** 2)).toBe(36.3);
+    expect(weight.toDisplay(24.9 * 1.4 ** 2)).toBe(48.8);
+    const steps = resolveTargetUnitAdapter(
+      "ACTIVITY_STEPS",
+      "steps",
+      "metric",
+      "mg/dL",
+    );
+    expect(steps.toDisplay(8000.4)).toBe(8000);
+  });
+
+  it("derives a field's decimals from its step", () => {
+    expect(stepDecimals(0.1)).toBe(1);
+    expect(stepDecimals(0.01)).toBe(2);
+    expect(stepDecimals(1)).toBe(0);
+    expect(stepDecimals(100)).toBe(0);
   });
 
   it("leaves an untransformed metric alone under either preference", () => {
@@ -68,14 +94,62 @@ describe("resolveTargetUnitAdapter — metric account (identity)", () => {
     }
   });
 
-  it("keeps the whole-hundred step for a step-count target", () => {
+  it("counts a step-count target in whole steps", () => {
     for (const preference of ["metric", "imperial"] as const) {
-      expect(
-        resolveTargetUnitAdapter("ACTIVITY_STEPS", "steps", preference, "mg/dL")
-          .step,
-      ).toBe(100);
+      const steps = resolveTargetUnitAdapter(
+        "ACTIVITY_STEPS",
+        "steps",
+        preference,
+        "mg/dL",
+      );
+      expect(steps.step).toBe(1);
+      expect(steps.toDisplay(8050)).toBe(8050);
     }
   });
+});
+
+/**
+ * The browser refuses a number off the grid `min + k * step`, so a stored
+ * goal the field seeds with must lie on it, whatever unit the reader uses.
+ * A step goal of 8 050 under a whole-hundred step blocked the form (#2068).
+ */
+describe("every goal seeds on its field's grid", () => {
+  const onGrid = (value: number, min: number, step: number) => {
+    const k = (value - min) / step;
+    return Math.abs(k - Math.round(k)) < 1e-6;
+  };
+
+  for (const [metric, { min, max, unit }] of Object.entries(METRIC_BOUNDS)) {
+    for (const preference of ["metric", "imperial"] as const) {
+      for (const glucoseUnit of ["mg/dL", "mmol/L"] as const) {
+        it(`${metric}, ${preference}, ${glucoseUnit}`, () => {
+          const units = resolveTargetUnitAdapter(
+            metric,
+            unit,
+            preference,
+            glucoseUnit,
+          );
+          const bounds = units.bounds({ min, max });
+          expect(onGrid(bounds.max, bounds.min, units.step)).toBe(true);
+          const samples = [
+            min,
+            max,
+            (min + max) / 2,
+            Math.round((min + max) / 2) + 50,
+            min + (max - min) / 3,
+            min + 0.37,
+          ];
+          for (const canonical of samples) {
+            const shown = units.toDisplay(canonical);
+            expect(
+              onGrid(shown, bounds.min, units.step),
+              `${canonical} shows as ${shown}, off ${bounds.min} + k * ${units.step}`,
+            ).toBe(true);
+          }
+        });
+      }
+    }
+  }
 });
 
 describe("resolveTargetUnitAdapter — imperial weight class", () => {

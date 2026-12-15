@@ -282,4 +282,66 @@ describe("the start page's sleep question (readAskInputs)", () => {
     await put({ date: "2026-03-06", rating: 3 });
     expect(await open(user)).toBe(true);
   });
+
+  it("rests after three mornings shown and left unanswered, until a rating", async () => {
+    const user = await seed();
+    const { recordSleepAskShown } = await import("@/lib/daily/asks-load");
+    for (const day of ["2026-03-07", "2026-03-08", "2026-03-09"]) {
+      await recordSleepAskShown(user.id, day);
+    }
+    // Recorded once per morning, however often the page is opened.
+    await recordSleepAskShown(user.id, "2026-03-09");
+    expect(
+      await getPrismaClient().dismissedPriorityItem.count({
+        where: { userId: user.id },
+      }),
+    ).toBe(3);
+    expect(await open(user)).toBe(false);
+    await put({ date: "2026-03-08", rating: 2 });
+    expect(await open(user)).toBe(true);
+  });
+
+  it("notes the morning the digest puts the question, and only then", async () => {
+    const user = await seed();
+    const prisma = getPrismaClient();
+    const { loadDailyDigest } = await import("@/lib/daily/load-digest");
+    const { __resetAllCachesForTests } =
+      await import("@/lib/cache/server-cache");
+    const full = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
+    const shown = () =>
+      prisma.dismissedPriorityItem.findMany({
+        where: { userId: user.id },
+        select: { itemKey: true },
+      });
+
+    // The switch off: the question is not put, so nothing is noted.
+    const off = await loadDailyDigest(full, NOW, {
+      locale: "en",
+      sleepAsk: true,
+      enabledItemKinds: ["dose_window"],
+    });
+    expect(off.asks.some((a) => a.kind === "sleep_rating")).toBe(false);
+    expect(await shown()).toEqual([]);
+
+    __resetAllCachesForTests();
+    const on = await loadDailyDigest(full, NOW, {
+      locale: "en",
+      sleepAsk: true,
+    });
+    expect(on.asks.some((a) => a.kind === "sleep_rating")).toBe(true);
+    const rows = await shown();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].itemKey).toContain(TODAY);
+  });
+
+  it("does not count this morning's showing before the day is over", async () => {
+    const user = await seed();
+    const { recordSleepAskShown } = await import("@/lib/daily/asks-load");
+    for (const day of ["2026-03-08", "2026-03-09", TODAY]) {
+      await recordSleepAskShown(user.id, day);
+    }
+    expect(await open(user)).toBe(true);
+  });
 });

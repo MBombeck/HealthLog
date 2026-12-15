@@ -18,7 +18,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { WrittenOutcomeLine } from "@/components/outcome/written-outcome-line";
 import { Badge } from "@/components/ui/badge";
 import { TagChip } from "@/components/ui/tag-chip";
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
+import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
 import type { IntegrationCallbackUrls } from "@/lib/integrations/callback-urls";
 import {
@@ -166,6 +167,13 @@ export function GoogleHealthCard({
     }
   }
 
+  /** The sync's own progress when the server has one, else `message`. */
+  async function showPolledOr(message: string): Promise<void> {
+    const progress = await pollSyncStatus();
+    if (progress) showProgress(progress);
+    else setSyncResult({ outcome: "failed", message });
+  }
+
   async function handleSync(fullSync = false) {
     setSyncing(true);
     setSyncResult(null);
@@ -176,6 +184,7 @@ export function GoogleHealthCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fullSync }),
       });
+      const refusal = res.ok ? null : await readApiError(res.clone());
       const json = await res.json();
       const result = res.ok ? readSyncOutcome(json) : null;
       if (result) {
@@ -196,26 +205,12 @@ export function GoogleHealthCard({
           readGoogleHealthProgress(json) ?? progressFromOutcome(result);
         if (progress) showProgress(progress);
       } else {
-        const progress = await pollSyncStatus();
-        if (progress) {
-          showProgress(progress);
-        } else {
-          setSyncResult({
-            outcome: "failed",
-            message: json?.error || t("settings.googleHealthSyncFailed"),
-          });
-        }
+        await showPolledOr(
+          localizedApiError(refusal, t, "settings.googleHealthSyncFailed"),
+        );
       }
     } catch {
-      const progress = await pollSyncStatus();
-      if (progress) {
-        showProgress(progress);
-      } else {
-        setSyncResult({
-          outcome: "failed",
-          message: t("settings.googleHealthSyncFailed"),
-        });
-      }
+      await showPolledOr(t("settings.googleHealthSyncFailed"));
     } finally {
       setSyncing(false);
     }

@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL не задан, поэтому Telegram не может достучаться до сервера.",
+        "invalid": "APP_URL не является корректным адресом, поэтому Telegram не видит сервер."
+      },
+      "credentials": {
+        "missing": "Сохраните токен бота и ID чата, прежде чем включать Telegram."
+      },
+      "disabledByOperator": "Telegram отключён на этом сервере.",
+      "settings": {
+        "invalid": "Некоторые данные Telegram не приняты. Ничего не изменено."
+      },
+      "user": {
+        "notFound": "Учётная запись не найдена. Войдите снова."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram не может разрешить хост из APP_URL, проверьте публичную DNS-запись.",
+        "invalidToken": "Telegram не принимает токен бота, проверьте его в BotFather.",
+        "localhost": "APP_URL указывает на localhost, недоступный для Telegram.",
+        "notHttps": "Telegram нужен HTTPS-адрес в APP_URL.",
+        "portNotAllowed": "Telegram принимает в APP_URL только порты 443, 80, 88 и 8443.",
+        "privateAddress": "Хост из APP_URL указывает на частный адрес, проверьте публичную DNS-запись.",
+        "registrationFailed": "Telegram отклонил адрес сервера. Проверьте токен бота и APP_URL.",
+        "secretMissing": "TELEGRAM_WEBHOOK_SECRET не задан, поэтому этот сервер не может отвечать Telegram.",
+        "tls": "Telegram отклонил HTTPS-сертификат APP_URL, проверьте цепочку сертификатов."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "Проверьте данные измерения и попробуйте снова."
@@ -1390,6 +1417,7 @@
     "bulkDeleteConfirmBodyOne": "Выбранная запись настроения будет удалена. В течение короткого времени это можно отменить.",
     "customize": "Настроить теги настроения",
     "addTagInline": "Добавить тег",
+    "tagSearch": "Поиск тегов",
     "manage": {
       "groupsTitle": "Группы",
       "groupsDescription": "Создайте свои группы и задайте порядок, в котором их показывает выбор.",
@@ -2819,6 +2847,7 @@
       "snoozeFailed": "Не удалось отложить {name}. Попробуйте ещё раз"
     },
     "intakeForm": {
+      "choose": "Выберите препарат",
       "title": "Записать приём",
       "description": "Запишите принятую или пропущенную дозу, в том числе задним числом.",
       "medicationLabel": "Лекарство",
@@ -6504,6 +6533,7 @@
     "telegramStep1": "Создайте бота через @BotFather в Telegram и скопируйте токен.",
     "telegramStep2": "Отправьте /start своему боту, чтобы активировать чат.",
     "telegramStep3": "Узнайте свой Chat ID через @userinfobot или Bot API.",
+    "telegramSendOnly": "Только отправка: для ответов нужен публичный адрес",
     "ntfy": "ntfy",
     "ntfyEnable": "Включить ntfy",
     "ntfyServer": "URL сервера",
@@ -8216,6 +8246,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (по умолчанию)",
     "servicesGlobal": "Каналы и API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Только отправка у {count} аккаунта",
+    "telegramSendOnlyFew": "Только отправка у {count} аккаунтов",
+    "telegramSendOnlyOther": "Только отправка у {count} аккаунтов",
     "offlineGeoLabel": "Геоданные",
     "offlineGeoEnabled": "Офлайн (GeoLite2)",
     "offlineGeoFallback": "Онлайн ({host}). Смонтируйте базы GeoLite2 и задайте GEOLITE2_DIR",
@@ -9432,7 +9465,10 @@
       "days": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
       "oneYear": "1 год",
       "lockedByEnv": "Выключено через DENSE_INTRADAY_RETENTION_ENABLED",
-      "loadError": "Не удалось прочитать настройку измерений в течение дня."
+      "loadError": "Не удалось прочитать настройку измерений в течение дня.",
+      "confirmTitle": "Свести старые измерения?",
+      "confirmBody": "При следующем ночном запуске измерения старше {period} станут средними за час. Отдельные измерения восстановить нельзя.",
+      "confirmAction": "Свести"
     }
   },
   "achievements": {
@@ -15203,7 +15239,7 @@
       "unassigned": "Не назначено",
       "tagsMatched": "Сопоставлены с вашими тегами:",
       "tagsCreated": "Новые теги:",
-      "tagsOverLimit": "Сохранены текстом, достигнут лимит тегов:",
+      "tooManyTags": "В файле больше занятий, чем {max} тегов, которые может создать импорт. Ничего не импортировано.",
       "metricsMatched": "Сопоставлены с вашими показателями:",
       "metricsCreated": "Новые свои показатели:"
     }

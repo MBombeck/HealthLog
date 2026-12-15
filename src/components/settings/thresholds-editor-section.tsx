@@ -10,7 +10,6 @@ import { ConfirmButton, ConfirmDialog } from "@/components/ui/confirm-button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { CARD_FOOT } from "@/components/settings/_card-note";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingRows } from "@/components/ui/setting-row";
@@ -31,6 +30,7 @@ import { resolveTargetUnitAdapter } from "@/lib/targets/target-unit-display";
 import { withUnit } from "@/lib/format/unit-join";
 import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { GoalValueInput } from "@/components/targets/goal-value-input";
 
 interface ThresholdsApiResponse {
   effective: Record<ThresholdMetric, EffectiveRange>;
@@ -379,14 +379,11 @@ function MetricRow({
                 {t("thresholds.minLabel")}{" "}
                 {t("thresholds.unitSuffix", { unit: bounds.unit })}
               </Label>
-              <Input
+              <GoalValueInput
                 id={`min-${metric}`}
-                type="number"
-                inputMode={metric === "ACTIVITY_STEPS" ? "numeric" : "decimal"}
+                units={units}
+                bounds={bounds}
                 enterKeyHint="next"
-                step={units.step}
-                min={bounds.min}
-                max={bounds.max}
                 value={minStr}
                 onChange={(e) => setMinStr(e.target.value)}
                 disabled={busy}
@@ -397,14 +394,11 @@ function MetricRow({
                 {t("thresholds.maxLabel")}{" "}
                 {t("thresholds.unitSuffix", { unit: bounds.unit })}
               </Label>
-              <Input
+              <GoalValueInput
                 id={`max-${metric}`}
-                type="number"
-                inputMode={metric === "ACTIVITY_STEPS" ? "numeric" : "decimal"}
+                units={units}
+                bounds={bounds}
                 enterKeyHint="done"
-                step={units.step}
-                min={bounds.min}
-                max={bounds.max}
                 value={maxStr}
                 onChange={(e) => setMaxStr(e.target.value)}
                 disabled={busy}

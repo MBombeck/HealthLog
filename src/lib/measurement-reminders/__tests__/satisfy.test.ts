@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaClient } from "@/generated/prisma/client";
 
-import { satisfyReminder, skipReminder } from "../satisfy";
+import { satisfiedNextDueAt, satisfyReminder, skipReminder } from "../satisfy";
 
 const TZ = "Europe/Berlin";
 
@@ -426,5 +426,30 @@ describe("skipReminder", () => {
       onTime: false,
       source: "skip",
     });
+  });
+});
+
+describe("satisfiedNextDueAt", () => {
+  // The one re-anchor every write of `lastSatisfiedAt` uses: a forward
+  // satisfy and a rewind to an earlier dose compute the due date alike.
+  it("anchors on the satisfy, or on a later skip", () => {
+    const at = new Date("2026-06-14T18:00:00Z");
+    expect(satisfiedNextDueAt(reminder(), TZ, at)?.toISOString()).toBe(
+      "2026-06-21T07:00:00.000Z",
+    );
+    const skipped = new Date("2026-06-16T10:00:00Z");
+    expect(
+      satisfiedNextDueAt(
+        reminder({ lastSkippedAt: skipped }),
+        TZ,
+        at,
+      )?.toISOString(),
+    ).toBe("2026-06-23T07:00:00.000Z");
+  });
+
+  it("falls back to the creation date when nothing satisfied it", () => {
+    expect(satisfiedNextDueAt(reminder(), TZ, null)?.toISOString()).toBe(
+      "2026-06-01T07:00:00.000Z",
+    );
   });
 });

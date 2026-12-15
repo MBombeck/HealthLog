@@ -321,7 +321,7 @@ export const COACH_TOOL_DEFS: AiToolDef[] = [
   {
     name: "get_labs",
     description:
-      "Fetch the user's lab results over the whole record (or the user's lookback limit, when there is one): without arguments the latest reading per biomarker. Pass an analyte for how it changed over time: each matching marker then carries a history, the newest earlier values in full and older ones as one mean / min / max / count per year. Returns { present: false } with a reason — no_data means no labs are on file, outside_reach means they are older than the user's lookback limit, module_disabled means the user switched the labs module off.",
+      "Fetch the user's lab results over the whole record (or the user's lookback limit, when there is one): without arguments the latest reading per biomarker, a bounded list whose \"omitted\" counts the markers it left out. Pass an analyte for how it changed over time: each matching marker then carries a history, the newest earlier values in full and older ones as one mean / min / max / count per year. Returns { present: false } with a reason — no_data means no labs are on file, outside_reach means they are older than the user's lookback limit, module_disabled means the user switched the labs module off.",
     parameters: {
       type: "object",
       additionalProperties: false,
@@ -330,7 +330,7 @@ export const COACH_TOOL_DEFS: AiToolDef[] = [
         analyte: {
           type: "string",
           description:
-            "Optional single biomarker name to filter to (e.g. 'LDL').",
+            "Optional single biomarker name to filter to (e.g. 'LDL'). An abbreviation or another common name of the marker finds it too (e.g. 'ALT' or 'GPT' for 'ALT (GPT)').",
         },
       },
     },

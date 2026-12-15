@@ -152,7 +152,6 @@ async function runTurn(
   const chainResult = await resolveTurnChain(userId);
   if (!chainResult.ok) return chainResult.response;
   const { chain, toolMode, limits } = chainResult;
-
   const ctx = await assembleTurnContext({
     userId,
     locale,
@@ -162,6 +161,7 @@ async function runTurn(
     workoutId: input.workoutId,
     conversation,
     snapshotChars: limits.snapshotChars,
+    toolMode,
   });
 
   // The last check before the budget reservation and the provider call: the
