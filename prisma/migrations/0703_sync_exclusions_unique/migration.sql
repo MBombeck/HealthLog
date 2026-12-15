@@ -12,7 +12,8 @@
 -- Rerunnable: the delete finds nothing the second time and the index is
 -- guarded. The table is locked against writes from the delete to the build,
 -- so no equal rule slips in between. The table holds a handful of rows per account.
--- Reversibility: dropping the index restores the previous schema.
+-- Reversibility: dropping the unique index and recreating
+-- "sync_exclusions_user_id_source_idx" restores the previous schema.
 --
 -- @retry-on-lock-timeout
 
@@ -34,5 +35,9 @@ BEGIN
     CREATE UNIQUE INDEX IF NOT EXISTS "sync_exclusions_user_id_source_type_from_at_to_at_key"
         ON "sync_exclusions" ("user_id", "source", "type", "from_at", "to_at")
         NULLS NOT DISTINCT;
+
+    -- The unique index leads with (user_id, source) and serves every lookup
+    -- the old index did.
+    DROP INDEX IF EXISTS "sync_exclusions_user_id_source_idx";
 END
 $migration$;

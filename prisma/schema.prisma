@@ -12753,7 +12753,6 @@ model SyncExclusion {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, source])
   // NULLS NOT DISTINCT in migration 0703 (hand-written; Prisma would
   // regenerate it NULLS DISTINCT): a metric switched off has no bounds, and
   // two such rules are equal.
