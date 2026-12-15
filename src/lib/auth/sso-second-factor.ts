@@ -21,6 +21,7 @@
 import { prisma } from "@/lib/db";
 import type { SsoSecondFactor } from "@/generated/prisma/client";
 import { auditLog } from "@/lib/auth/audit";
+import { annotate } from "@/lib/logging/context";
 import { isOidcConfigured } from "@/lib/auth/oidc";
 import { mfaPolicyCoversAccount } from "@/lib/auth/mfa-enrollment";
 import { isNativeClientRequest } from "@/lib/auth/issue-token";
@@ -126,12 +127,18 @@ export async function ssoChoiceDue(
  * it already lives with, so it is asked exactly once and "Keep both" (or a
  * tab closed unanswered) changes nothing. Not audited, since nothing changes.
  * Conditional, so it never overwrites an answer given in another tab.
+ * Runs after the sign-in went through, so a failed write never fails it: the
+ * question is asked again at the next SSO sign-in.
  */
 export async function markSsoFactorChoiceAsked(userId: string): Promise<void> {
-  await prisma.user.updateMany({
-    where: { id: userId, ssoSecondFactor: null },
-    data: { ssoSecondFactor: "APP" },
-  });
+  try {
+    await prisma.user.updateMany({
+      where: { id: userId, ssoSecondFactor: null },
+      data: { ssoSecondFactor: "APP" },
+    });
+  } catch {
+    annotate({ meta: { sso_factor_choice_mark_failed: true } });
+  }
 }
 
 /** An account that still has a factor SSO asks for. */

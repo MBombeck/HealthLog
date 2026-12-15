@@ -350,6 +350,14 @@
       "invalid": "请检查序列详情后重试。",
       "practitioner-not-found": "该诊所或医生已不存在。请选择其他项或不选择。",
       "condition-not-found": "该病症已不存在。请选择其他项或不选择。"
+    },
+    "import": {
+      "rows": {
+        "too_many": "文件中的测量值过多，无法一次导入。请拆分后分别导入。"
+      },
+      "mood_tags": {
+        "too_many": "此文件会使你的自定义标签超过导入允许的数量。"
+      }
     }
   },
   "doctorReport": {
@@ -5943,7 +5951,6 @@
             "import": "导入",
             "invalidJson": "这不是有效的 JSON，请检查语法后重试。",
             "invalidPayload": "数据与导入结构不匹配。",
-            "tooManyRows": "文件中的测量值太多，无法一次导入。",
             "rateLimited": "本小时导入次数过多（上限 5次），请稍后再试。",
             "failed": "导入失败，请重试。",
             "readFailed": "无法读取该文件。",

@@ -13,7 +13,7 @@ import {
 import {
   LEDGER_RETENTION_CLEANUP_CRON,
   LEDGER_RETENTION_CLEANUP_QUEUE,
-} from "@/lib/jobs/ledger-retention-cleanup";
+} from "@/lib/jobs/ledger-retention-cleanup-queue";
 import { WHOLE_PASS } from "@/lib/jobs/long-pass";
 import {
   CRON_FED_POLL_SECONDS,

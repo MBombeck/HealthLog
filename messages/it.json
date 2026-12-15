@@ -350,6 +350,14 @@
       "invalid": "Controlla i dati del ciclo e riprova.",
       "practitioner-not-found": "Questo studio o questo medico non esiste più. Scegline un altro o nessuno.",
       "condition-not-found": "Questa patologia non esiste più. Scegline un'altra o nessuna."
+    },
+    "import": {
+      "rows": {
+        "too_many": "Il file ha troppe misurazioni per un'importazione. Dividilo e importa le parti."
+      },
+      "mood_tags": {
+        "too_many": "Questo file supererebbe il numero di tag personali consentito per un'importazione."
+      }
     }
   },
   "doctorReport": {
@@ -5943,7 +5951,6 @@
             "import": "Importa",
             "invalidJson": "Questo non è JSON valido. Controlla la sintassi e riprova.",
             "invalidPayload": "I dati non corrispondono allo schema di importazione.",
-            "tooManyRows": "Il file contiene troppe misurazioni per un'importazione.",
             "rateLimited": "Troppe importazioni in questa ora (limite 5). Riprova più tardi.",
             "failed": "L'importazione non è riuscita. Riprova.",
             "readFailed": "Impossibile leggere il file.",

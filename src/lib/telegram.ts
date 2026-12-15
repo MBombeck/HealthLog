@@ -175,7 +175,9 @@ export async function setTelegramWebhook(
   botToken: string,
   webhookUrl: string,
   secretToken?: string,
-): Promise<{ ok: true } | { ok: false; reason: TelegramWebhookRefusal }> {
+): Promise<
+  { ok: true } | { ok: false; reason: TelegramWebhookRefusal | null }
+> {
   const json = await telegramApiRequest(botToken, "setWebhook", {
     url: webhookUrl,
     ...(secretToken ? { secret_token: secretToken } : {}),
@@ -183,6 +185,9 @@ export async function setTelegramWebhook(
   });
   if (!json.ok) {
     getEvent()?.addWarning(`[telegram] setWebhook failed: ${json.description}`);
+    // No error code: Telegram did not answer (a timeout, a dropped
+    // connection, a proxy's page), which says nothing about the address.
+    if (json.error_code === undefined) return { ok: false, reason: null };
     return {
       ok: false,
       reason: classifyWebhookRefusal(json.description, json.error_code),

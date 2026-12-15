@@ -5,8 +5,8 @@ import { Download, FileJson, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/lib/i18n/context";
-import { MAX_IMPORTED_CUSTOM_TAGS_PER_USER } from "@/lib/mood/custom-tag-limits";
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
+import { translateCode } from "@/lib/i18n/translate-code";
 
 import { ImportSource } from "./import-card-shell";
 import { ImportErrorLine, ImportPasteBody } from "./import-paste";
@@ -21,6 +21,25 @@ import {
 } from "./import-examples";
 import { WrittenOutcomeLine } from "@/components/outcome/written-outcome-line";
 import { classifyWrittenOutcome } from "@/lib/outcome/written-outcome";
+
+/**
+ * The sentence for a 422: a reason of the import's own (a file over the row
+ * limit) by its code, anything else, a schema refusal included, as a file
+ * that does not match.
+ */
+export async function jsonImportRefusal(
+  res: Response,
+  t: (key: string) => string,
+): Promise<string> {
+  const code = (await readApiError(res)).meta?.errorCode;
+  const own = typeof code === "string" && !code.startsWith("http.");
+  return translateCode(
+    t,
+    "apiErrors",
+    own ? code : null,
+    "settings.sections.export.import.json.invalidPayload",
+  );
+}
 
 export interface JsonImportResult {
   measurements: number;
@@ -159,16 +178,7 @@ export function JsonImportSource() {
         return;
       }
       if (res.status === 422) {
-        const code = (await res.json().catch(() => null))?.meta?.errorCode;
-        setError(
-          code === "import.rows.too_many"
-            ? t("settings.sections.export.import.json.tooManyRows")
-            : code === "import.mood_tags.too_many"
-              ? t("recordImport.daylio.tooManyTags", {
-                  max: MAX_IMPORTED_CUSTOM_TAGS_PER_USER,
-                })
-              : t("settings.sections.export.import.json.invalidPayload"),
-        );
+        setError(await jsonImportRefusal(res, t));
         return;
       }
       if (res.status === 503) {

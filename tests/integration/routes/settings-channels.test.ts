@@ -64,6 +64,8 @@ const upstream = vi.hoisted(() => ({
   refuse: "",
   // Telegram refuses the bot token on every method.
   tokenRejected: false,
+  // Telegram is not reached at all: the request times out.
+  noAnswer: false,
 }));
 
 vi.mock("@/lib/safe-fetch", async (importOriginal) => {
@@ -79,6 +81,7 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
         url: String(url),
         body: typeof init.body === "string" ? init.body : "",
       });
+      if (upstream.noAnswer) throw new Error("timeout");
       if (upstream.tokenRejected) {
         return new Response(
           JSON.stringify({
@@ -142,6 +145,7 @@ beforeEach(async () => {
   upstream.requests.length = 0;
   upstream.refuse = "";
   upstream.tokenRejected = false;
+  upstream.noAnswer = false;
   process.env.APP_URL = "https://health.example";
   delete process.env.NEXT_PUBLIC_APP_URL;
   // The webhook route refuses every update without it, so an enable without
@@ -633,6 +637,48 @@ describe("Telegram switched on where Telegram cannot reach the server", () => {
     const row = await channel(user.id, "TELEGRAM");
     expect(row?.webhookUnreachableAt).toEqual(marked);
     expect(row?.webhookUnreachableReason).toBe("telegram.webhook.tls");
+  });
+
+  it("a save Telegram does not answer keeps a running channel's state", async () => {
+    const { session, user } = await enableStored();
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeNull();
+
+    upstream.noAnswer = true;
+    expect((await save("telegram", { enabled: true }, session)).status).toBe(
+      200,
+    );
+    expect(
+      (await save("telegram", { chatId: "saved-chat", enabled: true }, session))
+        .status,
+    ).toBe(200);
+
+    expect(
+      (await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt,
+    ).toBeNull();
+  });
+
+  it("an enable Telegram does not answer is send only until the retry gets through", async () => {
+    upstream.noAnswer = true;
+    const { res, user } = await enableStored();
+
+    expect(res.status).toBe(200);
+    const row = await channel(user.id, "TELEGRAM");
+    expect(row?.enabled).toBe(true);
+    expect(row?.webhookUnreachableAt).toBeInstanceOf(Date);
+    expect(row?.webhookUnreachableReason).toBe(
+      "telegram.webhook.registrationFailed",
+    );
+
+    // The daily retry Telegram does not answer either leaves the mark as is.
+    expect(await retryUnreachableTelegramWebhooks()).toEqual({
+      checked: 1,
+      restored: 0,
+    });
+    expect((await channel(user.id, "TELEGRAM"))?.webhookUnreachableAt).toEqual(
+      row?.webhookUnreachableAt,
+    );
   });
 
   it("an enable without stored credentials answers 422 with telegram.credentials.missing, on both body shapes", async () => {

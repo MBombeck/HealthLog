@@ -51052,28 +51052,28 @@ components:
                 import.health_connect.remote.https_required, import.health_connect.remote.invalid_url,
                 import.health_connect.remote.not_configured, import.health_connect.remote.origin_config_invalid,
                 import.health_connect.remote.password_required,
-                import.health_connect.remote.private_origin_not_approved, import.rate_limited, import.rows.too_many,
-                import.write_failed; ingest — ingest.idempotencyKey.reused, ingest.medication.notFound,
-                ingest.rate_limited; integrations — integrations.sync-exclusions.invalid; insights —
-                insights.context.invalid, insights.generate.budgetExceeded, insights.generate.outboundScreened,
-                insights.generate.profileScopeChanged, insights.generate.scopeChanged; labs —
-                labs.biomarker.alias.taken, labs.biomarker.create.invalid, labs.biomarker.duplicate,
-                labs.biomarker.merge.invalid, labs.biomarker.merge.unitMismatch, labs.biomarker.notFound,
-                labs.biomarker.update.invalid, labs.biomarker.update.referenceRangeInvalid, labs.create.invalid,
-                labs.fhir_batch.invalid, labs.series.invalid, labs.link.invalid, labs.ocr.budgetExceeded,
-                labs.ocr.extractFailed, labs.ocr.fileTooLarge, labs.ocr.fileType, labs.ocr.localOcrDisabled,
-                labs.ocr.outputLimit, labs.ocr.pdfRendererUnavailable, labs.ocr.providerUnsupported,
-                labs.ocr.rateLimited, labs.ocr.tooLarge, labs.restore.invalid, labs.result.notFound, labs.unit.mismatch,
-                labs.unit.unset, labs.update.invalid, labs.update.linkedFieldsImmutable, labs.update.numericExpected,
-                labs.update.qualitativeExpected, labs.update.referenceRangeInvalid,
-                labs.update.sourceReferenceRangeInvalid, labs.value.outOfRange; life_event — life_event.invalid,
-                life_event.not_found; managed_profile — managed_profile.guardian.duplicate,
-                managed_profile.guardian.managed_invitee, managed_profile.guardian.required,
-                managed_profile.handover.no_pending, managed_profile.handover.unknown_guardian,
-                managed_profile.not_found; maintenance — maintenance.pulseDayMean.busy,
-                maintenance.pulseDayMean.dryRunRequired; measurement — measurement.batch.invalid,
-                measurement.batch.source_not_permitted, measurement.batch.too_large, measurement.bulk-delete.invalid,
-                measurement.create.invalid, measurement.create.source_not_permitted,
+                import.health_connect.remote.private_origin_not_approved, import.mood_tags.too_many,
+                import.rate_limited, import.rows.too_many, import.write_failed; ingest — ingest.idempotencyKey.reused,
+                ingest.medication.notFound, ingest.rate_limited; integrations — integrations.sync-exclusions.invalid;
+                insights — insights.context.invalid, insights.generate.budgetExceeded,
+                insights.generate.outboundScreened, insights.generate.profileScopeChanged,
+                insights.generate.scopeChanged; labs — labs.biomarker.alias.taken, labs.biomarker.create.invalid,
+                labs.biomarker.duplicate, labs.biomarker.merge.invalid, labs.biomarker.merge.unitMismatch,
+                labs.biomarker.notFound, labs.biomarker.update.invalid, labs.biomarker.update.referenceRangeInvalid,
+                labs.create.invalid, labs.fhir_batch.invalid, labs.series.invalid, labs.link.invalid,
+                labs.ocr.budgetExceeded, labs.ocr.extractFailed, labs.ocr.fileTooLarge, labs.ocr.fileType,
+                labs.ocr.localOcrDisabled, labs.ocr.outputLimit, labs.ocr.pdfRendererUnavailable,
+                labs.ocr.providerUnsupported, labs.ocr.rateLimited, labs.ocr.tooLarge, labs.restore.invalid,
+                labs.result.notFound, labs.unit.mismatch, labs.unit.unset, labs.update.invalid,
+                labs.update.linkedFieldsImmutable, labs.update.numericExpected, labs.update.qualitativeExpected,
+                labs.update.referenceRangeInvalid, labs.update.sourceReferenceRangeInvalid, labs.value.outOfRange;
+                life_event — life_event.invalid, life_event.not_found; managed_profile —
+                managed_profile.guardian.duplicate, managed_profile.guardian.managed_invitee,
+                managed_profile.guardian.required, managed_profile.handover.no_pending,
+                managed_profile.handover.unknown_guardian, managed_profile.not_found; maintenance —
+                maintenance.pulseDayMean.busy, maintenance.pulseDayMean.dryRunRequired; measurement —
+                measurement.batch.invalid, measurement.batch.source_not_permitted, measurement.batch.too_large,
+                measurement.bulk-delete.invalid, measurement.create.invalid, measurement.create.source_not_permitted,
                 measurement.delete-matching.count_changed, measurement.delete-matching.invalid,
                 measurement.delete.too_large, measurement.deleted_in_healthlog, measurement.duplicate_timestamp,
                 measurement.excluded, measurement.restore.invalid, measurement.update.glucose_context_not_glucose,
@@ -54894,12 +54894,12 @@ components:
             /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey sleep_rating:<today>) once last night
             is in and unrated, only on the reader's own record and, over Bearer, only when the request names
             sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered within 14 days (Later, or the
-            question put and the night not rated that day) with no night rated since pause it until the oldest leaves
-            the window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens
-            the five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>,
-            until tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every
-            account, stored layouts included, unless every category is off), which a Bearer save keeps unless named in
-            X-HealthLog-Hero-Item-Kinds."
+            question delivered in a digest response, a background fetch included, and the night not rated that day) with
+            no night rated since pause it until the oldest leaves the window: title Last night, body its time asleep;
+            actions Rate (intent sleep.rate, no href: the web opens the five faces in a sheet, the app its own) and
+            Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It follows the ask-only category
+            sleep_rating in enabledHeroItemKinds (on for every account, stored layouts included, unless every category
+            is off), which a Bearer save keeps unless named in X-HealthLog-Hero-Item-Kinds."
       required:
         - version
         - buildSha

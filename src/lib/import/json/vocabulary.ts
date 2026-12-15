@@ -55,6 +55,9 @@ import type {
 } from "./schema";
 import type { JsonImportTally } from "./tally";
 
+/** The refusal of a file whose own tags would pass the import ceiling. */
+export const MOOD_TAG_CEILING_ERROR_CODE = "import.mood_tags.too_many";
+
 /** A tag an imported link may point at. */
 export interface ImportLinkTag {
   id: string;
@@ -285,7 +288,7 @@ export async function assertMoodTagRoom(input: {
     (await countOwnCustomTags(userId)) + fresh >
       MAX_IMPORTED_CUSTOM_TAGS_PER_USER
   ) {
-    throw new RecordImportRefusal("import.mood_tags.too_many");
+    throw new RecordImportRefusal(MOOD_TAG_CEILING_ERROR_CODE);
   }
 }
 

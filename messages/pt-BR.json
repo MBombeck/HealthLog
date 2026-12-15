@@ -350,6 +350,14 @@
       "invalid": "Confira os dados da série e tente novamente.",
       "practitioner-not-found": "Este consultório ou médico não existe mais. Escolha outro ou nenhum.",
       "condition-not-found": "Esta condição não existe mais. Escolha outra ou nenhuma."
+    },
+    "import": {
+      "rows": {
+        "too_many": "O arquivo tem medições demais para uma importação. Divida-o e importe as partes."
+      },
+      "mood_tags": {
+        "too_many": "Este arquivo passaria do número de tags próprias que uma importação pode atingir."
+      }
     }
   },
   "doctorReport": {
@@ -5943,7 +5951,6 @@
             "import": "Importar",
             "invalidJson": "Isso não é um JSON válido. Verifique a sintaxe e tente novamente.",
             "invalidPayload": "Os dados não correspondem ao esquema de importação.",
-            "tooManyRows": "O arquivo tem medições demais para uma importação.",
             "rateLimited": "Importações demais nesta hora (limite de 5). Tente novamente mais tarde.",
             "failed": "A importação falhou. Tente novamente.",
             "readFailed": "Não foi possível ler esse arquivo.",

@@ -350,6 +350,14 @@
       "invalid": "Controleer de gegevens van de reeks en probeer het opnieuw.",
       "practitioner-not-found": "Deze praktijk of arts bestaat niet meer. Kies een andere of geen.",
       "condition-not-found": "Deze aandoening bestaat niet meer. Kies een andere of geen."
+    },
+    "import": {
+      "rows": {
+        "too_many": "Het bestand heeft te veel metingen voor één import. Splits het en importeer de delen."
+      },
+      "mood_tags": {
+        "too_many": "Met dit bestand kom je boven het aantal eigen tags dat een import mag bereiken."
+      }
     }
   },
   "doctorReport": {
@@ -5943,7 +5951,6 @@
             "import": "Importeren",
             "invalidJson": "Dat is geen geldige JSON. Controleer de syntaxis en probeer het opnieuw.",
             "invalidPayload": "De gegevens komen niet overeen met het importschema.",
-            "tooManyRows": "Het bestand bevat te veel metingen voor één import.",
             "rateLimited": "Te veel imports dit uur (limiet 5). Probeer het later opnieuw.",
             "failed": "De import is mislukt. Probeer het opnieuw.",
             "readFailed": "Dat bestand kon niet worden gelezen.",

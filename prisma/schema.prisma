@@ -9126,8 +9126,6 @@ model CycleProfile {
   @@map("cycle_profiles")
 }
 
-/// #1350 — how the feed titles its events. DISCREET shows a dot and names the
-/// calendar "HealthLog"; DESCRIPTIVE names the period and the calendar.
 /// v1.51 — the account's choice for its own second factor at SSO sign-in.
 enum SsoSecondFactor {
   APP
@@ -9136,6 +9134,8 @@ enum SsoSecondFactor {
   @@map("sso_second_factor")
 }
 
+/// #1350 — how the feed titles its events. DISCREET shows a dot and names the
+/// calendar "HealthLog"; DESCRIPTIVE names the period and the calendar.
 enum CycleCalendarFeedTitleMode {
   DISCREET
   DESCRIPTIVE
