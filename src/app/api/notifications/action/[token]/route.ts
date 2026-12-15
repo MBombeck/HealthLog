@@ -32,6 +32,7 @@ import { apiError, apiSuccess } from "@/lib/api-response";
 import { prisma } from "@/lib/db";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { isModuleEnabled } from "@/lib/modules/gate";
+import { moduleDisabledResponse } from "@/lib/modules/disabled-response";
 import { logTelegramMood } from "@/lib/mood/create-from-telegram";
 import {
   claimActionNonce,
@@ -140,8 +141,9 @@ export const POST = apiHandler(
         action: { name: "notification.action.refused" },
         meta: { reason: "module_disabled" },
       });
-      return apiError("Mood tracking is turned off", 403, {
+      return moduleDisabledResponse("mood", {
         errorCode: "notification.action.module_disabled",
+        message: "Mood tracking is turned off",
       });
     }
 
