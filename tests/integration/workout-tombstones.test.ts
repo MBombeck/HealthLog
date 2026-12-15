@@ -81,7 +81,7 @@ describe("workout tombstones", () => {
 
   it("answers a deleted Health Connect session skipped, and a source deletion leaves no tombstone", async () => {
     const user = await makeUser();
-    const sink = new HealthConnectSink(prisma, user.id);
+    const sink = new HealthConnectSink(prisma, user.id, "sync");
     const session = (externalId: string) => ({
       uuid: externalId.slice(3),
       externalId,
@@ -128,7 +128,7 @@ describe("workout tombstones", () => {
       end: END.getTime(),
       origin: null,
     });
-    const sync = new HealthConnectSink(prisma, user.id);
+    const sync = new HealthConnectSink(prisma, user.id, "sync");
     await sync.writeWorkouts([session("hc:a")], "androidx");
     const a = await prisma.workout.findFirstOrThrow({
       where: { userId: user.id, externalId: "hc:a" },
@@ -186,7 +186,7 @@ describe("workout tombstones", () => {
   it("holds a measurement the person deleted by the same rule", async () => {
     const user = await makeUser();
     const day = [{ dayKey: "2026-11-02", value: 8000 }];
-    const sync = new HealthConnectSink(prisma, user.id);
+    const sync = new HealthConnectSink(prisma, user.id, "sync");
     await sync.writeDayTotals("ACTIVITY_STEPS", day, "UTC");
     await prisma.measurement.updateMany({
       where: { userId: user.id, type: "ACTIVITY_STEPS" },

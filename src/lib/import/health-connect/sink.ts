@@ -8,7 +8,11 @@
  * import folds them into its per-type counters; the batch route turns them
  * into per-item results. No outcome carries a value.
  */
-import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
+import {
+  importRevives,
+  REVIVED_ROW,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
 import {
   WORKOUT_DELETED_IN_HEALTHLOG_REASON,
   withoutDeletedWorkouts,
@@ -151,10 +155,10 @@ export class HealthConnectSink {
     private readonly userId: string,
     /**
      * `file-import` for the person's own Health Connect export: it lifts the
-     * deletions of what it holds (`personDeletionHolds`). The phone's sync
-     * by default.
+     * deletions of what it holds (`personDeletionHolds`); `sync` for the
+     * phone's. No default, so every writer says which it is.
      */
-    private readonly origin: RecordWriteOrigin = "sync",
+    private readonly origin: RecordWriteOrigin,
   ) {}
 
   /** The zone the nightly fold keys its hours in, read once. */
@@ -297,6 +301,7 @@ export class HealthConnectSink {
     // Changed values, by row id: a record sent twice in one batch updates
     // its row once, with the later value, as two updates in turn would.
     const changes = new Map<string, ValueChange>();
+    const revivals = new Map<string, ValueChange>();
     for (const i of indexes) {
       const row = rows[i]!;
       const prior = byKey.get(`${row.type}|${row.externalId}`);
@@ -305,7 +310,19 @@ export class HealthConnectSink {
         continue;
       }
       if (prior.deletedAt !== null) {
-        outcomes[i] = { status: "skipped", reason: "deleted_in_healthlog" };
+        // The person's own export brings the reading back; the phone's sync
+        // never does (`personDeletionHolds`).
+        if (importRevives(prior, this.origin)) {
+          revivals.set(prior.id, {
+            id: prior.id,
+            value: row.value,
+            valueMin: row.valueMin ?? null,
+            valueMax: row.valueMax ?? null,
+          });
+          outcomes[i] = { status: "updated" };
+        } else {
+          outcomes[i] = { status: "skipped", reason: "deleted_in_healthlog" };
+        }
         continue;
       }
       completions.add(prior.id, prior.externalSourceVersion, row.origin);
@@ -349,6 +366,18 @@ export class HealthConnectSink {
       });
     }
     await updateValues(this.prisma, this.userId, [...changes.values()]);
+    for (const revival of revivals.values()) {
+      await this.prisma.measurement.updateMany({
+        where: { id: revival.id, userId: this.userId },
+        data: {
+          value: revival.value,
+          valueMin: revival.valueMin,
+          valueMax: revival.valueMax,
+          ...REVIVED_ROW,
+          syncVersion: { increment: 1 },
+        },
+      });
+    }
     for (const [origin, { ids, from }] of completions) {
       await this.prisma.measurement.updateMany({
         where: {

@@ -82,7 +82,7 @@ describe("Health Connect exercise type on a session sent again", () => {
       healthConnectExerciseType: 5,
     });
 
-    const sink = new HealthConnectSink(prisma, user.id);
+    const sink = new HealthConnectSink(prisma, user.id, "sync");
     const outcomes = await sink.writeWorkouts(
       [again(run, 56), again(hike, 37), again(ball, 5)],
       "androidx",
@@ -128,7 +128,7 @@ describe("Health Connect exercise type on a session sent again", () => {
       [SCHEME]: "platform",
     });
 
-    const sink = new HealthConnectSink(prisma, user.id);
+    const sink = new HealthConnectSink(prisma, user.id, "sync");
     const outcomes = await sink.writeWorkouts(
       [again(exported, 56), again(edited, 56), again(current, 56)],
       "androidx",
@@ -160,7 +160,7 @@ describe("Health Connect exercise type on a session sent again", () => {
     const row = await stored(owner.id, "other", {
       healthConnectExerciseType: 56,
     });
-    await new HealthConnectSink(prisma, other.id).writeWorkouts(
+    await new HealthConnectSink(prisma, other.id, "sync").writeWorkouts(
       [again(row, 56)],
       "androidx",
     );
@@ -185,10 +185,11 @@ describe("an export code outside the range a sport code can take", () => {
       healthConnectExerciseType: 56,
     });
 
-    const outcomes = await new HealthConnectSink(prisma, user.id).writeWorkouts(
-      [again(huge, 3_000_000_000), again(run, 56)],
-      "androidx",
-    );
+    const outcomes = await new HealthConnectSink(
+      prisma,
+      user.id,
+      "sync",
+    ).writeWorkouts([again(huge, 3_000_000_000), again(run, 56)], "androidx");
     expect(outcomes).toEqual([{ status: "unchanged" }, { status: "updated" }]);
     expect(await read(huge.id)).toMatchObject({
       sportType: "other",
