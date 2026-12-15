@@ -378,6 +378,105 @@ describe("screen time over the Android sync", () => {
     ).toBe(0);
   });
 
+  it("writes no day row, and no app names, for a day whose screen time the person keeps out", async () => {
+    const prisma = getPrismaClient();
+    const p = await pairDevice();
+    const yesterday = shiftDateKey(today(), -1);
+    const before = shiftDateKey(today(), -2);
+    const apps = [
+      { package: "org.example.chat", category: "social", minutes: 50 },
+    ];
+    // Screen time switched off for Health Connect.
+    await prisma.syncExclusion.create({
+      data: { userId: p.userId, source: "HEALTH_CONNECT", type: "SCREEN_TIME" },
+    });
+    const off = await send(p, [day(yesterday, { appLevel: true, apps })]);
+    // The other figures follow their own rules: none here, so they land.
+    expect(off.data.results[0]!.status).toBe("inserted");
+    expect(
+      await prisma.screenTimeDay.count({ where: { userId: p.userId } }),
+    ).toBe(0);
+    expect((await figures(p.userId)).map((r) => r.type).sort()).toEqual([
+      "PHONE_UNLOCKS",
+      "SCREEN_TIME_EVENING",
+    ]);
+
+    // All three switched off: the day is kept out as a whole.
+    await prisma.syncExclusion.createMany({
+      data: (["SCREEN_TIME_EVENING", "PHONE_UNLOCKS"] as const).map((type) => ({
+        userId: p.userId,
+        source: "HEALTH_CONNECT" as const,
+        type,
+      })),
+    });
+    await prisma.measurement.deleteMany({ where: { userId: p.userId } });
+    const all = await send(p, [day(yesterday, { appLevel: true, apps })]);
+    expect(all.data.results[0]).toMatchObject({
+      status: "skipped",
+      reason: "excluded",
+    });
+    expect(
+      await prisma.screenTimeDay.count({ where: { userId: p.userId } }),
+    ).toBe(0);
+
+    // A range covering one day keeps only that day's row out.
+    await prisma.syncExclusion.deleteMany({ where: { userId: p.userId } });
+    await prisma.syncExclusion.create({
+      data: {
+        userId: p.userId,
+        source: "HEALTH_CONNECT",
+        type: "SCREEN_TIME",
+        fromAt: new Date(`${before}T00:00:00.000Z`),
+        toAt: new Date(`${before}T23:59:59.999Z`),
+      },
+    });
+    const range = await send(p, [
+      day(before, { appLevel: true, apps }),
+      day(yesterday, { appLevel: true, apps }),
+    ]);
+    expect(range.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "inserted",
+    ]);
+    const rows = await prisma.screenTimeDay.findMany({
+      where: { userId: p.userId },
+      select: { day: true },
+    });
+    expect(rows.map((r) => r.day.toISOString().slice(0, 10))).toEqual([
+      yesterday,
+    ]);
+  });
+
+  it("keeps the newest computation of a day sent twice in one batch", async () => {
+    const p = await pairDevice();
+    const yesterday = shiftDateKey(today(), -1);
+    const res = await send(p, [
+      day(yesterday, {
+        computedAt: new Date(Date.now() - 60_000).toISOString(),
+        totalMinutes: 200,
+        categories: { social: 200 },
+      }),
+      day(yesterday, {
+        computedAt: new Date(Date.now() - 3_600_000).toISOString(),
+        totalMinutes: 100,
+        categories: { video: 100 },
+      }),
+    ]);
+    expect(res.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "skipped",
+    ]);
+    expect(res.data.results[1]).toMatchObject({ reason: "stale" });
+    const row = await getPrismaClient().screenTimeDay.findFirstOrThrow({
+      where: { userId: p.userId },
+    });
+    expect(row.categories).toEqual({ social: 200 });
+    const total = (await figures(p.userId)).filter(
+      (r) => r.type === "SCREEN_TIME",
+    );
+    expect(total.map((r) => r.value)).toEqual([200]);
+  });
+
   it("clears app names when the phone is removed in the settings", async () => {
     const p = await pairDevice();
     const apps = [

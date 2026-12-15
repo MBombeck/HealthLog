@@ -61,5 +61,7 @@ export async function restoreSyncExclusions(
       toAt: r.toAt ? new Date(r.toAt) : null,
       ...(r.createdAt ? { createdAt: new Date(r.createdAt) } : {}),
     })),
+    // A file from before the unique index may hold one rule twice.
+    skipDuplicates: true,
   });
 }

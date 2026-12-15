@@ -65,6 +65,7 @@ import {
   measurementTypeEnum,
   stdResponses,
 } from "./shared";
+import { MAX_SYNC_EXCLUSIONS } from "@/lib/sync-exclusions/filter";
 import { SYNC_EXCLUSION_SOURCES } from "@/lib/sync-exclusions/service";
 import { isoDateTime } from "@/lib/validations/datetime";
 
@@ -1519,14 +1520,15 @@ export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Integrations"],
       summary: "Switch a metric off, or ignore a date range of it",
       description:
-        "Adds a rule for one source and metric. A date range also deletes, as the person's own deletion, the readings of that metric already stored from that source in the range: they stay deleted, and no later correction from the provider writes them back. Switching a metric off keeps what is stored. The same rule twice answers the existing one. Own record only: a cookie session or a wildcard token.",
+        "Adds a rule for one source and metric. A date range also deletes, as the person's own deletion, the readings of that metric already stored from that source in the range: they stay deleted, and no later correction from the provider writes them back. Switching a metric off keeps what is stored. The same rule twice answers the existing one, and a range saved again hides what it holds again. Own record only: a cookie session or a wildcard token.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: addSyncExclusionBody } },
       },
       responses: {
         "200": {
-          description: "The rule existed already.",
+          description:
+            "The rule existed already. `hidden` counts what its range held again.",
           content: {
             "application/json": {
               schema: dataEnvelope(
@@ -1546,6 +1548,10 @@ export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               ),
             },
           },
+        },
+        "409": {
+          description: `The account already keeps ${MAX_SYNC_EXCLUSIONS} rules. \`meta.errorCode\` = \`integrations.sync-exclusions.limit_reached\`.`,
+          content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
       },
