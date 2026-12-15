@@ -141,6 +141,12 @@ interface CoachLaunchValue {
   /** Whether the page on screen has registered a context. */
   hasPageContext: () => boolean;
   /**
+   * Hear when a page registers or lifts its context, for a reader that
+   * renders from `hasPageContext` (`useSyncExternalStore`). Returns the
+   * unsubscribe.
+   */
+  subscribePageContext: (onChange: () => void) => () => void;
+  /**
    * Direct setter for the drawer's controlled open state. Navigation actions
    * identify themselves so the originating surface can preserve its return
    * entry; Sheet dismissals use the default `dismiss` intent.
@@ -278,16 +284,28 @@ export function CoachLaunchProvider({ children }: CoachLaunchProviderProps) {
     [],
   );
 
+  // Who renders from the context (the launcher's label). Only they re-render
+  // when it changes, never the provider's subtree.
+  const contextListenersRef = useRef(new Set<() => void>());
   const registerContext = useCallback((next: CoachPageContext) => {
     ambientRef.current = next;
+    for (const onChange of contextListenersRef.current) onChange();
     return () => {
       // Only clear if this registration is still the active one — guards
       // against a fast route change where the next page registers before
       // the previous page's cleanup runs.
-      if (ambientRef.current === next) ambientRef.current = null;
+      if (ambientRef.current !== next) return;
+      ambientRef.current = null;
+      for (const onChange of contextListenersRef.current) onChange();
     };
   }, []);
   const hasPageContext = useCallback(() => ambientRef.current !== null, []);
+  const subscribePageContext = useCallback((onChange: () => void) => {
+    contextListenersRef.current.add(onChange);
+    return () => {
+      contextListenersRef.current.delete(onChange);
+    };
+  }, []);
 
   const handleSetOpen = useCallback(
     (next: boolean, nextCloseIntent: CoachCloseIntent = "dismiss") => {
@@ -321,6 +339,7 @@ export function CoachLaunchProvider({ children }: CoachLaunchProviderProps) {
             askCoach,
             registerContext,
             hasPageContext,
+            subscribePageContext,
             setOpen: handleSetOpen,
           },
     [
@@ -335,6 +354,7 @@ export function CoachLaunchProvider({ children }: CoachLaunchProviderProps) {
       askCoach,
       registerContext,
       hasPageContext,
+      subscribePageContext,
       handleSetOpen,
     ],
   );
