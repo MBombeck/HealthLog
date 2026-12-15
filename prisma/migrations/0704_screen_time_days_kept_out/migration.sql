@@ -8,8 +8,9 @@
 -- figure's instant is local noon, as the sync anchors it) and that has no
 -- SCREEN_TIME figure for that local day at all, live or deleted. Such a row
 -- can only have been written without its figure. A row whose figure was
--- stored before the rule is kept: switching a metric off keeps what is
--- stored.
+-- stored before a switch-off is kept: switching a metric off keeps what is
+-- stored. Under a range the row also goes when its figure is not live: the
+-- range hid that figure for good, and from this release the row goes with it.
 --
 -- Rerunnable: a second run finds nothing. The table holds one row per
 -- account and day, and the lookup into measurements uses its
@@ -45,13 +46,17 @@ BEGIN
                       AND r."source" = 'HEALTH_CONNECT'
                       AND r."type" = 'SCREEN_TIME'
                       AND (r."from_at" IS NULL OR r."from_at" <= (((s."day" + TIME '12:00') AT TIME ZONE z."tz") AT TIME ZONE 'UTC'))
-                      AND (r."to_at" IS NULL OR r."to_at" >= (((s."day" + TIME '12:00') AT TIME ZONE z."tz") AT TIME ZONE 'UTC')))
-           AND NOT EXISTS (
-                   SELECT 1 FROM "measurements" m
-                    WHERE m."user_id" = s."user_id"
-                      AND m."type" = 'SCREEN_TIME'
-                      AND m."measured_at" >= ((s."day"::timestamp AT TIME ZONE z."tz") AT TIME ZONE 'UTC')
-                      AND m."measured_at" < (((s."day" + 1)::timestamp AT TIME ZONE z."tz") AT TIME ZONE 'UTC'))
+                      AND (r."to_at" IS NULL OR r."to_at" >= (((s."day" + TIME '12:00') AT TIME ZONE z."tz") AT TIME ZONE 'UTC'))
+                      -- A switch-off keeps a row with any figure, live or
+                      -- deleted; a range hid its figures for good, so only
+                      -- a live one keeps the row.
+                      AND NOT EXISTS (
+                          SELECT 1 FROM "measurements" m
+                           WHERE m."user_id" = s."user_id"
+                             AND m."type" = 'SCREEN_TIME'
+                             AND (r."from_at" IS NULL OR m."deleted_at" IS NULL)
+                             AND m."measured_at" >= ((s."day"::timestamp AT TIME ZONE z."tz") AT TIME ZONE 'UTC')
+                             AND m."measured_at" < (((s."day" + 1)::timestamp AT TIME ZONE z."tz") AT TIME ZONE 'UTC')))
     )
     DELETE FROM "screen_time_days" WHERE "id" IN (SELECT "id" FROM "kept_out");
 END

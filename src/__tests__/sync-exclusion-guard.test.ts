@@ -18,7 +18,10 @@
  * A record stored beside a measurement (a companion, such as the screen-time
  * day row with its app names) follows its lead reading through the same
  * rules: `SYNC_EXCLUSION_COMPANIONS` names each one, and every file that
- * inserts one filters too. A model that links to a measurement row is a
+ * inserts one filters too, and a range hidden later takes its rows along
+ * (`HIDE_COMPANION` in the service). A person deleting one figure is not
+ * such a path: the deletion can be undone, and while it stands the day rule
+ * keeps the row out of the view and the backup files. A model that links to a measurement row is a
  * companion or is listed below with the reason it is not; that catches a new
  * companion with a `measurementId`. One without such a link has to be added
  * to the map by hand, which is this guard's limit.
@@ -29,6 +32,7 @@ import { describe, expect, it } from "vitest";
 import { SYNC_EXCLUSION_COMPANIONS } from "@/lib/sync-exclusions/filter";
 
 import {
+  readSource,
   readSourceText,
   stripComments,
   walkSourceFiles,
@@ -174,6 +178,17 @@ describe("sync exclusions on companion records", () => {
       .map((w) => [w.model, w.file]),
   )("%s in %s follows its lead reading through the rules", (_model, file) => {
     expect(stripComments(readSourceText(join(ROOT, file)))).toMatch(FILTERS);
+  });
+
+  it("takes every companion along when a range hides its lead reading", () => {
+    const service = stripComments(
+      readSource("src/lib/sync-exclusions/service.ts", "HIDE_COMPANION"),
+    );
+    const table = /const HIDE_COMPANION[\s\S]*?\n\};/.exec(service)?.[0] ?? "";
+    expect(table).not.toBe("");
+    for (const model of companions) {
+      expect(table, model).toMatch(new RegExp(`\\b${model}\\s*:`));
+    }
   });
 
   it("lists no companion exemption that inserts nothing", () => {

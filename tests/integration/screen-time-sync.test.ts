@@ -22,6 +22,7 @@ import { GET as readState } from "@/app/api/health-connect/state/route";
 import { POST as postBatch } from "@/app/api/health-connect/batch/route";
 import { GET as readScreenTime } from "@/app/api/screen-time/route";
 import { DELETE as deleteDevice } from "@/app/api/auth/me/devices/[id]/route";
+import { POST as addExclusion } from "@/app/api/integrations/sync-exclusions/route";
 import {
   screenTimeResponseSchema,
   type ScreenTimeResponse,
@@ -475,6 +476,65 @@ describe("screen time over the Android sync", () => {
       (r) => r.type === "SCREEN_TIME",
     );
     expect(total.map((r) => r.value)).toEqual([200]);
+  });
+
+  it("takes the day rows, app names included, with a range of screen time hidden later", async () => {
+    const prisma = getPrismaClient();
+    const p = await pairDevice();
+    const apps = [
+      { package: "org.example.chat", category: "social", minutes: 50 },
+    ];
+    const days = [-3, -2, -1].map((n) => shiftDateKey(today(), n));
+    await send(
+      p,
+      days.map((d) => day(d, { appLevel: true, apps })),
+    );
+    expect(
+      await prisma.screenTimeDay.count({ where: { userId: p.userId } }),
+    ).toBe(3);
+
+    // Hide the middle day's screen time from Health Connect.
+    const added = await callRoute<{ id: string; hidden: number }>(
+      addExclusion,
+      {
+        method: "POST",
+        route: "/api/integrations/sync-exclusions",
+        auth: p.session,
+        body: {
+          source: "HEALTH_CONNECT",
+          type: "SCREEN_TIME",
+          from: `${days[1]}T00:00:00.000Z`,
+          to: `${days[1]}T23:59:59.999Z`,
+        },
+      },
+    );
+    expect(added.status).toBe(201);
+    expect(added.data.hidden).toBe(1);
+    const rows = await prisma.screenTimeDay.findMany({
+      where: { userId: p.userId },
+      select: { day: true },
+      orderBy: { day: "asc" },
+    });
+    expect(rows.map((r) => r.day.toISOString().slice(0, 10))).toEqual([
+      days[0],
+      days[2],
+    ]);
+
+    // Another source's range leaves the rows alone.
+    await callRoute(addExclusion, {
+      method: "POST",
+      route: "/api/integrations/sync-exclusions",
+      auth: p.session,
+      body: {
+        source: "GARMIN",
+        type: "SCREEN_TIME",
+        from: `${days[0]}T00:00:00.000Z`,
+        to: `${days[2]}T23:59:59.999Z`,
+      },
+    });
+    expect(
+      await prisma.screenTimeDay.count({ where: { userId: p.userId } }),
+    ).toBe(2);
   });
 
   it("clears app names when the phone is removed in the settings", async () => {

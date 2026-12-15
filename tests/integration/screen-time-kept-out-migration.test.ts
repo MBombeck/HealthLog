@@ -1,10 +1,11 @@
 /**
  * Migrations 0703 and 0704, against a real Postgres.
  *
- * 0704 removes the screen-time day rows written while the person kept the
- * day's screen time out of the Health Connect sync: a row a rule covers and
- * that has no SCREEN_TIME figure for its day. A row whose figure was stored
- * before the rule stays, and so does a day outside a range.
+ * 0704 removes the screen-time day rows the person kept out of the Health
+ * Connect sync: a row a rule covers that has no SCREEN_TIME figure for its
+ * day, and a row a range covers whose figure is not live (the range hid it
+ * for good). A row whose figure was stored before a switch-off stays, and so
+ * does a day outside a range.
  *
  * 0703 keeps the oldest of equal rules before its unique index, so an account
  * that saved one rule twice upgrades.
@@ -43,7 +44,7 @@ async function dayRow(userId: string, day: string) {
   });
 }
 
-async function figure(userId: string, day: string) {
+async function figure(userId: string, day: string, deleted = false) {
   await prisma.measurement.create({
     data: {
       userId,
@@ -54,6 +55,10 @@ async function figure(userId: string, day: string) {
       // Local noon in Berlin, summer time.
       measuredAt: new Date(`${day}T10:00:00.000Z`),
       externalId: `stats:screen-time:${day}`,
+      ...(deleted && {
+        deletedAt: new Date("2026-07-10T00:00:00.000Z"),
+        deletedByPersonAt: new Date("2026-07-10T00:00:00.000Z"),
+      }),
     },
   });
 }
@@ -72,7 +77,7 @@ describe("0704: screen-time day rows kept out", () => {
           source: "HEALTH_CONNECT",
           type: "SCREEN_TIME",
           fromAt: new Date("2026-07-02T00:00:00.000Z"),
-          toAt: new Date("2026-07-02T23:59:59.999Z"),
+          toAt: new Date("2026-07-04T23:59:59.999Z"),
         },
         // Another source's rule covers nothing here.
         { userId: free.id, source: "GARMIN", type: "SCREEN_TIME" },
@@ -83,9 +88,19 @@ describe("0704: screen-time day rows kept out", () => {
     await dayRow(off.id, "2026-07-01");
     await dayRow(off.id, "2026-07-02");
     await figure(off.id, "2026-07-02");
-    // A range: the covered day goes, the day after stays.
+    // Switched off with the figure deleted by the person: kept, the
+    // deletion can be undone and the row comes back with it.
+    await dayRow(off.id, "2026-07-03");
+    await figure(off.id, "2026-07-03", true);
+    // A range: a covered day without a figure goes, and so does one whose
+    // figure the range hid (deleted for good); a live figure keeps its row,
+    // and the day after the range stays.
     await dayRow(ranged.id, "2026-07-02");
     await dayRow(ranged.id, "2026-07-03");
+    await figure(ranged.id, "2026-07-03", true);
+    await dayRow(ranged.id, "2026-07-04");
+    await figure(ranged.id, "2026-07-04");
+    await dayRow(ranged.id, "2026-07-05");
     // No Health Connect rule: kept.
     await dayRow(free.id, "2026-07-01");
 
@@ -99,8 +114,8 @@ describe("0704: screen-time day rows kept out", () => {
       left
         .filter((r) => r.userId === id)
         .map((r) => r.day.toISOString().slice(0, 10));
-    expect(byUser(off.id)).toEqual(["2026-07-02"]);
-    expect(byUser(ranged.id)).toEqual(["2026-07-03"]);
+    expect(byUser(off.id)).toEqual(["2026-07-02", "2026-07-03"]);
+    expect(byUser(ranged.id)).toEqual(["2026-07-04", "2026-07-05"]);
     expect(byUser(free.id)).toEqual(["2026-07-01"]);
   });
 });
