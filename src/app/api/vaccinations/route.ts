@@ -231,10 +231,10 @@ async function postVaccination(request: NextRequest): Promise<Response> {
       tx,
       user.id,
       {
+        id: row.id,
         antigenSlug: entry.antigenSlug ?? null,
         customVaccineId: entry.customVaccineId ?? null,
       },
-      occurredAt,
       timezone,
     );
     satisfiedReminderIds = boosters.satisfiedReminderIds;

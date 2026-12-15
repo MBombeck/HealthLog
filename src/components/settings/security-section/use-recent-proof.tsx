@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { useTranslations } from "@/lib/i18n/context";
-import { ApiError, apiPost } from "@/lib/api/api-fetch";
+import { ApiError, apiPost, readApiError } from "@/lib/api/api-fetch";
 import {
   ExistingFactorReauthDialog,
   type ReauthMethod,
@@ -42,21 +42,8 @@ export function recentProofErrorMessage(
  */
 export async function throwIfReproofRequired(res: Response): Promise<Response> {
   if (res.status !== 401) return res;
-  let body: { error?: unknown; meta?: unknown } | null = null;
-  try {
-    body = await res.clone().json();
-  } catch {
-    return res;
-  }
-  const meta =
-    body && typeof body.meta === "object" && body.meta !== null
-      ? (body.meta as Record<string, unknown>)
-      : undefined;
-  const err = new ApiError(
-    typeof body?.error === "string" ? body.error : "",
-    401,
-    meta,
-  );
+  // Read from a copy, so the caller can still read the body it gets back.
+  const err = await readApiError(res.clone());
   if (isProofRefusal(err)) throw err;
   return res;
 }

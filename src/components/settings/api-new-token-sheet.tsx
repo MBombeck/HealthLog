@@ -28,6 +28,7 @@ import {
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { localizedResponseError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -227,12 +228,17 @@ export function NewTokenSheet({
         ...(kind === "measurements" && { mirrorToAppleHealth: mirror }),
       });
       const res = await recentProof.run(async () => mint(kind, body));
-      const json = await res.json();
       if (res.ok) {
-        setToken(json.data.token);
+        setToken((await res.json()).data.token);
         void queryClient.invalidateQueries({ queryKey: queryKeys.tokens() });
       } else {
-        setError(json.error || t("settings.tokenList.create.failed"));
+        setError(
+          await localizedResponseError(
+            res,
+            t,
+            "settings.tokenList.create.failed",
+          ),
+        );
       }
     } catch (failure) {
       setError(recentProofErrorMessage(failure, t("common.networkError")));

@@ -23,7 +23,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nProvider } from "@/lib/i18n/context";
 import { CoachLaunchProvider } from "@/lib/insights/coach-launch-context";
 
-import { isNudgeUnread, LayoutCoachFab } from "../layout-coach-fab";
+import {
+  coachFabTarget,
+  fabTapReadsUnread,
+  isNudgeUnread,
+  LayoutCoachFab,
+} from "../layout-coach-fab";
 
 /**
  * v1.16.8 — the FAB is a permanent launcher on every authenticated
@@ -216,5 +221,72 @@ describe("isNudgeUnread", () => {
         nudgedAt,
       ),
     ).toBe(false);
+  });
+});
+
+describe("coachFabTarget", () => {
+  it("starts a fresh chat with the page's context, even over an unread thread", () => {
+    expect(
+      coachFabTarget({
+        unread: true,
+        conversationId: "c-1",
+        pageContext: true,
+      }),
+    ).toEqual({ kind: "context" });
+    expect(
+      coachFabTarget({
+        unread: false,
+        conversationId: null,
+        pageContext: true,
+      }),
+    ).toEqual({ kind: "context" });
+  });
+
+  it("resumes the unread thread on a page without a context", () => {
+    expect(
+      coachFabTarget({
+        unread: true,
+        conversationId: "c-1",
+        pageContext: false,
+      }),
+    ).toEqual({ kind: "thread", conversationId: "c-1" });
+  });
+
+  it("opens the drawer when nothing is unread and the page has no context", () => {
+    expect(
+      coachFabTarget({
+        unread: false,
+        conversationId: "c-1",
+        pageContext: false,
+      }),
+    ).toEqual({ kind: "drawer" });
+    expect(
+      coachFabTarget({
+        unread: true,
+        conversationId: null,
+        pageContext: false,
+      }),
+    ).toEqual({ kind: "drawer" });
+  });
+});
+
+describe("fabTapReadsUnread", () => {
+  // Only a tap that shows the unread conversation may mark it read. A fresh
+  // chat with a page's context leaves the message, and its dot, in place.
+  it("reads the unread message only when the tap opens its conversation", () => {
+    expect(fabTapReadsUnread({ kind: "thread", conversationId: "c-1" })).toBe(
+      true,
+    );
+    expect(fabTapReadsUnread({ kind: "context" })).toBe(false);
+    expect(fabTapReadsUnread({ kind: "drawer" })).toBe(false);
+  });
+
+  it("keeps an unread message unread when a page's context wins the tap", () => {
+    const target = coachFabTarget({
+      unread: true,
+      conversationId: "c-1",
+      pageContext: true,
+    });
+    expect(fabTapReadsUnread(target)).toBe(false);
   });
 });

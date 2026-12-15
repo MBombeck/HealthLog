@@ -115,6 +115,38 @@ describe("the sentence a refused channel save leaves", () => {
     expect(channelSaveError(refusal, t)).toBe(en.apiErrors.http.invalid);
   });
 
+  it.each([
+    [
+      "telegram.webhook.invalidToken",
+      en.apiErrors.telegram.webhook.invalidToken,
+    ],
+    ["telegram.credentials.missing", en.apiErrors.telegram.credentials.missing],
+    ["telegram.disabledByOperator", en.apiErrors.telegram.disabledByOperator],
+  ])(
+    "names the reason a Telegram enable was refused (%s)",
+    async (errorCode, sentence) => {
+      vi.mocked(apiFetchRaw).mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            data: null,
+            error: "server prose",
+            meta: { errorCode },
+          }),
+          { status: 422, headers: { "content-type": "application/json" } },
+        ),
+      );
+
+      const refusal = await persistChannelEnabled(
+        "/api/settings/telegram",
+        true,
+      ).catch((err: unknown) => err);
+
+      expect(channelSaveError(refusal, t)).toBe(sentence);
+      expect(sentence).not.toBe(en.apiErrors.http.invalid);
+      expect(sentence).not.toBe(en.settings.savingError);
+    },
+  );
+
   it("says could not save when the request never reached the server", () => {
     expect(channelSaveError(new TypeError("Failed to fetch"), t)).toBe(
       en.settings.savingError,

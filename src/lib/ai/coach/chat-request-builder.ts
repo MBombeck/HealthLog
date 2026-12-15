@@ -90,6 +90,11 @@ export function buildCoachProviderPrompts(args: {
   snapshotJson: string;
   referenceGrounding: string | null;
   workoutEvidence: Record<string, unknown> | null;
+  /**
+   * The lab markers the message names, with their history (no-tools path
+   * only); rides the snapshot as `labsAsked`. Absent or null: nothing added.
+   */
+  labsAsked?: object | null;
   turnContext: CoachTurnContext;
 }): { systemPrompt: string; userPrompt: string } {
   const systemPrompt = `${args.baseSystemPrompt}\n\n${args.rememberAddendum}\n\n${args.suggestActionAddendum}`;
@@ -97,11 +102,15 @@ export function buildCoachProviderPrompts(args: {
     args.turnContext.includeFullSnapshot && args.referenceGrounding
       ? `\n${args.referenceGrounding}\n`
       : "";
+  const labsAsked = args.labsAsked ?? null;
   const snapshotPayload =
-    args.workoutEvidence !== null
+    args.workoutEvidence !== null || labsAsked !== null
       ? JSON.stringify({
           ...safeParseSnapshotJson(args.snapshotJson),
-          thisWorkout: args.workoutEvidence,
+          ...(args.workoutEvidence !== null
+            ? { thisWorkout: args.workoutEvidence }
+            : {}),
+          ...(labsAsked !== null ? { labsAsked } : {}),
         })
       : args.snapshotJson;
   const snapshotBlock = args.turnContext.includeFullSnapshot

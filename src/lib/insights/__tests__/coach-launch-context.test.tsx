@@ -163,7 +163,11 @@ describe("CoachLaunchProvider", () => {
  * React state.
  */
 describe("resolveLaunchState", () => {
-  const NO_AMBIENT = { ambientScope: null, ambientPrefill: null } as const;
+  const NO_AMBIENT = {
+    ambientScope: null,
+    ambientPrefill: null,
+    ambientWorkoutId: null,
+  } as const;
 
   it("threads an explicit documentId through so the drawer opens doc-scoped", () => {
     const result = resolveLaunchState({
@@ -225,5 +229,69 @@ describe("resolveLaunchState", () => {
     expect(result.scope).toEqual({ metric: "pulse" });
     // Explicit scope means the ambient opener is NOT inherited.
     expect(result.prefill).toBeNull();
+  });
+
+  it("inherits the page's own workout, as `/coach?c=new&workout=` does", () => {
+    // The workout page registers its workout as the page context, so the
+    // floating button opens a fresh chat scoped to it.
+    const result = resolveLaunchState({
+      ambientScope: null,
+      ambientPrefill: null,
+      ambientWorkoutId: "wk-1",
+    });
+    expect(result.workoutId).toBe("wk-1");
+    expect(result.scope).toBeNull();
+    expect(result.prefill).toBeNull();
+  });
+
+  it("drops the page's workout when a card names its own scope or a document", () => {
+    const ambient = {
+      ambientScope: null,
+      ambientPrefill: null,
+      ambientWorkoutId: "wk-1",
+    };
+    expect(
+      resolveLaunchState({ nextScope: { metric: "pulse" }, ...ambient })
+        .workoutId,
+    ).toBeNull();
+    expect(
+      resolveLaunchState({ nextDocumentId: "doc-1", ...ambient }).workoutId,
+    ).toBeNull();
+  });
+});
+
+describe("page context", () => {
+  function ContextProbe({
+    output,
+    context,
+  }: {
+    output: boolean[];
+    context: Parameters<
+      NonNullable<ReturnType<typeof useCoachLaunch>>["registerContext"]
+    >[0];
+  }) {
+    const launch = useCoachLaunch();
+    if (!launch) return null;
+    output.push(launch.hasPageContext());
+    const lift = launch.registerContext(context);
+    output.push(launch.hasPageContext());
+    lift();
+    output.push(launch.hasPageContext());
+    return null;
+  }
+
+  it("reports a registered page context until the page lifts it", () => {
+    for (const context of [
+      { workoutId: "wk-1" },
+      { scope: { metric: "weight" as const }, prefill: "How is my weight?" },
+    ]) {
+      const output: boolean[] = [];
+      renderToStaticMarkup(
+        <CoachLaunchProvider>
+          <ContextProbe output={output} context={context} />
+        </CoachLaunchProvider>,
+      );
+      expect(output).toEqual([false, true, false]);
+    }
   });
 });

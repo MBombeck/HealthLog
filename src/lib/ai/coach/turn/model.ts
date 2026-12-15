@@ -708,7 +708,7 @@ export async function runTurnModel(args: {
       noToolsSnapshotPayloads: turnContext.includeFullSnapshot
         ? [
             snapshot.sections,
-            ...(workoutEvidence === null ? [] : [workoutEvidence]),
+            ...[workoutEvidence, ctx.labsAsked].filter((p) => p !== null),
           ]
         : [],
       inventoryPayloads: [],

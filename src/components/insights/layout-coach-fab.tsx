@@ -74,6 +74,40 @@ export function isNudgeUnread(
   return seenStamp !== status.nudgedAt;
 }
 
+export type CoachFabTarget =
+  | { kind: "context" }
+  | { kind: "thread"; conversationId: string }
+  | { kind: "drawer" };
+
+/**
+ * Where one tap on the FAB lands. A page with a Coach context (a metric, a
+ * workout) gets a fresh conversation with it; an unread Coach message wins
+ * only on a page without one, so a page's context is never traded for an
+ * older thread.
+ */
+export function coachFabTarget(input: {
+  unread: boolean;
+  conversationId: string | null;
+  pageContext: boolean;
+}): CoachFabTarget {
+  if (input.pageContext) return { kind: "context" };
+  if (input.unread && input.conversationId) {
+    return { kind: "thread", conversationId: input.conversationId };
+  }
+  return { kind: "drawer" };
+}
+
+/**
+ * Whether one tap reads the unread Coach message: only when it opens the
+ * conversation that holds it. A fresh chat with a page's context does not
+ * show that message, so it stays unread, dot included, until it is opened.
+ */
+export function fabTapReadsUnread(
+  target: CoachFabTarget,
+): target is Extract<CoachFabTarget, { kind: "thread" }> {
+  return target.kind === "thread";
+}
+
 /**
  * The seizure diary is an emergency surface: a carer reads the threshold
  * alert and taps the call button there, and the launcher covered the end of
@@ -200,27 +234,26 @@ export function LayoutCoachFab() {
     : t("insights.coach.fabLabel");
 
   const handleOpen = () => {
-    if (nudgedAt !== null) {
-      setSeenStamp(nudgedAt);
-      try {
-        window.localStorage.setItem(NUDGE_SEEN_STORAGE_KEY, nudgedAt);
-      } catch {
-        // Best effort — see above.
+    const target = coachFabTarget({
+      unread,
+      conversationId: status?.conversationId ?? null,
+      pageContext: launch?.hasPageContext() ?? false,
+    });
+    // An unread proactive message on a page without a context: land on
+    // what the Coach said (`/coach?c=<id>`) and count it as read, locally for
+    // an instant paint and on the server for every device. Otherwise the
+    // in-place drawer, and the unread message keeps its dot.
+    if (fabTapReadsUnread(target)) {
+      if (nudgedAt !== null) {
+        setSeenStamp(nudgedAt);
+        try {
+          window.localStorage.setItem(NUDGE_SEEN_STORAGE_KEY, nudgedAt);
+        } catch {
+          // Best effort — see above.
+        }
       }
-    }
-    // v1.18.6 — stamp the server so the dot clears on every
-    // device, not just this one. The local stamp above already hid the
-    // dot for an instant paint; the mutation makes it durable.
-    if (unread) markSeen.mutate();
-    // v1.22 — when the Coach has written an UNREAD proactive message,
-    // deep-link straight into that conversation (`/coach?c=<id>`) so the
-    // user lands on what the Coach said, rather than opening a blank new
-    // chat in the drawer. The full page honours `?c=` →
-    // `initialConversationId`. Fall back to the in-place drawer for the
-    // ordinary launcher case (no unread, or no conversation id yet).
-    const conversationId = status?.conversationId ?? null;
-    if (unread && conversationId) {
-      router.push(`/coach?c=${conversationId}`);
+      markSeen.mutate();
+      router.push(`/coach?c=${target.conversationId}`);
       return;
     }
     // v1.16.11 — open the side drawer in place (the launch context the

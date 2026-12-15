@@ -30,7 +30,8 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { TagChip } from "@/components/ui/tag-chip";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
-import { apiFetchRaw, apiPost } from "@/lib/api/api-fetch";
+import { apiFetchRaw, apiPost, readApiError } from "@/lib/api/api-fetch";
+import { channelSaveError } from "@/components/settings/notification-channel-toggle";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import {
@@ -293,14 +294,14 @@ function NightscoutForm({
           queryKey: queryKeys.integrationsStatus(),
         });
       } else {
-        let text = t("settings.nightscoutConnectFailed");
-        try {
-          const json = await res.json();
-          if (json.error) text = json.error;
-        } catch {
-          // keep the generic message
-        }
-        setMsg({ kind: "error", text });
+        setMsg({
+          kind: "error",
+          text: channelSaveError(
+            await readApiError(res),
+            t,
+            "settings.nightscoutConnectFailed",
+          ),
+        });
       }
     } catch {
       setMsg({ kind: "error", text: t("common.networkError") });

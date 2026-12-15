@@ -18367,8 +18367,8 @@ paths:
       tags:
         - Notifications
       summary: Read the caller's Telegram channel config
-      description: Returns the enabled flag, the chat id and `hasBotToken`. The bot token is never returned. Auth via cookie
-        or Bearer.
+      description: Returns the enabled flag, the chat id, `hasBotToken` and `webhook`, whether Telegram can reach this server.
+        The bot token is never returned. Auth via cookie or Bearer.
       responses:
         "200":
           description: Stored Telegram config.
@@ -18387,8 +18387,10 @@ paths:
       description: >-
         Accepts either the toggle-only body or the full config, then registers (on enable) or deletes (on disable) the
         Telegram webhook for the bot before persisting. Webhook deletion is best-effort and its failure does not fail
-        the write; webhook REGISTRATION is not — a rejected registration aborts the whole call and nothing is stored.
-        The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.
+        the write. A registration that fails because Telegram cannot reach `APP_URL`, or because
+        `TELEGRAM_WEBHOOK_SECRET` is not set, still switches the channel on, as send only: `GET` then reads `webhook:
+        "unreachable"`. Only a bot token Telegram refuses aborts the call (422, `telegram.webhook.invalidToken`) and
+        stores nothing. The response is `{ updated: true }` with no config echo. Auth via cookie or Bearer.
 
 
         An operator can switch Telegram off for the whole instance. While that switch is off, a body that sets `enabled`
@@ -18434,13 +18436,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a5
-        "500":
-          description: The deployment cannot register a Telegram webhook because `APP_URL` (or `NEXT_PUBLIC_APP_URL`) is missing
-            or unparseable. An operator configuration problem, not a client one — retrying will not help.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
   /api/settings/webhook:
     get:
       tags:
@@ -22701,8 +22696,8 @@ paths:
       tags:
         - Records
       summary: Edit a vaccination
-      description: Partial edit; omitted fields are left untouched. Never re-runs booster satisfaction. Audits as
-        `vaccination.record.update`. Owner-scoped.
+      description: Partial edit; omitted fields are left untouched. Re-runs the booster rule for the antigens before and after
+        the edit. Audits as `vaccination.record.update`. Owner-scoped.
       parameters:
         - in: path
           name: id
@@ -22731,9 +22726,9 @@ paths:
       tags:
         - Records
       summary: Soft-delete a vaccination
-      description: "Stamps `deletedAt`. A booster reminder the dose once satisfied is deliberately not rewound: the reminder
-        belongs to the preventive-care list and outlives the record, and tidying a transcription is not evidence the
-        dose never happened. Idempotent. Audits as `vaccination.record.delete`."
+      description: "Stamps `deletedAt` and re-runs the booster rule: a reminder this dose settled counts from the latest dose
+        left, or from none. A booster marked done by hand keeps its date. Idempotent. Audits as
+        `vaccination.record.delete`."
       parameters:
         - in: path
           name: id
@@ -44786,7 +44781,8 @@ components:
         Everything else is optional, so a decades-old paper entry with nothing but a date and a name is loggable. `note`
         is encrypted at rest. `documentIds` pre-links the scanned pages; an id naming nothing the caller owns is dropped
         rather than refused, so a link never blocks a save. Logging a dose satisfies any booster reminder keyed to one
-        of its component antigens, the antigens of an own definition included."
+        of its component antigens, the antigens of an own definition included, at the latest live dose of that antigen:
+        the next booster is due one interval after the newest dose, whatever order the doses are entered in."
     UpdateVaccinationRequest:
       type: object
       properties:
@@ -44878,10 +44874,11 @@ components:
             maxLength: 40
       additionalProperties: false
       description: "Partial edit of a dose; an omitted key leaves the column untouched, and a body naming nothing is a 422.
-        `occurredAt` is editable because a transcription typo is the common case — and editing it deliberately does NOT
-        re-run the booster satisfaction, so correcting a date can never move a reminder's due date. An edit that would
-        leave the record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks
-        the dose from its own definition. A present `documentIds` array replaces the links, empty array included."
+        `occurredAt` is editable because a transcription typo is the common case. An edit to the date or the identity
+        re-runs the booster rule for each antigen involved: the reminder counts from the latest live dose, so a date
+        corrected backwards moves it back. A booster marked done by hand keeps its date. An edit that would leave the
+        record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks the dose
+        from its own definition. A present `documentIds` array replaces the links, empty array included."
     VaccinationBoosterRequest:
       type: object
       properties:
@@ -51059,18 +51056,20 @@ components:
                 source-priority.body.invalid_json, source-priority.body.invalid_shape; sleep —
                 sleep.rating.future_night, sleep.rating.too_old; symptoms — symptoms.batch.invalid,
                 symptoms.batch.too_large, symptoms.definition.limitReached, symptoms.definition.notFound,
-                symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; timeline — timeline.invalid;
-                treatment_series — treatment_series.condition-not-found, treatment_series.invalid,
-                treatment_series.practitioner-not-found; tokens — tokens.documents.ceiling_reached,
-                tokens.environment_home.ceiling_reached, tokens.measurements.ceiling_reached,
-                tokens.mirror.not_measurement_token, tokens.workouts.ceiling_reached; vaccination —
-                vaccination.booster-invalid, vaccination.booster-no-antigen, vaccination.booster-out-of-scope,
-                vaccination.custom-vaccine-not-found, vaccination.custom.invalid, vaccination.custom.name-taken,
-                vaccination.custom.not-found, vaccination.encounter-not-found, vaccination.identity-required,
-                vaccination.invalid, vaccination.link.invalid, vaccination.not-found,
-                vaccination.practitioner-not-found; workout — workout.batch.invalid, workout.batch.payload_too_large,
-                workout.batch.source_not_permitted, workout.batch.too_large, workout.no_garmin_file; (unprefixed) —
-                about_me_conflict, ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
+                symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; telegram —
+                telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
+                telegram.user.notFound, telegram.webhook.invalidToken; timeline — timeline.invalid; treatment_series —
+                treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
+                tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
+                tokens.measurements.ceiling_reached, tokens.mirror.not_measurement_token,
+                tokens.workouts.ceiling_reached; vaccination — vaccination.booster-invalid,
+                vaccination.booster-no-antigen, vaccination.booster-out-of-scope, vaccination.custom-vaccine-not-found,
+                vaccination.custom.invalid, vaccination.custom.name-taken, vaccination.custom.not-found,
+                vaccination.encounter-not-found, vaccination.identity-required, vaccination.invalid,
+                vaccination.link.invalid, vaccination.not-found, vaccination.practitioner-not-found; workout —
+                workout.batch.invalid, workout.batch.payload_too_large, workout.batch.source_not_permitted,
+                workout.batch.too_large, workout.no_garmin_file; (unprefixed) — about_me_conflict,
+                ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
                 health_score_config_conflict, insights_layout_conflict, invalid_base_updated_at,
                 json_carries_no_intake_time, json_not_an_array, medication_layout_conflict, missing_required_columns,
                 modules_conflict, mood_tag_layout_conflict, not_configured, notification_prefs_conflict, oidc_only,
@@ -95185,10 +95184,23 @@ components:
           type:
             - string
             - "null"
+        webhook:
+          anyOf:
+            - type: string
+              enum:
+                - active
+                - unreachable
+            - type: "null"
+          description: "Whether the bot's webhook is registered. `active`: Telegram accepted this server's webhook address, so
+            messages carry buttons; it does not prove that updates get through a firewall. `unreachable`: the webhook
+            could not be registered (an `APP_URL` Telegram cannot reach, typically a LAN-only instance, or no
+            `TELEGRAM_WEBHOOK_SECRET`), so the channel is send only and its messages carry no buttons. Registration is
+            retried on every save that keeps the channel on and once a day. Null while the channel is off."
       required:
         - enabled
         - hasBotToken
         - chatId
+        - webhook
       additionalProperties: false
       description: Stored Telegram channel config, with the bot token reduced to a presence flag.
     PutTelegramSettingsResponse:

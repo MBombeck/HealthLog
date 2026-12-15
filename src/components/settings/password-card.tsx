@@ -16,6 +16,7 @@ import {
 } from "@/components/settings/account-section/account-section-utils";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { localizedResponseError } from "@/lib/api/localized-error";
 import {
   recentProofErrorMessage,
   throwIfReproofRequired,
@@ -80,12 +81,10 @@ export function PasswordCard() {
           }),
         ),
       );
-      const json = await res.json();
-
       if (!res.ok) {
-        setMsg(
-          json.error ? { text: json.error } : { key: "settings.savingError" },
-        );
+        setMsg({
+          text: await localizedResponseError(res, t, "settings.savingError"),
+        });
         setMsgType("error");
         return;
       }

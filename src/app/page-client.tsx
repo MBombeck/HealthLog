@@ -77,6 +77,25 @@ export default function DashboardPageClient({
   const canLogDose = canWriteDomain("medications");
   const [quickEntryDialog, setQuickEntryDialog] =
     useState<QuickEntryDialog>(null);
+  // The medication a "Take" on a dose ask opens the intake sheet on (`null`
+  // leaves the sheet to its own pick: the header's quick add), and a count of
+  // openings, so every opening starts a fresh form.
+  const [intake, setIntake] = useState<{
+    medicationId: string | null;
+    opening: number;
+  }>({ medicationId: null, opening: 0 });
+  const openIntake = useCallback(
+    (medicationId: string | null) =>
+      setIntake((prev) => ({ medicationId, opening: prev.opening + 1 })),
+    [],
+  );
+  const openQuickEntry = useCallback(
+    (dialog: QuickEntryDialog) => {
+      openIntake(null);
+      setQuickEntryDialog(dialog);
+    },
+    [openIntake],
+  );
 
   // Pull to refresh: a PWA resumed from the home screen never fires a focus
   // event, and the dashboard fans out into a dozen independent reads, so
@@ -131,7 +150,7 @@ export default function DashboardPageClient({
       data-today-card={layout.todayCardVisible === false ? "off" : "on"}
     >
       <PullToRefreshIndicator {...pull} />
-      <DashboardHeader onQuickEntry={setQuickEntryDialog} />
+      <DashboardHeader onQuickEntry={openQuickEntry} />
       <RecoveryKitBanner isAdmin={user?.role === "ADMIN"} />
       {/* The setup card of an account that went through the setup flow;
           every account finds the same rows in Settings › Account › Setup. */}
@@ -147,6 +166,8 @@ export default function DashboardPageClient({
       <QuickEntrySheets
         open={quickEntryDialog}
         onClose={() => setQuickEntryDialog(null)}
+        intakeMedicationId={intake.medicationId}
+        intakeOpening={intake.opening}
       />
 
       <DashboardTiles
@@ -172,7 +193,10 @@ export default function DashboardPageClient({
                 asks={digestQuery.data.asks ?? []}
                 onLogDose={
                   canLogDose
-                    ? () => setQuickEntryDialog("medicationIntake")
+                    ? (medicationId) => {
+                        openIntake(medicationId);
+                        setQuickEntryDialog("medicationIntake");
+                      }
                     : undefined
                 }
               />
@@ -202,7 +226,7 @@ export default function DashboardPageClient({
         mounted={mounted}
         user={user}
         canAddMeasurement={canAddMeasurement}
-        onAddMeasurement={() => setQuickEntryDialog("measurement")}
+        onAddMeasurement={() => openQuickEntry("measurement")}
       />
     </div>
   );

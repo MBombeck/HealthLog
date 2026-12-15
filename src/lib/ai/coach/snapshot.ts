@@ -20,6 +20,7 @@ import type { CoachDataCluster } from "@/lib/validations/coach-prefs";
 import type { UnitPreferences } from "@/lib/measurements/display-transform";
 import { compactSections } from "@/lib/ai/prompts/compact-sections";
 import { annotate } from "@/lib/logging/context";
+import { condenseLabsToBudget } from "./labs-snapshot";
 import { memoizePerRequest } from "@/lib/request-cache";
 import {
   MAX_SNAPSHOT_CHARS,
@@ -465,6 +466,13 @@ function finaliseSnapshot(input: {
     (key) => registry.blockDaily.get(key)?.(),
     input.maxChars,
   );
+  const labsCut = condenseLabsToBudget(compactSnapshot, input.maxChars);
+  if (labsCut > 0) {
+    annotate({
+      action: { name: "coach.snapshot.labs_condensed" },
+      meta: { omitted: labsCut },
+    });
+  }
 
   // v1.18.6 — build the citation-aware reference-grounding block from the
   // representative scalars collected above. Deterministic + pure; the route

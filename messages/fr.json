@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL n'est pas définie, Telegram ne peut pas joindre ce serveur.",
+        "invalid": "APP_URL n'est pas une adresse valide, Telegram ne peut pas joindre ce serveur."
+      },
+      "credentials": {
+        "missing": "Enregistrez un jeton de bot et un ID de chat avant d'activer Telegram."
+      },
+      "disabledByOperator": "Telegram est désactivé sur ce serveur.",
+      "settings": {
+        "invalid": "Certaines entrées Telegram n'ont pas été acceptées. Rien n'a changé."
+      },
+      "user": {
+        "notFound": "Votre compte est introuvable. Reconnectez-vous."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram ne peut pas résoudre l'hôte d'APP_URL, vérifiez son enregistrement DNS public.",
+        "invalidToken": "Telegram n'accepte pas le jeton du bot, vérifiez-le dans BotFather.",
+        "localhost": "APP_URL pointe vers localhost, que Telegram ne peut pas joindre.",
+        "notHttps": "Telegram a besoin d'une adresse HTTPS dans APP_URL.",
+        "portNotAllowed": "Telegram n'accepte que les ports 443, 80, 88 et 8443 dans APP_URL.",
+        "privateAddress": "L'hôte d'APP_URL pointe vers une adresse privée, vérifiez son enregistrement DNS public.",
+        "registrationFailed": "Telegram a refusé l'adresse du serveur. Vérifiez le jeton du bot et APP_URL.",
+        "secretMissing": "TELEGRAM_WEBHOOK_SECRET n'est pas défini, ce serveur ne peut donc pas répondre à Telegram.",
+        "tls": "Telegram a refusé le certificat HTTPS d'APP_URL, vérifiez la chaîne de certificats."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "Vérifiez les données de la mesure et réessayez."
@@ -2814,6 +2841,7 @@
       "snoozeFailed": "Impossible de reporter {name}. Réessayez"
     },
     "intakeForm": {
+      "choose": "Choisir un médicament",
       "title": "Saisir une prise",
       "description": "Enregistrez une dose prise ou sautée, même après coup.",
       "medicationLabel": "Médicament",
@@ -6499,6 +6527,7 @@
     "telegramStep1": "Créez un bot via @BotFather dans Telegram et copiez le jeton.",
     "telegramStep2": "Envoyez /start à votre bot pour activer le chat.",
     "telegramStep3": "Trouvez votre ID de chat via @userinfobot ou l’API du bot.",
+    "telegramSendOnly": "Envoi seul : les réponses exigent une adresse publique",
     "ntfy": "ntfy",
     "ntfyEnable": "Activer ntfy",
     "ntfyServer": "URL du serveur",
@@ -8206,6 +8235,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (par défaut)",
     "servicesGlobal": "Canaux et API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Envoi seul pour {count} compte",
+    "telegramSendOnlyFew": "Envoi seul pour {count} comptes",
+    "telegramSendOnlyOther": "Envoi seul pour {count} comptes",
     "offlineGeoLabel": "Données géographiques",
     "offlineGeoEnabled": "Hors ligne (GeoLite2)",
     "offlineGeoFallback": "En ligne ({host}) : montez les bases GeoLite2 et définissez GEOLITE2_DIR",

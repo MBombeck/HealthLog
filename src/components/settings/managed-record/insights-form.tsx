@@ -120,6 +120,7 @@ export function InsightsSettingsForm({
               id={`${kind}-order-${item.id}`}
               min="0"
               name={`${kind}-order-${item.id}`}
+              step={1}
               type="number"
             />
           </div>

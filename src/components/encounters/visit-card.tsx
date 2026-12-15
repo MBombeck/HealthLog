@@ -3,8 +3,8 @@
 /**
  * One visit, as a row in the list.
  *
- * The date, the practice and the reason are what the person wrote, so all three
- * are `text-foreground`; the counts and the relative distance are meta and
+ * The date, the practice, the reason and the outcome are what the person wrote,
+ * so all of them are `text-foreground`; the counts and the relative distance are meta and
  * muted. Status is carried by the SECTION rather than repeated on every card —
  * a card in the upcoming list is planned by construction, and a badge saying so
  * on every row is noise that hides the two rows where the status is a surprise.
@@ -113,8 +113,16 @@ export function VisitCard({
             {format.dateTime(encounter.occurredAt)}
           </p>
 
+          {/* Reason and outcome are notes the person wrote, often a list of
+              questions before the visit or what was said after it, so they
+              show in full with their line breaks, as plain text. */}
           {reasonLine ? (
-            <p className="text-foreground line-clamp-1 text-sm">{reasonLine}</p>
+            <p
+              className="text-foreground text-sm break-words whitespace-pre-wrap"
+              data-slot="visit-card-reason"
+            >
+              {reasonLine}
+            </p>
           ) : null}
 
           {site ? (
@@ -150,6 +158,17 @@ export function VisitCard({
             <p className="text-foreground line-clamp-1 text-sm">
               {practiceLine}
             </p>
+          ) : null}
+
+          {encounter.outcome ? (
+            <dl data-slot="visit-card-outcome">
+              <dt className="text-muted-foreground text-xs font-medium">
+                {t("encounters.form.outcome")}
+              </dt>
+              <dd className="text-foreground text-sm break-words whitespace-pre-wrap">
+                {encounter.outcome}
+              </dd>
+            </dl>
           ) : null}
 
           {isNoteworthy(encounter.status as EncounterStatus) ||

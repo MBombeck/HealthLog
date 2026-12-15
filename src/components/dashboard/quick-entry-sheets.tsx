@@ -86,9 +86,15 @@ export function admittedQuickEntry(
 export function QuickEntrySheets({
   open,
   onClose,
+  intakeMedicationId = null,
+  intakeOpening = 0,
 }: {
   open: QuickEntryDialog;
   onClose: () => void;
+  /** The medication the intake sheet opens on; `null` for its own pick. */
+  intakeMedicationId?: string | null;
+  /** Changes on every opening, so the intake form starts fresh each time. */
+  intakeOpening?: number;
 }) {
   const { t } = useTranslations();
   const capabilities = useRecordCapabilities();
@@ -162,6 +168,8 @@ export function QuickEntrySheets({
         }
       >
         <MedicationIntakeQuickAdd
+          key={intakeOpening}
+          initialMedicationId={intakeMedicationId}
           onSuccess={onClose}
           onCancel={onClose}
           footerSlot={medicationIntakeFooterEl}
