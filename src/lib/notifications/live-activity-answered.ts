@@ -21,14 +21,18 @@
  *
  * A relay device's Activities end over the relay, with the statement the
  * device signed at their start; every other device's with this server's own
- * APNs key. The device stores one token and no medication for an Activity of
+ * APNs key, except one the relay started, which ends over the relay whatever
+ * way the device's other pushes take (`leaveEndWays`). The device stores one token and no medication for an Activity of
  * an older app build, so that token ends only when no dose it could show is
  * open ({@link liveActivityEndState}).
  */
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { getEvent } from "@/lib/logging/context";
-import { sendLiveActivityEnd } from "@/lib/notifications/live-activity-end";
+import {
+  leaveEndWays,
+  sendLiveActivityEnd,
+} from "@/lib/notifications/live-activity-end";
 import {
   endedMedicationContentState,
   type MedicationLiveActivityContentState,
@@ -68,6 +72,7 @@ export const ACTIVITY_DEVICE_SELECT = {
       slotInstant: true,
       activityStatement: true,
       activitySignature: true,
+      relayStarted: true,
     },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   },
@@ -174,22 +179,27 @@ export async function endAnsweredActivities(
   const { ctx } = routes;
   // A device without a push key takes this server's own key or nothing.
   const route = device.pushKeyPublic && ctx ? routeOf(device, ctx) : "legacy";
-  if (route === "relay" && ctx) {
+  // Each Activity ends the way its starter can end it (`leaveEndWays`): a
+  // relay-started one only over the relay, also on a server whose own key
+  // carries the device's other pushes.
+  const ways = leaveEndWays(device, route);
+  if (ways.overRelay.length > 0 && ctx) {
     const due = [];
-    for (const activity of activities) {
+    for (const activity of ways.overRelay) {
       if (await endState(activity)) due.push(activity);
     }
     ended.activityIds.push(...(await endActivitiesOverRelay(device, due, ctx)));
-    return ended;
   }
   const bundleId = routes.bundleId;
-  if (!bundleId || route === "none") return ended;
+  if (!bundleId || route === "none" || route === "relay") return ended;
+  const ownKey = new Set(ways.ownKey);
   const environment: "sandbox" | "production" =
     device.apnsEnvironment === "production" ? "production" : "sandbox";
   // Each registered Activity ends once the dose it shows is answered; the
   // device-level token of a client that registers no list ends only when no
   // dose it could show is open.
   for (const activity of activities) {
+    if (!ownKey.has(activity.pushToken)) continue;
     const contentState = await endState(activity);
     if (!contentState) continue;
     const spent = await sendLiveActivityEnd({

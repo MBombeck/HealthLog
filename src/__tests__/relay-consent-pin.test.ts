@@ -148,6 +148,13 @@ const PINS: ReadonlyArray<{
     covered:
       "Both forms of the withdrawal end together: the end lives in `live-activity-relay-end.ts`, and the registration reaches it best effort through `endRelayStartedActivitiesBeforeWithdrawal`. Same occasion, same Live Activity end, nothing new on the wire.",
   },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "8f82f06caadd336f61d1e9e25b0dab7f5b01c983f6b0cff0542f4e98da3ecdb4",
+    covered:
+      "The silent sync that activates a new binding goes over the relay also on a server with its own APNs key, and the Live Activity pass sends it again, at most every half hour, while no push for the binding was accepted, instead of a start the relay refuses. Same kind, class and lifetime: the sync the texts already name (`seesWhen`, a silent push and when), sent to the person's own device that consented to the relay and to its Live Activities, at the moment it bound or would have got a start. The docs say so where they list the sync.",
+  },
 ];
 
 /**

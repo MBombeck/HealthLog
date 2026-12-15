@@ -70,9 +70,20 @@ const CLASS_BYTE: Record<string, number> = { alert: 1, silent: 2 };
 
 export class FakeRelay {
   instances = new Map<string, Buffer>();
+  /**
+   * Bindings by device token. `state` follows the spec ("Provisional"): a
+   * new binding takes {@link bindState}, a re-bind by its instance keeps
+   * its state, and Apple's acceptance of any push makes it `active`.
+   */
   bindings = new Map<
     string,
-    { instanceId: string; bindingKey: string; seq: number }
+    {
+      instanceId: string;
+      bindingKey: string;
+      seq: number;
+      /** Absent: a binding a test set up by hand, held as active. */
+      state?: "provisional" | "active";
+    }
   >();
   apns: ApnsDelivery[] = [];
   /** Every `/v1/push` item as it arrived, in order. */
@@ -373,12 +384,18 @@ export class FakeRelay {
         reason: "challenge_sent",
       });
     }
+    // A re-bind by the instance that holds the token keeps its state.
+    const state =
+      existing && existing.instanceId === instanceId
+        ? (existing.state ?? "active")
+        : this.bindState;
     this.bindings.set(req.token, {
       instanceId,
       bindingKey: req.bindingKey,
       seq: st.seq,
+      state,
     });
-    return this.reply(nonce, existing ? 200 : 201, { state: this.bindState });
+    return this.reply(nonce, existing ? 200 : 201, { state });
   }
 
   /** `POST /v1/bindings/liveactivity`, checked as the relay checks it. */
@@ -446,7 +463,8 @@ export class FakeRelay {
             text,
             fromBase64Url(item.activity.signature, 64) as Buffer,
           );
-        if (!ok)
+        // Push check 4: a provisional binding takes no Live Activity push.
+        if (!ok || binding.state === "provisional")
           return { ref: item.ref, status: 403, error: "activity_refused" };
         if (event === "end") {
           if (item.activity.state)
@@ -523,6 +541,8 @@ export class FakeRelay {
         payload,
         collapse: item.collapse,
       });
+      // Apple accepted a push: the binding is active from now on.
+      binding.state = "active";
       return { ref: item.ref, status: 200, result: "accepted" };
     });
     return this.reply(nonce, 200, {

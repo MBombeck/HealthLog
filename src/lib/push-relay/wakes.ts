@@ -219,15 +219,16 @@ export function silentBudgetSummary(
 /**
  * Whether `device` may take one more silent push of `kind` now: the one
  * budget every silent push asks (see the module doc), and over the relay
- * no hold of the relay's own.
+ * no hold of the relay's own. `route` is the way the push takes, the
+ * device's own unless the push names another (`SealedTarget.via`).
  */
 export async function silentBudgetLeft(
   device: RoutableDevice,
   kind: SilentKind,
   ctx: PushContext,
   now: Date,
+  route: DeviceRoute = routeOf(device, ctx),
 ): Promise<boolean> {
-  const route = routeOf(device, ctx);
   if (route === "relay" && (await relaySilentHold(device.id, now))) {
     return false;
   }

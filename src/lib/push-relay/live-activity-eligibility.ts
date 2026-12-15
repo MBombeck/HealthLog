@@ -88,6 +88,29 @@ export function liveActivityStartState(
   return laStartTokenUsable(device, now) ? "ready" : "no_start_token";
 }
 
+/** A device not seen for longer gets no Live Activity start, and no rebind. */
+export const LA_DEVICE_IDLE_MS = 14 * 24 * 3600_000;
+
+/**
+ * Whether nobody has used `device` for {@link LA_DEVICE_IDLE_MS}
+ * (`Device.lastSeen`, which every request on its sign-in token moves). A
+ * phone put in a drawer keeps its binding and its push-to-start token, and
+ * each start would spend the relay's quota on an Activity nobody sees. The
+ * rebind nudge reads the same rule (`rebind-nudge.ts`).
+ */
+export function laDeviceIdle(device: { lastSeen: Date }, now: Date): boolean {
+  return now.getTime() - device.lastSeen.getTime() > LA_DEVICE_IDLE_MS;
+}
+
+/**
+ * What the pass adds to {@link liveActivityStartState} once the relay may
+ * start on the device: `device_idle` ({@link laDeviceIdle}: no start), and
+ * `binding_provisional` (the binding is not proven active, so the relay
+ * would refuse every Live Activity push: no start, update or end, and the
+ * activating push goes instead; `binding-proof.ts`).
+ */
+export type LaDeviceHold = "device_idle" | "binding_provisional";
+
 /** What the relay may do to `device`'s Live Activities now. */
 export interface LaVerdict {
   start: boolean;

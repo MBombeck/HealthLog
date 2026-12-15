@@ -14,7 +14,8 @@
  *
  * Who. A device with an APNs token, a push key (an app that knows the relay),
  * its Live Activity consent, and a lost binding (`relayBoundAt` null, state
- * `none` or `rebind_needed`), seen within {@link RECENT_SEEN_MS}, on an
+ * `none` or `rebind_needed`), not idle (`laDeviceIdle`: seen within
+ * `LA_DEVICE_IDLE_MS`, the rule that also stops its starts), on an
  * account whose APNs channel is on and that is not pending deletion. A
  * device without the Live Activity consent is left alone: the person never
  * asked for what the binding would bring back.
@@ -46,6 +47,7 @@ import { prisma } from "@/lib/db";
 import { sendApnsRawPush } from "@/lib/notifications/senders/apns";
 import { recordPushAttempt } from "@/lib/notifications/senders/push-attempt-record";
 import {
+  LA_DEVICE_IDLE_MS,
   LA_REBIND_DEVICE_WHERE,
   laRebindWanted,
 } from "@/lib/push-relay/live-activity-eligibility";
@@ -63,8 +65,6 @@ export const NUDGE_PAYLOAD = {
 const HOUR_MS = 3600_000;
 /** One nudge per device in this window. */
 export const NUDGE_INTERVAL_MS = 24 * HOUR_MS;
-/** A device whose app was not seen for longer is left alone. */
-export const RECENT_SEEN_MS = 30 * 24 * HOUR_MS;
 /** A nudge Apple has not delivered within an hour is dropped. */
 const NUDGE_LIFETIME_S = 3600;
 /** Devices nudged per pass, most recently seen first. */
@@ -91,7 +91,7 @@ export function nudgeWhere(now: Date): Prisma.DeviceWhereInput {
     apnsToken: { not: null },
     apnsEnvironment: { in: ["sandbox", "production"] },
     pushKeyPublic: { not: null },
-    lastSeen: { gte: new Date(now.getTime() - RECENT_SEEN_MS) },
+    lastSeen: { gte: new Date(now.getTime() - LA_DEVICE_IDLE_MS) },
     user: {
       deletionRequestedAt: null,
       notificationChannels: { some: { type: "APNS", enabled: true } },

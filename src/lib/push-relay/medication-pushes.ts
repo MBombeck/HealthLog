@@ -26,12 +26,15 @@ import type { EnvelopeMessage } from "@/lib/push-relay/envelope";
 import {
   attemptResultOf,
   loadPushContext,
+  relayReachable,
   routeOf,
   sealedOutcome,
   sendSealed,
+  targetRoute,
   type PushContext,
   type RoutableDevice,
   type SealedSendResult,
+  type SealedTarget,
 } from "@/lib/push-relay/route-device";
 import {
   budgetSpentBy,
@@ -145,18 +148,24 @@ export async function sendSealedIntakeSync(
   devices: RoutableDevice[],
   ctx: PushContext,
   now: Date = new Date(),
+  via?: SealedTarget["via"],
 ): Promise<IntakeSyncSendResult> {
   const message = intakeSyncMessage(now);
-  const targets = [];
+  const targets: SealedTarget[] = [];
   const deferred: string[] = [];
   for (const device of devices) {
-    const route = routeOf(device, ctx);
+    const route = targetRoute({ device, via }, ctx);
     if (route !== "relay" && route !== "direct") continue;
-    if (!(await silentBudgetLeft(device, SYNC_EVENT, ctx, now))) {
+    if (!(await silentBudgetLeft(device, SYNC_EVENT, ctx, now, route))) {
       deferred.push(device.id);
       continue;
     }
-    targets.push({ device, message, collapseKey: "intake-sync" });
+    targets.push({
+      device,
+      message,
+      collapseKey: "intake-sync",
+      ...(via ? { via } : {}),
+    });
   }
   if (deferred.length > 0) await oweIntakeSync(deferred, now);
   const sealed = await sendSealed(targets, ctx);
@@ -248,8 +257,15 @@ export async function flushOwedIntakeSyncs(
 const BINDING_ACTIVATION_REASON = "relay_binding_activation";
 
 /**
+ * How long an activation waits for its answer before another one goes: the
+ * relay's outbox retries a waiting one by itself, and one refused or dropped
+ * is not worth more than one silent push per half hour.
+ */
+export const ACTIVATION_RETRY_MS = 30 * 60_000;
+
+/**
  * The first push to a device the relay has just bound: one silent intake
- * sync, at once.
+ * sync, at once, over the relay.
  *
  * The relay holds a new binding as `provisional` and makes it `active` only
  * once Apple accepted a push for it. A binding still provisional more than
@@ -257,26 +273,33 @@ const BINDING_ACTIVATION_REASON = "relay_binding_activation";
  * pushes Apple ever accepted, with every binding it has (`spec/protocol.md`,
  * "Retention"). Neither tells this server: the next push answers
  * `404 binding_unknown` or `401 unknown_instance` and is lost, and the device
- * has to bind again, which starts the two days anew. A phone that plans its
- * own reminders, on an account nobody records for on the web, may get no push
- * for weeks; its binding was gone long before the first dose confirmation or
- * security alert was due. A provisional binding also gets no Live Activity
- * push at all (`403 activity_refused`).
+ * has to bind again, which starts the two days anew. A provisional binding
+ * also gets no Live Activity push at all (`403 activity_refused`,
+ * `binding-proof.ts`).
+ *
+ * The sync goes over the relay whenever the relay reaches the device
+ * (`relayReachable`), whichever way the device's ordinary pushes take. On a
+ * server with its own APNs key those go over the key, which never makes a
+ * relay binding active: asking for the relay route there left every new
+ * binding provisional, every Live Activity start refused, and the binding
+ * dropped and made again every two days.
  *
  * Apple's acceptance of this sync makes the binding active and marks the
  * instance as delivering. The app is in the foreground registering at that
  * moment; reading its doses once more costs it nothing, and the push carries
  * no data. It is a sync like any other: it counts against the device's
  * silent budget, and one the budget holds back or the relay drops is owed
- * and sent by the minute pass, so the activation is retried. What the relay
- * sees is a silent push at the moment it bound the device, which tells it
- * nothing it did not know.
+ * and sent by the minute pass. The Live Activity pass sends it again while
+ * the binding is not proven active ({@link relayActivationDue}). What the
+ * relay sees is a silent push at the moment it bound the device, which tells
+ * it nothing it did not know.
  *
  * Never throws: the registration that bound the device has answered.
  */
 export async function activateRelayBinding(
   userId: string,
   deviceId: string,
+  now: Date = new Date(),
 ): Promise<void> {
   try {
     await withBackgroundEvent(
@@ -288,11 +311,11 @@ export async function activateRelayBinding(
           (d) => d.id === deviceId,
         );
         const ctx = await loadPushContext();
-        if (!device || routeOf(device, ctx) !== "relay") {
+        if (!device || !relayReachable(device, ctx)) {
           evt.addMeta("relay_binding_activation", "no_route");
           return;
         }
-        const sent = await sendSealedIntakeSync([device], ctx);
+        const sent = await sendSealedIntakeSync([device], ctx, now, "relay");
         // Held back by this server's budget: owed, nothing handed on.
         const outcome =
           sent.deferred.length > 0
@@ -320,8 +343,28 @@ export async function activateRelayBinding(
       },
     );
   } catch {
-    // Best effort: the binding stands, and the next sync activates it.
+    // Best effort: the binding stands, and the next pass activates it.
   }
+}
+
+/**
+ * Whether another activation may go to the device: no sync went to it over
+ * the relay within {@link ACTIVATION_RETRY_MS}. One still waiting in the
+ * outbox is retried there; one refused or dropped waits out the half hour.
+ */
+export async function relayActivationDue(
+  deviceId: string,
+  now: Date,
+): Promise<boolean> {
+  const recent = await prisma.pushRelayDelivery.findFirst({
+    where: {
+      deviceId,
+      eventType: SYNC_EVENT,
+      createdAt: { gte: new Date(now.getTime() - ACTIVATION_RETRY_MS) },
+    },
+    select: { id: true },
+  });
+  return recent === null;
 }
 
 export interface RelayActivityRow {

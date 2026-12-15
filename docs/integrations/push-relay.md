@@ -220,9 +220,12 @@ only when no relay holds a binding of this server any more.
 - the silent sync that tells another device to refresh. It goes out on every
   dose change, also beside the confirmation, so a confirmation that does not
   arrive never leaves a device with the old state. A device also gets one
-  right after it binds: the relay keeps a new binding only once Apple has
-  accepted a push for it, and a phone that plans its own reminders may
-  otherwise get none for weeks;
+  right after it binds, over the relay even on a server with its own APNs
+  key: the relay keeps a new binding, and starts a Live Activity for it, only
+  once Apple has accepted a push for it, and a phone that plans its own
+  reminders may otherwise get none for weeks. While no push for the binding
+  was accepted, the Live Activity pass sends that sync again, at most every
+  half hour, instead of a start the relay would refuse;
 - the end of a medication Live Activity, sent with a statement the device
   signed when the Activity started (the relay never learns when an Activity
   starts);

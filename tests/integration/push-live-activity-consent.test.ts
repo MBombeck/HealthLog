@@ -2765,20 +2765,25 @@ describe("a reinstall that made a new binding key", () => {
       liveActivityStart: t.startField(),
     });
     await dueDose(t.session.userId, 90);
-    // No push of this binding has been accepted yet: the relay refuses
-    // every Live Activity push of a provisional binding.
+    // No push of this binding has been accepted yet, and the activating
+    // sync is not either: the binding stays provisional, and the pass sends
+    // no start the relay would refuse.
     fake.itemAnswer = (item) =>
       item.class === "liveactivity"
         ? { status: 403, error: "activity_refused" }
-        : null;
+        : item.class === "silent"
+          ? { status: 422, error: "invalid_item" }
+          : null;
     const starts = () =>
       fake.wire.filter(
         (i) =>
           i.class === "liveactivity" &&
           (i.activity as { event?: string }).event === "start",
       ).length;
-    await runLiveActivityRelayPass();
-    expect(starts()).toBe(1);
+    expect(await runLiveActivityRelayPass()).toMatchObject({
+      blocked: { binding_provisional: 1 },
+    });
+    expect(starts()).toBe(0);
     const startRow = () =>
       getPrismaClient().device.findFirstOrThrow({
         where: { apnsToken: TOKEN },
@@ -2800,13 +2805,17 @@ describe("a reinstall that made a new binding key", () => {
     // Once Apple accepted a push for the binding, the same refusal can only
     // mean the statement or the key is stale: past the cool-down the next
     // refused start retires the token.
+    fake.itemAnswer = (item) =>
+      item.class === "liveactivity"
+        ? { status: 403, error: "activity_refused" }
+        : null;
     await bindingActive(t.session.userId, t.deviceId);
     await getPrismaClient().pushRelayDelivery.updateMany({
       where: { pushClass: "liveactivity" },
       data: { createdAt: new Date(Date.now() - 31 * 60_000) },
     });
     await runLiveActivityRelayPass();
-    expect(starts()).toBe(2);
+    expect(starts()).toBe(1);
     expect((await startRow()).laStartToken).toBeNull();
   });
 
@@ -2826,9 +2835,15 @@ describe("a reinstall that made a new binding key", () => {
     fake.itemAnswer = (item) =>
       item.class === "liveactivity"
         ? { status: 403, error: "activity_refused" }
-        : null;
-    expect(await runLiveActivityRelayPass()).toMatchObject({ updated: 0 });
-    expect(activityItems()).toHaveLength(1);
+        : item.class === "silent"
+          ? { status: 422, error: "invalid_item" }
+          : null;
+    expect(await runLiveActivityRelayPass()).toMatchObject({
+      updated: 0,
+      blocked: { binding_provisional: 1 },
+    });
+    // No update goes to a binding the relay holds as provisional.
+    expect(activityItems()).toHaveLength(0);
     const row = await device();
     expect(row.liveActivities).toEqual([
       { activitySignature: expect.any(String) },

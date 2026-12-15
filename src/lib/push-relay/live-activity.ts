@@ -75,11 +75,18 @@ import {
   activityShowsDose,
   STARTABLE_MEDICATION_WHERE,
 } from "@/lib/push-relay/activity-slot";
+import { bindingProvenActive } from "@/lib/push-relay/binding-proof";
 import {
   LA_PASS_DEVICE_WHERE,
+  laDeviceIdle,
   laVerdict,
   liveActivityStartState,
+  type LaDeviceHold,
 } from "@/lib/push-relay/live-activity-eligibility";
+import {
+  activateRelayBinding,
+  relayActivationDue,
+} from "@/lib/push-relay/medication-pushes";
 import {
   laStartTokenUsable,
   statementIat,
@@ -155,6 +162,7 @@ export const MAX_DEVICE_ACTIVITIES = 4;
 const DEVICE_SELECT = {
   ...ROUTABLE_DEVICE_SELECT,
   userId: true,
+  lastSeen: true,
   relayBindingKey: true,
   liveActivityConsentAt: true,
   laStartToken: true,
@@ -277,6 +285,8 @@ export interface LaPassFacts {
   updated: number;
   /** Devices whose run threw; the pass carried on past each. */
   failed: number;
+  /** Devices without a start, by the first reason in the way. */
+  blocked: Record<string, number>;
 }
 
 /**
@@ -593,15 +603,41 @@ function relayEndable(activity: LaActivity, now: Date): boolean {
   );
 }
 
+/**
+ * Whether the relay holds the device's binding as active, after one
+ * activating push when none went within its retry window and the device is
+ * not idle (`binding-proof.ts`). Apple's answer comes back in the same call,
+ * so a binding that activates now takes its start in the same pass.
+ */
+async function bindingReady(
+  device: LaDevice,
+  now: Date,
+  idle: boolean,
+): Promise<boolean> {
+  if (await bindingProvenActive(device.id)) return true;
+  if (idle) return false;
+  if (!(await relayActivationDue(device.id, now))) return false;
+  await activateRelayBinding(device.userId, device.id, now);
+  return bindingProvenActive(device.id);
+}
+
+export interface DeviceLaRun {
+  started: number;
+  updated: number;
+  /** What held a start back beside the verdict ({@link LaDeviceHold}). */
+  hold: LaDeviceHold | null;
+}
+
 /** Start and update the Live Activities of one device. */
 export async function runDeviceLiveActivities(
   device: LaDevice,
   ctx: PushContext,
   now: Date,
-): Promise<{ started: number; updated: number }> {
+): Promise<DeviceLaRun> {
+  const none: DeviceLaRun = { started: 0, updated: 0, hold: null };
   const verdict = laVerdict(device, ctx, now);
-  if (!verdict.end) return { started: 0, updated: 0 };
-  if (await pendingDeletionOf(device.userId)) return { started: 0, updated: 0 };
+  if (!verdict.end) return none;
+  if (await pendingDeletionOf(device.userId)) return none;
   const user = await prisma.user.findUnique({
     where: { id: device.userId },
     select: { timeFormat: true },
@@ -617,7 +653,13 @@ export async function runDeviceLiveActivities(
       [...new Set([...relayStartedOf(device.liveActivities), ...ending])],
       ctx,
     );
-    return { started: 0, updated: 0 };
+    return none;
+  }
+  // An idle device gets no start; what runs on it is still updated and
+  // ended. A provisional binding takes no Live Activity push at all.
+  const idle = laDeviceIdle(device, now);
+  if (!(await bindingReady(device, now, idle))) {
+    return { ...none, hold: idle ? "device_idle" : "binding_provisional" };
   }
   // An app that echoes the start id names each relay-started Activity by
   // its start (`POST /api/devices`), so the device may run one per dose, up
@@ -639,7 +681,8 @@ export async function runDeviceLiveActivities(
         (await unreportedStartCount(device.id, now)) <
       MAX_DEVICE_ACTIVITIES
     : !(await unreportedRelayStart(device, now));
-  let start = room ? await startItem(device, timeFormat, now, exact) : null;
+  let start =
+    room && !idle ? await startItem(device, timeFormat, now, exact) : null;
   const { updates: proposed, ending } = await updateItems(
     device,
     timeFormat,
@@ -672,8 +715,9 @@ export async function runDeviceLiveActivities(
   }
   if (making.some((a) => !spent.has(a.id))) start = null;
   const updates = proposed.filter((u) => !spent.has(u.rowId));
+  const hold = idle ? "device_idle" : null;
   const items = [...(start ? [start.item] : []), ...updates.map((u) => u.item)];
-  if (items.length === 0) return { started: 0, updated: 0 };
+  if (items.length === 0) return { ...none, hold };
   const summary = await sendRelayItems(items, ctx.config);
   const accepted = new Set(
     summary.answers
@@ -689,7 +733,7 @@ export async function runDeviceLiveActivities(
       updated += 1;
     }
   }
-  return { started, updated };
+  return { started, updated, hold };
 }
 
 /** Devices per pass, and the pass period (`push-live-activity`, 5 min). */
@@ -703,7 +747,13 @@ const PASS_PERIOD_MS = 5 * 60_000;
 export async function runLiveActivityRelayPass(
   now: Date = new Date(),
 ): Promise<LaPassFacts> {
-  const facts: LaPassFacts = { devices: 0, started: 0, updated: 0, failed: 0 };
+  const facts: LaPassFacts = {
+    devices: 0,
+    started: 0,
+    updated: 0,
+    failed: 0,
+    blocked: {},
+  };
   const ctx = await loadPushContext();
   if (!relayRoutes(ctx.registration)) return facts;
   const where = LA_PASS_DEVICE_WHERE;
@@ -722,22 +772,24 @@ export async function runLiveActivityRelayPass(
     take: PASS_LIMIT,
   });
   // Why a device gets no start, by the first reason in the way, so a server
-  // whose Activities never start says why in its log.
-  const blocked: Record<string, number> = {};
+  // whose Activities never start says why in its log. A device the verdict
+  // lets through can still be held by the run (`LaDeviceHold`).
+  const blocked = facts.blocked;
   for (const device of devices) {
     facts.devices += 1;
-    const state = liveActivityStartState(device, ctx, now);
-    if (state !== "ready") blocked[state] = (blocked[state] ?? 0) + 1;
+    let state: string = liveActivityStartState(device, ctx, now);
     try {
       const done = await runDeviceLiveActivities(device, ctx, now);
       facts.started += done.started;
       facts.updated += done.updated;
+      if (done.hold) state = done.hold;
     } catch (err) {
       facts.failed += 1;
       getEvent()?.addWarning(
         `live_activity_relay_failed: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
+    if (state !== "ready") blocked[state] = (blocked[state] ?? 0) + 1;
   }
   if (Object.keys(blocked).length > 0) {
     getEvent()?.addMeta("live_activity_start_blocked", blocked);
