@@ -188,8 +188,9 @@ describe("one antigen, at most one minted reminder (WR-9)", () => {
 
 describe("the whole activity-aware loop, through real routes", () => {
   it("mint → log the next dose → the matcher re-anchors the minted reminder", async () => {
+    const firstDay = dateOnlyKey(daysAgo(730));
     const first = await createDose({
-      occurredAt: daysAgo(730).toISOString(),
+      occurredAt: firstDay,
       antigenSlug: "tetanus",
     });
     const mintRes = await mint(first.id, {
@@ -205,7 +206,10 @@ describe("the whole activity-aware loop, through real routes", () => {
     const before = await prisma.measurementReminder.findUniqueOrThrow({
       where: { id: reminderId },
     });
-    expect(before.lastSatisfiedAt).toBeNull();
+    // The mint counts the reminder from the latest dose, which is this one.
+    expect(before.lastSatisfiedAt).toEqual(
+      startOfLocalDayKey(firstDay, "Europe/Berlin"),
+    );
 
     // The dose day as a plain date: an instant a day back is a different
     // calendar day in Berlin than in UTC for the hour after Berlin's midnight,

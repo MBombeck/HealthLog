@@ -29,6 +29,7 @@ import {
   useRecentProof,
 } from "@/components/settings/security-section/use-recent-proof";
 import { apiDelete, apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
+import { localizedResponseError } from "@/lib/api/localized-error";
 import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
@@ -94,11 +95,11 @@ export function HealthConnectAppConnection() {
           await apiFetchRaw("/api/health-connect/pairing", { method: "POST" }),
         ),
       );
-      const json = await res.json();
       if (!res.ok) {
-        setError(json.error || t("common.networkError"));
+        setError(await localizedResponseError(res, t, "common.networkError"));
         return;
       }
+      const json = await res.json();
       const data = json.data as Omit<Pairing, "qr">;
       setPairing({ ...data, qr: await drawQr(data.link) });
     } catch (err) {

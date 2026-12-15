@@ -11,7 +11,7 @@ import { ActionMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { GoalValueInput } from "@/components/targets/goal-value-input";
 import { Label } from "@/components/ui/label";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys, refetchInactiveDailyReads } from "@/lib/query-keys";
@@ -493,13 +493,11 @@ function TargetEditSheetBody({
                     ? t("targets.edit.systolicMin")
                     : t("targets.edit.minLabel")}
                 </Label>
-                <Input
+                <GoalValueInput
                   id="target-edit-min"
                   ref={firstInputRef}
-                  type="number"
-                  step={units.step}
-                  min={primaryBounds.min}
-                  max={primaryBounds.max}
+                  units={units}
+                  bounds={primaryBounds}
                   value={displayMin}
                   onChange={(e) => setMinStr(e.target.value)}
                   disabled={busy}
@@ -513,12 +511,10 @@ function TargetEditSheetBody({
                     ? t("targets.edit.systolicMax")
                     : t("targets.edit.maxLabel")}
                 </Label>
-                <Input
+                <GoalValueInput
                   id="target-edit-max"
-                  type="number"
-                  step={units.step}
-                  min={primaryBounds.min}
-                  max={primaryBounds.max}
+                  units={units}
+                  bounds={primaryBounds}
                   value={displayMax}
                   onChange={(e) => setMaxStr(e.target.value)}
                   disabled={busy}
@@ -537,12 +533,10 @@ function TargetEditSheetBody({
                   <Label htmlFor="target-edit-dia-min" className="text-xs">
                     {t("targets.edit.diastolicMin")}
                   </Label>
-                  <Input
+                  <GoalValueInput
                     id="target-edit-dia-min"
-                    type="number"
-                    step={0.1}
-                    min={secondaryBounds.min}
-                    max={secondaryBounds.max}
+                    units={units}
+                    bounds={secondaryBounds}
                     value={displayDiaMin}
                     onChange={(e) => setDiaMinStr(e.target.value)}
                     disabled={busy}
@@ -554,12 +548,10 @@ function TargetEditSheetBody({
                   <Label htmlFor="target-edit-dia-max" className="text-xs">
                     {t("targets.edit.diastolicMax")}
                   </Label>
-                  <Input
+                  <GoalValueInput
                     id="target-edit-dia-max"
-                    type="number"
-                    step={0.1}
-                    min={secondaryBounds.min}
-                    max={secondaryBounds.max}
+                    units={units}
+                    bounds={secondaryBounds}
                     value={displayDiaMax}
                     onChange={(e) => setDiaMaxStr(e.target.value)}
                     disabled={busy}

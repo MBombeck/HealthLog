@@ -10,7 +10,7 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { FieldGroup } from "@/components/ui/field-group";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useAuth } from "@/hooks/use-auth";
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { apiFetchRaw, throwApiError } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import type { MedicineRegistryChoice } from "@/lib/medications/leaflet-registries";
@@ -51,12 +51,7 @@ function useMedicineRegistryChoice(isAuthenticated: boolean) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ medicineRegistry: next }),
       });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        throw new Error(json.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) await throwApiError(res);
       return next;
     },
     onSuccess: async () => {

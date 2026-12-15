@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL이 설정되지 않아 Telegram이 이 서버에 접속할 수 없습니다.",
+        "invalid": "APP_URL이 올바른 주소가 아니어서 Telegram이 이 서버에 접속할 수 없습니다."
+      },
+      "credentials": {
+        "missing": "Telegram을 켜기 전에 봇 토큰과 채팅 ID를 저장하세요."
+      },
+      "disabledByOperator": "이 서버에서는 Telegram이 꺼져 있습니다.",
+      "settings": {
+        "invalid": "일부 Telegram 항목이 거부되었습니다. 변경된 내용은 없습니다."
+      },
+      "user": {
+        "notFound": "계정을 찾을 수 없습니다. 다시 로그인하세요."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram이 APP_URL 호스트를 찾지 못했으니 공개 DNS 레코드를 확인하세요.",
+        "invalidToken": "Telegram이 봇 토큰을 받아들이지 않으니 BotFather에서 확인하세요.",
+        "localhost": "APP_URL이 localhost를 가리켜 Telegram이 접속할 수 없습니다.",
+        "notHttps": "Telegram에는 APP_URL의 HTTPS 주소가 필요합니다.",
+        "portNotAllowed": "Telegram은 APP_URL에서 포트 443, 80, 88, 8443만 허용합니다.",
+        "privateAddress": "APP_URL 호스트가 사설 주소로 연결되니 공개 DNS 레코드를 확인하세요.",
+        "registrationFailed": "Telegram이 서버 주소를 거부했습니다. 봇 토큰과 APP_URL을 확인하세요.",
+        "secretMissing": "TELEGRAM_WEBHOOK_SECRET이 설정되지 않아 이 서버가 Telegram에 응답할 수 없습니다.",
+        "tls": "Telegram이 APP_URL의 HTTPS 인증서를 거부했으니 인증서 체인을 확인하세요."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "측정 내용을 확인하고 다시 시도해 주세요."
@@ -745,7 +772,13 @@
       "useRecoveryCode": "복구 코드 사용",
       "useAuthenticator": "인증 앱 사용",
       "backToLogin": "로그인으로 돌아가기",
-      "rememberDevice": "이 기기를 30일간 신뢰"
+      "rememberDevice": "이 기기를 30일간 신뢰",
+      "ssoChoice": {
+        "title": "로그인 서비스가 이미 두 번째 단계를 요청하나요?",
+        "consequence": "그러면 HealthLog는 SSO 로그인 시 더 묻지 않고, 민감한 작업 전에만 묻습니다.",
+        "keepBoth": "둘 다 유지",
+        "providerOnly": "예, 그곳에서만 요청"
+      }
     },
     "enrollMfa": {
       "title": "2차 인증 수단 설정",
@@ -2814,6 +2847,7 @@
       "snoozeFailed": "{name} 알림을 미루지 못했어요. 다시 시도해 주세요"
     },
     "intakeForm": {
+      "choose": "약 선택",
       "title": "복용 기록",
       "description": "복용하거나 건너뛴 용량을 나중에라도 기록해요.",
       "medicationLabel": "약",
@@ -6499,6 +6533,7 @@
     "telegramStep1": "Telegram에서 @BotFather로 봇을 만들고 토큰을 복사하세요.",
     "telegramStep2": "봇에게 /start를 보내 채팅을 활성화하세요.",
     "telegramStep3": "@userinfobot이나 Bot API로 채팅 ID를 확인하세요.",
+    "telegramSendOnly": "보내기 전용: 답장을 받으려면 공개 주소가 필요합니다",
     "ntfy": "ntfy",
     "ntfyEnable": "ntfy 켜기",
     "ntfyServer": "서버 URL",
@@ -7425,7 +7460,9 @@
         "accountDelete": "계정 삭제",
         "dataClear": "데이터 초기화",
         "export": "데이터 내보내기",
-        "other": "보안 이벤트"
+        "other": "보안 이벤트",
+        "ssoFactorOff": "SSO 로그인 시 2단계 인증 끔",
+        "ssoFactorOn": "SSO 로그인 시 2단계 인증 다시 켬"
       },
       "stepUpRequired": "보안을 위해 2단계 인증을 바꾸려면 다시 로그인해 주세요.",
       "useRecoveryCode": "복구 코드로 대신 인증하기",
@@ -7506,7 +7543,10 @@
       "signOutEverywhereInvites": "아직 아무도 수락하지 않은 기록 공유 초대는 철회됩니다. 이미 수락한 사람은 접근 권한을 유지하며, 이어서 끝낼 수 있어요.",
       "signOutEverywhereInvitesDone": "수락되지 않은 초대 {count, plural, other {#개를}} 철회했어요.",
       "grantsKeptTitle": "이 사람들은 여전히 내 기록을 볼 수 있어요",
-      "grantsKeptBody": "로그아웃해도 다른 사람에게 준 접근 권한은 끝나지 않아요. 직접 준 적이 없거나 더 이상 원하지 않으면 여기에서 끝내세요."
+      "grantsKeptBody": "로그아웃해도 다른 사람에게 준 접근 권한은 끝나지 않아요. 직접 준 적이 없거나 더 이상 원하지 않으면 여기에서 끝내세요.",
+      "ssoFactor": {
+        "ask": "SSO 로그인 시에도 요청"
+      }
     },
     "privacy": {
       "encryption": {
@@ -8181,6 +8221,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (기본값)",
     "servicesGlobal": "채널과 API",
     "integrationWebPush": "웹 푸시",
+    "telegramSendOnlyOne": "계정 {count}개 보내기 전용",
+    "telegramSendOnlyFew": "계정 {count}개 보내기 전용",
+    "telegramSendOnlyOther": "계정 {count}개 보내기 전용",
     "offlineGeoLabel": "위치 데이터",
     "offlineGeoEnabled": "오프라인 (GeoLite2)",
     "offlineGeoFallback": "온라인 ({host}). GeoLite2 데이터베이스를 마운트하고 GEOLITE2_DIR을 설정하세요",

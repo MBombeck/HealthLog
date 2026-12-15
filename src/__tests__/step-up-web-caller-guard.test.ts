@@ -145,6 +145,7 @@ const GATED_ROUTES: Record<string, string> = {
   "POST /api/auth/me/mfa/disable": "web",
   "POST /api/auth/me/mfa/recovery-codes/regenerate": "web",
   "POST /api/auth/password": "web",
+  "PUT /api/auth/me/sso-second-factor": "web",
   "POST /api/export/encrypted": "web",
   "POST /api/export/health-record": "web",
   "POST /api/managed-profiles": "web",
@@ -331,6 +332,10 @@ const PRECHECKED = new Set<string>([
   // `upload.mutationFn` asks first, then calls `uploadOnce`, so a large file
   // is not sent once only to be refused.
   "components/admin/backups/use-backup-upload.ts -> POST /api/admin/backups/upload",
+  // The sign-in question runs seconds after the factor step stamped the
+  // session, which is the proof the gate asks for; the Security switch, the
+  // other caller, goes through the dialog.
+  "components/auth/save-sso-factor-choice.ts -> PUT /api/auth/me/sso-second-factor",
 ]);
 
 describe("fresh-proof gates on the web", () => {

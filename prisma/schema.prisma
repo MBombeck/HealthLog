@@ -935,36 +935,46 @@ model User {
   // credential (registered in ENCRYPTED_COLUMNS + the rotation script);
   // `totpConfirmedAt` marks the pending→active promotion. `mfaEnforced` and
   // `passkeyUpgradeNudgeDismissed` are per-account flags.
-  totpSecretEncrypted          String?   @map("totp_secret_encrypted")
-  totpConfirmedAt              DateTime? @map("totp_confirmed_at")
+  totpSecretEncrypted          String?          @map("totp_secret_encrypted")
+  totpConfirmedAt              DateTime?        @map("totp_confirmed_at")
   // v1.23 — TOTP replay guard. The last accepted time-step counter
   // (RFC 6238 `T = floor(now / period)`). A code is rejected when its
   // resolved step is <= this value even while still inside the ±1 drift
   // window, so a captured code cannot be reused within its 30-second
   // life. BigInt because the step counter grows unbounded with wall time.
-  totpLastStep                 BigInt?   @map("totp_last_step")
-  mfaEnforced                  Boolean   @default(false) @map("mfa_enforced")
-  passkeyUpgradeNudgeDismissed Boolean   @default(false) @map("passkey_upgrade_nudge_dismissed")
+  totpLastStep                 BigInt?          @map("totp_last_step")
+  mfaEnforced                  Boolean          @default(false) @map("mfa_enforced")
+  passkeyUpgradeNudgeDismissed Boolean          @default(false) @map("passkey_upgrade_nudge_dismissed")
+  /// v1.51 — whether a single sign-on sign-in still asks for this account's
+  /// own second factor. Null: never asked. APP: ask, stored when the one-time
+  /// question is shown. PROVIDER: the identity provider's own second step is
+  /// enough at SSO sign-in; the factor stays enrolled, password sign-ins and
+  /// every step-up still demand it, and an admin MFA policy overrides it.
+  /// Changed only with a fresh factor proof
+  /// (`PUT /api/auth/me/sso-second-factor`), cleared with the last factor.
+  /// Readers: `startOidcSecondFactor`, `offerSsoFactorChoice`,
+  /// `GET /api/auth/me/mfa`.
+  ssoSecondFactor              SsoSecondFactor? @map("sso_second_factor")
   /// One-time admin notices this admin account has dismissed, by id
   /// (`server_setup_available`). Reader: the admin start page, which shows a
   /// notice only while its id is absent here. The push relay's notice
   /// (`push_relay_available`) gave way to the relay question in 1.49, which
   /// is answered once for the server (`AppSettings.pushRelayDecision`); an id
   /// already stored is inert.
-  adminNoticesDismissed        String[]  @default([]) @map("admin_notices_dismissed")
+  adminNoticesDismissed        String[]         @default([]) @map("admin_notices_dismissed")
   /// The caller said no to "Wallet needs the push relay" on the emergency
   /// card (v1.50). Reader: `emergencyCard.wallet.apple.relayHintDismissed`
   /// on `/api/auth/me`; the card stops prompting, the action stays.
-  walletRelayHintDismissed     Boolean   @default(false) @map("wallet_relay_hint_dismissed")
+  walletRelayHintDismissed     Boolean          @default(false) @map("wallet_relay_hint_dismissed")
   /// The person said no to "your emergency card is ready for Wallet" (v1.50),
   /// reported by the app's dismiss action. Reader: the ready push
   /// (`wallet-pass/ready-push.ts`), which never sends again once it is set.
-  walletReadyPushDismissed     Boolean   @default(false) @map("wallet_ready_push_dismissed")
+  walletReadyPushDismissed     Boolean          @default(false) @map("wallet_ready_push_dismissed")
   /// One-time hints, notes and banners this account has put away, by id
   /// (`src/lib/hints/dismissible-hints.ts`): a family, or `family.member`.
   /// Reader: `/api/auth/me` `dismissedHints`, which every such hint gates on.
   /// Written by `PATCH /api/auth/me/dismissed-hints`.
-  dismissedHints               String[]  @default([]) @map("dismissed_hints")
+  dismissedHints               String[]         @default([]) @map("dismissed_hints")
 
   // Relations
   passkeys                                  Passkey[]
@@ -6174,15 +6184,22 @@ model NotificationChannel {
   // OR was disabled manually (in which case `enabled=false` alone
   // is enough — no automated process should treat that as
   // re-enable-able).
-  disabledReason      String?   @map("disabled_reason")
-  consecutiveFailures Int       @default(0) @map("consecutive_failures")
-  lastSuccessAt       DateTime? @map("last_success_at")
-  lastFailureAt       DateTime? @map("last_failure_at")
-  lastFailureReason   String?   @map("last_failure_reason")
+  disabledReason           String?   @map("disabled_reason")
+  consecutiveFailures      Int       @default(0) @map("consecutive_failures")
+  lastSuccessAt            DateTime? @map("last_success_at")
+  lastFailureAt            DateTime? @map("last_failure_at")
+  lastFailureReason        String?   @map("last_failure_reason")
   // The next time the dispatcher is allowed to attempt a send for
   // this channel after a transient failure. NULL = no cooldown.
   // Hard rejects flip `enabled=false` instead of writing this.
-  nextRetryAt         DateTime? @map("next_retry_at")
+  nextRetryAt              DateTime? @map("next_retry_at")
+  // Telegram only: when registering the webhook last failed, so the bot
+  // sends but nothing comes back (no buttons, no replies). NULL = the webhook
+  // is registered. Set and cleared by `src/lib/telegram-webhook-state.ts`.
+  webhookUnreachableAt     DateTime? @map("webhook_unreachable_at")
+  // Why: the `apiErrors` code of the address or secret this server checked,
+  // or of Telegram's refusal. Read by the admin status and support report.
+  webhookUnreachableReason String?   @map("webhook_unreachable_reason")
 
   user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   preferences NotificationPreference[]
@@ -9111,6 +9128,14 @@ model CycleProfile {
 
 /// #1350 — how the feed titles its events. DISCREET shows a dot and names the
 /// calendar "HealthLog"; DESCRIPTIVE names the period and the calendar.
+/// v1.51 — the account's choice for its own second factor at SSO sign-in.
+enum SsoSecondFactor {
+  APP
+  PROVIDER
+
+  @@map("sso_second_factor")
+}
+
 enum CycleCalendarFeedTitleMode {
   DISCREET
   DESCRIPTIVE

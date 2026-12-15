@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL non è impostato, Telegram non raggiunge questo server.",
+        "invalid": "APP_URL non è un indirizzo valido, Telegram non raggiunge questo server."
+      },
+      "credentials": {
+        "missing": "Salva un token del bot e un ID chat prima di attivare Telegram."
+      },
+      "disabledByOperator": "Telegram è disattivato su questo server.",
+      "settings": {
+        "invalid": "Alcuni dati di Telegram non sono stati accettati. Nulla è cambiato."
+      },
+      "user": {
+        "notFound": "Account non trovato. Accedi di nuovo."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram non riesce a risolvere l'host di APP_URL: controlla il record DNS pubblico.",
+        "invalidToken": "Telegram non accetta il token del bot: controllalo in BotFather.",
+        "localhost": "APP_URL punta a localhost, che Telegram non può raggiungere.",
+        "notHttps": "Telegram richiede un indirizzo HTTPS in APP_URL.",
+        "portNotAllowed": "Telegram accetta solo le porte 443, 80, 88 e 8443 in APP_URL.",
+        "privateAddress": "L'host di APP_URL punta a un indirizzo privato: controlla il record DNS pubblico.",
+        "registrationFailed": "Telegram ha rifiutato l'indirizzo del server. Controlla token del bot e APP_URL.",
+        "secretMissing": "Manca TELEGRAM_WEBHOOK_SECRET, quindi questo server non può rispondere a Telegram.",
+        "tls": "Telegram rifiuta il certificato HTTPS di APP_URL: controlla la catena dei certificati."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "Controlla i dati della misurazione e riprova."
@@ -745,7 +772,13 @@
       "useRecoveryCode": "Usa un codice di recupero",
       "useAuthenticator": "Usa la tua app di autenticazione",
       "backToLogin": "Torna all'accesso",
-      "rememberDevice": "Considera attendibile questo dispositivo per 30 giorni"
+      "rememberDevice": "Considera attendibile questo dispositivo per 30 giorni",
+      "ssoChoice": {
+        "title": "Il tuo servizio di accesso chiede già un secondo passaggio?",
+        "consequence": "Allora HealthLog non lo chiede più all'accesso SSO, solo prima delle azioni sensibili.",
+        "keepBoth": "Mantieni entrambi",
+        "providerOnly": "Sì, chiedi solo lì"
+      }
     },
     "enrollMfa": {
       "title": "Configura un secondo fattore",
@@ -2814,6 +2847,7 @@
       "snoozeFailed": "Impossibile rinviare {name}. Riprova"
     },
     "intakeForm": {
+      "choose": "Scegli un farmaco",
       "title": "Registra assunzione",
       "description": "Registra una dose assunta o saltata, anche in un secondo momento.",
       "medicationLabel": "Farmaco",
@@ -6499,6 +6533,7 @@
     "telegramStep1": "Crea un bot tramite @BotFather su Telegram e copia il token.",
     "telegramStep2": "Invia /start al tuo bot per attivare la chat.",
     "telegramStep3": "Trova il tuo ID chat tramite @userinfobot o l’API del bot.",
+    "telegramSendOnly": "Solo invio: le risposte richiedono un indirizzo pubblico",
     "ntfy": "ntfy",
     "ntfyEnable": "Attiva ntfy",
     "ntfyServer": "URL del server",
@@ -7425,7 +7460,9 @@
         "accountDelete": "Account eliminato",
         "dataClear": "Dati azzerati",
         "export": "Esportazione dati",
-        "other": "Evento di sicurezza"
+        "other": "Evento di sicurezza",
+        "ssoFactorOff": "Secondo fattore all'accesso SSO disattivato",
+        "ssoFactorOn": "Secondo fattore all'accesso SSO riattivato"
       },
       "stepUpRequired": "Per la tua sicurezza, accedi di nuovo per modificare il secondo fattore.",
       "useRecoveryCode": "Usa invece un codice di recupero",
@@ -7506,7 +7543,10 @@
       "signOutEverywhereInvites": "Gli inviti alla tua cartella che nessuno ha ancora accettato vengono ritirati. Chi ha già accettato mantiene l'accesso; puoi revocarlo subito dopo.",
       "signOutEverywhereInvitesDone": "{count, plural, one {Ritirato # invito non accettato.} other {Ritirati # inviti non accettati.}}",
       "grantsKeptTitle": "Queste persone possono ancora vedere la tua cartella",
-      "grantsKeptBody": "Disconnettersi non revoca l'accesso che hai dato a qualcuno. Revocalo qui se non l'hai dato tu o se non vuoi più che lo abbia."
+      "grantsKeptBody": "Disconnettersi non revoca l'accesso che hai dato a qualcuno. Revocalo qui se non l'hai dato tu o se non vuoi più che lo abbia.",
+      "ssoFactor": {
+        "ask": "Chiedi anche all'accesso SSO"
+      }
     },
     "privacy": {
       "encryption": {
@@ -8206,6 +8246,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (predefinito)",
     "servicesGlobal": "Canali e API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Solo invio per {count} account",
+    "telegramSendOnlyFew": "Solo invio per {count} account",
+    "telegramSendOnlyOther": "Solo invio per {count} account",
     "offlineGeoLabel": "Dati geografici",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}): monta i database GeoLite2 e imposta GEOLITE2_DIR",

@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL is niet ingesteld, dus Telegram bereikt deze server niet.",
+        "invalid": "APP_URL is geen geldig adres, dus Telegram bereikt deze server niet."
+      },
+      "credentials": {
+        "missing": "Sla een bottoken en een chat-ID op voordat je Telegram inschakelt."
+      },
+      "disabledByOperator": "Telegram is op deze server uitgeschakeld.",
+      "settings": {
+        "invalid": "Sommige Telegram-gegevens zijn niet geaccepteerd. Er is niets gewijzigd."
+      },
+      "user": {
+        "notFound": "Je account is niet gevonden. Meld je opnieuw aan."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram kan de host van APP_URL niet vinden; controleer het publieke DNS-record.",
+        "invalidToken": "Telegram accepteert het bottoken niet; controleer het in BotFather.",
+        "localhost": "APP_URL wijst naar localhost, dat Telegram niet kan bereiken.",
+        "notHttps": "Telegram heeft een HTTPS-adres in APP_URL nodig.",
+        "portNotAllowed": "Telegram accepteert in APP_URL alleen de poorten 443, 80, 88 en 8443.",
+        "privateAddress": "De host van APP_URL wijst naar een privéadres; controleer het publieke DNS-record.",
+        "registrationFailed": "Telegram weigerde het serveradres. Controleer het bottoken en APP_URL.",
+        "secretMissing": "TELEGRAM_WEBHOOK_SECRET is niet ingesteld, dus deze server kan Telegram niet antwoorden.",
+        "tls": "Telegram weigert het HTTPS-certificaat van APP_URL; controleer de certificaatketen."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "Controleer de gegevens van de meting en probeer het opnieuw."
@@ -745,7 +772,13 @@
       "useRecoveryCode": "Een herstelcode gebruiken",
       "useAuthenticator": "Je authenticator-app gebruiken",
       "backToLogin": "Terug naar inloggen",
-      "rememberDevice": "Dit apparaat 30 dagen vertrouwen"
+      "rememberDevice": "Dit apparaat 30 dagen vertrouwen",
+      "ssoChoice": {
+        "title": "Vraagt je inlogdienst al om een tweede stap?",
+        "consequence": "Dan vraagt HealthLog er bij SSO niet meer om, alleen nog vóór gevoelige acties.",
+        "keepBoth": "Beide houden",
+        "providerOnly": "Ja, alleen daar vragen"
+      }
     },
     "enrollMfa": {
       "title": "Stel een tweede factor in",
@@ -2814,6 +2847,7 @@
       "snoozeFailed": "{name} kon niet worden uitgesteld. Probeer het opnieuw"
     },
     "intakeForm": {
+      "choose": "Kies een medicijn",
       "title": "Inname vastleggen",
       "description": "Leg een ingenomen of overgeslagen dosis vast, ook achteraf.",
       "medicationLabel": "Medicijn",
@@ -6499,6 +6533,7 @@
     "telegramStep1": "Maak in Telegram een bot aan via @BotFather en kopieer de token.",
     "telegramStep2": "Stuur /start naar je bot om de chat te activeren.",
     "telegramStep3": "Zoek je Chat-ID op via @userinfobot of de Bot API.",
+    "telegramSendOnly": "Alleen verzenden: antwoorden vereisen een openbaar adres",
     "ntfy": "ntfy",
     "ntfyEnable": "ntfy inschakelen",
     "ntfyServer": "Server-URL",
@@ -7425,7 +7460,9 @@
         "accountDelete": "Account verwijderd",
         "dataClear": "Gegevens gewist",
         "export": "Gegevensexport",
-        "other": "Beveiligingsgebeurtenis"
+        "other": "Beveiligingsgebeurtenis",
+        "ssoFactorOff": "Tweede factor bij SSO-aanmelding uitgeschakeld",
+        "ssoFactorOn": "Tweede factor bij SSO-aanmelding weer ingeschakeld"
       },
       "stepUpRequired": "Log voor je veiligheid opnieuw in om je tweede factor te wijzigen.",
       "useRecoveryCode": "Gebruik in plaats daarvan een herstelcode",
@@ -7506,7 +7543,10 @@
       "signOutEverywhereInvites": "Uitnodigingen voor je dossier die nog niemand heeft geaccepteerd, worden ingetrokken. Mensen die al hebben geaccepteerd, houden hun toegang; die kun je hierna beëindigen.",
       "signOutEverywhereInvitesDone": "{count, plural, one {# uitnodiging} other {# uitnodigingen}} ingetrokken die niemand had geaccepteerd.",
       "grantsKeptTitle": "Deze mensen kunnen je dossier nog steeds zien",
-      "grantsKeptBody": "Uitloggen beëindigt geen toegang die je iemand hebt gegeven. Beëindig die hier als je die niet hebt gegeven, of als je niet meer wilt dat iemand die heeft."
+      "grantsKeptBody": "Uitloggen beëindigt geen toegang die je iemand hebt gegeven. Beëindig die hier als je die niet hebt gegeven, of als je niet meer wilt dat iemand die heeft.",
+      "ssoFactor": {
+        "ask": "Ook vragen bij SSO-aanmelding"
+      }
     },
     "privacy": {
       "encryption": {
@@ -8206,6 +8246,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (standaard)",
     "servicesGlobal": "Kanalen en API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Alleen verzenden voor {count} account",
+    "telegramSendOnlyFew": "Alleen verzenden voor {count} accounts",
+    "telegramSendOnlyOther": "Alleen verzenden voor {count} accounts",
     "offlineGeoLabel": "Geogegevens",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}). Koppel GeoLite2-databases en stel GEOLITE2_DIR in",

@@ -39,7 +39,7 @@ vi.mock("@/lib/api-handler", () => ({
 }));
 
 const { isModuleEnabled } = vi.hoisted(() => ({
-  isModuleEnabled: vi.fn(async () => true),
+  isModuleEnabled: vi.fn(async (_userId: string, _module: string) => true),
 }));
 vi.mock("@/lib/modules/gate", () => ({
   isModuleEnabled,
@@ -334,7 +334,9 @@ beforeEach(() => {
 
 describe("coach chat — workout scope, first turn", () => {
   it("does not read workout evidence when the workouts module is disabled", async () => {
-    isModuleEnabled.mockResolvedValueOnce(false);
+    isModuleEnabled.mockImplementation(
+      async (_userId: string, module: string) => module !== "workouts",
+    );
     withPriorTurns(0);
     await postAndDrain({ message: "Why was that hard?", workoutId: "w1" });
 
@@ -468,7 +470,9 @@ describe("coach chat — workout scope on later turns", () => {
 
   it("leaves a later turn unscoped when the workouts module is off", async () => {
     storedConversation.workoutId = "w1";
-    isModuleEnabled.mockResolvedValueOnce(false);
+    isModuleEnabled.mockImplementation(
+      async (_userId: string, module: string) => module !== "workouts",
+    );
     withPriorTurns(2);
     await postAndDrain({ conversationId: "c1", message: "And my pace?" });
 

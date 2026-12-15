@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTranslations } from "@/lib/i18n/context";
-import { ApiError, apiPost } from "@/lib/api/api-fetch";
+import { ApiError, apiFetchEnvelope, apiPost } from "@/lib/api/api-fetch";
 import { localizedSignInError } from "@/lib/api/localized-error";
 import { currentClientTransport } from "@/lib/auth/client-transport";
 
@@ -19,13 +19,56 @@ import { describePasskeyError } from "@/lib/passkey-errors";
 export type MfaMethod = "totp" | "recovery" | "webauthn";
 
 /**
+ * POST a verify endpoint. Answers whether the server asks the SSO
+ * second-factor question (`meta.ssoFactorChoice`) before the sign-in ends.
+ */
+async function verifyLogin(
+  path: string,
+  body: Record<string, unknown>,
+): Promise<boolean> {
+  const { meta } = await apiFetchEnvelope<
+    unknown,
+    { ssoFactorChoice?: boolean }
+  >(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return meta?.ssoFactorChoice === true;
+}
+
+/**
+ * The head of a sign-in step: the shield, its question and one line under it.
+ * Shared by the factor step and the SSO second-factor question that follows
+ * it, so both read as one card.
+ */
+export function SignInStepHeader({
+  title,
+  hint,
+}: {
+  title: string;
+  hint: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 text-center">
+      <div className="bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg">
+        <ShieldCheck className="text-primary h-5 w-5" />
+      </div>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <p className="text-muted-foreground text-sm">{hint}</p>
+    </div>
+  );
+}
+
+/**
  * Second step of login when the password response carried `meta.mfaRequired`.
  *
  * Renders the TOTP code entry by default, with a switch to a recovery code and
  * — when the account has a registered security key — a "use a security key"
  * button that runs the scoped WebAuthn assertion. Each path posts back to the
  * matching verify endpoint and, on success, calls `onSuccess` (the parent
- * finishes the login exactly like a normal sign-in).
+ * finishes the login exactly like a normal sign-in), with `true` when the
+ * server asks the SSO second-factor question first.
  */
 export function MfaLoginStep({
   mfaTicket,
@@ -35,7 +78,7 @@ export function MfaLoginStep({
 }: {
   mfaTicket: string;
   methods: MfaMethod[];
-  onSuccess: () => void;
+  onSuccess: (ssoFactorChoice?: boolean) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslations();
@@ -61,14 +104,14 @@ export function MfaLoginStep({
     setError(null);
     setLoading(true);
     try {
-      await apiPost("/api/auth/mfa/verify", {
+      const ask = await verifyLogin("/api/auth/mfa/verify", {
         mfaTicket,
         method: useRecovery ? "recovery" : "totp",
         code: code.trim(),
         rememberDevice: useRecovery ? false : rememberDevice,
         clientTransport: currentClientTransport(),
       });
-      onSuccess();
+      onSuccess(ask);
     } catch (err) {
       setError(
         err instanceof ApiError &&
@@ -91,14 +134,14 @@ export function MfaLoginStep({
         challengeId: string;
       }>("/api/auth/mfa/webauthn/verify/options", { mfaTicket });
       const credential = await startAuthentication({ optionsJSON: options });
-      await apiPost("/api/auth/mfa/webauthn/verify", {
+      const ask = await verifyLogin("/api/auth/mfa/webauthn/verify", {
         mfaTicket,
         challengeId,
         credential,
         rememberDevice,
         clientTransport: currentClientTransport(),
       });
-      onSuccess();
+      onSuccess(ask);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(localizedSignInError(err, t, "auth.mfa.verifyFailed"));
@@ -113,19 +156,16 @@ export function MfaLoginStep({
 
   return (
     <div className="space-y-4" data-testid="mfa-login-step">
-      <div className="flex flex-col items-center gap-2 text-center">
-        <div className="bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg">
-          <ShieldCheck className="text-primary h-5 w-5" />
-        </div>
-        <h2 className="text-lg font-semibold">{t("auth.mfa.title")}</h2>
-        <p className="text-muted-foreground text-sm">
-          {useRecovery
-            ? t("auth.mfa.recoveryHint")
+      <SignInStepHeader
+        title={t("auth.mfa.title")}
+        hint={t(
+          useRecovery
+            ? "auth.mfa.recoveryHint"
             : hasTotp
-              ? t("auth.mfa.totpHint")
-              : t("auth.mfa.securityKeyHint")}
-        </p>
-      </div>
+              ? "auth.mfa.totpHint"
+              : "auth.mfa.securityKeyHint",
+        )}
+      />
 
       {(hasTotp || useRecovery) && (
         <form onSubmit={submitCode} className="space-y-3">

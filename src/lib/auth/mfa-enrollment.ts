@@ -167,6 +167,30 @@ function policyIntroducedAt(): Promise<Date> {
   return introducedAt;
 }
 
+/** Whether one of the three policies requires this account to have a factor. */
+function policyCovers(
+  policy: MfaPolicy,
+  user: Pick<MfaPolicyUser, "role" | "mfaEnforced">,
+): boolean {
+  return (
+    policy.mfaRequired ||
+    (user.role === "ADMIN" && policy.mfaRequiredForAdmins) ||
+    user.mfaEnforced
+  );
+}
+
+/**
+ * Whether a policy covers the account, whatever factors it has: the same
+ * rule `resolveMfaEnrollment` applies before it looks at enrolment. False on
+ * a public demo, where no policy applies.
+ */
+export async function mfaPolicyCoversAccount(
+  user: Pick<MfaPolicyUser, "role" | "mfaEnforced">,
+): Promise<boolean> {
+  if (process.env.DEMO_MODE === "true") return false;
+  return policyCovers(await readPolicy(), user);
+}
+
 /**
  * Whether, and by when, the account must enrol a second factor. Cheap by
  * construction: an account with TOTP answers with zero queries, one no policy
@@ -182,10 +206,7 @@ export async function resolveMfaEnrollment(
   if (process.env.DEMO_MODE === "true") return NOT_REQUIRED;
 
   const policy = await readPolicy();
-  const instancePolicy =
-    policy.mfaRequired ||
-    (user.role === "ADMIN" && policy.mfaRequiredForAdmins);
-  if (!instancePolicy && !user.mfaEnforced) return NOT_REQUIRED;
+  if (!policyCovers(policy, user)) return NOT_REQUIRED;
 
   // A policy applies and there is no TOTP. Any of three credentials satisfies
   // the requirement: a registered security key (the MFA WebAuthn store,

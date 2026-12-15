@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "未设置 APP_URL，Telegram 无法访问此服务器。",
+        "invalid": "APP_URL 不是有效地址，Telegram 无法访问此服务器。"
+      },
+      "credentials": {
+        "missing": "开启 Telegram 前，请先保存机器人令牌和聊天 ID。"
+      },
+      "disabledByOperator": "此服务器已关闭 Telegram。",
+      "settings": {
+        "invalid": "部分 Telegram 设置未被接受，未做任何更改。"
+      },
+      "user": {
+        "notFound": "找不到你的账户，请重新登录。"
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram 无法解析 APP_URL 的主机，请检查其公共 DNS 记录。",
+        "invalidToken": "Telegram 不接受该机器人令牌，请在 BotFather 中核对。",
+        "localhost": "APP_URL 指向 localhost，Telegram 无法访问。",
+        "notHttps": "Telegram 需要 APP_URL 中的 HTTPS 地址。",
+        "portNotAllowed": "Telegram 在 APP_URL 中只接受端口 443、80、88 和 8443。",
+        "privateAddress": "APP_URL 的主机解析到私有地址，请检查其公共 DNS 记录。",
+        "registrationFailed": "Telegram 拒绝了服务器地址，请检查机器人令牌和 APP_URL。",
+        "secretMissing": "未设置 TELEGRAM_WEBHOOK_SECRET，此服务器无法响应 Telegram。",
+        "tls": "Telegram 拒绝了 APP_URL 的 HTTPS 证书，请检查证书链。"
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "请检查测量详情后重试。"
@@ -745,7 +772,13 @@
       "useRecoveryCode": "使用恢复码",
       "useAuthenticator": "使用身份验证器应用",
       "backToLogin": "返回登录",
-      "rememberDevice": "在此设备上信任 30天"
+      "rememberDevice": "在此设备上信任 30天",
+      "ssoChoice": {
+        "title": "你的登录服务是否已要求第二步验证？",
+        "consequence": "那么 HealthLog 在 SSO 登录时不再询问，只在敏感操作前询问。",
+        "keepBoth": "两者都保留",
+        "providerOnly": "是，只在那里询问"
+      }
     },
     "enrollMfa": {
       "title": "设置两步验证",
@@ -2814,6 +2847,7 @@
       "snoozeFailed": "无法延后{name}的提醒。请重试"
     },
     "intakeForm": {
+      "choose": "选择药物",
       "title": "记录服药",
       "description": "记录你已服或跳过的某次用药，事后再补记也可以。",
       "medicationLabel": "药物",
@@ -6499,6 +6533,7 @@
     "telegramStep1": "在 Telegram 中通过 @BotFather 创建机器人，并复制令牌。",
     "telegramStep2": "向你的机器人发送 /start 以激活会话。",
     "telegramStep3": "通过 @userinfobot 或 Bot API 获取你的 Chat ID。",
+    "telegramSendOnly": "仅发送：接收回复需要公网地址",
     "ntfy": "ntfy",
     "ntfyEnable": "开启 ntfy",
     "ntfyServer": "服务器地址",
@@ -7425,7 +7460,9 @@
         "accountDelete": "账户已删除",
         "dataClear": "数据已重置",
         "export": "数据导出",
-        "other": "安全事件"
+        "other": "安全事件",
+        "ssoFactorOff": "已关闭 SSO 登录时的第二因素",
+        "ssoFactorOn": "已重新开启 SSO 登录时的第二因素"
       },
       "stepUpRequired": "出于安全考虑，修改第二因素前请重新登录。",
       "useRecoveryCode": "改用恢复码",
@@ -7506,7 +7543,10 @@
       "signOutEverywhereInvites": "尚未被接受的邀请会被撤回。已接受的人保留其访问权，你可以随后终止。",
       "signOutEverywhereInvitesDone": "已撤回 {count, plural, other {#份}}无人接受的邀请。",
       "grantsKeptTitle": "这些人仍可查看你的记录",
-      "grantsKeptBody": "退出登录不会终止你授予他人的访问权。如果不是你授予的，或你不再希望对方拥有，请在此终止。"
+      "grantsKeptBody": "退出登录不会终止你授予他人的访问权。如果不是你授予的，或你不再希望对方拥有，请在此终止。",
+      "ssoFactor": {
+        "ask": "SSO 登录时也询问"
+      }
     },
     "privacy": {
       "encryption": {
@@ -8206,6 +8246,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin（默认）",
     "servicesGlobal": "渠道与 API",
     "integrationWebPush": "Web 推送",
+    "telegramSendOnlyOne": "{count}个账户仅发送",
+    "telegramSendOnlyFew": "{count}个账户仅发送",
+    "telegramSendOnlyOther": "{count}个账户仅发送",
     "offlineGeoLabel": "地理数据",
     "offlineGeoEnabled": "离线（GeoLite2）",
     "offlineGeoFallback": "在线（{host}）。请挂载 GeoLite2 数据库并设置 GEOLITE2_DIR",

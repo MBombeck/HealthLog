@@ -13,7 +13,7 @@ import type { DateFormatPreference } from "@/lib/format-locale";
 import { DATE_FORMAT_OPTIONS, storeDateFormat } from "@/lib/date-format";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { apiFetchRaw, throwApiError } from "@/lib/api/api-fetch";
 
 /**
  * Date-order (DD.MM / MM/DD / ISO) preference as a Profile dropdown.
@@ -51,12 +51,7 @@ export function DateFormatSelect({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dateFormat: next }),
       });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        throw new Error(json.error ?? `HTTP ${res.status}`);
-      }
+      if (!res.ok) await throwApiError(res);
       return next;
     },
     onSuccess: (next) => {

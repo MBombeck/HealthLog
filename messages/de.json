@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL ist nicht gesetzt, Telegram erreicht diesen Server nicht.",
+        "invalid": "APP_URL ist keine gültige Adresse, Telegram erreicht diesen Server nicht."
+      },
+      "credentials": {
+        "missing": "Speichere Bot-Token und Chat-ID, bevor du Telegram einschaltest."
+      },
+      "disabledByOperator": "Telegram ist auf diesem Server ausgeschaltet.",
+      "settings": {
+        "invalid": "Einige Telegram-Angaben wurden nicht angenommen. Nichts wurde geändert."
+      },
+      "user": {
+        "notFound": "Dein Konto wurde nicht gefunden. Melde dich erneut an."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram kann den Host aus APP_URL nicht auflösen, prüfe den öffentlichen DNS-Eintrag.",
+        "invalidToken": "Telegram akzeptiert den Bot-Token nicht, prüfe ihn im BotFather.",
+        "localhost": "APP_URL zeigt auf localhost, das Telegram nicht erreicht.",
+        "notHttps": "Telegram braucht eine HTTPS-Adresse in APP_URL.",
+        "portNotAllowed": "Telegram nimmt in APP_URL nur die Ports 443, 80, 88 und 8443 an.",
+        "privateAddress": "Der Host aus APP_URL zeigt auf eine private Adresse, prüfe den öffentlichen DNS-Eintrag.",
+        "registrationFailed": "Telegram hat die Serveradresse abgelehnt. Prüfe Bot-Token und APP_URL.",
+        "secretMissing": "TELEGRAM_WEBHOOK_SECRET ist nicht gesetzt, dieser Server kann Telegram nicht antworten.",
+        "tls": "Telegram lehnt das HTTPS-Zertifikat von APP_URL ab, prüfe die Zertifikatskette."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "Prüfe die Messdaten und versuche es erneut."
@@ -745,7 +772,13 @@
       "useRecoveryCode": "Wiederherstellungscode verwenden",
       "useAuthenticator": "Authenticator-App verwenden",
       "backToLogin": "Zurück zur Anmeldung",
-      "rememberDevice": "Diesem Gerät 30 Tage vertrauen"
+      "rememberDevice": "Diesem Gerät 30 Tage vertrauen",
+      "ssoChoice": {
+        "title": "Fragt dein Anmeldedienst schon nach einem zweiten Schritt?",
+        "consequence": "Dann fragt HealthLog bei SSO nicht mehr, nur noch vor heiklen Aktionen.",
+        "keepBoth": "Beide behalten",
+        "providerOnly": "Ja, nur dort fragen"
+      }
     },
     "enrollMfa": {
       "title": "Zweiten Faktor einrichten",
@@ -2814,6 +2847,7 @@
       "snoozeFailed": "{name} konnte nicht verschoben werden. Bitte erneut versuchen"
     },
     "intakeForm": {
+      "choose": "Medikament auswählen",
       "title": "Einnahme erfassen",
       "description": "Erfasse eine genommene oder übersprungene Dosis, auch nachträglich.",
       "medicationLabel": "Medikament",
@@ -6499,6 +6533,7 @@
     "telegramStep1": "Erstelle einen Bot über @BotFather in Telegram und kopiere den Token.",
     "telegramStep2": "Sende /start an deinen Bot, um den Chat zu aktivieren.",
     "telegramStep3": "Finde deine Chat-ID über @userinfobot oder die Bot-API.",
+    "telegramSendOnly": "Nur Senden: Antworten brauchen eine öffentliche Adresse",
     "ntfy": "ntfy",
     "ntfyEnable": "ntfy aktivieren",
     "ntfyServer": "Server-URL",
@@ -7425,7 +7460,9 @@
         "accountDelete": "Konto gelöscht",
         "dataClear": "Daten zurückgesetzt",
         "export": "Datenexport",
-        "other": "Sicherheitsereignis"
+        "other": "Sicherheitsereignis",
+        "ssoFactorOff": "Zweiter Faktor bei SSO-Anmeldung abgeschaltet",
+        "ssoFactorOn": "Zweiter Faktor bei SSO-Anmeldung wieder eingeschaltet"
       },
       "stepUpRequired": "Melde dich aus Sicherheitsgründen erneut an, um deinen zweiten Faktor zu ändern.",
       "useRecoveryCode": "Stattdessen Wiederherstellungscode verwenden",
@@ -7506,7 +7543,10 @@
       "signOutEverywhereInvites": "Einladungen zu deiner Akte, die noch niemand angenommen hat, werden zurückgezogen. Wer schon angenommen hat, behält den Zugriff; du kannst ihn gleich danach beenden.",
       "signOutEverywhereInvitesDone": "{count, plural, one {# nicht angenommene Einladung} other {# nicht angenommene Einladungen}} zurückgezogen.",
       "grantsKeptTitle": "Diese Personen sehen deine Akte weiterhin",
-      "grantsKeptBody": "Das Abmelden beendet keinen Zugriff, den du jemandem gegeben hast. Beende ihn hier, wenn du ihn nicht gegeben hast oder nicht mehr willst."
+      "grantsKeptBody": "Das Abmelden beendet keinen Zugriff, den du jemandem gegeben hast. Beende ihn hier, wenn du ihn nicht gegeben hast oder nicht mehr willst.",
+      "ssoFactor": {
+        "ask": "Auch bei SSO-Anmeldung fragen"
+      }
     },
     "privacy": {
       "encryption": {
@@ -8206,6 +8246,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (Standard)",
     "servicesGlobal": "Kanäle und API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Nur Senden bei {count} Konto",
+    "telegramSendOnlyFew": "Nur Senden bei {count} Konten",
+    "telegramSendOnlyOther": "Nur Senden bei {count} Konten",
     "offlineGeoLabel": "Geodaten",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}). GeoLite2-Datenbanken einbinden und GEOLITE2_DIR setzen",

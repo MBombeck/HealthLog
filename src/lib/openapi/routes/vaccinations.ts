@@ -57,7 +57,7 @@ const createVaccinationRequest = vaccinationCreateSchema(
 ).meta({
   id: "CreateVaccinationRequest",
   description:
-    "Log one administered dose. `occurredAt` is required and date-only: send `YYYY-MM-DD` (an ISO instant is still accepted and read as its day); it is stored at 12:00 UTC of that day and must not be after today in the profile's time zone — a vaccination is recorded after the fact, and a planned booster is a reminder rather than a record. At least one identity arm is required: `antigenSlug` (a slug the catalogue offers), `customVaccineId` (one of the record's own vaccine definitions, see `/api/vaccinations/custom`; an id the record does not hold live is a 404 `vaccination.custom-vaccine-not-found`) or `vaccineName` (whatever the person's own record says, verbatim, which may be a trade name). When both a slug and a definition are given, the catalogue is the answer. Everything else is optional, so a decades-old paper entry with nothing but a date and a name is loggable. `note` is encrypted at rest. `documentIds` pre-links the scanned pages; an id naming nothing the caller owns is dropped rather than refused, so a link never blocks a save. Logging a dose satisfies any booster reminder keyed to one of its component antigens, the antigens of an own definition included.",
+    "Log one administered dose. `occurredAt` is required and date-only: send `YYYY-MM-DD` (an ISO instant is still accepted and read as its day); it is stored at 12:00 UTC of that day and must not be after today in the profile's time zone — a vaccination is recorded after the fact, and a planned booster is a reminder rather than a record. At least one identity arm is required: `antigenSlug` (a slug the catalogue offers), `customVaccineId` (one of the record's own vaccine definitions, see `/api/vaccinations/custom`; an id the record does not hold live is a 404 `vaccination.custom-vaccine-not-found`) or `vaccineName` (whatever the person's own record says, verbatim, which may be a trade name). When both a slug and a definition are given, the catalogue is the answer. Everything else is optional, so a decades-old paper entry with nothing but a date and a name is loggable. `note` is encrypted at rest. `documentIds` pre-links the scanned pages; an id naming nothing the caller owns is dropped rather than refused, so a link never blocks a save. Logging a dose satisfies any booster reminder keyed to one of its component antigens, the antigens of an own definition included, at the latest live dose of that antigen: the next booster is due one interval after the newest dose, whatever order the doses are entered in.",
 });
 
 const updateVaccinationRequest = vaccinationUpdateSchema(
@@ -65,7 +65,7 @@ const updateVaccinationRequest = vaccinationUpdateSchema(
 ).meta({
   id: "UpdateVaccinationRequest",
   description:
-    "Partial edit of a dose; an omitted key leaves the column untouched, and a body naming nothing is a 422. `occurredAt` is editable because a transcription typo is the common case — and editing it deliberately does NOT re-run the booster satisfaction, so correcting a date can never move a reminder's due date. An edit that would leave the record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks the dose from its own definition. A present `documentIds` array replaces the links, empty array included.",
+    "Partial edit of a dose; an omitted key leaves the column untouched, and a body naming nothing is a 422. `occurredAt` is editable because a transcription typo is the common case. An edit to the date or the identity re-runs the booster rule for each antigen involved: the reminder counts from the latest live dose, so a date corrected backwards moves it back. A booster marked done by hand keeps its date. An edit that would leave the record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks the dose from its own definition. A present `documentIds` array replaces the links, empty array included.",
 });
 
 const listVaccinationsQuery = vaccinationListQuerySchema.meta({
@@ -498,7 +498,7 @@ export const vaccinationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Records"],
       summary: "Edit a vaccination",
       description:
-        "Partial edit; omitted fields are left untouched. Never re-runs booster satisfaction. Audits as `vaccination.record.update`. Owner-scoped.",
+        "Partial edit; omitted fields are left untouched. Re-runs the booster rule for the antigens before and after the edit. Audits as `vaccination.record.update`. Owner-scoped.",
       requestParams: idPath,
       requestBody: {
         required: true,
@@ -522,7 +522,7 @@ export const vaccinationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Records"],
       summary: "Soft-delete a vaccination",
       description:
-        "Stamps `deletedAt`. A booster reminder the dose once satisfied is deliberately not rewound: the reminder belongs to the preventive-care list and outlives the record, and tidying a transcription is not evidence the dose never happened. Idempotent. Audits as `vaccination.record.delete`.",
+        "Stamps `deletedAt` and re-runs the booster rule: a reminder this dose settled counts from the latest dose left, or from none. A booster marked done by hand keeps its date. Idempotent. Audits as `vaccination.record.delete`.",
       requestParams: idPath,
       responses: {
         ...recordRefusal(),

@@ -133,6 +133,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "auth.scope.insufficient",
       "auth.session.insecure_transport",
       "auth.session.unavailable",
+      "auth.sso_factor.unavailable",
       "auth.setup.already_claimed",
       "auth.setup.token_invalid",
       "auth.stepup.required",
@@ -640,6 +641,13 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "symptoms.episode.notOpen",
       "symptoms.event.notFound",
       "symptoms.invalid",
+    ],
+    telegram: [
+      "telegram.credentials.missing",
+      "telegram.disabledByOperator",
+      "telegram.settings.invalid",
+      "telegram.user.notFound",
+      "telegram.webhook.invalidToken",
     ],
     timeline: ["timeline.invalid"],
     treatment_series: [

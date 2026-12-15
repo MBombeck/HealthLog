@@ -90,6 +90,33 @@
     }
   },
   "apiErrors": {
+    "telegram": {
+      "appUrl": {
+        "missing": "APP_URL is not set, so Telegram cannot reach this server.",
+        "invalid": "APP_URL is not a valid address, so Telegram cannot reach this server."
+      },
+      "credentials": {
+        "missing": "Save a bot token and a chat ID before switching Telegram on."
+      },
+      "disabledByOperator": "Telegram is switched off on this server.",
+      "settings": {
+        "invalid": "Some Telegram entries were not accepted. Nothing was changed."
+      },
+      "user": {
+        "notFound": "Your account was not found. Sign in again."
+      },
+      "webhook": {
+        "hostUnresolved": "Telegram cannot resolve the APP_URL host, so check its public DNS record.",
+        "invalidToken": "Telegram does not accept the bot token, so check it in BotFather.",
+        "localhost": "APP_URL points to localhost, which Telegram cannot reach.",
+        "notHttps": "Telegram needs an HTTPS address in APP_URL.",
+        "portNotAllowed": "Telegram accepts only ports 443, 80, 88 and 8443 in APP_URL.",
+        "privateAddress": "The APP_URL host resolves to a private address, so check its public DNS record.",
+        "registrationFailed": "Telegram refused this server's address. Check the bot token and APP_URL.",
+        "secretMissing": "TELEGRAM_WEBHOOK_SECRET is not set, so this server cannot answer Telegram.",
+        "tls": "Telegram rejected the HTTPS certificate of APP_URL, so check the certificate chain."
+      }
+    },
     "measurement": {
       "create": {
         "invalid": "Check the measurement details and try again."
@@ -745,7 +772,13 @@
       "useRecoveryCode": "Use a recovery code",
       "useAuthenticator": "Use your authenticator app",
       "backToLogin": "Back to login",
-      "rememberDevice": "Trust this device for 30 days"
+      "rememberDevice": "Trust this device for 30 days",
+      "ssoChoice": {
+        "title": "Does your sign-in service already ask for a second step?",
+        "consequence": "Then HealthLog stops asking at SSO sign-in, and asks only before sensitive actions.",
+        "keepBoth": "Keep both",
+        "providerOnly": "Yes, ask only there"
+      }
     },
     "enrollMfa": {
       "title": "Set up a second factor",
@@ -2814,6 +2847,7 @@
       "snoozeFailed": "Could not snooze {name}. Try again"
     },
     "intakeForm": {
+      "choose": "Choose a medication",
       "title": "Log intake",
       "description": "Log a dose you took or skipped, also afterwards.",
       "medicationLabel": "Medication",
@@ -6499,6 +6533,7 @@
     "telegramStep1": "Create a bot via @BotFather in Telegram and copy the token.",
     "telegramStep2": "Send /start to your bot to activate the chat.",
     "telegramStep3": "Find your Chat ID via @userinfobot or the Bot API.",
+    "telegramSendOnly": "Send only: replies need a public address",
     "ntfy": "ntfy",
     "ntfyEnable": "Enable ntfy",
     "ntfyServer": "Server URL",
@@ -7425,7 +7460,9 @@
         "accountDelete": "Account deleted",
         "dataClear": "Data reset",
         "export": "Data export",
-        "other": "Security event"
+        "other": "Security event",
+        "ssoFactorOff": "Second factor at SSO sign-in turned off",
+        "ssoFactorOn": "Second factor at SSO sign-in turned back on"
       },
       "stepUpRequired": "For your security, sign in again to change your second factor.",
       "useRecoveryCode": "Use a recovery code instead",
@@ -7506,7 +7543,10 @@
       "signOutEverywhereInvites": "Invitations to your record that nobody has accepted yet are withdrawn. People who already accepted keep their access; you can end it next.",
       "signOutEverywhereInvitesDone": "Withdrew {count, plural, one {# invitation} other {# invitations}} nobody had accepted.",
       "grantsKeptTitle": "These people can still see your record",
-      "grantsKeptBody": "Signing out does not end access you gave someone. End it here if you did not give it, or no longer want them to have it."
+      "grantsKeptBody": "Signing out does not end access you gave someone. End it here if you did not give it, or no longer want them to have it.",
+      "ssoFactor": {
+        "ask": "Also ask at SSO sign-in"
+      }
     },
     "privacy": {
       "encryption": {
@@ -8206,6 +8246,9 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (default)",
     "servicesGlobal": "Channels and API",
     "integrationWebPush": "Web Push",
+    "telegramSendOnlyOne": "Send only for {count} account",
+    "telegramSendOnlyFew": "Send only for {count} accounts",
+    "telegramSendOnlyOther": "Send only for {count} accounts",
     "offlineGeoLabel": "Geo data",
     "offlineGeoEnabled": "Offline (GeoLite2)",
     "offlineGeoFallback": "Online ({host}). Mount GeoLite2 databases and set GEOLITE2_DIR",

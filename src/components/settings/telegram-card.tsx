@@ -19,16 +19,21 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { TestConnectionButton } from "@/components/settings/test-connection-button";
 import { isTelegramFormDirty } from "@/components/settings/channel-form-dirty";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
-import { useChannelEnabledToggle } from "@/components/settings/notification-channel-toggle";
+import {
+  channelSaveError,
+  useChannelEnabledToggle,
+} from "@/components/settings/notification-channel-toggle";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
-import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
+import { apiFetchRaw, apiGet, readApiError } from "@/lib/api/api-fetch";
 import { Disclosure } from "@/components/ui/disclosure";
 
 interface TelegramSettings {
   enabled: boolean;
   hasBotToken: boolean;
   chatId: string | null;
+  /** Null while the channel is off. */
+  webhook: "active" | "unreachable" | null;
 }
 
 export function TelegramCard({
@@ -91,11 +96,8 @@ export function TelegramCard({
         setBotToken("");
         queryClient.invalidateQueries({ queryKey: queryKeys.telegram() });
       } else {
-        const json = (await res?.json().catch(() => null)) as {
-          error?: string;
-        } | null;
         // A form shows its refusal inline, next to the fields it is about.
-        setError(json?.error || t("settings.savingError"));
+        setError(channelSaveError(res ? await readApiError(res) : null, t));
       }
     } finally {
       setSaving(false);
@@ -126,6 +128,11 @@ export function TelegramCard({
           <SwitchRow
             label={t("settings.enableNotifications")}
             id="tg-enabled"
+            description={
+              settings?.webhook === "unreachable"
+                ? t("settings.telegramSendOnly")
+                : undefined
+            }
             checked={settings?.enabled ?? false}
             onCheckedChange={(checked) => toggle.mutate(checked)}
             disabled={!settings || saving || toggle.isPending}

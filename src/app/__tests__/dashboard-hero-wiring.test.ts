@@ -79,9 +79,7 @@ describe("dashboard top — header", () => {
 
   it("the page mounts the header without a greeting prop", () => {
     const src = dashboardSource();
-    expect(src).toContain(
-      "<DashboardHeader onQuickEntry={setQuickEntryDialog} />",
-    );
+    expect(src).toContain("<DashboardHeader onQuickEntry={openQuickEntry} />");
   });
 
   it("the header keeps the title + customize + add actions", () => {

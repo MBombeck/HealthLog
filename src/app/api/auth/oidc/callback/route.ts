@@ -390,7 +390,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
     }
 
     const secondFactor = await startOidcSecondFactor(user, ip, isNative);
-    if (secondFactor) {
+    if (secondFactor.kind === "challenge") {
       // Native: hand the app the SAME single-use ticket via the custom scheme.
       // No `OIDC_MFA_COOKIE` (it exists only to ferry the ticket to the web
       // login page's script) and no session — the app completes at the
@@ -421,7 +421,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
       return nativeRedirect(stored, { code: handoffCode });
     }
 
-    await openOidcSession(user, ip, ua);
+    await openOidcSession(user, ip, ua, secondFactor.kind);
 
     const response = NextResponse.redirect(oidcAppUrl(stored.next));
     deleteStateCookie(response);
