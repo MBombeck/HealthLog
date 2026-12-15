@@ -98,6 +98,17 @@ export function coachFabTarget(input: {
 }
 
 /**
+ * Whether one tap reads the unread Coach message: only when it opens the
+ * conversation that holds it. A fresh chat with a page's context does not
+ * show that message, so it stays unread, dot included, until it is opened.
+ */
+export function fabTapReadsUnread(
+  target: CoachFabTarget,
+): target is Extract<CoachFabTarget, { kind: "thread" }> {
+  return target.kind === "thread";
+}
+
+/**
  * The seizure diary is an emergency surface: a carer reads the threshold
  * alert and taps the call button there, and the launcher covered the end of
  * that alert on a phone.
@@ -228,21 +239,20 @@ export function LayoutCoachFab() {
       conversationId: status?.conversationId ?? null,
       pageContext: launch?.hasPageContext() ?? false,
     });
-    if (nudgedAt !== null) {
-      setSeenStamp(nudgedAt);
-      try {
-        window.localStorage.setItem(NUDGE_SEEN_STORAGE_KEY, nudgedAt);
-      } catch {
-        // Best effort — see above.
-      }
-    }
-    // v1.18.6 — stamp the server so the dot clears on every
-    // device, not just this one. The local stamp above already hid the
-    // dot for an instant paint; the mutation makes it durable.
-    if (unread) markSeen.mutate();
     // An unread proactive message on a page without a context: land on
-    // what the Coach said (`/coach?c=<id>`). Otherwise the in-place drawer.
-    if (target.kind === "thread") {
+    // what the Coach said (`/coach?c=<id>`) and count it as read, locally for
+    // an instant paint and on the server for every device. Otherwise the
+    // in-place drawer, and the unread message keeps its dot.
+    if (fabTapReadsUnread(target)) {
+      if (nudgedAt !== null) {
+        setSeenStamp(nudgedAt);
+        try {
+          window.localStorage.setItem(NUDGE_SEEN_STORAGE_KEY, nudgedAt);
+        } catch {
+          // Best effort — see above.
+        }
+      }
+      markSeen.mutate();
       router.push(`/coach?c=${target.conversationId}`);
       return;
     }

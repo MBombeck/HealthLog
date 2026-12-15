@@ -25,6 +25,7 @@ import { CoachLaunchProvider } from "@/lib/insights/coach-launch-context";
 
 import {
   coachFabTarget,
+  fabTapReadsUnread,
   isNudgeUnread,
   LayoutCoachFab,
 } from "../layout-coach-fab";
@@ -266,5 +267,26 @@ describe("coachFabTarget", () => {
         pageContext: false,
       }),
     ).toEqual({ kind: "drawer" });
+  });
+});
+
+describe("fabTapReadsUnread", () => {
+  // Only a tap that shows the unread conversation may mark it read. A fresh
+  // chat with a page's context leaves the message, and its dot, in place.
+  it("reads the unread message only when the tap opens its conversation", () => {
+    expect(fabTapReadsUnread({ kind: "thread", conversationId: "c-1" })).toBe(
+      true,
+    );
+    expect(fabTapReadsUnread({ kind: "context" })).toBe(false);
+    expect(fabTapReadsUnread({ kind: "drawer" })).toBe(false);
+  });
+
+  it("keeps an unread message unread when a page's context wins the tap", () => {
+    const target = coachFabTarget({
+      unread: true,
+      conversationId: "c-1",
+      pageContext: true,
+    });
+    expect(fabTapReadsUnread(target)).toBe(false);
   });
 });

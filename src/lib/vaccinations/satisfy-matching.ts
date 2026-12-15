@@ -64,10 +64,10 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 import {
   SATISFIABLE_REMINDER_SELECT,
+  satisfiedNextDueAt,
   satisfyReminder,
   type SatisfiableReminder,
 } from "@/lib/measurement-reminders/satisfy";
-import { computeReminderNextDueAt } from "@/lib/measurement-reminders/scheduling";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import {
@@ -195,24 +195,7 @@ async function rewindToLatestDose(
     doseAt && (!floor || doseAt.getTime() > floor.getTime()) ? doseAt : floor;
   if (target && target.getTime() >= current.getTime()) return false;
 
-  const anchorAt =
-    reminder.lastSkippedAt &&
-    (!target || reminder.lastSkippedAt.getTime() > target.getTime())
-      ? reminder.lastSkippedAt
-      : target;
-  const nextDueAt = computeReminderNextDueAt(
-    {
-      intervalDays: reminder.intervalDays,
-      rrule: reminder.rrule,
-      anchorDate: reminder.anchorDate,
-      notifyHour: reminder.notifyHour,
-      lastSatisfiedAt: anchorAt,
-      createdAt: reminder.createdAt,
-      endsOn: reminder.endsOn,
-    },
-    timezone,
-    anchorAt ?? reminder.createdAt,
-  );
+  const nextDueAt = satisfiedNextDueAt(reminder, timezone, target);
 
   const moved = await tx.measurementReminder.updateMany({
     where: { id: reminder.id, lastSatisfiedAt: current },
@@ -337,19 +320,10 @@ export async function settleBoostersOnLatestDose(
     }
 
     if (!moved && options.reschedule) {
-      const anchorAt =
-        reminder.lastSkippedAt &&
-        (!current || reminder.lastSkippedAt.getTime() > current.getTime())
-          ? reminder.lastSkippedAt
-          : current;
       await tx.measurementReminder.update({
         where: { id: reminder.id },
         data: {
-          nextDueAt: computeReminderNextDueAt(
-            { ...reminder, lastSatisfiedAt: anchorAt },
-            timezone,
-            anchorAt ?? reminder.createdAt,
-          ),
+          nextDueAt: satisfiedNextDueAt(reminder, timezone, current),
           snoozedUntil: null,
         },
       });
