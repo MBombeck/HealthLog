@@ -29,6 +29,7 @@ import { prisma } from "@/lib/db";
 import { textEquals } from "@/lib/db-like";
 import { activitySlotWindow } from "@/lib/push-relay/activity-slot";
 import { forgetGoneRegistrations } from "@/lib/notifications/gone-registrations";
+import { bindingProvenActive } from "@/lib/push-relay/binding-proof";
 import { recordPushAttempt } from "@/lib/notifications/senders/push-attempt-record";
 
 export const LA_START_EVENT = "LIVE_ACTIVITY_START";
@@ -75,7 +76,7 @@ export async function settleLiveActivityPush(
 ): Promise<void> {
   // A refusal retires something only once the binding is known to be
   // active: the relay refuses every Live Activity push of a provisional
-  // binding with the same `activity_refused` ({@link bindingProvenActive}).
+  // binding with the same `activity_refused` (`binding-proof.ts`).
   const refusedForGood =
     status === "failed" &&
     reason === "activity_refused" &&
@@ -102,34 +103,6 @@ export async function settleLiveActivityPush(
     },
     data: { lastRelayState: { ...state } as Prisma.InputJsonObject },
   });
-}
-
-/**
- * Whether the relay is known to hold the device's binding as active: Apple
- * accepted a push for the device since this server last bound it. The relay
- * holds a new binding as `provisional` until Apple accepts its first push,
- * and refuses every Live Activity push of a provisional binding with the
- * same `403 activity_refused` it gives a statement or key that does not hold
- * (`spec/protocol.md`, push check 4). The answer cannot tell the two apart,
- * so a refusal before that first accepted push only waits out the cool-down
- * ({@link refusedRecently}); it says nothing about the token or statement,
- * which belong to a device that has just been set up.
- */
-async function bindingProvenActive(deviceId: string): Promise<boolean> {
-  const device = await prisma.device.findUnique({
-    where: { id: deviceId },
-    select: { relayBoundAt: true },
-  });
-  if (!device?.relayBoundAt) return false;
-  const accepted = await prisma.pushRelayDelivery.findFirst({
-    where: {
-      deviceId,
-      status: "accepted",
-      acceptedAt: { gte: device.relayBoundAt },
-    },
-    select: { id: true },
-  });
-  return accepted !== null;
 }
 
 /** The `push_attempts` reason of a push-to-start token the relay or Apple will not take any more. */

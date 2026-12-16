@@ -111,9 +111,13 @@ describe("requireCycleEnabled (route guard — v1.18.0)", () => {
       expect(result.response.status).toBe(403);
       const body = (await result.response.json()) as {
         error: string | null;
-        meta?: { errorCode?: string };
+        meta?: { errorCode?: string; module?: string };
       };
-      expect(body.meta?.errorCode).toBe(CYCLE_DISABLED_ERROR_CODE);
+      expect(body.meta).toEqual({
+        errorCode: CYCLE_DISABLED_ERROR_CODE,
+        module: "cycle",
+      });
     }
+    expect(getOrCreateCycleProfileMock).not.toHaveBeenCalled();
   });
 });

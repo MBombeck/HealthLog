@@ -117,6 +117,12 @@ describe("cycle routes — feature gate", () => {
     expect(res.status).toBe(403);
     const json = await res.json();
     expect(json.meta?.errorCode).toBe("cycle.disabled");
+    expect(json.meta?.module).toBe("cycle");
+    // Refused before any write: asking does not create a cycle profile.
+    const profile = await getPrismaClient().cycleProfile.findUnique({
+      where: { userId: MALE_USER_ID },
+    });
+    expect(profile).toBeNull();
   });
 
   it("admits a FEMALE account by gender derivation", async () => {

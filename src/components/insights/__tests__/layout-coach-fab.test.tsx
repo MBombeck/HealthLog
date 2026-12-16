@@ -21,11 +21,14 @@ vi.mock("next/navigation", () => ({
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { I18nProvider } from "@/lib/i18n/context";
-import { CoachLaunchProvider } from "@/lib/insights/coach-launch-context";
+import {
+  CoachLaunchProvider,
+  useCoachLaunch,
+} from "@/lib/insights/coach-launch-context";
+import { queryKeys } from "@/lib/query-keys";
 
 import {
   coachFabTarget,
-  fabTapReadsUnread,
   isNudgeUnread,
   LayoutCoachFab,
 } from "../layout-coach-fab";
@@ -43,8 +46,11 @@ import {
  * is pinned through the exported pure helper.
  */
 
-function render(node: React.ReactNode, locale: "en" | "de" = "en") {
-  const client = new QueryClient();
+function render(
+  node: React.ReactNode,
+  locale: "en" | "de" = "en",
+  client = new QueryClient(),
+) {
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <I18nProvider initialLocale={locale}>{node}</I18nProvider>
@@ -270,23 +276,51 @@ describe("coachFabTarget", () => {
   });
 });
 
-describe("fabTapReadsUnread", () => {
-  // Only a tap that shows the unread conversation may mark it read. A fresh
-  // chat with a page's context leaves the message, and its dot, in place.
-  it("reads the unread message only when the tap opens its conversation", () => {
-    expect(fabTapReadsUnread({ kind: "thread", conversationId: "c-1" })).toBe(
-      true,
-    );
-    expect(fabTapReadsUnread({ kind: "context" })).toBe(false);
-    expect(fabTapReadsUnread({ kind: "drawer" })).toBe(false);
-  });
-
-  it("keeps an unread message unread when a page's context wins the tap", () => {
-    const target = coachFabTarget({
+describe("the launcher's label with an unread message", () => {
+  // The label names what one tap does. On a page with a context the tap
+  // starts a fresh chat with it, so the label is the launcher's own; the dot
+  // still carries the unread message.
+  function unreadClient() {
+    const client = new QueryClient();
+    client.setQueryData(queryKeys.coachNudgeStatus(), {
+      nudgedAt: "2026-12-15T07:00:00.000Z",
       unread: true,
       conversationId: "c-1",
-      pageContext: true,
     });
-    expect(fabTapReadsUnread(target)).toBe(false);
+    return client;
+  }
+
+  function PageContext() {
+    useCoachLaunch()?.registerContext({ scope: null, prefill: null });
+    return null;
+  }
+
+  it("names the new message on a page without a context", () => {
+    mockPathname = "/";
+    const html = render(
+      <CoachLaunchProvider>
+        <LayoutCoachFab />
+      </CoachLaunchProvider>,
+      "en",
+      unreadClient(),
+    );
+    expect(html).toContain(
+      'aria-label="New message from the Coach. Open chat"',
+    );
+    expect(html).toContain('data-unread="true"');
+  });
+
+  it("names the launcher on a page with a context, and keeps the dot", () => {
+    mockPathname = "/measurements/weight";
+    const html = render(
+      <CoachLaunchProvider>
+        <PageContext />
+        <LayoutCoachFab />
+      </CoachLaunchProvider>,
+      "en",
+      unreadClient(),
+    );
+    expect(html).toContain('aria-label="Open the Coach"');
+    expect(html).toContain('data-unread="true"');
   });
 });

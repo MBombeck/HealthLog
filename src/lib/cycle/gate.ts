@@ -26,9 +26,9 @@
  * lands, `OTHER` / non-binary accounts gate purely on the explicit
  * `cycleTrackingEnabled = true` opt-in via the Settings toggle.
  */
-import { apiError } from "@/lib/api-response";
 import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
 import { isModuleEnabled } from "@/lib/modules/gate";
+import { moduleDisabledResponse } from "@/lib/modules/disabled-response";
 import type { CycleProfile } from "@/generated/prisma/client";
 
 /** Wire `errorCode` the iOS retry classifier branches on. */
@@ -60,29 +60,28 @@ export type CycleGateResult =
   | { enabled: false; response: Response };
 
 /**
- * Enforce the gate for a `/api/cycle/*` route. Lazily upserts the
- * `CycleProfile` (so the toggle row exists), resolves the FULLY two-layer
+ * Enforce the gate for a `/api/cycle/*` route. Resolves the FULLY two-layer
  * decision — the per-user toggle (`isCycleEnabled`) AND the operator
  * server-wide kill-switch — and returns a 403 `cycle.disabled` envelope
  * when the account may not write/read cycle data, even with a valid Bearer
- * token. The `gender` argument stays in the signature for call-site
+ * token. Only once the gate passes is the `CycleProfile` lazily upserted, so
+ * a refusal never writes a row. The `gender` argument stays in the signature for call-site
  * symmetry; the resolved decision reads gender through the module gate.
  */
 export async function requireCycleEnabled(
   userId: string,
   _gender: string | null | undefined,
 ): Promise<CycleGateResult> {
-  const [profile, available] = await Promise.all([
-    getOrCreateCycleProfile(userId),
-    isCycleAvailableForUser(userId),
-  ]);
-  if (!available) {
+  // The module check comes first: a refused request writes nothing, so an
+  // account with cycle off never gains a profile row from asking.
+  if (!(await isCycleAvailableForUser(userId))) {
     return {
       enabled: false,
-      response: apiError("Cycle tracking is not enabled", 403, {
+      response: moduleDisabledResponse("cycle", {
         errorCode: CYCLE_DISABLED_ERROR_CODE,
+        message: "Cycle tracking is not enabled",
       }),
     };
   }
-  return { enabled: true, profile };
+  return { enabled: true, profile: await getOrCreateCycleProfile(userId) };
 }
