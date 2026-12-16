@@ -33,7 +33,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
   "lib/signals/registry.ts": "the per-type signal entries",
   "lib/validations/measurement.ts": "the type enum",
   "lib/insights/correlation-channels.ts":
-    "a per-type correlation channel for Apple's exercise ring, named after its type",
+    "the exercise minutes channel key, read through the definition",
 };
 
 function isSource(rel: string): boolean {

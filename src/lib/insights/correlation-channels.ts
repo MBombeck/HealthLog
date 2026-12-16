@@ -75,9 +75,17 @@ export const WORKOUT_MINUTES_CHANNEL_KEY = "WORKOUT_MINUTES";
 /** The day's heart-rate training impulse (TRIMP). Owned by `workouts`. */
 export const TRAINING_LOAD_CHANNEL_KEY = "TRAINING_LOAD";
 
-/** Apple Health day totals read as behaviours (minutes per day). */
+/**
+ * A day's exercise minutes from every device that reports them, by the one
+ * definition (`device-exercise-minutes.ts`): Apple's exercise ring, Garmin's
+ * and Withings' moderate and vigorous minutes. The key is the type it was
+ * first read from, so the patterns stored under it keep their identity.
+ */
+export const EXERCISE_MINUTES_CHANNEL_KEY = "EXERCISE_MINUTES";
+
+/** Day totals read as behaviours (minutes per day). */
 export const EXTENDED_BEHAVIOUR_TYPES = [
-  "EXERCISE_MINUTES",
+  EXERCISE_MINUTES_CHANNEL_KEY,
   "STAND_MINUTES",
   "MINDFUL_MINUTES",
   // Phone usage from the Android sync. The evening share pairs with the

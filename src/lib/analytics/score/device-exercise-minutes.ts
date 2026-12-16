@@ -8,7 +8,8 @@
  * One source per local day, picked on the `steps` ladder the person set, so
  * Apple's minutes and a Garmin's are never added on one day.
  *
- * The activity score and the activity calendar both read through here, so
+ * The activity score, the activity calendar and the exercise minutes
+ * correlation channel all read through here, so
  * a Garmin or Withings day that earns exercise points also shows its minutes
  * on the calendar. `device-exercise-minutes-guard.test.ts` fails on any
  * other reader that names one of the three types.
@@ -18,6 +19,9 @@ import {
   pickCanonicalSourceRows,
   type SourcePickerRow,
 } from "@/lib/analytics/source-priority";
+
+import { EXERCISE_MINUTES_CHANNEL_KEY } from "@/lib/insights/correlation-channels";
+import { userDayKey } from "@/lib/tz/format";
 
 import type { ExerciseDay } from "./types";
 
@@ -71,4 +75,54 @@ export function deviceExerciseDays(
 /** A day's exercise minutes: moderate plus vigorous, each minute once. */
 export function exerciseMinutesOfDay(day: ExerciseDay): number {
   return day.moderate + day.vigorous;
+}
+
+/** A raw reading as the correlation window reads it, grouped by type. */
+interface WindowRow {
+  value: number;
+  at: Date;
+  source: SourcePickerRow["source"];
+  deviceType: string | null;
+  ingestTokenId: string | null;
+  externalId: string | null;
+}
+
+/**
+ * Each local day's exercise minutes from a window of rows grouped by type,
+ * oldest first: the exercise minutes correlation channel.
+ */
+export function exerciseMinutesDaySeries(
+  rowsByType: ReadonlyMap<string, readonly WindowRow[]>,
+  priority: unknown,
+  dayOf: (date: Date) => string,
+): Array<{ day: string; value: number }> {
+  const rows = DEVICE_EXERCISE_MINUTE_TYPES.flatMap((type) =>
+    (rowsByType.get(type) ?? []).map((r) => ({
+      ...r,
+      type,
+      measuredAt: r.at,
+    })),
+  );
+  return deviceExerciseDays(
+    canonicalDeviceMinuteRows(rows, priority, dayOf),
+    dayOf,
+  )
+    .map((d) => ({ day: d.day, value: exerciseMinutesOfDay(d) }))
+    .sort((a, b) => (a.day < b.day ? -1 : 1));
+}
+
+/**
+ * Set the exercise minutes correlation channel on a window's day series from
+ * the window's rows: the correlation scan's one reader of it.
+ */
+export function withExerciseMinutesChannel(
+  byType: Map<string, Array<{ day: string; value: number }>>,
+  rowsByType: ReadonlyMap<string, readonly WindowRow[]>,
+  tz: string,
+  priority: unknown,
+): void {
+  const series = exerciseMinutesDaySeries(rowsByType, priority, (d) =>
+    userDayKey(d, tz),
+  );
+  if (series.length > 0) byType.set(EXERCISE_MINUTES_CHANNEL_KEY, series);
 }

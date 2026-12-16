@@ -28,11 +28,15 @@ vi.mock("@/lib/db", () => ({
 // The resting proxy folds in SQL; the fake derives it from `proxyRows` in
 // the zone the read is asked for.
 let proxyRows: Array<{ value: number; measuredAt: Date }> = [];
-vi.mock("@/lib/analytics/resting-pulse-read", async () => {
+vi.mock("@/lib/analytics/resting-pulse-read", async (importOriginal) => {
   const { deriveRestingProxyFromPulse } =
     await import("@/lib/analytics/resting-pulse");
   const { userDayKey } = await import("@/lib/tz/format");
   return {
+    // The resting rows are read for real, off the mocked measurement rows.
+    ...(await importOriginal<
+      typeof import("@/lib/analytics/resting-pulse-read")
+    >()),
     readRestingPulseProxy: async (opts: { timeZone: string }) =>
       deriveRestingProxyFromPulse(proxyRows, (d) =>
         userDayKey(d, opts.timeZone),
