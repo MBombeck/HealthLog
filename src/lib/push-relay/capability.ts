@@ -63,6 +63,7 @@ import {
   type RegistrationRow,
 } from "@/lib/push-relay/registration";
 import { laStartTokenUsable } from "@/lib/push-relay/live-activity-start-token";
+import { laConsentHeld } from "@/lib/push-relay/live-activity-eligibility";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { isModuleEnabled } from "@/lib/modules/gate";
@@ -495,7 +496,7 @@ async function devicePushBlockOf(
 ): Promise<DevicePushBlock> {
   const row = inputs.registration;
   const transport = device ? displayTransport(device, inputs) : "none";
-  const [intakeSync, senderKeys, starts] = await Promise.all([
+  const [intakeSync, senderKeys, starts, laConsent] = await Promise.all([
     device && transport === "relay"
       ? intakeSyncOf(device, row).then((sync) => sync.state)
       : ("ok" as const),
@@ -503,6 +504,11 @@ async function devicePushBlockOf(
     device
       ? liveActivityStartsState(device)
       : { liveActivityStarts: [], liveActivityStarted: null },
+    // What the relay holds for the current binding, not what the device
+    // once gave: false after a re-bind until the device signs it again.
+    device?.relayConsentAt && device.liveActivityConsentAt
+      ? laConsentHeld(device.id)
+      : false,
   ]);
   return {
     transport,
@@ -512,9 +518,7 @@ async function devicePushBlockOf(
     intakeSync,
     senderKeys,
     relayInstanceId: row?.instanceId ?? null,
-    liveActivityConsent: Boolean(
-      device?.relayConsentAt && device.liveActivityConsentAt,
-    ),
+    liveActivityConsent: laConsent,
     liveActivityStartToken: device
       ? laStartTokenUsable(device, new Date())
       : false,

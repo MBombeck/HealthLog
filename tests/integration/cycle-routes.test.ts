@@ -762,6 +762,30 @@ describe("cycle-prefs gate flip", () => {
   });
 });
 
+describe("cycle-prefs read", () => {
+  it("writes no profile row and answers what a stored default row holds", async () => {
+    await loginAs(MALE_USER_ID);
+    const { GET } = await import("@/app/api/auth/me/cycle-prefs/route");
+    const prisma = getPrismaClient();
+
+    const unsaved = await GET();
+    expect(unsaved.status).toBe(200);
+    expect(
+      await prisma.cycleProfile.count({ where: { userId: MALE_USER_ID } }),
+    ).toBe(0);
+
+    await prisma.cycleProfile.create({ data: { userId: MALE_USER_ID } });
+    const stored = await GET();
+    const withoutStamp = (data: Record<string, unknown>) =>
+      Object.fromEntries(
+        Object.entries(data).filter(([k]) => k !== "updatedAt"),
+      );
+    expect(withoutStamp((await unsaved.json()).data)).toEqual(
+      withoutStamp((await stored.json()).data),
+    );
+  });
+});
+
 describe("sync/changes — cycle domains", () => {
   it("carries cycleDays + cycles upserts and tombstones after a soft-delete", async () => {
     await loginAs(FEMALE_USER_ID);

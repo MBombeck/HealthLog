@@ -182,6 +182,7 @@ describe("diagnostic shapes", () => {
         push: null,
         now: at,
         provenActive: new Set(),
+        consentHeld: new Set(),
       },
     );
     expect(device.hasApnsToken).toBe(false);
@@ -216,7 +217,13 @@ describe("liveActivityStartState", () => {
     registration: { instanceId: "inst-1" },
     keys: {},
   } as unknown as Parameters<typeof liveActivityStartState>[1]["push"];
-  const on = { wanted: true, push, now, provenActive: new Set(["d1"]) };
+  const on = {
+    wanted: true,
+    push,
+    now,
+    provenActive: new Set(["d1"]),
+    consentHeld: new Set(["d1"]),
+  };
 
   it("is ready when nothing is in the way", () => {
     vi.stubEnv("PUSH_RELAY_LIVE_ACTIVITY", "on");
@@ -279,6 +286,24 @@ describe("liveActivityStartState", () => {
       liveActivityStartState(
         { ...ready, liveActivityConsentAt: null },
         { ...on, provenActive: new Set() },
+      ),
+    ).toBe("no_consent");
+  });
+
+  it("names a consent the relay does not hold for the binding after a provisional one", () => {
+    vi.stubEnv("PUSH_RELAY_LIVE_ACTIVITY", "on");
+    const missing = { ...on, consentHeld: new Set<string>() };
+    expect(liveActivityStartState(ready, missing)).toBe(
+      "relay_consent_missing",
+    );
+    expect(
+      liveActivityStartState(ready, { ...missing, provenActive: new Set() }),
+    ).toBe("binding_provisional");
+    // A device that never gave the consent says so, not that the relay lost it.
+    expect(
+      liveActivityStartState(
+        { ...ready, liveActivityConsentAt: null },
+        missing,
       ),
     ).toBe("no_consent");
   });

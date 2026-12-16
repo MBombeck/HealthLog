@@ -108,6 +108,7 @@ export interface AdminDiagnosticDevices {
       | "no_consent"
       | "device_idle"
       | "binding_provisional"
+      | "relay_consent_missing"
       | "no_start_token"
       | null;
   }>;
