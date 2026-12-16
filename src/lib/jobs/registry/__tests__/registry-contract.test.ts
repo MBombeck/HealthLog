@@ -55,11 +55,10 @@ const ALLOWED: Readonly<Record<string, string>> = {
  * modules and the boot infrastructure they share (the database client, the
  * logger, the lane and the lock). Measured at 288 on 2026-10-23, against the
  * 1,164 modules the five hand-written registrars loaded; it may only fall.
- * Raised once to 301 on 2026-12-16: the module gate the registrar consults
- * answers a switched-off module through `lib/modules/disabled-response.ts`,
- * a 46-line module with no import outside the graph already.
+ * The document-summary reaper's queue facts live in `document-summary-queue.ts`
+ * so the module gate's `lib/modules/disabled-response.ts` fits without a raise.
  */
-const REGISTRY_GRAPH_BUDGET = 301;
+const REGISTRY_GRAPH_BUDGET = 300;
 
 describe("worker registry", () => {
   it("declares every queue once, under a well-formed name", () => {
