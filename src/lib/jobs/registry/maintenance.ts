@@ -79,11 +79,9 @@ import {
 import {
   DOCUMENT_SUMMARY_CONCURRENCY,
   DOCUMENT_SUMMARY_QUEUE,
-} from "@/lib/jobs/document-summary-queue";
-import {
   DOCUMENT_SUMMARY_REAPER_CRON,
   DOCUMENT_SUMMARY_REAPER_QUEUE,
-} from "@/lib/jobs/document-summary-reaper-queue";
+} from "@/lib/jobs/document-summary-queue";
 import {
   DOCUMENT_THUMBNAIL_CONCURRENCY,
   DOCUMENT_THUMBNAIL_QUEUE,
