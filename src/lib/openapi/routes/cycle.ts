@@ -538,7 +538,7 @@ const cycleBulkResponse = z.object({
 
 // A reusable 403 the cycle routes carry (the feature gate).
 const CYCLE_DISABLED_DESCRIPTION =
-  "Cycle tracking is not enabled for this account (errorCode `cycle.disabled`). Resolved against the RECORD being read, not the caller: a delegate inside somebody else's record sees the owner's setting.";
+  "Cycle tracking is not enabled for this account (errorCode `cycle.disabled`, `meta.module` = `cycle`). Resolved against the RECORD being read, not the caller: a delegate inside somebody else's record sees the owner's setting.";
 
 const cycleDisabledResponse = {
   "403": {
