@@ -105,7 +105,13 @@ export function readLatestEver(
   } | null = null,
 ): Promise<LatestEverRow[]> {
   if (canonical)
-    return readLatestWithCanonical(db, userId, measurementTypes, canonical);
+    return readLatestWithCanonical(
+      db,
+      userId,
+      measurementTypes,
+      since,
+      canonical,
+    );
   return db.$queryRaw<LatestEverRow[]>`
     SELECT
       mt."type"                                  AS type,
@@ -139,6 +145,7 @@ function readLatestWithCanonical(
   db: PrismaClient,
   userId: string,
   measurementTypes: readonly MeasurementType[],
+  since: Date | null,
   canonical: { types: readonly MeasurementType[]; priorityJson: unknown },
 ): Promise<LatestEverRow[]> {
   const rank = Prisma.raw(
@@ -159,7 +166,7 @@ function readLatestWithCanonical(
         m."value"::double precision             AS value,
         m."measured_at"                         AS measured_at
       FROM measurements m
-      ${liveTypeDescent(userId, Prisma.sql`mt."type"`, "newest", null)}
+      ${liveTypeDescent(userId, Prisma.sql`mt."type"`, "newest", since)}
       LIMIT 1
     ) l
     LEFT JOIN LATERAL (
@@ -177,6 +184,7 @@ function readLatestWithCanonical(
           AND m."type" <= mt."type"
           AND m."deleted_at" IS NULL
           AND m."measured_at" >= date_trunc('day', l."measured_at")
+          ${since === null ? Prisma.empty : Prisma.sql`AND m."measured_at" >= ${since}`}
           AND m."measured_at" < date_trunc('day', l."measured_at") + INTERVAL '1 day'
           AND mt."type"::text = ANY(${[...canonical.types]}::text[])
         ORDER BY m."type" ASC, m."measured_at" DESC
