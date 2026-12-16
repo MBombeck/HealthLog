@@ -130,7 +130,10 @@ export function sendSealedIntakeRecorded(
 }
 
 export interface IntakeSyncSendResult extends SealedSendResult {
-  /** Devices the silent budget held back: owed, sent by the minute pass. */
+  /**
+   * Devices the silent budget held back. Owed and sent by the minute pass
+   * when the push took the device's own way, else dropped.
+   */
   deferred: string[];
 }
 
@@ -296,8 +299,9 @@ export const ACTIVATION_RETRY_MS = 30 * 60_000;
  * moment; reading its doses once more costs it nothing, and the push carries
  * no data. It is a sync like any other: it counts against the device's
  * silent budget, and one the budget holds back or the relay drops is owed
- * and sent by the minute pass. The Live Activity pass sends it again while
- * the binding is not proven active ({@link relayActivationDue}). What the
+ * and sent by the minute pass only where the relay is the device's own way.
+ * The Live Activity pass sends it again while the binding is not proven
+ * active ({@link relayActivationDue}). What the
  * relay sees is a silent push at the moment it bound the device, which tells
  * it nothing it did not know.
  *
@@ -323,16 +327,19 @@ export async function activateRelayBinding(
           return;
         }
         const sent = await sendSealedIntakeSync([device], ctx, now, "relay");
-        // Held back by this server's budget: owed, nothing handed on.
+        // A budget held it back, ours or the relay's. It is owed only when
+        // the relay is the device's own way; beside this server's key it is
+        // held, and the Live Activity pass sends it again.
+        const held = offRoute({ device, via: "relay" }, ctx) ? "held" : "owed";
         const outcome =
           sent.deferred.length > 0
-            ? ({ result: "deferred", reason: "owed" } as const)
+            ? ({ result: "deferred", reason: held } as const)
             : sealedOutcome(sent);
         const state = sent.devices[device.id]?.outcome;
         evt.addMeta(
           "relay_binding_activation",
-          sent.deferred.length > 0
-            ? "owed"
+          sent.deferred.length > 0 || state === "owed"
+            ? held
             : state && state !== "failed"
               ? state
               : (sent.lastFailure ?? outcome.reason ?? "not_sent"),

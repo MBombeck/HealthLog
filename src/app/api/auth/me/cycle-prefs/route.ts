@@ -26,7 +26,7 @@ import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
-import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
+import { getOrCreateCycleProfile, readCycleProfile } from "@/lib/cycle/profile";
 import { withUserRowLock } from "@/lib/user-row-lock";
 import { isCycleEnabled } from "@/lib/cycle/enabled";
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
@@ -59,7 +59,8 @@ export const GET = apiHandler(async () => {
   const { user } = await requireAuth();
   annotate({ action: { name: "auth.me.cycle-prefs.get" } });
 
-  const profile = await getOrCreateCycleProfile(user.id);
+  // A read writes nothing: the row is made by the first PATCH.
+  const profile = await readCycleProfile(user.id);
   const resolved = isCycleEnabled(user.gender, profile);
   return apiSuccess(
     toCycleProfileDTO(profile, resolved, ownerToday(user.timezone)),
