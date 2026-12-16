@@ -74,4 +74,16 @@ describe("the summary's latest read with the canonical arm", () => {
       Number(plain.find((r) => r.type === "RESTING_HEART_RATE")?.value),
     ).toBe(58);
   });
+
+  it("keeps the time bound with the canonical arm", async () => {
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const rows = await readLatestEver(
+      prisma,
+      USER,
+      ["RESTING_HEART_RATE", "WEIGHT"],
+      tomorrow,
+      { types: ["RESTING_HEART_RATE"], priorityJson: PRIORITY },
+    );
+    expect(rows).toEqual([]);
+  });
 });

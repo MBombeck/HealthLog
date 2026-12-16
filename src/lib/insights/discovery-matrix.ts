@@ -271,7 +271,7 @@ async function readMeasurementDaily(
   }
 
   const [raw, priorityJson] = await Promise.all([
-    fetchMeasurementWindowSeries(userId, since, types),
+    fetchMeasurementWindowSeries(userId, since, types, tz),
     loadUserSourcePriority(userId),
   ]);
   const byType = new Map<string, DailySeriesPoint[]>();

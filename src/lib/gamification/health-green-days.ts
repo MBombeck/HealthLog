@@ -5,9 +5,10 @@
  * by, never by a rule of its own:
  *
  *   - blood pressure: the day's mean systolic and diastolic, in target by
- *     `isBpReadingInTarget` against the person's effective targets, exactly
- *     as the "in target" tile counts a day. No targets (no date of birth and
- *     no own band), no green day, as the tile shows no share.
+ *     `isBpReadingInTarget` against the person's effective targets: the
+ *     "in target" tile's rule, applied to the day's mean where the tile
+ *     counts each pair. No targets (no date of birth and no own band), no
+ *     green day, as the tile shows no share.
  *   - pulse: the day's resting heart rate (its resting row, else the
  *     low-percentile proxy, `mergeRestingWithProxy`), in the resting band by
  *     `isRestingPulseInTarget`. The day mean of every pulse reading counted a
