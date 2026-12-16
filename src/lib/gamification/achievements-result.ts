@@ -38,11 +38,13 @@ import {
   isSelfContextComplete,
 } from "@/lib/gamification/care-metrics";
 import {
-  bmiOf,
-  classifyBMI,
-  classifyBP,
-  classifyPulse,
-} from "@/lib/analytics/classifications";
+  resolveEffectiveBpTargets,
+  resolveRestingPulseTarget,
+} from "@/lib/analytics/effective-range";
+import {
+  readRestingPulseProxy,
+  readRestingRows,
+} from "@/lib/analytics/resting-pulse-read";
 import { classifyIntakeTiming } from "@/lib/analytics/compliance";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import {
@@ -55,6 +57,11 @@ import {
   toDaySeries,
   getEventDaySeries,
 } from "./achievement-day-series";
+import {
+  getHealthGreenDaySeries,
+  holdEarnedGreenBadges,
+  type VitalsHourBucket,
+} from "./health-green-days";
 import { DEFAULT_TIMEZONE, userDayKey, validTimezoneOr } from "@/lib/tz/format";
 import {
   TRACKED_INTAKE_EVENT_WHERE,
@@ -89,106 +96,43 @@ type MedicationScheduleRecord = {
   daysOfWeek: string | null;
 };
 
-/**
- * v1.28.25 — one SQL-aggregated vitals bucket: every non-deleted, non-import
- * row of `type` inside the badge-owner's LOCAL hour `hour` of day `dayKey`
- * (DATAINT M4 — was hardcoded Berlin; the query now binds the caller's own
- * `User.timezone`), folded to a row count + value sum by the database. The
- * vitals window is rollout-date → now and grows forever, and PULSE can be
- * per-sample heart rate (six figures on a long-tenured wearable account) —
- * reading raw rows here was the scale hazard. Every consumer's semantics
- * survive the fold: green-day classification needs the per-day per-type MEAN
- * (= Σsum / Σcount across the day's hour buckets — identical to the raw mean
- * up to floating-point summation order), the count badges need row counts,
- * the engagement / consistency series need day presence, and the hidden
- * night-owl / early-bird / leap-day tallies need per-hour row counts.
- */
-type VitalsHourBucket = {
-  type: "WEIGHT" | "BLOOD_PRESSURE_SYS" | "BLOOD_PRESSURE_DIA" | "PULSE";
-  /** User-local YYYY-MM-DD. */
-  dayKey: string;
-  /** User-local hour 0–23. */
-  hour: number;
-  /** Number of raw rows folded into this bucket. */
-  rowCount: number;
-  /** Sum of the raw rows' values (feeds the per-day mean). */
-  valueSum: number;
-};
-
 function maxDate(a: Date, b: Date): Date {
   return a > b ? a : b;
 }
 
-// v1.28.25 — consumes the SQL hour buckets instead of raw rows. The per-day
-// per-type mean is Σ(valueSum) / Σ(rowCount) over the day's buckets — the
-// same mean the raw-row version computed (up to floating-point summation
-// order), feeding the identical classify → green-day → streak pipeline.
-function getHealthGreenDaySeries(
+/**
+ * The BMI, blood-pressure and pulse green days, each judged by the shared
+ * rule (`health-green-days.ts`). The resting day behind a pulse green day is
+ * the resting row the person recorded, else the proxy of the day's pulse.
+ */
+async function greenDaysOf(
+  user: AuthedUser,
+  tz: string,
+  startDate: Date,
   buckets: VitalsHourBucket[],
-  heightCm: number | null,
-  inPregnancy: (dayKey: string) => boolean, // no BMI band in a pregnancy
 ) {
-  type Acc = { sum: number; count: number };
-  const dayStats = new Map<
-    string,
-    { weight: Acc; bpSys: Acc; bpDia: Acc; pulse: Acc }
-  >();
-
-  for (const b of buckets) {
-    const slot = dayStats.get(b.dayKey) ?? {
-      weight: { sum: 0, count: 0 },
-      bpSys: { sum: 0, count: 0 },
-      bpDia: { sum: 0, count: 0 },
-      pulse: { sum: 0, count: 0 },
-    };
-    const acc =
-      b.type === "WEIGHT"
-        ? slot.weight
-        : b.type === "BLOOD_PRESSURE_SYS"
-          ? slot.bpSys
-          : b.type === "BLOOD_PRESSURE_DIA"
-            ? slot.bpDia
-            : slot.pulse;
-    acc.sum += b.valueSum;
-    acc.count += b.rowCount;
-    dayStats.set(b.dayKey, slot);
-  }
-
-  const bmiGreenDays: string[] = [];
-  const bpGreenDays: string[] = [];
-  const pulseGreenDays: string[] = [];
-
-  for (const [dayKey, slot] of dayStats.entries()) {
-    if (heightCm && slot.weight.count > 0 && !inPregnancy(dayKey)) {
-      const bmi = bmiOf(slot.weight.sum / slot.weight.count, heightCm);
-      if (classifyBMI(bmi).severity === "normal") {
-        bmiGreenDays.push(dayKey);
-      }
-    }
-
-    if (slot.bpSys.count > 0 && slot.bpDia.count > 0) {
-      const bpClass = classifyBP(
-        slot.bpSys.sum / slot.bpSys.count,
-        slot.bpDia.sum / slot.bpDia.count,
-      );
-      if (bpClass.severity === "normal") {
-        bpGreenDays.push(dayKey);
-      }
-    }
-
-    if (slot.pulse.count > 0) {
-      const pulseClass = classifyPulse(slot.pulse.sum / slot.pulse.count);
-      if (pulseClass.severity === "normal") {
-        pulseGreenDays.push(dayKey);
-      }
-    }
-  }
-
-  return {
-    bmi: toDaySeries(bmiGreenDays),
-    bp: toDaySeries(bpGreenDays),
-    pulse: toDaySeries(pulseGreenDays),
-  };
+  const userId = user.id;
+  const profile = { ...user, timezone: tz };
+  const [inPregnancy, restingRows, restingProxy] = await Promise.all([
+    pregnancyDayTest(prisma, userId),
+    readRestingRows({
+      userId,
+      timeZone: tz,
+      since: startDate,
+      excludeImported: true,
+    }),
+    readRestingPulseProxy({ userId, since: startDate, timeZone: tz }),
+  ]);
+  return getHealthGreenDaySeries({
+    buckets,
+    heightCm: user.heightCm,
+    inPregnancy,
+    bpTargets: resolveEffectiveBpTargets(profile, user.thresholdsJson),
+    restingRows,
+    restingProxy,
+    pulseTarget: resolveRestingPulseTarget(profile, user.thresholdsJson),
+    dayKeyOf: (d) => userDayKey(d, tz),
+  });
 }
 
 function getOnTimePerfectDaySeries(
@@ -572,11 +516,7 @@ export async function buildAchievementsResult(
     count: b.rowCount,
   }));
 
-  const healthSeries = getHealthGreenDaySeries(
-    vitalsBuckets,
-    user.heightCm,
-    await pregnancyDayTest(prisma, userId),
-  );
+  const healthSeries = await greenDaysOf(user, tz, startDate, vitalsBuckets);
   const onTimeSeries = getOnTimePerfectDaySeries(
     intakeEvents,
     schedulesByMedicationId,
@@ -826,7 +766,8 @@ export async function buildAchievementsResult(
   // (or render) while the sleep module is off; same for mood badges when
   // mood is off, etc. Core-domain and account-wide badges return a null
   // owner from `moduleForMetric` and always pass through.
-  const moduleEnabledAchievements = fullResult.achievements.filter((a) => {
+  const held = holdEarnedGreenBadges(fullResult.achievements, persisted);
+  const moduleEnabledAchievements = held.filter((a) => {
     const owner = moduleForMetric(a.metric);
     if (owner === null) return true;
     return moduleMap[owner as ModuleKey] !== false;

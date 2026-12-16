@@ -73,6 +73,10 @@ import {
   type MoodFactorWindowFetch,
 } from "@/lib/insights/correlation-channel-series";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
+import {
+  DEVICE_EXERCISE_MINUTE_TYPES,
+  withExerciseMinutesChannel,
+} from "@/lib/analytics/score/device-exercise-minutes";
 import { fetchEnergyBalanceSeries } from "@/lib/insights/energy-balance-channel";
 import { ENVIRONMENT_FIELDS } from "@/lib/environment/fields";
 import {
@@ -276,6 +280,7 @@ async function readMeasurementDaily(
     if (!rows || rows.length === 0) continue;
     byType.set(type, buildMeasurementDailySeries(type, rows, tz, priorityJson));
   }
+  withExerciseMinutesChannel(byType, raw.byType, tz, priorityJson);
   return {
     byType,
     measurementsCapped: raw.measurementsCapped,
@@ -324,11 +329,14 @@ export async function assembleDiscoveryMatrix(
       // same measurement path; they are left out of `byMetric` below.
       ...EXTENDED_BEHAVIOUR_TYPES,
       ...EXTENDED_OUTCOME_TYPES,
+      // Every device's minutes, for the exercise minutes channel.
+      ...DEVICE_EXERCISE_MINUTE_TYPES,
     ]),
   ) as MeasurementType[];
   const extendedTypes = new Set<string>([
     ...EXTENDED_BEHAVIOUR_TYPES,
     ...EXTENDED_OUTCOME_TYPES,
+    ...DEVICE_EXERCISE_MINUTE_TYPES,
   ]);
   const visible = (channelKey: string): boolean =>
     isSurfaceVisible(correlationChannelSurfaceId(channelKey), opts.modules);

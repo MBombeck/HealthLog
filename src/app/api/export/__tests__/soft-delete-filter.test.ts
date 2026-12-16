@@ -380,10 +380,13 @@ describe("v1.4.41 W-DELETED-2 — soft-delete invisibility", () => {
     // aggregation; the soft-delete scope must survive on that path too.
     const rawCalls = vi.mocked(prisma.$queryRaw).mock.calls;
     expect(rawCalls.length).toBeGreaterThan(0);
-    for (const [strings] of rawCalls) {
-      expect((strings as unknown as readonly string[]).join("?")).toContain(
-        `"deleted_at" IS NULL`,
-      );
+    // A tagged template passes its strings; a `Prisma.sql` fragment (the
+    // resting-pulse proxy behind the pulse badges) carries them.
+    for (const [query] of rawCalls) {
+      const strings = Array.isArray(query)
+        ? (query as readonly string[])
+        : (query as unknown as { strings: readonly string[] }).strings;
+      expect(strings.join("?")).toContain(`"deleted_at" IS NULL`);
     }
   });
 });

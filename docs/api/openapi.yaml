@@ -111773,9 +111773,9 @@ components:
           description: i18n key for the metric's title (e.g. `dashboard.metric.title.weight`). The wire is language-neutral —
             resolve the key against your own bundle.
         latestValue:
-          description: Most recent reading regardless of age, systolic for `bloodPressure`, last night's time asleep in HOURS for
-            `sleep`, the latest daily mean for `mood`, and the derived figure for `bmi`. Null when the card is alive on
-            history alone.
+          description: Most recent reading regardless of age, systolic for `bloodPressure`, the statistic `pulseMeasure` names for
+            `pulse`, last night's time asleep in HOURS for `sleep`, the latest daily mean for `mood`, and the derived
+            figure for `bmi`. Null when the card is alive on history alone.
           type:
             - number
             - "null"
@@ -111898,6 +111898,15 @@ components:
         trendSentiment:
           description: v1.43 — the verdict applied to this card's `trend`.
           $ref: "#/components/schemas/TrendSentiment"
+        pulseMeasure:
+          description: "v1.51 — on the `pulse` card only: the statistic it carries, the same one the web tile shows.
+            `RESTING_HEART_RATE` once the account has resting rows (one figure a day; `latestValue`, `sparkline`,
+            `trend`, `direction`, `allTimeCount` and `lastSeenAt` are then the resting heart rate's), else `PULSE`.
+            Label the card by it."
+          type: string
+          enum:
+            - RESTING_HEART_RATE
+            - PULSE
       required:
         - id
         - kind
