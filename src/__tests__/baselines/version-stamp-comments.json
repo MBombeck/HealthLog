@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2749,
-  "total": 8420,
+  "total": 8417,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -2037,7 +2037,7 @@
     "lib/insights/coach-launch-context.tsx": 9,
     "lib/insights/comprehensive-aggregator.ts": 26,
     "lib/insights/comprehensive-generate.ts": 17,
-    "lib/insights/correlation-channel-series.ts": 13,
+    "lib/insights/correlation-channel-series.ts": 12,
     "lib/insights/correlation-discovery.ts": 18,
     "lib/insights/correlation-series-builders.ts": 1,
     "lib/insights/correlations.ts": 4,

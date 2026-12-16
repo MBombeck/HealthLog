@@ -71,6 +71,7 @@ import {
 } from "@/lib/insights/correlation-series-builders";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { withoutCutOffDays } from "@/lib/measurements/cut-off-day";
 import {
   isNearUtc,
   isValidTimezone,
@@ -494,28 +495,24 @@ export interface MeasurementWindowFetch {
 }
 
 /**
- * v1.30.3 — shared measurement-window fetch for every
- * correlation-adjacent surface: the `/api/insights/correlations` route, the
- * Coach `get_correlations` tool, the per-metric assessment card, and the
- * period narrative. Hoisted here so a fourth independently-maintained copy
- * can't drift the way the period-narrative one did.
+ * The shared measurement-window fetch of every correlation-adjacent surface:
+ * the correlations route, the Coach `get_correlations` tool, the per-metric
+ * assessment card and the period narrative.
  *
  * Reads newest-first under {@link MEASUREMENT_READ_CAP}, shared fairly
  * across the types, and returns ASC, so a dense account's cap falls on the
- * OLDEST rows of the densest types, never the newest —
- * the inverse of a naive `orderBy asc, take N`, which silently drops the
- * NEWEST reads once an account's in-window row count crosses the cap
- * (exactly backwards for a recent-window read, e.g. the Coach's emerging-
- * correlations pass or a current-vs-prior period narrative). Selects
+ * OLDEST rows of the densest types, never the newest (a naive `orderBy asc,
+ * take N` drops the NEWEST reads, backwards for a recent-window read). Selects
  * `source` / `deviceType` / `sleepStage` unconditionally so every caller can
  * feed `buildMeasurementDailySeries`'s per-type grain resolution (source
  * collapse for cumulative types, per-night reconstruction for sleep)
- * without a second query.
+ * without a second query. A capped type's cut-off oldest day is left out.
  */
 export async function fetchMeasurementWindowSeries(
   userId: string,
   since: Date,
   types: MeasurementType[],
+  tz: string,
 ): Promise<MeasurementWindowFetch> {
   // #1398: the cap is shared fairly across the types (each keeps at least its
   // share, a sparse one all of its window). Newest-first across all of them,
@@ -529,7 +526,7 @@ export async function fetchMeasurementWindowSeries(
   const measurementsCapped = cappedTypes.length > 0;
 
   const byType = new Map<string, MeasurementSeriesRow[]>();
-  for (const m of rows) {
+  for (const m of withoutCutOffDays(rows, cappedTypes, tz)) {
     const list = byType.get(m.type) ?? [];
     list.push({
       value: m.value,
@@ -897,6 +894,7 @@ export async function fetchMeasurementDailySeriesTiered(
       userId,
       since,
       rawTypes,
+      tz,
     );
     measurementsCapped = rawFetch.measurementsCapped;
     for (const type of rawTypes) {
