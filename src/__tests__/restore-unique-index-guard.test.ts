@@ -43,6 +43,10 @@ const DECISIONS: Record<string, Decision> = {
   medication_intake_events_user_med_slot_live_key: {
     merge: { provenBy: "dose-slot-merge" },
   },
+  // `skipDuplicates` in `restoreSyncExclusions` keeps one of equal rules.
+  sync_exclusions_user_id_source_type_from_at_to_at_key: {
+    merge: { provenBy: "sync-exclusion-restore-merge" },
+  },
   live_activity_tokens_device_id_push_token_key: { reason: NOT_IN_BACKUP },
   health_connect_pairings_code_hash_key: { reason: NOT_IN_BACKUP },
   devices_api_token_id_key: { reason: NOT_IN_BACKUP },

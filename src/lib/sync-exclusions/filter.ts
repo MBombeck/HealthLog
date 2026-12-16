@@ -10,13 +10,35 @@
  * write on their own. `src/__tests__/sync-exclusion-guard.test.ts` holds
  * every measurement insert in `src/lib` to it.
  *
+ * A record stored beside a measurement (a companion) follows its lead
+ * reading: it is written only when the rules let that reading through.
+ * {@link SYNC_EXCLUSION_COMPANIONS} names each one, and the guard holds
+ * every writer of one to the same helper.
+ *
  * Read through `$queryRawUnsafe` with bound parameters, so any client works,
- * a transaction included. One read per user per call, a handful of rows.
+ * a transaction included. One read per user per call, at most
+ * {@link MAX_SYNC_EXCLUSIONS} rows.
  */
 import type {
   MeasurementSource,
   MeasurementType,
 } from "@/generated/prisma/client";
+
+/**
+ * The most rules one account holds, over every source. Every ingest batch
+ * checks each reading against each rule, so the bound keeps that work small;
+ * the backup schema takes no more either.
+ */
+export const MAX_SYNC_EXCLUSIONS = 200;
+
+/**
+ * Records stored beside a measurement, by Prisma model, with the measurement
+ * they follow: the screen-time day row (its categories and app names) goes
+ * with the day's SCREEN_TIME figure.
+ */
+export const SYNC_EXCLUSION_COMPANIONS = {
+  screenTimeDay: "SCREEN_TIME",
+} as const satisfies Readonly<Record<string, MeasurementType>>;
 
 /** The per-entry `reason` of a reading the person keeps out of the sync. */
 export const SYNC_EXCLUDED_REASON = "excluded" as const;

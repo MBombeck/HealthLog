@@ -396,7 +396,10 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "ingest.medication.notFound",
       "ingest.rate_limited",
     ],
-    integrations: ["integrations.sync-exclusions.invalid"],
+    integrations: [
+      "integrations.sync-exclusions.invalid",
+      "integrations.sync-exclusions.limit_reached",
+    ],
     insights: [
       "insights.context.invalid",
       "insights.generate.budgetExceeded",

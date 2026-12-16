@@ -129,7 +129,7 @@ import {
   treatmentSeriesBackupSchema,
   treatmentSeriesConditionLinkBackupSchema,
 } from "@/lib/export/visits-backup-schema";
-import { syncExclusionBackupSchema } from "@/lib/export/sync-exclusions-backup-schema";
+import { syncExclusionBackupListSchema } from "@/lib/export/sync-exclusions-backup-schema";
 import { documentFolderSourceBackupSchema } from "@/lib/export/document-folders-backup-schema";
 import {
   workoutBackupSchema,
@@ -233,7 +233,7 @@ export const backupPayloadSchema = z
     mealEntries: z.array(mealEntryBackupSchema).default([]),
     // What each integration keeps out of the sync (#1814). Defaulted: an
     // older file carries no key.
-    syncExclusions: z.array(syncExclusionBackupSchema).default([]),
+    syncExclusions: syncExclusionBackupListSchema.default([]),
     // The folders documents are read from (#1617), without their keys; a
     // file written before them has no key.
     documentFolderSources: z

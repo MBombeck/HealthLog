@@ -9,6 +9,7 @@ import { z } from "zod/v4";
 
 import { MeasurementSource, MeasurementType } from "@/generated/prisma/enums";
 import { isoDateTime } from "@/lib/export/backup-schema-kit";
+import { MAX_SYNC_EXCLUSIONS } from "@/lib/sync-exclusions/filter";
 
 export const syncExclusionBackupSchema = z.object({
   source: z.enum(MeasurementSource),
@@ -17,3 +18,8 @@ export const syncExclusionBackupSchema = z.object({
   toAt: isoDateTime.nullable(),
   createdAt: isoDateTime.optional(),
 });
+
+/** The rules of a backup, no more than an account may hold. */
+export const syncExclusionBackupListSchema = z
+  .array(syncExclusionBackupSchema)
+  .max(MAX_SYNC_EXCLUSIONS);

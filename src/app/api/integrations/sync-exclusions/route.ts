@@ -10,7 +10,9 @@
  *   (`from` and `to`). A range also deletes, as the person's own deletion,
  *   what is already stored from that source for that metric in it, so no
  *   later correction from the provider brings it back; the answer counts
- *   them as `hidden`.
+ *   them as `hidden`. The same rule again answers the existing one (200)
+ *   and hides what its range holds again; past `MAX_SYNC_EXCLUSIONS` rules
+ *   the answer is 409 `integrations.sync-exclusions.limit_reached`.
  *
  * Own record only: `requireAuth()` admits a cookie session or a wildcard
  * token. Every sync drops a matching reading before it is stored
@@ -31,6 +33,7 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { annotate } from "@/lib/logging/context";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { MAX_SYNC_EXCLUSIONS } from "@/lib/sync-exclusions/filter";
 import {
   addSyncExclusion,
   listSyncExclusions,
@@ -86,8 +89,26 @@ export const POST = apiHandler(async (request: NextRequest) => {
     toAt: body.to,
   });
   const range = body.from !== undefined;
+  if (outcome.kind === "limit") {
+    annotate({
+      action: { name: "integrations.sync_exclusion.add" },
+      meta: { source: body.source, type: body.type, range, outcome: "limit" },
+    });
+    return apiError(
+      `You already keep ${MAX_SYNC_EXCLUSIONS} rules. Remove one before adding another.`,
+      409,
+      { errorCode: "integrations.sync-exclusions.limit_reached" },
+    );
+  }
+  if (outcome.hidden > 0) {
+    invalidateUserMeasurements(user.id, { evict: true });
+    await afterMeasurementMutation(user.id, outcome.touched, {
+      source: "manual",
+      label: "sync-exclusions",
+    });
+  }
   if (outcome.kind === "exists") {
-    return apiSuccess({ id: outcome.id, hidden: 0 });
+    return apiSuccess({ id: outcome.id, hidden: outcome.hidden });
   }
 
   await auditLog("integrations.sync_exclusion.add", {
@@ -109,12 +130,5 @@ export const POST = apiHandler(async (request: NextRequest) => {
       hidden: outcome.hidden,
     },
   });
-  if (outcome.hidden > 0) {
-    invalidateUserMeasurements(user.id, { evict: true });
-    await afterMeasurementMutation(user.id, outcome.touched, {
-      source: "manual",
-      label: "sync-exclusions",
-    });
-  }
   return apiSuccess({ id: outcome.id, hidden: outcome.hidden }, 201);
 });
