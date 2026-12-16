@@ -15937,7 +15937,8 @@
     "noConsent": "Un médicament a une Activité en direct, mais votre iPhone ne l'a pas autorisée via le relais.",
     "noStartToken": "Un médicament a une Activité en direct, mais votre iPhone n'a pas encore envoyé de jeton de démarrage.",
     "deviceIdle": "Cet iPhone n'a pas servi depuis deux semaines : aucune Live Activity n'y démarre.",
-    "bindingProvisional": "Le relais n'a pas encore confirmé cet iPhone ; les Live Activities suivront."
+    "bindingProvisional": "Le relais n'a pas encore confirmé cet iPhone ; les Live Activities suivront.",
+    "relayConsentMissing": "Le relais a perdu le consentement Live Activities de cet iPhone ; l'app doit le confirmer à nouveau."
   },
   "serverText": {
     "alerts": {
