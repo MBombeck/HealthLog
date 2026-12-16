@@ -443,9 +443,9 @@ describe("Garmin readings in the views", () => {
     expect(reordered.series.every((b) => b.mean === 88)).toBe(true);
   });
 
-  it("charts the account's HRV measure, not the one with more readings that day", async () => {
-    // RMSSD is the account's HRV (`hrv-measure.ts`): the day chart draws it
-    // under the RMSSD headline even when a watch wrote more SDNN samples.
+  it("charts the HRV measure with more samples that day, never a mix", async () => {
+    // RMSSD is the account's HRV (`hrv-measure.ts`), but a watch wrote more
+    // SDNN samples that day: the day chart draws those and names SDNN.
     const user = await makeUser({ timezone: "UTC" });
     const day = dayKeyAgo(3);
     const night = readingsOn(day)
@@ -476,9 +476,12 @@ describe("Garmin readings in the views", () => {
       visible,
       null,
     );
-    expect(hrv).toMatchObject({ type: "HRV_RMSSD", source: "GARMIN" });
-    expect(hrv.series.reduce((n, b) => n + b.count, 0)).toBe(2);
-    // A day without RMSSD falls back to SDNN.
+    expect(hrv).toMatchObject({
+      type: "HEART_RATE_VARIABILITY",
+      source: "APPLE_HEALTH",
+    });
+    expect(hrv.series.reduce((n, b) => n + b.count, 0)).toBe(3);
+    // A day without RMSSD draws SDNN.
     const otherDay = dayKeyAgo(4);
     await prisma.measurement.create({
       data: {

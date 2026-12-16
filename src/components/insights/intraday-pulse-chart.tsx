@@ -34,6 +34,11 @@ import {
   type TensionWindow,
 } from "@/lib/analytics/intraday-pulse";
 import { ChartEmptyState } from "@/components/charts/chart-empty-state";
+import { ChartDotLegend } from "@/components/charts/chart-dot-legend";
+import {
+  HRV_MEASURE_LABEL_KEY,
+  isHrvMeasure,
+} from "@/lib/measurements/hrv-measure";
 import { richTooltipContent } from "@/components/charts/chart-tooltip";
 
 /**
@@ -158,11 +163,19 @@ function useIntradayDay(
     refetchOnWindowFocus: false,
   });
   const type = query.data?.type;
-  const valueLabel =
-    metric === "hrv" && type
-      ? `${t(view.label)} (${type === "HRV_RMSSD" ? "RMSSD" : "SDNN"})`
-      : t(view.label);
-  return { ...query, view, valueLabel };
+  // The measure drawn, named as the trend chart above names it.
+  const measureLabel =
+    metric === "hrv" && type && isHrvMeasure(type)
+      ? t(HRV_MEASURE_LABEL_KEY[type])
+      : null;
+  return {
+    ...query,
+    view,
+    valueLabel: measureLabel ?? t(view.label),
+    legend: measureLabel
+      ? [{ label: measureLabel, color: "var(--chart-1)" }]
+      : [],
+  };
 }
 
 /**
@@ -217,6 +230,19 @@ function captionLine(
 /** Fewest present buckets that make a course worth drawing across 24 h. */
 const MIN_BUCKETS_FOR_COURSE = 3;
 
+/**
+ * A SpO2 or HRV day with no sample at all, on the day the card opens on, is
+ * not shown (`data/shown.ts`). Once the person steps to another day, an
+ * empty day keeps the card and its day navigator.
+ */
+function hidesEmptyDay(
+  metric: IntradayChartMetric,
+  opened: boolean,
+  data: IntradayPulseDto | undefined,
+): boolean {
+  return metric !== "pulse" && opened && !!data && !data.series?.length;
+}
+
 interface IntradayPulseChartProps {
   userTimezone?: string;
   initialDateKey?: string;
@@ -253,23 +279,19 @@ export function IntradayPulseChart({
   const goToPreviousDay = () => setSelectedDateKey(shiftDateKey(dateKey, -1));
   const goToNextDay = () => {
     const next = shiftDateKey(dateKey, 1);
-    // Defence in depth alongside the button's `disabled` — never step past
-    // today regardless of how the handler is reached.
+    // Beside the button's `disabled`: never step past today.
     if (next > todayKey) return;
     setSelectedDateKey(next === todayKey ? null : next);
   };
 
-  const { view, valueLabel, data, isLoading, isError, error, refetch } =
-    useIntradayDay(metric, dateKey, isAuthenticated);
+  const day = useIntradayDay(metric, dateKey, isAuthenticated);
+  const { view, valueLabel, data, isLoading, isError, error, refetch } = day;
 
   const bucketMinutes = data?.bucketMinutes ?? BUCKET_MINUTES;
 
-  // A handful of spot readings scattered across the day must never read as
-  // a smooth, continuous curve — that fabricates a shape the data doesn't
-  // support. Building one grid point per possible bucket (present buckets
-  // carry their mean, absent ones are `null`) lets `connectNulls={false}`
-  // below break the area over any missing bucket instead of interpolating
-  // across it, so only genuinely adjacent readings connect.
+  // One grid point per possible bucket, `null` where none: spot readings
+  // never read as a continuous curve, and `connectNulls={false}` below
+  // breaks the area over a gap instead of interpolating across it.
   const chartData = useMemo(() => {
     const series = data?.series;
     if (!series || series.length === 0) return [];
@@ -293,6 +315,9 @@ export function IntradayPulseChart({
   const dayLabel = isToday
     ? t("insights.intradayPulse.today")
     : fmt.dateShortSmartCalendar(dateKey);
+
+  const opened = selectedDateKey === (initialDateKey ?? null);
+  if (hidesEmptyDay(metric, opened, data)) return null;
 
   return (
     <div
@@ -460,6 +485,7 @@ export function IntradayPulseChart({
               />
             </AreaChart>
           </ResponsiveContainer>
+          <ChartDotLegend items={day.legend} />
         </div>
       )}
     </div>
