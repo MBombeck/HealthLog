@@ -79,6 +79,7 @@ import { bindingsProvenActive } from "@/lib/push-relay/binding-proof";
 import { bindingReady } from "@/lib/push-relay/binding-activation";
 import {
   LA_PASS_DEVICE_WHERE,
+  laConsentsHeld,
   laDeviceIdle,
   laVerdict,
   liveActivityStartState,
@@ -614,6 +615,7 @@ export async function runDeviceLiveActivities(
   now: Date,
   /** Read for the whole page when the pass has it (`bindingsProvenActive`). */
   proven?: boolean,
+  consentHeld?: boolean, // the same, `laConsentsHeld`
 ): Promise<DeviceLaRun> {
   const none: DeviceLaRun = { started: 0, updated: 0, hold: null };
   const verdict = laVerdict(device, ctx, now);
@@ -641,6 +643,13 @@ export async function runDeviceLiveActivities(
   const idle = laDeviceIdle(device, now);
   if (!(await bindingReady(device, now, idle, proven))) {
     return { ...none, hold: idle ? "device_idle" : "binding_provisional" };
+  }
+  // A consent the relay does not hold for this binding (`laConsentsHeld`):
+  // no start or update until the device signs it again; ends still go.
+  if (!(consentHeld ?? (await laConsentsHeld([device.id])).has(device.id))) {
+    const { ending } = await updateItems(device, timeFormat, now);
+    await endAndForget(device, ending, ctx);
+    return { ...none, hold: idle ? "device_idle" : "relay_consent_missing" };
   }
   // An app that echoes the start id names each relay-started Activity by
   // its start (`POST /api/devices`), so the device may run one per dose, up
@@ -756,7 +765,11 @@ export async function runLiveActivityRelayPass(
   // whose Activities never start says why in its log. A device the verdict
   // lets through can still be held by the run (`LaDeviceHold`).
   const blocked = facts.blocked;
-  const proven = await bindingsProvenActive(devices.map((d) => d.id));
+  const ids = devices.map((d) => d.id);
+  const [proven, consented] = await Promise.all([
+    bindingsProvenActive(ids),
+    laConsentsHeld(ids),
+  ]);
   for (const device of devices) {
     facts.devices += 1;
     let state: string = liveActivityStartState(device, ctx, now);
@@ -766,6 +779,7 @@ export async function runLiveActivityRelayPass(
         ctx,
         now,
         proven.has(device.id),
+        consented.has(device.id),
       );
       facts.started += done.started;
       facts.updated += done.updated;

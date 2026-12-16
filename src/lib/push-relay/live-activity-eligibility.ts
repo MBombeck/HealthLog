@@ -15,6 +15,7 @@
  * over the relay.
  */
 import type { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/db";
 import { liveActivityRelayEnabled } from "@/lib/push-relay/config";
 import { fromBase64Url } from "@/lib/push-relay/encoding";
 import { laStartTokenUsable } from "@/lib/push-relay/live-activity-start-token";
@@ -104,25 +105,32 @@ export function laDeviceIdle(device: { lastSeen: Date }, now: Date): boolean {
 
 /**
  * What the pass adds to {@link liveActivityStartState} once the relay may
- * start on the device: `device_idle` ({@link laDeviceIdle}: no start), and
+ * start on the device: `device_idle` ({@link laDeviceIdle}: no start),
  * `binding_provisional` (the binding is not proven active, so the relay
  * would refuse every Live Activity push: no start, update or end, and the
- * activating push goes instead; `binding-proof.ts`).
+ * activating push goes instead; `binding-proof.ts`), and
+ * `relay_consent_missing` (the device gave its Live Activity consent, but the
+ * relay is not known to hold it for the current binding, so it would refuse
+ * every start and update: none goes until the device signs it again;
+ * `laConsentsHeld`).
  */
-export type LaDeviceHold = "device_idle" | "binding_provisional";
+export type LaDeviceHold =
+  "device_idle" | "binding_provisional" | "relay_consent_missing";
 
 /**
  * The {@link LaDeviceHold} of a device the verdict lets through, or null:
- * idle first, then a binding not proven active. The pass and the admin
- * diagnostic both read it.
+ * idle first, then a binding not proven active, then a consent the relay is
+ * not known to hold. The pass and the admin diagnostic both read it.
  */
 export function laDeviceHold(
   device: { lastSeen: Date },
   now: Date,
   bindingProven: boolean,
+  consentHeld: boolean,
 ): LaDeviceHold | null {
   if (laDeviceIdle(device, now)) return "device_idle";
-  return bindingProven ? null : "binding_provisional";
+  if (!bindingProven) return "binding_provisional";
+  return consentHeld ? null : "relay_consent_missing";
 }
 
 /** What the relay may do to `device`'s Live Activities now. */
@@ -180,3 +188,57 @@ export const LA_REBIND_DEVICE_WHERE: Prisma.DeviceWhereInput = {
   relayState: { in: ["none", "rebind_needed"] },
   relayBoundAt: null,
 };
+
+/** The relay's answer to a start or update of a binding without the consent. */
+const LA_CONSENT_REQUIRED = "liveactivity_consent_required";
+
+/**
+ * The ids of the devices whose Live Activity consent the relay is known to
+ * hold: it took the consent since this server last bound the device
+ * (`liveActivityConsentAt` at or after `relayBoundAt`; the consent is stored
+ * only once the relay answered 200), and refused no start or update for want
+ * of it since. A re-bind, or a binding the relay reported lost, leaves the
+ * consent unknown until the device signs `hl-la-consent-v1` again: a
+ * signature by the binding key cannot be replayed, its `iat` holds for 300 s.
+ */
+export async function laConsentsHeld(
+  deviceIds: readonly string[],
+): Promise<Set<string>> {
+  const held = new Set<string>();
+  if (deviceIds.length === 0) return held;
+  const devices = await prisma.device.findMany({
+    where: {
+      id: { in: [...deviceIds] },
+      relayBoundAt: { not: null },
+      liveActivityConsentAt: { not: null },
+    },
+    select: { id: true, relayBoundAt: true, liveActivityConsentAt: true },
+  });
+  const taken = devices.filter(
+    (d) =>
+      d.relayBoundAt &&
+      d.liveActivityConsentAt &&
+      d.liveActivityConsentAt >= d.relayBoundAt,
+  );
+  if (taken.length === 0) return held;
+  const refused = await prisma.pushRelayDelivery.groupBy({
+    by: ["deviceId"],
+    where: {
+      deviceId: { in: taken.map((d) => d.id) },
+      pushClass: "liveactivity",
+      reason: LA_CONSENT_REQUIRED,
+    },
+    _max: { createdAt: true },
+  });
+  const refusedAt = new Map(refused.map((r) => [r.deviceId, r._max.createdAt]));
+  for (const d of taken) {
+    const at = refusedAt.get(d.id);
+    if (!at || at < (d.liveActivityConsentAt as Date)) held.add(d.id);
+  }
+  return held;
+}
+
+/** {@link laConsentsHeld} for one device. */
+export async function laConsentHeld(deviceId: string): Promise<boolean> {
+  return (await laConsentsHeld([deviceId])).has(deviceId);
+}

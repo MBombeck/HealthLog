@@ -70,11 +70,13 @@ import { bindDevice, enableRelay, registerDevice } from "./push-relay-kit";
 import { tokenTagHex } from "@/lib/push-relay/encoding";
 import {
   activityText,
+  bindText,
   laConsentText,
   laStartText,
   signText,
 } from "@/lib/push-relay/statements";
 import { runLiveActivityRelayPass } from "@/lib/push-relay/live-activity";
+import { RELAY_CONSENT_TEXT_VERSION } from "@/lib/push-relay/config";
 import { WideEventBuilder } from "@/lib/logging/event-builder";
 
 const TOKEN = "a1".repeat(32);
@@ -212,7 +214,14 @@ async function boundDeviceWithDueDose() {
   });
   fake.apns.length = 0;
   apnsSendMock.mockClear();
-  return { seed, base, session: bound.session, medication, slot };
+  return {
+    seed,
+    base,
+    session: bound.session,
+    medication,
+    slot,
+    bindingKey: bound.binding.publicKey.toString("base64url"),
+  };
 }
 
 const relayStarts = () =>
@@ -507,5 +516,143 @@ describe("an activation the relay's silent budget holds back beside this server'
       where: { deviceId: device.id, intakeSyncOwedAt: { not: null } },
     });
     expect(owed).toBeNull();
+  });
+});
+
+describe("the Live Activity consent after the relay dropped the binding", () => {
+  type Bound = Awaited<ReturnType<typeof boundDeviceWithDueDose>>;
+
+  /** The app binds the same key again, with a higher `seq`. */
+  async function rebind(t: Bound, extra: Record<string, unknown> = {}) {
+    const statement = {
+      instanceId: t.base.instanceId,
+      tokenTag: t.base.tokenTag,
+      kind: "device" as const,
+      seq: 2,
+      iat: now(),
+    };
+    return registerDevice(t.session, {
+      token: `device-${TOKEN.slice(0, 6)}`,
+      bundleId: "dev.healthlog.app",
+      apnsToken: TOKEN,
+      apnsEnvironment: "production",
+      relayConsent: { granted: true, textVersion: RELAY_CONSENT_TEXT_VERSION },
+      relayBinding: {
+        bindingKey: t.bindingKey,
+        statement,
+        signature: signText(
+          t.seed,
+          bindText({ host: RELAY_HOST, ...statement }),
+        ).toString("base64url"),
+      },
+      ...extra,
+    });
+  }
+
+  function consent(t: Bound) {
+    const iat = now();
+    return {
+      textVersion: "2026-11-21",
+      iat,
+      signature: signText(
+        t.seed,
+        laConsentText({ ...t.base, textVersion: "2026-11-21", iat }),
+      ).toString("base64url"),
+    };
+  }
+
+  it("is not counted after a rebind until the device signs it again", async () => {
+    await withOwnApnsKey();
+    const t = await boundDeviceWithDueDose();
+    // The relay removed the binding, and its consent with it.
+    fake.bindings.delete(TOKEN);
+    const rebound = await rebind(t);
+    expect(rebound.status).toBeLessThan(300);
+    expect(rebound.data.push.relayState).toBe("bound");
+    expect(rebound.data.push.liveActivityConsent).toBe(false);
+
+    const pass = await runLiveActivityRelayPass();
+    expect(pass).toMatchObject({
+      started: 0,
+      blocked: { relay_consent_missing: 1 },
+    });
+    expect(relayItems("liveactivity")).toHaveLength(0);
+
+    const signed = await registerDevice(t.session, {
+      token: `device-${TOKEN.slice(0, 6)}`,
+      bundleId: "dev.healthlog.app",
+      apnsToken: TOKEN,
+      apnsEnvironment: "production",
+      liveActivityConsent: consent(t),
+    });
+    expect(signed.data.push.liveActivityConsent).toBe(true);
+    expect(await runLiveActivityRelayPass()).toMatchObject({ started: 1 });
+    expect(relayStarts()).toHaveLength(1);
+  });
+
+  it("is counted again when the rebind carries a fresh one", async () => {
+    await withOwnApnsKey();
+    const t = await boundDeviceWithDueDose();
+    fake.bindings.delete(TOKEN);
+    const rebound = await rebind(t, { liveActivityConsent: consent(t) });
+    expect(rebound.data.push.liveActivityConsent).toBe(true);
+    expect(await runLiveActivityRelayPass()).toMatchObject({ started: 1 });
+  });
+
+  it("is not counted once the relay refused a start for it", async () => {
+    await withOwnApnsKey();
+    const t = await boundDeviceWithDueDose();
+    // Bound and consented a while ago; the relay lost the consent since,
+    // without this server hearing of it.
+    await getPrismaClient().device.updateMany({
+      data: {
+        relayBoundAt: new Date(Date.now() - 3 * 3600_000),
+        liveActivityConsentAt: new Date(Date.now() - 2 * 3600_000),
+      },
+    });
+    fake.laConsents.delete(TOKEN);
+    const first = await runLiveActivityRelayPass();
+    expect(first).toMatchObject({ started: 0 });
+    const refused = await getPrismaClient().pushRelayDelivery.findFirst({
+      where: { eventType: "LIVE_ACTIVITY_START" },
+      select: { status: true, reason: true },
+    });
+    expect(refused).toEqual({
+      status: "failed",
+      reason: "liveactivity_consent_required",
+    });
+    // A later dose, past the cool-down: still no start the relay would refuse.
+    await getPrismaClient().pushRelayDelivery.updateMany({
+      where: { eventType: "LIVE_ACTIVITY_START" },
+      data: {
+        createdAt: new Date(Date.now() - 31 * 60_000),
+        medicationId: null,
+        slotInstant: null,
+      },
+    });
+    fake.wire.length = 0;
+    const second = await runLiveActivityRelayPass();
+    expect(second).toMatchObject({
+      started: 0,
+      blocked: { relay_consent_missing: 1 },
+    });
+    expect(relayItems("liveactivity")).toHaveLength(0);
+    const me = await registerDevice(t.session, {
+      token: `device-${TOKEN.slice(0, 6)}`,
+      bundleId: "dev.healthlog.app",
+      apnsToken: TOKEN,
+      apnsEnvironment: "production",
+    });
+    expect(me.data.push.liveActivityConsent).toBe(false);
+
+    const signed = await registerDevice(t.session, {
+      token: `device-${TOKEN.slice(0, 6)}`,
+      bundleId: "dev.healthlog.app",
+      apnsToken: TOKEN,
+      apnsEnvironment: "production",
+      liveActivityConsent: consent(t),
+    });
+    expect(signed.data.push.liveActivityConsent).toBe(true);
+    expect(await runLiveActivityRelayPass()).toMatchObject({ started: 1 });
   });
 });

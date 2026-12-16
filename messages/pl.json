@@ -15937,7 +15937,8 @@
     "noConsent": "Lek ma Aktywność na żywo, ale Twój iPhone nie zezwolił na nią przez przekaźnik.",
     "noStartToken": "Lek ma Aktywność na żywo, ale Twój iPhone nie wysłał jeszcze tokenu startowego.",
     "deviceIdle": "Ten iPhone nie był używany od dwóch tygodni, więc nie uruchamia się na nim Live Activity.",
-    "bindingProvisional": "Przekaźnik nie potwierdził jeszcze tego iPhone'a; potem uruchomią się Live Activity."
+    "bindingProvisional": "Przekaźnik nie potwierdził jeszcze tego iPhone'a; potem uruchomią się Live Activity.",
+    "relayConsentMissing": "Przekaźnik utracił zgodę tego iPhone'a na Live Activity; aplikacja musi ją potwierdzić ponownie."
   },
   "serverText": {
     "alerts": {

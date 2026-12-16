@@ -300,6 +300,12 @@ for it. Withdrawing the Live Activity consent or the relay consent ends every
 Activity the server started on that device, before the relay forgets the
 consent or the binding; a missed dose's Activity still ends after that.
 
+The relay keeps the Live Activity consent with the device's binding. When the
+binding is made anew, for instance after the relay removed one it could not
+confirm within two days, the consent is gone with it, and the app signs it
+again. Until then the server sends no start or update, and the admin
+notification diagnostic names the reason.
+
 On the server it is held back by `PUSH_RELAY_LIVE_ACTIVITY` until the app's
 device test has passed; while that is off only the end of a Live Activity goes
 over the relay, and the next pass ends every Activity the server started. A
