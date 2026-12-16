@@ -6,7 +6,7 @@ import { apiSuccess } from "@/lib/api-response";
 import { decrypt } from "@/lib/crypto";
 import type { ChannelType } from "@/lib/notifications/types";
 import { STARTABLE_MEDICATION_WHERE } from "@/lib/push-relay/activity-slot";
-import { bindingProvenActive } from "@/lib/push-relay/binding-proof";
+import { bindingsProvenActive } from "@/lib/push-relay/binding-proof";
 import {
   DIAGNOSTIC_DEVICE_SELECT,
   diagnosticDevice,
@@ -176,14 +176,11 @@ export const GET = apiHandler(async () => {
       : null;
   // The relay refuses every Live Activity push of a binding it does not
   // hold as active yet: the diagnostic says so, as the pass does.
-  const provenActive = new Set<string>();
-  if (push) {
-    for (const d of devices) {
-      if (d.platform === "ios" && (await bindingProvenActive(d.id))) {
-        provenActive.add(d.id);
-      }
-    }
-  }
+  const provenActive = push
+    ? await bindingsProvenActive(
+        devices.filter((d) => d.platform === "ios").map((d) => d.id),
+      )
+    : new Set<string>();
   const diagnosticDevices: DiagnosticDevice[] = devices.map((d) =>
     diagnosticDevice(d, {
       liveActivityWanted: liveActivityMeds > 0,

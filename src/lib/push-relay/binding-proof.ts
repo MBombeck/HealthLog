@@ -30,18 +30,37 @@ import { prisma } from "@/lib/db";
  * provisional binding taken for an active one.
  */
 export async function bindingProvenActive(deviceId: string): Promise<boolean> {
-  const device = await prisma.device.findUnique({
-    where: { id: deviceId },
-    select: { relayBoundAt: true },
+  return (await bindingsProvenActive([deviceId])).has(deviceId);
+}
+
+/**
+ * {@link bindingProvenActive} for many devices in two reads: the ids of
+ * those whose binding is proven active.
+ */
+export async function bindingsProvenActive(
+  deviceIds: readonly string[],
+): Promise<Set<string>> {
+  const proven = new Set<string>();
+  if (deviceIds.length === 0) return proven;
+  const devices = await prisma.device.findMany({
+    where: { id: { in: [...deviceIds] }, relayBoundAt: { not: null } },
+    select: { id: true, relayBoundAt: true },
   });
-  if (!device?.relayBoundAt) return false;
-  const accepted = await prisma.pushRelayDelivery.findFirst({
+  if (devices.length === 0) return proven;
+  const latest = await prisma.pushRelayDelivery.groupBy({
+    by: ["deviceId"],
     where: {
-      deviceId,
+      deviceId: { in: devices.map((d) => d.id) },
       status: "accepted",
-      acceptedAt: { gte: device.relayBoundAt },
     },
-    select: { id: true },
+    _max: { acceptedAt: true },
   });
-  return accepted !== null;
+  const acceptedAt = new Map(
+    latest.map((r) => [r.deviceId, r._max.acceptedAt]),
+  );
+  for (const d of devices) {
+    const at = acceptedAt.get(d.id);
+    if (at && d.relayBoundAt && at >= d.relayBoundAt) proven.add(d.id);
+  }
+  return proven;
 }

@@ -200,11 +200,12 @@ const SWEEPS: Sweep[] = [
     // and a start went to a binding the relay still held as provisional.
     scope: LIB_AND_APP,
     rule: "relay binding: proven active is read only by its rule and the Live Activity paths",
-    pattern: /\bbindingProvenActive\s*\(/g,
+    pattern: /\bbindings?ProvenActive\s*\(/g,
     floor: 3,
     home: ["lib/push-relay/binding-proof.ts"],
     exact: [
       "app/api/admin/notifications/diagnostic/route.ts", // says it as the pass
+      "lib/push-relay/binding-activation.ts",
       "lib/push-relay/binding-proof.ts",
       "lib/push-relay/live-activity-settle.ts",
       "lib/push-relay/live-activity.ts",

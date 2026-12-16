@@ -410,3 +410,60 @@ describe("the end of an answered dose on a server with its own APNs key", () => 
     expect(ownKeyActivityPushes()).toHaveLength(0);
   });
 });
+
+describe("an activation on a server with its own APNs key and a full silent window", () => {
+  /** Silent pushes sent with this server's own key. */
+  const ownKeySilent = () =>
+    apnsSendMock.mock.calls.filter(
+      ([note]) =>
+        (note as { pushType?: string }).pushType === "background" ||
+        JSON.stringify((note as { payload?: unknown }).payload ?? {}).includes(
+          "content-available",
+        ),
+    );
+
+  it("goes over the relay, is never owed, and the first start follows", async () => {
+    await withOwnApnsKey();
+    fake.bindState = "provisional";
+    // The activation at the bind fails for good, so the pass has to send it.
+    fake.itemAnswer = (item) =>
+      item.class === "silent" ? { status: 422, error: "invalid_item" } : null;
+    await boundDeviceWithDueDose();
+    await vi.waitFor(() => expect(relayItems("silent")).toHaveLength(1));
+    fake.itemAnswer = null;
+    const prisma = getPrismaClient();
+    const device = await prisma.device.findFirstOrThrow({
+      where: { apnsToken: TOKEN },
+      select: { id: true },
+    });
+    await prisma.pushRelayDelivery.deleteMany({});
+    // Six silent pushes over this server's own key within the hour: the
+    // relay never saw them.
+    const now = Date.now();
+    await prisma.pushWake.createMany({
+      data: [0, 1, 2, 3, 4, 5].map((i) => ({
+        deviceId: device.id,
+        kind: i < 3 ? "DATA_CHANGED" : "MEDICATION_INTAKE_SYNC",
+        createdAt: new Date(now - (i + 1) * 60_000),
+      })),
+    });
+    apnsSendMock.mockClear();
+
+    const { flushOwedIntakeSyncs } =
+      await import("@/lib/push-relay/medication-pushes");
+    const pass = await runLiveActivityRelayPass();
+    await flushOwedIntakeSyncs();
+    await flushOwedIntakeSyncs();
+
+    expect(relayItems("silent")).toHaveLength(2);
+    expect(fake.bindings.get(TOKEN)?.state).toBe("active");
+    expect(pass).toMatchObject({ started: 1, blocked: {} });
+    expect(relayStarts()).toHaveLength(1);
+    // Nothing is owed and nothing goes over this server's own key.
+    const owed = await prisma.pushDataChange.findFirst({
+      where: { deviceId: device.id, intakeSyncOwedAt: { not: null } },
+    });
+    expect(owed).toBeNull();
+    expect(ownKeySilent()).toHaveLength(0);
+  });
+});

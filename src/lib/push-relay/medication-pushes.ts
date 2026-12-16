@@ -26,6 +26,7 @@ import type { EnvelopeMessage } from "@/lib/push-relay/envelope";
 import {
   attemptResultOf,
   loadPushContext,
+  offRoute,
   relayReachable,
   routeOf,
   sealedOutcome,
@@ -167,7 +168,13 @@ export async function sendSealedIntakeSync(
       ...(via ? { via } : {}),
     });
   }
-  if (deferred.length > 0) await oweIntakeSync(deferred, now);
+  // A debt is paid over the device's own way; one sent another way (the
+  // activation over the relay beside this server's key) is not owed, the
+  // Live Activity pass sends it again.
+  const owed = deferred.filter(
+    (id) => !offRoute({ device: devices.find((d) => d.id === id)!, via }, ctx),
+  );
+  if (owed.length > 0) await oweIntakeSync(owed, now);
   const sealed = await sendSealed(targets, ctx);
   await recordSilentPushes(SYNC_EVENT, budgetSpentBy(sealed), now);
   return { ...sealed, deferred };

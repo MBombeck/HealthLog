@@ -75,7 +75,8 @@ import {
   activityShowsDose,
   STARTABLE_MEDICATION_WHERE,
 } from "@/lib/push-relay/activity-slot";
-import { bindingProvenActive } from "@/lib/push-relay/binding-proof";
+import { bindingsProvenActive } from "@/lib/push-relay/binding-proof";
+import { bindingReady } from "@/lib/push-relay/binding-activation";
 import {
   LA_PASS_DEVICE_WHERE,
   laDeviceIdle,
@@ -83,10 +84,6 @@ import {
   liveActivityStartState,
   type LaDeviceHold,
 } from "@/lib/push-relay/live-activity-eligibility";
-import {
-  activateRelayBinding,
-  relayActivationDue,
-} from "@/lib/push-relay/medication-pushes";
 import {
   laStartTokenUsable,
   statementIat,
@@ -603,24 +600,6 @@ function relayEndable(activity: LaActivity, now: Date): boolean {
   );
 }
 
-/**
- * Whether the relay holds the device's binding as active, after one
- * activating push when none went within its retry window and the device is
- * not idle (`binding-proof.ts`). Apple's answer comes back in the same call,
- * so a binding that activates now takes its start in the same pass.
- */
-async function bindingReady(
-  device: LaDevice,
-  now: Date,
-  idle: boolean,
-): Promise<boolean> {
-  if (await bindingProvenActive(device.id)) return true;
-  if (idle) return false;
-  if (!(await relayActivationDue(device.id, now))) return false;
-  await activateRelayBinding(device.userId, device.id, now);
-  return bindingProvenActive(device.id);
-}
-
 export interface DeviceLaRun {
   started: number;
   updated: number;
@@ -633,6 +612,8 @@ export async function runDeviceLiveActivities(
   device: LaDevice,
   ctx: PushContext,
   now: Date,
+  /** Read for the whole page when the pass has it (`bindingsProvenActive`). */
+  proven?: boolean,
 ): Promise<DeviceLaRun> {
   const none: DeviceLaRun = { started: 0, updated: 0, hold: null };
   const verdict = laVerdict(device, ctx, now);
@@ -658,7 +639,7 @@ export async function runDeviceLiveActivities(
   // An idle device gets no start; what runs on it is still updated and
   // ended. A provisional binding takes no Live Activity push at all.
   const idle = laDeviceIdle(device, now);
-  if (!(await bindingReady(device, now, idle))) {
+  if (!(await bindingReady(device, now, idle, proven))) {
     return { ...none, hold: idle ? "device_idle" : "binding_provisional" };
   }
   // An app that echoes the start id names each relay-started Activity by
@@ -775,11 +756,17 @@ export async function runLiveActivityRelayPass(
   // whose Activities never start says why in its log. A device the verdict
   // lets through can still be held by the run (`LaDeviceHold`).
   const blocked = facts.blocked;
+  const proven = await bindingsProvenActive(devices.map((d) => d.id));
   for (const device of devices) {
     facts.devices += 1;
     let state: string = liveActivityStartState(device, ctx, now);
     try {
-      const done = await runDeviceLiveActivities(device, ctx, now);
+      const done = await runDeviceLiveActivities(
+        device,
+        ctx,
+        now,
+        proven.has(device.id),
+      );
       facts.started += done.started;
       facts.updated += done.updated;
       if (done.hold) state = done.hold;

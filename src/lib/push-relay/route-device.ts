@@ -159,6 +159,18 @@ export interface SealedTarget {
   via?: "relay";
 }
 
+/**
+ * Whether `target` takes another way than the device's own pushes: the
+ * relay, on a device whose pushes take this server's key. Such a push is
+ * never owed, and its budget counts only what went its way.
+ */
+export function offRoute(
+  target: Pick<SealedTarget, "device" | "via">,
+  ctx: PushContext,
+): boolean {
+  return targetRoute(target, ctx) !== routeOf(target.device, ctx);
+}
+
 /** The way one sealed target takes: its own `via`, else the device's route. */
 export function targetRoute(
   target: Pick<SealedTarget, "device" | "via">,
@@ -251,6 +263,7 @@ export async function sendSealed(
         collapse,
         expiresAt: new Date(sealed.exp * 1000),
         ...(target.domains ? { domains: target.domains } : {}),
+        ...(offRoute(target, ctx) ? { neverOwed: true } : {}),
       });
       continue;
     }
