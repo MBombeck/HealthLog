@@ -40,11 +40,20 @@ describe("requireIllnessEnabled", () => {
   });
 
   it("returns a 403 with the illness errorCode when disabled", async () => {
-    moduleGate.requireModuleEnabled.mockResolvedValue({
-      enabled: false,
-      response: new Response(null, { status: 403 }),
-    });
+    const { moduleDisabledResponse } =
+      await import("@/lib/modules/disabled-response");
+    moduleGate.requireModuleEnabled.mockImplementation(
+      async (_userId: string, key: "illness", options: object) => ({
+        enabled: false,
+        response: moduleDisabledResponse(key, options),
+      }),
+    );
     const gate = await requireIllnessEnabled("u1");
+    expect(moduleGate.requireModuleEnabled).toHaveBeenCalledWith(
+      "u1",
+      "illness",
+      expect.objectContaining({ errorCode: ILLNESS_DISABLED_ERROR_CODE }),
+    );
     expect(gate.enabled).toBe(false);
     if (gate.enabled) throw new Error("expected disabled");
     expect(gate.response.status).toBe(403);

@@ -44,7 +44,6 @@
  * Reads are memoised per-request (the assistant-flags pattern) so a
  * single request that gates several modules hits the row once.
  */
-import { apiError } from "@/lib/api-response";
 import { prisma } from "@/lib/db";
 import { isCycleEnabled } from "@/lib/cycle/enabled";
 import { getAssistantFlags } from "@/lib/feature-flags";
@@ -61,6 +60,10 @@ import {
   type ModuleKey,
 } from "./registry";
 import { ownRecord, type OwnRecord } from "@/lib/own-key";
+import {
+  moduleDisabledResponse,
+  type ModuleDisabledOptions,
+} from "./disabled-response";
 
 export {
   getOperatorModuleAvailability,
@@ -70,8 +73,10 @@ export {
 export { MODULE_KEYS } from "./registry";
 export type { ModuleKey } from "./registry";
 
-/** Wire `errorCode` the iOS retry classifier branches on. */
-export const MODULE_DISABLED_ERROR_CODE = "module.disabled";
+export {
+  MODULE_DISABLED_ERROR_CODE,
+  moduleDisabledResponse,
+} from "./disabled-response";
 
 /**
  * The per-user fields the gate needs. Bundled so the resolver does a
@@ -257,22 +262,21 @@ export type ModuleGateResult =
   { enabled: true } | { enabled: false; response: Response };
 
 /**
- * Enforce the gate for a module-scoped route. Returns a 403
- * `module.disabled` envelope (carrying the module key in `meta`) when the
- * account has the module turned off — even with a valid Bearer token.
+ * Enforce the gate for a module-scoped route. Returns the one
+ * module-disabled 403 (`moduleDisabledResponse`: `meta.errorCode` plus
+ * `meta.module`) when the account has the module turned off, even with a
+ * valid Bearer token. A domain with a historical code passes it in `options`.
  */
 export async function requireModuleEnabled(
   userId: string,
   moduleKey: ModuleKey,
+  options?: ModuleDisabledOptions,
 ): Promise<ModuleGateResult> {
   if (await isModuleEnabled(userId, moduleKey)) {
     return { enabled: true };
   }
   return {
     enabled: false,
-    response: apiError(`Module "${moduleKey}" is not enabled`, 403, {
-      errorCode: MODULE_DISABLED_ERROR_CODE,
-      module: moduleKey,
-    }),
+    response: moduleDisabledResponse(moduleKey, options),
   };
 }

@@ -10,7 +10,6 @@
  * server-wide availability. This mirrors `src/lib/cycle/gate.ts` so every
  * `/api/illness/*` route gates identically.
  */
-import { apiError } from "@/lib/api-response";
 import { isModuleEnabled, requireModuleEnabled } from "@/lib/modules/gate";
 
 /** Wire `errorCode` the iOS retry classifier branches on. */
@@ -35,19 +34,14 @@ export type IllnessGateResult =
  * Enforce the gate for an `/api/illness/*` route. Returns a 403
  * `illness.disabled` envelope when the account has turned the module off
  * (or the operator turned it off server-wide) — even with a valid Bearer
- * token. Delegates to `requireModuleEnabled` but re-stamps the
- * illness-specific `errorCode` so the iOS classifier branches cleanly.
+ * token. Delegates to `requireModuleEnabled` with the illness-specific
+ * `errorCode` shipped clients branch on; `meta.module` is `"illness"`.
  */
 export async function requireIllnessEnabled(
   userId: string,
 ): Promise<IllnessGateResult> {
-  const gate = await requireModuleEnabled(userId, "illness");
-  if (gate.enabled) return { enabled: true };
-  return {
-    enabled: false,
-    response: apiError("Illness journal is not enabled", 403, {
-      errorCode: ILLNESS_DISABLED_ERROR_CODE,
-      module: "illness",
-    }),
-  };
+  return requireModuleEnabled(userId, "illness", {
+    errorCode: ILLNESS_DISABLED_ERROR_CODE,
+    message: "Illness journal is not enabled",
+  });
 }

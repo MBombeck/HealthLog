@@ -96,8 +96,8 @@ paths:
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Cycle tracking is not enabled for
-            this account (errorCode `cycle.disabled`). Resolved against the RECORD being read, not the caller: a
-            delegate inside somebody else's record sees the owner's setting.
+            this account (errorCode `cycle.disabled`, `meta.module` = `cycle`). Resolved against the RECORD being read,
+            not the caller: a delegate inside somebody else's record sees the owner's setting.
 
 
             Refused: this request named a record the caller may not act on (`meta.errorCode` = `sharing.access.denied`).
@@ -267,8 +267,8 @@ paths:
         "403": &a3
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Cycle tracking is not enabled for
-            this account (errorCode `cycle.disabled`). Resolved against the RECORD being read, not the caller: a
-            delegate inside somebody else's record sees the owner's setting."
+            this account (errorCode `cycle.disabled`, `meta.module` = `cycle`). Resolved against the RECORD being read,
+            not the caller: a delegate inside somebody else's record sees the owner's setting."
           content:
             application/json:
               schema:
@@ -2354,7 +2354,9 @@ paths:
             generic auth gate answers it before the route's own checks run. Otherwise: Module disabled for this account:
             the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module`
             carries the disabled module key (e.g. \"sleep\"). Returned even for a valid Bearer token. Clients hide the
-            whole module surface end-to-end rather than retry."
+            whole module surface end-to-end rather than retry. The cycle, illness and seizure routes keep their older
+            codes (`cycle.disabled`, `illness.disabled`, `seizures.disabled`) in the same shape, `meta.module`
+            included."
           content:
             application/json:
               schema:
@@ -6367,7 +6369,8 @@ paths:
             generic auth gate answers it before the route's own checks run. Otherwise: Module disabled for this account:
             the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module`
             carries the disabled module key (e.g. "sleep"). Returned even for a valid Bearer token. Clients hide the
-            whole module surface end-to-end rather than retry.
+            whole module surface end-to-end rather than retry. The cycle, illness and seizure routes keep their older
+            codes (`cycle.disabled`, `illness.disabled`, `seizures.disabled`) in the same shape, `meta.module` included.
 
 
             Refused: this request named a record the caller may not act on (`meta.errorCode` = `sharing.access.denied`).
@@ -6695,7 +6698,7 @@ paths:
         "403":
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Cycle tracking is not enabled for
-            this account (errorCode `cycle.disabled`)."
+            this account (errorCode `cycle.disabled`, `meta.module` = `cycle`)."
           content:
             application/json:
               schema:
@@ -13697,7 +13700,9 @@ paths:
             generic auth gate answers it before the route's own checks run. Otherwise: Module disabled for this account:
             the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module`
             carries the disabled module key (e.g. \"sleep\"). Returned even for a valid Bearer token. Clients hide the
-            whole module surface end-to-end rather than retry."
+            whole module surface end-to-end rather than retry. The cycle, illness and seizure routes keep their older
+            codes (`cycle.disabled`, `illness.disabled`, `seizures.disabled`) in the same shape, `meta.module`
+            included."
           content:
             application/json:
               schema:
@@ -14608,7 +14613,9 @@ paths:
             generic auth gate answers it before the route's own checks run. Otherwise: Module disabled for this account:
             the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module`
             carries the disabled module key (e.g. \"sleep\"). Returned even for a valid Bearer token. Clients hide the
-            whole module surface end-to-end rather than retry."
+            whole module surface end-to-end rather than retry. The cycle, illness and seizure routes keep their older
+            codes (`cycle.disabled`, `illness.disabled`, `seizures.disabled`) in the same shape, `meta.module`
+            included."
           content:
             application/json:
               schema:

@@ -17,19 +17,14 @@ export const SEIZURES_DISABLED_ERROR_CODE = "seizures.disabled";
 export type SeizuresGateResult =
   { enabled: true } | { enabled: false; response: Response };
 
-/** 403 `seizures.disabled` while the record has the diary off. */
+/** 403 `seizures.disabled` (`meta.module: "seizures"`) while the diary is off. */
 export async function requireSeizuresEnabled(
   userId: string,
 ): Promise<SeizuresGateResult> {
-  const gate = await requireModuleEnabled(userId, "seizures");
-  if (gate.enabled) return { enabled: true };
-  return {
-    enabled: false,
-    response: apiError("Seizure diary is not enabled", 403, {
-      errorCode: SEIZURES_DISABLED_ERROR_CODE,
-      module: "seizures",
-    }),
-  };
+  return requireModuleEnabled(userId, "seizures", {
+    errorCode: SEIZURES_DISABLED_ERROR_CODE,
+    message: "Seizure diary is not enabled",
+  });
 }
 
 /**
