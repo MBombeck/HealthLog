@@ -7,6 +7,14 @@
  * `relay` route, so no Activity ever started there. The pass reads the
  * relay's own reach now: exactly one start over the relay, with or without
  * the key, none while the operator's switch is off, and none over the key.
+ *
+ * The relay holds a new binding as `provisional` and refuses every Live
+ * Activity push of it until Apple accepted one push (`spec/protocol.md`,
+ * push check 4). The activating push asked for the `relay` route as well,
+ * so on such a server a new binding never turned active and every start was
+ * refused. It goes over the relay now, and the pass sends no Activity push
+ * to a binding not proven active (`binding_provisional`), nor a start to a
+ * device nobody has used for two weeks (`device_idle`).
  */
 import { generateKeyPairSync } from "node:crypto";
 
@@ -61,6 +69,7 @@ import { makeMedication } from "../kit/factories";
 import { bindDevice, enableRelay, registerDevice } from "./push-relay-kit";
 import { tokenTagHex } from "@/lib/push-relay/encoding";
 import {
+  activityText,
   laConsentText,
   laStartText,
   signText,
@@ -68,6 +77,7 @@ import {
 import { runLiveActivityRelayPass } from "@/lib/push-relay/live-activity";
 
 const TOKEN = "a1".repeat(32);
+const LA_TOKEN = "7c".repeat(32);
 const START_TOKEN = "5a".repeat(32);
 const APNS_ENV_KEYS = [
   "APNS_KEY_ID",
@@ -201,6 +211,7 @@ async function boundDeviceWithDueDose() {
   });
   fake.apns.length = 0;
   apnsSendMock.mockClear();
+  return { seed, base, session: bound.session, medication, slot };
 }
 
 const relayStarts = () =>
@@ -244,5 +255,215 @@ describe("a Live Activity start", () => {
     expect(await runLiveActivityRelayPass()).toMatchObject({ started: 0 });
     expect(relayStarts()).toHaveLength(0);
     expect(ownKeyActivityPushes()).toHaveLength(0);
+  });
+});
+
+const relayItems = (cls: string) => fake.wire.filter((i) => i.class === cls);
+
+describe("a freshly bound device on a server with its own APNs key", () => {
+  it("gets its activating push over the relay, then its first start", async () => {
+    await withOwnApnsKey();
+    fake.bindState = "provisional";
+    await boundDeviceWithDueDose();
+    // The registration answered before its activating push went out.
+    await vi.waitFor(() =>
+      expect(fake.bindings.get(TOKEN)?.state).toBe("active"),
+    );
+    expect(relayItems("silent")).toHaveLength(1);
+    const pass = await runLiveActivityRelayPass();
+    expect(pass).toMatchObject({ started: 1 });
+    expect(pass.blocked).toEqual({});
+    expect(relayStarts()).toHaveLength(1);
+    expect(ownKeyActivityPushes()).toHaveLength(0);
+    const start = await getPrismaClient().pushRelayDelivery.findFirst({
+      where: { eventType: "LIVE_ACTIVITY_START" },
+      select: { status: true },
+    });
+    expect(start?.status).toBe("accepted");
+  });
+
+  it("gets no start while its binding is provisional", async () => {
+    await withOwnApnsKey();
+    fake.bindState = "provisional";
+    // The relay holds the device's silent pushes: the activation is owed.
+    fake.itemAnswer = (item) =>
+      item.class === "silent"
+        ? {
+            status: 429,
+            error: "device_quota",
+            scope: "device",
+            retryAfter: 3600,
+          }
+        : null;
+    await boundDeviceWithDueDose();
+    await vi.waitFor(() => expect(relayItems("silent")).toHaveLength(1));
+    const pass = await runLiveActivityRelayPass();
+    expect(pass).toMatchObject({
+      started: 0,
+      blocked: { binding_provisional: 1 },
+    });
+    // No push the relay would refuse, and no second activation inside the
+    // retry window.
+    expect(relayItems("liveactivity")).toHaveLength(0);
+    expect(relayItems("silent")).toHaveLength(1);
+    expect(fake.bindings.get(TOKEN)?.state).toBe("provisional");
+  });
+
+  it("activates a binding the relay answered as active, then starts", async () => {
+    await withOwnApnsKey();
+    await boundDeviceWithDueDose();
+    expect(await runLiveActivityRelayPass()).toMatchObject({ started: 1 });
+    expect(relayItems("silent")).toHaveLength(1);
+    expect(relayStarts()).toHaveLength(1);
+  });
+});
+
+describe("a device nobody has used for two weeks", () => {
+  it("gets no start and no activating push", async () => {
+    await withOwnApnsKey();
+    await boundDeviceWithDueDose();
+    await getPrismaClient().device.updateMany({
+      data: { lastSeen: new Date(Date.now() - 15 * 24 * 3600_000) },
+    });
+    const pass = await runLiveActivityRelayPass();
+    expect(pass).toMatchObject({ started: 0, blocked: { device_idle: 1 } });
+    expect(relayStarts()).toHaveLength(0);
+    expect(relayItems("silent")).toHaveLength(0);
+  });
+
+  it("gets no start once its binding is active either", async () => {
+    await withOwnApnsKey();
+    await boundDeviceWithDueDose();
+    // An earlier pass proved the binding while the phone was in use.
+    expect(await runLiveActivityRelayPass()).toMatchObject({ started: 1 });
+    await getPrismaClient().pushRelayDelivery.deleteMany({
+      where: { eventType: "LIVE_ACTIVITY_START" },
+    });
+    await getPrismaClient().device.updateMany({
+      data: { lastSeen: new Date(Date.now() - 15 * 24 * 3600_000) },
+    });
+    fake.wire.length = 0;
+    const pass = await runLiveActivityRelayPass();
+    expect(pass).toMatchObject({ started: 0, blocked: { device_idle: 1 } });
+    expect(relayItems("liveactivity")).toHaveLength(0);
+  });
+});
+
+describe("the end of an answered dose on a server with its own APNs key", () => {
+  it("goes over the relay for an Activity the relay started", async () => {
+    await withOwnApnsKey();
+    const t = await boundDeviceWithDueDose();
+    expect(await runLiveActivityRelayPass()).toMatchObject({ started: 1 });
+    const iat = now();
+    const laTokenTag = tokenTagHex(LA_TOKEN) as string;
+    const statement = { ...t.base, laTokenTag, iat };
+    delete (statement as { host?: string }).host;
+    const registered = await registerDevice(t.session, {
+      token: `device-${TOKEN.slice(0, 6)}`,
+      bundleId: "dev.healthlog.app",
+      apnsToken: TOKEN,
+      apnsEnvironment: "production",
+      liveActivityTokens: [
+        {
+          token: LA_TOKEN,
+          statement,
+          signature: signText(
+            t.seed,
+            activityText({ ...t.base, laTokenTag, iat }),
+          ).toString("base64url"),
+          relayStart: true,
+          medicationId: t.medication.id,
+          slotInstant: t.slot.toISOString(),
+        },
+      ],
+    });
+    expect(registered.status).toBeLessThan(300);
+    await getPrismaClient().medicationIntakeEvent.updateMany({
+      where: { medicationId: t.medication.id },
+      data: { takenAt: new Date() },
+    });
+    fake.apns.length = 0;
+    apnsSendMock.mockClear();
+
+    const { ACTIVITY_DEVICE_SELECT, endAnsweredActivities, memoEndState } =
+      await import("@/lib/notifications/live-activity-answered");
+    const { loadPushContext } = await import("@/lib/push-relay/route-device");
+    const device = await getPrismaClient().device.findFirstOrThrow({
+      where: { apnsToken: TOKEN },
+      select: ACTIVITY_DEVICE_SELECT,
+    });
+    const ended = await endAnsweredActivities(
+      device,
+      { ctx: await loadPushContext(), bundleId: "dev.healthlog.app" },
+      memoEndState(t.session.userId),
+    );
+    expect(ended.activityIds).toHaveLength(1);
+    expect(
+      fake.apns.filter(
+        (a) =>
+          a.pushClass === "liveactivity" &&
+          (a.payload.aps as Record<string, unknown>).event === "end",
+      ),
+    ).toHaveLength(1);
+    // This server's key would send the app's content state, which the
+    // relay's attributes type does not read.
+    expect(ownKeyActivityPushes()).toHaveLength(0);
+  });
+});
+
+describe("an activation on a server with its own APNs key and a full silent window", () => {
+  /** Silent pushes sent with this server's own key. */
+  const ownKeySilent = () =>
+    apnsSendMock.mock.calls.filter(
+      ([note]) =>
+        (note as { pushType?: string }).pushType === "background" ||
+        JSON.stringify((note as { payload?: unknown }).payload ?? {}).includes(
+          "content-available",
+        ),
+    );
+
+  it("goes over the relay, is never owed, and the first start follows", async () => {
+    await withOwnApnsKey();
+    fake.bindState = "provisional";
+    // The activation at the bind fails for good, so the pass has to send it.
+    fake.itemAnswer = (item) =>
+      item.class === "silent" ? { status: 422, error: "invalid_item" } : null;
+    await boundDeviceWithDueDose();
+    await vi.waitFor(() => expect(relayItems("silent")).toHaveLength(1));
+    fake.itemAnswer = null;
+    const prisma = getPrismaClient();
+    const device = await prisma.device.findFirstOrThrow({
+      where: { apnsToken: TOKEN },
+      select: { id: true },
+    });
+    await prisma.pushRelayDelivery.deleteMany({});
+    // Six silent pushes over this server's own key within the hour: the
+    // relay never saw them.
+    const now = Date.now();
+    await prisma.pushWake.createMany({
+      data: [0, 1, 2, 3, 4, 5].map((i) => ({
+        deviceId: device.id,
+        kind: i < 3 ? "DATA_CHANGED" : "MEDICATION_INTAKE_SYNC",
+        createdAt: new Date(now - (i + 1) * 60_000),
+      })),
+    });
+    apnsSendMock.mockClear();
+
+    const { flushOwedIntakeSyncs } =
+      await import("@/lib/push-relay/medication-pushes");
+    const pass = await runLiveActivityRelayPass();
+    await flushOwedIntakeSyncs();
+    await flushOwedIntakeSyncs();
+
+    expect(relayItems("silent")).toHaveLength(2);
+    expect(fake.bindings.get(TOKEN)?.state).toBe("active");
+    expect(pass).toMatchObject({ started: 1, blocked: {} });
+    expect(relayStarts()).toHaveLength(1);
+    // Nothing is owed and nothing goes over this server's own key.
+    const owed = await prisma.pushDataChange.findFirst({
+      where: { deviceId: device.id, intakeSyncOwedAt: { not: null } },
+    });
+    expect(owed).toBeNull();
+    expect(ownKeySilent()).toHaveLength(0);
   });
 });

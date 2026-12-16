@@ -9213,8 +9213,7 @@
       "seesTiming": "Het moment kan toch iets zeggen. Een medicatieherinnering via de relay laat de relay en Apple zien wanneer een dosis aan de beurt is, en leg je op het ene apparaat een dosis vast en krijgt een ander apparaat van je de bevestiging, dan zien ze dat er op dat moment iets gebeurde.",
       "toggleLabel": "Aanbieden aan de gebruikers van deze server",
       "ownApns": {
-        "inUse": "Pushberichten gaan met de eigen APNs-sleutel van deze server rechtstreeks naar Apple; verwijder de APNS_*-variabelen om de relay te gebruiken.",
-        "registered": "Pushberichten gaan met de eigen APNs-sleutel van deze server rechtstreeks naar Apple, dus de relay vervoert niets."
+        "inUse": "Pushberichten gaan met de eigen APNs-sleutel van deze server rechtstreeks naar Apple; verwijder de APNS_*-variabelen om de relay te gebruiken."
       },
       "devices": "{count, plural, one {# apparaat gekoppeld} other {# apparaten gekoppeld}}",
       "unbindsPending": "Apparaatafmeldingen die op de relay wachten: {count}",
@@ -15936,7 +15935,9 @@
     "switchOff": "Een medicijn heeft een Live Activity, maar PUSH_RELAY_LIVE_ACTIVITY staat uit, dus er start er geen.",
     "notBound": "Een medicijn heeft een Live Activity, maar de relay bereikt deze iPhone niet: de server is er niet geregistreerd, of de iPhone is er niet aan gekoppeld.",
     "noConsent": "Een medicijn heeft een Live Activity, maar je iPhone heeft die niet via de relay toegestaan.",
-    "noStartToken": "Een medicijn heeft een Live Activity, maar je iPhone heeft nog geen starttoken gestuurd."
+    "noStartToken": "Een medicijn heeft een Live Activity, maar je iPhone heeft nog geen starttoken gestuurd.",
+    "deviceIdle": "Deze iPhone is twee weken niet gebruikt, dus er start geen Live Activity.",
+    "bindingProvisional": "De relay heeft deze iPhone nog niet bevestigd; daarna starten Live Activities."
   },
   "serverText": {
     "alerts": {

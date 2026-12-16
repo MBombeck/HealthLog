@@ -99,6 +99,14 @@ export interface RelayItemInput {
    * so the dose starts once (`doseStartHeld`, `live-activity-settle.ts`).
    */
   dose?: { medicationId: string; slotInstant: Date };
+  /**
+   * A silent push sent over the relay although the device's own pushes take
+   * this server's key (the binding activation, `SealedTarget.via`): never
+   * owed when the relay refuses or drops it. A debt is paid over the
+   * device's own way, which cannot activate anything; the Live Activity
+   * pass sends the activation again instead.
+   */
+  neverOwed?: boolean;
 }
 
 /**
@@ -249,6 +257,7 @@ export async function sendRelayItems(
             }
           : {}),
         ...(item.domains ? { domains: [...item.domains] } : {}),
+        ...(item.neverOwed ? { neverOwed: true } : {}),
       },
       expiresAt: item.expiresAt,
       nextAttemptAt: now,
@@ -418,6 +427,7 @@ function mark(
  * change may be hours away.
  */
 async function oweAgain(row: PendingRow, now: Date) {
+  if ((row.item as { neverOwed?: unknown } | null)?.neverOwed === true) return;
   if (row.eventType === INTAKE_SYNC_EVENT) {
     await oweIntakeSync([row.device.id], now);
     return;

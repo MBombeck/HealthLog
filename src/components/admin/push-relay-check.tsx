@@ -123,6 +123,8 @@ const LA_START_LABEL = {
   switch_off: "adminLiveActivityStart.switchOff",
   not_bound: "adminLiveActivityStart.notBound",
   no_consent: "adminLiveActivityStart.noConsent",
+  device_idle: "adminLiveActivityStart.deviceIdle",
+  binding_provisional: "adminLiveActivityStart.bindingProvisional",
   no_start_token: "adminLiveActivityStart.noStartToken",
 } as const;
 
@@ -130,8 +132,9 @@ const LA_START_LABEL = {
  * One line when a medication has Live Activity on but the server cannot
  * start it on one of the admin's own iPhones over the relay: the operator's
  * switch is off, the relay does not reach the device, the device gave no
- * Live Activity consent, or it holds no
- * push-to-start token the relay takes. The state is the diagnostic's
+ * Live Activity consent, nobody used it for two weeks, the relay has not
+ * confirmed its binding yet, or it holds no push-to-start token the relay
+ * takes. The state is the diagnostic's
  * (`liveActivityStart`), resolved on the server; nothing is shown when it is
  * `ready` or does not arise.
  */
@@ -141,7 +144,8 @@ export function LiveActivityStartLine({
   status: AdminPushRelayStatus;
 }) {
   const { t } = useTranslations();
-  const enabled = status.offered && !status.ownApnsKey;
+  // A server with its own APNs key starts its Activities over the relay too.
+  const enabled = status.offered;
   const diagnostic = useAdminDiagnosticDevices({ enabled });
   if (!enabled) return null;
   const key = (diagnostic.data?.devices ?? [])

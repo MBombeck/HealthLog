@@ -9213,8 +9213,7 @@
       "seesTiming": "Sam moment może jednak coś zdradzić. Przypomnienie o leku przez przekaźnik pokazuje przekaźnikowi i Apple, kiedy dawka jest do przyjęcia, a gdy zapiszesz dawkę na jednym urządzeniu i inne Twoje urządzenie dostanie potwierdzenie, widzą, że w tej chwili coś się stało.",
       "toggleLabel": "Udostępnij użytkownikom tego serwera",
       "ownApns": {
-        "inUse": "Powiadomienia push trafiają bezpośrednio do Apple z własnym kluczem APNs tego serwera; usuń zmienne APNS_*, aby korzystać z przekaźnika.",
-        "registered": "Powiadomienia push trafiają bezpośrednio do Apple z własnym kluczem APNs tego serwera, więc przekaźnik niczego nie przenosi."
+        "inUse": "Powiadomienia push trafiają bezpośrednio do Apple z własnym kluczem APNs tego serwera; usuń zmienne APNS_*, aby korzystać z przekaźnika."
       },
       "devices": "{count, plural, one {# powiązane urządzenie} few {# powiązane urządzenia} many {# powiązanych urządzeń} other {# powiązanego urządzenia}}",
       "unbindsPending": "Odłączenia urządzeń czekające na przekaźnik: {count}",
@@ -15936,7 +15935,9 @@
     "switchOff": "Lek ma Aktywność na żywo, ale PUSH_RELAY_LIVE_ACTIVITY jest wyłączone, więc żadna się nie uruchamia.",
     "notBound": "Lek ma Live Activity, ale przekaźnik nie dociera do tego iPhone'a: serwer nie jest w nim zarejestrowany albo iPhone nie jest z nim powiązany.",
     "noConsent": "Lek ma Aktywność na żywo, ale Twój iPhone nie zezwolił na nią przez przekaźnik.",
-    "noStartToken": "Lek ma Aktywność na żywo, ale Twój iPhone nie wysłał jeszcze tokenu startowego."
+    "noStartToken": "Lek ma Aktywność na żywo, ale Twój iPhone nie wysłał jeszcze tokenu startowego.",
+    "deviceIdle": "Ten iPhone nie był używany od dwóch tygodni, więc nie uruchamia się na nim Live Activity.",
+    "bindingProvisional": "Przekaźnik nie potwierdził jeszcze tego iPhone'a; potem uruchomią się Live Activity."
   },
   "serverText": {
     "alerts": {

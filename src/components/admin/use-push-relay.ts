@@ -106,6 +106,8 @@ export interface AdminDiagnosticDevices {
       | "switch_off"
       | "not_bound"
       | "no_consent"
+      | "device_idle"
+      | "binding_provisional"
       | "no_start_token"
       | null;
   }>;

@@ -9213,8 +9213,7 @@
       "seesTiming": "O momento ainda pode dizer algo. Um lembrete de medicamento pelo relay mostra ao relay e à Apple quando é hora de uma dose, e se você registra uma dose em um dispositivo e outro dispositivo seu recebe a confirmação, eles veem que algo aconteceu naquele momento.",
       "toggleLabel": "Oferecer aos usuários deste servidor",
       "ownApns": {
-        "inUse": "As notificações push vão direto para a Apple com a chave APNs própria deste servidor; remova as variáveis APNS_* para usar o relay.",
-        "registered": "As notificações push vão direto para a Apple com a chave APNs própria deste servidor, então o relay não leva nada."
+        "inUse": "As notificações push vão direto para a Apple com a chave APNs própria deste servidor; remova as variáveis APNS_* para usar o relay."
       },
       "devices": "{count, plural, one {# dispositivo vinculado} other {# dispositivos vinculados}}",
       "unbindsPending": "Desvínculos de dispositivos aguardando o relay: {count}",
@@ -15933,10 +15932,12 @@
     "cyclePhases": "Fases do ciclo"
   },
   "adminLiveActivityStart": {
-    "switchOff": "Um medicamento tem uma Atividade ao Vivo, mas PUSH_RELAY_LIVE_ACTIVITY está desligado, então nenhuma começa.",
+    "switchOff": "Um medicamento tem uma Live Activity, mas PUSH_RELAY_LIVE_ACTIVITY está desligado, então nenhuma começa.",
     "notBound": "Um medicamento tem uma Live Activity, mas o relay não alcança este iPhone: o servidor não está registrado nele ou o iPhone não está vinculado.",
-    "noConsent": "Um medicamento tem uma Atividade ao Vivo, mas seu iPhone não a permitiu pelo relay.",
-    "noStartToken": "Um medicamento tem uma Atividade ao Vivo, mas seu iPhone ainda não enviou um token de início."
+    "noConsent": "Um medicamento tem uma Live Activity, mas seu iPhone não a permitiu pelo relay.",
+    "noStartToken": "Um medicamento tem uma Live Activity, mas seu iPhone ainda não enviou um token de início.",
+    "deviceIdle": "Este iPhone não é usado há duas semanas, então nenhuma Live Activity inicia nele.",
+    "bindingProvisional": "O relay ainda não confirmou este iPhone; as Live Activities iniciam depois."
   },
   "serverText": {
     "alerts": {

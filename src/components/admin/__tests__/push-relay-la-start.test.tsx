@@ -2,7 +2,8 @@
  * The relay card's one line when a medication has Live Activity on and the
  * server cannot start it on one of the admin's iPhones: the state is the
  * diagnostic's `liveActivityStart`, shown as one sentence, and nothing when
- * it is `ready`, null, or the relay is not what delivers.
+ * it is `ready`, null, or the relay is not offered. A server with its own
+ * APNs key starts its Activities over the relay too, so it asks as well.
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -73,10 +74,25 @@ describe("<LiveActivityStartLine>", () => {
     ).toBe("");
   });
 
-  it("does not ask while the server's own APNs key delivers", () => {
+  it("asks on a server with its own APNs key, whose Activities start over the relay", () => {
+    diag.enabledSeen = [];
+    const html = render([{ liveActivityStart: "binding_provisional" }], {
+      ownApnsKey: true,
+    });
+    expect(html).toContain("has not confirmed this iPhone yet");
+    expect(diag.enabledSeen).toEqual([true]);
+  });
+
+  it("names an iPhone nobody has used for two weeks", () => {
+    expect(render([{ liveActivityStart: "device_idle" }])).toContain(
+      "not used for two weeks",
+    );
+  });
+
+  it("does not ask while the relay is not offered", () => {
     diag.enabledSeen = [];
     expect(
-      render([{ liveActivityStart: "switch_off" }], { ownApnsKey: true }),
+      render([{ liveActivityStart: "switch_off" }], { offered: false }),
     ).toBe("");
     expect(diag.enabledSeen).toEqual([false]);
   });
