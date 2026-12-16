@@ -9,6 +9,11 @@
  * App names are personal data. They are stored only while the phone's app
  * switch is on, sealed through the shared codec, and never logged; a day sent
  * with the switch off clears the app level on every day the account holds.
+ *
+ * The day row follows the day's SCREEN_TIME figure through the person's sync
+ * exclusions: a day whose screen time is kept out gets no row, so neither its
+ * categories nor its app names are stored. The other two figures follow
+ * their own rules in the sink.
  */
 import type {
   MeasurementType,
@@ -17,6 +22,12 @@ import type {
 } from "@/generated/prisma/client";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import type { HealthConnectSink } from "@/lib/import/health-connect/sink";
+import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
+import {
+  SYNC_EXCLUDED_REASON,
+  SYNC_EXCLUSION_COMPANIONS,
+  withoutExcludedReadings,
+} from "@/lib/sync-exclusions/filter";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import type { HcItemStatus } from "@/lib/validations/health-connect-sync";
 import type { HcScreenTimeDay } from "@/lib/validations/screen-time-sync";
@@ -40,6 +51,37 @@ export interface ScreenTimeWriteOutcome {
   results: ScreenTimeDayResult[];
   /** Measurements that changed, for the rollups. */
   touched: Array<{ type: MeasurementType; measuredAt: Date }>;
+}
+
+/** The figure the day row follows through the sync exclusions. */
+const LEAD = SYNC_EXCLUSION_COMPANIONS.screenTimeDay;
+
+/**
+ * One entry per day: a day sent twice in one batch keeps its newest
+ * computation (the later one on a tie); the others are stale.
+ */
+function newestPerDay(
+  days: ReadonlyArray<{ index: number; day: HcScreenTimeDay }>,
+): {
+  kept: Array<{ index: number; day: HcScreenTimeDay }>;
+  stale: number[];
+} {
+  const best = new Map<string, { index: number; day: HcScreenTimeDay }>();
+  const stale: number[] = [];
+  for (const d of days) {
+    const held = best.get(d.day.day);
+    if (!held) {
+      best.set(d.day.day, d);
+    } else if (
+      Date.parse(d.day.computedAt) >= Date.parse(held.day.computedAt)
+    ) {
+      stale.push(held.index);
+      best.set(d.day.day, d);
+    } else {
+      stale.push(d.index);
+    }
+  }
+  return { kept: days.filter((d) => best.get(d.day.day) === d), stale };
 }
 
 /** The categories with minutes, in a stable order. */
@@ -71,11 +113,15 @@ export async function writeScreenTimeDays(
   prisma: PrismaClient,
   sink: HealthConnectSink,
   input: { userId: string; timezone: string },
-  days: ReadonlyArray<{ index: number; day: HcScreenTimeDay }>,
+  sent: ReadonlyArray<{ index: number; day: HcScreenTimeDay }>,
 ): Promise<ScreenTimeWriteOutcome> {
   const results: ScreenTimeDayResult[] = [];
   const touched: ScreenTimeWriteOutcome["touched"] = [];
-  if (days.length === 0) return { results, touched };
+  if (sent.length === 0) return { results, touched };
+  const { kept: days, stale } = newestPerDay(sent);
+  for (const index of stale) {
+    results.push({ index, status: "skipped", reason: "stale" });
+  }
 
   // App names are stored only when every day of the batch says the switch
   // is on. One day saying off (a backlog sent across the toggle) clears the
@@ -127,6 +173,15 @@ export async function writeScreenTimeDays(
     }
   }
 
+  // Days whose screen time the person keeps out get no row.
+  const { excluded } = await withoutExcludedReadings(prisma, fresh, (d) => ({
+    userId: input.userId,
+    source: "HEALTH_CONNECT",
+    type: LEAD,
+    measuredAt: canonicalDailyTimestamp(d.day.day, input.timezone),
+  }));
+  const keptOut = new Set(fresh.filter((_, i) => excluded.has(i)));
+
   const figureStatus = new Map<number, HcItemStatus[]>();
   for (const [type, pick] of DAY_FIGURES) {
     const { outcomes, measuredAt } = await sink.writeDayTotals(
@@ -150,6 +205,21 @@ export async function writeScreenTimeDays(
   }
 
   for (const d of fresh) {
+    if (keptOut.has(d)) {
+      const figures = figureStatus.get(d.index) ?? [];
+      results.push(
+        figures.includes("inserted")
+          ? { index: d.index, status: "inserted" }
+          : figures.includes("updated")
+            ? { index: d.index, status: "updated" }
+            : {
+                index: d.index,
+                status: "skipped",
+                reason: SYNC_EXCLUDED_REASON,
+              },
+      );
+      continue;
+    }
     const day = dayKeyAsUtcMidnight(d.day.day);
     const prior = existing.get(d.day.day);
     const data = {

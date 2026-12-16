@@ -22,7 +22,9 @@ import { DELETE } from "@/app/api/integrations/sync-exclusions/[id]/route";
 import { POST as POST_MEASUREMENT } from "@/app/api/measurements/route";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import { HealthConnectSink } from "@/lib/import/health-connect/sink";
+import { syncExclusionBackupListSchema } from "@/lib/export/sync-exclusions-backup-schema";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-external-measurement";
+import { MAX_SYNC_EXCLUSIONS } from "@/lib/sync-exclusions/filter";
 
 import { callRoute, type RouteAuth } from "../kit/call-route";
 import { makeMeasurement, makeSession, makeUser } from "../kit/factories";
@@ -279,6 +281,63 @@ describe("sync exclusions", () => {
       { source: "MANUAL", measuredAt: INSIDE },
       { source: "APPLE_HEALTH", measuredAt: OUTSIDE },
     ]);
+  });
+
+  it("keeps one rule from two quick identical adds", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    const range = { source: "GARMIN", type: "VO2_MAX", from: FROM, to: TO };
+    const off = { source: "GARMIN", type: "VO2_MAX" };
+    const answers = await Promise.all([
+      add<{ id: string }>(range, session),
+      add<{ id: string }>(range, session),
+      add<{ id: string }>(off, session),
+      add<{ id: string }>(off, session),
+    ]);
+    expect(answers.map((a) => a.status).sort()).toEqual([200, 200, 201, 201]);
+    expect(answers[0]!.data.id).toBe(answers[1]!.data.id);
+    expect(answers[2]!.data.id).toBe(answers[3]!.data.id);
+    expect(await prisma.syncExclusion.count()).toBe(2);
+  });
+
+  it("refuses a rule past the bound, and a backup past it", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    const start = Date.parse(FROM);
+    await prisma.syncExclusion.createMany({
+      data: Array.from({ length: MAX_SYNC_EXCLUSIONS }, (_, i) => ({
+        userId: user.id,
+        source: "GARMIN" as const,
+        type: "VO2_MAX" as const,
+        fromAt: new Date(start + i * 86_400_000),
+        toAt: new Date(start + i * 86_400_000 + 3_600_000),
+      })),
+    });
+    const refused = await add(
+      { source: "GARMIN", type: "SLEEP_DURATION" },
+      session,
+    );
+    expect(refused.status).toBe(409);
+    expect(refused.meta).toMatchObject({
+      errorCode: "integrations.sync-exclusions.limit_reached",
+    });
+    expect(await prisma.syncExclusion.count()).toBe(MAX_SYNC_EXCLUSIONS);
+
+    const rule = {
+      source: "GARMIN",
+      type: "VO2_MAX",
+      fromAt: null,
+      toAt: null,
+    };
+    const list = (n: number) => Array.from({ length: n }, () => rule);
+    expect(
+      syncExclusionBackupListSchema.safeParse(list(MAX_SYNC_EXCLUSIONS))
+        .success,
+    ).toBe(true);
+    expect(
+      syncExclusionBackupListSchema.safeParse(list(MAX_SYNC_EXCLUSIONS + 1))
+        .success,
+    ).toBe(false);
   });
 
   it("lists the source's metrics with the rules, and keeps other accounts out", async () => {
