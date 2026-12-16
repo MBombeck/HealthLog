@@ -19,6 +19,7 @@ import { importWithRetry } from "@/lib/retry-import";
 import type { ChartCapableWidgetId } from "@/components/dashboard/dashboard-gates";
 import type { DashboardTileContext } from "./tile-context";
 import type { BatchedSeriesRow } from "./use-dashboard-data";
+import { pulseTileMeasure } from "@/lib/dashboard/pulse-tile";
 
 // The loaders retry a rejected chunk import once (a lazy import caches its
 // rejection for good, so a transient 404 from a stale shell would brick the
@@ -123,7 +124,8 @@ const BMI_BANDS = [
 ];
 
 const hasRestingHr = (ctx: DashboardTileContext) =>
-  countOf(ctx.summaries?.RESTING_HEART_RATE) > 0;
+  pulseTileMeasure(countOf(ctx.summaries?.RESTING_HEART_RATE)) ===
+  "RESTING_HEART_RATE";
 
 /**
  * A measurement chart card with the props every dashboard chart shares: its
@@ -234,7 +236,7 @@ export const CHART_TILES: readonly ChartTile[] = [
     render: (ctx) =>
       metricChart(ctx, "pulse-chart", {
         chartKey: "pulse",
-        types: hasRestingHr(ctx) ? ["RESTING_HEART_RATE"] : ["PULSE"],
+        types: [pulseTileMeasure(countOf(ctx.summaries?.RESTING_HEART_RATE))],
         title: hasRestingHr(ctx)
           ? ctx.t(MEASUREMENT_TYPE_LABEL_KEYS.RESTING_HEART_RATE)
           : ctx.t("dashboard.pulse"),

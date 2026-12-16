@@ -24,6 +24,10 @@ import {
   type MeasurementSeriesRow,
 } from "@/lib/measurements/day-series";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
+import {
+  isDeviceExerciseMinuteType,
+  withExerciseMinutesChannel,
+} from "@/lib/analytics/score/device-exercise-minutes";
 import { triggersRestMode } from "@/lib/illness/rest-mode";
 import {
   buildComplianceMedicationContext,
@@ -727,23 +731,18 @@ export interface TieredMeasurementDailySeries {
 
 /**
  * True for the discovery measurement channels whose daily reduction the
- * DAY rollup tier can reproduce. Two families are structurally excluded:
- *
- *   - `SLEEP_DURATION` — the daily figure is the MAIN night's total asleep
- *     minutes via `reconstructSleepSessions` (writer-dedup, midnight-spanning
- *     session clustering, nap exclusion). A DAY bucket over per-STAGE rows
- *     carries none of that; no composition of `count/mean/sum` recovers it.
- *   - `CUMULATIVE_HK_TYPES` (steps, daylight, …) — the raw path collapses on
- *     TWO axes via `pickCanonicalSourceRows`: source ladder, then device-type
- *     ladder WITHIN the picked source (watch beats phone beats scale). Rollup
- *     rows are per `(day, source)` only — the device-type axis is folded away
- *     at write time, so a multi-device day would re-inflate the total the raw
- *     path deliberately de-duplicates.
- *
- * Both stay on the raw path rather than shipping a silent value change.
+ * DAY rollup tier can reproduce. Excluded: `SLEEP_DURATION`, whose day is the
+ * MAIN night's time asleep (`reconstructSleepSessions`: writer dedup,
+ * midnight-spanning sessions, no naps), which no `count/mean/sum` over
+ * per-STAGE buckets recovers; `CUMULATIVE_HK_TYPES`, which the raw path
+ * collapses by source and then by device type within it (watch beats phone
+ * beats scale), an axis rollup rows fold away; and the device exercise
+ * minutes, which their channel reads as rows. No silent value change.
  */
 function isRollupSwapEligible(type: MeasurementType): boolean {
-  return type !== "SLEEP_DURATION" && !CUMULATIVE_HK_TYPES.has(type);
+  const summed =
+    CUMULATIVE_HK_TYPES.has(type) || isDeviceExerciseMinuteType(type);
+  return type !== "SLEEP_DURATION" && !summed;
 }
 
 /**
@@ -911,6 +910,7 @@ export async function fetchMeasurementDailySeriesTiered(
         ),
       );
     }
+    withExerciseMinutesChannel(byType, rawFetch.byType, tz, priorityJson);
   }
 
   return { byType, measurementsCapped, rollupTypes };

@@ -221,7 +221,7 @@ const dashboardMetricCard = z
       .number()
       .nullable()
       .describe(
-        "Most recent reading regardless of age, systolic for `bloodPressure`, last night's time asleep in HOURS for `sleep`, the latest daily mean for `mood`, and the derived figure for `bmi`. Null when the card is alive on history alone.",
+        "Most recent reading regardless of age, systolic for `bloodPressure`, the statistic `pulseMeasure` names for `pulse`, last night's time asleep in HOURS for `sleep`, the latest daily mean for `mood`, and the derived figure for `bmi`. Null when the card is alive on history alone.",
       ),
     secondaryValue: z
       .number()
@@ -299,6 +299,12 @@ const dashboardMetricCard = z
     trendSentiment: trendSentiment
       .optional()
       .describe("v1.43 — the verdict applied to this card's `trend`."),
+    pulseMeasure: z
+      .enum(["RESTING_HEART_RATE", "PULSE"])
+      .optional()
+      .describe(
+        "v1.51 — on the `pulse` card only: the statistic it carries, the same one the web tile shows. `RESTING_HEART_RATE` once the account has resting rows (one figure a day; `latestValue`, `sparkline`, `trend`, `direction`, `allTimeCount` and `lastSeenAt` are then the resting heart rate's), else `PULSE`. `latestValue` is the web tile's figure: of the latest day, the reading of the source the person's order puts first. Label the card by it.",
+      ),
   })
   .meta({
     id: "DashboardMetricCard",

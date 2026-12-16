@@ -108,10 +108,6 @@ const READERS_WITHOUT_RULE: Record<string, { reason: Reason; why: string }> = {
     reason: "latest-reading",
     why: "the newest vascular-age and pulse-wave-velocity readings, written by one scale",
   },
-  "lib/dashboard/summary-reads.ts": {
-    reason: "latest-reading",
-    why: "the newest reading per type ever, the reading counts, and which local days hold any reading; no day value",
-  },
   "lib/dashboard/snapshot.ts": {
     reason: "window",
     why: "the same 30-day glucose panel as lib/analytics/response/glucose.ts, read for the snapshot; its other reads go through the ladder helpers",
