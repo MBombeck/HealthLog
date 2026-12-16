@@ -750,7 +750,7 @@ export function recordRefusal(...alsoRefusesFor: string[]): RefusalResponse {
 // can drop the whole surface. The errorEnvelope shape already declares
 // `meta.errorCode`; `meta.module` is documented here in prose.
 export const MODULE_DISABLED_DESCRIPTION =
-  'Module disabled for this account: the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module` carries the disabled module key (e.g. "sleep"). Returned even for a valid Bearer token. Clients hide the whole module surface end-to-end rather than retry.';
+  'Module disabled for this account: the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module` carries the disabled module key (e.g. "sleep"). Returned even for a valid Bearer token. Clients hide the whole module surface end-to-end rather than retry. The cycle, illness and seizure routes keep their older codes (`cycle.disabled`, `illness.disabled`, `seizures.disabled`) in the same shape, `meta.module` included.';
 
 export const moduleDisabledResponse = {
   "403": {

@@ -268,6 +268,7 @@ export function resolveSnapshotCutoffs(
  * (`day-series.ts`), stamped at the day's last reading: the blocks average
  * their rows per day and per week, and an average of raw steps rows is a
  * mean chunk, not a day's steps. Two sources of one day are never added.
+ * When the cap cut a cumulative type, its oldest day is partial and left out.
  *
  * One statement for all measurement types, each type read newest-first up to
  * its own cap (`readNewestRowsPerType`), so a dense stream cannot push a
@@ -283,10 +284,14 @@ export async function readSnapshotMeasurementRows(
   tz: string,
   priorityJson: unknown,
 ) {
-  const { rows } = await readNewestRowsPerType(userId, wantedTypes, {
-    perTypeCap: SNAPSHOT_MEASUREMENT_ROW_CAP,
-    since: cutoff,
-  });
+  const { rows, cappedTypes } = await readNewestRowsPerType(
+    userId,
+    wantedTypes,
+    {
+      perTypeCap: SNAPSHOT_MEASUREMENT_ROW_CAP,
+      since: cutoff,
+    },
+  );
   const out: Array<{
     type: MeasurementType;
     value: number;
@@ -309,7 +314,10 @@ export async function readSnapshotMeasurementRows(
     });
   }
   for (const [type, list] of summed) {
-    for (const day of dayValueReadings(type, list, tz, priorityJson)) {
+    // A type cut by the cap has a partial oldest day; it is left out.
+    for (const day of dayValueReadings(type, list, tz, priorityJson, {
+      capped: cappedTypes.includes(type),
+    })) {
       out.push({ type, ...day, glucoseContext: null });
     }
   }

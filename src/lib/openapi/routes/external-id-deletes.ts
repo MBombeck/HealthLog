@@ -100,7 +100,7 @@ export const externalIdDeletePaths: ZodOpenApiObject["paths"] = {
     extraResponses: {
       "403": {
         description:
-          "Cycle tracking is not enabled for this account (errorCode `cycle.disabled`).",
+          "Cycle tracking is not enabled for this account (errorCode `cycle.disabled`, `meta.module` = `cycle`).",
         content: { "application/json": { schema: errorEnvelope } },
       },
     },

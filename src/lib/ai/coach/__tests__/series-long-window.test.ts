@@ -524,6 +524,7 @@ describe("the MCP read stays as it was", () => {
     expect(buildCoachSnapshot.mock.calls[1][2]).toEqual({
       reach: UNBOUNDED_REACH,
       condenseRequested: true,
+      only: ["fatMass"],
     });
     // A window other than the turn's is its own single-source read.
     buildCoachSnapshot.mockClear();
@@ -531,6 +532,7 @@ describe("the MCP read stays as it was", () => {
     expect(buildCoachSnapshot.mock.calls[0][2]).toEqual({
       reach: UNBOUNDED_REACH,
       condenseRequested: true,
+      only: ["fatMass"],
     });
   });
 });

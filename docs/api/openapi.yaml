@@ -96,8 +96,8 @@ paths:
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Cycle tracking is not enabled for
-            this account (errorCode `cycle.disabled`). Resolved against the RECORD being read, not the caller: a
-            delegate inside somebody else's record sees the owner's setting.
+            this account (errorCode `cycle.disabled`, `meta.module` = `cycle`). Resolved against the RECORD being read,
+            not the caller: a delegate inside somebody else's record sees the owner's setting.
 
 
             Refused: this request named a record the caller may not act on (`meta.errorCode` = `sharing.access.denied`).
@@ -267,8 +267,8 @@ paths:
         "403": &a3
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Cycle tracking is not enabled for
-            this account (errorCode `cycle.disabled`). Resolved against the RECORD being read, not the caller: a
-            delegate inside somebody else's record sees the owner's setting."
+            this account (errorCode `cycle.disabled`, `meta.module` = `cycle`). Resolved against the RECORD being read,
+            not the caller: a delegate inside somebody else's record sees the owner's setting."
           content:
             application/json:
               schema:
@@ -2454,7 +2454,9 @@ paths:
             generic auth gate answers it before the route's own checks run. Otherwise: Module disabled for this account:
             the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module`
             carries the disabled module key (e.g. \"sleep\"). Returned even for a valid Bearer token. Clients hide the
-            whole module surface end-to-end rather than retry."
+            whole module surface end-to-end rather than retry. The cycle, illness and seizure routes keep their older
+            codes (`cycle.disabled`, `illness.disabled`, `seizures.disabled`) in the same shape, `meta.module`
+            included."
           content:
             application/json:
               schema:
@@ -6715,7 +6717,8 @@ paths:
             generic auth gate answers it before the route's own checks run. Otherwise: Module disabled for this account:
             the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module`
             carries the disabled module key (e.g. "sleep"). Returned even for a valid Bearer token. Clients hide the
-            whole module surface end-to-end rather than retry.
+            whole module surface end-to-end rather than retry. The cycle, illness and seizure routes keep their older
+            codes (`cycle.disabled`, `illness.disabled`, `seizures.disabled`) in the same shape, `meta.module` included.
 
 
             Refused: this request named a record the caller may not act on (`meta.errorCode` = `sharing.access.denied`).
@@ -7088,7 +7091,7 @@ paths:
         "403":
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Cycle tracking is not enabled for
-            this account (errorCode `cycle.disabled`)."
+            this account (errorCode `cycle.disabled`, `meta.module` = `cycle`)."
           content:
             application/json:
               schema:
@@ -14130,7 +14133,9 @@ paths:
             generic auth gate answers it before the route's own checks run. Otherwise: Module disabled for this account:
             the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module`
             carries the disabled module key (e.g. \"sleep\"). Returned even for a valid Bearer token. Clients hide the
-            whole module surface end-to-end rather than retry."
+            whole module surface end-to-end rather than retry. The cycle, illness and seizure routes keep their older
+            codes (`cycle.disabled`, `illness.disabled`, `seizures.disabled`) in the same shape, `meta.module`
+            included."
           content:
             application/json:
               schema:
@@ -15041,7 +15046,9 @@ paths:
             generic auth gate answers it before the route's own checks run. Otherwise: Module disabled for this account:
             the user (or operator) has the module turned off. `meta.errorCode` = `module.disabled` and `meta.module`
             carries the disabled module key (e.g. \"sleep\"). Returned even for a valid Bearer token. Clients hide the
-            whole module surface end-to-end rather than retry."
+            whole module surface end-to-end rather than retry. The cycle, illness and seizure routes keep their older
+            codes (`cycle.disabled`, `illness.disabled`, `seizures.disabled`) in the same shape, `meta.module`
+            included."
           content:
             application/json:
               schema:
@@ -16287,8 +16294,8 @@ paths:
       summary: One day's intraday SpO2 or HRV readings
       description: "The day's SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2 and
         HRV pages: the pulse day read without its baseline and tension window. A day outside the dense-retention window
-        reads back at the hourly grain; `resolution` says which. HRV charts the account's HRV measure (the one
-        `hrvMeasure` names), the other only on a day without it, never a mix, and `type` names the one read. RMSSD
+        reads back at the hourly grain; `resolution` says which. HRV charts the measure with more samples that day, the
+        account's measure (the one `hrvMeasure` names) on a tie, never a mix, and `type` names the one read. RMSSD
         belongs to the recovery module and is not read while that module is off, so the answer is then an empty day.
         `date` is strict: anything but a `YYYY-MM-DD` literal, or an unknown `kind`, is a 422. No AI on the path.
         Delegable at MANAGE level over the whole record. Cookie or Bearer auth."
@@ -54852,24 +54859,24 @@ components:
             only, the apps. `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers
             one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution
             says which), from one source, the one the account's source order ranks first, with type and source named.
-            HRV is the account's HRV measure, the other only on a day without it. Draw the series as given.
-            `environment.homes`: Several saved homes, one active: GET /api/environment carries homes, activeHomeId and
-            firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id} removes an inactive
-            one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days keep theirs); POST
-            /api/tokens/environment-home mints a token that can only switch. `records.smart-health-card`: GET
-            /api/health-cards says whether the instance can issue SMART Health Cards (issuer, refusal); POST
-            /api/health-cards issues one over the caller's own lab results and vaccinations (labResultIds,
-            vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner only; the key set is
-            /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY pillar value (GET
-            /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars) carries activityParts:
-            decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null, exercise { score,
-            aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek } or null. The
-            pillar score is the higher part, exercise held to 50 points above steps; observed and reference are the
-            deciding part's. Show the parts as given, never recompute them. `insights.readiness-night-parts`: READINESS
-            reads resting pulse and HRV from the night (the main sleep session) against the device's own last 60 nights
-            when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only without),
-            else the day's value as before. components adds load (7-day against 42-day training load), sleepDebt
-            (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
+            HRV is the measure with more samples that day, the account's measure on a tie, never both; type names it.
+            Draw the series as given. `environment.homes`: Several saved homes, one active: GET /api/environment carries
+            homes, activeHomeId and firstHomeDay; POST /api/environment/homes saves one, DELETE
+            /api/environment/homes/{id} removes an inactive one, PUT /api/environment/homes/active switches (for the
+            whole UTC day; earlier days keep theirs); POST /api/tokens/environment-home mints a token that can only
+            switch. `records.smart-health-card`: GET /api/health-cards says whether the instance can issue SMART Health
+            Cards (issuer, refusal); POST /api/health-cards issues one over the caller's own lab results and
+            vaccinations (labResultIds, vaccinationIds, 1 to 30) and answers the JWS and its shc:/ QR strings. Owner
+            only; the key set is /.well-known/jwks.json. `insights.score-activity-parts`: The health score's ACTIVITY
+            pillar value (GET /api/analytics healthScore.pillars, GET /api/insights/derived HEALTH_SCORE pillars)
+            carries activityParts: decidedBy (steps | exercise), capped, steps { score, stepsPerDay, plateau } or null,
+            exercise { score, aerobicScore, strengthScore, moderateMinPerWeek, vigorousMinPerWeek, strengthDaysPerWeek }
+            or null. The pillar score is the higher part, exercise held to 50 points above steps; observed and reference
+            are the deciding part's. Show the parts as given, never recompute them. `insights.readiness-night-parts`:
+            READINESS reads resting pulse and HRV from the night (the main sleep session) against the device's own last
+            60 nights when it has seven, HRV the account's one measure (hrvMeasure: RMSSD whenever it has any, SDNN only
+            without), else the day's value as before. components adds load (7-day against 42-day training load),
+            sleepDebt (five-night balance) and the dampers temperature and spo2 (weight 0, they only take points off).
             ScoreDetail.method carries references (one row per input with its own study). STRAIN_SCORE counts a workout
             without a heart-rate series by its rated effort. `dashboard.hero-rings`: The start page's score row holds
             the rings the person chose, in their order: three by default (HEALTH_SCORE, SLEEP_SCORE, READINESS), any
@@ -85872,6 +85879,8 @@ components:
                 - switch_off
                 - not_bound
                 - no_consent
+                - device_idle
+                - binding_provisional
                 - no_start_token
             - type: "null"
           description: "v1.50.0 — whether the server can start a medication Live Activity on this device over the relay. Null when
@@ -85879,8 +85888,10 @@ components:
             Otherwise the first thing in the way, by the same rule the start follows: `switch_off` (the operator's
             `PUSH_RELAY_LIVE_ACTIVITY` is off), `not_bound` (the relay does not reach the device: this server is not
             registered with it, or the device is not bound with its relay consent and binding key), `no_consent` (the
-            device has not given its Live Activity consent), `no_start_token` (no push-to-start token the relay still
-            takes); `ready` when none is."
+            device has not given its Live Activity consent), `device_idle` (the device was not seen for 14 days, so it
+            gets no start), `binding_provisional` (the relay has not accepted a push for the device's binding yet and
+            refuses every Live Activity push until it has; the server sends the activating push instead),
+            `no_start_token` (no push-to-start token the relay still takes); `ready` when none is."
       required:
         - id
         - platform
@@ -90106,8 +90117,8 @@ components:
           anyOf:
             - $ref: "#/components/schemas/MeasurementType"
             - type: "null"
-          description: "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) or `HRV_RMSSD`, the
-            account's HRV measure, the other only on a day without it. Null when the day holds no reading."
+          description: "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) or `HRV_RMSSD`, the one
+            with more samples that day, the account's measure on a tie. Null when the day holds no reading."
         source:
           anyOf:
             - $ref: "#/components/schemas/MeasurementSource"

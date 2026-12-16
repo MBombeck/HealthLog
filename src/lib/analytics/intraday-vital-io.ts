@@ -13,11 +13,11 @@
  *
  * One source per day, never a mix: of the sources holding readings that
  * day, the one the person's source order ranks first for the type, as a day
- * value would pick it (`getSourceLadder`). HRV has two types, and the day
- * charts the account's HRV measure (`readPrimaryHrvMeasure`), the one the
- * page's headline and assessment show; the other measure is drawn only on a
- * day the account's own has no reading. The answer names the type and the
- * source. A type owned by a module the account switched off (RMSSD under
+ * value would pick it (`getSourceLadder`). HRV has two types, never drawn
+ * together: the day charts the one with more samples that day, the account's
+ * measure on a tie (`dayChartHrvMeasure`), so a watch's SDNN samples beside
+ * one nightly RMSSD value still draw the day. The answer names the type and
+ * the source, and the chart names the measure. A type owned by a module the account switched off (RMSSD under
  * recovery) is not read, as on the sleep page's night lines.
  */
 import { prisma } from "@/lib/db";
@@ -34,7 +34,10 @@ import { readLocalDayMinuteBuckets } from "@/lib/measurements/dense-bucket-read"
 import { getUnitForType } from "@/lib/measurements/unit-map";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { roundTo } from "@/lib/stats/central";
-import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
+import {
+  dayChartHrvMeasure,
+  HRV_MEASURES,
+} from "@/lib/measurements/hrv-measure";
 import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import {
   BUCKET_MINUTES,
@@ -52,19 +55,6 @@ const KIND_TYPES: Record<IntradayVitalKind, readonly MeasurementType[]> = {
   spo2: ["OXYGEN_SATURATION"],
   hrv: HRV_MEASURES,
 };
-
-/** The kind's types in the order the day tries them: HRV's own measure first. */
-async function typesInOrder(
-  userId: string,
-  kind: IntradayVitalKind,
-): Promise<readonly MeasurementType[]> {
-  if (kind !== "hrv") return KIND_TYPES[kind];
-  const primary = await readPrimaryHrvMeasure(userId);
-  // The account's measure first, the other one after it.
-  return primary === "HEART_RATE_VARIABILITY"
-    ? [...HRV_MEASURES].reverse()
-    : HRV_MEASURES;
-}
 
 /** An hourly mean the dense fold wrote: `stats:<HK>:<YYYY-MM-DD>T<HH>`. */
 const HOURLY_STATS_ID = /^stats:[^:]+:\d{4}-\d{2}-\d{2}T\d{2}$/;
@@ -179,7 +169,9 @@ export async function loadIntradayVital(
   priorityJson: unknown,
 ): Promise<IntradayVitalResult> {
   const window = localDayWindow(dateKey, timezone);
-  for (const type of await typesInOrder(userId, kind)) {
+  // Each type's first-ranked source with readings.
+  const found = new Map<MeasurementType, IntradayVitalResult>();
+  for (const type of KIND_TYPES[kind]) {
     if (!visibleTypes.has(type)) continue;
     for (const source of await rankedSources(
       userId,
@@ -196,8 +188,7 @@ export async function loadIntradayVital(
         window,
       );
       if (series.length === 0) continue;
-      // The type's first-ranked source with readings.
-      return {
+      found.set(type, {
         dateKey,
         timezone,
         kind,
@@ -208,9 +199,19 @@ export async function loadIntradayVital(
           resolution === "hourly" ? HOURLY_BUCKET_MINUTES : BUCKET_MINUTES,
         series,
         resolution,
-      };
+      });
+      break;
     }
   }
+  const chosen =
+    kind === "hrv" && found.size > 1
+      ? dayChartHrvMeasure(
+          (measure) =>
+            found.get(measure)?.series.reduce((n, b) => n + b.count, 0) ?? 0,
+          await readPrimaryHrvMeasure(userId),
+        )
+      : ([...found.keys()][0] ?? null);
+  if (chosen) return found.get(chosen)!;
   return {
     dateKey,
     timezone,

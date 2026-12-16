@@ -151,6 +151,33 @@ export interface SealedTarget {
   collapseKey?: string;
   /** `DATA_CHANGED`: the domains the wake announces (`RelayItemInput`). */
   domains?: readonly string[];
+  /**
+   * `relay`: over the relay whenever it reaches the device
+   * ({@link relayReachable}), whatever way its ordinary pushes take. Only
+   * the push that activates a relay binding asks for it (`binding-proof.ts`).
+   */
+  via?: "relay";
+}
+
+/**
+ * Whether `target` takes another way than the device's own pushes: the
+ * relay, on a device whose pushes take this server's key. Such a push is
+ * never owed, and its budget counts only what went its way.
+ */
+export function offRoute(
+  target: Pick<SealedTarget, "device" | "via">,
+  ctx: PushContext,
+): boolean {
+  return targetRoute(target, ctx) !== routeOf(target.device, ctx);
+}
+
+/** The way one sealed target takes: its own `via`, else the device's route. */
+export function targetRoute(
+  target: Pick<SealedTarget, "device" | "via">,
+  ctx: PushContext,
+): DeviceRoute {
+  if (target.via !== "relay") return routeOf(target.device, ctx);
+  return relayReachable(target.device, ctx) ? "relay" : "none";
 }
 
 /** What became of the push to one device, and the code that says why. */
@@ -202,7 +229,7 @@ export async function sendSealed(
   };
   const relayItems: RelayItemInput[] = [];
   for (const target of targets) {
-    const route = routeOf(target.device, ctx);
+    const route = targetRoute(target, ctx);
     if ((route !== "relay" && route !== "direct") || !ctx.keys) continue;
     const pushKey = fromBase64Url(target.device.pushKeyPublic ?? "", 32);
     if (!pushKey) continue;
@@ -236,6 +263,7 @@ export async function sendSealed(
         collapse,
         expiresAt: new Date(sealed.exp * 1000),
         ...(target.domains ? { domains: target.domains } : {}),
+        ...(offRoute(target, ctx) ? { neverOwed: true } : {}),
       });
       continue;
     }

@@ -174,6 +174,57 @@ const SWEEPS: Sweep[] = [
     ],
   },
   {
+    // The push that activates a relay binding asked for the `relay` route,
+    // which a server with its own APNs key never gives: every new binding
+    // stayed provisional and every Live Activity start was refused. Only the
+    // ordinary pushes, which take the key when there is one, read the route;
+    // everything that must reach the relay reads `relayReachable`.
+    scope: LIB_AND_APP,
+    rule: "relay: the device route is read only by the ordinary pushes listed",
+    pattern: /\brouteOf\s*\(/g,
+    floor: 12,
+    home: ["lib/push-relay/route-device.ts"],
+    exact: [
+      "lib/notifications/live-activity-answered.ts", // app-started ends
+      "lib/notifications/live-activity-end.ts", // app-started ends
+      "lib/notifications/medication-intake-sync.ts",
+      "lib/push-relay/apns-channel.ts",
+      "lib/push-relay/medication-pushes.ts", // the owed intake sync
+      "lib/push-relay/route-device.ts",
+      "lib/push-relay/test-push.ts",
+      "lib/push-relay/wakes.ts",
+    ],
+  },
+  {
+    // A refusal on a binding not proven active was read as a dead token,
+    // and a start went to a binding the relay still held as provisional.
+    scope: LIB_AND_APP,
+    rule: "relay binding: proven active is read only by its rule and the Live Activity paths",
+    pattern: /\bbindings?ProvenActive\s*\(/g,
+    floor: 3,
+    home: ["lib/push-relay/binding-proof.ts"],
+    exact: [
+      "app/api/admin/notifications/diagnostic/route.ts", // says it as the pass
+      "lib/push-relay/binding-activation.ts",
+      "lib/push-relay/binding-proof.ts",
+      "lib/push-relay/live-activity-settle.ts",
+      "lib/push-relay/live-activity.ts",
+    ],
+  },
+  {
+    // A phone nobody used for weeks got two starts a day and rebind nudges.
+    scope: LIB_AND_APP,
+    rule: "Live Activity: a device is idle only by the rule",
+    pattern: /\bLA_DEVICE_IDLE_MS\b|\blaDeviceIdle\s*\(/g,
+    floor: 3,
+    home: [LA_VERDICT],
+    exact: [
+      LA_VERDICT,
+      "lib/push-relay/live-activity.ts",
+      "lib/push-relay/rebind-nudge.ts",
+    ],
+  },
+  {
     // The card offered a new pass while the creating POST answered 409 off
     // a second rule without expiry.
     scope: LIB_AND_APP,
@@ -309,6 +360,14 @@ const CALLERS: Caller[] = [
     file: "src/lib/push-relay/live-activity.ts",
     anchor: "relay-state",
     must: [/\brelayRoutes\s*\(/],
+  },
+  // The binding activation reaches the relay whatever the device route.
+  {
+    file: "src/lib/push-relay/medication-pushes.ts",
+    anchor: "activateRelayBinding",
+    must: [
+      /export async function activateRelayBinding[\s\S]*?\brelayReachable\s*\([\s\S]*?sendSealedIntakeSync\([^)]*"relay"\s*\)/,
+    ],
   },
   // The Live Activity rule builds on the routing rule, never on its own.
   {

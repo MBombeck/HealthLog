@@ -75,6 +75,18 @@ describe("intraday chart for SpO2 and HRV", () => {
     expect(html).toContain("Too few HRV readings for this day.");
   });
 
+  it("names the measure it drew in the legend", () => {
+    const { html } = render("hrv", day("HEART_RATE_VARIABILITY", 6));
+    expect(html).toContain('data-slot="chart-legend"');
+    expect(html).toContain("Heart rate variability (SDNN)");
+    expect(html).not.toContain("RMSSD");
+  });
+
+  it("shows no card for a day with no sample at all", () => {
+    const { html } = render("hrv", { ...day("HRV_RMSSD", 0), type: null });
+    expect(html).toBe("");
+  });
+
   it("keeps the pulse chart as it was", () => {
     const { html } = render("pulse", day("PULSE", 0));
     expect(html).toContain("Pulse over the day");
