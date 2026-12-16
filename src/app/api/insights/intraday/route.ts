@@ -5,9 +5,10 @@
  * intraday chart on the SpO2 and HRV pages: the pulse chart's read
  * (`/api/insights/pulse/intraday`) without its resting baseline and tension
  * window. A day outside the dense raw window reads back at the hourly grain;
- * `resolution` says which. HRV charts the account's HRV measure, the other
- * only on a day without it, and names the type it read; the day's readings
- * come from one source, the one the source order ranks first
+ * `resolution` says which. HRV charts the measure with more samples that
+ * day (the account's measure on a tie, `dayChartHrvMeasure`) and names the
+ * type it read; the day's readings come from one source, the one the source
+ * order ranks first
  * (`loadIntradayVital`).
  *
  * MANAGE-level read over the whole record, cookie or Bearer, like the pulse

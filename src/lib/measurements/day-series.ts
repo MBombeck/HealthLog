@@ -190,20 +190,28 @@ export interface DayValueSourceRow {
  * averages rows per day or week (a summary, a report row, a prompt block):
  * an average of day values is a day value, an average of raw steps chunks is
  * not.
+ *
+ * `capped` says the rows were cut by a row cap, newest first: the oldest day
+ * then holds only its late readings, and a fraction of a day total is not a
+ * day value, so that day is left out.
  */
 export function dayValueReadings(
   type: MeasurementType,
   rows: readonly DayValueSourceRow[],
   tz: string,
   priorityJson: unknown,
+  { capped = false }: { capped?: boolean } = {},
 ): Array<{ value: number; measuredAt: Date }> {
   const dayOf = (d: Date) => userDayKey(d, tz);
   const lastAt = new Map<string, Date>();
+  let oldest: string | null = null;
   for (const row of rows) {
     const day = dayOf(row.measuredAt);
     const seen = lastAt.get(day);
     if (!seen || row.measuredAt > seen) lastAt.set(day, row.measuredAt);
+    if (oldest === null || day < oldest) oldest = day;
   }
+  if (capped && oldest !== null) lastAt.delete(oldest);
   return buildMeasurementDailySeries(
     type,
     rows.map((row) => ({
