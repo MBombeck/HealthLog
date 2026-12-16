@@ -89,7 +89,8 @@ describe("dashboard summary reads — sparkline rollup buckets", () => {
     // defeat statement reuse.
     const sql = code(READS);
     const casts = sql.match(/\}::"measurement_type"\[\]/g) ?? [];
-    expect(casts.length).toBe(3);
+    // The latest read, its canonical arm, the sparkline and the counts.
+    expect(casts.length).toBe(4);
     expect(sql).not.toMatch(/\$queryRawUnsafe/);
   });
 });
@@ -97,7 +98,7 @@ describe("dashboard summary reads — sparkline rollup buckets", () => {
 describe("dashboard summary reads — the route keeps using them", () => {
   it("calls the shared readers instead of inlining its own SQL", () => {
     const route = code(ROUTE);
-    expect(route).toMatch(/readLatestEver\(prisma, userId, measurementTypes\)/);
+    expect(route).toMatch(/readLatestEver\(prisma, userId, measurementTypes\b/);
     expect(route).toMatch(
       /readSparkBuckets\(\s*prisma,\s*userId,\s*measurementTypes,/,
     );

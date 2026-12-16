@@ -303,7 +303,7 @@ const dashboardMetricCard = z
       .enum(["RESTING_HEART_RATE", "PULSE"])
       .optional()
       .describe(
-        "v1.51 — on the `pulse` card only: the statistic it carries, the same one the web tile shows. `RESTING_HEART_RATE` once the account has resting rows (one figure a day; `latestValue`, `sparkline`, `trend`, `direction`, `allTimeCount` and `lastSeenAt` are then the resting heart rate's), else `PULSE`. Label the card by it.",
+        "v1.51 — on the `pulse` card only: the statistic it carries, the same one the web tile shows. `RESTING_HEART_RATE` once the account has resting rows (one figure a day; `latestValue`, `sparkline`, `trend`, `direction`, `allTimeCount` and `lastSeenAt` are then the resting heart rate's), else `PULSE`. `latestValue` is the web tile's figure: of the latest day, the reading of the source the person's order puts first. Label the card by it.",
       ),
   })
   .meta({
