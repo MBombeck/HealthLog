@@ -6,11 +6,14 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-const rows = vi.hoisted(() => ({ value: [] as unknown[] }));
+const rows = vi.hoisted(() => ({
+  value: [] as unknown[],
+  capped: [] as string[],
+}));
 vi.mock("@/lib/measurements/newest-per-type", () => ({
   readNewestRowsPerType: vi.fn(async () => ({
     rows: rows.value,
-    cappedTypes: [],
+    cappedTypes: rows.capped,
   })),
 }));
 
@@ -71,5 +74,42 @@ describe("readSnapshotMeasurementRows", () => {
     expect(out.filter((r) => r.type === "WEIGHT").map((r) => r.value)).toEqual([
       80,
     ]);
+  });
+
+  it("leaves out the oldest day of a type the row cap cut", async () => {
+    // Newest first up to the cap: the first day kept only its evening.
+    const step = (at: string, value: number) => ({
+      ...base,
+      type: "ACTIVITY_STEPS",
+      value,
+      source: "APPLE_HEALTH",
+      measuredAt: new Date(at),
+    });
+    rows.value = [
+      step("2026-06-01T21:00:00Z", 400),
+      step("2026-06-02T08:00:00Z", 3000),
+      step("2026-06-02T18:00:00Z", 5000),
+    ];
+    rows.capped = ["ACTIVITY_STEPS"];
+    const out = await readSnapshotMeasurementRows(
+      "u1",
+      ["ACTIVITY_STEPS"],
+      new Date("2026-05-01T00:00:00Z"),
+      "UTC",
+      null,
+    );
+    expect(out.map((r) => [r.measuredAt.toISOString(), r.value])).toEqual([
+      ["2026-06-02T18:00:00.000Z", 8000],
+    ]);
+    // Without the cap the same first day is whole and stays.
+    rows.capped = [];
+    const whole = await readSnapshotMeasurementRows(
+      "u1",
+      ["ACTIVITY_STEPS"],
+      new Date("2026-05-01T00:00:00Z"),
+      "UTC",
+      null,
+    );
+    expect(whole.map((r) => r.value)).toEqual([400, 8000]);
   });
 });
