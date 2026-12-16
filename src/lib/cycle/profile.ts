@@ -3,16 +3,44 @@
  *
  * `CycleProfile` is a 1:1 settings row (one per user, `@@unique(userId)`)
  * that holds the goal + prediction / privacy preferences. There is no
- * onboarding step that creates it eagerly; instead the read path lazily
- * upserts a default row on first cycle-surface access, exactly like the
- * other upsert-on-read settings rows in the tree (the Coach usage ledger
- * in `src/lib/ai/coach/budget.ts`). The default goal is `GENERAL_HEALTH`
+ * onboarding step that creates it eagerly; a cycle surface the module gate
+ * admitted upserts a default row on first access, and the settings read
+ * (`readCycleProfile`) answers the defaults without writing them. The default goal is `GENERAL_HEALTH`
  * — the inclusive, conception-framing-free default — and
  * `sensitiveCategoryEncryption` defaults ON for this category given the
  * reproductive-health threat model.
  */
 import { prisma } from "@/lib/db";
 import type { CycleProfile, Prisma } from "@/generated/prisma/client";
+
+/**
+ * The user's `CycleProfile` for a read: the stored row, else the defaults a
+ * first write would store, without writing them. The defaults mirror the
+ * schema's; `cycle-routes.test.ts` holds the two together.
+ */
+export async function readCycleProfile(userId: string): Promise<CycleProfile> {
+  const stored = await prisma.cycleProfile.findUnique({ where: { userId } });
+  if (stored) return stored;
+  const now = new Date();
+  return {
+    id: "",
+    userId,
+    goal: "GENERAL_HEALTH",
+    cycleTrackingEnabled: null,
+    typicalCycleLength: null,
+    typicalPeriodLength: null,
+    lutealPhaseLength: null,
+    secondarySymptom: "MUCUS",
+    predictionEnabled: true,
+    rawChartMode: false,
+    discreetNotifications: false,
+    sensitiveCategoryEncryption: true,
+    pregnancyEncrypted: null,
+    postpartumWeeks: 12,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
 
 /**
  * Return the user's `CycleProfile`, creating a default row on first

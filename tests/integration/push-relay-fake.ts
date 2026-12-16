@@ -384,6 +384,9 @@ export class FakeRelay {
         reason: "challenge_sent",
       });
     }
+    // The Live Activity consent is state of the binding: a new binding
+    // starts without it (`spec/protocol.md`, "Live Activity consent").
+    if (!existing) this.laConsents.delete(req.token);
     // A re-bind by the instance that holds the token keeps its state.
     const state =
       existing && existing.instanceId === instanceId

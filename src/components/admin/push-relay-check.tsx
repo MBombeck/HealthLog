@@ -125,6 +125,7 @@ const LA_START_LABEL = {
   no_consent: "adminLiveActivityStart.noConsent",
   device_idle: "adminLiveActivityStart.deviceIdle",
   binding_provisional: "adminLiveActivityStart.bindingProvisional",
+  relay_consent_missing: "adminLiveActivityStart.relayConsentMissing",
   no_start_token: "adminLiveActivityStart.noStartToken",
 } as const;
 
@@ -133,7 +134,8 @@ const LA_START_LABEL = {
  * start it on one of the admin's own iPhones over the relay: the operator's
  * switch is off, the relay does not reach the device, the device gave no
  * Live Activity consent, nobody used it for two weeks, the relay has not
- * confirmed its binding yet, or it holds no push-to-start token the relay
+ * confirmed its binding yet, the relay lost the device's Live Activity
+ * consent with a re-bind, or it holds no push-to-start token the relay
  * takes. The state is the diagnostic's
  * (`liveActivityStart`), resolved on the server; nothing is shown when it is
  * `ready` or does not arise.
