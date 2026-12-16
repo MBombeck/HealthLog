@@ -19,7 +19,7 @@ import {
 import { getMetricTableArgsSchema } from "../definitions";
 import { OUTSIDE_REACH_REASON, subjectForTool } from "../availability";
 import { scopeAdmits, tableRangeWithinReach } from "./prior-results";
-import { badArgs, emptyRead, limitWindow } from "./shared";
+import { badArgs, emptyRead, limitWindow, sliceOf } from "./shared";
 import type { CoachToolResult, CoachToolTurnContext } from "./types";
 
 export async function getMetricTable(
@@ -60,14 +60,16 @@ export async function getMetricTable(
 
   // Same gate as every other read: a module switched off, or a metric the
   // person excluded from the Coach, is not read here either.
-  const gate = await buildCoachSnapshot(
-    userId,
-    sharedScope ?? {
-      sources: [metric],
-      window: limitWindow(fallbackWindow, reach),
-    },
-    { reach },
-  );
+  // The gate reads the `scope` block alone, so its own build computes no
+  // context block.
+  const gateScope = sharedScope ?? {
+    sources: [metric],
+    window: limitWindow(fallbackWindow, reach),
+  };
+  const gate = await buildCoachSnapshot(userId, gateScope, {
+    reach,
+    ...sliceOf(gateScope, sharedScope, []),
+  });
   if (!scopeAdmits(gate.sections, metric)) {
     return {
       present: false,

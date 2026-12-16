@@ -375,6 +375,20 @@ function labReading(
   };
 }
 
+declare const labsModuleOnBrand: unique symbol;
+/**
+ * Proof that the labs module was found on. Only `labsModuleOn` makes one, so
+ * no caller can skip the module check with a bare flag.
+ */
+export type LabsModuleOn = { readonly [labsModuleOnBrand]: true };
+
+/** The labs module's check, answered as a proof or null. */
+export async function labsModuleOn(
+  userId: string,
+): Promise<LabsModuleOn | null> {
+  return (await isModuleEnabled(userId, "labs")) ? ({} as LabsModuleOn) : null;
+}
+
 /**
  * Build the labs context block, or `null` when the account has no readings in
  * the lookback window. Selects label + value + resolved bounds + dates only —
@@ -402,11 +416,14 @@ export async function buildLabsSnapshotBlock(
      * reading is linked to. The Coach never asks: an id means nothing to it.
      */
     withIds?: boolean;
-    /** The caller has just found the labs module on in this same read. */
-    labsEnabled?: true;
+    /**
+     * The caller's proof that the labs module is on in this same read
+     * (`labsModuleOn`), so the module is not asked twice.
+     */
+    labsOn?: LabsModuleOn;
   } = {},
 ): Promise<CoachLabsBlock | null> {
-  if (!options.labsEnabled && !(await isModuleEnabled(userId, "labs"))) {
+  if (!options.labsOn && !(await isModuleEnabled(userId, "labs"))) {
     return null;
   }
   const wanted = options.analyte?.trim().toLowerCase() || null;

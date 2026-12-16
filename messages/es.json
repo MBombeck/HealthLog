@@ -9251,8 +9251,7 @@
       "seesTiming": "El momento aún puede decir algo. Un recordatorio de medicación por el relé muestra al relé y a Apple cuándo es la hora de una dosis, y si registras una dosis en un dispositivo y otro de tus dispositivos recibe la confirmación, ven que algo pasó en ese momento.",
       "toggleLabel": "Ofrecer a los usuarios de este servidor",
       "ownApns": {
-        "inUse": "Las notificaciones push van directamente a Apple con la clave APNs propia de este servidor; elimina las variables APNS_* para usar el relé.",
-        "registered": "Las notificaciones push van directamente a Apple con la clave APNs propia de este servidor, así que el relé no transporta nada."
+        "inUse": "Las notificaciones push van directamente a Apple con la clave APNs propia de este servidor; elimina las variables APNS_* para usar el relé."
       },
       "devices": "{count, plural, one {# dispositivo vinculado} other {# dispositivos vinculados}}",
       "unbindsPending": "Bajas de dispositivos que esperan al relé: {count}",
@@ -15979,7 +15978,9 @@
     "switchOff": "Un medicamento tiene una Actividad en directo, pero PUSH_RELAY_LIVE_ACTIVITY está desactivado, así que no se inicia ninguna.",
     "notBound": "Un medicamento tiene una Live Activity, pero el relay no llega a este iPhone: el servidor no está registrado en él o el iPhone no está vinculado.",
     "noConsent": "Un medicamento tiene una Actividad en directo, pero tu iPhone no la ha permitido a través del relay.",
-    "noStartToken": "Un medicamento tiene una Actividad en directo, pero tu iPhone aún no ha enviado un token de inicio."
+    "noStartToken": "Un medicamento tiene una Actividad en directo, pero tu iPhone aún no ha enviado un token de inicio.",
+    "deviceIdle": "Este iPhone no se usó en dos semanas, así que no se inicia ninguna Live Activity.",
+    "bindingProvisional": "El relay aún no ha confirmado este iPhone; las Live Activities empiezan después."
   },
   "serverText": {
     "alerts": {

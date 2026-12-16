@@ -204,7 +204,7 @@ export function PushRelaySection() {
           {t(UNAVAILABLE_LABEL[status.unavailableReason])}
         </p>
       )}
-      {status.ownApnsKey && <PushRelayOwnApnsKey offered={status.offered} />}
+      {status.ownApnsKey && !status.offered && <PushRelayOwnApnsKey />}
       {/* Beside an APNs key of the server's own the relay carries nothing,
           so there is no switch to turn it on; one already on can still be
           turned off, which leaves the relay. */}
@@ -324,20 +324,16 @@ function PushRelayOffCard({ status }: { status: AdminPushRelayStatus }) {
 }
 
 /**
- * The server has an APNs key of its own and uses it: `routeFor` sends every
- * push directly to Apple, so the relay is not used while the key is set.
- * One sentence: how to use the relay instead, or, on a server that joined
- * the relay before the key, that the relay carries nothing.
+ * The server has an APNs key of its own and has not offered the relay: one
+ * sentence on how to use it. A server that offers it says nothing more than
+ * its badge, since its notifications go over the key and its Live
+ * Activities over the relay (`relayReachable`).
  */
-function PushRelayOwnApnsKey({ offered }: { offered: boolean }) {
+function PushRelayOwnApnsKey() {
   const { t } = useTranslations();
   return (
     <p className="text-sm" data-slot="push-relay-own-apns">
-      {t(
-        offered
-          ? "admin.pushRelay.ownApns.registered"
-          : "admin.pushRelay.ownApns.inUse",
-      )}
+      {t("admin.pushRelay.ownApns.inUse")}
     </p>
   );
 }

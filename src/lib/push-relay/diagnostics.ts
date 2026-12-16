@@ -37,7 +37,9 @@ import {
 } from "@/lib/push-relay/capability";
 import { relayConfig } from "@/lib/push-relay/config";
 import {
+  laDeviceHold,
   liveActivityStartState as relayStartState,
+  type LaDeviceHold,
   type LiveActivityStartState as RelayStartState,
 } from "@/lib/push-relay/live-activity-eligibility";
 import { LA_START_EVENT } from "@/lib/push-relay/live-activity-settle";
@@ -130,21 +132,31 @@ export interface DiagnosticDevice {
  * in the order an operator and a person can fix it, the operator's switch
  * `PUSH_RELAY_LIVE_ACTIVITY` (`switch_off`), a relay that does not reach the
  * device (`not_bound`), the device's Live Activity consent (`no_consent`), a
- * push-to-start token the relay still takes (`no_start_token`); `ready` when
- * none is.
+ * device nobody used for two weeks (`device_idle`), a relay binding not
+ * proven active (`binding_provisional`), a push-to-start token the relay
+ * still takes (`no_start_token`); `ready` when none is. The last three are
+ * the pass's own (`laDeviceHold`).
  */
-export type LiveActivityStartState = RelayStartState | null;
+export type LiveActivityStartState = RelayStartState | LaDeviceHold | null;
 
 export function liveActivityStartState(
-  d: Parameters<typeof relayStartState>[0] & { platform: string },
+  d: Parameters<typeof relayStartState>[0] & {
+    id: string;
+    platform: string;
+    lastSeen: Date;
+  },
   ctx: {
     wanted: boolean;
     push: Pick<PushContext, "registration" | "keys"> | null;
     now: Date;
+    /** Devices whose relay binding is proven active (`binding-proof.ts`). */
+    provenActive: ReadonlySet<string>;
   },
 ): LiveActivityStartState {
   if (!ctx.wanted || d.platform !== "ios" || !ctx.push) return null;
-  return relayStartState(d, ctx.push, ctx.now);
+  const state = relayStartState(d, ctx.push, ctx.now);
+  if (state !== "ready" && state !== "no_start_token") return state;
+  return laDeviceHold(d, ctx.now, ctx.provenActive.has(d.id)) ?? state;
 }
 
 export const DIAGNOSTIC_DEVICE_SELECT = {
@@ -194,6 +206,7 @@ export function diagnosticDevice(
     /** The relay context; null when no medication wants a Live Activity. */
     push: Pick<PushContext, "registration" | "keys"> | null;
     now: Date;
+    provenActive: ReadonlySet<string>;
   },
 ): DiagnosticDevice {
   const { prefix, suffix } = maskApnsToken(d.apnsToken);
@@ -214,6 +227,7 @@ export function diagnosticDevice(
       wanted: ctx.liveActivityWanted,
       push: ctx.push,
       now: ctx.now,
+      provenActive: ctx.provenActive,
     }),
   };
 }

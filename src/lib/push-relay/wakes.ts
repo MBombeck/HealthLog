@@ -219,19 +219,49 @@ export function silentBudgetSummary(
 /**
  * Whether `device` may take one more silent push of `kind` now: the one
  * budget every silent push asks (see the module doc), and over the relay
- * no hold of the relay's own.
+ * no hold of the relay's own. `route` is the way the push takes, the
+ * device's own unless the push names another (`SealedTarget.via`).
  */
 export async function silentBudgetLeft(
   device: RoutableDevice,
   kind: SilentKind,
   ctx: PushContext,
   now: Date,
+  route: DeviceRoute = routeOf(device, ctx),
 ): Promise<boolean> {
-  const route = routeOf(device, ctx);
   if (route === "relay" && (await relaySilentHold(device.id, now))) {
     return false;
   }
-  return silentBudgetAllows(await silentWindow(device.id, now), route, kind);
+  // A push over the relay beside this server's key (the binding activation)
+  // is counted against what went over the relay only: the key's own silent
+  // pushes, which the relay never saw, must not hold it back for good.
+  const window =
+    route === "relay" && routeOf(device, ctx) !== "relay"
+      ? await relaySilentWindow(device.id, now)
+      : await silentWindow(device.id, now);
+  return silentBudgetAllows(window, route, kind);
+}
+
+/**
+ * The silent pushes the relay took or still holds for `deviceId` in the hour
+ * before `now`, as budget rows: what the relay's own count of the device
+ * sees.
+ */
+async function relaySilentWindow(
+  deviceId: string,
+  now: Date,
+): Promise<SilentWindowRow[]> {
+  const rows = await prisma.pushRelayDelivery.findMany({
+    where: {
+      deviceId,
+      pushClass: "silent",
+      status: { in: ["pending", "accepted"] },
+      createdAt: { gte: new Date(now.getTime() - HOUR_MS) },
+    },
+    select: { eventType: true, createdAt: true },
+    orderBy: { createdAt: "asc" },
+  });
+  return rows.map((r) => ({ kind: r.eventType, createdAt: r.createdAt }));
 }
 
 /**

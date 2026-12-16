@@ -114,9 +114,10 @@ describe("<PushRelaySection> with the server's own APNs key", () => {
       state: "ok",
       instanceId: "6f1c2a4e-1b9d-4c3e-8a7f-000000000001",
     });
-    expect(html).toContain('data-slot="push-relay-own-apns"');
+    // Its Live Activities go over the relay: no sentence says otherwise.
+    expect(html).not.toContain('data-slot="push-relay-own-apns"');
     expect(html).toContain('role="switch"');
-    expect(html).toContain("so the relay carries nothing.");
+    expect(html).toContain("Own APNs key");
   });
 
   it("offers the switch without a key of the server's own", () => {
