@@ -75,6 +75,7 @@ import {
   signText,
 } from "@/lib/push-relay/statements";
 import { runLiveActivityRelayPass } from "@/lib/push-relay/live-activity";
+import { WideEventBuilder } from "@/lib/logging/event-builder";
 
 const TOKEN = "a1".repeat(32);
 const LA_TOKEN = "7c".repeat(32);
@@ -465,5 +466,46 @@ describe("an activation on a server with its own APNs key and a full silent wind
     });
     expect(owed).toBeNull();
     expect(ownKeySilent()).toHaveLength(0);
+  });
+});
+
+describe("an activation the relay's silent budget holds back beside this server's key", () => {
+  it("is logged as held, not owed, and leaves no debt", async () => {
+    await withOwnApnsKey();
+    const { session } = await boundDeviceWithDueDose();
+    const prisma = getPrismaClient();
+    const device = await prisma.device.findFirstOrThrow({
+      where: { apnsToken: TOKEN },
+      select: { id: true },
+    });
+    // Six silent pushes over the relay within the hour: its budget is spent.
+    const at = Date.now();
+    await prisma.pushRelayDelivery.createMany({
+      data: [0, 1, 2, 3, 4, 5].map((i) => ({
+        deviceId: device.id,
+        ref: `held-${i}`,
+        pushClass: "silent",
+        eventType: "MEDICATION_INTAKE_SYNC",
+        status: "accepted",
+        expiresAt: new Date(at + 3600_000),
+        createdAt: new Date(at - (i + 1) * 60_000),
+      })),
+    });
+    const addMeta = vi.spyOn(WideEventBuilder.prototype, "addMeta");
+    try {
+      const { activateRelayBinding } =
+        await import("@/lib/push-relay/medication-pushes");
+      await activateRelayBinding(session.userId, device.id);
+      const logged = addMeta.mock.calls
+        .filter(([key]) => key === "relay_binding_activation")
+        .map(([, value]) => value);
+      expect(logged).toEqual(["held"]);
+    } finally {
+      addMeta.mockRestore();
+    }
+    const owed = await prisma.pushDataChange.findFirst({
+      where: { deviceId: device.id, intakeSyncOwedAt: { not: null } },
+    });
+    expect(owed).toBeNull();
   });
 });
