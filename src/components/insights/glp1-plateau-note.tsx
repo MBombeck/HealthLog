@@ -18,6 +18,11 @@
  * strings live under `medications.efficacy.plateau.*` so the banned-verb
  * guard (`medications-efficacy-verb-guard.test.ts`) covers them
  * structurally.
+ *
+ * Asked only where the route admits the record on screen
+ * (`GLP1_PLATEAU_RULE`): a refusal inside a shared record is the grant-loss
+ * signal, and a delegate scoped to the medications section, who may open
+ * the medication page, would be thrown out of the record by the note.
  */
 import { Scale } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -28,7 +33,20 @@ import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
+import { useRecordViewer } from "@/hooks/use-record-surface";
 import type { Glp1PlateauContext } from "@/lib/insights/glp1-plateau";
+import {
+  recordRuleAdmits,
+  type RecordRouteRule,
+} from "@/lib/sharing/record-page-surfaces";
+import { ENTIRE_RECORD } from "@/lib/sharing/scope";
+
+/** The guard `GET /api/insights/glp1-plateau` resolves the caller with. */
+export const GLP1_PLATEAU_RULE: RecordRouteRule = {
+  guard: "record",
+  level: "read",
+  scope: ENTIRE_RECORD,
+};
 
 interface Glp1PlateauResponse {
   plateau: Glp1PlateauContext | null;
@@ -38,13 +56,15 @@ interface Glp1PlateauResponse {
 export function Glp1PlateauNote() {
   const { t } = useTranslations();
   const unitDisplay = useUnitDisplay();
+  const admitted = recordRuleAdmits(GLP1_PLATEAU_RULE, useRecordViewer());
   const { data } = useQuery({
     queryKey: queryKeys.insightsGlp1Plateau(),
     queryFn: () => apiGet<Glp1PlateauResponse>("/api/insights/glp1-plateau"),
+    enabled: admitted,
     staleTime: 60_000,
   });
 
-  if (!data?.plateau) return null;
+  if (!admitted || !data?.plateau) return null;
   const plateau = data.plateau;
 
   // The weight change is a DELTA → factor-only conversion (no affine offset).
