@@ -327,7 +327,6 @@ import {
 import { BP_PARTS_OF_DAY } from "@/lib/analytics/bp-time-of-day";
 export {
   VALUE_RANGES,
-  expectedRange,
   outOfRangeMessage,
   validateMeasurementRange,
 } from "@/lib/measurements/value-ranges";
