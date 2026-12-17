@@ -228,7 +228,7 @@ describe("GET /api/medications/compliance", () => {
     // Same key shape as the per-id route, so the two endpoints warm each
     // other and `invalidateUserMedications` sweeps both with one prefix.
     const keys = vi.mocked(cachedSwr).mock.calls.map(([, key]) => key);
-    expect(keys.map((key) => key.replace(/\|day:[\d-]+$/, ""))).toEqual([
+    expect(keys.map((key) => key.replace(/\|day:[^|]+$/, ""))).toEqual([
       "user-1|med-1|compliance|UTC",
       "user-1|med-2|compliance|UTC",
     ]);

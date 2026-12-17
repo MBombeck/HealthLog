@@ -6,7 +6,12 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { __resetAllCachesForTests, cached, caches } from "../server-cache";
+import {
+  __resetAllCachesForTests,
+  cached,
+  caches,
+  dayCellKey,
+} from "../server-cache";
 import {
   invalidateUserDashboardWidgets,
   invalidateUserDashboardSnapshot,
@@ -21,6 +26,8 @@ import {
 
 const USER_A = "user-a";
 const USER_B = "user-b";
+const intakeCell = (userId: string) =>
+  dayCellKey(`${userId}|compliance|30`, "UTC");
 
 beforeEach(() => {
   __resetAllCachesForTests();
@@ -40,20 +47,12 @@ async function primeAllCaches(): Promise<void> {
   await cached(caches.medications, USER_A, async () => ({ m: 1 }));
   await cached(caches.medications, USER_B, async () => ({ m: 2 }));
 
-  await cached(
-    caches.medicationsIntake,
-    `${USER_A}|compliance|30`,
-    async () => ({
-      c: 1,
-    }),
-  );
-  await cached(
-    caches.medicationsIntake,
-    `${USER_B}|compliance|30`,
-    async () => ({
-      c: 2,
-    }),
-  );
+  await cached(caches.medicationsIntake, intakeCell(USER_A), async () => ({
+    c: 1,
+  }));
+  await cached(caches.medicationsIntake, intakeCell(USER_B), async () => ({
+    c: 2,
+  }));
 
   // v1.15.20 — per-medication compliance payload cache.
   await cached(
@@ -217,15 +216,13 @@ describe("invalidateUserMedications", () => {
     invalidateUserMedications(USER_A);
 
     expect(caches.medications.get(USER_A)).toBeNull();
-    expect(caches.medicationsIntake.get(`${USER_A}|compliance|30`)).toBeNull();
+    expect(caches.medicationsIntake.get(intakeCell(USER_A))).toBeNull();
     expect(caches.achievements.get(USER_A)).toBeNull();
     // v1.7.0 — medication writes sweep the analytics bucket, which
     // covers the snapshot key.
     expect(caches.analytics.get(snapshotCell(USER_A))).toBeNull();
     expect(caches.medications.get(USER_B)).not.toBeNull();
-    expect(
-      caches.medicationsIntake.get(`${USER_B}|compliance|30`),
-    ).not.toBeNull();
+    expect(caches.medicationsIntake.get(intakeCell(USER_B))).not.toBeNull();
   });
 
   it("evicts the per-medication compliance payload for the target user only", async () => {
@@ -258,7 +255,7 @@ describe("invalidateUserMedications", () => {
     expect(
       caches.medicationCompliance.getAllowStale(`${USER_B}|med-1|compliance`),
     ).not.toBeNull();
-    expect(caches.medicationsIntake.get(`${USER_A}|compliance|30`)).toBeNull();
+    expect(caches.medicationsIntake.get(intakeCell(USER_A))).toBeNull();
     expect(caches.achievements.get(USER_A)).toBeNull();
   });
 });

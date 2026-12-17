@@ -160,7 +160,7 @@ export async function afterProviderBackfill(input: {
   try {
     await recomputeUserRollups(input.userId, { types, from, to });
   } finally {
-    invalidateUserMeasurements(input.userId, { touchedFrom: from });
+    invalidateUserMeasurements(input.userId, { touchedFrom: from, types });
   }
   invalidateProviderStatus(input.userId, input.provider, types);
   void noteDataChanged(input.userId, domainsOfMeasurementTypes(types));

@@ -737,21 +737,23 @@ function assertBatchProducerLineage(
       ts.isIdentifier(node.name) &&
       node.name.text === "map" &&
       node.initializer &&
-      calledIdentifiers(node.initializer).includes("cachedSwr")
+      calledIdentifiers(node.initializer).includes("buildDerivedBatch")
     ) {
       handlerMaps.push(node);
     }
     ts.forEachChild(node, findHandlerMap);
   }
   findHandlerMap(file);
+  // The route's map is the one buildDerivedBatch returns; each token inside
+  // it is read through its own stale-while-revalidate cell.
   expect(
     handlerMaps,
-    "route map must have one cachedSwr declaration",
+    "route map must have one buildDerivedBatch declaration",
   ).toHaveLength(1);
   expect(
-    calledIdentifiers(handlerMaps[0].initializer!),
-    "the cached map must build through buildDerivedBatch",
-  ).toContain("buildDerivedBatch");
+    calledIdentifiers(build!.body!),
+    "each token must read through the derived cache",
+  ).toContain("cachedSwrWithMeta");
 
   const gatedMetrics = namedVariable(file, "gatedMetrics");
   expect(

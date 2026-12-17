@@ -23,6 +23,8 @@ export async function afterBatchWrite(args: {
   writtenIdentities: Identity[];
   hourInsertedCount: number;
   hourUpdatedCount: number;
+  /** The types of the hour slots whose value changed. */
+  hourTypes: MeasurementType[];
 }): Promise<void> {
   const { userId, insertedCount, updatedCount } = args;
   const freshlyInsertedRows = args.insertedPrepared.map((p) => ({
@@ -43,15 +45,14 @@ export async function afterBatchWrite(args: {
     await afterMeasurementsWritten({ ...args, freshlyInsertedRows });
   }
 
-  // The hours are not measurements, so they touched none of the measurement
-  // consumers above, but the caches that read the intraday profile (the
-  // same-time baseline) are built on them.
-  if (
-    args.hourInsertedCount + args.hourUpdatedCount > 0 &&
-    insertedCount === 0 &&
-    updatedCount === 0
-  ) {
-    invalidateUserMeasurements(userId);
+  // The hours are not measurement rows, but the caches that read the
+  // intraday profile (the same-time baseline) are built on them, so their
+  // types count as written too.
+  if (args.hourInsertedCount + args.hourUpdatedCount > 0) {
+    invalidateUserMeasurements(
+      userId,
+      args.hourTypes.length > 0 ? { types: args.hourTypes } : undefined,
+    );
   }
 }
 
@@ -81,7 +82,9 @@ async function afterMeasurementsWritten(args: {
   );
   invalidateUserMeasurements(
     userId,
-    Number.isFinite(touchedFrom.getTime()) ? { touchedFrom } : undefined,
+    Number.isFinite(touchedFrom.getTime())
+      ? { touchedFrom, types: writtenIdentities.map((w) => w.type) }
+      : undefined,
   );
 
   // The shared post-mutation tail for every distinct (type, day) the batch

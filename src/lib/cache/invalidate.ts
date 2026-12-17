@@ -15,19 +15,27 @@
  * The helpers are intentionally synchronous — they do `Map.delete()`
  * over a bounded entry set, which is cheap enough to run inline before
  * the write endpoint's `apiSuccess()` return. No `await` overhead.
+ *
+ * Every helper is one entry of `SWEEPS`: the deletes it makes in this
+ * process, and the same deletes sent to the other processes of a split
+ * deployment (`cross-process.ts`), which apply them through
+ * `applyInvalidationNotice`.
  */
 
 import { forgetCoverageProbe } from "@/lib/rollups/coverage-inflight";
 
-import { closedBlockUntouched } from "./closed-block";
+import { closedBlockUntouched, inputsUntouched } from "./closed-block";
+import {
+  broadcastInvalidation,
+  type InvalidationNotice,
+} from "./cross-process";
 import { caches } from "./server-cache";
 
 /**
  * v1.7.0 — server cache key for the unified dashboard first-paint
  * snapshot. Lives under the analytics cache bucket so the `${userId}|`
- * sweep on a measurement / mood / medication write already covers it
- * (measurement writes mark it stale; mood / medication writes hard-evict
- * it); the widget + insight invalidators that DON'T touch the analytics
+ * sweep on a measurement / mood / medication write already covers it;
+ * the widget + insight invalidators that DON'T touch the analytics
  * bucket call `invalidateUserDashboardSnapshot` explicitly. Exported so
  * the cache key stays single-source-of-truth across route and tests.
  */
@@ -45,24 +53,132 @@ export function dashboardSnapshotCacheKey(userId: string): string {
  * sweep touches only this user's snapshot variants. Safe to call redundantly.
  */
 export function invalidateUserDashboardSnapshot(userId: string): void {
-  caches.analytics.deleteByPrefix(dashboardSnapshotCacheKey(userId));
+  run({ op: "snapshot", userId });
 }
 
 /**
- * Invalidate every cache that may reflect a user's measurement set.
+ * The deletes of each helper, by name. A notice from another process names
+ * one of these; this process runs the same deletes locally.
+ */
+const SWEEPS: Record<string, (notice: InvalidationNotice) => void> = {
+  snapshot: ({ userId }) => {
+    caches.analytics.deleteByPrefix(dashboardSnapshotCacheKey(userId!));
+  },
+  measurements: ({ userId, touchedFrom, types }) => {
+    const u = userId!;
+    // A coverage probe already running read the set before this write; the
+    // next reader must not join it.
+    forgetCoverageProbe(u);
+    const from = touchedFrom === undefined ? undefined : new Date(touchedFrom);
+    // A cell stays when the write cannot have changed it: a closed block of
+    // readings older than the write, or a cell whose declared inputs
+    // (`inputsKeyPart`) the write did not touch.
+    const spare =
+      from || types
+        ? (key: string) =>
+            (from !== undefined && closedBlockUntouched(key, from)) ||
+            (types !== undefined && inputsUntouched(key, types))
+        : undefined;
+    // The `${userId}|` prefix covers the slim / thick analytics cells, the
+    // iOS summary cell, AND the dashboard snapshot in one pass.
+    caches.analytics.deleteByPrefix(`${u}|`, spare);
+    caches.achievements.deleteByPrefix(u);
+    caches.workouts.deleteByPrefix(`${u}|`);
+    // The per-target consistency strips, in-range rates and streaks.
+    caches.insightsTargets.deleteByPrefix(u);
+    // The derived score grid computes over the same measurement rollups.
+    caches.insightsDerived.deleteByPrefix(`${u}|`, spare);
+  },
+  mood: ({ userId }) => {
+    const u = userId!;
+    caches.moodAnalytics.deleteByPrefix(u);
+    caches.achievements.deleteByPrefix(u);
+    caches.analytics.deleteByPrefix(`${u}|`);
+    // The mood target rows (MOOD_SCORE, MOOD_STABILITY).
+    caches.insightsTargets.deleteByPrefix(u);
+    // Every dimension of the mood-insights aggregate, and READINESS folds
+    // the mood series into the derived grid.
+    caches.moodInsights.deleteByPrefix(u);
+    caches.insightsDerived.deleteByPrefix(`${u}|`);
+  },
+  medications: ({ userId }) => {
+    const u = userId!;
+    caches.medications.deleteByPrefix(u);
+    caches.medicationCompliance.deleteByPrefix(`${u}|`);
+    // `/api/dashboard/summary` reads today's intake tally and the streak.
+    caches.analytics.deleteByPrefix(`${u}|`);
+    caches.medicationsIntake.deleteByPrefix(`${u}|`);
+    caches.achievements.deleteByPrefix(u);
+    // The MEDICATION_COMPLIANCE target rollup.
+    caches.insightsTargets.deleteByPrefix(u);
+  },
+  healthScore: ({ userId }) => {
+    caches.analytics.deleteByPrefix(`${userId}|`);
+    caches.insightsDerived.deleteByPrefix(`${userId}|`);
+  },
+  profile: ({ userId }) => {
+    caches.insightsTargets.deleteByPrefix(userId!);
+    caches.insightsDerived.deleteByPrefix(`${userId}|`);
+    caches.analytics.deleteByPrefix(`${userId}|`);
+  },
+  dashboardWidgets: ({ userId }) => {
+    caches.dashboardWidgets.deleteByPrefix(userId!);
+    // The layout rides inside the unified snapshot.
+    caches.analytics.deleteByPrefix(dashboardSnapshotCacheKey(userId!));
+  },
+  insightsLayout: ({ userId }) => {
+    caches.insightsLayout.deleteByPrefix(userId!);
+  },
+  medicationListLayout: ({ userId }) => {
+    caches.medicationListLayout.deleteByPrefix(userId!);
+  },
+  healthContext: ({ userId }) => {
+    caches.analytics.deleteByPrefix(`${userId}|`);
+    // An illness episode explains a deviation (COINCIDENT_DEVIATION), and
+    // pregnancy frames the weight baseline, BMI and the weight target.
+    caches.insightsDerived.deleteByPrefix(`${userId}|`);
+    caches.insightsTargets.deleteByPrefix(userId!);
+  },
+  correlationPatterns: ({ userId }) => {
+    caches.analytics.deleteByPrefix(`${userId}|`);
+    caches.moodInsights.deleteByPrefix(userId!);
+    caches.insightsDerived.deleteByPrefix(`${userId}|`);
+  },
+  data: ({ userId }) => {
+    const u = userId!;
+    for (const cache of Object.values(caches)) cache.deleteByPrefix(u);
+  },
+  all: () => {
+    for (const cache of Object.values(caches)) cache.deleteByPrefix("");
+  },
+};
+
+function run(notice: InvalidationNotice): void {
+  SWEEPS[notice.op](notice);
+  broadcastInvalidation(notice);
+}
+
+/**
+ * Apply a notice another process sent, locally only. An unknown operation
+ * (a process on a newer release during a rolling deploy) empties that
+ * user's cells, or every cell when it names no user.
+ */
+export function applyInvalidationNotice(notice: InvalidationNotice): void {
+  const sweep = SWEEPS[notice.op];
+  if (sweep) sweep(notice);
+  else SWEEPS[notice.userId ? "data" : "all"](notice);
+}
+
+/**
+ * Invalidate every cache that may reflect a user's measurement set:
+ * analytics (dashboard snapshot and summary included), achievements,
+ * workouts, the insights targets and the derived score grid.
  *
- * Covers: analytics aggregate (dashboard snapshot and summary included),
- * achievement progress, workouts, the insights targets and the derived
- * score grid. Mood-analytics is invalidated separately via
- * `invalidateUserMood` because mood writes don't change measurement rows.
- *
- * Every write deletes, whatever its origin. A cell built on the rows before
- * a write is not a fair answer after it: marking it stale used to serve it
- * once more, and a night's sleep, HRV and resting pulse arriving in a
- * background sync showed the next morning as yesterday's scores. The cost
- * of the delete is one rebuild on the next read; `touchedFrom` keeps the
- * closed blocks older than the write, which are the expensive part of an
- * analytics rebuild.
+ * Every write deletes, whatever its origin: a cell built on the rows before
+ * a write is not a fair answer after it. `touchedFrom` keeps the closed
+ * blocks older than the write, and `types` keeps the cells that declare
+ * inputs the write did not touch, so a sync of steps leaves last night's
+ * sleep cell alone.
  */
 export function invalidateUserMeasurements(
   userId: string,
@@ -73,213 +189,103 @@ export function invalidateUserMeasurements(
      * Leave it out unless the caller knows every row it touched.
      */
     touchedFrom?: Date;
+    /**
+     * Every measurement type the write created, changed or removed. Leave it
+     * out unless the caller knows every row it touched.
+     */
+    types?: Iterable<string>;
   },
 ): void {
-  // A coverage probe already running read the set before this write; the
-  // next reader must not join it.
-  forgetCoverageProbe(userId);
-  const touchedFrom = opts?.touchedFrom;
-  const spare = touchedFrom
-    ? (key: string) => closedBlockUntouched(key, touchedFrom)
-    : undefined;
-  // The `${userId}|` prefix covers the slim / thick analytics cells, the
-  // iOS summary cell, AND the dashboard snapshot in one pass.
-  caches.analytics.deleteByPrefix(`${userId}|`, spare);
-  caches.achievements.deleteByPrefix(userId);
-  caches.workouts.deleteByPrefix(`${userId}|`);
-  // Measurement writes change the per-target consistency strips, the
-  // in-range rates and the streak counters of `/api/insights/targets`.
-  caches.insightsTargets.deleteByPrefix(userId);
-  // The derived score grid (sleep, readiness, HRV balance, baselines)
-  // computes over the same measurement rollups.
-  caches.insightsDerived.deleteByPrefix(`${userId}|`);
+  run({
+    op: "measurements",
+    userId,
+    ...(opts?.touchedFrom ? { touchedFrom: opts.touchedFrom.getTime() } : {}),
+    ...(opts?.types ? { types: [...new Set(opts.types)].sort() } : {}),
+  });
 }
 
-/**
- * Invalidate every cache that may reflect a user's mood entries.
- *
- * Mood writes also dirty the analytics aggregate (correlations runner
- * pairs mood × pulse) and achievement progress (consistent-month / mood
- * badges).
- */
+/** Every cache that may reflect a user's mood entries. */
 export function invalidateUserMood(userId: string): void {
-  caches.moodAnalytics.deleteByPrefix(userId);
-  caches.achievements.deleteByPrefix(userId);
-  caches.analytics.deleteByPrefix(`${userId}|`);
-  // v1.4.36 — mood writes change the mood target rows on the
-  // insights/targets response (MOOD_SCORE, MOOD_STABILITY).
-  caches.insightsTargets.deleteByPrefix(userId);
-  // Mood writes dirty every dimension of the mood-insights aggregate
-  // (heatmap cell, distribution, weekday, tag breakdown), and READINESS
-  // folds the mood series into the derived grid. A write deletes, like a
-  // measurement write: the next read must carry the entry just logged.
-  caches.moodInsights.deleteByPrefix(userId);
-  caches.insightsDerived.deleteByPrefix(`${userId}|`);
+  run({ op: "mood", userId });
 }
 
 /**
- * Invalidate every cache that may reflect a user's medication state.
- *
- * Covers the medications cache, the medication-intake compliance cache
- * (cached daily), the per-medication compliance payload, and achievement
- * progress.
- *
- * Every write deletes, the rule `invalidateUserMeasurements` states: the
- * person sees their own dose on the very next read.
+ * Every cache that may reflect a user's medication state: the medications
+ * list, the intake and per-medication compliance, achievements, the
+ * compliance target and the analytics bucket. The person sees their own
+ * dose on the very next read.
  */
 export function invalidateUserMedications(userId: string): void {
-  caches.medications.deleteByPrefix(userId);
-  // The per-medication compliance payload is cached 15 min; an intake /
-  // medication / schedule write must flush it so the card rates and the
-  // heatmap reflect the action on the next read.
-  caches.medicationCompliance.deleteByPrefix(`${userId}|`);
-  // `/api/dashboard/summary` lives under the analytics cache and reads
-  // `medicationIntakeEvent` for today's compliance tally and the 365-day
-  // streak feed.
-  caches.analytics.deleteByPrefix(`${userId}|`);
-  caches.medicationsIntake.deleteByPrefix(`${userId}|`);
-  caches.achievements.deleteByPrefix(userId);
-  // v1.4.36 — medication writes change the MEDICATION_COMPLIANCE
-  // target rollup (compliance7 / compliance30 / consistency strip).
-  caches.insightsTargets.deleteByPrefix(userId);
+  run({ op: "medications", userId });
 }
 
 /**
- * Hard-evict every server cache that can carry the derived Health Score.
- * Lab, assessment and score-notice mutations call this one bundle so the
+ * Every server cache that can carry the derived Health Score. Lab,
+ * assessment and score-notice mutations call this one bundle so the
  * analytics report, dashboard snapshot and derived batch cannot disagree.
  */
 export function invalidateUserHealthScore(userId: string): void {
-  caches.analytics.deleteByPrefix(`${userId}|`);
-  caches.insightsDerived.deleteByPrefix(`${userId}|`);
+  run({ op: "healthScore", userId });
 }
 
 /**
- * v1.16.8 — invalidate every cache whose payload derives from the user's
- * PROFILE-level settings rather than from measurement / mood / medication
- * rows. The measurement-write invalidators never fire on a settings save,
- * so before this helper a height / birth-date / gender edit, a threshold
- * override, or a source-priority reorder kept serving the pre-edit
- * targets grid (BMI band, BP-by-age range, glucose effective ranges),
- * derived scores (baseline profile: age / sex / height), and analytics
- * snapshot until the TTL lapsed.
- *
- * Hard-evict on every bucket: these are interactive Settings writes, and
- * a marked-stale SWR cell would hand the user back the pre-edit payload
- * on the very next read.
- *
- * Callers: `/api/user/thresholds` PUT + DELETE, `applyProfileUpdate`
- * (only when heightCm / dateOfBirth / gender is in the update set),
- * `/api/auth/me/source-priority` PUT, and `/api/auth/me/glucose-unit` PATCH
- * (the targets payload states glucose in the account's unit). The
- * unit-preference toggle is NOT wired in: it only drives the client-side
- * display transform, no server-cached payload reads it.
+ * Every cache whose payload derives from the user's profile-level settings:
+ * height, birth date, sex, thresholds, source priority, glucose unit, and
+ * the life facts (the free weekdays the chronotype reads). The targets grid,
+ * the derived scores and the analytics bucket.
  */
 export function invalidateUserProfile(userId: string): void {
-  caches.insightsTargets.deleteByPrefix(userId);
-  caches.insightsDerived.deleteByPrefix(`${userId}|`);
-  caches.analytics.deleteByPrefix(`${userId}|`);
+  run({ op: "profile", userId });
 }
 
-/**
- * Invalidate the dashboard-widget layout cache for a single user.
- *
- * Called from the dashboard-widgets PUT / DELETE endpoints when the
- * user reorders / disables a tile.
- */
+/** The dashboard-widget layout, and the snapshot it rides inside. */
 export function invalidateUserDashboardWidgets(userId: string): void {
-  caches.dashboardWidgets.deleteByPrefix(userId);
-  // v1.7.0 — the layout rides inside the unified snapshot now, so a
-  // tile reorder / visibility toggle must also drop the snapshot. The
-  // widget invalidator does NOT touch the analytics bucket, so the
-  // prefix sweep above does not cover the snapshot key — drop it
-  // explicitly.
-  invalidateUserDashboardSnapshot(userId);
+  run({ op: "dashboardWidgets", userId });
 }
 
 /**
- * v1.7.0 — invalidate caches a fresh comprehensive-insight write
- * dirties. The dashboard snapshot embeds the pre-generated daily
- * briefing read-only, so a new generation must evict it; the next
- * snapshot then carries the new briefing. Called directly from the
- * `/api/insights/generate` POST after its own cache write, and from
- * `generateComprehensiveInsight` after its write — so the
- * `insight-pregenerate` cron evicts through the generator, not by
- * calling this itself.
+ * A fresh comprehensive-insight write: the dashboard snapshot embeds the
+ * pre-generated daily briefing, so the next snapshot carries the new one.
  */
 export function invalidateUserInsights(userId: string): void {
-  invalidateUserDashboardSnapshot(userId);
+  run({ op: "snapshot", userId });
 }
 
-/**
- * Invalidate the insights tile-layout cache for a single user. Called
- * from the insights-layout PUT / DELETE endpoints when the user
- * reorders / disables a tile so the next `/insights` mount paints the
- * new layout.
- */
+/** The insights tile layout, after a reorder or a toggle. */
 export function invalidateUserInsightsLayout(userId: string): void {
-  caches.insightsLayout.deleteByPrefix(userId);
+  run({ op: "insightsLayout", userId });
 }
 
-/**
- * v1.16.10 — invalidate the medications list-presentation cache for a
- * single user. Called from the medications-layout PUT / DELETE
- * endpoints when the user toggles the view or saves a manual order so
- * the next /medications mount paints the new presentation.
- */
+/** The medications list presentation, after a view toggle or a reorder. */
 export function invalidateUserMedicationListLayout(userId: string): void {
-  caches.medicationListLayout.deleteByPrefix(userId);
+  run({ op: "medicationListLayout", userId });
 }
 
 /**
- * Invalidate the analytics bucket after an illness / cycle / encounter write.
- * `resolveRestMode` (active-episode context) feeds both the analytics report
- * and the dashboard snapshot, and the daily-digest extras cell lives under the
- * same bucket — all keyed `${userId}|…`. Hard-evict, mirroring the mood-write
- * posture: these are interactive single-entry writes, and a marked-stale SWR
- * cell would hand the user back the pre-write rest-mode / appointment context
- * on the very next read.
+ * After an illness, cycle, pregnancy, encounter, seizure, symptom, treatment
+ * or nutrient write. Rest mode and the appointment context feed the
+ * analytics report, the snapshot and the digest; an active illness explains
+ * a deviation in the derived grid, and pregnancy frames the weight
+ * baseline, BMI and the weight target.
  */
 export function invalidateUserHealthContext(userId: string): void {
-  caches.analytics.deleteByPrefix(`${userId}|`);
+  run({ op: "healthContext", userId });
 }
 
-/** Invalidate surfaces whose server decision includes pattern dismissal. */
+/** Surfaces whose server decision includes pattern dismissal. */
 export function invalidateUserCorrelationPatterns(userId: string): void {
-  caches.analytics.deleteByPrefix(`${userId}|`);
-  caches.moodInsights.deleteByPrefix(userId);
-  caches.insightsDerived.deleteByPrefix(`${userId}|`);
+  run({ op: "correlationPatterns", userId });
 }
 
 /**
- * v1.16.9 — full per-user cache eviction for the wipe / restore paths.
- * A data wipe or a backup restore replaces (or removes) every row the
- * cached payloads were built on, so every per-user bucket hard-evicts —
- * a marked-stale SWR cell would keep serving the pre-wipe body.
+ * Every per-user bucket, for the wipe and restore paths: they replace or
+ * remove every row the cached payloads were built on.
  */
 export function invalidateUserData(userId: string): void {
-  caches.analytics.deleteByPrefix(`${userId}|`);
-  caches.medications.deleteByPrefix(userId);
-  caches.medicationCompliance.deleteByPrefix(`${userId}|`);
-  caches.medicationsIntake.deleteByPrefix(`${userId}|`);
-  caches.achievements.deleteByPrefix(userId);
-  caches.insightsTargets.deleteByPrefix(userId);
-  caches.insightsDerived.deleteByPrefix(`${userId}|`);
-  caches.moodAnalytics.deleteByPrefix(userId);
-  caches.moodInsights.deleteByPrefix(userId);
-  caches.workouts.deleteByPrefix(`${userId}|`);
-  caches.dashboardWidgets.deleteByPrefix(userId);
-  caches.insightsLayout.deleteByPrefix(userId);
-  caches.medicationListLayout.deleteByPrefix(userId);
+  run({ op: "data", userId });
 }
 
-/**
- * v1.16.9 — bucket-wide clear for the admin all-user wipe. Every cache
- * empties; the next read per user is a cold build over the (now empty /
- * restored) tables. Acceptable for an operation this rare.
- */
+/** Every cache, for the admin all-user wipe. */
 export function invalidateAllCaches(): void {
-  for (const cache of Object.values(caches)) {
-    cache.deleteByPrefix("");
-  }
+  run({ op: "all", userId: null });
 }

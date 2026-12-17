@@ -35,17 +35,21 @@
  */
 
 import { approxBytes, bucketByteBudget } from "@/lib/cache/approx-bytes";
-import { assertBucketTtl, cappedTtl } from "@/lib/cache/ttl-ceiling";
+import {
+  assertBucketTtl,
+  cappedTtl,
+  PROCESS_CACHE_MAX_TTL_MS,
+} from "@/lib/cache/ttl-ceiling";
 import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { runDetached } from "@/lib/logging/detached";
-import { userDayKey } from "@/lib/tz/format";
+import { DEFAULT_TIMEZONE, userDayKey, validTimezoneOr } from "@/lib/tz/format";
 import type { WorkoutsProjection } from "@/lib/workouts/list-read";
 
 /**
- * The key of a cell that may be served stale. It names the reader's local
- * calendar day, so a cell computed on day D is a different key from the one
- * read on D+1: past local midnight the next read is a miss, fresh or stale,
- * never yesterday's body. Only `dayCellKey` makes one, and `wrapSwr` /
+ * The key of a cell that may be served stale. It names the reader's zone and
+ * local calendar day, so a cell computed on day D is a different key from
+ * the one read on D+1, or after a change of zone: past local midnight the
+ * next read is a miss, fresh or stale, never yesterday's body. Only `dayCellKey` makes one, and `wrapSwr` /
  * `cachedSwr` accept nothing else, so a stale-while-revalidate read cannot
  * be written without a day.
  *
@@ -55,14 +59,15 @@ import type { WorkoutsProjection } from "@/lib/workouts/list-read";
  */
 export type DayCellKey = string & { readonly __dayCell: true };
 
-const DAY_PART = /\|day:\d{4}-\d{2}-\d{2}$/;
+const DAY_PART = /\|day:[^|]*$/;
 
 export function dayCellKey(
   base: string,
   timeZone: string | null | undefined,
   now: Date = new Date(),
 ): DayCellKey {
-  return `${base}|day:${userDayKey(now, timeZone ?? "")}` as DayCellKey;
+  const zone = validTimezoneOr(timeZone, DEFAULT_TIMEZONE);
+  return `${base}|day:${zone}:${userDayKey(now, zone)}` as DayCellKey;
 }
 
 export interface ServerCacheOptions<T = unknown> {
@@ -122,7 +127,12 @@ interface PendingBuild<T> {
 }
 
 type KeyFilter = (key: string) => boolean; // closed blocks, `invalidate.ts`
-export class ServerCache<T> {
+/**
+ * `K` is the key a bucket takes. A bucket whose entries live past a minute
+ * outside the stale-while-revalidate path (`medicationsIntake`) takes a
+ * `DayCellKey`, so its cells cannot cross the reader's midnight either.
+ */
+export class ServerCache<T, K extends string = string> {
   private readonly map = new Map<
     string,
     { expiresAt: number; staleUntil: number; value: T; weight: number }
@@ -138,7 +148,7 @@ export class ServerCache<T> {
   private sweptAt = Date.now();
 
   constructor(private readonly opts: ServerCacheOptions<T>) {
-    assertBucketTtl(opts.ttlMs, opts.name);
+    assertBucketTtl(opts.ttlMs, opts.name, opts.staleTtlMs);
     this.maxWeight = opts.maxWeight ?? bucketByteBudget(opts.name);
     this.weightOf =
       opts.maxWeight === undefined ? approxBytes : (opts.weightOf ?? (() => 1));
@@ -189,7 +199,7 @@ export class ServerCache<T> {
    * have detached it and a newer build may occupy the key).
    */
   private startBuild(
-    key: string,
+    key: K,
     builder: () => Promise<T>,
     ttlMsOverride?: number,
   ): PendingBuild<T> {
@@ -227,7 +237,7 @@ export class ServerCache<T> {
     return Number.isFinite(weight) && weight > 0 ? Math.ceil(weight) : 1;
   }
 
-  get(key: string): T | null {
+  get(key: K): T | null {
     const entry = this.map.get(key);
     if (!entry) return null;
     if (entry.expiresAt <= Date.now()) {
@@ -252,7 +262,7 @@ export class ServerCache<T> {
    * lands on a warm entry, while still sharing the bucket's `${userId}|`
    * prefix-sweep invalidation. Capped at the ceiling (`ttl-ceiling.ts`).
    */
-  set(key: string, value: T, ttlMsOverride?: number): void {
+  set(key: K, value: T, ttlMsOverride?: number): void {
     const weight = this.entryWeight(key, value);
     if (weight > this.maxWeight) return;
     // Replace an existing key: drop its weight, reinsert at the MRU end.
@@ -267,8 +277,12 @@ export class ServerCache<T> {
     this.map.set(key, {
       expiresAt,
       // Past the fresh TTL only for an SWR bucket; otherwise equal to
-      // `expiresAt`, so `getAllowStale` behaves exactly like `get`.
-      staleUntil: expiresAt + (this.opts.staleTtlMs ?? 0),
+      // `expiresAt`, so `getAllowStale` behaves exactly like `get`. Never
+      // past the ceiling after the insert, a per-key TTL override included.
+      staleUntil: Math.min(
+        expiresAt + (this.opts.staleTtlMs ?? 0),
+        now + PROCESS_CACHE_MAX_TTL_MS,
+      ),
       value,
       weight,
     });
@@ -294,7 +308,7 @@ export class ServerCache<T> {
    * window the entry is removed and `null` is returned. LRU-touches a
    * live or stale entry so a hot key never falls out under pressure.
    */
-  getAllowStale(key: string): { value: T; stale: boolean } | null {
+  getAllowStale(key: K): { value: T; stale: boolean } | null {
     const entry = this.map.get(key);
     if (!entry) return null;
     const now = Date.now();
@@ -310,7 +324,7 @@ export class ServerCache<T> {
   }
 
   /** Single-key eviction. Returns true when the key was present. */
-  delete(key: string): boolean {
+  delete(key: K): boolean {
     // v1.16.9 — fence the in-flight builder so a pre-write build can
     // neither be joined by post-evict reads nor commit its result.
     this.detachPending(key);
@@ -352,7 +366,7 @@ export class ServerCache<T> {
    * is removed on reject so the next caller retries.
    */
   async wrap(
-    key: string,
+    key: K,
     builder: () => Promise<T>,
     ttlMsOverride?: number,
   ): Promise<{
@@ -392,7 +406,7 @@ export class ServerCache<T> {
    * clears `pending` so the next read retries.
    */
   async wrapSwr(
-    key: DayCellKey,
+    key: K & DayCellKey,
     builder: () => Promise<T>,
     ttlMsOverride?: number,
   ): Promise<{
@@ -498,18 +512,15 @@ function createServerCaches() {
      * day (`DayCellKey`), so the window only ever covers clock drift inside
      * one day with no new data.
      *
-     * v1.16.12 — stale window 10 min → 1 h. A self-hoster returns every
-     * ~20-30 min, and a return past the window paid a ~1.5 s rebuild instead
-     * of an instant stale serve plus one background refresh. The window only
-     * governs how long an absence still gets an instant answer; the
-     * dashboard's time-derived `nextDueOverdue` self-corrects within the
-     * snapshot client's 120 s poll and the background refresh.
+     * Fresh and stale together stay inside the 15-minute ceiling
+     * (`ttl-ceiling.ts`): in a split deployment the ceiling is how long a
+     * web process can show a number from before a worker's write.
      */
     analytics: new ServerCache<unknown>({
       name: "analytics",
       maxEntries: 1000,
       ttlMs: 60_000,
-      staleTtlMs: 3_600_000,
+      staleTtlMs: 840_000,
     }),
     /**
      * v1.16.8 — stale-while-revalidate: the list GET reads via `cachedSwr`,
@@ -562,7 +573,7 @@ function createServerCaches() {
       ttlMs: 60_000,
       weightOf: (projection) => Math.max(1, projection.canonical.length),
     }),
-    medicationsIntake: new ServerCache<unknown>({
+    medicationsIntake: new ServerCache<unknown, DayCellKey>({
       name: "medicationsIntake",
       maxEntries: 1000,
       ttlMs: 900_000,
@@ -576,9 +587,10 @@ function createServerCaches() {
      * day buckets derive from the user timezone, so a timezone change must
      * miss rather than serve the previous zone's buckets); every intake /
      * medication write flushes the `${userId}|` prefix via
-     * `invalidateUserMedications`, so the 15-minute TTL only bounds
+     * `invalidateUserMedications`, so the TTL only bounds
      * wall-clock drift (a dose flipping overdue), never user-action
-     * staleness. Sized for a few hundred users × a handful of meds.
+     * staleness. Sized for a few hundred users × a handful of meds. Fresh
+     * and stale windows add up to the 15-minute ceiling.
      *
      * v1.16.8 — stale-while-revalidate: both compliance routes read via
      * `cachedSwr`. Interactive intake / medication writes, the iOS bulk
@@ -588,7 +600,7 @@ function createServerCaches() {
     medicationCompliance: new ServerCache<unknown>({
       name: "medicationCompliance",
       maxEntries: 2000,
-      ttlMs: 900_000,
+      ttlMs: 300_000,
       staleTtlMs: 600_000,
     }),
     moodAnalytics: new ServerCache<unknown>({
@@ -642,7 +654,8 @@ function createServerCaches() {
      * ~16 metric computes in one request; each cold build walks the
      * rollup tier per metric and lands at 1–2 s wall-clock even under the
      * bounded `p-limit(4)` fan-out. Keyed
-     * `${userId}|batch|${sortedTokens}|${locale}` so the overview's one
+     * `${userId}|batch|${sortedTokens}|${locale}|day:<zone>:<date>` so the
+     * overview's one
      * canonical token set always lands on one cell. Measurement writes
      * delete it through `invalidateUserMeasurements`, whatever the origin,
      * and so do mood writes (READINESS folds the mood series in): a night's
@@ -655,11 +668,8 @@ function createServerCaches() {
       name: "insightsDerived",
       maxEntries: 2000,
       ttlMs: 60_000,
-      // v1.16.12 — 10 min → 1 h, same rationale as the analytics bucket: the
-      // derived-insight aggregates are trend data (no time-critical due
-      // state), so a returning visitor serves an instant stale payload +
-      // background refresh instead of a ~1.1 s cold rebuild.
-      staleTtlMs: 3_600_000,
+      // Inside the 15-minute ceiling, like the analytics bucket.
+      staleTtlMs: 840_000,
     }),
     /**
      * v1.5.5 — per-user insights tile layout cache. Mirrors
@@ -752,9 +762,9 @@ export function hashCacheKey(key: string): number {
  * Falls back gracefully when no logging context is active (the
  * `annotate()` call is a no-op outside of `apiHandler`).
  */
-export async function cached<T>(
-  cache: ServerCache<T>,
-  key: string,
+export async function cached<T, K extends string>(
+  cache: ServerCache<T, K>,
+  key: K,
   builder: () => Promise<T>,
   annotateFn?: (fields: { meta: Record<string, unknown> }) => void,
   ttlMsOverride?: number,
@@ -781,9 +791,9 @@ export async function cached<T>(
  * the cold compute on an expired bucket. The key is a `DayCellKey`, so a
  * stale body never crosses the reader's local midnight.
  */
-export async function cachedSwr<T>(
-  cache: ServerCache<T>,
-  key: DayCellKey,
+export async function cachedSwr<T, K extends string = string>(
+  cache: ServerCache<T, K>,
+  key: K & DayCellKey,
   builder: () => Promise<T>,
   annotateFn?: (fields: { meta: Record<string, unknown> }) => void,
   ttlMsOverride?: number,
@@ -804,9 +814,9 @@ export async function cachedSwr<T>(
  * `revalidating` for the client. Non-breaking addition: `cachedSwr`
  * keeps its value-only shape and delegates here.
  */
-export async function cachedSwrWithMeta<T>(
-  cache: ServerCache<T>,
-  key: DayCellKey,
+export async function cachedSwrWithMeta<T, K extends string = string>(
+  cache: ServerCache<T, K>,
+  key: K & DayCellKey,
   builder: () => Promise<T>,
   annotateFn?: (fields: { meta: Record<string, unknown> }) => void,
   ttlMsOverride?: number,

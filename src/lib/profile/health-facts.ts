@@ -3,10 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
-import {
-  invalidateUserDashboardSnapshot,
-  invalidateUserInsights,
-} from "@/lib/cache/invalidate";
+import { invalidateUserProfile } from "@/lib/cache/invalidate";
 import { getEvent } from "@/lib/logging/context";
 import {
   HEALTH_PROFILE_FACT_KINDS,
@@ -73,9 +70,10 @@ export async function invalidateHealthProfileFactConsumers(
       insightsCachedLocale: null,
     },
   });
-  invalidateUserInsights(userId);
-  // The dashboard's chronotype reads the free-weekday answers (v1.43).
-  invalidateUserDashboardSnapshot(userId);
+  // The dashboard's chronotype and the derived sleep rhythm read the
+  // free-weekday answers; the profile sweep covers the snapshot, the summary
+  // and the derived grid.
+  invalidateUserProfile(userId);
 }
 
 export function decryptHealthProfileFactValue(

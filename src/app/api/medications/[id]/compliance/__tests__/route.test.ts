@@ -487,7 +487,7 @@ describe("GET /api/medications/[id]/compliance — caching and limits", () => {
     // old entry instead of serving day buckets computed for the prior zone.
     // The day segment makes the reader's next local day a new cell.
     expect(key).toMatch(
-      /^user-1\|med-1\|compliance\|UTC\|day:\d{4}-\d{2}-\d{2}$/,
+      /^user-1\|med-1\|compliance\|UTC\|day:UTC:\d{4}-\d{2}-\d{2}$/,
     );
   });
 

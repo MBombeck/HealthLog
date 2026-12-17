@@ -74,7 +74,10 @@ export async function afterMeasurementMutation(
     rollupFailed = true;
     console.warn(`[${label}] rollup recompute failed`, err);
   }
-  invalidateUserMeasurements(userId, { touchedFrom: earliestMeasuredAt(rows) });
+  invalidateUserMeasurements(userId, {
+    touchedFrom: earliestMeasuredAt(rows),
+    types: rows.map((row) => row.type),
+  });
 
   // Status-insight re-warm is fire-and-forget — it must run even when
   // the rollup leg above failed, so the two legs never gate each other.

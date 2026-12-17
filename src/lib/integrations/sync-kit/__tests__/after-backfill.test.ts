@@ -55,6 +55,7 @@ describe("afterProviderBackfill", () => {
     expect(invalidateUserMeasurements).toHaveBeenCalledTimes(1);
     expect(invalidateUserMeasurements).toHaveBeenCalledWith("u1", {
       touchedFrom: new Date("2026-01-10T00:00:00Z"),
+      types: ["WEIGHT", "PULSE"],
     });
     // After the fold, so a reader rebuilds against the new rollups.
     expect(
@@ -77,6 +78,7 @@ describe("afterProviderBackfill", () => {
     ).rejects.toThrow("fold");
     expect(invalidateUserMeasurements).toHaveBeenCalledWith("u1", {
       touchedFrom: new Date("2026-01-10T00:00:00Z"),
+      types: ["WEIGHT", "PULSE"],
     });
   });
 

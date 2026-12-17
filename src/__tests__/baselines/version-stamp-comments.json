@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2758,
-  "total": 8482,
+  "total": 8471,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -314,7 +314,7 @@
     "app/api/insights/correlations/route.ts": 9,
     "app/api/insights/derived/__tests__/route.test.ts": 4,
     "app/api/insights/derived/batch/__tests__/route.test.ts": 3,
-    "app/api/insights/derived/batch/route.ts": 6,
+    "app/api/insights/derived/batch/route.ts": 5,
     "app/api/insights/derived/route.ts": 5,
     "app/api/insights/ecg/__tests__/route.test.ts": 1,
     "app/api/insights/ecg/[id]/__tests__/route.test.ts": 1,
@@ -1790,8 +1790,8 @@
     "lib/auth/session.ts": 10,
     "lib/avatar.ts": 1,
     "lib/cache/__tests__/invalidate.test.ts": 7,
-    "lib/cache/invalidate.ts": 10,
-    "lib/cache/server-cache.ts": 23,
+    "lib/cache/invalidate.ts": 2,
+    "lib/cache/server-cache.ts": 21,
     "lib/charts/__tests__/comparison-shift-edge-cases.test.ts": 1,
     "lib/charts/__tests__/comparison-shift.test.ts": 1,
     "lib/charts/__tests__/data-ready-latch.test.ts": 1,
