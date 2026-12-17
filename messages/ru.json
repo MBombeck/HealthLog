@@ -15146,8 +15146,7 @@
     "sheetTitle": {
       "labs": "Импорт результатов анализов",
       "medications": "Импорт лекарств",
-      "daylio": "Импорт из Daylio",
-      "openscale": "Импорт из openScale"
+      "daylio": "Импорт из Daylio"
     },
     "file": "Файл CSV",
     "template": "Скачать шаблон",
@@ -15241,8 +15240,7 @@
     "row": {
       "labs": "Анализы (CSV)",
       "medications": "Лекарства (CSV)",
-      "daylio": "Daylio (CSV)",
-      "openscale": "openScale"
+      "daylio": "Daylio (CSV)"
     },
     "rowMeta": "Столбцы назначаете вы",
     "daylio": {
@@ -15261,7 +15259,6 @@
     },
     "outOfRange": "{metric}: ожидается от {min} до {max}",
     "openscale": {
-      "rowMeta": "Вес и состав тела",
       "imported": "Импортировано",
       "notImported": "Не импортировано",
       "bonePercent": "проценты, не кг"

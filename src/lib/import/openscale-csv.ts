@@ -32,7 +32,6 @@
  * a duplicate, not a second reading. A value deleted in HealthLog comes
  * back, as on every file import (`importRevives`).
  */
-import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { readCsvRecords, type CsvRecord } from "@/lib/import/csv-stream";
 import { parseCsvDate, parseLocaleNumber } from "@/lib/import/csv-values";
@@ -43,6 +42,11 @@ import {
 import { importZone } from "@/lib/import/import-zone";
 import { importValue } from "@/lib/integrations/import-value";
 import {
+  openscaleLayout,
+  type Format,
+  type OpenscaleLayout,
+} from "@/lib/import/openscale-layout";
+import {
   RecordImportRefusal,
   RecordImportReport,
 } from "@/lib/import/record-import-report";
@@ -50,11 +54,9 @@ import {
   expectedRange,
   validateMeasurementRange,
 } from "@/lib/measurements/value-ranges";
-import { ownValue } from "@/lib/own-key";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { importRevives } from "@/lib/sync/tombstone-repost";
 import type {
-  OPENSCALE_COLUMN_SKIPS,
   OpenscaleCsvQuery,
   RecordImportResult,
 } from "@/lib/validations/record-import";
@@ -65,112 +67,6 @@ export const OPENSCALE_CSV_MAX_ROWS = 20_000;
 export const SAME_READING_WINDOW_MS = 60_000;
 
 const LOOKUP_CHUNK = 200;
-
-type Skip = (typeof OPENSCALE_COLUMN_SKIPS)[number];
-type Format = "current" | "legacy";
-
-/** A header cell as both generations compare: `VISCERAL_FAT` = `visceralFat`. */
-const fold = (header: string) => header.toUpperCase().replace(/[^A-Z0-9]/g, "");
-
-/** Columns that hold a measurement HealthLog keeps, by folded header. */
-const METRICS: Record<
-  string,
-  { type: MeasurementType; percentOfWeight?: true }
-> = {
-  WEIGHT: { type: "WEIGHT" },
-  BMI: { type: "BODY_MASS_INDEX" },
-  BODYFAT: { type: "BODY_FAT" },
-  FAT: { type: "BODY_FAT" },
-  WATER: { type: "TOTAL_BODY_WATER", percentOfWeight: true },
-  MUSCLE: { type: "MUSCLE_MASS", percentOfWeight: true },
-  LBM: { type: "LEAN_BODY_MASS" },
-  LBW: { type: "LEAN_BODY_MASS" },
-  VISCERALFAT: { type: "VISCERAL_FAT" },
-  WAIST: { type: "WAIST_CIRCUMFERENCE" },
-  WHTR: { type: "WAIST_TO_HEIGHT" },
-  HEARTRATE: { type: "PULSE" },
-};
-
-const SKIPPED: Record<string, Skip> = {
-  BONE: "bone_percent",
-  BMR: "estimate",
-  TDEE: "estimate",
-  CALIPER: "estimate",
-};
-
-/** Columns that are not a value: time, provenance, free text. */
-const STRUCTURAL = new Set([
-  "DATE",
-  "TIME",
-  "DATETIME",
-  "SOURCE",
-  "USER",
-  "COMMENT",
-]);
-
-interface Column {
-  index: number;
-  column: string;
-  type: MeasurementType | null;
-  percentOfWeight: boolean;
-  skip: Skip | null;
-  values: number;
-}
-
-export interface OpenscaleLayout {
-  format: Format;
-  date: number;
-  time: number | undefined;
-  weight: number | undefined;
-  columns: Column[];
-}
-
-/** The layout of an openScale header, or null for any other file. */
-export function openscaleLayout(
-  header: readonly string[],
-): OpenscaleLayout | null {
-  const folded = header.map(fold);
-  const at = (name: string) => {
-    const i = folded.indexOf(name);
-    return i < 0 ? undefined : i;
-  };
-  const weight = at("WEIGHT");
-  const dateTime = at("DATETIME");
-  const date = at("DATE");
-  const time = at("TIME");
-  let format: Format;
-  if (date !== undefined && time !== undefined) format = "current";
-  else if (dateTime !== undefined) format = "legacy";
-  else return null;
-  if (weight === undefined) return null;
-  const columns: Column[] = [];
-  const seen = new Set<string>();
-  folded.forEach((name, index) => {
-    if (name === "" || STRUCTURAL.has(name) || seen.has(name)) return;
-    seen.add(name);
-    // openScale 2 kept bone in kg (its bone view converts from kilograms);
-    // openScale 3's export gives it as a share of body weight.
-    const metric: (typeof METRICS)[string] | undefined =
-      format === "legacy" && name === "BONE"
-        ? { type: "BONE_MASS" }
-        : ownValue(METRICS, name);
-    columns.push({
-      index,
-      column: header[index]!.trim(),
-      type: metric?.type ?? null,
-      percentOfWeight: metric?.percentOfWeight === true,
-      skip: metric ? null : (ownValue(SKIPPED, name) ?? "no_metric"),
-      values: 0,
-    });
-  });
-  return {
-    format,
-    date: format === "current" ? date! : dateTime!,
-    time: format === "current" ? time : undefined,
-    weight,
-    columns,
-  };
-}
 
 /** One value of a row, read and checked, before anything is written. */
 interface PendingValue extends ImportedMeasurement {

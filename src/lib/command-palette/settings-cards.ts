@@ -289,11 +289,6 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCardEntry> = [
     anchor: "import-daylio-csv",
     titleKey: "recordImport.row.daylio",
   },
-  {
-    section: "export",
-    anchor: "import-openscale-csv",
-    titleKey: "recordImport.row.openscale",
-  },
   // ── Thresholds ──
   {
     section: "thresholds",

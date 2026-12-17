@@ -15146,8 +15146,7 @@
     "sheetTitle": {
       "labs": "导入化验结果",
       "medications": "导入用药",
-      "daylio": "从 Daylio 导入",
-      "openscale": "从 openScale 导入"
+      "daylio": "从 Daylio 导入"
     },
     "file": "CSV 文件",
     "template": "下载模板",
@@ -15241,8 +15240,7 @@
     "row": {
       "labs": "化验结果（CSV）",
       "medications": "用药（CSV）",
-      "daylio": "Daylio（CSV）",
-      "openscale": "openScale"
+      "daylio": "Daylio（CSV）"
     },
     "rowMeta": "由你对应各列",
     "daylio": {
@@ -15261,7 +15259,6 @@
     },
     "outOfRange": "{metric}：应为 {min} 至 {max}",
     "openscale": {
-      "rowMeta": "体重和身体成分",
       "imported": "已导入",
       "notImported": "未导入",
       "bonePercent": "百分比，不是 kg"

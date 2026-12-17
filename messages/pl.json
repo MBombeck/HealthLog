@@ -15146,8 +15146,7 @@
     "sheetTitle": {
       "labs": "Importuj wyniki badań",
       "medications": "Importuj leki",
-      "daylio": "Import z Daylio",
-      "openscale": "Importuj z openScale"
+      "daylio": "Import z Daylio"
     },
     "file": "Plik CSV",
     "template": "Pobierz szablon",
@@ -15241,8 +15240,7 @@
     "row": {
       "labs": "Wyniki badań (CSV)",
       "medications": "Leki (CSV)",
-      "daylio": "Daylio (CSV)",
-      "openscale": "openScale"
+      "daylio": "Daylio (CSV)"
     },
     "rowMeta": "Sam przypisujesz kolumny",
     "daylio": {
@@ -15261,7 +15259,6 @@
     },
     "outOfRange": "{metric}: oczekiwano od {min} do {max}",
     "openscale": {
-      "rowMeta": "Waga i skład ciała",
       "imported": "Zaimportowano",
       "notImported": "Nie zaimportowano",
       "bonePercent": "procent, nie kg"

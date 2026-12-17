@@ -26,7 +26,7 @@ HealthLog has these ways to bring data in, all reachable from
 8. A **Health Connect export**, uploaded or fetched on a schedule from a
    WebDAV or Nextcloud folder. See [`health-connect.md`](./health-connect.md).
 9. An **openScale CSV export** — weight and body composition from the
-   Android scale app. Documented under
+   Android scale app, through the CSV row. Documented under
    [openScale export](#openscale-export) below.
 
 All paths skip rows that already exist, so re-running an import is
@@ -365,9 +365,10 @@ so doses from that course can still be recorded later.
 
 ### openScale export
 
-The **openScale (CSV)** card takes the CSV file openScale exports, from
+The **CSV file** row takes the CSV file openScale exports too, from
 openScale 3 (`DATE`, `TIME` and one upper-case column per measurement) or
-openScale 2 (`dateTime` and lower-case columns). **Check file** runs the
+openScale 2 (`dateTime` and lower-case columns). It knows the file by its
+header and sends it to `POST /api/import/openscale-csv`. **Preview** runs the
 whole file without writing and lists what each column becomes; **Import**
 writes it. Times are read in the account's zone.
 

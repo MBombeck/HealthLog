@@ -427,7 +427,7 @@ function DateOrderField({
   );
 }
 
-export function FileHeadTable({ head }: { head: FileHead }) {
+function FileHeadTable({ head }: { head: FileHead }) {
   return (
     <div
       className="max-h-48 overflow-auto overscroll-contain rounded-lg border"

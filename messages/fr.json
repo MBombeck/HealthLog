@@ -15146,8 +15146,7 @@
     "sheetTitle": {
       "labs": "Importer des résultats",
       "medications": "Importer des médicaments",
-      "daylio": "Importer depuis Daylio",
-      "openscale": "Importer depuis openScale"
+      "daylio": "Importer depuis Daylio"
     },
     "file": "Fichier CSV",
     "template": "Télécharger le modèle",
@@ -15241,8 +15240,7 @@
     "row": {
       "labs": "Résultats de laboratoire (CSV)",
       "medications": "Médicaments (CSV)",
-      "daylio": "Daylio (CSV)",
-      "openscale": "openScale"
+      "daylio": "Daylio (CSV)"
     },
     "rowMeta": "Vous associez les colonnes",
     "daylio": {
@@ -15261,7 +15259,6 @@
     },
     "outOfRange": "{metric} : attendu de {min} à {max}",
     "openscale": {
-      "rowMeta": "Poids et composition corporelle",
       "imported": "Importé",
       "notImported": "Non importé",
       "bonePercent": "pourcentage, pas kg"

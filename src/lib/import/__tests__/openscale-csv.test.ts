@@ -8,11 +8,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { splitCsvRows } from "@/lib/import/csv-measurements";
+import { readOpenscaleRow } from "@/lib/import/openscale-csv";
 import {
+  isOpenscaleHeader,
   openscaleLayout,
-  readOpenscaleRow,
   type OpenscaleLayout,
-} from "@/lib/import/openscale-csv";
+} from "@/lib/import/openscale-layout";
 
 const fixture = (name: string) =>
   splitCsvRows(
@@ -187,5 +188,25 @@ describe("another file", () => {
   it("is not read as openScale", () => {
     expect(openscaleLayout(["type", "value", "unit", "measuredAt"])).toBeNull();
     expect(openscaleLayout(["DATE", "TIME", "MOOD"])).toBeNull();
+  });
+
+  it("is told apart on its first line, as the CSV sheet reads it", () => {
+    expect(
+      isOpenscaleHeader(
+        readFileSync(
+          join(process.cwd(), "tests/fixtures/openscale/current.csv"),
+          "utf8",
+        ).split("\n")[0]!,
+      ),
+    ).toBe(true);
+    expect(
+      isOpenscaleHeader(
+        readFileSync(
+          join(process.cwd(), "tests/fixtures/openscale/legacy.csv"),
+          "utf8",
+        ).split("\n")[0]!,
+      ),
+    ).toBe(true);
+    expect(isOpenscaleHeader("type,value,unit,measuredAt")).toBe(false);
   });
 });

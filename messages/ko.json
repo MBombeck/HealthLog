@@ -15146,8 +15146,7 @@
     "sheetTitle": {
       "labs": "검사 결과 가져오기",
       "medications": "약 가져오기",
-      "daylio": "Daylio에서 가져오기",
-      "openscale": "openScale에서 가져오기"
+      "daylio": "Daylio에서 가져오기"
     },
     "file": "CSV 파일",
     "template": "템플릿 다운로드",
@@ -15241,8 +15240,7 @@
     "row": {
       "labs": "검사 결과(CSV)",
       "medications": "약(CSV)",
-      "daylio": "Daylio(CSV)",
-      "openscale": "openScale"
+      "daylio": "Daylio(CSV)"
     },
     "rowMeta": "열을 직접 지정",
     "daylio": {
@@ -15261,7 +15259,6 @@
     },
     "outOfRange": "{metric}: {min}~{max} 범위여야 함",
     "openscale": {
-      "rowMeta": "체중과 체성분",
       "imported": "가져온 항목",
       "notImported": "가져오지 않은 항목",
       "bonePercent": "kg이 아닌 퍼센트"
