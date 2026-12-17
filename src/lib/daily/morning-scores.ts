@@ -304,8 +304,8 @@ export function buildMorningScores(
 
 /**
  * The score row's rings as both clients draw them: `shown` the chosen rings
- * with a value, in order; `choices` what the picker offers; `chosen` the
- * stored choice, in order. Neither client works this out for itself.
+ * with a value, in order, filled to three (`resolveHeroRings`); `choices`
+ * what the picker offers; `chosen` the stored choice, in order. Neither client works this out for itself.
  */
 export interface MorningHeroRings {
   chosen: HeroRingId[];

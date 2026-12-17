@@ -11,6 +11,7 @@ import type {
 } from "@/lib/insights/derived/types";
 
 import type { PillarValue, ScoreBand, ScorePillarId } from "./types";
+import type { MeasurementSource } from "@/generated/prisma/client";
 import { READING_SPREAD, standardDeviation } from "@/lib/stats/spread";
 
 export const DAY_MS = 86_400_000;
@@ -131,6 +132,8 @@ export function legacyVendorWireBand(
  */
 const WHOOP_RECOVERY_GREEN_FLOOR = 67;
 const WHOOP_RECOVERY_YELLOW_FLOOR = 34;
+/** The one source whose recovery zones are published. */
+const WHOOP: MeasurementSource = "WHOOP";
 
 /**
  * The band a device's own recovery carries: the vendor's published zones,
@@ -142,7 +145,7 @@ export function deviceRecoveryBand(
   source: string,
   score: number,
 ): ScoreBand | null {
-  if (source !== "WHOOP") return null;
+  if (source !== WHOOP) return null;
   const shown = Math.round(score);
   if (shown >= WHOOP_RECOVERY_GREEN_FLOOR) return "green";
   if (shown >= WHOOP_RECOVERY_YELLOW_FLOOR) return "yellow";

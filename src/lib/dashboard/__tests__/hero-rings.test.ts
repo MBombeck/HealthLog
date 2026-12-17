@@ -299,6 +299,21 @@ describe("the row is always full with three", () => {
     expect(resolveHeroRings(legacy, every).shown).toHaveLength(3);
   });
 
+  it("never fills with the cycle, which shows only when chosen", () => {
+    const onlyCycle = (id: HeroRingId) => id === "CYCLE";
+    expect(
+      resolveHeroRings(DEFAULT_HERO_RINGS, onlyCycle, "offered").shown,
+    ).toEqual([]);
+    const healthAndCycle = (id: HeroRingId) =>
+      id === "HEALTH_SCORE" || id === "CYCLE";
+    expect(
+      resolveHeroRings(["HEALTH_SCORE"], healthAndCycle, "offered").shown,
+    ).toEqual(["HEALTH_SCORE"]);
+    expect(
+      resolveHeroRings(["CYCLE"], healthAndCycle, "offered").shown,
+    ).toEqual(["CYCLE", "HEALTH_SCORE"]);
+  });
+
   it("never fills with the cycle under the discreet mode", () => {
     const r = resolveHeroRings(
       ["HEALTH_SCORE"],
