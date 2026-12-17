@@ -55,6 +55,8 @@ import type { WorkoutsProjection } from "@/lib/workouts/list-read";
  */
 export type DayCellKey = string & { readonly __dayCell: true };
 
+const DAY_PART = /\|day:\d{4}-\d{2}-\d{2}$/;
+
 export function dayCellKey(
   base: string,
   timeZone: string | null | undefined,
@@ -732,6 +734,9 @@ export const caches: ServerCacheRegistry =
  * djb2 — public domain, two lines, matches the blueprint §8 sketch.
  */
 export function hashCacheKey(key: string): number {
+  // A day-bound key hashes as its cell, without the day, so the same cell
+  // keeps one hash across days and a dashboard can follow it.
+  key = key.replace(DAY_PART, "");
   let hash = 5381;
   for (let i = 0; i < key.length; i += 1) {
     hash = ((hash << 5) + hash + key.charCodeAt(i)) | 0;

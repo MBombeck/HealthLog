@@ -685,6 +685,13 @@ describe("global cache registry", () => {
 });
 
 describe("hashCacheKey", () => {
+  it("hashes a day-bound key as its cell, the same on every day", () => {
+    const on = (iso: string) =>
+      hashCacheKey(dayCellKey("u1|cell", "UTC", new Date(iso)));
+    expect(on("2026-06-02T08:00:00Z")).toBe(on("2026-06-03T08:00:00Z"));
+    expect(on("2026-06-02T08:00:00Z")).toBe(hashCacheKey("u1|cell"));
+  });
+
   it("is deterministic and unsigned 32-bit", () => {
     const h1 = hashCacheKey("user-1|default");
     const h2 = hashCacheKey("user-1|default");

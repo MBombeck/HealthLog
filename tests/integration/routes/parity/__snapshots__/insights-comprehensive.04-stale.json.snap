@@ -1240,7 +1240,7 @@
       "hasProvider": true,
       "dataSpanDays": 90,
       "totalMeasurements": 541,
-      "revalidating": true,
+      "revalidating": false,
       "ai": {
         "briefing": {
           "available": true,
@@ -1262,7 +1262,7 @@
       "action": "<raced>",
       "meta": {
         "cache.analytics.key_hash": 3572442229,
-        "cache.analytics.outcome": "stale"
+        "cache.analytics.outcome": "miss"
       },
       "warnings": null,
       "error": null
