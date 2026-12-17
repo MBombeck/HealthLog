@@ -15214,7 +15214,8 @@
       "duplicate": "已在你的记录中，已跳过",
       "unknown_mood": "心情尚未指定",
       "out_of_range": "超出预期范围",
-      "missing_weight": "未保存：这是体重的百分比，但这一行没有体重"
+      "missing_weight": "未保存：这是体重的百分比，但这一行没有体重",
+      "conflicting_value": "同一时间的另一行有不同的值"
     },
     "field": {
       "analyte": "标志物",

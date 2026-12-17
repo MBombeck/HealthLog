@@ -37,13 +37,21 @@ const NOW = new Date("2026-12-01T12:00:00Z");
 const fixture = (name: string) =>
   readFileSync(join(process.cwd(), "tests/fixtures/openscale", name), "utf8");
 
-async function run(userId: string, csv: string, dryRun: boolean) {
+async function run(
+  userId: string,
+  csv: string,
+  dryRun: boolean,
+  timezone?: string,
+) {
   return importOpenscaleCsv({
     userId,
     tz: TZ,
     stream: textToStream(csv, 64),
     maxBytes: 1_000_000,
-    query: openscaleCsvQuerySchema.parse({ dryRun: dryRun ? "1" : "0" }),
+    query: openscaleCsvQuerySchema.parse({
+      dryRun: dryRun ? "1" : "0",
+      ...(timezone ? { timezone } : {}),
+    }),
     now: NOW,
   });
 }
@@ -176,7 +184,7 @@ describe("an openScale 2 export", () => {
       await prisma.measurement.count({
         where: { userId: LEGACY_USER, source: "IMPORT" },
       }),
-    ).toBe(12);
+    ).toBe(14);
   });
 });
 
@@ -198,6 +206,52 @@ describe("a row with nothing to store", () => {
     expect(check.errors).toEqual([
       { line: 2, reason: "missing_weight", field: "TOTAL_BODY_WATER" },
     ]);
+  });
+});
+
+describe("the same export read in another zone", () => {
+  it("writes nothing the second time", async () => {
+    const user = "openscale-zone";
+    await prisma.user.create({
+      data: { id: user, username: user, timezone: TZ },
+    });
+    const first = await run(user, fixture("current.csv"), false);
+    expect(first.inserted).toBe(4);
+    const count = () =>
+      prisma.measurement.count({ where: { userId: user, source: "IMPORT" } });
+    const before = await count();
+    const again = await run(
+      user,
+      fixture("current.csv"),
+      false,
+      "America/New_York",
+    );
+    expect(again).toMatchObject({ inserted: 0, duplicates: 4 });
+    expect(await count()).toBe(before);
+  });
+});
+
+describe("two rows of one minute", () => {
+  it("list a different value as its own refusal", async () => {
+    const csv = [
+      "DATE,TIME,WEIGHT",
+      "2025-05-01,07:00,80.0",
+      "2025-05-01,07:00,81.5",
+      "2025-05-01,07:00,80.0",
+      "",
+    ].join("\n");
+    const check = await run(LEGACY_USER, csv, true);
+    expect(check).toMatchObject({
+      rows: 3,
+      inserted: 1,
+      duplicates: 1,
+      failed: 1,
+    });
+    expect(check.errors).toContainEqual({
+      line: 3,
+      reason: "conflicting_value",
+      field: "WEIGHT",
+    });
   });
 });
 

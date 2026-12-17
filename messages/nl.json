@@ -15214,7 +15214,8 @@
       "duplicate": "Al aanwezig, overgeslagen",
       "unknown_mood": "Stemming nog niet toegewezen",
       "out_of_range": "Buiten het verwachte bereik",
-      "missing_weight": "Niet opgeslagen: een percentage van het gewicht, en deze rij heeft geen gewicht"
+      "missing_weight": "Niet opgeslagen: een percentage van het gewicht, en deze rij heeft geen gewicht",
+      "conflicting_value": "Een andere rij op hetzelfde tijdstip heeft een andere waarde"
     },
     "field": {
       "analyte": "Marker",

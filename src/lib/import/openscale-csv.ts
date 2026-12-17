@@ -14,16 +14,20 @@
  * Units are openScale's defaults, the ones its own code writes: weight and
  * lean mass in kg, fat, water and muscle in percent of body weight, lengths
  * in cm. Water and muscle become kilograms with the row's own weight, the
- * conversion openScale itself makes when its unit is switched. Bone is not
- * imported: the export gives it as a share of body weight, and HealthLog's
- * bone mass is kilograms of mineral, which no fixed factor turns it into.
+ * conversion openScale itself makes when its unit is switched. openScale 2
+ * kept bone in kg, and it lands as bone mass. openScale 3's `BONE` is not
+ * imported: its export gives a share of body weight, and HealthLog's bone
+ * mass is kilograms of mineral, which no fixed factor turns it into.
  * A figure openScale computes from a formula (BMR, TDEE, caliper fat) is not
  * a measurement and is not imported either. Every value column the file
  * fills is listed on the check with what it becomes or why it does not.
  *
  * Each value is stored under source `IMPORT` with the identity
- * `openscale:<type>:<instant>`, so a re-upload, or a later export repeating
- * older weigh-ins, finds what it wrote. A value the record already holds
+ * `openscale:<type>:<wall clock>`, the file's own local date and time
+ * (`2025-03-01T07:12:00`), so a re-upload, a later export repeating older
+ * weigh-ins, or the same file read in another zone finds what it wrote. Two
+ * rows of one minute with different values keep the first and refuse the
+ * second (`conflicting_value`). A value the record already holds
  * from another source (the same metric within a minute, the same value) is
  * a duplicate, not a second reading. A value deleted in HealthLog comes
  * back, as on every file import (`importRevives`).
@@ -144,7 +148,12 @@ export function openscaleLayout(
   folded.forEach((name, index) => {
     if (name === "" || STRUCTURAL.has(name) || seen.has(name)) return;
     seen.add(name);
-    const metric = ownValue(METRICS, name);
+    // openScale 2 kept bone in kg (its bone view converts from kilograms);
+    // openScale 3's export gives it as a share of body weight.
+    const metric: (typeof METRICS)[string] | undefined =
+      format === "legacy" && name === "BONE"
+        ? { type: "BONE_MASS" }
+        : ownValue(METRICS, name);
     columns.push({
       index,
       column: header[index]!.trim(),
@@ -174,13 +183,28 @@ type RowRefusal = {
   expected?: RecordImportResult["errors"][number]["expected"];
 };
 
-/** A cell as a number, `null` when openScale left it empty (blank or 0). */
-function cellNumber(raw: string): number | "invalid" | null {
+/**
+ * A cell as a number, `null` when openScale left it empty: a blank cell, and
+ * in openScale 2, which wrote `0.0` for a measurement it did not take, zero.
+ */
+function cellNumber(raw: string, format: Format): number | "invalid" | null {
   const cell = raw.trim();
   if (cell === "") return null;
   const parsed = parseLocaleNumber(cell, "dot");
   if (!parsed.ok) return "invalid";
-  return parsed.value === 0 ? null : parsed.value;
+  return format === "legacy" && parsed.value === 0 ? null : parsed.value;
+}
+
+/**
+ * The weigh-in's wall-clock time as the file writes it, `YYYY-MM-DDTHH:mm:ss`
+ * without a zone. A value's identity is built on it, not on the instant: the
+ * instant depends on the zone the file is read in, and the same export read
+ * after a move or with another zone chosen must find what it wrote.
+ */
+function wallClock(dateKey: string, time: string): string {
+  const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(time);
+  const pad = (n: string | undefined) => (n ?? "0").padStart(2, "0");
+  return `${dateKey}T${pad(m?.[1])}:${pad(m?.[2])}:${pad(m?.[3])}`;
 }
 
 /** One record → its values and its refusals; counts the filled columns. */
@@ -192,29 +216,35 @@ export function readOpenscaleRow(
   const cell = (i: number | undefined) =>
     i === undefined ? "" : (record.fields[i] ?? "").trim();
   const rawDate = cell(layout.date);
-  const date =
+  // A weigh-in without a time of day is read at noon in the import's zone,
+  // in both generations, so it stays on the day the file names.
+  const time =
     layout.format === "current"
-      ? parseCsvDate(rawDate, cell(layout.time) || "12:00", {
-          order: "iso",
-          timezone: opts.timezone,
-        })
-      : parseCsvDate(rawDate, undefined, {
-          order: /^\d{4}-/.test(rawDate) ? "iso" : "dmy",
-          timezone: opts.timezone,
-        });
+      ? cell(layout.time) || "12:00"
+      : (/\d{1,2}:\d{2}(?::\d{2})?/.exec(rawDate)?.[0] ?? "12:00");
+  const date = parseCsvDate(
+    layout.format === "current" ? rawDate : rawDate.split(/[ T]/)[0]!,
+    time,
+    {
+      order:
+        layout.format === "current" || /^\d{4}-/.test(rawDate) ? "iso" : "dmy",
+      timezone: opts.timezone,
+    },
+  );
   if (!date.ok)
     return { values: [], refusals: [{ reason: date.reason, field: "date" }] };
   if (date.instant.getTime() > opts.now.getTime()) {
     return { values: [], refusals: [{ reason: "future_date", field: "date" }] };
   }
   const measuredAt = date.instant;
+  const stamp = wallClock(date.dateKey, time);
 
-  const weightCell = cellNumber(cell(layout.weight));
+  const weightCell = cellNumber(cell(layout.weight), layout.format);
   const weight = typeof weightCell === "number" ? weightCell : null;
   const values: PendingValue[] = [];
   const refusals: RowRefusal[] = [];
   for (const column of layout.columns) {
-    const read = cellNumber(cell(column.index));
+    const read = cellNumber(cell(column.index), layout.format);
     if (read === null) continue;
     column.values += 1;
     if (column.type === null) continue;
@@ -225,7 +255,12 @@ export function readOpenscaleRow(
     let value = read;
     if (column.percentOfWeight) {
       if (weight === null) {
-        refusals.push({ reason: "missing_weight", field: column.type });
+        // An unreadable weight is refused on its own column already.
+        refusals.push(
+          weightCell === "invalid"
+            ? { reason: "invalid_number", field: "WEIGHT" }
+            : { reason: "missing_weight", field: column.type },
+        );
         continue;
       }
       value = importValue((read * weight) / 100);
@@ -243,13 +278,20 @@ export function readOpenscaleRow(
       type: column.type,
       value,
       measuredAt,
-      externalId: `openscale:${column.type}:${measuredAt.toISOString()}`,
+      externalId: `openscale:${column.type}:${stamp}`,
     });
   }
   if (values.length === 0 && refusals.length === 0) {
     refusals.push({ reason: "missing_value", field: "value" });
   }
-  return { values, refusals };
+  const listed = new Set<string>();
+  return {
+    values,
+    refusals: refusals.filter((r) => {
+      const key = `${r.reason}|${r.field ?? ""}|${r.expected?.type ?? ""}`;
+      return !listed.has(key) && listed.add(key) !== undefined;
+    }),
+  };
 }
 
 /** Equal as two exports of one reading are: the same to two decimals. */
@@ -377,8 +419,15 @@ export async function importOpenscaleCsv(args: {
   const repeats: PendingValue[] = [];
   for (const v of pending) {
     const key = `${v.type}|${v.externalId}`;
-    if (firsts.has(key)) repeats.push(v);
-    else firsts.set(key, v);
+    const first = firsts.get(key);
+    if (!first) firsts.set(key, v);
+    else if (sameValue(first.value, v.value)) repeats.push(v);
+    else {
+      // The same minute with another value: not a repeat, and not stored.
+      const list = refused.get(v.line) ?? [];
+      list.push({ reason: "conflicting_value", field: v.type });
+      refused.set(v.line, list);
+    }
   }
   const held = await alreadyHeld(userId, [...firsts.values()]);
   const fresh = [...firsts.values()].filter((v) => !held.has(v));

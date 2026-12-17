@@ -15214,7 +15214,8 @@
       "duplicate": "Già presente, saltata",
       "unknown_mood": "Umore non ancora assegnato",
       "out_of_range": "Fuori dall'intervallo previsto",
-      "missing_weight": "Non salvato: è una percentuale del peso e questa riga non ha il peso"
+      "missing_weight": "Non salvato: è una percentuale del peso e questa riga non ha il peso",
+      "conflicting_value": "Un'altra riga alla stessa ora ha un altro valore"
     },
     "field": {
       "analyte": "Marcatore",

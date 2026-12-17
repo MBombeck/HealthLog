@@ -15214,7 +15214,8 @@
       "duplicate": "Déjà présente, ignorée",
       "unknown_mood": "Humeur pas encore attribuée",
       "out_of_range": "Hors de la plage attendue",
-      "missing_weight": "Non enregistré : pourcentage du poids, et cette ligne n’a pas de poids"
+      "missing_weight": "Non enregistré : pourcentage du poids, et cette ligne n’a pas de poids",
+      "conflicting_value": "Une autre ligne à la même heure a une autre valeur"
     },
     "field": {
       "analyte": "Marqueur",

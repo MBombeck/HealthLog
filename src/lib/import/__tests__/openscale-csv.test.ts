@@ -61,7 +61,9 @@ describe("openScale 3 export", () => {
       "2025-03-01T06:12:00.000Z",
     );
     expect(rows[0]!.values[0]!.externalId).toBe(
-      "openscale:BODY_MASS_INDEX:2025-03-01T06:12:00.000Z",
+      // The file's wall clock, not the instant: the same export read in
+      // another zone keeps its identity.
+      "openscale:BODY_MASS_INDEX:2025-03-01T07:12:00",
     );
   });
 
@@ -109,6 +111,8 @@ describe("openScale 2 export", () => {
 
   it("reads 0.0 as no value and both date shapes", () => {
     expect(valuesOf(rows[0]!)).toEqual({
+      // openScale 2 kept bone in kg.
+      BONE_MASS: 3.1,
       BODY_FAT: 23,
       LEAN_BODY_MASS: 60.4,
       MUSCLE_MASS: 32.64,
@@ -122,6 +126,7 @@ describe("openScale 2 export", () => {
     );
     expect(Object.keys(valuesOf(rows[1]!)).sort()).toEqual([
       "BODY_FAT",
+      "BONE_MASS",
       "LEAN_BODY_MASS",
       "MUSCLE_MASS",
       "TOTAL_BODY_WATER",
@@ -131,9 +136,50 @@ describe("openScale 2 export", () => {
     expect(rows[1]!.values[0]!.measuredAt.toISOString()).toBe(
       "2018-03-02T06:45:00.000Z",
     );
-    expect(layout.columns.find((c) => c.column === "bone")?.skip).toBe(
-      "bone_percent",
+    expect(layout.columns.find((c) => c.column === "bone")).toMatchObject({
+      type: "BONE_MASS",
+      skip: null,
+    });
+  });
+});
+
+describe("cells and times", () => {
+  const read = (header: string[], fields: string[]) =>
+    readOpenscaleRow(
+      { line: 2, fields },
+      openscaleLayout(header) as OpenscaleLayout,
+      { timezone: "Europe/Berlin", now: NOW },
     );
+
+  it("reads 0 as a value in openScale 3, where an empty cell is blank", () => {
+    const row = read(
+      ["DATE", "TIME", "WEIGHT", "VISCERAL_FAT"],
+      ["2025-01-01", "07:00", "80", "0"],
+    );
+    expect(valuesOf(row)).toEqual({ WEIGHT: 80, VISCERAL_FAT: 0 });
+  });
+
+  it("reads a weigh-in without a time at noon in the import's zone", () => {
+    const legacy = read(["dateTime", "weight"], ["2018-03-05", "80"]);
+    const current = read(["DATE", "TIME", "WEIGHT"], ["2018-03-05", "", "80"]);
+    for (const row of [legacy, current]) {
+      expect(row.values[0]!.measuredAt.toISOString()).toBe(
+        "2018-03-05T11:00:00.000Z",
+      );
+      expect(row.values[0]!.externalId).toBe(
+        "openscale:WEIGHT:2018-03-05T12:00:00",
+      );
+    }
+  });
+
+  it("refuses water once on an unreadable weight, as the weight's own refusal", () => {
+    const row = read(
+      ["DATE", "TIME", "WEIGHT", "WATER"],
+      ["2025-01-01", "07:00", "8o", "55"],
+    );
+    expect(row.refusals).toEqual([
+      { reason: "invalid_number", field: "WEIGHT" },
+    ]);
   });
 });
 

@@ -15214,7 +15214,8 @@
       "duplicate": "Schon da, übersprungen",
       "unknown_mood": "Stimmung noch nicht zugeordnet",
       "out_of_range": "Außerhalb des erwarteten Bereichs",
-      "missing_weight": "Nicht gespeichert: Prozent vom Körpergewicht, und die Zeile hat kein Gewicht"
+      "missing_weight": "Nicht gespeichert: Prozent vom Körpergewicht, und die Zeile hat kein Gewicht",
+      "conflicting_value": "Eine andere Zeile zur selben Zeit hat einen anderen Wert"
     },
     "field": {
       "analyte": "Marker",

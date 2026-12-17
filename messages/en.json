@@ -15214,7 +15214,8 @@
       "duplicate": "Already in your record, skipped",
       "unknown_mood": "Mood not assigned yet",
       "out_of_range": "Outside the expected range",
-      "missing_weight": "Not stored: a percent of body weight, and this row has no weight"
+      "missing_weight": "Not stored: a percent of body weight, and this row has no weight",
+      "conflicting_value": "Another row at the same time has a different value"
     },
     "field": {
       "analyte": "Marker",

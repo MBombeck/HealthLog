@@ -294,6 +294,7 @@ export const RECORD_IMPORT_ROW_REASONS = [
   "unknown_mood",
   "out_of_range",
   "missing_weight",
+  "conflicting_value",
   "duplicate",
 ] as const;
 
@@ -435,7 +436,7 @@ export const recordImportResultSchema = z
                 .enum(OPENSCALE_COLUMN_SKIPS)
                 .nullable()
                 .describe(
-                  "Why the column is not imported: `bone_percent` (bone in percent of body weight, where HealthLog keeps bone mineral in kg), `estimate` (a figure openScale computes from a formula, such as BMR), `no_metric` (no HealthLog metric holds it).",
+                  "Why the column is not imported: `bone_percent` (openScale 3's bone, a percent of body weight, where HealthLog keeps bone mineral in kg; openScale 2's bone is kg and is imported), `estimate` (a figure openScale computes from a formula, such as BMR), `no_metric` (no HealthLog metric holds it).",
                 ),
             }),
           )

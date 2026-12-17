@@ -15214,7 +15214,8 @@
       "duplicate": "이미 있어 건너뜀",
       "unknown_mood": "기분이 아직 지정되지 않음",
       "out_of_range": "예상 범위를 벗어남",
-      "missing_weight": "저장 안 됨: 체중 대비 퍼센트인데 이 행에 체중이 없음"
+      "missing_weight": "저장 안 됨: 체중 대비 퍼센트인데 이 행에 체중이 없음",
+      "conflicting_value": "같은 시각의 다른 행에 다른 값이 있음"
     },
     "field": {
       "analyte": "마커",

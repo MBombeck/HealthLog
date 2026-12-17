@@ -15214,7 +15214,8 @@
       "duplicate": "Já está no seu registro, ignorada",
       "unknown_mood": "Humor ainda não atribuído",
       "out_of_range": "Fora da faixa esperada",
-      "missing_weight": "Não salvo: é uma porcentagem do peso e esta linha não tem peso"
+      "missing_weight": "Não salvo: é uma porcentagem do peso e esta linha não tem peso",
+      "conflicting_value": "Outra linha no mesmo horário tem outro valor"
     },
     "field": {
       "analyte": "Marcador",
