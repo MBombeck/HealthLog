@@ -32,6 +32,8 @@ export class RecordImportReport {
   inserted = 0;
   duplicates = 0;
   failed = 0;
+  /** Values refused in rows that still count once elsewhere. */
+  skippedValues = 0;
   private errors: RecordImportResult["errors"] = [];
   private truncated = false;
   private preview: PreviewRow[] = [];
@@ -76,6 +78,7 @@ export class RecordImportReport {
     field?: string,
     expected?: ErrorEntry["expected"],
   ) {
+    this.skippedValues += 1;
     this.note(line, reason, field, expected);
   }
 
@@ -104,6 +107,7 @@ export class RecordImportReport {
       inserted: this.inserted,
       duplicates: this.duplicates,
       failed: this.failed,
+      skippedValues: this.skippedValues,
       errors,
       errorsTruncated: this.truncated,
       ...extra,

@@ -87,7 +87,9 @@
       "previous": "Pagina precedente",
       "next": "Pagina successiva",
       "last": "Ultima pagina"
-    }
+    },
+    "charCount": "{used, plural, one {# carattere} other {# caratteri}}",
+    "charCountOf": "{used, plural, one {# carattere} other {# caratteri}} di {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -5871,7 +5873,6 @@
         "import": {
           "heading": "Importa",
           "description": "I file vengono eliminati dopo l’importazione.",
-          "charCount": "{used} / {max, plural, one {# carattere} other {# caratteri}}",
           "appleHealth": {
             "title": "Apple Salute",
             "description": "Il file export.zip dell’app Salute dell’iPhone.",
@@ -6771,7 +6772,6 @@
       "aboutMe": {
         "title": "Su di me",
         "placeholder": "Es. lavoro a turni, dieta vegetariana, infortunio al ginocchio, allenamento per una mezza maratona…",
-        "charCount": "{used} / {max, plural, one {# carattere} other {# caratteri}}",
         "clear": "Svuota",
         "clearTitle": "Svuotare la nota «Su di me»?",
         "clearBody": "Rimuove solo il testo libero. Allergie e intolleranze restano invariate.",
@@ -15262,7 +15262,8 @@
       "imported": "Importato",
       "notImported": "Non importato",
       "bonePercent": "percentuale, non kg"
-    }
+    },
+    "skippedValues": "{count, plural, one {# valore saltato.} other {# valori saltati.}}"
   },
   "seizures": {
     "ilae": {

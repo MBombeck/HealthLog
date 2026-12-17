@@ -87,6 +87,9 @@ export function RecordImportOutcome({
               duplicates: fmt.integer(result.duplicates),
               failed: fmt.integer(result.failed),
             })}
+        {result.skippedValues > 0
+          ? ` ${t("recordImport.skippedValues", { count: fmt.integer(result.skippedValues) })}`
+          : null}
       </p>
       {shown.length > 0 ? (
         <div className="text-xs" data-slot="record-import-markers">

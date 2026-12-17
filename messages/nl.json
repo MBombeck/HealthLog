@@ -87,7 +87,9 @@
       "previous": "Vorige pagina",
       "next": "Volgende pagina",
       "last": "Laatste pagina"
-    }
+    },
+    "charCount": "{used, plural, one {# teken} other {# tekens}}",
+    "charCountOf": "{used, plural, one {# teken} other {# tekens}} van {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -5871,7 +5873,6 @@
         "import": {
           "heading": "Importeren",
           "description": "Bestanden worden na het importeren verwijderd.",
-          "charCount": "{used} / {max, plural, one {# teken} other {# tekens}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "De export.zip uit de Gezondheid-app op de iPhone.",
@@ -6771,7 +6772,6 @@
       "aboutMe": {
         "title": "Over mij",
         "placeholder": "Bijv. ploegendienst, vegetarisch dieet, knieblessure, training voor een halve marathon…",
-        "charCount": "{used} / {max, plural, one {# teken} other {# tekens}}",
         "clear": "Wissen",
         "clearTitle": "De notitie 'Over mij' wissen?",
         "clearBody": "Hiermee wordt alleen de vrije-tekstnotitie verwijderd. Je allergieën en intoleranties blijven precies zoals ze zijn.",
@@ -15262,7 +15262,8 @@
       "imported": "Geïmporteerd",
       "notImported": "Niet geïmporteerd",
       "bonePercent": "procent, geen kg"
-    }
+    },
+    "skippedValues": "{count, plural, one {# waarde overgeslagen.} other {# waarden overgeslagen.}}"
   },
   "seizures": {
     "ilae": {

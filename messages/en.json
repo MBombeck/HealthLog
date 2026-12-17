@@ -87,7 +87,9 @@
       "previous": "Previous page",
       "next": "Next page",
       "last": "Last page"
-    }
+    },
+    "charCount": "{used, plural, one {# character} other {# characters}}",
+    "charCountOf": "{used, plural, one {# character} other {# characters}} of {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -5871,7 +5873,6 @@
         "import": {
           "heading": "Import",
           "description": "Files are deleted after the import.",
-          "charCount": "{used} / {max, plural, one {# character} other {# characters}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "The export.zip from the Health app on iPhone.",
@@ -6771,7 +6772,6 @@
       "aboutMe": {
         "title": "About me",
         "placeholder": "E.g. shift work, vegetarian diet, knee injury, training for a half marathon…",
-        "charCount": "{used} / {max, plural, one {# character} other {# characters}}",
         "clear": "Clear",
         "clearTitle": "Clear the about-me note?",
         "clearBody": "This removes the free-text note only. Your allergies and intolerances stay exactly as they are.",
@@ -15262,7 +15262,8 @@
       "imported": "Imported",
       "notImported": "Not imported",
       "bonePercent": "percent, not kg"
-    }
+    },
+    "skippedValues": "{count, plural, one {# value skipped.} other {# values skipped.}}"
   },
   "seizures": {
     "ilae": {

@@ -87,7 +87,9 @@
       "previous": "이전 쪽",
       "next": "다음 쪽",
       "last": "마지막 쪽"
-    }
+    },
+    "charCount": "{used, plural, other {#자}}",
+    "charCountOf": "{used, plural, other {#자}} / {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -5871,7 +5873,6 @@
         "import": {
           "heading": "불러오기",
           "description": "파일은 가져온 뒤 삭제돼요.",
-          "charCount": "{used} / {max, plural, other {#자}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "iPhone 건강 앱의 export.zip.",
@@ -6771,7 +6772,6 @@
       "aboutMe": {
         "title": "나에 대해",
         "placeholder": "예: 교대 근무, 채식 식단, 무릎 부상, 하프 마라톤 준비 중…",
-        "charCount": "{used} / {max, plural, other {#자}}",
         "clear": "지우기",
         "clearTitle": "나에 대해 메모를 지울까요?",
         "clearBody": "자유 입력 메모만 지워져요. 알레르기와 불내성 정보는 그대로 남아요.",
@@ -15262,7 +15262,8 @@
       "imported": "가져온 항목",
       "notImported": "가져오지 않은 항목",
       "bonePercent": "kg이 아닌 퍼센트"
-    }
+    },
+    "skippedValues": "{count, plural, other {값 #개 건너뜀.}}"
   },
   "seizures": {
     "ilae": {

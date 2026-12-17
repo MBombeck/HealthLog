@@ -320,6 +320,12 @@ export const recordImportResultSchema = z
       .number()
       .int()
       .describe("Rows refused; each is listed in `errors`."),
+    skippedValues: z
+      .number()
+      .int()
+      .describe(
+        "Single values refused in rows that count elsewhere (an openScale weigh-in with one value out of range still writes its others); each is listed in `errors`. Zero for imports whose row is one value.",
+      ),
     errors: z
       .array(
         z.object({

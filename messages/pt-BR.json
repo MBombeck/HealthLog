@@ -87,7 +87,9 @@
       "previous": "Página anterior",
       "next": "Próxima página",
       "last": "Última página"
-    }
+    },
+    "charCount": "{used, plural, one {# caractere} other {# caracteres}}",
+    "charCountOf": "{used, plural, one {# caractere} other {# caracteres}} de {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -5871,7 +5873,6 @@
         "import": {
           "heading": "Importar",
           "description": "Os arquivos são excluídos após a importação.",
-          "charCount": "{used} / {max, plural, one {# caractere} other {# caracteres}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "O export.zip do app Saúde do iPhone.",
@@ -6771,7 +6772,6 @@
       "aboutMe": {
         "title": "Sobre mim",
         "placeholder": "Ex.: trabalho em turnos, dieta vegetariana, lesão no joelho, treinando para uma meia maratona…",
-        "charCount": "{used} / {max, plural, one {# caractere} other {# caracteres}}",
         "clear": "Limpar",
         "clearTitle": "Limpar a nota sobre mim?",
         "clearBody": "Isso remove apenas a nota de texto livre. Suas alergias e intolerâncias permanecem exatamente como estão.",
@@ -15262,7 +15262,8 @@
       "imported": "Importado",
       "notImported": "Não importado",
       "bonePercent": "porcentagem, não kg"
-    }
+    },
+    "skippedValues": "{count, plural, one {# valor ignorado.} other {# valores ignorados.}}"
   },
   "seizures": {
     "ilae": {

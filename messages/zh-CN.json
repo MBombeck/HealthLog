@@ -87,7 +87,9 @@
       "previous": "上一页",
       "next": "下一页",
       "last": "最后一页"
-    }
+    },
+    "charCount": "{used, plural, other {#个字符}}",
+    "charCountOf": "{used, plural, other {#个字符}} / {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -5871,7 +5873,6 @@
         "import": {
           "heading": "导入",
           "description": "导入后文件会被删除。",
-          "charCount": "{used} / {max, plural, other {#个字符}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "iPhone 上“健康”应用导出的 export.zip。",
@@ -6771,7 +6772,6 @@
       "aboutMe": {
         "title": "关于我",
         "placeholder": "例如：轮班工作、素食、膝盖旧伤、准备跑半程马拉松……",
-        "charCount": "{used} / {max, plural, other {#个字符}}",
         "clear": "清除",
         "clearTitle": "清除“关于我”备注？",
         "clearBody": "这只删除自由文本备注。你的过敏与不耐受记录保持原样。",
@@ -15262,7 +15262,8 @@
       "imported": "已导入",
       "notImported": "未导入",
       "bonePercent": "百分比，不是 kg"
-    }
+    },
+    "skippedValues": "{count, plural, other {跳过#个值。}}"
   },
   "seizures": {
     "ilae": {

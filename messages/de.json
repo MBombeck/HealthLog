@@ -87,7 +87,9 @@
       "previous": "Vorherige Seite",
       "next": "Nächste Seite",
       "last": "Letzte Seite"
-    }
+    },
+    "charCount": "{used, plural, one {# Zeichen} other {# Zeichen}}",
+    "charCountOf": "{used, plural, one {# Zeichen} other {# Zeichen}} von {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -5871,7 +5873,6 @@
         "import": {
           "heading": "Importieren",
           "description": "Dateien werden nach dem Import gelöscht.",
-          "charCount": "{used} / {max, plural, one {# Zeichen} other {# Zeichen}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "Die export.zip aus der Health-App auf dem iPhone.",
@@ -6771,7 +6772,6 @@
       "aboutMe": {
         "title": "Über mich",
         "placeholder": "Z. B. Schichtarbeit, vegetarische Ernährung, Knieverletzung, Training für einen Halbmarathon…",
-        "charCount": "{used} / {max, plural, one {# Zeichen} other {# Zeichen}}",
         "clear": "Leeren",
         "clearTitle": "Über-mich-Notiz leeren?",
         "clearBody": "Entfernt nur den Freitext. Allergien und Unverträglichkeiten bleiben unverändert.",
@@ -15262,7 +15262,8 @@
       "imported": "Importiert",
       "notImported": "Nicht importiert",
       "bonePercent": "Prozent, nicht kg"
-    }
+    },
+    "skippedValues": "{count, plural, one {# Wert übersprungen.} other {# Werte übersprungen.}}"
   },
   "seizures": {
     "ilae": {

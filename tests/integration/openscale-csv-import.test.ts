@@ -88,6 +88,9 @@ describe("an openScale 3 export", () => {
       inserted: 4,
       duplicates: 0,
       failed: 0,
+      // Line 4's body fat and line 5's water and muscle: listed and counted
+      // as values, so the summary never says nothing went wrong.
+      skippedValues: 3,
     });
     expect(check.openscale?.format).toBe("current");
     const columns = Object.fromEntries(

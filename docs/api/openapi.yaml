@@ -96822,6 +96822,12 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
           description: Rows refused; each is listed in `errors`.
+        skippedValues:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Single values refused in rows that count elsewhere (an openScale weigh-in with one value out of range still
+            writes its others); each is listed in `errors`. Zero for imports whose row is one value.
         errors:
           type: array
           items:
@@ -97096,6 +97102,7 @@ components:
         - inserted
         - duplicates
         - failed
+        - skippedValues
         - errors
         - errorsTruncated
         - preview

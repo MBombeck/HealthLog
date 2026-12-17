@@ -87,7 +87,9 @@
       "previous": "Poprzednia strona",
       "next": "Następna strona",
       "last": "Ostatnia strona"
-    }
+    },
+    "charCount": "{used, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
+    "charCountOf": "{used, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}} z {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -5871,7 +5873,6 @@
         "import": {
           "heading": "Import",
           "description": "Pliki są usuwane po imporcie.",
-          "charCount": "{used} / {max, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "Plik export.zip z aplikacji Zdrowie na iPhonie.",
@@ -6771,7 +6772,6 @@
       "aboutMe": {
         "title": "O mnie",
         "placeholder": "Np. praca zmianowa, dieta wegetariańska, kontuzja kolana, trening do półmaratonu…",
-        "charCount": "{used} / {max, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
         "clear": "Wyczyść",
         "clearTitle": "Wyczyścić notatkę „O mnie”?",
         "clearBody": "Usuwa tylko tekst notatki. Alergie i nietolerancje pozostają bez zmian.",
@@ -15262,7 +15262,8 @@
       "imported": "Zaimportowano",
       "notImported": "Nie zaimportowano",
       "bonePercent": "procent, nie kg"
-    }
+    },
+    "skippedValues": "{count, plural, one {# wartość pominięta.} few {# wartości pominięte.} many {# wartości pominiętych.} other {# wartości pominiętej.}}"
   },
   "seizures": {
     "ilae": {
