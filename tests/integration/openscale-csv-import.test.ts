@@ -2,6 +2,7 @@
  * The openScale CSV import against a real Postgres, with the synthetic
  * exports of both generations (`tests/fixtures/openscale/`):
  *
+ *   - the counts are rows, as the sheet says;
  *   - a check writes nothing, lists what each value column becomes (bone and
  *     the formula figures not imported) and reports each refused value with
  *     the band it had to sit in;
@@ -74,10 +75,10 @@ describe("an openScale 3 export", () => {
       dryRun: true,
       rows: 4,
       valid: 4,
-      // 20 values, one of them the weigh-in another source holds.
-      inserted: 19,
-      duplicates: 1,
-      failed: 3,
+      // Rows: each has a value to write; two have a refused value.
+      inserted: 4,
+      duplicates: 0,
+      failed: 2,
     });
     expect(check.openscale?.format).toBe("current");
     const columns = Object.fromEntries(
@@ -108,7 +109,7 @@ describe("an openScale 3 export", () => {
 
   it("imports each value once, in the metric's unit", async () => {
     const done = await run(USER, fixture("current.csv"), false);
-    expect(done).toMatchObject({ inserted: 19, duplicates: 1, failed: 3 });
+    expect(done).toMatchObject({ inserted: 4, duplicates: 0, failed: 2 });
     const rows = await prisma.measurement.findMany({
       where: { userId: USER, source: "IMPORT" },
       select: { type: true, value: true, unit: true, measuredAt: true },
@@ -132,7 +133,7 @@ describe("an openScale 3 export", () => {
 
   it("writes nothing the second time", async () => {
     const again = await run(USER, fixture("current.csv"), false);
-    expect(again).toMatchObject({ inserted: 0, duplicates: 20 });
+    expect(again).toMatchObject({ inserted: 0, duplicates: 4 });
   });
 
   it("brings back a value deleted since", async () => {
@@ -158,7 +159,7 @@ describe("an openScale 2 export", () => {
     const done = await run(LEGACY_USER, fixture("legacy.csv"), false);
     expect(done).toMatchObject({
       rows: 2,
-      inserted: 12,
+      inserted: 2,
       duplicates: 0,
       failed: 0,
     });

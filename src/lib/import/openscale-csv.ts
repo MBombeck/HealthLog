@@ -302,8 +302,8 @@ async function alreadyHeld(
         source: true,
         externalId: true,
       },
-      // Pulse can be a dense stream: two minutes of a once-a-second stream
-      // around each of the chunk's values, and no more.
+      // dense-take: each value's window is two minutes; a stream of up to one
+      // reading a second fills at most 121 rows of it, under 125 per value.
       take: LOOKUP_CHUNK * 125,
     });
     for (const v of chunk) {
@@ -365,8 +365,15 @@ export async function importOpenscaleCsv(args: {
       continue;
     }
     const row = readOpenscaleRow(record, layout, { timezone: zone, now });
+    // A row counts once among the refused; each distinct refusal is listed.
+    const seen = new Set<string>();
     for (const r of row.refusals) {
-      report.fail(record.line, r.reason, r.field, r.expected);
+      const key = `${r.reason}|${r.field ?? ""}|${r.expected?.type ?? ""}`;
+      if (seen.has(key)) continue;
+      if (seen.size === 0)
+        report.fail(record.line, r.reason, r.field, r.expected);
+      else report.list(record.line, r.reason, r.field, r.expected);
+      seen.add(key);
     }
     if (row.values.length > 0) report.valid += 1;
     pending.push(...row.values);
@@ -384,34 +391,25 @@ export async function importOpenscaleCsv(args: {
   const held = await alreadyHeld(userId, [...firsts.values()]);
   const fresh = [...firsts.values()].filter((v) => !held.has(v));
 
-  // Duplicates are counted per value and listed once per line.
-  const duplicateLines = new Set<number>();
-  for (const v of [...repeats, ...held]) {
-    if (duplicateLines.has(v.line)) report.duplicates += 1;
-    else {
-      duplicateLines.add(v.line);
-      report.duplicate(v.line);
-    }
+  // The counts are rows, as the check says: a row with a value to write is
+  // written, a row whose every value is held already is a duplicate.
+  const freshLines = new Set(fresh.map((v) => v.line));
+  for (const line of new Set([...repeats, ...held].map((v) => v.line))) {
+    if (!freshLines.has(line)) report.duplicate(line);
   }
 
   if (query.dryRun) {
-    report.inserted = fresh.length;
+    report.inserted = freshLines.size;
   } else if (fresh.length > 0) {
-    let raced = 0;
     try {
       await writeImportedMeasurements(userId, fresh, {
-        imported: (_key, count = 1) => {
-          report.inserted += count;
-          args.onWritten?.(count);
-        },
-        duplicate: (_key, count = 1) => {
-          raced += count;
-        },
+        imported: (_key, count = 1) => args.onWritten?.(count),
+        duplicate: () => {},
         skip: () => {},
         widen: () => {},
       });
+      report.inserted = freshLines.size;
     } finally {
-      report.duplicates += raced;
       await afterMeasurementMutation(
         userId,
         fresh.map((v) => ({ type: v.type, measuredAt: v.measuredAt })),

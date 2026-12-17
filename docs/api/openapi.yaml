@@ -20053,10 +20053,11 @@ paths:
         (`bone_percent`: a share of body weight, not kg of bone mineral), nor are openScale's formula figures
         (`estimate`: `BMR`, `TDEE`, `CALIPER`) or a column no metric holds (`no_metric`); `openscale.columns` lists
         every filled value column with what it becomes. A value outside its metric's band is refused with `out_of_range`
-        and the band in `expected`; the rest of its row is still imported. Here `inserted`, `duplicates` and `failed`
-        count values, not rows. Each value is stored under source `IMPORT` as `openscale:<type>:<instant>`; a value the
-        record already holds, from this import or from another source (the same metric within a minute, the same value),
-        is a duplicate. At most 20 000 data rows."
+        and the band in `expected`; the rest of its row is still imported. The counts are rows: a row with a value to
+        write counts as inserted, a row whose every value the record holds already as a duplicate, and a row with a
+        refused value as failed while its other values are still written. Each value is stored under source `IMPORT` as
+        `openscale:<type>:<instant>`; a value the record already holds, from this import or from another source (the
+        same metric within a minute, the same value), is a duplicate. At most 20 000 data rows."
       parameters:
         - in: query
           name: dryRun

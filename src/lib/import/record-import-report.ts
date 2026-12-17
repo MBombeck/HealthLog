@@ -69,6 +69,16 @@ export class RecordImportReport {
     this.note(line, reason, field, expected);
   }
 
+  /** A further refusal of a row already counted as failed: listed, not counted. */
+  list(
+    line: number,
+    reason: RecordImportRowReason,
+    field?: string,
+    expected?: ErrorEntry["expected"],
+  ) {
+    this.note(line, reason, field, expected);
+  }
+
   duplicate(line: number) {
     this.duplicates += 1;
     this.note(line, "duplicate");
