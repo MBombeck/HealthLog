@@ -26,6 +26,7 @@ import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
 import { endRelayStartedActivities } from "@/lib/push-relay/live-activity-relay-end";
 import { relayConfig } from "@/lib/push-relay/config";
+import { markBindingUnknown } from "@/lib/push-relay/relay-state";
 import { tokenTagHex } from "@/lib/push-relay/encoding";
 import { loadRegistration, relayCall } from "@/lib/push-relay/registration";
 import {
@@ -243,9 +244,14 @@ function utcDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Pass a checked consent on to the relay; true when the relay took it. */
+/**
+ * Pass a checked consent on to the relay; true when the relay took it. A
+ * `404 binding_unknown` means the relay lost the binding: the device is
+ * asked to bind again ({@link markBindingUnknown}), and sends the consent
+ * with that binding.
+ */
 async function forwardConsent(
-  device: { apnsToken: string; relayBindingKey: string },
+  device: { id: string; apnsToken: string; relayBindingKey: string },
   consent: { textVersion: string; iat: number; signature: string },
 ): Promise<boolean> {
   const config = relayConfig();
@@ -269,6 +275,13 @@ async function forwardConsent(
   );
   const status = result.kind === "transport" ? 0 : result.status;
   getEvent()?.addMeta("push_relay_la_consent_status", status);
+  if (
+    result.kind === "response" &&
+    result.status === 404 &&
+    result.body?.error === "binding_unknown"
+  ) {
+    await markBindingUnknown(device.id);
+  }
   return status === 200;
 }
 
@@ -334,7 +347,11 @@ export async function applyLiveActivityFields(
     device.relayState === "bound"
   ) {
     const taken = await forwardConsent(
-      { apnsToken: device.apnsToken, relayBindingKey: device.relayBindingKey },
+      {
+        id: deviceId,
+        apnsToken: device.apnsToken,
+        relayBindingKey: device.relayBindingKey,
+      },
       input.liveActivityConsent,
     );
     if (taken) {

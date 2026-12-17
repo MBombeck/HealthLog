@@ -27,6 +27,7 @@ import {
 
 type LaEligibleDevice = RoutableDevice & {
   liveActivityConsentAt: Date | null;
+  liveActivityConsentVersion: string | null;
   relayBindingKey: string | null;
 };
 
@@ -38,12 +39,18 @@ type LaEligibleDevice = RoutableDevice & {
  * - `not_bound`: the relay does not reach the device ({@link relayReachable}:
  *   this server is not registered, or the device is not bound with its relay
  *   consent and binding key);
- * - `no_consent`: the device has not given its Live Activity consent.
+ * - `no_consent`: the device has not given its Live Activity consent;
+ * - `relay_consent_missing`: it gave it (`liveActivityConsentVersion`), but
+ *   the relay does not hold it for the current binding: the binding is new
+ *   to the relay (`201`), has a new key, was reported lost, or the relay
+ *   refused a start or update for want of it. No start or update goes until
+ *   the device signs it again ({@link dropRelayConsent}).
  *
  * Which way the device's ordinary pushes take plays no part: a server with
  * its own APNs key still starts its Activities over the relay.
  */
-export type LaRelayBlock = "switch_off" | "not_bound" | "no_consent";
+export type LaRelayBlock =
+  "switch_off" | "not_bound" | "no_consent" | "relay_consent_missing";
 
 export function laRelayBlock(
   device: LaEligibleDevice,
@@ -51,7 +58,11 @@ export function laRelayBlock(
 ): LaRelayBlock | null {
   if (!liveActivityRelayEnabled()) return "switch_off";
   if (!laRelayCanEnd(device, ctx)) return "not_bound";
-  if (device.liveActivityConsentAt === null) return "no_consent";
+  if (device.liveActivityConsentAt === null) {
+    return device.liveActivityConsentVersion === null
+      ? "no_consent"
+      : "relay_consent_missing";
+  }
   return null;
 }
 
@@ -105,32 +116,25 @@ export function laDeviceIdle(device: { lastSeen: Date }, now: Date): boolean {
 
 /**
  * What the pass adds to {@link liveActivityStartState} once the relay may
- * start on the device: `device_idle` ({@link laDeviceIdle}: no start),
+ * start on the device: `device_idle` ({@link laDeviceIdle}: no start), and
  * `binding_provisional` (the binding is not proven active, so the relay
  * would refuse every Live Activity push: no start, update or end, and the
- * activating push goes instead; `binding-proof.ts`), and
- * `relay_consent_missing` (the device gave its Live Activity consent, but the
- * relay is not known to hold it for the current binding, so it would refuse
- * every start and update: none goes until the device signs it again;
- * `laConsentsHeld`).
+ * activating push goes instead; `binding-proof.ts`).
  */
-export type LaDeviceHold =
-  "device_idle" | "binding_provisional" | "relay_consent_missing";
+export type LaDeviceHold = "device_idle" | "binding_provisional";
 
 /**
  * The {@link LaDeviceHold} of a device the verdict lets through, or null:
- * idle first, then a binding not proven active, then a consent the relay is
- * not known to hold. The pass and the admin diagnostic both read it.
+ * idle first, then a binding not proven active. The pass and the admin
+ * diagnostic both read it.
  */
 export function laDeviceHold(
   device: { lastSeen: Date },
   now: Date,
   bindingProven: boolean,
-  consentHeld: boolean,
 ): LaDeviceHold | null {
   if (laDeviceIdle(device, now)) return "device_idle";
-  if (!bindingProven) return "binding_provisional";
-  return consentHeld ? null : "relay_consent_missing";
+  return bindingProven ? null : "binding_provisional";
 }
 
 /** What the relay may do to `device`'s Live Activities now. */
@@ -154,9 +158,10 @@ export function laVerdict(
 }
 
 /**
- * The devices the pass visits: every one the relay may reach that has a
- * Live Activity consent or a registered Activity. One without the consent,
- * or on a server whose switch is off, is visited only to end what runs.
+ * The devices the pass visits: every one the relay may reach that has given
+ * a Live Activity consent or has a registered Activity. One without the
+ * consent, or on a server whose switch is off, is visited only to end what
+ * runs; one whose consent the relay does not hold, to end what is spent.
  */
 export const LA_PASS_DEVICE_WHERE: Prisma.DeviceWhereInput = {
   relayState: "bound",
@@ -164,7 +169,7 @@ export const LA_PASS_DEVICE_WHERE: Prisma.DeviceWhereInput = {
   apnsToken: { not: null },
   pushKeyPublic: { not: null },
   OR: [
-    { liveActivityConsentAt: { not: null } },
+    { liveActivityConsentVersion: { not: null } },
     { liveActivities: { some: {} } },
   ],
 };
@@ -180,65 +185,33 @@ export function laRebindWanted(): boolean {
 
 /**
  * The devices whose Live Activities a fresh relay binding would bring back:
- * the Live Activity consent is given, and the binding is lost (never `bound`,
- * no bind time). A `conflict` is the relay's own challenge to settle.
+ * the Live Activity consent was given (a lost binding took the relay's copy
+ * with it), and the binding is lost (never `bound`, no bind time). A
+ * `conflict` is the relay's own challenge to settle.
  */
 export const LA_REBIND_DEVICE_WHERE: Prisma.DeviceWhereInput = {
-  liveActivityConsentAt: { not: null },
+  liveActivityConsentVersion: { not: null },
   relayState: { in: ["none", "rebind_needed"] },
   relayBoundAt: null,
 };
 
 /** The relay's answer to a start or update of a binding without the consent. */
-const LA_CONSENT_REQUIRED = "liveactivity_consent_required";
+export const LA_CONSENT_REQUIRED = "liveactivity_consent_required";
 
 /**
- * The ids of the devices whose Live Activity consent the relay is known to
- * hold: it took the consent since this server last bound the device
- * (`liveActivityConsentAt` at or after `relayBoundAt`; the consent is stored
- * only once the relay answered 200), and refused no start or update for want
- * of it since. A re-bind, or a binding the relay reported lost, leaves the
- * consent unknown until the device signs `hl-la-consent-v1` again: a
- * signature by the binding key cannot be replayed, its `iat` holds for 300 s.
+ * The relay refused a start or update of the device with
+ * `403 liveactivity_consent_required`: it does not hold the consent for the
+ * current binding. The consent stops counting (its version stays), so the
+ * pass sends no further start or update and `push.device` asks the app to
+ * sign again. A consent the relay took after the refused push was sent is
+ * left alone: the refusal may predate it.
  */
-export async function laConsentsHeld(
-  deviceIds: readonly string[],
-): Promise<Set<string>> {
-  const held = new Set<string>();
-  if (deviceIds.length === 0) return held;
-  const devices = await prisma.device.findMany({
-    where: {
-      id: { in: [...deviceIds] },
-      relayBoundAt: { not: null },
-      liveActivityConsentAt: { not: null },
-    },
-    select: { id: true, relayBoundAt: true, liveActivityConsentAt: true },
+export async function dropRelayConsent(
+  deviceId: string,
+  sentAt: Date,
+): Promise<void> {
+  await prisma.device.updateMany({
+    where: { id: deviceId, liveActivityConsentAt: { lte: sentAt } },
+    data: { liveActivityConsentAt: null },
   });
-  const taken = devices.filter(
-    (d) =>
-      d.relayBoundAt &&
-      d.liveActivityConsentAt &&
-      d.liveActivityConsentAt >= d.relayBoundAt,
-  );
-  if (taken.length === 0) return held;
-  const refused = await prisma.pushRelayDelivery.groupBy({
-    by: ["deviceId"],
-    where: {
-      deviceId: { in: taken.map((d) => d.id) },
-      pushClass: "liveactivity",
-      reason: LA_CONSENT_REQUIRED,
-    },
-    _max: { createdAt: true },
-  });
-  const refusedAt = new Map(refused.map((r) => [r.deviceId, r._max.createdAt]));
-  for (const d of taken) {
-    const at = refusedAt.get(d.id);
-    if (!at || at < (d.liveActivityConsentAt as Date)) held.add(d.id);
-  }
-  return held;
-}
-
-/** {@link laConsentsHeld} for one device. */
-export async function laConsentHeld(deviceId: string): Promise<boolean> {
-  return (await laConsentsHeld([deviceId])).has(deviceId);
 }

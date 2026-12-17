@@ -169,7 +169,7 @@ export const devicePushBlockSchema = z
     liveActivityConsent: z
       .boolean()
       .describe(
-        "The relay holds the device's Live Activity consent for its current binding: start and update over the relay. Withdrawn with the relay consent. The relay keeps the consent per binding, so it reads false after every new binding (and once the relay refused a start for want of it) until the device sends a fresh `liveActivityConsent` on `POST /api/devices`, in the binding request itself or once `relayState` is `bound`.",
+        "The relay holds the device's Live Activity consent for its current binding: start and update over the relay. Withdrawn with the relay consent. The relay keeps the consent per binding, so it reads false once the binding is new to the relay, has a new key or was reported lost, or the relay refused a start for want of it, until the device sends a fresh `liveActivityConsent` on `POST /api/devices`, in the binding request itself or once `relayState` is `bound`. A re-bind the relay answers as known (same key, same server) keeps it.",
       ),
     liveActivityStartToken: z
       .boolean()

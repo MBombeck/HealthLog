@@ -131,13 +131,12 @@ export interface DiagnosticDevice {
  * diagnostic and the start never apply two rules: the first thing in the way,
  * in the order an operator and a person can fix it, the operator's switch
  * `PUSH_RELAY_LIVE_ACTIVITY` (`switch_off`), a relay that does not reach the
- * device (`not_bound`), the device's Live Activity consent (`no_consent`), a
- * device nobody used for two weeks (`device_idle`), a relay binding not
- * proven active (`binding_provisional`), a Live Activity consent the relay
- * is not known to hold for the current binding (`relay_consent_missing`), a
- * push-to-start token the relay still takes (`no_start_token`); `ready` when
- * none is. Idle, provisional and the missing consent are the pass's own
- * (`laDeviceHold`).
+ * device (`not_bound`), the device's Live Activity consent (`no_consent`, or
+ * `relay_consent_missing` when the relay does not hold it for the current
+ * binding), a device nobody used for two weeks (`device_idle`), a relay binding not
+ * proven active (`binding_provisional`), a push-to-start token the relay
+ * still takes (`no_start_token`); `ready` when none is. The last three are
+ * the pass's own (`laDeviceHold`).
  */
 export type LiveActivityStartState = RelayStartState | LaDeviceHold | null;
 
@@ -153,21 +152,12 @@ export function liveActivityStartState(
     now: Date;
     /** Devices whose relay binding is proven active (`binding-proof.ts`). */
     provenActive: ReadonlySet<string>;
-    /** Devices whose Live Activity consent the relay holds (`laConsentsHeld`). */
-    consentHeld: ReadonlySet<string>;
   },
 ): LiveActivityStartState {
   if (!ctx.wanted || d.platform !== "ios" || !ctx.push) return null;
   const state = relayStartState(d, ctx.push, ctx.now);
   if (state !== "ready" && state !== "no_start_token") return state;
-  return (
-    laDeviceHold(
-      d,
-      ctx.now,
-      ctx.provenActive.has(d.id),
-      ctx.consentHeld.has(d.id),
-    ) ?? state
-  );
+  return laDeviceHold(d, ctx.now, ctx.provenActive.has(d.id)) ?? state;
 }
 
 export const DIAGNOSTIC_DEVICE_SELECT = {
@@ -180,6 +170,7 @@ export const DIAGNOSTIC_DEVICE_SELECT = {
   relayBoundAt: true,
   envelopeReportedAt: true,
   liveActivityConsentAt: true,
+  liveActivityConsentVersion: true,
   laStartToken: true,
   laStartSignature: true,
   laStartStatement: true,
@@ -206,6 +197,7 @@ export function diagnosticDevice(
     relayConsentAt: Date | null;
     relayBindingKey: string | null;
     liveActivityConsentAt: Date | null;
+    liveActivityConsentVersion: string | null;
     laStartToken: string | null;
     laStartSignature: string | null;
     laStartStatement: unknown;
@@ -218,7 +210,6 @@ export function diagnosticDevice(
     push: Pick<PushContext, "registration" | "keys"> | null;
     now: Date;
     provenActive: ReadonlySet<string>;
-    consentHeld: ReadonlySet<string>;
   },
 ): DiagnosticDevice {
   const { prefix, suffix } = maskApnsToken(d.apnsToken);
@@ -240,7 +231,6 @@ export function diagnosticDevice(
       push: ctx.push,
       now: ctx.now,
       provenActive: ctx.provenActive,
-      consentHeld: ctx.consentHeld,
     }),
   };
 }

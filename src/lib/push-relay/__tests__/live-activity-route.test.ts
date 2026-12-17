@@ -29,6 +29,7 @@ const device = {
   relayConsentAt: new Date("2026-11-01T00:00:00Z"),
   relayBindingKey: Buffer.alloc(32, 1).toString("base64url"),
   liveActivityConsentAt: new Date("2026-11-02T00:00:00Z"),
+  liveActivityConsentVersion: "2026-11-21",
   laStartToken: "5a".repeat(32),
   laStartSignature: "sig",
   laStartStatement: { iat },
@@ -77,8 +78,25 @@ describe("Live Activity eligibility", () => {
       "not_bound",
     );
     expect(
-      laRelayBlock({ ...device, liveActivityConsentAt: null }, ctx(true)),
+      laRelayBlock(
+        {
+          ...device,
+          liveActivityConsentAt: null,
+          liveActivityConsentVersion: null,
+        },
+        ctx(true),
+      ),
     ).toBe("no_consent");
+    expect(
+      laRelayBlock(
+        {
+          ...device,
+          liveActivityConsentAt: null,
+          liveActivityConsentVersion: "2026-11-21",
+        },
+        ctx(true),
+      ),
+    ).toBe("relay_consent_missing");
     expect(
       liveActivityStartState({ ...device, laStartToken: null }, ctx(true), NOW),
     ).toBe("no_start_token");
@@ -97,7 +115,15 @@ describe("Live Activity eligibility", () => {
     expect(laVerdict(device, ctx(true), NOW)).toEqual(endOnly);
     vi.stubEnv("PUSH_RELAY_LIVE_ACTIVITY", "on");
     expect(
-      laVerdict({ ...device, liveActivityConsentAt: null }, ctx(true), NOW),
+      laVerdict(
+        {
+          ...device,
+          liveActivityConsentAt: null,
+          liveActivityConsentVersion: null,
+        },
+        ctx(true),
+        NOW,
+      ),
     ).toEqual(endOnly);
     expect(
       laVerdict({ ...device, laStartToken: null }, ctx(true), NOW),

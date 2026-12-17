@@ -15981,7 +15981,7 @@
     "noStartToken": "У лекарства включена Live Activity, но ваш iPhone ещё не отправил токен запуска.",
     "deviceIdle": "Этим iPhone не пользовались две недели, поэтому Live Activity на нём не запускается.",
     "bindingProvisional": "Ретранслятор ещё не подтвердил этот iPhone; после этого Live Activity запустятся.",
-    "relayConsentMissing": "Ретранслятор потерял согласие этого iPhone на Live Activity; приложение должно подтвердить его снова."
+    "relayConsentMissing": "У ретранслятора нет согласия этого iPhone на Live Activity; приложение должно подтвердить его снова."
   },
   "serverText": {
     "alerts": {
