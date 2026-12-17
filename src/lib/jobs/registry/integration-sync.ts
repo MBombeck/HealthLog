@@ -76,7 +76,7 @@ import {
 import {
   LAB_BIOMARKER_BACKFILL_CONCURRENCY,
   LAB_BIOMARKER_BACKFILL_QUEUE,
-} from "@/lib/jobs/lab-biomarker-backfill";
+} from "@/lib/jobs/lab-biomarker-backfill-queue";
 import {
   OURA_BACKFILL_CONCURRENCY,
   OURA_BACKFILL_QUEUE,

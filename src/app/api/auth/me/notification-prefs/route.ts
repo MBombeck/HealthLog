@@ -159,7 +159,7 @@ export const PATCH = apiHandler(async (req: Request) => {
   // The medication answers carry the resolved low-stock trigger, built from
   // the floor and the reorder lead stored here.
   if (parsed.data.medication) {
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
   }
 
   // Capture which categories the PATCH actually touched so the audit

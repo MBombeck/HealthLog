@@ -4,7 +4,7 @@
  * layout it never chose (another client's order, every tile on) gets six
  * tiles, in priority order, and the published layout switches every other
  * tile off. A stale metric does not count, a hidden tile keeps the owner's
- * whole set, a leftover pin is no choice of its own, and a save that sends
+ * whole set, a leftover pin is a choice as 0693 records it, and a save that sends
  * the served tiles back leaves the account on the default set.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -161,8 +161,9 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
     expect([...(tiles.order ?? [])].sort()).toEqual(on.sort());
   });
 
-  it("reads a leftover pin on a switched-on tile as no choice and no move", async () => {
-    // A layout stored before 1.51 that the migration has not reached.
+  it("reads a leftover pin as the tile choice 0693 made of it, and no move", async () => {
+    // A layout stored past the migration (a settings backup from before
+    // 1.51, restored): the pin was a choice, as 0693 records it.
     await prisma.user.update({
       where: { id: USER },
       data: {
@@ -175,7 +176,7 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
       },
     });
     const { tiles } = await snapshotTiles();
-    expect(tiles.defaultTiles).not.toBeNull();
+    expect(tiles.defaultTiles).toBeNull();
     expect(tiles.order?.[0]).not.toBe("boneMass");
   });
 

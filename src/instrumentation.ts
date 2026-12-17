@@ -66,6 +66,27 @@ async function logSetupTokenAtBootSafely(): Promise<void> {
   }
 }
 
+/** In a split deployment, hear the other processes' cache invalidations. */
+async function startCacheListenAtBoot(): Promise<void> {
+  // Guarded like the notice above: the Edge pass keeps unguarded imports.
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { beginBootStep } = await import("@/lib/boot/boot-steps");
+  beginBootStep("cache_listen");
+  try {
+    const [{ startCacheInvalidationListener }, invalidate] = await Promise.all([
+      import("@/lib/cache/cross-process"),
+      import("@/lib/cache/invalidate"),
+    ]);
+    await startCacheInvalidationListener(
+      process.env.DATABASE_URL,
+      invalidate.applyInvalidationNotice,
+      () => invalidate.applyInvalidationNotice({ op: "all", userId: null }),
+    );
+  } catch {
+    // Without the listener the 15-minute ceiling bounds what is served.
+  }
+}
+
 export async function register() {
   // Only start the worker on the Node.js server runtime (not Edge, not build)
   if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -134,8 +155,7 @@ export async function register() {
     }
 
     await logSetupTokenAtBootSafely();
-    // Every pulse reader follows the operator's pulse day-mean method; mirror
-    // it in this process and keep the mirror current.
+    // Pulse readers follow the operator's day-mean method, mirrored here.
     beginBootStep("pulse_method_sync");
     try {
       const { startPulseDayMeanMethodSync } =
@@ -144,6 +164,7 @@ export async function register() {
     } catch {
       // Without the mirror the process keeps the default method.
     }
+    await startCacheListenAtBoot();
 
     // Every Node process watches its heap as it watches its event loop: a
     // trend line, and one report naming the work in flight before the heap

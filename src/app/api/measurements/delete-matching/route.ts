@@ -128,7 +128,7 @@ async function postDeleteMatching(request: NextRequest): Promise<Response> {
   });
 
   if (outcome.deleted > 0) {
-    invalidateUserMeasurements(user.id, { evict: true });
+    invalidateUserMeasurements(user.id);
     // The days are refolded on the rollup queue, not before the answer: a
     // filter can match years of readings, and the charts catch up as the
     // jobs run.

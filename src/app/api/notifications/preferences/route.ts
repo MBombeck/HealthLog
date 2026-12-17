@@ -8,6 +8,7 @@ import {
   apiValidationError,
   sanitiseZodIssues,
 } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { notificationPreferenceSchema } from "@/lib/validations/notifications";
 import {
   CHANNEL_TYPE_LABELS,
@@ -119,10 +120,11 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (raw.length > 64 * 1024) {
+    const capped = await readBodyCapped(request, 64 * 1024);
+    if (!capped.ok) {
       return apiError(`Request body exceeds ${64 * 1024} bytes`, 413);
     }
+    const raw = capped.text;
     body = JSON.parse(raw);
   } catch {
     return apiError("Invalid JSON data", 422);

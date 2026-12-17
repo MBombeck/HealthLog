@@ -355,9 +355,7 @@ describe("POST /api/medications/intake/bulk — v1.8.2 reconcile", () => {
     // The bulk endpoint is the iOS user's interactive intake path — the
     // write must HARD-EVICT the SWR buckets so the next read shows the
     // dose, never the pre-write stale payload.
-    expect(invalidateUserMedications).toHaveBeenCalledWith("user-1", {
-      evict: true,
-    });
+    expect(invalidateUserMedications).toHaveBeenCalledWith("user-1");
   });
 
   it("a landed taken write clears the medication's active snooze", async () => {

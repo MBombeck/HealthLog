@@ -17,7 +17,13 @@
  * adherence.
  */
 import { annotate } from "@/lib/logging/context";
-import { cached, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cached,
+  caches,
+  dayCellKey,
+  type DayCellKey,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import {
   buildScheduleAnchoredComplianceBuckets,
   type ScheduleAnchoredComplianceBucket,
@@ -30,8 +36,11 @@ export async function readIntakeCompliance(input: {
 }): Promise<ScheduleAnchoredComplianceBucket[]> {
   const { userId, days, userTz } = input;
   const result = await cached(
-    caches.medicationsIntake as ServerCache<ScheduleAnchoredComplianceBucket[]>,
-    `${userId}|compliance|${days}|${userTz}`,
+    caches.medicationsIntake as ServerCache<
+      ScheduleAnchoredComplianceBucket[],
+      DayCellKey
+    >,
+    dayCellKey(`${userId}|compliance|${days}`, userTz),
     () => buildScheduleAnchoredComplianceBuckets(userId, days, userTz),
     annotate,
   );

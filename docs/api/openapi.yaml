@@ -48205,6 +48205,12 @@ components:
               - SLEEP_SCORE
               - MED_COMPLIANCE
               - CYCLE
+        heroRingsVersion:
+          description: 1.51 — set by the server on every PUT that carries heroRingOrder; ignored on input. Without it, a layout
+            holding HEALTH_SCORE and three rings more (the most the 1.50 rules stored, which drew three) resolves to its
+            first three. Draw DailyMorning.heroRings as given.
+          type: number
+          const: 2
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
@@ -54975,12 +54981,14 @@ components:
             without a heart-rate series by its rated effort. `dashboard.hero-rings`: The start page's score row holds
             the rings the person chose, in their order: three by default (HEALTH_SCORE, SLEEP_SCORE, READINESS), any
             number from one up to every ring (no cap on selectedScoreRings or heroRingOrder, each id once; HEALTH_SCORE
-            is in heroRingOrder only when chosen). GET /api/daily/morning heroRings carries chosen (the full choice in
-            order), shown (the chosen rings with a value today, in order, not capped) and choices (the rings a picker
-            offers: those with a value, the chosen ones, and CYCLE while the cycle module is on and a cycle profile
-            exists; never CYCLE under the cycle's discreet mode); scores adds recovery (the device's own score of
-            today), medications (today's doses, line is the tally) and cycle (the CYCLE ring: ring.score the progress
-            through the cycle, band null, line the cycle day, cycle { day, phase, nextStart }). The snapshot's
+            is in heroRingOrder only when chosen). A layout last saved with heroRingOrder before 1.51 (no
+            heroRingsVersion) that holds HEALTH_SCORE and three rings more shows its first three; a PUT carrying
+            heroRingOrder marks the choice as made under these rules. GET /api/daily/morning heroRings carries chosen
+            (the full choice in order), shown (the chosen rings with a value today, in order, not capped) and choices
+            (the rings a picker offers: those with a value, the chosen ones, and CYCLE while the cycle module is on and
+            a cycle profile exists; never CYCLE under the cycle's discreet mode); scores adds recovery (the device's own
+            score of today), medications (today's doses, line is the tally) and cycle (the CYCLE ring: ring.score the
+            progress through the cycle, band null, line the cycle day, cycle { day, phase, nextStart }). The snapshot's
             scoreRings keeps resolving at most three known rings for builds that predate this. Draw shown and offer
             choices as given. `dashboard.saved-tile-order`: GET /api/dashboard/snapshot tiles.order is every switched-on
             tile in the layout's saved order (widgets[].order), nothing else: no tile moves up for tiles.attention, and
@@ -112407,6 +112415,12 @@ components:
               - SLEEP_SCORE
               - MED_COMPLIANCE
               - CYCLE
+        heroRingsVersion:
+          description: 1.51 — set by the server on every PUT that carries heroRingOrder; ignored on input. Without it, a layout
+            holding HEALTH_SCORE and three rings more (the most the 1.50 rules stored, which drew three) resolves to its
+            first three. Draw DailyMorning.heroRings as given.
+          type: number
+          const: 2
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
@@ -112725,6 +112739,12 @@ components:
               - SLEEP_SCORE
               - MED_COMPLIANCE
               - CYCLE
+        heroRingsVersion:
+          description: 1.51 — set by the server on every PUT that carries heroRingOrder; ignored on input. Without it, a layout
+            holding HEALTH_SCORE and three rings more (the most the 1.50 rules stored, which drew three) resolves to its
+            first three. Draw DailyMorning.heroRings as given.
+          type: number
+          const: 2
         enabledHeroItemKinds:
           description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
             disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a

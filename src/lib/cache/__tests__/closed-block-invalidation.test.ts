@@ -24,16 +24,12 @@ describe("closed analytics blocks", () => {
     expect(closedBlockUntouched(openKey, new Date(SPLIT))).toBe(false);
   });
 
-  it("survives a write of newer readings, evicting or marking stale", () => {
-    for (const evict of [false, true]) {
-      invalidateUserMeasurements(USER, {
-        evict,
-        touchedFrom: new Date(SPLIT + 86_400_000),
-      });
-      expect(analytics.get(closedKey)).toEqual({ v: 1 });
-      expect(analytics.get(openKey)).toBeNull();
-      analytics.set(openKey, { v: 2 });
-    }
+  it("survives a write of newer readings", () => {
+    invalidateUserMeasurements(USER, {
+      touchedFrom: new Date(SPLIT + 86_400_000),
+    });
+    expect(analytics.get(closedKey)).toEqual({ v: 1 });
+    expect(analytics.get(openKey)).toBeNull();
   });
 
   it("goes with a write that reaches before it, or does not say", () => {

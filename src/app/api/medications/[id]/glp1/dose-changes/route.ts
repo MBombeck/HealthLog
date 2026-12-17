@@ -92,7 +92,7 @@ export const DELETE = apiHandler(
           }),
         },
       });
-      invalidateUserMedications(user.id, { evict: true });
+      invalidateUserMedications(user.id);
     }
 
     annotate({

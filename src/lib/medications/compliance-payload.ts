@@ -24,6 +24,7 @@ import {
 } from "@/lib/analytics/compliance";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { userDayKey } from "@/lib/tz/format";
+import { dayCellKey, type DayCellKey } from "@/lib/cache/server-cache";
 import { isRecordOnly } from "@/lib/medications/intake-tracking";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -122,8 +123,13 @@ export function complianceCacheKey(
   userId: string,
   medicationId: string,
   userTz: string,
-): string {
-  return `${userId}|${medicationId}|compliance|${userTz}`;
+  now: Date = new Date(),
+): DayCellKey {
+  return dayCellKey(
+    `${userId}|${medicationId}|compliance|${userTz}`,
+    userTz,
+    now,
+  );
 }
 
 /**

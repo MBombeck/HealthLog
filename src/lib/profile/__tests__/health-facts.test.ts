@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   transaction: vi.fn(),
   userUpdate: vi.fn(),
-  invalidateInsights: vi.fn(),
+  invalidateProfile: vi.fn(),
   encrypt: vi.fn(),
   decrypt: vi.fn(),
 }));
@@ -27,8 +27,7 @@ vi.mock("@/lib/ai/coach/bytes-codec", () => ({
   decryptFromBytes: mocks.decrypt,
 }));
 vi.mock("@/lib/cache/invalidate", () => ({
-  invalidateUserInsights: mocks.invalidateInsights,
-  invalidateUserDashboardSnapshot: vi.fn(),
+  invalidateUserProfile: mocks.invalidateProfile,
 }));
 vi.mock("@/lib/logging/context", () => ({ getEvent: vi.fn(() => null) }));
 
@@ -97,7 +96,7 @@ describe("encrypted health profile fact revisions", () => {
         insightsCachedLocale: null,
       },
     });
-    expect(mocks.invalidateInsights).toHaveBeenCalledWith("user-1");
+    expect(mocks.invalidateProfile).toHaveBeenCalledWith("user-1");
   });
 
   it("encrypts the answer before the create delegate receives it", async () => {

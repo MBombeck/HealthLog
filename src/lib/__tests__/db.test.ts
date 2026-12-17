@@ -10,6 +10,7 @@ import {
   pinTimeZoneOnConnect,
   SET_SESSION_TIME_ZONE,
   timeZoneSessionOptions,
+  getCacheListenConnections,
   getPgBossListenConnections,
   getPgBossPoolMax,
   getPoolConnectionTimeoutMs,
@@ -47,21 +48,43 @@ describe("per-process database connection budget", () => {
     restore("HEALTHLOG_PROCESS_TYPE", originalProcessType);
   });
 
-  it("splits the URL connection_limit across Prisma and pg-boss", () => {
+  it("splits the URL connection_limit across Prisma, pg-boss and the cache listener", () => {
     expect(getConnectionBudget()).toBe(20);
-    expect(getPrismaPoolMax()).toBe(18);
+    expect(getPrismaPoolMax()).toBe(17);
     expect(getPgBossPoolMax()).toBe(2);
-    expect(getPrismaPoolMax() + getPgBossPoolMax()).toBe(getConnectionBudget());
+    // A web process of a split deployment hears the others' invalidations.
+    expect(getCacheListenConnections()).toBe(1);
+    expect(
+      getPrismaPoolMax() + getPgBossPoolMax() + getCacheListenConnections(),
+    ).toBe(getConnectionBudget());
+  });
+
+  it("listens for cache invalidations only in a split deployment, and only with room", () => {
+    process.env.HEALTHLOG_PROCESS_TYPE = "all";
+    expect(getCacheListenConnections()).toBe(0);
+    process.env.HEALTHLOG_PROCESS_TYPE = "web";
+    process.env.DB_CONNECTION_LIMIT = "4";
+    expect(getCacheListenConnections()).toBe(0);
+    process.env.DB_CONNECTION_LIMIT = "5";
+    expect(getCacheListenConnections()).toBe(1);
+    expect(getPrismaPoolMax()).toBe(2);
   });
 
   it("gives a process that runs the worker four pg-boss connections and one to listen on", () => {
-    for (const role of ["all", "worker"]) {
+    for (const [role, cacheListen] of [
+      ["all", 0],
+      ["worker", 1],
+    ] as const) {
       process.env.HEALTHLOG_PROCESS_TYPE = role;
       expect(getPgBossPoolMax()).toBe(4);
       expect(getPgBossListenConnections()).toBe(1);
-      expect(getPrismaPoolMax()).toBe(15);
+      expect(getCacheListenConnections()).toBe(cacheListen);
+      expect(getPrismaPoolMax()).toBe(15 - cacheListen);
       expect(
-        getPrismaPoolMax() + getPgBossPoolMax() + getPgBossListenConnections(),
+        getPrismaPoolMax() +
+          getPgBossPoolMax() +
+          getPgBossListenConnections() +
+          getCacheListenConnections(),
       ).toBe(getConnectionBudget());
     }
     process.env.DB_CONNECTION_LIMIT = "3";
@@ -94,7 +117,7 @@ describe("per-process database connection budget", () => {
     process.env.DB_POOL_TIMEOUT = "7";
 
     expect(getConnectionBudget()).toBe(12);
-    expect(getPrismaPoolMax()).toBe(10);
+    expect(getPrismaPoolMax()).toBe(9);
     expect(getPgBossPoolMax()).toBe(2);
     expect(getPoolConnectionTimeoutMs()).toBe(7_000);
   });
@@ -103,7 +126,7 @@ describe("per-process database connection budget", () => {
     process.env.DATABASE_POOL_MAX = "30";
 
     expect(getConnectionBudget()).toBe(30);
-    expect(getPrismaPoolMax()).toBe(28);
+    expect(getPrismaPoolMax()).toBe(27);
   });
 });
 

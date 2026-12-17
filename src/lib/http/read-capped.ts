@@ -16,7 +16,8 @@ export type CappedReadResult =
   { ok: true; text: string } | { ok: false; reason: "too_large" };
 
 export type CappedBytesResult =
-  { ok: true; bytes: Uint8Array } | { ok: false; reason: "too_large" };
+  | { ok: true; bytes: Uint8Array<ArrayBuffer> }
+  | { ok: false; reason: "too_large" };
 
 type CappedSource = {
   headers: Headers;

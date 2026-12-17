@@ -324,7 +324,7 @@ describe("syncUserMeasurements — watermark hold on hard row failure (F4)", () 
       await import("@/lib/cache/invalidate");
     expect(vi.mocked(invalidateUserMeasurements)).toHaveBeenCalledWith(
       "user-1",
-      { touchedFrom: new Date("2026-05-16T08:00:00Z") },
+      { touchedFrom: new Date("2026-05-16T08:00:00Z"), types: ["WEIGHT"] },
     );
   });
 });

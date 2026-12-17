@@ -37,7 +37,7 @@ export const GET = apiHandler(async () => {
   // one background recompute warms a fresh entry (the 10-minute stale
   // window bounds how old that served list can be). Interactive writes
   // via POST/PUT/DELETE hard-evict through
-  // `invalidateUserMedications({ evict: true })` before the next read
+  // `invalidateUserMedications` before the next read
   // lands; background sync paths mark the bucket stale instead. The RSC
   // wrapper (`src/app/medications/page.tsx`) shares this exact cell.
   const cached = await readMedicationsListCached(user);

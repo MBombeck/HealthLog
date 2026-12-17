@@ -174,7 +174,7 @@ export async function createNamedSleepStage(
         status,
       },
     });
-    invalidateUserMeasurements(userId, { evict: true });
+    invalidateUserMeasurements(userId);
     fireAndForget(() => enqueueReminderSatisfy(userId), {
       action: "reminder.satisfy.enqueue",
     });

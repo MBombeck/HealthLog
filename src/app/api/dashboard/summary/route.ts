@@ -62,7 +62,12 @@ import { annotate } from "@/lib/logging/context";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import { validTimezoneOr } from "@/lib/tz/format";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { gateMetricCardsByModules } from "@/lib/dashboard/widget-modules";
 import {
@@ -88,16 +93,11 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // existing `invalidateUserMeasurements` + the v1.4.38-extended
   // `invalidateUserMedications` hooks.
   //
-  // v1.18.11 — read via `cachedSwr`. The `analytics` bucket
-  // already provisions a 1 h `staleTtlMs` window, but this endpoint read
-  // through plain `cached` and so ignored it: the iOS client polls every
-  // 60 s, and a plain read past the 60 s fresh TTL re-paid the full cold
-  // rebuild on every poll. `cachedSwr` serves the prior body instantly
-  // inside the stale window and warms one background recompute instead.
-  // Writes still mark/evict the bucket, so a user's own action is
-  // reflected on the very next read — the window only bounds wall-clock
-  // drift (the same self-correcting `nextDueOverdue`/tally drift the
-  // snapshot read already tolerates).
+  // v1.18.11 — read via `cachedSwr`: the iOS client polls every 60 s, and
+  // a plain read past the 60 s fresh TTL re-paid the full cold rebuild on
+  // every poll. Writes delete the cell, so a user's own action is reflected
+  // on the very next read; the stale window only covers clock drift on the
+  // same local day.
   // The two server-translated strings follow the request's language, so the
   // cell is keyed on it; the `${userId}|` prefix still evicts every language.
   const locale = await resolveServerLocale({
@@ -108,7 +108,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     caches.analytics as ServerCache<
       Awaited<ReturnType<typeof buildDashboardSummary>>
     >,
-    `${user.id}|dashboard-summary|${locale}`,
+    dayCellKey(`${user.id}|dashboard-summary|${locale}`, userTz),
     async () =>
       buildDashboardSummary(user.id, userTz, buildSummaryContext(user, locale)),
     annotate,

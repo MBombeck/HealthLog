@@ -210,6 +210,7 @@
         "MED_COMPLIANCE",
         "SLEEP_SCORE"
       ],
+      "heroRingsVersion": 2,
       "enabledHeroItemKinds": [
         "coach_checkin",
         "dose_window",
@@ -432,6 +433,7 @@
       "MED_COMPLIANCE",
       "SLEEP_SCORE"
     ],
+    "heroRingsVersion": 2,
     "chartOverlayPrefs": {
       "bp": {
         "showTrendArrow": true,
