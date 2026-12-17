@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { annotate } from "@/lib/logging/context";
 import { apiHandler } from "@/lib/api-handler";
 
@@ -20,10 +21,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   let payload: Record<string, unknown> = {};
   try {
-    const raw = await request.text();
-    if (raw.length > 10_000) {
+    const capped = await readBodyCapped(request, 10_000);
+    if (!capped.ok) {
       return new NextResponse(null, { status: 413 });
     }
+    const raw = capped.text;
     payload = JSON.parse(raw) as Record<string, unknown>;
   } catch {
     return new NextResponse(null, { status: 400 });

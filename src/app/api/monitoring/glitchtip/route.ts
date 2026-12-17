@@ -6,6 +6,7 @@ import {
   apiValidationError,
   sanitiseZodIssues,
 } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getGlitchtipSettings } from "@/lib/monitoring-settings";
 import { sendGlitchtipEvent } from "@/lib/monitoring/glitchtip";
@@ -43,10 +44,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (raw.length > 256 * 1024) {
+    const capped = await readBodyCapped(request, 256 * 1024);
+    if (!capped.ok) {
       return apiError(`Request body exceeds ${256 * 1024} bytes`, 413);
     }
+    const raw = capped.text;
     body = JSON.parse(raw);
   } catch {
     return apiError("Invalid JSON data", 422);
