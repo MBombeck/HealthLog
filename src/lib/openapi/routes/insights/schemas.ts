@@ -2151,7 +2151,7 @@ export const dashboardSnapshotResponse = z
             .enum(["green", "yellow", "red"])
             .nullable()
             .describe(
-              "The server's band; render it as given. Null only on a READINESS or SLEEP_SCORE ring that is not `fresh` (1.50): a band is a statement about today. A RECOVERY_SCORE ring from a device keeps the colour it has always had until the ring is rebuilt on the vendor's thresholds (1.51).",
+              "The server's band; render it as given. Null only on a READINESS or SLEEP_SCORE ring that is not `fresh` (1.50): a band is a statement about today. A RECOVERY_SCORE ring from WHOOP takes WHOOP's own zones since 1.51 (green from 67, yellow 34 to 66, red up to 33); one from another device keeps the colour it has always had.",
             ),
           fresh: z
             .boolean()

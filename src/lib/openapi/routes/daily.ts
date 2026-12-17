@@ -595,7 +595,7 @@ export const dailyMorningResponse = z
           .nullable()
           .optional()
           .describe(
-            "1.51: the device's own recovery score of the local today, on its 0 to 100 scale, with no band (a vendor's number keeps its own meaning); `line` names the vendor. Null without one or with the recovery module off.",
+            "1.51: the device's own recovery score of the local today, on its 0 to 100 scale; `line` names the vendor. `ring.band` follows the vendor's own published zones where it has them (WHOOP: green from 67, yellow 34 to 66, red up to 33) and is null for every other source. Null without one or with the recovery module off.",
           ),
         medications: morningScoreSchema
           .nullable()
@@ -621,7 +621,7 @@ export const dailyMorningResponse = z
       })
       .optional()
       .describe(
-        "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen` is the account's full choice in order (`DashboardLayout.heroRingOrder`, at least one ring, no cap), the default HEALTH_SCORE, SLEEP_SCORE, READINESS. `shown` is what the row draws: the chosen rings with a value today, in that order, as many as there are. `choices` is what a ring picker offers: every ring with a value today, the chosen ones, and CYCLE while the cycle module is on and a cycle profile exists. Under the cycle's discreet mode CYCLE is neither shown nor offered. HEALTH_SCORE draws `DailyDigest.score`, CYCLE `scores.cycle`, the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`.",
+        "1.51: the start page's score row, resolved; both clients draw it as given and never work it out. `chosen` is the account's full choice in order (`DashboardLayout.heroRingOrder`, at least one ring, no cap), the default HEALTH_SCORE, SLEEP_SCORE, READINESS. `shown` is what the row draws: the chosen rings with a value today, in that order; when fewer than three of them have one, the next rings with a value (HEALTH_SCORE, SLEEP_SCORE, READINESS, then the rest) fill it to three. More than three only when more were chosen; empty when no ring has a value. `choices` is what a ring picker offers: every ring with a value today, the chosen ones, and CYCLE while the cycle module is on and a cycle profile exists. Under the cycle's discreet mode CYCLE is neither shown nor offered. HEALTH_SCORE draws `DailyDigest.score`, CYCLE `scores.cycle`, the rest the tile of the same name in `scores`. Feature key `dashboard.hero-rings`.",
       ),
     toDo: z
       .object({ titleKey: morningCardTitleKey, title: z.string() })

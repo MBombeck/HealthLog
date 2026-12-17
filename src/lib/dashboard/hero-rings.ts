@@ -15,6 +15,11 @@
  * saved before 1.51 still shows three. A chosen ring without a value today
  * has no place in the row (`@/lib/scores/shown`).
  *
+ * The row is always full (decision of 17.12.2026): when fewer than three
+ * chosen rings have a value, the next rings with one fill it to three, in
+ * the picker's order (Health score, sleep score, readiness, then the rest).
+ * More than three only when more were chosen.
+ *
  * The 1.50 rules let a layout hold the Health score and three rings more but
  * drew three, so four stored rings mean four only when chosen under the 1.51
  * rules. Every save that carries the order marks the layout with
@@ -48,6 +53,9 @@ export const DEFAULT_HERO_RINGS: readonly HeroRingId[] = [
 
 /** The marker a save under the 1.51 ring rules leaves on the layout. */
 export const HERO_RINGS_VERSION = 2 as const;
+
+/** How many rings the row always holds when that many have a value. */
+export const HERO_RING_ROW_MIN = 3;
 
 /** The most rings the 1.50 rules stored, and the most they drew. */
 const LEGACY_STORED = 4;
@@ -141,7 +149,8 @@ export type CycleRingState = "off" | "hidden" | "offered";
 /**
  * What the row shows and what the picker offers, from the resolved order
  * and the rings that have a value now. The row: the chosen rings with a
- * value, in order. The picker: every ring with a value, the chosen ones
+ * value, in order, filled to `HERO_RING_ROW_MIN` with the next rings that
+ * have one, in `HERO_RING_CHOICES` order. The picker: every ring with a value, the chosen ones
  * whatever their value (a choice never disappears from its list), and the
  * cycle ring while the cycle is tracked. Under the discreet mode the cycle
  * ring is neither shown nor offered.
@@ -153,9 +162,15 @@ export function resolveHeroRings(
 ): { chosen: HeroRingId[]; shown: HeroRingId[]; choices: HeroRingId[] } {
   const chosen = chosenHeroRings(order);
   const hidden = (id: HeroRingId) => id === CYCLE && cycle === "hidden";
+  const drawable = (id: HeroRingId) => !hidden(id) && hasValue(id);
+  const shown = chosen.filter(drawable);
+  for (const id of HERO_RING_CHOICES) {
+    if (shown.length >= HERO_RING_ROW_MIN) break;
+    if (!shown.includes(id) && drawable(id)) shown.push(id);
+  }
   return {
     chosen,
-    shown: chosen.filter((id) => !hidden(id) && hasValue(id)),
+    shown,
     choices: HERO_RING_CHOICES.filter(
       (id) =>
         !hidden(id) &&
