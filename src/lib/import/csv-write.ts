@@ -470,6 +470,7 @@ export async function runCsvImport(input: {
           line: r.line,
           status: "skipped" as const,
           ...(r.reason ? { reason: r.reason } : {}),
+          ...(r.expected ? { expected: r.expected } : {}),
         };
       }
       const outcome = tally.outcome.get(r.line);

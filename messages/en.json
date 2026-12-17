@@ -15146,7 +15146,8 @@
     "sheetTitle": {
       "labs": "Import lab results",
       "medications": "Import medications",
-      "daylio": "Import from Daylio"
+      "daylio": "Import from Daylio",
+      "openscale": "Import from openScale"
     },
     "file": "CSV file",
     "template": "Download template",
@@ -15211,7 +15212,8 @@
       "oversized_row": "The row is too long or too wide",
       "row_limit": "Past the row limit for one import",
       "duplicate": "Already in your record, skipped",
-      "unknown_mood": "Mood not assigned yet"
+      "unknown_mood": "Mood not assigned yet",
+      "out_of_range": "Outside the expected range"
     },
     "field": {
       "analyte": "Marker",
@@ -15231,13 +15233,15 @@
       "startsOn": "Start",
       "endsOn": "End",
       "mood": "Mood",
-      "scales": "Scales"
+      "scales": "Scales",
+      "weight": "Weight"
     },
     "unitlessHint": "A ratio or an index without a unit (INR, cholesterol/HDL): write 1 in the unit column. An empty unit cell stays an error.",
     "row": {
       "labs": "Lab results (CSV)",
       "medications": "Medications (CSV)",
-      "daylio": "Daylio (CSV)"
+      "daylio": "Daylio (CSV)",
+      "openscale": "openScale (CSV)"
     },
     "rowMeta": "You map the columns",
     "daylio": {
@@ -15253,6 +15257,13 @@
       "tooManyTags": "This import would take you past {max} own tags.",
       "metricsMatched": "Matched to your custom metrics:",
       "metricsCreated": "New custom metrics:"
+    },
+    "outOfRange": "{metric}: expected {min} to {max}",
+    "openscale": {
+      "rowMeta": "Weight and body composition",
+      "imported": "Imported as:",
+      "notImported": "Not imported:",
+      "bonePercent": "percent, not kg"
     }
   },
   "seizures": {

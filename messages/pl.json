@@ -15146,7 +15146,8 @@
     "sheetTitle": {
       "labs": "Importuj wyniki badań",
       "medications": "Importuj leki",
-      "daylio": "Import z Daylio"
+      "daylio": "Import z Daylio",
+      "openscale": "Importuj z openScale"
     },
     "file": "Plik CSV",
     "template": "Pobierz szablon",
@@ -15211,7 +15212,8 @@
       "oversized_row": "Wiersz jest za długi lub za szeroki",
       "row_limit": "Ponad limit wierszy dla jednego importu",
       "duplicate": "Już jest, pominięto",
-      "unknown_mood": "Nastrój jeszcze nieprzypisany"
+      "unknown_mood": "Nastrój jeszcze nieprzypisany",
+      "out_of_range": "Poza oczekiwanym zakresem"
     },
     "field": {
       "analyte": "Marker",
@@ -15231,13 +15233,15 @@
       "startsOn": "Początek",
       "endsOn": "Koniec",
       "mood": "Nastrój",
-      "scales": "Skale"
+      "scales": "Skale",
+      "weight": "Waga"
     },
     "unitlessHint": "Iloraz lub wskaźnik bez jednostki (INR, cholesterol/HDL): wpisz 1 w kolumnie jednostki. Pusta jednostka nadal jest błędem.",
     "row": {
       "labs": "Wyniki badań (CSV)",
       "medications": "Leki (CSV)",
-      "daylio": "Daylio (CSV)"
+      "daylio": "Daylio (CSV)",
+      "openscale": "openScale (CSV)"
     },
     "rowMeta": "Sam przypisujesz kolumny",
     "daylio": {
@@ -15253,6 +15257,13 @@
       "tooManyTags": "Ten import przekroczyłby {max} własnych tagów.",
       "metricsMatched": "Przypisane do Twoich metryk własnych:",
       "metricsCreated": "Nowe metryki własne:"
+    },
+    "outOfRange": "{metric}: oczekiwano od {min} do {max}",
+    "openscale": {
+      "rowMeta": "Waga i skład ciała",
+      "imported": "Zaimportowano jako:",
+      "notImported": "Nie zaimportowano:",
+      "bonePercent": "procent, nie kg"
     }
   },
   "seizures": {

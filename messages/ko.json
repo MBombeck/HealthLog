@@ -15146,7 +15146,8 @@
     "sheetTitle": {
       "labs": "검사 결과 가져오기",
       "medications": "약 가져오기",
-      "daylio": "Daylio에서 가져오기"
+      "daylio": "Daylio에서 가져오기",
+      "openscale": "openScale에서 가져오기"
     },
     "file": "CSV 파일",
     "template": "템플릿 다운로드",
@@ -15211,7 +15212,8 @@
       "oversized_row": "행이 너무 길거나 넓음",
       "row_limit": "한 번에 가져올 수 있는 행 수를 넘음",
       "duplicate": "이미 있어 건너뜀",
-      "unknown_mood": "기분이 아직 지정되지 않음"
+      "unknown_mood": "기분이 아직 지정되지 않음",
+      "out_of_range": "예상 범위를 벗어남"
     },
     "field": {
       "analyte": "마커",
@@ -15231,13 +15233,15 @@
       "startsOn": "시작",
       "endsOn": "종료",
       "mood": "기분",
-      "scales": "척도"
+      "scales": "척도",
+      "weight": "체중"
     },
     "unitlessHint": "단위가 없는 비율이나 지수(INR, 콜레스테롤/HDL)는 단위 열에 1을 입력하세요. 단위 칸이 비어 있으면 여전히 오류예요.",
     "row": {
       "labs": "검사 결과(CSV)",
       "medications": "약(CSV)",
-      "daylio": "Daylio(CSV)"
+      "daylio": "Daylio(CSV)",
+      "openscale": "openScale (CSV)"
     },
     "rowMeta": "열을 직접 지정",
     "daylio": {
@@ -15253,6 +15257,13 @@
       "tooManyTags": "이 가져오기로 내 태그가 {max}개를 넘게 됩니다.",
       "metricsMatched": "내 사용자 지표와 연결됨:",
       "metricsCreated": "새 사용자 지표:"
+    },
+    "outOfRange": "{metric}: {min}~{max} 범위여야 함",
+    "openscale": {
+      "rowMeta": "체중과 체성분",
+      "imported": "가져온 항목:",
+      "notImported": "가져오지 않은 항목:",
+      "bonePercent": "kg이 아닌 퍼센트"
     }
   },
   "seizures": {

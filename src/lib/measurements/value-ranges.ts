@@ -7,6 +7,7 @@
  * server-side writers.
  */
 
+import { getUnitForType } from "@/lib/measurements/unit-map";
 import { ownValue } from "@/lib/own-key";
 
 // Plausible ranges per measurement type
@@ -328,6 +329,65 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   WAIST_TO_HEIGHT: { min: 0.2, max: 1.5 },
 };
 
+/**
+ * The band a value of `type` must sit in, with the unit it is counted in, or
+ * null for a type without a band. The unit is the symbol a reader knows
+ * (`kg`, `%`, `°C`, `min`), or null for a count or a score, which has none.
+ * Every refusal of an out-of-range value names this, through
+ * {@link outOfRangeMessage} on the server and `expectedRangeText` on the
+ * client, so a value in the wrong unit (percent for kilograms, pounds for
+ * kilograms) reads as that at once instead of as "outside the range".
+ */
+export interface ExpectedRange {
+  min: number;
+  max: number;
+  unit: string | null;
+}
+
+/** Canonical unit words that have a shorter symbol. */
+const UNIT_SYMBOLS: Record<string, string> = {
+  minutes: "min",
+  hours: "h",
+  celsius: "°C",
+};
+
+/** Canonical unit words that name what is counted, not a unit. */
+const COUNTED = new Set([
+  "score",
+  "event",
+  "count",
+  "steps",
+  "years",
+  "valence",
+  "state",
+  "ratio",
+  "rating",
+  "load",
+  "level",
+  "flow",
+  "flights",
+  "unknown",
+]);
+
+export function expectedRange(type: string): ExpectedRange | null {
+  const range = ownValue(VALUE_RANGES, type);
+  if (!range) return null;
+  const unit = getUnitForType(type);
+  return {
+    min: range.min,
+    max: range.max,
+    unit: COUNTED.has(unit) ? null : (ownValue(UNIT_SYMBOLS, unit) ?? unit),
+  };
+}
+
+/** The one sentence a refused out-of-range value of `type` gets. */
+export function outOfRangeMessage(type: string): string {
+  const range = expectedRange(type);
+  if (!range) return "Value is outside the plausible range";
+  const unit = range.unit ? ` ${range.unit}` : "";
+  return `Value must be between ${range.min} and ${range.max}${unit} for ${type}`;
+}
+
 export function validateMeasurementRange(
   type: string,
   value: number,
@@ -337,7 +397,7 @@ export function validateMeasurementRange(
   if (!Number.isFinite(value)) return "Value must be a finite number";
   const range = ownValue(VALUE_RANGES, type);
   if (range && (value < range.min || value > range.max)) {
-    return `Value must be between ${range.min} and ${range.max}`;
+    return outOfRangeMessage(type);
   }
   return null;
 }

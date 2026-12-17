@@ -320,10 +320,15 @@ export { getUnitForType } from "@/lib/measurements/unit-map";
 // The plausibility band per type, and its check, live in a Zod-free module so
 // the client's value-domain reads (the chart floor, the integer set) do not
 // pull Zod into every metric page.
-import { validateMeasurementRange } from "@/lib/measurements/value-ranges";
+import {
+  outOfRangeMessage,
+  validateMeasurementRange,
+} from "@/lib/measurements/value-ranges";
 import { BP_PARTS_OF_DAY } from "@/lib/analytics/bp-time-of-day";
 export {
   VALUE_RANGES,
+  expectedRange,
+  outOfRangeMessage,
   validateMeasurementRange,
 } from "@/lib/measurements/value-ranges";
 
@@ -381,7 +386,7 @@ export const createMeasurementSchema = z
     symptomsPresent: z.boolean().optional(),
   })
   .refine((data) => validateMeasurementRange(data.type, data.value) === null, {
-    message: "Value out of plausible range",
+    error: (issue) => outOfRangeMessage((issue.input as { type: string }).type),
   })
   .refine(
     (data) => !ROUTE_OWNED_MEASUREMENT_TYPES.has(data.type),

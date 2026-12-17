@@ -15146,7 +15146,8 @@
     "sheetTitle": {
       "labs": "Импорт результатов анализов",
       "medications": "Импорт лекарств",
-      "daylio": "Импорт из Daylio"
+      "daylio": "Импорт из Daylio",
+      "openscale": "Импорт из openScale"
     },
     "file": "Файл CSV",
     "template": "Скачать шаблон",
@@ -15212,7 +15213,8 @@
       "oversized_row": "Строка слишком длинная или слишком широкая",
       "row_limit": "Превышен лимит строк для одного импорта",
       "duplicate": "Уже в ваших записях, пропущено",
-      "unknown_mood": "Настроение ещё не назначено"
+      "unknown_mood": "Настроение ещё не назначено",
+      "out_of_range": "Вне ожидаемого диапазона"
     },
     "field": {
       "analyte": "Показатель",
@@ -15232,12 +15234,14 @@
       "startsOn": "Начало",
       "endsOn": "Конец",
       "mood": "Настроение",
-      "scales": "Шкалы"
+      "scales": "Шкалы",
+      "weight": "Вес"
     },
     "row": {
       "labs": "Анализы (CSV)",
       "medications": "Лекарства (CSV)",
-      "daylio": "Daylio (CSV)"
+      "daylio": "Daylio (CSV)",
+      "openscale": "openScale (CSV)"
     },
     "rowMeta": "Столбцы назначаете вы",
     "daylio": {
@@ -15253,6 +15257,13 @@
       "tooManyTags": "С этим импортом у вас будет больше {max} своих тегов.",
       "metricsMatched": "Сопоставлены с вашими показателями:",
       "metricsCreated": "Новые свои показатели:"
+    },
+    "outOfRange": "{metric}: ожидается от {min} до {max}",
+    "openscale": {
+      "rowMeta": "Вес и состав тела",
+      "imported": "Импортировано как:",
+      "notImported": "Не импортировано:",
+      "bonePercent": "проценты, не кг"
     }
   },
   "seizures": {

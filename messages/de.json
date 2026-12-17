@@ -15146,7 +15146,8 @@
     "sheetTitle": {
       "labs": "Laborwerte importieren",
       "medications": "Medikamente importieren",
-      "daylio": "Aus Daylio importieren"
+      "daylio": "Aus Daylio importieren",
+      "openscale": "Aus openScale importieren"
     },
     "file": "CSV-Datei",
     "template": "Vorlage herunterladen",
@@ -15211,7 +15212,8 @@
       "oversized_row": "Die Zeile ist zu lang oder zu breit",
       "row_limit": "Über der Zeilengrenze für einen Import",
       "duplicate": "Schon da, übersprungen",
-      "unknown_mood": "Stimmung noch nicht zugeordnet"
+      "unknown_mood": "Stimmung noch nicht zugeordnet",
+      "out_of_range": "Außerhalb des erwarteten Bereichs"
     },
     "field": {
       "analyte": "Marker",
@@ -15231,13 +15233,15 @@
       "startsOn": "Beginn",
       "endsOn": "Ende",
       "mood": "Stimmung",
-      "scales": "Skalen"
+      "scales": "Skalen",
+      "weight": "Gewicht"
     },
     "unitlessHint": "Ein Quotient oder Index ohne Einheit (INR, Cholesterin/HDL): Trag in der Spalte für die Einheit eine 1 ein. Eine leere Einheit bleibt ein Fehler.",
     "row": {
       "labs": "Laborwerte (CSV)",
       "medications": "Medikamente (CSV)",
-      "daylio": "Daylio (CSV)"
+      "daylio": "Daylio (CSV)",
+      "openscale": "openScale (CSV)"
     },
     "rowMeta": "Spalten selbst zuordnen",
     "daylio": {
@@ -15253,6 +15257,13 @@
       "tooManyTags": "Mit diesem Import hättest du mehr als {max} eigene Tags.",
       "metricsMatched": "Deinen eigenen Metriken zugeordnet:",
       "metricsCreated": "Neue eigene Metriken:"
+    },
+    "outOfRange": "{metric}: erwartet {min} bis {max}",
+    "openscale": {
+      "rowMeta": "Gewicht und Körperzusammensetzung",
+      "imported": "Importiert als:",
+      "notImported": "Nicht importiert:",
+      "bonePercent": "Prozent, nicht kg"
     }
   },
   "seizures": {

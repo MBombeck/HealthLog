@@ -15146,7 +15146,8 @@
     "sheetTitle": {
       "labs": "Importa esami",
       "medications": "Importa farmaci",
-      "daylio": "Importa da Daylio"
+      "daylio": "Importa da Daylio",
+      "openscale": "Importa da openScale"
     },
     "file": "File CSV",
     "template": "Scarica il modello",
@@ -15211,7 +15212,8 @@
       "oversized_row": "La riga è troppo lunga o troppo larga",
       "row_limit": "Oltre il limite di righe per importazione",
       "duplicate": "Già presente, saltata",
-      "unknown_mood": "Umore non ancora assegnato"
+      "unknown_mood": "Umore non ancora assegnato",
+      "out_of_range": "Fuori dall'intervallo previsto"
     },
     "field": {
       "analyte": "Marcatore",
@@ -15231,13 +15233,15 @@
       "startsOn": "Inizio",
       "endsOn": "Fine",
       "mood": "Umore",
-      "scales": "Scale"
+      "scales": "Scale",
+      "weight": "Peso"
     },
     "unitlessHint": "Un rapporto o un indice senza unità (INR, colesterolo/HDL): scrivi 1 nella colonna dell'unità. Un'unità vuota resta un errore.",
     "row": {
       "labs": "Esami di laboratorio (CSV)",
       "medications": "Farmaci (CSV)",
-      "daylio": "Daylio (CSV)"
+      "daylio": "Daylio (CSV)",
+      "openscale": "openScale (CSV)"
     },
     "rowMeta": "Assegni tu le colonne",
     "daylio": {
@@ -15253,6 +15257,13 @@
       "tooManyTags": "Con questa importazione supereresti {max} tag personali.",
       "metricsMatched": "Associate alle tue metriche personalizzate:",
       "metricsCreated": "Nuove metriche personalizzate:"
+    },
+    "outOfRange": "{metric}: previsto da {min} a {max}",
+    "openscale": {
+      "rowMeta": "Peso e composizione corporea",
+      "imported": "Importato come:",
+      "notImported": "Non importato:",
+      "bonePercent": "percentuale, non kg"
     }
   },
   "seizures": {

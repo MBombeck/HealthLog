@@ -15146,7 +15146,8 @@
     "sheetTitle": {
       "labs": "导入化验结果",
       "medications": "导入用药",
-      "daylio": "从 Daylio 导入"
+      "daylio": "从 Daylio 导入",
+      "openscale": "从 openScale 导入"
     },
     "file": "CSV 文件",
     "template": "下载模板",
@@ -15211,7 +15212,8 @@
       "oversized_row": "该行过长或过宽",
       "row_limit": "超过单次导入的行数上限",
       "duplicate": "已在你的记录中，已跳过",
-      "unknown_mood": "心情尚未指定"
+      "unknown_mood": "心情尚未指定",
+      "out_of_range": "超出预期范围"
     },
     "field": {
       "analyte": "标志物",
@@ -15231,13 +15233,15 @@
       "startsOn": "开始",
       "endsOn": "结束",
       "mood": "心情",
-      "scales": "量表"
+      "scales": "量表",
+      "weight": "体重"
     },
     "unitlessHint": "比值或指数（INR、胆固醇/HDL）没有单位：在单位列写 1。单位单元格留空仍会报错。",
     "row": {
       "labs": "化验结果（CSV）",
       "medications": "用药（CSV）",
-      "daylio": "Daylio（CSV）"
+      "daylio": "Daylio（CSV）",
+      "openscale": "openScale (CSV)"
     },
     "rowMeta": "由你对应各列",
     "daylio": {
@@ -15253,6 +15257,13 @@
       "tooManyTags": "此次导入会使你的自定义标签超过{max}个。",
       "metricsMatched": "已匹配到你的自定义指标：",
       "metricsCreated": "新的自定义指标："
+    },
+    "outOfRange": "{metric}：应为 {min} 至 {max}",
+    "openscale": {
+      "rowMeta": "体重和身体成分",
+      "imported": "导入为：",
+      "notImported": "未导入：",
+      "bonePercent": "百分比，不是 kg"
     }
   },
   "seizures": {
