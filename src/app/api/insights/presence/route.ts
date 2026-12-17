@@ -9,8 +9,10 @@
  * switched-off module hides (`src/lib/modules/surface.ts`) is false, and its
  * rows are not read.
  *
- * No AI gate: every field is computed from the record. MANAGE-level read over
- * the whole record, like the overview the strip sits on.
+ * No AI gate: every field is computed from the record. A read over the whole
+ * record at read level: counts and flags only, nothing a read grant over the
+ * record does not already see, so no page that reads it refuses a grant that
+ * opened the page.
  */
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
@@ -30,7 +32,7 @@ export const dynamic = "force-dynamic";
 const MOOD_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
 
 export const GET = apiHandler(async () => {
-  const { user } = await requireRecordAuth("manage", "record");
+  const { user } = await requireRecordAuth("read", "record");
 
   const rl = await checkAnalyticsReadRateLimit(user.id);
   if (!rl.allowed) {

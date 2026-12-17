@@ -167,10 +167,33 @@ describe("GET /api/insights/presence", () => {
     });
   });
 
-  it("refuses a delegate whose grant only reads", async () => {
+  it("answers a delegate whose grant only reads", async () => {
+    // Counts and flags only, nothing a read grant over the whole record does
+    // not already see. A refusal inside a shared record is the grant-loss
+    // code, which throws the visitor out of the record.
     const owner = await makeUser();
     const delegate = await makeUser();
+    await seedEverything(owner);
     await makeGrant(owner, delegate);
+    const auth = await makeSession(delegate);
+    await switchSessionTo(auth.sessionId, owner.id);
+
+    expect(await presence(auth)).toMatchObject({
+      metrics: { WEIGHT: { count: 2 } },
+      hasMedication: true,
+      hasWorkouts: true,
+    });
+  });
+
+  it("refuses a delegate whose grant covers sections only", async () => {
+    // The answer spans every section, so it stays a whole-record read.
+    const owner = await makeUser();
+    const delegate = await makeUser();
+    await seedEverything(owner);
+    await makeGrant(owner, delegate, {
+      access: "MANAGE",
+      scopeJson: ["medications"],
+    });
     const auth = await makeSession(delegate);
     await switchSessionTo(auth.sessionId, owner.id);
 
