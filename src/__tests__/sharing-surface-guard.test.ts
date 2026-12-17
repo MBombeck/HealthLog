@@ -70,9 +70,9 @@ import { join, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { PRESENCE_RULE } from "@/components/dashboard/tiles/data-floors";
 import { GLP1_PLATEAU_RULE } from "@/components/insights/glp1-plateau-note";
 import { isSharedRecordPathOpen } from "@/lib/navigation/shared-record";
+import { PRESENCE_RULE } from "@/lib/queries/use-insights-presence";
 import type {
   RecordRouteRule,
   RecordViewer,

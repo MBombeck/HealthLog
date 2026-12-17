@@ -43,10 +43,8 @@ import {
   visibleChartTiles,
 } from "@/components/dashboard/tiles/chart-tiles";
 import type { DashboardTileContext } from "@/components/dashboard/tiles/tile-context";
-import {
-  canReadPresence,
-  resolveDataFloors,
-} from "@/components/dashboard/tiles/data-floors";
+import { resolveDataFloors } from "@/components/dashboard/tiles/data-floors";
+import { canReadPresence } from "@/lib/queries/use-insights-presence";
 import { InsightsTabStrip } from "@/components/insights/insights-tab-strip";
 import { leavesScorePage } from "@/components/insights/score-page/score-page-leave";
 import { resolveDashboardFirstPaintGate } from "@/components/dashboard/dashboard-gates";

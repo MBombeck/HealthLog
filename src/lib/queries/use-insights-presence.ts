@@ -3,11 +3,16 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useRecordViewer } from "@/hooks/use-record-surface";
-import { canReadPresence } from "@/components/dashboard/tiles/data-floors";
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
 import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 import type { ScoreDetailId } from "@/lib/insights/score-detail/types";
+import {
+  recordRuleAdmits,
+  type RecordRouteRule,
+  type RecordViewer,
+} from "@/lib/sharing/record-page-surfaces";
+import { ENTIRE_RECORD } from "@/lib/sharing/scope";
 
 /**
  * What the record on screen has data for (`GET /api/insights/presence`): the
@@ -45,6 +50,29 @@ export interface InsightsPresence {
   scores?: Record<ScoreDetailId, boolean>;
   /** The account's HRV measure, resolved on the server; null without HRV. */
   hrvMeasure: HrvMeasure | null;
+}
+
+/**
+ * The guard `GET /api/insights/presence` resolves the caller with: a read
+ * over the whole record. `sharing-surface-guard.test.ts` reads the route and
+ * fails when its call stops matching this rule.
+ */
+export const PRESENCE_RULE: RecordRouteRule = {
+  guard: "record",
+  level: "read",
+  scope: ENTIRE_RECORD,
+};
+
+/**
+ * Whether the record on screen may read `GET /api/insights/presence`.
+ *
+ * Asked only where the route admits the viewer: a refusal inside a shared
+ * record is `sharing.access.denied`, which the shell takes as the grant-loss
+ * signal and answers by leaving the record. Every grant that opens the
+ * dashboard (a whole-record grant at any level) is admitted.
+ */
+export function canReadPresence(viewer: RecordViewer): boolean {
+  return recordRuleAdmits(PRESENCE_RULE, viewer);
 }
 
 /**

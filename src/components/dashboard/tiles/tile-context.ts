@@ -22,7 +22,10 @@ import {
 import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { resolveGlucoseUnit } from "@/lib/glucose";
 import { useAchievementsQuery } from "@/lib/queries/use-achievements-query";
-import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
+import {
+  canReadPresence,
+  useInsightsPresence,
+} from "@/lib/queries/use-insights-presence";
 import {
   useDisplayTimezone,
   useFormatters,
@@ -35,7 +38,7 @@ import {
   weightTrendReferenceKg,
 } from "@/lib/targets/weight-trend";
 
-import { canReadPresence, resolveDataFloors } from "./data-floors";
+import { resolveDataFloors } from "./data-floors";
 import type { DashboardData } from "./use-dashboard-data";
 import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
 
