@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiSuccess, apiError } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { annotate } from "@/lib/logging/context";
 import { prisma } from "@/lib/db";
@@ -204,10 +205,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // parse cost (mirrors safeJson maxBytes).
   let structureProbe = false;
   try {
-    const raw = await request.text();
-    if (raw.length > 64 * 1024) {
+    const capped = await readBodyCapped(request, 64 * 1024);
+    if (!capped.ok) {
       return apiError(`Request body exceeds ${64 * 1024} bytes`, 413);
     }
+    const raw = capped.text;
     const body = JSON.parse(raw);
     structureProbe = body?.probe === "structure";
   } catch {

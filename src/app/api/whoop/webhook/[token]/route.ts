@@ -8,6 +8,7 @@ import {
   verifyWhoopSignature,
   whoopSigningSecretFor,
 } from "@/lib/whoop/webhook-handler";
+import { readBodyCapped } from "@/lib/http/read-capped";
 
 /**
  * WHOOP webhook entrypoint (v1.11.0). Mirrors the Withings path-segment
@@ -59,8 +60,8 @@ export const POST = apiHandler(
     // (3) HMAC body signature over the RAW bytes. Read the body as text
     // exactly once — `request.json()` would consume it and defeat the
     // signature check.
-    const rawBody = await request.text();
-    if (rawBody.length > 256 * 1024) {
+    const capped = await readBodyCapped(request, 256 * 1024);
+    if (!capped.ok) {
       // Cap the body before the HMAC walk and JSON.parse — legitimate
       // webhook payloads are tiny.
       return NextResponse.json(
@@ -68,6 +69,7 @@ export const POST = apiHandler(
         { status: 413 },
       );
     }
+    const rawBody = capped.text;
     let body: unknown;
     try {
       body = JSON.parse(rawBody);

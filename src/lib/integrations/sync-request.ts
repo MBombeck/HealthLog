@@ -28,6 +28,7 @@
  * only requests that now fail are the ones that were already being misread.
  */
 import { apiError, returnAllZodIssues } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { syncTriggerSchema } from "@/lib/validations/sync-trigger";
 
 /** Matches the per-route cap the four copies each applied by hand. */
@@ -43,14 +44,14 @@ export type SyncTriggerBody =
 export async function readSyncTriggerBody(
   request: Request,
 ): Promise<SyncTriggerBody> {
-  let raw: string;
+  let capped: Awaited<ReturnType<typeof readBodyCapped>>;
   try {
-    raw = await request.text();
+    capped = await readBodyCapped(request, SYNC_TRIGGER_MAX_BYTES);
   } catch {
     return { error: apiError("Invalid request body", 400) };
   }
 
-  if (raw.length > SYNC_TRIGGER_MAX_BYTES) {
+  if (!capped.ok) {
     return {
       error: apiError(
         `Request body exceeds ${SYNC_TRIGGER_MAX_BYTES} bytes`,
@@ -58,6 +59,7 @@ export async function readSyncTriggerBody(
       ),
     };
   }
+  const raw = capped.text;
 
   // An absent body is the documented way to ask for an incremental run, and
   // stays one. Whitespace-only counts as absent: some HTTP clients send a

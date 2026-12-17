@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { annotate, getEvent } from "@/lib/logging/context";
 import {
   handleCallback,
@@ -64,12 +65,13 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   let update: TelegramUpdate;
   try {
-    const raw = await request.text();
-    if (raw.length > 256 * 1024) {
+    const capped = await readBodyCapped(request, 256 * 1024);
+    if (!capped.ok) {
       // Oversized payload — acknowledge with 200 like invalid JSON so the
       // sender does not retry-loop the update.
       return NextResponse.json({ status: "invalid json" }, { status: 200 });
     }
+    const raw = capped.text;
     update = JSON.parse(raw) as TelegramUpdate;
   } catch {
     return NextResponse.json({ status: "invalid json" }, { status: 200 });

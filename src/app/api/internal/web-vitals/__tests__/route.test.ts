@@ -135,6 +135,40 @@ describe("POST /api/internal/web-vitals", () => {
     expect(res.status).toBe(400);
   });
 
+  it("refuses a body over 64 KB counted in bytes, not characters", async () => {
+    // 30,000 three-byte characters: 30,000 code units, 90,000 bytes.
+    const res = await POST(
+      postRequest(
+        JSON.stringify({ name: "LCP", value: 1, id: "€".repeat(30_000) }),
+      ),
+    );
+    expect(res.status).toBe(413);
+  });
+
+  it("stops reading an oversized body instead of holding all of it", async () => {
+    const chunk = new Uint8Array(16 * 1024).fill(0x20);
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        if (pulled > 64) controller.close();
+        else controller.enqueue(chunk);
+      },
+    });
+    const res = await POST(
+      new NextRequest("http://localhost/api/internal/web-vitals", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+        duplex: "half",
+      } as ConstructorParameters<typeof NextRequest>[1]),
+    );
+    expect(res.status).toBe(413);
+    // 64 KB is four 16 KB chunks; the read stops on the fifth, well short of
+    // the 1 MB the stream would deliver.
+    expect(pulled).toBeLessThan(10);
+  });
+
   it("returns 429 when the rate-limit fires", async () => {
     vi.mocked(checkRateLimit).mockResolvedValue({
       allowed: false,

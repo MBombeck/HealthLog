@@ -28,6 +28,7 @@ import {
   apiValidationError,
   sanitiseZodIssues,
 } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { annotate } from "@/lib/logging/context";
 import { checkRateLimit, refundRateLimit } from "@/lib/rate-limit";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
@@ -100,10 +101,11 @@ async function handleChatRequest(request: NextRequest): Promise<Response> {
 
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (raw.length > 64 * 1024) {
+    const capped = await readBodyCapped(request, 64 * 1024);
+    if (!capped.ok) {
       throw new HttpError(413, `Request body exceeds ${64 * 1024} bytes`);
     }
+    const raw = capped.text;
     body = JSON.parse(raw);
   } catch (err) {
     if (err instanceof HttpError) throw err;
