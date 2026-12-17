@@ -11,6 +11,7 @@ import { metricHref } from "@/lib/links/metric-hrefs";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { scoreShortLabel } from "@/lib/scores/registry";
 import { hasScoreValue } from "@/lib/scores/shown";
+import { deviceRecoveryBand } from "@/lib/analytics/score/shared";
 import { resolveHeroRings } from "@/lib/dashboard/hero-rings";
 import type { HeroRingId } from "@/lib/dashboard-layout";
 import type { CyclePhase } from "@/lib/cycle/types";
@@ -188,7 +189,8 @@ function withValue<T extends DailyMorningScore>(tile: T | null): T | null {
 
 /**
  * The device's own recovery score of today, on its 0 to 100 scale. A vendor's
- * number keeps its own scale's meaning, so it carries no band; a score on
+ * number keeps its own scale's meaning: its band is the vendor's own zones
+ * where it publishes them (`deviceRecoveryBand`), none otherwise; a score on
  * another scale (Polar's 1 to 6) is no ring.
  */
 function recoveryTile(
@@ -201,7 +203,7 @@ function recoveryTile(
     shortLabel: scoreShortLabel("RECOVERY_SCORE", t),
     ring: {
       score: Math.round(value.value),
-      band: null,
+      band: deviceRecoveryBand(value.source, value.value),
       fresh: true,
       asOfDay: input.todayKey,
     },

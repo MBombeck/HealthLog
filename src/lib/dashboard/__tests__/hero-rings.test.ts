@@ -210,7 +210,8 @@ describe("hero ring choice", () => {
       ["SLEEP_SCORE", "MED_COMPLIANCE", "HEALTH_SCORE"],
       (id) => has.has(id),
     );
-    expect(r.shown).toEqual(["MED_COMPLIANCE", "HEALTH_SCORE"]);
+    // Sleep has no value, so readiness fills the row to three.
+    expect(r.shown).toEqual(["MED_COMPLIANCE", "HEALTH_SCORE", "READINESS"]);
     // Sleep has no value but is chosen, so it stays in the list; recovery
     // has neither and is not offered, nor is the cycle without its module.
     expect(r.choices).toEqual([
@@ -252,6 +253,66 @@ const tile = (score: number, line: string) => ({
   href: "/x",
 });
 
+describe("the row is always full with three", () => {
+  const every = (id: HeroRingId) => id !== "CYCLE";
+  const marked = (order: HeroRingId[]) =>
+    layoutOf({ ...heroRingFields(order), heroRingsVersion: HERO_RINGS_VERSION })
+      .heroRingOrder ?? [];
+
+  it("fills a chosen ring without a value with the next ring that has one", () => {
+    const r = resolveHeroRings(
+      ["HEALTH_SCORE", "SLEEP_SCORE", "RECOVERY_SCORE"],
+      (id) => every(id) && id !== "SLEEP_SCORE",
+    );
+    // Readiness is next in the default order once the Health score is in.
+    expect(r.shown).toEqual(["HEALTH_SCORE", "RECOVERY_SCORE", "READINESS"]);
+    expect(r.chosen).toEqual(["HEALTH_SCORE", "SLEEP_SCORE", "RECOVERY_SCORE"]);
+  });
+
+  it("fills two chosen rings to three", () => {
+    expect(
+      resolveHeroRings(["MED_COMPLIANCE", "READINESS"], every).shown,
+    ).toEqual(["MED_COMPLIANCE", "READINESS", "HEALTH_SCORE"]);
+  });
+
+  it("shows more than three only for a marked choice, without the rings lacking a value", () => {
+    const five: HeroRingId[] = [
+      "RECOVERY_SCORE",
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+      "MED_COMPLIANCE",
+      "READINESS",
+    ];
+    expect(resolveHeroRings(marked(five), every).shown).toEqual(five);
+    expect(
+      resolveHeroRings(marked(five), (id) => every(id) && id !== "SLEEP_SCORE")
+        .shown,
+    ).toEqual([
+      "RECOVERY_SCORE",
+      "HEALTH_SCORE",
+      "MED_COMPLIANCE",
+      "READINESS",
+    ]);
+    // An unmarked 1.50 layout of four draws its first three, never filled past.
+    const legacy =
+      layoutOf(heroRingFields(five.slice(0, 4))).heroRingOrder ?? [];
+    expect(resolveHeroRings(legacy, every).shown).toHaveLength(3);
+  });
+
+  it("never fills with the cycle under the discreet mode", () => {
+    const r = resolveHeroRings(
+      ["HEALTH_SCORE"],
+      (id) => id === "HEALTH_SCORE" || id === "CYCLE",
+      "hidden",
+    );
+    expect(r.shown).toEqual(["HEALTH_SCORE"]);
+  });
+
+  it("shows nothing when no ring has a value", () => {
+    expect(resolveHeroRings(DEFAULT_HERO_RINGS, () => false).shown).toEqual([]);
+  });
+});
+
 describe("the row draws what the server resolved", () => {
   const scores: DailyMorning["scores"] = {
     sleep: tile(76, "7h"),
@@ -267,13 +328,18 @@ describe("the row draws what the server resolved", () => {
 
   it("resolves on the server and paints the chosen order", () => {
     const { heroRings } = withHeroRings(input(82), scores);
-    expect(heroRings?.shown).toEqual(["MED_COMPLIANCE", "HEALTH_SCORE"]);
+    // Readiness has no value; the sleep score fills the row to three.
+    expect(heroRings?.shown).toEqual([
+      "MED_COMPLIANCE",
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+    ]);
     const morning = { scores, heroRings } as unknown as DailyMorning;
     const digest = {
       score: { value: 82, band: "green" },
     } as unknown as DailyDigest;
     const tiles = scoreTiles(digest, morning, t, "en");
-    expect(tiles.map((x) => x.id)).toEqual(["medications", "health"]);
+    expect(tiles.map((x) => x.id)).toEqual(["medications", "health", "sleep"]);
     // The dose ring shows the tally, not a percentage.
     expect(tiles[0]).toMatchObject({ score: 67, valueText: "2/3" });
   });
@@ -286,7 +352,11 @@ describe("the row draws what the server resolved", () => {
       } as MorningInput,
       scores,
     );
-    expect(heroRings?.shown).toEqual(["SLEEP_SCORE", "MED_COMPLIANCE"]);
+    expect(heroRings?.shown).toEqual([
+      "SLEEP_SCORE",
+      "MED_COMPLIANCE",
+      "RECOVERY_SCORE",
+    ]);
     expect(heroRings?.choices).not.toContain("HEALTH_SCORE");
   });
 
