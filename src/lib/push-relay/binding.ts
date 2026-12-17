@@ -152,6 +152,7 @@ export async function forwardBinding(
       relayBindingSignature: true,
       relayConsentAt: true,
       relayConsentVersion: true,
+      relayBoundAt: true,
     },
   });
   const registration = await loadRegistration(config);
@@ -197,12 +198,26 @@ export async function forwardBinding(
     result.kind === "transport" ? 0 : result.status,
   );
   getEvent()?.addMeta("push_relay_bind_state", state);
+  // `201`: the binding is new to this instance, and nothing the relay kept
+  // per binding came with it: not its active state, not the Live Activity
+  // consent, which the device signs again (its version stays, so the
+  // device reads as one whose consent the relay does not hold). `200`: the
+  // relay kept the binding, its state and, with the same key, the consent
+  // (`spec/protocol.md`, rule 10, "Live Activity consent"); a new key
+  // already dropped the consent here (`retireBindingKey`).
+  const fresh = result.kind === "response" && result.status === 201;
   await prisma.device.update({
     where: { id: deviceId },
     data: {
       relayState: state,
-      relayBoundAt: state === "bound" ? new Date() : null,
+      relayBoundAt:
+        state !== "bound"
+          ? null
+          : fresh
+            ? new Date()
+            : (device.relayBoundAt ?? new Date()),
       relayConflictAt: state === "conflict" ? new Date() : null,
+      ...(state === "bound" && fresh ? { liveActivityConsentAt: null } : {}),
     },
   });
   // The token is bound to this device now: an unbind still queued for it

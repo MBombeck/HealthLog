@@ -169,6 +169,7 @@ describe("diagnostic shapes", () => {
         relayBoundAt: null,
         envelopeReportedAt: null,
         liveActivityConsentAt: null,
+        liveActivityConsentVersion: null,
         laStartToken: null,
         laStartSignature: null,
         laStartStatement: null,
@@ -182,7 +183,6 @@ describe("diagnostic shapes", () => {
         push: null,
         now: at,
         provenActive: new Set(),
-        consentHeld: new Set(),
       },
     );
     expect(device.hasApnsToken).toBe(false);
@@ -208,6 +208,7 @@ describe("liveActivityStartState", () => {
     relayConsentAt: new Date("2026-11-01T10:00:00Z"),
     relayBindingKey: Buffer.alloc(32, 1).toString("base64url"),
     liveActivityConsentAt: new Date("2026-11-20T10:00:00Z"),
+    liveActivityConsentVersion: "2026-11-21",
     laStartToken: "5a".repeat(32),
     laStartSignature: "sig",
     laStartStatement: { iat },
@@ -217,13 +218,7 @@ describe("liveActivityStartState", () => {
     registration: { instanceId: "inst-1" },
     keys: {},
   } as unknown as Parameters<typeof liveActivityStartState>[1]["push"];
-  const on = {
-    wanted: true,
-    push,
-    now,
-    provenActive: new Set(["d1"]),
-    consentHeld: new Set(["d1"]),
-  };
+  const on = { wanted: true, push, now, provenActive: new Set(["d1"]) };
 
   it("is ready when nothing is in the way", () => {
     vi.stubEnv("PUSH_RELAY_LIVE_ACTIVITY", "on");
@@ -243,20 +238,35 @@ describe("liveActivityStartState", () => {
     vi.stubEnv("PUSH_RELAY_LIVE_ACTIVITY", "");
     expect(
       liveActivityStartState(
-        { ...ready, relayState: "none", liveActivityConsentAt: null },
+        {
+          ...ready,
+          relayState: "none",
+          liveActivityConsentAt: null,
+          liveActivityConsentVersion: null,
+        },
         on,
       ),
     ).toBe("switch_off");
     vi.stubEnv("PUSH_RELAY_LIVE_ACTIVITY", "on");
     expect(
       liveActivityStartState(
-        { ...ready, relayState: "none", liveActivityConsentAt: null },
+        {
+          ...ready,
+          relayState: "none",
+          liveActivityConsentAt: null,
+          liveActivityConsentVersion: null,
+        },
         on,
       ),
     ).toBe("not_bound");
     expect(
       liveActivityStartState(
-        { ...ready, liveActivityConsentAt: null, laStartToken: null },
+        {
+          ...ready,
+          liveActivityConsentAt: null,
+          liveActivityConsentVersion: null,
+          laStartToken: null,
+        },
         on,
       ),
     ).toBe("no_consent");
@@ -284,26 +294,12 @@ describe("liveActivityStartState", () => {
     // What the operator or the person must fix first still comes first.
     expect(
       liveActivityStartState(
-        { ...ready, liveActivityConsentAt: null },
+        {
+          ...ready,
+          liveActivityConsentAt: null,
+          liveActivityConsentVersion: null,
+        },
         { ...on, provenActive: new Set() },
-      ),
-    ).toBe("no_consent");
-  });
-
-  it("names a consent the relay does not hold for the binding after a provisional one", () => {
-    vi.stubEnv("PUSH_RELAY_LIVE_ACTIVITY", "on");
-    const missing = { ...on, consentHeld: new Set<string>() };
-    expect(liveActivityStartState(ready, missing)).toBe(
-      "relay_consent_missing",
-    );
-    expect(
-      liveActivityStartState(ready, { ...missing, provenActive: new Set() }),
-    ).toBe("binding_provisional");
-    // A device that never gave the consent says so, not that the relay lost it.
-    expect(
-      liveActivityStartState(
-        { ...ready, liveActivityConsentAt: null },
-        missing,
       ),
     ).toBe("no_consent");
   });

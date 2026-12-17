@@ -113,6 +113,7 @@ async function deviceIn(
     where: { id: bound.deviceId },
     data: {
       liveActivityConsentAt: opts.consent ? new Date() : null,
+      liveActivityConsentVersion: opts.consent ? "2026-11-21" : null,
       ...(opts.state === "bound"
         ? {}
         : { relayState: opts.state, relayBoundAt: null }),
