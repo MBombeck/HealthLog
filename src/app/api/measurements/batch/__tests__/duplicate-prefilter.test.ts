@@ -584,7 +584,8 @@ describe("a batch of duplicates only (v1.42)", () => {
 describe("cache invalidation, whatever the origin", () => {
   // A background sync deletes like a foreground one: the first read after
   // it must not be the pre-sync body. Every call says how far back the
-  // batch reached (`touchedFrom`), so closed blocks of older readings stay.
+  // batch reached (`touchedFrom`) and which types it wrote (`types`), so
+  // closed blocks of older readings and cells of other types stay.
   it.each(["foreground", "manual", "background", "push", undefined])(
     "syncTrigger %s",
     async (trigger) => {
@@ -592,6 +593,7 @@ describe("cache invalidation, whatever the origin", () => {
       await post([weight(`uuid-${trigger}`, at)], trigger);
       expect(invalidateUserMeasurements).toHaveBeenCalledWith(USER, {
         touchedFrom: at,
+        types: ["WEIGHT"],
       });
     },
   );
@@ -608,6 +610,7 @@ describe("cache invalidation, whatever the origin", () => {
     );
     expect(invalidateUserMeasurements).toHaveBeenCalledWith(USER, {
       touchedFrom: new Date(NOW - DAY),
+      types: ["WEIGHT"],
     });
   });
 });

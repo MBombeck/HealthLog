@@ -1,0 +1,146 @@
+{
+  "meta": {
+    "label": "2026-12-17-after-sync-before",
+    "commit": "ff71174ec8",
+    "date": "2026-12-17T12:33:31.152Z",
+    "node": "v26.15.0",
+    "postgres": "18.6",
+    "cpus": 14,
+    "loadAverage": [
+      116.7,
+      98.6,
+      66.1
+    ],
+    "measurements": 1265554,
+    "iterations": 10,
+    "warmup": 2,
+    "heapMb": 524,
+    "idleStatementsPerSecond": 0,
+    "batch5k": {
+      "totalMs": 4075,
+      "totalStatements": 361
+    }
+  },
+  "results": [
+    {
+      "name": "dashboard summary",
+      "mode": "cold",
+      "request": "GET /api/dashboard/summary",
+      "n": 10,
+      "p50Ms": 124.4,
+      "p95Ms": 198.8,
+      "maxMs": 198.8,
+      "statementsMedian": 40,
+      "statementsMax": 40,
+      "failures": 0
+    },
+    {
+      "name": "dashboard summary",
+      "mode": "after sync",
+      "request": "GET /api/dashboard/summary",
+      "n": 10,
+      "p50Ms": 110.9,
+      "p95Ms": 139.6,
+      "maxMs": 139.6,
+      "statementsMedian": 40,
+      "statementsMax": 41,
+      "failures": 0
+    },
+    {
+      "name": "dashboard summary",
+      "mode": "warm",
+      "request": "GET /api/dashboard/summary",
+      "n": 10,
+      "p50Ms": 14.6,
+      "p95Ms": 19.8,
+      "maxMs": 19.8,
+      "statementsMedian": 6,
+      "statementsMax": 6,
+      "failures": 0
+    },
+    {
+      "name": "dashboard snapshot",
+      "mode": "cold",
+      "request": "GET /api/dashboard/snapshot",
+      "n": 10,
+      "p50Ms": 390.5,
+      "p95Ms": 439.9,
+      "maxMs": 439.9,
+      "statementsMedian": 86,
+      "statementsMax": 86,
+      "failures": 0
+    },
+    {
+      "name": "dashboard snapshot",
+      "mode": "after sync",
+      "request": "GET /api/dashboard/snapshot",
+      "n": 10,
+      "p50Ms": 413.7,
+      "p95Ms": 598.9,
+      "maxMs": 598.9,
+      "statementsMedian": 86,
+      "statementsMax": 87,
+      "failures": 0
+    },
+    {
+      "name": "dashboard snapshot",
+      "mode": "warm",
+      "request": "GET /api/dashboard/snapshot",
+      "n": 10,
+      "p50Ms": 14.6,
+      "p95Ms": 35.8,
+      "maxMs": 35.8,
+      "statementsMedian": 9,
+      "statementsMax": 9,
+      "failures": 0
+    },
+    {
+      "name": "derived grid",
+      "mode": "cold",
+      "request": "GET /api/insights/derived/batch?metrics=READINESS,SLEEP_SCORE,RECOVERY_SCORE,STRESS_SCORE,STRAIN_SCORE,FITNESS_AGE,VASCULAR_AGE_DELTA,HRV_BALANCE,BMI,SIX_MINUTE_WALK_BAND,VITALS_BASELINE:RESTING_HEART_RATE,VITALS_BASELINE:RESPIRATORY_RATE,VITALS_BASELINE:OXYGEN_SATURATION,VITALS_BASELINE:BODY_TEMPERATURE,VITALS_BASELINE:BLOOD_GLUCOSE,VITALS_BASELINE:WEIGHT,STAIR_ASCENT_SPEED_BASELINE,STAIR_DESCENT_SPEED_BASELINE,WRIST_TEMPERATURE_BASELINE,SAME_TIME_BASELINE:ACTIVITY_STEPS,SAME_TIME_BASELINE:ACTIVE_ENERGY_BURNED,SAME_TIME_BASELINE:WALKING_RUNNING_DISTANCE,SAME_TIME_BASELINE:FLIGHTS_CLIMBED",
+      "n": 10,
+      "p50Ms": 70.4,
+      "p95Ms": 116.8,
+      "maxMs": 116.8,
+      "statementsMedian": 64,
+      "statementsMax": 64,
+      "failures": 0
+    },
+    {
+      "name": "derived grid",
+      "mode": "after sync",
+      "request": "GET /api/insights/derived/batch?metrics=READINESS,SLEEP_SCORE,RECOVERY_SCORE,STRESS_SCORE,STRAIN_SCORE,FITNESS_AGE,VASCULAR_AGE_DELTA,HRV_BALANCE,BMI,SIX_MINUTE_WALK_BAND,VITALS_BASELINE:RESTING_HEART_RATE,VITALS_BASELINE:RESPIRATORY_RATE,VITALS_BASELINE:OXYGEN_SATURATION,VITALS_BASELINE:BODY_TEMPERATURE,VITALS_BASELINE:BLOOD_GLUCOSE,VITALS_BASELINE:WEIGHT,STAIR_ASCENT_SPEED_BASELINE,STAIR_DESCENT_SPEED_BASELINE,WRIST_TEMPERATURE_BASELINE,SAME_TIME_BASELINE:ACTIVITY_STEPS,SAME_TIME_BASELINE:ACTIVE_ENERGY_BURNED,SAME_TIME_BASELINE:WALKING_RUNNING_DISTANCE,SAME_TIME_BASELINE:FLIGHTS_CLIMBED",
+      "n": 10,
+      "p50Ms": 77.3,
+      "p95Ms": 223.4,
+      "maxMs": 223.4,
+      "statementsMedian": 64,
+      "statementsMax": 64,
+      "failures": 0
+    },
+    {
+      "name": "derived grid",
+      "mode": "warm",
+      "request": "GET /api/insights/derived/batch?metrics=READINESS,SLEEP_SCORE,RECOVERY_SCORE,STRESS_SCORE,STRAIN_SCORE,FITNESS_AGE,VASCULAR_AGE_DELTA,HRV_BALANCE,BMI,SIX_MINUTE_WALK_BAND,VITALS_BASELINE:RESTING_HEART_RATE,VITALS_BASELINE:RESPIRATORY_RATE,VITALS_BASELINE:OXYGEN_SATURATION,VITALS_BASELINE:BODY_TEMPERATURE,VITALS_BASELINE:BLOOD_GLUCOSE,VITALS_BASELINE:WEIGHT,STAIR_ASCENT_SPEED_BASELINE,STAIR_DESCENT_SPEED_BASELINE,WRIST_TEMPERATURE_BASELINE,SAME_TIME_BASELINE:ACTIVITY_STEPS,SAME_TIME_BASELINE:ACTIVE_ENERGY_BURNED,SAME_TIME_BASELINE:WALKING_RUNNING_DISTANCE,SAME_TIME_BASELINE:FLIGHTS_CLIMBED",
+      "n": 10,
+      "p50Ms": 24.3,
+      "p95Ms": 44.6,
+      "maxMs": 44.6,
+      "statementsMedian": 7,
+      "statementsMax": 7,
+      "failures": 0
+    },
+    {
+      "name": "batch ingest 5k (per 500)",
+      "mode": "write",
+      "request": "POST /api/measurements/batch ×10",
+      "n": 10,
+      "p50Ms": 324.2,
+      "p95Ms": 645.7,
+      "maxMs": 645.7,
+      "statementsMedian": 36,
+      "statementsMax": 37,
+      "failures": 0
+    }
+  ]
+}

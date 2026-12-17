@@ -16,6 +16,7 @@ import {
 } from "@/lib/cache/server-cache";
 import type { DashboardSnapshot } from "@/lib/dashboard/snapshot";
 import { isSleepExpected } from "@/lib/daily/digest";
+import { inputsKeyPart } from "@/lib/cache/closed-block";
 import { prisma } from "@/lib/db";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { annotate } from "@/lib/logging/context";
@@ -53,7 +54,12 @@ export function readLastNight(
 ): Promise<NightOnRecord | null> {
   return cachedSwr(
     caches.analytics as ServerCache<NightOnRecord | null>,
-    dayCellKey(`${morningCacheKey(userId, todayKey)}|night`, tz, now),
+    // The cell reads sleep rows alone: a sync of other types leaves it.
+    dayCellKey(
+      `${morningCacheKey(userId, todayKey)}|night|${inputsKeyPart(["SLEEP_DURATION"])}`,
+      tz,
+      now,
+    ),
     async () => {
       const [rows, priorityJson] = await Promise.all([
         prisma.measurement.findMany({
