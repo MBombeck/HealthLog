@@ -169,6 +169,18 @@ describe("crisisResourcesForLocale", () => {
     expect(crisisResourcesForLocale("es-US").emergencyNumber).toBe("911");
   });
 
+  it("reads the region only from the region position, never from an extension", () => {
+    const ids = (locale: string) =>
+      crisisResourcesForLocale(locale).resources.map((r) => r.id);
+    // A two-letter subtag inside a private-use or Unicode extension is no
+    // region: "en-x-de" is English, not Germany.
+    expect(ids("en-x-de")).toEqual(ids("en"));
+    expect(ids("en-u-kr-latn")).toEqual(ids("en"));
+    expect(ids("de-x-us")).toEqual(ids("de"));
+    // A real region keeps deciding when an extension follows it.
+    expect(ids("en-BE-u-ca-gregory")).toEqual(ids("en-BE"));
+  });
+
   it("keeps the language rules when the region has no set of its own", () => {
     expect(
       crisisResourcesForLocale("de-LI").resources.map((r) => r.id),

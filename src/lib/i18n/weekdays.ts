@@ -19,6 +19,7 @@
 import type { Locale } from "./config";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { getDateTimeFormat } from "@/lib/intl/formatter-cache";
+import { localeRegion } from "./locale-region";
 
 export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type WeekdayWidth = "long" | "short" | "narrow";
@@ -70,14 +71,6 @@ const SATURDAY_REGIONS = new Set(
   "AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY".split(" "),
 );
 
-function regionOf(tag: string): string | undefined {
-  try {
-    return new Intl.Locale(tag).region;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * The first day of the week for a BCP-47 tag that names a region
  * ("en-US" Sunday, "en-GB" Monday). A tag without a region ("en", "de")
@@ -87,7 +80,7 @@ function regionOf(tag: string): string | undefined {
  * HealthLog stores no region for an account.
  */
 export function weekStartFor(tag: string | null | undefined): IsoWeekday {
-  const region = tag ? regionOf(tag) : undefined;
+  const region = tag ? localeRegion(tag) : undefined;
   if (!region) return 1;
   const intl = new Intl.Locale(`und-${region}`) as Intl.Locale & {
     getWeekInfo?: () => { firstDay: number };
@@ -102,7 +95,7 @@ export function weekStartFor(tag: string | null | undefined): IsoWeekday {
 
 /** The first of `tags` (the browser's `navigator.languages`) that names a region decides; none keeps Monday. */
 export function weekStartForTags(tags: readonly string[]): IsoWeekday {
-  const withRegion = tags.find((tag) => regionOf(tag));
+  const withRegion = tags.find((tag) => localeRegion(tag));
   return weekStartFor(withRegion);
 }
 

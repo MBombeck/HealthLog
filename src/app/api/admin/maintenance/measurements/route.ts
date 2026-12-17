@@ -22,6 +22,7 @@ import {
   getClientIp,
   returnAllZodIssues,
 } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { auditLog } from "@/lib/auth/audit";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import {
@@ -46,10 +47,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAdmin();
 
   // The body is optional: an empty one runs both steps.
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) {
+  const capped = await readBodyCapped(request, MAX_BODY_BYTES);
+  if (!capped.ok) {
     return apiError("Request body too large", 413);
   }
+  const text = capped.text;
   let body: unknown = {};
   if (text.trim().length > 0) {
     try {
