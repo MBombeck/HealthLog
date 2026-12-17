@@ -596,7 +596,7 @@ export async function updateIntakeEvent(
 
   // Bust per-user medications + compliance + achievement caches so the next
   // read reflects the edited event.
-  invalidateUserMedications(user.id, { evict: true });
+  invalidateUserMedications(user.id);
 
   // Refresh the rows derived from both the old + new scheduledFor day-keys
   // when the dose moved across a day boundary (band re-attribution can move

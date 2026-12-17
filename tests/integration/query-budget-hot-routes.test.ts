@@ -453,7 +453,7 @@ async function seed(): Promise<void> {
 
 async function evictUserCaches(): Promise<void> {
   const { invalidateUserMeasurements } = await import("@/lib/cache/invalidate");
-  invalidateUserMeasurements(USER_ID, { evict: true });
+  invalidateUserMeasurements(USER_ID);
 }
 
 /**

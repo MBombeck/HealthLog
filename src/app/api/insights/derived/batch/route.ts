@@ -27,7 +27,15 @@ import { apiSuccess, apiError, returnAllZodIssues } from "@/lib/api-response";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { annotate } from "@/lib/logging/context";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwrWithMeta,
+  caches,
+  dayCellKey,
+  hashCacheKey,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
+import { inputsKeyPart } from "@/lib/cache/closed-block";
+import { derivedCellInputs } from "@/lib/insights/derived/cell-inputs";
 import { prisma } from "@/lib/db";
 import { MeasurementType } from "@/generated/prisma/client";
 import {
@@ -194,31 +202,22 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // is served lazily by the per-score route.
   const assessmentLocale = instructionLocale(locale);
 
-  // v1.16.8 — read-through the per-user derived cache with
-  // stale-while-revalidate. The cold build below walks the rollup tier
-  // once per metric (1–2 s wall-clock for the overview's ~16-token
-  // grid); the production trace showed the full recompute re-paid on
-  // every read past the client's 60 s staleTime. Tokens sort into the
-  // key so request order never splits cells; measurement writes evict /
-  // mark the `${userId}|` prefix stale via `invalidateUserMeasurements`
-  // and mood writes mark it stale (READINESS reads the mood series).
-  const cacheKey = `${user.id}|batch|${items
-    .map((item) => item.key)
-    .sort()
-    .join(",")}|${assessmentLocale}`;
-  const map = await cachedSwr(
-    caches.insightsDerived as ServerCache<
-      Awaited<ReturnType<typeof buildDerivedBatch>>
-    >,
-    cacheKey,
-    () =>
-      buildDerivedBatch({
-        userId: user.id,
-        items,
-        assessmentLocale,
-      }),
-    annotate,
-  );
+  // Read-through the per-user derived cache with stale-while-revalidate,
+  // one cell per token: the cold build walks the rollup tier once per
+  // metric (1–2 s for the overview's grid), and a write rebuilds only the
+  // tokens whose inputs it touched. A token whose whole read is a known set
+  // of measurement types names them (`derivedCellInputs`), so a sync of steps
+  // rebuilds the steps baseline and leaves the blood-pressure band alone; the
+  // composites name nothing and go with every measurement write. Mood writes
+  // delete the prefix (READINESS reads the mood series). The key names the
+  // reader's zone and local day, so a grid read after midnight is never the
+  // previous one.
+  const map = await buildDerivedBatch({
+    userId: user.id,
+    timezone: user.timezone,
+    items,
+    assessmentLocale,
+  });
 
   // v1.18.0 — module gate. A derived score native to a toggleable module
   // (sleep / recovery, per DERIVED_MODULE — the SAME map the single route
@@ -267,15 +266,17 @@ export const GET = apiHandler(async (request: NextRequest) => {
  */
 async function buildDerivedBatch(input: {
   userId: string;
+  timezone: string | null | undefined;
   items: BatchItem[];
   assessmentLocale: ReturnType<typeof instructionLocale>;
 }) {
   const { userId, items, assessmentLocale } = input;
 
-  // Profile read ONCE — the pool-contention mitigation; the same shared
-  // loader the nightly score jobs use, so the batch never re-reads the
-  // User row per metric.
-  const profile = await loadBaselineProfile(prisma, userId);
+  // Profile read at most ONCE per request, and only when a token misses:
+  // the same shared loader the nightly score jobs use, so the batch never
+  // re-reads the User row per metric.
+  let profile: ReturnType<typeof loadBaselineProfile> | null = null;
+  const loadProfile = () => (profile ??= loadBaselineProfile(prisma, userId));
 
   // Fan out under a bounded limiter so a 17-item dashboard read resolves
   // four computes at a time against the shared pool, not seventeen.
@@ -304,37 +305,75 @@ async function buildDerivedBatch(input: {
       return null;
     }
   };
+  const buildItem = async (item: BatchItem) => {
+    const derived = await computeDerivedMetric({
+      metric: item.metric,
+      userId,
+      profile: await loadProfile(),
+      type: item.type,
+      now,
+    });
+    return {
+      key: item.key,
+      payload: {
+        metric: item.metric,
+        status: derived.status,
+        value: derived.status === "ok" ? derived.value : null,
+        coverage: derived.coverage,
+        confidence: derived.status === "ok" ? derived.confidence : null,
+        provenance: derived.provenance,
+        reason: derived.status === "insufficient" ? derived.reason : null,
+        // Deterministic assessment only (cheap, pure). The AI-warm prose
+        // stays a single-route concern; here every assessable `ok` score
+        // carries its template "why" text, everything else stays null.
+        assessment: safeAssessment(item.metric, derived),
+      },
+    };
+  };
+  type Cell = Awaited<ReturnType<typeof buildItem>>;
+  const cache = caches.insightsDerived as ServerCache<Cell>;
+
   const results = await Promise.all(
     items.map((item) =>
       limit(async () => {
-        const derived = await computeDerivedMetric({
-          metric: item.metric,
-          userId,
-          profile,
-          type: item.type,
-          now,
-        });
-        return {
-          key: item.key,
-          payload: {
-            metric: item.metric,
-            status: derived.status,
-            value: derived.status === "ok" ? derived.value : null,
-            coverage: derived.coverage,
-            confidence: derived.status === "ok" ? derived.confidence : null,
-            provenance: derived.provenance,
-            reason: derived.status === "insufficient" ? derived.reason : null,
-            // Deterministic assessment only (cheap, pure). The AI-warm prose
-            // stays a single-route concern; here every assessable `ok` score
-            // carries its template "why" text, everything else stays null.
-            assessment: safeAssessment(item.metric, derived),
-          },
-        };
+        const inputs = derivedCellInputs(item.metric, item.type);
+        const { value, outcome } = await cachedSwrWithMeta(
+          cache,
+          dayCellKey(
+            `${userId}|token|${item.key}|${assessmentLocale}` +
+              (inputs ? `|${inputsKeyPart(inputs)}` : ""),
+            input.timezone,
+            now,
+          ),
+          () => buildItem(item),
+        );
+        return { ...value, outcome };
       }),
     ),
   );
 
-  const map = ownRecord<(typeof results)[number]["payload"]>();
+  // One outcome for the grid, under the hash of its token set, as before the
+  // split: a miss if any token rebuilt, stale if any was served stale.
+  const outcomes = new Set(results.map((r) => r.outcome));
+  annotate({
+    meta: {
+      "cache.insightsDerived.outcome": outcomes.has("miss")
+        ? "miss"
+        : outcomes.has("stale")
+          ? "stale"
+          : outcomes.has("stampede")
+            ? "stampede"
+            : "hit",
+      "cache.insightsDerived.key_hash": hashCacheKey(
+        `${userId}|batch|${items
+          .map((item) => item.key)
+          .sort()
+          .join(",")}|${assessmentLocale}`,
+      ),
+    },
+  });
+
+  const map = ownRecord<Cell["payload"]>();
   for (const r of results) map[r.key] = r.payload;
   return map;
 }

@@ -51,16 +51,17 @@ pnpm dlx tsx scripts/bench/run.ts --out scripts/bench/results/<label>
 
 The script boots the build once with every role, so the worker creates its queues as it does in production, drops whatever that boot scheduled, and then runs the measurement against a web-only process (`HEALTHLOG_PROCESS_TYPE=web`) under the production heap ceiling (`--max-old-space-size=792`, the value Node derives in the 1.5 GB production container). Without the worker, its polling does not land in every statement count. It prints the server's idle statement rate so the remaining background is visible.
 
-For each route it sends three warm-up requests, then twenty measured ones in each of two modes, one request at a time:
+For each route it sends three warm-up requests, then twenty measured ones in each of three modes, one request at a time:
 
 - **cold**: before every request a one-row ingest marked as a manual sync evicts the user's caches, so the request rebuilds what it serves. This is a reader's first look after a sync.
+- **after sync**: before every request a one-row step count posted the way a phone syncs in the background. This is what the next open of the app costs after a sync, and it shows which cells a write of one type rebuilds.
 - **warm**: back to back, what a cache hit costs.
 
 The batch ingest posts 5,000 fresh heart-rate rows as ten requests of 500, the route's per-request limit, and removes them again at the end.
 
 Statements are the change in `sum(calls)` of `pg_stat_statements` over the database, read before and after each request, once no statement is in flight and the counter holds still. Fire-and-forget writes a request starts are therefore counted with it.
 
-Options: `--iterations`, `--warmup`, `--user`, `--heap-mb`, `--port`, and `--base-url` to measure a server you started yourself.
+Options: `--iterations`, `--warmup`, `--user`, `--heap-mb`, `--port`, `--only` (a comma-separated list of read names), and `--base-url` to measure a server you started yourself.
 
 The output is `<label>.json` (every number, plus the commit, Node and Postgres versions and the row count) and `<label>.md` (the table). Commit the pair when a change is meant to move a number, so the PR shows before and after.
 

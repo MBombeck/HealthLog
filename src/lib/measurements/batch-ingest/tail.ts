@@ -8,7 +8,6 @@ import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { groupRowsByArrivalKind } from "@/lib/arrivals/measurement-kind";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
-import type { HealthKitRequestSyncTrigger } from "@/lib/integrations/healthkit-type-sync";
 
 import type { EntryResult, PreparedEntry } from "./entries";
 
@@ -16,7 +15,6 @@ type Identity = { type: MeasurementType; measuredAt: Date };
 
 export async function afterBatchWrite(args: {
   userId: string;
-  syncTrigger: HealthKitRequestSyncTrigger | undefined;
   prepared: PreparedEntry[];
   results: EntryResult[];
   insertedCount: number;
@@ -25,6 +23,8 @@ export async function afterBatchWrite(args: {
   writtenIdentities: Identity[];
   hourInsertedCount: number;
   hourUpdatedCount: number;
+  /** The types of the hour slots whose value changed. */
+  hourTypes: MeasurementType[];
 }): Promise<void> {
   const { userId, insertedCount, updatedCount } = args;
   const freshlyInsertedRows = args.insertedPrepared.map((p) => ({
@@ -45,51 +45,34 @@ export async function afterBatchWrite(args: {
     await afterMeasurementsWritten({ ...args, freshlyInsertedRows });
   }
 
-  // The hours are not measurements, so they touched none of the measurement
-  // consumers above; only the caches that read the intraday profile (the
-  // same-time baseline) are marked stale.
-  if (
-    args.hourInsertedCount + args.hourUpdatedCount > 0 &&
-    insertedCount === 0 &&
-    updatedCount === 0
-  ) {
-    invalidateUserMeasurements(userId);
+  // The hours are not measurement rows, but the caches that read the
+  // intraday profile (the same-time baseline) are built on them, so their
+  // types count as written too.
+  if (args.hourInsertedCount + args.hourUpdatedCount > 0) {
+    invalidateUserMeasurements(
+      userId,
+      args.hourTypes.length > 0 ? { types: args.hourTypes } : undefined,
+    );
   }
 }
 
 async function afterMeasurementsWritten(args: {
   userId: string;
-  syncTrigger: HealthKitRequestSyncTrigger | undefined;
   prepared: PreparedEntry[];
   results: EntryResult[];
   writtenIdentities: Identity[];
   freshlyInsertedRows: Identity[];
 }): Promise<void> {
-  const {
-    userId,
-    syncTrigger,
-    prepared,
-    results,
-    writtenIdentities,
-    freshlyInsertedRows,
-  } = args;
-  // Evict only when someone is looking (#38 evicted on every batch so a
-  // focus-refetch after a sync showed post-sync data, but a phone syncing in
-  // the background posts a batch every few minutes all day, and each
-  // eviction sent the next dashboard read into a cold rebuild). Every other
-  // background sync marks stale, which `cachedSwr` serves once while one
-  // rebuild runs; this route does the same unless the app is open
-  // (`foreground`), the person pressed sync (`manual`), or the batch wrote
-  // one of their own hand-entered readings (`MANUAL`), whose entry has to
-  // show on the very next read.
+  const { userId, prepared, results, writtenIdentities, freshlyInsertedRows } =
+    args;
+  // The person's own hand-entered reading is narrated like any other hand
+  // entry, not held to the sync gap.
   const wroteManualRow = prepared.some(
     (p) =>
       p.row.source === "MANUAL" &&
       (results[p.index]?.status === "inserted" ||
         results[p.index]?.status === "updated"),
   );
-  const evict =
-    syncTrigger === "foreground" || syncTrigger === "manual" || wroteManualRow;
   // Every row this batch created, changed or retired is in
   // `writtenIdentities`, so its earliest `measuredAt` bounds what changed:
   // closed blocks of older readings (the pre-fold remainder, the day
@@ -97,10 +80,12 @@ async function afterMeasurementsWritten(args: {
   const touchedFrom = new Date(
     Math.min(...writtenIdentities.map((w) => w.measuredAt.getTime())),
   );
-  invalidateUserMeasurements(userId, {
-    ...(evict ? { evict: true } : {}),
-    ...(Number.isFinite(touchedFrom.getTime()) ? { touchedFrom } : {}),
-  });
+  invalidateUserMeasurements(
+    userId,
+    Number.isFinite(touchedFrom.getTime())
+      ? { touchedFrom, types: writtenIdentities.map((w) => w.type) }
+      : undefined,
+  );
 
   // The shared post-mutation tail for every distinct (type, day) the batch
   // touched. Updates participate as well as inserts, so this deliberately

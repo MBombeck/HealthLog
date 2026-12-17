@@ -92,7 +92,7 @@ export const PUT = apiHandler(async (req: NextRequest) => {
     rating,
     tz,
   });
-  invalidateUserMeasurements(user.id, { evict: true });
+  invalidateUserMeasurements(user.id);
   await afterMeasurementMutation(
     user.id,
     [{ type: SLEEP_RATING_TYPE, measuredAt }],

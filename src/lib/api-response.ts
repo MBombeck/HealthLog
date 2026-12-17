@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/zod-issue-fields";
 
 import { defaultErrorCodeForStatus } from "@/lib/api/default-error-codes";
+import { readBodyBytesCapped } from "@/lib/http/read-capped";
 import {
   peerAddressStampInstalled,
   readPeerAddress,
@@ -348,49 +349,19 @@ export async function withErrorEnvelopeDefaults(
  * Read a request body as text, counting BYTES as they arrive and stopping at
  * `maxBytes`. A body that declares a larger `Content-Length` is refused before
  * a byte is read; one that does not (chunked) is cancelled the moment it
- * passes the cap. `request.text()` has no such bound — it holds whatever the
- * client sends — which mattered little while the proxy's body clone truncated
- * everything at a fixed ceiling, and matters for the upload routes that no
- * longer pass through the proxy.
+ * passes the cap. `request.text()` has no such bound: it holds whatever the
+ * client sends before a `raw.length > MAX` check can run, and `length` counts
+ * UTF-16 code units, not bytes. Every route reads its body through this or
+ * through `safeJson` (`request-body-read-cap-guard.test.ts`). The read itself
+ * is `readBodyBytesCapped`, the one bounded reader.
  */
 export async function readBodyText(
   request: Request,
   maxBytes: number,
 ): Promise<{ text: string; tooLarge?: never } | { tooLarge: true }> {
-  const declared = Number(request.headers.get("content-length") ?? "");
-  if (Number.isFinite(declared) && declared > maxBytes) {
-    return { tooLarge: true };
-  }
-  const body = request.body;
-  if (!body) return { text: "" };
-  const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        void reader.cancel().catch(() => {});
-        return { tooLarge: true };
-      }
-      chunks.push(value);
-    }
-  } finally {
-    try {
-      reader.releaseLock();
-    } catch {
-      // Already released by the cancel above.
-    }
-  }
-  const joined = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    joined.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return { text: new TextDecoder().decode(joined) };
+  const read = await readBodyBytesCapped(request, maxBytes);
+  if (!read.ok) return { tooLarge: true };
+  return { text: new TextDecoder().decode(read.bytes) };
 }
 
 /**

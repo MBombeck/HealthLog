@@ -26,8 +26,12 @@ import { computeCoincidentDeviation } from "@/lib/insights/derived/coincident-de
 import { buildExtendedChangepointSignals } from "@/lib/insights/derived/changepoint";
 import { MODULE_KEYS, resolveModuleMap } from "@/lib/modules/gate";
 import { summariseHealthStatus } from "@/lib/insights/health-status";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
-import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -49,10 +53,13 @@ export const GET = apiHandler(async () => {
   const modules = await resolveModuleMap(user.id);
   const modulesOff = MODULE_KEYS.filter((key) => modules[key] === false);
   const now = new Date();
-  const day = userDayKey(now, user.timezone ?? DEFAULT_TIMEZONE);
   const body = await cachedSwr(
     caches.analytics as ServerCache<HealthStatusBody>,
-    `${user.id}|health-status|${day}|off:${modulesOff.join(",")}`,
+    dayCellKey(
+      `${user.id}|health-status|off:${modulesOff.join(",")}`,
+      user.timezone,
+      now,
+    ),
     () => buildHealthStatus(user.id, user.timezone, now, modules),
     annotate,
   );

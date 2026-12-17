@@ -18,6 +18,7 @@
  */
 import { prisma } from "@/lib/db";
 import { apiError, isJsonContentType } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { REPROOF_REQUIRED_CODE } from "@/lib/api-errors";
 import { auditLog } from "@/lib/auth/audit";
 import { annotate } from "@/lib/logging/context";
@@ -329,12 +330,13 @@ async function readProof(
   }
   let raw: string;
   try {
-    raw = await request.text();
+    const capped = await readBodyCapped(request, 64 * 1024);
+    if (!capped.ok) return "invalid";
+    raw = capped.text;
   } catch {
     return "invalid";
   }
   if (raw.trim() === "") return "absent";
-  if (raw.length > 64 * 1024) return "invalid";
   let body: unknown;
   try {
     body = JSON.parse(raw);

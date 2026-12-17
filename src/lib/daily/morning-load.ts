@@ -1,28 +1,28 @@
 /**
  * IO seam for the morning read (`morning.ts`): gathers the facts the rules
- * read and hands them to the pure builder.
- *
- * Only two callers: `GET /api/daily/morning` and the server render of `/`.
- * The digest loader stays as it was, so the reaction-line job and the daily
- * push, which read the digest, never compute a morning; the one job that
- * warms it is `morning-digest-refresh`, once last night's sleep is in.
+ * read and hands them to the pure builder. Two callers: `GET
+ * /api/daily/morning` and the server render of `/`; the one job that warms it
+ * is `morning-digest-refresh`, once last night's sleep is in.
  *
  * The heavy reads (the coincident engine, readiness, the sleep score, the
- * device scores of the day) share one SWR cell keyed by the reader's local
- * day, like the digest's extras cell, so the first visit of the morning pays
- * once and the next ones are warm. What must be true the moment it changes
- * stays outside the cell and is read on every request: a confirmed safety
- * floor, Rest mode, a quiet source, a visit, and the snapshot's dose count.
+ * device scores) share one SWR cell keyed by the reader's local day, so the
+ * first visit of the morning pays once. What must be true the moment it
+ * changes is read on every request: a confirmed safety floor, Rest mode, a
+ * quiet source, a visit, and the snapshot's dose count.
  *
- * Data, not AI: no model is reachable from here and nothing here reaches one
- * (`morning-model-free-guard.test.ts`).
+ * Data, not AI: nothing here reaches a model (`morning-model-free-guard.test.ts`).
  */
 import { SESSION_USER_SELECT, type SessionUser } from "@/lib/auth/session-user";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { readDashboardSnapshotCached } from "@/lib/dashboard/snapshot-read";
 import { healthScoreFlag } from "@/lib/daily/in-range-claim";
 import {
@@ -277,7 +277,11 @@ function loadMorningExtrasCached(
 ): Promise<MorningExtras> {
   return cachedSwr(
     caches.analytics as ServerCache<MorningExtras>,
-    morningExtrasCacheKey(user.id, todayKey, modules),
+    dayCellKey(
+      morningExtrasCacheKey(user.id, todayKey, modules),
+      user.timezone,
+      now,
+    ),
     async () => {
       const profile = await loadBaselineProfile(prisma, user.id);
       const [vitals, readiness, sleepScore, deviceScores] = await Promise.all([
@@ -316,7 +320,11 @@ function loadMorningCycleCached(
 ): Promise<{ cycle: TodayCycleRead | null }> {
   return cachedSwr(
     caches.analytics as ServerCache<{ cycle: TodayCycleRead | null }>,
-    `${morningCacheKey(user.id, todayKey)}|cycle`,
+    dayCellKey(
+      `${morningCacheKey(user.id, todayKey)}|cycle`,
+      user.timezone,
+      now,
+    ),
     async () => ({
       cycle: await readTodayCycle(user.id, user.timezone, now).catch(
         () => null,

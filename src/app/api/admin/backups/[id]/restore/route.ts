@@ -27,6 +27,7 @@ import {
   assertRecentCookieProof,
 } from "@/lib/api-handler";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -59,10 +60,11 @@ const handler = apiHandler(
 
     let body: { confirm?: string; restoreInstanceSettings?: boolean } = {};
     try {
-      const raw = await request.text();
-      if (raw.length > 64 * 1024) {
+      const capped = await readBodyCapped(request, 64 * 1024);
+      if (!capped.ok) {
         return apiError(`Request body exceeds ${64 * 1024} bytes`, 413);
       }
+      const raw = capped.text;
       body = JSON.parse(raw) as {
         confirm?: string;
         restoreInstanceSettings?: boolean;

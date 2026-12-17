@@ -58,7 +58,7 @@ export const PATCH = apiHandler(
         endsOn: parsed.data.endsOn,
         note: parsed.data.note,
       });
-      invalidateUserMedications(user.id, { evict: true });
+      invalidateUserMedications(user.id);
       await auditLog("medication.course.update", {
         userId: user.id,
         ipAddress: getClientIp(request),
@@ -98,7 +98,7 @@ export const DELETE = apiHandler(
     } catch (err) {
       return refused(err);
     }
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
     await auditLog("medication.course.delete", {
       userId: user.id,
       ipAddress: getClientIp(request),

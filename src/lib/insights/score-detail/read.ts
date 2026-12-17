@@ -141,7 +141,7 @@ async function historyDays(
     tz: args.tz,
     profile: args.profile,
     priorityJson: () => loadUserSourcePriority(args.userId),
-    shown: shownScoreFor(args.metric, args.userId),
+    shown: shownScoreFor(args.metric, args.userId, args.tz),
   });
   return history.points.map((p) => ({ day: p.day, value: p.value }));
 }

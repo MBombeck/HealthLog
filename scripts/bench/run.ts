@@ -26,10 +26,12 @@
  * the worker creates its queues as it does in production; whatever that
  * boot scheduled is dropped.
  *
- * Each read runs twice: cold, with the user's caches evicted before every
- * request by a one-row manual-sync ingest (excluded from the numbers), so
- * the request rebuilds what it serves; and warm, back to back, which is
- * what a cache hit costs. The batch ingest posts 5,000 fresh rows as ten
+ * Each read runs three times: cold, with the user's caches evicted before
+ * every request by a one-row manual-sync ingest (excluded from the numbers),
+ * so the request rebuilds what it serves; after a background sync, with a
+ * one-row step count posted the way a phone syncs in the background, which
+ * is what the next open of the app costs; and warm, back to back, which is
+ * what a cache hit costs. `--only a,b` limits the reads to those names. The batch ingest posts 5,000 fresh rows as ten
  * requests of 500, the route's per-request limit, and removes them again.
  *
  * Output: `<out>.json` and `<out>.md`. Exit 2 on any non-2xx response.
@@ -41,6 +43,7 @@ import { dirname, join } from "node:path";
 
 import { Pool } from "pg";
 
+import { dashboardTokens } from "@/components/insights/derived/use-dashboard-derived";
 import { issueApiToken } from "@/lib/auth/issue-token";
 import { prisma } from "@/lib/db";
 
@@ -56,6 +59,10 @@ const PORT = Number(arg("port", "3100"));
 const BASE_URL = arg("base-url", "");
 const OUT = arg("out", join("scripts", "bench", "results", "latest"));
 const HEAP_MB = Number(arg("heap-mb", "792"));
+const ONLY = arg("only", "")
+  .split(",")
+  .map((name) => name.trim())
+  .filter(Boolean);
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
 
@@ -108,7 +115,7 @@ interface Sample {
 
 interface ScenarioResult {
   name: string;
-  mode: "cold" | "warm" | "write";
+  mode: "cold" | "after sync" | "warm" | "write";
   request: string;
   n: number;
   p50Ms: number;
@@ -214,6 +221,39 @@ async function bust(anchorDay: string): Promise<void> {
   // after it would be a cache hit.
   if ((body.data?.inserted ?? 0) + (body.data?.updated ?? 0) !== 1) {
     throw new Error(`cache bust wrote no row: ${JSON.stringify(body)}`);
+  }
+}
+
+/**
+ * A background sync of the kind a phone posts all day: one step count, no
+ * trigger, a value that changes every time so the row is written.
+ */
+async function backgroundSync(anchorDay: string): Promise<void> {
+  bustCounter += 1;
+  const res = await fetch(`${base()}/api/measurements/batch`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      entries: [
+        {
+          hkIdentifier: "HKQuantityTypeIdentifierStepCount",
+          value: 4000 + bustCounter,
+          unit: "count",
+          startDate: `${anchorDay}T00:00:00.000Z`,
+          endDate: `${anchorDay}T18:00:00.000Z`,
+          externalId: `stats:HKQuantityTypeIdentifierStepCount:${anchorDay}`,
+        },
+      ],
+    }),
+  });
+  const body = (await res.json()) as {
+    data?: { inserted?: number; updated?: number };
+  };
+  if ((body.data?.inserted ?? 0) + (body.data?.updated ?? 0) !== 1) {
+    throw new Error(`background sync wrote no row: ${JSON.stringify(body)}`);
   }
 }
 
@@ -361,17 +401,28 @@ async function main(): Promise<void> {
     const yesterday = new Date(Date.now() - 86_400_000)
       .toISOString()
       .slice(0, 10);
-    const reads: Array<[string, string]> = [
-      ["/api/auth/me", "/api/auth/me"],
-      ["dashboard summary", "/api/dashboard/summary"],
-      ["dashboard snapshot", "/api/dashboard/snapshot"],
-      ["series pulse 30 d", "/api/measurements/series?kind=pulse&days=30"],
-      ["series pulse 365 d", "/api/measurements/series?kind=pulse&days=365"],
-      ["series pulse 3650 d", "/api/measurements/series?kind=pulse&days=3650"],
-      ["day view", `/api/day/${yesterday}`],
-      ["insights health status", "/api/insights/health-status"],
-      ["insights correlations", "/api/insights/correlations"],
-    ];
+    const reads = (
+      [
+        ["/api/auth/me", "/api/auth/me"],
+        ["dashboard summary", "/api/dashboard/summary"],
+        ["dashboard snapshot", "/api/dashboard/snapshot"],
+        ["series pulse 30 d", "/api/measurements/series?kind=pulse&days=30"],
+        ["series pulse 365 d", "/api/measurements/series?kind=pulse&days=365"],
+        [
+          "series pulse 3650 d",
+          "/api/measurements/series?kind=pulse&days=3650",
+        ],
+        ["day view", `/api/day/${yesterday}`],
+        ["insights health status", "/api/insights/health-status"],
+        ["insights correlations", "/api/insights/correlations"],
+        [
+          "derived grid",
+          `/api/insights/derived/batch?metrics=${dashboardTokens()
+            .map((t) => (t.type ? `${t.metric}:${t.type}` : t.metric))
+            .join(",")}`,
+        ],
+      ] as Array<[string, string]>
+    ).filter(([name]) => ONLY.length === 0 || ONLY.includes(name));
 
     const results: ScenarioResult[] = [];
     for (const [name, path] of reads) {
@@ -384,11 +435,20 @@ async function main(): Promise<void> {
       }
       results.push(summarise(name, "cold", `GET ${path}`, cold));
       await resetRateLimits();
+      // Warm the cells once, then measure the read that follows each sync.
+      await call("GET", path);
+      const synced: Sample[] = [];
+      for (let i = 0; i < ITERATIONS; i++) {
+        await backgroundSync(yesterday);
+        synced.push(await call("GET", path));
+      }
+      results.push(summarise(name, "after sync", `GET ${path}`, synced));
+      await resetRateLimits();
       const warm: Sample[] = [];
       for (let i = 0; i < ITERATIONS; i++) warm.push(await call("GET", path));
       results.push(summarise(name, "warm", `GET ${path}`, warm));
       console.log(
-        `${name.padEnd(26)} cold p95 ${results.at(-2)!.p95Ms} ms / ${results.at(-2)!.statementsMedian} st, warm p95 ${results.at(-1)!.p95Ms} ms / ${results.at(-1)!.statementsMedian} st`,
+        `${name.padEnd(26)} cold p95 ${results.at(-3)!.p95Ms} ms / ${results.at(-3)!.statementsMedian} st, after sync p95 ${results.at(-2)!.p95Ms} ms / ${results.at(-2)!.statementsMedian} st, warm p95 ${results.at(-1)!.p95Ms} ms / ${results.at(-1)!.statementsMedian} st`,
       );
     }
 

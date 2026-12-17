@@ -115,7 +115,6 @@ export async function ingestMeasurementBatch(
 
   await afterBatchWrite({
     userId: user.id,
-    syncTrigger,
     prepared,
     results,
     insertedCount: writer.insertedCount,
@@ -124,6 +123,7 @@ export async function ingestMeasurementBatch(
     writtenIdentities: writer.writtenIdentities,
     hourInsertedCount: hours.hourInsertedCount,
     hourUpdatedCount: hours.hourUpdatedCount,
+    hourTypes: [...hours.hourChanged].map((write) => write.type),
   });
 
   return {

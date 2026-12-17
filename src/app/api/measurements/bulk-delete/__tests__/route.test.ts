@@ -151,9 +151,7 @@ describe("POST /api/measurements/bulk-delete", () => {
 
     // v1.16.7 — interactive write: hard-evict so the SWR readers
     // never serve the pre-write analytics body back to the user.
-    expect(invalidateUserMeasurements).toHaveBeenCalledWith("user-1", {
-      evict: true,
-    });
+    expect(invalidateUserMeasurements).toHaveBeenCalledWith("user-1");
   });
 
   it("leaves a computed score out of the selection it deletes", async () => {

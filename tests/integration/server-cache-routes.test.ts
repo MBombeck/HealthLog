@@ -135,7 +135,9 @@ function buildsOf(builds: Map<string, number>, userId: string) {
     defaultBody: entries
       .filter(([k]) => k.startsWith(`${userId}|default|`))
       .reduce((n, [, c]) => n + c, 0),
-    summaries: builds.get(`${userId}|summaries`) ?? 0,
+    summaries: entries
+      .filter(([k]) => k.startsWith(`${userId}|summaries|`))
+      .reduce((n, [, c]) => n + c, 0),
     keys: entries.length,
   };
 }

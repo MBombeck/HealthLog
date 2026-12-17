@@ -100,7 +100,7 @@ export async function deleteWorkout(args: {
     },
   });
 
-  invalidateUserMeasurements(userId, { evict: true });
+  invalidateUserMeasurements(userId);
 
   if (removedRecords > 0) {
     try {

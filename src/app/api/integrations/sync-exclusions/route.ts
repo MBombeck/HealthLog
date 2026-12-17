@@ -101,7 +101,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     );
   }
   if (outcome.hidden > 0) {
-    invalidateUserMeasurements(user.id, { evict: true });
+    invalidateUserMeasurements(user.id);
     await afterMeasurementMutation(user.id, outcome.touched, {
       source: "manual",
       label: "sync-exclusions",

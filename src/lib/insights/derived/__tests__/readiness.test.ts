@@ -72,6 +72,7 @@ import {
   READINESS_MIN_COMPONENTS,
   type ReadinessBlendKey,
 } from "../readiness";
+import { computeMoodStability } from "@/lib/insights/mood-patterns";
 
 const PROFILE = { ageYears: 40, sex: "MALE" as const };
 const NOW = new Date("2026-06-02T08:00:00Z");
@@ -232,6 +233,55 @@ describe("computeReadiness gating", () => {
       ([args]) => (args as { orderBy: unknown }).orderBy,
     );
     expect(mood).toEqual([{ moodLoggedAt: "desc" }]);
+  });
+
+  it("reads mood stability by local days around a clock change", async () => {
+    // Berlin moved to summer time on 2026-03-29: that local day is 23 hours.
+    const now = new Date("2026-03-30T08:00:00Z"); // 10:00 local
+    // Mood at 11:00 local on 22..28 March (winter time), on the 29th (summer
+    // time, 23 hours before `now`) and at 09:00 local today.
+    const entries = [
+      ...Array.from({ length: 7 }, (_, i) => ({
+        score: 3,
+        moodLoggedAt: new Date(Date.UTC(2026, 2, 22 + i, 10)),
+      })),
+      { score: 4, moodLoggedAt: new Date("2026-03-29T09:00:00Z") },
+      { score: 2, moodLoggedAt: new Date("2026-03-30T07:00:00Z") },
+    ];
+    moodFindMany.mockResolvedValue(entries);
+    const days = (type: string, base: number) =>
+      Array.from({ length: 10 }, (_, i) => ({
+        value: base,
+        measuredAt: new Date(now.getTime() - 3_600_000 - i * 86_400_000),
+        type,
+      }));
+    measurementFindMany.mockImplementation(
+      async (args: { where: { type: unknown } }) => {
+        const type = args.where.type;
+        if (type === "RESTING_HEART_RATE") return days(type, 58);
+        if (type === "HEART_RATE_VARIABILITY") return days(type, 65);
+        return [];
+      },
+    );
+    const result = await computeReadiness("u1", PROFILE, {
+      now,
+      tz: "Europe/Berlin",
+    });
+    // Mood entries newest first, so the cap never drops today's.
+    const order = moodFindMany.mock.calls.map(
+      ([args]) => (args as { orderBy: unknown }).orderBy,
+    );
+    expect(order).toEqual([{ moodLoggedAt: "desc" }]);
+    // The 29th is its own local day, not folded into today.
+    const daily = [2, 4, 3, 3, 3, 3, 3, 3, 3].map((value, dayOffset) => ({
+      dayOffset,
+      value,
+    }));
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    const mood = result.value.components.find((c) => c.key === "mood");
+    expect(mood?.value).toBe(computeMoodStability(daily)?.score);
+    expect(mood?.value).toBeLessThan(100);
   });
 
   it("reads RMSSD as the HRV part for an account whose only HRV is RMSSD", async () => {

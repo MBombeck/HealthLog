@@ -44,7 +44,7 @@ vi.mock("@/lib/i18n/server-locale", () => ({
 }));
 
 const { readDashboardSnapshotCached } = await import("../snapshot-read");
-const { caches, __resetAllCachesForTests } =
+const { caches, dayCellKey, __resetAllCachesForTests } =
   await import("@/lib/cache/server-cache");
 const {
   dashboardSnapshotCacheKey,
@@ -71,7 +71,9 @@ describe("dashboard snapshot cache key", () => {
     // Exact key, not a prefix: `deleteByPrefix` would forgive a suffix change
     // on the read side and leave the drift undetected until a user saw it.
     expect(
-      caches.analytics.get(`${dashboardSnapshotCacheKey(USER.id)}|de`),
+      caches.analytics.get(
+        dayCellKey(`${dashboardSnapshotCacheKey(USER.id)}|de`, USER.timezone),
+      ),
     ).toBe(built);
     // The per-read HRV measure rides a copy, never the cached cell.
     expect(body.tiles.hrvMeasure).toBe("HRV_RMSSD");
@@ -97,7 +99,7 @@ describe("dashboard snapshot cache key", () => {
     // The path behind the reported symptom: a dose is recorded, the intake
     // route evicts, and the very next dashboard read must not be the old body.
     await readDashboardSnapshotCached(USER);
-    invalidateUserMedications(USER.id, { evict: true });
+    invalidateUserMedications(USER.id);
     await readDashboardSnapshotCached(USER);
 
     expect(buildDashboardSnapshot).toHaveBeenCalledTimes(2);

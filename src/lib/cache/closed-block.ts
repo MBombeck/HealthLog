@@ -38,3 +38,27 @@ export function earliestMeasuredAt(
   }
   return earliest;
 }
+
+/**
+ * The key part that names the only measurement types a cell reads. A write
+ * that says which types it touched (`types`) and touched none of these
+ * leaves the cell in place. A cell without the part is dropped by every
+ * measurement write, so the part goes only on a cell whose whole read is
+ * those types.
+ */
+export function inputsKeyPart(types: readonly string[]): string {
+  return `in:${[...types].sort().join(",")}`;
+}
+
+const INPUTS_RE = /\|in:([A-Z0-9_,]+)(?:\||$)/;
+
+/** Whether `key` declares inputs and the written `types` miss all of them. */
+export function inputsUntouched(
+  key: string,
+  types: readonly string[],
+): boolean {
+  const match = INPUTS_RE.exec(key);
+  if (match === null) return false;
+  const written = new Set(types);
+  return match[1].split(",").every((type) => !written.has(type));
+}

@@ -348,7 +348,7 @@ export async function logMcpMeasurement(input: {
     () => {},
   );
 
-  invalidateUserMeasurements(input.userId, { evict: true });
+  invalidateUserMeasurements(input.userId);
 
   // Rollup refresh plus the status re-warm, both best-effort — a cache
   // tier, never a write-path invariant.
@@ -519,7 +519,7 @@ export async function logMcpBloodPressure(input: {
     () => {},
   );
 
-  invalidateUserMeasurements(input.userId, { evict: true });
+  invalidateUserMeasurements(input.userId);
 
   // Rollup refresh plus the status re-warm for both series, best-effort —
   // a cache tier, never a write-path invariant.
