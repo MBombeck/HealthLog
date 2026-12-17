@@ -6,6 +6,7 @@
 import { annotate } from "@/lib/logging/context";
 import {
   cachedSwrWithMeta,
+  dayCellKey,
   caches,
   type ServerCache,
 } from "@/lib/cache/server-cache";
@@ -40,7 +41,7 @@ export async function readComprehensiveOverview(
   // inside the cached body, so a warmed entry doesn't freeze the flag.
   const { value: body, outcome } = await cachedSwrWithMeta(
     caches.analytics as ServerCache<ComprehensiveOverviewBody>,
-    `${user.id}|comprehensive`,
+    dayCellKey(`${user.id}|comprehensive`, user.timezone),
     () => buildComprehensiveResponse(user),
     annotate,
   );

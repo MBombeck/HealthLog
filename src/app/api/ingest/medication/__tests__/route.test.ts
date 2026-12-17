@@ -312,9 +312,7 @@ describe("POST /api/ingest/medication — slot attribution + convergence (v1.16.
         idempotencyKey: "ha-ingest-2",
       }),
     );
-    expect(invalidateUserMedications).toHaveBeenCalledWith("user-1", {
-      evict: true,
-    });
+    expect(invalidateUserMedications).toHaveBeenCalledWith("user-1");
   });
 
   it("keeps the standalone ad-hoc contract for a take beyond every slot's reach", async () => {

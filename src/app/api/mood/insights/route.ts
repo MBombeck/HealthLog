@@ -3,7 +3,12 @@ import { z } from "zod/v4";
 import { apiSuccess, returnAllZodIssues } from "@/lib/api-response";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import {
   fetchMoodAggregates,
   MOOD_STABILITY_WINDOWS,
@@ -64,7 +69,7 @@ export const GET = apiHandler(async (request: Request) => {
 
   const result = await cachedSwr(
     caches.moodInsights as ServerCache<MoodAggregates>,
-    user.id,
+    dayCellKey(user.id, user.timezone),
     () => fetchMoodAggregates(user.id),
     annotate,
   );

@@ -21,6 +21,7 @@ type Shown = { day: string; value: number } | null;
 export function shownScoreFor(
   score: ScoreHistoryId,
   userId: string,
+  timeZone: string,
 ): (() => Promise<Shown>) | null {
   switch (score) {
     case "HEALTH_SCORE":
@@ -30,6 +31,7 @@ export function shownScoreFor(
         const derived = await readDerivedSingle({
           userId,
           metric: "READINESS",
+          timeZone,
         });
         if (derived.status !== "ok" || !derived.value) return null;
         const value = derived.value as ReadinessValue;

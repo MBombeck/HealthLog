@@ -155,7 +155,7 @@ export async function logTelegramMeasurement(input: {
     "telegram",
   ).catch(() => {});
 
-  invalidateUserMeasurements(input.userId, { evict: true });
+  invalidateUserMeasurements(input.userId);
 
   // Rollup refresh plus the status re-warm, both best-effort — a cache
   // tier, never a write-path invariant.

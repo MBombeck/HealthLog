@@ -62,7 +62,12 @@ import { annotate } from "@/lib/logging/context";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import { validTimezoneOr } from "@/lib/tz/format";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { gateMetricCardsByModules } from "@/lib/dashboard/widget-modules";
 import {
@@ -108,7 +113,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     caches.analytics as ServerCache<
       Awaited<ReturnType<typeof buildDashboardSummary>>
     >,
-    `${user.id}|dashboard-summary|${locale}`,
+    dayCellKey(`${user.id}|dashboard-summary|${locale}`, userTz),
     async () =>
       buildDashboardSummary(user.id, userTz, buildSummaryContext(user, locale)),
     annotate,

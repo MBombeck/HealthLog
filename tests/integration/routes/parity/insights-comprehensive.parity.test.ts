@@ -421,7 +421,9 @@ describe("GET /api/insights/comprehensive parity", { shuffle: false }, () => {
     await step("03-warm");
   });
 
-  it("04 the overview, stale after a measurement write", async () => {
+  it("04 the overview, rebuilt after a measurement write", async () => {
+    // A write deletes the cell: the first read after it is the post-write
+    // body, never the one from before the write served stale.
     invalidateUserMeasurements(OWNER_ID);
     await step("04-stale", { raced: true });
   });

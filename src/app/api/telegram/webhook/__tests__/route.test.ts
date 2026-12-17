@@ -920,9 +920,7 @@ describe("Telegram webhook — slot convergence (v1.16.9)", () => {
     expect(update.data.takenAt?.getTime()).toBe(NOW_0903_BERLIN.getTime());
     expect(update.data.skipped).toBe(false);
     expect(update.data.autoMissed).toBe(false);
-    expect(invalidateUserMedications).toHaveBeenCalledWith("user-1", {
-      evict: true,
-    });
+    expect(invalidateUserMedications).toHaveBeenCalledWith("user-1");
   });
 
   it("books the reminder's own dose on the last day of a course after it ended", async () => {
@@ -983,9 +981,7 @@ describe("Telegram webhook — slot convergence (v1.16.9)", () => {
     expect(update.where.id).toBe("evt-pending-0900");
     expect(update.data.takenAt).toBeNull();
     expect(update.data.skipped).toBe(true);
-    expect(invalidateUserMedications).toHaveBeenCalledWith("user-1", {
-      evict: true,
-    });
+    expect(invalidateUserMedications).toHaveBeenCalledWith("user-1");
   });
 
   it("an exotic-zone reminder slot reconstructs on the correct local day", async () => {

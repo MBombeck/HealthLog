@@ -114,7 +114,11 @@ import { prisma } from "@/lib/db";
 import { buildComprehensiveAggregate } from "@/lib/insights/comprehensive-aggregator";
 import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { resolveMedicationCategories } from "@/lib/medication-category";
-import { __resetAllCachesForTests, caches } from "@/lib/cache/server-cache";
+import {
+  __resetAllCachesForTests,
+  caches,
+  dayCellKey,
+} from "@/lib/cache/server-cache";
 
 const SESSION_OK = {
   session: { id: "sess-1", expiresAt: new Date(Date.now() + 3_600_000) },
@@ -656,12 +660,12 @@ describe("GET /api/insights/comprehensive — stale-while-revalidate marker", ()
       EMPTY_AGGREGATE,
     );
 
-    // Prime the cache entry (cold compute).
+    // Prime the cache entry (cold compute), then let the fresh TTL lapse
+    // on the same local day: the next read serves the prior body + the flag.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-02T08:00:00Z"));
     await callGet(makeReq());
-
-    // A measurement sync marks the bucket stale (the invalidate helper's
-    // default posture) — the next read serves the prior body + the flag.
-    caches.analytics.markStaleByPrefix(`${SESSION_OK.user.id}|`);
+    vi.setSystemTime(new Date("2026-06-02T08:05:00Z"));
     const staleRes = await callGet(makeReq());
     expect(staleRes.status).toBe(200);
     const staleBody = (await staleRes.json()) as {
@@ -674,7 +678,7 @@ describe("GET /api/insights/comprehensive — stale-while-revalidate marker", ()
     // the flag drops so the poll stops.
     await vi.waitFor(() => {
       const entry = caches.analytics.getAllowStale(
-        `${SESSION_OK.user.id}|comprehensive`,
+        dayCellKey(`${SESSION_OK.user.id}|comprehensive`, null),
       );
       expect(entry?.stale).toBe(false);
     });
@@ -683,6 +687,7 @@ describe("GET /api/insights/comprehensive — stale-while-revalidate marker", ()
       data: { revalidating: boolean };
     };
     expect(freshBody.data.revalidating).toBe(false);
+    vi.useRealTimers();
   });
 });
 
