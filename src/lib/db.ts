@@ -6,7 +6,8 @@ import {
   sessionOptionsDisabled,
   TIME_ZONE_OPTION,
 } from "@/lib/db-session";
-import { getProcessType, shouldRunWorker } from "@/lib/process-type";
+import { isSplitDeployment } from "@/lib/cache/split-deployment";
+import { shouldRunWorker } from "@/lib/process-type";
 
 export {
   pinTimeZoneOnConnect,
@@ -95,7 +96,7 @@ export function getPgBossListenConnections(
  * keeps two connections after it.
  */
 export function getCacheListenConnections(): 0 | 1 {
-  if (getProcessType() === "all") return 0;
+  if (!isSplitDeployment()) return 0;
   return getConnectionBudget() -
     getPgBossPoolMax() -
     getPgBossListenConnections() >=
