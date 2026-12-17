@@ -210,6 +210,7 @@
         "MED_COMPLIANCE",
         "SLEEP_SCORE"
       ],
+      "heroRingsVersion": 2,
       "enabledHeroItemKinds": [],
       "hero": "reminders",
       "todayCardVisible": false,
@@ -423,6 +424,7 @@
       "MED_COMPLIANCE",
       "SLEEP_SCORE"
     ],
+    "heroRingsVersion": 2,
     "todayCardVisible": false,
     "chartOverlayPrefs": {
       "bp": {

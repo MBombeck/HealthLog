@@ -98,6 +98,12 @@ const dashboardLayoutSchema = z
       .describe(
         "The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.",
       ),
+    heroRingsVersion: z
+      .literal(2)
+      .optional()
+      .describe(
+        "1.51 — set by the server on every PUT that carries heroRingOrder; ignored on input. Without it, a layout holding HEALTH_SCORE and three rings more (the most the 1.50 rules stored, which drew three) resolves to its first three. Draw DailyMorning.heroRings as given.",
+      ),
     enabledHeroItemKinds: z
       .array(z.enum(HERO_ITEM_KINDS))
       .max(HERO_ITEM_KINDS.length)

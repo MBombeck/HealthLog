@@ -2,7 +2,9 @@
  * The layout a dashboard-layout save stores: what the client sent, with
  * every omitted client-owned field carried forward from the stored layout
  * instead of clamped to a default, and its tile flags settled against the
- * default set (`settleTileChoice`).
+ * default set (`settleTileChoice`). A save that carries the ring order is
+ * a choice under the 1.51 ring rules and is marked as one
+ * (`HERO_RINGS_VERSION`); any other save keeps the stored marker.
  *
  * The disposition map is exhaustive over `DashboardLayout`, so adding a
  * field requires an explicit merge decision. One stored-layout read covers
@@ -21,6 +23,7 @@ import {
 import { CHART_OVERLAY_KEYS } from "@/lib/dashboard/chart-overlay-prefs";
 import { settleTileChoice } from "@/lib/dashboard/default-tiles";
 import { deliveredDefaultTiles } from "@/lib/dashboard/served-tiles";
+import { HERO_RINGS_VERSION } from "@/lib/dashboard/hero-rings";
 import { HERO_ITEM_KINDS, type HeroItemKind } from "@/lib/daily/priority-item";
 
 /**
@@ -35,7 +38,11 @@ export async function layoutToStore(
   incoming: Partial<DashboardLayout>,
   held: readonly HeroItemKind[] = [],
 ): Promise<DashboardLayout> {
-  let toSerialize = incoming;
+  const { heroRingsVersion: _sent, ...rest } = incoming;
+  let toSerialize: Partial<DashboardLayout> =
+    rest.heroRingOrder !== undefined
+      ? { ...rest, heroRingsVersion: HERO_RINGS_VERSION }
+      : rest;
   const needsHeldKindRead =
     held.length > 0 && toSerialize.enabledHeroItemKinds !== undefined;
   const incomingChartOverlayPrefs = toSerialize.chartOverlayPrefs;

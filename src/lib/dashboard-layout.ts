@@ -15,7 +15,11 @@ import {
   type ChartOverlayPrefsMap,
   type ComparisonBaseline,
 } from "@/lib/dashboard/chart-overlay-prefs";
-import { chosenHeroRings, heroRingFields } from "@/lib/dashboard/hero-rings";
+import {
+  HERO_RINGS_VERSION,
+  chosenHeroRings,
+  heroRingLayout,
+} from "@/lib/dashboard/hero-rings";
 
 /**
  * Every widget the dashboard layout knows about. The order of
@@ -414,6 +418,8 @@ export interface DashboardLayout {
    * (`resolveChosenHeroRings`).
    */
   heroRingOrder?: HeroRingId[];
+  /** 1.51: set on a save carrying `heroRingOrder` (`heroRingLayout`). */
+  heroRingsVersion?: typeof HERO_RINGS_VERSION;
   /**
    * Item kinds allowed in the Today hero rail. Missing legacy data enables
    * every current kind; an explicit empty array keeps the rail off.
@@ -472,6 +478,7 @@ export const LAYOUT_FIELD_MERGE_DISPOSITION = {
   chartOverlayPrefs: "preserve",
   selectedScoreRings: "preserve",
   heroRingOrder: "preserve",
+  heroRingsVersion: "preserve",
   enabledHeroItemKinds: "preserve",
   hero: "preserve",
   todayCardVisible: "preserve",
@@ -694,12 +701,15 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
   }));
 
   // The chosen rings, in order (`hero-rings.ts`).
-  const rings = heroRingFields(
+  const rings = heroRingLayout(
     resolveChosenHeroRings(
       candidate.selectedScoreRings,
       candidate.heroRingOrder,
     ),
+    candidate.heroRingsVersion,
   );
+  // A pin read here came past 0693 (a pre-1.51 settings backup restored).
+  const pinned = candidate.widgets.some((w) => w.pinned === true);
 
   return {
     version: DASHBOARD_LAYOUT_VERSION,
@@ -726,15 +736,18 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
     // Only an explicit `false` hides the top card; anything else shows it.
     todayCardVisible: candidate.todayCardVisible !== false,
     tilesExpanded: candidate.tilesExpanded === true,
-    ...(candidate.tilesCustomized === true ? { tilesCustomized: true } : {}),
+    ...(candidate.tilesCustomized === true || pinned
+      ? { tilesCustomized: true }
+      : {}),
   };
 }
 
 export function serializeDashboardLayout(
   layout: DashboardLayout,
 ): DashboardLayout {
-  const rings = heroRingFields(
+  const rings = heroRingLayout(
     resolveChosenHeroRings(layout.selectedScoreRings, layout.heroRingOrder),
+    layout.heroRingsVersion,
   );
   const enabledHeroItemKinds = coerceEnabledHeroItemKinds(
     layout.enabledHeroItemKinds,

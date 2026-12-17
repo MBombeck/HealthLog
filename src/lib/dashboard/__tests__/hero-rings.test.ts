@@ -9,6 +9,7 @@ import { scoreTiles } from "@/components/dashboard/today-scores";
 import {
   DEFAULT_HERO_RINGS,
   HERO_RING_CHOICES,
+  HERO_RINGS_VERSION,
   chosenHeroRings,
   heroRingFields,
   legacyScoreRingSelection,
@@ -102,6 +103,7 @@ describe("hero ring choice", () => {
         "RECOVERY_SCORE",
         "MED_COMPLIANCE",
       ],
+      heroRingsVersion: HERO_RINGS_VERSION,
     });
     expect(four.heroRingOrder).toEqual([
       "HEALTH_SCORE",
@@ -128,6 +130,74 @@ describe("hero ring choice", () => {
       serializeDashboardLayout(layoutOf(heroRingFields(order))),
     );
     expect(stored.heroRingOrder).toEqual(order);
+  });
+
+  it("reads a 1.50 choice of the Health score and three rings as the first three", () => {
+    const legacy = {
+      selectedScoreRings: ["RECOVERY_SCORE", "SLEEP_SCORE", "MED_COMPLIANCE"],
+      heroRingOrder: [
+        "HEALTH_SCORE",
+        "RECOVERY_SCORE",
+        "SLEEP_SCORE",
+        "MED_COMPLIANCE",
+      ],
+    };
+    const three: HeroRingId[] = [
+      "HEALTH_SCORE",
+      "RECOVERY_SCORE",
+      "SLEEP_SCORE",
+    ];
+    const read = layoutOf(legacy);
+    expect(read.heroRingOrder).toEqual(three);
+    expect(read.selectedScoreRings).toEqual(["RECOVERY_SCORE", "SLEEP_SCORE"]);
+    expect(read.heroRingsVersion).toBeUndefined();
+    // Stored and read again, it stays three.
+    expect(
+      resolveDashboardLayout(serializeDashboardLayout(read)).heroRingOrder,
+    ).toEqual(three);
+    // A 1.50 selection without an order reads the same way.
+    expect(
+      layoutOf({ selectedScoreRings: legacy.selectedScoreRings }).heroRingOrder,
+    ).toEqual(three);
+  });
+
+  it("keeps every ring a choice under the 1.51 rules holds", () => {
+    const five: HeroRingId[] = [
+      "HEALTH_SCORE",
+      "RECOVERY_SCORE",
+      "SLEEP_SCORE",
+      "MED_COMPLIANCE",
+      "READINESS",
+    ];
+    const marked = layoutOf({
+      ...heroRingFields(five),
+      heroRingsVersion: HERO_RINGS_VERSION,
+    });
+    expect(marked.heroRingOrder).toEqual(five);
+    expect(marked.heroRingsVersion).toBe(HERO_RINGS_VERSION);
+    // The marker survives storage, and a resolved layout reads the same.
+    const stored = serializeDashboardLayout(marked);
+    expect(stored.heroRingsVersion).toBe(HERO_RINGS_VERSION);
+    expect(resolveDashboardLayout(stored).heroRingOrder).toEqual(five);
+    expect(resolveDashboardLayout(marked).heroRingOrder).toEqual(five);
+    // No 1.50 save could hold five rings or the cycle ring.
+    expect(layoutOf(heroRingFields(five)).heroRingOrder).toEqual(five);
+    const withCycle: HeroRingId[] = [
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+      "READINESS",
+      "CYCLE",
+    ];
+    expect(layoutOf(heroRingFields(withCycle)).heroRingOrder).toEqual(
+      withCycle,
+    );
+  });
+
+  it("gives a layout without rings the default", () => {
+    expect(layoutOf({}).heroRingOrder).toEqual(DEFAULT_HERO_RINGS);
+    expect(resolveDashboardLayout(null).heroRingOrder).toEqual(
+      DEFAULT_HERO_RINGS,
+    );
   });
 
   it("shows the chosen rings with a value and offers the rings with one", () => {

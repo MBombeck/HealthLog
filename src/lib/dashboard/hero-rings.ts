@@ -15,6 +15,12 @@
  * saved before 1.51 still shows three. A chosen ring without a value today
  * has no place in the row (`@/lib/scores/shown`).
  *
+ * The 1.50 rules let a layout hold the Health score and three rings more but
+ * drew three, so four stored rings mean four only when chosen under the 1.51
+ * rules. Every save that carries the order marks the layout with
+ * `heroRingsVersion` (`HERO_RINGS_VERSION`); an unmarked layout of that
+ * shape shows its first three, in order (`legacyHeroRingCap`).
+ *
  * Dependency-free (types only), so the layout module can import it without
  * a cycle.
  */
@@ -39,6 +45,13 @@ export const DEFAULT_HERO_RINGS: readonly HeroRingId[] = [
   "SLEEP_SCORE",
   "READINESS",
 ];
+
+/** The marker a save under the 1.51 ring rules leaves on the layout. */
+export const HERO_RINGS_VERSION = 2 as const;
+
+/** The most rings the 1.50 rules stored, and the most they drew. */
+const LEGACY_STORED = 4;
+const LEGACY_DRAWN = 3;
 
 /** What the row held before 1.51 for anyone who never chose. */
 const LEGACY_DEFAULT: readonly HeroRingId[] = [HEALTH, "MED_COMPLIANCE"];
@@ -75,6 +88,19 @@ export function chosenHeroRings(order: readonly unknown[]): HeroRingId[] {
 }
 
 /**
+ * The rings an unmarked layout shows. Only the shape the 1.50 rules could
+ * store (the Health score and three of their rings) is cut to its first
+ * three; more rings or the cycle ring can only come from a 1.51 choice.
+ */
+export function legacyHeroRingCap(rings: readonly HeroRingId[]): HeroRingId[] {
+  const fromOldRules =
+    rings.length === LEGACY_STORED &&
+    rings.includes(HEALTH) &&
+    !rings.includes(CYCLE);
+  return fromOldRules ? rings.slice(0, LEGACY_DRAWN) : [...rings];
+}
+
+/**
  * The layout fields that store a choice: the order is the chosen rings, and
  * the selection holds the chosen rings other than the Health score.
  */
@@ -87,6 +113,22 @@ export function heroRingFields(chosen: readonly unknown[]): {
     selectedScoreRings: rings.filter((id): id is ScoreRingId => id !== HEALTH),
     heroRingOrder: rings,
   };
+}
+
+/**
+ * The layout's ring fields for a reconciled choice and the stored marker:
+ * an unmarked layout shows what the 1.50 rules drew (`legacyHeroRingCap`),
+ * and only the marker value is kept.
+ */
+export function heroRingLayout(
+  chosen: readonly HeroRingId[],
+  version: unknown,
+): ReturnType<typeof heroRingFields> & {
+  heroRingsVersion?: typeof HERO_RINGS_VERSION;
+} {
+  return version === HERO_RINGS_VERSION
+    ? { ...heroRingFields(chosen), heroRingsVersion: HERO_RINGS_VERSION }
+    : heroRingFields(legacyHeroRingCap(chosen));
 }
 
 /**
