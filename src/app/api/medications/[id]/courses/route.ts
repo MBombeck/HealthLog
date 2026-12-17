@@ -97,7 +97,7 @@ async function postCourse(
       endsOn: parsed.data.endsOn ?? null,
       note: parsed.data.note,
     });
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
     await auditLog("medication.course.create", {
       userId: user.id,
       ipAddress: getClientIp(request),

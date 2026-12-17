@@ -88,9 +88,7 @@ describe("logTelegramMeasurement", () => {
     expect(data.source).toBe("TELEGRAM");
     expect(data.unit).toBe("kg");
     expect(data.externalId).toBe("telegram:measure:7777:555");
-    expect(invalidateUserMeasurements).toHaveBeenCalledWith("user-1", {
-      evict: true,
-    });
+    expect(invalidateUserMeasurements).toHaveBeenCalledWith("user-1");
     // Rollups refold and the status assessments re-warm through the one
     // shared tail.
     expect(afterMeasurementMutation).toHaveBeenCalledWith(

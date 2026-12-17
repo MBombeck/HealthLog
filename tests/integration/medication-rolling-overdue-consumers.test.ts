@@ -99,7 +99,7 @@ async function createMounjaro(): Promise<string> {
 
 /** The batched compliance read's resolved open dose for the medication. */
 async function readCurrentDose(medicationId: string) {
-  invalidateUserMedications(USER_ID, { evict: true });
+  invalidateUserMedications(USER_ID);
   const { GET } = await import("@/app/api/medications/compliance/route");
   const res = await (GET as unknown as (r: NextRequest) => Promise<Response>)(
     new NextRequest("http://localhost/api/medications/compliance"),

@@ -250,7 +250,7 @@ async function importEntries(
     }
     tally.skip(type, "unsupported_type");
   }
-  if (medications > 0) invalidateUserMedications(userId, { evict: true });
+  if (medications > 0) invalidateUserMedications(userId);
   // The emergency card lists the conditions and the medications.
   if (medications + conditions > 0) await enqueueWalletRefresh(userId);
   await writeImportedMeasurements(userId, vitals, tally, {

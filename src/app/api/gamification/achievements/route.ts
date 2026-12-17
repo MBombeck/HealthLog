@@ -2,7 +2,12 @@ import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { requireModuleEnabled, resolveModuleMap } from "@/lib/modules/gate";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess } from "@/lib/api-response";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import {
   buildAchievementsResult,
   type AchievementsResult,
@@ -91,7 +96,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // recompute.
   const result = await cachedSwr(
     caches.achievements as ServerCache<AchievementsResult>,
-    user.id,
+    dayCellKey(user.id, user.timezone),
     () => buildAchievementsResult(user, moduleMap),
     annotate,
   );

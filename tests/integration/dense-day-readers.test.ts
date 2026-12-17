@@ -704,7 +704,7 @@ describe("the 30-day resting-pulse proxy, folded once and shared", () => {
     ) !== null;
 
   it("equals the one-statement fold cold, warm, after a sync and after a backfill", async () => {
-    invalidateUserMeasurements(DENSE, { evict: true });
+    invalidateUserMeasurements(DENSE);
     expect(blockCached()).toBe(false);
     const started = performance.now();
     const cold = await countStatements(read);
@@ -766,7 +766,7 @@ describe("the 30-day resting-pulse proxy, folded once and shared", () => {
     };
     await digest(); // fill the process-level caches a running server holds
 
-    invalidateUserMeasurements(DENSE, { evict: true });
+    invalidateUserMeasurements(DENSE);
     expect(blockCached()).toBe(false);
     const coldStarted = performance.now();
     const cold = await countStatements(digest);
@@ -779,10 +779,10 @@ describe("the 30-day resting-pulse proxy, folded once and shared", () => {
     const sync = async (keepBlock: boolean, tag: string) => {
       const at = new Date(NOW.getTime() - (keepBlock ? 5 : 20) * 60_000);
       await writePulse(at, 44, tag);
-      invalidateUserMeasurements(DENSE, {
-        evict: true,
-        ...(keepBlock ? { touchedFrom: at } : {}),
-      });
+      invalidateUserMeasurements(
+        DENSE,
+        keepBlock ? { touchedFrom: at } : undefined,
+      );
       expect(blockCached()).toBe(keepBlock);
       const started = performance.now();
       const m = await countStatements(digest);

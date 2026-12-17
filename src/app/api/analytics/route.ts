@@ -2,7 +2,12 @@ import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess, returnAllZodIssues } from "@/lib/api-response";
 import { analyticsQuerySchema } from "@/lib/validations/analytics";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { readSummariesSlice } from "@/lib/analytics/summaries-slice";
 import { loadRecoveryEmpty } from "@/lib/insights/recovery-empty-read";
 import { resolveModuleMap } from "@/lib/modules/gate";
@@ -119,7 +124,7 @@ export const GET = apiHandler(async (request?: Request) => {
   const locale = await resolveServerLocale({ userLocale: user.locale ?? null });
   const cachedBody = await cachedSwr(
     caches.analytics as ServerCache<AnalyticsBody>,
-    `${user.id}|default|${locale}`,
+    dayCellKey(`${user.id}|default|${locale}`, user.timezone),
     () => buildAnalyticsResponse(user, locale),
     annotate,
   );

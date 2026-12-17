@@ -49,7 +49,7 @@ export interface DoseChange extends IntakeSyncRequest {
 
 export function afterDoseChange(change: DoseChange): void {
   const { scope, ...sync } = change;
-  invalidateUserMedications(change.userId, { evict: true });
+  invalidateUserMedications(change.userId);
   // A dose answered and open again may get its Live Activity back.
   const reopened = (
     change.recorded === undefined

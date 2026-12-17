@@ -89,7 +89,7 @@ export async function deleteSourceWorkouts(
       };
     });
 
-  if (deleted > 0) invalidateUserMeasurements(userId, { evict: true });
+  if (deleted > 0) invalidateUserMeasurements(userId);
   if (personalRecordsRemoved > 0) {
     try {
       await enqueuePrDetection(userId, { silent: true });

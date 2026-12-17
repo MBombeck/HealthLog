@@ -419,7 +419,7 @@ export async function updateMedication(input: {
   ) {
     afterMedicationChange(user.id);
   } else {
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
   }
 
   // The read model, exactly as `GET /api/medications/{id}` answers it.

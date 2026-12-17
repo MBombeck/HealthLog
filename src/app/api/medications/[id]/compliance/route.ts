@@ -63,7 +63,7 @@ export const GET = apiHandler(
     // misses this user's prefix, runs the builder, and 404s there.
     //
     // Interactive intake / medication writes EVICT the `${userId}|`
-    // prefix via `invalidateUserMedications({ evict: true })`, so a warm
+    // prefix via `invalidateUserMedications`, so a warm
     // entry can only be stale relative to wall-clock drift, never to the
     // user's own action; background sync paths mark the bucket stale and
     // the SWR read serves the prior payload while one coalesced rebuild

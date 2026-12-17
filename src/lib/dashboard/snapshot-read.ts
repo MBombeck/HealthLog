@@ -27,7 +27,12 @@ import { prisma } from "@/lib/db";
 import { runDetached } from "@/lib/logging/detached";
 import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { annotate } from "@/lib/logging/context";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { dashboardSnapshotCacheKey } from "@/lib/cache/invalidate";
 import { DASHBOARD_REFETCH_INTERVAL_MS } from "@/lib/queries/refetch-interval";
 import {
@@ -167,20 +172,22 @@ export async function readDashboardSnapshotCached(
     healthScoreConfigJson: user.healthScoreConfigJson,
   };
 
-  // Stale-while-revalidate: a measurement write marks the analytics
-  // bucket stale rather than hard-evicting the snapshot, so a busy iOS
-  // sync serves the prior snapshot immediately (within the bucket's
-  // stale window) while a single background recompute warms a fresh one
-  // — the foreground request never pays the cold rebuild. Hard-evicting
-  // writes (widget reorder) still drop the key outright, forcing a clean
-  // miss + synchronous rebuild here.
+  // Stale-while-revalidate: past the fresh TTL the prior snapshot serves
+  // immediately while one background recompute warms a fresh one. Writes
+  // delete the key (`invalidate.ts`), and the key names the reader's local
+  // day, so neither a sync nor midnight leaves the dashboard on the
+  // previous answer.
   const [cached, briefingAi] = await Promise.all([
     cachedSwr(
       caches.analytics as ServerCache<DashboardSnapshot>,
       // The invalidators sweep by `dashboardSnapshotCacheKey(userId)` prefix, so
       // the read has to build its key from that same function. Spelling the
       // string out here worked only for as long as nobody edited one side.
-      `${dashboardSnapshotCacheKey(user.id)}|${locale}`,
+      dayCellKey(
+        `${dashboardSnapshotCacheKey(user.id)}|${locale}`,
+        user.timezone,
+        options.now,
+      ),
       () => buildDashboardSnapshot(prisma, snapshotUser, { time, locale }),
       annotate,
       SNAPSHOT_CACHE_TTL_MS,

@@ -12,6 +12,7 @@ import { buildMoodDailySeries } from "@/lib/analytics/mood-series";
 import {
   cached,
   cachedSwr,
+  dayCellKey,
   caches,
   type ServerCache,
 } from "@/lib/cache/server-cache";
@@ -81,7 +82,7 @@ export default async function InsightsMoodPage() {
           withinBudget(
             cachedSwr(
               caches.moodInsights as ServerCache<MoodAggregates>,
-              user.id,
+              dayCellKey(user.id, user.timezone),
               () => fetchMoodAggregates(user.id),
             ),
           ),
