@@ -302,8 +302,9 @@ consent or the binding; a missed dose's Activity still ends after that.
 
 The relay keeps the Live Activity consent with the device's binding. When the
 binding is made anew, for instance after the relay removed one it could not
-confirm within two days, the consent is gone with it, and the app signs it
-again. Until then the server sends no start or update, and the admin
+confirm within two days, or with a new key, the consent is gone with it, and
+the app signs it again; a re-bind the relay still knows keeps it. Until the
+app has signed again the server sends no start or update, and the admin
 notification diagnostic names the reason.
 
 On the server it is held back by `PUSH_RELAY_LIVE_ACTIVITY` until the app's

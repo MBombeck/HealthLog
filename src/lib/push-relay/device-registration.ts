@@ -361,8 +361,9 @@ async function retireBindingKey(
   await prisma.device.update({
     where: { id: deviceId },
     data: {
+      // The version stays: the person gave the consent, the relay does not
+      // hold it for the new key (`relay_consent_missing`).
       liveActivityConsentAt: null,
-      liveActivityConsentVersion: null,
       ...(input.liveActivityStart ? {} : clearedStartFields()),
     },
   });

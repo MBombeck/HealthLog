@@ -51,7 +51,7 @@ import { prisma } from "@/lib/db";
 import { forgetGoneRegistrations } from "@/lib/notifications/gone-registrations";
 import { getEvent } from "@/lib/logging/context";
 import { relayConfig, type RelayConfig } from "@/lib/push-relay/config";
-import { relayRefusal } from "@/lib/push-relay/relay-state";
+import { markBindingUnknown, relayRefusal } from "@/lib/push-relay/relay-state";
 import type { EnvelopeMessage } from "@/lib/push-relay/envelope";
 import { settleLiveActivityPush } from "@/lib/push-relay/live-activity-settle";
 import {
@@ -724,12 +724,7 @@ async function applyItemResult(
   if (status === 200 && code === "activity_gone") {
     summary.activityGone.push(row.ref);
   }
-  if (kind === "rebind") {
-    await prisma.device.update({
-      where: { id: row.device.id },
-      data: { relayState: "rebind_needed", relayBoundAt: null },
-    });
-  }
+  if (kind === "rebind") await markBindingUnknown(row.device.id);
   if (kind === "unregistered") {
     await releaseUnregistered(registration, row.device.id, now);
     mark(summary, row, "failed");

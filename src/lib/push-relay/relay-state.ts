@@ -17,6 +17,7 @@
  * `one-home-guard.test.ts` keeps every other reading out.
  */
 
+import { prisma } from "@/lib/db";
 import { isCircuitOpen } from "@/lib/push-relay/circuit";
 import type { RegistrationRow } from "@/lib/push-relay/registration";
 import {
@@ -132,4 +133,24 @@ export function statusCheckDue(row: RegistrationRow, now: Date): boolean {
     !row.statusCheckedAt ||
     now.getTime() - row.statusCheckedAt.getTime() >= STATUS_INTERVAL_MS
   );
+}
+
+/**
+ * The relay answered `404 binding_unknown` for the device's token: the
+ * binding is gone there (dropped while provisional, an opt-out, an operator
+ * clean-up), and with it everything the relay kept per binding. The device
+ * must bind again (`rebind_needed`), and its Live Activity consent no
+ * longer counts until the device signs it for the new binding (the version
+ * stays as the record that it was given). Every relay call made for one
+ * token reads this answer the same way: a push item and a forwarded consent.
+ */
+export async function markBindingUnknown(deviceId: string): Promise<void> {
+  await prisma.device.update({
+    where: { id: deviceId },
+    data: {
+      relayState: "rebind_needed",
+      relayBoundAt: null,
+      liveActivityConsentAt: null,
+    },
+  });
 }

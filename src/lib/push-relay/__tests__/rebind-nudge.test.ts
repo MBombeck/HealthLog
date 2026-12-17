@@ -117,7 +117,7 @@ describe("the rebind nudge", () => {
     const where = nudgeWhere(NOW);
     expect(where.relayBoundAt).toBeNull();
     expect(where.apnsToken).toEqual({ not: null });
-    expect(where.liveActivityConsentAt).toEqual({ not: null });
+    expect(where.liveActivityConsentVersion).toEqual({ not: null });
     expect(where.relayState).toEqual({ in: ["none", "rebind_needed"] });
     expect(where.pushWakes).toEqual({
       none: {

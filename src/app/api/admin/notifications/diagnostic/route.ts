@@ -7,7 +7,6 @@ import { decrypt } from "@/lib/crypto";
 import type { ChannelType } from "@/lib/notifications/types";
 import { STARTABLE_MEDICATION_WHERE } from "@/lib/push-relay/activity-slot";
 import { bindingsProvenActive } from "@/lib/push-relay/binding-proof";
-import { laConsentsHeld } from "@/lib/push-relay/live-activity-eligibility";
 import {
   DIAGNOSTIC_DEVICE_SELECT,
   diagnosticDevice,
@@ -177,19 +176,17 @@ export const GET = apiHandler(async () => {
       : null;
   // The relay refuses every Live Activity push of a binding it does not
   // hold as active yet: the diagnostic says so, as the pass does.
-  // The same for the Live Activity consent, which the relay keeps per
-  // binding: `relay_consent_missing` until the device signs it again.
-  const iosIds = devices.filter((d) => d.platform === "ios").map((d) => d.id);
-  const [provenActive, consentHeld] = push
-    ? await Promise.all([bindingsProvenActive(iosIds), laConsentsHeld(iosIds)])
-    : [new Set<string>(), new Set<string>()];
+  const provenActive = push
+    ? await bindingsProvenActive(
+        devices.filter((d) => d.platform === "ios").map((d) => d.id),
+      )
+    : new Set<string>();
   const diagnosticDevices: DiagnosticDevice[] = devices.map((d) =>
     diagnosticDevice(d, {
       liveActivityWanted: liveActivityMeds > 0,
       push,
       now,
       provenActive,
-      consentHeld,
     }),
   );
 
