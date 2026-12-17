@@ -66848,10 +66848,11 @@ components:
         liveActivityConsent:
           type: boolean
           description: "The relay holds the device's Live Activity consent for its current binding: start and update over the
-            relay. Withdrawn with the relay consent. The relay keeps the consent per binding, so it reads false after
-            every new binding (and once the relay refused a start for want of it) until the device sends a fresh
-            `liveActivityConsent` on `POST /api/devices`, in the binding request itself or once `relayState` is
-            `bound`."
+            relay. Withdrawn with the relay consent. The relay keeps the consent per binding, so it reads false once the
+            binding is new to the relay, has a new key or was reported lost, or the relay refused a start for want of
+            it, until the device sends a fresh `liveActivityConsent` on `POST /api/devices`, in the binding request
+            itself or once `relayState` is `bound`. A re-bind the relay answers as known (same key, same server) keeps
+            it."
         liveActivityStartToken:
           type: boolean
           description: "v1.50.0. The server holds a push-to-start token for this device (`liveActivityStart`) that the relay still
@@ -82284,9 +82285,9 @@ components:
             gets no start), `binding_provisional` (the relay has not accepted a push for the device's binding yet and
             refuses every Live Activity push until it has; the server sends the activating push instead),
             `relay_consent_missing` (the device gave its Live Activity consent, but the relay is not known to hold it
-            for the current binding: the device was bound again since, or the relay refused a start for want of it; no
-            start or update goes until the device signs it again), `no_start_token` (no push-to-start token the relay
-            still takes); `ready` when none is."
+            for the current binding: the binding is new to the relay, has a new key or was reported lost, or the relay
+            refused a start for want of it; no start or update goes until the device signs it again), `no_start_token`
+            (no push-to-start token the relay still takes); `ready` when none is."
       required:
         - id
         - platform

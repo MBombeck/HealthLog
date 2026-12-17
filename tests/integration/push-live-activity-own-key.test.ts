@@ -590,6 +590,45 @@ describe("the Live Activity consent after the relay dropped the binding", () => 
     expect(relayStarts()).toHaveLength(1);
   });
 
+  it("stays counted after a rebind with the same key the relay kept", async () => {
+    await withOwnApnsKey();
+    const t = await boundDeviceWithDueDose();
+    const before = await getPrismaClient().device.findFirstOrThrow({
+      where: { apnsToken: TOKEN },
+      select: { relayBoundAt: true },
+    });
+    // The relay still holds the binding and its consent: it answers 200.
+    const rebound = await rebind(t);
+    expect(rebound.status).toBeLessThan(300);
+    expect(rebound.data.push.relayState).toBe("bound");
+    expect(rebound.data.push.liveActivityConsent).toBe(true);
+    const after = await getPrismaClient().device.findFirstOrThrow({
+      where: { apnsToken: TOKEN },
+      select: { relayBoundAt: true },
+    });
+    expect(after.relayBoundAt).toEqual(before.relayBoundAt);
+    expect(await runLiveActivityRelayPass()).toMatchObject({
+      started: 1,
+      blocked: {},
+    });
+  });
+
+  it("asks for a new binding when the relay no longer knows it at the consent", async () => {
+    await withOwnApnsKey();
+    const t = await boundDeviceWithDueDose();
+    // The relay lost the binding; the server has not heard of it yet.
+    fake.bindings.delete(TOKEN);
+    const signed = await registerDevice(t.session, {
+      token: `device-${TOKEN.slice(0, 6)}`,
+      bundleId: "dev.healthlog.app",
+      apnsToken: TOKEN,
+      apnsEnvironment: "production",
+      liveActivityConsent: consent(t),
+    });
+    expect(signed.data.push.relayState).toBe("rebind_needed");
+    expect(signed.data.push.liveActivityConsent).toBe(false);
+  });
+
   it("is counted again when the rebind carries a fresh one", async () => {
     await withOwnApnsKey();
     const t = await boundDeviceWithDueDose();

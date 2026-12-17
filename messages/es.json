@@ -15938,7 +15938,7 @@
     "noStartToken": "Un medicamento tiene una Actividad en directo, pero tu iPhone aún no ha enviado un token de inicio.",
     "deviceIdle": "Este iPhone no se usó en dos semanas, así que no se inicia ninguna Live Activity.",
     "bindingProvisional": "El relay aún no ha confirmado este iPhone; las Live Activities empiezan después.",
-    "relayConsentMissing": "El relay perdió el consentimiento de Live Activities de este iPhone; la app debe confirmarlo de nuevo."
+    "relayConsentMissing": "El relay no tiene el consentimiento de Live Activities de este iPhone; la app debe confirmarlo de nuevo."
   },
   "serverText": {
     "alerts": {

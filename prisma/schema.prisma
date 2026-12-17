@@ -6752,10 +6752,15 @@ model Device {
   /// update over the relay (`liveActivityConsent`), whose content the relay
   /// and Apple can see. Distinct from the relay consent, off until given.
   /// Readers: the Live Activity relay sender (`push-relay/live-activity.ts`)
-  /// and `/api/auth/me` `push.device.liveActivityConsent`.
+  /// and `/api/auth/me` `push.device.liveActivityConsent`. Set when the
+  /// relay took the consent, null again while the relay does not hold it for
+  /// the current binding (a binding new to the relay, a new key, a lost
+  /// binding, a `liveactivity_consent_required` answer).
   liveActivityConsentAt      DateTime?                @map("live_activity_consent_at")
-  /// @internal: consent evidence, the text version the person agreed to;
-  /// kept as the record of that consent, never surfaced.
+  /// The text version the person agreed to; kept while the relay lacks the
+  /// consent, so the device reads as `relay_consent_missing`, not as never
+  /// asked, and the rebind nudge still wakes it
+  /// (`push-relay/live-activity-eligibility.ts`). Cleared on withdrawal.
   liveActivityConsentVersion String?                  @map("live_activity_consent_version")
   /// The ActivityKit push-to-start token and the device's `hl-la-start-v1`
   /// statement over it (`liveActivityStart`), handed to the relay only

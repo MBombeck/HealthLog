@@ -19,14 +19,6 @@
  * Which way the device's ordinary pushes take plays no part. On a server with
  * its own APNs key those go over the key and never activate the binding, so
  * the activation always goes over the relay.
- *
- * The same holds for everything else the relay keeps per binding: the
- * device's Live Activity consent lives and dies with the binding
- * (`spec/protocol.md`, "Live Activity consent"), and the relay drops a
- * provisional binding after two days. So the consent counts only when the
- * relay took it since this server last bound the device
- * (`laConsentsHeld`, `live-activity-eligibility.ts`), never because the
- * device gave it once.
  */
 import { prisma } from "@/lib/db";
 

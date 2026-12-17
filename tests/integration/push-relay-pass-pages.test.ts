@@ -92,6 +92,7 @@ describe("capped relay passes", () => {
         relayState: "bound",
         relayConsentAt: at,
         liveActivityConsentAt: at,
+        liveActivityConsentVersion: "2026-11-21",
       })),
     });
     const t0 = evenTick(5 * MINUTE);
