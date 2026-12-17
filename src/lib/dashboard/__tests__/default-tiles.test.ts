@@ -164,6 +164,21 @@ describe("isTileChoiceDeliberate", () => {
     expect(edit({ pinned: true }, "energyIntake")).toBe(false);
   });
 
+  it("reads a stored pin from before 1.51 as the choice 0693 made of it", () => {
+    // A layout that reaches storage past the migration (a settings backup
+    // from before 1.51, restored) still holds its pins.
+    const pinned = {
+      ...DEFAULT_DASHBOARD_LAYOUT,
+      widgets: DEFAULT_DASHBOARD_LAYOUT.widgets.map((w) =>
+        w.id === "weight" ? { ...w, pinned: true } : w,
+      ),
+    };
+    const read = resolveDashboardLayout(pinned);
+    expect(read.tilesCustomized).toBe(true);
+    expect(isTileChoiceDeliberate(read)).toBe(true);
+    expect(read.widgets.some((w) => "pinned" in w)).toBe(false);
+  });
+
   it("keeps the marker through storage and drops it on a reset", () => {
     const stored = serializeDashboardLayout({
       ...DEFAULT_DASHBOARD_LAYOUT,
