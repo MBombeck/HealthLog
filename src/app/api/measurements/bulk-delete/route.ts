@@ -123,7 +123,7 @@ async function postBulkDelete(request: NextRequest): Promise<Response> {
     // caches so subsequent reads reflect the deletions. Interactive
     // multi-select delete from the management list — hard-evict so the
     // SWR readers don't serve the pre-delete body.
-    invalidateUserMeasurements(user.id, { evict: true });
+    invalidateUserMeasurements(user.id);
 
     // v1.37.19 — shared post-mutation tail (identities were
     // collected BEFORE the destructive statement, while readable).

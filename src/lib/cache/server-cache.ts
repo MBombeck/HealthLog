@@ -38,7 +38,30 @@ import { approxBytes, bucketByteBudget } from "@/lib/cache/approx-bytes";
 import { assertBucketTtl, cappedTtl } from "@/lib/cache/ttl-ceiling";
 import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { runDetached } from "@/lib/logging/detached";
+import { userDayKey } from "@/lib/tz/format";
 import type { WorkoutsProjection } from "@/lib/workouts/list-read";
+
+/**
+ * The key of a cell that may be served stale. It names the reader's local
+ * calendar day, so a cell computed on day D is a different key from the one
+ * read on D+1: past local midnight the next read is a miss, fresh or stale,
+ * never yesterday's body. Only `dayCellKey` makes one, and `wrapSwr` /
+ * `cachedSwr` accept nothing else, so a stale-while-revalidate read cannot
+ * be written without a day.
+ *
+ * The other half of the rule lives in `invalidate.ts`: a write that changes
+ * a cell's inputs deletes the cell. Stale serving therefore only ever covers
+ * clock drift inside one local day with no new data.
+ */
+export type DayCellKey = string & { readonly __dayCell: true };
+
+export function dayCellKey(
+  base: string,
+  timeZone: string | null | undefined,
+  now: Date = new Date(),
+): DayCellKey {
+  return `${base}|day:${userDayKey(now, timeZone ?? "")}` as DayCellKey;
+}
 
 export interface ServerCacheOptions<T = unknown> {
   /** Hard cap on entries. Oldest entry is evicted on overflow. */
@@ -81,8 +104,8 @@ export interface ServerCacheStats {
 
 /**
  * v1.16.9 — single-flight slot with invalidation fencing. A builder that
- * was in flight when an invalidation (`delete` / `deleteByPrefix` /
- * `markStaleByPrefix`) hit its key must NOT commit its result: the build
+ * was in flight when an invalidation (`delete` / `deleteByPrefix`) hit
+ * its key must NOT commit its result: the build
  * read pre-write data, and committing it after the eviction would
  * re-cache the pre-write body as fresh for the full TTL. The slot is the
  * fence — invalidation flips `invalidated` and detaches the slot from
@@ -284,42 +307,6 @@ export class ServerCache<T> {
     return { value: entry.value, stale: entry.expiresAt <= now };
   }
 
-  /**
-   * v1.12.1 — mark every entry under `prefix` stale without dropping it.
-   * Collapses the fresh TTL to "now" so the next `wrapSwr` read serves
-   * the prior value immediately while a single coalesced recompute warms
-   * a fresh value. This replaces the hard-evict on a mood write so an
-   * active logger no longer re-pays the cold compute on every entry.
-   *
-   * Stale-serve bound: marking does NOT touch `staleUntil`, which was
-   * fixed at insert time as `insert + ttlMs + staleTtlMs`. A marked
-   * entry can therefore keep serving stale until up to `ttlMs +
-   * staleTtlMs` after it was INSERTED — not `staleTtlMs` after the
-   * mark. (Marking near the end of the fresh window leaves close to
-   * `staleTtlMs` of serveability; marking right after insert leaves
-   * nearly the full `ttlMs + staleTtlMs`.) No-op for buckets without
-   * `staleTtlMs` (the entry is already at/over its hard TTL after this,
-   * so the next read is a clean miss — identical to the old evict
-   * behaviour).
-   */
-  markStaleByPrefix(prefix: string, spare?: KeyFilter): number {
-    // v1.16.9 — fence in-flight builders too: a refresh that started
-    // before the write would otherwise complete after this mark and
-    // re-cache the pre-write body as FRESH for the full TTL. Detaching
-    // keeps the SWR contract — the marked entry still serves stale, and
-    // the next read kicks off a fresh (post-write) recompute.
-    this.detachPendingByPrefix(prefix, spare);
-    let marked = 0;
-    const now = Date.now();
-    for (const [key, entry] of this.map) {
-      if (key.startsWith(prefix) && !spare?.(key)) {
-        entry.expiresAt = now;
-        marked += 1;
-      }
-    }
-    return marked;
-  }
-
   /** Single-key eviction. Returns true when the key was present. */
   delete(key: string): boolean {
     // v1.16.9 — fence the in-flight builder so a pre-write build can
@@ -403,7 +390,7 @@ export class ServerCache<T> {
    * clears `pending` so the next read retries.
    */
   async wrapSwr(
-    key: string,
+    key: DayCellKey,
     builder: () => Promise<T>,
     ttlMsOverride?: number,
   ): Promise<{
@@ -503,17 +490,11 @@ function createServerCaches() {
      * override). 60 s fresh TTL keeps multiple sub-page mounts inside a
      * minute on a warm entry.
      *
-     * v1.12.7 — stale-while-revalidate window. The snapshot read uses
-     * `cachedSwr` and a measurement write marks the bucket stale (not a
-     * hard evict) via `invalidateUserMeasurements`, so a high-frequency
-     * iOS Apple-Health sync no longer busts the snapshot into a cold
-     * rebuild on every batch (the v1.8.7 "sync evicting the cache all day"
-     * class, on the dashboard snapshot). Slim / thick / summary cells read
-     * via plain `cached` are unaffected: a marked-stale entry has
-     * `expiresAt === now`, so their next `cached` read is a clean miss and
-     * rebuilds fresh — only the `cachedSwr` snapshot serves stale + warms a
-     * background recompute. The stale window bounds how old a served
-     * snapshot can be when no reader triggers a revalidation.
+     * Stale-while-revalidate window: a `cachedSwr` read past the fresh TTL
+     * serves the prior body while one background recompute refreshes it.
+     * Writes delete (`invalidate.ts`) and the key names the reader's local
+     * day (`DayCellKey`), so the window only ever covers clock drift inside
+     * one day with no new data.
      *
      * v1.16.12 — stale window 10 min → 1 h. A self-hoster returns every
      * ~20-30 min, and a return past the window paid a ~1.5 s rebuild instead
@@ -532,7 +513,7 @@ function createServerCaches() {
      * v1.16.8 — stale-while-revalidate: the list GET reads via `cachedSwr`,
      * so a visit minutes after the last serves the prior list while one
      * background recompute warms a fresh one. Interactive writes hard-evict
-     * (`invalidateUserMedications({ evict: true })`), so the window only
+     * (`invalidateUserMedications`), so the window only
      * bounds wall-clock drift (`todayEventCount`, `nextDueAt`).
      */
     medications: new ServerCache<unknown>({
@@ -600,8 +581,7 @@ function createServerCaches() {
      * v1.16.8 — stale-while-revalidate: both compliance routes read via
      * `cachedSwr`. Interactive intake / medication writes, the iOS bulk
      * intake included, hard-evict (the person sees their own dose on the next
-     * read); background writers (the auto-miss cron, slot dedup) mark stale,
-     * so a high-frequency pass never busts every card into a cold rebuild.
+     * read).
      */
     medicationCompliance: new ServerCache<unknown>({
       name: "medicationCompliance",
@@ -662,11 +642,12 @@ function createServerCaches() {
      * bounded `p-limit(4)` fan-out. Keyed
      * `${userId}|batch|${sortedTokens}|${locale}` so the overview's one
      * canonical token set always lands on one cell. Measurement writes
-     * cover it through `invalidateUserMeasurements` (evict on interactive
-     * writes, mark-stale on background syncs); mood writes mark it stale
-     * (READINESS folds the mood series in). Stale-while-revalidate keeps
-     * any repeat read inside the 10-minute window instant while one
-     * background recompute refreshes the cell.
+     * delete it through `invalidateUserMeasurements`, whatever the origin,
+     * and so do mood writes (READINESS folds the mood series in): a night's
+     * sleep arriving in a background sync must not leave the morning grid
+     * on yesterday's scores. Stale-while-revalidate keeps a repeat read on
+     * the same local day with no new data instant while one background
+     * recompute refreshes the cell.
      */
     insightsDerived: new ServerCache<unknown>({
       name: "insightsDerived",
@@ -792,11 +773,12 @@ export async function cached<T>(
  * key hash) but routes through `wrapSwr`: a stale entry inside the
  * bucket's `staleTtlMs` window is served immediately while a single
  * background recompute refreshes it, so an active caller never pays
- * the cold compute on an expired or freshly-marked-stale bucket.
+ * the cold compute on an expired bucket. The key is a `DayCellKey`, so a
+ * stale body never crosses the reader's local midnight.
  */
 export async function cachedSwr<T>(
   cache: ServerCache<T>,
-  key: string,
+  key: DayCellKey,
   builder: () => Promise<T>,
   annotateFn?: (fields: { meta: Record<string, unknown> }) => void,
   ttlMsOverride?: number,
@@ -819,7 +801,7 @@ export async function cachedSwr<T>(
  */
 export async function cachedSwrWithMeta<T>(
   cache: ServerCache<T>,
-  key: string,
+  key: DayCellKey,
   builder: () => Promise<T>,
   annotateFn?: (fields: { meta: Record<string, unknown> }) => void,
   ttlMsOverride?: number,

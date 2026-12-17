@@ -8,7 +8,12 @@
 import { apiSuccess } from "@/lib/api-response";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { buildTargetsResponse } from "@/lib/targets/build-response";
 import { localiseTargetLabels } from "@/lib/targets/localise-labels";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
@@ -29,7 +34,7 @@ export const GET = apiHandler(async () => {
     caches.insightsTargets as ServerCache<
       Awaited<ReturnType<typeof buildTargetsResponse>>
     >,
-    user.id,
+    dayCellKey(user.id, user.timezone),
     () => buildTargetsResponse(user),
     annotate,
   );

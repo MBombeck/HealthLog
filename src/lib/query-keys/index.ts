@@ -139,7 +139,7 @@ export const grantDependentKeys = [
  * a blood-pressure (or any) reading added in-app stayed invisible on the
  * Startseite until the poll ticked or a hard reload — the reported #38
  * stale-read. The manual create / update / delete routes already
- * hard-evict the server snapshot bucket (`{ evict: true }`), so the
+ * delete the server snapshot cell (`invalidateUserMeasurements`), so the
  * refetch this invalidation triggers returns post-write data at once.
  */
 export const measurementDependentKeys = [

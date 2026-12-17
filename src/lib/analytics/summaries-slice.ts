@@ -78,7 +78,12 @@ import {
 } from "@/lib/analytics/request-clock-sql";
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 import { annotate } from "@/lib/logging/context";
-import { caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  caches,
+  type ServerCache,
+  dayCellKey,
+  type DayCellKey,
+} from "@/lib/cache/server-cache";
 import { readPreFoldRemainder } from "@/lib/analytics/pre-fold-remainder";
 import {
   ensureUserRollupsFresh,
@@ -317,15 +322,9 @@ export async function computeSummariesSlice(
 }
 
 /**
- * The one cache cell of the summaries slice. The tile-strip route, the thick
- * analytics body and the dashboard snapshot all read the slice; each used to
- * compute it inside its own cell, so one dashboard mount built it up to three
- * times over the same rows.
- *
- * `serveStale` is for the caller that answers the client with the slice
- * itself. The composing callers are stale-while-revalidate cells of their
- * own and read fresh-only: a background refresh after a write must not
- * compose the pre-write slice and cache it again as fresh.
+ * The one cell of the summaries slice, read by the tile strip, the analytics
+ * body and the snapshot. Only the caller answering with the slice itself
+ * serves stale; the composing callers are cells of their own.
  */
 export async function readSummariesSlice(
   userId: string,
@@ -341,8 +340,9 @@ export async function readSummariesSlice(
   return value;
 }
 
-export function summariesSliceCacheKey(userId: string): string {
-  return `${userId}|summaries`;
+/** The windows are cut at UTC midnight, so the cell's day is the UTC day. */
+export function summariesSliceCacheKey(userId: string): DayCellKey {
+  return dayCellKey(`${userId}|summaries`, "UTC");
 }
 
 /**

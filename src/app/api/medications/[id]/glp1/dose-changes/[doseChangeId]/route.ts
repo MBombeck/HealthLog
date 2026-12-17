@@ -124,7 +124,7 @@ export const PATCH = apiHandler(
       meta: { medication_id: id },
     });
 
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
 
     return apiSuccess({ doseChange: shapeDoseChangeNote(updated) });
   },
@@ -184,7 +184,7 @@ export const DELETE = apiHandler(
       meta: { medication_id: id },
     });
 
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
 
     return apiSuccess({ id: existing.id, deleted: true });
   },

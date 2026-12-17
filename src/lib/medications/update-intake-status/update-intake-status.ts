@@ -131,7 +131,7 @@ async function recordAfterUpdate(
 
   // Bust the medications + compliance + achievement
   // caches for this user so the next read reflects the dose change.
-  invalidateUserMedications(user.id, { evict: true });
+  invalidateUserMedications(user.id);
 
   // Refresh the persistent compliance rollup row for
   // the affected day so the next read after the cache miss returns

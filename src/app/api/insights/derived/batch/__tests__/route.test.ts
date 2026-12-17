@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({
@@ -96,6 +96,9 @@ const SESSION_OK = {
   },
 };
 
+// The stubbed compute answers `n: 1`; a test that swaps it is undone below.
+const firstCompute = vi.mocked(computeDerivedMetric).getMockImplementation()!;
+
 const callGet = GET as unknown as (req: NextRequest) => Promise<Response>;
 function makeReq(metrics?: string): NextRequest {
   const url = new URL("http://localhost/api/insights/derived/batch");
@@ -108,6 +111,7 @@ beforeEach(() => {
   // v1.16.8 — the route reads through the module-scope `insightsDerived`
   // server cache; reset it so every test starts on a cold cell.
   __resetAllCachesForTests();
+  vi.mocked(computeDerivedMetric).mockImplementation(firstCompute);
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true } as never);
   vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(null as never);
   vi.mocked(resolveModuleMap).mockResolvedValue({} as never);
@@ -220,6 +224,17 @@ describe("GET /api/insights/derived/batch", () => {
   });
 });
 
+/** Every following compute answers `n: 2`, the post-write grid. */
+function nextComputeAnswersTwo() {
+  vi.mocked(computeDerivedMetric).mockImplementation(async (args) => {
+    const answer = await firstCompute(args);
+    return {
+      ...answer,
+      value: { ...(answer as { value: object }).value, n: 2 },
+    } as Awaited<ReturnType<typeof firstCompute>>;
+  });
+}
+
 describe("GET /api/insights/derived/batch — server cache (v1.16.8)", () => {
   it("serves a warm repeat from the per-user cache without recomputing", async () => {
     vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
@@ -261,30 +276,97 @@ describe("GET /api/insights/derived/batch — server cache (v1.16.8)", () => {
     expect(computeDerivedMetric).toHaveBeenCalledTimes(2);
   });
 
-  it("recomputes after an interactive measurement write evicts the bucket", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
-    await callGet(makeReq("BMI"));
-    expect(computeDerivedMetric).toHaveBeenCalledTimes(1);
+  async function readN(metric: string): Promise<number> {
+    const res = await callGet(makeReq(metric));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      data: { metrics: Record<string, { value: { n: number } }> };
+    };
+    return body.data.metrics[metric].value.n;
+  }
 
-    invalidateUserMeasurements("user-1", { evict: true });
-    await callGet(makeReq("BMI"));
-    expect(computeDerivedMetric).toHaveBeenCalledTimes(2);
+  it("serves the post-sync grid on the first read after a background sync", async () => {
+    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    expect(await readN("READINESS")).toBe(1);
+
+    // A night's sleep, HRV and resting pulse arrive in a background sync.
+    nextComputeAnswersTwo();
+    invalidateUserMeasurements("user-1");
+    expect(await readN("READINESS")).toBe(2);
   });
 
-  it("serves stale-while-revalidate after a background write marks the bucket stale", async () => {
+  it("serves the post-write grid on the first read after a mood write", async () => {
     vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
-    await callGet(makeReq("BMI"));
-    expect(computeDerivedMetric).toHaveBeenCalledTimes(1);
+    expect(await readN("READINESS")).toBe(1);
 
-    // Background sync posture (no evict): the entry is marked stale, so
-    // the next read serves the prior body immediately AND kicks off one
-    // background recompute.
+    nextComputeAnswersTwo();
     invalidateUserMood("user-1");
-    const res = await callGet(makeReq("BMI"));
+    expect(await readN("READINESS")).toBe(2);
+  });
+});
+
+describe("GET /api/insights/derived/batch — the reader's local day", () => {
+  const BERLIN = {
+    ...SESSION_OK,
+    user: { ...SESSION_OK.user, timezone: "Europe/Berlin" },
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function readAt(iso: string): Promise<number> {
+    vi.setSystemTime(new Date(iso));
+    const res = await callGet(makeReq("READINESS"));
     expect(res.status).toBe(200);
-    // The background rebuild runs detached; give the microtask queue a
-    // tick so the recompute lands before asserting.
-    await new Promise((resolve) => setImmediate(resolve));
-    expect(computeDerivedMetric).toHaveBeenCalledTimes(2);
+    const body = (await res.json()) as {
+      data: { metrics: Record<string, { value: { n: number } }> };
+    };
+    return body.data.metrics.READINESS.value.n;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.mocked(getSession).mockResolvedValue(
+      BERLIN as unknown as Awaited<ReturnType<typeof getSession>>,
+    );
+  });
+
+  it("keeps serving a repeat read on the same local day without recomputing", async () => {
+    expect(await readAt("2026-06-02T08:00:00Z")).toBe(1);
+    nextComputeAnswersTwo();
+    // Past the fresh TTL, same Berlin day, no write: the prior grid serves.
+    expect(await readAt("2026-06-02T08:30:00Z")).toBe(1);
+  });
+
+  it("never serves a stale cell past the reader's local midnight", async () => {
+    // 23:50 in Berlin (CEST), then 00:20 the next local day: past the fresh
+    // TTL but inside the stale window, and still the same UTC day.
+    expect(await readAt("2026-06-02T21:50:00Z")).toBe(1);
+    nextComputeAnswersTwo();
+    expect(await readAt("2026-06-02T22:20:00Z")).toBe(2);
+  });
+
+  it("never serves a fresh cell past the reader's local midnight", async () => {
+    // Thirty seconds either side of Berlin midnight: inside the fresh TTL.
+    expect(await readAt("2026-06-02T21:59:45Z")).toBe(1);
+    nextComputeAnswersTwo();
+    expect(await readAt("2026-06-02T22:00:15Z")).toBe(2);
+  });
+
+  it("finds local midnight on the night the clocks go forward", async () => {
+    // 29 March 2026: Berlin switches CET to CEST at 02:00. Its midnight that
+    // night is 23:00 UTC on the 28th; a UTC-day rule would serve the cell.
+    expect(await readAt("2026-03-28T22:59:45Z")).toBe(1);
+    nextComputeAnswersTwo();
+    expect(await readAt("2026-03-28T23:00:15Z")).toBe(2);
+  });
+
+  it("finds local midnight on the night the clocks go back", async () => {
+    // 25 October 2026: CEST back to CET at 03:00. The following midnight is
+    // 23:00 UTC on the 25th, an hour after the summer offset would place it.
+    expect(await readAt("2026-10-25T22:59:45Z")).toBe(1);
+    nextComputeAnswersTwo();
+    expect(await readAt("2026-10-25T23:00:15Z")).toBe(2);
   });
 });

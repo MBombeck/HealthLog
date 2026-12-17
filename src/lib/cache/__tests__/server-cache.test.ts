@@ -12,9 +12,16 @@ import {
   cached,
   cachedSwr,
   caches,
+  dayCellKey,
   hashCacheKey,
   ServerCache,
 } from "../server-cache";
+
+// Stale-serveable reads take a day-bound key; the day is fixed here.
+const DAY = new Date("2026-06-02T08:00:00Z");
+const K = dayCellKey("k", "UTC", DAY);
+const U1 = dayCellKey("u1", "UTC", DAY);
+const U1_LIST = dayCellKey("u1|list", "UTC", DAY);
 
 afterEach(() => {
   __resetAllCachesForTests();
@@ -333,9 +340,9 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
       staleTtlMs: 600_000,
     });
     const builder = vi.fn(async () => "v");
-    const first = await cache.wrapSwr("k", builder);
+    const first = await cache.wrapSwr(K, builder);
     expect(first.outcome).toBe("miss");
-    const second = await cache.wrapSwr("k", builder);
+    const second = await cache.wrapSwr(K, builder);
     expect(second.outcome).toBe("hit");
     expect(builder).toHaveBeenCalledTimes(1);
   });
@@ -351,13 +358,13 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
     const builder = vi.fn(async () => `v${++calls}`);
 
     // Cold compute → v1.
-    const cold = await cache.wrapSwr("k", builder);
+    const cold = await cache.wrapSwr(K, builder);
     expect(cold.value).toBe("v1");
     expect(cold.outcome).toBe("miss");
 
     // Past the fresh TTL but inside the stale window.
     vi.advanceTimersByTime(1500);
-    const stale = await cache.wrapSwr("k", builder);
+    const stale = await cache.wrapSwr(K, builder);
     // The active caller gets the prior value immediately — it did NOT
     // pay the cold compute.
     expect(stale.value).toBe("v1");
@@ -366,7 +373,7 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
     // The background recompute settles to a fresh value.
     await vi.runAllTimersAsync();
     expect(builder).toHaveBeenCalledTimes(2);
-    const warm = await cache.wrapSwr("k", builder);
+    const warm = await cache.wrapSwr(K, builder);
     expect(warm.value).toBe("v2");
     expect(warm.outcome).toBe("hit");
   });
@@ -391,12 +398,12 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
       });
       return "v2";
     });
-    await cache.wrapSwr("k", builder);
+    await cache.wrapSwr(K, builder);
     vi.advanceTimersByTime(1500);
 
-    const a = await cache.wrapSwr("k", builder);
-    const b = await cache.wrapSwr("k", builder);
-    const c = await cache.wrapSwr("k", builder);
+    const a = await cache.wrapSwr(K, builder);
+    const b = await cache.wrapSwr(K, builder);
+    const c = await cache.wrapSwr(K, builder);
     expect([a.outcome, b.outcome, c.outcome]).toEqual([
       "stale",
       "stale",
@@ -427,11 +434,11 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
       if (calls === 1) return "v1";
       throw new Error("db gone");
     });
-    await cache.wrapSwr("k", builder);
+    await cache.wrapSwr(K, builder);
     vi.advanceTimersByTime(1500);
 
     // Stale serve succeeds for the caller…
-    const stale = await cache.wrapSwr("k", builder);
+    const stale = await cache.wrapSwr(K, builder);
     expect(stale.outcome).toBe("stale");
     expect(stale.value).toBe("v1");
     await vi.runAllTimersAsync();
@@ -445,11 +452,11 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
       key_hash: number;
       error: string;
     };
-    expect(parsed.key_hash).toBe(hashCacheKey("k"));
+    expect(parsed.key_hash).toBe(hashCacheKey(K));
     expect(parsed.error).toBe("db gone");
 
     // The pending slot is clear — the next stale read retries the build.
-    const retry = await cache.wrapSwr("k", builder);
+    const retry = await cache.wrapSwr(K, builder);
     expect(retry.outcome).toBe("stale");
     expect(builder).toHaveBeenCalledTimes(3);
     consoleError.mockRestore();
@@ -464,32 +471,12 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
     });
     let calls = 0;
     const builder = vi.fn(async () => `v${++calls}`);
-    await cache.wrapSwr("k", builder);
+    await cache.wrapSwr(K, builder);
     // Past ttl + staleTtl → the stale window is closed.
     vi.advanceTimersByTime(3500);
-    const miss = await cache.wrapSwr("k", builder);
+    const miss = await cache.wrapSwr(K, builder);
     expect(miss.outcome).toBe("miss");
     expect(miss.value).toBe("v2");
-  });
-
-  it("markStaleByPrefix keeps serving the prior value under SWR (no cold re-pay)", async () => {
-    const cache = new ServerCache<string>({
-      maxEntries: 4,
-      ttlMs: 60_000,
-      staleTtlMs: 600_000,
-    });
-    let calls = 0;
-    const builder = vi.fn(async () => `v${++calls}`);
-    await cache.wrapSwr("u1|k", builder);
-
-    // Simulate a mood write marking the bucket stale rather than evicting.
-    expect(cache.markStaleByPrefix("u1|")).toBe(1);
-
-    // The next read still serves the prior value immediately (stale),
-    // not a hard miss — so the active logger doesn't re-pay the compute.
-    const afterMark = await cache.wrapSwr("u1|k", builder);
-    expect(afterMark.outcome).toBe("stale");
-    expect(afterMark.value).toBe("v1");
   });
 
   it("a rejected background rebuild keeps the stale value and retries next read", async () => {
@@ -505,20 +492,20 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
       if (calls === 2) throw new Error("transient");
       return `v${calls}`;
     });
-    await cache.wrapSwr("k", builder);
+    await cache.wrapSwr(K, builder);
     vi.advanceTimersByTime(1500);
 
     // Stale read triggers a background rebuild that rejects.
-    const stale = await cache.wrapSwr("k", builder);
+    const stale = await cache.wrapSwr(K, builder);
     expect(stale.value).toBe("v1");
     await vi.runAllTimersAsync();
 
     // The prior value still serves; the next read retries the build.
-    const retry = await cache.wrapSwr("k", builder);
+    const retry = await cache.wrapSwr(K, builder);
     expect(retry.outcome).toBe("stale");
     expect(retry.value).toBe("v1");
     await vi.runAllTimersAsync();
-    const warm = await cache.wrapSwr("k", builder);
+    const warm = await cache.wrapSwr(K, builder);
     expect(warm.value).toBe("v3");
   });
 
@@ -533,14 +520,14 @@ describe("ServerCache stale-while-revalidate (wrapSwr / cachedSwr)", () => {
     const annotate = vi.fn();
     const builder = vi.fn(async () => "v");
 
-    await cachedSwr(cache, "u1", builder, annotate);
+    await cachedSwr(cache, U1, builder, annotate);
     expect(annotate).toHaveBeenLastCalledWith({
       meta: expect.objectContaining({ "cache.moodInsights.outcome": "miss" }),
     });
 
     vi.advanceTimersByTime(1500);
     annotate.mockClear();
-    await cachedSwr(cache, "u1", builder, annotate);
+    await cachedSwr(cache, U1, builder, annotate);
     expect(annotate).toHaveBeenLastCalledWith({
       meta: expect.objectContaining({ "cache.moodInsights.outcome": "stale" }),
     });
@@ -618,11 +605,11 @@ describe("ServerCache invalidation vs in-flight builders", () => {
       return Promise.resolve("post-write");
     });
 
-    await cache.wrapSwr("u1|list", builder);
+    await cache.wrapSwr(U1_LIST, builder);
     vi.advanceTimersByTime(1500);
 
     // Stale read kicks off the detached background refresh (pre-write).
-    const stale = await cache.wrapSwr("u1|list", builder);
+    const stale = await cache.wrapSwr(U1_LIST, builder);
     expect(stale.outcome).toBe("stale");
 
     // A write evicts the bucket while the refresh is still in flight…
@@ -633,52 +620,9 @@ describe("ServerCache invalidation vs in-flight builders", () => {
     await vi.runAllTimersAsync();
 
     expect(cache.get("u1|list")).toBeNull();
-    const next = await cache.wrapSwr("u1|list", builder);
+    const next = await cache.wrapSwr(U1_LIST, builder);
     expect(next.outcome).toBe("miss");
     expect(next.value).toBe("post-write");
-  });
-
-  it("markStaleByPrefix discards an in-flight refresh and keeps SWR semantics", async () => {
-    vi.useFakeTimers();
-    const cache = new ServerCache<string>({
-      maxEntries: 4,
-      ttlMs: 1000,
-      staleTtlMs: 600_000,
-    });
-    let releaseRefresh: ((v: string) => void) | null = null;
-    let calls = 0;
-    const builder = vi.fn(() => {
-      calls += 1;
-      if (calls === 1) return Promise.resolve("v1");
-      if (calls === 2) {
-        return new Promise<string>((r) => {
-          releaseRefresh = r;
-        });
-      }
-      return Promise.resolve("post-write");
-    });
-
-    await cache.wrapSwr("u1|k", builder);
-    vi.advanceTimersByTime(1500);
-    const stale = await cache.wrapSwr("u1|k", builder);
-    expect(stale.outcome).toBe("stale");
-
-    // Background write marks the bucket stale mid-refresh; the pre-write
-    // refresh result must not land as a fresh entry.
-    cache.markStaleByPrefix("u1|");
-    releaseRefresh!("pre-write");
-    await vi.runAllTimersAsync();
-
-    // SWR semantics hold: the prior value still serves stale and a NEW
-    // (post-write) recompute is kicked off.
-    const next = await cache.wrapSwr("u1|k", builder);
-    expect(next.outcome).toBe("stale");
-    expect(next.value).toBe("v1");
-    await vi.runAllTimersAsync();
-    expect(builder).toHaveBeenCalledTimes(3);
-    const warm = await cache.wrapSwr("u1|k", builder);
-    expect(warm.outcome).toBe("hit");
-    expect(warm.value).toBe("post-write");
   });
 
   it("invalidation between two stampeding readers gives the later reader fresh data", async () => {

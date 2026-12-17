@@ -20,7 +20,12 @@
  */
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { annotate } from "@/lib/logging/context";
 import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { MODULE_KEYS, resolveModuleMap } from "@/lib/modules/gate";
@@ -91,7 +96,10 @@ export const GET = apiHandler(async () => {
     caches.analytics as ServerCache<
       Awaited<ReturnType<typeof buildCorrelationsResponse>>
     >,
-    `${user.id}|correlations|${locale}|off:${modulesOff.join(",")}`,
+    dayCellKey(
+      `${user.id}|correlations|${locale}|off:${modulesOff.join(",")}`,
+      user.timezone,
+    ),
     () => buildCorrelationsResponse(user.id, locale, modules),
     annotate,
   );

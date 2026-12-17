@@ -148,7 +148,7 @@ async function patchNotificationsSettings(
   });
   // The medication answers carry the resolved low-stock trigger.
   if (patch.notificationPreferences) {
-    invalidateUserMedications(recordId, { evict: true });
+    invalidateUserMedications(recordId);
   }
   const preferences = parseNotificationPrefs(record.notificationPrefs);
   const settings = {

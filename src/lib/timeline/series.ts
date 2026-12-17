@@ -14,7 +14,7 @@
  *     day view, where it is not, never reads the rollups. The rollups fold
  *     only five years (`ROLLUP_FOLD_WINDOW_MS`); the buckets before that come
  *     from one live query over the record's own local days, cached per record
- *     in the analytics bucket, which every measurement write marks stale.
+ *     in the analytics bucket, which every measurement write deletes.
  *   - **a year or less** (`year`, `quarter`, a short `all`): live over the
  *     record's local days.
  *

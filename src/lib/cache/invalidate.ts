@@ -51,31 +51,22 @@ export function invalidateUserDashboardSnapshot(userId: string): void {
 /**
  * Invalidate every cache that may reflect a user's measurement set.
  *
- * Covers: analytics aggregate, achievement progress, workouts cache.
- * Mood-analytics is invalidated separately via `invalidateUserMood`
- * because mood writes don't change measurement rows.
+ * Covers: analytics aggregate (dashboard snapshot and summary included),
+ * achievement progress, workouts, the insights targets and the derived
+ * score grid. Mood-analytics is invalidated separately via
+ * `invalidateUserMood` because mood writes don't change measurement rows.
  *
- * v1.16.7 — `evict` splits the analytics bucket by write origin. The
- * `cachedSwr` readers (dashboard snapshot, comprehensive) serve a
- * marked-stale entry as-is, so a mark-stale right after an interactive
- * write would hand the user back the pre-write body. Interactive
- * single-entry routes (manual create / update / delete, bulk-delete,
- * restore) pass `{ evict: true }` so the user's own entry is reflected
- * on the very next read — matching the mood / medication hard-evict
- * posture. Background batch syncs (Apple Health, Withings, workouts)
- * keep the default mark-stale so a high-frequency sync never busts the
- * bucket into inline cold-rebuild storms.
- *
- * v1.42 — the same split now covers `insightsTargets`, and the Apple Health
- * batch route follows it: it evicts only for a `foreground` or `manual`
- * sync or a batch that wrote a hand-entered (`MANUAL`) reading, and marks
- * stale otherwise. The achievements and workouts buckets still evict on
- * every call.
+ * Every write deletes, whatever its origin. A cell built on the rows before
+ * a write is not a fair answer after it: marking it stale used to serve it
+ * once more, and a night's sleep, HRV and resting pulse arriving in a
+ * background sync showed the next morning as yesterday's scores. The cost
+ * of the delete is one rebuild on the next read; `touchedFrom` keeps the
+ * closed blocks older than the write, which are the expensive part of an
+ * analytics rebuild.
  */
 export function invalidateUserMeasurements(
   userId: string,
   opts?: {
-    evict?: boolean;
     /**
      * The earliest `measuredAt` the write created, changed or removed. With
      * it, closed blocks of older readings (`closedBlockKeyPart`) stay.
@@ -92,47 +83,16 @@ export function invalidateUserMeasurements(
     ? (key: string) => closedBlockUntouched(key, touchedFrom)
     : undefined;
   // The `${userId}|` prefix covers the slim / thick analytics cells, the
-  // iOS summary cell, AND the v1.7.0 dashboard snapshot
-  // (`${userId}|dashboard-snapshot`) in one pass.
-  if (opts?.evict) {
-    caches.analytics.deleteByPrefix(`${userId}|`, spare);
-  } else {
-    // v1.12.7 — mark stale rather than hard-evict. Measurement writes are
-    // the highest-frequency dirty signal (every iOS Apple-Health sync
-    // posts a batch), and a hard evict busts the snapshot into a cold
-    // rebuild on the next read all day long. Marking stale lets the
-    // `cachedSwr` snapshot read serve the prior value immediately while a
-    // single background recompute warms a fresh one. The slim / thick /
-    // summary cells read via plain `cached` are unaffected: a marked-stale
-    // entry has `expiresAt === now`, so their next read is a clean miss and
-    // rebuilds fresh — identical to the old evict for those keys.
-    caches.analytics.markStaleByPrefix(`${userId}|`, spare);
-  }
+  // iOS summary cell, AND the dashboard snapshot in one pass.
+  caches.analytics.deleteByPrefix(`${userId}|`, spare);
   caches.achievements.deleteByPrefix(userId);
   caches.workouts.deleteByPrefix(`${userId}|`);
-  // v1.4.36 — measurement writes change the per-target consistency
-  // strips, the in-range rates and the streak counters that
-  // `/api/insights/targets` computes.
-  //
-  // v1.42 — same split as the analytics bucket. The route reads through
-  // `cachedSwr`, so a background sync marks the bucket stale (the next read
-  // serves the prior strips once while one rebuild runs) instead of
-  // throwing it away on every batch; an interactive write still evicts.
-  if (opts?.evict) {
-    caches.insightsTargets.deleteByPrefix(userId);
-  } else {
-    caches.insightsTargets.markStaleByPrefix(userId);
-  }
-  // v1.16.8 — the batched derived-wellness payload computes over the
-  // same measurement rollups. Same split as the analytics bucket:
-  // interactive writes evict (the user's own entry must reflect on the
-  // next read), background syncs mark stale so the SWR reader serves
-  // the prior grid while one recompute warms it.
-  if (opts?.evict) {
-    caches.insightsDerived.deleteByPrefix(`${userId}|`);
-  } else {
-    caches.insightsDerived.markStaleByPrefix(`${userId}|`);
-  }
+  // Measurement writes change the per-target consistency strips, the
+  // in-range rates and the streak counters of `/api/insights/targets`.
+  caches.insightsTargets.deleteByPrefix(userId);
+  // The derived score grid (sleep, readiness, HRV balance, baselines)
+  // computes over the same measurement rollups.
+  caches.insightsDerived.deleteByPrefix(`${userId}|`);
 }
 
 /**
@@ -149,19 +109,12 @@ export function invalidateUserMood(userId: string): void {
   // v1.4.36 — mood writes change the mood target rows on the
   // insights/targets response (MOOD_SCORE, MOOD_STABILITY).
   caches.insightsTargets.deleteByPrefix(userId);
-  // v1.8.5 — mood writes dirty every dimension of the mood-insights
-  // aggregate (heatmap cell, distribution, weekday, tag breakdown).
-  // v1.12.1 — mark stale rather than hard-evict: the mood-insights read
-  // is a multi-second cold compute, so an active logger writing back to
-  // back used to re-pay it on every entry. Marking stale keeps serving
-  // the prior aggregate (within the SWR window) while a single
-  // background recompute warms a fresh one.
-  caches.moodInsights.markStaleByPrefix(userId);
-  // v1.16.8 — READINESS folds the mood series into the derived batch,
-  // so a mood write dirties the cached grid. Mark stale (not evict):
-  // the wellness strip is a glanceable aggregate, and the background
-  // recompute lands the new entry within one read cycle.
-  caches.insightsDerived.markStaleByPrefix(`${userId}|`);
+  // Mood writes dirty every dimension of the mood-insights aggregate
+  // (heatmap cell, distribution, weekday, tag breakdown), and READINESS
+  // folds the mood series into the derived grid. A write deletes, like a
+  // measurement write: the next read must carry the entry just logged.
+  caches.moodInsights.deleteByPrefix(userId);
+  caches.insightsDerived.deleteByPrefix(`${userId}|`);
 }
 
 /**
@@ -171,44 +124,19 @@ export function invalidateUserMood(userId: string): void {
  * (cached daily), the per-medication compliance payload, and achievement
  * progress.
  *
- * v1.16.8 — `evict` splits the SWR buckets (medications, the
- * per-medication compliance payload, analytics) by write origin, the
- * `invalidateUserMeasurements` pattern. Interactive writes (a card take /
- * skip, a CRUD edit, an intake edit / delete / purge / import, AND the
- * iOS bulk-intake endpoint — it carries the phone user's own doses) pass
- * `{ evict: true }`: the user must see their own action on the very next
- * read, and a stale-serveable entry would hand back the pre-write body.
- * Background paths (the auto-miss cron, slot dedup) keep the default
- * mark-stale so a high-frequency pass never busts the buckets into
- * inline cold-rebuild storms — the `cachedSwr` readers serve the prior
- * payload while one coalesced recompute warms each cell.
+ * Every write deletes, the rule `invalidateUserMeasurements` states: the
+ * person sees their own dose on the very next read.
  */
-export function invalidateUserMedications(
-  userId: string,
-  opts?: { evict?: boolean },
-): void {
-  if (opts?.evict) {
-    caches.medications.deleteByPrefix(userId);
-    // v1.15.20 — the per-medication compliance payload is cached 15 min;
-    // an interactive intake / medication / schedule write must flush it
-    // so the card rates and the heatmap reflect the action on the next
-    // read.
-    caches.medicationCompliance.deleteByPrefix(`${userId}|`);
-    // v1.4.38 — `/api/dashboard/summary` lives under the analytics
-    // cache and reads `medicationIntakeEvent` for both today's compliance
-    // tally and the 365-day streak feed. A taken / skipped event must
-    // evict the user-bucket so the next iOS poll reflects the change.
-    caches.analytics.deleteByPrefix(`${userId}|`);
-  } else {
-    // Mark-stale collapses the fresh TTL to "now": the SWR readers (the
-    // medications list, both compliance routes, the dashboard snapshot)
-    // serve the prior value while a single background recompute warms a
-    // fresh one; the plain `cached` readers in the analytics bucket see
-    // a clean miss — identical to the old evict for those keys.
-    caches.medications.markStaleByPrefix(userId);
-    caches.medicationCompliance.markStaleByPrefix(`${userId}|`);
-    caches.analytics.markStaleByPrefix(`${userId}|`);
-  }
+export function invalidateUserMedications(userId: string): void {
+  caches.medications.deleteByPrefix(userId);
+  // The per-medication compliance payload is cached 15 min; an intake /
+  // medication / schedule write must flush it so the card rates and the
+  // heatmap reflect the action on the next read.
+  caches.medicationCompliance.deleteByPrefix(`${userId}|`);
+  // `/api/dashboard/summary` lives under the analytics cache and reads
+  // `medicationIntakeEvent` for today's compliance tally and the 365-day
+  // streak feed.
+  caches.analytics.deleteByPrefix(`${userId}|`);
   caches.medicationsIntake.deleteByPrefix(`${userId}|`);
   caches.achievements.deleteByPrefix(userId);
   // v1.4.36 — medication writes change the MEDICATION_COMPLIANCE

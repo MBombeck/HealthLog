@@ -190,15 +190,10 @@ async function settleLandedRows(input: BatchInput, state: BatchState) {
   const { user } = input;
   // Bust per-user medications + compliance + achievement caches when at
   // least one row landed so the next read reflects the ingested batch.
-  // Hard-evict: this bulk endpoint is the iOS user's INTERACTIVE intake path
-  // (a dose taken / skipped on the phone syncs through here), so the very
-  // next read must show the user their own action — a marked-stale SWR cell
-  // would hand back the pre-dose payload. The genuinely background writers
-  // (the auto-miss cron in `intake-auto-skip.ts`, slot dedup in
-  // `intake-slot-dedup.ts`) keep the default mark-stale at their own call
-  // sites.
+  // The invalidation deletes, so the very next read shows the dose taken
+  // or skipped on the phone.
   if (state.inserted > 0 || state.updated > 0) {
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
   }
 
   // Refresh the derived rows of each distinct `(medicationId, dayKey)` the
