@@ -58,7 +58,7 @@ async function postEndCourse(
       medicationId: id,
       timeZone: user.timezone || DEFAULT_TIMEZONE,
     });
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
     const body = {
       startsOn: window.startsOn ? dayKeyOfDate(window.startsOn) : null,
       endsOn: window.endsOn ? dayKeyOfDate(window.endsOn) : null,

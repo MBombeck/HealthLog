@@ -37,7 +37,7 @@ The [live demo](https://demo.healthlog.dev) is a working install with sample dat
   <a href="https://healthlog.dev/#intro"><img src="docs/assets/intro-loop.webp" alt="A silent loop from the intro film: the dashboard in dark and light with its score rings and tiles, the day panel of a weight reading, a dose taken on the medication cards, the daily briefing and the vitals with their typical ranges, and the timeline over a year" width="100%"></a>
 </p>
 
-<p align="center"><a href="https://healthlog.dev/#intro"><strong>Watch the 1-minute intro</strong></a> (with sound, on healthlog.dev)</p>
+<p align="center"><a href="https://healthlog.dev/#intro"><strong>Watch the 1-minute intro</strong></a> (on healthlog.dev)</p>
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/timeline-dark.jpg" /><img src="docs/assets/timeline-light.jpg" alt="Timeline: life events, conditions, medications, vaccinations, labs and cycles on one time axis, above blood pressure, weight and resting heart rate" width="32%"></picture>

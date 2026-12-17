@@ -221,10 +221,9 @@ describe("loadDailyDigest — S11/S12 extras cache", () => {
     await loadDailyDigest(USER, NOW);
     expect(probeRollupCoverage).toHaveBeenCalledTimes(1);
 
-    // A fresh sleep / vitals landing (interactive write) hard-evicts the
-    // `${userId}|` prefix — the same sweep the dashboard-snapshot cell
-    // already relies on.
-    invalidateUserMeasurements(USER.id, { evict: true });
+    // A fresh sleep / vitals landing deletes the `${userId}|` prefix — the
+    // same sweep the dashboard-snapshot cell already relies on.
+    invalidateUserMeasurements(USER.id);
 
     await loadDailyDigest(USER, NOW);
     expect(probeRollupCoverage).toHaveBeenCalledTimes(2);

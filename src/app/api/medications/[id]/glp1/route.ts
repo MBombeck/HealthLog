@@ -383,7 +383,7 @@ async function postGlp1Update(
     // A dose change shifts the daily-dose estimate the list payload's
     // runway derivation uses. Hard-evict the medications + compliance
     // buckets so the card reflects the new runway on the next read.
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
 
     return apiSuccess({ doseChange: shapeDoseChangeNote(created) }, 201);
   }
@@ -427,7 +427,7 @@ async function postGlp1Update(
   // A legacy ledger delta changes the stock the list payload reports
   // for a medication with no per-item containers. Hard-evict so the
   // card reflects it on the next read.
-  invalidateUserMedications(user.id, { evict: true });
+  invalidateUserMedications(user.id);
 
   return apiSuccess({ inventory: created }, 201);
 }

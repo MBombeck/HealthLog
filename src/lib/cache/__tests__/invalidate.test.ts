@@ -163,56 +163,28 @@ describe("invalidateUserMeasurements", () => {
     expect(caches.moodAnalytics.get(USER_A)).not.toBeNull();
   });
 
-  it("marks the analytics bucket stale (SWR-serveable) by default — background sync posture", async () => {
+  it("deletes every SWR cell of the user, background sync included", async () => {
     await primeAllCaches();
+    await cached(caches.insightsTargets, USER_A, async () => ({ t: 1 }));
+    await cached(caches.insightsTargets, USER_B, async () => ({ t: 2 }));
+    await cached(
+      caches.insightsDerived,
+      `${USER_A}|batch|READINESS|en`,
+      async () => ({ r: 1 }),
+    );
     invalidateUserMeasurements(USER_A);
 
-    // v1.16.7 — the default (batch sync) path marks stale: the entry is
-    // gone for plain `get()` (asserted above) but stays serveable for
-    // the `cachedSwr` readers, so a high-frequency sync never busts the
-    // snapshot / comprehensive into an inline cold rebuild.
-    expect(caches.analytics.getAllowStale(`${USER_A}|default`)).toEqual({
-      value: { a: 1 },
-      stale: true,
-    });
-    expect(caches.analytics.getAllowStale(snapshotCell(USER_A))).toEqual({
-      value: { snap: 1 },
-      stale: true,
-    });
-  });
-
-  it("hard-evicts the analytics bucket with { evict: true } — interactive write posture", async () => {
-    await primeAllCaches();
-    invalidateUserMeasurements(USER_A, { evict: true });
-
-    // v1.16.7 — an interactive single-entry write must NOT leave a
-    // stale-serveable body behind: the SWR readers would hand the user
-    // back the pre-write payload. The evict drops the entries entirely.
+    // Nothing stays serveable: a stale read would hand back the grid from
+    // before the night's sync.
     expect(caches.analytics.getAllowStale(`${USER_A}|default`)).toBeNull();
     expect(caches.analytics.getAllowStale(`${USER_A}|summaries`)).toBeNull();
     expect(caches.analytics.getAllowStale(snapshotCell(USER_A))).toBeNull();
-
-    // User B stays warm; the non-analytics buckets evict as before.
-    expect(caches.analytics.getAllowStale(`${USER_B}|default`)).not.toBeNull();
-    expect(caches.achievements.get(USER_A)).toBeNull();
-    expect(caches.workouts.get(`${USER_A}|3|0||`)).toBeNull();
-  });
-
-  // v1.42 — the targets bucket follows the same split. Its route reads
-  // through `cachedSwr`, so a background sync marks it stale instead of
-  // throwing it away on every batch.
-  it("marks the targets bucket stale by default and evicts it with { evict: true }", async () => {
-    await cached(caches.insightsTargets, USER_A, async () => ({ t: 1 }));
-    await cached(caches.insightsTargets, USER_B, async () => ({ t: 2 }));
-    invalidateUserMeasurements(USER_A);
-    expect(caches.insightsTargets.getAllowStale(USER_A)).toEqual({
-      value: { t: 1 },
-      stale: true,
-    });
-    expect(caches.insightsTargets.get(USER_B)).not.toBeNull();
-
-    invalidateUserMeasurements(USER_A, { evict: true });
     expect(caches.insightsTargets.getAllowStale(USER_A)).toBeNull();
+    expect(
+      caches.insightsDerived.getAllowStale(`${USER_A}|batch|READINESS|en`),
+    ).toBeNull();
+
+    expect(caches.analytics.getAllowStale(`${USER_B}|default`)).not.toBeNull();
     expect(caches.insightsTargets.get(USER_B)).not.toBeNull();
   });
 });
@@ -229,15 +201,9 @@ describe("invalidateUserMood", () => {
     expect(caches.moodAnalytics.get(USER_B)).not.toBeNull();
     expect(caches.analytics.get(`${USER_B}|default`)).not.toBeNull();
 
-    // v1.12.1 — mood-insights is marked stale, not hard-evicted: the
-    // prior value is still serveable within the SWR window so the next
-    // reader pays no cold compute. (A plain `get()` would treat the
-    // collapsed TTL as expired and drop it, so assert via getAllowStale
-    // first — it must not consume the entry.) User B stays fresh.
-    expect(caches.moodInsights.getAllowStale(USER_A)).toEqual({
-      value: { mi: 1 },
-      stale: true,
-    });
+    // The mood-insights aggregate is deleted too: the next read carries the
+    // entry just logged. User B stays fresh.
+    expect(caches.moodInsights.getAllowStale(USER_A)).toBeNull();
     expect(caches.moodInsights.getAllowStale(USER_B)).toEqual({
       value: { mi: 2 },
       stale: false,
@@ -276,41 +242,11 @@ describe("invalidateUserMedications", () => {
     ).not.toBeNull();
   });
 
-  it("marks the SWR buckets stale by default — background sync posture", async () => {
+  it("deletes the SWR cells so the next read carries the dose", async () => {
     await primeAllCaches();
     invalidateUserMedications(USER_A);
 
-    // v1.16.8 — the default (bulk sync / cron) path marks stale: the
-    // entries are gone for plain `get()` (asserted above) but stay
-    // serveable for the `cachedSwr` readers (medications list, both
-    // compliance routes, the dashboard snapshot), so a high-frequency
-    // iOS sync never busts every card into an inline cold rebuild.
-    expect(caches.medications.getAllowStale(USER_A)).toEqual({
-      value: { m: 1 },
-      stale: true,
-    });
-    expect(
-      caches.medicationCompliance.getAllowStale(`${USER_A}|med-1|compliance`),
-    ).toEqual({ value: { mc: 1 }, stale: true });
-    expect(caches.analytics.getAllowStale(snapshotCell(USER_A))).toEqual({
-      value: { snap: 1 },
-      stale: true,
-    });
-
-    // User B stays fresh.
-    expect(caches.medications.getAllowStale(USER_B)).toEqual({
-      value: { m: 2 },
-      stale: false,
-    });
-  });
-
-  it("hard-evicts the SWR buckets with { evict: true } — interactive write posture", async () => {
-    await primeAllCaches();
-    invalidateUserMedications(USER_A, { evict: true });
-
-    // v1.16.8 — an interactive take / skip / CRUD write must NOT leave a
-    // stale-serveable body behind: the SWR readers would hand the user
-    // back the pre-write card rates. The evict drops the entries.
+    // A stale-serveable body would hand back the pre-write card rates.
     expect(caches.medications.getAllowStale(USER_A)).toBeNull();
     expect(
       caches.medicationCompliance.getAllowStale(`${USER_A}|med-1|compliance`),

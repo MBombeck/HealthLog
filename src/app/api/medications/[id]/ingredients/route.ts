@@ -151,7 +151,7 @@ async function putIngredients(
   // Every taken dose of this medication, back to the first, counts with the
   // new composition: the account's whole SUPPLEMENT history is recomputed.
   const recompute = await enqueueSupplementNutrientRecompute(user.id);
-  invalidateUserMedications(user.id, { evict: true });
+  invalidateUserMedications(user.id);
 
   annotate({
     action: {

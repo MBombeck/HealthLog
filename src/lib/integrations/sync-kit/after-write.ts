@@ -12,7 +12,7 @@
  *   1. the freshly inserted rows go out on the data-arrival spine
  *      (fire and forget);
  *   2. the touched `(type, day)` buckets are refolded, the read caches are
- *      marked stale back to the earliest touched reading (older closed blocks
+ *      dropped back to the earliest touched reading (older closed blocks
  *      survive), and the status cards of the touched types are re-warmed
  *      (`afterMeasurementMutation`, shared with the interactive routes);
  *   3. where the provider asks for it, the dashboard snapshot is evicted;

@@ -27,7 +27,12 @@ import { apiSuccess, apiError, returnAllZodIssues } from "@/lib/api-response";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { annotate } from "@/lib/logging/context";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { prisma } from "@/lib/db";
 import { MeasurementType } from "@/generated/prisma/client";
 import {
@@ -199,13 +204,17 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // once per metric (1–2 s wall-clock for the overview's ~16-token
   // grid); the production trace showed the full recompute re-paid on
   // every read past the client's 60 s staleTime. Tokens sort into the
-  // key so request order never splits cells; measurement writes evict /
-  // mark the `${userId}|` prefix stale via `invalidateUserMeasurements`
-  // and mood writes mark it stale (READINESS reads the mood series).
-  const cacheKey = `${user.id}|batch|${items
-    .map((item) => item.key)
-    .sort()
-    .join(",")}|${assessmentLocale}`;
+  // key so request order never splits cells. Measurement and mood writes
+  // delete the `${userId}|` prefix (READINESS reads the mood series), and
+  // the key names the reader's local day, so the grid read after a night's
+  // sync or after midnight is never the previous one.
+  const cacheKey = dayCellKey(
+    `${user.id}|batch|${items
+      .map((item) => item.key)
+      .sort()
+      .join(",")}|${assessmentLocale}`,
+    user.timezone,
+  );
   const map = await cachedSwr(
     caches.insightsDerived as ServerCache<
       Awaited<ReturnType<typeof buildDerivedBatch>>

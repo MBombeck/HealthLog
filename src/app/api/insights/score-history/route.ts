@@ -76,15 +76,16 @@ export const GET = apiHandler(async (request: NextRequest) => {
     if (!gate.enabled) return gate.response;
   }
 
+  const tz = await resolveStoredTimezone(user.timezone);
   const history = await readScoreHistory({
     userId: user.id,
     score,
     days,
     now: new Date(),
-    tz: await resolveStoredTimezone(user.timezone),
+    tz,
     profile: () => loadBaselineProfile(prisma, user.id),
     priorityJson: () => loadUserSourcePriority(user.id),
-    shown: shownScoreFor(score, user.id),
+    shown: shownScoreFor(score, user.id, tz),
   });
 
   annotate({

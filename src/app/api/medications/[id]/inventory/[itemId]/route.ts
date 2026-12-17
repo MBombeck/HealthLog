@@ -243,7 +243,7 @@ export const PATCH = apiHandler(
     // dose-derived stock the medications-list payload carries, which the
     // card and table render. Hard-evict so the supply shows on the next
     // read instead of after the `cachedSwr` stale window.
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
 
     return apiSuccess(serializeInventoryItem(shapeInventoryItemNotes(updated)));
   },
@@ -313,7 +313,7 @@ export const DELETE = apiHandler(
     // Removing a container changes the dose-derived stock the
     // medications-list payload carries. Hard-evict so the card / table
     // reflect the drop on the very next read.
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
 
     return apiSuccess({ id: itemId, deleted: true });
   },

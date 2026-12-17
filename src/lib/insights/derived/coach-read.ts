@@ -25,7 +25,12 @@
  * component and the unit test can share them without pulling Prisma.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { prisma } from "@/lib/db";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
@@ -110,12 +115,16 @@ function latestDay(
 async function readDrivers(
   userId: string,
   locale: Locale,
+  tz: string,
 ): Promise<CoachCorrelationDriver[] | null> {
   const modules = await resolveModuleMap(userId);
   const modulesOff = MODULE_KEYS.filter((key) => modules[key] === false);
   return cachedSwr(
     caches.analytics as ServerCache<CoachCorrelationDriver[] | null>,
-    `${userId}|coach-read-drivers|${locale}|off:${modulesOff.join(",")}`,
+    dayCellKey(
+      `${userId}|coach-read-drivers|${locale}|off:${modulesOff.join(",")}`,
+      tz,
+    ),
     async () => {
       const result = await readCoachCorrelations(userId, locale);
       if (result.reason === "retrieval_failed") {
@@ -208,7 +217,7 @@ export async function buildCoachReadStrip(
     computeVitalsBaseline(userId, profile, { type, now }),
     readLatestValue(userId, type),
     // Line 2 is best-effort: a correlation failure must never sink the band.
-    readDrivers(userId, locale).catch(() => null),
+    readDrivers(userId, locale, opts.tz).catch(() => null),
   ]);
 
   let baseline: CoachReadBaseline | null = null;

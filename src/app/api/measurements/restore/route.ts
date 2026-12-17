@@ -124,7 +124,7 @@ async function postRestore(request: NextRequest): Promise<Response> {
     // Bust per-user analytics + achievements + workouts caches so
     // subsequent reads reflect the restored rows. Interactive undo —
     // hard-evict so the SWR readers don't serve the pre-restore body.
-    invalidateUserMeasurements(user.id, { evict: true });
+    invalidateUserMeasurements(user.id);
 
     // v1.37.19 — shared post-mutation tail; mirrors the
     // bulk-delete path.

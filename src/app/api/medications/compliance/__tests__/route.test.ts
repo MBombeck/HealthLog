@@ -19,7 +19,11 @@ vi.mock("@/lib/db", () => ({
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 
-vi.mock("@/lib/cache/server-cache", () => ({
+vi.mock("@/lib/cache/server-cache", async (importOriginal) => ({
+  // The real key maker: a stale-serveable read keys on the reader's day.
+  dayCellKey: (
+    await importOriginal<typeof import("@/lib/cache/server-cache")>()
+  ).dayCellKey,
   cachedSwr: vi.fn(
     async (_cache: unknown, _key: string, builder: () => Promise<unknown>) =>
       builder(),
@@ -224,7 +228,7 @@ describe("GET /api/medications/compliance", () => {
     // Same key shape as the per-id route, so the two endpoints warm each
     // other and `invalidateUserMedications` sweeps both with one prefix.
     const keys = vi.mocked(cachedSwr).mock.calls.map(([, key]) => key);
-    expect(keys).toEqual([
+    expect(keys.map((key) => key.replace(/\|day:[\d-]+$/, ""))).toEqual([
       "user-1|med-1|compliance|UTC",
       "user-1|med-2|compliance|UTC",
     ]);

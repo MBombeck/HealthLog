@@ -184,7 +184,7 @@ export const POST = apiHandler(
       meta: { deleted_count: count, day_buckets: dayKeysToRefresh.size },
     });
 
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
 
     // (#22) — silent cross-device intake sync: removed doses change the
     // widget tally and any pending Live Activity on the user's other iOS
