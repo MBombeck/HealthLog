@@ -45,7 +45,11 @@ vi.mock("@/lib/feature-flags", async (importOriginal) => ({
 }));
 // The heavy builder is stubbed: this test pins the GATE, not the aggregate
 // (which has its own coverage). It returns one card per emitted kind.
-vi.mock("@/lib/cache/server-cache", () => ({
+vi.mock("@/lib/cache/server-cache", async (importOriginal) => ({
+  // The real key maker: a stale-serveable read keys on the reader's day.
+  dayCellKey: (
+    await importOriginal<typeof import("@/lib/cache/server-cache")>()
+  ).dayCellKey,
   caches: { analytics: {} },
   cachedSwr: vi.fn(),
 }));

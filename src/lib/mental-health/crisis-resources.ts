@@ -12,6 +12,7 @@
  * never notifies a contact, never emails. It is private, on-device-only
  * signposting on a self-host.
  */
+import { localeRegion } from "@/lib/i18n/locale-region";
 
 export interface CrisisResource {
   /** Stable id; the `mentalHealth.crisisResource.<id>.name` i18n key resolves the label. */
@@ -337,19 +338,6 @@ const BY_REGION: Readonly<Record<string, CrisisResourceSet>> = {
 };
 
 /**
- * The region subtag of a BCP 47 tag ("en-BE" -> "be", "zh-Hant-TW" -> "tw"),
- * or null for a bare language code. Only a two-letter subtag after the
- * language counts; a script subtag ("Hant") is skipped.
- */
-function regionSubtag(tag: string): string | null {
-  const parts = tag.split("-");
-  for (const part of parts.slice(1)) {
-    if (/^[a-z]{2}$/.test(part)) return part;
-  }
-  return null;
-}
-
-/**
  * Resolve a crisis-resource set from the user's locale. The region subtag
  * decides first: any language with a region we have a set for ("en-BE",
  * "fr-CH", "en-AT", "de-DE") gets that country's set. Without a region the
@@ -374,7 +362,7 @@ export function crisisResourcesForLocale(
   const lc = (locale ?? "").trim().toLowerCase().replaceAll("_", "-");
   if (lc === "pt-br") return PT_BR_AMBIGUOUS;
   if (lc === "zh-cn") return INTERNATIONAL;
-  const region = regionSubtag(lc);
+  const region = localeRegion(lc)?.toLowerCase() ?? null;
   if (region !== null) {
     const byRegion = BY_REGION[region];
     if (byRegion) return byRegion;

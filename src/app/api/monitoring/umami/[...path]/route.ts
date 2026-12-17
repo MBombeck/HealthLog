@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
 import { apiError, getClientIp } from "@/lib/api-response";
+import { readBodyBytesCapped } from "@/lib/http/read-capped";
 import { annotate } from "@/lib/logging/context";
 import { getPublicMonitoringSettings } from "@/lib/monitoring-settings";
 import {
@@ -70,9 +71,10 @@ export const POST = apiHandler(
     );
     if (targetUrls.length === 0) return empty(204);
 
-    const body = await request.arrayBuffer();
-    // Cap the proxied body at 64 KB.
-    if (body.byteLength > 65536) return empty(413);
+    // Cap the proxied body at 64 KB, enforced while it is read.
+    const capped = await readBodyBytesCapped(request, 65536);
+    if (!capped.ok) return empty(413);
+    const body = capped.bytes;
 
     let lastStatus = 404;
     for (const targetUrl of targetUrls) {

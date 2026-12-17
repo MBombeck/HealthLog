@@ -30,6 +30,15 @@ but it doubles the DB load and muddies telemetry without adding
 throughput a personal instance needs (`src/lib/process-type.ts`).
 Run **one** worker container and scale the `web` containers instead.
 
+Each container keeps its own in-memory cache of dashboard and score
+answers. A write in one container (a cloud sync or an import in the
+worker, a phone's upload in a `web` container) reaches the others through
+a Postgres `LISTEN`/`NOTIFY` channel, for which every container of a split
+holds one connection out of its `DB_CONNECTION_LIMIT` budget. With a
+budget too small to spare it the channel stays off, and behind PgBouncer in
+transaction mode its notices do not arrive; either way a cached answer
+lives at most fifteen minutes.
+
 ## Apple Health import staging (shared volume required for a split)
 
 The Apple Health `export.zip` import streams the upload to a staging

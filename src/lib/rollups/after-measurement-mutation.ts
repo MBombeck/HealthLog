@@ -13,7 +13,7 @@
  *   2. the cached per-metric status assessments — re-warmed via
  *      `invalidateStatusInsightsForTypes` (fire-and-forget).
  *   3. the measurement read caches (analytics, targets, derived, workouts),
- *      marked stale back to the earliest touched reading once the rollups
+ *      dropped back to the earliest touched reading once the rollups
  *      are refolded. Without it a writer that relied on the tail alone (the
  *      CSV and JSON imports, the score engines, the WHOOP webhook, the Withings
  *      activity, sleep and ECG legs, the Oura history backfill) left
@@ -85,7 +85,10 @@ export async function afterMeasurementMutation(
     rollupFailed = true;
     console.warn(`[${label}] rollup recompute failed`, err);
   }
-  invalidateUserMeasurements(userId, { touchedFrom: earliestMeasuredAt(rows) });
+  invalidateUserMeasurements(userId, {
+    touchedFrom: earliestMeasuredAt(rows),
+    types: rows.map((row) => row.type),
+  });
 
   // Status-insight re-warm is fire-and-forget — it must run even when
   // the rollup leg above failed, so the two legs never gate each other.

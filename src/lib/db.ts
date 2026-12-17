@@ -6,6 +6,7 @@ import {
   sessionOptionsDisabled,
   TIME_ZONE_OPTION,
 } from "@/lib/db-session";
+import { isSplitDeployment } from "@/lib/cache/split-deployment";
 import { shouldRunWorker } from "@/lib/process-type";
 
 export {
@@ -88,9 +89,28 @@ export function getPgBossListenConnections(
   return getConnectionBudget() - getPgBossPoolMax(role) >= 3 ? 1 : 0;
 }
 
+/**
+ * The LISTEN session a process in a split deployment holds for the other
+ * processes' cache invalidations (`cache/cross-process.ts`). A single
+ * process needs none. Taken from Prisma's share, and only while Prisma
+ * keeps two connections after it.
+ */
+export function getCacheListenConnections(): 0 | 1 {
+  if (!isSplitDeployment()) return 0;
+  return getConnectionBudget() -
+    getPgBossPoolMax() -
+    getPgBossListenConnections() >=
+    3
+    ? 1
+    : 0;
+}
+
 export function getPrismaPoolMax(): number {
   return (
-    getConnectionBudget() - getPgBossPoolMax() - getPgBossListenConnections()
+    getConnectionBudget() -
+    getPgBossPoolMax() -
+    getPgBossListenConnections() -
+    getCacheListenConnections()
   );
 }
 

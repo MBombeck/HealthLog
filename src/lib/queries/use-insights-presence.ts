@@ -2,6 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { useRecordViewer } from "@/hooks/use-record-surface";
+import { canReadPresence } from "@/components/dashboard/tiles/data-floors";
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
 import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
@@ -48,12 +50,15 @@ export interface InsightsPresence {
 /**
  * The one reader of `/api/insights/presence`, so each cache cell has one
  * shape. `detail` adds `records` and `scores`, which only the report picker
- * and the score pages read.
+ * and the score pages read. Asked only where the route admits the record on
+ * screen: a refusal inside a shared record is the grant-loss signal, and the
+ * shell answers it by leaving the record.
  */
 export function useInsightsPresence(
   enabled: boolean,
   { detail = false }: { detail?: boolean } = {},
 ) {
+  const admitted = canReadPresence(useRecordViewer());
   return useQuery({
     queryKey: detail
       ? queryKeys.insightsPresenceDetail()
@@ -62,6 +67,6 @@ export function useInsightsPresence(
       apiGet<InsightsPresence>(
         detail ? "/api/insights/presence?detail=1" : "/api/insights/presence",
       ),
-    enabled,
+    enabled: enabled && admitted,
   });
 }

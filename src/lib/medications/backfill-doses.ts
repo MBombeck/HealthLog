@@ -321,7 +321,7 @@ export async function recordBackfill(
 
   if (outcome.recorded === 0) return outcome;
 
-  invalidateUserMedications(user.id, { evict: true });
+  invalidateUserMedications(user.id);
   for (const dayKey of days) {
     await refreshDoseDay({
       userId: user.id,
@@ -331,8 +331,7 @@ export async function recordBackfill(
     });
   }
   const reconciled = await reconcileOneShotState(prisma, id, user.id);
-  if (reconciled !== "noop")
-    invalidateUserMedications(user.id, { evict: true });
+  if (reconciled !== "noop") invalidateUserMedications(user.id);
 
   // One silent sync for the other devices, and no per-dose confirmation:
   // these doses are past, nothing on a phone is waiting for them.

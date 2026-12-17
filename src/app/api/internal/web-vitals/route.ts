@@ -42,6 +42,7 @@ import { z } from "zod/v4";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { getClientIp } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
 const webVitalsBodySchema = z
@@ -115,10 +116,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   let raw: unknown;
   try {
-    const text = await request.text();
-    if (text.length > 64 * 1024) {
+    const capped = await readBodyCapped(request, 64 * 1024);
+    if (!capped.ok) {
       return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
     }
+    const text = capped.text;
     raw = JSON.parse(text);
   } catch {
     // Malformed payload — 400 so the beacon never retries. Crucially:

@@ -187,7 +187,7 @@ async function recordAfterWrite(
 
   // Bust per-user medications + compliance + achievement
   // caches so the next read reflects the dose event.
-  invalidateUserMedications(user.id, { evict: true });
+  invalidateUserMedications(user.id);
 
   // Refresh the persistent compliance rollup for the
   // affected day. The hook is best-effort; failures annotate but never
@@ -208,7 +208,7 @@ async function recordAfterWrite(
   // actually receive its dose.
   const reconcileAction = await reconcileOneShotState(prisma, id, user.id);
   if (reconcileAction !== "noop") {
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
   }
 }
 

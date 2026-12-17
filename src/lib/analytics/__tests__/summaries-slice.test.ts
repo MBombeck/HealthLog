@@ -81,7 +81,7 @@ import { prisma } from "@/lib/db";
 import { readCanonicalWindow } from "@/lib/analytics/canonical-window";
 import { canonicalMeasurementsCte } from "@/lib/analytics/source-rank-sql";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
-import { caches, __resetAllCachesForTests } from "@/lib/cache/server-cache";
+import { __resetAllCachesForTests } from "@/lib/cache/server-cache";
 import { computeSummariesSlice, readSummariesSlice } from "../summaries-slice";
 
 const RAW = prisma.$queryRaw as unknown as ReturnType<typeof vi.fn>;
@@ -838,14 +838,29 @@ describe("readSummariesSlice — the one cache cell", () => {
   });
 
   it("serves stale only to the edge reader; a composing reader rebuilds", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-02T08:00:00Z"));
     const before = await readSummariesSlice("user-stale");
-    caches.analytics.markStaleByPrefix("user-stale|");
+    // Past the fresh TTL, same UTC day.
+    vi.setSystemTime(new Date("2026-06-02T08:05:00Z"));
 
     const edge = await readSummariesSlice("user-stale", { serveStale: true });
     expect(edge).toBe(before);
 
-    caches.analytics.markStaleByPrefix("user-stale|");
     const composed = await readSummariesSlice("user-stale");
     expect(composed).not.toBe(before);
+    vi.useRealTimers();
+  });
+
+  it("never serves a slice across UTC midnight, the day its windows cut at", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-02T23:59:50Z"));
+    const before = await readSummariesSlice("user-midnight");
+    vi.setSystemTime(new Date("2026-06-03T00:00:10Z"));
+    const edge = await readSummariesSlice("user-midnight", {
+      serveStale: true,
+    });
+    expect(edge).not.toBe(before);
+    vi.useRealTimers();
   });
 });

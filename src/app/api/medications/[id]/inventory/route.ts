@@ -186,9 +186,8 @@ async function postInventoryItem(
   // medications-list payload carries (`stockUnitsRemaining` /
   // `stockDosesRemaining`), which the card and table render. Hard-evict
   // the per-user medications + compliance buckets so the supply shows on
-  // the very next read — a mark-stale would let the `cachedSwr` list
-  // serve the pre-write stock for the rest of the stale window.
-  invalidateUserMedications(user.id, { evict: true });
+  // the very next read.
+  invalidateUserMedications(user.id);
 
   return apiSuccess(
     serializeInventoryItem(shapeInventoryItemNotes(created)),

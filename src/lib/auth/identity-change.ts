@@ -41,7 +41,7 @@ export async function afterIdentityFieldsChanged(
     invalidateUserTimezone(userId);
     // The medication payloads are computed in the zone but keyed by the
     // user alone, so the next read would serve the old zone's day grid.
-    invalidateUserMedications(userId, { evict: true });
+    invalidateUserMedications(userId);
     // Supplement nutrient rows are keyed by the local day of the dose.
     await enqueueSupplementNutrientRecompute(userId);
   }

@@ -445,7 +445,6 @@ describe("canonical window aggregate parity", () => {
       "sync",
     );
     invalidateUserMeasurements(userId, {
-      evict: true,
       touchedFrom: new Date(today + 90_000),
     });
     expect(blockCached()).toBe(true);
@@ -464,7 +463,6 @@ describe("canonical window aggregate parity", () => {
       "backfill",
     );
     invalidateUserMeasurements(userId, {
-      evict: true,
       touchedFrom: new Date(edgeDay + HOUR),
     });
     expect(blockCached()).toBe(false);

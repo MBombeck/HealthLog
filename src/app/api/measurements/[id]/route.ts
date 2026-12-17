@@ -246,7 +246,7 @@ export const PUT = apiHandler(
     // v1.4.34 — bust per-user analytics + achievements + workouts
     // caches so subsequent reads reflect the edited row. Interactive
     // edit — hard-evict so the SWR readers don't serve the pre-edit body.
-    invalidateUserMeasurements(user.id, { evict: true });
+    invalidateUserMeasurements(user.id);
 
     // v1.37.19 — shared post-mutation tail. Both the OLD and the
     // NEW identity ride the list: an edit can move the row across day
@@ -346,7 +346,7 @@ export const DELETE = apiHandler(
     // caches so subsequent reads reflect the deletion. Interactive
     // delete — hard-evict so the SWR readers don't serve the pre-delete
     // body.
-    invalidateUserMeasurements(user.id, { evict: true });
+    invalidateUserMeasurements(user.id);
 
     // v1.37.19 — shared post-mutation tail (the recompute drops
     // the rollup row when the day's measurement count goes to zero).

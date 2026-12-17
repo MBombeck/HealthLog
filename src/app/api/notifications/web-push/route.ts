@@ -4,6 +4,7 @@ import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { isChannelGloballyEnabled } from "@/lib/app-settings";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess, apiError, returnAllZodIssues } from "@/lib/api-response";
+import { readBodyCapped } from "@/lib/http/read-capped";
 import { encrypt } from "@/lib/crypto";
 import { reEnableChannel } from "@/lib/notifications/channel-state";
 import { webPushSubscriptionSchema } from "@/lib/validations/notifications";
@@ -61,10 +62,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (raw.length > 64 * 1024) {
+    const capped = await readBodyCapped(request, 64 * 1024);
+    if (!capped.ok) {
       return apiError(`Request body exceeds ${64 * 1024} bytes`, 413);
     }
+    const raw = capped.text;
     body = JSON.parse(raw);
   } catch {
     return apiError("Invalid JSON data", 422);
@@ -148,10 +150,11 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
 
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (raw.length > 64 * 1024) {
+    const capped = await readBodyCapped(request, 64 * 1024);
+    if (!capped.ok) {
       return apiError(`Request body exceeds ${64 * 1024} bytes`, 413);
     }
+    const raw = capped.text;
     body = JSON.parse(raw);
   } catch {
     return apiError("Invalid JSON data", 422);

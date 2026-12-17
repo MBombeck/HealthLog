@@ -89,7 +89,7 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
   });
   // The medication reads publish `offeredInjectionSites` resolved against
   // this list; the cached list must not keep offering an excluded site.
-  invalidateUserMedications(user.id, { evict: true });
+  invalidateUserMedications(user.id);
 
   await auditLog("user.injection-site-prefs.update", {
     userId: user.id,

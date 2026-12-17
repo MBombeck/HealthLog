@@ -8,9 +8,15 @@
  * through `readLastNight`, by the one rule in `@/lib/sleep/last-night`;
  * neither reads the other's cache cell. Nothing here is model-written.
  */
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import type { DashboardSnapshot } from "@/lib/dashboard/snapshot";
 import { isSleepExpected } from "@/lib/daily/digest";
+import { inputsKeyPart } from "@/lib/cache/closed-block";
 import { prisma } from "@/lib/db";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { annotate } from "@/lib/logging/context";
@@ -48,7 +54,12 @@ export function readLastNight(
 ): Promise<NightOnRecord | null> {
   return cachedSwr(
     caches.analytics as ServerCache<NightOnRecord | null>,
-    `${morningCacheKey(userId, todayKey)}|night`,
+    // The cell reads sleep rows alone: a sync of other types leaves it.
+    dayCellKey(
+      `${morningCacheKey(userId, todayKey)}|night|${inputsKeyPart(["SLEEP_DURATION"])}`,
+      tz,
+      now,
+    ),
     async () => {
       const [rows, priorityJson] = await Promise.all([
         prisma.measurement.findMany({

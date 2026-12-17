@@ -9,7 +9,7 @@
  *      further back than the fold window every other path keeps to (buckets
  *      older than `ROLLUP_FOLD_WINDOW_MS` are by design never written, so
  *      reads there fall back to live SQL);
- *   2. the measurement read caches, marked stale back to the oldest sample
+ *   2. the measurement read caches, dropped back to the oldest sample
  *      written. An export carries years of history, and a closed block that a
  *      later sync leaves in place would otherwise keep serving the pre-import
  *      all-time values. An import that wrote no measurement (only workouts or
