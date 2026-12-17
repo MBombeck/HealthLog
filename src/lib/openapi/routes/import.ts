@@ -31,6 +31,8 @@ import {
   csvImportQuerySchema,
   daylioCsvFormSchema,
   daylioCsvQuerySchema,
+  expectedRangeSchema,
+  openscaleCsvQuerySchema,
   labsCsvQuerySchema,
   medicationsCsvQuerySchema,
   recordImportResultSchema,
@@ -81,6 +83,11 @@ const csvImportRowResult = z
       .optional()
       .describe(
         "Machine-readable reason for a non-inserted row (e.g. unknown_type, unknown_unit, missing_timezone_offset, value_out_of_range, implausible_timestamp, duplicate).",
+      ),
+    expected: expectedRangeSchema
+      .optional()
+      .describe(
+        "On `value_out_of_range`: the type and the band its value must sit in, in the type's unit.",
       ),
   })
   .meta({ id: "CsvImportRowResult" });
@@ -750,6 +757,27 @@ export const importPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
       },
+    },
+  },
+  "/api/import/openscale-csv": {
+    post: {
+      tags: ["Import"],
+      summary: "Import an openScale CSV export",
+      description: `${RECORD_IMPORT_COMMON} No module gate: the import writes body measurements. Reads both generations of openScale's export by their header: \`current\` (openScale 3, \`DATE\` and \`TIME\` beside one upper-case column per measurement) and \`legacy\` (openScale 2, \`dateTime\` beside lower-case columns, \`0.0\` for no value); any other file is refused with \`import.openscale.not_openscale\`. Times are read in \`timezone\`, else the account's zone. Units are openScale's defaults: \`WEIGHT\` (kg), \`BMI\`, \`BODY_FAT\` (%), \`LBM\` (kg, \`LEAN_BODY_MASS\`), \`VISCERAL_FAT\`, \`WAIST\` (cm), \`WHTR\` and \`HEART_RATE\` (\`PULSE\`) are stored as they are; \`WATER\` and \`MUSCLE\` (percent of body weight) become \`TOTAL_BODY_WATER\` and \`MUSCLE_MASS\` in kg with the row's weight, and are refused with \`missing_value\` (field \`weight\`) on a row without one. \`BONE\` is not imported (\`bone_percent\`: a share of body weight, not kg of bone mineral), nor are openScale's formula figures (\`estimate\`: \`BMR\`, \`TDEE\`, \`CALIPER\`) or a column no metric holds (\`no_metric\`); \`openscale.columns\` lists every filled value column with what it becomes. A value outside its metric's band is refused with \`out_of_range\` and the band in \`expected\`; the rest of its row is still imported. Here \`inserted\`, \`duplicates\` and \`failed\` count values, not rows. Each value is stored under source \`IMPORT\` as \`openscale:<type>:<instant>\`; a value the record already holds, from this import or from another source (the same metric within a minute, the same value), is a duplicate. At most 20 000 data rows.`,
+      requestParams: { query: openscaleCsvQuerySchema },
+      requestBody: {
+        required: true,
+        content: {
+          "text/csv": {
+            schema: {
+              type: "string",
+              example:
+                "DATE,TIME,BMI,BODY_FAT,BONE,LBM,MUSCLE,WATER,WEIGHT\n2025-03-01,07:12,24.1,21.5,4.1,61.2,38.0,55.3,78.0",
+            },
+          },
+        },
+      },
+      responses: recordImportResponses("OpenscaleCsvImportEnvelope"),
     },
   },
   "/api/import": {

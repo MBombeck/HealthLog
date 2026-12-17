@@ -1,0 +1,143 @@
+/**
+ * Reading an openScale export, both generations, from the synthetic fixtures
+ * in `tests/fixtures/openscale/` (built from openScale's own export code: the
+ * openScale 3 `ImportExportUseCases` and the openScale 2 `CsvHelper`).
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { splitCsvRows } from "@/lib/import/csv-measurements";
+import {
+  openscaleLayout,
+  readOpenscaleRow,
+  type OpenscaleLayout,
+} from "@/lib/import/openscale-csv";
+
+const fixture = (name: string) =>
+  splitCsvRows(
+    readFileSync(join(process.cwd(), "tests/fixtures/openscale", name), "utf8"),
+  );
+
+const NOW = new Date("2026-12-01T12:00:00Z");
+
+function readAll(grid: string[][]) {
+  const layout = openscaleLayout(grid[0]!) as OpenscaleLayout;
+  const rows = grid.slice(1).map((fields, i) =>
+    readOpenscaleRow({ line: i + 2, fields }, layout, {
+      timezone: "Europe/Berlin",
+      now: NOW,
+    }),
+  );
+  return { layout, rows };
+}
+
+const valuesOf = (row: ReturnType<typeof readOpenscaleRow>) =>
+  Object.fromEntries(row.values.map((v) => [v.type, v.value]));
+
+describe("openScale 3 export", () => {
+  const { layout, rows } = readAll(fixture("current.csv"));
+
+  it("is told apart by its header", () => {
+    expect(layout.format).toBe("current");
+  });
+
+  it("reads each value in openScale's default unit", () => {
+    expect(valuesOf(rows[0]!)).toEqual({
+      BODY_MASS_INDEX: 24.6,
+      BODY_FAT: 22.4,
+      PULSE: 64,
+      LEAN_BODY_MASS: 62.1,
+      // Percent of the row's own weight, in kg.
+      MUSCLE_MASS: 33.04,
+      VISCERAL_FAT: 9,
+      WAIST_CIRCUMFERENCE: 92,
+      TOTAL_BODY_WATER: 44.16,
+      WEIGHT: 80,
+      WAIST_TO_HEIGHT: 0.51,
+    });
+    // 07:12 in Berlin in March is 06:12 UTC.
+    expect(rows[0]!.values[0]!.measuredAt.toISOString()).toBe(
+      "2025-03-01T06:12:00.000Z",
+    );
+    expect(rows[0]!.values[0]!.externalId).toBe(
+      "openscale:BODY_MASS_INDEX:2025-03-01T06:12:00.000Z",
+    );
+  });
+
+  it("never imports bone, and names why", () => {
+    const bone = layout.columns.find((c) => c.column === "BONE");
+    expect(bone).toMatchObject({ type: null, skip: "bone_percent" });
+    for (const row of rows) {
+      expect(row.values.some((v) => v.type === "BONE_MASS")).toBe(false);
+    }
+    expect(layout.columns.find((c) => c.column === "BMR")?.skip).toBe(
+      "estimate",
+    );
+    expect(layout.columns.find((c) => c.column === "IMPEDANCE")?.skip).toBe(
+      "no_metric",
+    );
+  });
+
+  it("refuses an out-of-range value with its band and keeps the rest", () => {
+    expect(valuesOf(rows[2]!)).toEqual({ BODY_MASS_INDEX: 24.4, WEIGHT: 79.4 });
+    expect(rows[2]!.refusals).toEqual([
+      {
+        reason: "out_of_range",
+        expected: { type: "BODY_FAT", min: 1, max: 80, unit: "%" },
+      },
+    ]);
+  });
+
+  it("needs the row's weight for a percentage of it", () => {
+    expect(valuesOf(rows[3]!)).toEqual({ BODY_FAT: 21.9 });
+    expect(rows[3]!.refusals).toEqual([
+      { reason: "missing_value", field: "weight" },
+      { reason: "missing_value", field: "weight" },
+    ]);
+  });
+});
+
+describe("openScale 2 export", () => {
+  const { layout, rows } = readAll(fixture("legacy.csv"));
+
+  it("is told apart by its header", () => {
+    expect(layout.format).toBe("legacy");
+  });
+
+  it("reads 0.0 as no value and both date shapes", () => {
+    expect(valuesOf(rows[0]!)).toEqual({
+      BODY_FAT: 23,
+      LEAN_BODY_MASS: 60.4,
+      MUSCLE_MASS: 32.64,
+      VISCERAL_FAT: 10,
+      WAIST_CIRCUMFERENCE: 94,
+      TOTAL_BODY_WATER: 43.85,
+      WEIGHT: 81.2,
+    });
+    expect(rows[0]!.values[0]!.measuredAt.toISOString()).toBe(
+      "2018-03-01T06:30:00.000Z",
+    );
+    expect(Object.keys(valuesOf(rows[1]!)).sort()).toEqual([
+      "BODY_FAT",
+      "LEAN_BODY_MASS",
+      "MUSCLE_MASS",
+      "TOTAL_BODY_WATER",
+      "WEIGHT",
+    ]);
+    // `dd.MM.yyyy HH:mm`, the date shape openScale wrote before 2.1.2.
+    expect(rows[1]!.values[0]!.measuredAt.toISOString()).toBe(
+      "2018-03-02T06:45:00.000Z",
+    );
+    expect(layout.columns.find((c) => c.column === "bone")?.skip).toBe(
+      "bone_percent",
+    );
+  });
+});
+
+describe("another file", () => {
+  it("is not read as openScale", () => {
+    expect(openscaleLayout(["type", "value", "unit", "measuredAt"])).toBeNull();
+    expect(openscaleLayout(["DATE", "TIME", "MOOD"])).toBeNull();
+  });
+});

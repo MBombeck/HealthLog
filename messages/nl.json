@@ -15241,7 +15241,7 @@
       "labs": "Labuitslagen (CSV)",
       "medications": "Medicijnen (CSV)",
       "daylio": "Daylio (CSV)",
-      "openscale": "openScale (CSV)"
+      "openscale": "openScale"
     },
     "rowMeta": "Je wijst de kolommen zelf toe",
     "daylio": {
@@ -15261,8 +15261,8 @@
     "outOfRange": "{metric}: verwacht {min} tot {max}",
     "openscale": {
       "rowMeta": "Gewicht en lichaamssamenstelling",
-      "imported": "Geïmporteerd als:",
-      "notImported": "Niet geïmporteerd:",
+      "imported": "Geïmporteerd",
+      "notImported": "Niet geïmporteerd",
       "bonePercent": "procent, geen kg"
     }
   },

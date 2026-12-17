@@ -15241,7 +15241,7 @@
       "labs": "Анализы (CSV)",
       "medications": "Лекарства (CSV)",
       "daylio": "Daylio (CSV)",
-      "openscale": "openScale (CSV)"
+      "openscale": "openScale"
     },
     "rowMeta": "Столбцы назначаете вы",
     "daylio": {
@@ -15261,8 +15261,8 @@
     "outOfRange": "{metric}: ожидается от {min} до {max}",
     "openscale": {
       "rowMeta": "Вес и состав тела",
-      "imported": "Импортировано как:",
-      "notImported": "Не импортировано:",
+      "imported": "Импортировано",
+      "notImported": "Не импортировано",
       "bonePercent": "проценты, не кг"
     }
   },

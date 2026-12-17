@@ -34,6 +34,12 @@ export const IMPORT_SOURCE = "IMPORT";
 /** A record file the person uploads (`personDeletionHolds`). */
 const ORIGIN: RecordWriteOrigin = "file-import";
 
+/** What the writer reports into: a record-file run, or a spreadsheet import. */
+export type MeasurementWriteTally = Pick<
+  RecordFileImportTally,
+  "skip" | "imported" | "duplicate" | "widen"
+>;
+
 export interface ImportedMeasurement {
   type: MeasurementType;
   value: number;
@@ -47,7 +53,7 @@ const CHUNK = 100;
 export async function writeImportedMeasurements(
   userId: string,
   rows: readonly ImportedMeasurement[],
-  tally: RecordFileImportTally,
+  tally: MeasurementWriteTally,
   options: { overwrite?: boolean | "larger"; skipKey?: string } = {},
 ): Promise<void> {
   const valid: ImportedMeasurement[] = [];
@@ -75,7 +81,7 @@ export async function writeImportedMeasurements(
 async function writeChunk(
   userId: string,
   chunk: readonly ImportedMeasurement[],
-  tally: RecordFileImportTally,
+  tally: MeasurementWriteTally,
   options: { overwrite?: boolean | "larger" },
 ): Promise<void> {
   const inserted = await insertNewMeasurementRows(

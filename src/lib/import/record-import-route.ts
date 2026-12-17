@@ -137,7 +137,8 @@ export async function handleRecordImport<
   request: NextRequest,
   opts: {
     kind: RecordImportResult["kind"];
-    module: ModuleKey;
+    /** The module the import writes to; none for the core measurements. */
+    module?: ModuleKey;
     schema: S;
     /**
      * Fields read from a `multipart/form-data` body beside its `file`, for
@@ -159,8 +160,10 @@ export async function handleRecordImport<
   const action = `import.${opts.kind}.csv`;
   annotate({ action: { name: action } });
 
-  const gate = await requireModuleEnabled(user.id, opts.module);
-  if (!gate.enabled) return gate.response;
+  if (opts.module) {
+    const gate = await requireModuleEnabled(user.id, opts.module);
+    if (!gate.enabled) return gate.response;
+  }
 
   const parsed = opts.schema.safeParse(
     Object.fromEntries(new URL(request.url).searchParams),

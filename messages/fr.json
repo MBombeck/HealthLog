@@ -15241,7 +15241,7 @@
       "labs": "Résultats de laboratoire (CSV)",
       "medications": "Médicaments (CSV)",
       "daylio": "Daylio (CSV)",
-      "openscale": "openScale (CSV)"
+      "openscale": "openScale"
     },
     "rowMeta": "Vous associez les colonnes",
     "daylio": {
@@ -15261,8 +15261,8 @@
     "outOfRange": "{metric} : attendu de {min} à {max}",
     "openscale": {
       "rowMeta": "Poids et composition corporelle",
-      "imported": "Importé comme :",
-      "notImported": "Non importé :",
+      "imported": "Importé",
+      "notImported": "Non importé",
       "bonePercent": "pourcentage, pas kg"
     }
   },

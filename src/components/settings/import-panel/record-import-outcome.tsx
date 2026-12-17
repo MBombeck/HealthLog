@@ -1,13 +1,15 @@
 "use client";
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { expectedRangeText } from "@/lib/measurements/expected-range-text";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import type { RecordImportResult } from "@/lib/validations/record-import";
 
 /**
  * What a spreadsheet import's check or run reports, shared by the lab,
- * medication and Daylio sheets: the one-line summary, the names the file met
- * or created (markers; mood tags and custom metrics), and the refused rows by
- * line with their reason.
+ * medication, Daylio and openScale sheets: the one-line summary, the names the
+ * file met or created (markers; mood tags and custom metrics; the columns
+ * imported and not imported), and the refused rows by line with their reason.
  */
 export function RecordImportOutcome({
   result,
@@ -36,6 +38,27 @@ export function RecordImportOutcome({
       [t("recordImport.daylio.tagsCreated"), result.daylio.tags.created],
       [t("recordImport.daylio.metricsMatched"), result.daylio.metrics.matched],
       [t("recordImport.daylio.metricsCreated"), result.daylio.metrics.created],
+    );
+  }
+  if (result.openscale) {
+    const columns = result.openscale.columns;
+    lists.push(
+      [
+        t("recordImport.openscale.imported"),
+        columns.flatMap((c) =>
+          c.type ? [`${c.column} (${metricName(c.type, t).full})`] : [],
+        ),
+      ],
+      [
+        t("recordImport.openscale.notImported"),
+        columns.flatMap((c) =>
+          c.skip === "bone_percent"
+            ? [`${c.column} (${t("recordImport.openscale.bonePercent")})`]
+            : c.skip
+              ? [c.column]
+              : [],
+        ),
+      ],
     );
   }
   const shown = lists.filter(([, names]) => names.length > 0);
@@ -75,9 +98,9 @@ export function RecordImportOutcome({
           className="max-h-48 divide-y overflow-y-auto overscroll-contain rounded-lg border text-xs"
           data-slot="record-import-errors"
         >
-          {result.errors.map((e) => (
+          {result.errors.map((e, i) => (
             <li
-              key={`${e.line}-${e.reason}`}
+              key={`${e.line}-${i}`}
               className="flex gap-3 p-2"
               data-slot="record-import-error-row"
             >
@@ -85,7 +108,9 @@ export function RecordImportOutcome({
                 {t("recordImport.line", { line: fmt.integer(e.line) })}
               </span>
               <span>
-                {t(`recordImport.reason.${e.reason}`)}
+                {e.expected
+                  ? expectedRangeText(e.expected, t, fmt)
+                  : t(`recordImport.reason.${e.reason}`)}
                 {e.field ? ` (${t(`recordImport.field.${e.field}`)})` : ""}
               </span>
             </li>

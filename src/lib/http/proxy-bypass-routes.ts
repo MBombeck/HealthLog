@@ -52,6 +52,8 @@ export const PROXY_BYPASS_ROUTES: readonly string[] = [
   "/api/import/medications-csv",
   // Daylio CSV export (v1.51), streamed, 16 MB.
   "/api/import/daylio-csv",
+  // openScale CSV export (v1.51), streamed, 16 MB.
+  "/api/import/openscale-csv",
   "/api/medications/intake/dose-history-import",
   // Lab scan upload, 12 MB.
   "/api/labs/ocr/extract",

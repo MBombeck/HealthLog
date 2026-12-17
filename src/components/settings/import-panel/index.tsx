@@ -24,6 +24,8 @@
  *      import).
  *   5. A Daylio CSV export — `daylio-import-card.tsx` (v1.51, #1694; the
  *      same sheet with the mood names in place of the column mapping).
+ *   6. An openScale CSV export — `openscale-import-card.tsx` (v1.51; the
+ *      same sheet without a mapping).
  *
  * Every step surfaces rate-limit (429) and error states and announces
  * progress to assistive tech through an `aria-live` region.
@@ -38,6 +40,7 @@ import { CsvImportSource } from "./csv-import-card";
 import { DoseHistoryImportSource } from "./dose-history-import-card";
 import { RecordCsvImportSources } from "./record-csv-import-card";
 import { DaylioImportSource } from "./daylio-import-card";
+import { OpenscaleImportSource } from "./openscale-import-card";
 
 export {
   EXAMPLE_IMPORT,
@@ -63,6 +66,7 @@ export function ImportSources() {
       <DoseHistoryImportSource />
       <RecordCsvImportSources />
       <DaylioImportSource />
+      <OpenscaleImportSource />
     </>
   );
 }

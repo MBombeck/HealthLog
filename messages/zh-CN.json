@@ -15241,7 +15241,7 @@
       "labs": "化验结果（CSV）",
       "medications": "用药（CSV）",
       "daylio": "Daylio（CSV）",
-      "openscale": "openScale (CSV)"
+      "openscale": "openScale"
     },
     "rowMeta": "由你对应各列",
     "daylio": {
@@ -15261,8 +15261,8 @@
     "outOfRange": "{metric}：应为 {min} 至 {max}",
     "openscale": {
       "rowMeta": "体重和身体成分",
-      "imported": "导入为：",
-      "notImported": "未导入：",
+      "imported": "已导入",
+      "notImported": "未导入",
       "bonePercent": "百分比，不是 kg"
     }
   },

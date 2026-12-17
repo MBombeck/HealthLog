@@ -15241,7 +15241,7 @@
       "labs": "Lab results (CSV)",
       "medications": "Medications (CSV)",
       "daylio": "Daylio (CSV)",
-      "openscale": "openScale (CSV)"
+      "openscale": "openScale"
     },
     "rowMeta": "You map the columns",
     "daylio": {
@@ -15261,8 +15261,8 @@
     "outOfRange": "{metric}: expected {min} to {max}",
     "openscale": {
       "rowMeta": "Weight and body composition",
-      "imported": "Imported as:",
-      "notImported": "Not imported:",
+      "imported": "Imported",
+      "notImported": "Not imported",
       "bonePercent": "percent, not kg"
     }
   },
