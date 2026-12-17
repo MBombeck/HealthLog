@@ -293,6 +293,7 @@ export const RECORD_IMPORT_ROW_REASONS = [
   "row_limit",
   "unknown_mood",
   "out_of_range",
+  "missing_weight",
   "duplicate",
 ] as const;
 

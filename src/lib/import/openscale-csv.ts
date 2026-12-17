@@ -219,13 +219,13 @@ export function readOpenscaleRow(
     column.values += 1;
     if (column.type === null) continue;
     if (read === "invalid") {
-      refusals.push({ reason: "invalid_number", field: "value" });
+      refusals.push({ reason: "invalid_number", field: column.type });
       continue;
     }
     let value = read;
     if (column.percentOfWeight) {
       if (weight === null) {
-        refusals.push({ reason: "missing_value", field: "weight" });
+        refusals.push({ reason: "missing_weight", field: column.type });
         continue;
       }
       value = importValue((read * weight) / 100);
@@ -343,6 +343,7 @@ export async function importOpenscaleCsv(args: {
   const now = args.now ?? new Date();
   let layout: OpenscaleLayout | null = null;
   const pending: PendingValue[] = [];
+  const refused = new Map<number, RowRefusal[]>();
 
   for await (const record of readCsvRecords(args.stream, {
     maxBytes: args.maxBytes,
@@ -365,16 +366,7 @@ export async function importOpenscaleCsv(args: {
       continue;
     }
     const row = readOpenscaleRow(record, layout, { timezone: zone, now });
-    // A row counts once among the refused; each distinct refusal is listed.
-    const seen = new Set<string>();
-    for (const r of row.refusals) {
-      const key = `${r.reason}|${r.field ?? ""}|${r.expected?.type ?? ""}`;
-      if (seen.has(key)) continue;
-      if (seen.size === 0)
-        report.fail(record.line, r.reason, r.field, r.expected);
-      else report.list(record.line, r.reason, r.field, r.expected);
-      seen.add(key);
-    }
+    if (row.refusals.length > 0) refused.set(record.line, row.refusals);
     if (row.values.length > 0) report.valid += 1;
     pending.push(...row.values);
   }
@@ -391,11 +383,21 @@ export async function importOpenscaleCsv(args: {
   const held = await alreadyHeld(userId, [...firsts.values()]);
   const fresh = [...firsts.values()].filter((v) => !held.has(v));
 
-  // The counts are rows, as the check says: a row with a value to write is
-  // written, a row whose every value is held already is a duplicate.
+  // Every row counts once, as the other spreadsheet imports count it: a
+  // row with a value to write is inserted, one whose every value the record
+  // holds is a duplicate, one with nothing to store is failed. A value
+  // refused beside stored ones is listed under its row, not counted.
   const freshLines = new Set(fresh.map((v) => v.line));
-  for (const line of new Set([...repeats, ...held].map((v) => v.line))) {
+  const heldLines = new Set([...repeats, ...held].map((v) => v.line));
+  for (const line of heldLines) {
     if (!freshLines.has(line)) report.duplicate(line);
+  }
+  for (const [line, refusals] of refused) {
+    const counted = freshLines.has(line) || heldLines.has(line);
+    refusals.forEach((r, n) => {
+      if (n === 0 && !counted) report.fail(line, r.reason, r.field, r.expected);
+      else report.list(line, r.reason, r.field, r.expected);
+    });
   }
 
   if (query.dryRun) {

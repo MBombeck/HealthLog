@@ -15213,7 +15213,8 @@
       "row_limit": "Au-delà de la limite de lignes par importation",
       "duplicate": "Déjà présente, ignorée",
       "unknown_mood": "Humeur pas encore attribuée",
-      "out_of_range": "Hors de la plage attendue"
+      "out_of_range": "Hors de la plage attendue",
+      "missing_weight": "Non enregistré : pourcentage du poids, et cette ligne n’a pas de poids"
     },
     "field": {
       "analyte": "Marqueur",
@@ -15233,8 +15234,7 @@
       "startsOn": "Début",
       "endsOn": "Fin",
       "mood": "Humeur",
-      "scales": "Échelles",
-      "weight": "Poids"
+      "scales": "Échelles"
     },
     "unitlessHint": "Un rapport ou un indice sans unité (INR, cholestérol/HDL) : inscrivez 1 dans la colonne de l'unité. Une unité vide reste une erreur.",
     "row": {

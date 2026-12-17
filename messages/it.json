@@ -15213,7 +15213,8 @@
       "row_limit": "Oltre il limite di righe per importazione",
       "duplicate": "Già presente, saltata",
       "unknown_mood": "Umore non ancora assegnato",
-      "out_of_range": "Fuori dall'intervallo previsto"
+      "out_of_range": "Fuori dall'intervallo previsto",
+      "missing_weight": "Non salvato: è una percentuale del peso e questa riga non ha il peso"
     },
     "field": {
       "analyte": "Marcatore",
@@ -15233,8 +15234,7 @@
       "startsOn": "Inizio",
       "endsOn": "Fine",
       "mood": "Umore",
-      "scales": "Scale",
-      "weight": "Peso"
+      "scales": "Scale"
     },
     "unitlessHint": "Un rapporto o un indice senza unità (INR, colesterolo/HDL): scrivi 1 nella colonna dell'unità. Un'unità vuota resta un errore.",
     "row": {

@@ -15213,7 +15213,8 @@
       "row_limit": "Ponad limit wierszy dla jednego importu",
       "duplicate": "Już jest, pominięto",
       "unknown_mood": "Nastrój jeszcze nieprzypisany",
-      "out_of_range": "Poza oczekiwanym zakresem"
+      "out_of_range": "Poza oczekiwanym zakresem",
+      "missing_weight": "Nie zapisano: to procent masy ciała, a ten wiersz nie ma wagi"
     },
     "field": {
       "analyte": "Marker",
@@ -15233,8 +15234,7 @@
       "startsOn": "Początek",
       "endsOn": "Koniec",
       "mood": "Nastrój",
-      "scales": "Skale",
-      "weight": "Waga"
+      "scales": "Skale"
     },
     "unitlessHint": "Iloraz lub wskaźnik bez jednostki (INR, cholesterol/HDL): wpisz 1 w kolumnie jednostki. Pusta jednostka nadal jest błędem.",
     "row": {

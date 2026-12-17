@@ -15213,7 +15213,8 @@
       "row_limit": "Além do limite de linhas de uma importação",
       "duplicate": "Já está no seu registro, ignorada",
       "unknown_mood": "Humor ainda não atribuído",
-      "out_of_range": "Fora da faixa esperada"
+      "out_of_range": "Fora da faixa esperada",
+      "missing_weight": "Não salvo: é uma porcentagem do peso e esta linha não tem peso"
     },
     "field": {
       "analyte": "Marcador",
@@ -15233,8 +15234,7 @@
       "startsOn": "Início",
       "endsOn": "Fim",
       "mood": "Humor",
-      "scales": "Escalas",
-      "weight": "Peso"
+      "scales": "Escalas"
     },
     "unitlessHint": "Uma razão ou um índice sem unidade (INR, colesterol/HDL): escreva 1 na coluna da unidade. Uma unidade vazia continua sendo um erro.",
     "row": {

@@ -15213,7 +15213,8 @@
       "row_limit": "한 번에 가져올 수 있는 행 수를 넘음",
       "duplicate": "이미 있어 건너뜀",
       "unknown_mood": "기분이 아직 지정되지 않음",
-      "out_of_range": "예상 범위를 벗어남"
+      "out_of_range": "예상 범위를 벗어남",
+      "missing_weight": "저장 안 됨: 체중 대비 퍼센트인데 이 행에 체중이 없음"
     },
     "field": {
       "analyte": "마커",
@@ -15233,8 +15234,7 @@
       "startsOn": "시작",
       "endsOn": "종료",
       "mood": "기분",
-      "scales": "척도",
-      "weight": "체중"
+      "scales": "척도"
     },
     "unitlessHint": "단위가 없는 비율이나 지수(INR, 콜레스테롤/HDL)는 단위 열에 1을 입력하세요. 단위 칸이 비어 있으면 여전히 오류예요.",
     "row": {

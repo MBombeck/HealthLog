@@ -15213,7 +15213,8 @@
       "row_limit": "Über der Zeilengrenze für einen Import",
       "duplicate": "Schon da, übersprungen",
       "unknown_mood": "Stimmung noch nicht zugeordnet",
-      "out_of_range": "Außerhalb des erwarteten Bereichs"
+      "out_of_range": "Außerhalb des erwarteten Bereichs",
+      "missing_weight": "Nicht gespeichert: Prozent vom Körpergewicht, und die Zeile hat kein Gewicht"
     },
     "field": {
       "analyte": "Marker",
@@ -15233,8 +15234,7 @@
       "startsOn": "Beginn",
       "endsOn": "Ende",
       "mood": "Stimmung",
-      "scales": "Skalen",
-      "weight": "Gewicht"
+      "scales": "Skalen"
     },
     "unitlessHint": "Ein Quotient oder Index ohne Einheit (INR, Cholesterin/HDL): Trag in der Spalte für die Einheit eine 1 ein. Eine leere Einheit bleibt ein Fehler.",
     "row": {

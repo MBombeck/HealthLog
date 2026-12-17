@@ -15213,7 +15213,8 @@
       "row_limit": "Boven de rijlimiet voor één import",
       "duplicate": "Al aanwezig, overgeslagen",
       "unknown_mood": "Stemming nog niet toegewezen",
-      "out_of_range": "Buiten het verwachte bereik"
+      "out_of_range": "Buiten het verwachte bereik",
+      "missing_weight": "Niet opgeslagen: een percentage van het gewicht, en deze rij heeft geen gewicht"
     },
     "field": {
       "analyte": "Marker",
@@ -15233,8 +15234,7 @@
       "startsOn": "Begin",
       "endsOn": "Einde",
       "mood": "Stemming",
-      "scales": "Schalen",
-      "weight": "Gewicht"
+      "scales": "Schalen"
     },
     "unitlessHint": "Een verhouding of index zonder eenheid (INR, cholesterol/HDL): vul 1 in de eenheidskolom in. Een lege eenheid blijft een fout.",
     "row": {

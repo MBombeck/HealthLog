@@ -15213,7 +15213,8 @@
       "row_limit": "Supera el límite de filas por importación",
       "duplicate": "Ya está, omitida",
       "unknown_mood": "Estado de ánimo aún sin asignar",
-      "out_of_range": "Fuera del rango esperado"
+      "out_of_range": "Fuera del rango esperado",
+      "missing_weight": "No guardado: es un porcentaje del peso y esta fila no tiene peso"
     },
     "field": {
       "analyte": "Marcador",
@@ -15233,8 +15234,7 @@
       "startsOn": "Inicio",
       "endsOn": "Fin",
       "mood": "Estado de ánimo",
-      "scales": "Escalas",
-      "weight": "Peso"
+      "scales": "Escalas"
     },
     "unitlessHint": "Un cociente o un índice sin unidad (INR, colesterol/HDL): escribe 1 en la columna de la unidad. Una unidad vacía sigue siendo un error.",
     "row": {

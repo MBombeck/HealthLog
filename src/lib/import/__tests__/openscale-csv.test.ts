@@ -91,9 +91,11 @@ describe("openScale 3 export", () => {
 
   it("needs the row's weight for a percentage of it", () => {
     expect(valuesOf(rows[3]!)).toEqual({ BODY_FAT: 21.9 });
+    // Only what cannot be stored is left out: the two percent-of-weight
+    // values, each named by its metric.
     expect(rows[3]!.refusals).toEqual([
-      { reason: "missing_value", field: "weight" },
-      { reason: "missing_value", field: "weight" },
+      { reason: "missing_weight", field: "MUSCLE_MASS" },
+      { reason: "missing_weight", field: "TOTAL_BODY_WATER" },
     ]);
   });
 });

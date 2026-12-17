@@ -15213,7 +15213,8 @@
       "row_limit": "Past the row limit for one import",
       "duplicate": "Already in your record, skipped",
       "unknown_mood": "Mood not assigned yet",
-      "out_of_range": "Outside the expected range"
+      "out_of_range": "Outside the expected range",
+      "missing_weight": "Not stored: a percent of body weight, and this row has no weight"
     },
     "field": {
       "analyte": "Marker",
@@ -15233,8 +15234,7 @@
       "startsOn": "Start",
       "endsOn": "End",
       "mood": "Mood",
-      "scales": "Scales",
-      "weight": "Weight"
+      "scales": "Scales"
     },
     "unitlessHint": "A ratio or an index without a unit (INR, cholesterol/HDL): write 1 in the unit column. An empty unit cell stays an error.",
     "row": {

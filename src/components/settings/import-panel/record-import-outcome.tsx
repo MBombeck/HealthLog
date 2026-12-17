@@ -3,6 +3,7 @@
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { expectedRangeText } from "@/lib/measurements/expected-range-text";
 import { metricName } from "@/lib/measurements/type-label-keys";
+import { translateOrNull } from "@/lib/i18n/translate-code";
 import type { RecordImportResult } from "@/lib/validations/record-import";
 
 /**
@@ -61,6 +62,10 @@ export function RecordImportOutcome({
       ],
     );
   }
+  // A mapped field of the sheet, or the metric an openScale value is for.
+  const fieldName = (field: string) =>
+    translateOrNull(t, `recordImport.field.${field}`) ??
+    metricName(field, t).full;
   const shown = lists.filter(([, names]) => names.length > 0);
 
   return (
@@ -111,7 +116,7 @@ export function RecordImportOutcome({
                 {e.expected
                   ? expectedRangeText(e.expected, t, fmt)
                   : t(`recordImport.reason.${e.reason}`)}
-                {e.field ? ` (${t(`recordImport.field.${e.field}`)})` : ""}
+                {e.field ? ` (${fieldName(e.field)})` : ""}
               </span>
             </li>
           ))}

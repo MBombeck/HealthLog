@@ -75,10 +75,11 @@ describe("an openScale 3 export", () => {
       dryRun: true,
       rows: 4,
       valid: 4,
-      // Rows: each has a value to write; two have a refused value.
+      // Rows, each counted once: every row has a value to write, and the
+      // values refused beside them are listed, not counted.
       inserted: 4,
       duplicates: 0,
-      failed: 2,
+      failed: 0,
     });
     expect(check.openscale?.format).toBe("current");
     const columns = Object.fromEntries(
@@ -95,6 +96,12 @@ describe("an openScale 3 export", () => {
       MUSCLE: "MUSCLE_MASS",
       HEART_RATE: "PULSE",
     });
+    expect(check.inserted + check.duplicates + check.failed).toBe(check.rows);
+    expect(check.errors).toContainEqual({
+      line: 5,
+      reason: "missing_weight",
+      field: "TOTAL_BODY_WATER",
+    });
     expect(check.errors).toContainEqual({
       line: 4,
       reason: "out_of_range",
@@ -109,7 +116,8 @@ describe("an openScale 3 export", () => {
 
   it("imports each value once, in the metric's unit", async () => {
     const done = await run(USER, fixture("current.csv"), false);
-    expect(done).toMatchObject({ inserted: 4, duplicates: 0, failed: 2 });
+    expect(done).toMatchObject({ inserted: 4, duplicates: 0, failed: 0 });
+    expect(done.inserted + done.duplicates + done.failed).toBe(done.rows);
     const rows = await prisma.measurement.findMany({
       where: { userId: USER, source: "IMPORT" },
       select: { type: true, value: true, unit: true, measuredAt: true },
@@ -169,6 +177,27 @@ describe("an openScale 2 export", () => {
         where: { userId: LEGACY_USER, source: "IMPORT" },
       }),
     ).toBe(12);
+  });
+});
+
+describe("a row with nothing to store", () => {
+  it("counts once, as failed, beside the rows that land", async () => {
+    const csv = [
+      "DATE,TIME,BODY_FAT,WATER,WEIGHT",
+      "2025-04-01,07:00,,55.0,",
+      "2025-04-02,07:00,21.0,,78.0",
+      "",
+    ].join("\n");
+    const check = await run(LEGACY_USER, csv, true);
+    expect(check).toMatchObject({
+      rows: 2,
+      inserted: 1,
+      duplicates: 0,
+      failed: 1,
+    });
+    expect(check.errors).toEqual([
+      { line: 2, reason: "missing_weight", field: "TOTAL_BODY_WATER" },
+    ]);
   });
 });
 
