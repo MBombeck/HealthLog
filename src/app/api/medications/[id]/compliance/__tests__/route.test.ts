@@ -35,7 +35,11 @@ vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 // the rate-limit tests below flip `allowed` explicitly. v1.16.8 — the
 // read is SWR (`cachedSwr`) and the ownership guard lives INSIDE the
 // builder, so the pass-through exercises the guard on every call.
-vi.mock("@/lib/cache/server-cache", () => ({
+vi.mock("@/lib/cache/server-cache", async (importOriginal) => ({
+  // The real key maker: a stale-serveable read keys on the reader's day.
+  dayCellKey: (
+    await importOriginal<typeof import("@/lib/cache/server-cache")>()
+  ).dayCellKey,
   cachedSwr: vi.fn(
     async (_cache: unknown, _key: string, builder: () => Promise<unknown>) =>
       builder(),
@@ -481,7 +485,10 @@ describe("GET /api/medications/[id]/compliance — caching and limits", () => {
     // `${userId}|...` prefix is what `invalidateUserMedications` sweeps.
     // The trailing tz segment (v1.16.1) makes a timezone change miss the
     // old entry instead of serving day buckets computed for the prior zone.
-    expect(key).toBe("user-1|med-1|compliance|UTC");
+    // The day segment makes the reader's next local day a new cell.
+    expect(key).toMatch(
+      /^user-1\|med-1\|compliance\|UTC\|day:\d{4}-\d{2}-\d{2}$/,
+    );
   });
 
   it("bounds the intake-event read to a trailing window and the consumed columns", async () => {

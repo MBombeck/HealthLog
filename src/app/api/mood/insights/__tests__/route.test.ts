@@ -10,7 +10,11 @@ vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/modules/gate", () => ({
   requireModuleEnabled: vi.fn(async () => ({ enabled: true })),
 }));
-vi.mock("@/lib/cache/server-cache", () => ({
+vi.mock("@/lib/cache/server-cache", async (importOriginal) => ({
+  // The real key maker: a stale-serveable read keys on the reader's day.
+  dayCellKey: (
+    await importOriginal<typeof import("@/lib/cache/server-cache")>()
+  ).dayCellKey,
   cachedSwr: vi.fn(),
   caches: { moodInsights: {} },
 }));

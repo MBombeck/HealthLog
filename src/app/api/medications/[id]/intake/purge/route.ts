@@ -111,7 +111,7 @@ export const DELETE = apiHandler(
     // post-purge counts rather than reading stale values for the
     // TTL of each cache. Matches the sibling routes (POST intake,
     // PUT medication, bulk-delete) that all fire this bundle.
-    invalidateUserMedications(user.id, { evict: true });
+    invalidateUserMedications(user.id);
 
     // (#22) — silent cross-device intake sync: a purged history changes
     // the intake state the user's other iOS devices render. Coalesced

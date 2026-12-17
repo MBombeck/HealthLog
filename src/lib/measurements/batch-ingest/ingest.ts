@@ -115,7 +115,6 @@ export async function ingestMeasurementBatch(
 
   await afterBatchWrite({
     userId: user.id,
-    syncTrigger,
     prepared,
     results,
     insertedCount: writer.insertedCount,

@@ -169,7 +169,7 @@ describe("GET /api/dashboard/snapshot", () => {
     expect(buildDashboardSnapshot).toHaveBeenCalledTimes(2);
   });
 
-  it("serves the prior snapshot stale + warms a background rebuild on a measurement write (A4)", async () => {
+  it("serves the post-write snapshot on the first read after a measurement sync", async () => {
     vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
     // Warm the snapshot.
     const first = await callGet(makeReq());
@@ -180,21 +180,11 @@ describe("GET /api/dashboard/snapshot", () => {
     const FRESH_BODY = { ...SNAPSHOT_BODY, briefingState: "ready" };
     buildDashboardSnapshot.mockResolvedValue(FRESH_BODY);
 
-    // A measurement write marks the bucket stale (no hard evict, no
-    // intervening get()). The entry stays servable inside the SWR window.
+    // A background sync drops the cell: the first read after it is the
+    // rebuilt body, never the one from before the sync.
     invalidateUserMeasurements("user-1");
-
-    // The next read serves the PRIOR (stale) body immediately and kicks
-    // off a single background recompute — the foreground request does not
-    // pay the cold rebuild.
-    const stale = await callGet(makeReq());
-    expect((await stale.json()).data.briefingState).toBe("preparing");
-
-    // Let the detached background rebuild settle, then a follow-up read
-    // sees the freshly-warmed body.
-    await new Promise((r) => setTimeout(r, 0));
+    const next = await callGet(makeReq());
+    expect((await next.json()).data.briefingState).toBe("ready");
     expect(buildDashboardSnapshot).toHaveBeenCalledTimes(2);
-    const fresh = await callGet(makeReq());
-    expect((await fresh.json()).data.briefingState).toBe("ready");
   });
 });

@@ -6,13 +6,17 @@
  * same cell for the newest point of readiness's course, so the chart and the
  * headline above it are one number from one place. Same bucket as the batch
  * grid, so the invalidation the batch relies on covers it unchanged
- * (measurement writes evict or mark the `${userId}|` prefix stale, mood writes
- * mark it stale).
+ * (measurement and mood writes delete the `${userId}|` prefix).
  *
  * Server-only — reaches for the Prisma client.
  */
 import { prisma } from "@/lib/db";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { annotate } from "@/lib/logging/context";
 
 // Through the barrel, as the routes always imported these, so a test that
@@ -28,13 +32,18 @@ export function readDerivedSingle(args: {
   metric: DerivedMetricId;
   type?: string | null;
   windowDays?: number;
+  /** The reader's zone: the cell is the reader's local day's. */
+  timeZone: string | null | undefined;
 }): Promise<Awaited<ReturnType<typeof computeDerivedMetric>>> {
   const type = args.type ?? null;
   return cachedSwr(
     caches.insightsDerived as ServerCache<
       Awaited<ReturnType<typeof computeDerivedMetric>>
     >,
-    `${args.userId}|single|${args.metric}|${type ?? ""}|${args.windowDays ?? ""}`,
+    dayCellKey(
+      `${args.userId}|single|${args.metric}|${type ?? ""}|${args.windowDays ?? ""}`,
+      args.timeZone,
+    ),
     async () =>
       computeDerivedMetric({
         metric: args.metric,

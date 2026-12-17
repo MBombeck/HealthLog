@@ -581,25 +581,22 @@ describe("a batch of duplicates only (v1.42)", () => {
   });
 });
 
-describe("cache invalidation by origin (v1.42)", () => {
-  // Every call also says how far back the batch reached (`touchedFrom`), so
-  // closed blocks of older readings stay cached.
-  it.each([
-    ["foreground", { evict: true }],
-    ["manual", { evict: true }],
-    ["background", {}],
-    ["push", {}],
-    [undefined, {}],
-  ])("syncTrigger %s → %o", async (trigger, expected) => {
-    const at = new Date(NOW - DAY);
-    await post([weight(`uuid-${trigger}`, at)], trigger);
-    expect(invalidateUserMeasurements).toHaveBeenCalledWith(USER, {
-      ...expected,
-      touchedFrom: at,
-    });
-  });
+describe("cache invalidation, whatever the origin", () => {
+  // A background sync deletes like a foreground one: the first read after
+  // it must not be the pre-sync body. Every call says how far back the
+  // batch reached (`touchedFrom`), so closed blocks of older readings stay.
+  it.each(["foreground", "manual", "background", "push", undefined])(
+    "syncTrigger %s",
+    async (trigger) => {
+      const at = new Date(NOW - DAY);
+      await post([weight(`uuid-${trigger}`, at)], trigger);
+      expect(invalidateUserMeasurements).toHaveBeenCalledWith(USER, {
+        touchedFrom: at,
+      });
+    },
+  );
 
-  it("evicts for a background batch that wrote a hand-entered reading", async () => {
+  it("does the same for a background batch that wrote a hand-entered reading", async () => {
     await post(
       [
         {
@@ -610,7 +607,6 @@ describe("cache invalidation by origin (v1.42)", () => {
       "background",
     );
     expect(invalidateUserMeasurements).toHaveBeenCalledWith(USER, {
-      evict: true,
       touchedFrom: new Date(NOW - DAY),
     });
   });

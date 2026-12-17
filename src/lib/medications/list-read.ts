@@ -34,7 +34,12 @@ import {
   type ResolvedSlotMark,
 } from "@/lib/medications/scheduling/next-due";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import {
   dueSchedules,
   isRecordOnly,
@@ -386,7 +391,7 @@ export async function readMedicationsListCached(user: {
   const userTz = user.timezone || DEFAULT_TIMEZONE;
   return cachedSwr(
     caches.medications as ServerCache<MedicationsListResult>,
-    user.id,
+    dayCellKey(user.id, userTz),
     async () =>
       withLowStockTriggers(
         user.id,

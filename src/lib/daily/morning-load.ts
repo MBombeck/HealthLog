@@ -22,7 +22,12 @@ import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { readDashboardSnapshotCached } from "@/lib/dashboard/snapshot-read";
 import { healthScoreFlag } from "@/lib/daily/in-range-claim";
 import {
@@ -274,7 +279,11 @@ function loadMorningExtrasCached(
 ): Promise<MorningExtras> {
   return cachedSwr(
     caches.analytics as ServerCache<MorningExtras>,
-    morningExtrasCacheKey(user.id, todayKey, modules),
+    dayCellKey(
+      morningExtrasCacheKey(user.id, todayKey, modules),
+      user.timezone,
+      now,
+    ),
     async () => {
       const profile = await loadBaselineProfile(prisma, user.id);
       const [vitals, readiness, sleepScore, deviceScores] = await Promise.all([

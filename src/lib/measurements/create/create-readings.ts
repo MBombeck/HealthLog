@@ -286,7 +286,7 @@ async function afterReadingsCreated(
   // Flush every cache that reflects this user's measurement set so the next
   // read paints the new rows. An interactive create hard-evicts, so the SWR
   // readers don't serve the pre-write body back to the user.
-  invalidateUserMeasurements(user.id, { evict: true });
+  invalidateUserMeasurements(user.id);
 
   // Eventful Vorsorge satisfaction. Resolve the user's reminders against the
   // just-landed readings now. Fire-and-forget.

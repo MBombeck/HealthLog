@@ -138,7 +138,7 @@ async function postWater(request: NextRequest): Promise<Response> {
     });
   }
 
-  // Interactive single-entry write: hard-evict (not mark-stale) the record's
+  // Interactive single-entry write: hard-evict the record's
   // analytics cells, so the dashboard water tile and the correlation scan
   // behind the metric pages and the Coach read reflect the new total on the
   // very next read, matching the mood / medication / measurement posture.

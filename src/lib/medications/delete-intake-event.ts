@@ -123,7 +123,7 @@ export async function deleteIntakeEvent(input: {
 
   // Bust per-user medications + compliance + achievement caches so the next
   // read reflects the deletion.
-  invalidateUserMedications(user.id, { evict: true });
+  invalidateUserMedications(user.id);
 
   // Refresh the rows derived from the day the deleted event sat on.
   await refreshDoseSlot({

@@ -38,7 +38,12 @@ import { readDerivedSingle } from "@/lib/insights/derived/single-read";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { scoreShortLabelOrNull } from "@/lib/scores/registry";
 import { prisma } from "@/lib/db";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { loadBaselineProfile } from "@/lib/insights/derived";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { isCalendarDateKey } from "@/lib/tz/date-only";
@@ -161,14 +166,15 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // read was the one derived surface that recomputed on every request: the
   // score detail sheet asks for it on each open, and a composite walks the
   // rollup tier once per input. Same bucket, so the invalidation the batch
-  // relies on covers it unchanged (measurement writes evict or mark the
-  // `${userId}|` prefix stale, mood writes mark it stale). The module gate
+  // relies on covers it unchanged (measurement and mood writes delete the
+  // `${userId}|` prefix). The module gate
   // above and the AI assessment below stay per request.
   const derived = await readDerivedSingle({
     userId: user.id,
     metric,
     type: parsed.data.type ?? null,
     windowDays: parsed.data.windowDays,
+    timeZone: tz,
   });
 
   annotate({
@@ -227,7 +233,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const detail = isScoreDetailId(metric)
     ? await cachedSwr(
         caches.insightsDerived as unknown as ServerCache<ScoreDetail>,
-        `${user.id}|detail|${metric}|${pickedDay ?? ""}`,
+        dayCellKey(`${user.id}|detail|${metric}|${pickedDay ?? ""}`, tz, now),
         () =>
           readScoreDetail({
             userId: user.id,

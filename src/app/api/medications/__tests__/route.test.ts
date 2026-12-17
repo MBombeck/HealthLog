@@ -81,7 +81,11 @@ vi.mock("@/lib/auth/audit", () => ({
 vi.mock("@/lib/cache/invalidate", () => ({
   invalidateUserMedications: vi.fn(),
 }));
-vi.mock("@/lib/cache/server-cache", () => ({
+vi.mock("@/lib/cache/server-cache", async (importOriginal) => ({
+  // The real key maker: a stale-serveable read keys on the reader's day.
+  dayCellKey: (
+    await importOriginal<typeof import("@/lib/cache/server-cache")>()
+  ).dayCellKey,
   cached: vi.fn(async (_c: unknown, _k: string, f: () => Promise<unknown>) =>
     f(),
   ),

@@ -98,7 +98,7 @@ export async function deleteManualWorkout(args: {
     meta: { outcome: "deleted", personalRecordsRemoved: removedRecords },
   });
 
-  invalidateUserMeasurements(userId, { evict: true });
+  invalidateUserMeasurements(userId);
 
   if (removedRecords > 0) {
     try {

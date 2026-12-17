@@ -32,7 +32,12 @@ import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { calendarDaysUntil } from "@/lib/measurement-reminders/due-day";
 import { isCheckupDueNow } from "@/lib/measurement-reminders/due-now";
 import { hasLongCycle } from "@/lib/measurement-reminders/holds-open";
-import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import {
+  cachedSwr,
+  dayCellKey,
+  caches,
+  type ServerCache,
+} from "@/lib/cache/server-cache";
 import { DASHBOARD_REFETCH_INTERVAL_MS } from "@/lib/queries/refetch-interval";
 import { isArrivalKind } from "@/lib/arrivals/types";
 import {
@@ -215,21 +220,11 @@ async function gatherFreshMilestone(
 }
 
 /**
- * P — the milestone gather (~8.5k rows via the streak/PR reads) and the
- * intraday-tension read (a bounded but real per-sample day read) are the two
- * heaviest inputs the digest computes on every request, yet both are usually
- * null and change at most once per local day. Every open tab's 120 s poll
- * (`DASHBOARD_REFETCH_INTERVAL_MS`) was re-deriving them from scratch.
- *
- * Cached together in ONE cell — keyed `${userId}|daily-digest-extras|${dateKey}`
- * under the shared `analytics` bucket so the write-invalidation semantics
- * `readDashboardSnapshotCached` already relies on cover this cell too: every
- * measurement write sweeps the `${userId}|` prefix (mark-stale for a
- * background sync, hard-evict for an interactive write — see
- * `invalidateUserMeasurements`), so a fresh sleep/vitals landing still
- * refreshes this within the same SWR contract the snapshot cell uses. TTL
- * mirrors `SNAPSHOT_CACHE_TTL_MS` — strictly greater than the client poll
- * interval so a scheduled refetch lands warm.
+ * The milestone gather and the intraday-tension read are the heaviest inputs
+ * the digest computes, usually null and changing at most once per local day,
+ * so they share ONE cell per user and local day in the `analytics` bucket: a
+ * measurement write deletes the `${userId}|` prefix with the snapshot's. The
+ * TTL is above the client poll interval so a scheduled refetch lands warm.
  */
 const DIGEST_EXTRAS_CACHE_TTL_MS = DASHBOARD_REFETCH_INTERVAL_MS + 60_000;
 
@@ -402,7 +397,7 @@ async function loadDailyDigestExtrasCached(
 ): Promise<DailyDigestExtras> {
   return cachedSwr(
     caches.analytics as ServerCache<DailyDigestExtras>,
-    digestExtrasCacheKey(userId, todayLocalDate),
+    dayCellKey(digestExtrasCacheKey(userId, todayLocalDate), timezone, now),
     async () => {
       // Independent reads, hoisted into one Promise.all (a prior
       // revision ran them sequentially). Each is already fault-isolated
