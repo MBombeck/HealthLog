@@ -979,7 +979,7 @@ describe("morning scores: recovery and today's doses", () => {
     expect(off.scores.medications).toBeNull();
   });
 
-  it("shows the device's recovery on a 0 to 100 scale only, without a band", () => {
+  it("shows the device's recovery on a 0 to 100 scale, banded by WHOOP's own zones", () => {
     const value = {
       source: "WHOOP",
       label: "WHOOP Recovery",
@@ -987,12 +987,23 @@ describe("morning scores: recovery and today's doses", () => {
       scaleMax: 100,
       measuredAt: "2026-06-02T06:00:00Z",
     };
+    const band = (source: string, v: number) =>
+      buildDailyMorning(
+        input({ recoverySourceValues: [{ ...value, source, value: v }] }),
+        t,
+      ).scores.recovery?.ring.band;
+    expect(band("WHOOP", 67)).toBe("green");
+    expect(band("WHOOP", 66)).toBe("yellow");
+    expect(band("WHOOP", 34)).toBe("yellow");
+    expect(band("WHOOP", 33)).toBe("red");
+    // A source without published zones of its own stays unbanded.
+    expect(band("OURA", 90)).toBeNull();
     const whoop = buildDailyMorning(
       input({ recoverySourceValues: [value] }),
       t,
     );
     expect(whoop.scores.recovery).toMatchObject({
-      ring: { score: 58, band: null },
+      ring: { score: 58, band: "yellow" },
       line: "WHOOP Recovery",
     });
     const polar = buildDailyMorning(
