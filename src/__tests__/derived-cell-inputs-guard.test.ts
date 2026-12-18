@@ -1,13 +1,24 @@
 /**
- * A derived cell that names its inputs survives a measurement write of
- * other types (`cell-inputs.ts`). That is only safe while the metric's whole
- * computation reads exactly those types, so this guard does not take the
- * list on trust. It finds each metric's arm in `dispatch.ts`, follows every
- * module of the computation layer (`src/lib/insights/`) that arm calls into,
- * transitively, and holds every module on that path that reads the database
- * to the types the list names. A type-generic engine (the type baselines)
- * may name none. A new input anywhere on the path, an imported composite
- * included, fails here until the list says so.
+ * A cached cell that names its inputs (`inputsKeyPart`) survives a
+ * measurement write of other types. Every such name is a claim about a read
+ * path, so this guard checks the claims where they are made, not a list:
+ *
+ *  - Every caller of `inputsKeyPart(` is frozen. The derived batch route
+ *    names what `cell-inputs.ts` returns, which is checked through the
+ *    metric's arm in `dispatch.ts`; every other caller passes a literal
+ *    list and is checked from its own file.
+ *  - From an entry, the guard follows every value import into the
+ *    computation layer (`src/lib/insights/`) and into any module that reads
+ *    the database, transitively.
+ *  - On that path, every module that reads the database may name only the
+ *    declared types: as a string literal, as `MeasurementType.X`, or as an
+ *    imported constant whose value lists types. A type-generic engine (the
+ *    type baselines) may name none.
+ *  - A dispatcher arm's own text counts too: the types it names must be
+ *    declared by one of its metrics, and a `METRIC: "TYPE"` pair by that
+ *    metric.
+ *
+ * A new input anywhere on a path fails here until the claim says so.
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -22,21 +33,32 @@ import {
   type DerivedMetricId,
 } from "@/lib/insights/derived/registry";
 
-import { readSourceText, stripComments } from "./helpers/source-files";
+import {
+  readSourceFolder,
+  readSourceText,
+  stripComments,
+} from "./helpers/source-files";
 
 const SRC = path.resolve(__dirname, "..");
 const LAYER = path.join(SRC, "lib", "insights") + path.sep;
 const DISPATCH = path.join(SRC, "lib/insights/derived/dispatch.ts");
-const TYPES = Object.values(MeasurementType) as string[];
+const BATCH_ROUTE = "app/api/insights/derived/batch/route.ts";
+const TYPES = new Set(Object.values(MeasurementType) as string[]);
 const SENTINEL = "__THE_ASKED_TYPE__";
 
+const parsed = new Map<string, ts.SourceFile>();
 function parse(file: string): ts.SourceFile {
-  return ts.createSourceFile(
-    file,
-    readSourceText(file),
-    ts.ScriptTarget.Latest,
-    true,
-  );
+  let source = parsed.get(file);
+  if (!source) {
+    source = ts.createSourceFile(
+      file,
+      readSourceText(file),
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    parsed.set(file, source);
+  }
+  return source;
 }
 
 function resolve(from: string, spec: string): string | null {
@@ -54,39 +76,163 @@ function resolve(from: string, spec: string): string | null {
   return null;
 }
 
-/** Value imports only: a type import reads nothing at run time. */
-function valueImports(file: string): Map<string, string> {
-  const byName = new Map<string, string>();
+/** Value imports only, by local name: a type import reads nothing. */
+function valueImports(
+  file: string,
+): Map<string, { from: string; name: string }> {
+  const byName = new Map<string, { from: string; name: string }>();
   for (const st of parse(file).statements) {
     if (!ts.isImportDeclaration(st) && !ts.isExportDeclaration(st)) continue;
     if (!st.moduleSpecifier || !ts.isStringLiteral(st.moduleSpecifier))
       continue;
-    const target = resolve(file, st.moduleSpecifier.text);
-    if (!target) continue;
+    const from = resolve(file, st.moduleSpecifier.text);
+    if (!from) continue;
     if (ts.isExportDeclaration(st)) {
-      if (!st.isTypeOnly) byName.set(`*export:${target}`, target);
+      if (!st.isTypeOnly) byName.set(`*export:${from}`, { from, name: "*" });
       continue;
     }
     const clause = st.importClause;
     if (!clause || clause.isTypeOnly) continue;
-    if (clause.name) byName.set(clause.name.text, target);
+    if (clause.name) byName.set(clause.name.text, { from, name: "default" });
     const bindings = clause.namedBindings;
     if (bindings && ts.isNamespaceImport(bindings)) {
-      byName.set(bindings.name.text, target);
+      byName.set(bindings.name.text, { from, name: "*" });
     } else if (bindings) {
       for (const el of bindings.elements) {
-        if (!el.isTypeOnly) byName.set(el.name.text, target);
+        if (el.isTypeOnly) continue;
+        byName.set(el.name.text, {
+          from,
+          name: (el.propertyName ?? el.name).text,
+        });
       }
     }
   }
   return byName;
 }
 
-/** Each metric's arm in the dispatcher, as the modules its calls come from. */
-function dispatchArms(): Map<string, Set<string>> {
+/** A module that reads the database itself, rather than describing types. */
+function readsTheDatabase(file: string): boolean {
+  return /from "@\/lib\/(db|rollups\/[^"]+)"|\bprisma\.\w+\.|\$queryRaw/.test(
+    stripComments(readSourceText(file)),
+  );
+}
+
+/** The measurement types a stretch of code names, literally or by enum. */
+function typesIn(text: string): Set<string> {
+  const found = new Set<string>();
+  for (const m of text.matchAll(
+    /"([A-Z][A-Z0-9_]+)"|MeasurementType\.([A-Z][A-Z0-9_]+)/g,
+  )) {
+    const type = m[1] ?? m[2];
+    if (TYPES.has(type)) found.add(type);
+  }
+  return found;
+}
+
+/** The types an exported constant's value lists, by name. */
+function exportedConstantTypes(file: string): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  const source = parse(file);
+  for (const st of source.statements) {
+    if (
+      !ts.isVariableStatement(st) ||
+      !st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    ) {
+      continue;
+    }
+    for (const decl of st.declarationList.declarations) {
+      if (ts.isIdentifier(decl.name) && decl.initializer) {
+        const types = typesIn(decl.initializer.getText(source));
+        if (types.size > 0) out.set(decl.name.text, types);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The types a generic reader outside the computation layer filters its
+ * query on: the value of a `type`/`types` property, or the list under its
+ * `in`. Such a module names types for other reasons too (which ones sum,
+ * which one is the pulse), and those are not reads.
+ */
+function queriedTypes(file: string): Set<string> {
+  const source = parse(file);
+  const found = new Set<string>();
+  const collect = (node: ts.Node): void => {
+    for (const t of typesIn(node.getText(source))) found.add(t);
+  };
+  const walk = (node: ts.Node): void => {
+    if (
+      ts.isPropertyAssignment(node) &&
+      (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+      ["type", "types", "in"].includes(node.name.text)
+    ) {
+      collect(node.initializer);
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(source);
+  return found;
+}
+
+/**
+ * Every type a reading module names. In the computation layer, any type it
+ * names at all, its own or from an imported list; in a generic reader
+ * outside it, the types it filters a query on.
+ */
+function namedTypes(file: string): Set<string> {
+  if (!file.startsWith(LAYER)) return queriedTypes(file);
+  const types = typesIn(stripComments(readSourceText(file)));
+  for (const { from, name } of valueImports(file).values()) {
+    for (const t of exportedConstantTypes(from).get(name) ?? []) types.add(t);
+  }
+  return types;
+}
+
+/** Every module on the path: the computation layer and database readers. */
+function reach(entries: Iterable<string>): Set<string> {
+  const seen = new Set<string>();
+  const follow = (file: string) =>
+    file.startsWith(LAYER) || readsTheDatabase(file);
+  const queue = [...entries];
+  while (queue.length > 0) {
+    const file = queue.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const { from } of valueImports(file).values()) {
+      if (!seen.has(from) && follow(from)) queue.push(from);
+    }
+  }
+  return seen;
+}
+
+/** What a path names beyond its claim, as `file: TYPE` lines. */
+function undeclared(entries: Iterable<string>, declared: Iterable<string>) {
+  const allowed = new Set(declared);
+  const out: string[] = [];
+  for (const file of reach(entries)) {
+    if (!readsTheDatabase(file)) continue;
+    for (const type of namedTypes(file)) {
+      if (!allowed.has(type)) out.push(`${path.relative(SRC, file)}: ${type}`);
+    }
+  }
+  return out;
+}
+
+interface Arm {
+  labels: string[];
+  text: string;
+  /** `METRIC: "TYPE"` pairs in the arm, the metric's own pinned type. */
+  pinned: Array<[string, string]>;
+  modules: Set<string>;
+}
+
+/** Each metric's arm in the dispatcher. */
+function dispatchArms(): Map<string, Arm> {
   const source = parse(DISPATCH);
   const imports = valueImports(DISPATCH);
-  const arms = new Map<string, Set<string>>();
+  const arms = new Map<string, Arm>();
   const visit = (node: ts.Node): void => {
     if (
       ts.isSwitchStatement(node) &&
@@ -98,16 +244,32 @@ function dispatchArms(): Map<string, Set<string>> {
           labels.push(clause.expression.text);
         }
         if (clause.statements.length === 0) continue;
-        const files = new Set<string>();
-        const calls = (n: ts.Node): void => {
-          if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
-            const file = imports.get(n.expression.text);
-            if (file) files.add(file);
-          }
-          ts.forEachChild(n, calls);
+        const arm: Arm = {
+          labels,
+          text: stripComments(
+            clause.statements.map((s) => s.getText(source)).join("\n"),
+          ),
+          pinned: [],
+          modules: new Set(),
         };
-        clause.statements.forEach(calls);
-        for (const label of labels) arms.set(label, files);
+        const walk = (n: ts.Node): void => {
+          // Any imported name the arm uses: called, passed or spread.
+          if (ts.isIdentifier(n)) {
+            const imported = imports.get(n.text);
+            if (imported) arm.modules.add(imported.from);
+          }
+          if (
+            ts.isPropertyAssignment(n) &&
+            ts.isIdentifier(n.name) &&
+            ts.isStringLiteral(n.initializer) &&
+            TYPES.has(n.initializer.text)
+          ) {
+            arm.pinned.push([n.name.text, n.initializer.text]);
+          }
+          ts.forEachChild(n, walk);
+        };
+        clause.statements.forEach(walk);
+        for (const label of labels) arms.set(label, arm);
         labels = [];
       }
     }
@@ -117,84 +279,102 @@ function dispatchArms(): Map<string, Set<string>> {
   return arms;
 }
 
-/** Every module of the computation layer the arm reaches. */
-function reach(entry: Set<string>): Set<string> {
-  const seen = new Set<string>();
-  const queue = [...entry].filter((file) => file.startsWith(LAYER));
-  while (queue.length > 0) {
-    const file = queue.pop()!;
-    if (seen.has(file)) continue;
-    seen.add(file);
-    for (const next of new Set(valueImports(file).values())) {
-      if (next.startsWith(LAYER) && !seen.has(next)) queue.push(next);
-    }
-  }
-  return seen;
-}
-
-/** A module that reads the database itself, rather than describing types. */
-function readsTheDatabase(text: string): boolean {
-  return /from "@\/lib\/(db|rollups\/[^"]+)"|\bprisma\.\w+\.|\$queryRaw/.test(
-    text,
-  );
-}
-
 const ARMS = dispatchArms();
-
-/** The modules on a metric's path that name a type the list does not. */
-function undeclaredReads(
-  metric: DerivedMetricId,
-  declared: readonly string[],
-): string[] {
-  const allowed = new Set(declared);
-  const out: string[] = [];
-  for (const file of reach(ARMS.get(metric) ?? new Set())) {
-    const text = stripComments(readSourceText(file));
-    if (!readsTheDatabase(text)) continue;
-    for (const type of TYPES) {
-      if (text.includes(`"${type}"`) && !allowed.has(type)) {
-        out.push(`${path.relative(SRC, file)}: ${type}`);
-      }
-    }
-  }
-  return out;
-}
-
 const LISTED = DERIVED_METRIC_IDS.filter(
   (metric) => derivedCellInputs(metric, SENTINEL) !== null,
 );
+const declaredFor = (metric: string) =>
+  (derivedCellInputs(metric as DerivedMetricId, SENTINEL) ?? []).filter(
+    (type) => type !== SENTINEL,
+  );
 
-describe("derived cells that name their inputs", () => {
+/** Every caller of `inputsKeyPart(`, with the literal types it names. */
+const CLAIMS = readSourceFolder("src", {
+  floor: 3000,
+  include: (rel) =>
+    !rel.startsWith("generated/") &&
+    !rel.includes("__tests__") &&
+    !/\.test\.tsx?$/.test(rel) &&
+    rel !== "lib/cache/closed-block.ts",
+})
+  .filter(([, text]) => /\binputsKeyPart\(/.test(stripComments(text)))
+  .map(([rel, text]) => {
+    const literal = /\binputsKeyPart\(\s*\[([^\]]*)\]\s*\)/.exec(
+      stripComments(text),
+    );
+    return {
+      rel,
+      types: literal ? [...typesIn(literal[1])] : null,
+    };
+  });
+
+describe("cells that name their inputs", () => {
+  it("knows every place that names a cell's inputs", () => {
+    // The batch route names what `cell-inputs.ts` returns (the arms below);
+    // every other place names a literal list and is checked from its file.
+    expect(CLAIMS.map((c) => c.rel).sort()).toEqual(
+      [BATCH_ROUTE, "lib/daily/last-night.ts"].sort(),
+    );
+    for (const claim of CLAIMS) {
+      if (claim.rel === BATCH_ROUTE) continue;
+      expect(claim.types, claim.rel).not.toBeNull();
+      expect(claim.types!.length, claim.rel).toBeGreaterThan(0);
+    }
+  });
+
+  for (const claim of CLAIMS.filter((c) => c.rel !== BATCH_ROUTE)) {
+    it(`${claim.rel} reads no type its cell does not name`, () => {
+      expect(undeclared([path.join(SRC, claim.rel)], claim.types!)).toEqual([]);
+    });
+  }
+
   it("finds an arm and a database-reading path for every listed metric", () => {
     expect(ARMS.size).toBeGreaterThan(10);
     expect(LISTED.length).toBeGreaterThan(5);
     for (const metric of LISTED) {
-      const files = [...reach(ARMS.get(metric) ?? new Set())];
-      expect(files.length, metric).toBeGreaterThan(0);
-      expect(
-        files.some((file) => readsTheDatabase(readSourceText(file))),
-        metric,
-      ).toBe(true);
+      const arm = ARMS.get(metric);
+      expect(arm, metric).toBeDefined();
+      expect([...reach(arm!.modules)].some(readsTheDatabase), metric).toBe(
+        true,
+      );
     }
   });
 
   for (const metric of LISTED) {
     it(`${metric} reads no type its cell does not name`, () => {
-      // A type-generic engine reads the type it is asked about, so on its
-      // path no other type may appear.
-      const declared = (derivedCellInputs(metric, SENTINEL) ?? []).filter(
-        (type) => type !== SENTINEL,
+      const arm = ARMS.get(metric)!;
+      const declared = declaredFor(metric);
+      // The arm's own text: what any of its metrics declares, and a pinned
+      // pair only what that metric declares. A type-generic arm names the
+      // type an unasked read falls back to; such a cell names no inputs.
+      const generic = (derivedCellInputs(metric, SENTINEL) ?? []).includes(
+        SENTINEL,
       );
-      expect(undeclaredReads(metric, declared)).toEqual([]);
+      if (generic) {
+        expect(derivedCellInputs(metric, null), metric).toBeNull();
+      } else {
+        const armAllowed = new Set(arm.labels.flatMap(declaredFor));
+        expect(
+          [...typesIn(arm.text)].filter((t) => !armAllowed.has(t)),
+          `${metric}: dispatch.ts arm`,
+        ).toEqual([]);
+      }
+      expect(
+        arm.pinned.filter(
+          ([key, type]) => key === metric && !declared.includes(type),
+        ),
+        `${metric}: dispatch.ts pinned type`,
+      ).toEqual([]);
+      // The path: a type-generic engine names none but the asked type.
+      expect(undeclared(arm.modules, declared)).toEqual([]);
     });
   }
 
   it("sees a composite behind an import: the recovery cell reads the readiness blend", () => {
-    // The recovery ring lays the readiness components under the score
-    // (`wellness-scores.ts` → `readiness.ts`). Declared as its own type alone,
-    // the cell would survive an HRV sync; the path shows why it may not.
     expect(derivedCellInputs("RECOVERY_SCORE", SENTINEL)).toBeNull();
-    expect(undeclaredReads("RECOVERY_SCORE", ["RECOVERY_SCORE"])).toEqual(
+    expect(
+      undeclared(ARMS.get("RECOVERY_SCORE")!.modules, ["RECOVERY_SCORE"]),
+    ).toEqual(
       expect.arrayContaining([expect.stringContaining("derived/readiness.ts")]),
     );
   });

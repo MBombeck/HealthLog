@@ -8,12 +8,3 @@ export function isSplitDeployment(): boolean {
   const raw = process.env.HEALTHLOG_PROCESS_TYPE?.trim().toLowerCase();
   return Boolean(raw) && raw !== "all";
 }
-
-/**
- * Whether this process answers requests. A split deployment's worker does
- * not, so a cell it warms in its own cache is never read; the readers'
- * processes lost the cell to the write's notice and rebuild it there.
- */
-export function servesRequests(): boolean {
-  return process.env.HEALTHLOG_PROCESS_TYPE?.trim().toLowerCase() !== "worker";
-}
