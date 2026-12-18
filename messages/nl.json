@@ -15936,9 +15936,9 @@
     "notBound": "Een medicijn heeft een Live Activity, maar de relay bereikt deze iPhone niet: de server is er niet geregistreerd, of de iPhone is er niet aan gekoppeld.",
     "noConsent": "Een medicijn heeft een Live Activity, maar je iPhone heeft die niet via de relay toegestaan.",
     "noStartToken": "Een medicijn heeft een Live Activity, maar je iPhone heeft nog geen starttoken gestuurd.",
-    "deviceIdle": "Deze iPhone is twee weken niet gebruikt, dus er start geen Live Activity.",
-    "bindingProvisional": "De relay heeft deze iPhone nog niet bevestigd; daarna starten Live Activities.",
-    "relayConsentMissing": "De relay mist de Live Activity-toestemming van deze iPhone; de app moet die vernieuwen."
+    "deviceIdle": "Een medicijn heeft een Live Activity, maar deze iPhone is twee weken niet gebruikt.",
+    "bindingProvisional": "Een medicijn heeft een Live Activity, maar de relay heeft deze iPhone nog niet bevestigd.",
+    "relayConsentMissing": "Een medicijn heeft een Live Activity, maar de relay mist de toestemming van deze iPhone."
   },
   "serverText": {
     "alerts": {
