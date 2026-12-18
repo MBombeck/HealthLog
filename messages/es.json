@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "Mostrar todos los estados",
     "actions": "Acciones",
     "formReset": "Restablecer formulario",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "¿Restablecer este formulario?",
     "formResetConfirmBody": "Esto borra el estado de ánimo, las etiquetas y la nota que has introducido. No se puede deshacer.",
     "formResetConfirmAction": "Restablecer",

@@ -15,25 +15,35 @@ const NEAR_LIMIT = 0.8;
  * text comes near it, and then rounded ("13 of 16M characters"): a field of
  * sixteen million characters read "570 / 16777216 characters", a number
  * nobody reads and nobody is near. The line is always there, so the field
- * does not move when the limit appears.
+ * does not move when the limit appears. At the limit it turns destructive,
+ * and a change is announced politely. `inline` renders a span, for a counter
+ * beside a label.
  */
 export function CharCount({
   used,
   max,
+  inline = false,
   className,
   ...props
-}: React.ComponentProps<"p"> & { used: number; max: number }) {
+}: React.ComponentProps<"p"> & {
+  used: number;
+  max: number;
+  inline?: boolean;
+}) {
   const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const near = used >= max * NEAR_LIMIT;
   const count = fmt.integer(used);
+  const Tag = inline ? "span" : "p";
   return (
-    <p
+    <Tag
       className={cn(
-        "text-muted-foreground text-right text-xs tabular-nums",
+        "text-right text-xs tabular-nums",
+        used >= max ? "text-destructive" : "text-muted-foreground",
         className,
       )}
       data-near-limit={near ? "true" : undefined}
+      aria-live="polite"
       {...props}
     >
       {near
@@ -45,6 +55,6 @@ export function CharCount({
             }).format(max),
           })
         : t("common.charCount", { used: count })}
-    </p>
+    </Tag>
   );
 }

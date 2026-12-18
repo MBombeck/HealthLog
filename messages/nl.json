@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "Alle stemmingen tonen",
     "actions": "Acties",
     "formReset": "Formulier herstellen",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Dit formulier herstellen?",
     "formResetConfirmBody": "Hiermee wis je de stemming, tags en notitie die je hebt ingevoerd. Dit kan niet ongedaan worden gemaakt.",
     "formResetConfirmAction": "Herstellen",

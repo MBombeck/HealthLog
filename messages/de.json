@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "Alle Stimmungen anzeigen",
     "actions": "Aktionen",
     "formReset": "Formular zurücksetzen",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Formular zurücksetzen?",
     "formResetConfirmBody": "Damit werden die eingegebene Stimmung, Tags und Notiz gelöscht. Das lässt sich nicht rückgängig machen.",
     "formResetConfirmAction": "Zurücksetzen",

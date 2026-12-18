@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "Mostra tutti gli umori",
     "actions": "Azioni",
     "formReset": "Reimposta modulo",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Reimpostare questo modulo?",
     "formResetConfirmBody": "Questo cancella umore, tag e nota inseriti. L’operazione non può essere annullata.",
     "formResetConfirmAction": "Reimposta",

@@ -371,7 +371,9 @@ openScale 2 (`dateTime` and lower-case columns). It knows the file by its
 header and sends it to `POST /api/import/openscale-csv`. **Preview** runs the
 whole file without writing and lists what each column becomes; **Import**
 writes it. Times are read in the account's zone. A file a spreadsheet
-saved again with semicolons and decimal commas is read too.
+saved again with semicolons, decimal commas and dates such as `01.07.2025` is
+read too; a slashed date that reads two ways (`7/1/2025`) is refused, not
+guessed.
 
 | openScale column   | Imported as                                   |
 | ------------------ | --------------------------------------------- |

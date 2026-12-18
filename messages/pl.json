@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "Pokaż wszystkie nastroje",
     "actions": "Akcje",
     "formReset": "Resetuj formularz",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Zresetować ten formularz?",
     "formResetConfirmBody": "Spowoduje to usunięcie wprowadzonego nastroju, tagów i notatki. Tej operacji nie można cofnąć.",
     "formResetConfirmAction": "Resetuj",

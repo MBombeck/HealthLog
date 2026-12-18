@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "Показать все настроения",
     "actions": "Действия",
     "formReset": "Сбросить форму",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Сбросить эту форму?",
     "formResetConfirmBody": "Это очистит введённые настроение, теги и заметку. Отменить это нельзя.",
     "formResetConfirmAction": "Сбросить",

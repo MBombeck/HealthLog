@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "显示全部心情",
     "actions": "操作",
     "formReset": "重置表单",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "重置此表单？",
     "formResetConfirmBody": "这会清除已填写的心情、标签和备注，且无法撤销。",
     "formResetConfirmAction": "重置",

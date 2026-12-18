@@ -82,7 +82,9 @@ describe("an openScale 3 export", () => {
       kind: "openscale",
       dryRun: true,
       rows: 4,
-      valid: 4,
+      // Lines 2 and 3 passed every check; 4 and 5 store values beside a
+      // refused one.
+      valid: 2,
       // Rows, each counted once: every row has a value to write, and the
       // values refused beside them are listed, not counted.
       inserted: 4,
@@ -277,19 +279,53 @@ describe("a failed row with several refused values", () => {
 });
 
 describe("an export saved again by a spreadsheet", () => {
-  it("reads semicolons and decimal commas", async () => {
-    const csv = [
-      "DATE;TIME;BODY_FAT;WATER;WEIGHT",
-      "2025-07-01;07:00;21,5;55,0;80,0",
-      "",
-    ].join("\n");
+  it("reads German Excel: BOM, semicolons, day-first dates, decimal commas", async () => {
+    // What Excel with German settings writes back: it turns the ISO date
+    // into 01.07.2025, the separator into `;` and the decimal point into a
+    // comma, and puts a byte-order mark in front.
+    const csv =
+      "\uFEFF" +
+      [
+        "DATE;TIME;BODY_FAT;WATER;WEIGHT",
+        "01.07.2025;07:00;21,5;55,0;80,0",
+        "02.07.2025;07:10;21,4;;80",
+        "",
+      ].join("\r\n");
     const check = await run(LEGACY_USER, csv, true);
-    expect(check).toMatchObject({ rows: 1, inserted: 1, failed: 0 });
+    expect(check).toMatchObject({ rows: 2, inserted: 2, failed: 0, valid: 2 });
     expect(check.preview[0]).toMatchObject({
+      // 07:00 in Berlin on 1 July.
+      measuredAt: "2025-07-01T05:00:00.000Z",
       BODY_FAT: 21.5,
       TOTAL_BODY_WATER: 44,
       WEIGHT: 80,
     });
+  });
+
+  it("refuses a slashed date and a grouped number that read two ways", async () => {
+    const csv = [
+      "DATE;TIME;WEIGHT;BODY_FAT",
+      "7/1/2025;07:00;80,0;21,5",
+      "13/01/2025;07:00;80,0;21,5",
+      "01/14/2025;07:00;80,0;21,5",
+      "2025-01-15;07:00;1.234;21,5",
+      "",
+    ].join("\n");
+    const check = await run(LEGACY_USER, csv, true);
+    expect(check.errors).toEqual(
+      expect.arrayContaining([
+        { line: 2, reason: "ambiguous_date", field: "date" },
+        { line: 5, reason: "ambiguous_number", field: "WEIGHT" },
+      ]),
+    );
+    // 13/01 can only be day first, 01/14 only month first.
+    expect(check.preview.map((p) => p.measuredAt)).toEqual(
+      expect.arrayContaining([
+        "2025-01-13T06:00:00.000Z",
+        "2025-01-14T06:00:00.000Z",
+      ]),
+    );
+    expect(check).toMatchObject({ rows: 4, inserted: 3, failed: 1 });
   });
 });
 

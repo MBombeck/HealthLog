@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "Afficher toutes les humeurs",
     "actions": "Actions",
     "formReset": "Réinitialiser le formulaire",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Réinitialiser ce formulaire ?",
     "formResetConfirmBody": "Cela efface l’humeur, les tags et la note que vous avez saisis. Cette action est irréversible.",
     "formResetConfirmAction": "Réinitialiser",

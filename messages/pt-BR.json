@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "Mostrar todos os humores",
     "actions": "Ações",
     "formReset": "Redefinir formulário",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Redefinir este formulário?",
     "formResetConfirmBody": "Isso limpa o humor, as tags e a nota que você inseriu. Não pode ser desfeito.",
     "formResetConfirmAction": "Redefinir",

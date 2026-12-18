@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "모든 기분 보기",
     "actions": "작업",
     "formReset": "양식 초기화",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "양식을 초기화할까요?",
     "formResetConfirmBody": "입력한 기분, 태그, 메모가 모두 지워져요. 되돌릴 수 없어요.",
     "formResetConfirmAction": "초기화",

@@ -38,7 +38,11 @@ import {
   type CsvDelimiter,
   type CsvRecord,
 } from "@/lib/import/csv-stream";
-import { parseCsvDate, parseLocaleNumber } from "@/lib/import/csv-values";
+import {
+  parseCsvDate,
+  parseLocaleNumber,
+  type DateOrder,
+} from "@/lib/import/csv-values";
 import {
   writeImportedMeasurements,
   type ImportedMeasurement,
@@ -85,17 +89,46 @@ type RowRefusal = {
 /**
  * A cell as a number, `null` when openScale left it empty: a blank cell, and
  * in openScale 2, which wrote `0.0` for a measurement it did not take, zero.
+ *
+ * A `;` file is one a spreadsheet saved again, mostly with decimal commas;
+ * a cell there without a comma is read with a point, unless it could be a
+ * thousands group (`1.234`), which is refused as ambiguous.
  */
 function cellNumber(
   raw: string,
   layout: Pick<OpenscaleLayout, "format" | "decimal">,
-): number | "invalid" | null {
+): number | "invalid" | "ambiguous" | null {
   const { format } = layout;
   const cell = raw.trim();
   if (cell === "") return null;
-  const parsed = parseLocaleNumber(cell, layout.decimal);
-  if (!parsed.ok) return "invalid";
+  if (layout.decimal === "comma" && !cell.includes(",")) {
+    if (/^[+-]?\d{1,3}\.\d{3}$/.test(cell)) return "ambiguous";
+  }
+  const mark =
+    layout.decimal === "comma" && cell.includes(",") ? "comma" : "dot";
+  const parsed = parseLocaleNumber(cell, mark);
+  if (!parsed.ok) {
+    return parsed.reason === "ambiguous_number" ? "ambiguous" : "invalid";
+  }
   return format === "legacy" && parsed.value === 0 ? null : parsed.value;
+}
+
+/**
+ * The order a date cell is written in. openScale writes `yyyy-MM-dd` (and
+ * openScale 2 at first `dd.MM.yyyy`); a spreadsheet that saved the file again
+ * writes its own: `01.07.2025` is day first wherever it is written, and a
+ * slashed date is read only when one of its first two numbers is over 12.
+ * `7/1/2025` is the 7th of January in one country and the 1st of July in the
+ * next, so it is refused, not guessed (`parseCsvDate` checks the rest).
+ */
+function dateOrderOf(cell: string): DateOrder | "ambiguous" {
+  if (/^\d{4}-/.test(cell)) return "iso";
+  if (/^\d{1,2}\.\d{1,2}\./.test(cell)) return "dmy";
+  const slash = /^(\d{1,2})[/-](\d{1,2})[/-]/.exec(cell);
+  if (!slash) return "iso";
+  if (Number(slash[1]) > 12) return "dmy";
+  if (Number(slash[2]) > 12) return "mdy";
+  return "ambiguous";
 }
 
 /**
@@ -125,15 +158,18 @@ export function readOpenscaleRow(
     layout.format === "current"
       ? cell(layout.time) || "12:00"
       : (/\d{1,2}:\d{2}(?::\d{2})?/.exec(rawDate)?.[0] ?? "12:00");
-  const date = parseCsvDate(
-    layout.format === "current" ? rawDate : rawDate.split(/[ T]/)[0]!,
-    time,
-    {
-      order:
-        layout.format === "current" || /^\d{4}-/.test(rawDate) ? "iso" : "dmy",
-      timezone: opts.timezone,
-    },
-  );
+  const datePart = rawDate.split(/[ T]/)[0]!;
+  const order = dateOrderOf(datePart);
+  if (order === "ambiguous") {
+    return {
+      values: [],
+      refusals: [{ reason: "ambiguous_date", field: "date" }],
+    };
+  }
+  const date = parseCsvDate(datePart, time, {
+    order,
+    timezone: opts.timezone,
+  });
   if (!date.ok)
     return { values: [], refusals: [{ reason: date.reason, field: "date" }] };
   if (date.instant.getTime() > opts.now.getTime()) {
@@ -151,8 +187,11 @@ export function readOpenscaleRow(
     if (read === null) continue;
     column.values += 1;
     if (column.type === null) continue;
-    if (read === "invalid") {
-      refusals.push({ reason: "invalid_number", field: column.type });
+    if (read === "invalid" || read === "ambiguous") {
+      refusals.push({
+        reason: read === "invalid" ? "invalid_number" : "ambiguous_number",
+        field: column.type,
+      });
       continue;
     }
     let value = read;
@@ -160,8 +199,14 @@ export function readOpenscaleRow(
       if (weight === null) {
         // An unreadable weight is refused on its own column already.
         refusals.push(
-          weightCell === "invalid"
-            ? { reason: "invalid_number", field: "WEIGHT" }
+          weightCell === "invalid" || weightCell === "ambiguous"
+            ? {
+                reason:
+                  weightCell === "invalid"
+                    ? "invalid_number"
+                    : "ambiguous_number",
+                field: "WEIGHT",
+              }
             : { reason: "missing_weight", field: column.type },
         );
         continue;
@@ -320,7 +365,6 @@ export async function importOpenscaleCsv(args: {
     }
     const row = readOpenscaleRow(record, layout, { timezone: zone, now });
     if (row.refusals.length > 0) refused.set(record.line, row.refusals);
-    if (row.values.length > 0) report.valid += 1;
     pending.push(...row.values);
   }
   if (layout === null) throw new RecordImportRefusal("import.openscale.empty");
@@ -346,11 +390,16 @@ export async function importOpenscaleCsv(args: {
   // Every row counts once, as the other spreadsheet imports count it: a
   // row with a value to write is inserted, one whose every value the record
   // holds is a duplicate, one with nothing to store is failed. A value
-  // refused beside stored ones is listed under its row, not counted.
+  // refused beside stored ones is listed under its row and counted in
+  // `skippedValues`; a row passed every check (`valid`) when it counts as
+  // written or as a duplicate and nothing in it was refused.
   const freshLines = new Set(fresh.map((v) => v.line));
   const heldLines = new Set([...repeats, ...held].map((v) => v.line));
   for (const line of heldLines) {
     if (!freshLines.has(line)) report.duplicate(line);
+  }
+  for (const line of new Set([...freshLines, ...heldLines])) {
+    if (!refused.has(line)) report.valid += 1;
   }
   for (const [line, refusals] of refused) {
     const counted = freshLines.has(line) || heldLines.has(line);

@@ -122,12 +122,13 @@ export function openscaleLayout(
 
 /**
  * Whether a file's first line is an openScale header, separated by commas as
- * openScale writes it, or by semicolons as a spreadsheet saves it again.
+ * openScale writes it, or by semicolons or tabs as a spreadsheet saves it
+ * again.
  */
 export function isOpenscaleHeader(firstLine: string): boolean {
   const cells = firstLine
     .replace(/^\uFEFF/, "")
-    .split(/[,;]/)
+    .split(/[,;\t]/)
     .map((c) => c.trim().replace(/^"|"$/g, ""));
   return openscaleLayout(cells) !== null;
 }

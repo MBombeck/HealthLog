@@ -1336,7 +1336,6 @@
     "emptyResetFilter": "Show all moods",
     "actions": "Actions",
     "formReset": "Reset form",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Reset this form?",
     "formResetConfirmBody": "This clears the mood, tags and note you have entered. This cannot be undone.",
     "formResetConfirmAction": "Reset",
