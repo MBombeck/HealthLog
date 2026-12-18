@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.50.2] - 2026-12-19
+
 ### Fixed
 
 - A visit's card shows its reason and its outcome with their line breaks, up to three lines each, so the start of a list of questions written before an appointment or of the notes taken after it can be read in the list. The outcome was not on the card at all, and the reason was cut to one line. Opening the visit shows both in full: while editing, the fields grow with the text instead of scrolling inside a two-line box, and the clinician share link keeps the line breaks too. (#2043)
