@@ -128,6 +128,9 @@ export async function startCacheInvalidationListener(
     const client = new Client({
       connectionString,
       options: timeZoneSessionOptions(),
+      // A black-holed route to the database must not hold the boot; the
+      // retry below takes over and the ceiling bounds what is served.
+      connectionTimeoutMillis: 5_000,
     });
     listener.client = client;
     let retried = false;

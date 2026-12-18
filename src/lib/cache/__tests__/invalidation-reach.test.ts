@@ -21,6 +21,11 @@ import {
   invalidateUserMood,
 } from "../invalidate";
 import { readNotice } from "../cross-process";
+import {
+  readSnapshotCache,
+  snapshotCacheKey,
+  writeSnapshotCache,
+} from "@/lib/ai/coach/snapshot-cache";
 import { invalidateHealthProfileFactConsumers } from "@/lib/profile/health-facts";
 
 const A = "user-a";
@@ -78,6 +83,18 @@ describe("a health-context write reaches the score grid and the targets", () => 
   });
 });
 
+describe("the Coach snapshot follows the same writes", () => {
+  it("a measurement write drops the record's snapshots, and only those", () => {
+    const mine = snapshotCacheKey(A, undefined);
+    const theirs = snapshotCacheKey(B, undefined);
+    writeSnapshotCache(mine, {} as Parameters<typeof writeSnapshotCache>[1]);
+    writeSnapshotCache(theirs, {} as Parameters<typeof writeSnapshotCache>[1]);
+    invalidateUserMeasurements(A, { types: ["HEART_RATE_VARIABILITY"] });
+    expect(readSnapshotCache(mine)).toBeNull();
+    expect(readSnapshotCache(theirs)).not.toBeNull();
+  });
+});
+
 describe("a change of zone", () => {
   it("misses the previous zone's cell on the same calendar day", () => {
     // Noon UTC is 2 June in both zones.
@@ -88,7 +105,8 @@ describe("a change of zone", () => {
 });
 
 describe("the ceiling covers the stale window", () => {
-  it("never serves an entry past fifteen minutes after its insert", async () => {
+  it("in a split deployment, never serves an entry past fifteen minutes after its insert", async () => {
+    vi.stubEnv("HEALTHLOG_PROCESS_TYPE", "web");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(AT);
     const key = dayCellKey(`${A}|default|en`, "UTC", AT);
@@ -97,14 +115,19 @@ describe("the ceiling covers the stale window", () => {
     expect(caches.analytics.getAllowStale(key)).toBeNull();
   });
 
-  it("refuses a bucket whose fresh and stale windows exceed it", () => {
+  it("a single process keeps its stale window: its own writes delete", async () => {
+    vi.stubEnv("HEALTHLOG_PROCESS_TYPE", "all");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(AT);
+    const key = dayCellKey(`${A}|default|en`, "UTC", AT);
+    await caches.analytics.wrapSwr(key, async () => "before");
+    vi.setSystemTime(new Date(AT.getTime() + 30 * 60_000));
+    expect(caches.analytics.getAllowStale(key)?.value).toBe("before");
+  });
+
+  it("refuses a bucket whose fresh TTL is above the ceiling", () => {
     expect(
-      () =>
-        new ServerCache({
-          maxEntries: 1,
-          ttlMs: 60_000,
-          staleTtlMs: 3_600_000,
-        }),
+      () => new ServerCache({ maxEntries: 1, ttlMs: 16 * 60_000 }),
     ).toThrow(/ceiling/);
   });
 });

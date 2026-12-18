@@ -22,6 +22,8 @@
  */
 import type { CoachSnapshotResult } from "./snapshot";
 import type { CoachScope, CoachScopeWindow } from "./types";
+import { onRecordSweep } from "@/lib/cache/invalidate";
+
 import { reachCacheToken, type CoachHistoryReach } from "./history-reach";
 
 /** Default window when the caller doesn't pass a scope. */
@@ -88,6 +90,22 @@ export function writeSnapshotCache(
     result,
   });
 }
+
+/**
+ * Drop a record's snapshots after a write that changes what they read, the
+ * rule the server caches follow (`cache/invalidate.ts`), so the next Coach
+ * turn after a sync reads the new rows instead of waiting out the minute.
+ */
+function forgetCoachSnapshots(userId: string | null): void {
+  if (userId === null) {
+    snapshotCache.clear();
+    return;
+  }
+  for (const key of snapshotCache.keys()) {
+    if (key.startsWith(`${userId}|`)) snapshotCache.delete(key);
+  }
+}
+onRecordSweep(forgetCoachSnapshots);
 
 /** Clear the snapshot cache. Test-only escape hatch. */
 export function __resetCoachSnapshotCacheForTests(): void {

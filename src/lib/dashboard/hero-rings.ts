@@ -8,17 +8,18 @@
  * The server resolves what the row shows (`DailyMorning.heroRings`) and both
  * clients draw that.
  *
- * The rule, per the decision of 12.12.2026 (evening): the order is the
+ * The rule: the order is the
  * choice, at least one ring. An order with none falls back to the default.
  * The 1.50 default nobody chose (the Health score and today's doses) is
  * filled to three from the default, as the first 1.51 rule did, so a layout
  * saved before 1.51 still shows three. A chosen ring without a value today
  * has no place in the row (`@/lib/scores/shown`).
  *
- * The row is always full (decision of 17.12.2026): when fewer than three
- * chosen rings have a value, the next rings with one fill it to three, in
- * the picker's order (Health score, sleep score, readiness, then the rest).
- * More than three only when more were chosen.
+ * The row is always full: when fewer than three chosen rings have a value,
+ * the next rings with one fill it to three, in `HERO_RING_FILL` order
+ * (Health score, sleep score, readiness, recovery, today's medications).
+ * The cycle ring never fills a gap: it shows only when chosen. More than
+ * three only when more were chosen.
  *
  * The 1.50 rules let a layout hold the Health score and three rings more but
  * drew three, so four stored rings mean four only when chosen under the 1.51
@@ -43,6 +44,14 @@ export const HERO_RING_CHOICES: readonly HeroRingId[] = [
   "MED_COMPLIANCE",
   CYCLE,
 ];
+
+/**
+ * The rings that may fill the row unasked, in order. The cycle ring is not
+ * among them: it is shown only by the person's own choice.
+ */
+export const HERO_RING_FILL: readonly HeroRingId[] = HERO_RING_CHOICES.filter(
+  (id) => id !== CYCLE,
+);
 
 /** The row of anyone who never chose: Health score, sleep score, readiness. */
 export const DEFAULT_HERO_RINGS: readonly HeroRingId[] = [
@@ -150,7 +159,7 @@ export type CycleRingState = "off" | "hidden" | "offered";
  * What the row shows and what the picker offers, from the resolved order
  * and the rings that have a value now. The row: the chosen rings with a
  * value, in order, filled to `HERO_RING_ROW_MIN` with the next rings that
- * have one, in `HERO_RING_CHOICES` order. The picker: every ring with a value, the chosen ones
+ * have one, in `HERO_RING_FILL` order. The picker: every ring with a value, the chosen ones
  * whatever their value (a choice never disappears from its list), and the
  * cycle ring while the cycle is tracked. Under the discreet mode the cycle
  * ring is neither shown nor offered.
@@ -164,7 +173,7 @@ export function resolveHeroRings(
   const hidden = (id: HeroRingId) => id === CYCLE && cycle === "hidden";
   const drawable = (id: HeroRingId) => !hidden(id) && hasValue(id);
   const shown = chosen.filter(drawable);
-  for (const id of HERO_RING_CHOICES) {
+  for (const id of HERO_RING_FILL) {
     if (shown.length >= HERO_RING_ROW_MIN) break;
     if (!shown.includes(id) && drawable(id)) shown.push(id);
   }
