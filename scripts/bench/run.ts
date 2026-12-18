@@ -188,9 +188,11 @@ async function resetRateLimits(): Promise<void> {
 
 let bustCounter = 0;
 /**
- * Evict the user's caches with a real change, outside the numbers: a one-row
- * ingest marked as a manual sync, which hard-evicts instead of marking
- * stale, so the next read is a miss and rebuilds in the request.
+ * Evict the user's caches with real changes, outside the numbers: a one-row
+ * ingest, and the account's source ladder saved unchanged, which drops every
+ * profile-derived cell. The ingest alone would leave the cells that name
+ * other inputs (`inputsKeyPart`) in place, and the next read would not be
+ * cold.
  */
 async function bust(anchorDay: string): Promise<void> {
   bustCounter += 1;
@@ -222,6 +224,21 @@ async function bust(anchorDay: string): Promise<void> {
   if ((body.data?.inserted ?? 0) + (body.data?.updated ?? 0) !== 1) {
     throw new Error(`cache bust wrote no row: ${JSON.stringify(body)}`);
   }
+  const ladder = (await (
+    await fetch(`${base()}/api/auth/me/source-priority`, {
+      headers: { authorization: `Bearer ${token}` },
+    })
+  ).json()) as { data: Record<string, unknown> };
+  const { inUse: _inUse, ...saved } = ladder.data;
+  const put = await fetch(`${base()}/api/auth/me/source-priority`, {
+    method: "PUT",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(saved),
+  });
+  if (!put.ok) throw new Error(`cache bust ladder save: ${put.status}`);
 }
 
 /**
@@ -487,7 +504,9 @@ async function main(): Promise<void> {
 
     let commit = "unknown";
     try {
-      commit = execSync("git rev-parse --short HEAD").toString().trim();
+      // `--dirty` marks a run of a tree with uncommitted changes, which
+      // a bare HEAD would attribute to the last commit.
+      commit = execSync("git describe --always --dirty").toString().trim();
     } catch {
       // not a checkout
     }

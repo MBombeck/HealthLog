@@ -16,6 +16,10 @@
  * over a bounded entry set, which is cheap enough to run inline before
  * the write endpoint's `apiSuccess()` return. No `await` overhead.
  *
+ * A cache that lives outside `caches` (the Coach snapshot's minute-long
+ * map) registers with `onRecordSweep`, and every sweep over a record's data
+ * drops its cells too. The hook keeps this module from importing it.
+ *
  * Every helper is one entry of `SWEEPS`: the deletes it makes in this
  * process, and the same deletes sent to the other processes of a split
  * deployment (`cross-process.ts`), which apply them through
@@ -56,6 +60,27 @@ export function invalidateUserDashboardSnapshot(userId: string): void {
   run({ op: "snapshot", userId });
 }
 
+type RecordSweep = (userId: string | null) => void;
+const OTHERS_SLOT = Symbol.for("healthlog.recordSweeps");
+
+/** The registered outside caches, shared across bundler layers like `caches`. */
+function others(): Set<RecordSweep> {
+  const slot = globalThis as unknown as Record<symbol, Set<RecordSweep>>;
+  return (slot[OTHERS_SLOT] ??= new Set());
+}
+
+/**
+ * Register a cache outside `caches` that reads a record's data: called with
+ * the record's id on each sweep over it, and with null to empty everything.
+ */
+export function onRecordSweep(sweep: RecordSweep): void {
+  others().add(sweep);
+}
+
+function sweepOthers(userId: string | null): void {
+  for (const sweep of others()) sweep(userId);
+}
+
 /**
  * The deletes of each helper, by name. A notice from another process names
  * one of these; this process runs the same deletes locally.
@@ -65,6 +90,7 @@ const SWEEPS: Record<string, (notice: InvalidationNotice) => void> = {
     caches.analytics.deleteByPrefix(dashboardSnapshotCacheKey(userId!));
   },
   measurements: ({ userId, touchedFrom, types }) => {
+    sweepOthers(userId);
     const u = userId!;
     // A coverage probe already running read the set before this write; the
     // next reader must not join it.
@@ -90,6 +116,7 @@ const SWEEPS: Record<string, (notice: InvalidationNotice) => void> = {
     caches.insightsDerived.deleteByPrefix(`${u}|`, spare);
   },
   mood: ({ userId }) => {
+    sweepOthers(userId);
     const u = userId!;
     caches.moodAnalytics.deleteByPrefix(u);
     caches.achievements.deleteByPrefix(u);
@@ -102,6 +129,7 @@ const SWEEPS: Record<string, (notice: InvalidationNotice) => void> = {
     caches.insightsDerived.deleteByPrefix(`${u}|`);
   },
   medications: ({ userId }) => {
+    sweepOthers(userId);
     const u = userId!;
     caches.medications.deleteByPrefix(u);
     caches.medicationCompliance.deleteByPrefix(`${u}|`);
@@ -117,6 +145,7 @@ const SWEEPS: Record<string, (notice: InvalidationNotice) => void> = {
     caches.insightsDerived.deleteByPrefix(`${userId}|`);
   },
   profile: ({ userId }) => {
+    sweepOthers(userId);
     caches.insightsTargets.deleteByPrefix(userId!);
     caches.insightsDerived.deleteByPrefix(`${userId}|`);
     caches.analytics.deleteByPrefix(`${userId}|`);
@@ -133,6 +162,7 @@ const SWEEPS: Record<string, (notice: InvalidationNotice) => void> = {
     caches.medicationListLayout.deleteByPrefix(userId!);
   },
   healthContext: ({ userId }) => {
+    sweepOthers(userId);
     caches.analytics.deleteByPrefix(`${userId}|`);
     // An illness episode explains a deviation (COINCIDENT_DEVIATION), and
     // pregnancy frames the weight baseline, BMI and the weight target.
@@ -145,10 +175,12 @@ const SWEEPS: Record<string, (notice: InvalidationNotice) => void> = {
     caches.insightsDerived.deleteByPrefix(`${userId}|`);
   },
   data: ({ userId }) => {
+    sweepOthers(userId);
     const u = userId!;
     for (const cache of Object.values(caches)) cache.deleteByPrefix(u);
   },
   all: () => {
+    sweepOthers(null);
     for (const cache of Object.values(caches)) cache.deleteByPrefix("");
   },
 };
