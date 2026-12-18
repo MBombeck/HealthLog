@@ -114,11 +114,12 @@ export function VisitCard({
           </p>
 
           {/* Reason and outcome are notes the person wrote, often a list of
-              questions before the visit or what was said after it, so they
-              show in full with their line breaks, as plain text. */}
+              questions before the visit or what was said after it. The list
+              shows each with its line breaks, up to three lines, so the cards
+              keep a calm height; the visit's sheet shows the whole note. */}
           {reasonLine ? (
             <p
-              className="text-foreground text-sm break-words whitespace-pre-wrap"
+              className="text-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap"
               data-slot="visit-card-reason"
             >
               {reasonLine}
@@ -165,7 +166,7 @@ export function VisitCard({
               <dt className="text-muted-foreground text-xs font-medium">
                 {t("encounters.form.outcome")}
               </dt>
-              <dd className="text-foreground text-sm break-words whitespace-pre-wrap">
+              <dd className="text-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap">
                 {encounter.outcome}
               </dd>
             </dl>
