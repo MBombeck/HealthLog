@@ -1,7 +1,7 @@
 {
   "meta": {
     "label": "2026-12-17-after-sync-after",
-    "commit": "ff71174ec8",
+    "commit": "ff71174ec8 with the uncommitted change that became #2128",
     "date": "2026-12-17T12:35:03.289Z",
     "node": "v26.15.0",
     "postgres": "18.6",

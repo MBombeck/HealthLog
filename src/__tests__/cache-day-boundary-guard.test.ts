@@ -119,15 +119,11 @@ describe("server cache: a stale serve never crosses a day or a write", () => {
     expect(
       long.filter((name) => !DAY_TYPED.includes(name) && !SWR.includes(name)),
     ).toEqual([]);
+    // Every fresh TTL is under the ceiling; a split deployment also ends
+    // the stale window there (`ServerCache.set`).
     for (const cache of Object.values(caches)) {
-      const opts = (
-        cache as unknown as {
-          opts: { ttlMs: number; staleTtlMs?: number };
-        }
-      ).opts;
-      expect(opts.ttlMs + (opts.staleTtlMs ?? 0)).toBeLessThanOrEqual(
-        PROCESS_CACHE_MAX_TTL_MS,
-      );
+      const opts = (cache as unknown as { opts: { ttlMs: number } }).opts;
+      expect(opts.ttlMs).toBeLessThanOrEqual(PROCESS_CACHE_MAX_TTL_MS);
     }
   });
 

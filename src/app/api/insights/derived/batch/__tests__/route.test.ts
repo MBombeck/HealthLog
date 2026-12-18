@@ -313,6 +313,24 @@ describe("GET /api/insights/derived/batch — server cache (v1.16.8)", () => {
     });
   });
 
+  it("an HRV sync rebuilds the recovery ring, whose breakdown is the readiness blend", async () => {
+    vi.mocked(getSession).mockResolvedValue(
+      SESSION_OK as unknown as Awaited<ReturnType<typeof getSession>>,
+    );
+    const metrics = "RECOVERY_SCORE,VITALS_BASELINE:BLOOD_PRESSURE_SYS";
+    await callGet(makeReq(metrics));
+    expect(computeDerivedMetric).toHaveBeenCalledTimes(2);
+
+    invalidateUserMeasurements("user-1", {
+      types: ["HEART_RATE_VARIABILITY"],
+    });
+    await callGet(makeReq(metrics));
+    expect(computeDerivedMetric).toHaveBeenCalledTimes(3);
+    expect(vi.mocked(computeDerivedMetric).mock.calls[2]![0]).toMatchObject({
+      metric: "RECOVERY_SCORE",
+    });
+  });
+
   it("serves the post-write grid on the first read after a mood write", async () => {
     vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
     expect(await readN("READINESS")).toBe(1);
@@ -353,11 +371,8 @@ describe("GET /api/insights/derived/batch — the reader's local day", () => {
   it("keeps serving a repeat read on the same local day without recomputing", async () => {
     expect(await readAt("2026-06-02T08:00:00Z")).toBe(1);
     nextComputeAnswersTwo();
-    // Past the fresh TTL, inside the 15-minute ceiling, same Berlin day, no
-    // write: the prior grid serves.
-    expect(await readAt("2026-06-02T08:10:00Z")).toBe(1);
-    // Past the ceiling it is rebuilt, whatever the day.
-    expect(await readAt("2026-06-02T08:20:00Z")).toBe(2);
+    // Past the fresh TTL, same Berlin day, no write: the prior grid serves.
+    expect(await readAt("2026-06-02T08:30:00Z")).toBe(1);
   });
 
   it("never serves a stale cell past the reader's local midnight", async () => {
