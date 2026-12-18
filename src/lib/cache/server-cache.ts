@@ -40,6 +40,7 @@ import {
   cappedTtl,
   PROCESS_CACHE_MAX_TTL_MS,
 } from "@/lib/cache/ttl-ceiling";
+import { isSplitDeployment } from "@/lib/cache/split-deployment";
 import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { runDetached } from "@/lib/logging/detached";
 import { DEFAULT_TIMEZONE, userDayKey, validTimezoneOr } from "@/lib/tz/format";
@@ -148,7 +149,7 @@ export class ServerCache<T, K extends string = string> {
   private sweptAt = Date.now();
 
   constructor(private readonly opts: ServerCacheOptions<T>) {
-    assertBucketTtl(opts.ttlMs, opts.name, opts.staleTtlMs);
+    assertBucketTtl(opts.ttlMs, opts.name);
     this.maxWeight = opts.maxWeight ?? bucketByteBudget(opts.name);
     this.weightOf =
       opts.maxWeight === undefined ? approxBytes : (opts.weightOf ?? (() => 1));
@@ -278,10 +279,11 @@ export class ServerCache<T, K extends string = string> {
       expiresAt,
       // Past the fresh TTL only for an SWR bucket; otherwise equal to
       // `expiresAt`, so `getAllowStale` behaves exactly like `get`. Never
-      // past the ceiling after the insert, a per-key TTL override included.
+      // past the ceiling after the insert in a split deployment, where
+      // another process's write may not reach this one (`ttl-ceiling.ts`).
       staleUntil: Math.min(
         expiresAt + (this.opts.staleTtlMs ?? 0),
-        now + PROCESS_CACHE_MAX_TTL_MS,
+        isSplitDeployment() ? now + PROCESS_CACHE_MAX_TTL_MS : Infinity,
       ),
       value,
       weight,
@@ -512,15 +514,15 @@ function createServerCaches() {
      * day (`DayCellKey`), so the window only ever covers clock drift inside
      * one day with no new data.
      *
-     * Fresh and stale together stay inside the 15-minute ceiling
-     * (`ttl-ceiling.ts`): in a split deployment the ceiling is how long a
-     * web process can show a number from before a worker's write.
+     * The stale window is 1 h: a self-hoster returns every 20-30 min and
+     * gets an instant answer plus one background refresh. In a split
+     * deployment `set()` ends every entry at the 15-minute ceiling.
      */
     analytics: new ServerCache<unknown>({
       name: "analytics",
       maxEntries: 1000,
       ttlMs: 60_000,
-      staleTtlMs: 840_000,
+      staleTtlMs: 3_600_000,
     }),
     /**
      * v1.16.8 — stale-while-revalidate: the list GET reads via `cachedSwr`,
@@ -589,8 +591,7 @@ function createServerCaches() {
      * medication write flushes the `${userId}|` prefix via
      * `invalidateUserMedications`, so the TTL only bounds
      * wall-clock drift (a dose flipping overdue), never user-action
-     * staleness. Sized for a few hundred users × a handful of meds. Fresh
-     * and stale windows add up to the 15-minute ceiling.
+     * staleness. Sized for a few hundred users × a handful of meds.
      *
      * v1.16.8 — stale-while-revalidate: both compliance routes read via
      * `cachedSwr`. Interactive intake / medication writes, the iOS bulk
@@ -600,7 +601,7 @@ function createServerCaches() {
     medicationCompliance: new ServerCache<unknown>({
       name: "medicationCompliance",
       maxEntries: 2000,
-      ttlMs: 300_000,
+      ttlMs: 900_000,
       staleTtlMs: 600_000,
     }),
     moodAnalytics: new ServerCache<unknown>({
@@ -668,8 +669,8 @@ function createServerCaches() {
       name: "insightsDerived",
       maxEntries: 2000,
       ttlMs: 60_000,
-      // Inside the 15-minute ceiling, like the analytics bucket.
-      staleTtlMs: 840_000,
+      // 1 h like the analytics bucket; a split deployment ends it earlier.
+      staleTtlMs: 3_600_000,
     }),
     /**
      * v1.5.5 — per-user insights tile layout cache. Mirrors

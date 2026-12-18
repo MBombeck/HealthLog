@@ -1,7 +1,7 @@
 {
   "meta": {
     "label": "2026-12-17-after-sync-before",
-    "commit": "ff71174ec8",
+    "commit": "ff71174ec8 (main at #2123)",
     "date": "2026-12-17T12:33:31.152Z",
     "node": "v26.15.0",
     "postgres": "18.6",
