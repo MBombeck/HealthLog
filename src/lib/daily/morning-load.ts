@@ -17,7 +17,7 @@
  * Data, not AI: no model is reachable from here and nothing here reaches one
  * (`morning-model-free-guard.test.ts`).
  */
-import { servesRequests } from "@/lib/cache/split-deployment";
+import { shouldRunWeb } from "@/lib/process-type";
 import { SESSION_USER_SELECT, type SessionUser } from "@/lib/auth/session-user";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -731,7 +731,11 @@ export async function warmDailyMorning(
   localDate: string,
   now: Date = new Date(),
 ): Promise<boolean> {
-  if (!servesRequests()) return true;
+  if (!shouldRunWeb()) {
+    // A split worker answers no requests, so its cache is never read.
+    annotate({ action: { name: "daily.morning_warm.skipped_worker" } });
+    return true;
+  }
   try {
     caches.analytics.deleteByPrefix(morningCacheKey(userId, localDate));
     const user = await prisma.user.findUnique({
