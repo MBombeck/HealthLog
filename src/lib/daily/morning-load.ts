@@ -757,11 +757,10 @@ export async function loadDailyMorning(
 }
 
 /**
- * Settle the digest and the morning together for the server render of `/`:
- * both or neither. The morning block renders only from both, and a page that
- * seeded one of them would paint the fallback hero and swap in the morning
- * after hydration, a sentence that changes under the reader. Undefined is
- * "not settled in time or failed"; the client then fetches both.
+ * Settle the digest and the morning for the server render of `/`, both or
+ * neither: a page that seeded one would paint the fallback hero and swap the
+ * morning in after hydration, a sentence changing under the reader.
+ * Undefined is "not settled in time or failed"; the client fetches both.
  */
 export function settleTodayPair<D, M>(
   digest: D | undefined,
@@ -773,11 +772,9 @@ export function settleTodayPair<D, M>(
 }
 
 /**
- * Warm the morning for one account, after last night's sleep is in: the cell
- * of the day is dropped and rebuilt, so the first visit of the morning reads
- * the night that just arrived. Fail-soft: a warm that fails leaves the next
- * request to build it. A worker that answers no requests warms nothing: its
- * cache is never read.
+ * Warm one account's morning once last night's sleep is in: the day's cell
+ * is dropped and rebuilt, so the first visit reads the new night. Fail-soft;
+ * a worker that answers no requests warms nothing, its cache is never read.
  */
 export async function warmDailyMorning(
   userId: string,
