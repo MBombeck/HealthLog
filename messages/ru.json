@@ -103,7 +103,7 @@
         "notHttps": "Telegram нужен HTTPS-адрес в APP_URL.",
         "portNotAllowed": "Telegram принимает в APP_URL только порты 443, 80, 88 и 8443.",
         "privateAddress": "Хост из APP_URL указывает на частный адрес, проверьте публичную DNS-запись.",
-        "registrationFailed": "Telegram отклонил адрес сервера. Проверьте токен бота и APP_URL.",
+        "registrationFailed": "Telegram отклонил адрес сервера, проверьте токен бота и APP_URL.",
         "tls": "Telegram отклонил HTTPS-сертификат APP_URL, проверьте цепочку сертификатов."
       }
     },
@@ -15938,7 +15938,7 @@
     "noStartToken": "У лекарства включена Live Activity, но ваш iPhone ещё не отправил токен запуска.",
     "deviceIdle": "Этим iPhone не пользовались две недели, поэтому Live Activity на нём не запускается.",
     "bindingProvisional": "Ретранслятор ещё не подтвердил этот iPhone; после этого Live Activity запустятся.",
-    "relayConsentMissing": "У ретранслятора нет согласия этого iPhone на Live Activity; приложение должно подтвердить его снова."
+    "relayConsentMissing": "Ретранслятор потерял согласие iPhone на Live Activity; приложение должно его подтвердить."
   },
   "serverText": {
     "alerts": {

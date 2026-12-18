@@ -103,7 +103,7 @@
         "notHttps": "Telegram needs an HTTPS address in APP_URL.",
         "portNotAllowed": "Telegram accepts only ports 443, 80, 88 and 8443 in APP_URL.",
         "privateAddress": "The APP_URL host resolves to a private address, so check its public DNS record.",
-        "registrationFailed": "Telegram refused this server's address. Check the bot token and APP_URL.",
+        "registrationFailed": "Telegram refused this server's address, so check the bot token and APP_URL.",
         "tls": "Telegram rejected the HTTPS certificate of APP_URL, so check the certificate chain."
       }
     },
@@ -15938,7 +15938,7 @@
     "noStartToken": "A medication has a Live Activity, but your iPhone has sent no start token yet.",
     "deviceIdle": "This iPhone was not used for two weeks, so no Live Activity starts on it.",
     "bindingProvisional": "The relay has not confirmed this iPhone yet; Live Activities start once it has.",
-    "relayConsentMissing": "The relay does not hold this iPhone's Live Activity consent; the app needs to confirm it again."
+    "relayConsentMissing": "The relay lost this iPhone's Live Activity consent; the app needs to confirm it again."
   },
   "serverText": {
     "alerts": {

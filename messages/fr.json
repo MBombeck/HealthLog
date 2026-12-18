@@ -103,7 +103,7 @@
         "notHttps": "Telegram a besoin d'une adresse HTTPS dans APP_URL.",
         "portNotAllowed": "Telegram n'accepte que les ports 443, 80, 88 et 8443 dans APP_URL.",
         "privateAddress": "L'hôte d'APP_URL pointe vers une adresse privée, vérifiez son enregistrement DNS public.",
-        "registrationFailed": "Telegram a refusé l'adresse du serveur. Vérifiez le jeton du bot et APP_URL.",
+        "registrationFailed": "Telegram a refusé l'adresse du serveur, vérifiez le jeton du bot et APP_URL.",
         "tls": "Telegram a refusé le certificat HTTPS d'APP_URL, vérifiez la chaîne de certificats."
       }
     },
@@ -15938,7 +15938,7 @@
     "noStartToken": "Un médicament a une Activité en direct, mais votre iPhone n'a pas encore envoyé de jeton de démarrage.",
     "deviceIdle": "Cet iPhone n'a pas servi depuis deux semaines : aucune Live Activity n'y démarre.",
     "bindingProvisional": "Le relais n'a pas encore confirmé cet iPhone ; les Live Activities suivront.",
-    "relayConsentMissing": "Le relais n'a pas le consentement Live Activities de cet iPhone ; l'app doit le confirmer à nouveau."
+    "relayConsentMissing": "Le relais a perdu le consentement Live Activities de cet iPhone ; l'app doit le redonner."
   },
   "serverText": {
     "alerts": {

@@ -103,7 +103,7 @@
         "notHttps": "Telegram heeft een HTTPS-adres in APP_URL nodig.",
         "portNotAllowed": "Telegram accepteert in APP_URL alleen de poorten 443, 80, 88 en 8443.",
         "privateAddress": "De host van APP_URL wijst naar een privéadres; controleer het publieke DNS-record.",
-        "registrationFailed": "Telegram weigerde het serveradres. Controleer het bottoken en APP_URL.",
+        "registrationFailed": "Telegram weigerde het serveradres; controleer het bottoken en APP_URL.",
         "tls": "Telegram weigert het HTTPS-certificaat van APP_URL; controleer de certificaatketen."
       }
     },
@@ -15938,7 +15938,7 @@
     "noStartToken": "Een medicijn heeft een Live Activity, maar je iPhone heeft nog geen starttoken gestuurd.",
     "deviceIdle": "Deze iPhone is twee weken niet gebruikt, dus er start geen Live Activity.",
     "bindingProvisional": "De relay heeft deze iPhone nog niet bevestigd; daarna starten Live Activities.",
-    "relayConsentMissing": "De relay heeft de Live Activity-toestemming van deze iPhone niet; de app moet die opnieuw bevestigen."
+    "relayConsentMissing": "De relay mist de Live Activity-toestemming van deze iPhone; de app moet die vernieuwen."
   },
   "serverText": {
     "alerts": {

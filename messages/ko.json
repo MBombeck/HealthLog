@@ -103,7 +103,7 @@
         "notHttps": "Telegram에는 APP_URL의 HTTPS 주소가 필요합니다.",
         "portNotAllowed": "Telegram은 APP_URL에서 포트 443, 80, 88, 8443만 허용합니다.",
         "privateAddress": "APP_URL 호스트가 사설 주소로 연결되니 공개 DNS 레코드를 확인하세요.",
-        "registrationFailed": "Telegram이 서버 주소를 거부했습니다. 봇 토큰과 APP_URL을 확인하세요.",
+        "registrationFailed": "Telegram이 서버 주소를 거부했으니 봇 토큰과 APP_URL을 확인하세요.",
         "tls": "Telegram이 APP_URL의 HTTPS 인증서를 거부했으니 인증서 체인을 확인하세요."
       }
     },
