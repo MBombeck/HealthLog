@@ -87,7 +87,9 @@
       "previous": "Poprzednia strona",
       "next": "Następna strona",
       "last": "Ostatnia strona"
-    }
+    },
+    "charCount": "{used, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
+    "charCountOf": "{used, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}} z {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -1334,7 +1336,6 @@
     "emptyResetFilter": "Pokaż wszystkie nastroje",
     "actions": "Akcje",
     "formReset": "Resetuj formularz",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Zresetować ten formularz?",
     "formResetConfirmBody": "Spowoduje to usunięcie wprowadzonego nastroju, tagów i notatki. Tej operacji nie można cofnąć.",
     "formResetConfirmAction": "Resetuj",
@@ -5871,7 +5872,6 @@
         "import": {
           "heading": "Import",
           "description": "Pliki są usuwane po imporcie.",
-          "charCount": "{used} / {max, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "Plik export.zip z aplikacji Zdrowie na iPhonie.",
@@ -6771,7 +6771,6 @@
       "aboutMe": {
         "title": "O mnie",
         "placeholder": "Np. praca zmianowa, dieta wegetariańska, kontuzja kolana, trening do półmaratonu…",
-        "charCount": "{used} / {max, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
         "clear": "Wyczyść",
         "clearTitle": "Wyczyścić notatkę „O mnie”?",
         "clearBody": "Usuwa tylko tekst notatki. Alergie i nietolerancje pozostają bez zmian.",
@@ -15211,7 +15210,10 @@
       "oversized_row": "Wiersz jest za długi lub za szeroki",
       "row_limit": "Ponad limit wierszy dla jednego importu",
       "duplicate": "Już jest, pominięto",
-      "unknown_mood": "Nastrój jeszcze nieprzypisany"
+      "unknown_mood": "Nastrój jeszcze nieprzypisany",
+      "out_of_range": "Poza oczekiwanym zakresem",
+      "missing_weight": "Nie zapisano: to procent masy ciała, a ten wiersz nie ma wagi",
+      "conflicting_value": "Inny wiersz z tą samą godziną ma inną wartość"
     },
     "field": {
       "analyte": "Marker",
@@ -15253,7 +15255,14 @@
       "tooManyTags": "Ten import przekroczyłby {max} własnych tagów.",
       "metricsMatched": "Przypisane do Twoich metryk własnych:",
       "metricsCreated": "Nowe metryki własne:"
-    }
+    },
+    "outOfRange": "{metric}: oczekiwano od {min} do {max}",
+    "openscale": {
+      "imported": "Zaimportowano",
+      "notImported": "Nie zaimportowano",
+      "bonePercent": "procent, nie kg"
+    },
+    "skippedValues": "{count, plural, one {# wartość pominięta.} few {# wartości pominięte.} many {# wartości pominiętych.} other {# wartości pominiętej.}}"
   },
   "seizures": {
     "ilae": {

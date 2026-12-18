@@ -87,7 +87,9 @@
       "previous": "Vorige pagina",
       "next": "Volgende pagina",
       "last": "Laatste pagina"
-    }
+    },
+    "charCount": "{used, plural, one {# teken} other {# tekens}}",
+    "charCountOf": "{used, plural, one {# teken} other {# tekens}} van {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -1334,7 +1336,6 @@
     "emptyResetFilter": "Alle stemmingen tonen",
     "actions": "Acties",
     "formReset": "Formulier herstellen",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Dit formulier herstellen?",
     "formResetConfirmBody": "Hiermee wis je de stemming, tags en notitie die je hebt ingevoerd. Dit kan niet ongedaan worden gemaakt.",
     "formResetConfirmAction": "Herstellen",
@@ -5871,7 +5872,6 @@
         "import": {
           "heading": "Importeren",
           "description": "Bestanden worden na het importeren verwijderd.",
-          "charCount": "{used} / {max, plural, one {# teken} other {# tekens}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "De export.zip uit de Gezondheid-app op de iPhone.",
@@ -6771,7 +6771,6 @@
       "aboutMe": {
         "title": "Over mij",
         "placeholder": "Bijv. ploegendienst, vegetarisch dieet, knieblessure, training voor een halve marathon…",
-        "charCount": "{used} / {max, plural, one {# teken} other {# tekens}}",
         "clear": "Wissen",
         "clearTitle": "De notitie 'Over mij' wissen?",
         "clearBody": "Hiermee wordt alleen de vrije-tekstnotitie verwijderd. Je allergieën en intoleranties blijven precies zoals ze zijn.",
@@ -15211,7 +15210,10 @@
       "oversized_row": "De rij is te lang of te breed",
       "row_limit": "Boven de rijlimiet voor één import",
       "duplicate": "Al aanwezig, overgeslagen",
-      "unknown_mood": "Stemming nog niet toegewezen"
+      "unknown_mood": "Stemming nog niet toegewezen",
+      "out_of_range": "Buiten het verwachte bereik",
+      "missing_weight": "Niet opgeslagen: een percentage van het gewicht, en deze rij heeft geen gewicht",
+      "conflicting_value": "Een andere rij op hetzelfde tijdstip heeft een andere waarde"
     },
     "field": {
       "analyte": "Marker",
@@ -15253,7 +15255,14 @@
       "tooManyTags": "Met deze import kom je boven {max} eigen tags.",
       "metricsMatched": "Gekoppeld aan je eigen metingen:",
       "metricsCreated": "Nieuwe eigen metingen:"
-    }
+    },
+    "outOfRange": "{metric}: verwacht {min} tot {max}",
+    "openscale": {
+      "imported": "Geïmporteerd",
+      "notImported": "Niet geïmporteerd",
+      "bonePercent": "procent, geen kg"
+    },
+    "skippedValues": "{count, plural, one {# waarde overgeslagen.} other {# waarden overgeslagen.}}"
   },
   "seizures": {
     "ilae": {

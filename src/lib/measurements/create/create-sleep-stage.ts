@@ -25,7 +25,10 @@ import { fireAndForget } from "@/lib/logging/fire-and-forget";
 import { auditLog } from "@/lib/auth/audit";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { deletedInHealthLogRefusal } from "@/lib/sync/tombstone-repost-response";
-import { getUnitForType } from "@/lib/validations/measurement";
+import {
+  getUnitForType,
+  outOfRangeMessage,
+} from "@/lib/validations/measurement";
 import { shapeMeasurementNotes } from "@/lib/crypto/note-cipher";
 import {
   APPLE_HEALTH_MIRROR_INCLUDE,
@@ -148,7 +151,7 @@ export async function createNamedSleepStage(
   }
   if (verdict.status === "rejected_range") {
     // The schema applies the same band, so this is the two gates disagreeing.
-    return apiError("Value out of plausible range", 422, {
+    return apiError(outOfRangeMessage("SLEEP_DURATION"), 422, {
       errorCode: "measurement.create.invalid",
     });
   }

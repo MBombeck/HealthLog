@@ -33,6 +33,7 @@ import {
   glucoseContextEnum,
   measurementTypeEnum,
   ROUTE_OWNED_MEASUREMENT_TYPES,
+  outOfRangeMessage,
   routeOwnedTypeRefusal,
   validateMeasurementRange,
 } from "@/lib/validations/measurement";
@@ -98,10 +99,9 @@ export const jsonImportMeasurementSchema = z
     // @external-id-checked-per-entry: src/lib/import/json/measurements.ts
     externalId: z.string().min(1).max(120).optional(),
   })
-  .refine(
-    (data) => validateMeasurementRange(data.type, data.value) === null,
-    "Wert ausserhalb des plausiblen Bereichs",
-  )
+  .refine((data) => validateMeasurementRange(data.type, data.value) === null, {
+    error: (issue) => outOfRangeMessage((issue.input as { type: string }).type),
+  })
   .refine(
     (data) =>
       data.valueMin === undefined ||

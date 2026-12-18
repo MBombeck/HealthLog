@@ -24,6 +24,8 @@
  *      import).
  *   5. A Daylio CSV export — `daylio-import-card.tsx` (v1.51, #1694; the
  *      same sheet with the mood names in place of the column mapping).
+ *   An openScale CSV export goes in through the CSV row: the sheet knows it
+ *   by its header and sends it to its own route (v1.51).
  *
  * Every step surfaces rate-limit (429) and error states and announces
  * progress to assistive tech through an `aria-live` region.

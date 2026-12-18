@@ -45,6 +45,7 @@ describe("the import zone", () => {
       "src/lib/import/daylio-csv.ts",
       "src/lib/import/labs-csv.ts",
       "src/lib/import/medications-csv.ts",
+      "src/lib/import/openscale-csv.ts",
     ]);
   });
 

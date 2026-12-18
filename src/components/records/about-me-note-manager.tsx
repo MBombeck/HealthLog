@@ -25,6 +25,7 @@
  * Plain text only — every value renders exclusively through inputs and React
  * text children; no markdown anywhere.
  */
+import { CharCount } from "@/components/ui/char-count";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -142,15 +143,12 @@ export function AboutMeNoteManager() {
           disabled={disabled}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <p
+        <CharCount
           data-testid="settings-about-me-count"
-          className="text-muted-foreground text-xs tabular-nums"
-        >
-          {t("settings.ai.aboutMe.charCount", {
-            used: value.length,
-            max: maxChars,
-          })}
-        </p>
+          className="text-left"
+          used={value.length}
+          max={maxChars}
+        />
         {/* What the note is for, under the field it describes; the action row
           stays the last thing in the card (design standards §12). */}
         <p className="text-muted-foreground text-xs">

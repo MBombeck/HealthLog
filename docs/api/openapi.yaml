@@ -20029,6 +20029,100 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a4
         "429": *a5
+  /api/import/openscale-csv:
+    post:
+      tags:
+        - Import
+      summary: Import an openScale CSV export
+      description: "Body is the raw CSV file (`text/csv`, ≤ 16 MB), read as a stream: a UTF-8 byte-order mark is dropped, the
+        separator is `,`, `;` or a tab, quoted fields may hold separators and line breaks. Every row is checked on its
+        own and a refused row is reported by line with a reason, never guessed (a number or date that reads two ways is
+        refused). Re-uploading the same file writes nothing: every row is reported as a duplicate. `dryRun=1` checks the
+        whole file without writing and returns the first rows as they would be stored; it spends a separate bucket of 30
+        checks an hour, the import itself the shared `import:` bucket, 5 an hour by default, set by the operator through
+        `IMPORT_RATE_LIMIT_PER_HOUR` (a whole number from 1 to 1000; anything else falls back to 5); the 429 message
+        names the value in force. Owner only; refused with `module.disabled` when the module is switched off. An unknown
+        query parameter is refused with 422, so a misspelt `dryRun` never writes. No module gate: the import writes body
+        measurements. Reads both generations of openScale's export by their header: `current` (openScale 3, `DATE` and
+        `TIME` beside one upper-case column per measurement) and `legacy` (openScale 2, `dateTime` beside lower-case
+        columns, `0.0` for no value); any other file is refused with `import.openscale.not_openscale`. Times are read in
+        `timezone`, else the account's zone. Units are openScale's defaults: `WEIGHT` (kg), `BMI`, `BODY_FAT` (%), `LBM`
+        (kg, `LEAN_BODY_MASS`), `VISCERAL_FAT`, `WAIST` (cm), `WHTR` and `HEART_RATE` (`PULSE`) are stored as they are;
+        `WATER` and `MUSCLE` (percent of body weight) become `TOTAL_BODY_WATER` and `MUSCLE_MASS` in kg with the row's
+        weight, and are refused with `missing_weight` (field: the metric) on a row without one, while the row's other
+        values still land. openScale 3's `BONE` is not imported (`bone_percent`: a share of body weight, not kg of bone
+        mineral); openScale 2's `bone` is kg and lands as `BONE_MASS`, nor are openScale's formula figures (`estimate`:
+        `BMR`, `TDEE`, `CALIPER`) or a column no metric holds (`no_metric`); `openscale.columns` lists every filled
+        value column with what it becomes. A value outside its metric's band is refused with `out_of_range` and the band
+        in `expected`; the rest of its row is still imported. Every row counts once, so `rows` = `inserted` +
+        `duplicates` + `failed`: a row with a value to write is inserted, one whose every value the record holds already
+        is a duplicate, one with nothing to store is failed. A value refused beside stored ones is listed in `errors`
+        under its line without counting the row as failed. `line` is the file's line, the header being line 1. Each
+        value is stored under source `IMPORT` as `openscale:<type>:<local date and time as the file writes it>`, so the
+        same file read in another zone finds what it wrote; a second row of the same minute with another value is
+        refused with `conflicting_value`; a value the record already holds, from this import or from another source (the
+        same metric within a minute, the same value), is a duplicate. At most 20 000 data rows."
+      parameters:
+        - in: query
+          name: dryRun
+          schema:
+            description: "`1` validates every row and reports what would happen, writing nothing."
+            default: "0"
+            type: string
+            enum:
+              - "0"
+              - "1"
+              - "true"
+              - "false"
+          description: "`1` validates every row and reports what would happen, writing nothing."
+        - in: query
+          name: timezone
+          schema:
+            description: IANA zone a date-time without an offset is read in. Defaults to the account's zone. A date without a time
+              is stored as that calendar date.
+            type: string
+            maxLength: 64
+          description: IANA zone a date-time without an offset is read in. Defaults to the account's zone. A date without a time
+            is stored as that calendar date.
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              example: |-
+                DATE,TIME,BMI,BODY_FAT,BONE,LBM,MUSCLE,WATER,WEIGHT
+                2025-03-01,07:12,24.1,21.5,4.1,61.2,38.0,55.3,78.0
+      responses:
+        "200":
+          description: Per-file and per-row outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenscaleCsvImportEnvelope"
+        "401": *a1
+        "403":
+          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise: `module.disabled`: the module the
+            import writes to is switched off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413":
+          description: "`import.csv.too_large`: the file is larger than 16 MB."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "415":
+          description: "`import.csv.content_type`: the body is not `text/csv`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
   /api/import:
     post:
       tags:
@@ -96633,9 +96727,33 @@ components:
           description: Machine-readable reason for a non-inserted row (e.g. unknown_type, unknown_unit, missing_timezone_offset,
             value_out_of_range, implausible_timestamp, duplicate).
           type: string
+        expected:
+          description: "On `value_out_of_range`: the type and the band its value must sit in, in the type's unit."
+          $ref: "#/components/schemas/ExpectedRange"
       required:
         - line
         - status
+      additionalProperties: false
+    ExpectedRange:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The measurement type.
+        min:
+          type: number
+        max:
+          type: number
+        unit:
+          description: The unit the band is counted in; `null` for a score.
+          type:
+            - string
+            - "null"
+      required:
+        - type
+        - min
+        - max
+        - unit
       additionalProperties: false
     CsvImportTooLargeEnvelope:
       type: object
@@ -96680,6 +96798,7 @@ components:
             - labs
             - medications
             - daylio
+            - openscale
         dryRun:
           type: boolean
         rows:
@@ -96708,6 +96827,13 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
           description: Rows refused; each is listed in `errors`.
+        skippedValues:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: "Single values not stored in rows that count as inserted or as duplicates (an openScale weigh-in with one
+            value out of range still writes its others); each is listed in `errors`. A row counted as failed adds
+            nothing here: its refusals are listed only. Zero for imports whose row is one record."
         errors:
           type: array
           items:
@@ -96741,10 +96867,16 @@ components:
                   - oversized_row
                   - row_limit
                   - unknown_mood
+                  - out_of_range
+                  - missing_weight
+                  - conflicting_value
                   - duplicate
               field:
                 description: The mapped field at fault.
                 type: string
+              expected:
+                description: "On `out_of_range`: the band the value had to sit in."
+                $ref: "#/components/schemas/ExpectedRange"
             required:
               - line
               - reason
@@ -96903,6 +97035,58 @@ components:
             - tags
             - metrics
           additionalProperties: false
+        openscale:
+          description: OpenScale imports only.
+          type: object
+          properties:
+            format:
+              type: string
+              enum:
+                - current
+                - legacy
+              description: "`current`: the export of openScale 3 (`DATE`, `TIME` and one upper-case column per measurement). `legacy`:
+                the export of openScale 2 (`dateTime` and lower-case columns)."
+            columns:
+              type: array
+              items:
+                type: object
+                properties:
+                  column:
+                    type: string
+                    description: The column as the file names it.
+                  type:
+                    description: The measurement type it is imported as.
+                    type:
+                      - string
+                      - "null"
+                  values:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                    description: Rows with a value in it.
+                  skip:
+                    anyOf:
+                      - type: string
+                        enum:
+                          - bone_percent
+                          - estimate
+                          - no_metric
+                      - type: "null"
+                    description: "Why the column is not imported: `bone_percent` (openScale 3's bone, a percent of body weight, where
+                      HealthLog keeps bone mineral in kg; openScale 2's bone is kg and is imported), `estimate` (a
+                      figure openScale computes from a formula, such as BMR), `no_metric` (no HealthLog metric holds
+                      it)."
+                required:
+                  - column
+                  - type
+                  - values
+                  - skip
+                additionalProperties: false
+              description: Every value column holding a value, in file order.
+          required:
+            - format
+            - columns
+          additionalProperties: false
         preview:
           type: array
           items:
@@ -96924,6 +97108,7 @@ components:
         - inserted
         - duplicates
         - failed
+        - skippedValues
         - errors
         - errorsTruncated
         - preview
@@ -96946,6 +97131,23 @@ components:
         - error
       additionalProperties: false
     DaylioCsvImportEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/RecordImportResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    OpenscaleCsvImportEnvelope:
       type: object
       properties:
         data:

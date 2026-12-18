@@ -87,7 +87,9 @@
       "previous": "Предыдущая страница",
       "next": "Следующая страница",
       "last": "Последняя страница"
-    }
+    },
+    "charCount": "{used, plural, one {# символ} few {# символа} many {# символов} other {# символа}}",
+    "charCountOf": "{used, plural, one {# символ} few {# символа} many {# символов} other {# символа}} из {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -1334,7 +1336,6 @@
     "emptyResetFilter": "Показать все настроения",
     "actions": "Действия",
     "formReset": "Сбросить форму",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Сбросить эту форму?",
     "formResetConfirmBody": "Это очистит введённые настроение, теги и заметку. Отменить это нельзя.",
     "formResetConfirmAction": "Сбросить",
@@ -5871,7 +5872,6 @@
         "import": {
           "heading": "Импорт",
           "description": "Файлы удаляются после импорта.",
-          "charCount": "{used} / {max, plural, one {# символ} few {# символа} many {# символов} other {# символа}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "Файл export.zip из приложения «Здоровье» на iPhone.",
@@ -6771,7 +6771,6 @@
       "aboutMe": {
         "title": "Обо мне",
         "placeholder": "Например: сменная работа, вегетарианская диета, травма колена, подготовка к полумарафону…",
-        "charCount": "{used} / {max, plural, one {# символ} few {# символа} many {# символов} other {# символа}}",
         "clear": "Очистить",
         "clearTitle": "Очистить заметку «Обо мне»?",
         "clearBody": "Это удаляет только заметку свободного текста. Ваши аллергии и непереносимости остаются точно как есть.",
@@ -15212,7 +15211,10 @@
       "oversized_row": "Строка слишком длинная или слишком широкая",
       "row_limit": "Превышен лимит строк для одного импорта",
       "duplicate": "Уже в ваших записях, пропущено",
-      "unknown_mood": "Настроение ещё не назначено"
+      "unknown_mood": "Настроение ещё не назначено",
+      "out_of_range": "Вне ожидаемого диапазона",
+      "missing_weight": "Не сохранено: это процент от веса, а в строке нет веса",
+      "conflicting_value": "Другая строка с тем же временем содержит другое значение"
     },
     "field": {
       "analyte": "Показатель",
@@ -15253,7 +15255,14 @@
       "tooManyTags": "С этим импортом у вас будет больше {max} своих тегов.",
       "metricsMatched": "Сопоставлены с вашими показателями:",
       "metricsCreated": "Новые свои показатели:"
-    }
+    },
+    "outOfRange": "{metric}: ожидается от {min} до {max}",
+    "openscale": {
+      "imported": "Импортировано",
+      "notImported": "Не импортировано",
+      "bonePercent": "проценты, не кг"
+    },
+    "skippedValues": "{count, plural, one {# значение пропущено.} few {# значения пропущено.} many {# значений пропущено.} other {# значения пропущено.}}"
   },
   "seizures": {
     "ilae": {

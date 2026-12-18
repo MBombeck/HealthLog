@@ -1,5 +1,6 @@
 "use client";
 
+import { CharCount } from "@/components/ui/char-count";
 import { useId, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 
@@ -115,12 +116,7 @@ export function ImportPasteBody({
           placeholder={placeholder}
           className="font-mono sm:pointer-fine:text-xs"
         />
-        <p className="text-muted-foreground text-right text-xs tabular-nums">
-          {t("settings.sections.export.import.charCount", {
-            used: text.length,
-            max: MAX_PASTE_CHARS,
-          })}
-        </p>
+        <CharCount used={text.length} max={MAX_PASTE_CHARS} />
       </div>
 
       <ListGroup>

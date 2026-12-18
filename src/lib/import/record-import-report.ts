@@ -19,6 +19,8 @@ export class RecordImportRefusal extends Error {
   }
 }
 
+type ErrorEntry = RecordImportResult["errors"][number];
+
 export const MAX_REPORTED_ERRORS = 500;
 export const MAX_PREVIEW_ROWS = 20;
 
@@ -30,6 +32,8 @@ export class RecordImportReport {
   inserted = 0;
   duplicates = 0;
   failed = 0;
+  /** Values not stored in rows that count as written or as duplicates. */
+  skippedValues = 0;
   private errors: RecordImportResult["errors"] = [];
   private truncated = false;
   private preview: PreviewRow[] = [];
@@ -39,17 +43,56 @@ export class RecordImportReport {
     readonly dryRun: boolean,
   ) {}
 
-  private note(line: number, reason: RecordImportRowReason, field?: string) {
+  private note(
+    line: number,
+    reason: RecordImportRowReason,
+    field?: string,
+    expected?: ErrorEntry["expected"],
+  ) {
     if (this.errors.length < MAX_REPORTED_ERRORS) {
-      this.errors.push(field ? { line, reason, field } : { line, reason });
+      this.errors.push({
+        line,
+        reason,
+        ...(field ? { field } : {}),
+        ...(expected ? { expected } : {}),
+      });
     } else {
       this.truncated = true;
     }
   }
 
-  fail(line: number, reason: RecordImportRowReason, field?: string) {
+  fail(
+    line: number,
+    reason: RecordImportRowReason,
+    field?: string,
+    expected?: ErrorEntry["expected"],
+  ) {
     this.failed += 1;
-    this.note(line, reason, field);
+    this.note(line, reason, field, expected);
+  }
+
+  /** A further refusal of a row already counted as failed: listed, not counted. */
+  list(
+    line: number,
+    reason: RecordImportRowReason,
+    field?: string,
+    expected?: ErrorEntry["expected"],
+  ) {
+    this.note(line, reason, field, expected);
+  }
+
+  /**
+   * A single value not stored, in a row that counts as written or as a
+   * duplicate: listed, and counted in `skippedValues`.
+   */
+  skipValue(
+    line: number,
+    reason: RecordImportRowReason,
+    field?: string,
+    expected?: ErrorEntry["expected"],
+  ) {
+    this.skippedValues += 1;
+    this.note(line, reason, field, expected);
   }
 
   duplicate(line: number) {
@@ -64,7 +107,7 @@ export class RecordImportReport {
   }
 
   toResult(
-    extra: Pick<RecordImportResult, "markers" | "daylio"> = {},
+    extra: Pick<RecordImportResult, "markers" | "daylio" | "openscale"> = {},
   ): RecordImportResult {
     // Errors arrive per chunk; a chunk's duplicates are found after its
     // refusals, so put the list back in file order.
@@ -77,6 +120,7 @@ export class RecordImportReport {
       inserted: this.inserted,
       duplicates: this.duplicates,
       failed: this.failed,
+      skippedValues: this.skippedValues,
       errors,
       errorsTruncated: this.truncated,
       ...extra,

@@ -43,6 +43,10 @@ import {
   glucoseContextEnum,
   validateMeasurementRange,
 } from "@/lib/validations/measurement";
+import {
+  expectedRange,
+  type ExpectedRange,
+} from "@/lib/measurements/value-ranges";
 import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
 import { isPlausibleEntryInstant } from "@/lib/validations/entry-instant";
 import { isStableExternalId } from "@/lib/validations/external-id";
@@ -84,6 +88,11 @@ export interface CsvRowResult {
   reason?: CsvRowReason;
   /** Present only when `status === "ok"`. */
   row?: NormalisedMeasurementRow;
+  /**
+   * On `value_out_of_range`: the type and the band it must sit in, in its
+   * unit, so the refusal reads as a unit slip where it is one.
+   */
+  expected?: ExpectedRange & { type: string };
 }
 
 export interface CsvParseOutcome {
@@ -349,7 +358,13 @@ export function parseCsvMeasurements(
     }
 
     if (validateMeasurementRange(type, converted.value) !== null) {
-      skip("value_out_of_range");
+      const range = expectedRange(type);
+      rows.push({
+        line,
+        status: "skipped",
+        reason: "value_out_of_range",
+        ...(range ? { expected: { type, ...range } } : {}),
+      });
       continue;
     }
 

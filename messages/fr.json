@@ -87,7 +87,9 @@
       "previous": "Page précédente",
       "next": "Page suivante",
       "last": "Dernière page"
-    }
+    },
+    "charCount": "{used, plural, one {# caractère} other {# caractères}}",
+    "charCountOf": "{used, plural, one {# caractère} other {# caractères}} sur {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -1334,7 +1336,6 @@
     "emptyResetFilter": "Afficher toutes les humeurs",
     "actions": "Actions",
     "formReset": "Réinitialiser le formulaire",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Réinitialiser ce formulaire ?",
     "formResetConfirmBody": "Cela efface l’humeur, les tags et la note que vous avez saisis. Cette action est irréversible.",
     "formResetConfirmAction": "Réinitialiser",
@@ -5871,7 +5872,6 @@
         "import": {
           "heading": "Import",
           "description": "Les fichiers sont supprimés après l’import.",
-          "charCount": "{used} / {max, plural, one {# caractère} other {# caractères}}",
           "appleHealth": {
             "title": "Apple Santé",
             "description": "Le fichier export.zip de l’app Santé de l’iPhone.",
@@ -6771,7 +6771,6 @@
       "aboutMe": {
         "title": "À propos de moi",
         "placeholder": "Ex. travail posté, régime végétarien, blessure au genou, entraînement pour un semi-marathon…",
-        "charCount": "{used} / {max, plural, one {# caractère} other {# caractères}}",
         "clear": "Vider",
         "clearTitle": "Vider la note « À propos de moi » ?",
         "clearBody": "Seul le texte libre est supprimé. Vos allergies et intolérances restent inchangées.",
@@ -15211,7 +15210,10 @@
       "oversized_row": "La ligne est trop longue ou trop large",
       "row_limit": "Au-delà de la limite de lignes par importation",
       "duplicate": "Déjà présente, ignorée",
-      "unknown_mood": "Humeur pas encore attribuée"
+      "unknown_mood": "Humeur pas encore attribuée",
+      "out_of_range": "Hors de la plage attendue",
+      "missing_weight": "Non enregistré : pourcentage du poids, et cette ligne n’a pas de poids",
+      "conflicting_value": "Une autre ligne à la même heure a une autre valeur"
     },
     "field": {
       "analyte": "Marqueur",
@@ -15253,7 +15255,14 @@
       "tooManyTags": "Cette importation dépasserait {max} étiquettes personnelles.",
       "metricsMatched": "Associées à vos mesures personnalisées :",
       "metricsCreated": "Nouvelles mesures personnalisées :"
-    }
+    },
+    "outOfRange": "{metric} : attendu de {min} à {max}",
+    "openscale": {
+      "imported": "Importé",
+      "notImported": "Non importé",
+      "bonePercent": "pourcentage, pas kg"
+    },
+    "skippedValues": "{count, plural, one {# valeur ignorée.} other {# valeurs ignorées.}}"
   },
   "seizures": {
     "ilae": {

@@ -1,5 +1,6 @@
 "use client";
 
+import { CharCount } from "@/components/ui/char-count";
 import { localDateTimeValue } from "@/components/day/prefill";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
@@ -514,22 +515,13 @@ export function MoodForm({
               optional
               labelAccessory={
                 /* v1.11.5 — character counter so the `maxLength` cap no
-                longer truncates silently. Turns destructive (warns) as the
-                input approaches the limit. */
-                <span
+                longer truncates silently; destructive at the limit. */
+                <CharCount
+                  inline
                   data-testid="mood-note-counter"
-                  className={`text-xs tabular-nums ${
-                    note.length >= NOTE_MAX_LENGTH
-                      ? "text-destructive"
-                      : "text-muted-foreground"
-                  }`}
-                  aria-live="polite"
-                >
-                  {t("mood.noteCharCount", {
-                    count: String(note.length),
-                    max: String(NOTE_MAX_LENGTH),
-                  })}
-                </span>
+                  used={note.length}
+                  max={NOTE_MAX_LENGTH}
+                />
               }
             >
               <Textarea

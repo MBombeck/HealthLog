@@ -87,7 +87,9 @@
       "previous": "Página anterior",
       "next": "Página siguiente",
       "last": "Última página"
-    }
+    },
+    "charCount": "{used, plural, one {# carácter} other {# caracteres}}",
+    "charCountOf": "{used, plural, one {# carácter} other {# caracteres}} de {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -1334,7 +1336,6 @@
     "emptyResetFilter": "Mostrar todos los estados",
     "actions": "Acciones",
     "formReset": "Restablecer formulario",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "¿Restablecer este formulario?",
     "formResetConfirmBody": "Esto borra el estado de ánimo, las etiquetas y la nota que has introducido. No se puede deshacer.",
     "formResetConfirmAction": "Restablecer",
@@ -5871,7 +5872,6 @@
         "import": {
           "heading": "Importar",
           "description": "Los archivos se eliminan tras la importación.",
-          "charCount": "{used} / {max, plural, one {# carácter} other {# caracteres}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "El export.zip de la app Salud del iPhone.",
@@ -6771,7 +6771,6 @@
       "aboutMe": {
         "title": "Sobre mí",
         "placeholder": "P. ej. trabajo por turnos, dieta vegetariana, lesión de rodilla, entrenamiento para una media maratón…",
-        "charCount": "{used} / {max, plural, one {# carácter} other {# caracteres}}",
         "clear": "Vaciar",
         "clearTitle": "¿Vaciar la nota «Sobre mí»?",
         "clearBody": "Solo se elimina el texto libre. Tus alergias e intolerancias permanecen tal cual.",
@@ -15211,7 +15210,10 @@
       "oversized_row": "La fila es demasiado larga o ancha",
       "row_limit": "Supera el límite de filas por importación",
       "duplicate": "Ya está, omitida",
-      "unknown_mood": "Estado de ánimo aún sin asignar"
+      "unknown_mood": "Estado de ánimo aún sin asignar",
+      "out_of_range": "Fuera del rango esperado",
+      "missing_weight": "No guardado: es un porcentaje del peso y esta fila no tiene peso",
+      "conflicting_value": "Otra fila a la misma hora tiene otro valor"
     },
     "field": {
       "analyte": "Marcador",
@@ -15253,7 +15255,14 @@
       "tooManyTags": "Esta importación superaría las {max} etiquetas propias.",
       "metricsMatched": "Asignadas a tus métricas personalizadas:",
       "metricsCreated": "Métricas personalizadas nuevas:"
-    }
+    },
+    "outOfRange": "{metric}: se espera de {min} a {max}",
+    "openscale": {
+      "imported": "Importado",
+      "notImported": "No importado",
+      "bonePercent": "porcentaje, no kg"
+    },
+    "skippedValues": "{count, plural, one {# valor omitido.} other {# valores omitidos.}}"
   },
   "seizures": {
     "ilae": {

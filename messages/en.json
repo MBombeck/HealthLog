@@ -87,7 +87,9 @@
       "previous": "Previous page",
       "next": "Next page",
       "last": "Last page"
-    }
+    },
+    "charCount": "{used, plural, one {# character} other {# characters}}",
+    "charCountOf": "{used, plural, one {# character} other {# characters}} of {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -1334,7 +1336,6 @@
     "emptyResetFilter": "Show all moods",
     "actions": "Actions",
     "formReset": "Reset form",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Reset this form?",
     "formResetConfirmBody": "This clears the mood, tags and note you have entered. This cannot be undone.",
     "formResetConfirmAction": "Reset",
@@ -5871,7 +5872,6 @@
         "import": {
           "heading": "Import",
           "description": "Files are deleted after the import.",
-          "charCount": "{used} / {max, plural, one {# character} other {# characters}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "The export.zip from the Health app on iPhone.",
@@ -6771,7 +6771,6 @@
       "aboutMe": {
         "title": "About me",
         "placeholder": "E.g. shift work, vegetarian diet, knee injury, training for a half marathon…",
-        "charCount": "{used} / {max, plural, one {# character} other {# characters}}",
         "clear": "Clear",
         "clearTitle": "Clear the about-me note?",
         "clearBody": "This removes the free-text note only. Your allergies and intolerances stay exactly as they are.",
@@ -15211,7 +15210,10 @@
       "oversized_row": "The row is too long or too wide",
       "row_limit": "Past the row limit for one import",
       "duplicate": "Already in your record, skipped",
-      "unknown_mood": "Mood not assigned yet"
+      "unknown_mood": "Mood not assigned yet",
+      "out_of_range": "Outside the expected range",
+      "missing_weight": "Not stored: a percent of body weight, and this row has no weight",
+      "conflicting_value": "Another row at the same time has a different value"
     },
     "field": {
       "analyte": "Marker",
@@ -15253,7 +15255,14 @@
       "tooManyTags": "This import would take you past {max} own tags.",
       "metricsMatched": "Matched to your custom metrics:",
       "metricsCreated": "New custom metrics:"
-    }
+    },
+    "outOfRange": "{metric}: expected {min} to {max}",
+    "openscale": {
+      "imported": "Imported",
+      "notImported": "Not imported",
+      "bonePercent": "percent, not kg"
+    },
+    "skippedValues": "{count, plural, one {# value skipped.} other {# values skipped.}}"
   },
   "seizures": {
     "ilae": {

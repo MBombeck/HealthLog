@@ -87,7 +87,9 @@
       "previous": "Página anterior",
       "next": "Próxima página",
       "last": "Última página"
-    }
+    },
+    "charCount": "{used, plural, one {# caractere} other {# caracteres}}",
+    "charCountOf": "{used, plural, one {# caractere} other {# caracteres}} de {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -1334,7 +1336,6 @@
     "emptyResetFilter": "Mostrar todos os humores",
     "actions": "Ações",
     "formReset": "Redefinir formulário",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Redefinir este formulário?",
     "formResetConfirmBody": "Isso limpa o humor, as tags e a nota que você inseriu. Não pode ser desfeito.",
     "formResetConfirmAction": "Redefinir",
@@ -5871,7 +5872,6 @@
         "import": {
           "heading": "Importar",
           "description": "Os arquivos são excluídos após a importação.",
-          "charCount": "{used} / {max, plural, one {# caractere} other {# caracteres}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "O export.zip do app Saúde do iPhone.",
@@ -6771,7 +6771,6 @@
       "aboutMe": {
         "title": "Sobre mim",
         "placeholder": "Ex.: trabalho em turnos, dieta vegetariana, lesão no joelho, treinando para uma meia maratona…",
-        "charCount": "{used} / {max, plural, one {# caractere} other {# caracteres}}",
         "clear": "Limpar",
         "clearTitle": "Limpar a nota sobre mim?",
         "clearBody": "Isso remove apenas a nota de texto livre. Suas alergias e intolerâncias permanecem exatamente como estão.",
@@ -15211,7 +15210,10 @@
       "oversized_row": "A linha é longa ou larga demais",
       "row_limit": "Além do limite de linhas de uma importação",
       "duplicate": "Já está no seu registro, ignorada",
-      "unknown_mood": "Humor ainda não atribuído"
+      "unknown_mood": "Humor ainda não atribuído",
+      "out_of_range": "Fora da faixa esperada",
+      "missing_weight": "Não salvo: é uma porcentagem do peso e esta linha não tem peso",
+      "conflicting_value": "Outra linha no mesmo horário tem outro valor"
     },
     "field": {
       "analyte": "Marcador",
@@ -15253,7 +15255,14 @@
       "tooManyTags": "Esta importação passaria de {max} tags próprias.",
       "metricsMatched": "Associadas às suas métricas personalizadas:",
       "metricsCreated": "Novas métricas personalizadas:"
-    }
+    },
+    "outOfRange": "{metric}: esperado de {min} a {max}",
+    "openscale": {
+      "imported": "Importado",
+      "notImported": "Não importado",
+      "bonePercent": "porcentagem, não kg"
+    },
+    "skippedValues": "{count, plural, one {# valor ignorado.} other {# valores ignorados.}}"
   },
   "seizures": {
     "ilae": {

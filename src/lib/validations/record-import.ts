@@ -167,6 +167,43 @@ export const medicationsCsvQuerySchema = z
 
 export type MedicationsCsvQuery = z.infer<typeof medicationsCsvQuerySchema>;
 
+/**
+ * Query of `POST /api/import/openscale-csv`: an OpenScale CSV export. Its
+ * dates and numbers have one shape each, so there is nothing to choose but
+ * the zone its wall-clock times are read in.
+ */
+export const openscaleCsvQuerySchema = z
+  .object({
+    dryRun: formatFields.dryRun,
+    timezone: formatFields.timezone,
+  })
+  .strict();
+
+export type OpenscaleCsvQuery = z.infer<typeof openscaleCsvQuerySchema>;
+
+/**
+ * The band a refused value had to sit in, in the metric's unit
+ * (`expectedRange`, `value-ranges.ts`).
+ */
+export const expectedRangeSchema = z
+  .object({
+    type: z.string().describe("The measurement type."),
+    min: z.number(),
+    max: z.number(),
+    unit: z
+      .string()
+      .nullable()
+      .describe("The unit the band is counted in; `null` for a score."),
+  })
+  .meta({ id: "ExpectedRange" });
+
+/** What an OpenScale column becomes. */
+export const OPENSCALE_COLUMN_SKIPS = [
+  "bone_percent",
+  "estimate",
+  "no_metric",
+] as const;
+
 /** The activities a Daylio report lists. */
 export const DAYLIO_MAX_ACTIVITIES = 500;
 
@@ -255,6 +292,9 @@ export const RECORD_IMPORT_ROW_REASONS = [
   "oversized_row",
   "row_limit",
   "unknown_mood",
+  "out_of_range",
+  "missing_weight",
+  "conflicting_value",
   "duplicate",
 ] as const;
 
@@ -262,7 +302,7 @@ export type RecordImportRowReason = (typeof RECORD_IMPORT_ROW_REASONS)[number];
 
 export const recordImportResultSchema = z
   .object({
-    kind: z.enum(["labs", "medications", "daylio"]),
+    kind: z.enum(["labs", "medications", "daylio", "openscale"]),
     dryRun: z.boolean(),
     rows: z.number().int().describe("Data rows read (the header excluded)."),
     valid: z.number().int().describe("Rows that passed every check."),
@@ -280,12 +320,21 @@ export const recordImportResultSchema = z
       .number()
       .int()
       .describe("Rows refused; each is listed in `errors`."),
+    skippedValues: z
+      .number()
+      .int()
+      .describe(
+        "Single values not stored in rows that count as inserted or as duplicates (an openScale weigh-in with one value out of range still writes its others); each is listed in `errors`. A row counted as failed adds nothing here: its refusals are listed only. Zero for imports whose row is one record.",
+      ),
     errors: z
       .array(
         z.object({
           line: z.number().int().describe("1-based line of the file."),
           reason: z.enum(RECORD_IMPORT_ROW_REASONS),
           field: z.string().optional().describe("The mapped field at fault."),
+          expected: expectedRangeSchema
+            .optional()
+            .describe("On `out_of_range`: the band the value had to sit in."),
         }),
       )
       .describe("Refused and duplicate rows, in file order, at most 500."),
@@ -373,6 +422,34 @@ export const recordImportResultSchema = z
       })
       .optional()
       .describe("Daylio imports only."),
+    openscale: z
+      .object({
+        format: z
+          .enum(["current", "legacy"])
+          .describe(
+            "`current`: the export of openScale 3 (`DATE`, `TIME` and one upper-case column per measurement). `legacy`: the export of openScale 2 (`dateTime` and lower-case columns).",
+          ),
+        columns: z
+          .array(
+            z.object({
+              column: z.string().describe("The column as the file names it."),
+              type: z
+                .string()
+                .nullable()
+                .describe("The measurement type it is imported as."),
+              values: z.number().int().describe("Rows with a value in it."),
+              skip: z
+                .enum(OPENSCALE_COLUMN_SKIPS)
+                .nullable()
+                .describe(
+                  "Why the column is not imported: `bone_percent` (openScale 3's bone, a percent of body weight, where HealthLog keeps bone mineral in kg; openScale 2's bone is kg and is imported), `estimate` (a figure openScale computes from a formula, such as BMR), `no_metric` (no HealthLog metric holds it).",
+                ),
+            }),
+          )
+          .describe("Every value column holding a value, in file order."),
+      })
+      .optional()
+      .describe("OpenScale imports only."),
     preview: z
       .array(
         z.record(

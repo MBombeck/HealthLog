@@ -87,7 +87,9 @@
       "previous": "Vorherige Seite",
       "next": "Nächste Seite",
       "last": "Letzte Seite"
-    }
+    },
+    "charCount": "{used, plural, one {# Zeichen} other {# Zeichen}}",
+    "charCountOf": "{used, plural, one {# Zeichen} other {# Zeichen}} von {max}"
   },
   "apiErrors": {
     "telegram": {
@@ -1334,7 +1336,6 @@
     "emptyResetFilter": "Alle Stimmungen anzeigen",
     "actions": "Aktionen",
     "formReset": "Formular zurücksetzen",
-    "noteCharCount": "{count}/{max}",
     "formResetConfirmTitle": "Formular zurücksetzen?",
     "formResetConfirmBody": "Damit werden die eingegebene Stimmung, Tags und Notiz gelöscht. Das lässt sich nicht rückgängig machen.",
     "formResetConfirmAction": "Zurücksetzen",
@@ -5871,7 +5872,6 @@
         "import": {
           "heading": "Importieren",
           "description": "Dateien werden nach dem Import gelöscht.",
-          "charCount": "{used} / {max, plural, one {# Zeichen} other {# Zeichen}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "Die export.zip aus der Health-App auf dem iPhone.",
@@ -6771,7 +6771,6 @@
       "aboutMe": {
         "title": "Über mich",
         "placeholder": "Z. B. Schichtarbeit, vegetarische Ernährung, Knieverletzung, Training für einen Halbmarathon…",
-        "charCount": "{used} / {max, plural, one {# Zeichen} other {# Zeichen}}",
         "clear": "Leeren",
         "clearTitle": "Über-mich-Notiz leeren?",
         "clearBody": "Entfernt nur den Freitext. Allergien und Unverträglichkeiten bleiben unverändert.",
@@ -15211,7 +15210,10 @@
       "oversized_row": "Die Zeile ist zu lang oder zu breit",
       "row_limit": "Über der Zeilengrenze für einen Import",
       "duplicate": "Schon da, übersprungen",
-      "unknown_mood": "Stimmung noch nicht zugeordnet"
+      "unknown_mood": "Stimmung noch nicht zugeordnet",
+      "out_of_range": "Außerhalb des erwarteten Bereichs",
+      "missing_weight": "Nicht gespeichert: Prozent vom Körpergewicht, und die Zeile hat kein Gewicht",
+      "conflicting_value": "Eine andere Zeile zur selben Zeit hat einen anderen Wert"
     },
     "field": {
       "analyte": "Marker",
@@ -15253,7 +15255,14 @@
       "tooManyTags": "Mit diesem Import hättest du mehr als {max} eigene Tags.",
       "metricsMatched": "Deinen eigenen Metriken zugeordnet:",
       "metricsCreated": "Neue eigene Metriken:"
-    }
+    },
+    "outOfRange": "{metric}: erwartet {min} bis {max}",
+    "openscale": {
+      "imported": "Importiert",
+      "notImported": "Nicht importiert",
+      "bonePercent": "Prozent, nicht kg"
+    },
+    "skippedValues": "{count, plural, one {# Wert übersprungen.} other {# Werte übersprungen.}}"
   },
   "seizures": {
     "ilae": {
