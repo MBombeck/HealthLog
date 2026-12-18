@@ -32,7 +32,7 @@ export class RecordImportReport {
   inserted = 0;
   duplicates = 0;
   failed = 0;
-  /** Values refused in rows that still count once elsewhere. */
+  /** Values not stored in rows that count as written or as duplicates. */
   skippedValues = 0;
   private errors: RecordImportResult["errors"] = [];
   private truncated = false;
@@ -73,6 +73,19 @@ export class RecordImportReport {
 
   /** A further refusal of a row already counted as failed: listed, not counted. */
   list(
+    line: number,
+    reason: RecordImportRowReason,
+    field?: string,
+    expected?: ErrorEntry["expected"],
+  ) {
+    this.note(line, reason, field, expected);
+  }
+
+  /**
+   * A single value not stored, in a row that counts as written or as a
+   * duplicate: listed, and counted in `skippedValues`.
+   */
+  skipValue(
     line: number,
     reason: RecordImportRowReason,
     field?: string,

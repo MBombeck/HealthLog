@@ -258,6 +258,41 @@ describe("two rows of one minute", () => {
   });
 });
 
+describe("a failed row with several refused values", () => {
+  it("counts as failed once and adds nothing to the skipped values", async () => {
+    const csv = [
+      "DATE,TIME,BODY_FAT,WATER,MUSCLE,WEIGHT",
+      "2025-06-01,07:00,x,55.0,40.0,",
+      "",
+    ].join("\n");
+    const check = await run(LEGACY_USER, csv, true);
+    expect(check).toMatchObject({
+      rows: 1,
+      inserted: 0,
+      failed: 1,
+      skippedValues: 0,
+    });
+    expect(check.errors).toHaveLength(3);
+  });
+});
+
+describe("an export saved again by a spreadsheet", () => {
+  it("reads semicolons and decimal commas", async () => {
+    const csv = [
+      "DATE;TIME;BODY_FAT;WATER;WEIGHT",
+      "2025-07-01;07:00;21,5;55,0;80,0",
+      "",
+    ].join("\n");
+    const check = await run(LEGACY_USER, csv, true);
+    expect(check).toMatchObject({ rows: 1, inserted: 1, failed: 0 });
+    expect(check.preview[0]).toMatchObject({
+      BODY_FAT: 21.5,
+      TOTAL_BODY_WATER: 44,
+      WEIGHT: 80,
+    });
+  });
+});
+
 describe("another file", () => {
   it("is refused whole", async () => {
     await expect(

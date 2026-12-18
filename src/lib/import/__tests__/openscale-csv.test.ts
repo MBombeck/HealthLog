@@ -208,5 +208,6 @@ describe("another file", () => {
       ),
     ).toBe(true);
     expect(isOpenscaleHeader("type,value,unit,measuredAt")).toBe(false);
+    expect(isOpenscaleHeader("DATE;TIME;WEIGHT;BODY_FAT")).toBe(true);
   });
 });

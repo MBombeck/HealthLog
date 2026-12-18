@@ -33,7 +33,11 @@
  * back, as on every file import (`importRevives`).
  */
 import { prisma } from "@/lib/db";
-import { readCsvRecords, type CsvRecord } from "@/lib/import/csv-stream";
+import {
+  readCsvRecords,
+  type CsvDelimiter,
+  type CsvRecord,
+} from "@/lib/import/csv-stream";
 import { parseCsvDate, parseLocaleNumber } from "@/lib/import/csv-values";
 import {
   writeImportedMeasurements,
@@ -43,7 +47,6 @@ import { importZone } from "@/lib/import/import-zone";
 import { importValue } from "@/lib/integrations/import-value";
 import {
   openscaleLayout,
-  type Format,
   type OpenscaleLayout,
 } from "@/lib/import/openscale-layout";
 import {
@@ -83,10 +86,14 @@ type RowRefusal = {
  * A cell as a number, `null` when openScale left it empty: a blank cell, and
  * in openScale 2, which wrote `0.0` for a measurement it did not take, zero.
  */
-function cellNumber(raw: string, format: Format): number | "invalid" | null {
+function cellNumber(
+  raw: string,
+  layout: Pick<OpenscaleLayout, "format" | "decimal">,
+): number | "invalid" | null {
+  const { format } = layout;
   const cell = raw.trim();
   if (cell === "") return null;
-  const parsed = parseLocaleNumber(cell, "dot");
+  const parsed = parseLocaleNumber(cell, layout.decimal);
   if (!parsed.ok) return "invalid";
   return format === "legacy" && parsed.value === 0 ? null : parsed.value;
 }
@@ -135,12 +142,12 @@ export function readOpenscaleRow(
   const measuredAt = date.instant;
   const stamp = wallClock(date.dateKey, time);
 
-  const weightCell = cellNumber(cell(layout.weight), layout.format);
+  const weightCell = cellNumber(cell(layout.weight), layout);
   const weight = typeof weightCell === "number" ? weightCell : null;
   const values: PendingValue[] = [];
   const refusals: RowRefusal[] = [];
   for (const column of layout.columns) {
-    const read = cellNumber(cell(column.index), layout.format);
+    const read = cellNumber(cell(column.index), layout);
     if (read === null) continue;
     column.values += 1;
     if (column.type === null) continue;
@@ -283,12 +290,20 @@ export async function importOpenscaleCsv(args: {
   const pending: PendingValue[] = [];
   const refused = new Map<number, RowRefusal[]>();
 
+  // openScale writes commas and a decimal point; the same export saved
+  // again by a spreadsheet in a comma-decimal locale has `;` and `81,2`.
+  let delimiter: CsvDelimiter | null = null;
   for await (const record of readCsvRecords(args.stream, {
     maxBytes: args.maxBytes,
-    delimiter: ",",
+    onDelimiter: (d) => {
+      delimiter = d;
+    },
   })) {
     if (layout === null) {
-      layout = openscaleLayout(record.fields);
+      layout = openscaleLayout(
+        record.fields,
+        delimiter === ";" ? "comma" : "dot",
+      );
       if (layout === null) {
         throw new RecordImportRefusal("import.openscale.not_openscale");
       }
@@ -340,7 +355,8 @@ export async function importOpenscaleCsv(args: {
   for (const [line, refusals] of refused) {
     const counted = freshLines.has(line) || heldLines.has(line);
     refusals.forEach((r, n) => {
-      if (n === 0 && !counted) report.fail(line, r.reason, r.field, r.expected);
+      if (counted) report.skipValue(line, r.reason, r.field, r.expected);
+      else if (n === 0) report.fail(line, r.reason, r.field, r.expected);
       else report.list(line, r.reason, r.field, r.expected);
     });
   }

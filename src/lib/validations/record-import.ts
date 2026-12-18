@@ -324,7 +324,7 @@ export const recordImportResultSchema = z
       .number()
       .int()
       .describe(
-        "Single values refused in rows that count elsewhere (an openScale weigh-in with one value out of range still writes its others); each is listed in `errors`. Zero for imports whose row is one value.",
+        "Single values not stored in rows that count as inserted or as duplicates (an openScale weigh-in with one value out of range still writes its others); each is listed in `errors`. A row counted as failed adds nothing here: its refusals are listed only. Zero for imports whose row is one record.",
       ),
     errors: z
       .array(

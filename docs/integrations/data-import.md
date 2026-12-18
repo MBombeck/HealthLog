@@ -370,7 +370,8 @@ openScale 3 (`DATE`, `TIME` and one upper-case column per measurement) or
 openScale 2 (`dateTime` and lower-case columns). It knows the file by its
 header and sends it to `POST /api/import/openscale-csv`. **Preview** runs the
 whole file without writing and lists what each column becomes; **Import**
-writes it. Times are read in the account's zone.
+writes it. Times are read in the account's zone. A file a spreadsheet
+saved again with semicolons and decimal commas is read too.
 
 | openScale column   | Imported as                                   |
 | ------------------ | --------------------------------------------- |

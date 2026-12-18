@@ -6,6 +6,7 @@
  * it to its own route (`openscale-csv.ts`).
  */
 import type { MeasurementType } from "@/generated/prisma/client";
+import type { DecimalMark } from "@/lib/import/csv-values";
 import { ownValue } from "@/lib/own-key";
 import type { OPENSCALE_COLUMN_SKIPS } from "@/lib/validations/record-import";
 
@@ -62,6 +63,8 @@ export interface Column {
 
 export interface OpenscaleLayout {
   format: Format;
+  /** The decimal mark: a point, or a comma in a `;`-separated file. */
+  decimal: DecimalMark;
   date: number;
   time: number | undefined;
   weight: number | undefined;
@@ -71,6 +74,7 @@ export interface OpenscaleLayout {
 /** The layout of an openScale header, or null for any other file. */
 export function openscaleLayout(
   header: readonly string[],
+  decimal: DecimalMark = "dot",
 ): OpenscaleLayout | null {
   const folded = header.map(fold);
   const at = (name: string) => {
@@ -108,6 +112,7 @@ export function openscaleLayout(
   });
   return {
     format,
+    decimal,
     date: format === "current" ? date! : dateTime!,
     time: format === "current" ? time : undefined,
     weight,
@@ -115,11 +120,14 @@ export function openscaleLayout(
   };
 }
 
-/** Whether a file's first line is an openScale header. */
+/**
+ * Whether a file's first line is an openScale header, separated by commas as
+ * openScale writes it, or by semicolons as a spreadsheet saves it again.
+ */
 export function isOpenscaleHeader(firstLine: string): boolean {
   const cells = firstLine
     .replace(/^\uFEFF/, "")
-    .split(",")
+    .split(/[,;]/)
     .map((c) => c.trim().replace(/^"|"$/g, ""));
   return openscaleLayout(cells) !== null;
 }

@@ -96830,8 +96830,9 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: Single values refused in rows that count elsewhere (an openScale weigh-in with one value out of range still
-            writes its others); each is listed in `errors`. Zero for imports whose row is one value.
+          description: "Single values not stored in rows that count as inserted or as duplicates (an openScale weigh-in with one
+            value out of range still writes its others); each is listed in `errors`. A row counted as failed adds
+            nothing here: its refusals are listed only. Zero for imports whose row is one record."
         errors:
           type: array
           items:

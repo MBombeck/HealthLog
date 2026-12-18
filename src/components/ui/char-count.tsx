@@ -2,7 +2,8 @@
 
 import type * as React from "react";
 
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { getNumberFormat } from "@/lib/intl/formatter-cache";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { cn } from "@/lib/utils";
 
@@ -23,9 +24,9 @@ export function CharCount({
   ...props
 }: React.ComponentProps<"p"> & { used: number; max: number }) {
   const { t, locale } = useTranslations();
+  const fmt = useFormatters();
   const near = used >= max * NEAR_LIMIT;
-  const intl = resolveIntlLocale(locale);
-  const count = new Intl.NumberFormat(intl).format(used);
+  const count = fmt.integer(used);
   return (
     <p
       className={cn(
@@ -38,7 +39,7 @@ export function CharCount({
       {near
         ? t("common.charCountOf", {
             used: count,
-            max: new Intl.NumberFormat(intl, {
+            max: getNumberFormat(resolveIntlLocale(locale), {
               notation: "compact",
               maximumFractionDigits: 1,
             }).format(max),
