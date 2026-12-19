@@ -78,7 +78,8 @@
       "running": "In corso",
       "done": "Fatto"
     },
-    "optionalMark": "(facoltativo)"
+    "optionalMark": "(facoltativo)",
+    "showFullText": "Mostra il testo completo"
   },
   "apiErrors": {
     "telegram": {
@@ -1320,8 +1321,6 @@
     "previousPage": "Pagina precedente",
     "nextPage": "Pagina successiva",
     "loginRequired": "Accedi per vedere le voci dell’umore.",
-    "noteCollapse": "Comprimi nota",
-    "noteExpand": "Mostra nota completa",
     "notePlaceholder": "Aggiungi una nota su come ti senti…",
     "tagPicker": "Etichette",
     "tagCategory": {
@@ -14172,8 +14171,7 @@
     "card": {
       "documentCount": "documenti collegati",
       "labCount": "esami di laboratorio collegati",
-      "conditionCount": "malattie collegate",
-      "showFullNotes": "Mostra le note complete"
+      "conditionCount": "malattie collegate"
     },
     "form": {
       "date": "Data e ora",

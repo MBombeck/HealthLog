@@ -78,7 +78,8 @@
       "running": "Bezig",
       "done": "Klaar"
     },
-    "optionalMark": "(optioneel)"
+    "optionalMark": "(optioneel)",
+    "showFullText": "Volledige tekst tonen"
   },
   "apiErrors": {
     "telegram": {
@@ -1320,8 +1321,6 @@
     "previousPage": "Vorige pagina",
     "nextPage": "Volgende pagina",
     "loginRequired": "Log in om stemmingsregistraties te bekijken.",
-    "noteCollapse": "Notitie inklappen",
-    "noteExpand": "Volledige notitie tonen",
     "notePlaceholder": "Voeg een notitie toe over hoe je je voelt…",
     "tagPicker": "Tags",
     "tagCategory": {
@@ -14172,8 +14171,7 @@
     "card": {
       "documentCount": "gekoppelde documenten",
       "labCount": "gekoppelde labuitslagen",
-      "conditionCount": "gekoppelde aandoeningen",
-      "showFullNotes": "Volledige notities tonen"
+      "conditionCount": "gekoppelde aandoeningen"
     },
     "form": {
       "date": "Datum en tijd",

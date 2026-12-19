@@ -29,7 +29,8 @@ import {
   typeLabel,
   type MeasurementRowContext,
 } from "./row-actions";
-import { truncateComment, type Measurement } from "./list-model";
+import { type Measurement } from "./list-model";
+import { ClampedText } from "@/components/ui/clamped-text";
 import { SourceOrigin } from "./source-origin";
 import type { MeasurementListData } from "./use-measurement-list-data";
 import type { MeasurementListFilters } from "./use-measurement-list-filters";
@@ -235,7 +236,9 @@ function MeasurementTableRow({
         </TableCell>
         <TableCell className="text-sm">
           {m.notes ? (
-            <span title={m.notes}>{truncateComment(m.notes)}</span>
+            <ClampedText text={m.notes} lines={2} slot="measurement-row-notes">
+              {m.notes}
+            </ClampedText>
           ) : (
             <span className="text-muted-foreground">-</span>
           )}

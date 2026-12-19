@@ -1,5 +1,6 @@
 "use client";
 
+import { ClampedText } from "@/components/ui/clamped-text";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -400,12 +401,12 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
                     </p>
                   </div>
                   {row.notes && (
-                    <p
-                      className="text-foreground/80 line-clamp-2 text-sm break-words"
-                      data-slot="side-effect-row-notes"
-                    >
-                      {row.notes}
-                    </p>
+                    <ClampedText
+                      text={row.notes}
+                      lines={2}
+                      slot="side-effect-row-notes"
+                      className="text-foreground/80 text-sm"
+                    />
                   )}
                 </div>
                 {canManageMedications && (

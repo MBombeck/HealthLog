@@ -78,7 +78,8 @@
       "running": "En cours",
       "done": "Terminé"
     },
-    "optionalMark": "(facultatif)"
+    "optionalMark": "(facultatif)",
+    "showFullText": "Afficher le texte complet"
   },
   "apiErrors": {
     "telegram": {
@@ -1320,8 +1321,6 @@
     "previousPage": "Page précédente",
     "nextPage": "Page suivante",
     "loginRequired": "Connectez-vous pour voir vos entrées d’humeur.",
-    "noteCollapse": "Réduire la note",
-    "noteExpand": "Afficher la note complète",
     "notePlaceholder": "Ajoutez une note sur votre ressenti…",
     "tagPicker": "Étiquettes",
     "tagCategory": {
@@ -14172,8 +14171,7 @@
     "card": {
       "documentCount": "documents liés",
       "labCount": "résultats de laboratoire liés",
-      "conditionCount": "maladies liées",
-      "showFullNotes": "Afficher les notes complètes"
+      "conditionCount": "maladies liées"
     },
     "form": {
       "date": "Date et heure",
