@@ -247,7 +247,8 @@ export async function authenticateBearer(
   // working with its refresh: the shipped iPhone builds treat
   // `auth.mfa.enrollment_required` as a sign-in answer, and one of them signs
   // its person out on any refused refresh. The account payload tells the app
-  // (`mfaEnrollment`); 1.51 confines these tokens too, announced in 1.50.
+  // (`mfaEnrollment`). Confining these tokens waits for an app build that
+  // handles the refusal, and is announced one minor ahead.
 
   // #179 — the app's sign-in token keeps its device's `lastSeen` fresh, at
   // most once an hour and fire-and-forget. Only a wildcard token is a native
