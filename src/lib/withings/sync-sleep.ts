@@ -93,6 +93,7 @@ import {
   recordSyncFailure,
   recordSyncSuccess,
 } from "@/lib/integrations/status";
+import { detach } from "@/lib/logging/detached";
 
 const WITHINGS_SLEEP_URL = "https://wbsapi.withings.net/v2/sleep";
 
@@ -695,9 +696,7 @@ export async function syncUserSleep(
   // morning refresh so the digest/score finalise with the current sleep. The
   // trigger judges "last night" in the user's profile tz and no-ops on a
   // backfill; fire-and-forget so a freshness enqueue never fails the sync.
-  void maybeEnqueueMorningRefresh(userId, insertedSleepMeasuredAts).catch(
-    () => {},
-  );
+  detach(() => maybeEnqueueMorningRefresh(userId, insertedSleepMeasuredAts));
 
   if (nightsKnown) {
     const windowNightKeys = new Set(summaries.map(sleepNightKey));

@@ -25,6 +25,7 @@ import type { WorkoutSportType } from "@/lib/validations/workout";
 import { parseGarminInstant } from "./map";
 import { mapGarminSportType } from "./sport-map";
 import type { GarminActivity } from "./wire-types";
+import { detach } from "@/lib/logging/detached";
 
 export interface GarminWorkoutRow {
   externalId: string;
@@ -148,9 +149,7 @@ async function writeGarminWorkouts(
       });
       if (inserted) {
         if (emitArrivals) {
-          void emitInsertedWorkoutArrival(userId, inserted, "garmin").catch(
-            () => {},
-          );
+          detach(() => emitInsertedWorkoutArrival(userId, inserted, "garmin"));
         }
       } else {
         await prisma.workout.update({

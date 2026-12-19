@@ -49,6 +49,7 @@ import {
   unstableExternalIdMeta,
   IDEMPOTENCY_KEY_LABEL,
 } from "@/lib/validations/external-id";
+import { detach } from "@/lib/logging/detached";
 
 /** The MCP write provenance — distinct from MANUAL / TELEGRAM. */
 const MCP_SOURCE = "MCP" as const;
@@ -344,9 +345,7 @@ export async function logMcpMeasurement(input: {
     select: { id: true, type: true, measuredAt: true },
   });
 
-  void emitInsertedMeasurementArrivals(input.userId, [created], "mcp").catch(
-    () => {},
-  );
+  detach(() => emitInsertedMeasurementArrivals(input.userId, [created], "mcp"));
 
   invalidateUserMeasurements(input.userId);
 
@@ -515,9 +514,7 @@ export async function logMcpBloodPressure(input: {
     }),
   ]);
 
-  void emitInsertedMeasurementArrivals(input.userId, created, "mcp").catch(
-    () => {},
-  );
+  detach(() => emitInsertedMeasurementArrivals(input.userId, created, "mcp"));
 
   invalidateUserMeasurements(input.userId);
 

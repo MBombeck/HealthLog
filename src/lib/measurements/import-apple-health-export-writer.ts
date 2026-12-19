@@ -47,6 +47,7 @@ import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger"
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { validateMeasurementRange } from "@/lib/validations/measurement";
 import { ownRecord, type OwnRecord } from "@/lib/own-key";
+import { detach } from "@/lib/logging/detached";
 
 /** The Prisma surface the import writes through. */
 export type ExportImportPrisma = Pick<
@@ -506,9 +507,7 @@ export class ExportImportWriter {
         .filter((row) => row.type === "SLEEP_DURATION")
         .map((row) => row.measuredAt);
       if (insertedSleepAts.length > 0) {
-        void maybeEnqueueMorningRefresh(userId, insertedSleepAts).catch(
-          () => {},
-        );
+        detach(() => maybeEnqueueMorningRefresh(userId, insertedSleepAts));
       }
     }
   }

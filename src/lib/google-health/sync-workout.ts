@@ -39,6 +39,7 @@ import { batchDataChanges } from "@/lib/push-relay/data-changed";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { detach } from "@/lib/logging/detached";
 
 export async function syncUserWorkout(
   userId: string,
@@ -118,11 +119,9 @@ async function syncExerciseSessions(
         select: { id: true, startedAt: true },
       });
       if (inserted) {
-        void emitInsertedWorkoutArrival(
-          userId,
-          inserted,
-          "google-health",
-        ).catch(() => {});
+        detach(() =>
+          emitInsertedWorkoutArrival(userId, inserted, "google-health"),
+        );
       } else {
         await prisma.workout.update({
           where: {

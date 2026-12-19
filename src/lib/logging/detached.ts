@@ -20,6 +20,8 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { trackBackgroundTask } from "./background-tasks";
+
 /** The event a piece of detached work was started from. */
 const detachedFrom = new AsyncLocalStorage<object>();
 
@@ -44,4 +46,17 @@ export function runDetached<T>(start: () => Promise<T>): Promise<T> {
   } catch (error) {
     return Promise.reject(error);
   }
+}
+
+/**
+ * Start best-effort work detached and register it, so the test suite can
+ * await it (`settleBackgroundTasks`) instead of a later test inheriting its
+ * statements. `onError` sees a rejection; the default drops it, for work
+ * that already catches inside.
+ */
+export function detach(
+  start: () => Promise<unknown>,
+  onError: (error: unknown) => unknown = () => undefined,
+): void {
+  trackBackgroundTask(runDetached(start).catch(onError));
 }

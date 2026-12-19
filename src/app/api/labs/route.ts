@@ -35,6 +35,7 @@ import {
   createLabResultSchema,
   listLabResultsSchema,
 } from "@/lib/validations/labs";
+import { detach } from "@/lib/logging/detached";
 
 /**
  * v1.17.1 — structured lab-result store (`/api/labs`).
@@ -367,25 +368,25 @@ async function postLabResult(request: NextRequest) {
     },
   });
 
-  // v1.18.1 — eventful Lab↔Vorsorge satisfaction. A lab panel just
-  // landed; resolve the user's free-text "annual blood panel" reminders
-  // now rather than waiting on the 15-min cron. Fire-and-forget.
+  // A lab panel just landed: resolve free-text "annual blood panel"
+  // reminders now rather than waiting on the 15-min cron.
   fireAndForget(() => enqueueReminderSatisfy(user.id), {
     action: "reminder.satisfy.enqueue",
   });
 
-  // v1.31.0 — the labs arm of the data-arrival spine. A "panel" has no
-  // first-class entity in the schema (it is a nullable label plus a `takenAt`),
-  // so the day-scoped singleton key IS the panel grouping: pasting twelve
-  // markers from one draw fires twelve emits that collapse into one arrival.
-  void emitDataArrival({
-    userId: user.id,
-    kind: "labs_panel",
-    newestSampleAt: created.takenAt,
-    insertedCount: 1,
-    refId: created.panel ?? undefined,
-    source: "manual",
-  }).catch(() => {});
+  // The labs arm of the data-arrival spine. A "panel" is a nullable label
+  // plus a `takenAt`, so the day-scoped singleton key IS the panel grouping:
+  // twelve markers from one draw collapse into one arrival.
+  detach(() =>
+    emitDataArrival({
+      userId: user.id,
+      kind: "labs_panel",
+      newestSampleAt: created.takenAt,
+      insertedCount: 1,
+      refId: created.panel ?? undefined,
+      source: "manual",
+    }),
+  );
 
   return apiSuccess(dto, 201);
 }
