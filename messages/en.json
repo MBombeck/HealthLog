@@ -89,7 +89,8 @@
       "last": "Last page"
     },
     "charCount": "{used, plural, one {# character} other {# characters}}",
-    "charCountOf": "{used, plural, one {# character} other {# characters}} of {max}"
+    "charCountOf": "{used, plural, one {# character} other {# characters}} of {max}",
+    "showFullText": "Show the full text"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "Delete entry?",
     "deleteConfirmDescription": "This mood entry will be deleted. You can undo this for a short moment afterwards.",
     "loginRequired": "Please sign in to view mood entries.",
-    "noteCollapse": "Collapse note",
-    "noteExpand": "Show full note",
     "notePlaceholder": "Add a note about how you're feeling…",
     "tagPicker": "Tags",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "linked documents",
       "labCount": "linked lab results",
-      "conditionCount": "linked conditions",
-      "showFullNotes": "Show the full notes"
+      "conditionCount": "linked conditions"
     },
     "form": {
       "date": "Date and time",

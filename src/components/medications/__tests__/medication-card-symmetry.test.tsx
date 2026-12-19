@@ -624,7 +624,10 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
       expect(html).toContain(note);
       // The person's words are content, never muted meta.
       expect(html).toMatch(
-        /<span data-slot="medication-card-note" title="30 to 60 minutes before food" class="text-sm break-words line-clamp-2">/,
+        /<p[^>]*data-slot="medication-card-note"[^>]*class="[^"]*\btext-sm\b[^"]*\bline-clamp-2\b[^"]*"/,
+      );
+      expect(html).not.toMatch(
+        /data-slot="medication-card-note"[^>]*text-muted/,
       );
     }
   });

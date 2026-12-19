@@ -89,7 +89,8 @@
       "last": "Laatste pagina"
     },
     "charCount": "{used, plural, one {# teken} other {# tekens}}",
-    "charCountOf": "{used, plural, one {# teken} other {# tekens}} van {max}"
+    "charCountOf": "{used, plural, one {# teken} other {# tekens}} van {max}",
+    "showFullText": "Volledige tekst tonen"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "Registratie verwijderen?",
     "deleteConfirmDescription": "Deze stemmingsregistratie wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
     "loginRequired": "Log in om stemmingsregistraties te bekijken.",
-    "noteCollapse": "Notitie inklappen",
-    "noteExpand": "Volledige notitie tonen",
     "notePlaceholder": "Voeg een notitie toe over hoe je je voelt…",
     "tagPicker": "Tags",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "gekoppelde documenten",
       "labCount": "gekoppelde labuitslagen",
-      "conditionCount": "gekoppelde aandoeningen",
-      "showFullNotes": "Volledige notities tonen"
+      "conditionCount": "gekoppelde aandoeningen"
     },
     "form": {
       "date": "Datum en tijd",
