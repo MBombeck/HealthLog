@@ -19,6 +19,7 @@ import pLimit from "p-limit";
 import type { MeasurementType } from "@/generated/prisma/enums";
 
 import { readDayMovement } from "@/lib/dawarich/movement";
+import { readDayWeather } from "@/lib/environment/day-weather";
 import { readDayNutrients } from "@/lib/day/nutrients";
 import { readDayMeals } from "@/lib/day/meals";
 import type { DayEvent, DayResponse, DayRunningItem } from "@/lib/day/contract";
@@ -117,12 +118,12 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
   const recordSections = [...access.readable].filter(
     (section) => RECORD_SECTION_READERS[section] !== undefined,
   );
-  // The movement context rides the environment section: owner-only, and
-  // gone with the module. The nutrient totals ride the values section (the
+  // The movement context and the stored weather ride the environment section:
+  // owner-only, and gone with the module. The nutrient totals ride the values section (the
   // nutrients routes read under the `measurements` domain too), and go with
   // the nutrients module.
   const nutrientsReadable = valuesReadable && access.modules.nutrients === true;
-  const [readings, parts, scores, movement, nutrients, meals] =
+  const [readings, parts, scores, movement, weather, nutrients, meals] =
     await Promise.all([
       valuesReadable || sleepReadable
         ? resolveDayReadings(
@@ -163,6 +164,9 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
         : Promise.resolve([]),
       access.readable.has("environment")
         ? readDayMovement(recordId, day)
+        : Promise.resolve(undefined),
+      access.readable.has("environment")
+        ? readDayWeather(recordId, day)
         : Promise.resolve(undefined),
       nutrientsReadable ? readDayNutrients(recordId, day) : Promise.resolve([]),
       // Meals carry a name the person's tracker wrote; a day read for a model
@@ -236,5 +240,6 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
     sections,
     ...(nutrients.length > 0 ? { nutrients } : {}),
     ...(movement === undefined ? {} : { movement }),
+    ...(weather === undefined ? {} : { weather }),
   };
 }

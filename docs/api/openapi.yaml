@@ -119172,6 +119172,10 @@ components:
           anyOf:
             - $ref: "#/components/schemas/DayMovement"
             - type: "null"
+        weather:
+          description: The day's stored weather; absent when no row is stored for the day, for a delegate, with the `environment`
+            module off, and on older servers.
+          $ref: "#/components/schemas/DayWeather"
       required:
         - date
         - tz
@@ -119655,6 +119659,85 @@ components:
         - fetchedAt
       additionalProperties: false
       description: Distances to one decimal in `distance.unit`. Hide a null field; never show it as zero.
+    DayWeather:
+      type: object
+      properties:
+        temperature:
+          type: object
+          properties:
+            unit:
+              type: string
+              enum:
+                - celsius
+                - fahrenheit
+              description: Resolved from the account's unit preference.
+            min:
+              type:
+                - number
+                - "null"
+            max:
+              type:
+                - number
+                - "null"
+          required:
+            - unit
+            - min
+            - max
+          additionalProperties: false
+        precipitation:
+          type: object
+          properties:
+            unit:
+              type: string
+              enum:
+                - mm
+                - in
+            total:
+              type:
+                - number
+                - "null"
+          required:
+            - unit
+            - total
+          additionalProperties: false
+        pressureSwingHpa:
+          description: The day's pressure range (highest minus lowest hourly), hPa.
+          type:
+            - number
+            - "null"
+        flags:
+          type: object
+          properties:
+            hotNight:
+              type: boolean
+            veryPoorAir:
+              type: boolean
+            highPollen:
+              type: array
+              items:
+                type: string
+                enum:
+                  - alder
+                  - birch
+                  - grass
+                  - mugwort
+                  - olive
+                  - ragweed
+              description: Pollen kinds at or above their high mark, display order.
+          required:
+            - hotNight
+            - veryPoorAir
+            - highPollen
+          additionalProperties: false
+          description: The notable-day flags, one definition with the dashboard note. The air flags are false while air quality is
+            off or the day was not covered.
+      required:
+        - temperature
+        - precipitation
+        - pressureSwingHpa
+        - flags
+      additionalProperties: false
+      description: Values in the units given, temperature to one decimal. Hide a null field; never show it as zero.
     TimelineEnvelope:
       type: object
       properties:

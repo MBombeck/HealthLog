@@ -246,14 +246,18 @@ export function isUnitSensitiveType(type: string): boolean {
 /**
  * Quantities that are not a stored measurement type but are read in a unit
  * system all the same: a workout's distance and its elevation gain, both
- * stored in metres. Same rules as the type registry — the metric distance
- * branch reads kilometres, which is a rescale, so it rounds; the metric
- * elevation branch is the identity.
+ * stored in metres, and a stored day's outdoor weather (air temperature in
+ * °C, precipitation in mm). Same rules as the type registry — the metric
+ * distance branch reads kilometres, which is a rescale, so it rounds; the
+ * metric elevation, temperature and precipitation branches are the identity.
  */
-export type QuantityKind = "distance" | "elevation";
+export type QuantityKind =
+  "distance" | "elevation" | "airTemperature" | "precipitation";
 
 // 1 m = 3.28083989501 ft.
 const M_TO_FT = 3.28083989501;
+// 1 in = 25.4 mm.
+const MM_TO_IN = 1 / 25.4;
 
 const QUANTITY_TRANSFORMS: Record<
   QuantityKind,
@@ -267,9 +271,15 @@ const QUANTITY_TRANSFORMS: Record<
     metric: { factor: 1, displayUnit: "m", decimals: 1 },
     imperial: { factor: M_TO_FT, displayUnit: "ft", decimals: 1 },
   },
+  // The same affine °C to °F as a body temperature reading.
+  airTemperature: TEMPERATURE_TRANSFORM,
+  precipitation: {
+    metric: { factor: 1, displayUnit: "mm", decimals: 1 },
+    imperial: { factor: MM_TO_IN, displayUnit: "in", decimals: 2 },
+  },
 };
 
-/** The transform for a metre-valued quantity under a metric/imperial preference. */
+/** The transform for a stored quantity under a metric/imperial preference. */
 export function getQuantityTransform(
   kind: QuantityKind,
   preference: UnitPreference,

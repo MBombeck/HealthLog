@@ -14576,7 +14576,8 @@
       "running": "그날 진행 중",
       "values": "수치",
       "happened": "있었던 일",
-      "movement": "이동"
+      "movement": "이동",
+      "weather": "날씨"
     },
     "notable": {
       "extremeHigh": "{since} 이후 가장 높은 하루 값",
@@ -14647,6 +14648,14 @@
       "travelYes": "예",
       "kilometres": "{value}km",
       "miles": "{value}mi"
+    },
+    "weather": {
+      "high": "낮 최고 기온",
+      "celsius": "{value}°C",
+      "fahrenheit": "{value}°F",
+      "millimetres": "{value}mm",
+      "inches": "{value}in",
+      "hectopascals": "{value}hPa"
     },
     "nutrients": {
       "micronutrientsOne": "미량영양소 {count}개 기록됨",
