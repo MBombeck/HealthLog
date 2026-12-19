@@ -77,7 +77,7 @@ const getEnvironmentOutput: z.ZodRawShape = {
         hotNights: z
           .number()
           .describe(
-            "Nights at or above 20 °C that were also warm for the place: above the 90th percentile of the 30 stored nights before them there.",
+            "Nights at or above 20 °C that were also warm for the place: above the 90th percentile of the nights there 31 to 365 days earlier.",
           ),
         veryPoorAirDays: z.number().optional(),
         highPollenDays: z.number().optional(),
