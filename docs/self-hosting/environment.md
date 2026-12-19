@@ -9,7 +9,8 @@ for patterns between them and sleep, heart-rate variability, blood pressure,
 mood and symptoms, the Coach and connected MCP clients can read them, and the
 dashboard shows a quiet note on a day with high pollen, a warm night or very
 poor air. A night counts as warm at 20 °C or above when it is also warmer
-than nine in ten of the 30 stored nights before it at the same place.
+than nine in ten of the nights at the same place in the year before it, the
+last month left out, so a heat wave keeps counting.
 
 The module is on by default. Nothing leaves the host until a person sets a
 home location in Settings > Location & weather.

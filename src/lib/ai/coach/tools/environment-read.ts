@@ -98,7 +98,7 @@ export interface EnvironmentToolData {
   summary: {
     /**
      * Nights whose minimum stayed at or above 20 °C and above the 90th
-     * percentile of the 30 stored nights before it at the same place.
+     * percentile of the nights at the same place 31 to 365 days earlier.
      */
     hotNights: number;
     /** Days whose European AQI reached 80 (absent while the part is off). */
@@ -326,7 +326,11 @@ export async function readEnvironmentForTool(args: {
       ? "off_operator"
       : "off_account";
 
-  const hotDates = await readHotNightDates(userId, rows[rows.length - 1].date);
+  const hotDates = await readHotNightDates(
+    userId,
+    rows[0].date,
+    rows[rows.length - 1].date,
+  );
   let hotNights = 0;
   let veryPoorAirDays = 0;
   let highPollenDays = 0;
