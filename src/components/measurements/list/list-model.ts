@@ -84,15 +84,9 @@ export function sleepStageLabel(
 }
 
 export const PAGE_SIZE = 25;
-// Input cap mirrors the server Zod bound. The list preview truncates at a
-// shorter width so a long note does not stretch a list row.
+// Input cap mirrors the server Zod bound. The list shows a long note in two
+// lines with the shared way to the rest (`ClampedText`).
 export const MAX_COMMENT_LENGTH = MEASUREMENT_NOTES_MAX_LENGTH;
-const COMMENT_PREVIEW_LENGTH = 40;
-
-export function truncateComment(comment: string): string {
-  if (comment.length <= COMMENT_PREVIEW_LENGTH) return comment;
-  return `${comment.slice(0, COMMENT_PREVIEW_LENGTH - 1)}…`;
-}
 
 export function toDateTimeLocalValue(isoString: string): string {
   const date = new Date(isoString);

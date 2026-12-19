@@ -4,7 +4,6 @@
  * One mood entry as a desktop table row and as a mobile card, with the note
  * preview and source label both share.
  */
-import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +16,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import type { MoodContextWire } from "@/lib/mood/context";
 import type { RatedFactor } from "./mood-tag-picker";
-import { InlineAction } from "@/components/ui/inline-action";
+import { ClampedText } from "@/components/ui/clamped-text";
 
 export interface MoodEntry {
   id: string;
@@ -242,21 +241,9 @@ export function MoodCardRow({
   );
 }
 /**
- * An expandable free-text note. Collapsed: a two-line clamped
- * preview. Expanded: the COMPLETE text, line breaks preserved, rendered as
- * plain text children. The full note is readable in place — previously the
- * only full-text surface was the edit sheet (plus a hover tooltip on
- * desktop, unreachable on touch).
- *
- * Structure: the note is a plain paragraph with an `id`; the toggle is a
- * SMALL sibling button carrying `aria-expanded` + `aria-controls`. The
- * earlier cut wrapped the whole paragraph in the button, which made the
- * entire note text the button's accessible name and put block content
- * inside a button (invalid content model).
- *
- * The toggle only renders when the collapsed paragraph actually
- * overflows its two-line clamp (`scrollHeight > clientHeight`, re-checked
- * on resize) — a one-line note gets no dangling "show more" control.
+ * A mood note: the person's words, cut to two lines with the shared way to
+ * the rest (`ClampedText`). The open state lives in the list, which keeps it
+ * per entry across the desktop table and the mobile card.
  */
 export function MoodNoteText({
   note,
@@ -267,59 +254,20 @@ export function MoodNoteText({
   expanded: boolean;
   onToggle: () => void;
 }) {
-  const { t } = useTranslations();
-  const noteId = useId();
-  const paragraphRef = useRef<HTMLParagraphElement | null>(null);
-  const [clamped, setClamped] = useState(false);
-
-  const updateClamped = useCallback(() => {
-    const el = paragraphRef.current;
-    if (!el) return;
-    // +1 tolerates sub-pixel rounding on fractional zoom levels.
-    setClamped(el.scrollHeight > el.clientHeight + 1);
-  }, []);
-
-  useEffect(() => {
-    // Only the collapsed paragraph carries the clamp; measuring the
-    // expanded one would always read "fits" and drop the collapse
-    // affordance while it is needed most.
-    if (expanded) return;
-    updateClamped();
-    const el = paragraphRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver(updateClamped);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [expanded, note, updateClamped]);
-
   return (
     <div className="mt-0.5 min-w-0">
-      <p
-        id={noteId}
-        ref={paragraphRef}
-        data-testid="mood-note-text"
-        className={
-          // User-authored content renders in foreground — user data is never
-          // muted (the row's timestamp stays muted); italic keeps the note
-          // visually distinct from app copy.
-          expanded
-            ? "text-foreground text-sm break-words whitespace-pre-wrap italic"
-            : "text-foreground line-clamp-2 text-sm italic"
-        }
+      <ClampedText
+        text={note}
+        lines={2}
+        open={expanded}
+        onOpenChange={onToggle}
+        slot="mood-note-text"
+        toggleSlot="mood-note-toggle"
+        // The person's words in foreground; italic sets them off from app copy.
+        className="text-foreground text-sm italic"
       >
         {note}
-      </p>
-      {(expanded || clamped) && (
-        <InlineAction
-          className="font-medium"
-          onClick={onToggle}
-          aria-expanded={expanded}
-          aria-controls={noteId}
-          data-testid="mood-note-toggle"
-        >
-          {expanded ? t("mood.noteCollapse") : t("mood.noteExpand")}
-        </InlineAction>
-      )}
+      </ClampedText>
     </div>
   );
 }

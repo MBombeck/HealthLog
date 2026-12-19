@@ -78,7 +78,8 @@
       "running": "运行中",
       "done": "完成"
     },
-    "optionalMark": "（可选）"
+    "optionalMark": "（可选）",
+    "showFullText": "显示全文"
   },
   "apiErrors": {
     "telegram": {
@@ -1320,8 +1321,6 @@
     "previousPage": "上一页",
     "nextPage": "下一页",
     "loginRequired": "请登录后查看心情记录。",
-    "noteCollapse": "收起备注",
-    "noteExpand": "显示完整备注",
     "notePlaceholder": "补充一句你此刻的感受……",
     "tagPicker": "标签",
     "tagCategory": {
@@ -14172,8 +14171,7 @@
     "card": {
       "documentCount": "关联文档",
       "labCount": "关联化验结果",
-      "conditionCount": "关联病症",
-      "showFullNotes": "显示完整备注"
+      "conditionCount": "关联病症"
     },
     "form": {
       "date": "日期与时间",

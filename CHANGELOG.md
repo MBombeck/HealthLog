@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- A side-effect note, a medication's note on its card and a measurement's comment in the list open in full in place when they are cut, with the same chevron as a visit's note; a mood note's "More" link is that chevron now too. A side-effect note stopped after two lines with no way to the rest, a medication's note showed the rest only on hover, and a comment was cut after 40 characters.
 - A visit's note cut to three lines on its card opens in full in place, with the chevron under the card. Someone who may only read a shared record has no edit sheet, so since 1.50.2 the rest of a longer reason or outcome was out of their reach. The chevron appears only when a note is actually cut and works the same for everyone. (#2043)
 
 ## [1.50.2] - 2026-12-19

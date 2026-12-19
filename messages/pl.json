@@ -78,7 +78,8 @@
       "running": "W toku",
       "done": "Gotowe"
     },
-    "optionalMark": "(opcjonalnie)"
+    "optionalMark": "(opcjonalnie)",
+    "showFullText": "Pokaż cały tekst"
   },
   "apiErrors": {
     "telegram": {
@@ -1320,8 +1321,6 @@
     "previousPage": "Poprzednia strona",
     "nextPage": "Następna strona",
     "loginRequired": "Zaloguj się, aby zobaczyć wpisy nastroju.",
-    "noteCollapse": "Zwiń notatkę",
-    "noteExpand": "Pokaż całą notatkę",
     "notePlaceholder": "Dodaj notatkę o swoim samopoczuciu…",
     "tagPicker": "Tagi",
     "tagCategory": {
@@ -14172,8 +14171,7 @@
     "card": {
       "documentCount": "powiązane dokumenty",
       "labCount": "powiązane wyniki badań",
-      "conditionCount": "powiązane choroby",
-      "showFullNotes": "Pokaż pełne notatki"
+      "conditionCount": "powiązane choroby"
     },
     "form": {
       "date": "Data i godzina",
