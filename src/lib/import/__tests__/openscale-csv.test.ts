@@ -211,3 +211,21 @@ describe("another file", () => {
     expect(isOpenscaleHeader("DATE;TIME;WEIGHT;BODY_FAT")).toBe(true);
   });
 });
+
+describe("the order a slashed date is read in", () => {
+  it("comes from the whole column", async () => {
+    const { dateOrderSignal } = await import("@/lib/import/csv-values");
+    expect(dateOrderSignal(["7/1/2025", "7/15/2025"])).toBe("mdy");
+    expect(dateOrderSignal(["1/7/2025", "15/7/2025"])).toBe("dmy");
+    expect(dateOrderSignal(["7/1/2025", "7/2/2025"])).toBeNull();
+    expect(dateOrderSignal(["13/1/2025", "1/14/2025"])).toBe("conflict");
+  });
+
+  it("falls back to the account's date format", async () => {
+    const { accountDayMonthOrder } = await import("@/lib/format-locale");
+    expect(accountDayMonthOrder("DMY", "en")).toBe("dmy");
+    expect(accountDayMonthOrder("MDY", "de")).toBe("mdy");
+    expect(accountDayMonthOrder("AUTO", "de")).toBe("dmy");
+    expect(accountDayMonthOrder("YMD", "de")).toBeNull();
+  });
+});

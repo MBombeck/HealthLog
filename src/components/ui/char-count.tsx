@@ -15,8 +15,8 @@ const NEAR_LIMIT = 0.8;
  * text comes near it, and then rounded ("13 of 16M characters"): a field of
  * sixteen million characters read "570 / 16777216 characters", a number
  * nobody reads and nobody is near. The line is always there, so the field
- * does not move when the limit appears. At the limit it turns destructive,
- * and a change is announced politely. `inline` renders a span, for a counter
+ * does not move when the limit appears. At the limit it turns destructive;
+ * near it a change is announced politely. `inline` renders a span, for a counter
  * beside a label.
  */
 export function CharCount({
@@ -43,7 +43,9 @@ export function CharCount({
         className,
       )}
       data-near-limit={near ? "true" : undefined}
-      aria-live="polite"
+      // Announced only near the limit: a live count read out on every
+      // keystroke drowns the field it counts for.
+      aria-live={near ? "polite" : undefined}
       {...props}
     >
       {near

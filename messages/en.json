@@ -15213,7 +15213,8 @@
       "unknown_mood": "Mood not assigned yet",
       "out_of_range": "Outside the expected range",
       "missing_weight": "Not stored: a percent of body weight, and this row has no weight",
-      "conflicting_value": "Another row at the same time has a different value"
+      "conflicting_value": "Another row at the same time has a different value",
+      "date_order_unknown": "The date reads two ways; set day or month first under date format in settings"
     },
     "field": {
       "analyte": "Marker",

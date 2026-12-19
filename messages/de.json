@@ -15213,7 +15213,8 @@
       "unknown_mood": "Stimmung noch nicht zugeordnet",
       "out_of_range": "Außerhalb des erwarteten Bereichs",
       "missing_weight": "Nicht gespeichert: Prozent vom Körpergewicht, und die Zeile hat kein Gewicht",
-      "conflicting_value": "Eine andere Zeile zur selben Zeit hat einen anderen Wert"
+      "conflicting_value": "Eine andere Zeile zur selben Zeit hat einen anderen Wert",
+      "date_order_unknown": "Das Datum ist mehrdeutig; Tag oder Monat zuerst unter Datumsformat einstellen"
     },
     "field": {
       "analyte": "Marker",
