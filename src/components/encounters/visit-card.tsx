@@ -235,29 +235,46 @@ export function VisitCard({
           ) : null}
         </Body>
         {notesCut || notesOpen ? (
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              data-slot="visit-card-notes-toggle"
-              aria-expanded={notesOpen}
-              aria-controls={notesControls}
-              aria-label={t("encounters.card.showFullNotes")}
-              onClick={() => setNotesOpen((open) => !open)}
-            >
-              <ChevronDown
-                aria-hidden
-                className={cn(
-                  "size-4 transition-transform",
-                  notesOpen && "rotate-180",
-                )}
-              />
-            </Button>
-          </div>
+          <NotesToggle
+            open={notesOpen}
+            controls={notesControls}
+            onToggle={() => setNotesOpen((open) => !open)}
+          />
         ) : null}
       </CardContent>
     </Card>
+  );
+}
+
+/** Opens a cut note in place and closes it again, under the card. */
+function NotesToggle({
+  open,
+  controls,
+  onToggle,
+}: {
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div className="flex justify-end">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        data-slot="visit-card-notes-toggle"
+        aria-expanded={open}
+        aria-controls={controls}
+        aria-label={t("encounters.card.showFullNotes")}
+        onClick={onToggle}
+      >
+        <ChevronDown
+          aria-hidden
+          className={cn("size-4 transition-transform", open && "rotate-180")}
+        />
+      </Button>
+    </div>
   );
 }
 
