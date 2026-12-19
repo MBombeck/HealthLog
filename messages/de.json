@@ -14200,7 +14200,8 @@
     "card": {
       "documentCount": "verknüpfte Dokumente",
       "labCount": "verknüpfte Laborwerte",
-      "conditionCount": "verknüpfte Erkrankungen"
+      "conditionCount": "verknüpfte Erkrankungen",
+      "showFullNotes": "Notizen ganz zeigen"
     },
     "form": {
       "date": "Datum und Uhrzeit",

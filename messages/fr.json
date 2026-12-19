@@ -14200,7 +14200,8 @@
     "card": {
       "documentCount": "documents liés",
       "labCount": "résultats de laboratoire liés",
-      "conditionCount": "maladies liées"
+      "conditionCount": "maladies liées",
+      "showFullNotes": "Afficher les notes complètes"
     },
     "form": {
       "date": "Date et heure",
