@@ -96,9 +96,15 @@ export function MoodTableRow({
       <TableCell className="text-muted-foreground max-w-[18rem] text-sm whitespace-normal">
         {/* Clamped like the note below: a long tag line never pushes the
           date and the actions out of the row. */}
-        <span className="line-clamp-2 [overflow-wrap:anywhere]">
-          {entry.tags.length > 0 ? entry.tags.join(", ") : "-"}
-        </span>
+        {entry.tags.length > 0 ? (
+          <ClampedText
+            text={entry.tags.join(", ")}
+            lines={2}
+            className="[overflow-wrap:anywhere]"
+          />
+        ) : (
+          <span>-</span>
+        )}
         {entry.note && (
           <MoodNoteText
             note={entry.note}
@@ -201,9 +207,11 @@ export function MoodCardRow({
             </DayLink>
           </p>
           {entry.tags.length > 0 && (
-            <p className="text-muted-foreground line-clamp-2 text-xs [overflow-wrap:anywhere]">
-              {entry.tags.join(", ")}
-            </p>
+            <ClampedText
+              text={entry.tags.join(", ")}
+              lines={2}
+              className="text-muted-foreground text-xs [overflow-wrap:anywhere]"
+            />
           )}
           {entry.note && (
             <MoodNoteText
