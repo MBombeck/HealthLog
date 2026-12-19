@@ -14576,7 +14576,8 @@
       "running": "Running that day",
       "values": "Values",
       "happened": "What happened",
-      "movement": "On the move"
+      "movement": "On the move",
+      "weather": "Weather"
     },
     "notable": {
       "extremeHigh": "Highest daily value since {since}",
@@ -14647,6 +14648,14 @@
       "travelYes": "Yes",
       "kilometres": "{value} km",
       "miles": "{value} mi"
+    },
+    "weather": {
+      "high": "Daytime high",
+      "celsius": "{value} °C",
+      "fahrenheit": "{value} °F",
+      "millimetres": "{value} mm",
+      "inches": "{value} in",
+      "hectopascals": "{value} hPa"
     },
     "nutrients": {
       "micronutrientsOne": "{count} micronutrient logged",
