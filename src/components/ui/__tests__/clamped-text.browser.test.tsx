@@ -1,8 +1,7 @@
 /**
  * The one block for a person's clamped text, in a real browser.
  *
- * A cut text offers one chevron toggle under it, in a row as tall as its
- * icon, with `aria-expanded` and `aria-controls`; opening shows the whole
+ * A cut text offers one chevron toggle in its last line, adding no row, with `aria-expanded` and `aria-controls`; opening shows the whole
  * text with its line breaks, and a short text offers nothing. "Cut" is a
  * layout fact, so this runs where there is layout.
  */
@@ -33,9 +32,14 @@ describe("<ClampedText>", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(button.getAttribute("aria-controls")).toBe(text().id);
     expect(button.getAttribute("aria-label")).toBeTruthy();
+    // The chevron sits in the text's last line: the block is no taller
+    // than the text.
     expect(
-      button.parentElement!.getBoundingClientRect().height,
-    ).toBeLessThanOrEqual(16);
+      Math.abs(
+        text().parentElement!.getBoundingClientRect().height -
+          text().getBoundingClientRect().height,
+      ),
+    ).toBeLessThan(1);
     expect(cut(text())).toBe(true);
 
     await page.elementLocator(button).click();

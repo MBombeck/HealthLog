@@ -7,13 +7,15 @@
  * a mood note, a side-effect note, a medication's note, a measurement's
  * comment. The clamp is CSS `line-clamp` only (the browser sets the
  * ellipsis), the line breaks the person typed are kept, and the text is plain
- * React children, never markup.
+ * React children, never markup. The clamp changes nothing else about the
+ * text: its size and style are the caller's.
  *
  * Whether the text is cut is a layout fact, measured after layout and again
  * when the text changes size. Only then is the toggle offered (and while the
  * text is open, so it can close again): a short note gets no control. The
- * toggle is a chevron under the text, right-aligned, in a row as tall as its
- * icon, with `aria-expanded` and `aria-controls`. It is a sibling of the text,
+ * toggle is a chevron at the end of the text's last line, so it adds no row,
+ * with `aria-expanded` and `aria-controls`; a card that opens two texts at
+ * once (a visit) sets it under both, in a row as tall as its icon. It is a sibling of the text,
  * never inside a button, so it reads the same for someone who may edit the
  * record and for a delegate who may only read it.
  *
@@ -84,18 +86,27 @@ export function ClampToggle({
   controls,
   onToggle,
   slot = "clamped-text-toggle",
+  inline = false,
 }: {
   open: boolean;
   /** The ids of the texts it opens, space-separated. */
   controls: string;
   onToggle: () => void;
   slot?: string;
+  /** In the last line of one text, instead of a row under the texts. */
+  inline?: boolean;
 }) {
   const { t } = useTranslations();
   // The row is as tall as the icon; the button's hit area overflows it, so
   // the text's block grows by the icon and not by a button-high strip.
   return (
-    <div className="flex h-4 items-center justify-end">
+    <div
+      className={
+        inline
+          ? "absolute right-0 bottom-0 flex h-5 items-center"
+          : "flex h-4 items-center justify-end"
+      }
+    >
       <Button
         type="button"
         variant="ghost"
@@ -152,7 +163,7 @@ export function ClampedText({
     else setOwnOpen(!open);
   };
   return (
-    <div className="min-w-0">
+    <div className="relative min-w-0">
       <p
         ref={ref}
         id={id}
@@ -161,6 +172,8 @@ export function ClampedText({
           "break-words whitespace-pre-wrap",
           className,
           clampClass(lines, open),
+          // Room in the last line for the chevron, once there is one.
+          (cut || open) && "pr-8",
         )}
       >
         {children ?? text}
@@ -171,6 +184,7 @@ export function ClampedText({
           controls={id}
           onToggle={toggle}
           slot={toggleSlot}
+          inline
         />
       ) : null}
     </div>
