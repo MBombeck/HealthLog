@@ -9,6 +9,7 @@ import {
   ProseBlock,
   splitParagraphs,
   PROSE_PARAGRAPH_CLASS,
+  hasTableBlock,
 } from "@/components/insights/prose-blocks";
 
 /**
@@ -83,51 +84,59 @@ export function StreamedProse({ content, streaming }: StreamedProseProps) {
   if (!streaming) {
     // Settled turn: real <p> blocks + per-line token strip + the safe Learn
     // linkifier, the same render the persisted history uses.
-    return <ProseBlocks text={content} />;
+    return <ProseBlocks text={content} tables />;
   }
 
   if (paras.length === 0) return null;
 
   const tail = paras[paras.length - 1];
+  const streamingTail = tail + (content.endsWith("\n") ? "\n" : "");
   const settled = paras.slice(0, -1);
-  // The growing tail animates word-by-word; strip its tokens here so a
-  // mid-stream `metric:<TYPE>` leak never flashes into the prose.
-  const tailSegments = splitProseSegments(stripChartTokens(tail));
-
   return (
     <>
       {/* Completed paragraphs settle immediately — plain text + linkifier
           (and real list markup for `- ` runs), identical to the
           non-streaming render so nothing reflows when the turn finishes. */}
       {settled.map((p, i) => (
-        <ProseBlock key={i} text={p} strip />
+        <ProseBlock key={i} text={p} strip tables />
       ))}
       {/* The growing tail paragraph: word-by-word fade. No linkify here —
           a half-arrived URL must not flicker into a link mid-stream; it
           settles (and linkifies) once the turn finishes. */}
-      <p key={settled.length} className={cn(PROSE_PARAGRAPH_CLASS)}>
-        {tailSegments.map((segment, index) => (
-          // New trailing spans mount + animate; already-mounted spans keep
-          // their stable index key and do not replay the entrance.
-          <span
-            key={index}
-            className={cn(
-              "motion-safe:animate-in motion-safe:fade-in-0",
-              "motion-safe:slide-in-from-bottom-1",
-            )}
-            style={{
-              animationDuration: "340ms",
-              // A gentle, capped stagger keyed off the in-batch position so a
-              // burst of words reads as a soft cascade rather than a single
-              // flash, without lagging on a long frame.
-              animationDelay: `${(index % 6) * 26}ms`,
-              animationFillMode: "both",
-            }}
-          >
-            {segment}
-          </span>
-        ))}
-      </p>
+      {hasTableBlock(streamingTail) ? (
+        <ProseBlock
+          key={settled.length}
+          text={streamingTail}
+          strip
+          linkify={false}
+          tables
+          streaming
+        />
+      ) : (
+        <p key={settled.length} className={cn(PROSE_PARAGRAPH_CLASS)}>
+          {splitProseSegments(stripChartTokens(tail)).map((segment, index) => (
+            // New trailing spans mount + animate; already-mounted spans keep
+            // their stable index key and do not replay the entrance.
+            <span
+              key={index}
+              className={cn(
+                "motion-safe:animate-in motion-safe:fade-in-0",
+                "motion-safe:slide-in-from-bottom-1",
+              )}
+              style={{
+                animationDuration: "340ms",
+                // A gentle, capped stagger keyed off the in-batch position so a
+                // burst of words reads as a soft cascade rather than a single
+                // flash, without lagging on a long frame.
+                animationDelay: `${(index % 6) * 26}ms`,
+                animationFillMode: "both",
+              }}
+            >
+              {segment}
+            </span>
+          ))}
+        </p>
+      )}
     </>
   );
 }
