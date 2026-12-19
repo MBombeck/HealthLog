@@ -114,7 +114,7 @@
         "notHttps": "Telegram wymaga adresu HTTPS w APP_URL.",
         "portNotAllowed": "Telegram przyjmuje w APP_URL tylko porty 443, 80, 88 i 8443.",
         "privateAddress": "Host z APP_URL wskazuje na adres prywatny, sprawdź publiczny rekord DNS.",
-        "registrationFailed": "Telegram odrzucił adres serwera. Sprawdź token bota i APP_URL.",
+        "registrationFailed": "Telegram odrzucił adres serwera, sprawdź token bota i APP_URL.",
         "secretMissing": "Brak TELEGRAM_WEBHOOK_SECRET, więc ten serwer nie odpowie Telegramowi.",
         "tls": "Telegram odrzucił certyfikat HTTPS dla APP_URL, sprawdź łańcuch certyfikatów."
       }
@@ -15989,9 +15989,9 @@
     "notBound": "Lek ma Live Activity, ale przekaźnik nie dociera do tego iPhone'a: serwer nie jest w nim zarejestrowany albo iPhone nie jest z nim powiązany.",
     "noConsent": "Lek ma Aktywność na żywo, ale Twój iPhone nie zezwolił na nią przez przekaźnik.",
     "noStartToken": "Lek ma Aktywność na żywo, ale Twój iPhone nie wysłał jeszcze tokenu startowego.",
-    "deviceIdle": "Ten iPhone nie był używany od dwóch tygodni, więc nie uruchamia się na nim Live Activity.",
-    "bindingProvisional": "Przekaźnik nie potwierdził jeszcze tego iPhone'a; potem uruchomią się Live Activity.",
-    "relayConsentMissing": "Przekaźnik nie ma zgody tego iPhone'a na Live Activity; aplikacja musi ją potwierdzić ponownie."
+    "deviceIdle": "Lek ma Aktywność na żywo, ale ten iPhone nie był używany od dwóch tygodni.",
+    "bindingProvisional": "Lek ma Aktywność na żywo, ale przekaźnik nie potwierdził jeszcze tego iPhone'a.",
+    "relayConsentMissing": "Lek ma Aktywność na żywo, ale przekaźnik utracił zgodę tego iPhone'a."
   },
   "serverText": {
     "alerts": {
