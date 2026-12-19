@@ -12,13 +12,22 @@
  * the ones a person is scanning for.
  */
 import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import {
   CalendarClock,
+  ChevronDown,
   FileText,
   FlaskConical,
   Stethoscope,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { Encounter } from "@/hooks/use-encounters";
@@ -30,6 +39,7 @@ import {
 } from "./encounter-labels";
 import { TileHeader } from "@/components/insights/tile-header";
 import { sessionText } from "./treatment-series-labels";
+import { cn } from "@/lib/utils";
 
 /** The two statuses worth calling out on a row; the rest the section implies. */
 function isNoteworthy(status: EncounterStatus): boolean {
@@ -90,6 +100,25 @@ export function VisitCard({
     : null;
   // Where on the body, with the side — what the person wrote, so foreground.
   const site = bodySiteText(t, encounter.bodySite, encounter.laterality);
+  // The two notes, clamped to three lines with a way to the rest (`NoteCut`).
+  const reasonRef = useRef<HTMLParagraphElement | null>(null);
+  const outcomeRef = useRef<HTMLElement | null>(null);
+  const reasonId = useId();
+  const outcomeId = useId();
+  const [notesOpen, setNotesOpen] = useState(false);
+  const notesCut = useNoteCut(
+    reasonRef,
+    outcomeRef,
+    notesOpen,
+    `${reasonLine ?? ""}\u0000${encounter.outcome ?? ""}`,
+  );
+  const clampClass = notesOpen ? undefined : "line-clamp-3";
+  const notesControls = [
+    reasonLine ? reasonId : null,
+    encounter.outcome ? outcomeId : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <Card
@@ -116,10 +145,15 @@ export function VisitCard({
           {/* Reason and outcome are notes the person wrote, often a list of
               questions before the visit or what was said after it. The list
               shows each with its line breaks, up to three lines, so the cards
-              keep a calm height; the visit's sheet shows the whole note. */}
+              keep a calm height; a cut note opens in place (`NotesToggle`). */}
           {reasonLine ? (
             <p
-              className="text-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap"
+              ref={reasonRef}
+              id={reasonId}
+              className={cn(
+                "text-foreground text-sm break-words whitespace-pre-wrap",
+                clampClass,
+              )}
               data-slot="visit-card-reason"
             >
               {reasonLine}
@@ -166,7 +200,14 @@ export function VisitCard({
               <dt className="text-muted-foreground text-xs font-medium">
                 {t("encounters.form.outcome")}
               </dt>
-              <dd className="text-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap">
+              <dd
+                ref={outcomeRef}
+                id={outcomeId}
+                className={cn(
+                  "text-foreground text-sm break-words whitespace-pre-wrap",
+                  clampClass,
+                )}
+              >
                 {encounter.outcome}
               </dd>
             </dl>
@@ -193,9 +234,84 @@ export function VisitCard({
             </div>
           ) : null}
         </Body>
+        {notesCut || notesOpen ? (
+          <NotesToggle
+            open={notesOpen}
+            controls={notesControls}
+            onToggle={() => setNotesOpen((open) => !open)}
+          />
+        ) : null}
       </CardContent>
     </Card>
   );
+}
+
+/**
+ * Opens a cut note in place and closes it again, under the card. Its row is
+ * as tall as the icon; the button's own hit area overflows it, so the card
+ * grows by the icon and not by a button-high strip.
+ */
+function NotesToggle({
+  open,
+  controls,
+  onToggle,
+}: {
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div className="flex h-4 items-center justify-end">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        data-slot="visit-card-notes-toggle"
+        aria-expanded={open}
+        aria-controls={controls}
+        aria-label={t("encounters.card.showFullNotes")}
+        onClick={onToggle}
+      >
+        <ChevronDown
+          aria-hidden
+          className={cn("size-4 transition-transform", open && "rotate-180")}
+        />
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Whether either note is cut by its three-line clamp.
+ *
+ * A layout fact, measured after layout and again when a note changes size.
+ * The toggle is offered only while a note is cut or the notes are open, so a
+ * short note gets no control. It sits outside the card's open button, so it
+ * is the same control for someone who may edit the visit and for a delegate
+ * who may only read it, who has no sheet to open.
+ */
+function useNoteCut(
+  reasonRef: RefObject<HTMLElement | null>,
+  outcomeRef: RefObject<HTMLElement | null>,
+  open: boolean,
+  text: string,
+): boolean {
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    if (open) return;
+    const els = [reasonRef.current, outcomeRef.current].filter(
+      (el): el is HTMLElement => el !== null,
+    );
+    const measure = () =>
+      setCut(els.some((el) => el.scrollHeight > el.clientHeight + 1));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    for (const el of els) observer.observe(el);
+    return () => observer.disconnect();
+  }, [reasonRef, outcomeRef, open, text]);
+  return cut;
 }
 
 /**

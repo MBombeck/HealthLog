@@ -14200,7 +14200,8 @@
     "card": {
       "documentCount": "연결된 문서",
       "labCount": "연결된 검사 결과",
-      "conditionCount": "연결된 질환"
+      "conditionCount": "연결된 질환",
+      "showFullNotes": "메모 전체 보기"
     },
     "form": {
       "date": "날짜와 시간",

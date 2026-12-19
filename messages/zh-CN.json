@@ -14200,7 +14200,8 @@
     "card": {
       "documentCount": "关联文档",
       "labCount": "关联化验结果",
-      "conditionCount": "关联病症"
+      "conditionCount": "关联病症",
+      "showFullNotes": "显示完整备注"
     },
     "form": {
       "date": "日期与时间",

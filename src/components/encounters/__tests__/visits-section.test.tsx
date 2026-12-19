@@ -174,12 +174,20 @@ describe("<VisitsSection>", () => {
       ],
     });
     // The whole note is in the DOM as plain text; the list shows three lines.
-    expect(html).toMatch(
-      /class="[^"]*\bline-clamp-3\b[^"]*whitespace-pre-wrap[^"]*" data-slot="visit-card-reason">Questions:\n- morning readings\n- &lt;b&gt;dose&lt;\/b&gt;<\/p>/,
+    const reason = html.match(
+      /<p[^>]*data-slot="visit-card-reason"[^>]*>([^<]*)<\/p>/,
     );
-    expect(html).toMatch(
-      /data-slot="visit-card-outcome"[\s\S]*class="[^"]*\bline-clamp-3\b[^"]*whitespace-pre-wrap[^"]*">Dose stays.\nLabs in three months.<\/dd>/,
+    expect(reason?.[0]).toMatch(/\bline-clamp-3\b/);
+    expect(reason?.[0]).toMatch(/\bwhitespace-pre-wrap\b/);
+    expect(reason?.[1]).toBe(
+      "Questions:\n- morning readings\n- &lt;b&gt;dose&lt;/b&gt;",
     );
+    const outcome = html.match(
+      /data-slot="visit-card-outcome"[\s\S]*?<dd([^>]*)>([^<]*)<\/dd>/,
+    );
+    expect(outcome?.[1]).toMatch(/\bline-clamp-3\b/);
+    expect(outcome?.[1]).toMatch(/\bwhitespace-pre-wrap\b/);
+    expect(outcome?.[2]).toBe("Dose stays.\nLabs in three months.");
   });
 
   it("draws no outcome on a visit that has none", () => {

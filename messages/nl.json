@@ -14200,7 +14200,8 @@
     "card": {
       "documentCount": "gekoppelde documenten",
       "labCount": "gekoppelde labuitslagen",
-      "conditionCount": "gekoppelde aandoeningen"
+      "conditionCount": "gekoppelde aandoeningen",
+      "showFullNotes": "Volledige notities tonen"
     },
     "form": {
       "date": "Datum en tijd",
