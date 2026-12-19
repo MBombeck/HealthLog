@@ -249,6 +249,11 @@ const environmentOverview = z
           .number()
           .nullable()
           .describe("Daily feels-like maximum, °C."),
+        hotNight: z
+          .boolean()
+          .describe(
+            "v1.51 — a warm night for the place: the minimum at or above 20 °C and above the 90th percentile of the 30 stored nights before it at the same place (the 20 °C mark alone while fewer than 14 such nights exist). The same rule counts the Coach and MCP hotNights.",
+          ),
         airQuality: z
           .object({
             pm25Mean: z
@@ -287,7 +292,7 @@ const environmentOverview = z
       })
       .nullable()
       .describe(
-        "v1.42 — the newest stored day, usually yesterday or the day before (the archive settles late). No forecast. Null when nothing is stored.",
+        "v1.42 — the newest stored day, usually yesterday or the day before. West of Europe it can be a day still running at the place, stored from the archive's model values and overwritten by later runs. Null when nothing is stored.",
       ),
     attributions: z
       .array(z.string())

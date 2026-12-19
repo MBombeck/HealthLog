@@ -1,6 +1,9 @@
 /**
  * v1.42 (#615) — the dashboard environment chip stays quiet: no flag, no
  * chip; an unfetched air-quality part raises no air or pollen flag.
+ *
+ * #2138: the warm night is the server's `hotNight`, never the
+ * minimum read against a mark on the client.
  */
 import { describe, expect, it } from "vitest";
 
@@ -20,7 +23,7 @@ describe("environmentChipFlags", () => {
     expect(
       environmentChipFlags({
         date: "2026-10-07",
-        tempMin: 9,
+        hotNight: false,
         airQuality: { eaqiMax: 35, pollen: POLLEN },
       }),
     ).toEqual([]);
@@ -30,7 +33,7 @@ describe("environmentChipFlags", () => {
     expect(
       environmentChipFlags({
         date: "2026-07-20",
-        tempMin: 21,
+        hotNight: true,
         airQuality: { eaqiMax: 84, pollen: { ...POLLEN, grass: 70 } },
       }),
     ).toEqual([
@@ -44,9 +47,26 @@ describe("environmentChipFlags", () => {
     expect(
       environmentChipFlags({
         date: "2026-07-20",
-        tempMin: 10,
+        hotNight: false,
         airQuality: null,
       }),
     ).toEqual([]);
+  });
+
+  it("takes the warm night from the server's flag alone", () => {
+    expect(
+      environmentChipFlags({
+        date: "2026-12-17",
+        hotNight: false,
+        airQuality: null,
+      }),
+    ).toEqual([]);
+    expect(
+      environmentChipFlags({
+        date: "2026-12-17",
+        hotNight: true,
+        airQuality: null,
+      }),
+    ).toEqual([{ kind: "hotNight" }]);
   });
 });

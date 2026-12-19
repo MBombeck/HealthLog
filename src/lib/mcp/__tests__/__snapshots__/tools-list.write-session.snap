@@ -2284,7 +2284,8 @@
               "type": "object",
               "properties": {
                 "hotNights": {
-                  "type": "number"
+                  "type": "number",
+                  "description": "Nights at or above 20 °C that were also warm for the place: above the 90th percentile of the 30 stored nights before them there."
                 },
                 "veryPoorAirDays": {
                   "type": "number"
