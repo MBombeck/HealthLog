@@ -65,6 +65,7 @@ import {
   isGoogleHealthReauthRequired,
   type GoogleHealthClassification,
 } from "./response-classifier";
+import { detach } from "@/lib/logging/detached";
 
 /**
  * The status-ledger key for this integration.
@@ -1506,11 +1507,9 @@ export async function upsertGoogleHealthMeasurements(
       });
       imported += inserted.length;
       insertedRows.push(...inserted);
-      void emitInsertedMeasurementArrivals(
-        userId,
-        inserted,
-        "google_health",
-      ).catch(() => {});
+      detach(() =>
+        emitInsertedMeasurementArrivals(userId, inserted, "google_health"),
+      );
       for (const c of chunk) {
         touched.push({ type: c.type, measuredAt: c.measuredAt });
       }

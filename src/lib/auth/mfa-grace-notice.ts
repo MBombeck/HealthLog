@@ -17,7 +17,9 @@
  * and never awaited by the request that noticed it.
  */
 import type { MfaEnrollment } from "@/lib/auth/mfa-enrollment";
+import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { getEvent } from "@/lib/logging/context";
+import { runDetached } from "@/lib/logging/detached";
 
 /** `notification_events.event_type` of the anchor. */
 export const MFA_GRACE_NOTICE_EVENT_TYPE = "MFA_GRACE_NOTICE";
@@ -49,21 +51,26 @@ export function noticeMfaGrace(
   const event = getEvent();
   const retryLater = () =>
     decided.set(key, Date.now() + MFA_GRACE_NOTICE_RETRY_MS);
-  void send(userId, dueAt).then(
-    (settled) => {
-      if (!settled) retryLater();
-    },
-    (err: unknown) => {
-      retryLater();
-      event?.addWarning(
-        `mfa grace notice failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    },
+  trackBackgroundTask(
+    runDetached(() => sendMfaGraceNotice(userId, dueAt)).then(
+      (settled) => {
+        if (!settled) retryLater();
+      },
+      (err: unknown) => {
+        retryLater();
+        event?.addWarning(
+          `mfa grace notice failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      },
+    ),
   );
 }
 
 /** True once the notice is settled: sent, unwanted, or another process's. */
-async function send(userId: string, dueAt: Date): Promise<boolean> {
+async function sendMfaGraceNotice(
+  userId: string,
+  dueAt: Date,
+): Promise<boolean> {
   const [{ prisma }, { claimNotificationEvent }, { sendSecurityAlert }] =
     await Promise.all([
       import("@/lib/db"),

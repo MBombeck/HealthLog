@@ -29,6 +29,7 @@ import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { enqueueMorningDigestRefresh } from "@/lib/jobs/morning-digest-refresh-shared";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
+import { detach } from "@/lib/logging/detached";
 
 /**
  * True when `measuredAt` belongs to "last night" for an observer in `tz`: its
@@ -161,14 +162,16 @@ export async function maybeEnqueueMorningRefresh(
     const newestSleepAt = sleepMeasuredAts.reduce((a, b) =>
       b.getTime() > a.getTime() ? b : a,
     );
-    void emitDataArrival({
-      userId,
-      kind: "sleep_night",
-      newestSampleAt: newestSleepAt,
-      insertedCount: sleepMeasuredAts.length,
-      source: "sleep",
-      now,
-    }).catch(() => {});
+    detach(() =>
+      emitDataArrival({
+        userId,
+        kind: "sleep_night",
+        newestSampleAt: newestSleepAt,
+        insertedCount: sleepMeasuredAts.length,
+        source: "sleep",
+        now,
+      }),
+    );
   } catch {
     // Never let a freshness trigger fail an ingest. The next sleep landing and
     // the nightly cron are the catch-net; the digest stays honestly

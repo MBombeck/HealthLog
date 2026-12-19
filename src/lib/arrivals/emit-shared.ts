@@ -19,8 +19,8 @@
  *     hot path of the seams this joins.
  *   - Fire-and-forget and fully try/caught. An emit failure can NEVER fail the
  *     ingest that called it — the discipline of `maybeEnqueueMorningRefresh`
- *     (`morning-refresh-trigger.ts`, its outer catch). Callers still
- *     `void emitDataArrival(...).catch(() => {})` for defence in depth.
+ *     (`morning-refresh-trigger.ts`, its outer catch). Callers start it with
+ *     `detach(...)`, which catches again and lets a test await it.
  *   - Non-salient never reaches the queue. A backfill is annotated and dropped
  *     at the seam, so trigger volume is observable before any surface consumes
  *     the spine.

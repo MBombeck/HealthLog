@@ -52,6 +52,7 @@ import {
   classifyStravaError,
   isStravaRateLimited,
 } from "./response-classifier";
+import { detach } from "@/lib/logging/detached";
 
 /** Default first-incremental lookback (days) when no cursor exists yet. */
 export const STRAVA_SYNC_LOOKBACK_DAYS = 30;
@@ -460,9 +461,7 @@ async function writeStravaWorkouts(
         select: { id: true, startedAt: true },
       });
       if (inserted) {
-        void emitInsertedWorkoutArrival(userId, inserted, "strava").catch(
-          () => {},
-        );
+        detach(() => emitInsertedWorkoutArrival(userId, inserted, "strava"));
       } else {
         const where = { userId_source_externalId: key };
         await prisma.workout.update({

@@ -21,6 +21,7 @@ import { importJsonMoodEntries, type JsonImportMoodEntry } from "./mood";
 import type { JsonImportMoodTag, JsonImportMoodTagCategory } from "./schema";
 import { newJsonImportTally, type JsonImportTally } from "./tally";
 import { resolveMoodVocabulary } from "./vocabulary";
+import { detach } from "@/lib/logging/detached";
 
 export async function runJsonImport(input: {
   userId: string;
@@ -43,17 +44,17 @@ export async function runJsonImport(input: {
     ? await importJsonMeasurements(userId, input.measurements, tally)
     : { touched: [], inserted: [] };
 
-  void emitInsertedMeasurementArrivals(
-    userId,
-    written.inserted,
-    "json_import",
-  ).catch(() => {});
-  void maybeEnqueueMorningRefresh(
-    userId,
-    written.inserted
-      .filter((row) => row.type === "SLEEP_DURATION")
-      .map((row) => row.measuredAt),
-  ).catch(() => {});
+  detach(() =>
+    emitInsertedMeasurementArrivals(userId, written.inserted, "json_import"),
+  );
+  detach(() =>
+    maybeEnqueueMorningRefresh(
+      userId,
+      written.inserted
+        .filter((row) => row.type === "SLEEP_DURATION")
+        .map((row) => row.measuredAt),
+    ),
+  );
 
   // The account's own vocabulary goes in before the entries that link to
   // it, and every link key is resolved once.

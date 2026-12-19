@@ -57,6 +57,7 @@ import {
   labReadingDaySearchRange,
 } from "@/lib/labs/reading-day";
 import { resolveStoredTimezone, resolveUserTimezone } from "@/lib/tz/resolver";
+import { detach } from "@/lib/logging/detached";
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(commitOcrRows));
 
@@ -399,29 +400,29 @@ async function commitOcrRows(request: NextRequest) {
     },
   });
 
-  // A lab panel just landed — resolve any "annual blood panel" reminders now
-  // rather than waiting on the cron. Fire-and-forget.
+  // A lab panel just landed: resolve "annual blood panel" reminders now.
   if (inserted.length > 0) {
     fireAndForget(() => enqueueReminderSatisfy(user.id), {
       action: "reminder.satisfy.enqueue",
     });
 
-    // v1.31.0 — the labs arm of the data-arrival spine. This seam DOES know
-    // its whole panel (the commit builds a per-row `linkable` list), so it
-    // emits once with the newest draw date and the true inserted count rather
-    // than leaning on the singleton key to collapse per-row emits.
+    // The labs arm of the data-arrival spine. This seam knows its whole
+    // panel (`linkable`), so it emits once with the newest draw date and the
+    // true inserted count.
     const newestTakenAt = linkable.reduce<Date | null>(
       (acc, r) => (!acc || r.takenAt > acc ? r.takenAt : acc),
       null,
     );
     if (newestTakenAt) {
-      void emitDataArrival({
-        userId: user.id,
-        kind: "labs_panel",
-        newestSampleAt: newestTakenAt,
-        insertedCount: inserted.length,
-        source: "ocr",
-      }).catch(() => {});
+      detach(() =>
+        emitDataArrival({
+          userId: user.id,
+          kind: "labs_panel",
+          newestSampleAt: newestTakenAt,
+          insertedCount: inserted.length,
+          source: "ocr",
+        }),
+      );
     }
   }
 

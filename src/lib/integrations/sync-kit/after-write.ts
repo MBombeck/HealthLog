@@ -46,6 +46,7 @@ import {
   collapseToTypeDayKeys,
   recomputeUserRollups,
 } from "@/lib/rollups/measurement-rollups";
+import { detach } from "@/lib/logging/detached";
 
 type ArrivalSource = Parameters<typeof emitInsertedMeasurementArrivals>[2];
 
@@ -78,13 +79,11 @@ export interface ProviderWrite {
 export async function afterProviderWrite(
   write: ProviderWrite,
 ): Promise<{ rollupFailed: boolean }> {
-  const { userId, provider, touched } = write;
-  if (write.arrivals) {
-    void emitInsertedMeasurementArrivals(
-      userId,
-      write.arrivals.rows,
-      write.arrivals.source,
-    ).catch(() => {});
+  const { userId, provider, touched, arrivals } = write;
+  if (arrivals) {
+    detach(() =>
+      emitInsertedMeasurementArrivals(userId, arrivals.rows, arrivals.source),
+    );
   }
   const { rollupFailed } = await afterMeasurementMutation(
     userId,

@@ -53,6 +53,7 @@ import type {
   MeasurementSource,
   MeasurementType,
 } from "@/generated/prisma/client";
+import { detach } from "@/lib/logging/detached";
 
 export async function createNamedSleepStage(
   args: {
@@ -169,12 +170,10 @@ export async function createNamedSleepStage(
       action: "reminder.satisfy.enqueue",
     });
     if (status === "inserted") {
-      void emitInsertedMeasurementArrivals(
-        userId,
-        [verdict.row],
-        "manual",
-      ).catch(() => {});
-      void maybeEnqueueMorningRefresh(userId, [segment.end]).catch(() => {});
+      detach(() =>
+        emitInsertedMeasurementArrivals(userId, [verdict.row], "manual"),
+      );
+      detach(() => maybeEnqueueMorningRefresh(userId, [segment.end]));
     }
     await afterMeasurementMutation(
       userId,

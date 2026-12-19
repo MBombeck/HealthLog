@@ -9,6 +9,7 @@ import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { detach } from "@/lib/logging/detached";
 
 export function afterLabReadingsWritten(input: {
   userId: string;
@@ -22,13 +23,16 @@ export function afterLabReadingsWritten(input: {
   fireAndForget(() => enqueueReminderSatisfy(input.userId), {
     action: "reminder.satisfy.enqueue",
   });
-  if (input.newestTakenAt) {
-    void emitDataArrival({
-      userId: input.userId,
-      kind: "labs_panel",
-      newestSampleAt: input.newestTakenAt,
-      insertedCount: input.inserted,
-      source: input.source,
-    }).catch(() => {});
+  const newestSampleAt = input.newestTakenAt;
+  if (newestSampleAt) {
+    detach(() =>
+      emitDataArrival({
+        userId: input.userId,
+        kind: "labs_panel",
+        newestSampleAt,
+        insertedCount: input.inserted,
+        source: input.source,
+      }),
+    );
   }
 }

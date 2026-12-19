@@ -101,6 +101,7 @@ import {
 } from "./sync-heart-rate";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { detach } from "@/lib/logging/detached";
 
 /** Floor of the lookback window (days) for an incremental sync. Oura finalises
  * a night's scores hours after wake; 7 days re-fetches a handful of records
@@ -779,9 +780,7 @@ export async function syncUserOura(
   // Trigger the debounced morning refresh on a last-night segment landing
   // (mirrors the Withings / WHOOP / Apple seams). Fires whether or not a
   // sibling collection failed, since the sleep readings were still imported.
-  void maybeEnqueueMorningRefresh(userId, insertedSleepMeasuredAts).catch(
-    () => {},
-  );
+  detach(() => maybeEnqueueMorningRefresh(userId, insertedSleepMeasuredAts));
 
   // Background-sync posture: mark the analytics cells stale (never hard-evict
   // from a poll) so the imported rows reach the cached readers. Fires on a

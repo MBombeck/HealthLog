@@ -100,6 +100,13 @@ describe("detached work cannot rename the request's event", () => {
  * writing, and the next test inherits the tail. The dashboard summary budget
  * read 30 against 28 that way, depending on which side of the window a full
  * mood recompute landed.
+ *
+ * Write paths start the same kind of work: the data-arrival emits and the
+ * morning-refresh trigger after an ingest, and the second-factor grace
+ * notice on any authenticated request, which claims its anchor in an
+ * interactive transaction. Left bare, that claim landed inside the next
+ * request's `$transaction` spy window whenever a shuffled order put the
+ * cold import of its modules first.
  */
 const READ_PATH_BACKGROUND_STARTERS = [
   "ensureUserRollupsFresh",
@@ -107,6 +114,12 @@ const READ_PATH_BACKGROUND_STARTERS = [
   "requestTodayBriefingWarm",
   "touchGrantUsage",
   "recordDelegatedAccess",
+  "emitDataArrival",
+  "emitInsertedMeasurementArrivals",
+  "emitInsertedWorkoutArrival",
+  "emitWorkoutArrivals",
+  "maybeEnqueueMorningRefresh",
+  "sendMfaGraceNotice",
 ] as const;
 
 describe("read-path background work is registered", () => {
@@ -129,8 +142,8 @@ describe("read-path background work is registered", () => {
     );
     expect(
       offenders,
-      "wrap the call in trackBackgroundTask(runDetached(() => ...)) or " +
-        "fireAndForget(...) so the suite can await it",
+      "start the call with detach(() => ...), fireAndForget(...) or " +
+        "trackBackgroundTask(runDetached(...)) so the suite can await it",
     ).toEqual([]);
   });
 
