@@ -8,7 +8,8 @@ pollen. Those days sit beside the person's own data: the correlations look
 for patterns between them and sleep, heart-rate variability, blood pressure,
 mood and symptoms, the Coach and connected MCP clients can read them, and the
 dashboard shows a quiet note on a day with high pollen, a warm night or very
-poor air.
+poor air. A night counts as warm at 20 °C or above when it is also warmer
+than nine in ten of the 30 stored nights before it at the same place.
 
 The module is on by default. Nothing leaves the host until a person sets a
 home location in Settings > Location & weather.
@@ -33,7 +34,9 @@ on the LAN is allowed).
 
 - Weather comes from the ERA5 reanalysis on a grid of 9 to 25 kilometres. It
   settles over a few days, so the newest stored day is usually yesterday or
-  the day before. Nothing here is a forecast.
+  the day before. For a place well west of Europe the nightly run can store
+  a day that is still running there, from the archive's model values; the
+  next runs overwrite it as it settles.
 - Air quality comes from the CAMS models: hourly on about 11 kilometres in
   Europe, about 45 kilometres elsewhere. The feed starts in 2013; pollen, UV,
   dust and aerosol depth only from about mid 2022, and pollen only in Europe.

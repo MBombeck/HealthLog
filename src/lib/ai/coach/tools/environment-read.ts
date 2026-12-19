@@ -27,11 +27,11 @@ import {
 import { environmentAttributionLines } from "@/lib/environment/air-quality-contract";
 import {
   highPollenKinds,
-  isHotNight,
   isVeryPoorAir,
   pollenMax,
   type PollenByKind,
 } from "@/lib/environment/day-flags";
+import { readHotNightDates } from "@/lib/environment/hot-nights";
 import { windowToDays } from "@/lib/ai/coach/snapshot-series";
 import {
   clampWindow,
@@ -96,7 +96,10 @@ export interface EnvironmentToolData {
   /** The newest days of the window, oldest first, at most 31. */
   daily: EnvironmentToolDay[];
   summary: {
-    /** Nights whose minimum stayed at or above 20 °C. */
+    /**
+     * Nights whose minimum stayed at or above 20 °C and above the 90th
+     * percentile of the 30 stored nights before it at the same place.
+     */
     hotNights: number;
     /** Days whose European AQI reached 80 (absent while the part is off). */
     veryPoorAirDays?: number;
@@ -323,6 +326,7 @@ export async function readEnvironmentForTool(args: {
       ? "off_operator"
       : "off_account";
 
+  const hotDates = await readHotNightDates(userId, rows[rows.length - 1].date);
   let hotNights = 0;
   let veryPoorAirDays = 0;
   let highPollenDays = 0;
@@ -330,7 +334,7 @@ export async function readEnvironmentForTool(args: {
   let pollenPeak: number | null = null;
   const days: EnvironmentToolDay[] = [];
   for (const row of rows) {
-    if (isHotNight(row.tempMin)) hotNights += 1;
+    if (hotDates.has(row.date)) hotNights += 1;
     const day: EnvironmentToolDay = {
       date: row.date,
       tempMin: row.tempMin,

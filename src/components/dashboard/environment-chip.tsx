@@ -8,9 +8,13 @@
  * `src/lib/environment/day-flags.ts` is set for that day, nothing while the
  * environment module is off, and nothing for an air-quality flag the feed did
  * not cover (an unfetched day is not clean air). It names the day it is about,
- * because the archive behind it settles a few days late: the newest stored day
- * is usually yesterday or the day before, never a forecast for today, and the
- * chip never asks one.
+ * because the newest stored day is usually yesterday or the day before. It
+ * can be a day still running at the place (the archive already serves model
+ * values for it, and the nightly run stores what it gets); the next runs
+ * overwrite it as the archive settles. The chip never asks the feed itself.
+ *
+ * The warm night is the server's verdict (`latestDay.hotNight`, warm for the
+ * place, v1.51 #2138), never recomputed here from the minimum.
  *
  * Not a dashboard widget: it has no widget id and no place in the layout
  * contract the iOS client shares. It reads the module overview through the
@@ -29,7 +33,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiGet } from "@/lib/api/api-fetch";
 import {
   highPollenKinds,
-  isHotNight,
   isVeryPoorAir,
   type PollenByKind,
 } from "@/lib/environment/day-flags";
@@ -40,7 +43,8 @@ import { queryKeys } from "@/lib/query-keys";
 export interface EnvironmentChipOverview {
   latestDay: {
     date: string;
-    tempMin: number | null;
+    /** Warm for the place, judged on the server. */
+    hotNight: boolean;
     airQuality: {
       eaqiMax: number | null;
       pollen: PollenByKind;
@@ -62,9 +66,7 @@ export function environmentChipFlags(
     const kinds = highPollenKinds(air.pollen);
     if (kinds.length > 0) flags.push({ kind: "pollen", kinds });
   }
-  if (isHotNight(day.tempMin)) {
-    flags.push({ kind: "hotNight" });
-  }
+  if (day.hotNight) flags.push({ kind: "hotNight" });
   if (air && isVeryPoorAir(air.eaqiMax)) flags.push({ kind: "veryPoorAir" });
   return flags;
 }

@@ -11,7 +11,12 @@
  * is not anyone's personal exposure.
  *
  *  - Hot night: the day's minimum temperature at or above 20 °C, the
- *    meteorological "tropical night".
+ *    meteorological "tropical night", AND warm for the place (v1.51, #2138):
+ *    above the 90th percentile of the 30 stored nights before it at the same
+ *    place. Where every night is tropical, the absolute mark alone flagged
+ *    every night. While fewer than 14 nights at that place precede it, the
+ *    absolute mark alone decides. Computed on the server over the stored
+ *    nights (`hot-nights.ts`); clients read the result, never recompute it.
  *  - Very poor air: the European air-quality index reaching 80 at some hour
  *    of the day, the index's "very poor" band (60–80 is "poor", which a
  *    summer ozone afternoon reaches routinely).
@@ -23,6 +28,12 @@
 
 /** Minimum temperature (°C) at or above which a night counts as hot. */
 export const HOT_NIGHT_MIN_C = 20;
+/** Stored nights at the same place a night is compared with. */
+export const HOT_NIGHT_HISTORY_NIGHTS = 30;
+/** Fewer nights at the place than this: the absolute mark alone decides. */
+export const HOT_NIGHT_MIN_HISTORY = 14;
+/** The share of the place's nights a hot night must lie above. */
+export const HOT_NIGHT_PERCENTILE = 0.9;
 /** European AQI at or above which the air counts as very poor. */
 export const VERY_POOR_AIR_EAQI = 80;
 
@@ -68,8 +79,55 @@ export function highPollenKinds(pollen: PollenByKind): PollenKind[] {
   });
 }
 
-export function isHotNight(tempMin: number | null): boolean {
-  return tempMin != null && tempMin >= HOT_NIGHT_MIN_C;
+/** Linear-interpolation percentile of a non-empty list. */
+function percentile(values: readonly number[], p: number): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = (sorted.length - 1) * p;
+  const low = Math.floor(rank);
+  const high = Math.ceil(rank);
+  return sorted[low] + (sorted[high] - sorted[low]) * (rank - low);
+}
+
+/**
+ * One night against the minima of the stored nights before it at the same
+ * place, oldest first (only the newest 30 count).
+ */
+export function isHotNight(
+  tempMin: number | null,
+  precedingAtPlace: readonly number[],
+): boolean {
+  if (tempMin == null || tempMin < HOT_NIGHT_MIN_C) return false;
+  const history = precedingAtPlace.slice(-HOT_NIGHT_HISTORY_NIGHTS);
+  if (history.length < HOT_NIGHT_MIN_HISTORY) return true;
+  return tempMin > percentile(history, HOT_NIGHT_PERCENTILE);
+}
+
+/** A stored night: its date, a coarse place key (null = unknown), its minimum. */
+export interface StoredNight {
+  date: string;
+  place: string | null;
+  tempMin: number | null;
+}
+
+/**
+ * The dates of the hot nights among `nights` (any order), each judged against
+ * its own place's earlier nights in the same list. A night of unknown place
+ * has no comparable history and joins none.
+ */
+export function hotNightDates(nights: readonly StoredNight[]): Set<string> {
+  const byPlace = new Map<string, number[]>();
+  const hot = new Set<string>();
+  const ordered = [...nights].sort((a, b) => a.date.localeCompare(b.date));
+  for (const night of ordered) {
+    if (night.tempMin == null) continue;
+    const history = night.place == null ? [] : (byPlace.get(night.place) ?? []);
+    if (isHotNight(night.tempMin, history)) hot.add(night.date);
+    if (night.place == null) continue;
+    history.push(night.tempMin);
+    if (history.length > HOT_NIGHT_HISTORY_NIGHTS) history.shift();
+    byPlace.set(night.place, history);
+  }
+  return hot;
 }
 
 export function isVeryPoorAir(eaqiMax: number | null): boolean {
