@@ -10,8 +10,8 @@
  * answer keeps its readable shape. Added beside it: the air-quality state
  * (the account switch, the operator switch, how many days carry air-quality
  * values), the newest stored day for the dashboard chips (with its air
- * quality only while the part is on), and every attribution line in
- * `attributions`, and the progress of the air-quality history backfill
+ * quality only while the part is on, and its `hotNight` verdict), every
+ * attribution line in `attributions`, and the progress of the air-quality history backfill
  * (`airQuality.history`).
  *
  * The saved homes (`homes`), the active one's id
@@ -31,6 +31,7 @@ import { readLocation } from "@/lib/environment/location-cipher";
 import { isAirQualityActive } from "@/lib/environment/service";
 import { readAirQualityHistoryState } from "@/lib/environment/air-quality-history";
 import { readHomes } from "@/lib/environment/homes";
+import { readHotNightDates } from "@/lib/environment/hot-nights";
 import { ENVIRONMENT_FETCH_QUEUE } from "@/lib/jobs/environment-fetch";
 import { readQueueFailureForUser } from "@/lib/jobs/job-failures";
 
@@ -69,12 +70,14 @@ function latestDayView(
     select: typeof LATEST_DAY_SELECT;
   }>,
   airActive: boolean,
+  hotNight: boolean,
 ) {
   return {
     date: latest.date,
     tempMin: latest.tempMin,
     tempMax: latest.tempMax,
     apparentMax: latest.apparentMax,
+    hotNight,
     airQuality:
       airActive && latest.aqFetchedAt
         ? {
@@ -208,7 +211,15 @@ export const GET = apiHandler(async () => {
     (latestAir?.date ?? latest?.date ?? new Date().toISOString()).slice(0, 4),
   );
 
-  const latestDay = latest ? latestDayView(latest, airActive) : null;
+  // Warm for its place (#2138), judged on the server so the chip and the
+  // Coach count by the same rule.
+  const latestDay = latest
+    ? latestDayView(
+        latest,
+        airActive,
+        (await readHotNightDates(user.id, latest.date)).has(latest.date),
+      )
+    : null;
 
   annotate({
     action: { name: "environment.overview.read" },
