@@ -78,7 +78,8 @@
       "running": "진행 중",
       "done": "완료"
     },
-    "optionalMark": "(선택)"
+    "optionalMark": "(선택)",
+    "showFullText": "전체 텍스트 보기"
   },
   "apiErrors": {
     "telegram": {
@@ -1320,8 +1321,6 @@
     "previousPage": "이전 쪽",
     "nextPage": "다음 쪽",
     "loginRequired": "기분 기록을 보려면 로그인해 주세요.",
-    "noteCollapse": "메모 접기",
-    "noteExpand": "메모 전체 보기",
     "notePlaceholder": "지금 기분에 대한 메모를 남겨 보세요…",
     "tagPicker": "태그",
     "tagCategory": {
@@ -14172,8 +14171,7 @@
     "card": {
       "documentCount": "연결된 문서",
       "labCount": "연결된 검사 결과",
-      "conditionCount": "연결된 질환",
-      "showFullNotes": "메모 전체 보기"
+      "conditionCount": "연결된 질환"
     },
     "form": {
       "date": "날짜와 시간",

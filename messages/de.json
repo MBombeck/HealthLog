@@ -78,7 +78,8 @@
       "running": "Läuft",
       "done": "Fertig"
     },
-    "optionalMark": "(optional)"
+    "optionalMark": "(optional)",
+    "showFullText": "Ganzen Text zeigen"
   },
   "apiErrors": {
     "telegram": {
@@ -1320,8 +1321,6 @@
     "previousPage": "Vorherige Seite",
     "nextPage": "Nächste Seite",
     "loginRequired": "Bitte anmelden, um Stimmungseinträge zu sehen.",
-    "noteCollapse": "Notiz einklappen",
-    "noteExpand": "Notiz vollständig anzeigen",
     "notePlaceholder": "Notiz dazu, wie du dich fühlst…",
     "tagPicker": "Tags",
     "tagCategory": {
@@ -14172,8 +14171,7 @@
     "card": {
       "documentCount": "verknüpfte Dokumente",
       "labCount": "verknüpfte Laborwerte",
-      "conditionCount": "verknüpfte Erkrankungen",
-      "showFullNotes": "Notizen ganz zeigen"
+      "conditionCount": "verknüpfte Erkrankungen"
     },
     "form": {
       "date": "Datum und Uhrzeit",

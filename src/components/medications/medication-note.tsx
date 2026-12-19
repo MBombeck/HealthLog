@@ -2,6 +2,7 @@
 
 import { StickyNote } from "lucide-react";
 
+import { ClampedText } from "@/components/ui/clamped-text";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +11,7 @@ export interface MedicationNoteProps {
   note: string | null | undefined;
   /** `data-slot` of the rendered note, for tests and e2e. */
   slot: string;
-  /** Cut to two lines, the full text on hover (cards). */
+  /** Cut to two lines, with the shared way to the rest (cards). */
   clamp?: boolean;
   /** Lead with a muted note glyph (the detail header). */
   icon?: boolean;
@@ -33,14 +34,25 @@ export function MedicationNote({
 }: MedicationNoteProps) {
   const { t } = useTranslations();
   if (!note) return null;
+  if (clamp && !icon)
+    return (
+      <ClampedText
+        text={note}
+        lines={2}
+        slot={slot}
+        className={cn("text-sm", className)}
+      >
+        <span className="sr-only">{t("medications.note.label")}: </span>
+        {note}
+      </ClampedText>
+    );
   return (
     <span
       data-slot={slot}
-      title={clamp ? note : undefined}
       className={cn(
         "text-sm break-words",
         icon ? "flex items-start gap-2" : "block",
-        clamp ? "line-clamp-2" : "whitespace-pre-line",
+        "whitespace-pre-line",
         className,
       )}
     >

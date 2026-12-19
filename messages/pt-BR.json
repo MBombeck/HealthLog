@@ -78,7 +78,8 @@
       "running": "Em andamento",
       "done": "Concluído"
     },
-    "optionalMark": "(opcional)"
+    "optionalMark": "(opcional)",
+    "showFullText": "Mostrar o texto completo"
   },
   "apiErrors": {
     "telegram": {
@@ -1320,8 +1321,6 @@
     "previousPage": "Página anterior",
     "nextPage": "Próxima página",
     "loginRequired": "Entre para ver as entradas de humor.",
-    "noteCollapse": "Recolher nota",
-    "noteExpand": "Mostrar nota completa",
     "notePlaceholder": "Adicione uma nota sobre como você está se sentindo…",
     "tagPicker": "Tags",
     "tagCategory": {
@@ -14172,8 +14171,7 @@
     "card": {
       "documentCount": "documentos vinculados",
       "labCount": "resultados laboratoriais vinculados",
-      "conditionCount": "condições vinculadas",
-      "showFullNotes": "Mostrar as notas completas"
+      "conditionCount": "condições vinculadas"
     },
     "form": {
       "date": "Data e hora",

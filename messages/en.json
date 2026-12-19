@@ -78,7 +78,8 @@
       "running": "Running",
       "done": "Done"
     },
-    "optionalMark": "(optional)"
+    "optionalMark": "(optional)",
+    "showFullText": "Show the full text"
   },
   "apiErrors": {
     "telegram": {
@@ -1320,8 +1321,6 @@
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "loginRequired": "Please sign in to view mood entries.",
-    "noteCollapse": "Collapse note",
-    "noteExpand": "Show full note",
     "notePlaceholder": "Add a note about how you're feeling…",
     "tagPicker": "Tags",
     "tagCategory": {
@@ -14172,8 +14171,7 @@
     "card": {
       "documentCount": "linked documents",
       "labCount": "linked lab results",
-      "conditionCount": "linked conditions",
-      "showFullNotes": "Show the full notes"
+      "conditionCount": "linked conditions"
     },
     "form": {
       "date": "Date and time",

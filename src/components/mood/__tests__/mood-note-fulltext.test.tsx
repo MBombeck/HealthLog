@@ -90,7 +90,7 @@ describe("MoodList — full-text note affordance", () => {
     // noted row; the note-less row renders none. The note is a PARAGRAPH
     // sibling of the toggle — not button content — so the accessible name
     // of the toggle never swallows the whole note.
-    const notes = html.match(/data-testid="mood-note-text"/g);
+    const notes = html.match(/data-slot="mood-note-text"/g);
     expect(notes?.length).toBe(2);
     expect(html).toContain("line-clamp-2");
     // The complete text is in the row (the clamp is visual), both paragraphs.
@@ -99,38 +99,20 @@ describe("MoodList — full-text note affordance", () => {
     // The toggle only mounts once the client measures an actual overflow
     // (`scrollHeight > clientHeight`); static SSR has no layout, so no
     // toggle — a short note never gets a dangling "show more" control.
-    expect(html).not.toContain('data-testid="mood-note-toggle"');
+    expect(html).not.toContain('data-slot="mood-note-toggle"');
   });
 
-  it("wires the toggle as a small sibling button with state + target", () => {
+  it("runs through the shared clamped-text block", () => {
     const src = readFileSync(
       join(process.cwd(), "src/components/mood/mood-list-rows.tsx"),
       "utf8",
     );
-    // The toggle carries the disclosure contract: aria-expanded for the
-    // state, aria-controls pointing at the paragraph's id.
-    expect(src).toContain("aria-expanded={expanded}");
-    expect(src).toContain("aria-controls={noteId}");
-    expect(src).toContain('data-testid="mood-note-toggle"');
-    // Clamp detection: measured overflow, re-checked on resize.
-    expect(src).toContain("scrollHeight > el.clientHeight");
-    expect(src).toContain("new ResizeObserver(updateClamped)");
-    // Rendered only when the text actually overflows the clamp (or while
-    // expanded, so it can collapse again).
-    expect(src).toContain("{(expanded || clamped) && (");
-  });
-
-  it("expanded branch preserves line breaks and renders plain text children", () => {
-    const src = readFileSync(
-      join(process.cwd(), "src/components/mood/mood-list-rows.tsx"),
-      "utf8",
-    );
-    // The expanded branch must keep the author's line breaks…
-    expect(src).toContain("whitespace-pre-wrap");
-    // …flip the collapse label…
-    expect(src).toContain('t("mood.noteCollapse")');
-    expect(src).toContain('t("mood.noteExpand")');
-    // …and never interpret the note as markup.
+    // The measurement, the chevron toggle with aria-expanded/aria-controls
+    // and the kept line breaks live in `ClampedText` (its own browser test);
+    // the mood note only hands it the text and the list's open state.
+    expect(src).toContain("<ClampedText");
+    expect(src).toContain('toggleSlot="mood-note-toggle"');
+    expect(src).not.toContain("line-clamp");
     expect(src).not.toContain("dangerouslySetInnerHTML");
   });
 });
