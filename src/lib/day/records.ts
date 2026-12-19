@@ -1040,7 +1040,7 @@ async function cyclePart(frame: DayFrame): Promise<SectionPart> {
 
 async function environmentPart(frame: DayFrame): Promise<SectionPart> {
   // The travel period only; the day's weather row is `weather` on the day
-  // (`readDayWeather`, read in `loadDay`). No place name leaves here: the label is
+  // (`readDayEnvironment`, read in `loadDay`). No place name leaves here: the label is
   // sealed with the coordinates, and a trip is "away" without it.
   const trips = await prisma.environmentTravelLocation.findMany({
     where: {

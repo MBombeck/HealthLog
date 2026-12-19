@@ -8,9 +8,25 @@
  * to a key; neither the location nor the key leaves this module.
  */
 import { prisma } from "@/lib/db";
-import { hotNightDates } from "@/lib/environment/day-flags";
+import { hotNightDates, type StoredNight } from "@/lib/environment/day-flags";
 import { readLocation } from "@/lib/environment/location-cipher";
 import { roundCoarse } from "@/lib/environment/open-meteo";
+
+/** A stored row as the rule reads it: the sealed place reduced to a key. */
+export function storedNightOf(row: {
+  date: string;
+  tempMin: number | null;
+  locationEncrypted: Uint8Array | null;
+}): StoredNight {
+  const location = readLocation(row.locationEncrypted);
+  return {
+    date: row.date,
+    tempMin: row.tempMin,
+    place: location
+      ? `${roundCoarse(location.lat)},${roundCoarse(location.lon)}`
+      : null,
+  };
+}
 
 /**
  * The hot nights among the stored days up to and including `through`
@@ -25,16 +41,5 @@ export async function readHotNightDates(
     orderBy: { date: "asc" },
     select: { date: true, tempMin: true, locationEncrypted: true },
   });
-  return hotNightDates(
-    rows.map((row) => {
-      const location = readLocation(row.locationEncrypted);
-      return {
-        date: row.date,
-        tempMin: row.tempMin,
-        place: location
-          ? `${roundCoarse(location.lat)},${roundCoarse(location.lon)}`
-          : null,
-      };
-    }),
-  );
+  return hotNightDates(rows.map(storedNightOf));
 }

@@ -3,7 +3,6 @@
 import type { DayResponse } from "@/lib/day/contract";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
-import { DayMovementSection } from "./day-movement";
 import { DAY_SECTION_LABEL } from "./day-sections";
 
 type DayWeather = NonNullable<DayResponse["weather"]>;
@@ -18,16 +17,6 @@ const POLLEN_LABEL_KEY: Readonly<
   olive: "environment.pollen.olive",
   ragweed: "environment.pollen.ragweed",
 };
-
-/** The environment section of a day: the movement, then the weather. */
-export function DayOutdoors({ day }: { day: DayResponse }) {
-  return (
-    <>
-      <DayMovementSection movement={day.movement} />
-      <DayWeatherSection weather={day.weather} />
-    </>
-  );
-}
 
 /**
  * The day's stored weather (#2138), as the server resolved it: values in the

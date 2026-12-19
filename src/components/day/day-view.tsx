@@ -32,7 +32,8 @@ import {
   DayRunning,
   DayValues,
 } from "./day-sections";
-import { DayOutdoors } from "./day-weather";
+import { DayMovementSection } from "./day-movement";
+import { DayWeatherSection } from "./day-weather";
 import { DayNutrientsSection } from "./day-nutrients";
 import { DayScores } from "./day-scores";
 import { tileKeyOf } from "./day-values-model";
@@ -142,8 +143,7 @@ export function DayView({
     data.values.length === 0 &&
     data.events.length === 0 &&
     data.running.length === 0 &&
-    (data.scores ?? []).length === 0 &&
-    (data.nutrients ?? []).length === 0 &&
+    !(data.scores?.length || data.nutrients?.length) &&
     !(data.movement || data.weather);
   const notShared = data
     ? Object.values(data.sections).some((s) => s?.reason === "not_shared")
@@ -307,7 +307,8 @@ export function DayView({
             )}
             <DayScores scores={data.scores ?? []} />
             <DayNutrientsSection nutrients={data.nutrients ?? []} />
-            <DayOutdoors day={data} />
+            <DayMovementSection movement={data.movement} />
+            <DayWeatherSection weather={data.weather} />
             <DayEvents events={data.events} />
           </>
         )}
