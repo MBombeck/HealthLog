@@ -89,7 +89,8 @@
       "last": "Dernière page"
     },
     "charCount": "{used, plural, one {# caractère} other {# caractères}}",
-    "charCountOf": "{used, plural, one {# caractère} other {# caractères}} sur {max}"
+    "charCountOf": "{used, plural, one {# caractère} other {# caractères}} sur {max}",
+    "showFullText": "Afficher le texte complet"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "Supprimer l’entrée ?",
     "deleteConfirmDescription": "Cette entrée d’humeur sera supprimée. Vous pourrez annuler cette action pendant un court instant juste après.",
     "loginRequired": "Connectez-vous pour voir vos entrées d’humeur.",
-    "noteCollapse": "Réduire la note",
-    "noteExpand": "Afficher la note complète",
     "notePlaceholder": "Ajoutez une note sur votre ressenti…",
     "tagPicker": "Étiquettes",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "documents liés",
       "labCount": "résultats de laboratoire liés",
-      "conditionCount": "maladies liées",
-      "showFullNotes": "Afficher les notes complètes"
+      "conditionCount": "maladies liées"
     },
     "form": {
       "date": "Date et heure",

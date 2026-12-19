@@ -89,7 +89,8 @@
       "last": "Última página"
     },
     "charCount": "{used, plural, one {# caractere} other {# caracteres}}",
-    "charCountOf": "{used, plural, one {# caractere} other {# caracteres}} de {max}"
+    "charCountOf": "{used, plural, one {# caractere} other {# caracteres}} de {max}",
+    "showFullText": "Mostrar o texto completo"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "Excluir entrada?",
     "deleteConfirmDescription": "Esta entrada de humor será excluída. Você pode desfazer isso por um curto momento depois.",
     "loginRequired": "Entre para ver as entradas de humor.",
-    "noteCollapse": "Recolher nota",
-    "noteExpand": "Mostrar nota completa",
     "notePlaceholder": "Adicione uma nota sobre como você está se sentindo…",
     "tagPicker": "Tags",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "documentos vinculados",
       "labCount": "resultados laboratoriais vinculados",
-      "conditionCount": "condições vinculadas",
-      "showFullNotes": "Mostrar as notas completas"
+      "conditionCount": "condições vinculadas"
     },
     "form": {
       "date": "Data e hora",

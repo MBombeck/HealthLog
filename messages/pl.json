@@ -89,7 +89,8 @@
       "last": "Ostatnia strona"
     },
     "charCount": "{used, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
-    "charCountOf": "{used, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}} z {max}"
+    "charCountOf": "{used, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}} z {max}",
+    "showFullText": "Pokaż cały tekst"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "Usunąć wpis?",
     "deleteConfirmDescription": "Ten wpis nastroju zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
     "loginRequired": "Zaloguj się, aby zobaczyć wpisy nastroju.",
-    "noteCollapse": "Zwiń notatkę",
-    "noteExpand": "Pokaż całą notatkę",
     "notePlaceholder": "Dodaj notatkę o swoim samopoczuciu…",
     "tagPicker": "Tagi",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "powiązane dokumenty",
       "labCount": "powiązane wyniki badań",
-      "conditionCount": "powiązane choroby",
-      "showFullNotes": "Pokaż pełne notatki"
+      "conditionCount": "powiązane choroby"
     },
     "form": {
       "date": "Data i godzina",
