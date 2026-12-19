@@ -14172,7 +14172,8 @@
     "card": {
       "documentCount": "powiązane dokumenty",
       "labCount": "powiązane wyniki badań",
-      "conditionCount": "powiązane choroby"
+      "conditionCount": "powiązane choroby",
+      "showFullNotes": "Pokaż pełne notatki"
     },
     "form": {
       "date": "Data i godzina",
