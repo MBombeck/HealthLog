@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A visit's note cut to three lines on its card opens in full in place, with the chevron under the card. Someone who may only read a shared record has no edit sheet, so since 1.50.2 the rest of a longer reason or outcome was out of their reach. The chevron appears only when a note is actually cut and works the same for everyone. (#2043)
+
 ## [1.50.2] - 2026-12-19
 
 ### Fixed

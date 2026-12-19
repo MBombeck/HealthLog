@@ -14172,7 +14172,8 @@
     "card": {
       "documentCount": "documenti collegati",
       "labCount": "esami di laboratorio collegati",
-      "conditionCount": "malattie collegate"
+      "conditionCount": "malattie collegate",
+      "showFullNotes": "Mostra le note complete"
     },
     "form": {
       "date": "Data e ora",

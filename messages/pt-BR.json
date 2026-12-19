@@ -14172,7 +14172,8 @@
     "card": {
       "documentCount": "documentos vinculados",
       "labCount": "resultados laboratoriais vinculados",
-      "conditionCount": "condições vinculadas"
+      "conditionCount": "condições vinculadas",
+      "showFullNotes": "Mostrar as notas completas"
     },
     "form": {
       "date": "Data e hora",

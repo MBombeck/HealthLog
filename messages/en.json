@@ -14172,7 +14172,8 @@
     "card": {
       "documentCount": "linked documents",
       "labCount": "linked lab results",
-      "conditionCount": "linked conditions"
+      "conditionCount": "linked conditions",
+      "showFullNotes": "Show the full notes"
     },
     "form": {
       "date": "Date and time",
