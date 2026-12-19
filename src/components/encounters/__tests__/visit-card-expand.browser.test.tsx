@@ -64,6 +64,10 @@ describe("<VisitCard> clamped notes", () => {
       const button = toggle()!;
       expect(button.getAttribute("aria-expanded")).toBe("false");
       expect(button.getAttribute("aria-label")).toBeTruthy();
+      // The toggle's row is no taller than its icon: no empty strip under it.
+      expect(
+        button.parentElement!.getBoundingClientRect().height,
+      ).toBeLessThanOrEqual(16);
       // Never a button inside the card's open button.
       expect(button.closest('[data-slot="visit-card-open"]')).toBeNull();
       expect(button.getAttribute("aria-controls")).toContain(reason().id);

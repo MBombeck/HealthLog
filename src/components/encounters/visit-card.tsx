@@ -246,7 +246,11 @@ export function VisitCard({
   );
 }
 
-/** Opens a cut note in place and closes it again, under the card. */
+/**
+ * Opens a cut note in place and closes it again, under the card. Its row is
+ * as tall as the icon; the button's own hit area overflows it, so the card
+ * grows by the icon and not by a button-high strip.
+ */
 function NotesToggle({
   open,
   controls,
@@ -258,7 +262,7 @@ function NotesToggle({
 }) {
   const { t } = useTranslations();
   return (
-    <div className="flex justify-end">
+    <div className="flex h-4 items-center justify-end">
       <Button
         type="button"
         variant="ghost"
