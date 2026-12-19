@@ -15213,7 +15213,8 @@
       "unknown_mood": "Estado de ánimo aún sin asignar",
       "out_of_range": "Fuera del rango esperado",
       "missing_weight": "No guardado: es un porcentaje del peso y esta fila no tiene peso",
-      "conflicting_value": "Otra fila a la misma hora tiene otro valor"
+      "conflicting_value": "Otra fila a la misma hora tiene otro valor",
+      "date_order_unknown": "La fecha se lee de dos formas; elige día o mes primero en el formato de fecha"
     },
     "field": {
       "analyte": "Marcador",

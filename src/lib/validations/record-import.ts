@@ -295,6 +295,7 @@ export const RECORD_IMPORT_ROW_REASONS = [
   "out_of_range",
   "missing_weight",
   "conflicting_value",
+  "date_order_unknown",
   "duplicate",
 ] as const;
 

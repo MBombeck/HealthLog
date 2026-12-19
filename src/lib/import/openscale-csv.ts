@@ -39,10 +39,13 @@ import {
   type CsvRecord,
 } from "@/lib/import/csv-stream";
 import {
+  dateOrderSignal,
   parseCsvDate,
   parseLocaleNumber,
   type DateOrder,
 } from "@/lib/import/csv-values";
+import { accountDayMonthOrder } from "@/lib/format-locale";
+import { localeFromLanguageTag } from "@/lib/i18n/config";
 import {
   writeImportedMeasurements,
   type ImportedMeasurement,
@@ -97,19 +100,17 @@ type RowRefusal = {
 function cellNumber(
   raw: string,
   layout: Pick<OpenscaleLayout, "format" | "decimal">,
-): number | "invalid" | "ambiguous" | null {
+): number | "invalid_number" | "ambiguous_number" | null {
   const { format } = layout;
   const cell = raw.trim();
   if (cell === "") return null;
   if (layout.decimal === "comma" && !cell.includes(",")) {
-    if (/^[+-]?\d{1,3}\.\d{3}$/.test(cell)) return "ambiguous";
+    if (/^[+-]?\d{1,3}\.\d{3}$/.test(cell)) return "ambiguous_number";
   }
   const mark =
     layout.decimal === "comma" && cell.includes(",") ? "comma" : "dot";
   const parsed = parseLocaleNumber(cell, mark);
-  if (!parsed.ok) {
-    return parsed.reason === "ambiguous_number" ? "ambiguous" : "invalid";
-  }
+  if (!parsed.ok) return parsed.reason;
   return format === "legacy" && parsed.value === 0 ? null : parsed.value;
 }
 
@@ -117,19 +118,48 @@ function cellNumber(
  * The order a date cell is written in. openScale writes `yyyy-MM-dd` (and
  * openScale 2 at first `dd.MM.yyyy`); a spreadsheet that saved the file again
  * writes its own: `01.07.2025` is day first wherever it is written, and a
- * slashed date is read only when one of its first two numbers is over 12.
- * `7/1/2025` is the 7th of January in one country and the 1st of July in the
- * next, so it is refused, not guessed (`parseCsvDate` checks the rest).
+ * slashed date takes the file's order (`slashOrder`), which the importer
+ * reads once from the whole column (`dateOrderSignal`) or, where no cell
+ * decides it, from the account's date format. `null` when neither says.
  */
-function dateOrderOf(cell: string): DateOrder | "ambiguous" {
+function dateOrderOf(
+  cell: string,
+  slashOrder: "dmy" | "mdy" | null,
+): DateOrder | null {
   if (/^\d{4}-/.test(cell)) return "iso";
   if (/^\d{1,2}\.\d{1,2}\./.test(cell)) return "dmy";
-  const slash = /^(\d{1,2})[/-](\d{1,2})[/-]/.exec(cell);
-  if (!slash) return "iso";
-  if (Number(slash[1]) > 12) return "dmy";
-  if (Number(slash[2]) > 12) return "mdy";
-  return "ambiguous";
+  if (!/^\d{1,2}[/-]\d{1,2}[/-]/.test(cell)) return "iso";
+  return slashOrder;
 }
+
+/**
+ * The order of the file's slashed dates: what its column says
+ * (`dateOrderSignal`), else the account's date format. A column that says
+ * both, or an account that writes year first, leaves it `null`, and those
+ * rows are refused with `date_order_unknown`.
+ */
+async function fileSlashOrder(
+  userId: string,
+  dates: string[],
+): Promise<"dmy" | "mdy" | null> {
+  const slashed = dates.filter((d) => /^\d{1,2}[/-]\d{1,2}[/-]/.test(d));
+  if (slashed.length === 0) return null;
+  const signal = dateOrderSignal(slashed);
+  if (signal === "dmy" || signal === "mdy") return signal;
+  if (signal === "conflict") return null;
+  const account = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { dateFormat: true, locale: true },
+  });
+  if (!account) return null;
+  return accountDayMonthOrder(
+    account.dateFormat,
+    localeFromLanguageTag(account.locale) ?? "en",
+  );
+}
+
+/** The part of a date cell before its time, as the import reads it. */
+const datePartOf = (raw: string) => raw.split(/[ T]/)[0]!;
 
 /**
  * The weigh-in's wall-clock time as the file writes it, `YYYY-MM-DDTHH:mm:ss`
@@ -147,7 +177,12 @@ function wallClock(dateKey: string, time: string): string {
 export function readOpenscaleRow(
   record: Pick<CsvRecord, "line" | "fields">,
   layout: OpenscaleLayout,
-  opts: { timezone: string; now: Date },
+  opts: {
+    timezone: string;
+    now: Date;
+    /** The file's order for a slashed date; `null` when nothing says. */
+    slashOrder?: "dmy" | "mdy" | null;
+  },
 ): { values: PendingValue[]; refusals: RowRefusal[] } {
   const cell = (i: number | undefined) =>
     i === undefined ? "" : (record.fields[i] ?? "").trim();
@@ -158,12 +193,12 @@ export function readOpenscaleRow(
     layout.format === "current"
       ? cell(layout.time) || "12:00"
       : (/\d{1,2}:\d{2}(?::\d{2})?/.exec(rawDate)?.[0] ?? "12:00");
-  const datePart = rawDate.split(/[ T]/)[0]!;
-  const order = dateOrderOf(datePart);
-  if (order === "ambiguous") {
+  const datePart = datePartOf(rawDate);
+  const order = dateOrderOf(datePart, opts.slashOrder ?? null);
+  if (order === null) {
     return {
       values: [],
-      refusals: [{ reason: "ambiguous_date", field: "date" }],
+      refusals: [{ reason: "date_order_unknown", field: "date" }],
     };
   }
   const date = parseCsvDate(datePart, time, {
@@ -187,11 +222,8 @@ export function readOpenscaleRow(
     if (read === null) continue;
     column.values += 1;
     if (column.type === null) continue;
-    if (read === "invalid" || read === "ambiguous") {
-      refusals.push({
-        reason: read === "invalid" ? "invalid_number" : "ambiguous_number",
-        field: column.type,
-      });
+    if (typeof read === "string") {
+      refusals.push({ reason: read, field: column.type });
       continue;
     }
     let value = read;
@@ -199,14 +231,8 @@ export function readOpenscaleRow(
       if (weight === null) {
         // An unreadable weight is refused on its own column already.
         refusals.push(
-          weightCell === "invalid" || weightCell === "ambiguous"
-            ? {
-                reason:
-                  weightCell === "invalid"
-                    ? "invalid_number"
-                    : "ambiguous_number",
-                field: "WEIGHT",
-              }
+          typeof weightCell === "string"
+            ? { reason: weightCell, field: "WEIGHT" }
             : { reason: "missing_weight", field: column.type },
         );
         continue;
@@ -334,6 +360,9 @@ export async function importOpenscaleCsv(args: {
   let layout: OpenscaleLayout | null = null;
   const pending: PendingValue[] = [];
   const refused = new Map<number, RowRefusal[]>();
+  // The whole file is read before the first row is: a slashed date's order
+  // is the column's (bounded by `maxBytes`).
+  const records: CsvRecord[] = [];
 
   // openScale writes commas and a decimal point; the same export saved
   // again by a spreadsheet in a comma-decimal locale has `;` and `81,2`.
@@ -363,11 +392,26 @@ export async function importOpenscaleCsv(args: {
       report.fail(record.line, "oversized_row");
       continue;
     }
-    const row = readOpenscaleRow(record, layout, { timezone: zone, now });
+    records.push(record);
+  }
+  if (layout === null) throw new RecordImportRefusal("import.openscale.empty");
+  const fileLayout: OpenscaleLayout = layout;
+
+  // A slashed date's order is the file's: read once from the whole column,
+  // and only where no cell decides it from the account's date format.
+  const slashOrder = await fileSlashOrder(
+    args.userId,
+    records.map((r) => datePartOf((r.fields[fileLayout.date] ?? "").trim())),
+  );
+  for (const record of records) {
+    const row = readOpenscaleRow(record, fileLayout, {
+      timezone: zone,
+      now,
+      slashOrder,
+    });
     if (row.refusals.length > 0) refused.set(record.line, row.refusals);
     pending.push(...row.values);
   }
-  if (layout === null) throw new RecordImportRefusal("import.openscale.empty");
 
   // A value repeated within the file (two rows of one minute) is one value.
   const firsts = new Map<string, PendingValue>();

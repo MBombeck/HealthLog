@@ -372,8 +372,9 @@ header and sends it to `POST /api/import/openscale-csv`. **Preview** runs the
 whole file without writing and lists what each column becomes; **Import**
 writes it. Times are read in the account's zone. A file a spreadsheet
 saved again with semicolons, decimal commas and dates such as `01.07.2025` is
-read too; a slashed date that reads two ways (`7/1/2025`) is refused, not
-guessed.
+read too. Slashed dates (`7/1/2025`) take the order the column shows: one
+date such as `7/15/2025` settles it for the whole file. Where none does, your
+date format setting decides; a column that shows both orders is refused.
 
 | openScale column   | Imported as                                   |
 | ------------------ | --------------------------------------------- |

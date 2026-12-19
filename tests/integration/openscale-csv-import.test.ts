@@ -302,10 +302,37 @@ describe("an export saved again by a spreadsheet", () => {
     });
   });
 
-  it("refuses a slashed date and a grouped number that read two ways", async () => {
+  it("reads every slashed date in the order the column gives", async () => {
+    // American Excel: month first. Only 7/15 says so; 7/1 and 7/2 follow it.
+    const csv = [
+      "DATE,TIME,WEIGHT",
+      "7/1/2025,07:00,80.0",
+      "7/2/2025,07:00,80.2",
+      "7/15/2025,07:00,80.4",
+      "",
+    ].join("\n");
+    const check = await run(LEGACY_USER, csv, true);
+    expect(check).toMatchObject({ rows: 3, inserted: 3, failed: 0 });
+    expect(check.preview.map((p) => p.measuredAt)).toEqual([
+      "2025-07-01T05:00:00.000Z",
+      "2025-07-02T05:00:00.000Z",
+      "2025-07-15T05:00:00.000Z",
+    ]);
+  });
+
+  it("takes the account's date format when no cell decides", async () => {
+    const user = "openscale-dmy";
+    await prisma.user.create({
+      data: { id: user, username: user, timezone: TZ, dateFormat: "DMY" },
+    });
+    const csv = ["DATE,TIME,WEIGHT", "7/1/2025,07:00,80.0", ""].join("\n");
+    const check = await run(user, csv, true);
+    expect(check.preview[0]?.measuredAt).toBe("2025-01-07T06:00:00.000Z");
+  });
+
+  it("refuses slashed dates of a column that says both orders, and a grouped number", async () => {
     const csv = [
       "DATE;TIME;WEIGHT;BODY_FAT",
-      "7/1/2025;07:00;80,0;21,5",
       "13/01/2025;07:00;80,0;21,5",
       "01/14/2025;07:00;80,0;21,5",
       "2025-01-15;07:00;1.234;21,5",
@@ -314,18 +341,12 @@ describe("an export saved again by a spreadsheet", () => {
     const check = await run(LEGACY_USER, csv, true);
     expect(check.errors).toEqual(
       expect.arrayContaining([
-        { line: 2, reason: "ambiguous_date", field: "date" },
-        { line: 5, reason: "ambiguous_number", field: "WEIGHT" },
+        { line: 2, reason: "date_order_unknown", field: "date" },
+        { line: 3, reason: "date_order_unknown", field: "date" },
+        { line: 4, reason: "ambiguous_number", field: "WEIGHT" },
       ]),
     );
-    // 13/01 can only be day first, 01/14 only month first.
-    expect(check.preview.map((p) => p.measuredAt)).toEqual(
-      expect.arrayContaining([
-        "2025-01-13T06:00:00.000Z",
-        "2025-01-14T06:00:00.000Z",
-      ]),
-    );
-    expect(check).toMatchObject({ rows: 4, inserted: 3, failed: 1 });
+    expect(check).toMatchObject({ rows: 3, inserted: 1, failed: 2 });
   });
 });
 

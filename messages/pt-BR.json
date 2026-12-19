@@ -15213,7 +15213,8 @@
       "unknown_mood": "Humor ainda não atribuído",
       "out_of_range": "Fora da faixa esperada",
       "missing_weight": "Não salvo: é uma porcentagem do peso e esta linha não tem peso",
-      "conflicting_value": "Outra linha no mesmo horário tem outro valor"
+      "conflicting_value": "Outra linha no mesmo horário tem outro valor",
+      "date_order_unknown": "A data tem duas leituras; escolha dia ou mês primeiro no formato de data"
     },
     "field": {
       "analyte": "Marcador",

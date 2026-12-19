@@ -15213,7 +15213,8 @@
       "unknown_mood": "心情尚未指定",
       "out_of_range": "超出预期范围",
       "missing_weight": "未保存：这是体重的百分比，但这一行没有体重",
-      "conflicting_value": "同一时间的另一行有不同的值"
+      "conflicting_value": "同一时间的另一行有不同的值",
+      "date_order_unknown": "日期有两种读法；请在日期格式中设置日或月在前"
     },
     "field": {
       "analyte": "标志物",
