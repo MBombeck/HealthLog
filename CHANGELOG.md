@@ -91,6 +91,7 @@
 - A new optional variable, `DOCUMENT_FOLDER_ROOT`, turns on the folder on this server that documents are read from. It is on the compose `environment:` list; mount the host folder read-only at that path inside the container (`docs/self-hosting/document-folders.md`). Unset, nothing changes.
 - Health cards for Apple Health need the server's public https address in `APP_URL`.
 - Going back to 1.50 after the update is not supported: the migrations above do not reverse. To return, restore the dump you took before updating with the 1.50.1 image (`HEALTHLOG_IMAGE_REF=:v1.50.1`; `docs/ops/disaster-recovery.md`, "Going back to before a migration"), not starting the old image on the upgraded database.
+- An iPhone app sign-in of an account past its second-factor grace period keeps working in 1.51, refresh included. 1.50.0 announced that 1.51 would hold it to the enrolment; that now waits for an app build that handles the refusal and will be announced one minor ahead.
 
 ### Thanks
 
