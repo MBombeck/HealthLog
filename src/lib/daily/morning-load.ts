@@ -12,7 +12,7 @@
  *
  * Data, not AI: nothing here reaches a model (`morning-model-free-guard.test.ts`).
  */
-import { servesRequests } from "@/lib/cache/split-deployment";
+import { shouldRunWeb } from "@/lib/process-type";
 import { SESSION_USER_SELECT, type SessionUser } from "@/lib/auth/session-user";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -309,10 +309,9 @@ function loadMorningExtrasCached(
 }
 
 /**
- * Today's place in the cycle for the start page's cycle ring: the cycle
- * page's own read (`readTodayCycle`), in its own day cell, paid only by a
- * record that chose the ring. A cycle write evicts it with the rest of the
- * record's cells (`invalidateUserHealthContext`).
+ * Today's cycle place for the cycle ring: the cycle page's own read
+ * (`readTodayCycle`) in its own day cell, paid only by a record that chose
+ * the ring; a cycle write evicts it (`invalidateUserHealthContext`).
  */
 function loadMorningCycleCached(
   user: SessionUser,
@@ -366,10 +365,9 @@ async function readFloorReasons(userId: string, now: Date): Promise<string[]> {
 }
 
 /**
- * The floor facts of the last 24 hours, in the reader's units: the reading
- * behind the newest confirmed floor, and, when none is confirmed, a reading
- * past a floor that the engine has not confirmed yet (`floorReading`). Both
- * are the extreme reading in the floor's direction (`floorFromReadings`).
+ * The last 24 hours' floor facts, in the reader's units: the newest confirmed
+ * floor's reading, else one past an unconfirmed floor (`floorReading`), each
+ * the extreme in the floor's direction (`floorFromReadings`).
  */
 async function readFloor(
   userId: string,
@@ -512,9 +510,8 @@ function sourceName(source: string): string {
 }
 
 /**
- * A device score on its vendor's own scale, under the vendor's own name, and
- * without a HealthLog band. Polar's Nightly Recharge is stored rescaled to 0
- * to 100 (`polar/map.ts`) and shown back on its 1 to 6 scale.
+ * A device score on its vendor's scale and name, without a HealthLog band;
+ * Polar's Nightly Recharge, stored as 0 to 100 (`polar/map.ts`), reads 1 to 6.
  */
 export function toDeviceSourceValue(
   row: DeviceScoreRow,
@@ -781,7 +778,10 @@ export async function warmDailyMorning(
   localDate: string,
   now: Date = new Date(),
 ): Promise<boolean> {
-  if (!servesRequests()) return true;
+  if (!shouldRunWeb()) {
+    annotate({ action: { name: "daily.morning_warm.skipped_worker" } });
+    return true;
+  }
   try {
     caches.analytics.deleteByPrefix(morningCacheKey(userId, localDate));
     const user = await prisma.user.findUnique({

@@ -114,7 +114,7 @@
         "notHttps": "Telegram braucht eine HTTPS-Adresse in APP_URL.",
         "portNotAllowed": "Telegram nimmt in APP_URL nur die Ports 443, 80, 88 und 8443 an.",
         "privateAddress": "Der Host aus APP_URL zeigt auf eine private Adresse, prüfe den öffentlichen DNS-Eintrag.",
-        "registrationFailed": "Telegram hat die Serveradresse abgelehnt. Prüfe Bot-Token und APP_URL.",
+        "registrationFailed": "Telegram lehnt die Serveradresse ab, prüfe Bot-Token und APP_URL.",
         "secretMissing": "TELEGRAM_WEBHOOK_SECRET ist nicht gesetzt, dieser Server kann Telegram nicht antworten.",
         "tls": "Telegram lehnt das HTTPS-Zertifikat von APP_URL ab, prüfe die Zertifikatskette."
       }
@@ -15988,9 +15988,9 @@
     "notBound": "Ein Medikament hat eine Live-Aktivität, aber das Relay erreicht dieses iPhone nicht: Der Server ist dort nicht registriert, oder das iPhone ist nicht daran gebunden.",
     "noConsent": "Ein Medikament hat eine Live-Aktivität, aber dein iPhone hat sie über das Relay nicht erlaubt.",
     "noStartToken": "Ein Medikament hat eine Live-Aktivität, aber dein iPhone hat noch kein Start-Token gesendet.",
-    "deviceIdle": "Dieses iPhone wurde zwei Wochen nicht benutzt, daher startet dort keine Live-Aktivität.",
-    "bindingProvisional": "Das Relay hat dieses iPhone noch nicht bestätigt; danach starten Live-Aktivitäten.",
-    "relayConsentMissing": "Das Relay hat die Zustimmung dieses iPhones zu Live-Aktivitäten nicht; die App muss sie erneut bestätigen."
+    "deviceIdle": "Ein Medikament hat eine Live-Aktivität, aber dieses iPhone war zwei Wochen ungenutzt.",
+    "bindingProvisional": "Ein Medikament hat eine Live-Aktivität, aber das Relay hat dieses iPhone nicht bestätigt.",
+    "relayConsentMissing": "Ein Medikament hat eine Live-Aktivität, aber dem Relay fehlt die Zustimmung des iPhones."
   },
   "serverText": {
     "alerts": {

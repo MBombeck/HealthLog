@@ -15988,9 +15988,9 @@
     "notBound": "有用药设置了实时活动，但推送中继无法到达这台 iPhone：服务器未在中继注册，或这台 iPhone 未绑定到中继。",
     "noConsent": "有用药设置了实时活动，但你的 iPhone 尚未允许通过中继使用它。",
     "noStartToken": "有用药设置了实时活动，但你的 iPhone 还没有发送启动令牌。",
-    "deviceIdle": "这台 iPhone 已两周未使用，因此不会在其上启动实时活动。",
-    "bindingProvisional": "推送中继尚未确认这台 iPhone，确认后即会启动实时活动。",
-    "relayConsentMissing": "推送中继没有这台 iPhone 的实时活动授权，需要应用重新确认。"
+    "deviceIdle": "有用药设置了实时活动，但这台 iPhone 已两周未使用。",
+    "bindingProvisional": "有用药设置了实时活动，但中继尚未确认这台 iPhone。",
+    "relayConsentMissing": "有用药设置了实时活动，但中继已失去这台 iPhone 的授权。"
   },
   "serverText": {
     "alerts": {

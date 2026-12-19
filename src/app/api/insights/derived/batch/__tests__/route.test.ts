@@ -313,6 +313,26 @@ describe("GET /api/insights/derived/batch — server cache (v1.16.8)", () => {
     });
   });
 
+  it("a wrist-temperature sync rebuilds the wrist baseline, a stair sync does not", async () => {
+    vi.mocked(getSession).mockResolvedValue(
+      SESSION_OK as unknown as Awaited<ReturnType<typeof getSession>>,
+    );
+    const metrics = "WRIST_TEMPERATURE_BASELINE,STAIR_ASCENT_SPEED_BASELINE";
+    await callGet(makeReq(metrics));
+    expect(computeDerivedMetric).toHaveBeenCalledTimes(2);
+
+    invalidateUserMeasurements("user-1", { types: ["STAIR_DESCENT_SPEED"] });
+    await callGet(makeReq(metrics));
+    expect(computeDerivedMetric).toHaveBeenCalledTimes(2);
+
+    invalidateUserMeasurements("user-1", { types: ["WRIST_TEMPERATURE"] });
+    await callGet(makeReq(metrics));
+    expect(computeDerivedMetric).toHaveBeenCalledTimes(3);
+    expect(vi.mocked(computeDerivedMetric).mock.calls[2]![0]).toMatchObject({
+      metric: "WRIST_TEMPERATURE_BASELINE",
+    });
+  });
+
   it("an HRV sync rebuilds the recovery ring, whose breakdown is the readiness blend", async () => {
     vi.mocked(getSession).mockResolvedValue(
       SESSION_OK as unknown as Awaited<ReturnType<typeof getSession>>,

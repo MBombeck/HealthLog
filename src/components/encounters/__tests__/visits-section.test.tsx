@@ -162,7 +162,7 @@ describe("<VisitsSection>", () => {
     expect(html).not.toContain("0 linked conditions");
   });
 
-  it("shows reason and outcome in full, line breaks kept, as plain text", () => {
+  it("keeps the line breaks of reason and outcome and clamps each to three lines", () => {
     const html = render({
       upcoming: [],
       past: [
@@ -173,12 +173,12 @@ describe("<VisitsSection>", () => {
         }),
       ],
     });
+    // The whole note is in the DOM as plain text; the list shows three lines.
     expect(html).toMatch(
-      /class="[^"]*whitespace-pre-wrap[^"]*" data-slot="visit-card-reason">Questions:\n- morning readings\n- &lt;b&gt;dose&lt;\/b&gt;<\/p>/,
+      /class="[^"]*\bline-clamp-3\b[^"]*whitespace-pre-wrap[^"]*" data-slot="visit-card-reason">Questions:\n- morning readings\n- &lt;b&gt;dose&lt;\/b&gt;<\/p>/,
     );
-    expect(html).not.toMatch(/visit-card-reason[^>]*line-clamp/);
     expect(html).toMatch(
-      /data-slot="visit-card-outcome"[\s\S]*whitespace-pre-wrap[^"]*">Dose stays.\nLabs in three months.<\/dd>/,
+      /data-slot="visit-card-outcome"[\s\S]*class="[^"]*\bline-clamp-3\b[^"]*whitespace-pre-wrap[^"]*">Dose stays.\nLabs in three months.<\/dd>/,
     );
   });
 
