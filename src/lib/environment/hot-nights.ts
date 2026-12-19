@@ -5,41 +5,61 @@
  * cannot disagree (#2138).
  *
  * The place of a night is its sealed coarse location, opened here and reduced
- * to a key; neither the location nor the key leaves this module.
+ * to a key; neither the location nor the key leaves this module. Every reader
+ * of a warm-night verdict goes through here; `hot-night-readers-guard.test.ts`
+ * keeps it that way.
  */
 import { prisma } from "@/lib/db";
-import { hotNightDates, type StoredNight } from "@/lib/environment/day-flags";
+import {
+  HOT_NIGHT_REFERENCE_FROM_DAYS,
+  hotNightDates,
+} from "@/lib/environment/day-flags";
 import { readLocation } from "@/lib/environment/location-cipher";
 import { roundCoarse } from "@/lib/environment/open-meteo";
-
-/** A stored row as the rule reads it: the sealed place reduced to a key. */
-export function storedNightOf(row: {
-  date: string;
-  tempMin: number | null;
-  locationEncrypted: Uint8Array | null;
-}): StoredNight {
-  const location = readLocation(row.locationEncrypted);
-  return {
-    date: row.date,
-    tempMin: row.tempMin,
-    place: location
-      ? `${roundCoarse(location.lat)},${roundCoarse(location.lon)}`
-      : null,
-  };
-}
+import { daysBetweenDateKeys, shiftDateKey } from "@/lib/tz/format";
 
 /**
- * The hot nights among the stored days up to and including `through`
- * (YYYY-MM-DD), each judged against the earlier stored nights at its place.
+ * The hot nights among the stored days from `from` through `through`
+ * (YYYY-MM-DD, inclusive), each judged by `hotNightDates`. Reads only the
+ * window the rule needs: the range plus the year before it, at most one row
+ * a day, so the cost follows the range and not the length of the history.
  */
 export async function readHotNightDates(
   userId: string,
+  from: string,
   through: string,
 ): Promise<Set<string>> {
+  const readFrom = shiftDateKey(from, -HOT_NIGHT_REFERENCE_FROM_DAYS);
   const rows = await prisma.environmentContext.findMany({
-    where: { userId, date: { lte: through }, tempMin: { not: null } },
+    where: {
+      userId,
+      date: { gte: readFrom, lte: through },
+      tempMin: { not: null },
+    },
     orderBy: { date: "asc" },
+    take: daysBetweenDateKeys(readFrom, through) + 1,
     select: { date: true, tempMin: true, locationEncrypted: true },
   });
-  return hotNightDates(rows.map(storedNightOf));
+  const hot = hotNightDates(
+    rows.map((row) => {
+      const location = readLocation(row.locationEncrypted);
+      return {
+        date: row.date,
+        tempMin: row.tempMin,
+        place: location
+          ? `${roundCoarse(location.lat)},${roundCoarse(location.lon)}`
+          : null,
+      };
+    }),
+  );
+  for (const date of hot) if (date < from) hot.delete(date);
+  return hot;
+}
+
+/** Whether the stored night of `date` counts as hot, by the same read. */
+export async function isHotNightOn(
+  userId: string,
+  date: string,
+): Promise<boolean> {
+  return (await readHotNightDates(userId, date, date)).has(date);
 }

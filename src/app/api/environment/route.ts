@@ -31,7 +31,7 @@ import { readLocation } from "@/lib/environment/location-cipher";
 import { isAirQualityActive } from "@/lib/environment/service";
 import { readAirQualityHistoryState } from "@/lib/environment/air-quality-history";
 import { readHomes } from "@/lib/environment/homes";
-import { readHotNightDates } from "@/lib/environment/hot-nights";
+import { isHotNightOn } from "@/lib/environment/hot-nights";
 import { ENVIRONMENT_FETCH_QUEUE } from "@/lib/jobs/environment-fetch";
 import { readQueueFailureForUser } from "@/lib/jobs/job-failures";
 
@@ -214,11 +214,7 @@ export const GET = apiHandler(async () => {
   // Warm for its place (#2138), judged on the server so the chip and the
   // Coach count by the same rule.
   const latestDay = latest
-    ? latestDayView(
-        latest,
-        airActive,
-        (await readHotNightDates(user.id, latest.date)).has(latest.date),
-      )
+    ? latestDayView(latest, airActive, await isHotNightOn(user.id, latest.date))
     : null;
 
   annotate({

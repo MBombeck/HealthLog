@@ -22,11 +22,12 @@
  *     cookie below sends pages to `/enroll-mfa` without a database read);
  *   - a new native or SSO-native sign-in is refused with
  *     `auth.mfa.enrollment_required` (`refuseNativeSignInWithoutFactor`). A
- *     sign-in token minted before, and its refresh, keep working in 1.50: the
- *     shipped iPhone builds are not built for a refusal there. The account
- *     payload carries the state and the date, and the account's devices are
- *     told once when the grace period starts (`mfa-grace-notice.ts`). 1.51
- *     confines those tokens as well.
+ *     sign-in token minted before, and its refresh, keep working: the shipped
+ *     iPhone builds are not built for a refusal there. The account payload
+ *     carries the state and the date, and the account's devices are told once
+ *     when the grace period starts (`mfa-grace-notice.ts`). Confining those
+ *     tokens waits for an app build that handles the refusal, and is announced
+ *     one minor ahead.
  *
  * The decision is made from the account and the policy at request time,
  * never from a value stored when a session began: a session that predates the

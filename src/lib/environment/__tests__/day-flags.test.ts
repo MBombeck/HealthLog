@@ -2,9 +2,10 @@
  * v1.42 (#615) — the notable-day flags the chips and the Coach summary share.
  * Null is "not covered" and never raises a flag; each mark is inclusive.
  *
- * #2138: a warm night is warm for its place: at or above 20 °C and
- * above the 90th percentile of the 30 stored nights before it at the same
- * place, with the absolute mark alone while fewer than 14 such nights exist.
+ * #2138: a warm night is warm for its place: at or above 20 °C and above the
+ * 90th percentile of the place's stored nights 31 to 365 days earlier, with
+ * the absolute mark alone while fewer than 14 such nights exist. The recent
+ * month stays out of the reference, so a heat wave never raises its own bar.
  */
 import { describe, expect, it } from "vitest";
 
@@ -56,7 +57,7 @@ describe("day flags", () => {
   });
 });
 
-/** `count` consecutive dates from `start`, one night each. */
+/** One night a day from `start`, all at `place`. */
 function series(
   start: string,
   place: string | null,
@@ -81,65 +82,96 @@ function wobble(count: number, base: number, amplitude: number): number[] {
   );
 }
 
+/** A year of Bochum-like nights: about 2 °C in winter, 16 °C in summer. */
+function temperateYear(count: number): number[] {
+  return Array.from(
+    { length: count },
+    (_, i) =>
+      Math.round(
+        (9 - 7 * Math.cos((2 * Math.PI * i) / 365) + Math.sin(i * 0.9)) * 10,
+      ) / 10,
+  );
+}
+
+const BOCHUM = "51.5,7.2";
+const SAN_JUAN = "18.5,-66.1";
+
 describe("warm night relative to the place (#2138)", () => {
+  it("keeps counting every night of a heat wave", () => {
+    // A year from January, then a 14-night heat wave in mid July.
+    const year = series("2025-07-01", BOCHUM, temperateYear(380));
+    const wave = series(
+      "2026-07-16",
+      BOCHUM,
+      [21, 23, 23, 23, 23, 23, 23, 23, 23, 23, 22.5, 22, 21.5, 21],
+    );
+    const hot = hotNightDates([...year, ...wave]);
+    expect(wave.filter((n) => hot.has(n.date))).toHaveLength(14);
+    // A constant wave too, as long as it lasts.
+    const flat = series("2026-07-16", BOCHUM, Array(10).fill(21));
+    const hotFlat = hotNightDates([...year, ...flat]);
+    expect(flat.filter((n) => hotFlat.has(n.date))).toHaveLength(10);
+  });
+
   it("flags a tropical place rarely, not every night", () => {
     // San Juan-like: the minimum never falls below 22 °C.
-    const mins = wobble(90, 23.5, 1.5);
+    const mins = wobble(500, 23.5, 1.5);
     expect(Math.min(...mins)).toBeGreaterThanOrEqual(22);
-    const hot = hotNightDates(series("2026-09-19", "18.5,-66.1", mins));
-    // The first 14 nights have no history and keep the absolute mark.
-    const judged = [...hot].filter((date) => date >= "2026-10-03");
-    expect(judged.length).toBeGreaterThan(0);
-    expect(judged.length).toBeLessThanOrEqual(76 * 0.15);
+    const nights = series("2025-01-01", SAN_JUAN, mins);
+    const hot = hotNightDates(nights);
+    // From day 45 on, at least 14 nights lie 31 or more days back.
+    const judged = nights.slice(45);
+    const flagged = judged.filter((n) => hot.has(n.date)).length;
+    expect(flagged).toBeGreaterThan(0);
+    expect(flagged).toBeLessThanOrEqual(judged.length * 0.15);
   });
 
   it("flags the one tropical night of a European summer", () => {
-    const mins = [...wobble(40, 14, 3), 21];
-    const nights = series("2026-06-01", "51.5,7.2", mins);
-    const hot = hotNightDates(nights);
-    expect([...hot]).toEqual([nights[40].date]);
+    const year = series("2025-07-01", BOCHUM, temperateYear(380));
+    const night = series("2026-07-16", BOCHUM, [21]);
+    expect([...hotNightDates([...year, ...night])]).toEqual([night[0].date]);
   });
 
-  it("keeps the absolute mark while fewer than 14 nights precede", () => {
-    const nights = series("2026-07-01", "18.5,-66.1", Array(14).fill(24));
+  it("keeps the absolute mark while fewer than 14 reference nights exist", () => {
+    // 44 nights: the last one has 14 nights 31 or more days back.
+    const nights = series("2026-07-01", SAN_JUAN, Array(45).fill(24));
     const hot = hotNightDates(nights);
-    // Nights 1 to 14 have 0 to 13 nights before them: every one is warm.
-    expect(hot.size).toBe(14);
+    expect(nights.slice(0, 44).every((n) => hot.has(n.date))).toBe(true);
+    expect(hot.has(nights[44].date)).toBe(false);
     expect(isHotNight(24, Array(13).fill(24))).toBe(true);
     expect(isHotNight(24, Array(14).fill(24))).toBe(false);
     expect(isHotNight(19, Array(5).fill(10))).toBe(false);
   });
 
   it("judges each night against its own place's history", () => {
-    const home = series("2026-06-01", "51.5,7.2", wobble(40, 15, 2));
-    const away = series("2026-07-11", "18.5,-66.1", wobble(30, 24, 1));
-    const back = series("2026-08-10", "51.5,7.2", [21]);
+    const home = series("2025-06-01", BOCHUM, temperateYear(400));
+    const away = series("2026-07-06", SAN_JUAN, wobble(60, 24, 1));
+    const back = series("2026-09-04", BOCHUM, [21]);
     const hot = hotNightDates([...home, ...away, ...back]);
-    // Back home, 21 °C is warm against home's nights, although the 30 stored
-    // nights just before it (all away, all above 21) would say otherwise.
+    // Back home, 21 °C is warm against home's nights, although every night of
+    // the last two months (all away, all above 22) would say otherwise.
     expect(hot.has(back[0].date)).toBe(true);
-    // Away, the first 14 nights have no history there and keep the mark;
+    // Away, the first 44 nights have no reference there and keep the mark;
     // after that the away nights are judged against the away nights only.
-    const awayJudged = away.slice(14).filter((n) => hot.has(n.date));
+    expect(away.slice(0, 44).every((n) => hot.has(n.date))).toBe(true);
+    const awayJudged = away.slice(44).filter((n) => hot.has(n.date));
     expect(awayJudged.length).toBeLessThanOrEqual(3);
-    expect(away.slice(0, 14).every((n) => hot.has(n.date))).toBe(true);
+  });
+
+  it("compares with the last year, not with nights older than that", () => {
+    const nights = series("2025-01-01", BOCHUM, [
+      ...Array(60).fill(26),
+      ...Array(340).fill(14),
+      21,
+    ]);
+    expect(hotNightDates(nights).has(nights[400].date)).toBe(true);
   });
 
   it("judges a night of unknown place by the absolute mark alone", () => {
     const nights = [
-      ...series("2026-06-01", "18.5,-66.1", Array(30).fill(25)),
-      ...series("2026-07-01", null, [25]),
+      ...series("2026-01-01", SAN_JUAN, Array(100).fill(25)),
+      ...series("2026-04-11", null, [25]),
     ];
-    expect(hotNightDates(nights).has("2026-07-01")).toBe(true);
-  });
-
-  it("looks back over the 30 preceding nights only", () => {
-    // 30 hot nights long ago, then 30 cool ones: a 21 °C night is warm.
-    const nights = series("2026-05-01", "51.5,7.2", [
-      ...Array(30).fill(26),
-      ...Array(30).fill(14),
-      21,
-    ]);
-    expect(hotNightDates(nights).has(nights[60].date)).toBe(true);
+    expect(hotNightDates(nights).has("2026-04-11")).toBe(true);
   });
 });
