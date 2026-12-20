@@ -6,13 +6,30 @@
  * back on the first load of its page, which is how the measurement list and
  * the start page drifted to the edge of their bundle budget.
  *
- * Type imports are free and stay allowed. Tests are not walked.
+ * The same holds for the sheets a page loads through its own `next/dynamic`
+ * (`ON_DEMAND`). Type imports are free and stay allowed. Tests are not
+ * walked.
  */
 import { describe, expect, it } from "vitest";
 
 import { readSourceFolder } from "./helpers/source-files";
 
 const LAZY = "src/components/dashboard/quick-entry-forms.lazy.tsx";
+
+/**
+ * Sheets and dialogs a page opens on demand through its own `next/dynamic`,
+ * with the modules that may still import them statically because they are
+ * themselves only reached on demand.
+ */
+const ON_DEMAND: Record<string, readonly string[]> = {
+  "@/components/measurements/list/delete-matching-dialog": [],
+  "@/components/vaccinations/vaccination-sheet": [],
+  "@/components/vaccinations/booster-mint-prompt": [],
+  // The dose form opens it from inside the dose sheet, itself on demand.
+  "@/components/vaccinations/custom-vaccine-sheet": [
+    "components/vaccinations/vaccination-form.tsx",
+  ],
+};
 
 /** The form modules the lazy module wraps, read from its own imports. */
 function wrappedForms(source: string): string[] {
@@ -48,14 +65,17 @@ describe("sheet forms load on demand", () => {
     expect(wrappedForms(lazy ?? "").length).toBeGreaterThanOrEqual(6);
   });
 
-  it("imports no wrapped form statically", () => {
+  it("imports no wrapped form or on-demand sheet statically", () => {
     const forms = new Set(wrappedForms(lazy ?? ""));
     const offenders: string[] = [];
     for (const [file, source] of files) {
       if (file.endsWith(LAZY.slice(4))) continue;
       for (const m of source.matchAll(STATIC_IMPORT)) {
         const target = resolveSpecifier(file, m[1]);
-        if (forms.has(target)) offenders.push(`${file} -> ${target}`);
+        const allowed = ON_DEMAND[target];
+        if (forms.has(target) || (allowed && !allowed.includes(file))) {
+          offenders.push(`${file} -> ${target}`);
+        }
       }
     }
     expect(offenders).toEqual([]);
