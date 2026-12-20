@@ -35,7 +35,7 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useTranslations } from "@/lib/i18n/context";
 
 import { VaccinationList } from "./vaccination-list";
-import { BoosterMintPrompt, boosterOfferFor } from "./booster-mint-prompt";
+import { boosterOfferFor } from "./booster-offer";
 import { CustomVaccineList } from "./custom-vaccine-list";
 import { VaccinationViewToggle } from "./vaccination-view-toggle";
 
@@ -51,6 +51,15 @@ import {
   useVaccinations,
   type Vaccination,
 } from "./use-vaccinations";
+
+// The booster offer appears only after a dose is saved; it loads then.
+const BoosterMintPrompt = dynamic(
+  () =>
+    import("./booster-mint-prompt").then((m) => ({
+      default: m.BoosterMintPrompt,
+    })),
+  { ssr: false },
+);
 
 export function VaccinationsView() {
   const { t } = useTranslations();
@@ -176,11 +185,13 @@ export function VaccinationsView() {
         />
       ) : null}
 
-      <BoosterMintPrompt
-        key={boosterFor?.id ?? "none"}
-        record={boosterFor}
-        onClose={() => setBoosterFor(null)}
-      />
+      {boosterFor ? (
+        <BoosterMintPrompt
+          key={boosterFor.id}
+          record={boosterFor}
+          onClose={() => setBoosterFor(null)}
+        />
+      ) : null}
 
       {isLoading ? (
         <div className="space-y-2">
