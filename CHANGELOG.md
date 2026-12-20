@@ -8,10 +8,12 @@
 - A visit's note cut to three lines on its card opens in full in place, with the chevron under the card. Someone who may only read a shared record has no edit sheet, so since 1.50.2 the rest of a longer reason or outcome was out of their reach. The chevron appears only when a note is actually cut and works the same for everyone. (#2043)
 - A long note grows with its text in every form instead of stopping at about thirteen lines and scrolling inside the box, as 1.50.2 promised for a visit's reason and outcome; the form scrolls instead, with Save still in reach. (#2043)
 - Work the server starts without waiting for it (an audit row, a sign-in device record, a security alert, a status refresh) no longer renames the log event of the request that started it, and a failure of it is written to that event instead of vanishing or surfacing as an unhandled rejection. Arrival and morning-refresh diagnostics have an event of their own again, joined to the request by its trace id; an operator who filtered request events for `arrival.*` finds them under the `arrival.emit` and `daily.morning_refresh` tasks, and a backfill's skip reason under `arrival_skipped` on the request.
+- The operator's AI key answers in the Coach and the insights on an endpoint that is not OpenAI's. Set up with the Gemini preset of the setup, or with any other provider's OpenAI-compatible address, it read lab reports but answered every Coach question and insight with nothing, while the same key and address saved as a personal key worked. The operator's key was sent to such an endpoint as if it were OpenAI's: without the reasoning setting a thinking model needs and without room for its thinking, so a short answer's whole allowance went on thinking. It now speaks to it exactly as a personal key on the same address does, the Coach's reasoning setting is offered for it, and an answer that comes back as nothing but whitespace is reported as an empty answer instead of being shown. (#2159)
 
 ### Thanks
 
 - @Mannilie for testing 1.50.2 right away and reporting what was still off: the reason box that stopped growing at about thirteen lines, and a visit that could only be read in full by opening its edit form. (#2043)
+- @elchrobert for noticing that the operator's key worked for lab reports but not for the Coach, and for checking the same key as a personal one, which pointed straight at the cause. (#2159)
 
 ## [1.50.2] - 2026-12-19
 

@@ -78,6 +78,34 @@ export function isAzureOpenAIV1Endpoint(baseUrl: string): boolean {
 }
 
 /**
+ * Whether an OpenAI-wire entry speaks to a gateway: an endpoint whose base
+ * URL a person typed and that OpenAI does not run, so its reasoning dialect,
+ * JSON mode and empty-reply behaviour are learned rather than assumed.
+ *
+ * The tag alone used to decide. The person's gateway (`openai-compatible`)
+ * was one; the operator's key (`admin-key`) never was, wherever its base URL
+ * pointed. The setup's Gemini preset put the operator's key on Google's
+ * OpenAI-compatible endpoint, where a thinking model spent a short answer's
+ * whole allowance thinking and answered nothing, while the same key and URL
+ * saved as a personal gateway worked. The operator's key on a host OpenAI
+ * does not run (`api.openai.com`, Azure's v1 endpoint) is a gateway too. The
+ * person's own OpenAI key is pinned to `api.openai.com` and is not.
+ *
+ * The one rule for the client (`OpenAIClient`) and for what the settings say
+ * the entry can do (`reasoningSupport`).
+ */
+export function isOpenAIGatewayEntry(
+  providerType: string,
+  baseUrl: string | null | undefined,
+): boolean {
+  if (providerType === "openai-compatible") return true;
+  if (providerType !== "admin-key" || !baseUrl) return false;
+  return (
+    !isCanonicalOpenAIEndpoint(baseUrl) && !isAzureOpenAIV1Endpoint(baseUrl)
+  );
+}
+
+/**
  * #1304 — endpoint and model pairs that refused `max_tokens`, for the
  * process lifetime. Keyed by both, because one gateway can front a legacy
  * model and a reasoning model side by side.
