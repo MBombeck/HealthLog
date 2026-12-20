@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Activity, Plus } from "lucide-react";
 
@@ -25,10 +26,9 @@ import {
 import { accountLabel } from "@/lib/sharing/account-access-view";
 
 import {
-  DeleteMatchingDialog,
   canDeleteMatching,
   deleteMatchingFilterOf,
-} from "./list/delete-matching-dialog";
+} from "./list/delete-matching-filter";
 import { MeasurementCardList } from "./list/measurement-card-list";
 import { MeasurementEditSheet } from "./list/measurement-edit-sheet";
 import { MeasurementFilterRail } from "./list/measurement-filter-rail";
@@ -41,6 +41,15 @@ import { useEntryEditLink } from "@/components/forms/use-entry-edit-link";
 import { useMeasurementListData } from "./list/use-measurement-list-data";
 import { useMeasurementListFilters } from "./list/use-measurement-list-filters";
 import { useMeasurementRowDisplay } from "./list/use-measurement-row-display";
+
+// The dialog opens from the list's menu on demand; its chunk loads with it.
+const DeleteMatchingDialog = dynamic(
+  () =>
+    import("./list/delete-matching-dialog").then((m) => ({
+      default: m.DeleteMatchingDialog,
+    })),
+  { ssr: false },
+);
 
 interface MeasurementListProps {
   onEdit?: (m: Measurement) => void;
