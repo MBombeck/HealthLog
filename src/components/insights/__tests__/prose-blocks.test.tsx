@@ -117,9 +117,13 @@ describe("StreamedProse", () => {
     const text =
       "Intro\n| Left | Middle | Right |\n| :--- | :---: | ---: |\n| **Strong** | /learn/resting-heart-rate | metric:WEIGHT value |\nAfter";
     const html = render(<StreamedProse content={text} streaming={false} />);
-    expect(html).toContain(
-      '<div data-slot="table-container" class="relative w-full overflow-x-auto">',
-    );
+    expect(html).toContain('tabindex="0"');
+    expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("focus-visible:ring-input-focus");
+    expect(html).toContain("outline-none");
+    expect(html).toContain("focus-visible:ring-2");
+    expect(html).toContain('<table class="w-full text-sm">');
+    expect(html).not.toContain('data-slot="table-container"');
     for (const tag of ["table", "thead", "tbody", "th", "td"])
       expect(html).toMatch(new RegExp(`<${tag}\\b`));
     for (const alignment of ["text-left", "text-center", "text-right"])
@@ -129,6 +133,68 @@ describe("StreamedProse", () => {
     expect(html).not.toContain("metric:WEIGHT");
     expect(html).toContain("Intro</p>");
     expect(html).toContain("After</p>");
+  });
+
+  it("matches result table spacing, alignment, and accessible scrolling", () => {
+    const text =
+      "| Left | Center | Right | Default |\n| :--- | :---: | ---: | --- |\n| a | b | 10 | d |";
+    const html = render(<StreamedProse content={text} streaming={false} />);
+
+    const wrapper = html.match(
+      /<div tabindex="0" class="([^"]*overflow-x-auto[^"]*)"><table class="w-full text-sm">/,
+    );
+    expect(wrapper).not.toBeNull();
+    const wrapperClasses = wrapper?.[1].split(/\s+/) ?? [];
+    for (const required of [
+      "focus-visible:ring-input-focus",
+      "relative",
+      "overflow-x-auto",
+      "rounded-b-lg",
+      "outline-none",
+      "focus-visible:ring-2",
+    ]) {
+      expect(wrapperClasses).toContain(required);
+    }
+    expect(html).not.toContain('data-slot="table-container"');
+    // A single scroll container: the native table replaces the Table
+    // primitive's wrapper instead of adding a second one.
+    expect((html.match(/overflow-x-auto/g) ?? []).length).toBe(1);
+
+    const headers = [...html.matchAll(/<th\b[^>]*class="([^"]*)"/g)].map(
+      (match) => match[1].split(/\s+/),
+    );
+    expect(headers).toHaveLength(4);
+    for (const classes of headers) {
+      expect(classes).toContain("h-9");
+      expect(classes).toContain("px-3");
+    }
+    expect(headers[0]).toContain("text-left");
+    expect(headers[1]).toContain("text-center");
+    expect(headers[1]).not.toContain("text-left");
+    expect(headers[2]).toContain("text-right");
+    expect(headers[2]).not.toContain("text-left");
+    expect(headers[2]).toContain("tabular-nums");
+    expect(headers[3]).toContain("text-left");
+    expect(headers[0]).not.toContain("tabular-nums");
+    expect(headers[1]).not.toContain("tabular-nums");
+
+    const cells = [...html.matchAll(/<td\b[^>]*class="([^"]*)"/g)].map(
+      (match) => match[1].split(/\s+/),
+    );
+    expect(cells).toHaveLength(4);
+    for (const classes of cells) {
+      expect(classes).toContain("px-3");
+      expect(classes).toContain("py-1.5");
+    }
+    expect(cells[0]).toContain("text-left");
+    expect(cells[1]).toContain("text-center");
+    expect(cells[1]).not.toContain("text-left");
+    expect(cells[2]).toContain("text-right");
+    expect(cells[2]).not.toContain("text-left");
+    expect(cells[2]).toContain("tabular-nums");
+    expect(cells[3]).toContain("text-left");
+    expect(cells[0]).not.toContain("tabular-nums");
+    expect(cells[1]).not.toContain("tabular-nums");
   });
 
   it("only recognizes valid table headers and preserves malformed lines", () => {
@@ -177,7 +243,7 @@ describe("StreamedProse", () => {
         <ProseBlocks text={`${prefix}\n| A | B |\n| --- | --- |`} tables />,
       );
       expect(html).toMatch(
-        /<div class="[^"]*\[&amp;:not\(:first-child\)\]:mt-2[^"]*"><div data-slot="table-container"/,
+        /<div tabindex="0" class="[^"]*\[&amp;:not\(:first-child\)\]:mt-2[^"]*overflow-x-auto[^"]*"><table class="w-full text-sm">/,
       );
     }
   });
@@ -286,7 +352,7 @@ describe("StreamedProse", () => {
     ).not.toContain("<table");
   });
 
-  it("waits for complete streamed table lines and finishes the last row", () => {
+  it("hides an incomplete streamed row until the line completes", () => {
     const header = "| A | B |\n| --- | --- |";
     expect(render(<StreamedProse content={header} streaming />)).not.toContain(
       "<table",
@@ -296,11 +362,33 @@ describe("StreamedProse", () => {
     );
     expect(partial).toContain("<table");
     expect(partial).not.toContain("<td");
-    expect(partial).toContain("one | tw");
+    expect(partial).not.toContain("one | tw");
+    expect(partial).not.toContain("tw");
+
     const complete = render(
       <StreamedProse content={`${header}\n| one | two |\n`} streaming />,
     );
     expect(complete).toContain("<td");
+    expect(complete).toContain(">one</td>");
+    expect(complete).toContain(">two</td>");
+
+    const nextPartial = render(
+      <StreamedProse content={`${header}\n| one | two |\n| thr`} streaming />,
+    );
+    expect(nextPartial).toContain("<td");
+    expect(nextPartial).toContain(">one</td>");
+    expect(nextPartial).not.toContain("thr");
+
+    const nextComplete = render(
+      <StreamedProse
+        content={`${header}\n| one | two |\n| three | 3 |\n`}
+        streaming
+      />,
+    );
+    expect((nextComplete.match(/<td\b/g) ?? []).length).toBe(4);
+    expect(nextComplete).toContain(">three</td>");
+    expect(nextComplete).toContain(">3</td>");
+
     expect(
       render(
         <StreamedProse
@@ -308,7 +396,37 @@ describe("StreamedProse", () => {
           streaming={false}
         />,
       ),
-    ).toContain("<td");
+    ).toContain(">one</td>");
+  });
+
+  it("keeps ordinary text after a streamed table visible", () => {
+    const html = render(
+      <StreamedProse
+        content={"| A | B |\n| --- | --- |\n| one | two |\nAfter"}
+        streaming
+      />,
+    );
+    expect(html).toContain("<table");
+    expect(html).toContain(">one</td>");
+    expect(html).toContain(">After</p>");
+  });
+
+  it("keeps multiple streamed tables and hides only the growing row", () => {
+    const first = "| A | B |\n| --- | --- |\n| one | two |";
+    const second = "| C | D |\n| --- | --- |\n| three | four |\n| fi";
+    const partial = render(
+      <StreamedProse content={`${first}\n\n${second}`} streaming />,
+    );
+    expect((partial.match(/<table\b/g) ?? []).length).toBe(2);
+    expect(partial).toContain(">one</td>");
+    expect(partial).toContain(">three</td>");
+    expect(partial).not.toContain(">fi");
+
+    const complete = render(
+      <StreamedProse content={`${first}\n\n${second}ve |\n`} streaming />,
+    );
+    expect((complete.match(/<table\b/g) ?? []).length).toBe(2);
+    expect(complete).toContain(">five</td>");
   });
   it("settles to real paragraph blocks when not streaming", () => {
     const html = render(

@@ -7,7 +7,6 @@ import { stripChartTokens } from "@/lib/insights/chart-tokens";
 import { learnUrl } from "@/lib/learn-links";
 import { InlineLearnLink } from "@/components/ui/learn-more-link";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -204,7 +203,7 @@ const MAX_TABLE_CELLS = 1000;
 const TABLE_ALIGNMENT_CLASSES: Record<TableAlignment, string> = {
   left: "text-left",
   center: "text-center",
-  right: "text-right",
+  right: "text-right tabular-nums",
 };
 
 // Split only on unescaped pipes, preserving escaped pipes inside a cell.
@@ -262,6 +261,17 @@ function tableHeader(
   return { header, alignments };
 }
 
+/**
+ * Whether a final streaming line is a still-growing table row. A line
+ * without a trailing newline is only treated as a row fragment when the
+ * table parser recognises it as one, so ordinary text after a table stays
+ * visible.
+ */
+function isIncompleteTableRow(line: string, columns: number): boolean {
+  const cells = tableCells(line);
+  return cells !== null && cells.length <= columns;
+}
+
 /** Recognize a completed header and separator in a streaming paragraph. */
 export function hasTableBlock(text: string): boolean {
   const lines = text.split("\n");
@@ -310,7 +320,15 @@ export function ProseBlock({
       index++;
       while (index + 1 < lines.length) {
         const nextIndex = index + 1;
-        if (streaming && nextIndex === lines.length - 1) break;
+        if (streaming && nextIndex === lines.length - 1) {
+          // A trailing line without a newline may still be arriving. Hide it
+          // only when it parses as a row fragment of this table; text after
+          // the table (and malformed lines) fall through to the paragraph
+          // renderer below.
+          if (isIncompleteTableRow(lines[nextIndex], header.header.length))
+            index++;
+          break;
+        }
         const cells = tableCells(lines[nextIndex]);
         if (!cells || cells.length > header.header.length) break;
         if (
@@ -343,8 +361,15 @@ export function ProseBlock({
     <>
       {runs.map((run, i) =>
         run.kind === "table" ? (
-          <div key={i} className={blockClass}>
-            <Table>
+          <div
+            key={i}
+            tabIndex={0}
+            className={cn(
+              blockClass,
+              "focus-visible:ring-input-focus relative overflow-x-auto rounded-b-lg outline-none focus-visible:ring-2",
+            )}
+          >
+            <table className="w-full text-sm">
               <TableHeader>
                 <TableRow>
                   {run.table.header.map((cell, j) => (
@@ -352,7 +377,7 @@ export function ProseBlock({
                       key={j}
                       scope="col"
                       className={cn(
-                        "break-words whitespace-normal",
+                        "h-9 px-3 break-words whitespace-normal",
                         TABLE_ALIGNMENT_CLASSES[run.table.alignments[j]],
                       )}
                     >
@@ -372,7 +397,7 @@ export function ProseBlock({
                       <TableCell
                         key={k}
                         className={cn(
-                          "break-words whitespace-normal",
+                          "px-3 py-1.5 break-words whitespace-normal",
                           TABLE_ALIGNMENT_CLASSES[run.table.alignments[k]],
                         )}
                       >
@@ -386,7 +411,7 @@ export function ProseBlock({
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </table>
           </div>
         ) : run.kind === "list" ? (
           <ul key={i} className={cn(blockClass, "list-disc space-y-1 pl-5")}>
