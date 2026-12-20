@@ -6,13 +6,6 @@ import { cn } from "@/lib/utils";
 import { stripChartTokens } from "@/lib/insights/chart-tokens";
 import { learnUrl } from "@/lib/learn-links";
 import { InlineLearnLink } from "@/components/ui/learn-more-link";
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
 /**
  * v1.22 — shared paragraph renderer for every trusted-as-text AI
@@ -373,14 +366,18 @@ export function ProseBlock({
             )}
           >
             <table className="w-full text-sm">
-              <TableHeader>
-                <TableRow>
+              <thead data-slot="table-header" className="[&_tr]:border-b">
+                <tr
+                  data-slot="table-row"
+                  className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors"
+                >
                   {run.table.header.map((cell, j) => (
-                    <TableHead
+                    <th
                       key={j}
+                      data-slot="table-head"
                       scope="col"
                       className={cn(
-                        "h-9 px-3 break-words whitespace-normal",
+                        "text-foreground h-9 px-3 align-middle font-medium break-words whitespace-normal",
                         TABLE_ALIGNMENT_CLASSES[run.table.alignments[j]],
                       )}
                     >
@@ -389,18 +386,26 @@ export function ProseBlock({
                         strip={strip}
                         linkify={linkify}
                       />
-                    </TableHead>
+                    </th>
                   ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                </tr>
+              </thead>
+              <tbody
+                data-slot="table-body"
+                className="[&_tr:last-child]:border-0"
+              >
                 {run.table.rows.map((row, j) => (
-                  <TableRow key={j}>
+                  <tr
+                    key={j}
+                    data-slot="table-row"
+                    className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors"
+                  >
                     {row.map((cell, k) => (
-                      <TableCell
+                      <td
                         key={k}
+                        data-slot="table-cell"
                         className={cn(
-                          "px-3 py-1.5 break-words whitespace-normal",
+                          "px-3 py-1.5 align-middle break-words whitespace-normal",
                           TABLE_ALIGNMENT_CLASSES[run.table.alignments[k]],
                         )}
                       >
@@ -409,11 +414,11 @@ export function ProseBlock({
                           strip={strip}
                           linkify={linkify}
                         />
-                      </TableCell>
+                      </td>
                     ))}
-                  </TableRow>
+                  </tr>
                 ))}
-              </TableBody>
+              </tbody>
             </table>
           </div>
         ) : run.kind === "list" ? (
