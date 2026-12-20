@@ -7,6 +7,7 @@
  *     only the nights the same rule flags;
  *   - back home after such a trip, a 21 °C night is flagged by both, because
  *     each place is judged against its own nights;
+ *   - the day view's weather of a day says the same as the overview;
  *   - over two years, the season a year and two years back is read and both
  *     ends still agree with the rule over the whole series;
  *   - the overview reads the ranges the rule needs, not the whole history:
@@ -14,7 +15,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GET as getDayRoute } from "@/app/api/day/[date]/route";
 import { GET as getOverview } from "@/app/api/environment/route";
+import { NextRequest } from "next/server";
 import { readEnvironmentForTool } from "@/lib/ai/coach/tools/environment-read";
 import { UNBOUNDED_REACH } from "@/lib/ai/coach/history-reach";
 import { prisma } from "@/lib/db";
@@ -86,6 +89,18 @@ async function overviewHotNight(): Promise<boolean | undefined> {
   return body.data.latestDay?.hotNight;
 }
 
+async function dayHotNight(date: string): Promise<boolean | undefined> {
+  const res = await getDayRoute(
+    new NextRequest(`http://localhost/api/day/${date}`),
+    { params: Promise.resolve({ date }) },
+  );
+  expect(res.status).toBe(200);
+  const body = (await res.json()) as {
+    data: { weather?: { flags: { hotNight: boolean } } };
+  };
+  return body.data.weather?.flags.hotNight;
+}
+
 async function coachHotNights(
   now: string,
 ): Promise<{ count: number; firstDate: string }> {
@@ -148,6 +163,13 @@ describe("warm night, overview and Coach by one rule", () => {
       [...expected].filter((date) => date >= coach.firstDate).length,
     );
     expect(await overviewHotNight()).toBe(expected.has(last));
+    expect(await dayHotNight(last)).toBe(expected.has(last));
+    // A tropical night the absolute rule would flag and this one does not.
+    const ordinary = mins
+      .map((_, i) => dateAt("2025-09-01", i))
+      .find((date, i) => i >= 380 && !expected.has(date));
+    expect(ordinary).toBeDefined();
+    expect(await dayHotNight(ordinary as string)).toBe(false);
   });
 
   it("judges the night back home against home's own nights", async () => {
@@ -157,6 +179,7 @@ describe("warm night, overview and Coach by one rule", () => {
     await seedNights("2026-09-29", HOME, [21], "HOME");
 
     expect(await overviewHotNight()).toBe(true);
+    expect(await dayHotNight("2026-09-29")).toBe(true);
     // The night back home only: the away nights have no cooler night there
     // to compare with, so none of them is flagged.
     expect((await coachHotNights("2026-09-29")).count).toBe(1);

@@ -14574,7 +14574,8 @@
       "running": "W toku tego dnia",
       "values": "Wartości",
       "happened": "Co się działo",
-      "movement": "W drodze"
+      "movement": "W drodze",
+      "weather": "Pogoda"
     },
     "notable": {
       "extremeHigh": "Najwyższa wartość dzienna od {since}",
@@ -14645,6 +14646,14 @@
       "travelYes": "Tak",
       "kilometres": "{value} km",
       "miles": "{value} mi"
+    },
+    "weather": {
+      "high": "Maksimum dzienne",
+      "celsius": "{value} °C",
+      "fahrenheit": "{value} °F",
+      "millimetres": "{value} mm",
+      "inches": "{value} in",
+      "hectopascals": "{value} hPa"
     },
     "nutrients": {
       "micronutrientsOne": "Zapisano {count} mikroskładnik",

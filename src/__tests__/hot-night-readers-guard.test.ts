@@ -42,6 +42,7 @@ describe("warm-night readers", () => {
     expect(readers.map((m) => m.file).sort()).toEqual([
       "app/api/environment/route.ts",
       "lib/ai/coach/tools/environment-read.ts",
+      "lib/environment/day-weather.ts",
     ]);
   });
 });
