@@ -14574,7 +14574,8 @@
       "running": "Действует в этот день",
       "values": "Значения",
       "happened": "Что произошло",
-      "movement": "В движении"
+      "movement": "В движении",
+      "weather": "Погода"
     },
     "notable": {
       "extremeHigh": "Самое высокое дневное значение с {since}",
@@ -14645,6 +14646,14 @@
       "travelYes": "Да",
       "kilometres": "{value} км",
       "miles": "{value} миль"
+    },
+    "weather": {
+      "high": "Дневной максимум",
+      "celsius": "{value} °C",
+      "fahrenheit": "{value} °F",
+      "millimetres": "{value} мм",
+      "inches": "{value} дюйм.",
+      "hectopascals": "{value} гПа"
     },
     "nutrients": {
       "micronutrientsOne": "Записан {count} микронутриент",

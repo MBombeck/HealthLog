@@ -14574,7 +14574,8 @@
       "running": "当天的跑步",
       "values": "数值",
       "happened": "发生了什么",
-      "movement": "活动"
+      "movement": "活动",
+      "weather": "天气"
     },
     "notable": {
       "extremeHigh": "自 {since} 以来最高的当日值",
@@ -14645,6 +14646,14 @@
       "travelYes": "是",
       "kilometres": "{value} km",
       "miles": "{value} mi"
+    },
+    "weather": {
+      "high": "白天最高",
+      "celsius": "{value} °C",
+      "fahrenheit": "{value} °F",
+      "millimetres": "{value} mm",
+      "inches": "{value} in",
+      "hectopascals": "{value} hPa"
     },
     "nutrients": {
       "micronutrientsOne": "记录了 {count} 种微量营养素",

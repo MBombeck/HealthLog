@@ -14574,7 +14574,8 @@
       "running": "Lopend op die dag",
       "values": "Waarden",
       "happened": "Wat er gebeurde",
-      "movement": "Onderweg"
+      "movement": "Onderweg",
+      "weather": "Weer"
     },
     "notable": {
       "extremeHigh": "Hoogste dagwaarde sinds {since}",
@@ -14645,6 +14646,14 @@
       "travelYes": "Ja",
       "kilometres": "{value} km",
       "miles": "{value} mi"
+    },
+    "weather": {
+      "high": "Hoogste dagtemperatuur",
+      "celsius": "{value} °C",
+      "fahrenheit": "{value} °F",
+      "millimetres": "{value} mm",
+      "inches": "{value} in",
+      "hectopascals": "{value} hPa"
     },
     "nutrients": {
       "micronutrientsOne": "{count} micronutriënt vastgelegd",
