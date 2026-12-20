@@ -21,6 +21,20 @@ function wrappedForms(source: string): string[] {
   );
 }
 
+/** A value import (not `import type`) and its specifier. */
+const STATIC_IMPORT = /^import\s+(?!type\b)[^;]*?from\s+"([^"]+)";/gm;
+
+/** The specifier as an `@/` path, so relative and alias imports compare. */
+function resolveSpecifier(file: string, specifier: string): string {
+  if (!specifier.startsWith(".")) return specifier;
+  const parts = file.split("/").slice(0, -1);
+  for (const segment of specifier.split("/")) {
+    if (segment === "..") parts.pop();
+    else if (segment !== ".") parts.push(segment);
+  }
+  return `@/${parts.join("/")}`;
+}
+
 describe("sheet forms load on demand", () => {
   const files = readSourceFolder("src", {
     floor: 1000,
@@ -35,17 +49,13 @@ describe("sheet forms load on demand", () => {
   });
 
   it("imports no wrapped form statically", () => {
-    const forms = wrappedForms(lazy ?? "");
+    const forms = new Set(wrappedForms(lazy ?? ""));
     const offenders: string[] = [];
     for (const [file, source] of files) {
       if (file.endsWith(LAZY.slice(4))) continue;
-      for (const form of forms) {
-        const name = form.split("/").pop() ?? "";
-        const pattern = new RegExp(
-          String.raw`^import\s+(?!type\b)[^;]*?from\s+"(${form.replace(/[/.-]/g, "\\$&")}|\.{1,2}/(?:[\w-]+/)*${name})";`,
-          "gm",
-        );
-        if (pattern.test(source)) offenders.push(`${file} -> ${form}`);
+      for (const m of source.matchAll(STATIC_IMPORT)) {
+        const target = resolveSpecifier(file, m[1]);
+        if (forms.has(target)) offenders.push(`${file} -> ${target}`);
       }
     }
     expect(offenders).toEqual([]);
