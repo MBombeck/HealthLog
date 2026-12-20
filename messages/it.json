@@ -89,7 +89,8 @@
       "last": "Ultima pagina"
     },
     "charCount": "{used, plural, one {# carattere} other {# caratteri}}",
-    "charCountOf": "{used, plural, one {# carattere} other {# caratteri}} di {max}"
+    "charCountOf": "{used, plural, one {# carattere} other {# caratteri}} di {max}",
+    "showFullText": "Mostra il testo completo"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "Eliminare la voce?",
     "deleteConfirmDescription": "Questa voce dell’umore sarà eliminata. Subito dopo potrai annullare l’operazione per un breve momento.",
     "loginRequired": "Accedi per vedere le voci dell’umore.",
-    "noteCollapse": "Comprimi nota",
-    "noteExpand": "Mostra nota completa",
     "notePlaceholder": "Aggiungi una nota su come ti senti…",
     "tagPicker": "Etichette",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "documenti collegati",
       "labCount": "esami di laboratorio collegati",
-      "conditionCount": "malattie collegate",
-      "showFullNotes": "Mostra le note complete"
+      "conditionCount": "malattie collegate"
     },
     "form": {
       "date": "Data e ora",

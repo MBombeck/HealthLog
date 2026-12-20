@@ -89,7 +89,8 @@
       "last": "Последняя страница"
     },
     "charCount": "{used, plural, one {# символ} few {# символа} many {# символов} other {# символа}}",
-    "charCountOf": "{used, plural, one {# символ} few {# символа} many {# символов} other {# символа}} из {max}"
+    "charCountOf": "{used, plural, one {# символ} few {# символа} many {# символов} other {# символа}} из {max}",
+    "showFullText": "Показать текст полностью"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "Удалить запись?",
     "deleteConfirmDescription": "Эта запись настроения будет удалена. В течение короткого времени это можно отменить.",
     "loginRequired": "Войдите, чтобы просматривать записи настроения.",
-    "noteCollapse": "Свернуть заметку",
-    "noteExpand": "Показать заметку полностью",
     "notePlaceholder": "Добавьте заметку о том, как вы себя чувствуете…",
     "tagPicker": "Теги",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "связанных документов",
       "labCount": "связанных результатов анализов",
-      "conditionCount": "связанных состояний",
-      "showFullNotes": "Показать заметки полностью"
+      "conditionCount": "связанных состояний"
     },
     "form": {
       "date": "Дата и время",

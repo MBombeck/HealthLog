@@ -89,7 +89,8 @@
       "last": "Última página"
     },
     "charCount": "{used, plural, one {# carácter} other {# caracteres}}",
-    "charCountOf": "{used, plural, one {# carácter} other {# caracteres}} de {max}"
+    "charCountOf": "{used, plural, one {# carácter} other {# caracteres}} de {max}",
+    "showFullText": "Mostrar el texto completo"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "¿Eliminar entrada?",
     "deleteConfirmDescription": "Esta entrada de estado de ánimo se eliminará. Justo después podrás deshacerlo durante un breve momento.",
     "loginRequired": "Inicia sesión para ver tus estados de ánimo.",
-    "noteCollapse": "Contraer nota",
-    "noteExpand": "Mostrar nota completa",
     "notePlaceholder": "Añade una nota sobre cómo te sientes…",
     "tagPicker": "Etiquetas",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "documentos vinculados",
       "labCount": "resultados de laboratorio vinculados",
-      "conditionCount": "enfermedades vinculadas",
-      "showFullNotes": "Mostrar las notas completas"
+      "conditionCount": "enfermedades vinculadas"
     },
     "form": {
       "date": "Fecha y hora",

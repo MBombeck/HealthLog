@@ -8,8 +8,10 @@
  *   - back home after such a trip, a 21 °C night is flagged by both, because
  *     each place is judged against its own nights;
  *   - the day view's weather of a day says the same as the overview;
- *   - the overview reads the year the rule needs, not the whole history: one
- *     bounded statement, whatever the length of the history.
+ *   - over two years, the season a year and two years back is read and both
+ *     ends still agree with the rule over the whole series;
+ *   - the overview reads the ranges the rule needs, not the whole history:
+ *     one bounded statement, whatever the length of the history.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -140,19 +142,20 @@ beforeEach(async () => {
 
 describe("warm night, overview and Coach by one rule", () => {
   it("flags a tropical place rarely, and both ends agree", async () => {
-    const mins = tropical(400);
-    await seedNights("2025-09-01", AWAY, mins, "TRAVEL");
+    // Over two years, so both seasons a year and two years back are read.
+    const mins = tropical(800);
+    await seedNights("2024-09-01", AWAY, mins, "TRAVEL");
     const expected = hotNightDates(
       mins.map((tempMin, i) => ({
-        date: dateAt("2025-09-01", i),
+        date: dateAt("2024-09-01", i),
         place: "away",
         tempMin,
       })),
     );
-    const last = dateAt("2025-09-01", 399);
+    const last = dateAt("2024-09-01", 799);
 
-    // The old absolute rule flagged all 400.
-    expect(expected.size).toBeLessThan(400 * 0.25);
+    // The old absolute rule flagged all 800.
+    expect(expected.size).toBeLessThan(800 * 0.2);
     // The Coach's window may start later than the series; within it, the
     // same nights.
     const coach = await coachHotNights(last);
@@ -177,9 +180,9 @@ describe("warm night, overview and Coach by one rule", () => {
 
     expect(await overviewHotNight()).toBe(true);
     expect(await dayHotNight("2026-09-29")).toBe(true);
-    // The night back home plus the away nights, which have no reference
-    // there yet and keep the absolute mark.
-    expect((await coachHotNights("2026-09-29")).count).toBe(30 + 1);
+    // The night back home only: the away nights have no cooler night there
+    // to compare with, so none of them is flagged.
+    expect((await coachHotNights("2026-09-29")).count).toBe(1);
   });
 
   it("reads one bounded year for the overview, however long the history", async () => {
@@ -207,15 +210,20 @@ describe("warm night, overview and Coach by one rule", () => {
     );
     expect(call).toBeGreaterThanOrEqual(0);
     const args = findMany.mock.calls[call][0] as {
-      where: { date: { gte?: string } };
+      where: { OR?: Array<{ date: { gte?: string; lte?: string } }> };
       take?: number;
     };
-    expect(args.where.date.gte).toBeDefined();
-    expect(args.take).toBeLessThanOrEqual(366);
+    // The stand-in year with the night, and the season two years back.
+    expect(args.where.OR).toHaveLength(2);
+    for (const range of args.where.OR ?? []) {
+      expect(range.date.gte).toBeDefined();
+      expect(range.date.lte).toBeDefined();
+    }
+    expect(args.take).toBeLessThanOrEqual(412);
     const rows = (await findMany.mock.results[call].value) as unknown[];
-    expect(rows.length).toBeLessThanOrEqual(366);
+    expect(rows.length).toBeLessThanOrEqual(412);
     findMany.mockRestore();
-    // Opening about 366 sealed locations, not 1 095; generous for CI.
+    // Opening about 410 sealed locations, not 1 095; generous for CI.
     expect(elapsed).toBeLessThan(2_000);
   });
 });

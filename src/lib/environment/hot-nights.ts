@@ -11,7 +11,9 @@
  */
 import { prisma } from "@/lib/db";
 import {
-  HOT_NIGHT_REFERENCE_FROM_DAYS,
+  HOT_NIGHT_RECENT_FROM_DAYS,
+  HOT_NIGHT_SEASON_HALF_WIDTH_DAYS,
+  HOT_NIGHT_SEASON_YEARS,
   hotNightDates,
 } from "@/lib/environment/day-flags";
 import { readLocation } from "@/lib/environment/location-cipher";
@@ -19,25 +21,67 @@ import { roundCoarse } from "@/lib/environment/open-meteo";
 import { daysBetweenDateKeys, shiftDateKey } from "@/lib/tz/format";
 
 /**
+ * The date ranges the rule reads to judge the nights `from` through
+ * `through`: the range itself with the stand-in year before it, and the same
+ * season (±15 days) in each earlier year it compares with. Ranges that touch
+ * are merged. Pure, exported for the tests.
+ */
+export function hotNightReadRanges(
+  from: string,
+  through: string,
+): Array<{ gte: string; lte: string }> {
+  const half = HOT_NIGHT_SEASON_HALF_WIDTH_DAYS;
+  const ranges = [
+    {
+      gte: shiftDateKey(
+        from,
+        -Math.max(HOT_NIGHT_RECENT_FROM_DAYS, 365 + half),
+      ),
+      lte: through,
+    },
+  ];
+  for (let year = 2; year <= HOT_NIGHT_SEASON_YEARS; year += 1) {
+    ranges.push({
+      gte: shiftDateKey(from, -(year * 365 + half)),
+      lte: shiftDateKey(through, -(year * 365) + half),
+    });
+  }
+  ranges.sort((a, b) => a.gte.localeCompare(b.gte));
+  const merged: Array<{ gte: string; lte: string }> = [];
+  for (const range of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && shiftDateKey(last.lte, 1) >= range.gte) {
+      if (range.lte > last.lte) last.lte = range.lte;
+    } else {
+      merged.push({ ...range });
+    }
+  }
+  return merged;
+}
+
+/**
  * The hot nights among the stored days from `from` through `through`
  * (YYYY-MM-DD, inclusive), each judged by `hotNightDates`. Reads only the
- * window the rule needs: the range plus the year before it, at most one row
- * a day, so the cost follows the range and not the length of the history.
+ * ranges the rule compares with (`hotNightReadRanges`), at most one row a
+ * day: for one night about 410 rows, never the whole history.
  */
 export async function readHotNightDates(
   userId: string,
   from: string,
   through: string,
 ): Promise<Set<string>> {
-  const readFrom = shiftDateKey(from, -HOT_NIGHT_REFERENCE_FROM_DAYS);
+  const ranges = hotNightReadRanges(from, through);
   const rows = await prisma.environmentContext.findMany({
     where: {
       userId,
-      date: { gte: readFrom, lte: through },
       tempMin: { not: null },
+      OR: ranges.map((range) => ({ date: range })),
     },
     orderBy: { date: "asc" },
-    take: daysBetweenDateKeys(readFrom, through) + 1,
+    take: ranges.reduce(
+      (sum, range) => sum + daysBetweenDateKeys(range.gte, range.lte) + 1,
+      0,
+    ),
     select: { date: true, tempMin: true, locationEncrypted: true },
   });
   const hot = hotNightDates(

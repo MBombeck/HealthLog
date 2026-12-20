@@ -89,7 +89,8 @@
       "last": "最后一页"
     },
     "charCount": "{used, plural, other {#个字符}}",
-    "charCountOf": "{used, plural, other {#个字符}} / {max}"
+    "charCountOf": "{used, plural, other {#个字符}} / {max}",
+    "showFullText": "显示全文"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "删除这条记录？",
     "deleteConfirmDescription": "这条心情记录将被删除。之后短暂时间内可以撤销。",
     "loginRequired": "请登录后查看心情记录。",
-    "noteCollapse": "收起备注",
-    "noteExpand": "显示完整备注",
     "notePlaceholder": "补充一句你此刻的感受……",
     "tagPicker": "标签",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "关联文档",
       "labCount": "关联化验结果",
-      "conditionCount": "关联病症",
-      "showFullNotes": "显示完整备注"
+      "conditionCount": "关联病症"
     },
     "form": {
       "date": "日期与时间",

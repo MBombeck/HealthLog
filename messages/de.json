@@ -89,7 +89,8 @@
       "last": "Letzte Seite"
     },
     "charCount": "{used, plural, one {# Zeichen} other {# Zeichen}}",
-    "charCountOf": "{used, plural, one {# Zeichen} other {# Zeichen}} von {max}"
+    "charCountOf": "{used, plural, one {# Zeichen} other {# Zeichen}} von {max}",
+    "showFullText": "Ganzen Text zeigen"
   },
   "apiErrors": {
     "telegram": {
@@ -1349,8 +1350,6 @@
     "deleteConfirmTitle": "Eintrag löschen?",
     "deleteConfirmDescription": "Dieser Stimmungseintrag wird gelöscht. Direkt danach kannst du das kurz rückgängig machen.",
     "loginRequired": "Bitte anmelden, um Stimmungseinträge zu sehen.",
-    "noteCollapse": "Notiz einklappen",
-    "noteExpand": "Notiz vollständig anzeigen",
     "notePlaceholder": "Notiz dazu, wie du dich fühlst…",
     "tagPicker": "Tags",
     "tagCategory": {
@@ -14200,8 +14199,7 @@
     "card": {
       "documentCount": "verknüpfte Dokumente",
       "labCount": "verknüpfte Laborwerte",
-      "conditionCount": "verknüpfte Erkrankungen",
-      "showFullNotes": "Notizen ganz zeigen"
+      "conditionCount": "verknüpfte Erkrankungen"
     },
     "form": {
       "date": "Datum und Uhrzeit",
