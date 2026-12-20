@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -41,16 +43,80 @@ import { cn } from "@/lib/utils";
  *     skipped, the LastPass / 1Password / Bitwarden ignore hints are
  *     emitted so none of the three offer to fill or save the field.
  *
+ *   - Growth. A textarea holds what a person wrote: a list of questions
+ *     before a visit, how a day went, a side effect in their own words.
+ *     It starts at its `rows` and grows with the text, without a ceiling
+ *     of its own, so the whole note stays in view while it is written and
+ *     the page or sheet scrolls instead of a box inside it. A cap is what
+ *     made a long visit note scroll inside a thirteen-line box (#2043).
+ *     `grow={false}` keeps the fixed `rows` box; a caller that sets it says
+ *     why in a comment beside it (bulk paste, a chat composer whose thread
+ *     scrolls above it). The guard is `textarea-growth-guard.test.ts`.
+ *
+ *     The measurement: reset the height to `auto` so a shortened note
+ *     shrinks again, then set the content height plus the border
+ *     (`box-sizing: border-box`). A field measured while it is not laid
+ *     out reads 0 and keeps its `rows` height; a width change (the sheet
+ *     opening, a phone turning) measures again, so text that rewraps is
+ *     never cut off.
+ *
  * Composition is via `cn(…)` so callers can override anything — the
  * primitive defaults are the strict pass, not the only pass.
  */
+function fitToContent(el: HTMLTextAreaElement) {
+  el.style.height = "auto";
+  if (el.scrollHeight === 0) {
+    el.style.height = "";
+    return;
+  }
+  const border = el.offsetHeight - el.clientHeight;
+  el.style.height = `${el.scrollHeight + border}px`;
+}
+
 function Textarea({
   className,
   autoComplete,
   autoCapitalize,
   spellCheck,
+  grow = true,
+  ref,
+  onInput,
   ...props
-}: React.ComponentProps<"textarea">) {
+}: React.ComponentProps<"textarea"> & { grow?: boolean }) {
+  const innerRef = React.useRef<HTMLTextAreaElement | null>(null);
+
+  const setRef = React.useCallback(
+    (el: HTMLTextAreaElement | null) => {
+      innerRef.current = el;
+      if (typeof ref === "function") return ref(el);
+      if (ref) ref.current = el;
+    },
+    [ref],
+  );
+
+  // Controlled fields measure when the value changes; uncontrolled ones
+  // through `onInput` below.
+  React.useLayoutEffect(() => {
+    const el = innerRef.current;
+    if (!grow || !el) return;
+    fitToContent(el);
+  }, [grow, props.value]);
+
+  // Rewrapped text needs a new height when the width changes. Only width:
+  // the height this sets must not trigger another measurement.
+  React.useEffect(() => {
+    const el = innerRef.current;
+    if (!grow || !el || typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fitToContent(el);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [grow]);
+
   const resolvedAutoComplete = autoComplete ?? "off";
   const resolvedAutoCapitalize = autoCapitalize ?? "sentences";
   const resolvedSpellCheck = spellCheck ?? true;
@@ -58,7 +124,12 @@ function Textarea({
 
   return (
     <textarea
+      ref={setRef}
       data-slot="textarea"
+      onInput={(event) => {
+        if (grow) fitToContent(event.currentTarget);
+        onInput?.(event);
+      }}
       autoComplete={resolvedAutoComplete}
       autoCapitalize={resolvedAutoCapitalize}
       spellCheck={resolvedSpellCheck}
@@ -71,6 +142,7 @@ function Textarea({
         "border-input bg-background text-foreground placeholder:text-muted-foreground dark:bg-input/30 min-h-11 w-full rounded-md border px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:pointer-fine:text-sm",
         "focus-visible:border-input-focus aria-invalid:focus-visible:ring-[3px]",
         "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+        grow && "resize-none",
         className,
       )}
       {...props}
