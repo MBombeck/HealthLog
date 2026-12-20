@@ -177,6 +177,7 @@ describe("StreamedProse", () => {
     expect(headers[3]).toContain("text-left");
     expect(headers[0]).not.toContain("tabular-nums");
     expect(headers[1]).not.toContain("tabular-nums");
+    expect(headers[3]).not.toContain("tabular-nums");
 
     const cells = [...html.matchAll(/<td\b[^>]*class="([^"]*)"/g)].map(
       (match) => match[1].split(/\s+/),
@@ -195,6 +196,7 @@ describe("StreamedProse", () => {
     expect(cells[3]).toContain("text-left");
     expect(cells[0]).not.toContain("tabular-nums");
     expect(cells[1]).not.toContain("tabular-nums");
+    expect(cells[3]).not.toContain("tabular-nums");
   });
 
   it("only recognizes valid table headers and preserves malformed lines", () => {
@@ -400,15 +402,119 @@ describe("StreamedProse", () => {
   });
 
   it("keeps ordinary text after a streamed table visible", () => {
-    const html = render(
-      <StreamedProse
-        content={"| A | B |\n| --- | --- |\n| one | two |\nAfter"}
-        streaming
-      />,
+    const table = "| A | B |\n| --- | --- |\n| one | two |";
+    const after = render(
+      <StreamedProse content={`${table}\nAfter`} streaming />,
     );
-    expect(html).toContain("<table");
-    expect(html).toContain(">one</td>");
-    expect(html).toContain(">After</p>");
+    expect(after).toContain("<table");
+    expect(after).toContain(">one</td>");
+    expect(after).toContain(">After</p>");
+
+    const withPipe = render(
+      <StreamedProse content={`${table}\nAfter | note`} streaming />,
+    );
+    expect(withPipe).toContain(">one</td>");
+    expect(withPipe).toContain(">After | note</p>");
+    expect((withPipe.match(/<td\b/g) ?? []).length).toBe(2);
+
+    const separate = render(
+      <StreamedProse content={`${table}\n\nAfter | note`} streaming />,
+    );
+    expect(separate).toContain("<table");
+    expect(separate).toContain(">one</td>");
+    expect(separate).toContain(">After </span>");
+    expect(separate).toContain(">note</span>");
+  });
+
+  it("keeps unprefixed table-height lines visible while they grow", () => {
+    const header = "| A | B |\n| --- | --- |";
+
+    const word = render(
+      <StreamedProse content={`${header}\nBeta`} streaming />,
+    );
+    expect(word).toContain("<table");
+    expect(word).toContain(">Beta</p>");
+
+    const rowFragment = render(
+      <StreamedProse content={`${header}\nBeta | 2`} streaming />,
+    );
+    expect(rowFragment).toContain("<table");
+    expect(rowFragment).not.toContain("<td");
+    expect(rowFragment).toContain(">Beta | 2</p>");
+
+    const completed = render(
+      <StreamedProse content={`${header}\nBeta | 2\n`} streaming />,
+    );
+    expect((completed.match(/<td\b/g) ?? []).length).toBe(2);
+    expect(completed).toContain(">Beta</td>");
+    expect(completed).toContain(">2</td>");
+    expect(completed).not.toContain("Beta | 2");
+    expect((completed.match(/>Beta<\/td>/g) ?? []).length).toBe(1);
+
+    const settled = render(
+      <StreamedProse content={`${header}\nBeta | 2`} streaming={false} />,
+    );
+    expect((settled.match(/<td\b/g) ?? []).length).toBe(2);
+    expect(settled).toContain(">Beta</td>");
+    expect(settled).toContain(">2</td>");
+    expect((settled.match(/>Beta<\/td>/g) ?? []).length).toBe(1);
+  });
+
+  it("hides prefixed trailing rows until the line is complete", () => {
+    const table = "| A | B |\n| --- | --- |\n| one | two |";
+    const partials = ["|", "| Beta", "  | Beta | 2", "| Beta | 2 |"];
+
+    for (const partial of partials) {
+      const hidden = render(
+        <StreamedProse content={`${table}\n${partial}`} streaming />,
+      );
+      expect((hidden.match(/<td\b/g) ?? []).length).toBe(2);
+      expect((hidden.match(/<tr\b/g) ?? []).length).toBe(2);
+      expect(hidden).toContain(">one</td>");
+      if (partial.includes("Beta")) {
+        expect(hidden).not.toContain("Beta");
+      } else {
+        expect(hidden).not.toContain(">|</p>");
+      }
+
+      const completedStream = render(
+        <StreamedProse content={`${table}\n${partial}\n`} streaming />,
+      );
+      expect((completedStream.match(/<td\b/g) ?? []).length).toBe(4);
+      expect((completedStream.match(/<tr\b/g) ?? []).length).toBe(3);
+
+      const settled = render(
+        <StreamedProse content={`${table}\n${partial}`} streaming={false} />,
+      );
+      expect((settled.match(/<td\b/g) ?? []).length).toBe(4);
+      expect((settled.match(/<tr\b/g) ?? []).length).toBe(3);
+
+      if (partial.includes("Beta")) {
+        expect((completedStream.match(/>Beta<\/td>/g) ?? []).length).toBe(1);
+        expect((settled.match(/>Beta<\/td>/g) ?? []).length).toBe(1);
+      }
+      if (partial.includes("2")) {
+        expect((completedStream.match(/>2<\/td>/g) ?? []).length).toBe(1);
+        expect((settled.match(/>2<\/td>/g) ?? []).length).toBe(1);
+      }
+    }
+  });
+
+  it("keeps oversized rows and escaped pipes as visible streaming text", () => {
+    const table = "| A | B |\n| --- | --- |\n| one | two |";
+    const oversized = render(
+      <StreamedProse content={`${table}\n| Beta | 2 | extra`} streaming />,
+    );
+    expect(oversized).toContain("<table");
+    expect(oversized).toContain(">one</td>");
+    expect(oversized).toContain(">| Beta | 2 | extra</p>");
+    expect((oversized.match(/<td\b/g) ?? []).length).toBe(2);
+
+    const escaped = render(
+      <StreamedProse content={`${table}\nThe ratio is x \\| y`} streaming />,
+    );
+    expect(escaped).toContain("<table");
+    expect(escaped).toContain(">The ratio is x \\| y</p>");
   });
 
   it("keeps multiple streamed tables and hides only the growing row", () => {

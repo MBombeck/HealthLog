@@ -262,12 +262,15 @@ function tableHeader(
 }
 
 /**
- * Whether a final streaming line is a still-growing table row. A line
- * without a trailing newline is only treated as a row fragment when the
- * table parser recognises it as one, so ordinary text after a table stays
- * visible.
+ * Whether a final streaming line is a still-growing table row. Only a line
+ * that starts with an explicit `|` is hidden: unprefixed prose after a table
+ * (for example "Beta" growing into "Beta | 2", or "After | note") may look
+ * like a row fragment once a pipe arrives, but it may also be ordinary text,
+ * so it stays visible until the line ends or streaming settles. Completed
+ * rows still accept optional outer pipes through `tableCells`.
  */
 function isIncompleteTableRow(line: string, columns: number): boolean {
+  if (!line.trimStart().startsWith("|")) return false;
   const cells = tableCells(line);
   return cells !== null && cells.length <= columns;
 }
