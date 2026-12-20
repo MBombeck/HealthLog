@@ -25,6 +25,7 @@ import {
 import { recordIntake } from "@/lib/medications/record-intake/record-intake";
 import { listIntakeEvents } from "@/lib/medications/list-intake-events";
 import { NextRequest } from "next/server";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -122,12 +123,14 @@ async function postIntake(request: NextRequest, { params }: RouteParams) {
       stripValuesFromMessage: true,
     });
     // Through `auditLog()`, the only writer that stamps the actor.
-    void auditLog("medications.intake.create.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues, medicationId: id },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("medications.intake.create.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues, medicationId: id },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422);
   }
 
@@ -207,12 +210,14 @@ export const GET = apiHandler(
       // because that helper is the only thing that stamps `actorUserId`.
       // Filed under the resolved record either way; without the stamp a
       // delegate's malformed query would read as the owner's own.
-      void auditLog("medications.intake.list.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues, medicationId: id },
-      }).catch(() => {
-        /* swallow — 422 response is the contract */
-      });
+      fireAndForget(
+        () =>
+          auditLog("medications.intake.list.validation-failed", {
+            userId: user.id,
+            details: { issues: auditIssues, medicationId: id },
+          }),
+        { action: "audit.log.write" },
+      );
       return returnAllZodIssues(parsed.error, 422);
     }
 

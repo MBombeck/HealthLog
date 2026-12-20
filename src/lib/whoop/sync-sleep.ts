@@ -43,7 +43,7 @@ import { prisma } from "@/lib/db";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { getEvent } from "@/lib/logging/context";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The night scores `mapSleep` writes for a main sleep and never for a nap,
@@ -102,7 +102,9 @@ function enqueueMorningRefreshForMeasuredAts(
   measuredAts: Date[],
 ): void {
   if (measuredAts.length === 0) return;
-  detach(() => maybeEnqueueMorningRefresh(userId, measuredAts));
+  fireAndForget(() => maybeEnqueueMorningRefresh(userId, measuredAts), {
+    action: "daily.morning_refresh.enqueue",
+  });
 }
 
 export async function syncUserSleep(

@@ -36,7 +36,7 @@ import { emitInsertedWorkoutArrival } from "@/lib/arrivals/workout-emit";
 import { batchDataChanges } from "@/lib/push-relay/data-changed";
 import { getEvent } from "@/lib/logging/context";
 import type { Prisma } from "@/generated/prisma/client";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export async function syncUserWorkout(
   userId: string,
@@ -175,7 +175,10 @@ export async function upsertWhoopWorkout(
       select: { id: true, startedAt: true },
     });
     if (inserted) {
-      detach(() => emitInsertedWorkoutArrival(userId, inserted, "whoop"));
+      fireAndForget(
+        () => emitInsertedWorkoutArrival(userId, inserted, "whoop"),
+        { action: "arrival.emit" },
+      );
     } else {
       await prisma.workout.update({
         where: {

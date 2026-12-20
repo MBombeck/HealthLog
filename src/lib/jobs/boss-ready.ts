@@ -22,8 +22,7 @@ import type { PgBoss } from "pg-boss";
 
 import { startupPhase } from "@/lib/boot/startup-state";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
-import { runDetached } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The global slot a producer (re)start is parked in while it runs. */
 export const BOSS_START_KEY = "__healthlog_pgboss_start__" as const;
@@ -80,8 +79,8 @@ export async function enqueueWhenBossReady(
     return "sent";
   }
   if (!bossStartPending()) return "skipped";
-  trackBackgroundTask(
-    runDetached(() =>
+  fireAndForget(
+    () =>
       whenBossReady(label).then(async (boss) => {
         if (!boss) return;
         try {
@@ -90,7 +89,7 @@ export async function enqueueWhenBossReady(
           console.warn(`[pg-boss] deferred ${label} enqueue failed:`, err);
         }
       }),
-    ),
+    { action: "jobs.deferred_enqueue.send" },
   );
   return "deferred";
 }

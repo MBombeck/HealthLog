@@ -37,6 +37,7 @@ import {
   writeIntake,
   type IntakeWriteResult,
 } from "./write";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export type IntakeInput = z.output<typeof intakeSchema>;
 
@@ -242,12 +243,16 @@ function startTails(
   // owner learning a moment later is the right trade against the tick being
   // slow. The integration test already polls the ledger rather than relying on
   // the await, so nothing about the proof weakens.
-  void notifyDelegatedIntake({
-    ownerId: user.id,
-    actorId: ctx.actorId,
-    medicationId: id,
-    status: skipped ? "skipped" : "taken",
-  });
+  fireAndForget(
+    () =>
+      notifyDelegatedIntake({
+        ownerId: user.id,
+        actorId: ctx.actorId,
+        medicationId: id,
+        status: skipped ? "skipped" : "taken",
+      }),
+    { action: "notification.delegated_intake.send" },
+  );
 }
 
 /**

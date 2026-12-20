@@ -495,9 +495,9 @@ export async function handleAppleHealthImport(
       userTimezone,
       prisma,
       ...(keepRoutes
-        ? { onWorkoutRoute: (ref) => void routeReferences.push(ref) }
+        ? { onWorkoutRoute: (ref) => routeReferences.push(ref) }
         : {}),
-      onClinicalLabRecord: (ref) => void labReferences.push(ref),
+      onClinicalLabRecord: (ref) => labReferences.push(ref),
       onProgress: async (snapshot) => {
         // The phase label here is what the polling endpoint surfaces;
         // map "parsing" / "upserting" through verbatim.

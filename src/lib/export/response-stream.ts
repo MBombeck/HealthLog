@@ -63,7 +63,7 @@ export function streamToResponseBody(
     });
   };
 
-  void (async () => {
+  const produce = async () => {
     try {
       await producer(write);
       out.end();
@@ -76,7 +76,8 @@ export function streamToResponseBody(
         // Reporting a failure must not raise another one.
       }
     }
-  })();
+  };
+  void produce();
 
   return Readable.toWeb(out) as ReadableStream<Uint8Array>;
 }

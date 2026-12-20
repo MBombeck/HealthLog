@@ -26,6 +26,7 @@ import {
   mfaDueAtForSignIn,
 } from "@/lib/auth/mfa-confinement";
 import * as transport from "@/lib/auth/token-transport";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * Marks a cookie value as a v1.30.32 session secret. Doubles as the branch
@@ -365,12 +366,14 @@ export async function getSession(): Promise<{
     !lastActive ||
     lastActive.getTime() < Date.now() - LAST_ACTIVE_THROTTLE_MS
   ) {
-    void prisma.session
-      .update({
-        where: { id: session.id },
-        data: { lastActiveAt: new Date() },
-      })
-      .catch(() => {});
+    fireAndForget(
+      () =>
+        prisma.session.update({
+          where: { id: session.id },
+          data: { lastActiveAt: new Date() },
+        }),
+      { action: "auth.session.touch" },
+    );
   }
 
   const rawLocaleCookie = cookieStore.get(LOCALE_COOKIE)?.value;
@@ -433,12 +436,14 @@ export async function getSession(): Promise<{
     // in this visitor's cookie and never reaches the row the next visitor
     // starts from.
     if (process.env.DEMO_MODE !== "true") {
-      void prisma.user
-        .update({
-          where: { id: session.user.id },
-          data: { locale: cookieLocale },
-        })
-        .catch(() => {});
+      fireAndForget(
+        () =>
+          prisma.user.update({
+            where: { id: session.user.id },
+            data: { locale: cookieLocale },
+          }),
+        { action: "auth.session.locale" },
+      );
     }
     // Keep THIS request coherent — a handler resolving the locale from the
     // returned row must not answer with the value we just replaced.

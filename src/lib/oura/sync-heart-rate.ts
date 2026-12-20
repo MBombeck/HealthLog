@@ -26,7 +26,7 @@ import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutati
 import { forEachHeartRatePage } from "./client";
 import { mapHeartRateSample, type MappedMeasurement } from "./map";
 import { type OuraHeartRateSample } from "./wire-types";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** Rows per `createMany`: bounded whatever size of page Oura sends. */
 export const OURA_HEART_RATE_WRITE_CHUNK = 500;
@@ -109,7 +109,10 @@ export async function writeOuraHeartRatePage(
     inserted += rows.length;
     touched.add(rows);
     if (opts.emitArrivals !== false && rows.length > 0) {
-      detach(() => emitInsertedMeasurementArrivals(userId, rows, "oura"));
+      fireAndForget(
+        () => emitInsertedMeasurementArrivals(userId, rows, "oura"),
+        { action: "arrival.emit" },
+      );
     }
   }
   return inserted;

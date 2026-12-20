@@ -46,6 +46,7 @@ import { TEXT_LAYER_CUT_MARK } from "@/lib/documents/rasterize-pdf";
 import { reportWorkerError } from "@/lib/jobs/report-worker-error";
 import { annotate } from "@/lib/logging/context";
 import { emitSignal } from "@/lib/logging/signal";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The completion one read sends: the surface's prompt under the shared
@@ -494,7 +495,10 @@ export async function runOcrReads<E>(
         error: err,
         meta,
       });
-      void reportWorkerError(surface.events.recheckSource, err, meta);
+      fireAndForget(
+        () => reportWorkerError(surface.events.recheckSource, err, meta),
+        { action: "jobs.worker_error.report" },
+      );
     }
     if (stop) {
       out.stoppedBy = stop;

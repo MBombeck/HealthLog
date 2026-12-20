@@ -89,7 +89,7 @@ import {
   isPolarCollectionRefusal,
 } from "./response-classifier";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** Map a Polar error onto the shared integration-ledger failure kind. */
 export function classifyPolarFailure(err: unknown): FailureKind {
@@ -304,7 +304,10 @@ export async function syncUserPolar(
   // Trigger the debounced morning refresh on a last-night segment landing
   // (mirrors the Withings / WHOOP / Apple seams). Fires whether or not a
   // sibling collection failed, since the sleep readings were still imported.
-  detach(() => maybeEnqueueMorningRefresh(userId, insertedSleepMeasuredAts));
+  fireAndForget(
+    () => maybeEnqueueMorningRefresh(userId, insertedSleepMeasuredAts),
+    { action: "daily.morning_refresh.enqueue" },
+  );
 
   // Background-sync posture: mark the analytics cells stale (never hard-evict
   // from a poll) so the imported rows reach the cached readers. Fires on a

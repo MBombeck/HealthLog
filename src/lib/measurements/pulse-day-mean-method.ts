@@ -22,6 +22,7 @@ import {
   setActivePulseDayMeanMethod,
   type PulseDayMeanMethod,
 } from "./day-statistic";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** How often a process re-reads the stored method. */
 const REFRESH_MS = 60_000;
@@ -64,7 +65,11 @@ export async function startPulseDayMeanMethodSync(): Promise<void> {
   await refresh();
   const g = globalThis as GlobalWithTimer;
   if (g[TIMER_SYMBOL]) return;
-  const timer = setInterval(() => void refresh(), REFRESH_MS);
+  const timer = setInterval(
+    () =>
+      fireAndForget(refresh, { action: "measurements.pulse_method.refresh" }),
+    REFRESH_MS,
+  );
   timer.unref?.();
   g[TIMER_SYMBOL] = timer;
 }

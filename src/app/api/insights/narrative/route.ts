@@ -38,6 +38,7 @@ import {
 } from "@/lib/insights/narrative/period-narrative";
 import { enqueueNarrativeWarm } from "@/lib/jobs/period-narrative-shared";
 import { delegatedGenerationSuppressed } from "@/lib/sharing/delegated-generation";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const dynamic = "force-dynamic";
 
@@ -123,7 +124,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
   let revalidating = false;
   const generationSuppressed = delegatedGenerationSuppressed();
   if (!isFresh && mayWarm && !generationSuppressed) {
-    void enqueueNarrativeWarm({ userId: user.id, period, locale });
+    fireAndForget(
+      () => enqueueNarrativeWarm({ userId: user.id, period, locale }),
+      { action: "insights.narrative_warm.enqueue" },
+    );
     revalidating = true;
   }
 

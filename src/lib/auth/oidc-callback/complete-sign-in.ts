@@ -13,6 +13,7 @@ import { recordSignInDevice } from "@/lib/auth/login-alert";
 import { createMfaChallenge } from "@/lib/auth/mfa/challenge";
 import { syncMfaEnrollCookie } from "@/lib/auth/mfa-enrollment";
 import { mintNativeHandoff } from "@/lib/auth/oidc-native-handoff";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export type MfaMethod = "totp" | "recovery" | "webauthn";
 
@@ -107,7 +108,9 @@ export async function openOidcSession(
     null,
   );
 
-  void recordSignInDevice({ userId: user.id, ip, userAgent });
+  fireAndForget(() => recordSignInDevice({ userId: user.id, ip, userAgent }), {
+    action: "auth.sign_in_device.record",
+  });
 
   await auditLog("auth.oidc.login", { userId: user.id, ipAddress: ip });
 }

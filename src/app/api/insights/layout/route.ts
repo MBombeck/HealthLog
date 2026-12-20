@@ -13,7 +13,6 @@
  * single blob with a `surface` discriminator would force every read to
  * demux first.
  */
-import { auditLog } from "@/lib/auth/audit";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import {
   apiSuccess,
@@ -48,6 +47,8 @@ import { cachedAtRevision } from "@/lib/cache/cached-at-revision";
 import { redactForExcerpt } from "@/lib/observability/redact-payload";
 import { shouldEmitAuditRow } from "@/lib/audit-dedup";
 import type { NextRequest } from "next/server";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 // Derive the enum from `ACCEPTED_INSIGHTS_TILE_IDS` so the schema + the
 // default layout cannot drift — the same root-cause class that produced
@@ -183,12 +184,14 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       const auditIssues = sanitiseZodIssues(parsed.error.issues, {
         stripValuesFromMessage: true,
       });
-      auditLog("insights.layout.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues },
-      }).catch(() => {
-        /* swallow — validation response is the contract, audit row is best-effort */
-      });
+      fireAndForget(
+        () =>
+          auditLog("insights.layout.validation-failed", {
+            userId: user.id,
+            details: { issues: auditIssues },
+          }),
+        { action: "audit.log.write" },
+      );
     }
     return returnAllZodIssues(parsed.error, 422);
   }

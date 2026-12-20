@@ -76,7 +76,9 @@ function sourceFiles(): string[] {
  */
 const HANDLER_WINDOW = 20;
 
-const registers = (text: string) => /trackBackgroundTask\(/.test(text);
+/** `fireAndForget` registers what it starts, as `trackBackgroundTask` does. */
+const registers = (text: string) =>
+  /\b(trackBackgroundTask|fireAndForget)\(/.test(text);
 
 /**
  * The source lines that open a call still unclosed at the start of `line` —

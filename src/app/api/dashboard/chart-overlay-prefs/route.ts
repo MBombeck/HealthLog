@@ -15,7 +15,6 @@
  * the new prefs for the supplied `chartKey`, and writes it back inside the
  * same request.
  */
-import { auditLog } from "@/lib/auth/audit";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiSuccess, sanitiseZodIssues } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
@@ -35,6 +34,8 @@ import {
   NIGHT_OVERLAY_KINDS,
 } from "@/lib/sleep/night-overlay-kinds";
 import type { NextRequest } from "next/server";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const prefsSchema = z
   .object({
@@ -83,12 +84,14 @@ export const PUT = apiHandler(async (request: NextRequest) => {
         shouldEmitAuditRow(user.id, "dashboard.chart-overlay.validation-failed")
       ) {
         const issues = sanitiseZodIssues(error.issues);
-        auditLog("dashboard.chart-overlay.validation-failed", {
-          userId: user.id,
-          details: { issues },
-        }).catch(() => {
-          /* swallow — 422 response is the contract */
-        });
+        fireAndForget(
+          () =>
+            auditLog("dashboard.chart-overlay.validation-failed", {
+              userId: user.id,
+              details: { issues },
+            }),
+          { action: "audit.log.write" },
+        );
       }
     },
   });

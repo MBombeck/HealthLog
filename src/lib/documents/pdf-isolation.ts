@@ -54,6 +54,7 @@ import type { OcrOptions, OcrPageText } from "./ocr-engine.mjs";
 import { nativeCanvasSupported } from "./native-canvas-support";
 import type { RenderOptions, RenderedDocument } from "./pdf-engine.mjs";
 import { createReaderQueue, type ReaderLane } from "./reader-queue";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** Resident memory a child may reach before it is killed. */
 export const PDF_CHILD_MEMORY_MB = 640;
@@ -428,12 +429,17 @@ export function runOnce<R extends PdfChildRequest>(
     limits.signal?.addEventListener("abort", onAbort, { once: true });
     let sampling = false;
     const sampler = setInterval(() => {
-      if (sampling || child.pid === undefined) return;
+      const pid = child.pid;
+      if (sampling || pid === undefined) return;
       sampling = true;
-      void residentMb(child.pid).then((mb) => {
-        sampling = false;
-        if (mb !== null && mb > memoryMb) kill("memory");
-      });
+      fireAndForget(
+        () =>
+          residentMb(pid).then((mb) => {
+            sampling = false;
+            if (mb !== null && mb > memoryMb) kill("memory");
+          }),
+        { action: "document.pdf_child.sample" },
+      );
     }, SAMPLE_INTERVAL_MS);
 
     child.stderr?.on("data", (chunk: Buffer) => {
