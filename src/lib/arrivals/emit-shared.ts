@@ -28,7 +28,7 @@
  */
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { withBackgroundEvent } from "@/lib/logging/background";
-import { annotate } from "@/lib/logging/context";
+import { annotate, getEvent } from "@/lib/logging/context";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 
@@ -128,6 +128,9 @@ function arrivalSendOptions(
   };
 }
 
+/** The skip reasons already written to an event, by kind. */
+const skippedByEvent = new WeakMap<object, Record<string, unknown>>();
+
 /** `task_name` of the event every arrival opens for itself. */
 export const ARRIVAL_EVENT = "arrival.emit";
 
@@ -137,8 +140,9 @@ export const ARRIVAL_EVENT = "arrival.emit";
  * Returns nothing and throws nothing. A write that is not news (a backfill,
  * or nothing inserted) is the bulk of every history import, one call per
  * batch and kind, so it opens no event: its reason rides the event of the
- * request or job that wrote the rows, under `arrival_skipped`. A salient
- * write opens its own background event (`arrival.emit`), with the same
+ * request or job that wrote the rows, under `arrival_skipped.<kind>`, while
+ * that event is still open. A salient write opens its own background event
+ * (`arrival.emit`), with the same
  * trace id as its caller, and names its action there
  * (`arrival.<kind>.emitted`, or `.skipped` with a reason when the module is
  * off or no worker is attached).
@@ -160,21 +164,22 @@ export async function emitDataArrival(input: EmitArrivalInput): Promise<void> {
     if (classification !== "salient") {
       // The diagnostic gate: enough to tell a backfill apart from a timezone
       // mistake without a code change.
-      annotate({
-        meta: {
-          arrival_skipped: {
-            kind,
-            reason: classification,
-            source,
-            tz,
-            inserted: insertedCount,
-            sample_local_date:
-              classification === "backfill"
-                ? userDayKey(newestSampleAt, tz)
-                : undefined,
-          },
-        },
-      });
+      // One entry per kind: a batch of weight and blood pressure reports
+      // both, not whichever finished last.
+      const event = getEvent();
+      const skipped = (event && skippedByEvent.get(event)) || {};
+      if (event) skippedByEvent.set(event, skipped);
+      skipped[kind] = {
+        reason: classification,
+        source,
+        tz,
+        inserted: insertedCount,
+        sample_local_date:
+          classification === "backfill"
+            ? userDayKey(newestSampleAt, tz)
+            : undefined,
+      };
+      annotate({ meta: { arrival_skipped: skipped } });
       return;
     }
     await withBackgroundEvent(ARRIVAL_EVENT, () => sendSalient(input, tz, now));
