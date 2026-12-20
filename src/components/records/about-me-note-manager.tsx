@@ -134,7 +134,6 @@ export function AboutMeNoteManager() {
         <Textarea
           id="settings-about-me-freetext"
           data-testid="settings-about-me-textarea"
-          className="resize-y"
           rows={6}
           value={value}
           maxLength={maxChars}

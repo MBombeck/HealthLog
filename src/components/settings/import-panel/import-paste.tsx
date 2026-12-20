@@ -112,6 +112,9 @@ export function ImportPasteBody({
           // One record per line, as in the file: long lines scroll sideways
           // rather than wrap into something that reads as two records.
           wrap="off"
+          // Bulk paste of a whole file: a fixed box, or the import button
+          // ends up a file's length below.
+          grow={false}
           placeholder={placeholder}
           className="font-mono sm:pointer-fine:text-xs"
         />

@@ -235,6 +235,7 @@ export function DocumentChatSheet({
             placeholder={t("insights.coach.composerPlaceholder")}
             aria-label={t("insights.coach.composerPlaceholder")}
             rows={2}
+            grow={false} // a composer under its thread, which scrolls instead
             className="min-h-11 flex-1 resize-none"
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
