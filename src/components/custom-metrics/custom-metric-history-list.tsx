@@ -1,13 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
-import { DeleteButton, SortableHead } from "@/components/data-list";
-import { ActionPair } from "@/components/ui/action-pair";
+import {
+  DeleteButton,
+  EditSheetFooter,
+  SortableHead,
+} from "@/components/data-list";
 import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Input } from "@/components/ui/input";
@@ -75,6 +78,7 @@ export function CustomMetricHistoryList({
   });
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const editFormId = useId();
   const [editValue, setEditValue] = useState("");
   const [editMeasuredAt, setEditMeasuredAt] = useState("");
   const [editNote, setEditNote] = useState("");
@@ -285,8 +289,15 @@ export function CustomMetricHistoryList({
         }}
         title={t("customMetrics.entry.editTitle")}
         description={t("customMetrics.entry.editDescription")}
+        footer={
+          <EditSheetFooter
+            formId={editFormId}
+            pending={updateMutation.isPending}
+            onCancel={closeEdit}
+          />
+        }
       >
-        <form onSubmit={submitEdit} className="space-y-4">
+        <form id={editFormId} onSubmit={submitEdit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="custom-metric-edit-value">
@@ -330,22 +341,6 @@ export function CustomMetricHistoryList({
               {editError}
             </p>
           ) : null}
-          <ActionPair>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={closeEdit}
-              disabled={updateMutation.isPending}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button type="submit" disabled={updateMutation.isPending}>
-              {updateMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-              ) : null}
-              {t("common.save")}
-            </Button>
-          </ActionPair>
         </form>
       </ResponsiveSheet>
     </>

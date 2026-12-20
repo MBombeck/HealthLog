@@ -86,25 +86,29 @@ describe("emitDataArrival", () => {
     expect(request.meta?.source).toBeUndefined();
   });
 
-  it("opens no event for a backfill and leaves its reason on the request, namespaced", async () => {
-    const request = await fromRequest(() =>
+  it("opens no event for a backfill and leaves its reason on the request, by kind", async () => {
+    const backfill = (kind: "weight" | "blood_pressure") =>
       emitDataArrival({
         userId: "u1",
-        kind: "weight",
+        kind,
         newestSampleAt: new Date("2020-01-01T08:00:00.000Z"),
         insertedCount: 3,
         source: "import",
         now: NOW,
-      }),
-    );
+      });
+    const request = await fromRequest(async () => {
+      await backfill("weight");
+      await backfill("blood_pressure");
+    });
     expect(sendMock).not.toHaveBeenCalled();
     expect(emitted).toEqual([]);
     expect(request.action?.name).toBe("measurement.batch.ingest");
     expect(request.meta?.reason).toBeUndefined();
-    expect(
-      (request.meta?.arrival_skipped as { reason?: string } | undefined)
-        ?.reason,
-    ).toBe("backfill");
+    const skipped = request.meta?.arrival_skipped as
+      Record<string, { reason?: string }> | undefined;
+    // A batch of two kinds reports both, not whichever finished last.
+    expect(skipped?.weight?.reason).toBe("backfill");
+    expect(skipped?.blood_pressure?.reason).toBe("backfill");
   });
 });
 
