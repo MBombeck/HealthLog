@@ -1915,7 +1915,9 @@ describe("weather", () => {
       temperature: { unit: "celsius", min: 21.4, max: 30.2 },
       precipitation: { unit: "mm", total: 4.2 },
       pressureSwingHpa: 7.3,
-      flags: { hotNight: true, veryPoorAir: true, highPollen: ["birch"] },
+      // A lone night has no reference at its place yet, so it is not a warm
+      // night (the place rule; the hot-night tests cover a flagged one).
+      flags: { hotNight: false, veryPoorAir: true, highPollen: ["birch"] },
     });
 
     const empty = await json<Day>(await getDay("2026-07-11"));
@@ -1949,7 +1951,7 @@ describe("weather", () => {
     await signIn(owner.id);
     const day = await json<Day>(await getDay("2026-07-10"));
     expect(day.weather?.flags).toEqual({
-      hotNight: true,
+      hotNight: false,
       veryPoorAir: false,
       highPollen: [],
     });
