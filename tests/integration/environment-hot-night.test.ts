@@ -157,9 +157,9 @@ describe("warm night, overview and Coach by one rule", () => {
     await seedNights("2026-09-29", HOME, [21], "HOME");
 
     expect(await overviewHotNight()).toBe(true);
-    // The night back home plus the away nights, which have no reference
-    // there yet and keep the absolute mark.
-    expect((await coachHotNights("2026-09-29")).count).toBe(30 + 1);
+    // The night back home only: the away nights have no cooler night there
+    // to compare with, so none of them is flagged.
+    expect((await coachHotNights("2026-09-29")).count).toBe(1);
   });
 
   it("reads one bounded year for the overview, however long the history", async () => {

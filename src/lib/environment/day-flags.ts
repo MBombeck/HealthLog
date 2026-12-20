@@ -12,28 +12,25 @@
  *
  *  - Hot night: the day's minimum temperature at or above 20 °C, the
  *    meteorological "tropical night", AND warm for the place (#2138): above
- *    the 90th percentile of the place's nights in the same season of the
- *    two years before, the same date ±15 days a year and two years back,
- *    the way the TN90p climate index compares. Where every night is
- *    tropical, the absolute mark alone flagged every night.
+ *    the 90th percentile of its reference, the first of these that holds at
+ *    least 14 nights at the same place:
+ *      1. the same season of the two years before, the same date ±15 days a
+ *         year and two years back, the way the TN90p climate index compares;
+ *      2. the place's cooler nights (below 20 °C) of the past year.
+ *    With neither, no night is flagged: a new place shows a warm night only
+ *    once it has something to compare with.
  *
- *    Why a seasonal reference: whatever the reference holds of the current
- *    weather lets a heat wave raise its own bar. The 30 nights before a night
- *    let it stop counting after four nights; the nights 31 to 365 days back
- *    after a month. The same season a year earlier never holds the current
- *    wave, however long it lasts, and compares a summer with summers rather
- *    than with a year. Leaving warm nights (20 °C and up) out of a reference
- *    instead would empty it wherever every night is warm, and the tropics
- *    would be back to the absolute mark; leaving flagged nights out feeds
- *    back (each exclusion lowers the bar) until every night counts.
- *
- *    A place known for under a year has no season to compare with. There the
- *    nights 31 to 365 days back stand in: a heat wave counts for its first
- *    month, and a new place in the tropics is not flagged every night from
- *    day 45 on. With fewer than 14 nights in either, the absolute mark alone
- *    decides. The comparison is strict: a night equal to its place's 90th
- *    percentile is not above it, so a place whose nights are all alike flags
- *    none.
+ *    Why this chain: whatever the reference holds of the current weather
+ *    lets a heat wave raise its own bar (the 30 nights before a night let a
+ *    wave stop counting after four nights). The season a year back never
+ *    holds the current wave, however long, and compares a summer with
+ *    summers. Without a season yet, warm nights are kept out of the stand-in
+ *    for the same reason, so a first-year heat wave counts every night; where
+ *    every night is warm the stand-in is empty, and the tropics, where the
+ *    absolute mark flagged every night, get no flag until a year is stored.
+ *    A temperate place loses at most its first two weeks. The comparison is
+ *    strict: a night equal to its reference's 90th percentile is not above
+ *    it, so a place whose nights are all alike flags none.
  *
  *    Computed on the server over the stored nights (`hot-nights.ts`);
  *    clients read the result, never recompute it.
@@ -54,14 +51,12 @@ export const HOT_NIGHT_MIN_C = 20;
 export const HOT_NIGHT_SEASON_YEARS = 2;
 /** Days either side of the same date a year back that make the season. */
 export const HOT_NIGHT_SEASON_HALF_WIDTH_DAYS = 15;
-/** The first-year stand-in starts this many days before the night... */
+/** The first-year stand-in reaches back this many days. */
 export const HOT_NIGHT_RECENT_FROM_DAYS = 365;
-/** ...and ends this many days before it. */
-export const HOT_NIGHT_RECENT_GAP_DAYS = 31;
 /** How far back the rule ever looks, in days. */
 export const HOT_NIGHT_LOOKBACK_DAYS =
   HOT_NIGHT_SEASON_YEARS * 365 + HOT_NIGHT_SEASON_HALF_WIDTH_DAYS;
-/** Fewer reference nights than this: the absolute mark alone decides. */
+/** Fewer reference nights than this: no night is flagged. */
 export const HOT_NIGHT_MIN_HISTORY = 14;
 /** The share of the place's nights a hot night must lie above. */
 export const HOT_NIGHT_PERCENTILE = 0.9;
@@ -128,7 +123,7 @@ export function isHotNight(
   reference: readonly number[],
 ): boolean {
   if (tempMin == null || tempMin < HOT_NIGHT_MIN_C) return false;
-  if (reference.length < HOT_NIGHT_MIN_HISTORY) return true;
+  if (reference.length < HOT_NIGHT_MIN_HISTORY) return false;
   return tempMin > percentile(reference, HOT_NIGHT_PERCENTILE);
 }
 
@@ -165,7 +160,7 @@ function referenceFor(
     .filter(
       (n) =>
         n.day >= day - HOT_NIGHT_RECENT_FROM_DAYS &&
-        n.day <= day - HOT_NIGHT_RECENT_GAP_DAYS,
+        n.tempMin < HOT_NIGHT_MIN_C,
     )
     .map((n) => n.tempMin);
 }
@@ -175,7 +170,7 @@ function referenceFor(
  * the earlier nights of its own place in the same list (see the module
  * comment for which). A caller judging nights from day D needs the list to
  * reach back to D minus `HOT_NIGHT_LOOKBACK_DAYS`. A night of unknown place
- * has no reference and joins none.
+ * has no reference, is never flagged, and joins none.
  */
 export function hotNightDates(nights: readonly StoredNight[]): Set<string> {
   const byPlace = new Map<string, Array<{ day: number; tempMin: number }>>();
