@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarClock, Plus } from "lucide-react";
 
 import { EncounterSheet } from "@/components/encounters/encounter-sheet";
-import { MeasurementForm } from "@/components/measurements/measurement-form";
+import { MeasurementForm } from "@/components/dashboard/quick-entry-forms.lazy";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

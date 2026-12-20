@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Send } from "lucide-react";
 import { DecisionCard } from "@/components/settings/decision-card";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
@@ -8,15 +9,20 @@ import { useAuth } from "@/hooks/use-auth";
 import { SERVER_SETUP_DOCS } from "@/lib/admin/server-setup";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
-import {
-  INVITE_REASONS,
-  PushRelayEnableDialog,
-  relayRefusalLabel,
-} from "./push-relay-enable-dialog";
+import { INVITE_REASONS, relayRefusalLabel } from "./push-relay-refusal";
 import {
   useAnswerPushRelayQuestion,
   type PushRelaySwitchBody,
 } from "./use-push-relay";
+
+// Kept off the first load: the confirmations arrive after the page.
+const PushRelayEnableDialog = dynamic(
+  () =>
+    import("./push-relay-enable-dialog").then((m) => ({
+      default: m.PushRelayEnableDialog,
+    })),
+  { ssr: false },
+);
 
 /**
  * Answering the relay question, wherever it is asked (the admin start page,
