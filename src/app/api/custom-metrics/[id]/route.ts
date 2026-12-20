@@ -17,6 +17,7 @@ import {
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { updateCustomMetricSchema } from "@/lib/validations/custom-metrics";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * v1.25.5 — single custom-metric resource (`/api/custom-metrics/{id}`).
@@ -89,15 +90,17 @@ export const PATCH = apiHandler(
         const auditIssues = sanitiseZodIssues(error.issues, {
           stripValuesFromMessage: true,
         });
-        auditLog("custom-metric.metric.update.validation-failed", {
-          userId: user.id,
-          details: {
-            issues: auditIssues,
-            customMetricId: id,
-          },
-        }).catch(() => {
-          /* swallow — the 422 response is the contract */
-        });
+        fireAndForget(
+          () =>
+            auditLog("custom-metric.metric.update.validation-failed", {
+              userId: user.id,
+              details: {
+                issues: auditIssues,
+                customMetricId: id,
+              },
+            }),
+          { action: "audit.log.write" },
+        );
       },
     });
     if (!parsed.ok) return parsed.error;

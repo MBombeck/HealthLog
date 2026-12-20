@@ -41,6 +41,7 @@ import {
   PUSH_CADENCE,
   resolveSyncVerdict,
 } from "@/lib/integrations/sync-verdict";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const directionEnum = z.enum([
   "bidirectional",
@@ -278,12 +279,14 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
     const auditIssues = sanitiseZodIssues(parsed.error.issues, {
       stripValuesFromMessage: true,
     });
-    auditLog("integrations.healthkit.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("integrations.healthkit.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422);
   }
 

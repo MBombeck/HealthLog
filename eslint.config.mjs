@@ -72,6 +72,11 @@ const eslintConfig = defineConfig([
       // requirePublicHost connect-time pin). The wrapper internals and
       // test files are exempt; see the rule file for the allowlist.
       "healthlog/safe-fetch-required": "error",
+      // Server work nobody awaits starts through fireAndForget: registered
+      // for the test suite, detached from the request's event, failures
+      // recorded. Client modules and tests are out of scope; the rule file
+      // lists the allowed method names with their reasons.
+      "healthlog/no-bare-background-call": "error",
       // Every raw fetch in the complete client surface is rejected regardless
       // of whether the endpoint is a literal, template, variable, or map
       // lookup. Envelope JSON uses the verb helpers; deliberate Response-level

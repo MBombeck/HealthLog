@@ -26,6 +26,7 @@ import {
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The single-value measurement types a numeric Telegram reply can capture.
@@ -149,11 +150,10 @@ export async function logTelegramMeasurement(input: {
     select: { id: true, type: true, measuredAt: true },
   });
 
-  void emitInsertedMeasurementArrivals(
-    input.userId,
-    [created],
-    "telegram",
-  ).catch(() => {});
+  fireAndForget(
+    () => emitInsertedMeasurementArrivals(input.userId, [created], "telegram"),
+    { action: "arrival.emit" },
+  );
 
   invalidateUserMeasurements(input.userId);
 

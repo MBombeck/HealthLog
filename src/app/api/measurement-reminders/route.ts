@@ -22,6 +22,7 @@ import {
 import { toMeasurementReminderDto } from "@/lib/measurement-reminders/dto";
 import { listMeasurementReminders } from "@/lib/measurement-reminders/list-read";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 async function resolveTimezone(userId: string): Promise<string> {
   const row = await prisma.user.findUnique({
@@ -64,12 +65,14 @@ async function postReminder(request: NextRequest): Promise<Response> {
       // .create`, because that helper is the only writer that stamps
       // `actorUserId`. Filed under the resolved record either way; without the
       // stamp a manager's malformed payload would read as the owner's own.
-      void auditLog("measurement-reminders.create.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues },
-      }).catch(() => {
-        /* swallow — 422 response is the contract */
-      });
+      fireAndForget(
+        () =>
+          auditLog("measurement-reminders.create.validation-failed", {
+            userId: user.id,
+            details: { issues: auditIssues },
+          }),
+        { action: "audit.log.write" },
+      );
     },
   });
   if (!parsed.ok) return parsed.error;

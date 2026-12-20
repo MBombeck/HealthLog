@@ -1,5 +1,6 @@
 import { writeStatusNegativeWindow } from "@/lib/insights/status-negative-window";
 import { annotate } from "@/lib/logging/context";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * Shared timeout / provider-error fallback for the InsightStatus routes.
@@ -94,14 +95,19 @@ export function returnTimeoutFallback(input: {
     action: { name: "insights.status.fallback_served" },
     meta: { cacheAction: input.cacheAction, reason: input.reason },
   });
-  if (input.userId && input.todayKey) {
+  const { userId, todayKey } = input;
+  if (userId && todayKey) {
     // Fire-and-forget — the caller's render must not wait on the write.
-    void persistTimeoutNegativeStub({
-      userId: input.userId,
-      cacheAction: input.cacheAction,
-      todayKey: input.todayKey,
-      reason: input.reason,
-    });
+    fireAndForget(
+      () =>
+        persistTimeoutNegativeStub({
+          userId,
+          cacheAction: input.cacheAction,
+          todayKey,
+          reason: input.reason,
+        }),
+      { action: "insights.timeout_stub.persist" },
+    );
   }
   return {
     hasProvider: false,

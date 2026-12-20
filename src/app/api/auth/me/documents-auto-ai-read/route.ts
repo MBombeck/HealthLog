@@ -36,6 +36,7 @@ import { ensureExtractionReceipt } from "@/lib/documents/document-settings";
 import { enqueueSummaryCatchUp } from "@/lib/jobs/document-summary-catchup";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { documentsAutoAiReadPatchSchema } from "@/lib/validations/user-prefs";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +113,9 @@ export const PATCH = apiHandler(async (req: Request) => {
     // Read after the mint, so a receipt this request just wrote counts.
     const documentAi = await getAiCapability("documentAi");
     if (documentAi.available) {
-      void enqueueSummaryCatchUp(user.id);
+      fireAndForget(() => enqueueSummaryCatchUp(user.id), {
+        action: "insights.summary_catch_up.enqueue",
+      });
     } else {
       annotate({
         action: { name: "auth.me.documentsAutoAiRead.catchUpSkipped" },

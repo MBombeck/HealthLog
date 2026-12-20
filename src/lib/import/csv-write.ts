@@ -25,6 +25,7 @@ import type {
 } from "@/generated/prisma/client";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** Keys per dedup probe: well under Postgres's bind-parameter cap. */
 const LOOKUP_CHUNK = 1000;
@@ -344,15 +345,20 @@ async function writeRows(
     );
   }
 
-  void emitInsertedMeasurementArrivals(userId, createdRows, "csv_import").catch(
-    () => {},
+  fireAndForget(
+    () => emitInsertedMeasurementArrivals(userId, createdRows, "csv_import"),
+    { action: "arrival.emit" },
   );
-  void maybeEnqueueMorningRefresh(
-    userId,
-    createdRows
-      .filter((row) => row.type === "SLEEP_DURATION")
-      .map((row) => row.measuredAt),
-  ).catch(() => {});
+  fireAndForget(
+    () =>
+      maybeEnqueueMorningRefresh(
+        userId,
+        createdRows
+          .filter((row) => row.type === "SLEEP_DURATION")
+          .map((row) => row.measuredAt),
+      ),
+    { action: "daily.morning_refresh.enqueue" },
+  );
 
   downgradeRacedInserts(tally, toCreate.length - createdCount);
 }

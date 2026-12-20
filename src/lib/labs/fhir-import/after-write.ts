@@ -22,13 +22,18 @@ export function afterLabReadingsWritten(input: {
   fireAndForget(() => enqueueReminderSatisfy(input.userId), {
     action: "reminder.satisfy.enqueue",
   });
-  if (input.newestTakenAt) {
-    void emitDataArrival({
-      userId: input.userId,
-      kind: "labs_panel",
-      newestSampleAt: input.newestTakenAt,
-      insertedCount: input.inserted,
-      source: input.source,
-    }).catch(() => {});
+  const newestSampleAt = input.newestTakenAt;
+  if (newestSampleAt) {
+    fireAndForget(
+      () =>
+        emitDataArrival({
+          userId: input.userId,
+          kind: "labs_panel",
+          newestSampleAt,
+          insertedCount: input.inserted,
+          source: input.source,
+        }),
+      { action: "arrival.emit" },
+    );
   }
 }

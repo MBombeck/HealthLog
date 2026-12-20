@@ -11,8 +11,6 @@
  * are read in the user's own calendar.
  */
 import { prisma } from "@/lib/db";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { annotate } from "@/lib/logging/context";
 import {
   COURSES_COMPLIANCE_SELECT,
@@ -56,6 +54,7 @@ import {
 
 import type { User } from "@/generated/prisma/client";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The authenticated-user shape the builder reads directly. The profile
@@ -92,7 +91,9 @@ export async function buildTargetsResponse(user: AuthedUser) {
     queryNow.getTime() - 5 * 365 * 24 * 60 * 60 * 1000,
   );
 
-  trackBackgroundTask(runDetached(() => ensureUserMoodRollupsFresh(userId)));
+  fireAndForget(() => ensureUserMoodRollupsFresh(userId), {
+    action: "rollups.mood.refresh",
+  });
 
   // All independent reads stay in one bounded fan-out. The medication event
   // read is the sole dependent query and remains chained to its medication

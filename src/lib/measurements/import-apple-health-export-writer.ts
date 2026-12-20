@@ -50,6 +50,7 @@ import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger"
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { validateMeasurementRange } from "@/lib/validations/measurement";
 import { ownRecord, type OwnRecord } from "@/lib/own-key";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * Every write here is the person's own export (`personDeletionHolds`): it
@@ -520,8 +521,9 @@ export class ExportImportWriter {
         .filter((row) => row.type === "SLEEP_DURATION")
         .map((row) => row.measuredAt);
       if (insertedSleepAts.length > 0) {
-        void maybeEnqueueMorningRefresh(userId, insertedSleepAts).catch(
-          () => {},
+        fireAndForget(
+          () => maybeEnqueueMorningRefresh(userId, insertedSleepAts),
+          { action: "daily.morning_refresh.enqueue" },
         );
       }
     }

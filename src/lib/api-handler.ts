@@ -50,6 +50,7 @@ import {
   RecordSessionChangedError,
   StepUpRequiredError,
 } from "./api-errors";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export {
   AccountDeletionPendingError,
@@ -311,8 +312,8 @@ export function apiHandler<T extends (...args: any[]) => Promise<Response>>(
             );
           } else {
             evt.setError(error);
-            // Report to GlitchTip (fire-and-forget)
-            reportToGlitchtip(error, request, evt).catch(() => {});
+            const report = () => reportToGlitchtip(error, request, evt);
+            fireAndForget(report, { action: "glitchtip.error.report" });
             response = NextResponse.json(
               { data: null, error: "Interner Serverfehler" },
               { status: 500 },

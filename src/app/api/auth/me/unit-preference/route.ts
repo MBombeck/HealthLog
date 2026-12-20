@@ -34,6 +34,7 @@ import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { DEFAULT_UNIT_PREFERENCE } from "@/lib/measurements/display-transform";
 import { unitPreferencePatchSchema } from "@/lib/validations/user-prefs";
 import { refreshTextsAfterUnitChange } from "@/lib/insights/unit-change-refresh";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +111,9 @@ export const PATCH = apiHandler(async (req: Request) => {
   // The status notes and narratives quote mass, length and temperature in
   // this branch; re-warm them so today's stored text follows the switch.
   if (resolve(previous?.unitPreference) !== next) {
-    void refreshTextsAfterUnitChange(user.id);
+    fireAndForget(() => refreshTextsAfterUnitChange(user.id), {
+      action: "insights.unit_change.refresh",
+    });
   }
 
   annotate({

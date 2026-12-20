@@ -13,6 +13,7 @@
 import { getEvent } from "@/lib/logging/context";
 import type { HandoverAccess } from "@/lib/managed-profiles/handover-access";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The sentence for an access level, as literal keys the i18n guards can see. */
 function accessMessageKey(
@@ -76,15 +77,19 @@ export function notifyGuardiansOfHandover(
 ): void {
   const name = recordName?.trim() || null;
   for (const guardian of guardians) {
-    void dispatchLocalisedNotification({
-      userId: guardian.guardianId,
-      titleKey: titleKey(kind, name !== null),
-      messageKey: accessMessageKey(kind, guardian.access, name !== null),
-      ...(name ? { params: { name } } : {}),
-    }).catch((err: unknown) => {
-      getEvent()?.addWarning(
-        `handover notification failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    });
+    fireAndForget(
+      () =>
+        dispatchLocalisedNotification({
+          userId: guardian.guardianId,
+          titleKey: titleKey(kind, name !== null),
+          messageKey: accessMessageKey(kind, guardian.access, name !== null),
+          ...(name ? { params: { name } } : {}),
+        }).catch((err: unknown) => {
+          getEvent()?.addWarning(
+            `handover notification failed: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }),
+      { action: "notification.dispatch.send" },
+    );
   }
 }

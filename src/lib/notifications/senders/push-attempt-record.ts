@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
 import type { NotificationPayload } from "@/lib/notifications/types";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * v1.4.49 — fire-and-forget push-attempt ledger write.
@@ -113,22 +114,26 @@ export function recordPushAttempt(record: PushAttemptRecord): void {
   // The `void` here is the doubly-explicit form: we want neither the
   // caller nor a linter to wait on this promise. The `.catch` traps
   // a rejected promise without surfacing it to the caller.
-  void prisma.pushAttempt
-    .create({
-      data: {
-        userId: recipientUserId,
-        recordUserId,
-        recipientUserId,
-        channel: record.channel,
-        eventType: record.eventType,
-        result: record.result,
-        reason: record.reason ?? null,
-      },
-    })
-    .catch((err: unknown) => {
-      const message = err instanceof Error ? err.message : "unknown_error";
-      getEvent()?.addWarning(
-        `push_attempt_ledger_write_failed channel=${record.channel} reason=${message}`,
-      );
-    });
+  fireAndForget(
+    () =>
+      prisma.pushAttempt
+        .create({
+          data: {
+            userId: recipientUserId,
+            recordUserId,
+            recipientUserId,
+            channel: record.channel,
+            eventType: record.eventType,
+            result: record.result,
+            reason: record.reason ?? null,
+          },
+        })
+        .catch((err: unknown) => {
+          const message = err instanceof Error ? err.message : "unknown_error";
+          getEvent()?.addWarning(
+            `push_attempt_ledger_write_failed channel=${record.channel} reason=${message}`,
+          );
+        }),
+    { action: "notification.push_attempt.record" },
+  );
 }

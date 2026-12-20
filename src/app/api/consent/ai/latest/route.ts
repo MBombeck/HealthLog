@@ -23,7 +23,6 @@ import { NextRequest } from "next/server";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, returnAllZodIssues } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
-import { auditLog } from "@/lib/auth/audit";
 import { checkConsentRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import {
   consentKindEnum,
@@ -36,6 +35,8 @@ import {
 } from "@/lib/consent/receipts";
 import { withdrawConsent } from "@/lib/consent/withdrawal";
 import { serialiseReceipt } from "../route";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const GET = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAuth();
@@ -134,17 +135,25 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
   const { revoked, purged } = await withdrawConsent(user.id, kinds);
 
   for (const { kind: k, receipt } of revoked) {
-    auditLog("consent.ai.revoke", {
-      userId: user.id,
-      details: { kind: k, receiptId: receipt.id },
-    }).catch(() => {});
+    fireAndForget(
+      () =>
+        auditLog("consent.ai.revoke", {
+          userId: user.id,
+          details: { kind: k, receiptId: receipt.id },
+        }),
+      { action: "audit.log.write" },
+    );
   }
   if (purged) {
     // Counts only, never content.
-    auditLog("consent.ai.purge", {
-      userId: user.id,
-      details: { ...purged },
-    }).catch(() => {});
+    fireAndForget(
+      () =>
+        auditLog("consent.ai.purge", {
+          userId: user.id,
+          details: { ...purged },
+        }),
+      { action: "audit.log.write" },
+    );
   }
 
   annotate({

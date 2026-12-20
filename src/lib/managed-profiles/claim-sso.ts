@@ -41,6 +41,7 @@ import {
   isHandoverUsable,
 } from "@/lib/managed-profiles/handover";
 import { notifyGuardiansOfHandover } from "@/lib/managed-profiles/handover-notify";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export type SsoClaimRefusal =
   | "claim_expired"
@@ -156,12 +157,16 @@ export async function completeSsoClaim(
     input.userAgent,
     null,
   );
-  void recordSignInDevice({
-    userId: claimed.profileId,
-    ip: input.ipAddress,
-    userAgent: input.userAgent,
-    alertOnNew: false,
-  });
+  fireAndForget(
+    () =>
+      recordSignInDevice({
+        userId: claimed.profileId,
+        ip: input.ipAddress,
+        userAgent: input.userAgent,
+        alertOnNew: false,
+      }),
+    { action: "auth.sign_in_device.record" },
+  );
   await auditLog("auth.claim", {
     userId: claimed.profileId,
     actorUserId: null,

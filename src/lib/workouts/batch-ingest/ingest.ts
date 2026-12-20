@@ -28,6 +28,7 @@ import {
 import { planWorkoutWrites } from "./plan";
 import { adoptStoredTwins } from "./twins";
 import { writeWorkoutPlan, type WriteOutcome } from "./write";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 // Push-suppression threshold for workout PRs. A batch larger than this fires
 // the detection job with `silent: true` so a multi-year HKWorkout backfill
@@ -264,16 +265,20 @@ export async function ingestWorkoutBatch(
     // An enrichment raises none: the workout arrived when it was stored.
     // A hand-entered workout whose edit landed raises one again, so its
     // paragraph (dropped with the old values) is written from the new ones.
-    void emitWorkoutArrivals(
-      userId,
-      prepared,
-      new Map([
-        ...[...written.insertedIdByIndex].filter(
-          ([index]) => !written.foldedExportIndices.has(index),
+    fireAndForget(
+      () =>
+        emitWorkoutArrivals(
+          userId,
+          prepared,
+          new Map([
+            ...[...written.insertedIdByIndex].filter(
+              ([index]) => !written.foldedExportIndices.has(index),
+            ),
+            ...written.overwrittenIdByIndex,
+          ]),
         ),
-        ...written.overwrittenIdByIndex,
-      ]),
-    ).catch(() => {});
+      { action: "arrival.emit" },
+    );
   }
 
   return {

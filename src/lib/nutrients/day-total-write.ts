@@ -24,6 +24,7 @@ import { annotate } from "@/lib/logging/context";
 import type { NutrientCode } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SOURCE, type NutrientSource } from "@/lib/nutrients/sources";
 import { noteDataChanged } from "@/lib/push-relay/data-changed";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface ValidNutrientEntry {
   /** Position in the request, echoed in the per-entry result. */
@@ -158,7 +159,9 @@ export async function writeNutrientDayTotals(
     source === NUTRIENT_SOURCE.EXTERNAL &&
     outcome.inserted + outcome.updated > 0
   ) {
-    void noteDataChanged(userId, ["nutrition"]);
+    fireAndForget(() => noteDataChanged(userId, ["nutrition"]), {
+      action: "notification.data_changed.note",
+    });
   }
   return outcome;
 }

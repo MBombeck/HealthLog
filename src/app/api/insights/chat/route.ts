@@ -46,6 +46,7 @@ import {
   parseCoachBudgets,
 } from "@/lib/ai/coach/coach-budgets";
 import { prisma } from "@/lib/db";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The `coach` capability gate for a turn. Every unavailable reason throws the
@@ -215,8 +216,8 @@ async function handleChatRequest(request: NextRequest): Promise<Response> {
       COACH_TURN_SLOT_STREAM_MS,
   );
   const releaseSlot = () => {
-    void refundRateLimit(slotKey).catch(() => {
-      // The window frees the slot on its own.
+    fireAndForget(() => refundRateLimit(slotKey), {
+      action: "coach.rate_limit.refund",
     });
   };
   if (!slot.allowed) {

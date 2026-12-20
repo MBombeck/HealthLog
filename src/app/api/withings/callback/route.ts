@@ -22,6 +22,7 @@ import {
 } from "@/lib/oauth/callback-claim";
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * OAuth callback from Withings. Exchanges code for tokens and stores them.
@@ -234,13 +235,9 @@ export const GET = apiHandler(async (request: NextRequest) => {
       const expiresAt = new Date(Date.now() + tokens.expires_in * 1000);
       const subscriptionRetryAt = new Date();
 
-      // v1.4.25 — persist the OAuth scope we requested. The token
-      // response doesn't echo the granted scopes back as a top-level
-      // field, but Withings honours the scope param verbatim — there's
-      // no scope downgrade unless the user explicitly revokes one in
-      // their Health Mate account, which would fail the token exchange
-      // entirely. Storing the requested set is therefore a safe
-      // representation of what the connection holds.
+      // The requested OAuth scope: the token response does not echo the
+      // granted one, Withings honours the param verbatim, and a revoked
+      // scope fails the exchange, so the requested set is what is held.
       await prisma.withingsConnection.upsert({
         where: { userId: recordUserId },
         update: {
@@ -271,8 +268,12 @@ export const GET = apiHandler(async (request: NextRequest) => {
       });
 
       // Reconcile every category from a clean state after connect/reconnect.
-      setupWebhook(recordUserId).catch(() =>
-        getEvent()?.addWarning("Webhook setup failed"),
+      fireAndForget(
+        () =>
+          setupWebhook(recordUserId).catch(() =>
+            getEvent()?.addWarning("Webhook setup failed"),
+          ),
+        { action: "withings.webhook.setup" },
       );
 
       await auditLog("withings.connect", {

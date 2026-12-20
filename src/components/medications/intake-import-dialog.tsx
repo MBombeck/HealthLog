@@ -208,6 +208,9 @@ export function IntakeImportDialog({
           onChange={(e) => setJsonText(e.target.value)}
           placeholder={t("medications.importPaste")}
           rows={8}
+          // Bulk paste of a whole export: a fixed box, or the dialog's
+          // buttons end up a file's length below.
+          grow={false}
           autoCapitalize="none"
           spellCheck={false}
           className="font-mono"

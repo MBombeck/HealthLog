@@ -57,8 +57,6 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import {
   SESSION_DAY_FRAME,
@@ -114,6 +112,7 @@ import {
   startSlicePasses,
   type SlicePasses,
 } from "@/lib/analytics/summaries-slice-passes";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -264,12 +263,12 @@ export async function computeSummariesSlice(
   // One clock for every window of the slice, JS and SQL alike (see
   // `request-clock-sql.ts`).
   const now = new Date();
-  // v1.4.37.1 — fire-and-forget (see `src/app/api/analytics/route.ts`):
-  // awaiting it can stall the event loop for tens of seconds on accounts
-  // whose iOS steps keep the 90-day window stale, and the coverage probe
-  // falls back to live SQL meanwhile. Registered so the suite's settle hook
-  // and the statement counter can await it.
-  trackBackgroundTask(runDetached(() => ensureUserRollupsFresh(userId)));
+  // Not awaited (see `src/app/api/analytics/route.ts`): it can stall the event
+  // loop for tens of seconds on accounts whose iOS steps keep the 90-day
+  // window stale, and the coverage probe falls back to live SQL meanwhile.
+  fireAndForget(() => ensureUserRollupsFresh(userId), {
+    action: "rollups.measurement.refresh",
+  });
 
   // v1.4.36 — per-type coverage probe replaces the legacy global
   // COUNT. The previous gate returned true as soon as ANY type had at

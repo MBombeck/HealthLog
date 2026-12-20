@@ -23,7 +23,6 @@
  * The route authenticates, meters, caps and parses; the per-entry writes live
  * in `src/lib/mood/bulk-ingest.ts`.
  */
-import { auditLog } from "@/lib/auth/audit";
 import { NextRequest } from "next/server";
 import { z } from "zod/v4";
 
@@ -44,6 +43,8 @@ import { moodLevelEnum, moodSourceEnum } from "@/lib/validations/mood";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { ingestMoodBulk } from "@/lib/mood/bulk-ingest";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const MAX_ENTRIES_PER_BATCH = 500;
 const BATCH_RATE_LIMIT_MAX = 60;
@@ -208,12 +209,14 @@ async function postBulk(request: NextRequest): Promise<Response> {
     const auditIssues = sanitiseZodIssues(parsed.error.issues, {
       stripValuesFromMessage: true,
     });
-    auditLog("mood.bulk.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("mood.bulk.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422, {
       errorCode: "mood.bulk.invalid",
     });

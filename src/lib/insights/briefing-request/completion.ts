@@ -21,6 +21,7 @@ import { annotate } from "@/lib/logging/context";
 
 import type { BriefingRefusal, GenerationContext } from "./context";
 import type { BriefingPrompt } from "./prompt";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface BriefingCall {
   ctx: GenerationContext;
@@ -164,15 +165,19 @@ export async function runFirstCompletion(
     // state when there is no last good text. The failure facts ride along
     // (first hop's status, kind, a benched refused credential) so the hint
     // can tell an auth / rate-limit failure apart from a plain timeout.
-    void recordBriefingFailure({
-      userId: call.ctx.userId,
-      reason:
-        e instanceof AllProvidersFailedError
-          ? "all-providers-failed"
-          : "provider-error",
-      locale: call.ctx.locale,
-      ...briefingFailureFacts(e),
-    });
+    fireAndForget(
+      () =>
+        recordBriefingFailure({
+          userId: call.ctx.userId,
+          reason:
+            e instanceof AllProvidersFailedError
+              ? "all-providers-failed"
+              : "provider-error",
+          locale: call.ctx.locale,
+          ...briefingFailureFacts(e),
+        }),
+      { action: "insights.briefing_failure.record" },
+    );
     return {
       ok: false,
       refusal:

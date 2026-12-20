@@ -42,6 +42,7 @@ import type { InventoryEntry } from "@/lib/ai/coach/tools/inventory";
 import type { TurnContext } from "./context";
 import type { ModelOutcome } from "./model";
 import type { TurnConversation } from "./types";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface GuardedReply {
   replyText: string;
@@ -142,13 +143,13 @@ export async function guardReply(args: {
   const rememberParse = parseRememberSentinel(replyText, new Date());
   replyText = rememberParse.prose.trim() || replyText;
   if (rememberParse.reminder) {
-    const capture = rememberParse.reminder;
-    void captureReminderFromSentinel({
+    const capture = {
       userId,
       conversationId: workingConversationId,
-      parsed: capture,
-    }).catch(() => {
-      // Reminder capture is best-effort; never sink the turn.
+      parsed: rememberParse.reminder,
+    };
+    fireAndForget(() => captureReminderFromSentinel(capture), {
+      action: "coach.reminder.capture",
     });
   } else if (rememberParse.malformed) {
     annotate({

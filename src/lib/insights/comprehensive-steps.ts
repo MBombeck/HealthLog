@@ -57,6 +57,7 @@ import {
   previousRenderableBriefing,
 } from "@/lib/ai/briefing-blocks";
 import { noteAiJobFailure } from "@/lib/ai/job-failure/witness";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * Try cached: on an unchanged snapshot whose cache carries a briefing, re-roll
@@ -283,12 +284,16 @@ export async function runFirstPass(
     // discreet "couldn't refresh" hint alongside the preserved last-good
     // briefing. No cache row is written here, so `insightsCachedTextEncrypted` (the
     // last good payload) stays intact and the surface never blanks.
-    void recordBriefingFailure({
-      userId,
-      reason,
-      locale,
-      ...briefingFailureFacts(e),
-    });
+    fireAndForget(
+      () =>
+        recordBriefingFailure({
+          userId,
+          reason,
+          locale,
+          ...briefingFailureFacts(e),
+        }),
+      { action: "insights.briefing_failure.record" },
+    );
     return { stop: { status: "failed", reason, ...chainFailureFacts(e) } };
   }
   return { next: { result, workingProviderType } };
@@ -331,7 +336,10 @@ function failReply(
       issueCount: miss.issues.length,
     },
   });
-  void recordBriefingFailure({ userId, reason: miss.reason, locale });
+  fireAndForget(
+    () => recordBriefingFailure({ userId, reason: miss.reason, locale }),
+    { action: "insights.briefing_failure.record" },
+  );
   return { stop: { status: "failed", reason: miss.reason } };
 }
 
@@ -691,11 +699,15 @@ export async function screenAndRepairOutbound(
       meta: { locale, reason: screened, repaired },
     });
     if (!repaired) {
-      void recordBriefingFailure({
-        userId,
-        reason: "outbound-screened",
-        locale,
-      });
+      fireAndForget(
+        () =>
+          recordBriefingFailure({
+            userId,
+            reason: "outbound-screened",
+            locale,
+          }),
+        { action: "insights.briefing_failure.record" },
+      );
       return { stop: { status: "failed", reason: "outbound-screened" } };
     }
   }
@@ -766,11 +778,15 @@ export async function persistGeneratedInsight(
   // `insightsCachedAt` and the read path surfaces "briefing withheld"
   // instead of a silent generic empty card until the next generation.
   if (briefingStrippedHard) {
-    void recordBriefingFailure({
-      userId,
-      reason: "briefing-ungrounded",
-      locale,
-    });
+    fireAndForget(
+      () =>
+        recordBriefingFailure({
+          userId,
+          reason: "briefing-ungrounded",
+          locale,
+        }),
+      { action: "insights.briefing_failure.record" },
+    );
   }
 
   return { status: "generated", providerType: workingProviderType };

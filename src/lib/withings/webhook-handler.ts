@@ -36,6 +36,7 @@ import {
   WITHINGS_ACTIVITY_QUEUE,
   WITHINGS_SLEEP_QUEUE,
 } from "@/lib/jobs/integration-poll-queues";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * v1.4.25 — appli categories that have their own sync routine
@@ -196,11 +197,15 @@ export async function processWithingsNotification(
       );
     }
 
-    syncUserMeasurements(connection.userId).catch((err) => {
-      getEvent()?.addWarning(
-        "Sync failed for user " + connection.userId + ": " + err,
-      );
-    });
+    fireAndForget(
+      () =>
+        syncUserMeasurements(connection.userId).catch((err) => {
+          getEvent()?.addWarning(
+            "Sync failed for user " + connection.userId + ": " + err,
+          );
+        }),
+      { action: "withings.measurements.sync" },
+    );
   }
 
   return NextResponse.json({ status: "ok" }, { status: 200 });
@@ -226,18 +231,26 @@ async function enqueueWithingsSync(
     // sleep sync modules at cold-start when the worker process is up.
     if (queueName === WITHINGS_ACTIVITY_QUEUE) {
       const { syncUserActivity } = await import("./sync-activity");
-      syncUserActivity(userId).catch((err) => {
-        getEvent()?.addWarning(
-          `Inline activity sync failed for ${userId}: ${err}`,
-        );
-      });
+      fireAndForget(
+        () =>
+          syncUserActivity(userId).catch((err) => {
+            getEvent()?.addWarning(
+              `Inline activity sync failed for ${userId}: ${err}`,
+            );
+          }),
+        { action: "withings.activity.sync" },
+      );
     } else if (queueName === WITHINGS_SLEEP_QUEUE) {
       const { syncUserSleep } = await import("./sync-sleep");
-      syncUserSleep(userId).catch((err) => {
-        getEvent()?.addWarning(
-          `Inline sleep sync failed for ${userId}: ${err}`,
-        );
-      });
+      fireAndForget(
+        () =>
+          syncUserSleep(userId).catch((err) => {
+            getEvent()?.addWarning(
+              `Inline sleep sync failed for ${userId}: ${err}`,
+            );
+          }),
+        { action: "withings.sleep.sync" },
+      );
     }
     return;
   }

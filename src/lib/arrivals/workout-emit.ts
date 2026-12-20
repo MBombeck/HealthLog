@@ -8,6 +8,7 @@
 import { noteDataChanged } from "@/lib/push-relay/data-changed";
 
 import { emitDataArrival } from "./emit-shared";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface InsertedWorkoutArrivalRow {
   id: string;
@@ -27,7 +28,9 @@ export async function emitInsertedWorkoutArrival(
 ): Promise<void> {
   // A provider workout wakes the owner's iOS devices; the app's own batch
   // (`workouts/batch-ingest`) does not come through here.
-  void noteDataChanged(userId, ["workouts"]);
+  fireAndForget(() => noteDataChanged(userId, ["workouts"]), {
+    action: "notification.data_changed.note",
+  });
   await emitDataArrival({
     userId,
     kind: "workout",
