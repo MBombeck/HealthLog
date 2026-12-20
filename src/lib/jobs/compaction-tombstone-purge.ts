@@ -362,7 +362,7 @@ export async function handleCompactionTombstonePurge(
         cause: "awaiting_fold_repair",
       })),
     ];
-    reportJobRun({
+    await reportJobRun({
       queue: COMPACTION_TOMBSTONE_PURGE_QUEUE,
       runId: jobs[0]?.id ?? "unknown",
       candidates,

@@ -23,12 +23,14 @@
  * different UTC date still triggers.
  */
 import { prisma } from "@/lib/db";
+import { withBackgroundEvent } from "@/lib/logging/background";
 import { annotate } from "@/lib/logging/context";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { enqueueMorningDigestRefresh } from "@/lib/jobs/morning-digest-refresh-shared";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * True when `measuredAt` belongs to "last night" for an observer in `tz`: its
@@ -59,8 +61,8 @@ export function isLastNightLocal(
  * sleep segments belongs to last night in the user's profile timezone.
  *
  * Best-effort and self-contained: every read is wrapped so a failure can never
- * fail the sleep sync that called it. Callers still `void … .catch(() => {})`
- * for defence in depth.
+ * fail the sleep sync that called it. Callers start it with `fireAndForget`,
+ * which records a rejection and lets a test await it.
  *
  * Gates, in order:
  *   1. No sleep rows → nothing to do.
@@ -76,19 +78,26 @@ export async function maybeEnqueueMorningRefresh(
   sleepMeasuredAts: Date[],
   now: Date = new Date(),
 ): Promise<void> {
-  try {
-    // Gate 1 — nothing to refresh on. Every early return annotates a distinct
-    // `reason` so a real landing shows exactly which gate fired (the gates were
-    // silent before, so a "insight stuck on the nightly stamp" report could not
-    // be traced to a gate without a code change).
-    if (sleepMeasuredAts.length === 0) {
-      annotate({
-        action: { name: "daily.morning_refresh.skipped" },
-        meta: { reason: "no_sleep_rows" },
-      });
-      return;
-    }
+  // Gate 1 — nothing to refresh on. Most writes carry no sleep, so this gate
+  // opens no event: one per ingest batch would log a no-op each time.
+  if (sleepMeasuredAts.length === 0) return;
+  // Every later exit annotates a distinct `reason` on the trigger's own
+  // background event, so a real landing shows exactly which gate fired
+  // without renaming the event of the sync or request that wrote the rows.
+  await withBackgroundEvent(MORNING_REFRESH_EVENT, () =>
+    gateAndEnqueue(userId, sleepMeasuredAts, now),
+  ).catch(() => undefined);
+}
 
+/** `task_name` of the event the trigger opens for itself. */
+export const MORNING_REFRESH_EVENT = "daily.morning_refresh";
+
+async function gateAndEnqueue(
+  userId: string,
+  sleepMeasuredAts: Date[],
+  now: Date,
+): Promise<void> {
+  try {
     const modules = await resolveModuleMap(userId);
     if (modules.sleep === false) {
       annotate({
@@ -161,14 +170,18 @@ export async function maybeEnqueueMorningRefresh(
     const newestSleepAt = sleepMeasuredAts.reduce((a, b) =>
       b.getTime() > a.getTime() ? b : a,
     );
-    void emitDataArrival({
-      userId,
-      kind: "sleep_night",
-      newestSampleAt: newestSleepAt,
-      insertedCount: sleepMeasuredAts.length,
-      source: "sleep",
-      now,
-    }).catch(() => {});
+    fireAndForget(
+      () =>
+        emitDataArrival({
+          userId,
+          kind: "sleep_night",
+          newestSampleAt: newestSleepAt,
+          insertedCount: sleepMeasuredAts.length,
+          source: "sleep",
+          now,
+        }),
+      { action: "arrival.emit" },
+    );
   } catch {
     // Never let a freshness trigger fail an ingest. The next sleep landing and
     // the nightly cron are the catch-net; the digest stays honestly

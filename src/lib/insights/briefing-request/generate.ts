@@ -17,6 +17,7 @@ import type { BriefingRefusal, GenerationContext } from "./context";
 import { prepareBriefingFeatures } from "./features";
 import { groundBriefing } from "./grounding";
 import { buildBriefingPrompt } from "./prompt";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The user's full provider chain, so a hard failure on the primary (401,
@@ -66,11 +67,15 @@ export async function generateBriefing(args: {
     // A 502 here triggers Cloudflare's HTML error rewrite, which breaks
     // `await res.json()` on the client; the refusal stays a JSON 422 so the
     // React Query mutation can read the body and surface a readable message.
-    void recordBriefingFailure({
-      userId: ctx.userId,
-      reason: parsed.reason,
-      locale: ctx.locale,
-    });
+    fireAndForget(
+      () =>
+        recordBriefingFailure({
+          userId: ctx.userId,
+          reason: parsed.reason,
+          locale: ctx.locale,
+        }),
+      { action: "insights.briefing_failure.record" },
+    );
     if (parsed.reason === "invalid-briefing") {
       annotate({
         action: { name: "insights.generate.briefing_invalid" },

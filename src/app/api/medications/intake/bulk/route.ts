@@ -38,7 +38,6 @@
  *
  * Locked contract with the iOS client.
  */
-import { auditLog } from "@/lib/auth/audit";
 import { NextRequest } from "next/server";
 import { z } from "zod/v4";
 
@@ -62,6 +61,8 @@ import {
 } from "@/lib/validations/medication";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { ingestBulkIntake } from "@/lib/medications/intake-bulk/ingest";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const MAX_ENTRIES_PER_BATCH = 500;
 const BATCH_RATE_LIMIT_MAX = 60;
@@ -200,12 +201,14 @@ async function postBulk(request: NextRequest): Promise<Response> {
     const auditIssues = sanitiseZodIssues(parsed.error.issues, {
       stripValuesFromMessage: true,
     });
-    auditLog("medications.intake.bulk.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("medications.intake.bulk.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422, {
       errorCode: "medications.intake.bulk.invalid",
     });

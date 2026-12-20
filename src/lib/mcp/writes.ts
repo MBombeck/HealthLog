@@ -49,6 +49,7 @@ import {
   unstableExternalIdMeta,
   IDEMPOTENCY_KEY_LABEL,
 } from "@/lib/validations/external-id";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The MCP write provenance — distinct from MANUAL / TELEGRAM. */
 const MCP_SOURCE = "MCP" as const;
@@ -344,8 +345,9 @@ export async function logMcpMeasurement(input: {
     select: { id: true, type: true, measuredAt: true },
   });
 
-  void emitInsertedMeasurementArrivals(input.userId, [created], "mcp").catch(
-    () => {},
+  fireAndForget(
+    () => emitInsertedMeasurementArrivals(input.userId, [created], "mcp"),
+    { action: "arrival.emit" },
   );
 
   invalidateUserMeasurements(input.userId);
@@ -515,8 +517,9 @@ export async function logMcpBloodPressure(input: {
     }),
   ]);
 
-  void emitInsertedMeasurementArrivals(input.userId, created, "mcp").catch(
-    () => {},
+  fireAndForget(
+    () => emitInsertedMeasurementArrivals(input.userId, created, "mcp"),
+    { action: "arrival.emit" },
   );
 
   invalidateUserMeasurements(input.userId);

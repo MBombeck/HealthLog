@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * `ApiToken.lastUsedAt`, written at most once a minute per token.
@@ -40,12 +41,16 @@ export function stampTokenLastUsed(
   lastStamp.set(tokenId, nowMs);
 
   try {
-    void Promise.resolve(
-      prisma.apiToken.update({
-        where: { id: tokenId },
-        data: { lastUsedAt: new Date(nowMs) },
-      }),
-    ).catch(() => {});
+    fireAndForget(
+      () =>
+        Promise.resolve(
+          prisma.apiToken.update({
+            where: { id: tokenId },
+            data: { lastUsedAt: new Date(nowMs) },
+          }),
+        ),
+      { action: "auth.token.touch" },
+    );
   } catch {
     // A client that cannot even build the statement must not fail the request.
   }

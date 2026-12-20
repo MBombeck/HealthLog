@@ -15,6 +15,7 @@ import { encryptNote } from "@/lib/crypto/note-cipher";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { updateCustomMetricEntrySchema } from "@/lib/validations/custom-metrics";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * v1.25.5 — single logged value
@@ -57,12 +58,14 @@ export const PATCH = apiHandler(
         const auditIssues = sanitiseZodIssues(error.issues, {
           stripValuesFromMessage: true,
         });
-        auditLog("custom-metric.entry.update.validation-failed", {
-          userId: user.id,
-          details: { issues: auditIssues, entryId },
-        }).catch(() => {
-          /* swallow — the 422 response is the contract */
-        });
+        fireAndForget(
+          () =>
+            auditLog("custom-metric.entry.update.validation-failed", {
+              userId: user.id,
+              details: { issues: auditIssues, entryId },
+            }),
+          { action: "audit.log.write" },
+        );
       },
     });
     if (!parsed.ok) return parsed.error;

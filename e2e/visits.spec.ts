@@ -73,6 +73,32 @@ test.describe("visits", () => {
     });
   });
 
+  test("a long reason shows in full and Save stays in reach", async ({
+    page,
+  }) => {
+    await page.goto("/care");
+    await page.getByTestId("checkups-tab-visits").click();
+    await page.locator('[data-slot="visits-add"]').first().click();
+
+    const reason = page.locator("#encounter-reason");
+    await expect(reason).toBeVisible();
+    await reason.fill(
+      Array.from({ length: 40 }, (_, i) => `- Question ${i + 1}`).join("\n"),
+    );
+
+    // The field grows with the note: nothing scrolls inside it (#2043).
+    await expect
+      .poll(() =>
+        reason.evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+      )
+      .toBe(true);
+
+    // The sheet scrolls instead, with Save in its footer.
+    await expect(
+      page.locator('[data-slot="encounter-save"]').first(),
+    ).toBeInViewport();
+  });
+
   test("a document offers the visit its date falls near, and files itself against it", async ({
     page,
     request,

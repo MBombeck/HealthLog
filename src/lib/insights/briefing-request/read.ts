@@ -27,6 +27,7 @@ import { hasUsableStatusProvider } from "@/lib/insights/status-provider";
 import { enqueueForceWarm } from "@/lib/jobs/insight-pregenerate-shared";
 import { annotate } from "@/lib/logging/context";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The honesty signals beside the payload: whether a provider exists, and
@@ -149,7 +150,9 @@ export async function readAdvisorBriefing(args: {
   // to warm starts nothing, so it does not claim a warm is in flight either.
   let revalidating = false;
   if (!isFresh && hasProvider && mayWarm) {
-    void enqueueForceWarm({ userId, locale: readerLocale });
+    fireAndForget(() => enqueueForceWarm({ userId, locale: readerLocale }), {
+      action: "insights.force_warm.enqueue",
+    });
     revalidating = true;
   }
 

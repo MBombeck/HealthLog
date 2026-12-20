@@ -105,6 +105,7 @@ import {
   intakeSyncEnabled,
   sendSealedIntakeSync,
 } from "@/lib/push-relay/medication-pushes";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const EVENT_TYPE = "MEDICATION_INTAKE_SYNC";
 /** The wide event every flush writes for itself. */
@@ -197,22 +198,30 @@ export function queueMedicationIntakeSync(input: IntakeSyncRequest): void {
       !window.sawNullOrigin && window.originTokens.size === 1
         ? [...window.originTokens][0]
         : null;
-    void flushIntakeSync(input.userId, {
-      writtenAt: window.firstQueuedAt ?? Date.now(),
-      coalesced: window.queued,
-      originDeviceToken: origin,
-    });
+    fireAndForget(
+      () =>
+        flushIntakeSync(input.userId, {
+          writtenAt: window.firstQueuedAt ?? Date.now(),
+          coalesced: window.queued,
+          originDeviceToken: origin,
+        }),
+      { action: "notification.intake_sync.flush" },
+    );
   }, COALESCE_WINDOW_MS);
   // Never keep the process alive for a pending trailing flush.
   timer.unref?.();
 
   // Leading dispatch — immediate, so the common single-mutation case
   // clears the other device at APNs latency, not after the window.
-  void flushIntakeSync(input.userId, {
-    writtenAt: Date.now(),
-    coalesced: 0,
-    originDeviceToken: input.originDeviceToken ?? null,
-  });
+  fireAndForget(
+    () =>
+      flushIntakeSync(input.userId, {
+        writtenAt: Date.now(),
+        coalesced: 0,
+        originDeviceToken: input.originDeviceToken ?? null,
+      }),
+    { action: "notification.intake_sync.flush" },
+  );
 }
 
 /** What the device read of the fan-out selects. */

@@ -17,6 +17,10 @@ export async function withBackgroundEvent<T>(
 ): Promise<T> {
   const evt = new WideEventBuilder("background");
   evt.setBackground({ task_name: taskName });
+  // Work started from a request or a job keeps its caller's trace id, so the
+  // two events join without carrying any account identifier across.
+  const parent = eventStorage.getStore();
+  if (parent) evt.setTraceId(parent.getTraceId());
 
   return eventStorage.run(evt, async () => {
     try {

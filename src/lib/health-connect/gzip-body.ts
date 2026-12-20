@@ -47,7 +47,7 @@ async function readBytes(
     if (done) break;
     total += value.byteLength;
     if (total > maxBytes) {
-      void reader.cancel().catch(() => {});
+      await reader.cancel().catch(() => {});
       return null;
     }
     chunks.push(value);

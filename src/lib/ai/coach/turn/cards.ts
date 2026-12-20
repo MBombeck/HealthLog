@@ -14,6 +14,7 @@ import {
 } from "@/lib/validations/coach-prefs";
 
 import type { GuardedReply } from "./reply-guards";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export async function surfaceCards(args: {
   userId: string;
@@ -48,20 +49,19 @@ export async function surfaceCards(args: {
           DEFAULT_REMINDER_SUGGESTION_PREFS),
         lastSuggestedAt: new Date().toISOString(),
       };
-      void prisma.user
-        .update({
-          where: { id: userId },
-          data: {
-            coachPrefsJson: {
-              ...coachPrefs,
-              reminderSuggestions: nextSuggestionPrefs,
+      fireAndForget(
+        () =>
+          prisma.user.update({
+            where: { id: userId },
+            data: {
+              coachPrefsJson: {
+                ...coachPrefs,
+                reminderSuggestions: nextSuggestionPrefs,
+              },
             },
-          },
-        })
-        .catch(() => {
-          // Cooldown stamp is best-effort: a write failure at worst lets a
-          // second suggestion through sooner, never breaks the chat turn.
-        });
+          }),
+        { action: "coach.card_seen.mark" },
+      );
       annotate({
         action: { name: "coach.reminder.suggested" },
         meta: { cadenceId: cadence.id, metric: cadence.measurementType },

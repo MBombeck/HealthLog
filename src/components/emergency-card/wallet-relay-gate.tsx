@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import {
-  PushRelayEnableDialog,
-  relayRefusalLabel,
-} from "@/components/admin/push-relay-enable-dialog";
+import { PushRelayEnableDialog } from "@/components/admin/push-relay-enable-dialog";
+import { relayRefusalLabel } from "@/components/admin/push-relay-refusal";
 import {
   useAnswerPushRelayQuestion,
   useSetPushRelay,

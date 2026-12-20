@@ -22,7 +22,6 @@ import {
   sanitiseZodIssues,
 } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
-import { auditLog } from "@/lib/auth/audit";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import {
   intakeAggregateQuerySchema,
@@ -34,6 +33,8 @@ import { contentEtag, matchesEtag } from "@/lib/http/etag";
 import { readIntakeCompliance } from "@/lib/medications/intake-compliance";
 import { findIntakeForStatusUpdate } from "@/lib/medications/update-intake-status/admission";
 import { updateIntakeStatus } from "@/lib/medications/update-intake-status/update-intake-status";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The instant the today rows were read (`scope=today`, 200 and 304). */
 const TODAY_AS_OF_HEADER = "HealthLog-As-Of";
@@ -66,12 +67,14 @@ export const GET = apiHandler(async (request: NextRequest) => {
     // because that helper is the only thing that stamps `actorUserId`. Filed
     // under the resolved record either way; without the stamp a delegate's
     // malformed query would read as the owner's own.
-    void auditLog("medications.intake.list.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("medications.intake.list.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422);
   }
 
@@ -145,12 +148,14 @@ export const POST = apiHandler(async (request: NextRequest) => {
       stripValuesFromMessage: true,
     });
     // Through `auditLog()`, the only writer that stamps the actor.
-    void auditLog("medications.intake.update.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("medications.intake.update.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422);
   }
 

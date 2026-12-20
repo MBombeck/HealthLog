@@ -50,6 +50,7 @@ import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger"
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { validateMeasurementRange } from "@/lib/validations/measurement";
 import { ownRecord, type OwnRecord } from "@/lib/own-key";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * Every write here is the person's own export (`personDeletionHolds`): it
@@ -176,9 +177,8 @@ export class ExportImportWriter {
   // queued rows that carried the origin marker.
   private readonly healthLogIdOf = new Map<PreparedMeasurement, string>();
   private readonly markedRows = new Set<PreparedMeasurement>();
-  // Marked cumulative samples that named a HealthLog row id, held to the end
-  // of the parse and added to their day only when the id is not this
-  // account's. Small: one per mirrored total.
+  // Marked cumulative samples naming a HealthLog row id, held to the end of
+  // the parse and added to their day only when the id is not this account's.
   private readonly markedCumulative: Array<{
     type: MeasurementType;
     healthLogId: string;
@@ -520,8 +520,9 @@ export class ExportImportWriter {
         .filter((row) => row.type === "SLEEP_DURATION")
         .map((row) => row.measuredAt);
       if (insertedSleepAts.length > 0) {
-        void maybeEnqueueMorningRefresh(userId, insertedSleepAts).catch(
-          () => {},
+        fireAndForget(
+          () => maybeEnqueueMorningRefresh(userId, insertedSleepAts),
+          { action: "daily.morning_refresh.enqueue" },
         );
       }
     }

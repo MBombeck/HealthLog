@@ -26,6 +26,7 @@ import {
   capAtRefreshFamilyEnd,
   refreshFamilyHardEnd,
 } from "@/lib/auth/session-lifetime";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface IssuedRefreshBundle {
   accessToken: string;
@@ -481,7 +482,9 @@ async function revokeFamilyOnReuse(
   // The person learns a device was signed out for a replayed token; fire and
   // forget, so the refusal does not wait on the dispatcher.
   if (compromised.length > 0) {
-    void sendSecurityAlert(row.userId, "refresh_reuse");
+    fireAndForget(() => sendSecurityAlert(row.userId, "refresh_reuse"), {
+      action: "auth.security_alert.send",
+    });
     // The revoked family's device takes no more of the account's pushes.
     await afterRefreshRevocation(row.userId);
   }

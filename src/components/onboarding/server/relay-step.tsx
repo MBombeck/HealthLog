@@ -4,11 +4,13 @@ import { useState } from "react";
 
 import {
   ConfirmationRow,
+  LINK,
+} from "@/components/admin/push-relay-enable-dialog";
+import {
   INVITE_PATTERN,
   INVITE_REASONS,
-  LINK,
   relayRefusalLabel,
-} from "@/components/admin/push-relay-enable-dialog";
+} from "@/components/admin/push-relay-refusal";
 import { useAnswerPushRelayQuestion } from "@/components/admin/use-push-relay";
 import { ChoiceChip } from "@/components/onboarding/choice-chip";
 import { StepActions } from "@/components/onboarding/step-actions";

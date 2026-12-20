@@ -49,6 +49,7 @@ import {
   classifyPolarError,
   isPolarCollectionRefusal,
 } from "./response-classifier";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const POLAR_LEG_WORKOUTS = "workouts";
 
@@ -188,8 +189,9 @@ async function writePolarWorkouts(
         select: { id: true, startedAt: true },
       });
       if (inserted) {
-        void emitInsertedWorkoutArrival(userId, inserted, "polar").catch(
-          () => {},
+        fireAndForget(
+          () => emitInsertedWorkoutArrival(userId, inserted, "polar"),
+          { action: "arrival.emit" },
         );
       } else {
         await prisma.workout.update({

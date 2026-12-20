@@ -35,8 +35,6 @@ import { activeAccount } from "@/lib/account-deletion/active-account";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import {
   checkUrlCredentialSurface,
   icsFeedResponse,
@@ -56,6 +54,7 @@ import { renderIcs } from "../ics";
 import { buildCycleFeed, type FeedSubject } from "./build";
 import { fetcherFamily } from "./fetcher";
 import { parseFeedTokenSegment } from "./token";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * Per link. One link subscribed on a phone, a tablet and a computer, each
@@ -181,8 +180,8 @@ export async function serveCycleFeed(
   const notModified = !changed && matchesEtag(request, etag);
 
   const ua = request.headers.get("user-agent")?.slice(0, UA_MAX_LENGTH) ?? null;
-  trackBackgroundTask(
-    runDetached(() =>
+  fireAndForget(
+    () =>
       prisma.cycleCalendarFeed
         .update({
           where: { id: feed.id },
@@ -201,7 +200,7 @@ export async function serveCycleFeed(
           // The statistics are best-effort; a failed write never fails the
           // fetch, and the next fetch writes them again.
         }),
-    ),
+    { action: "cycle_feed.fetch.record" },
   );
 
   annotate({

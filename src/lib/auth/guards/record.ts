@@ -1,7 +1,5 @@
 import type { AccountGrant } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { SESSION_USER_SELECT, type SessionUser } from "@/lib/auth/session-user";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { recordDelegatedAccess } from "@/lib/auth/audit";
@@ -39,6 +37,7 @@ import {
   isScopedCredential,
   type AuthContext,
 } from "./context";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * An actor surface: this route always serves the CALLER's own rows.
@@ -529,15 +528,17 @@ async function resolveSwitchedRecord(
   });
   // Fire-and-forget, the `ApiToken.lastUsedAt` posture: the read must not wait
   // on the bookkeeping, and the bookkeeping failing must not fail the read.
-  trackBackgroundTask(runDetached(() => touchGrantUsage(grant.id)));
+  fireAndForget(() => touchGrantUsage(grant.id), {
+    action: "sharing.grant.touch",
+  });
   // The owner's copy of the same fact, and the one they can read: a day-
   // coalesced row on their own record saying who opened it. It lands here
   // rather than in the handlers because a route cannot forget what it never
   // had to remember — every delegated request in the product passes through
   // this line, and only requests that got past the grant check reach it.
-  trackBackgroundTask(
-    runDetached(() => recordDelegatedAccess(owner.id, auth.user.id)),
-  );
+  fireAndForget(() => recordDelegatedAccess(owner.id, auth.user.id), {
+    action: "sharing.access.record",
+  });
 
   return {
     session: auth.session,

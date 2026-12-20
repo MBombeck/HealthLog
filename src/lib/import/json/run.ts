@@ -23,6 +23,7 @@ import { importJsonSleepRatings } from "./sleep-ratings";
 import type { JsonImportMoodTag, JsonImportMoodTagCategory } from "./schema";
 import { newJsonImportTally, type JsonImportTally } from "./tally";
 import { assertMoodTagRoom, resolveMoodVocabulary } from "./vocabulary";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export async function runJsonImport(input: {
   userId: string;
@@ -54,17 +55,21 @@ export async function runJsonImport(input: {
     ? []
     : await importJsonSleepRatings(userId, input.sleepRatings, tally);
 
-  void emitInsertedMeasurementArrivals(
-    userId,
-    written.inserted,
-    "json_import",
-  ).catch(() => {});
-  void maybeEnqueueMorningRefresh(
-    userId,
-    written.inserted
-      .filter((row) => row.type === "SLEEP_DURATION")
-      .map((row) => row.measuredAt),
-  ).catch(() => {});
+  fireAndForget(
+    () =>
+      emitInsertedMeasurementArrivals(userId, written.inserted, "json_import"),
+    { action: "arrival.emit" },
+  );
+  fireAndForget(
+    () =>
+      maybeEnqueueMorningRefresh(
+        userId,
+        written.inserted
+          .filter((row) => row.type === "SLEEP_DURATION")
+          .map((row) => row.measuredAt),
+      ),
+    { action: "daily.morning_refresh.enqueue" },
+  );
 
   // The account's own vocabulary goes in before the entries that link to
   // it, and every link key is resolved once.

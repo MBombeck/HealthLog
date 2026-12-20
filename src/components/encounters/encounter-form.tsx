@@ -22,7 +22,7 @@
  * picker for a module the account turned off advertises a feature that is not
  * there.
  */
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
@@ -320,11 +320,11 @@ export function EncounterForm({
         htmlFor="encounter-reason"
         label={t("encounters.form.reason")}
       >
-        <GrowingTextarea
+        <Textarea
           id="encounter-reason"
           rows={2}
           value={draft.reason}
-          onChange={(value) => patch({ reason: value })}
+          onChange={(event) => patch({ reason: event.target.value })}
         />
       </FieldGroup>
 
@@ -333,11 +333,11 @@ export function EncounterForm({
           htmlFor="encounter-outcome"
           label={t("encounters.form.outcome")}
         >
-          <GrowingTextarea
+          <Textarea
             id="encounter-outcome"
             rows={3}
             value={draft.outcome}
-            onChange={(value) => patch({ outcome: value })}
+            onChange={(event) => patch({ outcome: event.target.value })}
           />
         </FieldGroup>
       ) : (
@@ -363,50 +363,5 @@ export function EncounterForm({
         onChange={patch}
       />
     </div>
-  );
-}
-
-/**
- * Reason and outcome are notes: a list of questions before the visit, what was
- * said after it. The field grows with the text so the whole note stays in
- * view while it is written, from the `rows` it starts at up to `max-h-80`;
- * past that it scrolls inside, so one long note cannot push Save off a phone.
- *
- * The same `scrollHeight` measurement as the Coach composer: reset to `auto`
- * so a shortened note shrinks again, then set the content height plus the
- * border (`box-sizing: border-box`). A field measured while its sheet is not
- * laid out reads 0 and keeps its `rows` height instead of collapsing.
- */
-function GrowingTextarea({
-  id,
-  rows,
-  value,
-  onChange,
-}: {
-  id: string;
-  rows: number;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const ref = useRef<HTMLTextAreaElement | null>(null);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    if (el.scrollHeight === 0) return;
-    const border = el.offsetHeight - el.clientHeight;
-    el.style.height = `${el.scrollHeight + border}px`;
-  }, [value]);
-
-  return (
-    <Textarea
-      ref={ref}
-      id={id}
-      rows={rows}
-      value={value}
-      className="max-h-80 resize-none"
-      onChange={(event) => onChange(event.target.value)}
-    />
   );
 }

@@ -53,6 +53,7 @@ import {
   patchManagedAiSourceSettings,
   readManagedAiSourceSettings,
 } from "@/lib/record-settings/ai-source";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const dynamic = "force-dynamic";
 
@@ -98,7 +99,9 @@ async function patchDocumentsSettings(
     // again per document inside the job.
     const documentAi = await getAiCapability("documentAi", { recordId });
     if (documentAi.available) {
-      void enqueueSummaryCatchUp(recordId);
+      fireAndForget(() => enqueueSummaryCatchUp(recordId), {
+        action: "insights.summary_catch_up.enqueue",
+      });
     } else {
       annotate({
         action: { name: "record-settings.documents.catchUpSkipped" },
@@ -435,7 +438,9 @@ export const PATCH = apiHandler(
             timezone: patch.timezone !== undefined,
           });
           if (patch.unitPreference !== undefined) {
-            void refreshTextsAfterUnitChange(access.recordId);
+            fireAndForget(() => refreshTextsAfterUnitChange(access.recordId), {
+              action: "insights.unit_change.refresh",
+            });
           }
           settings = {
             ...record,
@@ -452,11 +457,10 @@ export const PATCH = apiHandler(
             where: { id: access.recordId },
             select: { modulePreferencesJson: true, gender: true },
           });
-          // One write path, shared with the setup flow's derivation. The
-          // delegated key writes its own column there: an explicit boolean is
-          // what the cycle gate honours over the sex-derived default, so a
-          // guardian turning Cycle off for a record whose sex says otherwise
-          // is recorded as the deliberate answer it is.
+          // One write path, shared with the setup flow's derivation. An
+          // explicit boolean is what the cycle gate honours over the
+          // sex-derived default, so a guardian turning Cycle off for a record
+          // whose sex says otherwise is recorded as the deliberate answer.
           const written = await writeRecordModulePreferences({
             recordId: access.recordId,
             // Merged into what is stored at write time, under the row lock.
@@ -480,9 +484,8 @@ export const PATCH = apiHandler(
               cycleTrackingEnabled: written.cycleTrackingEnabled,
             }),
           };
-          // The module keys themselves, not the wrapper field: the record's
-          // trail should say which module moved. `cycleTrackingEnabled` is
-          // named as itself because that is the column it writes.
+          // The module keys themselves, so the trail says which module moved;
+          // `cycleTrackingEnabled` is named as the column it writes.
           changed = [
             ...Object.keys(patch.modulePreferences ?? {}),
             ...(patch.cycleTrackingEnabled !== undefined

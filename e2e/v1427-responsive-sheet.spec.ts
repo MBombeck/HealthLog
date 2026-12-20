@@ -116,13 +116,14 @@ test.describe("v1.4.27 — ResponsiveSheet branch", () => {
     await expect(content).toBeVisible({ timeout: 10_000 });
     await expect(content).toHaveAttribute("data-variant", "dialog");
 
-    // The body owns the scroll — its content is taller than its box.
+    // The body owns the scroll — its content is taller than its box. The
+    // form is loaded when the sheet opens, so the body first holds its
+    // short placeholder; poll until the form has replaced it.
     const body = page.locator('[data-slot="responsive-sheet-body"]');
     await expect(body).toBeVisible();
-    const bodyScrolls = await body.evaluate(
-      (el) => el.scrollHeight > el.clientHeight + 1,
-    );
-    expect(bodyScrolls).toBe(true);
+    await expect
+      .poll(() => body.evaluate((el) => el.scrollHeight > el.clientHeight + 1))
+      .toBe(true);
 
     // The footer (primary action) is reachable without scrolling: its
     // bottom edge sits within the viewport.

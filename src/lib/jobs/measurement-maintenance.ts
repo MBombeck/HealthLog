@@ -683,7 +683,7 @@ export async function handleMeasurementMaintenance(
       outcome: s.ok ? "ok" : "failed",
       ...(s.ok ? {} : { cause: s.error?.slice(0, 120) }),
     }));
-    reportJobRun({
+    await reportJobRun({
       queue: MEASUREMENT_MAINTENANCE_QUEUE,
       runId: job?.id ?? "unknown",
       candidates,

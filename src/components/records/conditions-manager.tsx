@@ -141,7 +141,6 @@ export function ConditionsManager() {
         <Textarea
           id={`records-conditions-${key}`}
           data-testid={`records-conditions-${key}`}
-          className="resize-y"
           rows={2}
           value={value[key]}
           maxLength={fieldMaxChars}
