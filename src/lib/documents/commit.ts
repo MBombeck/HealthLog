@@ -50,7 +50,7 @@ import {
   dateOnlyKey,
   isCalendarDateKey,
 } from "@/lib/tz/date-only";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** A per-fact commit failure the caller maps to a per-fact 422 entry. */
 export class FactCommitError extends Error {
@@ -278,15 +278,17 @@ async function commitObservation(
   // Hooked HERE rather than in the confirm route because the route's
   // `CommittedRecordRef` carries only the id — the draw date and panel label
   // are lost by the time it returns.
-  detach(() =>
-    emitDataArrival({
-      userId,
-      kind: "labs_panel",
-      newestSampleAt: created.takenAt,
-      insertedCount: 1,
-      refId: created.panel ?? undefined,
-      source: "document",
-    }),
+  fireAndForget(
+    () =>
+      emitDataArrival({
+        userId,
+        kind: "labs_panel",
+        newestSampleAt: created.takenAt,
+        insertedCount: 1,
+        refId: created.panel ?? undefined,
+        source: "document",
+      }),
+    { action: "arrival.emit" },
   );
 
   return { recordType: "labResult", recordId: created.id };

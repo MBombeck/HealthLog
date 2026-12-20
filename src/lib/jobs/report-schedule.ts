@@ -70,6 +70,7 @@ import { withBackgroundEvent } from "@/lib/logging/background";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { resolveSavedSelection } from "@/lib/report-selection/saved-profile";
 import { DEFAULT_TIMEZONE, isValidTimezone } from "@/lib/tz/format";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const REPORT_SCHEDULE_SOURCE_SYSTEM = "REPORT_SCHEDULE" as const;
 
@@ -255,9 +256,13 @@ export async function runOneReport(
     return outcome;
   } catch (err) {
     // Reported, never rethrown: one record's failure does not stop the pass.
-    void reportWorkerError(REPORT_SCHEDULE_QUEUE, err, {
-      cadence: due.schedule.cadence,
-    });
+    fireAndForget(
+      () =>
+        reportWorkerError(REPORT_SCHEDULE_QUEUE, err, {
+          cadence: due.schedule.cadence,
+        }),
+      { action: "jobs.worker_error.report" },
+    );
     await stamp(due, "failed", now, false).catch(() => undefined);
     return "failed";
   }

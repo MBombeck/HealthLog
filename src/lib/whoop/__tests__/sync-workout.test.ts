@@ -42,7 +42,8 @@ vi.mock("@/lib/arrivals/workout-emit", () => ({
   emitInsertedWorkoutArrival,
 }));
 
-vi.mock("@/lib/logging/context", () => ({
+vi.mock("@/lib/logging/context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/logging/context")>()),
   getEvent: () => ({ addWarning: vi.fn() }),
 }));
 

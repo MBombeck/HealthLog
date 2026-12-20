@@ -35,7 +35,6 @@ import {
   createLabResultSchema,
   listLabResultsSchema,
 } from "@/lib/validations/labs";
-import { detach } from "@/lib/logging/detached";
 
 /**
  * v1.17.1 — structured lab-result store (`/api/labs`).
@@ -175,15 +174,15 @@ async function postLabResult(request: NextRequest) {
         const auditIssues = sanitiseZodIssues(error.issues, {
           stripValuesFromMessage: true,
         });
-        // v1.36.x — through `auditLog()`, the only writer that stamps
-        // `actorUserId`. A bare `prisma.auditLog.create` files a delegate's
-        // malformed payload as if the owner had typed it.
-        void auditLog("labs.create.validation-failed", {
-          userId: user.id,
-          details: { issues: auditIssues },
-        }).catch(() => {
-          /* swallow — the 422 response is the contract */
-        });
+        // Through `auditLog()`, the only writer that stamps `actorUserId`.
+        fireAndForget(
+          () =>
+            auditLog("labs.create.validation-failed", {
+              userId: user.id,
+              details: { issues: auditIssues },
+            }),
+          { action: "audit.log.write" },
+        );
       },
     },
   );
@@ -368,24 +367,24 @@ async function postLabResult(request: NextRequest) {
     },
   });
 
-  // A lab panel just landed: resolve free-text "annual blood panel"
-  // reminders now rather than waiting on the 15-min cron.
+  // A lab panel landed: resolve "annual blood panel" reminders now.
   fireAndForget(() => enqueueReminderSatisfy(user.id), {
     action: "reminder.satisfy.enqueue",
   });
 
-  // The labs arm of the data-arrival spine. A "panel" is a nullable label
-  // plus a `takenAt`, so the day-scoped singleton key IS the panel grouping:
-  // twelve markers from one draw collapse into one arrival.
-  detach(() =>
-    emitDataArrival({
-      userId: user.id,
-      kind: "labs_panel",
-      newestSampleAt: created.takenAt,
-      insertedCount: 1,
-      refId: created.panel ?? undefined,
-      source: "manual",
-    }),
+  // The labs arm of the data-arrival spine. The day-scoped singleton key is
+  // the panel grouping: twelve markers from one draw make one arrival.
+  fireAndForget(
+    () =>
+      emitDataArrival({
+        userId: user.id,
+        kind: "labs_panel",
+        newestSampleAt: created.takenAt,
+        insertedCount: 1,
+        refId: created.panel ?? undefined,
+        source: "manual",
+      }),
+    { action: "arrival.emit" },
   );
 
   return apiSuccess(dto, 201);

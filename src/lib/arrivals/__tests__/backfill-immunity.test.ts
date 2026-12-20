@@ -39,7 +39,8 @@ vi.mock("@/lib/jobs/boss-instance", () => ({
   getGlobalBoss: () => ({ send: sendMock }),
 }));
 
-vi.mock("@/lib/logging/context", () => ({
+vi.mock("@/lib/logging/context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/logging/context")>()),
   annotate: (...args: unknown[]) => annotateMock(...args),
 }));
 

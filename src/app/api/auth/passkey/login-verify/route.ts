@@ -25,6 +25,7 @@ import { webSessionHardEnd } from "@/lib/auth/session-lifetime";
 import { usesTokenTransport } from "@/lib/auth/token-transport";
 import { isOidcOnly } from "@/lib/auth/oidc";
 import { completePendingOidcLink } from "@/lib/auth/oidc-pending-link";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const PASSKEY_VERIFICATION_FAILED_CODE = "passkey.verification.failed";
 
@@ -182,7 +183,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
   });
 
   // v1.23 — new-device / new-location alert, fire-and-forget (see finishLogin).
-  void recordSignInDevice({ userId: user.id, ip, userAgent: ua });
+  fireAndForget(
+    () => recordSignInDevice({ userId: user.id, ip, userAgent: ua }),
+    { action: "auth.sign_in_device.record" },
+  );
 
   annotate({ action: { name: "auth.login.passkey" } });
 

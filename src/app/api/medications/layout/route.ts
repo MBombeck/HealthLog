@@ -11,7 +11,6 @@
  * lives on its own `User` column (`medication_list_layout_json`) per
  * the per-surface-column convention.
  */
-import { auditLog } from "@/lib/auth/audit";
 import { apiHandler, requireAuth, requireRecordAuth } from "@/lib/api-handler";
 import {
   apiSuccess,
@@ -53,6 +52,8 @@ import { cachedAtRevision } from "@/lib/cache/cached-at-revision";
 import { redactForExcerpt } from "@/lib/observability/redact-payload";
 import { shouldEmitAuditRow } from "@/lib/audit-dedup";
 import type { NextRequest } from "next/server";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const layoutSchema = z.object({
   version: z.literal(1),
@@ -196,12 +197,14 @@ export const PUT = apiHandler(async (request: NextRequest) => {
       const auditIssues = sanitiseZodIssues(parsed.error.issues, {
         stripValuesFromMessage: true,
       });
-      auditLog("medication.layout.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues },
-      }).catch(() => {
-        /* swallow — validation response is the contract, audit row is best-effort */
-      });
+      fireAndForget(
+        () =>
+          auditLog("medication.layout.validation-failed", {
+            userId: user.id,
+            details: { issues: auditIssues },
+          }),
+        { action: "audit.log.write" },
+      );
     }
     return returnAllZodIssues(parsed.error, 422);
   }

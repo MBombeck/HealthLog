@@ -30,6 +30,7 @@ import type { BriefingCall } from "./completion";
 import type { BriefingRefusal } from "./context";
 import type { PreparedFeatures } from "./features";
 import type { GroundedReply } from "./grounding";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export type CommitOutcome =
   | { ok: true; data: Record<string, unknown> }
@@ -89,11 +90,15 @@ async function afterWrite(
   // read surface the same honest "briefing withheld" state until the next
   // successful generation.
   if (reply.briefingOmittedReason === "ungrounded") {
-    void recordBriefingFailure({
-      userId,
-      reason: "briefing-ungrounded",
-      locale,
-    });
+    fireAndForget(
+      () =>
+        recordBriefingFailure({
+          userId,
+          reason: "briefing-ungrounded",
+          locale,
+        }),
+      { action: "insights.briefing_failure.record" },
+    );
   }
 
   // No blanket per-status eviction (nuking ~45 cache rows per manual

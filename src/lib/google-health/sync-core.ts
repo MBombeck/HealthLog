@@ -65,11 +65,9 @@ import {
   isGoogleHealthReauthRequired,
   type GoogleHealthClassification,
 } from "./response-classifier";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
-/**
- * The status-ledger key for this integration.
- */
+/** The status-ledger key for this integration. */
 export const GOOGLE_HEALTH_INTEGRATION_KEY = "google-health";
 
 /**
@@ -1507,8 +1505,10 @@ export async function upsertGoogleHealthMeasurements(
       });
       imported += inserted.length;
       insertedRows.push(...inserted);
-      detach(() =>
-        emitInsertedMeasurementArrivals(userId, inserted, "google_health"),
+      fireAndForget(
+        () =>
+          emitInsertedMeasurementArrivals(userId, inserted, "google_health"),
+        { action: "arrival.emit" },
       );
       for (const c of chunk) {
         touched.push({ type: c.type, measuredAt: c.measuredAt });

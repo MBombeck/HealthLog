@@ -46,7 +46,7 @@ import {
   collapseToTypeDayKeys,
   recomputeUserRollups,
 } from "@/lib/rollups/measurement-rollups";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 type ArrivalSource = Parameters<typeof emitInsertedMeasurementArrivals>[2];
 
@@ -81,8 +81,10 @@ export async function afterProviderWrite(
 ): Promise<{ rollupFailed: boolean }> {
   const { userId, provider, touched, arrivals } = write;
   if (arrivals) {
-    detach(() =>
-      emitInsertedMeasurementArrivals(userId, arrivals.rows, arrivals.source),
+    fireAndForget(
+      () =>
+        emitInsertedMeasurementArrivals(userId, arrivals.rows, arrivals.source),
+      { action: "arrival.emit" },
     );
   }
   const { rollupFailed } = await afterMeasurementMutation(
@@ -104,9 +106,13 @@ export async function afterProviderWrite(
   }
   // The owner's iOS devices reload (DATA_CHANGED, coalesced per account).
   if (touched.length > 0) {
-    void noteDataChanged(
-      userId,
-      domainsOfMeasurementTypes(touched.map((t) => t.type)),
+    fireAndForget(
+      () =>
+        noteDataChanged(
+          userId,
+          domainsOfMeasurementTypes(touched.map((t) => t.type)),
+        ),
+      { action: "notification.data_changed.note" },
     );
   }
   return { rollupFailed };
@@ -120,13 +126,17 @@ export function invalidateProviderStatus(
 ): void {
   const list = [...new Set(types)];
   if (list.length === 0) return;
-  void invalidateStatusInsightsForTypes(userId, list, {
-    source: "sync",
-  }).catch((err) => {
-    getEvent()?.addWarning(
-      `${provider}: status-insight invalidate failed for ${userId}: ${err}`,
-    );
-  });
+  fireAndForget(
+    () =>
+      invalidateStatusInsightsForTypes(userId, list, {
+        source: "sync",
+      }).catch((err) => {
+        getEvent()?.addWarning(
+          `${provider}: status-insight invalidate failed for ${userId}: ${err}`,
+        );
+      }),
+    { action: "insights.status.invalidate" },
+  );
 }
 
 /**
@@ -162,5 +172,8 @@ export async function afterProviderBackfill(input: {
     invalidateUserMeasurements(input.userId, { touchedFrom: from, types });
   }
   invalidateProviderStatus(input.userId, input.provider, types);
-  void noteDataChanged(input.userId, domainsOfMeasurementTypes(types));
+  fireAndForget(
+    () => noteDataChanged(input.userId, domainsOfMeasurementTypes(types)),
+    { action: "notification.data_changed.note" },
+  );
 }

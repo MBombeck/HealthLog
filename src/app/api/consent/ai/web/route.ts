@@ -20,13 +20,14 @@ import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, isJsonContentType } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
-import { auditLog } from "@/lib/auth/audit";
 import { checkConsentRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { grantWebAiConsent } from "@/lib/consent/web-grant";
 import {
   CONSENT_CONFIRM_REQUIRED_ERROR_CODE,
   webConsentGrantBody,
 } from "@/lib/validations/consent";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const POST = apiHandler(async (req: Request) => {
   const { user } = await requireAuth();
@@ -69,15 +70,19 @@ export const POST = apiHandler(async (req: Request) => {
   if (result.minted) {
     // Audit trail parity with the native POST /api/consent/ai grant so the
     // web-originated consent can be reconstructed. Fire-and-forget.
-    auditLog("consent.ai.grant", {
-      userId: user.id,
-      details: {
-        kind: "ai_full",
-        source: "web",
-        confirmed: true,
-        receiptId: result.receipt.id,
-      },
-    }).catch(() => {});
+    fireAndForget(
+      () =>
+        auditLog("consent.ai.grant", {
+          userId: user.id,
+          details: {
+            kind: "ai_full",
+            source: "web",
+            confirmed: true,
+            receiptId: result.receipt.id,
+          },
+        }),
+      { action: "audit.log.write" },
+    );
   }
 
   annotate({

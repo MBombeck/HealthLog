@@ -20,12 +20,14 @@
  *   - Fire-and-forget and fully try/caught. An emit failure can NEVER fail the
  *     ingest that called it — the discipline of `maybeEnqueueMorningRefresh`
  *     (`morning-refresh-trigger.ts`, its outer catch). Callers start it with
- *     `detach(...)`, which catches again and lets a test await it.
+ *     `fireAndForget(...)`, which records a rejection and lets a test await
+ *     it.
  *   - Non-salient never reaches the queue. A backfill is annotated and dropped
  *     at the seam, so trigger volume is observable before any surface consumes
  *     the spine.
  */
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
+import { withBackgroundEvent } from "@/lib/logging/background";
 import { annotate } from "@/lib/logging/context";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -126,14 +128,25 @@ function arrivalSendOptions(
   };
 }
 
+/** `task_name` of the event every arrival opens for itself. */
+export const ARRIVAL_EVENT = "arrival.emit";
+
 /**
  * Classify a write, and enqueue a `DataArrival` only if it is genuinely news.
  *
- * Returns nothing and throws nothing. Every exit annotates, so the volume of
- * emitted vs. skipped events is visible in wide events before any surface
- * consumes the spine.
+ * Returns nothing and throws nothing. Every call opens its own background
+ * event (`arrival.emit`), and every exit names its action there
+ * (`arrival.<kind>.emitted` or `.skipped` with a reason), so the volume of
+ * emitted vs. skipped arrivals is visible without touching the event of the
+ * request or job that wrote the rows.
  */
 export async function emitDataArrival(input: EmitArrivalInput): Promise<void> {
+  await withBackgroundEvent(ARRIVAL_EVENT, () => classifyAndSend(input)).catch(
+    () => undefined,
+  );
+}
+
+async function classifyAndSend(input: EmitArrivalInput): Promise<void> {
   const { userId, kind, newestSampleAt, insertedCount, refId, source } = input;
   const now = input.now ?? new Date();
 

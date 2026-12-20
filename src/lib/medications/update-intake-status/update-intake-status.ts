@@ -36,6 +36,7 @@ import {
   updateLiveRow,
 } from "@/lib/medications/scheduling/slot-move";
 import { resolveSnoozeMinutes } from "@/lib/validations/notification-prefs";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 interface StatusContext {
   user: Pick<SessionUser, "id" | "timezone">;
@@ -190,12 +191,16 @@ function startTails(
   // owner learning a moment later is the right trade against the tick being
   // slow. The integration test already polls the ledger rather than relying on
   // the await, so nothing about the proof weakens.
-  void notifyDelegatedIntake({
-    ownerId: user.id,
-    actorId: ctx.actorId,
-    medicationId: existing.medicationId,
-    status,
-  });
+  fireAndForget(
+    () =>
+      notifyDelegatedIntake({
+        ownerId: user.id,
+        actorId: ctx.actorId,
+        medicationId: existing.medicationId,
+        status,
+      }),
+    { action: "notification.delegated_intake.send" },
+  );
 }
 
 /** Apply the status update to the event the route found. */

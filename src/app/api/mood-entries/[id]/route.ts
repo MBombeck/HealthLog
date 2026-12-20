@@ -27,6 +27,7 @@ import {
   replaceTagLinks,
   droppedLinkKeysForWire,
 } from "@/lib/mood/tag-links";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -101,16 +102,16 @@ export const PUT = apiHandler(
         const auditIssues = sanitiseZodIssues(error.issues, {
           stripValuesFromMessage: true,
         });
-        // v1.37.0 — through `auditLog()` rather than a bare `prisma.auditLog
-        // .create`, because that helper is the only writer that stamps
-        // `actorUserId`. Filed under the resolved record either way; without
-        // the stamp a manager's malformed payload would read as the owner's own.
-        void auditLog("mood-entries.update.validation-failed", {
-          userId: user.id,
-          details: { issues: auditIssues, moodEntryId: id },
-        }).catch(() => {
-          /* swallow — 422 response is the contract */
-        });
+        // Through `auditLog()`, the only writer that stamps `actorUserId`: without
+        // it a manager's malformed payload reads as the owner's own.
+        fireAndForget(
+          () =>
+            auditLog("mood-entries.update.validation-failed", {
+              userId: user.id,
+              details: { issues: auditIssues, moodEntryId: id },
+            }),
+          { action: "audit.log.write" },
+        );
       },
     });
     if (!parsed.ok) return parsed.error;

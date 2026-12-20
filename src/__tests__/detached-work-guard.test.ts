@@ -14,9 +14,16 @@
  * the logging module has to build that handle with `runDetached`, unless the
  * file is listed below with the reason no request can be its caller.
  */
+import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
-import { readSourceFolder, stripComments } from "./helpers/source-files";
+import {
+  readSource,
+  readSourceFolder,
+  stripComments,
+} from "./helpers/source-files";
+
+const require = createRequire(import.meta.url);
 
 /** Files whose detached work never starts inside a request, and why. */
 const NO_REQUEST_CALLER: Record<string, string> = {
@@ -93,36 +100,26 @@ describe("detached work cannot rename the request's event", () => {
 });
 
 /**
- * Read-path work a request starts and never awaits. Each of these runs real
- * statements against Postgres after the response is already on its way, so a
- * bare `void` hides it from `settleBackgroundTasks()`: the statement counter
- * then closes its window while a stale account's rollup recompute is still
- * writing, and the next test inherits the tail. The dashboard summary budget
- * read 30 against 28 that way, depending on which side of the window a full
- * mood recompute landed.
+ * Work a request or job starts and never awaits runs real statements after
+ * the caller is done. Started bare, it is out of reach of
+ * `settleBackgroundTasks()`, and the next test inherits its tail: the
+ * dashboard summary budget read 30 against 28 depending on where a mood
+ * recompute landed, and the second-factor grace notice's claim transaction
+ * landed in the next request's `$transaction` spy window under a shuffled
+ * order.
  *
- * Write paths start the same kind of work: the data-arrival emits and the
- * morning-refresh trigger after an ingest, and the second-factor grace
- * notice on any authenticated request, which claims its anchor in an
- * interactive transaction. Left bare, that claim landed inside the next
- * request's `$transaction` spy window whenever a shuffled order put the
- * cold import of its modules first.
+ * The rule is structural: `healthlog/no-bare-background-call` refuses every
+ * `void <call>`, dropped `<call>.then/.catch/.finally` chain, `queueMicrotask`
+ * and `setImmediate` in server code under src/lib and src/app, so a start
+ * goes through `fireAndForget` (or `trackBackgroundTask(runDetached(...))`).
+ * Its exceptions sit in the rule file, each with its reason. This file pins
+ * that the rule is on and that the helper it points to is in use.
  */
-const READ_PATH_BACKGROUND_STARTERS = [
-  "ensureUserRollupsFresh",
-  "ensureUserMoodRollupsFresh",
-  "requestTodayBriefingWarm",
-  "touchGrantUsage",
-  "recordDelegatedAccess",
-  "emitDataArrival",
-  "emitInsertedMeasurementArrivals",
-  "emitInsertedWorkoutArrival",
-  "emitWorkoutArrivals",
-  "maybeEnqueueMorningRefresh",
-  "sendMfaGraceNotice",
-] as const;
-
-describe("read-path background work is registered", () => {
+describe("background starts are registered", () => {
+  const config = readSource(
+    "eslint.config.mjs",
+    "healthlog/no-bare-background-call",
+  );
   const files = readSourceFolder("src", {
     floor: 3000,
     include: (rel) =>
@@ -130,30 +127,36 @@ describe("read-path background work is registered", () => {
       !rel.includes("__tests__/") &&
       !/\.test\.tsx?$/.test(rel),
   });
-  const bare = new RegExp(
-    String.raw`\bvoid\s+(${READ_PATH_BACKGROUND_STARTERS.join("|")})\s*\(`,
-  );
 
-  it("starts none of them with a bare void", () => {
-    const offenders = files.flatMap(([rel, text]) =>
-      stripComments(text)
-        .split("\n")
-        .flatMap((line, i) => (bare.test(line) ? [`src/${rel}:${i + 1}`] : [])),
+  it("keeps the structural rule at error", () => {
+    expect(config).toMatch(
+      /["']healthlog\/no-bare-background-call["']\s*:\s*["']error["']/,
     );
-    expect(
-      offenders,
-      "start the call with detach(() => ...), fireAndForget(...) or " +
-        "trackBackgroundTask(runDetached(...)) so the suite can await it",
-    ).toEqual([]);
   });
 
-  it("still finds each starter at a detached call site", () => {
-    const joined = files.map(([, text]) => stripComments(text)).join("\n");
-    for (const name of READ_PATH_BACKGROUND_STARTERS) {
-      expect(
-        new RegExp(String.raw`=>\s*${name}\s*\(`).test(joined),
-        `${name} is no longer started detached anywhere; drop it from the list`,
-      ).toBe(true);
+  it("finds the starts the rule sends to fireAndForget", () => {
+    const starts = files.reduce(
+      (n, [, text]) =>
+        n +
+        (stripComments(text).match(/\bfireAndForget\s*\(\s*\(/g) ?? []).length,
+      0,
+    );
+    expect(starts).toBeGreaterThanOrEqual(150);
+  });
+
+  it("gives every exception of the rule a reason", () => {
+    const rule =
+      require("../../eslint-plugins/healthlog/no-bare-background-call.js") as {
+        ALLOWED: Record<string, string>;
+        ALLOWED_SITES: Record<string, string>;
+      };
+    const entries = [
+      ...Object.entries(rule.ALLOWED),
+      ...Object.entries(rule.ALLOWED_SITES),
+    ];
+    expect(entries.length).toBeGreaterThan(0);
+    for (const [key, reason] of entries) {
+      expect(reason.trim().length, key).toBeGreaterThan(20);
     }
   });
 });

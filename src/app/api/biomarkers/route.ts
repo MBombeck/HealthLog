@@ -18,6 +18,7 @@ import { matchAnalyteKey } from "@/lib/labs/analyte-match";
 import { customPanelSuggestions } from "@/lib/labs/marker-category";
 import { annotate } from "@/lib/logging/context";
 import { createBiomarkerSchema } from "@/lib/validations/biomarkers";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * v1.18.1 — user-scoped Biomarker catalog (`/api/biomarkers`).
@@ -90,12 +91,14 @@ async function postBiomarker(request: NextRequest) {
         stripValuesFromMessage: true,
       });
       // v1.36.x — through `auditLog()`, the only writer that stamps the actor.
-      void auditLog("labs.biomarker.create.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues },
-      }).catch(() => {
-        /* swallow — the 422 response is the contract */
-      });
+      fireAndForget(
+        () =>
+          auditLog("labs.biomarker.create.validation-failed", {
+            userId: user.id,
+            details: { issues: auditIssues },
+          }),
+        { action: "audit.log.write" },
+      );
     },
   });
   if (!parsed.ok) return parsed.error;

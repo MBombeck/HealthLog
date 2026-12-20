@@ -57,7 +57,6 @@ import {
   labReadingDaySearchRange,
 } from "@/lib/labs/reading-day";
 import { resolveStoredTimezone, resolveUserTimezone } from "@/lib/tz/resolver";
-import { detach } from "@/lib/logging/detached";
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(commitOcrRows));
 
@@ -168,10 +167,14 @@ async function commitOcrRows(request: NextRequest) {
         const auditIssues = sanitiseZodIssues(error.issues, {
           stripValuesFromMessage: true,
         });
-        auditLog("labs.ocr.commit.validation-failed", {
-          userId: user.id,
-          details: { issues: auditIssues },
-        }).catch(() => {});
+        fireAndForget(
+          () =>
+            auditLog("labs.ocr.commit.validation-failed", {
+              userId: user.id,
+              details: { issues: auditIssues },
+            }),
+          { action: "audit.log.write" },
+        );
       },
     },
   );
@@ -179,19 +182,16 @@ async function commitOcrRows(request: NextRequest) {
 
   const inserted: ReturnType<typeof serialiseLabResult>[] = [];
   const skipped: OcrSkippedRowDto[] = [];
-  // The rows actually written, kept for the vault cross-link so a re-commit
-  // (every row a duplicate → nothing inserted) links nothing new.
+  // The rows actually written: a re-commit of duplicates links nothing new.
   const linkable: InsertedLabForLink[] = [];
-  // Tracks the keys already written in THIS request so an in-document duplicate
-  // is caught even before the prior row is visible to a live query. The
-  // mint-then-create on a mid-row failure can leave an orphan biomarker, which
-  // is benign and self-healing — the manual lab-write path mints the same way.
+  // Keys written in THIS request, so an in-document duplicate is caught before
+  // the prior row is visible. A mid-row failure can leave an orphan biomarker,
+  // benign and self-healing, as on the manual lab-write path.
   const writtenInBatch = new Set<string>();
 
   const tz = await resolveUserTimezone(user.id);
-  // v1.43 — the account's markers and aliases, loaded once: every row
-  // resolves its name against them (name, alias, catalog abbreviation) the
-  // way the review did, and a marker minted for one row is found by the next.
+  // The account's markers and aliases, loaded once: every row resolves its
+  // name against them the way the review did, and finds one minted before it.
   const markerIndex = await loadMarkerIndex(prisma, user.id);
   let aliasesRemembered = 0;
   for (const row of parsed.data.rows) {
@@ -242,9 +242,8 @@ async function commitOcrRows(request: NextRequest) {
       continue;
     }
 
-    // The window the scan read off the report. The confirmed numeric bounds
-    // win over a re-parse of the string (the human may have corrected them on
-    // the review screen); the string rides along either way.
+    // The window read off the report: the confirmed bounds (maybe corrected on
+    // review) win over a re-parse of the string, which rides along anyway.
     const printed = parseReferenceRange(row.referenceText, row.unit);
     const sourceLow = row.referenceLow ?? printed?.low ?? null;
     const sourceHigh = row.referenceHigh ?? printed?.high ?? null;
@@ -364,13 +363,10 @@ async function commitOcrRows(request: NextRequest) {
     }).catch(() => {});
   }
 
-  // The visit the review step offered, if it offered one. ONE LINK PER RESULT
-  // ROW rather than one for the panel: a marker re-run on a different day
-  // belongs to its own visit, which is exactly why the join is m:n and not a
-  // scalar column on the result. Best-effort like the vault cross-link — the
-  // readings are the authoritative write and must not be lost to a link that
-  // could not be made. The link service narrows both ends to this record, so
-  // an id naming nothing writes nothing.
+  // The visit the review step offered, if any: one link per result row, since a
+  // marker re-run on another day belongs to its own visit (hence m:n). Best
+  // effort like the vault cross-link; the service narrows both ends to this
+  // record, so an id naming nothing writes nothing.
   if (parsed.data.encounterId && linkable.length > 0) {
     await linkTargets(prisma, {
       userId: user.id,
@@ -414,14 +410,16 @@ async function commitOcrRows(request: NextRequest) {
       null,
     );
     if (newestTakenAt) {
-      detach(() =>
-        emitDataArrival({
-          userId: user.id,
-          kind: "labs_panel",
-          newestSampleAt: newestTakenAt,
-          insertedCount: inserted.length,
-          source: "ocr",
-        }),
+      fireAndForget(
+        () =>
+          emitDataArrival({
+            userId: user.id,
+            kind: "labs_panel",
+            newestSampleAt: newestTakenAt,
+            insertedCount: inserted.length,
+            source: "ocr",
+          }),
+        { action: "arrival.emit" },
       );
     }
   }

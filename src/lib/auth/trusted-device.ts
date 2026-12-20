@@ -23,6 +23,7 @@ import { prisma } from "@/lib/db";
 import { hashToken } from "@/lib/auth/hmac";
 import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
 import type { Prisma } from "@/generated/prisma/client";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const TRUSTED_DEVICE_COOKIE = "hl_trusted_device";
 /** 30-day trust window — the ceiling OWASP recommends for a device cookie. */
@@ -89,9 +90,14 @@ export async function consumeTrustedDevice(userId: string): Promise<boolean> {
     return false;
   }
 
-  void prisma.trustedDevice
-    .update({ where: { id: row.id }, data: { lastUsedAt: new Date() } })
-    .catch(() => {});
+  fireAndForget(
+    () =>
+      prisma.trustedDevice.update({
+        where: { id: row.id },
+        data: { lastUsedAt: new Date() },
+      }),
+    { action: "auth.trusted_device.touch" },
+  );
   return true;
 }
 

@@ -20,8 +20,6 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { trackBackgroundTask } from "./background-tasks";
-
 /** The event a piece of detached work was started from. */
 const detachedFrom = new AsyncLocalStorage<object>();
 
@@ -37,26 +35,17 @@ export function detachedParent(): object | undefined {
   return detachedFrom.getStore();
 }
 
-/** Start `start` detached from the current event; it runs synchronously. */
+/**
+ * Start `start` detached from the current event; it runs synchronously. A
+ * synchronous throw becomes a rejection with or without an open event, so
+ * the caller sees the same failure either way, and the result is always a
+ * real promise (a lazy thenable such as a Prisma query starts here).
+ */
 export function runDetached<T>(start: () => Promise<T>): Promise<T> {
-  const parent = currentEvent();
-  if (!parent) return start();
   try {
-    return detachedFrom.run(parent, start);
+    const parent = currentEvent();
+    return Promise.resolve(parent ? detachedFrom.run(parent, start) : start());
   } catch (error) {
     return Promise.reject(error);
   }
-}
-
-/**
- * Start best-effort work detached and register it, so the test suite can
- * await it (`settleBackgroundTasks`) instead of a later test inheriting its
- * statements. `onError` sees a rejection; the default drops it, for work
- * that already catches inside.
- */
-export function detach(
-  start: () => Promise<unknown>,
-  onError: (error: unknown) => unknown = () => undefined,
-): void {
-  trackBackgroundTask(runDetached(start).catch(onError));
 }

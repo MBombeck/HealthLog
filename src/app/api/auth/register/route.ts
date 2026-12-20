@@ -26,6 +26,7 @@ import {
 import { isOidcOnly } from "@/lib/auth/oidc";
 import * as firstAccount from "@/lib/auth/setup-token";
 import { usesTokenTransport } from "@/lib/auth/token-transport";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 // One code for a taken username and a taken address, like the one message.
 const TAKEN = { errorCode: "auth.register.taken" };
@@ -271,14 +272,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
     await createSession(user.id, true, ip, ua);
   }
 
-  // v1.23 — record the registering device silently so the account's first
-  // login from this same device does not immediately fire a "new device"
-  // alert. A genuinely new device later still alerts on its first sighting.
-  void recordSignInDevice({
-    userId: user.id,
-    ip,
-    userAgent: ua,
-    alertOnNew: false,
+  // Record the registering device silently, so the first login from it does
+  // not fire a "new device" alert; a genuinely new device still alerts.
+  const device = { userId: user.id, ip, userAgent: ua, alertOnNew: false };
+  fireAndForget(() => recordSignInDevice(device), {
+    action: "auth.sign_in_device.record",
   });
 
   // Stamp the consumer onto the invite (informational, best-effort —

@@ -96,7 +96,7 @@ import type {
   GarminSleepSummary,
   GarminWeightRangeEnvelope,
 } from "./wire-types";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const GARMIN_RESOURCES = [
   "daily",
@@ -655,7 +655,9 @@ export async function syncUserGarmin(
     getEvent()?.addWarning(`garmin: key expiry note failed: ${err}`);
   }
 
-  detach(() => maybeEnqueueMorningRefresh(userId, insertedSleep));
+  fireAndForget(() => maybeEnqueueMorningRefresh(userId, insertedSleep), {
+    action: "daily.morning_refresh.enqueue",
+  });
   if (imported > 0) invalidateUserMeasurements(userId);
   annotate({
     meta: {

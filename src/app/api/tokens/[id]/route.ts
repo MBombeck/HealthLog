@@ -13,6 +13,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { updateMeasurementTokenSchema } from "@/lib/validations/tokens";
 import { setMeasurementTokenMirror } from "@/lib/measurements/token-mirror";
 import { revokeDeviceCascade } from "@/lib/devices/revoke";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -57,7 +58,9 @@ export const DELETE = apiHandler(
         data: { revoked: true },
       });
     }
-    void sendSecurityAlert(user.id, "token_revoked");
+    fireAndForget(() => sendSecurityAlert(user.id, "token_revoked"), {
+      action: "auth.security_alert.send",
+    });
 
     return apiSuccess({ revoked: true });
   },

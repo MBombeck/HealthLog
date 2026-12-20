@@ -1,6 +1,5 @@
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
-import { auditLog } from "@/lib/auth/audit";
 import {
   apiSuccess,
   apiError,
@@ -20,6 +19,8 @@ import {
   readUndoPrecondition,
 } from "@/lib/medications/delete-intake-event";
 import { NextRequest } from "next/server";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 type RouteParams = { params: Promise<{ id: string; eventId: string }> };
 
@@ -64,16 +65,18 @@ export const PUT = apiHandler(
       // .create`, because that helper is the only writer that stamps
       // `actorUserId`. Filed under the resolved record either way; without the
       // stamp a manager's malformed payload would read as the owner's own.
-      void auditLog("medications.intake.event.update.validation-failed", {
-        userId: user.id,
-        details: {
-          issues,
-          medicationId: id,
-          eventId,
-        },
-      }).catch(() => {
-        /* swallow — 422 response is the contract */
-      });
+      fireAndForget(
+        () =>
+          auditLog("medications.intake.event.update.validation-failed", {
+            userId: user.id,
+            details: {
+              issues,
+              medicationId: id,
+              eventId,
+            },
+          }),
+        { action: "audit.log.write" },
+      );
       return returnAllZodIssues(parsed.error, 422);
     }
 
