@@ -177,9 +177,8 @@ export class ExportImportWriter {
   // queued rows that carried the origin marker.
   private readonly healthLogIdOf = new Map<PreparedMeasurement, string>();
   private readonly markedRows = new Set<PreparedMeasurement>();
-  // Marked cumulative samples that named a HealthLog row id, held to the end
-  // of the parse and added to their day only when the id is not this
-  // account's. Small: one per mirrored total.
+  // Marked cumulative samples naming a HealthLog row id, held to the end of
+  // the parse and added to their day only when the id is not this account's.
   private readonly markedCumulative: Array<{
     type: MeasurementType;
     healthLogId: string;

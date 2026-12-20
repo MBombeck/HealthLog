@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2749,
-  "total": 8371,
+  "total": 8367,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -275,7 +275,7 @@
     "app/api/import/__tests__/route.test.ts": 3,
     "app/api/import/csv/__tests__/route.test.ts": 2,
     "app/api/ingest/medication/__tests__/route.test.ts": 1,
-    "app/api/ingest/medication/route.ts": 5,
+    "app/api/ingest/medication/route.ts": 4,
     "app/api/insights/biomarker-assessment/route.ts": 1,
     "app/api/insights/blood-pressure-status/route.ts": 2,
     "app/api/insights/bmi-status/route.ts": 2,
@@ -1621,7 +1621,7 @@
     "lib/ai/coach/turn/budget.ts": 6,
     "lib/ai/coach/turn/cards.ts": 1,
     "lib/ai/coach/turn/chain.ts": 3,
-    "lib/ai/coach/turn/context.ts": 14,
+    "lib/ai/coach/turn/context.ts": 11,
     "lib/ai/coach/turn/conversation.ts": 4,
     "lib/ai/coach/turn/errors.ts": 1,
     "lib/ai/coach/turn/model.ts": 46,
