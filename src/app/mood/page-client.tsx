@@ -10,7 +10,7 @@ import {
 } from "@/hooks/use-record-capabilities";
 import { useMounted } from "@/hooks/use-mounted";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
-import { MoodForm } from "@/components/mood/mood-form";
+import { MoodForm } from "@/components/dashboard/quick-entry-forms.lazy";
 import { MoodList } from "@/components/mood/mood-list";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
