@@ -2285,7 +2285,7 @@
               "properties": {
                 "hotNights": {
                   "type": "number",
-                  "description": "Nights at or above 20 °C that were also warm for the place: above the 90th percentile of the nights there 31 to 365 days earlier."
+                  "description": "Nights at or above 20 °C that were also warm for the place: above the 90th percentile of the nights there in the same season (the date ±15 days) of the two years before."
                 },
                 "veryPoorAirDays": {
                   "type": "number"

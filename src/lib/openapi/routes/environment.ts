@@ -252,7 +252,7 @@ const environmentOverview = z
         hotNight: z
           .boolean()
           .describe(
-            "v1.51 — a warm night for the place: the minimum at or above 20 °C and above the 90th percentile of the nights at the same place 31 to 365 days earlier (the 20 °C mark alone while fewer than 14 such nights exist). The same rule counts the Coach and MCP hotNights.",
+            "v1.51 — a warm night for the place: the minimum at or above 20 °C and above the 90th percentile of the nights at the same place in the same season (the date ±15 days) of the two years before; for a place known under a year, of its nights 31 to 365 days earlier; with fewer than 14 such nights, the 20 °C mark alone. The same rule counts the Coach and MCP hotNights.",
           ),
         airQuality: z
           .object({
