@@ -186,8 +186,11 @@ describe("warm night, overview and Coach by one rule", () => {
   });
 
   it("reads one bounded year for the overview, however long the history", async () => {
-    // Three years of nights, the newest an ordinary one.
-    const mins = Array.from({ length: 1095 }, (_, i) => 10 + (i % 9));
+    // Three years of nights, the newest at 21 °C: a night below 20 °C is
+    // decided without its reference (next test), so only a warm one reads.
+    const mins = Array.from({ length: 1095 }, (_, i) =>
+      i === 1094 ? 21 : 10 + (i % 9),
+    );
     await seedNights("2023-12-01", HOME, mins, "HOME");
 
     const findMany = vi.spyOn(prisma.environmentContext, "findMany");
@@ -225,5 +228,22 @@ describe("warm night, overview and Coach by one rule", () => {
     findMany.mockRestore();
     // Opening about 410 sealed locations, not 1 095; generous for CI.
     expect(elapsed).toBeLessThan(2_000);
+  });
+
+  it("reads no reference for a night below 20 °C", async () => {
+    const mins = Array.from({ length: 400 }, (_, i) => 10 + (i % 9));
+    await seedNights("2025-11-01", HOME, mins, "HOME");
+    const last = dateAt("2025-11-01", 399);
+
+    const measured = await countStatements(async () => {
+      expect(await overviewHotNight()).toBe(false);
+      expect(await dayHotNight(last)).toBe(false);
+    });
+    const reads = measured.statements.filter((sql) =>
+      /^SELECT "public"\."environment_contexts"\."id", "public"\."environment_contexts"\."date", "public"\."environment_contexts"\."temp_min"/.test(
+        sql,
+      ),
+    );
+    expect(reads, measured.statements.join("\n")).toHaveLength(0);
   });
 });
