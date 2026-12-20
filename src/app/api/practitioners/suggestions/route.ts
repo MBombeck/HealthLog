@@ -21,8 +21,7 @@ import { apiSuccess } from "@/lib/api-response";
 import { loadPractitionerSuggestions } from "@/lib/practitioners/suggestions";
 import { readableGrants, touchGrantUsage } from "@/lib/sharing/grant-access";
 import { recordDelegatedAccess } from "@/lib/auth/audit";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const GET = apiHandler(async () => {
   const { user, grantId } = await requireRecordAuth("read", "profile");
@@ -37,10 +36,12 @@ export const GET = apiHandler(async () => {
   // The owner's trail says who read their record, as for a switched read.
   for (const grant of shared) {
     if (!sharedFrom.includes(grant.grantorId)) continue;
-    trackBackgroundTask(runDetached(() => touchGrantUsage(grant.grantId)));
-    trackBackgroundTask(
-      runDetached(() => recordDelegatedAccess(grant.grantorId, user.id)),
-    );
+    fireAndForget(() => touchGrantUsage(grant.grantId), {
+      action: "sharing.grant.touch",
+    });
+    fireAndForget(() => recordDelegatedAccess(grant.grantorId, user.id), {
+      action: "sharing.access.record",
+    });
   }
 
   annotate({

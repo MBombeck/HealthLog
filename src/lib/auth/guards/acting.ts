@@ -1,5 +1,4 @@
 import { annotate, getEvent } from "@/lib/logging/context";
-import { auditLog } from "@/lib/auth/audit";
 import {
   carrierTarget,
   decideActingCarrier,
@@ -9,6 +8,8 @@ import {
 import { SharingNotPermittedError } from "@/lib/api-errors";
 
 import type { AuthContext } from "./context";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 // ── The acting-account resolver ─────────────────────────────────────────────
 //
@@ -77,15 +78,19 @@ export function auditRefusal(
   carrier: ActingCarrier,
   reason: string,
 ): void {
-  auditLog("sharing.access.denied", {
-    userId: auth.user.id,
-    details: {
-      reason,
-      carrier: carrier.kind,
-      target: carrierTarget(carrier),
-      method: getEvent()?.getHttpMethod() ?? null,
-    },
-  }).catch(() => {});
+  fireAndForget(
+    () =>
+      auditLog("sharing.access.denied", {
+        userId: auth.user.id,
+        details: {
+          reason,
+          carrier: carrier.kind,
+          target: carrierTarget(carrier),
+          method: getEvent()?.getHttpMethod() ?? null,
+        },
+      }),
+    { action: "audit.log.write" },
+  );
 }
 
 /**

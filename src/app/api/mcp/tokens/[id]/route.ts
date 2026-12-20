@@ -11,6 +11,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { isApiGloballyEnabled } from "@/lib/app-settings";
 import { prisma } from "@/lib/db";
 import { SCOPE_HEALTH_READ } from "@/lib/mcp/oauth/config";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -39,7 +40,9 @@ export const DELETE = apiHandler(
       userId: user.id,
       details: { tokenId: id },
     });
-    void sendSecurityAlert(user.id, "token_revoked");
+    fireAndForget(() => sendSecurityAlert(user.id, "token_revoked"), {
+      action: "auth.security_alert.send",
+    });
 
     return apiSuccess({ revoked: true });
   },

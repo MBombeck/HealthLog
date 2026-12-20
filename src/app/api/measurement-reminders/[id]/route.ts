@@ -35,6 +35,7 @@ import { toMeasurementReminderDto } from "@/lib/measurement-reminders/dto";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import { holdsOpenAfterReminder } from "@/lib/measurement-reminders/holds-open";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -103,16 +104,16 @@ export const PATCH = apiHandler(
           const auditIssues = sanitiseZodIssues(error.issues, {
             stripValuesFromMessage: true,
           });
-          // v1.37.0 — through `auditLog()` rather than a bare `prisma.auditLog
-          // .create`, because that helper is the only writer that stamps
-          // `actorUserId`. Filed under the resolved record either way; without
-          // the stamp a manager's malformed payload would read as the owner's own.
-          void auditLog("measurement-reminders.update.validation-failed", {
-            userId: user.id,
-            details: { issues: auditIssues, reminderId: id },
-          }).catch(() => {
-            /* swallow — 422 response is the contract */
-          });
+          // Through `auditLog()`, the only writer that stamps `actorUserId`: without
+          // it a manager's malformed payload reads as the owner's own.
+          fireAndForget(
+            () =>
+              auditLog("measurement-reminders.update.validation-failed", {
+                userId: user.id,
+                details: { issues: auditIssues, reminderId: id },
+              }),
+            { action: "audit.log.write" },
+          );
         },
       },
     );

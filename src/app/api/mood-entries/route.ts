@@ -38,6 +38,7 @@ import {
   NO_DROPPED_LINK_KEYS,
   RatedFactorOutOfRangeError,
 } from "@/lib/mood/tag-links";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 function parseTags(tags: string | null): string[] {
   if (!tags) return [];
@@ -73,12 +74,14 @@ export const GET = apiHandler(async (request: NextRequest) => {
     // .create`, because that helper is the only thing that stamps
     // `actorUserId`. Filed under the resolved record either way; without the
     // stamp a delegate's malformed query would read as the owner's own.
-    void auditLog("mood-entries.list.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("mood-entries.list.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422, {
       errorCode: "mood.list.invalid",
     });
@@ -128,12 +131,14 @@ function onCreateInvalid(
   // .create`, because that helper is the only writer that stamps
   // `actorUserId`. Filed under the resolved record either way; without the
   // stamp a manager's malformed payload would read as the owner's own.
-  void auditLog("mood-entries.create.validation-failed", {
-    userId,
-    details: { issues: auditIssues },
-  }).catch(() => {
-    /* swallow — 422 response is the contract */
-  });
+  fireAndForget(
+    () =>
+      auditLog("mood-entries.create.validation-failed", {
+        userId,
+        details: { issues: auditIssues },
+      }),
+    { action: "audit.log.write" },
+  );
 }
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(postMoodEntry));

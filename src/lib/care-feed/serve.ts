@@ -25,9 +25,7 @@ import { fetcherFamily } from "@/lib/cycle/feed/fetcher";
 import { parseFeedTokenSegment } from "@/lib/cycle/feed/token";
 import { renderIcs } from "@/lib/cycle/ics";
 import { prisma } from "@/lib/db";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { annotate } from "@/lib/logging/context";
-import { runDetached } from "@/lib/logging/detached";
 import {
   checkUrlCredentialSurface,
   icsFeedResponse,
@@ -39,6 +37,7 @@ import { MS_PER_HOUR } from "@/lib/time-constants";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 import { buildCareFeed } from "./build";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** Per link; the cycle feed's figure. */
 const TOKEN_LIMIT_PER_HOUR = 120;
@@ -108,8 +107,8 @@ export async function serveCareFeed(
   const notModified = !changed && matchesEtag(request, etag);
 
   const ua = request.headers.get("user-agent")?.slice(0, UA_MAX_LENGTH) ?? null;
-  trackBackgroundTask(
-    runDetached(() =>
+  fireAndForget(
+    () =>
       prisma.careCalendarFeed
         .update({
           where: { id: feed.id },
@@ -126,7 +125,7 @@ export async function serveCareFeed(
         .catch(() => {
           // Best-effort statistics; the next fetch writes them again.
         }),
-    ),
+    { action: "care_feed.fetch.record" },
   );
 
   annotate({

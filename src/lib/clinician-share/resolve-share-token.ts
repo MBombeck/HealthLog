@@ -26,6 +26,7 @@
  */
 import { hashToken } from "@/lib/auth/hmac";
 import { prisma } from "@/lib/db";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The `hls_<48 hex>` shape the lifecycle route mints (192-bit body). */
 export const SHARE_TOKEN_PATTERN = /^hls_[0-9a-f]{48}$/;
@@ -99,14 +100,18 @@ export async function resolveShareToken(
 
   // Fire-and-forget access bump — a counter write must never block or fail the
   // read. (`void` the promise; swallow any error.)
-  void prisma.clinicianShareLink
-    .update({
-      where: { id: row.id },
-      data: { accessCount: { increment: 1 }, lastAccessAt: new Date() },
-    })
-    .catch(() => {
-      /* counter is best-effort; never surface a write failure to the reader */
-    });
+  fireAndForget(
+    () =>
+      prisma.clinicianShareLink
+        .update({
+          where: { id: row.id },
+          data: { accessCount: { increment: 1 }, lastAccessAt: new Date() },
+        })
+        .catch(() => {
+          /* counter is best-effort; never surface a write failure to the reader */
+        }),
+    { action: "clinician_share.link.touch" },
+  );
 
   return {
     shareLinkId: row.id,

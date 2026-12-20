@@ -34,7 +34,8 @@ vi.mock("@/lib/db", () => ({
 // v1.29.1 — every gate now annotates a distinct `reason`; the spy captures the
 // wide-event so each early return is observable in prod.
 const annotateMock = vi.fn();
-vi.mock("@/lib/logging/context", () => ({
+vi.mock("@/lib/logging/context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/logging/context")>()),
   annotate: (event: unknown) => annotateMock(event),
 }));
 
@@ -129,9 +130,12 @@ describe("maybeEnqueueMorningRefresh", () => {
       [lastNight, lastNight, lastNight, lastNight],
       NOW,
     );
-    expect(sendMock).toHaveBeenCalledTimes(1);
-    const [queue, payload, opts] = sendMock.mock.calls[0]!;
-    expect(queue).toBe("morning-digest-refresh");
+    // The sleep arrival the trigger starts sends on its own queue.
+    const refreshes = sendMock.mock.calls.filter(
+      ([queue]) => queue === "morning-digest-refresh",
+    );
+    expect(refreshes).toHaveLength(1);
+    const [, payload, opts] = refreshes[0]!;
     // The debounce key + payload date are the user's LOCAL date (the 16th),
     // not the UTC date of the samples.
     expect(payload).toMatchObject({ userId: "u1", localDate: "2026-07-16" });
@@ -139,7 +143,11 @@ describe("maybeEnqueueMorningRefresh", () => {
       "morning-refresh:u1:2026-07-16",
     );
     // The success path stays observable too.
-    expect(lastAnnotateName()).toBe("daily.morning_refresh.triggered");
+    expect(
+      annotateMock.mock.calls.map(
+        ([event]) => (event as { action?: { name?: string } }).action?.name,
+      ),
+    ).toContain("daily.morning_refresh.triggered");
   });
 
   it("does NOT trigger for an old/backfilled sleep only, and annotates the gate", async () => {
@@ -174,11 +182,11 @@ describe("maybeEnqueueMorningRefresh", () => {
     expect(lastAnnotateMeta().reason).toBe("already_refreshed");
   });
 
-  it("no-ops with no sleep samples, and annotates the gate", async () => {
+  it("no-ops with no sleep samples, and opens no event for it", async () => {
+    annotateMock.mockClear();
     await maybeEnqueueMorningRefresh("u1", [], NOW);
     expect(sendMock).not.toHaveBeenCalled();
-    expect(lastAnnotateName()).toBe("daily.morning_refresh.skipped");
-    expect(lastAnnotateMeta().reason).toBe("no_sleep_rows");
+    expect(annotateMock).not.toHaveBeenCalled();
   });
 
   it("never throws when a dependency fails", async () => {

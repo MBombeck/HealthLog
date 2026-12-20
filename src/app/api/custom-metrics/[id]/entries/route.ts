@@ -26,6 +26,7 @@ import {
   createCustomMetricEntrySchema,
   listCustomMetricEntriesSchema,
 } from "@/lib/validations/custom-metrics";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * v1.25.5 — logged values for one custom metric
@@ -154,12 +155,14 @@ async function postCustomMetricEntry(
         stripValuesFromMessage: true,
       });
       // v1.36.x — through `auditLog()`, the only writer that stamps the actor.
-      void auditLog("custom-metric.entry.create.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues, customMetricId: id },
-      }).catch(() => {
-        /* swallow — the 422 response is the contract */
-      });
+      fireAndForget(
+        () =>
+          auditLog("custom-metric.entry.create.validation-failed", {
+            userId: user.id,
+            details: { issues: auditIssues, customMetricId: id },
+          }),
+        { action: "audit.log.write" },
+      );
     },
   });
   if (!parsed.ok) return parsed.error;

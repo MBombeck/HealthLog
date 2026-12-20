@@ -16,6 +16,7 @@ import { NextRequest } from "next/server";
 import { apiHandler, requireCookieAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { REPROOF_FAILED_CODE } from "@/lib/auth/existing-factor-proof";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const POST = apiHandler(async (request: NextRequest) => {
   const { user, session } = await requireCookieAuth();
@@ -96,7 +97,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
     userId: user.id,
     ipAddress: getClientIp(request),
   });
-  void sendSecurityAlert(user.id, "passkey_added");
+  fireAndForget(() => sendSecurityAlert(user.id, "passkey_added"), {
+    action: "auth.security_alert.send",
+  });
 
   annotate({ action: { name: "auth.passkey.register" } });
 

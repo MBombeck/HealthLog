@@ -117,7 +117,6 @@ export function AllergyFreeTextNote({
       <Textarea
         id="records-allergy-free-text"
         data-testid="records-allergy-free-text"
-        className="resize-y"
         rows={2}
         value={value}
         maxLength={fieldMaxChars}

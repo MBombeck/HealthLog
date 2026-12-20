@@ -31,6 +31,8 @@
  *                              sanctioned hint element, not a muted <p>.
  *   - `type-scale`           — no arbitrary text-[…] sizes, and no uppercase
  *                              outside the nav group labels.
+ *   - `no-bare-background-call` — server work nobody awaits starts through
+ *                              fireAndForget, not as a bare promise.
  */
 
 "use strict";
@@ -51,6 +53,7 @@ const cardActionRow = require("./card-action-row.js");
 const switchRow = require("./switch-row.js");
 const noFreeHint = require("./no-free-hint.js");
 const typeScale = require("./type-scale.js");
+const noBareBackgroundCall = require("./no-bare-background-call.js");
 
 module.exports = {
   rules: {
@@ -75,5 +78,6 @@ module.exports = {
     "switch-row": switchRow,
     "no-free-hint": noFreeHint,
     "type-scale": typeScale,
+    "no-bare-background-call": noBareBackgroundCall,
   },
 };

@@ -179,12 +179,13 @@ export async function createNamedSleepStage(
       action: "reminder.satisfy.enqueue",
     });
     if (status === "inserted") {
-      void emitInsertedMeasurementArrivals(
-        userId,
-        [verdict.row],
-        "manual",
-      ).catch(() => {});
-      void maybeEnqueueMorningRefresh(userId, [segment.end]).catch(() => {});
+      fireAndForget(
+        () => emitInsertedMeasurementArrivals(userId, [verdict.row], "manual"),
+        { action: "arrival.emit" },
+      );
+      fireAndForget(() => maybeEnqueueMorningRefresh(userId, [segment.end]), {
+        action: "daily.morning_refresh.enqueue",
+      });
     }
     await afterMeasurementMutation(
       userId,

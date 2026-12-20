@@ -21,7 +21,6 @@
  */
 import { NextRequest } from "next/server";
 import { z } from "zod/v4";
-import { auditLog } from "@/lib/auth/audit";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import {
   apiSuccess,
@@ -38,6 +37,8 @@ import {
   SERIES_KINDS_MAX,
 } from "@/lib/measurements/series/read-series";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * `kinds=a,b,c`: several series over one window in one request, in the
@@ -111,12 +112,14 @@ export const GET = apiHandler(async (request: NextRequest) => {
     // .create`, because that helper is the only thing that stamps
     // `actorUserId`. Filed under the resolved record either way; without the
     // stamp a delegate's malformed query would read as the owner's own.
-    void auditLog("measurements.series.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("measurements.series.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422);
   }
 

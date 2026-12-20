@@ -20,7 +20,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * as a passing test about a mock.
  */
 
-vi.mock("@/lib/logging/context", () => ({
+vi.mock("@/lib/logging/context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/logging/context")>()),
   annotate: vi.fn(),
   getEvent: vi.fn(() => undefined),
 }));

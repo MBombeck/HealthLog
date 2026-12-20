@@ -98,8 +98,6 @@
  * shape `summarize()` would return.
  */
 import { prisma } from "@/lib/db";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import type { DataSummary } from "@/lib/analytics/trends";
 import {
   liveTrend,
@@ -146,6 +144,7 @@ import {
   probeRollupCoverage,
 } from "@/lib/rollups/measurement-coverage";
 import { dateOnlyKey } from "@/lib/tz/date-only";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The request's `now`, bound at `$2` of every live aggregate here. */
 const NOW_SQL = boundInstantSql(2);
@@ -240,12 +239,12 @@ export async function buildComprehensiveAggregate(
   // bp-raw, first-at, coverage-probe) without re-instrumenting.
   const timings: Record<string, number> = {};
 
-  // v1.4.37.1 — fire-and-forget (see `src/app/api/analytics/route.ts`):
-  // awaiting it can stall the event loop for 30–60 s on accounts whose iOS
-  // steps keep the 90-day window stale, and the coverage probe falls back to
-  // live SQL meanwhile. Registered so the suite's settle hook and the
-  // statement counter can await it.
-  trackBackgroundTask(runDetached(() => ensureUserRollupsFresh(userId)));
+  // Not awaited (see `src/app/api/analytics/route.ts`): it can stall the event
+  // loop for 30–60 s on accounts whose iOS steps keep the 90-day window stale,
+  // and the coverage probe falls back to live SQL meanwhile.
+  fireAndForget(() => ensureUserRollupsFresh(userId), {
+    action: "rollups.measurement.refresh",
+  });
 
   // v1.4.36 — per-type coverage probe. The legacy global COUNT
   // returned true as soon as any one type had a DAY bucket, which made

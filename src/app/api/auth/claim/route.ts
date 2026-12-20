@@ -44,6 +44,7 @@ import { checkPasswordBreachIfEnabled } from "@/lib/password-breach-check";
 import { normaliseAccountEmail } from "@/lib/validations/auth";
 import { accountNameTaken } from "@/lib/auth/account-name-taken";
 import { claimSchema } from "@/lib/validations/managed-profile-handover";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const taken = () =>
   apiError("Username or email already taken", 409, {
@@ -117,12 +118,16 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // the disclaimer and the setup were a Guardian's answers, not theirs.
   const ua = request.headers.get("user-agent");
   await createSession(claimed.profileId, true, ip, ua);
-  void recordSignInDevice({
-    userId: claimed.profileId,
-    ip,
-    userAgent: ua,
-    alertOnNew: false,
-  });
+  fireAndForget(
+    () =>
+      recordSignInDevice({
+        userId: claimed.profileId,
+        ip,
+        userAgent: ua,
+        alertOnNew: false,
+      }),
+    { action: "auth.sign_in_device.record" },
+  );
   await auditLog("auth.claim", {
     userId: claimed.profileId,
     actorUserId: null,

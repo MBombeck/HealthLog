@@ -2,6 +2,7 @@ import { settleWithin } from "@/lib/async/settle-within";
 import { prisma } from "@/lib/db";
 import { lookupIpGeo } from "@/lib/geo";
 import { annotate, getEvent } from "@/lib/logging/context";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * v1.36.0 — the action a delegated request records against the record it read.
@@ -104,27 +105,27 @@ export async function auditLog(
   // provider can't stall the audit write.
   if (opts.ipAddress && action.startsWith("auth.")) {
     const ipAddress = opts.ipAddress;
-    settleWithin(lookupIpGeo(ipAddress), 3000, null)
-      .then((result) => {
-        if (!result) return;
-        const { location, asn, carrier } = result;
-        const data: {
-          location?: string;
-          asn?: number;
-          carrier?: string | null;
-        } = {};
-        if (location) data.location = location;
-        if (typeof asn === "number") data.asn = asn;
-        if (carrier) data.carrier = carrier;
-        if (Object.keys(data).length === 0) return;
-        return prisma.auditLog.update({
-          where: { id: entry.id },
-          data,
-        });
-      })
-      .catch(() => {
-        // Silently ignore geo lookup failures
-      });
+    fireAndForget(
+      () =>
+        settleWithin(lookupIpGeo(ipAddress), 3000, null).then((result) => {
+          if (!result) return;
+          const { location, asn, carrier } = result;
+          const data: {
+            location?: string;
+            asn?: number;
+            carrier?: string | null;
+          } = {};
+          if (location) data.location = location;
+          if (typeof asn === "number") data.asn = asn;
+          if (carrier) data.carrier = carrier;
+          if (Object.keys(data).length === 0) return;
+          return prisma.auditLog.update({
+            where: { id: entry.id },
+            data,
+          });
+        }),
+      { action: "audit.ip_geo.enrich" },
+    );
   }
 }
 

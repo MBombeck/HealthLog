@@ -23,6 +23,7 @@ import { randomUUID } from "node:crypto";
 import { isSplitDeployment } from "@/lib/cache/split-deployment";
 import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { runDetached } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const CACHE_INVALIDATION_CHANNEL = "healthlog_cache";
 
@@ -139,7 +140,8 @@ export async function startCacheInvalidationListener(
       retried = true;
       void client.end().catch(() => undefined);
       setTimeout(
-        () => trackBackgroundTask(runDetached(connect)),
+        () =>
+          fireAndForget(connect, { action: "cache.cross_process.reconnect" }),
         RECONNECT_MS,
       ).unref();
     };

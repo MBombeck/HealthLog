@@ -26,6 +26,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { WorkoutSportType } from "@/lib/validations/workout";
 import type { OuraWorkout } from "./wire-types";
 import { mapOuraSportType } from "./sport-map";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface OuraWorkoutRow {
   externalId: string;
@@ -122,8 +123,9 @@ async function storeOuraWorkouts(
       });
       if (inserted) {
         if (emitArrivals) {
-          void emitInsertedWorkoutArrival(userId, inserted, "oura").catch(
-            () => {},
+          fireAndForget(
+            () => emitInsertedWorkoutArrival(userId, inserted, "oura"),
+            { action: "arrival.emit" },
           );
         }
       } else {

@@ -26,14 +26,12 @@ import {
   resolveTotalCapFor,
   type BudgetSurface,
 } from "@/lib/ai/coach/budget";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
- * The local model is the guaranteed floor (Epic B Pillar 4): a
- * self-hoster running Ollama / LM-Studio must always retain a last
- * resort. These provider types have no remote credential that can
- * expire, so the durable negative cache must never bench them — they
- * stay in the chain even when every keyed provider is in a backoff /
- * auth cooldown.
+ * The local model is the guaranteed floor: it has no remote credential that
+ * can expire, so the durable negative cache never benches it, even when every
+ * keyed provider is in a backoff or auth cooldown.
  */
 const NEVER_SKIP: ReadonlySet<ProviderChainType> = new Set(["local"]);
 
@@ -44,23 +42,18 @@ const NEVER_SKIP: ReadonlySet<ProviderChainType> = new Set(["local"]);
  * reset) cascades to the next configured provider instead of failing the
  * request.
  *
- * Hard failures (`isHardProviderFailure`) cascade. A malformed-JSON reply is
- * NOT a hard failure — it is a prompt-following issue, so it bubbles to the
- * caller's own validator rather than masking itself as provider
- * unavailability and walking the chain. Every provider receives the same
+ * Hard failures (`isHardProviderFailure`) cascade. A malformed-JSON reply is a
+ * prompt-following issue, not one: it bubbles to the caller's own validator
+ * rather than walking the chain as if the provider were down. Every provider receives the same
  * enriched system prompt; `outcome.workingProvider.providerType` attributes
  * feedback per provider.
  *
  * The cache: a provider that worked on the last call gets first crack on the
- * next, so a user whose Codex sign-in lapsed doesn't re-burn the 401
- * round-trip on every request for the next hour. In-process (per worker),
- * keyed by `userId`, TTL 1h. It stays out of the durable Postgres health
- * ledger on purpose: the ledger already shares the load-bearing signal across
- * workers (the skip-hint reorder in `resolveChainOrder`), so the only thing
- * uncoordinated is a soft "tried this one last, put it first" reorder whose
- * worst case is one redundant first hop per worker per hour. Promoting it to
- * a per-request ledger write would add write amplification on the hot path;
- * revisit only if a multi-worker deploy shows measurable redundant-hop cost.
+ * next, so a lapsed sign-in does not re-burn its 401 on every request for the
+ * next hour. In-process (per worker), keyed by `userId`, TTL 1h. It stays out
+ * of the durable health ledger on purpose: the ledger already shares the
+ * load-bearing signal across workers (`resolveChainOrder`), and the worst
+ * case of this soft reorder is one redundant first hop per worker per hour.
  */
 
 const LAST_WORKING_TTL_MS = 60 * 60 * 1000; // 1h
@@ -651,7 +644,10 @@ async function runRawChain(
     try {
       const result = await invoke(candidate);
       rememberWorkingProvider(userId, candidate);
-      void ledger.recordSuccess(userId, candidate.providerType);
+      fireAndForget(
+        () => ledger.recordSuccess(userId, candidate.providerType),
+        { action: "ai.provider_ledger.record" },
+      );
       annotate({
         meta: {
           ai_chain_working_provider: candidate.providerType,
@@ -694,7 +690,11 @@ async function runRawChain(
         ),
         ...failure,
       });
-      void ledger.recordFailure(userId, candidate.providerType, summary.status);
+      fireAndForget(
+        () =>
+          ledger.recordFailure(userId, candidate.providerType, summary.status),
+        { action: "ai.provider_ledger.record" },
+      );
       const spent = spentTokensOf(error);
       const hop: FallbackHop = {
         providerType: candidate.providerType,

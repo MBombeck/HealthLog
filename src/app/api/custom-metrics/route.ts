@@ -18,6 +18,7 @@ import { prisma } from "@/lib/db";
 import { withIdempotency } from "@/lib/idempotency";
 import { annotate } from "@/lib/logging/context";
 import { createCustomMetricSchema } from "@/lib/validations/custom-metrics";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * v1.25.5 — user-defined custom-metric catalog (`/api/custom-metrics`).
@@ -70,12 +71,14 @@ async function postCustomMetric(request: NextRequest) {
       const auditIssues = sanitiseZodIssues(error.issues, {
         stripValuesFromMessage: true,
       });
-      auditLog("custom-metric.metric.create.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues },
-      }).catch(() => {
-        /* swallow — the 422 response is the contract */
-      });
+      fireAndForget(
+        () =>
+          auditLog("custom-metric.metric.create.validation-failed", {
+            userId: user.id,
+            details: { issues: auditIssues },
+          }),
+        { action: "audit.log.write" },
+      );
     },
   });
   if (!parsed.ok) return parsed.error;

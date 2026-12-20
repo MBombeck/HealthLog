@@ -17,6 +17,8 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { settleBackgroundTasks } from "@/lib/logging/background-tasks";
+
 import { cookieJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -207,6 +209,7 @@ describe("POST /api/measurements/batch — large-batch cost (real Postgres)", ()
     const { prisma } = await import("@/lib/db");
     const entries = realisticBatch();
     await post(entries);
+    await settleBackgroundTasks();
     rollupCalls.count = 0;
 
     const transaction = vi.spyOn(prisma, "$transaction");

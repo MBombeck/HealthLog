@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 
 import type { SessionUser } from "@/lib/auth/session-user";
 import { annotate } from "@/lib/logging/context";
-import { auditLog } from "@/lib/auth/audit";
 import {
   claimStepUpElevation,
   validateStepUpElevation,
@@ -14,6 +13,8 @@ import {
   canProveFreshFactor,
   type FreshFactorProofSource,
 } from "./fresh-factor";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * Header carrying a step-up elevation on the Bearer path. Never logged — the
@@ -62,10 +63,14 @@ export async function resolveBearerElevation(
     // A prober learns only "not accepted" — never whether the elevation was
     // unknown, already spent, expired, minted for a different token, or minted
     // from a factor too weak for this route.
-    auditLog("auth.stepup.elevation.rejected", {
-      userId: auth.user.id,
-      details: { reason, freshFactor },
-    }).catch(() => {});
+    fireAndForget(
+      () =>
+        auditLog("auth.stepup.elevation.rejected", {
+          userId: auth.user.id,
+          details: { reason, freshFactor },
+        }),
+      { action: "audit.log.write" },
+    );
     annotate({
       action: { name: "auth.stepup.elevation.rejected" },
       meta: { reason, freshFactor },

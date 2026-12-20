@@ -42,7 +42,10 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("@/lib/logging/context", () => ({ getEvent: () => undefined }));
+vi.mock("@/lib/logging/context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/logging/context")>()),
+  getEvent: () => undefined,
+}));
 
 vi.mock("@/lib/auth/hmac", () => ({
   hashToken: (raw: string) => `hash:${raw}`,

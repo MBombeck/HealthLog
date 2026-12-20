@@ -57,6 +57,7 @@ import {
 } from "@/lib/ai/coach/history-reach";
 
 import type { TurnConversation } from "./types";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface TurnContext {
   coachPrefs: CoachPrefs;
@@ -230,37 +231,34 @@ export async function assembleTurnContext(args: {
     guidedQuestion,
   });
   const { isFirstTurn } = turnContext;
-  // v1.11.1 — once a conversation grows past the history cap, refresh the
-  // rolling summary + extract durable facts off the request path. Fire-and-
-  // forget: this turn uses whatever summary is already on disk; the refresh
-  // makes the next long turn fresh. No-ops without an embedded worker.
-  // v1.16.1 — always-remember categories (allergies, intolerances, explicit
-  // self-reported diagnoses) must not wait for the >TURN_CAP memory refresh:
-  // a health-critical statement in the second message of a short chat used
-  // to never reach the fact store. The deterministic pattern pass is
-  // provider-free and deduped, so it fires on every user turn.
-  void storeDeterministicFacts({
-    conversationId,
-    userId,
-    message,
-    locale,
-  }).catch(() => {
-    // Fact capture must never break the chat turn; the >TURN_CAP LLM
-    // extraction remains as the catch-all on long conversations.
-  });
-  // v1.41 — every turn enqueues the refresh; the job waits for the
-  // conversation to go quiet and runs once per conversation (its debounce
-  // and singleton key), so a short chat is remembered too.
-  void enqueueCoachMemoryRefresh({
-    conversationId,
-    userId,
-    // Coach memory prose is composed in de/en only — it is MODEL-FACING
-    // context (a rolling conversation summary + extracted durable facts),
-    // not user-facing prose, so English is the correct target for every
-    // locale without a reviewed body. The former `=== "en" ? "en" : "de"`
-    // binary composed and keyed a French account's memory in German.
-    locale: instructionLocale(locale),
-  });
+  // The memory refresh below rewrites the rolling summary and extracts durable
+  // facts off the request path; this turn uses the summary already on disk.
+  // Always-remember categories (allergies, intolerances, self-reported
+  // diagnoses) cannot wait for it, so the deterministic pattern pass, which is
+  // provider-free and deduped, runs on every user turn.
+  fireAndForget(
+    () =>
+      storeDeterministicFacts({
+        conversationId,
+        userId,
+        message,
+        locale,
+      }),
+    { action: "coach.facts.store" },
+  );
+  // Every turn enqueues the refresh; the job waits for the conversation to go
+  // quiet and runs once per conversation, so a short chat is remembered too.
+  fireAndForget(
+    () =>
+      enqueueCoachMemoryRefresh({
+        conversationId,
+        userId,
+        // Model-facing memory prose exists in de/en only; English serves
+        // every other locale rather than German.
+        locale: instructionLocale(locale),
+      }),
+    { action: "coach.memory.enqueue" },
+  );
 
   // A workout launch is an optional narrowing of Coach, not permission to
   // bypass the workouts module. Disabled modules contribute no read and no

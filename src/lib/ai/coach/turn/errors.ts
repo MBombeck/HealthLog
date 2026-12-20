@@ -12,6 +12,7 @@ import type { AllProvidersFailedError } from "@/lib/ai/provider-runner";
 import type { ProviderFailureKind } from "@/lib/ai/failure-kind";
 
 import type { TurnEmitter } from "./types";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The `coach.provider.*` code for a provider chain where every hop failed.
@@ -202,7 +203,9 @@ export function handleProducerFailure(
     // as a provider outage; the stream is open, so we still emit an
     // error frame below rather than a 500.
     getEvent()?.setError(err instanceof Error ? err : new Error(String(err)));
-    void reportCoachStreamDefect(err);
+    fireAndForget(() => reportCoachStreamDefect(err), {
+      action: "coach.stream_defect.report",
+    });
   }
   annotate({
     action: { name: "insights.coach.streamError" },

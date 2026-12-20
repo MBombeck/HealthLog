@@ -26,6 +26,7 @@ import type { WorkoutSportType } from "@/lib/validations/workout";
 import { parseGarminInstant } from "./map";
 import { mapGarminSportType } from "./sport-map";
 import type { GarminActivity } from "./wire-types";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface GarminWorkoutRow {
   externalId: string;
@@ -155,8 +156,9 @@ async function writeGarminWorkouts(
       });
       if (inserted) {
         if (emitArrivals) {
-          void emitInsertedWorkoutArrival(userId, inserted, "garmin").catch(
-            () => {},
+          fireAndForget(
+            () => emitInsertedWorkoutArrival(userId, inserted, "garmin"),
+            { action: "arrival.emit" },
           );
         }
       } else {

@@ -61,6 +61,7 @@ import {
   sendSealedIntakeRecorded,
   type RecordedOutcome,
 } from "@/lib/push-relay/medication-pushes";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** The confirmation of a row that now records a take or a skip, else none. */
 export function recordedEventOf(
@@ -186,9 +187,13 @@ export function queueIntakeRecorded(input: {
       // Its own wide event: the request that queued it has answered by now,
       // so what the send annotates would otherwise land nowhere.
       if (last) {
-        void withBackgroundEvent("notification.intake_recorded.send", () =>
-          sendIntakeRecorded(input.userId, last),
-        ).catch(() => undefined);
+        fireAndForget(
+          () =>
+            withBackgroundEvent("notification.intake_recorded.send", () =>
+              sendIntakeRecorded(input.userId, last),
+            ),
+          { action: "notification.intake_recorded.send" },
+        );
       }
     }, COALESCE_WINDOW_MS);
     timer.unref?.();

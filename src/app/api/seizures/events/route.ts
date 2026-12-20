@@ -37,6 +37,7 @@ import {
 } from "@/lib/seizures/server";
 import { createRescueDoseRow, recordRescueIntake } from "@/lib/seizures/rescue";
 import { notifySeizureCluster } from "@/lib/seizures/cluster-notify";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const dynamic = "force-dynamic";
 
@@ -214,11 +215,15 @@ async function postEvent(request: NextRequest): Promise<Response> {
   });
 
   // Not awaited: the person logging at the bedside never waits on a push.
-  void notifySeizureCluster({
-    ownerId: user.id,
-    actorId: actor.id,
-    eventId: created.id,
-  });
+  fireAndForget(
+    () =>
+      notifySeizureCluster({
+        ownerId: user.id,
+        actorId: actor.id,
+        eventId: created.id,
+      }),
+    { action: "notification.seizure_cluster.send" },
+  );
 
   return apiSuccess(
     toSeizureEventDTO(

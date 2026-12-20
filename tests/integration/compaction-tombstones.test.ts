@@ -18,6 +18,8 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { settleBackgroundTasks } from "@/lib/logging/background-tasks";
+
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -569,6 +571,9 @@ describe("exact-duplicate prefilter against Postgres", () => {
       externalId: `uuid-weight-${i}`,
     }));
     expect((await postBatch(entries)).inserted).toBe(500);
+    // The first request's detached work (the second-factor grace notice
+    // claims its anchor in a transaction) must not land in the window.
+    await settleBackgroundTasks();
 
     const spy = vi.spyOn(prisma, "$transaction");
     const again = await postBatch(entries);

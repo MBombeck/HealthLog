@@ -40,6 +40,7 @@ import { isRecordOnly } from "@/lib/medications/intake-tracking";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { refuseUntrackedIntake } from "@/lib/medications/route-guards";
 import { NextRequest } from "next/server";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60 * 1000;
@@ -334,18 +335,18 @@ export const POST = apiHandler(async (request: NextRequest) => {
             : {}),
         },
       });
-      // v1.4.49 — strip `message` from the audit-ledger row; external
-      // ingest carries free-text `medicationName` + opaque
-      // `idempotencyKey`.
+      // Free-text `medicationName` and `idempotencyKey` stay out of the row.
       const auditIssues = sanitiseZodIssues(error.issues, {
         stripValuesFromMessage: true,
       });
-      auditLog("ingest.medication.validation-failed", {
-        userId: apiToken.userId,
-        details: { issues: auditIssues },
-      }).catch(() => {
-        /* swallow — 422 response is the contract */
-      });
+      fireAndForget(
+        () =>
+          auditLog("ingest.medication.validation-failed", {
+            userId: apiToken.userId,
+            details: { issues: auditIssues },
+          }),
+        { action: "audit.log.write" },
+      );
     },
   });
   if (!parsed.ok) return parsed.error;

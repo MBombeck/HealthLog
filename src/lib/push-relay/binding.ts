@@ -42,6 +42,7 @@ import {
   drainRelayUnbinds,
   queueRelayUnbind,
 } from "@/lib/push-relay/unbind-queue";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface BindingStatement {
   instanceId: string;
@@ -227,7 +228,9 @@ export async function forwardBinding(
     // A binding the relay holds as provisional is removed after two days
     // unless Apple accepted a push for it: send that push now.
     if (result.kind === "response" && result.body?.state === "provisional") {
-      void activateRelayBinding(device.userId, deviceId);
+      fireAndForget(() => activateRelayBinding(device.userId, deviceId), {
+        action: "push_relay.binding.activate",
+      });
     }
   }
   return state;

@@ -5,7 +5,6 @@ import {
 } from "@/lib/api-handler";
 import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
 import { annotate } from "@/lib/logging/context";
-import { auditLog } from "@/lib/auth/audit";
 import {
   apiSuccess,
   apiError,
@@ -38,6 +37,8 @@ import {
 } from "@/lib/validations/sleep-stage-entry";
 import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 import { NextRequest } from "next/server";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const DUPLICATE_MESSAGE = "A measurement with this data already exists";
 const DUPLICATE_META = { errorCode: "measurement.duplicate_timestamp" };
@@ -74,12 +75,14 @@ export const GET = apiHandler(async (request: NextRequest) => {
     // .create`, because that helper is the only thing that stamps
     // `actorUserId`. Filed under the resolved record either way; without the
     // stamp a delegate's malformed query would read as the owner's own.
-    void auditLog("measurements.list.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("measurements.list.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422);
   }
 
@@ -201,12 +204,14 @@ async function postMeasurement(request: NextRequest) {
       // .create`, because that helper is the only thing that stamps
       // `actorUserId`. Filed under the resolved record either way; without the
       // stamp a delegate's malformed batch would read as the owner's own.
-      void auditLog("measurements.create.batch.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues },
-      }).catch(() => {
-        /* swallow — 422 response is the contract */
-      });
+      fireAndForget(
+        () =>
+          auditLog("measurements.create.batch.validation-failed", {
+            userId: user.id,
+            details: { issues: auditIssues },
+          }),
+        { action: "audit.log.write" },
+      );
       return returnAllZodIssues(parsed.error, 422, {
         errorCode: "measurement.create.invalid",
       });
@@ -239,12 +244,14 @@ async function postMeasurement(request: NextRequest) {
       stripValuesFromMessage: true,
     });
     // v1.36.x — see the batch arm above: only `auditLog()` stamps the actor.
-    void auditLog("measurements.create.validation-failed", {
-      userId: user.id,
-      details: { issues: auditIssues },
-    }).catch(() => {
-      /* swallow — 422 response is the contract */
-    });
+    fireAndForget(
+      () =>
+        auditLog("measurements.create.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }),
+      { action: "audit.log.write" },
+    );
     return returnAllZodIssues(parsed.error, 422, {
       errorCode: "measurement.create.invalid",
     });

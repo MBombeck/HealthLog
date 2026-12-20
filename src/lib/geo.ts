@@ -92,6 +92,7 @@ import { Reader as MmdbReader } from "mmdb-lib";
 import type { AsnResponse, CityResponse } from "mmdb-lib/lib/reader/response";
 import { getEvent } from "@/lib/logging/context";
 import { safeFetch } from "@/lib/safe-fetch";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 interface IpwhoIsResponse {
   success?: boolean;
@@ -606,7 +607,9 @@ export function lookupIpAsn(
   // (once per state, anchored durably), configured-or-disabled releases
   // the anchor so a later re-entry notifies again. Runs on the healthy
   // path too — that is where the state-exit edge is observed.
-  void evaluateOfflineGeoNotice();
+  fireAndForget(() => evaluateOfflineGeoNotice(), {
+    action: "geo.offline_notice.evaluate",
+  });
   const reader = getAsnReader();
   if (!reader) {
     // No offline ASN data. The online tier can still fill the carrier
