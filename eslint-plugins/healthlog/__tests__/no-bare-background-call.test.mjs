@@ -30,9 +30,25 @@ ruleTester.run("no-bare-background-call", rule, {
       filename: SERVER,
     },
     { code: "void pending.then((o) => keep(o));", filename: SERVER },
-    // Releasing a resource, by name.
-    { code: "void provider.shutdown();", filename: SERVER },
-    { code: "dispatcher?.destroy().catch(() => {});", filename: SERVER },
+    // Releasing a resource at a listed site.
+    {
+      code: "void provider.shutdown();",
+      filename: "/repo/src/lib/notifications/senders/apns.ts",
+    },
+    // A bare call to something not known to return a promise.
+    { code: "list.push(item);", filename: SERVER },
+    {
+      code: 'import { judgeJobRun } from "@/lib/jobs/job-run-report";\njudgeJobRun(c);',
+      filename: `${process.cwd()}/src/lib/jobs/some-job.ts`,
+    },
+    { code: "function f() {} f();", filename: SERVER },
+    // An awaited async function, a synchronous timer callback.
+    { code: "async function w() {} await w();", filename: SERVER },
+    { code: "setTimeout(() => flush(), 10);", filename: SERVER },
+    {
+      code: "trackBackgroundTask(runDetached(() => w()).catch(() => {}));",
+      filename: SERVER,
+    },
     // A listed site.
     {
       code: "startReminderWorker().catch(() => process.exit(1));",
@@ -58,6 +74,76 @@ ruleTester.run("no-bare-background-call", rule, {
     { code: "void work();", filename: "/repo/scripts/tool.ts" },
   ],
   invalid: [
+    // Resource releases are bound to their sites, not allowed by name.
+    {
+      code: "void session.destroy();",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "destroy" } }],
+    },
+    // A void call anywhere: timer and iteration callbacks, && and ? :.
+    {
+      code: "setTimeout(() => void work(), 10);",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "work" } }],
+    },
+    {
+      code: "setInterval(() => void refresh(), 10);",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "refresh" } }],
+    },
+    {
+      code: "items.forEach((i) => void work(i));",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "work" } }],
+    },
+    {
+      code: "ready ? void a() : void b();",
+      filename: SERVER,
+      errors: [
+        { messageId: "bare", data: { name: "a" } },
+        { messageId: "bare", data: { name: "b" } },
+      ],
+    },
+    // An async callback handed to a timer.
+    {
+      code: "setTimeout(async () => { await work(); }, 10);",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "setTimeout" } }],
+    },
+    {
+      code: "setInterval(async function () { await work(); }, 10);",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "setInterval" } }],
+    },
+    // A forgotten await: a local async function, a Prisma query.
+    {
+      code: "async function work() {} work();",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "work" } }],
+    },
+    {
+      code: "const work = async () => {}; work();",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "work" } }],
+    },
+    {
+      code: "prisma.user.update({ where, data });",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "update" } }],
+    },
+    // A forgotten await on an async export of an imported module, resolved
+    // from the real file it names.
+    {
+      code: 'import { reportJobRun } from "@/lib/jobs/job-run-report";\nreportJobRun(input);',
+      filename: `${process.cwd()}/src/lib/jobs/some-job.ts`,
+      errors: [{ messageId: "bare", data: { name: "reportJobRun" } }],
+    },
+    // A handle the registry cannot hold: it may reject.
+    {
+      code: "trackBackgroundTask(runDetached(() => work()));",
+      filename: SERVER,
+      errors: [{ messageId: "bare", data: { name: "trackBackgroundTask" } }],
+    },
     {
       code: "void recordSignInDevice({ userId });",
       filename: SERVER,

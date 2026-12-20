@@ -22,8 +22,6 @@
  * left on it deliberately (see their call sites in `build.ts`).
  */
 import { prisma } from "@/lib/db";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import type { DataPoint } from "@/lib/analytics/trends";
 import {
   ensureUserMoodRollupsFresh,
@@ -37,6 +35,7 @@ import { dateOnlyKey } from "@/lib/tz/date-only";
 import { roundStable2 } from "@/lib/stats/central";
 
 import type { DailyValue } from "./daily-series";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface OverviewMoodSeries {
   dailyMoodEntries: DailyValue[];
@@ -48,7 +47,9 @@ export async function readOverviewMoodSeries(
   userId: string,
   since: Date,
 ): Promise<OverviewMoodSeries> {
-  trackBackgroundTask(runDetached(() => ensureUserMoodRollupsFresh(userId)));
+  fireAndForget(() => ensureUserMoodRollupsFresh(userId), {
+    action: "rollups.mood.refresh",
+  });
   const rollupDays = await readMoodDayRollups(userId, since);
   // Coverage-fallback: legacy account with mood entries but no rollup
   // coverage yet. Bounded by the caller's window so the walk is capped even

@@ -442,7 +442,7 @@ export async function getSession(): Promise<{
             where: { id: session.user.id },
             data: { locale: cookieLocale },
           }),
-        { action: "auth.session.touch" },
+        { action: "auth.session.locale" },
       );
     }
     // Keep THIS request coherent — a handler resolving the locale from the

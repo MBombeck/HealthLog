@@ -4,14 +4,13 @@
  * Split out of `features.ts`, which builds the block from them.
  */
 import { prisma } from "@/lib/db";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import {
   ensureUserMoodRollupsFresh,
   readMoodDayRollups,
 } from "@/lib/rollups/mood-rollups";
 import { foldMoodEntriesToDays } from "@/lib/rollups/mood-day-fold";
 import { dateOnlyKey } from "@/lib/tz/date-only";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface MoodDayPoint {
   measuredAt: Date;
@@ -42,7 +41,9 @@ export async function readMoodDailyPoints(
   totalEntries: number;
   latestScore: number | null;
 }> {
-  trackBackgroundTask(runDetached(() => ensureUserMoodRollupsFresh(userId)));
+  fireAndForget(() => ensureUserMoodRollupsFresh(userId), {
+    action: "rollups.mood.refresh",
+  });
   // Five-year window mirrors the mood-rollup writer default; covers
   // every realistic user history span without an unbounded scan.
   const fiveYearsAgo = new Date(Date.now() - 5 * 365 * 24 * 60 * 60 * 1000);

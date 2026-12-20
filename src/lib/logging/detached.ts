@@ -39,7 +39,9 @@ export function detachedParent(): object | undefined {
  * Start `start` detached from the current event; it runs synchronously. A
  * synchronous throw becomes a rejection with or without an open event, so
  * the caller sees the same failure either way, and the result is always a
- * real promise (a lazy thenable such as a Prisma query starts here).
+ * real promise. A lazy thenable (a Prisma query) is started by that wrap one
+ * microtask later and outside the detached scope, as `.catch` on it was
+ * before; nothing a query runs reads that scope.
  */
 export function runDetached<T>(start: () => Promise<T>): Promise<T> {
   try {

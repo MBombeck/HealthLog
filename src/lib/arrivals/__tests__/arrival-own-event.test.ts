@@ -79,11 +79,14 @@ describe("emitDataArrival", () => {
     expect(sendMock).toHaveBeenCalledTimes(1);
     expect(actions()).toEqual(["arrival.weight.emitted"]);
     expect(emitted[0].background?.task_name).toBe("arrival.emit");
+    // Joined to the request by its trace id, and nothing else.
+    expect(emitted[0].trace_id).toBe(request.trace_id);
+    expect(emitted[0].request_id).not.toBe(request.request_id);
     expect(request.action?.name).toBe("measurement.batch.ingest");
     expect(request.meta?.source).toBeUndefined();
   });
 
-  it("names a skipped arrival with its reason on its own event", async () => {
+  it("opens no event for a backfill and leaves its reason on the request, namespaced", async () => {
     const request = await fromRequest(() =>
       emitDataArrival({
         userId: "u1",
@@ -95,9 +98,13 @@ describe("emitDataArrival", () => {
       }),
     );
     expect(sendMock).not.toHaveBeenCalled();
-    expect(actions()).toEqual(["arrival.weight.skipped"]);
-    expect(emitted[0].meta?.reason).toBe("backfill");
+    expect(emitted).toEqual([]);
+    expect(request.action?.name).toBe("measurement.batch.ingest");
     expect(request.meta?.reason).toBeUndefined();
+    expect(
+      (request.meta?.arrival_skipped as { reason?: string } | undefined)
+        ?.reason,
+    ).toBe("backfill");
   });
 });
 

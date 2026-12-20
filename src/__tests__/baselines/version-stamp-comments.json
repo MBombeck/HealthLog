@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2758,
-  "total": 8457,
+  "total": 8455,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1757,7 +1757,7 @@
     "lib/analytics/sleep-night.ts": 2,
     "lib/analytics/source-priority.ts": 2,
     "lib/analytics/source-rank-sql.ts": 3,
-    "lib/analytics/summaries-slice.ts": 32,
+    "lib/analytics/summaries-slice.ts": 31,
     "lib/analytics/trend-delta.ts": 1,
     "lib/analytics/trends.ts": 6,
     "lib/analytics/value-bands.ts": 1,
@@ -2041,7 +2041,7 @@
     "lib/insights/cached-text-cipher.ts": 1,
     "lib/insights/chart-tokens.ts": 24,
     "lib/insights/coach-launch-context.tsx": 9,
-    "lib/insights/comprehensive-aggregator.ts": 26,
+    "lib/insights/comprehensive-aggregator.ts": 25,
     "lib/insights/comprehensive-generate.ts": 17,
     "lib/insights/correlation-channel-series.ts": 16,
     "lib/insights/correlation-discovery.ts": 30,

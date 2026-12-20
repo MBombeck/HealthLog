@@ -78,11 +78,19 @@ function annotatedActions(): string[] {
     .filter((n): n is string => typeof n === "string");
 }
 
+/** Every skip reason: on its own event, or under `arrival_skipped`. */
 function skipReasons(): string[] {
   return annotateMock.mock.calls
     .map((call) => {
-      const arg = call[0] as { meta?: { reason?: string } } | undefined;
-      return arg?.meta?.reason;
+      const arg = call[0] as
+        | {
+            meta?: {
+              reason?: string;
+              arrival_skipped?: { reason?: string };
+            };
+          }
+        | undefined;
+      return arg?.meta?.arrival_skipped?.reason ?? arg?.meta?.reason;
     })
     .filter((r): r is string => typeof r === "string");
 }

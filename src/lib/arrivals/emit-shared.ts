@@ -134,26 +134,21 @@ export const ARRIVAL_EVENT = "arrival.emit";
 /**
  * Classify a write, and enqueue a `DataArrival` only if it is genuinely news.
  *
- * Returns nothing and throws nothing. Every call opens its own background
- * event (`arrival.emit`), and every exit names its action there
- * (`arrival.<kind>.emitted` or `.skipped` with a reason), so the volume of
- * emitted vs. skipped arrivals is visible without touching the event of the
- * request or job that wrote the rows.
+ * Returns nothing and throws nothing. A write that is not news (a backfill,
+ * or nothing inserted) is the bulk of every history import, one call per
+ * batch and kind, so it opens no event: its reason rides the event of the
+ * request or job that wrote the rows, under `arrival_skipped`. A salient
+ * write opens its own background event (`arrival.emit`), with the same
+ * trace id as its caller, and names its action there
+ * (`arrival.<kind>.emitted`, or `.skipped` with a reason when the module is
+ * off or no worker is attached).
  */
 export async function emitDataArrival(input: EmitArrivalInput): Promise<void> {
-  await withBackgroundEvent(ARRIVAL_EVENT, () => classifyAndSend(input)).catch(
-    () => undefined,
-  );
-}
-
-async function classifyAndSend(input: EmitArrivalInput): Promise<void> {
-  const { userId, kind, newestSampleAt, insertedCount, refId, source } = input;
+  const { userId, kind, newestSampleAt, insertedCount, source } = input;
   const now = input.now ?? new Date();
-
   try {
-    // Recency first: the zone is cached, the module map is three reads, and
-    // a history import lands here once per row it inserts, almost all of
-    // them old.
+    // Recency first: the zone is cached, and a history import lands here
+    // once per batch, almost all of them old.
     const tz = await resolveUserTimezone(userId);
     const classification = classifyArrival({
       kind,
@@ -162,27 +157,40 @@ async function classifyAndSend(input: EmitArrivalInput): Promise<void> {
       now,
       tz,
     });
-
     if (classification !== "salient") {
-      // The diagnostic gate. A mass import lands here for every one of its
-      // batches, so the meta carries enough to tell a backfill apart from a
-      // timezone mistake without a code change.
+      // The diagnostic gate: enough to tell a backfill apart from a timezone
+      // mistake without a code change.
       annotate({
-        action: { name: `arrival.${kind}.skipped` },
         meta: {
-          reason: classification,
-          source,
-          tz,
-          inserted: insertedCount,
-          sample_local_date:
-            classification === "backfill"
-              ? userDayKey(newestSampleAt, tz)
-              : undefined,
+          arrival_skipped: {
+            kind,
+            reason: classification,
+            source,
+            tz,
+            inserted: insertedCount,
+            sample_local_date:
+              classification === "backfill"
+                ? userDayKey(newestSampleAt, tz)
+                : undefined,
+          },
         },
       });
       return;
     }
+    await withBackgroundEvent(ARRIVAL_EVENT, () => sendSalient(input, tz, now));
+  } catch {
+    // Never let a reaction trigger fail an ingest. The data is already written;
+    // the reaction is garnish, and the next landing is the catch-net.
+  }
+}
 
+async function sendSalient(
+  input: EmitArrivalInput,
+  tz: string,
+  now: Date,
+): Promise<void> {
+  const { userId, kind, newestSampleAt, insertedCount, refId, source } = input;
+  try {
     const moduleKey = KIND_MODULE[kind];
     if (moduleKey) {
       const modules = await resolveModuleMap(userId);

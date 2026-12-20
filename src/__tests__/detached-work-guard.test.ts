@@ -147,13 +147,9 @@ describe("background starts are registered", () => {
   it("gives every exception of the rule a reason", () => {
     const rule =
       require("../../eslint-plugins/healthlog/no-bare-background-call.js") as {
-        ALLOWED: Record<string, string>;
         ALLOWED_SITES: Record<string, string>;
       };
-    const entries = [
-      ...Object.entries(rule.ALLOWED),
-      ...Object.entries(rule.ALLOWED_SITES),
-    ];
+    const entries = [...Object.entries(rule.ALLOWED_SITES)];
     expect(entries.length).toBeGreaterThan(0);
     for (const [key, reason] of entries) {
       expect(reason.trim().length, key).toBeGreaterThan(20);
