@@ -9,6 +9,10 @@
 - A long note grows with its text in every form instead of stopping at about thirteen lines and scrolling inside the box, as 1.50.2 promised for a visit's reason and outcome; the form scrolls instead, with Save still in reach. (#2043)
 - Work the server starts without waiting for it (an audit row, a sign-in device record, a security alert, a status refresh) no longer renames the log event of the request that started it, and a failure of it is written to that event instead of vanishing or surfacing as an unhandled rejection. Arrival and morning-refresh diagnostics have an event of their own again, joined to the request by its trace id; an operator who filtered request events for `arrival.*` finds them under the `arrival.emit` and `daily.morning_refresh` tasks, and a backfill's skip reason under `arrival_skipped` on the request.
 
+### Thanks
+
+- @Mannilie for testing 1.50.2 right away and reporting what was still off: the reason box that stopped growing at about thirteen lines, and a visit that could only be read in full by opening its edit form. (#2043)
+
 ## [1.50.2] - 2026-12-19
 
 ### Fixed
