@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n/context";
 import type { VaccinationDTO } from "@/lib/vaccinations/dto";
 
-import { boosterOfferFor } from "../booster-mint-prompt";
+import { boosterOfferFor } from "../booster-offer";
 import { customVaccineBody } from "../custom-vaccine-sheet";
 import { draftHasIdentity, draftToBody, emptyDraft } from "../vaccination-form";
 import { VaccinationList } from "../vaccination-list";

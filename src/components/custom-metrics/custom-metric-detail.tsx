@@ -34,7 +34,7 @@ import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { importWithRetry } from "@/lib/retry-import";
 
 import { CustomMetricEntryForm } from "./custom-metric-entry-form";
-import { CustomMetricForm } from "./custom-metric-form";
+import { CustomMetricForm } from "@/components/dashboard/quick-entry-forms.lazy";
 import type {
   CustomMetricDto,
   CustomMetricEntryDto,

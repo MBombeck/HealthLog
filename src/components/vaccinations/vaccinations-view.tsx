@@ -12,6 +12,7 @@
  * antigen's heading (see `vaccination-list.tsx`).
  */
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Plus, Syringe } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -32,14 +33,30 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useTranslations } from "@/lib/i18n/context";
 
 import { VaccinationList } from "./vaccination-list";
-import { VaccinationSheet } from "./vaccination-sheet";
-import { BoosterMintPrompt, boosterOfferFor } from "./booster-mint-prompt";
+import { boosterOfferFor } from "./booster-offer";
 import { CustomVaccineList } from "./custom-vaccine-list";
 import {
   useCustomVaccines,
   useVaccinations,
   type Vaccination,
 } from "./use-vaccinations";
+
+// The dose sheet and the booster offer open on demand; their forms, pickers
+// and link blocks load with them, not with the list.
+const VaccinationSheet = dynamic(
+  () =>
+    import("./vaccination-sheet").then((m) => ({
+      default: m.VaccinationSheet,
+    })),
+  { ssr: false },
+);
+const BoosterMintPrompt = dynamic(
+  () =>
+    import("./booster-mint-prompt").then((m) => ({
+      default: m.BoosterMintPrompt,
+    })),
+  { ssr: false },
+);
 
 export function VaccinationsView() {
   const { t } = useTranslations();
@@ -155,11 +172,13 @@ export function VaccinationsView() {
         }}
       />
 
-      <BoosterMintPrompt
-        key={boosterFor?.id ?? "none"}
-        record={boosterFor}
-        onClose={() => setBoosterFor(null)}
-      />
+      {boosterFor ? (
+        <BoosterMintPrompt
+          key={boosterFor.id}
+          record={boosterFor}
+          onClose={() => setBoosterFor(null)}
+        />
+      ) : null}
 
       {isLoading ? (
         <div className="space-y-2">
