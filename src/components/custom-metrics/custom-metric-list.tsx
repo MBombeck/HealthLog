@@ -19,7 +19,7 @@ import { apiGet } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
-import { CustomMetricForm } from "./custom-metric-form";
+import { CustomMetricForm } from "@/components/dashboard/quick-entry-forms.lazy";
 import { formatMetricValue } from "./format-value";
 import type { CustomMetricDto, CustomMetricListResponse } from "./types";
 import { ListGroup, ListItem } from "@/components/ui/list-row";

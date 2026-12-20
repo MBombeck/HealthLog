@@ -6,10 +6,8 @@ import {
   ResponsiveSheet,
   sheetBodyHasUnsavedInput,
 } from "@/components/ui/responsive-sheet";
-import {
-  ManualWorkoutForm,
-  type ManualWorkoutEdit,
-} from "@/components/workouts/manual-workout-form";
+import { ManualWorkoutForm } from "@/components/dashboard/quick-entry-forms.lazy";
+import type { ManualWorkoutEdit } from "@/components/workouts/manual-workout-form";
 import { useTranslations } from "@/lib/i18n/context";
 
 /**

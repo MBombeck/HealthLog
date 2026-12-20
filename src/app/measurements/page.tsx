@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
-import { MeasurementForm } from "@/components/measurements/measurement-form";
+import { MeasurementForm } from "@/components/dashboard/quick-entry-forms.lazy";
 import { resolveAddToken } from "@/components/measurements/measurement-form-types";
 import { MeasurementList } from "@/components/measurements/measurement-list";
 import { CustomMetricList } from "@/components/custom-metrics/custom-metric-list";

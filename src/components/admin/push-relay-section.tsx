@@ -37,11 +37,8 @@ import {
 } from "./push-relay-check";
 import { PushRelayHandoff } from "./push-relay-handoff";
 import { PushRelayTools } from "./push-relay-tools";
-import {
-  INVITE_REASONS,
-  PushRelayEnableDialog,
-  relayRefusalLabel,
-} from "./push-relay-enable-dialog";
+import { PushRelayEnableDialog } from "./push-relay-enable-dialog";
+import { INVITE_REASONS, relayRefusalLabel } from "./push-relay-refusal";
 
 /** The status pill: one word per state the server resolved. */
 const SUMMARY_LABEL = {
