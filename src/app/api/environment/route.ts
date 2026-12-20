@@ -214,7 +214,11 @@ export const GET = apiHandler(async () => {
   // Warm for its place (#2138), judged on the server so the chip and the
   // Coach count by the same rule.
   const latestDay = latest
-    ? latestDayView(latest, airActive, await isHotNightOn(user.id, latest.date))
+    ? latestDayView(
+        latest,
+        airActive,
+        await isHotNightOn(user.id, latest.date, latest.tempMin),
+      )
     : null;
 
   annotate({
