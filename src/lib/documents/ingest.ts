@@ -61,6 +61,7 @@ import type {
 import { dateOnlyAtNoonUtc, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The person's own uploads per hour, from the web or the phone, and the
@@ -395,26 +396,21 @@ export async function ingestDocument(
     },
   });
 
-  // Auto-index the freshly stored document for content search: enqueue a
-  // fire-and-forget background job (provider-first, local text-layer fallback).
-  // The caller never blocks on or fails because of indexing — the enqueue is
-  // not awaited and swallows its own errors (a missing boss or a transient
-  // send failure is a silent no-op). Only fresh inserts enqueue — a duplicate
-  // returns early above and never reaches here.
-  //
-  // `aiRead=defer` narrows it to the local text layer: an import of a whole
-  // archive must not turn into one provider call per file. The person reads
-  // them later, deliberately, from the document itself.
-  if (input.aiDeferred) {
-    void enqueueDocumentIndex(userId, document.id, { localOnly: true });
-  } else {
-    void enqueueDocumentIndex(userId, document.id);
-  }
+  // Index the fresh document for content search in the background
+  // (provider-first, local text-layer fallback); the caller never waits on it
+  // or fails because of it. A duplicate returned early above. `aiRead=defer`
+  // narrows it to the local text layer: an archive import must not turn into
+  // one provider call per file.
+  const index = input.aiDeferred
+    ? () => enqueueDocumentIndex(userId, document.id, { localOnly: true })
+    : () => enqueueDocumentIndex(userId, document.id);
+  fireAndForget(index, { action: "document.index.enqueue" });
 
-  // Render a preview thumbnail in the background too (pure local compute — no
-  // egress). Same fire-and-forget contract; a dropped enqueue is recoverable
-  // via the boot backfill.
-  void enqueueDocumentThumbnail(userId, document.id);
+  // A preview thumbnail too (local compute, no egress); a dropped enqueue is
+  // recovered by the boot backfill.
+  fireAndForget(() => enqueueDocumentThumbnail(userId, document.id), {
+    action: "document.thumbnail.enqueue",
+  });
 
   // Summarise the freshly stored document in the background — but ONLY when the
   // `documentsAutoAiRead` opt-in is ON (the job re-checks it and the egress
@@ -429,7 +425,9 @@ export async function ingestDocument(
     ? { available: false as const, reason: "deferred" }
     : await input.documentAi();
   if (documentAi.available) {
-    void enqueueDocumentSummary(userId, document.id);
+    fireAndForget(() => enqueueDocumentSummary(userId, document.id), {
+      action: "document.summary.enqueue",
+    });
   } else {
     annotate({
       action: { name: "documents.summary.enqueueSkipped" },

@@ -12,6 +12,7 @@ import {
 } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { passkeyRenameSchema } from "@/lib/validations/auth";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const PATCH = apiHandler(
   async (
@@ -146,7 +147,9 @@ export const DELETE = apiHandler(
       ipAddress: getClientIp(request),
       details: { passkeyId: id, passkeyName: passkey.name },
     });
-    void sendSecurityAlert(user.id, "passkey_removed");
+    fireAndForget(() => sendSecurityAlert(user.id, "passkey_removed"), {
+      action: "auth.security_alert.send",
+    });
 
     annotate({ action: { name: "auth.passkey.delete" } });
 

@@ -65,6 +65,15 @@ describe("runDetached", () => {
     });
   });
 
+  it("turns a synchronous throw into a rejection outside an event as well", async () => {
+    expect(getEvent()).toBeNull();
+    await expect(
+      runDetached(() => {
+        throw new Error("sync");
+      }),
+    ).rejects.toThrow("sync");
+  });
+
   it("detaches what fireAndForget starts", async () => {
     const event = new WideEventBuilder();
     await eventStorage.run(event, async () => {

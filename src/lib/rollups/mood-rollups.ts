@@ -50,8 +50,6 @@ import { prisma } from "@/lib/db";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { enqueueWhenBossReady } from "@/lib/jobs/boss-ready";
 import { annotate } from "@/lib/logging/context";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import {
   Prisma,
@@ -59,6 +57,7 @@ import {
   type RollupGranularity,
 } from "@/generated/prisma/client";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** Granularities that recompute asynchronously via pg-boss. */
 const ASYNC_GRANULARITIES: RollupGranularity[] = ["WEEK", "MONTH", "YEAR"];
@@ -319,8 +318,8 @@ export async function recomputeMoodBucketsForEntry(
   // Registered so the test suite can await it: the error below is a console
   // write on a detached handle, and one that lands while a vitest worker is
   // closing its RPC channel fails the whole run. No-op outside test.
-  trackBackgroundTask(
-    runDetached(() =>
+  fireAndForget(
+    () =>
       Promise.all(
         ASYNC_GRANULARITIES.map((granularity) => {
           const { from, to } = bucketSpan(dateLabel, granularity);
@@ -341,7 +340,7 @@ export async function recomputeMoodBucketsForEntry(
           });
         }),
       ),
-    ),
+    { action: "rollups.mood.enqueue" },
   );
 }
 

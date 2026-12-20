@@ -637,10 +637,7 @@ export function handleOpenTag(
 }
 
 /** The SAX close-tag handler: settle the element the tag closes. */
-export async function handleCloseTag(
-  ctx: ExportTagContext,
-  tagName: string,
-): Promise<void> {
+export function handleCloseTag(ctx: ExportTagContext, tagName: string): void {
   const { state, writer, cycle } = ctx;
   if (tagName === "Record" && state.pendingRecord) {
     const rec = state.pendingRecord;

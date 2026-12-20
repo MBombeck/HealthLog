@@ -93,7 +93,7 @@ import {
   recordSyncFailure,
   recordSyncSuccess,
 } from "@/lib/integrations/status";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const WITHINGS_SLEEP_URL = "https://wbsapi.withings.net/v2/sleep";
 
@@ -692,11 +692,12 @@ export async function syncUserSleep(
     label: "withings sleep",
   });
 
-  // If a stage segment for last night just landed, kick the debounced
-  // morning refresh so the digest/score finalise with the current sleep. The
-  // trigger judges "last night" in the user's profile tz and no-ops on a
-  // backfill; fire-and-forget so a freshness enqueue never fails the sync.
-  detach(() => maybeEnqueueMorningRefresh(userId, insertedSleepMeasuredAts));
+  // A segment for last night kicks the debounced morning refresh; the
+  // trigger judges "last night" in the profile tz and skips a backfill.
+  fireAndForget(
+    () => maybeEnqueueMorningRefresh(userId, insertedSleepMeasuredAts),
+    { action: "daily.morning_refresh.enqueue" },
+  );
 
   if (nightsKnown) {
     const windowNightKeys = new Set(summaries.map(sleepNightKey));

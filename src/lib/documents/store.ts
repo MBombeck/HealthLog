@@ -45,6 +45,7 @@ import type {
   InboundFactType,
 } from "@/lib/validations/inbound-documents";
 import { dateOnlyKey } from "@/lib/tz/date-only";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The two storage codecs `InboundDocument.contentEncrypted` may carry,
@@ -376,9 +377,12 @@ export function serialiseDocumentDetail(
   if (doc.summaryEncrypted && doc.summaryEncrypted.byteLength > 0) {
     try {
       const stored = decryptDocumentSummary(doc.summaryEncrypted);
-      summary = proseFromModelReply(stored, "summary");
-      if (summary !== stored.trim()) {
-        void repairWrappedDocumentSummary(doc, summary);
+      const prose = proseFromModelReply(stored, "summary");
+      summary = prose;
+      if (prose !== stored.trim()) {
+        fireAndForget(() => repairWrappedDocumentSummary(doc, prose), {
+          action: "document.summary.repair",
+        });
       }
     } catch {
       summary = null;

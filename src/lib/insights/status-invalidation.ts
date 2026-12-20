@@ -35,6 +35,7 @@ import { aiCapabilityForRecord } from "@/lib/ai/capabilities/gate";
 import { loadRecordAiUsage } from "@/lib/ai/capabilities/usage";
 import { statusRegenGapHours, type IngestSource } from "@/lib/ai/usage-level";
 import type { MeasurementType } from "@/generated/prisma/client";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * Where a batch of fresh measurements came from, which decides how soon the
@@ -229,7 +230,10 @@ export async function invalidateStatusInsightsForTypes(
   // visible) — the worker forces the generator, whose content-hash gate
   // skips the LLM when the batch did not actually change the snapshot.
   for (const scope of staleScopes) {
-    void enqueueStatusGeneration({ userId, metric: scope, locale });
+    fireAndForget(
+      () => enqueueStatusGeneration({ userId, metric: scope, locale }),
+      { action: "insights.status.enqueue" },
+    );
   }
 
   annotate({
@@ -293,7 +297,10 @@ export async function enqueueStatusRefillForUser(
     // Discovery is best-effort; the specialised scopes still refill.
   }
   for (const scope of scopes) {
-    void enqueueStatusGeneration({ userId, metric: scope, locale });
+    fireAndForget(
+      () => enqueueStatusGeneration({ userId, metric: scope, locale }),
+      { action: "insights.status.enqueue" },
+    );
   }
   return scopes.size;
 }

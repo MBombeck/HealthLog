@@ -89,6 +89,7 @@ import {
   summarizeBackup,
   type BackupSummary,
 } from "@/lib/validations/backup-summary";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export { RESTORE_SECTION_STEPS } from "@/lib/export/restore-context";
 export {
@@ -613,7 +614,9 @@ async function afterCommit(
   // on a unit change, closed the same way. Fire-and-forget: the restore has
   // committed and never fails over a re-warm.
   if (accountSettings.unitsChanged) {
-    void refreshTextsAfterUnitChange(ownerId);
+    fireAndForget(() => refreshTextsAfterUnitChange(ownerId), {
+      action: "insights.unit_change.refresh",
+    });
   }
 
   return { restored: true, summary, skipped, cleared };

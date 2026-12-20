@@ -41,6 +41,7 @@ import { getEvent } from "@/lib/logging/context";
 import { flushOwedIntakeSyncs } from "@/lib/push-relay/medication-pushes";
 import { owePendingDomains } from "@/lib/push-relay/owed-silent";
 import { pruneWakes, sendWake, wakeableDevices } from "@/lib/push-relay/wakes";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const DATA_DOMAINS = [
   "intakes",
@@ -96,10 +97,14 @@ export async function batchDataChanges<T>(fn: () => Promise<T>): Promise<T> {
     return await batch.run(pending, fn);
   } finally {
     for (const note of pending.values()) {
-      void noteDataChanged(note.userId, [...note.domains], {
-        originDeviceToken: note.skip,
-        now: note.now,
-      });
+      fireAndForget(
+        () =>
+          noteDataChanged(note.userId, [...note.domains], {
+            originDeviceToken: note.skip,
+            now: note.now,
+          }),
+        { action: "notification.data_changed.note" },
+      );
     }
   }
 }

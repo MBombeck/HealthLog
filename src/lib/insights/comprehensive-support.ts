@@ -23,6 +23,7 @@ import { annotate } from "@/lib/logging/context";
 import { resolveInsightsMaxTokens } from "@/lib/ai/ai-budgets";
 import { recordBriefingFailure } from "@/lib/insights/briefing-failure-marker";
 import type { GenerateOutcome } from "@/lib/insights/comprehensive-generate";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** A step either stops the generation with an outcome or hands on its result. */
 export type StepResult<T> = { stop: GenerateOutcome } | { next: T };
@@ -69,7 +70,9 @@ export function failBeforeProvider(
     action: { name: "insights.generate.comprehensive_failed" },
     meta: { locale, reason, provider_status: null, provider_message: message },
   });
-  void recordBriefingFailure({ userId, reason, locale });
+  fireAndForget(() => recordBriefingFailure({ userId, reason, locale }), {
+    action: "insights.briefing_failure.record",
+  });
   return { status: "failed", reason };
 }
 

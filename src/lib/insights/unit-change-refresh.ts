@@ -26,6 +26,7 @@ import { normalizeLocale } from "@/lib/insights/status-shared";
 import { locales, type Locale } from "@/lib/i18n/config";
 import type { NarrativePeriod } from "@/lib/insights/narrative/period-narrative";
 import { annotate } from "@/lib/logging/context";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export async function refreshTextsAfterUnitChange(
   userId: string,
@@ -52,20 +53,28 @@ export async function refreshTextsAfterUnitChange(
     for (const row of narratives) {
       if (row.period !== "week" && row.period !== "month") continue;
       if (!(locales as readonly string[]).includes(row.locale)) continue;
-      void enqueueNarrativeWarm({
-        userId,
-        period: row.period as NarrativePeriod,
-        locale: row.locale as Locale,
-      });
+      fireAndForget(
+        () =>
+          enqueueNarrativeWarm({
+            userId,
+            period: row.period as NarrativePeriod,
+            locale: row.locale as Locale,
+          }),
+        { action: "insights.narrative_warm.enqueue" },
+      );
       narrativeCount++;
     }
 
     const briefing = user?.insightsCachedAt != null;
     if (briefing) {
-      void enqueueForceWarm({
-        userId,
-        locale: normalizeLocale(user?.insightsCachedLocale ?? user?.locale),
-      });
+      fireAndForget(
+        () =>
+          enqueueForceWarm({
+            userId,
+            locale: normalizeLocale(user?.insightsCachedLocale ?? user?.locale),
+          }),
+        { action: "insights.force_warm.enqueue" },
+      );
     }
 
     annotate({

@@ -75,6 +75,7 @@ import {
   liveActivityHexToken,
   liveActivityTokenEntry,
 } from "@/lib/devices/live-activity-fields";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 const deviceSchema = z
   .object({
@@ -379,12 +380,14 @@ function parseRegistration(
       const auditIssues = sanitiseZodIssues(error.issues, {
         stripValuesFromMessage: true,
       });
-      auditLog("devices.register.validation-failed", {
-        userId,
-        details: { issues: auditIssues },
-      }).catch(() => {
-        /* swallow — 422 response is the contract */
-      });
+      fireAndForget(
+        () =>
+          auditLog("devices.register.validation-failed", {
+            userId,
+            details: { issues: auditIssues },
+          }),
+        { action: "audit.log.write" },
+      );
     },
   });
 }

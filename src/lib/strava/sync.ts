@@ -52,7 +52,7 @@ import {
   classifyStravaError,
   isStravaRateLimited,
 } from "./response-classifier";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** Default first-incremental lookback (days) when no cursor exists yet. */
 export const STRAVA_SYNC_LOOKBACK_DAYS = 30;
@@ -461,7 +461,10 @@ async function writeStravaWorkouts(
         select: { id: true, startedAt: true },
       });
       if (inserted) {
-        detach(() => emitInsertedWorkoutArrival(userId, inserted, "strava"));
+        fireAndForget(
+          () => emitInsertedWorkoutArrival(userId, inserted, "strava"),
+          { action: "arrival.emit" },
+        );
       } else {
         const where = { userId_source_externalId: key };
         await prisma.workout.update({

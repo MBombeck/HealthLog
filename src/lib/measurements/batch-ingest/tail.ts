@@ -10,7 +10,7 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 
 import type { EntryResult, PreparedEntry } from "./entries";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 type Identity = { type: MeasurementType; measuredAt: Date };
 
@@ -102,13 +102,15 @@ async function afterMeasurementsWritten(args: {
   // digest/score finalise with the current sleep. The trigger judges "last
   // night" in the user's profile tz, so a historical Apple export replaying
   // months of nights never re-triggers for an old night. Fire-and-forget.
-  detach(() =>
-    maybeEnqueueMorningRefresh(
-      userId,
-      freshlyInsertedRows
-        .filter((row) => row.type === "SLEEP_DURATION")
-        .map((row) => row.measuredAt),
-    ),
+  fireAndForget(
+    () =>
+      maybeEnqueueMorningRefresh(
+        userId,
+        freshlyInsertedRows
+          .filter((row) => row.type === "SLEEP_DURATION")
+          .map((row) => row.measuredAt),
+      ),
+    { action: "daily.morning_refresh.enqueue" },
   );
 
   // The measurement arm of the data-arrival spine.
@@ -129,14 +131,16 @@ async function afterMeasurementsWritten(args: {
   // which is not news. If nothing was inserted the classifier returns `noop`
   // and nothing is enqueued.
   for (const [kind, group] of groupRowsByArrivalKind(freshlyInsertedRows)) {
-    detach(() =>
-      emitDataArrival({
-        userId,
-        kind,
-        newestSampleAt: group.newestAt,
-        insertedCount: group.count,
-        source: "batch",
-      }),
+    fireAndForget(
+      () =>
+        emitDataArrival({
+          userId,
+          kind,
+          newestSampleAt: group.newestAt,
+          insertedCount: group.count,
+          source: "batch",
+        }),
+      { action: "arrival.emit" },
     );
   }
 }

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * #179 — `Device.lastSeen` moves on use, not only at registration.
@@ -52,8 +53,10 @@ export function stampDeviceLastSeen(
   const now = new Date(nowMs);
   const staleBefore = new Date(nowMs - DEVICE_LAST_SEEN_INTERVAL_MS);
   try {
-    void Promise.resolve(
-      prisma.$executeRaw`
+    fireAndForget(
+      () =>
+        Promise.resolve(
+          prisma.$executeRaw`
         UPDATE devices AS d
            SET last_seen = ${now}
           FROM api_tokens AS t
@@ -67,7 +70,9 @@ export function stampDeviceLastSeen(
            AND d.token = r.device_id
            AND d.last_seen < ${staleBefore}
       `,
-    ).catch(() => {});
+        ),
+      { action: "auth.device.touch" },
+    );
   } catch {
     // A client that cannot even build the statement must not fail the request.
   }

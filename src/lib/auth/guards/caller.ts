@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 
 import { annotate, getEvent } from "@/lib/logging/context";
 import { keepRecordAiUsageRow } from "@/lib/ai/capabilities/usage-row";
-import { auditLog } from "@/lib/auth/audit";
 import { stampDeviceLastSeen } from "@/lib/auth/device-last-seen";
 import {
   resolveBearerToken,
@@ -25,6 +24,8 @@ import {
   isMcpAudienceToken,
   type AuthContext,
 } from "./context";
+import { auditLog } from "@/lib/auth/audit";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
  * The caller's own account, and nothing else, ever (#1615).
@@ -161,16 +162,20 @@ export async function authenticateBearer(
     resolution = await resolveBearerToken(rawToken, requirement);
   } catch (err) {
     if (err instanceof BearerAuthError) {
-      auditLog("auth.bearer.failure", {
-        userId: err.userId ?? null,
-        details: {
-          reason: err.reason,
-          ...(err.tokenId ? { tokenId: err.tokenId } : {}),
-          ...(err.reason === "insufficient_permissions"
-            ? { required: requiredPermission }
-            : {}),
-        },
-      }).catch(() => {});
+      fireAndForget(
+        () =>
+          auditLog("auth.bearer.failure", {
+            userId: err.userId ?? null,
+            details: {
+              reason: err.reason,
+              ...(err.tokenId ? { tokenId: err.tokenId } : {}),
+              ...(err.reason === "insufficient_permissions"
+                ? { required: requiredPermission }
+                : {}),
+            },
+          }),
+        { action: "audit.log.write" },
+      );
       // Sentence and code are decided together, so a future rewording of the
       // prose cannot silently change what a client does with the refusal.
       const [message, errorCode] =
@@ -225,14 +230,18 @@ export async function authenticateBearer(
   if (isMcpAudienceToken(permissions)) {
     const method = (getEvent()?.getHttpMethod() ?? "").toUpperCase();
     if (!READ_HTTP_METHODS.has(method)) {
-      auditLog("auth.bearer.failure", {
-        userId: user.id,
-        details: {
-          reason: "mcp_audience_write_blocked",
-          tokenId,
-          method: method || "unknown",
-        },
-      }).catch(() => {});
+      fireAndForget(
+        () =>
+          auditLog("auth.bearer.failure", {
+            userId: user.id,
+            details: {
+              reason: "mcp_audience_write_blocked",
+              tokenId,
+              method: method || "unknown",
+            },
+          }),
+        { action: "audit.log.write" },
+      );
       throw new HttpError(
         403,
         "Insufficient permissions",

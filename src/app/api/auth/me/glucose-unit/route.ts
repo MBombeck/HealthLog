@@ -35,6 +35,7 @@ import { resolveGlucoseUnit, type GlucoseUnit } from "@/lib/glucose";
 import { glucoseUnitPatchSchema } from "@/lib/validations/user-prefs";
 import { refreshTextsAfterUnitChange } from "@/lib/insights/unit-change-refresh";
 import { invalidateUserProfile } from "@/lib/cache/invalidate";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export const dynamic = "force-dynamic";
 
@@ -109,7 +110,9 @@ export const PATCH = apiHandler(async (req: Request) => {
   // neither keeps the old one.
   if (resolveGlucoseUnit(previous?.glucoseUnit) !== next) {
     invalidateUserProfile(user.id);
-    void refreshTextsAfterUnitChange(user.id);
+    fireAndForget(() => refreshTextsAfterUnitChange(user.id), {
+      action: "insights.unit_change.refresh",
+    });
   }
 
   annotate({

@@ -5,8 +5,6 @@
  * the sleep stages. The stages run in the order the route always ran them.
  */
 import type { SessionUser } from "@/lib/auth/session-user";
-import { runDetached } from "@/lib/logging/detached";
-import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { annotate } from "@/lib/logging/context";
 import type { Locale } from "@/lib/i18n/config";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
@@ -25,6 +23,7 @@ import { scoreShortLabel } from "@/lib/scores/registry";
 import { computeSleepStageBreakdown } from "./sleep-stages";
 import { roundTo } from "@/lib/stats/central";
 import { bmiOf } from "@/lib/analytics/classifications";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export type AnalyticsBody = Awaited<ReturnType<typeof buildAnalyticsResponse>>;
 
@@ -48,7 +47,9 @@ export async function buildAnalyticsResponse(
   // measurement lands, and the next request returns the up-to-date
   // value once the background refresh completes. `ensureUserRollupsFresh`
   // wraps its own try/catch, so the void call cannot reject.
-  trackBackgroundTask(runDetached(() => ensureUserRollupsFresh(user.id)));
+  fireAndForget(() => ensureUserRollupsFresh(user.id), {
+    action: "rollups.measurement.refresh",
+  });
 
   // Single per-type coverage probe shared by the
   // bp_in_target / healthScore / correlations branches below. The

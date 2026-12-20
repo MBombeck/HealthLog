@@ -41,6 +41,7 @@ import {
   noteDataChanged,
   type DataDomain,
 } from "@/lib/push-relay/data-changed";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export interface DoseChange extends IntakeSyncRequest {
   /** What changed: intake rows, or the medication itself. */
@@ -59,24 +60,32 @@ export function afterDoseChange(change: DoseChange): void {
         : [change.recorded]
   ).filter((r: IntakeRecordedEvent) => r.outcome === "reopened");
   if (reopened.length > 0) {
-    void releaseReopenedDoseStarts(
-      change.userId,
-      reopened.map((r) => ({
-        medicationId: r.medicationId,
-        slotInstant: r.slotInstant,
-      })),
-    ).catch(() => undefined);
+    fireAndForget(
+      () =>
+        releaseReopenedDoseStarts(
+          change.userId,
+          reopened.map((r) => ({
+            medicationId: r.medicationId,
+            slotInstant: r.slotInstant,
+          })),
+        ),
+      { action: "medication.dose_start.release" },
+    );
   }
   queueMedicationIntakeSync(sync);
   const domains: DataDomain[] =
     scope === "medication" ? ["intakes", "medications"] : ["intakes"];
-  void noteDataChanged(
-    change.userId,
-    domains,
-    change.originDeviceToken !== undefined
-      ? { originDeviceToken: change.originDeviceToken }
-      : {},
-  ).catch(() => undefined);
+  fireAndForget(
+    () =>
+      noteDataChanged(
+        change.userId,
+        domains,
+        change.originDeviceToken !== undefined
+          ? { originDeviceToken: change.originDeviceToken }
+          : {},
+      ),
+    { action: "notification.data_changed.note" },
+  );
 }
 
 /**

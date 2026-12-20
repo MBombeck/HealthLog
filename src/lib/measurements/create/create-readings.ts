@@ -36,7 +36,6 @@ import type {
   MeasurementSource,
   MeasurementType,
 } from "@/generated/prisma/client";
-import { detach } from "@/lib/logging/detached";
 
 /** Who the reading is for and how the request authenticated. */
 export interface ReadingWriter {
@@ -298,12 +297,17 @@ async function afterReadingsCreated(
   // Feed the shared arrival seams only the rows the create returned. Both
   // callbacks are best-effort: arrival or morning-refresh infrastructure can
   // never turn a committed write into an error response.
-  detach(() => emitInsertedMeasurementArrivals(user.id, rows, "manual"));
+  fireAndForget(
+    () => emitInsertedMeasurementArrivals(user.id, rows, "manual"),
+    { action: "arrival.emit" },
+  );
   const sleepMeasuredAts = rows
     .filter((row) => row.type === "SLEEP_DURATION")
     .map((row) => row.measuredAt);
   if (sleepMeasuredAts.length > 0) {
-    detach(() => maybeEnqueueMorningRefresh(user.id, sleepMeasuredAts));
+    fireAndForget(() => maybeEnqueueMorningRefresh(user.id, sleepMeasuredAts), {
+      action: "daily.morning_refresh.enqueue",
+    });
   }
 
   // The absolute clinical safety-floor check on the just-written readings

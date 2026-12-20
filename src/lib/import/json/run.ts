@@ -21,7 +21,7 @@ import { importJsonMoodEntries, type JsonImportMoodEntry } from "./mood";
 import type { JsonImportMoodTag, JsonImportMoodTagCategory } from "./schema";
 import { newJsonImportTally, type JsonImportTally } from "./tally";
 import { resolveMoodVocabulary } from "./vocabulary";
-import { detach } from "@/lib/logging/detached";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export async function runJsonImport(input: {
   userId: string;
@@ -44,16 +44,20 @@ export async function runJsonImport(input: {
     ? await importJsonMeasurements(userId, input.measurements, tally)
     : { touched: [], inserted: [] };
 
-  detach(() =>
-    emitInsertedMeasurementArrivals(userId, written.inserted, "json_import"),
+  fireAndForget(
+    () =>
+      emitInsertedMeasurementArrivals(userId, written.inserted, "json_import"),
+    { action: "arrival.emit" },
   );
-  detach(() =>
-    maybeEnqueueMorningRefresh(
-      userId,
-      written.inserted
-        .filter((row) => row.type === "SLEEP_DURATION")
-        .map((row) => row.measuredAt),
-    ),
+  fireAndForget(
+    () =>
+      maybeEnqueueMorningRefresh(
+        userId,
+        written.inserted
+          .filter((row) => row.type === "SLEEP_DURATION")
+          .map((row) => row.measuredAt),
+      ),
+    { action: "daily.morning_refresh.enqueue" },
   );
 
   // The account's own vocabulary goes in before the entries that link to
