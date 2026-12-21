@@ -150,81 +150,88 @@ vi.mock("@/lib/db", () => {
   return { prisma };
 });
 
-vi.mock("@/lib/measurements/reconcile-external-measurement", () => ({
-  lockMeasurementUser: async () => undefined,
-  reconcileExternalMeasurement: async (
-    _tx: unknown,
-    desired: {
-      userId: string;
-      type: string;
-      source: string;
-      externalId: string;
-      measuredAt: Date;
-      sleepStage?: string | null;
-      value: number;
-    },
-    options: { exactExternalMatch?: "update" | "duplicate" } = {},
-  ) => {
-    const scope = store.rows.filter(
-      (r) =>
-        r.userId === desired.userId &&
-        r.type === desired.type &&
-        r.source === desired.source,
-    );
-    const externalHit = scope.find((r) => r.externalId === desired.externalId);
-    const naturalHit = scope.find(
-      (r) =>
-        sameInstant(r.measuredAt, desired.measuredAt) &&
-        r.sleepStage === (desired.sleepStage ?? null),
-    );
-    if (!externalHit && !naturalHit) {
-      const row: StoredRow = {
-        id: `m${store.nextId++}`,
-        userId: desired.userId,
-        type: desired.type,
-        source: desired.source,
-        externalId: desired.externalId,
-        measuredAt: desired.measuredAt,
-        sleepStage: desired.sleepStage ?? null,
-        value: desired.value,
-        deletedAt: null,
+vi.mock("@/lib/measurements/reconcile-external-measurement", async () =>
+  (await import("./reconcile-mock")).withSetReconciler({
+    lockMeasurementUser: async () => undefined,
+    reconcileExternalMeasurement: async (
+      _tx: unknown,
+      desired: {
+        userId: string;
+        type: string;
+        source: string;
+        externalId: string;
+        measuredAt: Date;
+        sleepStage?: string | null;
+        value: number;
+      },
+      options: { exactExternalMatch?: "update" | "duplicate" } = {},
+    ) => {
+      const scope = store.rows.filter(
+        (r) =>
+          r.userId === desired.userId &&
+          r.type === desired.type &&
+          r.source === desired.source,
+      );
+      const externalHit = scope.find(
+        (r) => r.externalId === desired.externalId,
+      );
+      const naturalHit = scope.find(
+        (r) =>
+          sameInstant(r.measuredAt, desired.measuredAt) &&
+          r.sleepStage === (desired.sleepStage ?? null),
+      );
+      if (!externalHit && !naturalHit) {
+        const row: StoredRow = {
+          id: `m${store.nextId++}`,
+          userId: desired.userId,
+          type: desired.type,
+          source: desired.source,
+          externalId: desired.externalId,
+          measuredAt: desired.measuredAt,
+          sleepStage: desired.sleepStage ?? null,
+          value: desired.value,
+          deletedAt: null,
+        };
+        store.rows.push(row);
+        return { status: "inserted", row };
+      }
+      // The reconciler's rule: an immutable sample whose external identity
+      // names a deleted row stays deleted (`tombstone-repost.ts`).
+      if (
+        options.exactExternalMatch === "duplicate" &&
+        externalHit?.deletedAt
+      ) {
+        return { status: "duplicate", row: externalHit, tombstoned: true };
+      }
+      const canonical = (externalHit ?? naturalHit)!;
+      const redundant =
+        externalHit && naturalHit && externalHit !== naturalHit
+          ? naturalHit
+          : undefined;
+      if (
+        options.exactExternalMatch === "duplicate" &&
+        externalHit === naturalHit
+      ) {
+        return { status: "duplicate", row: canonical };
+      }
+      if (redundant) {
+        redundant.deletedAt = new Date();
+        redundant.measuredAt = new Date(0);
+      }
+      const wasDeleted = canonical.deletedAt !== null;
+      canonical.externalId = desired.externalId;
+      canonical.measuredAt = desired.measuredAt;
+      canonical.sleepStage = desired.sleepStage ?? null;
+      canonical.value = desired.value;
+      canonical.deletedAt = null;
+      return {
+        status: wasDeleted ? "resurrected" : "updated",
+        row: canonical,
+        dirtyIdentities: [],
       };
-      store.rows.push(row);
-      return { status: "inserted", row };
-    }
-    // The reconciler's rule: an immutable sample whose external identity
-    // names a deleted row stays deleted (`tombstone-repost.ts`).
-    if (options.exactExternalMatch === "duplicate" && externalHit?.deletedAt) {
-      return { status: "duplicate", row: externalHit, tombstoned: true };
-    }
-    const canonical = (externalHit ?? naturalHit)!;
-    const redundant =
-      externalHit && naturalHit && externalHit !== naturalHit
-        ? naturalHit
-        : undefined;
-    if (
-      options.exactExternalMatch === "duplicate" &&
-      externalHit === naturalHit
-    ) {
-      return { status: "duplicate", row: canonical };
-    }
-    if (redundant) {
-      redundant.deletedAt = new Date();
-      redundant.measuredAt = new Date(0);
-    }
-    const wasDeleted = canonical.deletedAt !== null;
-    canonical.externalId = desired.externalId;
-    canonical.measuredAt = desired.measuredAt;
-    canonical.sleepStage = desired.sleepStage ?? null;
-    canonical.value = desired.value;
-    canonical.deletedAt = null;
-    return {
-      status: wasDeleted ? "resurrected" : "updated",
-      row: canonical,
-      dirtyIdentities: [],
-    };
-  },
-}));
+    },
+  }),
+);
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/auth/audit", () => ({
@@ -442,8 +449,9 @@ describe("exact-duplicate prefilter (v1.42)", () => {
       weight("uuid-move", new Date(NOW - DAY)),
     ]);
     expect(next.entries[0].status).toBe("updated");
-    // The set insert skips it on the external identity, the reconciler moves it.
-    expect(transactions).toBe(2);
+    // The store holds its external identity, so it skips the set insert and
+    // the reconciler moves it.
+    expect(transactions).toBe(1);
   });
 
   it("4: the same id with another sleep stage still reconciles", async () => {
@@ -466,7 +474,7 @@ describe("exact-duplicate prefilter (v1.42)", () => {
       sleepStage: 3,
     };
     const { transactions } = await golden(setup, [entry]);
-    expect(transactions).toBe(2);
+    expect(transactions).toBe(1);
   });
 
   it("5: `stats:` rows are never prefiltered; a second snapshot is superseded", async () => {

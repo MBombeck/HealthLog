@@ -28,27 +28,29 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("@/lib/measurements/reconcile-external-measurement", () => ({
-  reconcileExternalMeasurement: async (
-    tx: {
-      measurement: {
-        createManyAndReturn: (args: {
-          data: Record<string, unknown>;
-        }) => Promise<Array<Record<string, unknown>>>;
-      };
+vi.mock("@/lib/measurements/reconcile-external-measurement", async () =>
+  (await import("./reconcile-mock")).withSetReconciler({
+    reconcileExternalMeasurement: async (
+      tx: {
+        measurement: {
+          createManyAndReturn: (args: {
+            data: Record<string, unknown>;
+          }) => Promise<Array<Record<string, unknown>>>;
+        };
+      },
+      input: Record<string, unknown>,
+    ) => {
+      const override = await reconcileOverrideMock(tx, input);
+      if (override !== undefined) return override;
+      const [inserted] = await tx.measurement.createManyAndReturn({
+        data: input,
+      });
+      return inserted
+        ? { status: "inserted", row: inserted }
+        : { status: "duplicate" };
     },
-    input: Record<string, unknown>,
-  ) => {
-    const override = await reconcileOverrideMock(tx, input);
-    if (override !== undefined) return override;
-    const [inserted] = await tx.measurement.createManyAndReturn({
-      data: input,
-    });
-    return inserted
-      ? { status: "inserted", row: inserted }
-      : { status: "duplicate" };
-  },
-}));
+  }),
+);
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 

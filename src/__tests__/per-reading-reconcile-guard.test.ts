@@ -30,8 +30,6 @@ const ALLOWED: Record<string, string> = {
     "the definition, and the batch form's fallback for the entries it cannot settle in sets",
   "lib/measurements/create/create-sleep-stage.ts":
     "one hand-entered sleep segment per request",
-  "lib/measurements/batch-ingest/write-measurements.ts":
-    "only the entries its own set insert skipped",
   "lib/google-health/sync-core.ts":
     "only the natural-key conflicts its set update was refused",
 };
