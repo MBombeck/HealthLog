@@ -6717,6 +6717,7 @@
       "testReasonRateLimited": "제공자가 요청 빈도를 제한했어요. 잠시 뒤 다시 시도해 주세요.",
       "testReasonServerError": "AI 제공자가 서버 오류를 반환했어요.",
       "testReasonBadRequest": "제공자가 요청을 거부했어요(HTTP {status}), 엔드포인트는 응답했으니 연결 문제가 아니라 요청 형식이나 모델 이름 문제예요.",
+      "testReasonEmpty": "제공자가 응답했지만 텍스트가 없었어요. 모델 이름을 확인하세요.",
       "testReasonUnreachable": "AI 제공자에 연결하지 못했어요.",
       "coachMemory": {
         "title": "코치가 기억하는 것",

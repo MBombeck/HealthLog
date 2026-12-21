@@ -16,7 +16,8 @@
  * `coach.provider.empty` and the chain, the job reporter and the briefing
  * marker already classify.
  */
-import type { AIProvider, CompletionParams, CompletionResult } from "./types";
+import { aroundCompletionCalls } from "./completion-wrap";
+import type { AIProvider } from "./types";
 
 /** True for a reply with no answer: no visible text and no tool call. */
 export function isAnswerless(
@@ -42,53 +43,18 @@ export function answerlessError(
 
 const BOUND = Symbol("ai.answer.required");
 
-function required(
-  provider: AIProvider,
-  result: CompletionResult,
-): CompletionResult {
-  if (isAnswerless(result.content, result.toolCalls)) {
-    throw answerlessError(provider.type, result.tokensUsed ?? null);
-  }
-  return result;
-}
-
 /**
- * Refuse an answerless reply on every completion call of `provider`. Mutates
- * and returns the instance like `bindResponseTimeout`, keeps the
- * enumerability of what it replaces, and does nothing the second time.
+ * Refuse an answerless reply on every completion call of `provider`, streamed
+ * or not. Mutates and returns the instance like `bindResponseTimeout`; a
+ * client's own repeat inside a call passes through untouched
+ * (`aroundCompletionCalls`), and the call it belongs to is checked.
  */
 export function bindAnswerRequired<P extends AIProvider>(provider: P): P {
-  const target = provider as P & { [BOUND]?: true };
-  if (target[BOUND]) return provider;
-  Object.defineProperty(target, BOUND, { value: true });
-  const enumerable = (name: string) =>
-    Object.getOwnPropertyDescriptor(target, name)?.enumerable ?? false;
-
-  // A client's own repeat (`this.generateCompletion(params, hops)`) passes
-  // its request budget; it is handed on untouched.
-  const complete = provider.generateCompletion.bind(provider) as (
-    params: CompletionParams,
-    ...rest: unknown[]
-  ) => Promise<CompletionResult>;
-  Object.defineProperty(target, "generateCompletion", {
-    configurable: true,
-    writable: true,
-    enumerable: enumerable("generateCompletion"),
-    value: async (params: CompletionParams, ...rest: unknown[]) =>
-      required(provider, await complete(params, ...rest)),
+  return aroundCompletionCalls(provider, BOUND, async (call) => {
+    const result = await call();
+    if (isAnswerless(result.content, result.toolCalls)) {
+      throw answerlessError(provider.type, result.tokensUsed ?? null);
+    }
+    return result;
   });
-
-  if (provider.generateCompletionStream) {
-    const stream = provider.generateCompletionStream.bind(provider);
-    Object.defineProperty(target, "generateCompletionStream", {
-      configurable: true,
-      writable: true,
-      enumerable: enumerable("generateCompletionStream"),
-      value: async (
-        params: CompletionParams,
-        onDelta: (delta: string) => void,
-      ) => required(provider, await stream(params, onDelta)),
-    });
-  }
-  return provider;
 }

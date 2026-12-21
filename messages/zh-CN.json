@@ -6717,6 +6717,7 @@
       "testReasonRateLimited": "提供商对该请求限流，请稍后再试。",
       "testReasonServerError": "AI 提供商返回了服务器错误。",
       "testReasonBadRequest": "提供商拒绝了请求（HTTP {status}）。端点有应答，因此这是请求结构或模型名称的问题，而不是连通性问题。",
+      "testReasonEmpty": "提供商有应答，但没有任何文本。请检查模型名称。",
       "testReasonUnreachable": "无法连接 AI 提供商。",
       "coachMemory": {
         "title": "教练记住的内容",
