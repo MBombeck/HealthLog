@@ -6737,6 +6737,7 @@
       "testReasonRateLimited": "Dostawca ograniczył żądanie. Spróbuj ponownie za chwilę.",
       "testReasonServerError": "Dostawca AI zwrócił błąd serwera.",
       "testReasonBadRequest": "Dostawca odrzucił żądanie (HTTP {status}). Punkt końcowy odpowiedział, więc problem dotyczy formatu żądania lub nazwy modelu, a nie łączności.",
+      "testReasonEmpty": "Dostawca odpowiedział, ale bez tekstu. Sprawdź nazwę modelu.",
       "testReasonUnreachable": "Nie udało się połączyć z dostawcą AI.",
       "coachMemory": {
         "title": "Co Coach pamięta",

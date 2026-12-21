@@ -43,6 +43,10 @@ import {
   runStreamingRawCompletionWithFallback,
 } from "@/lib/ai/provider-runner";
 import { spentOnFailure } from "@/lib/ai/reasoning/answerless";
+import {
+  chainFailureCode,
+  classifyBubblingProviderError,
+} from "@/lib/ai/coach/turn/errors";
 import { singleUserTurn } from "@/lib/ai/types";
 import {
   buildDateKey,
@@ -400,10 +404,9 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
         servedBy: null,
         reservedOwner: reservation.owner,
       }).catch(() => {});
+      // The Coach's rule names the failure (#2159): an empty reply is
+      // `empty`, not "try again", and so on; only the prefix is this route's.
       if (err instanceof AllProvidersFailedError) {
-        const allRateLimited =
-          err.attempts.length > 0 &&
-          err.attempts.every((a) => a.httpStatus === 429);
         annotate({
           action: { name: "documents.chat.providerFailed" },
           meta: {
@@ -411,24 +414,17 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
             credentialExpired: err.primaryCredentialExpired,
           },
         });
-        if (err.primaryCredentialExpired) {
-          return {
-            ok: false,
-            code: "documents.chat.provider.credential_expired",
-          };
-        }
-        return {
-          ok: false,
-          code: allRateLimited
-            ? "documents.chat.provider.rate_limited"
-            : "documents.chat.provider.unavailable",
-        };
+        return { ok: false, code: documentChatCode(chainFailureCode(err)) };
       }
       annotate({
         action: { name: "documents.chat.providerFailed" },
         meta: { attempts: 1, unwrapped: true },
       });
-      return { ok: false, code: "documents.chat.provider.unavailable" };
+      const bubbled = classifyBubblingProviderError(err);
+      return {
+        ok: false,
+        code: `documents.chat.provider.${bubbled?.code ?? "unavailable"}`,
+      };
     }
 
     const totalTokens = result.tokensUsed ?? 0;
@@ -442,8 +438,8 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
       { servedBy: pick!.entry.providerType, reservedOwner: reservation.owner },
     ).catch(() => {});
 
-    let replyText = (result.content ?? "").trim();
-    if (!replyText) return { ok: false, code: "documents.chat.provider.empty" };
+    // Never blank: the provider refuses an answerless reply (`answer-required.ts`).
+    let replyText = result.content.trim();
 
     // ── Outbound safety screen (dose-prescription / fabricated risk) ──
     const outbound = screenCoachReply(replyText, locale);
@@ -585,4 +581,9 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
   });
 
   return new Response(stream, { status: 200, headers: FENCED_SSE_HEADERS });
+}
+
+/** A Coach provider code (`coach.provider.*`) in this route's vocabulary. */
+function documentChatCode(coachCode: string): string {
+  return coachCode.replace(/^coach\./, "documents.chat.");
 }

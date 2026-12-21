@@ -37,8 +37,8 @@
  * `OpenAIClient.isGateway`, export a third provider resolver from
  * `provider.ts`, decrypt `adminAiKeyEncrypted` in a route, compare a hostname
  * with `api.openai.com` in `vision-capability.ts`, drop `bindAnswerRequired`
- * from the guardian chain, or write `if (!content)` in a client: each goes
- * red.
+ * from the guardian chain, write `if (!content)` in a client, or wrap
+ * `generateCompletionStream` by hand in a binder: each goes red.
  */
 import { describe, expect, it } from "vitest";
 
@@ -165,12 +165,40 @@ describe("no provider answers with nothing", () => {
     const clients = productionSources().filter(([rel]) =>
       /^lib\/ai\/[a-z-]+-client\.ts$/.test(rel),
     );
-    requireFloor("wire clients", clients, 4);
-    for (const [rel, text] of clients) {
-      if (!/returned empty content|emptyReplyError/.test(text)) continue;
+    const checked = clients.filter(([, text]) =>
+      /answerlessError\(|emptyReplyError\(|returned empty content/.test(text),
+    );
+    // The four provider clients (OpenAI, Anthropic, Local, Codex), counted
+    // after the filter: a client that names its empty failure another way
+    // would otherwise drop out of the check unnoticed.
+    requireFloor("wire clients checked", checked, 4);
+    for (const [rel, text] of checked) {
       expect(text, rel).toMatch(/\bisAnswerless\(/);
       expect(text, rel).not.toMatch(
         /if \(\s*!(?:content|rawText|assembledText)\s*(?:&&[^)]*)?\)/,
+      );
+    }
+  });
+
+  it("only aroundCompletionCalls replaces a provider's completion methods", () => {
+    // A hand-written wrapper is how a client's repeat lost its request
+    // budget on the streamed path: every binder goes through the one helper.
+    const replacing = productionSources()
+      .filter(([, text]) =>
+        /defineProperty\([^)]*["'`]generateCompletion|defineProperty\(\s*\w+,\s*name\b/.test(
+          text,
+        ),
+      )
+      .map(([rel]) => rel);
+    expect(replacing).toEqual(["lib/ai/completion-wrap.ts"]);
+    const wrapper = code("lib/ai/completion-wrap.ts", "aroundCompletionCalls");
+    expect(wrapper).toMatch(/original\(\.\.\.args\)/);
+    for (const rel of [
+      "lib/ai/answer-required.ts",
+      "lib/ai/chain-call-log.ts",
+    ]) {
+      expect(code(rel, "aroundCompletionCalls"), rel).toMatch(
+        /\baroundCompletionCalls\(/,
       );
     }
   });

@@ -33,7 +33,8 @@ import type { AiCapabilityKey } from "@/lib/ai/capabilities/types";
 import { providerFailureKind } from "@/lib/ai/failure-kind";
 import type { ProviderChainType } from "@/lib/ai/provider-chain";
 import type { ChainSelection } from "@/lib/ai/named-chains";
-import type { AIProvider, CompletionParams } from "@/lib/ai/types";
+import { aroundCompletionCalls } from "@/lib/ai/completion-wrap";
+import type { AIProvider } from "@/lib/ai/types";
 import { noteAiJobEvent } from "@/lib/ai/job-failure/witness";
 import { annotate } from "@/lib/logging/context";
 import { emitOutcome, emitSignal } from "@/lib/logging/signal";
@@ -72,10 +73,6 @@ export function logChainCalls<P extends AIProvider>(
   providerType: ProviderChainType,
   label: ChainLabel,
 ): P {
-  const target = provider as P & { [LOGGED]?: true };
-  if (target[LOGGED]) return provider;
-  Object.defineProperty(target, LOGGED, { value: true });
-
   const meta = {
     chain: label.chain,
     capability: label.capability,
@@ -114,52 +111,17 @@ export function logChainCalls<P extends AIProvider>(
     });
   };
 
-  const enumerable = (name: string) =>
-    Object.getOwnPropertyDescriptor(target, name)?.enumerable ?? false;
-
-  // A client's own repeat passes its request budget along; hand it on.
-  const complete = provider.generateCompletion.bind(provider) as (
-    params: CompletionParams,
-    ...rest: unknown[]
-  ) => ReturnType<AIProvider["generateCompletion"]>;
-  Object.defineProperty(target, "generateCompletion", {
-    configurable: true,
-    writable: true,
-    enumerable: enumerable("generateCompletion"),
-    value: async (params: CompletionParams, ...rest: unknown[]) => {
-      const startedAt = performance.now();
-      try {
-        const result = await complete(params, ...rest);
-        served(performance.now() - startedAt);
-        return result;
-      } catch (error) {
-        failed(error, performance.now() - startedAt);
-        throw error;
-      }
-    },
+  // A client's own repeat is part of the call it repeats: one line per call,
+  // on the call's own budget (`aroundCompletionCalls`).
+  return aroundCompletionCalls(provider, LOGGED, async (call) => {
+    const startedAt = performance.now();
+    try {
+      const result = await call();
+      served(performance.now() - startedAt);
+      return result;
+    } catch (error) {
+      failed(error, performance.now() - startedAt);
+      throw error;
+    }
   });
-
-  if (provider.generateCompletionStream) {
-    const stream = provider.generateCompletionStream.bind(provider);
-    Object.defineProperty(target, "generateCompletionStream", {
-      configurable: true,
-      writable: true,
-      enumerable: enumerable("generateCompletionStream"),
-      value: async (
-        params: CompletionParams,
-        onDelta: (delta: string) => void,
-      ) => {
-        const startedAt = performance.now();
-        try {
-          const result = await stream(params, onDelta);
-          served(performance.now() - startedAt);
-          return result;
-        } catch (error) {
-          failed(error, performance.now() - startedAt);
-          throw error;
-        }
-      },
-    });
-  }
-  return provider;
 }

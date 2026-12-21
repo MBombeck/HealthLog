@@ -91,7 +91,10 @@ import { requireAiCapability } from "@/lib/ai/capabilities/gate";
 import { assertAiEgress } from "@/lib/ai/capabilities/egress";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 import { reserveBudget } from "@/lib/ai/coach/budget";
-import { runStreamingRawCompletionWithFallback } from "@/lib/ai/provider-runner";
+import {
+  AllProvidersFailedError,
+  runStreamingRawCompletionWithFallback,
+} from "@/lib/ai/provider-runner";
 import {
   appendMessage,
   createConversation,
@@ -477,6 +480,58 @@ describe("POST — consent / budget gating", () => {
       }),
     );
     expect(runStreamingRawCompletionWithFallback).not.toHaveBeenCalled();
+  });
+
+  // #2159 — the Coach's rule names a provider failure here too: a reply
+  // without an answer is `empty` (pick another model), not "try again".
+  it.each([
+    [
+      "every hop answered with nothing",
+      () =>
+        Object.assign(
+          new (AllProvidersFailedError as unknown as new () => Error)(),
+          {
+            attempts: [{ httpStatus: 0, failureKind: "empty_response" }],
+          },
+        ),
+      "documents.chat.provider.empty",
+    ],
+    [
+      "an unwrapped answerless reply",
+      () =>
+        Object.assign(new Error("local returned empty content"), {
+          httpStatus: 0,
+          kind: "empty_response",
+          upstream: "local",
+        }),
+      "documents.chat.provider.empty",
+    ],
+    [
+      "every hop was rate limited",
+      () =>
+        Object.assign(
+          new (AllProvidersFailedError as unknown as new () => Error)(),
+          {
+            attempts: [{ httpStatus: 429, failureKind: "rate_limited" }],
+          },
+        ),
+      "documents.chat.provider.rate_limited",
+    ],
+  ])("names the failure when %s", async (_case, failure, code) => {
+    vi.mocked(runStreamingRawCompletionWithFallback).mockRejectedValueOnce(
+      failure(),
+    );
+    const post = POST as unknown as (
+      request: unknown,
+      context: unknown,
+    ) => Promise<Response>;
+    const res = await post(
+      req("doc-1", { message: "what does it say?" }),
+      ctx("doc-1"),
+    );
+    expect(await frames(res)).toContainEqual(
+      expect.objectContaining({ type: "error", code }),
+    );
   });
 
   it("emits provider.none when no provider is configured", async () => {

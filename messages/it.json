@@ -6737,6 +6737,7 @@
       "testReasonRateLimited": "Il provider ha limitato la richiesta. Riprova a breve.",
       "testReasonServerError": "Il provider IA ha restituito un errore del server.",
       "testReasonBadRequest": "Il provider ha rifiutato la richiesta (HTTP {status}): l'endpoint ha risposto, quindi il problema riguarda il formato della richiesta o il nome del modello, non la connessione.",
+      "testReasonEmpty": "Il provider ha risposto, ma senza testo. Controlla il nome del modello.",
       "testReasonUnreachable": "Impossibile raggiungere il provider IA.",
       "coachMemory": {
         "title": "Ciò che il Coach ricorda",
