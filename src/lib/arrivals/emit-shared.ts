@@ -28,7 +28,7 @@
  */
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { withBackgroundEvent } from "@/lib/logging/background";
-import { annotate, getEvent } from "@/lib/logging/context";
+import { annotate } from "@/lib/logging/context";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 
@@ -128,9 +128,6 @@ function arrivalSendOptions(
   };
 }
 
-/** The skip reasons already written to an event, by kind. */
-const skippedByEvent = new WeakMap<object, Record<string, unknown>>();
-
 /** `task_name` of the event every arrival opens for itself. */
 export const ARRIVAL_EVENT = "arrival.emit";
 
@@ -164,22 +161,22 @@ export async function emitDataArrival(input: EmitArrivalInput): Promise<void> {
     if (classification !== "salient") {
       // The diagnostic gate: enough to tell a backfill apart from a timezone
       // mistake without a code change.
-      // One entry per kind: a batch of weight and blood pressure reports
+      // One key per kind: a batch of weight and blood pressure reports
       // both, not whichever finished last.
-      const event = getEvent();
-      const skipped = (event && skippedByEvent.get(event)) || {};
-      if (event) skippedByEvent.set(event, skipped);
-      skipped[kind] = {
-        reason: classification,
-        source,
-        tz,
-        inserted: insertedCount,
-        sample_local_date:
-          classification === "backfill"
-            ? userDayKey(newestSampleAt, tz)
-            : undefined,
-      };
-      annotate({ meta: { arrival_skipped: skipped } });
+      annotate({
+        meta: {
+          [`arrival_skipped.${kind}`]: {
+            reason: classification,
+            source,
+            tz,
+            inserted: insertedCount,
+            sample_local_date:
+              classification === "backfill"
+                ? userDayKey(newestSampleAt, tz)
+                : undefined,
+          },
+        },
+      });
       return;
     }
     await withBackgroundEvent(ARRIVAL_EVENT, () => sendSalient(input, tz, now));

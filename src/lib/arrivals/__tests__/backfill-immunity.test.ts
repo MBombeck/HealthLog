@@ -78,22 +78,16 @@ function annotatedActions(): string[] {
     .filter((n): n is string => typeof n === "string");
 }
 
-/** Every skip reason: on its own event, or under `arrival_skipped`. */
+/** Every skip reason: on its own event, or under `arrival_skipped.<kind>`. */
 function skipReasons(): string[] {
   return annotateMock.mock.calls
     .map((call) => {
-      const arg = call[0] as
-        | {
-            meta?: {
-              reason?: string;
-              arrival_skipped?: Record<string, { reason?: string }>;
-            };
-          }
-        | undefined;
-      const skipped = Object.values(arg?.meta?.arrival_skipped ?? {});
-      return skipped.length > 0
-        ? skipped.map((entry) => entry.reason)
-        : [arg?.meta?.reason];
+      const meta = (call[0] as { meta?: Record<string, unknown> } | undefined)
+        ?.meta;
+      const skipped = Object.entries(meta ?? {})
+        .filter(([key]) => key.startsWith("arrival_skipped."))
+        .map(([, entry]) => (entry as { reason?: string }).reason);
+      return skipped.length > 0 ? skipped : [meta?.reason];
     })
     .flat()
     .filter((r): r is string => typeof r === "string");

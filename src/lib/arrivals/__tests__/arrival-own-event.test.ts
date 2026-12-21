@@ -104,11 +104,12 @@ describe("emitDataArrival", () => {
     expect(emitted).toEqual([]);
     expect(request.action?.name).toBe("measurement.batch.ingest");
     expect(request.meta?.reason).toBeUndefined();
-    const skipped = request.meta?.arrival_skipped as
-      Record<string, { reason?: string }> | undefined;
+    const reason = (kind: string) =>
+      (request.meta?.[`arrival_skipped.${kind}`] as { reason?: string })
+        ?.reason;
     // A batch of two kinds reports both, not whichever finished last.
-    expect(skipped?.weight?.reason).toBe("backfill");
-    expect(skipped?.blood_pressure?.reason).toBe("backfill");
+    expect(reason("weight")).toBe("backfill");
+    expect(reason("blood_pressure")).toBe("backfill");
   });
 });
 
