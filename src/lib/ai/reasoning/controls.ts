@@ -140,6 +140,7 @@ export async function loadCoachReasoningState(args: {
       compatModel: row?.aiCompatModel,
       compatBaseUrl: row?.aiCompatBaseUrl,
       adminModel: settings?.adminAiModel,
+      adminBaseUrl: settings?.adminAiBaseUrl ?? null,
       adminIsAnthropic: settings?.adminAiBaseUrl
         ? isAnthropicBaseUrl(settings.adminAiBaseUrl)
         : false,

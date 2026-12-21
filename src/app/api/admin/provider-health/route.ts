@@ -10,8 +10,7 @@ import {
   type ModelListing,
 } from "@/lib/ai/model-availability";
 import { decrypt } from "@/lib/crypto";
-import { isAnthropicBaseUrl } from "@/lib/ai/anthropic-host";
-import { isCanonicalOpenAIEndpoint } from "@/lib/ai/openai-capabilities";
+import { operatorEndpointKind } from "@/lib/ai/openai-capabilities";
 import { loadAiUsageSettings } from "@/lib/ai/capabilities/usage";
 import {
   AI_USAGE_LEVELS,
@@ -247,9 +246,8 @@ async function adminModelListing(): Promise<{
     // The same scope as the client's own check: an OpenAI-compatible
     // endpoint the operator typed. `api.openai.com` names a missing model in
     // its own error; Anthropic lists models on a different contract.
-    if (isCanonicalOpenAIEndpoint(baseUrl) || isAnthropicBaseUrl(baseUrl)) {
-      return null;
-    }
+    const kind = operatorEndpointKind(baseUrl);
+    if (kind === "openai" || kind === "anthropic") return null;
     const model = settings.adminAiModel ?? "gpt-4o";
     const listing = await probeModelListing({
       baseUrl,
