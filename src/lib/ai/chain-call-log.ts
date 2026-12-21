@@ -117,15 +117,19 @@ export function logChainCalls<P extends AIProvider>(
   const enumerable = (name: string) =>
     Object.getOwnPropertyDescriptor(target, name)?.enumerable ?? false;
 
-  const complete = provider.generateCompletion.bind(provider);
+  // A client's own repeat passes its request budget along; hand it on.
+  const complete = provider.generateCompletion.bind(provider) as (
+    params: CompletionParams,
+    ...rest: unknown[]
+  ) => ReturnType<AIProvider["generateCompletion"]>;
   Object.defineProperty(target, "generateCompletion", {
     configurable: true,
     writable: true,
     enumerable: enumerable("generateCompletion"),
-    value: async (params: CompletionParams) => {
+    value: async (params: CompletionParams, ...rest: unknown[]) => {
       const startedAt = performance.now();
       try {
-        const result = await complete(params);
+        const result = await complete(params, ...rest);
         served(performance.now() - startedAt);
         return result;
       } catch (error) {

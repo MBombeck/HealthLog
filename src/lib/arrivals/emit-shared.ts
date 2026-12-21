@@ -137,8 +137,9 @@ export const ARRIVAL_EVENT = "arrival.emit";
  * Returns nothing and throws nothing. A write that is not news (a backfill,
  * or nothing inserted) is the bulk of every history import, one call per
  * batch and kind, so it opens no event: its reason rides the event of the
- * request or job that wrote the rows, under `arrival_skipped`. A salient
- * write opens its own background event (`arrival.emit`), with the same
+ * request or job that wrote the rows, under `arrival_skipped.<kind>`, while
+ * that event is still open. A salient write opens its own background event
+ * (`arrival.emit`), with the same
  * trace id as its caller, and names its action there
  * (`arrival.<kind>.emitted`, or `.skipped` with a reason when the module is
  * off or no worker is attached).
@@ -160,10 +161,11 @@ export async function emitDataArrival(input: EmitArrivalInput): Promise<void> {
     if (classification !== "salient") {
       // The diagnostic gate: enough to tell a backfill apart from a timezone
       // mistake without a code change.
+      // One key per kind: a batch of weight and blood pressure reports
+      // both, not whichever finished last.
       annotate({
         meta: {
-          arrival_skipped: {
-            kind,
+          [`arrival_skipped.${kind}`]: {
             reason: classification,
             source,
             tz,

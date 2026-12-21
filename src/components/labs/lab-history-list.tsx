@@ -1,14 +1,17 @@
 "use client";
 
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
-import { DeleteButton, SortableHead } from "@/components/data-list";
-import { ActionPair } from "@/components/ui/action-pair";
+import {
+  DeleteButton,
+  EditSheetFooter,
+  SortableHead,
+} from "@/components/data-list";
 import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Input } from "@/components/ui/input";
@@ -125,6 +128,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
   });
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const editFormId = useId();
   const [editValue, setEditValue] = useState("");
   // v1.18.9 — true when the row being edited is a qualitative reading; the
   // editor then shows a text field and the PUT carries `valueText`.
@@ -527,8 +531,15 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
         }}
         title={t("labs.editTitle")}
         description={t("labs.editDescription")}
+        footer={
+          <EditSheetFooter
+            formId={editFormId}
+            pending={updateMutation.isPending}
+            onCancel={closeEdit}
+          />
+        }
       >
-        <form onSubmit={submitEdit} className="space-y-4">
+        <form id={editFormId} onSubmit={submitEdit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="lab-edit-value">
@@ -586,22 +597,6 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
               {editError}
             </p>
           ) : null}
-          <ActionPair>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={closeEdit}
-              disabled={updateMutation.isPending}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button type="submit" disabled={updateMutation.isPending}>
-              {updateMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-              ) : null}
-              {t("common.save")}
-            </Button>
-          </ActionPair>
         </form>
         {editingId ? (
           <LabResultRelatedLinks
