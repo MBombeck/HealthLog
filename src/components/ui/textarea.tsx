@@ -71,6 +71,27 @@ function fitToContent(el: HTMLTextAreaElement) {
   }
   const border = el.offsetHeight - el.clientHeight;
   el.style.height = `${el.scrollHeight + border}px`;
+  // The browser scrolled the caret into view before the field grew, so a
+  // line break at the end can leave the new last line below the edge of a
+  // scrolling sheet body until the next keystroke. With the caret at the end
+  // the field's bottom is the caret: bring it into the nearest scroll box.
+  if (
+    el === el.ownerDocument.activeElement &&
+    el.selectionEnd === el.value.length
+  ) {
+    revealBottom(el);
+  }
+}
+
+function revealBottom(el: HTMLElement) {
+  for (let box = el.parentElement; box; box = box.parentElement) {
+    if (box.scrollHeight <= box.clientHeight) continue;
+    if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+    const below =
+      el.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
+    if (below > 0) box.scrollTop += below;
+    return;
+  }
 }
 
 function Textarea({
@@ -127,7 +148,9 @@ function Textarea({
       ref={setRef}
       data-slot="textarea"
       onInput={(event) => {
-        if (grow) fitToContent(event.currentTarget);
+        if (grow && props.value === undefined) {
+          fitToContent(event.currentTarget);
+        }
         onInput?.(event);
       }}
       autoComplete={resolvedAutoComplete}

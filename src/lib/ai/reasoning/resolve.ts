@@ -242,6 +242,8 @@ export function reasoningSupportForChainEntry(
     compatBaseUrl?: string | null;
     adminModel?: string | null;
     adminIsAnthropic?: boolean;
+    /** The operator's base URL: a host OpenAI does not run is a gateway (#2159). */
+    adminBaseUrl?: string | null;
   },
 ): ReasoningSupport {
   switch (providerType) {
@@ -266,6 +268,10 @@ export function reasoningSupportForChainEntry(
             "anthropic",
             config.adminModel ?? "claude-sonnet-4-6",
           )
-        : reasoningSupport("admin-key", config.adminModel ?? "gpt-4o");
+        : reasoningSupport(
+            "admin-key",
+            config.adminModel ?? "gpt-4o",
+            config.adminBaseUrl ? { baseUrl: config.adminBaseUrl } : {},
+          );
   }
 }

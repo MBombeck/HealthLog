@@ -82,6 +82,29 @@ describe("<Textarea> growth", () => {
     expectNoInnerScroll(el);
   });
 
+  it("keeps the new last line in view inside a scrolling body", async () => {
+    function Body() {
+      const [value, setValue] = useState("");
+      return (
+        <div id="body" style={{ width: 358, height: 200, overflowY: "auto" }}>
+          <Textarea
+            id="note"
+            rows={2}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+        </div>
+      );
+    }
+    await render(<Body />);
+    const el = field("note");
+    await userEvent.type(el, "{Enter}".repeat(20) + "end");
+    const body = document.getElementById("body")!.getBoundingClientRect();
+    expect(el.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      body.bottom + 1,
+    );
+  });
+
   it("keeps a fixed box where a caller opts out", async () => {
     await render(<Controlled initial={LONG_NOTE} grow={false} />);
     const el = field("note");

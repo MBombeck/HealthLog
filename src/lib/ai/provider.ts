@@ -3,6 +3,7 @@ import {
   appSettingsCentralCodexConnected,
   readOperatorRow,
 } from "@/lib/settings/operator-row";
+import { bindAnswerRequired } from "./answer-required";
 import { bindResponseTimeout } from "./effective-timeout";
 import { bindReasoningEffort } from "./reasoning-effort";
 import { prisma } from "@/lib/db";
@@ -436,14 +437,9 @@ function buildCompatProvider(row: {
  * server, a gateway) — the admin base URL is host-allowlisted at write time
  * in `/api/admin/ai-settings`.
  *
- * The chain still reports this entry as `admin-openai` whichever client it
- * builds. That tag names the SLOT — "the operator's shared credential, last
- * in the chain" — not the wire: it is persisted in `User.aiProviderChain`,
- * offered in the chain editor, and pinned by the OpenAPI enum, so splitting
- * it per wire would rewrite stored chains and widen a structural allowlist to
- * express something the runtime provider type (`admin-key` / `anthropic` on
- * the instance, which is what the wide events and the budget classifier read)
- * already carries.
+ * The chain tag `admin-openai` names the slot, not the wire: it is stored
+ * in `User.aiProviderChain` and pinned by the OpenAPI enum. The wire lives
+ * in the instance's own type, which the wide events and the budget read.
  */
 async function resolveAdminProvider(): Promise<AIProvider> {
   const settings = await prisma.appSettings.findUnique({
@@ -721,11 +717,13 @@ export async function resolveProviderChain(
       aiResponseTimeoutSeconds: true,
     },
   });
-  // Every instance carries the record's timeout and reasoning effort.
+  // Every instance carries the record's timeout, reasoning effort and answer rule.
   const bind = (provider: AIProvider): AIProvider =>
-    bindReasoningEffort(
-      bindResponseTimeout(provider, userRow?.aiResponseTimeoutSeconds),
-      userRow?.aiProviderChain,
+    bindAnswerRequired(
+      bindReasoningEffort(
+        bindResponseTimeout(provider, userRow?.aiResponseTimeoutSeconds),
+        userRow?.aiProviderChain,
+      ),
     );
   const policy = providerCredentialPolicy(
     authority,
@@ -1157,9 +1155,11 @@ export async function resolveProviderForTest(
   // that only answers with reasoning switched off must test green with it off.
   const provider = await resolveProviderForTestUnbound(userId, override);
   const settings = await readBoundSettings(userId);
-  return bindReasoningEffort(
-    bindResponseTimeout(provider, settings.aiResponseTimeoutSeconds),
-    settings.aiProviderChain,
+  return bindAnswerRequired(
+    bindReasoningEffort(
+      bindResponseTimeout(provider, settings.aiResponseTimeoutSeconds),
+      settings.aiProviderChain,
+    ),
   );
 }
 

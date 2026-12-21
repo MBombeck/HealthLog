@@ -50,6 +50,7 @@ import {
   openAIModelFamily,
   type OpenAIReasoningFamily,
 } from "../openai-model-family";
+import { isOpenAIGatewayEntry } from "../openai-capabilities";
 import type { ProviderType } from "../types";
 import type { ReasoningLevel } from "./levels";
 
@@ -219,6 +220,10 @@ export function reasoningSupport(
       };
     }
     case "admin-key": {
+      // #2159 — the operator's key on a host OpenAI does not run.
+      if (isOpenAIGatewayEntry(providerType, opts.baseUrl)) {
+        return reasoningSupport("openai-compatible", model, opts);
+      }
       const family = openAIReasoningFamily(model);
       if (!family) return NONE;
       return {

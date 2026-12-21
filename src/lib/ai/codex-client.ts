@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { answerlessError, isAnswerless } from "./answer-required";
 import { callTimeoutMs } from "./effective-timeout";
 import { safeFetch } from "@/lib/safe-fetch";
 import type {
@@ -844,17 +845,11 @@ export class CodexClient implements AIProvider {
     const content = assembledText || deltaText;
     // A function-call-only reply carries no text — valid. Only an empty
     // reply with neither text NOR a tool call is an error.
-    if (!content && toolCalls.length === 0) {
+    if (isAnswerless(content, toolCalls)) {
       // v1.20.1 — sentinel httpStatus + kind so the chain classifier can tell
       // an empty reply apart from a transport failure. Cascade unchanged
       // (`status <= 0` is already a hard failure).
-      const err = new Error("Codex returned empty content");
-      Object.assign(err, {
-        httpStatus: 0,
-        kind: "empty_response",
-        upstream: "codex",
-      });
-      throw err;
+      throw answerlessError("codex", null, "Codex");
     }
 
     if (emit) emit({ kind: "done", text: "" });

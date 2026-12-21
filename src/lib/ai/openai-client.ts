@@ -1,3 +1,4 @@
+import { isAnswerless } from "./answer-required";
 import { callTimeoutMs } from "./effective-timeout";
 import { annotate } from "@/lib/logging/context";
 import { emitSignal } from "@/lib/logging/signal";
@@ -9,6 +10,7 @@ import type {
 } from "./types";
 import {
   isCanonicalOpenAIEndpoint,
+  isOpenAIGatewayEntry,
   refusesSeed,
   selectOpenAIChatCompletionsCapabilities,
   type OpenAIChatCompletionsCapabilities,
@@ -78,7 +80,8 @@ interface OpenAIClientConfig {
    * may apply, and the JSON-mode dialect is learned per endpoint instead of
    * assumed. `admin-key` carries a person-typed base URL in exactly one
    * place (the operator's global provider in the admin settings) and shares
-   * the allowlist policy for it since v1.37.30; the dialect stays assumed.
+   * the allowlist policy for it since v1.37.30; on a host OpenAI does not run
+   * it is a gateway in every other respect too (#2159, `isGateway`).
    * `codex` keeps the fully pinned posture.
    */
   providerType?: OpenAIProviderType;
@@ -165,12 +168,12 @@ export class OpenAIClient implements AIProvider {
   }
 
   /**
-   * True only for the user-configured gateway. Read it as "the base URL came
-   * from a person, not from this repository" — every behaviour that must not
-   * change for `api.openai.com` is gated on it.
+   * True for a gateway: the person's, or the operator's key on a host OpenAI
+   * does not run (#2159, `isOpenAIGatewayEntry`). Every behaviour that must
+   * not change for `api.openai.com` is gated on it.
    */
   private get isGateway(): boolean {
-    return this.type === "openai-compatible";
+    return isOpenAIGatewayEntry(this.type, this.config.baseUrl);
   }
 
   /**
@@ -378,8 +381,8 @@ export class OpenAIClient implements AIProvider {
     }
 
     // A reply with tool calls and no prose is valid (F1 tool loop); only an
-    // empty reply with neither content NOR tool calls is an error.
-    if (!content && !toolCalls) {
+    // empty reply (whitespace too) with neither content NOR tool calls is an error.
+    if (isAnswerless(content, toolCalls)) {
       return this.answerless(params, hops, {
         sent,
         hadReasoning: reply.hadReasoning,

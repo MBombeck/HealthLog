@@ -13,7 +13,6 @@
  * local host); the route surfaces that as an extract failure.
  */
 import type { AIProvider } from "./types";
-import { isAnthropicBaseUrl } from "./anthropic-host";
 import {
   adminProviderSpec,
   DEFAULT_ADMIN_BASE_URL,
@@ -21,6 +20,7 @@ import {
   DEFAULT_OPENAI_MODEL,
 } from "./default-models";
 import { openAIModelFamily } from "./openai-model-family";
+import { operatorEndpointKind } from "./openai-capabilities";
 
 /**
  * Anthropic vision models. The Messages API `image` + `document` blocks are
@@ -89,19 +89,6 @@ export type VisionProviderType =
   | "none";
 
 /**
- * Whether a base URL is OpenAI's own API, the one host where an OpenAI model
- * name means what `openAIModelFamily` says it means. An unparseable value
- * answers true and keeps the strict allowlist.
- */
-function isOpenAIHost(baseUrl: string): boolean {
-  try {
-    return new URL(baseUrl).hostname.toLowerCase() === "api.openai.com";
-  } catch {
-    return true;
-  }
-}
-
-/**
  * The vision rule a client on the operator's key (or any OpenAI-wire client
  * built with a base URL) answers to, decided on its base URL alone:
  *
@@ -121,9 +108,9 @@ function isOpenAIHost(baseUrl: string): boolean {
 export function operatorKeyVisionType(
   baseUrl: string | null | undefined,
 ): "anthropic" | "admin-openai" | "openai-compatible" {
-  const url = baseUrl ?? DEFAULT_ADMIN_BASE_URL;
-  if (isAnthropicBaseUrl(url)) return "anthropic";
-  return isOpenAIHost(url) ? "admin-openai" : "openai-compatible";
+  const kind = operatorEndpointKind(baseUrl ?? DEFAULT_ADMIN_BASE_URL);
+  if (kind === "anthropic") return "anthropic";
+  return kind === "openai" ? "admin-openai" : "openai-compatible";
 }
 
 /**
