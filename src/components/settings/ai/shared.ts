@@ -216,12 +216,12 @@ function localisedCategory(
     case "server_error":
       return t("settings.ai.testReasonServerError");
     // v1.28.28 (#470) — the endpoint answered with a 4xx: a request-shape /
-    // model-name problem, not connectivity. Falls back to the server's plain
-    // reason when the status did not arrive (legacy response shape).
+    // model-name problem, not connectivity. Without a status it answered with
+    // no text at all (#2159), which the server reports the same way.
     case "bad_request":
       return httpStatus != null
         ? t("settings.ai.testReasonBadRequest", { status: httpStatus })
-        : reason;
+        : t("settings.ai.testReasonEmpty");
     case "unreachable":
       return t("settings.ai.testReasonUnreachable");
     default:

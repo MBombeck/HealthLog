@@ -6737,6 +6737,7 @@
       "testReasonRateLimited": "Der Anbieter hat die Anfrage gedrosselt. Versuche es in Kürze erneut.",
       "testReasonServerError": "Der KI-Anbieter hat einen Serverfehler zurückgegeben.",
       "testReasonBadRequest": "Der Anbieter hat die Anfrage abgelehnt (HTTP {status}). Der Endpunkt hat geantwortet; das Problem liegt also am Anfrageformat oder Modellnamen, nicht an der Verbindung.",
+      "testReasonEmpty": "Der Anbieter hat geantwortet, aber ohne Text. Prüf den Modellnamen.",
       "testReasonUnreachable": "Der KI-Anbieter war nicht erreichbar.",
       "coachMemory": {
         "title": "Woran sich der Coach erinnert",
