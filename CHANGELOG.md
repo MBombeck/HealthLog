@@ -86,6 +86,10 @@
 - The document chat names why the model did not answer, as the Coach does. A reply with no text, a model that only reasoned, a timeout or an unreachable server all read as "try again in a moment"; they now say what happened, and an empty reply suggests another model.
 - The AI connection test says that the model answered without text in your language. It showed an English sentence in every language.
 
+### Security
+
+- The MySQL driver that Prisma's command-line tool brings along is updated past GHSA-f763-mv98-7rv9, an SQL injection under `NO_BACKSLASH_ESCAPES`. HealthLog only ever talks to Postgres and never opens that driver, so it could not be reached; the update keeps the dependency audit clean.
+
 ### Updating
 
 - Take a backup first. This update brings migrations 0590 to 0593, 0595, 0596, 0600, 0605 to 0607, 0610, 0614, 0635, 0645, 0650, 0655, 0660, 0665, 0670, 0675, 0685, 0690, 0692, 0693, 0695 to 0697 and 0702 to 0704, and they run on their own when the new container starts. With the `backups` volume the container writes a pre-migration dump before it migrates; without it, run `docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-before-update.dump` (or your own `pg_dump`) before you pull the new image.
