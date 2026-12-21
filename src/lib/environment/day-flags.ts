@@ -28,9 +28,11 @@
  *    for the same reason, so a first-year heat wave counts every night; where
  *    every night is warm the stand-in is empty, and the tropics, where the
  *    absolute mark flagged every night, get no flag until a year is stored.
- *    A temperate place loses at most its first two weeks. The comparison is
- *    strict: a night equal to its reference's 90th percentile is not above
- *    it, so a place whose nights are all alike flags none.
+ *    A new place flags nothing until 14 nights below 20 °C are stored there:
+ *    a trip of under two weeks never does, and a move to a warm place in
+ *    summer may wait until autumn. The comparison is strict: a night equal
+ *    to its reference's 90th percentile is not above it, so a place whose
+ *    nights are all alike flags none.
  *
  *    Computed on the server over the stored nights (`hot-nights.ts`);
  *    clients read the result, never recompute it.

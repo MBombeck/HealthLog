@@ -76,7 +76,7 @@ export async function readDayEnvironment(
   ]);
   if (!row) return { movement, weather: undefined };
   // The verdict the overview and the Coach give, read only for a stored day.
-  const hotNight = await isHotNightOn(userId, day);
+  const hotNight = await isHotNightOn(userId, day, row.tempMin);
 
   const preference = resolveUnitPreference(user.unitPreference);
   // The air part counts only while it is on and once the day was fetched: an

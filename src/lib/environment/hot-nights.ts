@@ -11,6 +11,7 @@
  */
 import { prisma } from "@/lib/db";
 import {
+  HOT_NIGHT_MIN_C,
   HOT_NIGHT_RECENT_FROM_DAYS,
   HOT_NIGHT_SEASON_HALF_WIDTH_DAYS,
   HOT_NIGHT_SEASON_YEARS,
@@ -100,10 +101,16 @@ export async function readHotNightDates(
   return hot;
 }
 
-/** Whether the stored night of `date` counts as hot, by the same read. */
+/**
+ * Whether the stored night of `date`, with its minimum `tempMin`, counts as
+ * hot, by the same read. A night below the 20 °C floor is decided without
+ * reading its reference: the rule (`isHotNight`) never flags one.
+ */
 export async function isHotNightOn(
   userId: string,
   date: string,
+  tempMin: number | null,
 ): Promise<boolean> {
+  if (tempMin == null || tempMin < HOT_NIGHT_MIN_C) return false;
   return (await readHotNightDates(userId, date, date)).has(date);
 }
