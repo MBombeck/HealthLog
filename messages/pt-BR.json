@@ -6717,6 +6717,7 @@
       "testReasonRateLimited": "O provedor limitou a taxa da solicitação. Tente novamente em breve.",
       "testReasonServerError": "O provedor de IA retornou um erro de servidor.",
       "testReasonBadRequest": "O provedor rejeitou a solicitação (HTTP {status}). O endpoint respondeu, então é um problema de formato da solicitação ou de nome do modelo, não de conectividade.",
+      "testReasonEmpty": "O provedor respondeu, mas sem nenhum texto. Verifique o nome do modelo.",
       "testReasonUnreachable": "Não foi possível alcançar o provedor de IA.",
       "coachMemory": {
         "title": "O que o Coach lembra",

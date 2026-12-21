@@ -9,13 +9,35 @@
  * that lets the blank reply through. The clients' own predicate is covered
  * below, and `ai-provider-resolution-guard.test.ts` holds every binding site.
  *
+ * The streamed path is held the same way, and so is its request budget: a
+ * client's own repeat inside a streamed call (`askUnreasoned` in the Local
+ * client) runs through both binders on the instance and must arrive with the
+ * call's own `RequestHops`, spend from it, and be logged as part of that one
+ * call (`aroundCompletionCalls`).
+ *
  * Mutation check: drop `bindAnswerRequired` from the `bind` in
  * `resolveProviderChain` and every case goes red; drop one client's
- * `isAnswerless` and the predicate case does not notice, the chain case does.
+ * `isAnswerless` and the predicate case does not notice, the chain case does;
+ * call `around` for a repeat in `aroundCompletionCalls` and the budget case
+ * does.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const BLANK = " \n\n ";
+
+/** What the fake stream does, and the budgets its requests arrived with. */
+const streamed = vi.hoisted(() => ({
+  mode: "blank" as "blank" | "repeat",
+  budgets: [] as unknown[],
+}));
+
+vi.mock("@/lib/safe-fetch", () => ({
+  safeFetch: vi.fn(async () => new Response("{}")),
+}));
+vi.mock("@/lib/logging/signal", async (importActual) => ({
+  ...(await importActual<typeof import("@/lib/logging/signal")>()),
+  emitOutcome: vi.fn(),
+}));
 
 function fakeClient(defaultType: string) {
   return class {
@@ -32,6 +54,29 @@ function fakeClient(defaultType: string) {
         model: "m",
         providerType: this.type,
       };
+    }
+    /** Streams like the Local client: a repeat hands its budget on. */
+    async generateCompletionStream(
+      params: unknown,
+      onDelta: (delta: string) => void,
+      hops?: InstanceType<typeof import("../request-hops").RequestHops>,
+    ): Promise<unknown> {
+      const { RequestHops } = await import("../request-hops");
+      const budget = hops ?? new RequestHops();
+      if (streamed.mode === "blank") {
+        return { content: BLANK, tokensUsed: 7, model: "m" };
+      }
+      await budget.fetch("https://llm.example.org/v1/chat/completions");
+      streamed.budgets.push(budget);
+      if (budget.canSend && streamed.budgets.length < 5) {
+        return (
+          this as unknown as {
+            generateCompletionStream: (...a: unknown[]) => Promise<unknown>;
+          }
+        ).generateCompletionStream(params, onDelta, budget);
+      }
+      onDelta("answer");
+      return { content: "answer", tokensUsed: 9, model: "m" };
     }
   };
 }
@@ -70,6 +115,8 @@ vi.mock("@/lib/crypto", () => ({
 }));
 
 import { prisma } from "@/lib/db";
+import { emitOutcome } from "@/lib/logging/signal";
+import { MAX_REQUESTS_PER_CALL } from "../request-hops";
 import { isAnswerless } from "../answer-required";
 import { PROVIDER_CHAIN_TYPES } from "../provider-chain";
 import { resolveProviderChain, resolveProviderForTest } from "../provider";
@@ -116,6 +163,9 @@ const OPERATOR = {
 } as unknown as SettingsRow;
 
 beforeEach(() => {
+  streamed.mode = "blank";
+  streamed.budgets.length = 0;
+  vi.mocked(emitOutcome).mockClear();
   vi.mocked(prisma.user.findUnique).mockResolvedValue(EVERY_ENTRY);
   vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(OPERATOR);
 });
@@ -151,6 +201,39 @@ describe("an answerless reply is refused on every chain entry", () => {
         messages: [{ role: "user", content: "hi" }],
       }),
     ).rejects.toMatchObject({ kind: "empty_response" });
+  });
+});
+
+describe("a streamed call", () => {
+  const coachTurn = {
+    system: "s",
+    messages: [{ role: "user" as const, content: "hi" }],
+  };
+
+  it("refuses an answerless streamed reply on every entry", async () => {
+    const chain = await resolveProviderChain("user-1", null);
+    for (const entry of chain) {
+      await expect(
+        entry.instance.generateCompletionStream!(coachTurn, () => {}),
+        entry.providerType,
+      ).rejects.toMatchObject({ kind: "empty_response" });
+    }
+  });
+
+  it("spends one budget and is logged once, its repeat included", async () => {
+    streamed.mode = "repeat";
+    const [entry] = await resolveProviderChain("user-1", null);
+    const result = await entry.instance.generateCompletionStream!(
+      coachTurn,
+      () => {},
+    );
+    expect(result.content).toBe("answer");
+    expect(streamed.budgets).toHaveLength(MAX_REQUESTS_PER_CALL);
+    expect(new Set(streamed.budgets).size).toBe(1);
+    const served = vi
+      .mocked(emitOutcome)
+      .mock.calls.filter(([e]) => e.action === "ai.chain.served");
+    expect(served).toHaveLength(1);
   });
 });
 

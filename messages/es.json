@@ -6717,6 +6717,7 @@
       "testReasonRateLimited": "El proveedor limitó la solicitud. Inténtalo de nuevo en breve.",
       "testReasonServerError": "El proveedor de IA devolvió un error del servidor.",
       "testReasonBadRequest": "El proveedor rechazó la solicitud (HTTP {status}): el endpoint respondió, así que el problema está en el formato de la solicitud o en el nombre del modelo, no en la conexión.",
+      "testReasonEmpty": "El proveedor respondió, pero sin texto. Revisa el nombre del modelo.",
       "testReasonUnreachable": "No se pudo contactar con el proveedor de IA.",
       "coachMemory": {
         "title": "Lo que el Coach recuerda",
