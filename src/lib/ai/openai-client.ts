@@ -1,3 +1,4 @@
+import { isAnswerless } from "./answer-required";
 import { callTimeoutMs } from "./effective-timeout";
 import { annotate } from "@/lib/logging/context";
 import { emitSignal } from "@/lib/logging/signal";
@@ -381,7 +382,7 @@ export class OpenAIClient implements AIProvider {
 
     // A reply with tool calls and no prose is valid (F1 tool loop); only an
     // empty reply (whitespace too) with neither content NOR tool calls is an error.
-    if (!content.trim() && !toolCalls) {
+    if (isAnswerless(content, toolCalls)) {
       return this.answerless(params, hops, {
         sent,
         hadReasoning: reply.hadReasoning,

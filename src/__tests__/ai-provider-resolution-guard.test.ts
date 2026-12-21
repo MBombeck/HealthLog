@@ -20,14 +20,25 @@
  *      admin routes show its last four characters and list its models);
  *   3. the gateway posture of an OpenAI-wire entry is one rule
  *      (`isOpenAIGatewayEntry`), read by the client and by the reasoning
- *      support the settings render, so neither can drift from the other.
+ *      support the settings render, so neither can drift from the other, and
+ *      what runs behind the operator's base URL is one classification
+ *      (`operatorEndpointKind`), read by the posture, image input and the
+ *      provider health card;
+ *   4. every place that binds a provider for a record also binds
+ *      `bindAnswerRequired`, and every wire client decides "no answer" with
+ *      the one predicate (`isAnswerless`), so a reply of whitespace alone is
+ *      an empty answer on every provider. `answer-required.test.ts` proves it
+ *      for every type in `PROVIDER_CHAIN_TYPES`.
  *
  * `ai-call-timeout-guard.test.ts` already holds that no client is built
  * outside `provider.ts`. `admin-gateway-posture.test.ts` proves the wire.
  *
  * Mutation check: put `return this.type === "openai-compatible"` back into
  * `OpenAIClient.isGateway`, export a third provider resolver from
- * `provider.ts`, or decrypt `adminAiKeyEncrypted` in a route: each goes red.
+ * `provider.ts`, decrypt `adminAiKeyEncrypted` in a route, compare a hostname
+ * with `api.openai.com` in `vision-capability.ts`, drop `bindAnswerRequired`
+ * from the guardian chain, or write `if (!content)` in a client: each goes
+ * red.
  */
 import { describe, expect, it } from "vitest";
 
@@ -117,5 +128,50 @@ describe("one provider resolution for every AI feature", () => {
       "reasoningSupportForChainEntry",
     );
     expect(resolve).toMatch(/baseUrl:\s*config\.adminBaseUrl/);
+  });
+
+  it("what runs behind the operator's base URL is one classification", () => {
+    for (const [rel, anchor] of [
+      ["lib/ai/vision-capability.ts", "operatorKeyVisionType"],
+      ["app/api/admin/provider-health/route.ts", "adminModelListing"],
+    ] as const) {
+      expect(code(rel, anchor), rel).toMatch(/\boperatorEndpointKind\(/);
+    }
+    const hostCompares = productionSources()
+      .filter(([, text]) =>
+        /hostname[^;\n]*===\s*"api\.openai\.com"|host\s*===\s*"api\.openai\.com"/.test(
+          text,
+        ),
+      )
+      .map(([rel]) => rel);
+    expect(hostCompares).toEqual(["lib/ai/openai-capabilities.ts"]);
+  });
+});
+
+describe("no provider answers with nothing", () => {
+  it("every record binding also binds bindAnswerRequired", () => {
+    const sites = productionSources().filter(([, text]) =>
+      /\bbindResponseTimeout\s*\(/.test(text),
+    );
+    requireFloor("bindResponseTimeout call sites", sites, 2);
+    for (const [rel, text] of sites) {
+      expect(text.match(/\bbindAnswerRequired\s*\(/g)?.length ?? 0, rel).toBe(
+        text.match(/\bbindResponseTimeout\s*\(/g)?.length ?? 0,
+      );
+    }
+  });
+
+  it("every wire client decides 'no answer' with isAnswerless", () => {
+    const clients = productionSources().filter(([rel]) =>
+      /^lib\/ai\/[a-z-]+-client\.ts$/.test(rel),
+    );
+    requireFloor("wire clients", clients, 4);
+    for (const [rel, text] of clients) {
+      if (!/returned empty content|emptyReplyError/.test(text)) continue;
+      expect(text, rel).toMatch(/\bisAnswerless\(/);
+      expect(text, rel).not.toMatch(
+        /if \(\s*!(?:content|rawText|assembledText)\s*(?:&&[^)]*)?\)/,
+      );
+    }
   });
 });

@@ -1,3 +1,4 @@
+import { isAnthropicBaseUrl } from "./anthropic-host";
 import { openAIModelFamily } from "./openai-model-family";
 
 export type OpenAIChatCompletionsCapabilities =
@@ -78,18 +79,49 @@ export function isAzureOpenAIV1Endpoint(baseUrl: string): boolean {
 }
 
 /**
- * Whether an OpenAI-wire entry speaks to a gateway: an endpoint whose base
- * URL a person typed and that OpenAI does not run, so its reasoning dialect,
- * JSON mode and empty-reply behaviour are learned rather than assumed.
+ * What runs behind the operator's base URL, the one classification every
+ * decision about the operator's key reads (#2159):
  *
- * The tag alone used to decide. The person's gateway (`openai-compatible`)
- * was one; the operator's key (`admin-key`) never was, wherever its base URL
- * pointed. The setup's Gemini preset put the operator's key on Google's
- * OpenAI-compatible endpoint, where a thinking model spent a short answer's
- * whole allowance thinking and answered nothing, while the same key and URL
- * saved as a personal gateway worked. The operator's key on a host OpenAI
- * does not run (`api.openai.com`, Azure's v1 endpoint) is a gateway too. The
- * person's own OpenAI key is pinned to `api.openai.com` and is not.
+ *  - `openai`: OpenAI's own API (`api.openai.com`). An unparseable value
+ *    reads as this too, the strictest answer; the admin route refuses one
+ *    at write time anyway.
+ *  - `azure`: an Azure OpenAI v1 endpoint. OpenAI's wire and dialect, but
+ *    the model field carries the deployment's own name.
+ *  - `anthropic`: Anthropic's API, served by the Anthropic client.
+ *  - `gateway`: anything else (Gemini's OpenAI-compatible endpoint, Mistral,
+ *    Groq, OpenRouter, a proxy): the host's own vocabulary and dialect.
+ *
+ * The client's posture (`isOpenAIGatewayEntry`), image input
+ * (`operatorKeyVisionType`) and the provider health card's model check read
+ * it, so no two of them can disagree about the same URL.
+ */
+export type OperatorEndpointKind = "openai" | "azure" | "anthropic" | "gateway";
+
+export function operatorEndpointKind(baseUrl: string): OperatorEndpointKind {
+  let host: string;
+  try {
+    host = new URL(baseUrl).hostname.toLowerCase();
+  } catch {
+    return "openai";
+  }
+  if (isAnthropicBaseUrl(baseUrl)) return "anthropic";
+  if (host === "api.openai.com") return "openai";
+  if (isAzureOpenAIV1Endpoint(baseUrl)) return "azure";
+  return "gateway";
+}
+
+/**
+ * Whether an OpenAI-wire entry speaks to a gateway, so its reasoning dialect,
+ * JSON mode and empty-reply behaviour are learned rather than assumed: the
+ * person's gateway (`openai-compatible`), or the operator's key on a
+ * `gateway` endpoint (`operatorEndpointKind`).
+ *
+ * The tag alone used to decide, and the operator's key never was one,
+ * wherever its base URL pointed. On the setup's Gemini preset a thinking
+ * model then spent a short answer's whole allowance thinking and answered
+ * nothing, while the same key and URL saved as a personal gateway worked
+ * (#2159). The person's own OpenAI key is pinned to `api.openai.com`, built
+ * with no person-typed URL, and is not a gateway.
  *
  * The one rule for the client (`OpenAIClient`) and for what the settings say
  * the entry can do (`reasoningSupport`).
@@ -100,9 +132,7 @@ export function isOpenAIGatewayEntry(
 ): boolean {
   if (providerType === "openai-compatible") return true;
   if (providerType !== "admin-key" || !baseUrl) return false;
-  return (
-    !isCanonicalOpenAIEndpoint(baseUrl) && !isAzureOpenAIV1Endpoint(baseUrl)
-  );
+  return operatorEndpointKind(baseUrl) === "gateway";
 }
 
 /**
