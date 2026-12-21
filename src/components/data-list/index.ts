@@ -9,6 +9,7 @@
  */
 export { SortableHead } from "./sortable-head";
 export { DeleteButton } from "./delete-button";
+export { EditSheetFooter } from "./edit-sheet-footer";
 export { SelectionActionBar } from "./selection-action-bar";
 export {
   toggleId,

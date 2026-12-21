@@ -11,6 +11,7 @@
  * opens the definition for someone who may edit it.
  */
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Plus, Syringe } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -22,8 +23,16 @@ import {
   resolveVaccineEntry,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
 import { CatalogInfo } from "./catalog-info";
-import { CustomVaccineSheet } from "./custom-vaccine-sheet";
 import type { CustomVaccine } from "./use-vaccinations";
+
+// The definition sheet opens on demand; it loads with it.
+const CustomVaccineSheet = dynamic(
+  () =>
+    import("./custom-vaccine-sheet").then((m) => ({
+      default: m.CustomVaccineSheet,
+    })),
+  { ssr: false },
+);
 
 export function CustomVaccineList({
   customs,

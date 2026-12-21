@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * The quick-entry forms, loaded when a sheet first opens rather than with the
- * page. The dashboard and the bottom bar's capture picker are on nearly every
- * authenticated paint, and both used to import all five forms eagerly (each
- * with zod, its pickers and its own queries) for sheets most
- * visits never open.
+ * The quick-entry forms, and the other entry forms a page opens in a sheet,
+ * loaded when a sheet first opens rather than with the page. The dashboard
+ * and the bottom bar's capture picker are on nearly every authenticated paint,
+ * and both used to import all five forms eagerly (each with zod, its pickers
+ * and its own queries) for sheets most visits never open.
  *
  * Client-only (`ssr: false`): every sheet is closed on the server render. The
  * options are inline object literals because the bundler requires them so.
@@ -63,6 +63,14 @@ export const SymptomEntryForm = dynamic(
   () =>
     import("@/components/symptoms/symptom-entry-form").then((m) => ({
       default: m.SymptomEntryForm,
+    })),
+  { ssr: false, loading: SheetBodySkeleton },
+);
+
+export const CustomMetricForm = dynamic(
+  () =>
+    import("@/components/custom-metrics/custom-metric-form").then((m) => ({
+      default: m.CustomMetricForm,
     })),
   { ssr: false, loading: SheetBodySkeleton },
 );

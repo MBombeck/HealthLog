@@ -86,12 +86,16 @@ function skipReasons(): string[] {
         | {
             meta?: {
               reason?: string;
-              arrival_skipped?: { reason?: string };
+              arrival_skipped?: Record<string, { reason?: string }>;
             };
           }
         | undefined;
-      return arg?.meta?.arrival_skipped?.reason ?? arg?.meta?.reason;
+      const skipped = Object.values(arg?.meta?.arrival_skipped ?? {});
+      return skipped.length > 0
+        ? skipped.map((entry) => entry.reason)
+        : [arg?.meta?.reason];
     })
+    .flat()
     .filter((r): r is string => typeof r === "string");
 }
 
