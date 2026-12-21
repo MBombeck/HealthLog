@@ -1,3 +1,4 @@
+import { isAnswerless } from "./answer-required";
 import { callTimeoutMs } from "./effective-timeout";
 import { annotate } from "@/lib/logging/context";
 import { aiEgressPolicyFor } from "./local-host-allowlist";
@@ -457,7 +458,7 @@ export class LocalOpenAICompatibleClient implements AIProvider {
       finish,
       this.reasoner(params, room),
     );
-    if (!content) {
+    if (isAnswerless(content)) {
       const spent = json.usage?.total_tokens ?? null;
       if (this.learnAnswerlessReasoning(params, hops, hadReasoning, finish)) {
         return this.askUnreasoned(params, hops, { hadReasoning, spent });
@@ -527,7 +528,7 @@ export class LocalOpenAICompatibleClient implements AIProvider {
       json?.choices?.[0]?.finish_reason,
       this.reasoner(params, room),
     );
-    if (!content) {
+    if (isAnswerless(content)) {
       const spent = json?.usage?.total_tokens ?? null;
       const finish = json?.choices?.[0]?.finish_reason;
       if (this.learnAnswerlessReasoning(params, hops, hadReasoning, finish)) {
@@ -735,7 +736,7 @@ export class LocalOpenAICompatibleClient implements AIProvider {
       // assembled usable prose, return it — the user got a real (if clipped)
       // answer and every guard still runs on it. With nothing assembled, this
       // is a hard transport failure for the chain runner to cascade on.
-      if (!content) {
+      if (isAnswerless(content)) {
         const e = new Error("Local AI stream failed before any content");
         Object.assign(e, {
           httpStatus: 0,
@@ -761,7 +762,7 @@ export class LocalOpenAICompatibleClient implements AIProvider {
     });
     if (streamedReasoning || splitter.opened || tail.took) reasoner.seen();
     content = tail.content;
-    if (!content) {
+    if (isAnswerless(content)) {
       // A stream that ended with a failure frame and no token reports the
       // failure, not "empty content".
       raiseEmbeddedError(streamedError, {

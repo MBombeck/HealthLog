@@ -148,14 +148,19 @@ describe("OpenAI-compatible gateway", () => {
     expect(JSON.parse(sentBody(mock)).reasoning_effort).toBe("none");
   });
 
+  // #2159 — the operator's key on a host OpenAI does not run is a gateway
+  // (`isOpenAIGatewayEntry`); on `api.openai.com` it never sends it.
   it("the OpenAI and Codex tags never send it, whatever is stamped", async () => {
-    for (const providerType of ["admin-key", "codex"] as const) {
+    for (const [providerType, baseUrl] of [
+      ["admin-key", "https://api.openai.com/v1"],
+      ["codex", "https://gateway.example.org/v1"],
+    ] as const) {
       vi.unstubAllGlobals();
       const mock = okFetch();
       const client = new OpenAIClient({
         apiKey: "k",
         model: "gpt-4o",
-        baseUrl: "https://gateway.example.org/v1",
+        baseUrl,
         providerType,
       });
       client.reasoningEffort = "high";

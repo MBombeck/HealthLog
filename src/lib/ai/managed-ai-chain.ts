@@ -24,6 +24,7 @@ import {
 import { logChainCalls } from "./chain-call-log";
 import { chainEntryReadsImages } from "./codex-slug-chain";
 import { chainEntryVisionConfig } from "./vision-capability";
+import { bindAnswerRequired } from "./answer-required";
 import { bindResponseTimeout } from "./effective-timeout";
 import { guardianChainEntries } from "./managed-ai-source";
 import type { ProviderChainType } from "./provider-chain";
@@ -81,9 +82,11 @@ export async function resolveGuardianChain(
   const entries = guardianChainEntries(serving.chainId, guardian);
   if (!entries) return [];
   const bind = (provider: AIProvider): AIProvider =>
-    bindReasoningEffort(
-      bindResponseTimeout(provider, guardian.aiResponseTimeoutSeconds),
-      guardian.aiProviderChain,
+    bindAnswerRequired(
+      bindReasoningEffort(
+        bindResponseTimeout(provider, guardian.aiResponseTimeoutSeconds),
+        guardian.aiProviderChain,
+      ),
     );
   const resolved: ProviderChainResolved[] = [];
   for (const providerType of entries) {
