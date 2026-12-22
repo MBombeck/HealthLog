@@ -330,17 +330,16 @@ function McpTokensCard() {
         title={t("settings.mcp.tokensTitle")}
         rows
       />
+      <SettingRows>
+        <SwitchRow
+          label={t("settings.mcp.writeScopeToggleLabel")}
+          description={t("settings.mcp.writeScopeNote")}
+          checked={allowWrite}
+          onCheckedChange={setAllowWrite}
+          aria-label={t("settings.mcp.writeScopeToggleLabel")}
+        />
+      </SettingRows>
       <div className="space-y-4 border-t px-4 py-4 md:px-6">
-        <SettingRows>
-          <SwitchRow
-            label={t("settings.mcp.writeScopeToggleLabel")}
-            description={t("settings.mcp.writeScopeNote")}
-            checked={allowWrite}
-            onCheckedChange={setAllowWrite}
-            aria-label={t("settings.mcp.writeScopeToggleLabel")}
-          />
-        </SettingRows>
-
         <form onSubmit={handleCreate} className="flex items-center gap-2">
           <Input
             value={newName}
