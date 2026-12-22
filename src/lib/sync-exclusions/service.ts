@@ -176,7 +176,8 @@ const HIDE_COMPANION: {
   // Every day of the metric's intraday profile the range touches, in the
   // zone the day was cut in. A profile is one day's 24 running totals and
   // cannot lose a part of its day, so a day the range covers in part goes
-  // whole; the profile is built from Apple Health alone.
+  // whole; the profile is built from Apple Health alone. A later post of
+  // that day's hours rebuilds it from the hours outside the range only.
   intradayCumulativeProfile: async (userId, source, type, fromAt, toAt) => {
     if (source !== "APPLE_HEALTH") return;
     const rows = await prisma.intradayCumulativeProfile.findMany({
