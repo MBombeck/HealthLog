@@ -75,6 +75,7 @@ import {
   type CoachHistoryReach,
 } from "./history-reach";
 import {
+  LAB_READING_SELECT,
   resolveLabReading,
   type ResolvedLabReading,
 } from "@/lib/labs/serialise";
@@ -307,42 +308,20 @@ export function shapeLabHistory(
 }
 
 /** What a reading is shaped from; `noteEncrypted` is never selected. */
-const LAB_READING_SELECT = {
+const COACH_LAB_SELECT = {
+  ...LAB_READING_SELECT,
   id: true,
-  analyte: true,
-  panel: true,
-  value: true,
   valueText: true,
-  unit: true,
-  referenceLow: true,
-  referenceHigh: true,
-  sourceReferenceLow: true,
-  sourceReferenceHigh: true,
-  sourceReferenceText: true,
-  sourceUnit: true,
-  sourceValue: true,
   takenAt: true,
-  biomarkerId: true,
-  biomarker: {
-    select: {
-      id: true,
-      name: true,
-      unit: true,
-      lowerBound: true,
-      upperBound: true,
-      panel: true,
-      analyteKey: true,
-    },
-  },
 } as const satisfies Prisma.LabResultSelect;
 
-type LabReadingRow = Prisma.LabResultGetPayload<{
-  select: typeof LAB_READING_SELECT;
+type CoachLabRow = Prisma.LabResultGetPayload<{
+  select: typeof COACH_LAB_SELECT;
 }>;
 
 /** One stored row as a reading, without its id. */
 function labReading(
-  row: LabReadingRow,
+  row: CoachLabRow,
   resolved: ResolvedLabReading,
 ): CoachLabReading {
   return {
@@ -473,7 +452,7 @@ export async function buildLabsSnapshotBlock(
     // so the same one is the latest on every read.
     orderBy: [{ takenAt: "desc" }, { id: "desc" }],
     take: MAX_ROWS,
-    select: LAB_READING_SELECT,
+    select: COACH_LAB_SELECT,
   });
 
   if (rows.length === 0) return null;
@@ -564,7 +543,7 @@ export async function readLabReading(
   if (!(await isModuleEnabled(userId, "labs"))) return null;
   const row = await prisma.labResult.findFirst({
     where: { id: labResultId, userId, deletedAt: null },
-    select: LAB_READING_SELECT,
+    select: COACH_LAB_SELECT,
   });
   if (!row) return null;
   return labReading(row, resolveLabReading(row, row.biomarker));

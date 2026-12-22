@@ -69,7 +69,7 @@ export interface ResolvedBiomarker {
   upperBound: number | null;
   panel: string | null;
   /** Which analyte the marker is (catalog slug or registry-only key), if known. */
-  analyteKey?: string | null;
+  analyteKey: string | null;
 }
 
 /** The lab-result row shape the resolver reads (Prisma row subset). */
