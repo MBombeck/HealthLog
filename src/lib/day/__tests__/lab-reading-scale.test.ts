@@ -6,12 +6,16 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { rows } = vi.hoisted(() => ({
+const { rows, markerQuery } = vi.hoisted(() => ({
   rows: [] as Array<Record<string, unknown>>,
+  markerQuery: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
-  prisma: { labResult: { findMany: async () => rows } },
+  prisma: {
+    labResult: { findMany: async () => rows },
+    biomarker: { findMany: markerQuery },
+  },
 }));
 
 import { RECORD_SECTION_READERS, type DayFrame } from "@/lib/day/records";
@@ -52,13 +56,14 @@ function reading(id: string, value: number, unit: string) {
     sourceUnit: null,
     takenAt: new Date("2026-03-02T08:00:00.000Z"),
     biomarkerId: MARKER.id,
-    biomarker: MARKER,
     noteEncrypted: null,
   };
 }
 
 beforeEach(() => {
   rows.length = 0;
+  markerQuery.mockReset();
+  markerQuery.mockResolvedValue([MARKER]);
 });
 
 describe("the day view's lab reading", () => {
@@ -73,5 +78,12 @@ describe("the day view's lab reading", () => {
     rows.push(reading("lr_2", 5, "IU/L"));
     const part = await RECORD_SECTION_READERS.labs!(FRAME);
     expect(part.events[0].meta).toBe("5 IU/L");
+  });
+
+  it("reads no marker when no reading of the day names one", async () => {
+    rows.push({ ...reading("lr_3", 5, "mmol/L"), biomarkerId: null });
+    const part = await RECORD_SECTION_READERS.labs!(FRAME);
+    expect(markerQuery).not.toHaveBeenCalled();
+    expect(part.events[0].meta).toBe("5 mmol/L");
   });
 });

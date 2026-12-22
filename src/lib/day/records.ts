@@ -18,8 +18,10 @@
  *
  * Free text is decrypted here for the caller that resolved the record and
  * nowhere else; a value that cannot be decrypted is `null` with a warning on
- * the request's event, never the ciphertext. Seizures: `./seizures-part.ts`.
+ * the request's event, never the ciphertext. Seizures: `./seizures-part.ts`;
+ * labs: `./labs-part.ts`.
  */
+import { labsPart } from "@/lib/day/labs-part";
 import { seizuresPart } from "@/lib/day/seizures-part";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import type {
@@ -28,7 +30,6 @@ import type {
   DaySectionKey,
 } from "@/lib/day/contract";
 import { prisma } from "@/lib/db";
-import { formatRecordedNumber } from "@/lib/format/recorded-number";
 import { SCREENER_INSTRUMENTS } from "@/lib/validations/mental-health";
 import { listTargetsBySource } from "@/lib/links/link-service";
 import { getEvent } from "@/lib/logging/context";
@@ -46,20 +47,12 @@ import {
 } from "@/lib/tz/date-only";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { CARE_WIRE_PATH, visitPath } from "@/lib/encounters/visit-links";
-import {
-  dayHref,
-  labHref,
-  moodDayHref,
-  pageHref,
-  recordHref,
-} from "@/lib/links/hrefs";
+import { dayHref, moodDayHref, pageHref, recordHref } from "@/lib/links/hrefs";
 import {
   canonicalWorkoutsInRange,
   readWorkoutsAroundRange,
   WORKOUT_PICK_SELECT,
 } from "@/lib/workouts/canonical-read";
-import { labUnitText } from "@/lib/labs/dimensionless";
-import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 
 /** Everything a section reader needs about the day. */
 export interface DayFrame {
@@ -670,47 +663,7 @@ async function vaccinationsPart(frame: DayFrame): Promise<SectionPart> {
   };
 }
 
-/* ─── labs, check-ups, documents ──────────────────────────────────────────── */
-
-async function labsPart(frame: DayFrame): Promise<SectionPart> {
-  const rows = await prisma.labResult.findMany({
-    where: {
-      userId: frame.userId,
-      deletedAt: null,
-      takenAt: { gte: frame.dayStart, lt: frame.dayEnd },
-    },
-    select: {
-      ...LAB_READING_SELECT,
-      id: true,
-      valueText: true,
-      takenAt: true,
-      noteEncrypted: true,
-    },
-    orderBy: [{ takenAt: "asc" }, { analyte: "asc" }],
-  });
-  return {
-    running: [],
-    events: rows.map((row) => {
-      // The figure the labs list shows: on the marker's scale where it converts.
-      const reading = resolveLabReading(row, row.biomarker);
-      return event({
-        at: row.takenAt.toISOString(),
-        kind: "labResult",
-        section: "labs",
-        id: row.id,
-        title: row.analyte,
-        meta:
-          reading.value !== null
-            ? // Every recorded digit, minus a converted reading's float noise.
-              // eslint-disable-next-line healthlog/no-unlocalised-decimal -- the day contract's meta is wire text; the lab figure keeps the notation it was stored in
-              `${formatRecordedNumber(reading.value, (v, digits) => v.toFixed(digits), reading.sourceValue)} ${labUnitText(reading.unit)}`.trim()
-            : (row.valueText ?? null),
-        note: openText(row.noteEncrypted, "lab note"),
-        href: labHref(row),
-      });
-    }),
-  };
-}
+/* ─── check-ups, documents ────────────────────────────────────────────────── */
 
 async function checkupsPart(frame: DayFrame): Promise<SectionPart> {
   const rows = await prisma.measurementReminderEvent.findMany({
