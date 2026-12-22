@@ -10,8 +10,15 @@ import packageJson from "../../package.json";
  * different branch. Local `pnpm dev` sets none of them; the version falls back
  * to `package.json` and the other two stay `null`.
  */
-export function appVersion(env: NodeJS.ProcessEnv = process.env): string {
-  return env.NEXT_PUBLIC_APP_VERSION?.trim() || packageJson.version;
+export function appVersion(env?: NodeJS.ProcessEnv): string {
+  // Without an explicit env, read the literal member expression: next.config
+  // inlines it with the package.json version at build time, which is what
+  // `/api/version` has always answered and what the PWA shell compares
+  // against. The runtime build arg differs (a leading `v`, a nightly suffix).
+  const raw = env
+    ? env.NEXT_PUBLIC_APP_VERSION?.trim()
+    : process.env.NEXT_PUBLIC_APP_VERSION?.trim();
+  return raw || packageJson.version;
 }
 
 /** The short commit the image was built from, or `null` outside an image. */

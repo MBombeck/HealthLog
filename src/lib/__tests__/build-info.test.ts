@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { scanSourceMatches } from "@/__tests__/helpers/source-files";
 
@@ -55,6 +56,21 @@ describe("build provenance", () => {
     vi.stubEnv("SOURCE_COMMIT", "4388999732c2");
     expect(getDeployContext()?.commit_hash).toBeUndefined();
     expect(getDeployContext()?.version).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  it("reads the version through the literal next.config inlines", () => {
+    // vitest inlines nothing, so only the source can show that the build
+    // replaces this read with the package.json version, the value the PWA
+    // shell compares /api/version against.
+    const source = readFileSync(
+      join(process.cwd(), "src/lib/build-info.ts"),
+      "utf8",
+    );
+    expect(source).toMatch(
+      /: process\.env\.NEXT_PUBLIC_APP_VERSION\?\.trim\(\)/,
+    );
+    const config = readFileSync(join(process.cwd(), "next.config.ts"), "utf8");
+    expect(config).toMatch(/NEXT_PUBLIC_APP_VERSION: PKG_VERSION/);
   });
 
   it("reads the provenance stamps in build-info.ts alone", () => {
