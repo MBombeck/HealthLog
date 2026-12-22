@@ -13,6 +13,7 @@
 - The document chat names why the model did not answer, as the Coach does. A reply with no text, a model that only reasoned, a timeout or an unreachable server all read as "try again in a moment"; they now say what happened, and an empty reply suggests another model.
 - The AI connection test says that the model answered without text in your language. It showed an English sentence in every language.
 - A history page from Apple Health whose daily totals changed since the server stored them is written in a few statements instead of a transaction per reading, and samples at instants the server already holds share a few transactions per page instead of one each. A page of 500 changed totals took about 6 000 statements, so on a slower host or with a long history it outlasted the reverse proxy's timeout: the app saw a gateway timeout, its retry met the first request still running, and "History from Apple Health" paused for days. One reading that cannot be written still fails on its own and the rest of its page lands. (#2174)
+- The API reference names the one credential an operation accepts where it takes only one: a session for the admin console, token minting, the guardian and re-proof routes, a token for the paired Android device and the native step-up. It also lists the 404, 409, 400, 413 and 503 answers the server already sent, among them a deleted document under `/api/documents/inbound/{id}` and a search replaced by a newer one, the `locale` override of the derived-score and score-history reads, and every tag it uses.
 
 ### Security
 
