@@ -393,7 +393,7 @@
     "lib/insights/__tests__/memory.test.ts": 5,
     "lib/insights/__tests__/metric-correlation-context.test.ts": 10,
     "lib/insights/__tests__/metric-status.test.ts": 30,
-    "lib/insights/__tests__/mood-status.test.ts": 14,
+    "lib/insights/__tests__/mood-status.test.ts": 8,
     "lib/insights/__tests__/payload-budget.test.ts": 13,
     "lib/insights/__tests__/pulse-status-timeout.test.ts": 8,
     "lib/insights/__tests__/pulse-status.test.ts": 33,

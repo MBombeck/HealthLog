@@ -52,10 +52,30 @@ vi.mock("@/lib/insights/memory", () => ({
 import { prisma } from "@/lib/db";
 import { runStatusCompletion } from "@/lib/insights/status-provider";
 import { generateMoodStatusForUser } from "../mood-status";
-import { computeMoodAggregates } from "../mood-aggregates";
+import {
+  computeMoodAggregates,
+  type CrossMetricMeasurement,
+} from "../mood-aggregates";
 import { noteRow, upsertedNotes, writtenNotes } from "./status-note-fixtures";
 
 const dayMs = 24 * 60 * 60 * 1000;
+
+interface MoodRow {
+  date: string;
+  score: number;
+  tags: string[];
+  moodLoggedAt: Date;
+}
+
+function serveRows(
+  entries: MoodRow[],
+  measurements: CrossMetricMeasurement[] = [],
+) {
+  vi.mocked(prisma.moodEntry.findMany).mockResolvedValue(entries as never);
+  vi.mocked(prisma.measurement.findMany).mockResolvedValue(
+    measurements as never,
+  );
+}
 
 function stubCompletion(
   content: string,
@@ -92,12 +112,7 @@ beforeEach(() => {
 describe("generateMoodStatusForUser — graded payload", () => {
   it("emits a graded {recent, weekly, monthly} mood series, not the full daily array", async () => {
     const now = new Date();
-    const entries: Array<{
-      date: string;
-      score: number;
-      tags: string[];
-      moodLoggedAt: Date;
-    }> = [];
+    const entries: MoodRow[] = [];
     for (let day = 0; day < 1000; day++) {
       const t = new Date(now.getTime() - day * dayMs);
       entries.push({
@@ -108,8 +123,7 @@ describe("generateMoodStatusForUser — graded payload", () => {
       });
     }
 
-    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue(entries as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    serveRows(entries);
 
     const captured: { userPrompt: string | null } = { userPrompt: null };
     stubCompletion('{"summary":"OK"}', captured);
@@ -140,15 +154,14 @@ describe("generateMoodStatusForUser — graded payload", () => {
 describe("generateMoodStatusForUser — timeout/error never persists", () => {
   it("serves the fallback without writing a cache row on timeout", async () => {
     const t = new Date();
-    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue([
+    serveRows([
       {
         date: t.toISOString().slice(0, 10),
         score: 4,
         tags: [],
         moodLoggedAt: t,
       },
-    ] as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    ]);
 
     vi.mocked(runStatusCompletion).mockResolvedValue({
       kind: "timeout",
@@ -187,15 +200,14 @@ describe("generateMoodStatusForUser — a negative window is not a note", () => 
         negativeReason: "timeout",
       }) as never,
     );
-    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue([
+    serveRows([
       {
         date: now.toISOString().slice(0, 10),
         score: 4,
         tags: [],
         moodLoggedAt: now,
       },
-    ] as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    ]);
 
     stubCompletion('{"summary":"Fresh mood assessment."}');
 
@@ -210,15 +222,14 @@ describe("generateMoodStatusForUser — a negative window is not a note", () => 
 describe("generateMoodStatusForUser — token-leak hardening (v1.4.27 F16)", () => {
   it("strips metric: tokens out of the cached text before persisting", async () => {
     const t = new Date();
-    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue([
+    serveRows([
       {
         date: t.toISOString().slice(0, 10),
         score: 4,
         tags: [],
         moodLoggedAt: t,
       },
-    ] as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue([] as never);
+    ]);
 
     stubCompletion('{"summary":"Mood stayed positive. metric:MOOD"}');
 
@@ -238,13 +249,8 @@ describe("generateMoodStatusForUser — mood and pulse", () => {
     // with it (a workout on the low days). The page scores the resting
     // series, so the model must be handed the same sign.
     const now = new Date();
-    const entries: Array<{
-      date: string;
-      score: number;
-      tags: string[];
-      moodLoggedAt: Date;
-    }> = [];
-    const rows: Array<{ type: string; value: number; measuredAt: Date }> = [];
+    const entries: MoodRow[] = [];
+    const rows: CrossMetricMeasurement[] = [];
     for (let day = 0; day < 30; day++) {
       const t = new Date(now.getTime() - day * dayMs);
       const score = (day % 5) + 1;
@@ -270,8 +276,7 @@ describe("generateMoodStatusForUser — mood and pulse", () => {
     }
     entries.reverse();
 
-    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue(entries as never);
-    vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
+    serveRows(entries, rows);
     const captured: { userPrompt: string | null } = { userPrompt: null };
     stubCompletion('{"summary":"OK"}', captured);
 
@@ -281,7 +286,7 @@ describe("generateMoodStatusForUser — mood and pulse", () => {
 
     const page = computeMoodAggregates({
       entries,
-      measurements: rows as never,
+      measurements: rows,
       now,
     }).correlations.pulse.result?.r;
     expect(sent).toBeGreaterThan(0.9);
