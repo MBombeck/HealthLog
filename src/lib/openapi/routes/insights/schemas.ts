@@ -2862,7 +2862,7 @@ export const insightsComprehensiveResponse = z
             .number()
             .int()
             .describe(
-              "Since v1.49.0: the doses the 30-day rate counts (taken plus missed).",
+              "Since v1.49.0: the doses the 30-day rate counts, `taken30` + `missed30`.",
             ),
           taken30: z
             .number()
