@@ -2590,7 +2590,8 @@
         "legend": {
           "taken": "{count, plural, other {#회 복용}}",
           "late": "{count, plural, other {#회 늦음}}",
-          "missed": "{count, plural, other {#회 놓침}}"
+          "missed": "{count, plural, other {#회 놓침}}",
+          "skipped": "{count, plural, other {#회 건너뜀}}"
         },
         "plan": {
           "title": "계획",

@@ -135,6 +135,8 @@ describe("intake card", () => {
     expect(legend).toContain("|Taken late|");
     expect(legend).toContain("|Missed|");
     expect(legend).not.toMatch(/\d+ (taken|late|missed|skipped)/);
+    // The grid's accessible name keeps the counts, under the grid's window.
+    expect(html).toContain('aria-label="14 days: 1 taken, 1 late, 1 missed"');
     expect(html.match(/data-tone="missed"/g)).toHaveLength(1);
     expect(html.match(/data-tone="open"/g)).toHaveLength(1);
   });

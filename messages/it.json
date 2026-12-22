@@ -2590,7 +2590,8 @@
         "legend": {
           "taken": "{count, plural, one {# assunta} other {# assunte}}",
           "late": "{count, plural, one {# in ritardo} other {# in ritardo}}",
-          "missed": "{count, plural, one {# mancata} other {# mancate}}"
+          "missed": "{count, plural, one {# mancata} other {# mancate}}",
+          "skipped": "{count, plural, one {# saltata} other {# saltate}}"
         },
         "plan": {
           "title": "Piano",

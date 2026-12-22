@@ -131,7 +131,7 @@ function gridRowsOf(
   }));
 }
 
-/** The grid's counts per tone: which tones the legend keys. */
+/** The grid's counts per tone: which tones the legend keys, and its accessible name. */
 function countTones(byDay: Map<string, LedgerRow[]>, days: string[]) {
   const counts = { taken: 0, late: 0, missed: 0, skipped: 0, extra: 0 };
   for (const day of days) {
@@ -201,8 +201,8 @@ export function IntakeCard({
           }),
         },
       ]
-    : // A key to the grid's tones, not a count: the only count on the
-      // card is the sentence's, over the window it names.
+    : // A key to the grid's tones, not a count: the only visible count on
+      // the card is the sentence's, over the window it names.
       (
         [
           ["taken", counts.taken, t("medications.dose.state.taken")],
@@ -213,6 +213,33 @@ export function IntakeCard({
       )
         .filter(([tone, count]) => tone === "taken" || count > 0)
         .map(([tone, , text]) => ({ tone, text }));
+
+  // The grid's accessible name: its window and what it holds, the counts
+  // the legend no longer shows.
+  const gridLabel = [
+    t("medications.detail.overview.daysChip", { days: GRID_DAYS }),
+    asNeeded
+      ? legend[0].text
+      : [
+          t("medications.detail.overview.legend.taken", {
+            count: counts.taken,
+          }),
+          counts.late > 0 &&
+            t("medications.detail.overview.legend.late", {
+              count: counts.late,
+            }),
+          counts.missed > 0 &&
+            t("medications.detail.overview.legend.missed", {
+              count: counts.missed,
+            }),
+          counts.skipped > 0 &&
+            t("medications.detail.overview.legend.skipped", {
+              count: counts.skipped,
+            }),
+        ]
+          .filter(Boolean)
+          .join(", "),
+  ].join(": ");
 
   const showRate = !asNeeded && !notApplicable && !recordOnly && rate !== null;
 
@@ -274,6 +301,7 @@ export function IntakeCard({
           rows={gridRowsOf(byDay, days, asNeeded, fmt.wallTime)}
           days={days}
           legend={legend}
+          label={gridLabel}
           // One tone, counted by the sentence already: no visible legend.
           showLegend={!asNeeded}
         />
@@ -287,11 +315,13 @@ function DoseGrid({
   rows,
   days,
   legend,
+  label,
   showLegend,
 }: {
   rows: GridRowData[];
   days: string[];
   legend: { tone: CellTone; text: string }[];
+  label: string;
   showLegend: boolean;
 }) {
   const { t } = useTranslations();
@@ -301,7 +331,7 @@ function DoseGrid({
     <div className="space-y-2">
       <div
         role="img"
-        aria-label={legend.map((item) => item.text).join(", ")}
+        aria-label={label}
         className="grid items-center gap-1"
         style={{
           gridTemplateColumns: labelled

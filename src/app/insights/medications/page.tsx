@@ -56,9 +56,8 @@ interface MedicationEntry {
   compliance7: number;
   compliance30: number;
   streak: number;
-  /** Absent on a payload cached before it existed. */
-  expected30?: number;
-  /** The 30-day rate's counts. */
+  /** The 30-day rate's doses and counts. */
+  expected30: number;
   taken30: number;
   skipped30: number;
   missed30: number;

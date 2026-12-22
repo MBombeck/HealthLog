@@ -2590,7 +2590,8 @@
         "legend": {
           "taken": "{count, plural, one {# принята} few {# приняты} many {# принято} other {# принято}}",
           "late": "{count, plural, one {# с опозданием} few {# с опозданием} many {# с опозданием} other {# с опозданием}}",
-          "missed": "{count, plural, one {# не принята} few {# не приняты} many {# не принято} other {# не принято}}"
+          "missed": "{count, plural, one {# не принята} few {# не приняты} many {# не принято} other {# не принято}}",
+          "skipped": "{count, plural, one {# пропущена} few {# пропущены} many {# пропущено} other {# пропущено}}"
         },
         "plan": {
           "title": "План",
