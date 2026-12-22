@@ -5,11 +5,9 @@
  * stored number with a full stop and the storage unit ("812.3456 m") under a
  * total in another notation.
  */
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
+import { readSourceFolder } from "@/__tests__/helpers/source-files";
 import type { UnitDisplay } from "@/hooks/use-unit-display";
 import { makeFormatters } from "@/lib/format-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -102,14 +100,14 @@ describe("rowReading", () => {
 
 describe("the list surfaces print readings through rowReading", () => {
   it("no list file splices a raw value beside a unit", () => {
-    const dir = join(process.cwd(), "src/components/measurements/list");
-    const files = readdirSync(dir).filter((f) => /\.tsx?$/.test(f));
-    expect(files).toContain("day-drill-down.tsx");
-    const offenders = files.filter((f) =>
-      /\$\{\s*(?:s|m|row|sample)\.value\s*\}/.test(
-        readFileSync(join(dir, f), "utf8"),
-      ),
-    );
+    const files = readSourceFolder("src/components/measurements/list", {
+      floor: 10,
+      include: (rel) => !rel.includes("__tests__"),
+    });
+    expect(files.map(([rel]) => rel)).toContain("day-drill-down.tsx");
+    const offenders = files
+      .filter(([, text]) => /\$\{\s*(?:s|m|row|sample)\.value\s*\}/.test(text))
+      .map(([rel]) => rel);
     expect(offenders).toEqual([]);
   });
 });

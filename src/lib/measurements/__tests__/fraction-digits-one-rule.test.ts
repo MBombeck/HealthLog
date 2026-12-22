@@ -7,17 +7,13 @@
  * way round. `isWholeNumberMetric` is the one list; the list cell and the
  * stat strips both answer from it, for every measurement type.
  */
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { MeasurementType } from "@/generated/prisma/client";
 import { rawDisplayFractionDigits } from "@/lib/measurements/display-transform";
-import {
-  stripComments,
-  walkSourceFiles,
-} from "@/__tests__/helpers/source-files";
+import { scanSourceMatches } from "@/__tests__/helpers/source-files";
 import {
   isWholeNumberMetric,
   metricFractionDigits,
@@ -60,20 +56,21 @@ describe("fraction digits follow one rule", () => {
 describe("no second whole-number list", () => {
   it("no source file other than value-domain lists the whole-number types", () => {
     // Two lists of the same answer drift; the third one (`vital-precision`)
-    // had pulse oximetry whole while the dashboard printed one decimal.
-    const offenders = walkSourceFiles(join(process.cwd(), "src"), {
-      floor: 1400,
-    }).filter((rel) => {
-      if (rel.startsWith("generated/") || rel.includes("__tests__"))
-        return false;
-      if (rel === "lib/measurements/value-domain.ts") return false;
-      const src = stripComments(
-        readFileSync(join(process.cwd(), "src", rel), "utf8"),
-      );
-      return /new Set\(\[[^\]]*"ACTIVITY_STEPS"[^\]]*"FLIGHTS_CLIMBED"/.test(
-        src,
-      );
-    });
-    expect(offenders).toEqual([]);
+    // had pulse oximetry whole while the dashboard printed one decimal. The
+    // one list itself is the floor: the scan must find it.
+    const lists = scanSourceMatches(
+      join(process.cwd(), "src"),
+      /new Set\(\[[^\]]*"ACTIVITY_STEPS"[^\]]*"FLIGHTS_CLIMBED"/g,
+      {
+        fileFloor: 1400,
+        matchFloor: 1,
+        stripComments: true,
+        include: (rel) =>
+          !rel.startsWith("generated/") && !rel.includes("__tests__"),
+      },
+    );
+    expect(lists.map((m) => m.file)).toEqual([
+      "lib/measurements/value-domain.ts",
+    ]);
   });
 });
