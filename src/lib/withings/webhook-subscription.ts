@@ -38,6 +38,21 @@ export function getWithingsWebhookCallbackUrl(): string {
 }
 
 /**
+ * The callback URL subscriptions made before v1.4.25 carry, the secret in
+ * the query, spelled exactly as it was then so Withings matches it on
+ * revoke. `null` without a secret, when there is no such form.
+ */
+export function getWithingsLegacyWebhookCallbackUrl(): string | null {
+  const secret = process.env.WITHINGS_WEBHOOK_SECRET;
+  if (!secret) return null;
+  const url = new URL(
+    `${process.env.NEXT_PUBLIC_APP_URL}/api/withings/webhook`,
+  );
+  url.searchParams.set("secret", secret);
+  return url.toString();
+}
+
+/**
  * Withings notify appli categories HealthLog ingests. Each category requires
  * an independent upstream subscription.
  */
@@ -45,8 +60,22 @@ export const WITHINGS_NOTIFY_APPLIS = [1, 2, 4, 16, 44] as const;
 
 export type WithingsNotifyAppli = (typeof WITHINGS_NOTIFY_APPLIS)[number];
 export type WithingsNotifyAppliKey = `${WithingsNotifyAppli}`;
+/**
+ * `legacy`: Withings delivered this category to the query-form URL, so the
+ * repair subscribes it on the path form and then revokes the query form.
+ */
 export type WithingsWebhookSubscriptionStatus =
-  "pending" | "success" | "transient" | "persistent" | "reauth_required";
+  | "pending"
+  | "success"
+  | "transient"
+  | "persistent"
+  | "reauth_required"
+  | "legacy";
+
+/** A category the hourly repair still has to subscribe. */
+function isDueStatus(status: WithingsWebhookSubscriptionStatus): boolean {
+  return status === "pending" || status === "transient" || status === "legacy";
+}
 
 export interface WithingsWebhookSubscriptionOutcome {
   status: WithingsWebhookSubscriptionStatus;
@@ -73,6 +102,7 @@ const WITHINGS_SUBSCRIPTION_STATUSES: Record<
   transient: true,
   persistent: true,
   reauth_required: true,
+  legacy: true,
 };
 
 function createPendingSubscriptionOutcome(
@@ -135,19 +165,7 @@ function parseSubscriptionOutcome(
   }
 
   const status = value.status as WithingsWebhookSubscriptionStatus;
-  if (
-    (status === "transient" || status === "pending") &&
-    value.nextRetryAt === null
-  ) {
-    return null;
-  }
-  if (
-    status !== "transient" &&
-    status !== "pending" &&
-    value.nextRetryAt !== null
-  ) {
-    return null;
-  }
+  if (isDueStatus(status) !== (value.nextRetryAt !== null)) return null;
 
   return {
     status,
@@ -197,10 +215,7 @@ function earliestSubscriptionRetryAt(
 ): Date | null {
   let earliest: number | null = null;
   for (const outcome of Object.values(state.outcomes)) {
-    if (
-      (outcome.status !== "pending" && outcome.status !== "transient") ||
-      outcome.nextRetryAt === null
-    ) {
+    if (!isDueStatus(outcome.status) || outcome.nextRetryAt === null) {
       continue;
     }
     const timestamp = Date.parse(outcome.nextRetryAt);
@@ -270,7 +285,7 @@ async function reconcileWithingsWebhookSubscriptions(
   const dueApplis = WITHINGS_NOTIFY_APPLIS.filter((appli) => {
     const outcome = state.outcomes[String(appli) as WithingsNotifyAppliKey];
     return (
-      (outcome.status === "pending" || outcome.status === "transient") &&
+      isDueStatus(outcome.status) &&
       outcome.nextRetryAt !== null &&
       Date.parse(outcome.nextRetryAt) <= now.getTime()
     );
@@ -310,11 +325,16 @@ async function reconcileWithingsWebhookSubscriptions(
   }
 
   const callbackUrl = getWithingsWebhookCallbackUrl();
+  const legacyUrl = getWithingsLegacyWebhookCallbackUrl();
   for (const appli of dueApplis) {
     const key = String(appli) as WithingsNotifyAppliKey;
     const previous = state.outcomes[key];
     try {
       await subscribeWebhook(tokenInfo.accessToken, callbackUrl, appli);
+      // The path form is live first, so no delivery falls between the two.
+      if (previous.status === "legacy" && legacyUrl) {
+        await unsubscribeWebhook(tokenInfo.accessToken, legacyUrl, appli);
+      }
       state.outcomes[key] = {
         status: "success",
         attemptCount: previous.attemptCount + 1,
@@ -332,6 +352,40 @@ async function reconcileWithingsWebhookSubscriptions(
     }
     await persistWithingsWebhookSubscriptionState(connection.id, state);
   }
+}
+
+/**
+ * A delivery arrived on the query-form URL: queue its category for the
+ * repair to move onto the path form. A category already queued keeps its
+ * retry time; one that needs a reconnect is left alone.
+ */
+export async function markWithingsLegacySubscription(
+  userId: string,
+  appli: number | null,
+  now: Date = new Date(),
+): Promise<void> {
+  if (!WITHINGS_NOTIFY_APPLIS.some((known) => known === appli)) return;
+  const key = String(appli) as WithingsNotifyAppliKey;
+  const connection = await prisma.withingsConnection.findUnique({
+    where: { userId },
+    select: { id: true, webhookSubscriptionState: true },
+  });
+  if (!connection) return;
+  const state = parseWithingsWebhookSubscriptionState(
+    connection.webhookSubscriptionState,
+    now,
+  );
+  const previous = state.outcomes[key];
+  const { status } = previous;
+  if (status === "legacy" || (status !== "success" && !isDueStatus(status))) {
+    return;
+  }
+  state.outcomes[key] = {
+    ...previous,
+    status: "legacy",
+    nextRetryAt: previous.nextRetryAt ?? now.toISOString(),
+  };
+  await persistWithingsWebhookSubscriptionState(connection.id, state);
 }
 
 /**

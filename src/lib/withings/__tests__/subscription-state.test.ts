@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as IntegrationStatusModule from "@/lib/integrations/status";
 import type * as MeasurementRollupsModule from "@/lib/rollups/measurement-rollups";
 
@@ -32,6 +32,7 @@ vi.mock("@/lib/crypto", () => ({
 vi.mock("../client", () => ({
   fetchMeasurements: vi.fn(),
   subscribeWebhook: vi.fn(),
+  unsubscribeWebhook: vi.fn(),
 }));
 vi.mock("../oauth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../oauth")>();
@@ -85,11 +86,12 @@ vi.mock("@/lib/logging/context", () => ({
 }));
 
 import { prisma } from "@/lib/db";
-import { subscribeWebhook } from "../client";
+import { subscribeWebhook, unsubscribeWebhook } from "../client";
 import { WithingsApiError } from "../response-classifier";
 import {
   WITHINGS_NOTIFY_APPLIS,
   WITHINGS_SUBSCRIPTION_BASE_RETRY_MS,
+  markWithingsLegacySubscription,
   parseWithingsWebhookSubscriptionState,
   retryDueWithingsWebhookSubscriptions,
   setupWebhook,
@@ -306,5 +308,90 @@ describe("Withings webhook subscription durability", () => {
 
     expect(subscribeWebhook).not.toHaveBeenCalled();
     expect(prisma.withingsConnection.update).not.toHaveBeenCalled();
+  });
+
+  describe("a subscription still on the query-form callback", () => {
+    const PATH_URL = "https://hl.example/api/withings/webhook/s3cret";
+    const QUERY_URL = "https://hl.example/api/withings/webhook?secret=s3cret";
+
+    beforeEach(() => {
+      vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://hl.example");
+      vi.stubEnv("WITHINGS_WEBHOOK_SECRET", "s3cret");
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    function settled() {
+      return stateWithTransientCategory(NOW.toISOString()).outcomes["1"];
+    }
+
+    it("is queued by its delivery and moved by the hourly repair", async () => {
+      const allSuccess = {
+        version: 1,
+        outcomes: Object.fromEntries(
+          WITHINGS_NOTIFY_APPLIS.map((appli) => [String(appli), settled()]),
+        ),
+      };
+      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
+        connection(allSuccess) as never,
+      );
+
+      await markWithingsLegacySubscription("user-1", 1, NOW);
+
+      const marked = persistedState();
+      expect(marked.webhookSubscriptionRetryAt?.toISOString()).toBe(
+        NOW.toISOString(),
+      );
+      vi.mocked(prisma.withingsConnection.findMany).mockResolvedValue([
+        { userId: "user-1" },
+      ] as never);
+      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
+        connection(marked.webhookSubscriptionState) as never,
+      );
+
+      await retryDueWithingsWebhookSubscriptions(NOW);
+
+      expect(vi.mocked(subscribeWebhook).mock.calls).toEqual([
+        ["encrypted-access-token", PATH_URL, 1],
+      ]);
+      expect(vi.mocked(unsubscribeWebhook).mock.calls).toEqual([
+        ["encrypted-access-token", QUERY_URL, 1],
+      ]);
+      const state = parseWithingsWebhookSubscriptionState(
+        persistedState().webhookSubscriptionState,
+        NOW,
+      );
+      expect(state.outcomes["1"].status).toBe("success");
+      expect(persistedState().webhookSubscriptionRetryAt).toBeNull();
+    });
+
+    it("leaves a category that needs a reconnect, and an unknown one, alone", async () => {
+      const reauth = {
+        version: 1,
+        outcomes: Object.fromEntries(
+          WITHINGS_NOTIFY_APPLIS.map((appli) => [
+            String(appli),
+            { ...settled(), status: "reauth_required" },
+          ]),
+        ),
+      };
+      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
+        connection(reauth) as never,
+      );
+
+      await markWithingsLegacySubscription("user-1", 1, NOW);
+      await markWithingsLegacySubscription("user-1", 99, NOW);
+
+      expect(prisma.withingsConnection.update).not.toHaveBeenCalled();
+    });
+
+    it("a fresh subscription revokes nothing", async () => {
+      await setupWebhook("user-1", NOW);
+      expect(subscribeWebhook).toHaveBeenCalledWith(
+        "encrypted-access-token",
+        PATH_URL,
+        1,
+      );
+      expect(unsubscribeWebhook).not.toHaveBeenCalled();
+    });
   });
 });
