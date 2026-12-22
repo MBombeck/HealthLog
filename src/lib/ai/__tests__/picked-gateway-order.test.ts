@@ -73,12 +73,15 @@ function serve(aiProviderChain: unknown, adminKey: string | null) {
   vi.mocked(prisma.user.findUnique).mockImplementation(
     read as unknown as typeof prisma.user.findUnique,
   );
-  vi.mocked(prisma.appSettings.findUnique).mockResolvedValue({
+  const settings = {
     adminAiKeyEncrypted: adminKey,
     adminAiModel: "gpt-4o-mini",
     adminAiBaseUrl: "https://api.openai.com/v1",
     adminCodexConnectionStatus: null,
-  } as never);
+  };
+  vi.mocked(prisma.appSettings.findUnique).mockImplementation(
+    (async () => settings) as unknown as typeof prisma.appSettings.findUnique,
+  );
 }
 
 beforeEach(() => {

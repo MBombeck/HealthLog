@@ -65,11 +65,7 @@
  */
 import { extractNumbers } from "@/lib/ai/briefing-grounding";
 import type { Locale } from "@/lib/i18n/config";
-import {
-  tokenizeMagnitudes,
-  unitToKind,
-  type NumKind,
-} from "@/lib/ai/prose-numbers";
+import { tokenizeMagnitudes, type NumKind } from "@/lib/ai/prose-numbers";
 import { POPULATION_NORM_PATTERNS } from "./population-norms";
 
 export { unitWordBank, type NumKind } from "@/lib/ai/prose-numbers";

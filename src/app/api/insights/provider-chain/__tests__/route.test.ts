@@ -170,17 +170,17 @@ describe("GET /api/insights/provider-chain", () => {
   });
 
   it("lists the picked gateway ahead of the operator's key on a chain never saved", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({
-      aiProviderChain: null,
-      aiProvider: "OPENAI_COMPATIBLE",
-    } as never);
+    const row = { aiProviderChain: null, aiProvider: "OPENAI_COMPATIBLE" };
+    vi.mocked(prisma.user.findUnique).mockImplementation(
+      (async () => row) as unknown as typeof prisma.user.findUnique,
+    );
     vi.mocked(resolveProviderChain).mockResolvedValue([]);
     vi.mocked(probeProviderChain).mockResolvedValueOnce({
       entries: [],
       localOcrEnabled: false,
       managedBy: null,
       availableTypes: ["openai-compatible", "admin-openai"],
-    } as never);
+    });
 
     const res = await (GET as () => Promise<Response>)();
     const body = (await res.json()) as Envelope;
