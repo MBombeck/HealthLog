@@ -37,6 +37,7 @@ vi.mock("@/lib/ai/provider", () => ({
 vi.mock("@/lib/ai/provider-runner", () => ({
   getLastWorkingProvider: vi.fn(),
   forgetLastWorkingProvider: vi.fn(),
+  servingOrder: vi.fn(async (_userId: string, chain: unknown) => chain),
 }));
 
 vi.mock("@/lib/logging/context", () => ({
@@ -153,14 +154,19 @@ describe("GET /api/insights/provider-chain", () => {
       },
     ]);
     vi.mocked(getLastWorkingProvider).mockReturnValue("openai");
+    // The runner walks the memo's provider first.
+    vi.mocked(servingOrder).mockImplementationOnce(async (_id, chain) => [
+      chain[1],
+      chain[0],
+    ]);
 
     const res = await (GET as () => Promise<Response>)();
     const body = (await res.json()) as Envelope;
     expect(body.data?.cachedActiveProvider).toBe("openai");
-    // The chain still reports codex first (chain priority is the truth);
-    // only the cache hint is updated. The UI reads both — primary line
-    // is "Active provider: codex (cached: openai)".
-    expect(body.data?.activeProvider).toBe("codex");
+    // The active provider is the one the runner asks first, not the head of
+    // the stored chain.
+    expect(body.data?.activeProvider).toBe("openai");
+    expect(servingOrder).toHaveBeenCalledWith("u-1", expect.any(Array));
   });
 
   it("lists the picked gateway ahead of the operator's key on a chain never saved", async () => {

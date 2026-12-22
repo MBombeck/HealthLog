@@ -55,6 +55,7 @@ import {
   isHardProviderFailure,
   runRawCompletionWithFallback,
   runStreamingRawCompletionWithFallback,
+  servingOrder,
 } from "../provider-runner";
 import {
   AUTH_FAILURE_COOLDOWN_MS,
@@ -1141,5 +1142,50 @@ describe("v1.42 — failed hops get their own line", () => {
     clearLastWorkingProviderCache();
     expect((await run()).workingProvider.providerType).toBe("admin-openai");
     expect(admin.callCount).toBe(1);
+  });
+});
+
+describe("servingOrder — the order a surface names the answering provider by", () => {
+  it("is the order the next run walks, ledger and memo included", async () => {
+    const ledger = createInMemoryProviderHealthLedger();
+    const codex = new ScriptedProvider({
+      type: "codex",
+      script: [{ ok: false, error: err(401, "OAuth expired") }],
+    });
+    const openai = new ScriptedProvider({
+      type: "admin-key",
+      script: [{ ok: true }],
+    });
+    const anthropic = new ScriptedProvider({
+      type: "anthropic",
+      script: [{ ok: true }],
+    });
+    const providers = [
+      { providerType: "codex" as const, instance: codex },
+      { providerType: "anthropic" as const, instance: anthropic },
+      { providerType: "openai" as const, instance: openai },
+    ];
+    // Nothing known yet: the chain's own order.
+    expect(
+      (await servingOrder("u-serve", providers, ledger)).map(
+        (p) => p.providerType,
+      ),
+    ).toEqual(["codex", "anthropic", "openai"]);
+
+    // Codex fails auth, anthropic answers: codex is benched, anthropic remembered.
+    const run = await runRawCompletionWithFallback({
+      userId: "u-serve",
+      surface: "coach",
+      providers,
+      params: singleUserTurn({ system: "s", user: "u" }),
+      ledger,
+    });
+    const order = await servingOrder("u-serve", providers, ledger);
+    expect(order[0].providerType).toBe(run.workingProvider.providerType);
+    expect(order.map((p) => p.providerType)).toEqual([
+      "anthropic",
+      "openai",
+      "codex",
+    ]);
   });
 });

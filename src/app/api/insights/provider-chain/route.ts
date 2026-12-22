@@ -7,6 +7,7 @@ import { probeProviderChain, resolveProviderChain } from "@/lib/ai/provider";
 import {
   forgetLastWorkingProvider,
   getLastWorkingProvider,
+  servingOrder,
 } from "@/lib/ai/provider-runner";
 import { prisma } from "@/lib/db";
 import {
@@ -21,8 +22,10 @@ import { withUserRowLock } from "@/lib/user-row-lock";
 /**
  * v1.4.16 — read-only chain summary for the Settings → AI
  * section. Returns:
- *   - `activeProvider`: first entry in the resolved chain (priority
- *     order). Null when the user has no providers configured at all.
+ *   - `activeProvider`: the provider a chain run would ask first, in the
+ *     order the runner walks (`servingOrder`: ledger skips and the
+ *     last-working memo included). Null when the user has no providers
+ *     configured at all.
  *   - `cachedActiveProvider`: the last working provider from the
  *     in-process cache, when one is set. Surfaces "Active: codex
  *     (cached: openai)" so a user can see the runner has rerouted to
@@ -51,7 +54,8 @@ export const GET = apiHandler(async () => {
   // list and lose its toggle position. Read the *persisted* chain as it
   // serves (`mainChainServing`, the picked gateway placed) so disabled rows
   // still round-trip and the user can re-enable them. The active-provider
-  // summary still uses resolveProviderChain (enabled entries only).
+  // summary walks the runner's own order (`servingOrder`) so the displayed
+  // "active = …" is the provider that answers.
   const userRow = await prisma.user.findUnique({
     where: { id: user.id },
     select: { aiProviderChain: true, aiProvider: true },
@@ -62,7 +66,9 @@ export const GET = apiHandler(async () => {
   });
 
   const [resolved, presence] = await Promise.all([
-    resolveProviderChain(user.id, null),
+    resolveProviderChain(user.id, null).then((chain) =>
+      servingOrder(user.id, chain),
+    ),
     probeProviderChain(user.id),
   ]);
   const availableTypes = new Set(presence.availableTypes ?? []);
