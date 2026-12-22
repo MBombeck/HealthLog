@@ -16,6 +16,7 @@
 - Every log event names the commit its image was built from, the one `/api/version` reports. On a host deployed through Coolify it carried the commit of the compose checkout instead, which on an instance running a nightly is a different branch; the admin status showed `0.1.0` and no commit at all. The version and build stamps are now read in one place.
 - A log event that prepared an insight note keeps its own name. The note's cache key, one per metric and language, replaced it, so the event of the nightly insight job showed up under names like `insights.metric:MAX_HEART_RATE-status.de`; the key is now `meta.cache_action`, spelled one way.
 - A Withings subscription made before v1.4.25, which sends the webhook secret in the URL query, moves to the path form on its own: its next delivery queues it, and the hourly subscription repair subscribes the path form and revokes the old one. Disconnecting revokes both forms; Withings kept calling the old address after a disconnect.
+- Without `TLS_LEAF_SPKI_PINS`, the certificate pin check warns once after a start instead of every six hours. The setting is optional, and the repeated warning buried the ones that matter; every pass still logs the served pin.
 
 ### Security
 
