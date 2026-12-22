@@ -5,9 +5,8 @@
  * tablet read 0 % every weekend and a row with two times read 100 % after
  * one dose.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readSourceFolder } from "@/__tests__/helpers/source-files";
 import {
   bpContinuityByDay,
   type ContinuityIntakeEvent,
@@ -96,34 +95,25 @@ describe("bpContinuityByDay", () => {
   });
 });
 
-/** Every non-test source file under a root. */
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) {
-      return name === "__tests__" ? [] : sourceFiles(full);
-    }
-    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [full] : [];
-  });
-}
-
 describe("insights count expected doses from the cadence", () => {
   it("uses the number of schedule rows only to ask whether there is one", () => {
-    const root = join(process.cwd(), "src/lib/insights");
-    const files = sourceFiles(root);
-    expect(files.length).toBeGreaterThan(20);
+    const files = readSourceFolder("src/lib/insights", {
+      floor: 150,
+      include: (rel) =>
+        /\.tsx?$/.test(rel) &&
+        !/\.test\.tsx?$/.test(rel) &&
+        !rel.includes("__tests__/"),
+    });
     const offenders: string[] = [];
-    for (const file of files) {
-      readFileSync(file, "utf8")
-        .split("\n")
-        .forEach((line, i) => {
-          const code = line.replace(/\/\/.*$/, "");
-          if (!/schedules\.length/.test(code)) return;
-          if (/schedules\.length\s*(?:===|!==|>|<|>=|<=)\s*0\b/.test(code)) {
-            return;
-          }
-          offenders.push(`${relative(root, file)}:${i + 1}`);
-        });
+    for (const [rel, text] of files) {
+      text.split("\n").forEach((line, i) => {
+        const code = line.replace(/\/\/.*$/, "");
+        if (!/schedules\.length/.test(code)) return;
+        if (/schedules\.length\s*(?:===|!==|>|<|>=|<=)\s*0\b/.test(code)) {
+          return;
+        }
+        offenders.push(`${rel}:${i + 1}`);
+      });
     }
     expect(offenders).toEqual([]);
   });

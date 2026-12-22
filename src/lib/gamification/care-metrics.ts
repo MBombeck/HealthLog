@@ -83,8 +83,12 @@ function dayKeyToSerial(dayKey: string): number {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
+/** The day key of a day serial; the inverse of `dayKeyToSerial`. */
 function serialToDayKey(serial: number): string {
-  return new Date(serial * 86_400_000).toISOString().slice(0, 10);
+  const date = new Date(serial * 86_400_000);
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${date.getUTCFullYear()}-${month}-${day}`;
 }
 
 /**

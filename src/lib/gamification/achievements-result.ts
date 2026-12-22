@@ -11,6 +11,7 @@
  * `pendingUnlocks` carrier the handler persists after the cache read (the write
  * stays OUT of the cached factory — see v1.18.0 notes on the route).
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { pregnancyDayTest } from "@/lib/cycle/pregnancy-context";
 import { REST_MODE_EPISODE_WHERE } from "@/lib/illness/rest-mode";
@@ -66,6 +67,26 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // 5 distinct active vitals days each, the `measurement-weeks-4` target.
 const MEASUREMENT_CONSISTENCY_MIN_DAYS_PER_WEEK = 5;
 const MEASUREMENT_CONSISTENCY_TARGET_WEEKS = 4;
+
+/**
+ * The plan as the medication card reads it: the adherence badge runs the
+ * same compliance ledger, which needs the cadence, its eras, pauses and
+ * courses.
+ */
+const BADGE_MEDICATION_SELECT = {
+  id: true,
+  createdAt: true,
+  startsOn: true,
+  endsOn: true,
+  endedAt: true,
+  oneShot: true,
+  schedules: { select: SCHEDULE_COMPLIANCE_SELECT },
+  scheduleRevisions: {
+    orderBy: [{ validFrom: "asc" }, { id: "asc" }],
+  },
+  pauseEras: { select: { pausedAt: true, resumedAt: true } },
+  courses: COURSES_COMPLIANCE_SELECT,
+} satisfies Prisma.MedicationSelect;
 
 type IntakeEventRecord = {
   medicationId: string;
@@ -476,20 +497,7 @@ export async function buildAchievementsResult(
     }),
     prisma.medication.findMany({
       where: { userId, ...TRACKED_INTAKE_WHERE },
-      // The adherence badge reads the compliance ledger, which needs the
-      // plan as the medication card reads it.
-      select: {
-        id: true,
-        createdAt: true,
-        startsOn: true,
-        endsOn: true,
-        endedAt: true,
-        oneShot: true,
-        schedules: { select: SCHEDULE_COMPLIANCE_SELECT },
-        scheduleRevisions: { orderBy: [{ validFrom: "asc" }, { id: "asc" }] },
-        pauseEras: { select: { pausedAt: true, resumedAt: true } },
-        courses: COURSES_COMPLIANCE_SELECT,
-      },
+      select: BADGE_MEDICATION_SELECT,
     }),
     prisma.passkey.findMany({
       where: {

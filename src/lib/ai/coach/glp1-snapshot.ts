@@ -207,6 +207,66 @@ function nextInjectionFrom(
 }
 
 /**
+ * Pen inventory over the per-item entities (v1.16.10 — the same rows the
+ * Bestand tab and the consumption hook move). `pensRemaining` counts usable
+ * containers; `dosesRemaining` pools the units over the slot-aware units per
+ * dose. Ledger-only accounts (the pre-item delta writer) fall back to the
+ * running sum — items win whenever any exist. The supply span is the card's
+ * runway in whole weeks; with intake tracking off (#1033) or no consuming
+ * cadence there is no runway, so no span is invented.
+ */
+function penInventoryOf(
+  med: {
+    inventoryItems: ReadonlyArray<{ state: string; unitsRemaining: unknown }>;
+    inventoryEvents: ReadonlyArray<{ delta: number }>;
+    dosesPerUnit: number | null;
+    unitsPerDose: unknown;
+  },
+  runwaySchedules: RunwaySchedule[],
+): PenInventory | null {
+  const unitsPerDose = Number(med.unitsPerDose);
+  if (med.inventoryItems.length > 0) {
+    const usable = med.inventoryItems.filter(
+      (item) =>
+        (item.state === "ACTIVE" || item.state === "IN_USE") &&
+        Number(item.unitsRemaining) > 0,
+    );
+    const unitsRemaining = usable.reduce(
+      (sum, item) => sum + Number(item.unitsRemaining),
+      0,
+    );
+    const runwayDays = estimateUnitsRunwayDays(
+      unitsRemaining,
+      runwaySchedules,
+      unitsPerDose,
+    );
+    return {
+      pensRemaining: usable.length,
+      dosesRemaining: floorWhole(
+        unitsRemaining / effectiveUnitsPerDose(runwaySchedules, unitsPerDose),
+      ),
+      weeksOfSupplyApprox:
+        runwayDays === null ? null : Math.floor(runwayDays / 7),
+    };
+  }
+  if (med.dosesPerUnit && med.inventoryEvents.length > 0) {
+    // Legacy-ledger fallback — the pre-item contract verbatim: the delta
+    // sum counts pens, `dosesPerUnit` maps pens to doses.
+    const pens = med.inventoryEvents.reduce((sum, ev) => sum + ev.delta, 0);
+    const pensRemaining = Math.max(0, pens);
+    const dosesRemaining = pensRemaining * med.dosesPerUnit;
+    const runwayDays = runwayDaysFromDoses(dosesRemaining, runwaySchedules);
+    return {
+      pensRemaining,
+      dosesRemaining,
+      weeksOfSupplyApprox:
+        runwayDays === null ? null : Math.floor(runwayDays / 7),
+    };
+  }
+  return null;
+}
+
+/**
  * Build the GLP-1 snapshot block. Returns `null` when the user has no
  * GLP-1 medications so the caller can omit the field entirely (web-only
  * generic accounts pay zero token cost).
@@ -379,55 +439,7 @@ export async function buildGlp1SnapshotBlock(
       ? null
       : nextInjectionFrom(nextDueById.get(med.id), now, tz);
 
-    // Inventory math over the per-item entities (v1.16.10 — the same
-    // rows the Bestand tab and the consumption hook move).
-    // `pensRemaining` counts usable containers; `dosesRemaining` pools
-    // the units and divides by `unitsPerDose` so the Coach can answer
-    // "how long until my next refill?". Ledger-only accounts (the
-    // pre-item delta writer) fall back to the running sum — items win
-    // whenever any exist.
-    let dosesRemaining: number | null = null;
-    let pensRemaining: number | null = null;
-    let runwayDays: number | null = null;
-    if (med.inventoryItems.length > 0) {
-      const usable = med.inventoryItems.filter(
-        (item) =>
-          (item.state === "ACTIVE" || item.state === "IN_USE") &&
-          Number(item.unitsRemaining) > 0,
-      );
-      const unitsRemaining = usable.reduce(
-        (sum, item) => sum + Number(item.unitsRemaining),
-        0,
-      );
-      pensRemaining = usable.length;
-      dosesRemaining = floorWhole(
-        unitsRemaining /
-          effectiveUnitsPerDose(runwaySchedules, Number(med.unitsPerDose)),
-      );
-      // The card's `runwayDays`, through the same function.
-      runwayDays = estimateUnitsRunwayDays(
-        unitsRemaining,
-        runwaySchedules,
-        Number(med.unitsPerDose),
-      );
-    } else if (med.dosesPerUnit && med.inventoryEvents.length > 0) {
-      // Legacy-ledger fallback — the pre-item contract verbatim: the
-      // delta sum counts pens, `dosesPerUnit` maps pens to doses.
-      const pens = med.inventoryEvents.reduce((sum, ev) => sum + ev.delta, 0);
-      pensRemaining = Math.max(0, pens);
-      dosesRemaining = pensRemaining * med.dosesPerUnit;
-      runwayDays = runwayDaysFromDoses(dosesRemaining, runwaySchedules);
-    }
-
-    // Whole weeks of the runway. With intake tracking off (#1033) or no
-    // consuming cadence there is no runway, so no span is invented.
-    const weeksOfSupplyApprox =
-      runwayDays === null ? null : Math.floor(runwayDays / 7);
-
-    const penInventory: PenInventory | null =
-      pensRemaining !== null
-        ? { pensRemaining, dosesRemaining, weeksOfSupplyApprox }
-        : null;
+    const penInventory = penInventoryOf(med, runwaySchedules);
 
     return {
       name: displaySafe,

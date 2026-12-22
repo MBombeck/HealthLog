@@ -5,9 +5,8 @@
  * skipped read 100 % on the card and 71 % "Good" on the goal beside it, a
  * skip day was red and a due dose nobody recorded left no day at all.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readSource } from "@/__tests__/helpers/source-files";
 import {
   buildComplianceMedicationContext,
   calculateCompliance,
@@ -104,10 +103,10 @@ describe("medication goal from the compliance ledger", () => {
   });
 
   it("builds no rate or band of its own", () => {
-    const source = readFileSync(
-      join(process.cwd(), "src/lib/targets/medication-builder.ts"),
-      "utf8",
-    );
+    const source = readSource("src/lib/targets/medication-builder.ts", [
+      "export function buildMedicationTarget",
+      "dailyComplianceRatesFromLedger(",
+    ]);
     expect(source).not.toMatch(/totalExpected|\.scheduledFor/);
   });
 });

@@ -11,6 +11,7 @@ vi.mock("@/lib/medications/list-read", () => ({
   readMedicationsListCached: vi.fn(),
 }));
 
+import { readSourceFolder } from "@/__tests__/helpers/source-files";
 import { buildGlp1SnapshotBlock } from "../glp1-snapshot";
 import { prisma } from "@/lib/db";
 import { readMedicationsListCached } from "@/lib/medications/list-read";
@@ -504,28 +505,20 @@ describe("buildGlp1SnapshotBlock under the lookback limit", () => {
  * `parseScheduleRecurrence` only.
  */
 describe("schedule weekdays are parsed in one place", () => {
-  it("has no local weekday parser under the Coach, MCP or insights trees", async () => {
-    const { readFileSync, readdirSync, statSync } = await import("node:fs");
-    const { join, relative } = await import("node:path");
-    const walk = (dir: string): string[] =>
-      readdirSync(dir).flatMap((name) => {
-        const full = join(dir, name);
-        if (statSync(full).isDirectory()) {
-          return name === "__tests__" ? [] : walk(full);
-        }
-        return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)
-          ? [full]
-          : [];
-      });
-    const roots = ["src/lib/ai", "src/lib/mcp", "src/lib/insights"].map((r) =>
-      join(process.cwd(), r),
-    );
-    const files = roots.flatMap(walk);
-    expect(files.length).toBeGreaterThan(50);
+  it("has no local weekday parser under the Coach, MCP or insights trees", () => {
+    const keep = (rel: string) =>
+      /\.tsx?$/.test(rel) &&
+      !/\.test\.tsx?$/.test(rel) &&
+      !rel.includes("__tests__/");
+    const files = [
+      ...readSourceFolder("src/lib/ai", { floor: 250, include: keep }),
+      ...readSourceFolder("src/lib/mcp", { floor: 50, include: keep }),
+      ...readSourceFolder("src/lib/insights", { floor: 150, include: keep }),
+    ];
     const pattern = /function\s+parseDaysOfWeek|daysOfWeek\)?\s*\.split\(/;
     const offenders = files
-      .filter((file) => pattern.test(readFileSync(file, "utf8")))
-      .map((file) => relative(process.cwd(), file));
+      .filter(([, text]) => pattern.test(text))
+      .map(([rel]) => rel);
     expect(offenders).toEqual([]);
   });
 });

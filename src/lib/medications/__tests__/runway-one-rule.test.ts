@@ -5,9 +5,8 @@
  * the cadences and the fractional remainder that once split them (a
  * weekly 0.5 dose with 1.4 units left: the wire said 19 days, the job 14).
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { readSourceFolder } from "@/__tests__/helpers/source-files";
 
 vi.mock("@/lib/modules/gate", () => ({ isModuleEnabled: vi.fn() }));
 
@@ -105,32 +104,24 @@ describe("supply runway: wire and low-stock reminder agree", () => {
   }
 });
 
-/** Every non-test source file under a root. */
-function sourceFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) {
-      if (name === "__tests__" || name === "generated") continue;
-      out.push(...sourceFiles(full));
-    } else if (/\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name)) {
-      out.push(full);
-    }
-  }
-  return out;
-}
-
 describe("supply runway: one formula", () => {
   it("divides by a consumption rate only inside supply-runway.ts", () => {
-    const root = join(process.cwd(), "src");
+    const files = readSourceFolder("src", {
+      floor: 4000,
+      include: (rel) =>
+        /\.tsx?$/.test(rel) &&
+        !/\.test\.tsx?$/.test(rel) &&
+        !rel.includes("__tests__/") &&
+        !rel.startsWith("generated/") &&
+        rel !== "lib/medications/supply-runway.ts",
+    });
     // A units or doses pool divided by a per-day or per-week rate is a
     // second runway formula; it belongs in `runwayDaysFromDoses`.
     const pattern =
       /(?<![/*])\/\s*\(?\s*(?:(?:perDay|perDayUnits|dosesPerDay|dosesPerWeek|unitsPerDay)\b|estimateDailyDoseCount\(|estimateDailyUnitsCount\()/;
-    const offenders = sourceFiles(root)
-      .filter((file) => !file.endsWith("supply-runway.ts"))
-      .filter((file) => pattern.test(readFileSync(file, "utf8")))
-      .map((file) => relative(root, file));
+    const offenders = files
+      .filter(([, text]) => pattern.test(text))
+      .map(([rel]) => rel);
     expect(offenders).toEqual([]);
   });
 });

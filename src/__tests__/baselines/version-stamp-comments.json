@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2758,
-  "total": 8455,
+  "total": 8453,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1542,7 +1542,7 @@
     "lib/ai/coach/follow-ups/__tests__/derive.test.ts": 1,
     "lib/ai/coach/follow-ups/__tests__/resolve.test.ts": 1,
     "lib/ai/coach/follow-ups/resolve.ts": 1,
-    "lib/ai/coach/glp1-snapshot.ts": 5,
+    "lib/ai/coach/glp1-snapshot.ts": 4,
     "lib/ai/coach/grounding-ledger.ts": 1,
     "lib/ai/coach/illness-snapshot.ts": 2,
     "lib/ai/coach/keyvalues.ts": 3,
@@ -2434,7 +2434,7 @@
     "lib/medications/side-effects/__tests__/taxonomy.test.ts": 1,
     "lib/medications/side-effects/taxonomy.ts": 1,
     "lib/medications/side-effects/validators.ts": 3,
-    "lib/medications/supply-runway.ts": 9,
+    "lib/medications/supply-runway.ts": 8,
     "lib/mental-health/__tests__/instruments.test.ts": 2,
     "lib/mental-health/assessment-trend.ts": 1,
     "lib/mental-health/audit-c.ts": 1,
