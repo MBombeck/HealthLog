@@ -76,9 +76,6 @@ vi.mock("@/lib/logging/transports", () => ({
   emitIfSampled: vi.fn(),
 }));
 
-// v1.11.4 — the route loads the user's source-priority ladder to collapse a
-// dual-source sleep night; pin it to the defaults (null) so the test stays
-// hermetic.
 // `computeBmi` follows the weight card's reads (its headline and daily
 // means); here they answer from the weights `mockBmiInputs` sets, so the
 // derivability check reads the same fixture the card does.
@@ -87,13 +84,11 @@ const bmiWeights = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/measurements/latest-canonical", () => ({
   readLatestCanonical: vi.fn(async () =>
-    bmiWeights.rows
-      .slice(0, 1)
-      .map((row) => ({
-        type: "WEIGHT",
-        value: row.value,
-        measured_at: row.measuredAt,
-      })),
+    bmiWeights.rows.slice(0, 1).map((row) => ({
+      type: "WEIGHT",
+      value: row.value,
+      measured_at: row.measuredAt,
+    })),
   ),
 }));
 vi.mock("@/lib/rollups/measurement-coverage", () => ({
@@ -104,6 +99,9 @@ vi.mock("@/lib/insights/derived/baseline", async (importOriginal) => ({
   readDayMeanSeries: vi.fn(async () => ({ points: [], source: "none" })),
 }));
 
+// v1.11.4 — the route loads the user's source-priority ladder to collapse a
+// dual-source sleep night; pin it to the defaults (null) so the test stays
+// hermetic.
 vi.mock("@/lib/rollups/measurement-read", () => ({
   loadUserSourcePriority: vi.fn(async () => null),
 }));

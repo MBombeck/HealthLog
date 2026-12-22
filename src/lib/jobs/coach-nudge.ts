@@ -110,7 +110,7 @@ import { resolveRestMode } from "@/lib/illness/rest-mode";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
-import { weightRangeGrades } from "@/lib/cycle/pregnancy-context";
+import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
 import {
   DEFAULT_HEALTH_PROFILE_AI_SECTIONS,
   type HealthProfileAiSection,
@@ -516,6 +516,7 @@ export async function findTriggerForUser(
     gender: string | null;
     thresholdsJson: unknown;
     timezone?: string | null;
+    managedProfileAt: Date | null;
   },
   now: Date,
   groups: Record<CoachNudgeTriggerGroup, boolean> = {
@@ -611,7 +612,10 @@ export async function findTriggerForUser(
 
     // 4) Weight weekly mean drifting away from a range that grades it.
     const weightRange = effectiveRange("WEIGHT");
-    if (weightRange && (await weightRangeGrades(prisma, user.id, now))) {
+    const framing = weightRange
+      ? await weightTargetFor(prisma, user.id, user, now)
+      : null;
+    if (weightRange && (framing?.target != null || framing?.whoBands)) {
       const weights = await prisma.measurement.findMany({
         where: {
           userId: user.id,
@@ -801,9 +805,8 @@ export async function runCoachNudgeTick(
   const dispatchImpl = options.dispatch ?? dispatchNotification;
   const recordNudgeImpl = options.recordNudge ?? recordProactiveNudge;
   const composeAiImpl = options.composeAi ?? composeNudgeWithAI;
-  // v1.25.0 — one budget for the whole sequential tick: a cap on AI
-  // compositions and a wall-clock ceiling so a slow provider can't stall the
-  // 05:15 pass across the user base. Exhaustion → template for the rest.
+  // One budget for the tick: an AI composition cap and a wall-clock ceiling,
+  // so a slow provider cannot stall the 05:15 pass. Exhausted → template.
   const aiTickBudget: NudgeAiTickBudget = createNudgeAiTickBudget();
 
   const summary: CoachNudgeSummary = {
@@ -840,6 +843,7 @@ export async function runCoachNudgeTick(
       gender: true,
       thresholdsJson: true,
       timezone: true,
+      managedProfileAt: true,
     },
   });
   if (users.length === 0) return summary;

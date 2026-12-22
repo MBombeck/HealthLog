@@ -2184,7 +2184,7 @@
     "lib/jobs/apple-health-import-worker.ts": 4,
     "lib/jobs/coach-message-cleanup.ts": 1,
     "lib/jobs/coach-nudge-ai.ts": 3,
-    "lib/jobs/coach-nudge.ts": 17,
+    "lib/jobs/coach-nudge.ts": 16,
     "lib/jobs/coach-reminder-sweep.ts": 2,
     "lib/jobs/cycle-reminder.ts": 2,
     "lib/jobs/data-arrival.ts": 2,

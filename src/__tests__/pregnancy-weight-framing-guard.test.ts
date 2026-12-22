@@ -24,7 +24,7 @@ import { readSourceFolder } from "@/__tests__/helpers/source-files";
 const CLASSIFIER =
   /\b(classifyBMI|classifyBmi|bmiCategory|getWeightRange|resolveWeightTargetOverride|getBmiClassificationKey|evaluateWeightTrigger)\(/;
 const HELPER =
-  /\b(pregnancyContextActive|pregnancyContextFor|pregnancyDayTest|weightFramingPaused|weightTargetFor|weightRangeGrades|whoWeightBandsFor|whoWeightBandsDayTest)\(/;
+  /\b(pregnancyContextActive|pregnancyContextFor|pregnancyDayTest|weightFramingPaused|weightTargetFor|whoWeightBandsFor|whoWeightBandsDayTest)\(/;
 
 const NEED_NOT_ASK: Readonly<Record<string, string>> = {
   "lib/analytics/classifications.ts":

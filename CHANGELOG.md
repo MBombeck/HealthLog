@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- A child's record and a pregnancy no longer get adult WHO weight and BMI grading anywhere: the dashboard's weight band and BMI chart bands, the insights BMI tile's category, the BMI assessment, the overview's BMI alert, the doctor report's BMI line, the Coach's BMI reference, the assistant's BMI band, the BMI achievement and the weight nudge now follow the same rule as the targets page, which already left them out. The values themselves stay.
+- A child's record and a pregnancy no longer get adult WHO weight and BMI grading anywhere: the dashboard's weight band and BMI chart bands, the insights BMI tile's category, the BMI assessment, the overview's BMI alert, the doctor report's BMI line, the Coach's BMI reference, the assistant's BMI band, the BMI achievement and the weight nudge now follow the same rule as the targets page, which already left them out. The insights tile, the BMI page and the overview keep the value; the doctor report and the Coach leave the BMI out on such a record.
 - The BMI card on the dashboard follows the height of the record on screen. Inside someone else's record it showed or hid by the height of the person looking at it.
 - The insights BMI tile shows the same BMI as the weight card, from its latest reading and its daily means, instead of the newest single reading of any source.
 - The doctor report, the clinician view and the visit summary state one BMI, the latest weight over the profile height, instead of also listing the value a scale stored with its own height.

@@ -110,35 +110,10 @@ export async function whoWeightBandsFor(
 }
 
 /**
- * Whether a weight range may grade this record (the Coach's weight nudge): the
- * person's own target outside a pregnancy, the WHO default only where
- * `whoWeightBandsFor` says the adult cut-offs apply. Reads the record row.
- */
-export async function weightRangeGrades(
-  db: Pick<PrismaClient, "cycleProfile" | "user">,
-  userId: string,
-  now: Date = new Date(),
-): Promise<boolean> {
-  const user = await db.user.findUnique({
-    where: { id: userId },
-    select: {
-      timezone: true,
-      thresholdsJson: true,
-      dateOfBirth: true,
-      managedProfileAt: true,
-    },
-  });
-  if (!user) return false;
-  const record = { ...user, id: userId };
-  return resolveWeightTargetOverride(user.thresholdsJson)
-    ? !(await weightFramingPaused(db, record, now))
-    : whoWeightBandsFor(db, record, now);
-}
-
-/**
  * `pregnancyDayTest` with the record's age beside it, for a reader that
  * grades a series of days on the adult WHO cut-offs (the BMI achievement's
- * green days): true for a day they grade. One read, then pure.
+ * green days): true for a day they grade. The age is taken at `now`, not per
+ * day. One read, then pure.
  */
 export async function whoWeightBandsDayTest(
   db: Pick<PrismaClient, "cycleProfile">,
