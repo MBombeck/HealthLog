@@ -10154,7 +10154,7 @@ paths:
         "422": *a4
         "429": *a5
         "502":
-          description: Upstream provider returned an empty, unparseable, or off-schema reply.
+          description: Upstream provider returned an unparseable or off-schema reply.
           content:
             application/json:
               schema:
@@ -10163,7 +10163,10 @@ paths:
           description: 'No answer could be produced. `meta.errorCode = "ai.provider.none"` (with `meta.capability` and
             `meta.reason = "no_provider"`): no AI provider is configured for the calling user or the operator — the
             status predates the capability envelope and is kept for clients that branch on it. `ai.unavailable`: the
-            capability could not be resolved and failed closed. No code: every provider in the chain failed.'
+            capability could not be resolved and failed closed. `ai.failure.<code>`: every provider in the chain failed,
+            and `<code>` says why, from the same closed list as `GET /api/ai/job-failures` (`provider_empty`,
+            `provider_reasoning_only`, `provider_timeout`, `provider_unreachable`, `credential_expired`, `rate_limited`,
+            `provider_error`, ...). Treat an unknown code as `provider_error`.'
           content:
             application/json:
               schema:
@@ -15985,10 +15988,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422":
-          description: No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` =
+          description: "No AI provider can serve the `briefing` capability (`meta.errorCode` = `ai.provider.none`, `meta.reason` =
             `no_provider`), or the provider answered something that was not valid JSON (`meta.errorCode` =
             `ai_response_truncated` when the answer was cut off mid-stream rather than malformed), or the finished prose
-            was withheld by the outbound safety screen (`insights.generate.outboundScreened`).
+            was withheld by the outbound safety screen (`insights.generate.outboundScreened`), or the provider gave
+            nothing usable: `ai.failure.provider_empty` (it answered with nothing), `ai.failure.provider_reasoning_only`
+            (the model reasoned and never answered) or `ai.failure.provider_timeout` (no answer in time). Without a code
+            a 422 from a provider is the credential refused or the provider not reachable."
           content:
             application/json:
               schema:
@@ -16010,10 +16016,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "503":
-          description: "Every provider in the chain failed for a reason that is not a rate limit — auth, timeout or an upstream
-            5xx. A dated failure marker is written, so the read GET reports the briefing as held rather than fresh.
-            Also: the `briefing` capability could not be resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` =
-            `check_failed`); nothing was generated."
+          description: "Every provider in the chain failed for a reason that is not a rate limit, a refused credential, an empty
+            or reasoning-only reply, a timeout or an unreachable host: typically an upstream 5xx. A dated failure marker
+            is written, so the read GET reports the briefing as held rather than fresh. Also: the `briefing` capability
+            could not be resolved (`meta.errorCode` = `ai.unavailable`, `meta.reason` = `check_failed`); nothing was
+            generated."
           content:
             application/json:
               schema:

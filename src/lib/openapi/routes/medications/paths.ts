@@ -1934,7 +1934,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "502": {
           description:
-            "Upstream provider returned an empty, unparseable, or off-schema reply.",
+            "Upstream provider returned an unparseable or off-schema reply.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "403": {
@@ -1943,7 +1943,7 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "503": {
           description:
-            'No answer could be produced. `meta.errorCode = "ai.provider.none"` (with `meta.capability` and `meta.reason = "no_provider"`): no AI provider is configured for the calling user or the operator — the status predates the capability envelope and is kept for clients that branch on it. `ai.unavailable`: the capability could not be resolved and failed closed. No code: every provider in the chain failed.',
+            'No answer could be produced. `meta.errorCode = "ai.provider.none"` (with `meta.capability` and `meta.reason = "no_provider"`): no AI provider is configured for the calling user or the operator — the status predates the capability envelope and is kept for clients that branch on it. `ai.unavailable`: the capability could not be resolved and failed closed. `ai.failure.<code>`: every provider in the chain failed, and `<code>` says why, from the same closed list as `GET /api/ai/job-failures` (`provider_empty`, `provider_reasoning_only`, `provider_timeout`, `provider_unreachable`, `credential_expired`, `rate_limited`, `provider_error`, ...). Treat an unknown code as `provider_error`.',
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,

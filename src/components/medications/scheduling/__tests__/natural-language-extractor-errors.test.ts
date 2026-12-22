@@ -38,6 +38,18 @@ describe("classifyExtractFailure", () => {
     ).toBe("unavailable");
   });
 
+  it("names why the provider chain gave nothing, instead of no provider", () => {
+    expect(
+      classifyExtractFailure(503, envelope("ai.failure.provider_empty")),
+    ).toEqual({ kind: "provider", code: "provider_empty" });
+    expect(
+      classifyExtractFailure(503, envelope("ai.failure.provider_timeout")),
+    ).toEqual({ kind: "provider", code: "provider_timeout" });
+    expect(
+      classifyExtractFailure(503, envelope("ai.failure.not_a_code")).kind,
+    ).toBe("noProvider");
+  });
+
   it("keeps a bare 503 as no provider and anything else as a network failure", () => {
     expect(classifyExtractFailure(503, null).kind).toBe("noProvider");
     expect(classifyExtractFailure(500, envelope()).kind).toBe("network");

@@ -49,10 +49,15 @@ import { Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { DocumentReadingConsentPrompt } from "@/components/ai/document-reading-consent-prompt";
+import { aiJobFailureReasonKey } from "@/components/ai/ai-job-failure-line";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
+import {
+  aiFailureOfErrorCode,
+  type AiJobFailureCode,
+} from "@/lib/ai/job-failure/types";
 
 import type { MedicationExtractionResult } from "@/lib/ai/coach/medication-extract-prompt";
 
@@ -96,6 +101,7 @@ type DialogError =
   | { kind: "budget" }
   | { kind: "consent" }
   | { kind: "unavailable" }
+  | { kind: "provider"; code: AiJobFailureCode }
   | { kind: "network" };
 
 interface ExtractFailureBody {
@@ -125,6 +131,8 @@ export function classifyExtractFailure(
   ) {
     return { kind: "unavailable" };
   }
+  const failure = aiFailureOfErrorCode(code);
+  if (failure) return { kind: "provider", code: failure };
   if (status === 429) return { kind: "rateLimit" };
   if (status === 503) return { kind: "noProvider" };
   return { kind: "network" };
@@ -379,6 +387,8 @@ function resolveErrorMessage(
       return t("medications.scheduling.naturalLanguage.error.consent");
     case "unavailable":
       return t("medications.scheduling.naturalLanguage.error.unavailable");
+    case "provider":
+      return t(aiJobFailureReasonKey(error.code));
     case "network":
     default:
       return t("medications.scheduling.naturalLanguage.error.network");

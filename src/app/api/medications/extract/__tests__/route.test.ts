@@ -351,6 +351,35 @@ describe("POST /api/medications/extract — daily budget", () => {
     );
   });
 
+  it.each([
+    ["empty_response", 0, "ai.failure.provider_empty"],
+    ["reasoning_only", 0, "ai.failure.provider_reasoning_only"],
+    ["timeout", null, "ai.failure.provider_timeout"],
+    ["refused", null, "ai.failure.provider_unreachable"],
+  ] as const)(
+    "names a chain whose hop failed with %s instead of no provider",
+    async (failureKind, httpStatus, errorCode) => {
+      vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
+      vi.mocked(runRawCompletionWithFallback).mockRejectedValueOnce(
+        new AllProvidersFailedError([
+          {
+            providerType: "openai",
+            attempt: 1,
+            failureReason: "no answer",
+            httpStatus,
+            failureKind,
+          },
+        ]),
+      );
+
+      const res = await POST(postReq({ text: "5mg weekly" }) as never);
+
+      expect(res.status).toBe(503);
+      const body = (await res.json()) as { meta?: { errorCode?: string } };
+      expect(body.meta?.errorCode).toBe(errorCode);
+    },
+  );
+
   it("refunds the whole reservation when the provider chain fails", async () => {
     vi.mocked(requireAuth).mockResolvedValue(AUTH_OK as never);
     vi.mocked(runRawCompletionWithFallback).mockRejectedValueOnce(
