@@ -162,10 +162,7 @@ export async function runStatusCompletion(
   const capability = await aiCapabilityForRecord(userId, args.capability);
   if (!capability.available) {
     const reason = capability.reason ?? "check_failed";
-    annotate({
-      action: { name: "insights.status.capability_unavailable" },
-      meta: { cacheAction, capability: args.capability, reason },
-    });
+    annotateUnavailable(cacheAction, args.capability, reason);
     return { kind: "none", reason };
   }
 
@@ -180,7 +177,7 @@ export async function runStatusCompletion(
   if (await statusNoteCoolingDown(userId, cacheAction)) {
     annotate({
       action: { name: "insights.status.cooling_down" },
-      meta: { cacheAction },
+      meta: { cache_action: cacheAction },
     });
     return { kind: "error" };
   }
@@ -197,15 +194,7 @@ export async function runStatusCompletion(
     chain.map((entry) => entry.providerType),
   );
   if (refusal) {
-    annotate({
-      action: { name: "insights.status.capability_unavailable" },
-      meta: {
-        cacheAction,
-        capability: args.capability,
-        reason: refusal.reason,
-        at: "wire",
-      },
-    });
+    annotateUnavailable(cacheAction, args.capability, refusal.reason, "wire");
     return { kind: "none", reason: refusal.reason };
   }
 
@@ -331,7 +320,10 @@ export async function runStatusCompletion(
   if (typeof content !== "string" || content.trim().length === 0) {
     annotate({
       action: { name: "insights.status.empty_content" },
-      meta: { cacheAction, providerType: workingProvider.providerType },
+      meta: {
+        cache_action: cacheAction,
+        providerType: workingProvider.providerType,
+      },
     });
     return { kind: "error" };
   }
@@ -346,15 +338,7 @@ export async function runStatusCompletion(
     workingProvider.providerType,
   ]);
   if (late) {
-    annotate({
-      action: { name: "insights.status.capability_unavailable" },
-      meta: {
-        cacheAction,
-        capability: args.capability,
-        reason: late.reason,
-        at: "reply",
-      },
-    });
+    annotateUnavailable(cacheAction, args.capability, late.reason, "reply");
     return { kind: "none", reason: late.reason };
   }
 
@@ -405,6 +389,18 @@ async function failedRun(
   return { kind: raced.timedOut ? "timeout" : "error" };
 }
 
+function annotateUnavailable(
+  cacheAction: string,
+  capability: AiCapabilityKey,
+  reason: string,
+  at?: "wire" | "reply",
+): void {
+  annotate({
+    action: { name: "insights.status.capability_unavailable" },
+    meta: { cache_action: cacheAction, capability, reason, ...(at && { at }) },
+  });
+}
+
 /**
  * Over the day's ceiling. Reported as `error` — a TRANSIENT miss the caller
  * serves the fallback for without persisting it — deliberately NOT `none`,
@@ -426,7 +422,7 @@ function annotateBudgetRefusal(
   annotate({
     action: { name: "insights.status.budget_exceeded" },
     meta: {
-      cacheAction,
+      cache_action: cacheAction,
       owner: reservation.owner,
       surface: "job",
       limit: reservation.limit,
