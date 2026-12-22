@@ -1,4 +1,4 @@
-import { envOr } from "@/lib/env";
+import { appBuildSha, appBuiltAt, appVersion } from "@/lib/build-info";
 import { prisma } from "@/lib/db";
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
@@ -9,7 +9,6 @@ import {
   readFailingQueues,
 } from "@/lib/jobs/job-failures";
 import { readGoneHolds } from "@/lib/notifications/gone-registrations";
-import { readFileSync } from "node:fs";
 import {
   containerMemoryLimitMb,
   heapLimitMb,
@@ -23,23 +22,7 @@ import {
   resolveGeoProviderHost,
 } from "@/lib/geo";
 
-// Build timestamp (set at build time via next.config)
-const BUILD_TIME = process.env.BUILD_TIMESTAMP || new Date().toISOString();
 const START_TIME = new Date().toISOString();
-
-// Try to read git commit info
-let gitCommit = envOr("GIT_COMMIT", "unknown");
-try {
-  const head = readFileSync(".git/HEAD", "utf-8").trim();
-  if (head.startsWith("ref:")) {
-    const ref = head.replace("ref: ", "");
-    gitCommit = readFileSync(`.git/${ref}`, "utf-8").trim().slice(0, 8);
-  } else {
-    gitCommit = head.slice(0, 8);
-  }
-} catch {
-  // In Docker or production, .git may not exist
-}
 
 export const GET = apiHandler(async () => {
   await requireAdmin();
@@ -104,10 +87,10 @@ export const GET = apiHandler(async () => {
   const containerLimit = containerMemoryLimitMb();
 
   return apiSuccess({
-    version: process.env.npm_package_version || "0.1.0",
+    version: appVersion(),
     nodeVersion: process.version,
-    gitCommit,
-    buildTime: BUILD_TIME,
+    gitCommit: appBuildSha() ?? "unknown",
+    buildTime: appBuiltAt() ?? START_TIME,
     startTime: START_TIME,
     database: "connected",
     memory: {
