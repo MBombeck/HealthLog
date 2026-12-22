@@ -30,9 +30,19 @@
  * the statement keeps the planner on that path). The driving relation is
  * aliased `mt` so the i18n call-site scanner does not read the SQL as a
  * translation call.
+ *
+ * A reader that forms a value from the rows (a latest reading, a mean, a day
+ * series) passes `ladder`: each day of a type with a source ladder keeps only
+ * the rows of the source the person's order puts first
+ * (`narrowToSourceLadder`), the readings the metric page and the dashboard
+ * tile are built from.
  */
 import { prisma } from "@/lib/db";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
+import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
+import { isSourceRankedType } from "@/lib/analytics/source-rank-sql";
+import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import { userDayKey } from "@/lib/tz/resolver";
 import {
   Prisma,
   type GlucoseContext,
@@ -67,7 +77,13 @@ export interface NewestPerTypeRead {
 export async function readNewestRowsPerType(
   userId: string,
   types: readonly MeasurementType[],
-  options: { perTypeCap: number; totalCap?: number; since?: Date | null },
+  options: {
+    perTypeCap: number;
+    totalCap?: number;
+    since?: Date | null;
+    /** The person's source order and the zone their days are cut in. */
+    ladder?: SourceLadder;
+  },
 ): Promise<NewestPerTypeRead> {
   const distinct = [...new Set(types)];
   if (distinct.length === 0) return { rows: [], cappedTypes: [] };
@@ -164,7 +180,63 @@ export async function readNewestRowsPerType(
     const n = kept.get(t) ?? 0;
     return n >= perTypeCap || n < (read.get(t) ?? 0);
   });
-  return { rows, cappedTypes };
+  const { ladder } = options;
+  return {
+    rows: ladder
+      ? narrowToSourceLadder(rows, ladder.priorityJson, ladder.timeZone)
+      : rows,
+    cappedTypes,
+  };
+}
+
+export interface SourceLadder {
+  priorityJson: unknown;
+  timeZone: string;
+}
+
+/**
+ * `rows` narrowed, for every type with a source ladder, to each local day's
+ * ladder-winning source (`pickCanonicalSourceRows`); every other row is kept,
+ * and the input order is kept. Two devices reporting the same day are two
+ * estimates of one value: without this a mean blends them and the newest row
+ * is whichever synced last. Sleep stage rows pass untouched, since the night
+ * reconstruction resolves their source itself.
+ */
+export function narrowToSourceLadder<
+  T extends {
+    type: string;
+    measuredAt: Date;
+    source: MeasurementSource;
+    deviceType?: string | null;
+  },
+>(rows: readonly T[], priorityJson: unknown, timeZone: string): T[] {
+  const byType = new Map<string, T[]>();
+  for (const row of rows) {
+    const list = byType.get(row.type);
+    if (list) list.push(row);
+    else byType.set(row.type, [row]);
+  }
+  const kept = new Set<T>();
+  const dayKey = (d: Date) => userDayKey(d, timeZone);
+  for (const [type, list] of byType) {
+    const metricKey =
+      type === "SLEEP_DURATION"
+        ? null
+        : metricKeyForType(type as MeasurementType);
+    if (!metricKey || !isSourceRankedType(type as MeasurementType)) {
+      for (const row of list) kept.add(row);
+      continue;
+    }
+    // The picker returns a subset of the very rows it is given.
+    const { canonicalRows } = pickCanonicalSourceRows(
+      list as ReadonlyArray<T & { type: MeasurementType }>,
+      metricKey,
+      priorityJson,
+      dayKey,
+    );
+    for (const row of canonicalRows) kept.add(row);
+  }
+  return rows.filter((row) => kept.has(row));
 }
 
 /**
