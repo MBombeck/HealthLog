@@ -10,9 +10,9 @@
  *   `trusted_devices` row cannot reconstruct a usable cookie.
  * - The cookie is `httpOnly` (a bearer credential JS must never read),
  *   `__Host-` with `Secure` wherever cookies are `Secure` (`host-cookie.ts`),
- *   `SameSite=Strict` (no
- *   cross-site flow depends on it — the login POST is same-origin), bound to
- *   the user via the stored row, and capped at the row's `expiresAt`.
+ *   `SameSite=Strict` (no cross-site flow depends on it — the login POST is
+ *   same-origin), bound to the user via the stored row, and capped at the
+ *   row's `expiresAt`.
  * - Bound to the user: `consumeTrustedDevice` matches the hash AND the userId,
  *   so one account's cookie can never satisfy another account's login.
  * - Revocable: a single row delete, a per-user wipe (factor removed / sign-out
