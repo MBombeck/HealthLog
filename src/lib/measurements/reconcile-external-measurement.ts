@@ -141,7 +141,7 @@ export interface MeasurementReconciliationOptions {
 
 export type ExactExternalMatch = "update" | "duplicate";
 
-function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
+export function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
   const message = err instanceof Error ? err.message : String(err);
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     return { status: "failed", error: { message, code: err.code } };
