@@ -15,7 +15,6 @@ import {
   type MeasurementType,
 } from "@/generated/prisma/client";
 import { pageWithWindowTotal } from "./paging";
-import { userDayKey } from "@/lib/tz/format";
 
 /**
  * The day-grouped list for a cumulative type, paged over local days.
@@ -169,8 +168,11 @@ export async function dayGroupedListResponse(
   const metricKey = metricKeyForType(type);
   const priorityJson = metricKey ? await loadUserSourcePriority(user.id) : null;
   const canonicalGroups = metricKey
-    ? pickCanonicalSourceRows(groupRows, metricKey, priorityJson, (d) =>
-        userDayKey(d, tz),
+    ? pickCanonicalSourceRows(
+        groupRows,
+        metricKey,
+        priorityJson,
+        (_at, g) => g.day_key,
       ).canonicalRows
     : groupRows;
 

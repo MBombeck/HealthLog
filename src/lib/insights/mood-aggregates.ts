@@ -267,6 +267,14 @@ export interface CrossMetricMeasurement {
   sleepStage?: SleepStage | null;
   /** Readings this row stands for (one when absent); a day row's sum is `value`. */
   count?: number;
+  /**
+   * The local day a pre-aggregated row stands for, as the SQL fold decided
+   * it (in the reading's own zone). A raw reading leaves it out and is filed
+   * by `timeZone` instead.
+   */
+  day?: string;
+  /** The reading's own zone, when it has one (`reading-zone.ts`). */
+  timeZone?: string | null;
 }
 
 /**
