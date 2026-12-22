@@ -427,7 +427,7 @@ describe("POST /api/insights/generate — provider error mapping", () => {
   it("maps an error nothing names to 503 with the transient message", async () => {
     makeProviderThatThrows(new Error("something else"));
 
-    const res = await POST(jsonRequest() as never);
+    const res = await POST(new NextRequest(jsonRequest()));
     expect(res.status).toBe(503);
     const body = (await res.json()) as ApiErrorEnvelope;
     expect(body.error).toMatch(/temporarily unavailable/i);
@@ -467,7 +467,7 @@ describe("POST /api/insights/generate — a provider that gave nothing usable", 
   ])("names %s", async (_label, err, errorCode) => {
     makeProviderThatThrows(err);
 
-    const res = await POST(jsonRequest() as never);
+    const res = await POST(new NextRequest(jsonRequest()));
     expect(res.status).toBe(422);
     const body = (await res.json()) as ApiErrorEnvelope & {
       meta?: { errorCode?: string };
