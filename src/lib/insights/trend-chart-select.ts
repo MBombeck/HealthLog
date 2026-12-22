@@ -1,6 +1,10 @@
 import type { DailyBriefing, DailyBriefingKeyFinding } from "@/lib/ai/schema";
 import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
 import {
+  localDayKeyFor,
+  openEndedFetchWindow,
+} from "@/lib/charts/fetch-window";
+import {
   HRV_MEASURE_LABEL_KEY,
   primaryHrvMeasure,
 } from "@/lib/measurements/hrv-measure";
@@ -306,17 +310,18 @@ export interface TrendPresence {
       Record<string, { lastSeenAt: string } | null | undefined>
     >;
     windowDays: number;
+    /** The profile time zone the charts cut their days in. */
+    timezone: string;
   } | null;
 }
-
-const DAY_MS = 86_400_000;
 
 /**
  * Whether a slot's series has data. Mood lives in `MoodEntry`, not in the
  * measurement summaries, so it reads its own flag; every other slot needs a
  * reading on at least one of its types, inside the charts' window when the
- * newest readings are known. The window starts where the chart's own cut
- * does (`now - days`).
+ * newest readings are known. The window is the one the chart fetches
+ * (`openEndedFetchWindow`): the last `days` local days in the profile time
+ * zone, so it starts at the beginning of a day, not at `now - days`.
  */
 export function hasTrendData(
   config: TrendChartConfig,
@@ -325,10 +330,19 @@ export function hasTrendData(
 ): boolean {
   if (config.kind === "mood") return presence.hasMood;
   const recent = presence.recent;
-  const since = recent ? now - recent.windowDays * DAY_MS : null;
+  const since =
+    recent && recent.windowDays > 0
+      ? Date.parse(
+          openEndedFetchWindow(
+            recent.windowDays,
+            localDayKeyFor(new Date(now), recent.timezone),
+            recent.timezone,
+          ).from,
+        )
+      : null;
   return config.types.some((type) => {
     if ((presence.metrics[type]?.count ?? 0) === 0) return false;
-    if (!recent || since === null || recent.windowDays <= 0) return true;
+    if (!recent || since === null) return true;
     const last = recent.lastSeenByType[type]?.lastSeenAt;
     return last !== undefined && Date.parse(last) >= since;
   });

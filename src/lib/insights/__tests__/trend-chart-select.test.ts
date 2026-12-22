@@ -259,6 +259,7 @@ describe("selectTrendCharts — data presence", () => {
   // than the charts' window through, and the row drew an empty chart.
   it("skips a slot whose readings all lie before the charts' window", () => {
     const now = Date.parse("2026-12-22T12:00:00Z");
+    const timezone = "Europe/Berlin";
     const presence = {
       ...only(
         { WEIGHT: { count: 40 }, BLOOD_PRESSURE_SYS: { count: 9 } },
@@ -266,6 +267,7 @@ describe("selectTrendCharts — data presence", () => {
       ),
       recent: {
         windowDays: 30,
+        timezone,
         lastSeenByType: {
           WEIGHT: { lastSeenAt: "2026-12-21T07:00:00Z" },
           BLOOD_PRESSURE_SYS: { lastSeenAt: "2024-09-27T07:00:00Z" },
@@ -276,19 +278,27 @@ describe("selectTrendCharts — data presence", () => {
     const weight = TREND_CHART_CONFIG.weight!;
     expect(hasTrendData(bp, presence, now)).toBe(false);
     expect(hasTrendData(weight, presence, now)).toBe(true);
-    // The window's first instant still counts, as it does in the chart.
-    const edge = {
-      ...presence,
+  });
+
+  // The chart fetches the last 30 local days (`openEndedFetchWindow`), which
+  // begin at local midnight of 2026-11-23 in Berlin (23:00Z on the 22nd),
+  // up to a day later than `now - 30d`. A reading in that gap is never
+  // loaded, so it must not hold a slot.
+  it("draws the window edge where the chart's fetch begins", () => {
+    const now = Date.parse("2026-12-22T12:00:00Z");
+    const bp = TREND_CHART_CONFIG.bp!;
+    const at = (lastSeenAt: string) => ({
+      ...only({ BLOOD_PRESSURE_SYS: { count: 9 } }, false),
       recent: {
         windowDays: 30,
-        lastSeenByType: {
-          BLOOD_PRESSURE_SYS: {
-            lastSeenAt: new Date(now - 30 * 86_400_000).toISOString(),
-          },
-        },
+        timezone: "Europe/Berlin",
+        lastSeenByType: { BLOOD_PRESSURE_SYS: { lastSeenAt } },
       },
-    };
-    expect(hasTrendData(bp, edge, now)).toBe(true);
+    });
+    // `now - 30d` lies before the fetched window.
+    expect(hasTrendData(bp, at("2026-11-22T12:00:00Z"), now)).toBe(false);
+    expect(hasTrendData(bp, at("2026-11-22T22:00:00Z"), now)).toBe(false);
+    expect(hasTrendData(bp, at("2026-11-22T23:00:00Z"), now)).toBe(true);
   });
 
   it("asks every configured slot the same question", () => {

@@ -26,6 +26,7 @@ import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { InlineAction } from "@/components/ui/inline-action";
 import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { useAnalyticsQuery } from "@/lib/queries/use-analytics-query";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   resolveMiniRangePoints,
   type DataWindow,
@@ -173,7 +174,7 @@ function useTrendCharts(
   briefing: DailyBriefing | null | undefined,
   hiddenMetrics: TrendsRowProps["hiddenMetrics"],
 ): TrendChartConfig[] | null {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const account = useAccountOnceMounted();
   const presence = useInsightsPresence(isAuthenticated);
   // The page's own analytics read (one cache cell): the newest reading per
@@ -187,7 +188,11 @@ function useTrendCharts(
     presence: presence.data && {
       ...presence.data,
       recent: lastSeenByType
-        ? { lastSeenByType, windowDays: resolveMiniRangePoints(TREND_WINDOW) }
+        ? {
+            lastSeenByType,
+            windowDays: resolveMiniRangePoints(TREND_WINDOW),
+            timezone: user?.timezone ?? DEFAULT_TIMEZONE,
+          }
         : null,
     },
   });
