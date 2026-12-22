@@ -25,9 +25,15 @@ import {
   type SourceInput,
 } from "./overview";
 
+/**
+ * @param actingForAnother the request serves a record that is not the
+ *   caller's own (a guardian inside a managed profile). The document folder
+ *   routes refuse such a request (`requireSelfAuth`), so its row is neither
+ *   offered nor shown as set up.
+ */
 export async function loadIntegrationOverview(
   userId: string,
-  now: Date = new Date(),
+  { actingForAnother = false, now = new Date() } = {},
 ): Promise<IntegrationOverview> {
   const [
     facts,
@@ -102,13 +108,14 @@ export async function loadIntegrationOverview(
       // The archives (Paperless-ngx, Papra) need the operator's list; a
       // Google Drive folder (#1617) needs only the documents module, so the
       // row is offered wherever Documents are on.
-      const stored = documentConnections + documentFolders;
+      const stored =
+        !actingForAnother && documentConnections + documentFolders > 0;
       return resolveSourceItem({
         key,
-        connected: stored > 0,
-        configured: stored > 0,
+        connected: stored,
+        configured: stored,
         health: null,
-        offered: documentsOn,
+        offered: !actingForAnother && documentsOn,
       });
     }
     const fact = facts.get(key);
