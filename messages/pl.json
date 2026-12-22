@@ -929,6 +929,9 @@
     "staleHintMonthsOne": "Ostatni odczyt 1 miesiąc temu",
     "staleHintMonthsOther": "Ostatni odczyt {count} miesięcy temu",
     "staleHintMonthsFew": "Ostatni odczyt {count} miesiące temu",
+    "staleHintYearsOne": "Ostatni odczyt 1 rok temu",
+    "staleHintYearsOther": "Ostatni odczyt {count} lat temu",
+    "staleHintYearsFew": "Ostatni odczyt {count} lata temu",
     "recentWorkouts": {
       "title": "Ostatnie treningi",
       "viewAll": "Zobacz wszystkie",

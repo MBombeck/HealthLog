@@ -929,6 +929,9 @@
     "staleHintMonthsOne": "Laatste meting 1 maand geleden",
     "staleHintMonthsOther": "Laatste meting {count} maanden geleden",
     "staleHintMonthsFew": "Laatste meting {count} maanden geleden",
+    "staleHintYearsOne": "Laatste meting 1 jaar geleden",
+    "staleHintYearsOther": "Laatste meting {count} jaar geleden",
+    "staleHintYearsFew": "Laatste meting {count} jaar geleden",
     "recentWorkouts": {
       "title": "Recente trainingen",
       "viewAll": "Alles bekijken",

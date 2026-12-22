@@ -929,6 +929,9 @@
     "staleHintMonthsOne": "Último valor hace 1 mes",
     "staleHintMonthsOther": "Último valor hace {count} meses",
     "staleHintMonthsFew": "Último valor hace {count} meses",
+    "staleHintYearsOne": "Último valor hace 1 año",
+    "staleHintYearsOther": "Último valor hace {count} años",
+    "staleHintYearsFew": "Último valor hace {count} años",
     "recentWorkouts": {
       "title": "Entrenamientos recientes",
       "viewAll": "Ver todos",

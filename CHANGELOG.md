@@ -18,6 +18,7 @@
 - The metric catalogue shows where workouts come from instead of the raw text key `insights.workouts.emptyState.description`.
 - A vitals, HRV or same-time tile that is still building its range fills its dots by the days so far, the same count its sentence names. "Building your typical range: 1 of 7 days" stood beside full dots and "1/1".
 - The Trends row on Insights picks only metrics with a reading in the 30 days its charts draw. A metric whose readings were all older passed the check and drew an empty chart.
+- A tile whose last reading is a year old or more says so in years, on the start page and on Insights, instead of "Last reading 60 months ago" or a count of days.
 
 ### Security
 

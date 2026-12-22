@@ -929,6 +929,9 @@
     "staleHintMonthsOne": "마지막 측정값 1개월 전",
     "staleHintMonthsOther": "마지막 측정값 {count}개월 전",
     "staleHintMonthsFew": "마지막 측정값 {count}개월 전",
+    "staleHintYearsOne": "마지막 측정값 1년 전",
+    "staleHintYearsOther": "마지막 측정값 {count}년 전",
+    "staleHintYearsFew": "마지막 측정값 {count}년 전",
     "recentWorkouts": {
       "title": "최근 운동",
       "viewAll": "전체 보기",
