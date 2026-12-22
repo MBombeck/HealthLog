@@ -13,6 +13,7 @@
 - The document chat names why the model did not answer, as the Coach does. A reply with no text, a model that only reasoned, a timeout or an unreachable server all read as "try again in a moment"; they now say what happened, and an empty reply suggests another model.
 - The AI connection test says that the model answered without text in your language. It showed an English sentence in every language.
 - A history page from Apple Health whose daily totals changed since the server stored them is written in a few statements instead of a transaction per reading, and samples at instants the server already holds share a few transactions per page instead of one each. A page of 500 changed totals took about 6 000 statements, so on a slower host or with a long history it outlasted the reverse proxy's timeout: the app saw a gateway timeout, its retry met the first request still running, and "History from Apple Health" paused for days. One reading that cannot be written still fails on its own and the rest of its page lands. (#2174)
+- The blood-pressure category on the targets card is graded on the 30-day mean the card shows, as the overview, the alerts and the doctor report already were. One high reading read as hypertension on the card while the overview called the same month normal; with no reading in the last 30 days the card names no category.
 
 ### Security
 

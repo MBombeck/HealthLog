@@ -50,17 +50,40 @@ export function bpTargetsEqual(
   );
 }
 
+/** The scheme every blood-pressure target and category here is named by. */
+export const BP_SCHEME = "ESH 2023";
+
+/**
+ * The age-based target bands, youngest first: the one place their numbers
+ * live. A band applies from its `fromAge` until the next one's. The cards,
+ * the score, the chart lines and the AI prompts all read them from here.
+ */
+export const BP_TARGET_BANDS: readonly {
+  fromAge: number;
+  targets: Readonly<BpTargets>;
+}[] = [
+  {
+    fromAge: 0,
+    targets: { sysLow: 120, sysHigh: 129, diaLow: 70, diaHigh: 79 },
+  },
+  // 80 and over keeps the 130–139 arm ESH 2023 accepts when tolerated.
+  {
+    fromAge: 65,
+    targets: { sysLow: 130, sysHigh: 139, diaLow: 70, diaHigh: 79 },
+  },
+];
+
+export function getBpTargetsByAge(age: number): BpTargets {
+  let band = BP_TARGET_BANDS[0];
+  for (const entry of BP_TARGET_BANDS) if (age >= entry.fromAge) band = entry;
+  return { ...band.targets };
+}
+
 export function getBpTargets(
   dateOfBirth: Date | null,
   timezone: string,
   now: Date = new Date(),
 ): BpTargets | null {
   const age = ageInYears(dateOfBirth, timezone, now);
-  if (age === null) return null;
-
-  if (age < 65) {
-    return { sysLow: 120, sysHigh: 129, diaLow: 70, diaHigh: 79 };
-  }
-  // 65+ (80 and over keeps the 130–139 arm ESH 2023 accepts when tolerated)
-  return { sysLow: 130, sysHigh: 139, diaLow: 70, diaHigh: 79 };
+  return age === null ? null : getBpTargetsByAge(age);
 }

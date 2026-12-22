@@ -77,17 +77,37 @@ export interface BpClassification {
   severity: "normal" | "elevated" | "warning" | "danger";
 }
 
-/** The ESH 2023 office-BP ladder, the one place its cut points live. */
 export type BpCategory =
   "optimal" | "normal" | "highNormal" | "grade1" | "grade2" | "grade3";
 
+/**
+ * The ESH 2023 office-BP ladder, the one place its cut points live: a mean
+ * belongs to the first rung both components sit below, grade 3 above them
+ * all. Grade it on the mean of a series, never on one reading.
+ */
+export const BP_LADDER: readonly {
+  category: Exclude<BpCategory, "grade3">;
+  sysBelow: number;
+  diaBelow: number;
+}[] = [
+  { category: "optimal", sysBelow: 120, diaBelow: 80 },
+  { category: "normal", sysBelow: 130, diaBelow: 85 },
+  { category: "highNormal", sysBelow: 140, diaBelow: 90 },
+  { category: "grade1", sysBelow: 160, diaBelow: 100 },
+  { category: "grade2", sysBelow: 180, diaBelow: 110 },
+];
+
+/** Where hypertension starts on that ladder: grade 1's lower edge. */
+export const BP_HYPERTENSION_FROM = (() => {
+  const highNormal = BP_LADDER.find((rung) => rung.category === "highNormal")!;
+  return { sys: highNormal.sysBelow, dia: highNormal.diaBelow };
+})();
+
 export function bpCategory(sys: number, dia: number): BpCategory {
-  if (sys < 120 && dia < 80) return "optimal";
-  if (sys < 130 && dia < 85) return "normal";
-  if (sys < 140 && dia < 90) return "highNormal";
-  if (sys < 160 && dia < 100) return "grade1";
-  if (sys < 180 && dia < 110) return "grade2";
-  return "grade3";
+  return (
+    BP_LADDER.find((rung) => sys < rung.sysBelow && dia < rung.diaBelow)
+      ?.category ?? "grade3"
+  );
 }
 
 const BP_CLASSIFICATIONS: Record<BpCategory, BpClassification> = {
@@ -395,21 +415,4 @@ export function getWeightRange(heightCm: number): { min: number; max: number } {
  */
 export function getSleepDurationRange(): { min: number; max: number } {
   return { min: 7, max: 9 };
-}
-
-/**
- * BP target ranges based on ESH 2023 guidelines (numerically
- * unchanged from the joint ESC/ESH 2018 document; the 2023 update
- * is ESH-only since ESC withdrew from joint authoring).
- */
-export function getBpTargetsByAge(
-  age: number,
-  gender?: "MALE" | "FEMALE" | null,
-): { sysLow: number; sysHigh: number; diaLow: number; diaHigh: number } {
-  void gender;
-  if (age < 65) {
-    return { sysLow: 120, sysHigh: 129, diaLow: 70, diaHigh: 79 };
-  }
-  // 65+ (80 and over keeps the 130–139 arm ESH 2023 accepts when tolerated)
-  return { sysLow: 130, sysHigh: 139, diaLow: 70, diaHigh: 79 };
 }
