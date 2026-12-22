@@ -22,6 +22,7 @@ import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { prisma } from "@/lib/db";
 import { summariseLabChanges } from "@/lib/insights/labs-changes";
+import { LAB_FIELDS_SELECT, resolveLabFields } from "@/lib/labs/serialise";
 
 export const dynamic = "force-dynamic";
 
@@ -44,37 +45,33 @@ export const GET = apiHandler(async () => {
   const rows = await prisma.labResult.findMany({
     where: { userId: user.id, deletedAt: null, value: { not: null } },
     select: {
-      analyte: true,
-      biomarkerId: true,
-      unit: true,
+      ...LAB_FIELDS_SELECT,
       value: true,
       sourceValue: true,
-      referenceLow: true,
-      referenceHigh: true,
-      sourceReferenceLow: true,
-      sourceReferenceHigh: true,
-      sourceReferenceText: true,
-      sourceUnit: true,
       takenAt: true,
     },
     orderBy: { takenAt: "desc" },
   });
 
   const summary = summariseLabChanges(
-    rows.map((r) => ({
-      analyte: r.analyte,
-      biomarkerId: r.biomarkerId,
-      unit: r.unit,
-      value: r.value as number,
-      sourceValue: r.sourceValue,
-      referenceLow: r.referenceLow,
-      referenceHigh: r.referenceHigh,
-      sourceReferenceLow: r.sourceReferenceLow,
-      sourceReferenceHigh: r.sourceReferenceHigh,
-      sourceReferenceText: r.sourceReferenceText,
-      sourceUnit: r.sourceUnit,
-      takenAt: r.takenAt,
-    })),
+    rows.map((r) => {
+      // The catalog band is the marker's current one, not the row's copy.
+      const fields = resolveLabFields(r, r.biomarker);
+      return {
+        analyte: r.analyte,
+        biomarkerId: r.biomarkerId,
+        unit: r.unit,
+        value: r.value as number,
+        sourceValue: r.sourceValue,
+        referenceLow: fields.catalogReferenceLow,
+        referenceHigh: fields.catalogReferenceHigh,
+        sourceReferenceLow: r.sourceReferenceLow,
+        sourceReferenceHigh: r.sourceReferenceHigh,
+        sourceReferenceText: r.sourceReferenceText,
+        sourceUnit: r.sourceUnit,
+        takenAt: r.takenAt,
+      };
+    }),
   );
 
   annotate({

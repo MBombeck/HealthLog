@@ -8,7 +8,7 @@
  * instance's own JWKS cannot verify is never handed out.
  */
 import { prisma } from "@/lib/db";
-import { resolveEffectiveReferenceRange } from "@/lib/labs/reference-range";
+import { LAB_FIELDS_SELECT, resolveLabFields } from "@/lib/labs/serialise";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 
 import {
@@ -58,19 +58,11 @@ export async function issueHealthCard(input: {
       : prisma.labResult.findMany({
           where: { userId: input.userId, id: { in: labIds }, deletedAt: null },
           select: {
-            analyte: true,
+            ...LAB_FIELDS_SELECT,
             value: true,
             valueText: true,
-            unit: true,
             takenAt: true,
-            referenceLow: true,
-            referenceHigh: true,
-            sourceReferenceLow: true,
-            sourceReferenceHigh: true,
-            sourceReferenceText: true,
-            sourceUnit: true,
             sourceValue: true,
-            biomarker: { select: { name: true } },
           },
         }),
     doseIds.length === 0
@@ -94,11 +86,9 @@ export async function issueHealthCard(input: {
   if (!name) return { ok: false, reason: "name_missing" };
 
   const labResults: CardLabResult[] = labs.map((r) => {
-    const range = resolveEffectiveReferenceRange(
-      r.referenceLow,
-      r.referenceHigh,
-      r,
-    );
+    // The window the app shows: the marker's current band, the reading's own
+    // report window first.
+    const range = resolveLabFields(r, r.biomarker);
     return {
       analyte: r.analyte,
       markerName: r.biomarker?.name ?? null,
@@ -106,8 +96,8 @@ export async function issueHealthCard(input: {
       valueText: r.valueText,
       unit: r.unit,
       takenAt: r.takenAt,
-      referenceLow: range.low,
-      referenceHigh: range.high,
+      referenceLow: range.referenceLow,
+      referenceHigh: range.referenceHigh,
     };
   });
   const vaccinations: CardVaccination[] = doses.map((d) => ({

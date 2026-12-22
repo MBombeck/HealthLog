@@ -36,6 +36,7 @@ import { buildBriefingIllnessCycleContext } from "@/lib/insights/illness-cycle-b
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { McpAuthContext } from "./auth";
 import { labUnitText } from "@/lib/labs/dimensionless";
+import { LAB_FIELDS_SELECT, resolveLabFields } from "@/lib/labs/serialise";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -187,10 +188,9 @@ async function safeSection<T>(
  * Per-analyte lab trajectory straight from the labs store, scoped to the
  * session user. `get_labs` returns only the latest-per-biomarker reading, so an
  * "is it up or down from last time" review reads the store directly here. Ranges
- * are NOT recomputed — the stored `referenceLow` / `referenceHigh` per row ride
- * through unchanged; `status` is a trivial in/below/above comparison against
- * those stored bounds (the same comparison the labs surfaces already make), only
- * when both a numeric value and at least one bound are present.
+ * are the window the labs surfaces show (`resolveLabFields`); `status` is a
+ * trivial in/below/above comparison against it, only when both a numeric value
+ * and at least one bound are present.
  */
 async function collectLabTrajectories(
   userId: string,
@@ -207,13 +207,9 @@ async function collectLabTrajectories(
       ...(analyteFilter ? { analyte: textContains(analyteFilter) } : {}),
     },
     select: {
-      analyte: true,
-      panel: true,
+      ...LAB_FIELDS_SELECT,
       value: true,
       valueText: true,
-      unit: true,
-      referenceLow: true,
-      referenceHigh: true,
       takenAt: true,
     },
     orderBy: { takenAt: "desc" },
@@ -251,15 +247,21 @@ async function collectLabTrajectories(
     .slice(0, 20)
     .map((readings) => {
       const latest = readings[0];
-      const history = readings.slice(0, 12).map((r) => ({
-        value: r.value,
-        valueText: r.valueText,
-        unit: labUnitText(r.unit),
-        referenceLow: r.referenceLow,
-        referenceHigh: r.referenceHigh,
-        takenAt: r.takenAt.toISOString(),
-        status: statusFor(r.value, r.referenceLow, r.referenceHigh),
-      }));
+      const history = readings.slice(0, 12).map((r) => {
+        const { referenceLow, referenceHigh } = resolveLabFields(
+          r,
+          r.biomarker,
+        );
+        return {
+          value: r.value,
+          valueText: r.valueText,
+          unit: labUnitText(r.unit),
+          referenceLow,
+          referenceHigh,
+          takenAt: r.takenAt.toISOString(),
+          status: statusFor(r.value, referenceLow, referenceHigh),
+        };
+      });
       return {
         analyte: latest.analyte,
         panel: latest.panel,
