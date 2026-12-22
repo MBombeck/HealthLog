@@ -13,7 +13,7 @@
  * read as hours (#1459) each slipped past a different reader, because every
  * reader chose for itself.
  *
- * Two arms, both frozen both ways (a new unlisted match fails, a listed entry
+ * The arms, frozen both ways (a new unlisted match fails, a listed entry
  * that no longer matches fails):
  *
  *   1. Every `readDayAggregates(...)` call in `src/lib` and `src/app` passes
@@ -37,6 +37,12 @@
  *      or the call is listed by file and count: a newest-rows read whose
  *      consumer picks the source per day itself, a latest-ever read that
  *      only dates or probes a type and reads no value.
+ *
+ *   4. No `measurement.findFirst(...)` in `src/lib` or `src/app` takes the
+ *      newest reading of a ranked type (a `RANKED_TYPES` literal, newest
+ *      first, no `source` filter). That is a latest reading of any source,
+ *      the headline's job: `readLatestCanonical`. A lookup filtered to one
+ *      source is that producer's own row and passes.
  *
  * Comments are stripped before matching, the matchers are whitespace-tolerant,
  * and floors fail the guard if any arm stops finding anything. The planted
@@ -390,5 +396,62 @@ describe("the shared row helpers pass the ladder per call", () => {
     const l = callArgs(planted, "readLatestEver");
     expect(n.map((a) => /\bladder\b/.test(a))).toEqual([false, true]);
     expect(l.map((a) => /\bpriorityJson\b/.test(a))).toEqual([false, true]);
+  });
+});
+
+/** Arm 4: the argument text of every `measurement.findFirst(` call. */
+function findFirstCalls(code: string): string[] {
+  const out: string[] = [];
+  for (const m of code.matchAll(/\.measurement\s*\.\s*findFirst\s*\(/g)) {
+    out.push(callArgs(code.slice(m.index), "findFirst")[0] ?? "");
+  }
+  return out;
+}
+
+/** Whether a findFirst's arguments take the newest reading of a ranked type. */
+function newestOfRankedType(args: string): boolean {
+  const ranked = [...args.matchAll(/\btype:\s*"([A-Z0-9_]+)"/g)].some((t) =>
+    (RANKED_TYPES as readonly string[]).includes(t[1]),
+  );
+  const newest = /\bmeasuredAt:\s*"desc"/.test(args);
+  const oneSource = /\bsource:/.test(args);
+  return ranked && newest && !oneSource;
+}
+
+describe("no latest-reading lookup of a ranked type bypasses the headline", () => {
+  const calls = files.flatMap((rel) =>
+    findFirstCalls(code.get(rel)!).map((args) => ({ file: rel, args })),
+  );
+
+  it("finds the lookups at all", () => {
+    expect(calls.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it("reads a ranked type's newest value only through readLatestCanonical", () => {
+    const offenders = calls
+      .filter((c) => newestOfRankedType(c.args))
+      .map((c) => c.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("the matcher catches a planted newest-of-any-source lookup", () => {
+    const planted = `const a = await prisma.measurement.findFirst({
+      where: { userId, type: "WEIGHT", deletedAt: null },
+      orderBy: { measuredAt: "desc" },
+      select: { value: true },
+    });
+    const b = await tx.measurement.findFirst({
+      where: { userId, type: "RESTING_HEART_RATE", source: "COMPUTED" },
+      orderBy: { measuredAt: "desc" },
+    });
+    const c = await prisma.measurement.findFirst({
+      where: { userId, type: "VASCULAR_AGE" },
+      orderBy: { measuredAt: "desc" },
+    });`;
+    expect(findFirstCalls(planted).map(newestOfRankedType)).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 });
