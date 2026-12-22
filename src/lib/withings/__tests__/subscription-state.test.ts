@@ -393,5 +393,46 @@ describe("Withings webhook subscription durability", () => {
       );
       expect(unsubscribeWebhook).not.toHaveBeenCalled();
     });
+
+    it("keeps the path subscription when the revoke fails", async () => {
+      const legacy = {
+        version: 1,
+        outcomes: Object.fromEntries(
+          WITHINGS_NOTIFY_APPLIS.map((appli) => [
+            String(appli),
+            appli === 1
+              ? {
+                  ...settled(),
+                  status: "legacy",
+                  nextRetryAt: NOW.toISOString(),
+                }
+              : settled(),
+          ]),
+        ),
+      };
+      vi.mocked(prisma.withingsConnection.findMany).mockResolvedValue([
+        { userId: "user-1" },
+      ] as never);
+      vi.mocked(prisma.withingsConnection.findUnique).mockResolvedValue(
+        connection(legacy) as never,
+      );
+      vi.mocked(unsubscribeWebhook).mockRejectedValueOnce(
+        new WithingsApiError({
+          verb: "revoke",
+          classification: "persistent",
+          withingsStatus: 293,
+          reason: "withings_293",
+        }),
+      );
+
+      await retryDueWithingsWebhookSubscriptions(NOW);
+
+      const state = parseWithingsWebhookSubscriptionState(
+        persistedState().webhookSubscriptionState,
+        NOW,
+      );
+      expect(state.outcomes["1"].status).toBe("success");
+      expect(persistedState().webhookSubscriptionRetryAt).toBeNull();
+    });
   });
 });

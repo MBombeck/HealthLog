@@ -332,8 +332,16 @@ async function reconcileWithingsWebhookSubscriptions(
     try {
       await subscribeWebhook(tokenInfo.accessToken, callbackUrl, appli);
       // The path form is live first, so no delivery falls between the two.
+      // A failed revoke leaves the path form standing; the next delivery on
+      // the query form marks the category again.
       if (previous.status === "legacy" && legacyUrl) {
-        await unsubscribeWebhook(tokenInfo.accessToken, legacyUrl, appli);
+        try {
+          await unsubscribeWebhook(tokenInfo.accessToken, legacyUrl, appli);
+        } catch {
+          getEvent()?.addWarning(
+            `Webhook legacy revoke failed (appli=${appli})`,
+          );
+        }
       }
       state.outcomes[key] = {
         status: "success",
