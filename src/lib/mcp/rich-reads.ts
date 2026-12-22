@@ -11,7 +11,9 @@
  *                            the `/api/insights/correlations` route run).
  *   2. compare_metric      — two trailing-window or two-metric rollup snapshots
  *                            side by side (`readBestGranularityRollups` +
- *                            `aggregateWmyBuckets`) with structured deltas.
+ *                            `aggregateWmyBuckets`) with structured deltas;
+ *                            sleep by night and step-like totals by completed
+ *                            day (`readWindowSeries`).
  *   3. get_metric_baseline — the metric's personal usual range (median ± k·MAD)
  *                            + today's placement, via `buildCoachReadStrip`
  *                            (the same engine the metric-page "Coach read" strip
@@ -33,7 +35,6 @@ import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
-import { windowWeighting } from "@/lib/measurements/day-statistic";
 import {
   HRV_MEASURE_DISPLAY_NAME,
   isHrvMeasure,
@@ -54,11 +55,6 @@ import {
 } from "@/lib/i18n/localised-label-index";
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
 import {
-  readBestGranularityRollups,
-  aggregateWmyBuckets,
-  type RollupBucketRow,
-} from "@/lib/rollups/measurement-read-wmy";
-import {
   getMetricStatusMeta,
   METRIC_STATUS_IDS,
   type MetricStatusMetricId,
@@ -76,6 +72,7 @@ import {
   type DetectLevelShiftOptions,
 } from "@/lib/insights/derived/changepoint";
 import { ownValue } from "@/lib/own-key";
+import { readWindowSeries } from "@/lib/analytics/period-values";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -841,40 +838,60 @@ interface SideSpec {
   range?: DateRange;
 }
 
-async function snapshotMetricWindow(
+/**
+ * Snapshot a metric over `[fromMs, toMs)` through the one window reader:
+ * sleep by night, a step-like total by completed day, everything else from
+ * its rollup buckets (`readWindowSeries`).
+ */
+async function snapshotSpan(
   userId: string,
   metric: RichMetric,
+  fromMs: number,
+  toMs: number,
   windowDays: number,
+  trailing = false,
 ): Promise<MetricWindowSnapshot | null> {
-  const read = await readBestGranularityRollups(
+  const read = await readWindowSeries(
     userId,
     metric.measurementType,
-    windowDays,
+    fromMs,
+    toMs,
+    { trailing },
   );
-  if (!read || read.rows.length === 0) return null;
-  const agg = aggregateWmyBuckets(
-    read.rows,
-    windowWeighting(metric.measurementType),
-  );
-  if (agg.count === 0) return null;
+  if (!read || read.aggregate.count === 0) return null;
   return {
     label: metric.label,
     unit: metric.unit,
     band: metric.band,
     windowDays,
     granularity: read.granularity,
-    count: agg.count,
-    mean: agg.mean,
-    min: agg.min,
-    max: agg.max,
+    count: read.aggregate.count,
+    mean: read.aggregate.mean,
+    min: read.aggregate.min,
+    max: read.aggregate.max,
   };
 }
 
+/** Snapshot a metric over one of the fixed trailing windows. */
+function snapshotMetricWindow(
+  userId: string,
+  metric: RichMetric,
+  windowDays: number,
+): Promise<MetricWindowSnapshot | null> {
+  const now = Date.now();
+  return snapshotSpan(
+    userId,
+    metric,
+    now - windowDays * DAY_MS,
+    now,
+    windowDays,
+    true,
+  );
+}
+
 /**
- * Snapshot a metric over an explicit `{from,to}` range. Reuses the SAME rollup
- * reader the trailing-window path uses: it fetches the trailing buckets reaching
- * back to `from` (so the largest granularity that still resolves that reach is
- * picked) and filters them to `[from, to]`. No new persisted analytics.
+ * Snapshot a metric over an explicit `{from,to}` range (`to` inclusive), on
+ * the same window reader the trailing-window path uses.
  */
 async function snapshotMetricRange(
   userId: string,
@@ -882,35 +899,11 @@ async function snapshotMetricRange(
   fromMs: number,
   toMs: number,
 ): Promise<MetricWindowSnapshot | null> {
-  // Reach back far enough to cover `from`; the upper bound is applied below.
-  const reachDays = Math.ceil((Date.now() - fromMs) / DAY_MS);
-  if (!Number.isFinite(reachDays) || reachDays <= 0) return null;
-  const read = await readBestGranularityRollups(
-    userId,
-    metric.measurementType,
-    reachDays,
-  );
-  if (!read) return null;
-  const rows = read.rows.filter((r) => {
-    const t = r.bucketStart.getTime();
-    return t >= fromMs && t <= toMs;
-  });
-  if (rows.length === 0) return null;
-  const agg = aggregateWmyBuckets(
-    rows,
-    windowWeighting(metric.measurementType),
-  );
-  if (agg.count === 0) return null;
+  const windowDays = Math.max(1, Math.round((toMs - fromMs) / DAY_MS));
+  const snap = await snapshotSpan(userId, metric, fromMs, toMs + 1, windowDays);
+  if (!snap) return null;
   return {
-    label: metric.label,
-    unit: metric.unit,
-    band: metric.band,
-    windowDays: Math.max(1, Math.round((toMs - fromMs) / DAY_MS)),
-    granularity: read.granularity,
-    count: agg.count,
-    mean: agg.mean,
-    min: agg.min,
-    max: agg.max,
+    ...snap,
     from: new Date(fromMs).toISOString(),
     to: new Date(toMs).toISOString(),
   };
@@ -1159,7 +1152,9 @@ function changepointOptions(type: MeasurementType): DetectLevelShiftOptions {
 /**
  * Surface level shifts in a metric over the rollup tier. Reads the trailing
  * window's rollup buckets (`readBestGranularityRollups` — DAY for ≤90 days,
- * coarser for longer windows; the resolved granularity is reported) and runs
+ * coarser for longer windows; the resolved granularity is reported), or for
+ * sleep its nights and for a step-like total its completed days
+ * (`readWindowSeries`, granularity `night` / `DAY`), and runs
  * the insights level-shift detector over the bucket means by binary
  * segmentation (`detectLevelShifts`): the same robust bar, per-metric floors
  * and drift rejection as the health-status scan. Returns `{ present: false }`
@@ -1178,40 +1173,26 @@ export async function detectChangepoints(
   const metric = resolved.metric;
 
   // Either an explicit `{from,to}` range (reach-back + filter) or one of the
-  // five fixed trailing windows — both land on the same rollup reader.
+  // five fixed trailing windows — both land on the same reader: nights for
+  // sleep, completed days for a step-like total, rollup buckets otherwise.
   const rangeMs = resolveRangeMs(args.range);
-  let windowDays: number;
-  let rangeRows: RollupBucketRow[] | null = null;
-  let read: Awaited<ReturnType<typeof readBestGranularityRollups>> = null;
+  const windowDays = rangeMs
+    ? Math.max(1, Math.round((rangeMs.toMs - rangeMs.fromMs) / DAY_MS))
+    : windowToDays(args.window ?? "last90days");
+  const now = Date.now();
+  const fromMs = rangeMs ? rangeMs.fromMs : now - windowDays * DAY_MS;
+  // `to` is inclusive, as for the rollup buckets.
+  const toMs = rangeMs ? rangeMs.toMs + 1 : now;
 
-  if (rangeMs) {
-    windowDays = Math.max(
-      1,
-      Math.round((rangeMs.toMs - rangeMs.fromMs) / DAY_MS),
-    );
-    const reachDays = Math.ceil((Date.now() - rangeMs.fromMs) / DAY_MS);
-    read =
-      Number.isFinite(reachDays) && reachDays > 0
-        ? await readBestGranularityRollups(
-            userId,
-            metric.measurementType,
-            reachDays,
-          )
-        : null;
-    rangeRows =
-      read?.rows.filter((r) => {
-        const t = r.bucketStart.getTime();
-        return t >= rangeMs.fromMs && t <= rangeMs.toMs;
-      }) ?? null;
-  } else {
-    windowDays = windowToDays(args.window ?? "last90days");
-    read = await readBestGranularityRollups(
-      userId,
-      metric.measurementType,
-      windowDays,
-    );
-    rangeRows = read?.rows ?? null;
-  }
+  const read = await readWindowSeries(
+    userId,
+    metric.measurementType,
+    fromMs,
+    toMs,
+    { now, trailing: !rangeMs },
+  );
+  const series = read?.points ?? null;
+  const granularity = read?.granularity ?? null;
 
   const miss = (reason: string): ChangepointsResult => {
     annotate({
@@ -1227,12 +1208,12 @@ export async function detectChangepoints(
     };
   };
 
-  if (!read || !rangeRows || rangeRows.length < 2 * MIN_SEGMENT) {
+  if (!series || granularity === null || series.length < 2 * MIN_SEGMENT) {
     return miss("insufficient_data");
   }
 
-  const rows = rangeRows;
-  const values = rows.map((r) => r.mean);
+  const points = series;
+  const values = points.map((p) => p.value);
   const found = detectLevelShifts(
     values,
     changepointOptions(metric.measurementType),
@@ -1246,7 +1227,7 @@ export async function detectChangepoints(
   if (found.length === 0) {
     return {
       ...miss("no_changepoint"),
-      granularity: read.granularity,
+      granularity,
       bucketsAnalysed: values.length,
     };
   }
@@ -1259,7 +1240,7 @@ export async function detectChangepoints(
     )
     .slice(0, MAX_CHANGEPOINTS)
     .map((cp) => ({
-      at: rows[cp.index].bucketStart.toISOString(),
+      at: points[cp.index].at.toISOString(),
       direction:
         cp.afterMean >= cp.beforeMean
           ? ("increase" as const)
@@ -1278,7 +1259,7 @@ export async function detectChangepoints(
     present: true,
     metric: metric.label,
     unit: metric.unit,
-    granularity: read.granularity,
+    granularity,
     windowDays,
     bucketsAnalysed: values.length,
     changepoints,
