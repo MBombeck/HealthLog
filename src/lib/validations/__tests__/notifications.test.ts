@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import addressparser from "nodemailer/lib/addressparser";
 import {
+  emailSettingsSchema,
   isPublicIp,
   isPublicUrl,
   webPushSubscriptionSchema,
@@ -309,4 +311,45 @@ describe("isPublicIp / isPublicUrl — reserved ranges and spellings", () => {
     }
     expect(isPublicUrl("https://example.com./")).toBe(true);
   });
+});
+
+/**
+ * The recipient is the one per-user value that reaches nodemailer, and
+ * nodemailer's address parser has had a run of advisories where a crafted
+ * address names one mailbox to a reader and another to the envelope
+ * (comments, a second angle-addr, an "@domain" after whitespace, empty quoted
+ * strings, control characters). The schema is the floor: none of those shapes
+ * may be stored, and whatever is stored must parse back to exactly itself.
+ */
+const parse = (recipient: string) =>
+  emailSettingsSchema.safeParse({ recipient, enabled: true });
+
+describe("emailSettingsSchema recipient", () => {
+  it.each([
+    "victim@example.com @attacker.example",
+    "a@example.com <b@attacker.example>",
+    "<a@example.com> <b@attacker.example>",
+    "a@example.com (comment <b@attacker.example>",
+    "a(x)@example.com",
+    "a.(x).b@example.com",
+    '""@attacker.example',
+    '"a@b"@example.com',
+    "<>a@example.com",
+    "a@example.com\r\nBcc: b@attacker.example",
+    "a@exam\u0000ple.com",
+    "a@example.com,b@attacker.example",
+    "Name <a@example.com>",
+  ])("refuses %j", (recipient) => {
+    expect(parse(recipient).success).toBe(false);
+  });
+
+  it.each(["a@example.com", "first.last+tag@sub.example.org"])(
+    "stores %j and nodemailer reads back the same single mailbox",
+    (recipient) => {
+      expect(parse(recipient).success).toBe(true);
+      expect(addressparser(recipient)).toEqual([
+        { address: recipient, name: "" },
+      ]);
+    },
+  );
 });

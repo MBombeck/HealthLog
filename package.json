@@ -83,7 +83,7 @@
     "lucide-react": "^1.90.0",
     "mmdb-lib": "^3.0.5",
     "next": "16.5.3",
-    "nodemailer": "10.6.6",
+    "nodemailer": "10.6.11",
     "otpauth": "^9.6.0",
     "p-limit": "^7.3.3",
     "pg": "^8.23.1",
