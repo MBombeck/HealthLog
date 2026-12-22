@@ -28,6 +28,7 @@ import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
+import type { NativeSleepDebt } from "./native-sleep-debt";
 import type { NightVital } from "./readiness-night";
 import { computeSleepDebt } from "./sleep-debt";
 import { sleepNeedMinutes } from "./sleep-score";
@@ -144,7 +145,12 @@ export function loadFactorOf(load: TrainingLoad, todayKey: string): FactorRead {
   };
 }
 
-/** The sleep debt part from the nights already read for the night vitals. */
+/**
+ * The sleep debt part: the debt the sleep page shows. The device's debt when
+ * the `sleepDebt` ladder selects it (`loadNativeSleepDebt`, which holds it
+ * for its own freshness window), else the balance over the nights already
+ * read for the night vitals.
+ */
 export function sleepDebtFactor(
   nights: readonly {
     night: string;
@@ -153,7 +159,19 @@ export function sleepDebtFactor(
   }[],
   ageYears: number | null,
   todayKey: string,
+  native: NativeSleepDebt | null,
 ): FactorRead {
+  if (native) {
+    return {
+      value: scoreSleepDebt(native.debtMinutes),
+      day: todayKey,
+      reading: {
+        today: native.debtMinutes,
+        lastAt: new Date(`${todayKey}T12:00:00.000Z`),
+        center: null,
+      },
+    };
+  }
   const debtNights = nights
     .map((n) => ({
       night: n.night,

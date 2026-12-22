@@ -92,6 +92,7 @@ import {
 import { wakeDayKeyOf } from "./recovery-resolve";
 import { computeSleepScore } from "./sleep-score";
 import { readSleepRowsFor } from "./sleep-rows";
+import { loadNativeSleepDebt } from "./native-sleep-debt";
 import { withReadings } from "./readiness-readings";
 import {
   SPARKLINE_MAX_POINTS,
@@ -494,7 +495,7 @@ async function readReadinessParts(
   // The night and load reads are additions to the blend: a failed read
   // leaves their parts out (the day values stand in), never the score. They
   // are one statement, so a failed night read drops the load part as well.
-  const [nightRead, resp, sleep, mood] = await Promise.all([
+  const [nightRead, resp, sleep, mood, native] = await Promise.all([
     readNightVitals(userId, nights, nightMeasures, now).catch(() => {
       annotate({ meta: { readinessNightReadFailed: true } });
       return null;
@@ -509,6 +510,7 @@ async function readReadinessParts(
       ...(untilNow ? { until: now } : {}),
     }),
     readMoodStability(userId, windowDays, now, tz, untilNow),
+    loadNativeSleepDebt(userId, priorityJson, now),
   ]);
   const night = nightRead?.vitals ?? new Map<MeasurementType, NightVital>();
   const load: FactorRead = nightRead
@@ -535,7 +537,7 @@ async function readReadinessParts(
     todayKey,
     hour,
   );
-  const sleepDebt = sleepDebtFactor(nights, profile.ageYears, todayKey);
+  const sleepDebt = sleepDebtFactor(nights, profile.ageYears, todayKey, native);
   const sleepValue =
     sleep.status === "ok" && sleepNight !== null ? sleep.value.score : null;
   const vital = (key: ReadinessBlendKey, read: FactorRead, input: string) => ({

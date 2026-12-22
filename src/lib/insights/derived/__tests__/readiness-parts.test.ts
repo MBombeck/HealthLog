@@ -146,10 +146,28 @@ describe("load, sleep debt and dampers", () => {
       night: day(i),
       asleepMinutes: 360,
     }));
-    const factor = sleepDebtFactor(five, 40, day(25));
+    const factor = sleepDebtFactor(five, 40, day(25), null);
     expect(factor.value).not.toBeNull();
     expect(factor.reading?.today).toBeGreaterThan(0);
-    expect(sleepDebtFactor(five, 40, day(26)).value).toBeNull();
+    expect(sleepDebtFactor(five, 40, day(26), null).value).toBeNull();
+  });
+
+  it("takes the device's debt when the ladder selects it, as the sleep page does", () => {
+    const rested = [21, 22, 23, 24, 25].map((i) => ({
+      night: day(i),
+      asleepMinutes: 540,
+    }));
+    const native = {
+      source: "WHOOP" as const,
+      debtMinutes: 120,
+      needMinutes: 480,
+    };
+    const factor = sleepDebtFactor(rested, 40, day(25), native);
+    expect(factor.reading?.today).toBe(120);
+    expect(factor.value).toBe(scoreSleepDebt(120));
+    // Held for its own freshness window, not tied to last night's row.
+    expect(sleepDebtFactor(rested, 40, day(26), native).value).toBe(50);
+    expect(sleepDebtFactor(rested, 40, day(25), null).reading?.today).toBe(0);
   });
 
   it("takes points off outside the band and never adds any", () => {
