@@ -56,11 +56,12 @@ interface MedicationEntry {
   compliance7: number;
   compliance30: number;
   streak: number;
-  taken7: number;
-  skipped7: number;
-  missed7: number;
   /** Absent on a payload cached before it existed. */
   expected30?: number;
+  /** The 30-day rate's counts; absent on a payload cached before them. */
+  taken30?: number;
+  skipped30?: number;
+  missed30?: number;
 }
 
 interface ComprehensiveMedicationData {
@@ -249,20 +250,7 @@ export default function InsightsMedikamentePage() {
                   label={t("insights.compliance30d")}
                   rate={scoredRate(med.compliance30, med.expected30)}
                 />
-                <div className="text-muted-foreground flex justify-between text-xs">
-                  <span>
-                    <span className="text-success">{med.taken7}</span>{" "}
-                    {t("insights.taken")}
-                  </span>
-                  <span>
-                    <span className="text-warning">{med.skipped7}</span>{" "}
-                    {t("insights.skipped")}
-                  </span>
-                  <span>
-                    <span className="text-destructive">{med.missed7}</span>{" "}
-                    {t("insights.missed")}
-                  </span>
-                </div>
+                <RateCounts med={med} />
                 <MedicationComplianceCalendar medicationId={med.id} />
                 {medicationSummary ? (
                   <p className="text-foreground text-sm leading-6">
@@ -349,6 +337,39 @@ function ShownRate({ label, rate }: { label: string; rate: number | null }) {
         )}
       </div>
       <Progress value={rate ?? 0} className="h-1.5" aria-label={label} />
+    </div>
+  );
+}
+
+/**
+ * The counts under the 30-day rate, from the same window. A payload cached
+ * before the 30-day counts existed shows none rather than another window's.
+ */
+function RateCounts({ med }: { med: MedicationEntry }) {
+  const { t } = useTranslations();
+  const { taken30, skipped30, missed30 } = med;
+  if (
+    taken30 === undefined ||
+    skipped30 === undefined ||
+    missed30 === undefined
+  )
+    return null;
+  return (
+    <div
+      className="text-muted-foreground flex justify-between text-xs"
+      data-slot="medication-rate-counts"
+    >
+      <span>
+        <span className="text-success">{taken30}</span> {t("insights.taken")}
+      </span>
+      <span>
+        <span className="text-warning">{skipped30}</span>{" "}
+        {t("insights.skipped")}
+      </span>
+      <span>
+        <span className="text-destructive">{missed30}</span>{" "}
+        {t("insights.missed")}
+      </span>
     </div>
   );
 }
