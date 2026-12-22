@@ -191,6 +191,19 @@ const BUDGET = {
   // 28 → 29: the person's sync exclusions, read once per batch before the
   // write (`withoutExcludedReadings`, #1814).
   batchIngest500: 29,
+  // A history page of 500 daily totals whose values changed (#2174). Each
+  // entry took a reconciler transaction of its own, about twelve statements,
+  // so the page cost about 6 000 and ran past a reverse proxy's timeout. The
+  // set reconciler reads the stored rows once per chunk of 200 and
+  // overwrites them a hundred to a statement. 51 → 60 on this branch: the
+  // sync exclusions are read once for the batch and once per chunk (4), and
+  // a summed type refolds the competing days on either side, which takes
+  // the keyed refold past one chunk (one more transaction of 5 statements).
+  batchOverwrite500: 60,
+  // 500 samples at instants stored rows hold under other ids: each entry
+  // still moves its row through the reconciler, but in six transactions
+  // (the set insert's, then chunks of 200) instead of one each.
+  batchReidentified500Transactions: 6,
   // The Apple Health card and the phone's sync read (1.49.0). The newest and
   // the oldest reading of each type are two index probes per type in ONE
   // statement, so `oldestSeenAt` costs no statement of its own. One more for
@@ -478,6 +491,18 @@ async function measureRead(
   });
   expect(measured.result, url).toBe(200);
   return measured;
+}
+
+/** One batch post through the route, as the phone sends it. */
+function postBatch(POST: unknown, entries: unknown[]): Promise<Response> {
+  return (POST as unknown as Handler)(
+    new NextRequest("http://localhost/api/measurements/batch", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ entries, syncTrigger: "backfill" }),
+    }),
+    { params: Promise.resolve({}) },
+  );
 }
 
 function expectWithin(
@@ -837,6 +862,74 @@ describe("statement budgets on the hot routes (real Postgres)", () => {
     // One read for the batch: a lookup per item or per type would make this
     // 150 or 3.
     expect(exclusionReads(m.statements)).toBe(1);
+  });
+
+  it("POST /api/measurements/batch, 500 changed daily totals", async () => {
+    const { POST } = await import("@/app/api/measurements/batch/route");
+    const page = (bump: number) =>
+      Array.from({ length: 500 }, (_, i) => {
+        const day = daysAgo(700 + i);
+        const date = day.toISOString().slice(0, 10);
+        return {
+          hkIdentifier: "HKQuantityTypeIdentifierStepCount",
+          value: 4000 + i + bump,
+          unit: "count",
+          startDate: `${date}T00:00:00.000Z`,
+          endDate: `${date}T23:59:59.000Z`,
+          externalId: `stats:HKQuantityTypeIdentifierStepCount:${date}`,
+        };
+      });
+    const first = await postBatch(POST, page(0));
+    expect(first.status).toBe(200);
+    await evictUserCaches();
+    const m = await countStatements(async () => {
+      const res = await postBatch(POST, page(7));
+      return {
+        status: res.status,
+        body: (await res.json()) as { data: { updated: number } },
+      };
+    });
+    expect(m.result.status).toBe(200);
+    expect(m.result.body.data.updated).toBe(500);
+    expectWithin(
+      "POST /api/measurements/batch (500 changed totals)",
+      m,
+      BUDGET.batchOverwrite500,
+    );
+  });
+
+  it("POST /api/measurements/batch, 500 samples at stored instants", async () => {
+    const { POST } = await import("@/app/api/measurements/batch/route");
+    const start = daysAgo(1300).getTime() + 45_000;
+    const page = (prefix: string) =>
+      Array.from({ length: 500 }, (_, i) => {
+        const at = new Date(start + i * 3_600_000).toISOString();
+        return {
+          hkIdentifier: "HKQuantityTypeIdentifierHeartRateVariabilitySDNN",
+          value: 40 + (i % 20),
+          unit: "ms",
+          startDate: at,
+          endDate: at,
+          externalId: `${prefix}-${i}`,
+        };
+      });
+    const first = await postBatch(POST, page("budget-hrv-a"));
+    expect(first.status).toBe(200);
+    await evictUserCaches();
+    const m = await countStatements(async () => {
+      const res = await postBatch(POST, page("budget-hrv-b"));
+      return {
+        status: res.status,
+        body: (await res.json()) as { data: { updated: number } },
+      };
+    });
+    expect(m.result.status).toBe(200);
+    expect(m.result.body.data.updated).toBe(500);
+    const transactions = m.statements.filter((sql) => sql === "BEGIN");
+    expect(
+      transactions.length,
+      `500 re-identified samples opened ${transactions.length} transactions`,
+    ).toBeLessThanOrEqual(BUDGET.batchReidentified500Transactions);
   });
 });
 

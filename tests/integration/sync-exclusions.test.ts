@@ -23,7 +23,7 @@ import { POST as POST_MEASUREMENT } from "@/app/api/measurements/route";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import { HealthConnectSink } from "@/lib/import/health-connect/sink";
 import { syncExclusionBackupListSchema } from "@/lib/export/sync-exclusions-backup-schema";
-import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import { MAX_SYNC_EXCLUSIONS } from "@/lib/sync-exclusions/filter";
 
 import { callRoute, type RouteAuth } from "../kit/call-route";

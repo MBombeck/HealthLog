@@ -22,8 +22,8 @@ import {
   isSameReadingAcrossSource,
   MEASURED_AT_TOLERANCE_MS,
 } from "@/lib/measurements/cross-source-merge";
-import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-external-measurement";
-import { type ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
+import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
+import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import {
   FOLDED_WINDOW_REASON,
   findFoldedWindowDuplicates,

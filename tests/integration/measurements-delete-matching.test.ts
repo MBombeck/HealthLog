@@ -16,7 +16,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { POST } from "@/app/api/measurements/delete-matching/route";
 import { DELETE_MATCHING_CHUNK } from "@/lib/measurements/delete-matching";
-import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 
 import { anonymous, callRoute, type RouteAuth } from "../kit/call-route";
 import {

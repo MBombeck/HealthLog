@@ -31,14 +31,16 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("@/lib/measurements/reconcile-external-measurement", () => ({
-  reconcileExternalMeasurement: vi.fn(
-    async (_tx: unknown, input: Record<string, unknown>) => ({
-      status: "inserted",
-      row: { id: "row-1", ...input },
-    }),
-  ),
-}));
+vi.mock("@/lib/measurements/reconcile-external-measurement", async () =>
+  (await import("./reconcile-mock")).withSetReconciler({
+    reconcileExternalMeasurement: vi.fn(
+      async (_tx: unknown, input: Record<string, unknown>) => ({
+        status: "inserted",
+        row: { id: "row-1", ...input },
+      }),
+    ),
+  }),
+);
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/auth/audit", () => ({

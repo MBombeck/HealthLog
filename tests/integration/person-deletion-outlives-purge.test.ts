@@ -21,7 +21,7 @@ import { GET } from "@/app/api/measurements/route";
 import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import { cleanupExpiredMeasurementTombstones } from "@/lib/jobs/measurement-tombstone-cleanup";
-import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import { TOMBSTONE_RETENTION_DAYS } from "@/lib/auth/native-client";
 
 import { callRoute } from "../kit/call-route";

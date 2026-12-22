@@ -378,3 +378,177 @@ export function newMeasurementId(): string {
     block(randomInt(BLOCK_SPACE))
   );
 }
+
+// ── Set-based overwrite ──────────────────────────────────────────────────
+
+/** The bookkeeping columns every overwrite sets itself. */
+const OVERWRITE_OWN = new Set<string>([
+  "id",
+  "userId",
+  "syncVersion",
+  "deletedAt",
+  "appleHealthDeletedAt",
+  "deletedByPersonAt",
+  "createdAt",
+  "updatedAt",
+]);
+
+type OverwriteField = Exclude<
+  keyof MeasurementInsertRow,
+  | "id"
+  | "userId"
+  | "syncVersion"
+  | "deletedAt"
+  | "appleHealthDeletedAt"
+  | "deletedByPersonAt"
+  | "createdAt"
+  | "updatedAt"
+>;
+
+/** One stored row to overwrite, and the state it was read in. */
+export interface MeasurementOverwrite {
+  id: string;
+  userId: string;
+  /** Whether the row was a tombstone when read; it must still be one. */
+  wasDeleted: boolean;
+  /** The entry's computed-at: a row holding a newer one is left alone. */
+  computedAt: Date | null;
+  /**
+   * The columns to write; a field left out keeps its stored value. The
+   * identity is always written, unchanged, and a row that left it since the
+   * read is not written at all.
+   */
+  set: Partial<Record<OverwriteField, unknown>> & {
+    type: string;
+    source: string;
+    externalId: string;
+    measuredAt: Date;
+    sleepStage: string | null;
+  };
+}
+
+/** Whether the set overwrite can write every field of `set`. */
+function overwritableFields(set: Record<string, unknown>): boolean {
+  return Object.entries(set).every(
+    ([field, value]) =>
+      value === undefined ||
+      (Object.hasOwn(COLUMNS, field) && !OVERWRITE_OWN.has(field)),
+  );
+}
+
+const IDENTITY = [
+  ["id", "text"],
+  ["userId", "text"],
+  ["type", "enum:measurement_type"],
+  ["source", "enum:measurement_source"],
+  ["externalId", "text"],
+  ["measuredAt", "timestamp"],
+  ["sleepStage", "enum:sleep_stage"],
+  ["wasDeleted", "bool"],
+  ["computedAt", "timestamp"],
+] as const;
+
+const overwriteSql = new Map<string, string>();
+
+/**
+ * The overwrite statement for one set of columns. The identity the row was
+ * read under is repeated in the condition, as the per-row `updateMany` did,
+ * so a row that moved, was deleted or revived, or took a newer `stats:`
+ * total since the read is left alone and missing from the answer.
+ */
+function overwriteStatement(fields: readonly OverwriteField[]): string {
+  const key = fields.join(",");
+  const cached = overwriteSql.get(key);
+  if (cached) return cached;
+  const carried: Array<[string, Kind | "bool"]> = [
+    ...IDENTITY.map(([f, k]) => [`k_${f}`, k] as [string, Kind | "bool"]),
+    ...fields.map((f) => [f, COLUMNS[f][1]] as [string, Kind]),
+  ];
+  const typeOf = (kind: Kind | "bool") =>
+    kind === "bool" ? "boolean[]" : arrayType(kind);
+  const expr = (name: string, kind: Kind) => {
+    const ref = `u."${name}"`;
+    if (kind === "timestamp") return `${ref}::timestamp(3)`;
+    if (kind === "bytea") return `decode(${ref}, 'hex')`;
+    if (kind.startsWith("enum:")) return `${ref}::${kind.slice(5)}`;
+    return ref;
+  };
+  const sets = fields.map(
+    (f) => `${COLUMNS[f][0]} = ${expr(f, COLUMNS[f][1])}`,
+  );
+  const sql = `
+    UPDATE measurements AS m SET
+      ${[...sets, "deleted_at = NULL", "apple_health_deleted_at = NULL", "deleted_by_person_at = NULL", "sync_version = m.sync_version + 1", `updated_at = $${carried.length + 1}::timestamp(3)`].join(",\n      ")}
+    FROM unnest(${carried.map(([, k], i) => `$${i + 1}::${typeOf(k)}`).join(", ")})
+      AS u(${carried.map(([name]) => `"${name}"`).join(", ")})
+    WHERE m.id = u."k_id"
+      AND m.user_id = u."k_userId"
+      AND m.type = u."k_type"::measurement_type
+      AND m.source = u."k_source"::measurement_source
+      AND m.external_id = u."k_externalId"
+      AND m.measured_at = u."k_measuredAt"::timestamp(3)
+      AND m.sleep_stage IS NOT DISTINCT FROM u."k_sleepStage"::sleep_stage
+      AND (m.deleted_at IS NOT NULL) = u."k_wasDeleted"
+      AND (u."k_computedAt" IS NULL
+        OR m.stats_computed_at IS NULL
+        OR m.stats_computed_at <= u."k_computedAt"::timestamp(3))
+    RETURNING m.id
+  `;
+  overwriteSql.set(key, sql);
+  return sql;
+}
+
+/**
+ * Overwrite stored rows in sets: one statement per column set and
+ * {@link MEASUREMENT_INSERT_ROWS_PER_STATEMENT} rows. Each row written bumps
+ * its `syncVersion` and leaves any tombstone, as the per-row overwrite does.
+ * Resolves to the ids written; a row carrying a field the statement cannot
+ * write is not written, so its caller settles it another way.
+ */
+export async function overwriteMeasurementRows(
+  db: Pick<PrismaClient, "$queryRawUnsafe"> | Prisma.TransactionClient,
+  rows: readonly MeasurementOverwrite[],
+): Promise<Set<string>> {
+  const groups = new Map<string, MeasurementOverwrite[]>();
+  for (const row of rows) {
+    if (!overwritableFields(row.set)) continue;
+    const key = (Object.keys(row.set) as OverwriteField[])
+      .filter((f) => row.set[f] !== undefined)
+      .sort()
+      .join(",");
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const written = new Set<string>();
+  // Stamped here, as the Prisma client stamps `@updatedAt`.
+  const now = new Date().toISOString();
+  for (const [key, group] of groups) {
+    const fields = (key === "" ? [] : key.split(",")) as OverwriteField[];
+    const sql = overwriteStatement(fields);
+    for (
+      let at = 0;
+      at < group.length;
+      at += MEASUREMENT_INSERT_ROWS_PER_STATEMENT
+    ) {
+      const slice = group.slice(at, at + MEASUREMENT_INSERT_ROWS_PER_STATEMENT);
+      const params: unknown[][] = [
+        slice.map((r) => r.id),
+        slice.map((r) => r.userId),
+        slice.map((r) => r.set.type),
+        slice.map((r) => r.set.source),
+        slice.map((r) => r.set.externalId),
+        slice.map((r) => cell(r.set.measuredAt, "timestamp")),
+        slice.map((r) => r.set.sleepStage),
+        slice.map((r) => r.wasDeleted),
+        slice.map((r) => cell(r.computedAt, "timestamp")),
+        ...fields.map((f) => slice.map((r) => cell(r.set[f], COLUMNS[f][1]))),
+      ];
+      const out = await db.$queryRawUnsafe<Array<{ id: string }>>(
+        sql,
+        ...params,
+        now,
+      );
+      for (const { id } of out) written.add(id);
+    }
+  }
+  return written;
+}
