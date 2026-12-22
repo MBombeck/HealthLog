@@ -222,8 +222,8 @@ async function seedSparseRecord(userId: string): Promise<void> {
       {
         userId,
         type: "BLOOD_PRESSURE_SYS" as const,
-        // Higher on the days the morning dose was skipped, so the
-        // continuity correlation has something to find.
+        // Higher on the days the morning dose was skipped. A skip is not a
+        // missed dose, so the continuity correlation leaves those days out.
         value: 131 + ((d * 3) % 11) + (d % 5 === 0 ? 22 : 0),
         unit: "mmHg",
         measuredAt: at(d, 4, 10),
