@@ -34,7 +34,7 @@ export function runBriefingCall(
   call: BriefingCall,
   options: {
     userPrompt: string;
-    stage: "generate" | "grounding-retry";
+    stage: "generate" | "json-retry" | "grounding-retry";
     reasoning: boolean;
   },
 ): Promise<RunRawWithFallbackResult> {

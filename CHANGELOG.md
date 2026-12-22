@@ -16,6 +16,7 @@
 - The OpenAI-compatible gateway picked under Settings, AI answers ahead of the operator's key. On a server with an operator key the gateway was asked only when nothing else could answer, so the Coach, the briefing and the insights went to the operator's provider instead, and the Coach's provider list did not offer the gateway.
 - The active AI provider shown in Settings and the Coach is the one that answers. After a key was saved, the provider that had answered before kept answering for up to an hour while the new one was shown, and the shown one ignored a provider set aside after a failed sign-in.
 - The daily briefing keeps numbers it writes correctly: "8,512 steps" or "8.512 Schritte", sleep in hours where the data is in minutes, the guideline targets the analysis compares against (140/90, 60-100 bpm, 8 000 steps), dates and clock times. Each of them failed the number check, so the briefing was asked for twice, and when the second answer failed too, the previous day's briefing was shown. The same reading of numbers now applies to the score summaries and the period narratives.
+- "Re-run analysis" repairs a reply that is not JSON or whose briefing cannot be shown, with one corrective request, as the nightly briefing does. It showed "did not contain a briefing that can be shown" at once, most often with a reasoning model.
 
 ### Security
 

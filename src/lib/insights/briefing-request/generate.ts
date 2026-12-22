@@ -6,16 +6,24 @@
 import type { ProviderChainResolved } from "@/lib/ai/provider-runner";
 import { assertConsentForChain } from "@/lib/ai/consent-guard";
 import { resolveProviderChain } from "@/lib/ai/provider";
-import { briefingRequiredFor } from "@/lib/ai/briefing-blocks";
 import { recordBriefingFailure } from "@/lib/insights/briefing-failure-marker";
-import { parseInsightReply } from "@/lib/insights/insight-reply";
+import {
+  groundBriefingReply,
+  parseOrRepairBriefingReply,
+  type BriefingRetry,
+  type RepairedReply,
+} from "@/lib/insights/briefing-gate";
+import { BriefingBudgetExceededError } from "@/lib/insights/briefing-provider";
 import { annotate } from "@/lib/logging/context";
 
 import { commitBriefing } from "./commit";
-import { runFirstCompletion, type BriefingCall } from "./completion";
+import {
+  runBriefingCall,
+  runFirstCompletion,
+  type BriefingCall,
+} from "./completion";
 import type { BriefingRefusal, GenerationContext } from "./context";
 import { prepareBriefingFeatures } from "./features";
-import { groundBriefing } from "./grounding";
 import { buildBriefingPrompt } from "./prompt";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -57,57 +65,92 @@ export async function generateBriefing(args: {
   const first = await runFirstCompletion(call);
   if (!first.ok) return first;
 
-  // The reply's parse runs the commit gate: a reply whose briefing the card
-  // could not render is a failed generation, recorded as one, and nothing
-  // is written, so the last good briefing stays.
-  const parsed = parseInsightReply(first.result.content, {
-    briefingRequired: briefingRequiredFor(prepared.features.signalsOfDay),
-  });
-  if (!parsed.ok) {
-    // A 502 here triggers Cloudflare's HTML error rewrite, which breaks
-    // `await res.json()` on the client; the refusal stays a JSON 422 so the
-    // React Query mutation can read the body and surface a readable message.
-    fireAndForget(
-      () =>
-        recordBriefingFailure({
-          userId: ctx.userId,
-          reason: parsed.reason,
-          locale: ctx.locale,
-        }),
-      { action: "insights.briefing_failure.record" },
-    );
-    if (parsed.reason === "invalid-briefing") {
-      annotate({
-        action: { name: "insights.generate.briefing_invalid" },
-        meta: { issueCount: parsed.issues.length },
-      });
-      return { ok: false, refusal: "response-invalid-briefing" };
-    }
-    // Truncation-aware (#470): `finishReason === "length"` means the model
-    // hit the output-token ceiling and the JSON was cut off mid-string, which
-    // is a budget problem, not a model-quality one.
-    if (first.result.finishReason === "length") {
-      annotate({ meta: { insights_response_truncated: true } });
-      return { ok: false, refusal: "response-truncated" };
-    }
-    return { ok: false, refusal: "response-invalid-json" };
-  }
-  if (parsed.repairs.length > 0) {
-    annotate({
-      action: { name: "insights.generate.briefing_repaired" },
-      meta: { repairs: parsed.repairs.join(",") },
+  // The same gate the background generation runs (`briefing-gate.ts`): the
+  // reply's shape, then its numbers, each with a corrective retry. A
+  // reply whose briefing the card could not render is a failed generation,
+  // recorded as one, and nothing is written, so the last good briefing
+  // stays. A retry repairs a reply and reasons no further.
+  const retry: BriefingRetry = (correction, stage) =>
+    runBriefingCall(call, {
+      userPrompt: `${prompt.userPrompt}\n\n${correction}`,
+      stage,
+      reasoning: false,
     });
-  }
-  const insights = parsed.insights;
-
-  const reply = await groundBriefing(call, prepared, {
-    insights,
-    result: first.result,
-    workingProviderType: first.workingProviderType,
+  const inputs = {
+    features: prepared.features,
+    groundingExtra: prompt.comparisonSnapshot,
+    locale: ctx.locale,
+  };
+  const repaired = await parseOrRepairBriefingReply({
+    first: {
+      result: first.result,
+      workingProviderType: first.workingProviderType,
+    },
+    inputs,
+    retry,
   });
+  if (!repaired.ok) return { ok: false, refusal: replyRefusal(ctx, repaired) };
+
+  // At most one corrective call: the browser waits for the generation and
+  // one more (FORCE_ADVISOR_MODEL_CALLS), so a reply the shape retry
+  // repaired gets no number retry; an ungrounded briefing in it is replaced
+  // by the previous one, as after a failed number retry.
+  const grounded = await groundBriefingReply({
+    reply: repaired,
+    inputs,
+    cachedText: ctx.cachedText,
+    retry: repaired.retried ? null : retry,
+  });
+  const reply = {
+    insights: grounded.insights,
+    result: grounded.result,
+    workingProviderType: grounded.workingProviderType,
+    briefingOmittedReason: grounded.briefingStrippedHard
+      ? ("ungrounded" as const)
+      : null,
+  };
 
   return commitBriefing(call, prepared, reply, {
     ipAddress: args.ipAddress,
     fallbackHopCount: first.fallbackHopCount,
   });
+}
+
+/** The refusal for a reply the gate could not repair. */
+function replyRefusal(
+  ctx: GenerationContext,
+  miss: Extract<RepairedReply, { ok: false }>,
+): BriefingRefusal {
+  // The day's ceiling refused the correction pass: no provider was asked, so
+  // it is no failed generation either.
+  if (miss.retryError instanceof BriefingBudgetExceededError) {
+    return "budget-exceeded";
+  }
+  fireAndForget(
+    () =>
+      recordBriefingFailure({
+        userId: ctx.userId,
+        reason: miss.miss.reason,
+        locale: ctx.locale,
+      }),
+    { action: "insights.briefing_failure.record" },
+  );
+  // A 502 here triggers Cloudflare's HTML error rewrite, which breaks
+  // `await res.json()` on the client; the refusal stays a JSON 422 so the
+  // React Query mutation can read the body and surface a readable message.
+  if (miss.miss.reason === "invalid-briefing") {
+    annotate({
+      action: { name: "insights.generate.briefing_invalid" },
+      meta: { issueCount: miss.miss.issues.length },
+    });
+    return "response-invalid-briefing";
+  }
+  // Truncation-aware (#470): `finishReason === "length"` means the model
+  // hit the output-token ceiling and the JSON was cut off mid-string, which
+  // is a budget problem, not a model-quality one.
+  if (miss.result.finishReason === "length") {
+    annotate({ meta: { insights_response_truncated: true } });
+    return "response-truncated";
+  }
+  return "response-invalid-json";
 }
