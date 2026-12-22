@@ -5,6 +5,12 @@ import { MailX } from "lucide-react";
 import { looksLikeInviteToken } from "@/lib/auth/invite-token";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { routeTitleMetadata } from "@/lib/navigation/route-title-metadata";
+
+/** A well-formed token redirects; the title is the invalid-link page's. */
+export function generateMetadata() {
+  return routeTitleMetadata("auth.inviteInvalid.title");
+}
 
 /**
  * v1.17.0 — invite universal-link landing (iOS #16).

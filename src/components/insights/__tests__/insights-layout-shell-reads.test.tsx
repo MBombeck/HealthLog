@@ -56,6 +56,9 @@ vi.mock("@/hooks/use-insights-layout", () => ({
     return { layout: { tiles: [] }, isSuccess: false };
   },
 }));
+vi.mock("@/components/insights/insights-page-title", () => ({
+  useInsightsPageTitle: () => undefined,
+}));
 vi.mock("@/components/insights/insights-tab-strip", () => ({
   InsightsTabStrip: (props: (typeof stripProps)[number]) => {
     stripProps.push(props);

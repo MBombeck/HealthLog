@@ -35,6 +35,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
 import { isSurfaceVisible } from "@/lib/modules/surface";
+import { useDocumentTitle } from "@/lib/navigation/route-title";
 import { isSettingsDestinationListedForRecord } from "@/lib/record-settings/classification";
 import type { AccountAccessEntry } from "@/lib/sharing/account-access-view";
 import {
@@ -478,6 +479,7 @@ export function SettingsShell({
           headingAccessory: headingAccessoryFor(activeSection.slug),
         }
       : null);
+  useDocumentTitle(resolvedHeading?.title);
 
   // The desktop heading. On a phone the title is the section switcher
   // (`SettingsMobileNav`, a `role="heading"` copy), so only this one is a

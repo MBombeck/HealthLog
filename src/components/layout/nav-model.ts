@@ -662,6 +662,26 @@ export function mobileMoreHubDestinations(opts: {
 }
 
 /**
+ * The name a page takes in `document.title` from the navigation: the most
+ * specific rail or account-menu destination it sits under (`/labs/<id>` is
+ * Labs), the dashboard only at `/`. Null for a page no destination claims;
+ * the surface that renders it names it (`useDocumentTitle`).
+ */
+export function navRouteTitleKey(pathname: string): string | null {
+  let best: { href: string; tKey: string } | null = null;
+  for (const d of [...NAV_DESTINATIONS, ...NAV_ACCOUNT_MENU_DESTINATIONS]) {
+    const matches =
+      d.href === "/"
+        ? pathname === "/"
+        : pathname === d.href || pathname.startsWith(`${d.href}/`);
+    if (matches && (best === null || d.href.length > best.href.length)) {
+      best = d;
+    }
+  }
+  return best?.tKey ?? null;
+}
+
+/**
  * Whether `href` is the active nav destination for the current `pathname`,
  * resolved against the full destination set so the most-specific entry
  * wins. Without this, a plain `startsWith("/insights")` would light up

@@ -1,5 +1,11 @@
+import { routeTitleMetadata } from "@/lib/navigation/route-title-metadata";
+
 import { ConfirmAccessClient } from "./confirm-access-client";
 import { confirmReturnTo } from "./return-to";
+
+export function generateMetadata() {
+  return routeTitleMetadata("auth.confirmAccess.title");
+}
 
 /**
  * Confirm it is you before connecting an AI assistant.
