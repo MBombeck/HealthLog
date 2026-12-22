@@ -114,9 +114,12 @@ describe("document-source routes are owner-only and cookie-only", () => {
  * rights, #1615), and passes the result through `admitFolderCaller`, which
  * refuses any transport but the cookie.
  *
+ * The scheduled read skips a managed profile's folders, so a folder a guardian
+ * stored before the routes refused one is not read with that guardian's key.
+ *
  * Mutation check: swap one folder route's `requireSelfAuth()` for
- * `requireAuth()`, or drop its `admitFolderCaller` call, and this block fails
- * naming that module.
+ * `requireAuth()`, drop its `admitFolderCaller` call, or drop the
+ * `managedProfileAt` filter from `readDueFolderSources`, and this block fails.
  */
 const FOLDERS_ROOT = join(process.cwd(), "src/app/api/documents/folders");
 
@@ -180,6 +183,19 @@ describe("document-folder routes are owner-only and cookie-only", () => {
     );
     expect(support).toContain('auth.authMethod !== "cookie"');
     expect(support).toContain('"documents.folders.browserOnly"');
+  });
+
+  it("the scheduled read skips a managed profile's folders", () => {
+    const source = stripComments(
+      readFileSync(
+        join(process.cwd(), "src/lib/documents/folders/read-folder.ts"),
+        "utf8",
+      ),
+    );
+    const at = source.indexOf("export async function readDueFolderSources(");
+    expect(at).toBeGreaterThan(-1);
+    const where = source.slice(at, source.indexOf("orderBy:", at));
+    expect(where).toMatch(/user:\s*\{\s*managedProfileAt:\s*null\s*\}/);
   });
 
   it("the integrations list does not offer the row to a request acting for another record", () => {

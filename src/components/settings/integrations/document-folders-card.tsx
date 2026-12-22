@@ -10,9 +10,10 @@
  *     for an administrator only.
  *
  * Only in the person's own record (a delegate or a managed profile's guardian
- * never manages the record's folders; the routes refuse every switch), and only while a kind can be set up or one is still stored (so
- * it can be removed). Save checks the folder before it is stored and says why
- * when it cannot be used. The last read is a row with its outcome; the one
+ * never manages the record's folders; the routes refuse every switch), and
+ * only while a kind can be set up or one is still stored (so it can be
+ * removed). Save checks the folder before it is stored and says why when it
+ * cannot be used. The last read is a row with its outcome; the one
  * guide link sits at the end. No help text (aus-einem-guss rule 4).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

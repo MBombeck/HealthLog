@@ -413,6 +413,13 @@ describe("saving a Drive folder", () => {
     expect(net.calls).toHaveLength(0);
     expect(await prisma.documentFolderSource.count()).toBe(1);
 
+    // Nor does the scheduled read reach it with the guardian's key.
+    drive.state.files = [pdfFile(1)];
+    const { readDueFolderSources } =
+      await import("@/lib/documents/folders/read-folder");
+    expect((await readDueFolderSources()).imported).toBe(0);
+    expect(drive.state.requests).toHaveLength(0);
+
     // The integrations list follows the routes: the stored folder is neither
     // offered nor shown as set up while acting for the profile.
     const { GET: overview } =
