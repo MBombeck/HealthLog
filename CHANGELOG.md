@@ -18,6 +18,7 @@
 
 - The MySQL driver that Prisma's command-line tool brings along is updated past GHSA-f763-mv98-7rv9, an SQL injection under `NO_BACKSLASH_ESCAPES`. HealthLog only ever talks to Postgres and never opens that driver, so it could not be reached; the update keeps the dependency audit clean.
 - Next.js is updated to 16.5.3, which closes the framework advisories published for 16.5.1 and earlier: GHSA-4f2j-f7g9-g3gf, GHSA-rq6j-fh97-5944, GHSA-88fg-wmqf-r2vf, GHSA-8887-pcm3-cj28, GHSA-7v27-pfr2-q832, GHSA-v7pf-f7p7-pj9g, GHSA-v3w4-h9c5-whmh and GHSA-ccxq-p9j9-rxm5. HealthLog uses no Server Actions, no custom build directory, no image optimisation, no downloaded fonts and no query conditions in its proxy matcher, so six of them never applied; the two that did concern HEAD requests to streaming routes and link prefetch across origins.
+- nodemailer is updated to 10.6.11, which closes the address-parser advisories GHSA-2rr7-3r8j-j22f, GHSA-88gx-fmgj-xx9h and GHSA-ppgq-hq5v-jvjg (high) and four moderate siblings, where a crafted address names one mailbox to a reader and sends to another. The only address a user can set is the email channel's recipient, and its validation refuses every shape these advisories need, so they could not be reached; a test now pins that.
 
 ### Thanks
 

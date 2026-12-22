@@ -137,8 +137,8 @@ importers:
         specifier: 16.5.3
         version: 16.5.3(@babel/core@7.29.17(supports-color@7.2.0))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       nodemailer:
-        specifier: 10.6.6
-        version: 10.6.6
+        specifier: 10.6.11
+        version: 10.6.11
       otpauth:
         specifier: ^9.6.0
         version: 9.6.0
@@ -5722,8 +5722,8 @@ packages:
     resolution: {integrity: sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.6:
-    resolution: {integrity: sha512-ExGtgSByaI7csV6iLLlyFGMRo8c9xvVR+p8zvnguI4/ndjIHpAiSlA3mK7G6GGzl6IkCUvdt2ibUnf4SBDOHoA==}
+  nodemailer@10.6.11:
+    resolution: {integrity: sha512-Y5u2wkYQx/PmCG7UdN35eBSbp6SZV4fk59TRmgSWtqDFgoSZyOJI1tbCeCmyTUQGq/tmlS4Wl2an/reKg/g71Q==}
     engines: {node: '>=20.0.0'}
 
   non-error@0.1.0:
@@ -12993,7 +12993,7 @@ snapshots:
 
   node-releases@2.0.67: {}
 
-  nodemailer@10.6.6: {}
+  nodemailer@10.6.11: {}
 
   non-error@0.1.0: {}
 
