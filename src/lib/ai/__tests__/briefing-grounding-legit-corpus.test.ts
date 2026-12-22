@@ -6,7 +6,11 @@
 import { describe, expect, it } from "vitest";
 
 import { findUngroundedBriefingNumbers } from "@/lib/ai/briefing-grounding";
-import { refusedProseNumbers } from "@/lib/ai/prose-numbers";
+import { findUnverifiedCoachNumbers } from "@/lib/ai/coach/coach-prose-grounding";
+import {
+  refusedProseNumbers,
+  tokenizeMagnitudes,
+} from "@/lib/ai/prose-numbers";
 import {
   GUIDELINE_SOURCE_YEARS,
   GUIDELINE_TARGET_VALUES,
@@ -72,6 +76,12 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["en", "You walked 12,345 steps yesterday.", "12,345"],
   ["de", "Du bist 12.345 Schritte gegangen.", "12.345"],
   ["en", "You slept 5.2 hours.", "5.2"],
+  // A decimal written the English way closing a sentence is not a date. The
+  // German reading refuses fewer tokens here, so it is the one reported.
+  ["de", "Dein HbA1c lag bei 6.1.", "6"],
+  ["de", "Average glucose was 5.6.", "5.6"],
+  // The minute part of a sleep figure grounds a duration, not a bare number.
+  ["en", "Your resting pulse was 47 today.", "47"],
 ];
 
 describe("the briefing number check reads honest numbers as written", () => {
@@ -81,6 +91,52 @@ describe("the briefing number check reads honest numbers as written", () => {
 
   it.each(INVENTED)("[%s] still refuses: %s", (locale, paragraph, token) => {
     expect(ungrounded(paragraph, locale)).toContain(token);
+  });
+});
+
+describe("the Coach check reads the same way", () => {
+  const payloads = [{ aggregate: { avgSys30: 128, readings: 4 } }];
+
+  it("refuses an invented decimal that closes a sentence", () => {
+    expect(
+      findUnverifiedCoachNumbers("Dein HbA1c lag bei 6.1.", payloads, "de").map(
+        (f) => f.source,
+      ),
+    ).toContain("6");
+  });
+
+  it("admits a date introduced as one", () => {
+    expect(
+      findUnverifiedCoachNumbers(
+        "Seit dem 21.12. lag dein Wert bei 128 mmHg.",
+        payloads,
+        "de",
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps a count apart from the value it counts", () => {
+    expect(
+      findUnverifiedCoachNumbers(
+        "Du hattest 4 128 mmHg Werte.",
+        payloads,
+        "de",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("a space between a count and a value", () => {
+  it.each([
+    ["Du hattest 4 120 mmHg Werte.", [120, 4]],
+    ["Es gab 3 100er Tage.", [3, 100]],
+    ["Du bist 8 000 Schritte gegangen.", [8000]],
+  ] as const)("%s", (text, values) => {
+    expect(
+      tokenizeMagnitudes(text, "de")
+        .map((t) => t.value)
+        .sort((a, b) => a - b),
+    ).toEqual([...values].sort((a, b) => a - b));
   });
 });
 

@@ -188,17 +188,29 @@ function authoritativeValues(
   // to compare against ("below the 140/90 target"). Trade-off: an invented
   // figure that happens to equal one of them (140, 90, 60, 100, ...) passes.
   for (const target of GUIDELINE_TARGET_VALUES) push(target);
-  // Sleep is handed over in minutes and read in hours: "7.8 hours", or
-  // "7 h 47 min" for 467.
-  const sleep = features?.sleep;
-  for (const minutes of [sleep?.latest, sleep?.avg7, sleep?.avg30]) {
-    if (typeof minutes !== "number" || !Number.isFinite(minutes)) continue;
-    push(minutes / 60);
-    push(Math.floor(minutes / 60));
-    push(Math.round(minutes % 60));
-  }
+  // Sleep is handed over in minutes and read in hours: "7.8 hours".
+  for (const minutes of sleepMinutes(features)) push(minutes / 60);
 
   return values;
+}
+
+function sleepMinutes(features?: AggregatedFeatures | null): number[] {
+  const sleep = features?.sleep;
+  return [sleep?.latest, sleep?.avg7, sleep?.avg30].filter(
+    (m): m is number => typeof m === "number" && Number.isFinite(m),
+  );
+}
+
+/**
+ * The hour and minute parts of the sleep figures, "7 h 47 min" for 467. They
+ * are small numbers, so they ground only a number written with a duration
+ * unit, not any bare 7 or 47 in the prose.
+ */
+function sleepDurationParts(features?: AggregatedFeatures | null): number[] {
+  return sleepMinutes(features).flatMap((minutes) => [
+    Math.floor(minutes / 60),
+    Math.round(minutes % 60),
+  ]);
 }
 
 /** True when `value` matches any authoritative figure within tolerance. */
@@ -270,6 +282,7 @@ export function findUngroundedBriefingNumbers(
   );
   // No usable authoritative figures (every field null) — nothing to grade.
   if (authoritative.length === 0) return [];
+  const durationParts = sleepDurationParts(features);
 
   const findings: UngroundedBriefingNumber[] = [];
 
@@ -281,8 +294,10 @@ export function findUngroundedBriefingNumbers(
     const refused = refusedProseNumbers(
       text,
       locale,
-      (value, raw) =>
-        isStructural(value, raw) || isGrounded(value, authoritative),
+      (value, raw, kind) =>
+        isStructural(value, raw) ||
+        isGrounded(value, authoritative) ||
+        (kind === "duration" && isGrounded(value, durationParts)),
     );
     for (const { value, raw } of refused) {
       findings.push({ field, value, source: raw.slice(0, 32) });

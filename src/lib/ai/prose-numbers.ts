@@ -157,23 +157,33 @@ const UNIT_KIND_BY_TOKEN: ReadonlyMap<string, NumKind> = new Map(
  * so "minutes" is preferred over "minute" and "hours" over "hour". Regex
  * metacharacters are escaped, which matters for "%" and the "mg/dl" slash.
  */
-const UNIT_ALTERNATION: string = Object.values(UNIT_WORDS)
-  .flat()
-  .slice()
-  .sort((a, b) => b.length - a.length)
-  .map((word) =>
-    word.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/ /g, "\\s+"),
-  )
-  .join("|");
+function alternation(words: readonly string[]): string {
+  return words
+    .slice()
+    .sort((a, b) => b.length - a.length)
+    .map((word) =>
+      word.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/ /g, "\\s+"),
+    )
+    .join("|");
+}
+
+const UNIT_ALTERNATION: string = alternation(Object.values(UNIT_WORDS).flat());
 
 /** The percent words alone, for the pass that types a percent before a unit. */
-const PERCENT_ALTERNATION: string = UNIT_WORDS.percent
-  .slice()
-  .sort((a, b) => b.length - a.length)
-  .map((word) =>
-    word.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/ /g, "\\s+"),
-  )
-  .join("|");
+const PERCENT_ALTERNATION: string = alternation(UNIT_WORDS.percent);
+
+/**
+ * Units whose values never run into the thousands. A space-separated pair in
+ * front of one is a count and a value ("4 120 mmHg readings"), not a
+ * thousands group.
+ */
+const SMALL_VALUE_UNIT_ALTERNATION: string = alternation([
+  ...UNIT_WORDS.pressure,
+  ...UNIT_WORDS.pulse,
+  ...UNIT_WORDS.percent,
+  ...UNIT_WORDS.mass,
+  ...UNIT_WORDS.glucose,
+]);
 
 /**
  * Test seam: the guard suite asserts each kind's bank is non-empty and that
@@ -288,7 +298,10 @@ export function tokenizeMagnitudes(
 
   // A space (plain, no-break or narrow no-break) groups thousands in every
   // language: "8 000 steps" is how the guideline section itself writes it.
-  const spaced = String.raw`[+-]?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?!\d)`;
+  // Not when a letter is glued on ("3 100er days") or a unit follows whose
+  // values stay small ("4 120 mmHg readings"): then the space separates a
+  // count from a value.
+  const spaced = String.raw`[+-]?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?!\d|[^\W\d_]|\s*(?:${SMALL_VALUE_UNIT_ALTERNATION})(?![a-z]))`;
   const decimalPoint = DECIMAL_POINT_LOCALES.has(locale);
   const numFrag = decimalPoint
     ? String.raw`[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|${spaced}(?:\.\d+)?|[+-]?\d+(?:\.\d+)?`
@@ -315,11 +328,18 @@ export function tokenizeMagnitudes(
     claim(m.index, m.index + m[0].length);
   });
 
-  // (1b) Numeric day-month dates — "21.12.", "3.5.2026" — where "." is not
-  //      the decimal point, so the pair cannot be a decimal.
+  // (1b) Numeric day-month dates — "3.5.2026", "am 21.12." — where "." is not
+  //      the decimal point. A pair without a year reads as a date only after a
+  //      word that introduces one: "6.1." closing a sentence is a decimal
+  //      written the English way ("Dein HbA1c lag bei 6.1."), which the
+  //      English reading in `refusedProseNumbers` must still grade.
   if (!decimalPoint) {
+    const dayMonth = String.raw`(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.`;
     runPass(
-      /(?<![\d.,])(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.(?:(?:19|20)?\d{2})?(?!\d|,\d)/g,
+      new RegExp(
+        String.raw`(?<![\d.,])${dayMonth}(?:19|20)?\d{2}(?!\d|,\d)|(?<=(?<![\w\u00C0-\u024F])(?:am|vom|zum|bis|seit|ab|dem|den|le|du|au|el|al|il|dal|op|sinds|tot|em|do|od|dnia)\s+)${dayMonth}(?!\d|,\d)`,
+        "gi",
+      ),
       (m) => {
         claim(m.index, m.index + m[0].length);
       },
@@ -425,8 +445,9 @@ export function tokenizeMagnitudes(
     },
   );
 
-  // (10) Everything left — plain magnitudes (no benign type, no unit).
-  runPass(new RegExp(`(?:${numFrag})`, "g"), (m) => {
+  // (10) Everything left — plain magnitudes (no benign type, no unit). "i"
+  //      for the unit lookahead inside `numFrag`.
+  runPass(new RegExp(`(?:${numFrag})`, "gi"), (m) => {
     if (!claim(m.index, m.index + m[0].length)) return;
     const value = parseLocaleNumber(m[0], locale);
     if (value !== null)
@@ -442,15 +463,21 @@ export function tokenizeMagnitudes(
  * writes English separators ("8,512 steps"), so the English reading runs too,
  * and the reading with fewer refusals is taken as the one the text was
  * written in.
+ *
+ * Trade-off: for a non-English reader the check is the looser of the two
+ * readings. An invented figure that happens to pass under the other reading
+ * ("12.345" read as twelve point three, matching a real 12.3) passes. The
+ * alternative refused every honest English-separated figure a model writes
+ * for a German reader, which is the more common shape by far.
  */
 export function refusedProseNumbers(
   text: string,
   locale: Locale,
-  admitted: (value: number, raw: string) => boolean,
+  admitted: (value: number, raw: string, kind: NumKind | null) => boolean,
 ): ProseMagnitude[] {
   const refused = (reading: Locale) =>
     tokenizeMagnitudes(text, reading).filter(
-      (token) => !admitted(token.value, token.raw),
+      (token) => !admitted(token.value, token.raw, token.kind),
     );
   const own = refused(locale);
   if (own.length === 0 || locale === "en") return own;
