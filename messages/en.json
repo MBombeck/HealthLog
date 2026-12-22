@@ -4649,8 +4649,8 @@
         "trendDown": "Your mood is trending down over the last {days, plural, one {# day} other {# days}} (-{delta} vs the prior period).",
         "weekendUp": "You feel better on weekends (+{delta} vs weekdays).",
         "weekendDown": "Your mood runs lower on weekends (-{delta} vs weekdays).",
-        "tagLift": "Days tagged \"{tag}\" average {delta} above your overall mood.",
-        "tagDrop": "Days tagged \"{tag}\" run {delta} below your average.",
+        "tagLift": "Days tagged \"{tag}\" average {delta} above days without it.",
+        "tagDrop": "Days tagged \"{tag}\" run {delta} below days without it.",
         "inTarget": "You've been in your good-mood range {pct}% of the last 30 days.",
         "streak": "You've logged your mood {days, plural, one {# day} other {# days}} in a row. Keep it up.",
         "timeOfDay": "You feel best in the {bucket}, averaging {value}."

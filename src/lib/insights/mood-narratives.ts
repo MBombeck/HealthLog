@@ -19,11 +19,10 @@ import { round } from "@/lib/insights/status-shared";
 import { MS_PER_DAY } from "@/lib/time-constants";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import type {
-  StructuredTagRow,
-  TagSummaryRow,
   TimeOfDayPattern,
   WeekdayRow,
 } from "@/lib/insights/mood-aggregates";
+import type { TagInfluence } from "@/lib/insights/mood-tag-influence";
 import { mean } from "@/lib/stats/central";
 
 // --- Named thresholds (the anti-platitude contract) ---
@@ -34,7 +33,7 @@ export const MOOD_NARRATIVE_MIN_DAYS = 7;
 export const MOOD_NARRATIVE_MIN_EFFECT = 0.3;
 /** Minimum daily samples behind a weekday before its dip/peak is trusted. */
 export const MOOD_NARRATIVE_MIN_WEEKDAY_SAMPLES = 3;
-/** Minimum tagged occurrences before a tag→mood delta is surfaced. */
+/** Minimum tagged days before a tag→mood delta is surfaced. */
 export const MOOD_NARRATIVE_MIN_TAG_COUNT = 3;
 /** Days per slice when comparing the recent window against the prior one. */
 export const MOOD_NARRATIVE_TREND_WINDOW = 7;
@@ -77,8 +76,11 @@ export interface MoodNarrativeInput {
   weekday: WeekdayRow[];
   /** v1.9.0 — tz-aware part-of-day pattern (gated on its own spread floor). */
   timeOfDay: TimeOfDayPattern;
-  tags: TagSummaryRow[];
-  structuredTags: StructuredTagRow[];
+  /**
+   * The "Influence on mood" rows: each tag's days against the days without
+   * it. The takeaway quotes the same delta the board shows.
+   */
+  tagInfluence: TagInfluence;
   inTargetPct: number | null;
   /** Day keys (YYYY-MM-DD) the user logged a mood on. */
   loggedDayKeys: string[];
@@ -255,8 +257,12 @@ function weekendNarrative(input: MoodNarrativeInput): MoodNarrative | null {
 }
 
 /**
- * Top tag→mood deltas against the overall daily mean. Flat free-text tags
- * AND structured taxonomy tags share one ranked pool: the strongest lift
+ * Top tag→mood deltas, read off the "Influence on mood" rows: the mean mood
+ * of the days with the tag against the days without it, the delta the board
+ * prints beside "(5.0 vs 3.3)". The takeaway used to compare the tag's
+ * per-entry average with the overall daily mean, so the two cards quoted two
+ * different numbers for one tag. Flat free-text tags AND structured taxonomy
+ * tags share one ranked pool: the strongest lift
  * and the strongest drop across both axes survive (capped). Each candidate
  * needs the min occurrence count and an effect that clears the magnitude
  * threshold.
@@ -268,9 +274,6 @@ function weekendNarrative(input: MoodNarrativeInput): MoodNarrative | null {
  * (mirroring the `weekdayKey` → `weekday` pattern) before interpolation.
  */
 function tagNarratives(input: MoodNarrativeInput): MoodNarrative[] {
-  const overall = mean(input.daily.map((b) => b.value));
-  if (overall == null) return [];
-
   type Candidate = {
     /** Free-text label for flat tags; null for structured (use `labelKey`). */
     label: string | null;
@@ -281,17 +284,17 @@ function tagNarratives(input: MoodNarrativeInput): MoodNarrative[] {
   };
 
   const candidates: Candidate[] = [];
-  for (const row of input.tags) {
-    if (row.count < MOOD_NARRATIVE_MIN_TAG_COUNT) continue;
+  for (const row of input.tagInfluence.flat) {
+    if (row.withDays < MOOD_NARRATIVE_MIN_TAG_COUNT) continue;
     candidates.push({
       label: row.tag,
       labelKey: null,
-      delta: round(row.avgScore - overall, 2),
-      count: row.count,
+      delta: row.delta,
+      count: row.withDays,
     });
   }
-  for (const row of input.structuredTags) {
-    if (row.count < MOOD_NARRATIVE_MIN_TAG_COUNT) continue;
+  for (const row of input.tagInfluence.structured) {
+    if (row.withDays < MOOD_NARRATIVE_MIN_TAG_COUNT) continue;
     // v1.16.11 — a custom tag carries its decrypted label (its labelKey
     // just mirrors the raw `custom:<uuid>` key, which `t()` cannot
     // resolve); it renders verbatim like a flat tag. Catalogue tags keep
@@ -300,8 +303,8 @@ function tagNarratives(input: MoodNarrativeInput): MoodNarrative[] {
     candidates.push({
       label: customLabel,
       labelKey: customLabel != null ? null : row.labelKey,
-      delta: round(row.avgScore - overall, 2),
-      count: row.count,
+      delta: row.delta,
+      count: row.withDays,
     });
   }
 

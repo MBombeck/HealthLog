@@ -4649,8 +4649,8 @@
         "trendDown": "Twój nastrój spada w ciągu {days, plural, one {ostatniego # dnia} few {ostatnich # dni} many {ostatnich # dni} other {ostatnich # dnia}} (-{delta} względem poprzedniego okresu).",
         "weekendUp": "W weekendy czujesz się lepiej (+{delta} względem dni roboczych).",
         "weekendDown": "Twój nastrój jest niższy w weekendy (-{delta} względem dni roboczych).",
-        "tagLift": "Dni z tagiem „{tag}” są średnio o {delta} powyżej twojego ogólnego nastroju.",
-        "tagDrop": "Dni z tagiem „{tag}” są o {delta} poniżej twojej średniej.",
+        "tagLift": "Dni z tagiem „{tag}” są średnio o {delta} powyżej dni bez niego.",
+        "tagDrop": "Dni z tagiem „{tag}” są o {delta} poniżej dni bez niego.",
         "inTarget": "Przez {pct}% ostatnich 30 dni byłeś w zakresie dobrego nastroju.",
         "streak": "Rejestrujesz nastrój już {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} z rzędu. Tak trzymaj.",
         "timeOfDay": "Najlepiej czujesz się {bucket}, średnio {value}."

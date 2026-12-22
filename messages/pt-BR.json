@@ -4649,8 +4649,8 @@
         "trendDown": "Seu humor está em tendência de baixa {days, plural, one {no último # dia} other {nos últimos # dias}} (-{delta} vs o período anterior).",
         "weekendUp": "Você se sente melhor nos fins de semana (+{delta} vs dias de semana).",
         "weekendDown": "Seu humor fica mais baixo nos fins de semana (-{delta} vs dias de semana).",
-        "tagLift": "Dias marcados com \"{tag}\" ficam {delta} acima do seu humor geral.",
-        "tagDrop": "Dias marcados com \"{tag}\" ficam {delta} abaixo da sua média.",
+        "tagLift": "Dias marcados com \"{tag}\" ficam {delta} acima dos dias sem ela.",
+        "tagDrop": "Dias marcados com \"{tag}\" ficam {delta} abaixo dos dias sem ela.",
         "inTarget": "Você esteve na sua faixa de bom humor {pct}% dos últimos 30 dias.",
         "streak": "Você registrou seu humor {days, plural, one {# dia seguido} other {# dias seguidos}}. Continue assim.",
         "timeOfDay": "Você se sente melhor na {bucket}, com média de {value}."

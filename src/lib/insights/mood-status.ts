@@ -19,7 +19,6 @@ import {
   computeInTargetPct,
   computeMoodMetricCorrelation,
   computeMoodStability,
-  computeStructuredTagSummary,
   computeTagInfluence,
   computeTagSummary,
   computeTimeOfDayAverages,
@@ -583,7 +582,6 @@ async function computeMoodRelations(args: {
   // tag patterns. Shared with the `/api/mood/insights` tag breakdown
   // via `computeTagSummary` so the prose and the chart never drift.
   const tagSummary = computeTagSummary(entries, now);
-  const structuredTagSummary = computeStructuredTagSummary(entries, now);
 
   // v1.11.5 — tag "Influence on Mood" + the unified "better days"
   // board, computed from the same aggregates the visible mood page shows so
@@ -648,8 +646,7 @@ async function computeMoodRelations(args: {
     daily: moodSeries.daily,
     weekday: computeWeekdayAverages(moodSeries.daily, now, userTz),
     timeOfDay,
-    tags: tagSummary,
-    structuredTags: structuredTagSummary,
+    tagInfluence,
     inTargetPct: inTargetPctLast30DailyPoints,
     loggedDayKeys: Array.from(new Set(entries.map((entry) => entry.date))),
     now,

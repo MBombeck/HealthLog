@@ -4649,8 +4649,8 @@
         "trendDown": "최근 {days, plural, other {#일}} 동안 기분이 내려가는 추세예요(이전 기간 대비 -{delta}).",
         "weekendUp": "주말에 기분이 더 좋아요(평일 대비 +{delta}).",
         "weekendDown": "주말에 기분이 더 낮아요(평일 대비 -{delta}).",
-        "tagLift": "'{tag}' 태그가 붙은 날은 전체 평균보다 {delta} 높아요.",
-        "tagDrop": "'{tag}' 태그가 붙은 날은 평균보다 {delta} 낮아요.",
+        "tagLift": "'{tag}' 태그가 붙은 날은 없는 날보다 평균 {delta} 높아요.",
+        "tagDrop": "'{tag}' 태그가 붙은 날은 없는 날보다 {delta} 낮아요.",
         "inTarget": "최근 30일 중 {pct}%는 기분 좋음 범위에 있었어요.",
         "streak": "{days, plural, other {#일}} 연속으로 기분을 기록했어요. 계속 이어가 보세요.",
         "timeOfDay": "기분이 가장 좋은 시간대는 {bucket}, 평균 {value}."

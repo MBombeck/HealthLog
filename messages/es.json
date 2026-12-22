@@ -4649,8 +4649,8 @@
         "trendDown": "Tu ánimo va a la baja {days, plural, =1 {en el último día} other {en los últimos # días}} (-{delta} frente al periodo anterior).",
         "weekendUp": "Te sientes mejor los fines de semana (+{delta} frente a entre semana).",
         "weekendDown": "Tu ánimo es más bajo los fines de semana (-{delta} frente a entre semana).",
-        "tagLift": "Los días con la etiqueta «{tag}» promedian {delta} por encima de tu ánimo general.",
-        "tagDrop": "Los días con la etiqueta «{tag}» quedan {delta} por debajo de tu media.",
+        "tagLift": "Los días con la etiqueta «{tag}» promedian {delta} por encima de los días sin ella.",
+        "tagDrop": "Los días con la etiqueta «{tag}» quedan {delta} por debajo de los días sin ella.",
         "inTarget": "Has estado en tu rango de buen ánimo el {pct} % de los últimos 30 días.",
         "streak": "Has registrado tu ánimo {days, plural, one {# día seguido} other {# días seguidos}}: sigue así.",
         "timeOfDay": "Te sientes mejor por la {bucket}, con una media de {value}."

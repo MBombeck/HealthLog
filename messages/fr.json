@@ -4649,8 +4649,8 @@
         "trendDown": "Votre humeur recule {days, plural, =1 {sur le dernier jour} other {sur les # derniers jours}} (-{delta} par rapport à la période précédente).",
         "weekendUp": "Vous vous sentez mieux le week-end (+{delta} par rapport à la semaine).",
         "weekendDown": "Votre humeur est plus basse le week-end (-{delta} par rapport à la semaine).",
-        "tagLift": "Les jours marqués « {tag} » dépassent votre humeur générale de {delta} en moyenne.",
-        "tagDrop": "Les jours marqués « {tag} » sont {delta} sous votre moyenne.",
+        "tagLift": "Les jours marqués « {tag} » dépassent de {delta} en moyenne les jours sans.",
+        "tagDrop": "Les jours marqués « {tag} » sont {delta} sous les jours sans.",
         "inTarget": "Vous avez été dans votre plage de bonne humeur {pct} % des 30 derniers jours.",
         "streak": "Vous avez noté votre humeur {days, plural, one {# jour} other {# jours}} d'affilée. Continuez.",
         "timeOfDay": "Vous vous sentez mieux le {bucket}, en moyenne {value}."

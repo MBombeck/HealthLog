@@ -4649,8 +4649,8 @@
         "trendDown": "最近 {days, plural, other {#天}}心情呈下降趋势（相较前一周期 -{delta}）。",
         "weekendUp": "你在周末感觉更好（相较工作日 +{delta}）。",
         "weekendDown": "你在周末心情偏低（相较工作日 -{delta}）。",
-        "tagLift": "带“{tag}”标签的日子比你的整体心情平均高 {delta}。",
-        "tagDrop": "带“{tag}”标签的日子比你的平均低 {delta}。",
+        "tagLift": "带“{tag}”标签的日子比没有它的日子平均高 {delta}。",
+        "tagDrop": "带“{tag}”标签的日子比没有它的日子低 {delta}。",
         "inTarget": "最近 30天里，你有 {pct}% 的时间处于良好心情区间。",
         "streak": "你已连续 {days, plural, other {#天}}记录心情。继续保持。",
         "timeOfDay": "你在{bucket}感觉最好，平均 {value}。"

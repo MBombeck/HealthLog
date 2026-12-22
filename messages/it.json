@@ -4649,8 +4649,8 @@
         "trendDown": "Il tuo umore è in calo {days, plural, =1 {nell'ultimo giorno} other {negli ultimi # giorni}} (-{delta} rispetto al periodo precedente).",
         "weekendUp": "Ti senti meglio nel weekend (+{delta} rispetto ai giorni feriali).",
         "weekendDown": "Il tuo umore è più basso nel weekend (-{delta} rispetto ai giorni feriali).",
-        "tagLift": "I giorni con l'etichetta «{tag}» superano in media il tuo umore generale di {delta}.",
-        "tagDrop": "I giorni con l'etichetta «{tag}» restano {delta} sotto la tua media.",
+        "tagLift": "I giorni con l'etichetta «{tag}» superano in media di {delta} i giorni senza.",
+        "tagDrop": "I giorni con l'etichetta «{tag}» restano {delta} sotto i giorni senza.",
         "inTarget": "Sei stato nel tuo intervallo di buon umore il {pct}% degli ultimi 30 giorni.",
         "streak": "Hai registrato il tuo umore per {days, plural, one {# giorno} other {# giorni}} di fila. Continua così.",
         "timeOfDay": "Ti senti meglio di {bucket}, con una media di {value}."

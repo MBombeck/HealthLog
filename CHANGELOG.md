@@ -16,6 +16,7 @@
 - The Min, Max, Median and Mean above a metric's chart read "—" when the chosen range holds no reading. They showed the all-time minimum, maximum and mean instead, beside an empty median, over an empty chart.
 - The HRV tile among the vitals on the insights overview reads the account's HRV measure, as the dashboard and the HRV page do. An account with RMSSD readings saw RMSSD on the dashboard and an SDNN figure, band and curve on the overview, and an account with RMSSD alone had no tile there at all.
 - The mood page's "Mood vs. resting pulse" (formerly "Mood vs. pulse") scores mood against the resting pulse, as the pulse page's "Mood × resting pulse" does. It used the day's average of every pulse reading, workouts included, so the two pages could report the same pair as rising together on one and falling together on the other.
+- A mood takeaway about a tag quotes the same difference as "Influence on mood": the days with the tag against the days without it. It compared the tag's average entry with the overall mood, so the two cards gave one tag two different figures, such as 1.6 and 1.7.
 
 ### Security
 

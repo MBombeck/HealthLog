@@ -4649,8 +4649,8 @@
         "trendDown": "Deine Stimmung sinkt {days, plural, =1 {seit gestern} other {über die letzten # Tage}} (-{delta} gegenüber dem Vorzeitraum).",
         "weekendUp": "Am Wochenende geht es dir besser (+{delta} gegenüber Wochentagen).",
         "weekendDown": "Am Wochenende ist deine Stimmung niedriger (-{delta} gegenüber Wochentagen).",
-        "tagLift": "Tage mit „{tag}“ liegen im Schnitt {delta} über deiner allgemeinen Stimmung.",
-        "tagDrop": "Tage mit „{tag}“ liegen {delta} unter deinem Durchschnitt.",
+        "tagLift": "Tage mit „{tag}“ liegen im Schnitt {delta} über Tagen ohne.",
+        "tagDrop": "Tage mit „{tag}“ liegen {delta} unter Tagen ohne.",
         "inTarget": "Du warst an {pct} % der letzten 30 Tage in deinem guten Stimmungsbereich.",
         "streak": "Du hast deine Stimmung {days, plural, one {# Tag} other {# Tage}} in Folge erfasst. Weiter so.",
         "timeOfDay": "Am {bucket} fühlst du dich am besten, im Schnitt {value}."

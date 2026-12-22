@@ -4649,8 +4649,8 @@
         "trendDown": "Je stemming daalt de afgelopen {days, plural, one {# dag} other {# dagen}} (-{delta} t.o.v. de vorige periode).",
         "weekendUp": "Je voelt je beter in het weekend (+{delta} t.o.v. doordeweekse dagen).",
         "weekendDown": "Je stemming is lager in het weekend (-{delta} t.o.v. doordeweekse dagen).",
-        "tagLift": "Dagen met de tag \"{tag}\" liggen gemiddeld {delta} boven je algemene stemming.",
-        "tagDrop": "Dagen met de tag \"{tag}\" liggen {delta} onder je gemiddelde.",
+        "tagLift": "Dagen met de tag \"{tag}\" liggen gemiddeld {delta} boven dagen zonder.",
+        "tagDrop": "Dagen met de tag \"{tag}\" liggen {delta} onder dagen zonder.",
         "inTarget": "Je zat {pct}% van de afgelopen 30 dagen binnen je bereik voor een goede stemming.",
         "streak": "Je hebt je stemming {days, plural, one {# dag} other {# dagen}} op rij vastgelegd. Ga zo door.",
         "timeOfDay": "Je voelt je het best in de {bucket}, met een gemiddelde van {value}."
