@@ -9,7 +9,8 @@
  *   (`hashToken`, keyed by `API_TOKEN_HMAC_KEY`) is stored. A leaked
  *   `trusted_devices` row cannot reconstruct a usable cookie.
  * - The cookie is `httpOnly` (a bearer credential JS must never read),
- *   `Secure` (via `shouldEmitSecureCookie`), `SameSite=Strict` (no
+ *   `__Host-` with `Secure` wherever cookies are `Secure` (`host-cookie.ts`),
+ *   `SameSite=Strict` (no
  *   cross-site flow depends on it — the login POST is same-origin), bound to
  *   the user via the stored row, and capped at the row's `expiresAt`.
  * - Bound to the user: `consumeTrustedDevice` matches the hash AND the userId,
@@ -21,7 +22,11 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { hashToken } from "@/lib/auth/hmac";
-import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import {
+  expireHostCookie,
+  readHostCookie,
+  setHostCookie,
+} from "@/lib/auth/host-cookie";
 import type { Prisma } from "@/generated/prisma/client";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -51,14 +56,11 @@ export async function mintTrustedDevice(
   });
 
   const cookieStore = await cookies();
-  cookieStore.set(TRUSTED_DEVICE_COOKIE, token, {
-    httpOnly: true,
-    secure: shouldEmitSecureCookie(),
-    // No cross-site flow depends on this cookie; the login POST is same-origin,
-    // so Strict is sent and gives the tightest CSRF posture.
+  // No cross-site flow depends on this cookie; the login POST is same-origin,
+  // so Strict is sent and gives the tightest CSRF posture.
+  setHostCookie(cookieStore, TRUSTED_DEVICE_COOKIE, token, {
     sameSite: "strict",
     maxAge: Math.floor(TRUSTED_DEVICE_TTL_MS / 1000),
-    path: "/",
   });
 
   return row;
@@ -73,7 +75,7 @@ export async function mintTrustedDevice(
  */
 export async function consumeTrustedDevice(userId: string): Promise<boolean> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(TRUSTED_DEVICE_COOKIE)?.value;
+  const token = readHostCookie(cookieStore, TRUSTED_DEVICE_COOKIE);
   if (!token) return false;
 
   const row = await prisma.trustedDevice.findUnique({
@@ -86,7 +88,7 @@ export async function consumeTrustedDevice(userId: string): Promise<boolean> {
     await prisma.trustedDevice
       .deleteMany({ where: { id: row.id } })
       .catch(() => {});
-    cookieStore.delete(TRUSTED_DEVICE_COOKIE);
+    expireHostCookie(cookieStore, TRUSTED_DEVICE_COOKIE, "strict");
     return false;
   }
 
@@ -104,7 +106,7 @@ export async function consumeTrustedDevice(userId: string): Promise<boolean> {
 /** The hash of the caller's current trusted-device cookie, or null. */
 export async function currentTrustedDeviceHash(): Promise<string | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(TRUSTED_DEVICE_COOKIE)?.value;
+  const token = readHostCookie(cookieStore, TRUSTED_DEVICE_COOKIE);
   return token ? hashToken(token) : null;
 }
 
@@ -162,7 +164,7 @@ export async function revokeTrustedDevice(
   await prisma.trustedDevice.delete({ where: { id: row.id } });
   if (currentHash !== null && row.tokenHash === currentHash) {
     const cookieStore = await cookies();
-    cookieStore.delete(TRUSTED_DEVICE_COOKIE);
+    expireHostCookie(cookieStore, TRUSTED_DEVICE_COOKIE, "strict");
   }
   return true;
 }
@@ -184,5 +186,5 @@ export async function revokeAllTrustedDevices(
 /** Clear the caller's trusted-device cookie without touching any rows. */
 export async function clearTrustedDeviceCookie(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete(TRUSTED_DEVICE_COOKIE);
+  expireHostCookie(cookieStore, TRUSTED_DEVICE_COOKIE, "strict");
 }
