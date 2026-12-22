@@ -18,6 +18,7 @@ vi.mock("@/lib/db", () => ({
       findUnique: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     $queryRaw: vi.fn(),
     $transaction: vi.fn(),
@@ -108,11 +109,14 @@ function connection(subscriptionState: unknown = null) {
     refreshToken: "encrypted-refresh-token",
     tokenExpiresAt: new Date("2099-07-21T12:00:00.000Z"),
     webhookSubscriptionState: subscriptionState,
+    updatedAt: ROW_VERSION,
   };
 }
 
-function persistedState() {
-  const calls = vi.mocked(prisma.withingsConnection.update).mock.calls;
+const ROW_VERSION = new Date("2099-07-20T12:00:00.000Z");
+
+function persistedState(via: "update" | "updateMany" = "update") {
+  const calls = vi.mocked(prisma.withingsConnection[via]).mock.calls;
   const data = calls.at(-1)?.[0].data as {
     webhookSubscriptionState: unknown;
     webhookSubscriptionRetryAt: Date | null;
@@ -337,7 +341,10 @@ describe("Withings webhook subscription durability", () => {
 
       await markWithingsLegacySubscription("user-1", 1, NOW);
 
-      const marked = persistedState();
+      expect(
+        vi.mocked(prisma.withingsConnection.updateMany).mock.calls[0][0].where,
+      ).toEqual({ id: "connection-1", updatedAt: ROW_VERSION });
+      const marked = persistedState("updateMany");
       expect(marked.webhookSubscriptionRetryAt?.toISOString()).toBe(
         NOW.toISOString(),
       );
@@ -381,7 +388,7 @@ describe("Withings webhook subscription durability", () => {
       await markWithingsLegacySubscription("user-1", 1, NOW);
       await markWithingsLegacySubscription("user-1", 99, NOW);
 
-      expect(prisma.withingsConnection.update).not.toHaveBeenCalled();
+      expect(prisma.withingsConnection.updateMany).not.toHaveBeenCalled();
     });
 
     it("a fresh subscription revokes nothing", async () => {

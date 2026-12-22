@@ -376,7 +376,7 @@ export async function markWithingsLegacySubscription(
   const key = String(appli) as WithingsNotifyAppliKey;
   const connection = await prisma.withingsConnection.findUnique({
     where: { userId },
-    select: { id: true, webhookSubscriptionState: true },
+    select: { id: true, webhookSubscriptionState: true, updatedAt: true },
   });
   if (!connection) return;
   const state = parseWithingsWebhookSubscriptionState(
@@ -393,7 +393,15 @@ export async function markWithingsLegacySubscription(
     status: "legacy",
     nextRetryAt: previous.nextRetryAt ?? now.toISOString(),
   };
-  await persistWithingsWebhookSubscriptionState(connection.id, state);
+  // Only onto the row as read: a repair that wrote in between keeps its
+  // result, and the next query-form delivery marks the category again.
+  await prisma.withingsConnection.updateMany({
+    where: { id: connection.id, updatedAt: connection.updatedAt },
+    data: {
+      webhookSubscriptionState: state as unknown as Prisma.InputJsonValue,
+      webhookSubscriptionRetryAt: earliestSubscriptionRetryAt(state),
+    },
+  });
 }
 
 /**

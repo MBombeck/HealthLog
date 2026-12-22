@@ -55,7 +55,7 @@ import { markWithingsLegacySubscription } from "@/lib/withings/webhook-subscript
 import { syncUserActivity } from "@/lib/withings/sync-activity";
 import { syncUserSleep } from "@/lib/withings/sync-sleep";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getEvent } from "@/lib/logging/context";
+import { annotate, getEvent } from "@/lib/logging/context";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 
 const ORIGINAL_SECRET = process.env.WITHINGS_WEBHOOK_SECRET;
@@ -220,6 +220,9 @@ describe("POST /api/withings/webhook", () => {
       "user-99",
       null,
     );
+    expect(annotate).toHaveBeenCalledWith({
+      meta: { withings_webhook_via: "query" },
+    });
     expect(addWarning).not.toHaveBeenCalled();
   });
 

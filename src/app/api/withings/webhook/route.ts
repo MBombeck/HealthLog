@@ -68,7 +68,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
     return NextResponse.json({ status: "unauthorized" }, { status: 401 });
   }
   // A query-form delivery queues its category for the hourly repair, which
-  // moves it onto the path form and revokes this URL at Withings.
+  // moves it onto the path form and revokes this URL at Withings. The meta
+  // field shows when none arrive here any more and the route can go.
+  annotate({ meta: { withings_webhook_via: auth.via } });
   return processWithingsNotification(request, {
     viaLegacyQuery: auth.via === "query",
   });
