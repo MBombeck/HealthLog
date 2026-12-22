@@ -25,8 +25,8 @@ import { glp1PostBodySchema } from "@/lib/validations/medication";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { withIdempotency } from "@/lib/idempotency";
 import {
-  estimateDailyDoseCount,
-  estimateRunwayDays,
+  estimateUnitsRunwayDays,
+  runwayDaysFromDoses,
   lowStockTriggerDays,
   type RunwaySchedule,
 } from "@/lib/medications/supply-runway";
@@ -132,23 +132,16 @@ export const GET = apiHandler(
       }),
     );
     /** runway ≤ effective trigger AND the alert is enabled. */
-    const isLowStock = (dosesRemaining: number): boolean => {
+    const isLowStock = (runwayDays: number | null): boolean => {
       if (runwayFloor === null) return false;
       // No consuming schedule ⇒ no runway ⇒ never low (matches the cron's
       // `evaluateMedicationRunway` null branch).
-      if (estimateDailyDoseCount(schedules) <= 0) return false;
+      if (runwayDays === null) return false;
       const triggerDays = lowStockTriggerDays({
         lowStockRunwayDays: runwayFloor,
         leadDays,
         schedules,
       });
-      // Exhausted supply with a consuming schedule is runway 0 (below
-      // every trigger); otherwise the cadence-aware days of supply. Same
-      // semantics the cron's `evaluateMedicationRunway` applies.
-      const runwayDays =
-        dosesRemaining > 0
-          ? (estimateRunwayDays(dosesRemaining, schedules) ?? 0)
-          : 0;
       return runwayDays <= triggerDays;
     };
 
@@ -179,7 +172,14 @@ export const GET = apiHandler(
         unitsRemaining / (Number(medication.unitsPerDose) || 1),
       );
       const weeksOfSupply = dosesRemaining;
-      const lowStock = isLowStock(dosesRemaining);
+      // The flag reads the same units runway as the card's `runwayDays`.
+      const lowStock = isLowStock(
+        estimateUnitsRunwayDays(
+          unitsRemaining,
+          schedules,
+          Number(medication.unitsPerDose),
+        ),
+      );
       inventory = {
         pensRemaining,
         dosesRemaining,
@@ -203,7 +203,9 @@ export const GET = apiHandler(
       const pensRemaining = Math.max(0, pens);
       const dosesRemaining = pensRemaining * medication.dosesPerUnit;
       const weeksOfSupply = dosesRemaining;
-      const lowStock = isLowStock(dosesRemaining);
+      const lowStock = isLowStock(
+        runwayDaysFromDoses(dosesRemaining, schedules),
+      );
       inventory = {
         pensRemaining,
         dosesRemaining,

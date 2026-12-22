@@ -199,35 +199,51 @@ export function effectiveUnitsPerDose(
 }
 
 /**
- * v1.37.19 (#219 parity) — whole days a UNITS pool covers under the
- * slot-aware burn rate, or `null` when no consuming schedule exists.
- * Zero units with a consuming schedule is honestly 0 days.
+ * The one runway rule: whole days a count of whole doses covers under the
+ * cadence, or `null` when no schedule consumes on a cadence. An exhausted
+ * supply with a consuming schedule is honestly 0 days. The card, the iOS
+ * wire, the low-stock reminder, the GLP-1 read and the Coach snapshot all
+ * reach this function, so a reminder never fires without its card line.
+ */
+export function runwayDaysFromDoses(
+  dosesRemaining: number,
+  schedules: RunwaySchedule[],
+): number | null {
+  const perDay = estimateDailyDoseCount(schedules);
+  if (perDay <= 0) return null;
+  if (!(dosesRemaining > 0)) return 0;
+  return floorWhole(dosesRemaining / perDay);
+}
+
+/**
+ * Whole days a UNITS pool covers: whole doses first (a 0.4-unit remainder
+ * is not a dose), then the cadence through `runwayDaysFromDoses`. `null`
+ * when no consuming schedule exists.
  */
 export function estimateUnitsRunwayDays(
   unitsRemaining: number,
   schedules: RunwaySchedule[],
   medicationUnitsPerDose: number,
 ): number | null {
-  const perDayUnits = estimateDailyUnitsCount(
-    schedules,
-    medicationUnitsPerDose,
+  const doses = floorWhole(
+    Math.max(0, unitsRemaining) /
+      effectiveUnitsPerDose(schedules, medicationUnitsPerDose),
   );
-  if (perDayUnits <= 0) return null;
-  return floorWhole(Math.max(0, unitsRemaining) / perDayUnits);
+  return runwayDaysFromDoses(doses, schedules);
 }
 
 /**
  * Whole days the remaining supply covers, or `null` when no estimate is
- * possible (no supply, no consuming schedule).
+ * possible (no supply, no consuming schedule). The client fallback for a
+ * stale payload; an exhausted supply reads as no estimate here because the
+ * callers show no line for it.
  */
 export function estimateRunwayDays(
   dosesRemaining: number,
   schedules: RunwaySchedule[],
 ): number | null {
   if (dosesRemaining <= 0) return null;
-  const perDay = estimateDailyDoseCount(schedules);
-  if (perDay <= 0) return null;
-  return floorWhole(dosesRemaining / perDay);
+  return runwayDaysFromDoses(dosesRemaining, schedules);
 }
 
 /**
