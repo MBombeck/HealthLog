@@ -59,6 +59,8 @@ import {
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
+import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
+import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 
 /** A figure that either exists or honestly does not. */
 export type LinkedFigure =
@@ -259,14 +261,26 @@ function onDay<T extends { measuredAt: Date }>(
   return rows.filter((r) => moodDateKey(r.measuredAt, tz) === day);
 }
 
-/** The measurement types the linked block reads. One query covers all five. */
+/**
+ * The measurement types the linked block reads. One query covers them all;
+ * HRV is read in the account's measure, so both are fetched.
+ */
 const LINKED_MEASUREMENT_TYPES = [
   "SLEEP_DURATION",
   "ACTIVITY_STEPS",
   "ACTIVE_ENERGY_BURNED",
   "RESTING_HEART_RATE",
+  "HRV_RMSSD",
   "HEART_RATE_VARIABILITY",
 ] as const satisfies readonly MeasurementType[];
+
+/** The account's HRV measure (`hrv-measure.ts`), read only when shown. */
+async function hrvMeasureFor(
+  userId: string,
+  vitalsAvailable: boolean,
+): Promise<HrvMeasure | null> {
+  return vitalsAvailable ? readPrimaryHrvMeasure(userId) : null;
+}
 
 /**
  * The modules that own anything this resolver reads, asked of the one
@@ -394,10 +408,9 @@ export async function resolveLinkedDayContext(
       }
     : MODULE_OFF;
 
-  const vitals: LinkedBlock<LinkedVitals> = typeAvailable(
-    "RESTING_HEART_RATE",
-    enabled,
-  )
+  const vitalsAvailable = typeAvailable("RESTING_HEART_RATE", enabled);
+  const hrvMeasure = await hrvMeasureFor(userId, vitalsAvailable);
+  const vitals: LinkedBlock<LinkedVitals> = vitalsAvailable
     ? {
         available: true,
         restingHeartRate: latestOfDay(
@@ -408,14 +421,9 @@ export async function resolveLinkedDayContext(
           tz,
           priority,
         ),
-        heartRateVariability: latestOfDay(
-          dayRows,
-          "HEART_RATE_VARIABILITY",
-          "ms",
-          day,
-          tz,
-          priority,
-        ),
+        heartRateVariability: hrvMeasure
+          ? latestOfDay(dayRows, hrvMeasure, "ms", day, tz, priority)
+          : ABSENT,
       }
     : MODULE_OFF;
 
@@ -533,6 +541,7 @@ export async function resolveLinkedDayFigures(
   const sleepAvailable = typeAvailable("SLEEP_DURATION", enabled);
   const activityAvailable = typeAvailable("ACTIVITY_STEPS", enabled);
   const vitalsAvailable = typeAvailable("RESTING_HEART_RATE", enabled);
+  const hrvMeasure = await hrvMeasureFor(userId, vitalsAvailable);
 
   const nightByDay = new Map<string, number | null>();
   const inBedByDay = new Map<string, number | null>();
@@ -579,17 +588,8 @@ export async function resolveLinkedDayFigures(
             ),
           )
         : null,
-      heartRateVariability: vitalsAvailable
-        ? valueOf(
-            latestOfDay(
-              dayRows,
-              "HEART_RATE_VARIABILITY",
-              "ms",
-              day,
-              tz,
-              priority,
-            ),
-          )
+      heartRateVariability: hrvMeasure
+        ? valueOf(latestOfDay(dayRows, hrvMeasure, "ms", day, tz, priority))
         : null,
     });
   }
