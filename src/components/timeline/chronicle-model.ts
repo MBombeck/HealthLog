@@ -294,7 +294,9 @@ function ownRail(rails: ChronicleRails, entry: ChronicleEntry): ChronicleRails {
 /**
  * The rows: a header per group, its entries, and one gap row for every run
  * of groups without an entry. Groups run from `today`'s back to the oldest
- * entry, or to `dataFrom` when the record reaches further.
+ * entry, or to `dataFrom` when the record reaches further. Only the fetched
+ * window (`range.from` on) can be said to be empty: before it nothing was
+ * read, so a group there without an entry gets no gap row.
  */
 export function buildChronicle(
   timeline: Pick<
@@ -340,6 +342,7 @@ export function buildChronicle(
   ].filter((d): d is string => !!d && d <= today);
   if (oldest.length === 0) return [];
   const first = oldest.sort()[0];
+  const read = groupOf(timeline.range.from, grouping);
 
   const byGroup = new Map<string, ChronicleEntry[]>();
   for (const e of entries) {
@@ -385,6 +388,11 @@ export function buildChronicle(
       }
       if (running(group)) {
         // Something was under way: not empty, and nothing to list either.
+        flushGap();
+        continue;
+      }
+      if (group < read) {
+        // Not read, so not known to be empty.
         flushGap();
         continue;
       }
