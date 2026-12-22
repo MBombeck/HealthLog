@@ -668,6 +668,11 @@ export const importPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        "400": {
+          description:
+            "The request body could not be read. Nothing was imported.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },

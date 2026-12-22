@@ -50,6 +50,7 @@ import {
   recordRefusal,
   recordWriteRateLimitResponse,
   stdResponses,
+  notFoundResponse,
 } from "./shared";
 
 // `.meta()` CLONES in Zod 4 rather than annotating in place, so the returned
@@ -461,6 +462,12 @@ export const encounterPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         ...stdResponses,
         ...recordWriteRateLimitResponse,
+        ...notFoundResponse(
+          "A practitioner, treatment series or checkup the body links",
+          "encounter.practitioner-not-found",
+          "encounter.series-not-found",
+          "encounter.reminder-not-found",
+        ),
       },
     },
   },

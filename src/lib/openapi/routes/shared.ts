@@ -302,6 +302,24 @@ export function conflictResponse409(resource: string, errorCode: string) {
 }
 
 /**
+ * The 404 a handler answers when the record in the path, or one the body
+ * points at, is missing or not the caller's. The two are not told apart.
+ * `errorCodes` are the `meta.errorCode` values the handler sends, if any.
+ */
+export function notFoundResponse(what: string, ...errorCodes: string[]) {
+  const codes =
+    errorCodes.length === 0
+      ? ""
+      : ` \`meta.errorCode\` = ${errorCodes.map((code) => `\`${code}\``).join(" or ")}.`;
+  return {
+    "404": {
+      description: `${what} not found.${codes}`,
+      content: { "application/json": { schema: errorEnvelope } },
+    },
+  };
+}
+
+/**
  * The 422 a malformed `baseUpdatedAt` earns, for the write endpoints that
  * accept the token in their body.
  *

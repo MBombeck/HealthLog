@@ -35,6 +35,7 @@ import {
   recordRefusal,
   recordWriteRateLimitResponse,
   stdResponses,
+  notFoundResponse,
 } from "./shared";
 
 // Zod 4's `.meta()` returns a NEW instance carrying the id rather than
@@ -281,6 +282,10 @@ export const labsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...recordWriteRateLimitResponse,
+        ...notFoundResponse(
+          "The biomarker the body names",
+          "labs.biomarker.notFound",
+        ),
       },
     },
   },

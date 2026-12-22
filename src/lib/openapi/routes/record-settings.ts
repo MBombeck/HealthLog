@@ -487,6 +487,11 @@ export const recordSettingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        "503": {
+          description:
+            "The instance's callback address for this provider is not configured correctly (`NEXT_PUBLIC_APP_URL`). Nothing was started; an operator has to fix it.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },

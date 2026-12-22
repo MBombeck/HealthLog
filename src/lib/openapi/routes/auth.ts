@@ -1339,6 +1339,10 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        "400": {
+          description: "The body is not parseable JSON. Nothing changed.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -1363,6 +1367,10 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        "400": {
+          description: "The body is not parseable JSON. Nothing changed.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -1386,6 +1394,11 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        "409": {
+          description:
+            "No second factor is active, so there are no recovery codes to replace.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },

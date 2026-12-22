@@ -2489,6 +2489,11 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "The file could not be read (see `MedicationDoseHistoryImportFatalReason` for the closed `errorCode` set), or it holds more than 30 000 importable rows (`errorCode: too_many_rows`).",
           content: { "application/json": { schema: errorEnvelope } },
         },
+        "400": {
+          description:
+            "The request body could not be read. Nothing was imported.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },

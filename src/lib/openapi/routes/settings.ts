@@ -804,6 +804,11 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "The send failed in a way the server could not name. An internal fault, not a statement about the mail server.",
           content: { "application/json": { schema: errorEnvelope } },
         },
+        "400": {
+          description:
+            "The instance has no SMTP transport, the account has no email channel, or the channel has no recipient. Nothing was sent.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -837,6 +842,11 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "422": {
           description:
             "The saved server is on a private network the operator has not approved (`meta.errorCode` = `private_origin_not_approved`), or is a link-local, metadata or unspecified address that no grant can open (`private_origin_not_grantable`). The resolved address is never echoed.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "400": {
+          description:
+            "The account has no ntfy channel, or the channel lacks the server URL or the topic. Nothing was sent.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },
@@ -893,6 +903,11 @@ export const settingsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "422": {
           description:
             "The saved URL is on a private network the operator has not approved (`meta.errorCode` = `private_origin_not_approved`), or is a link-local, metadata or unspecified address that no grant can open (`private_origin_not_grantable`). The resolved address is never echoed.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "400": {
+          description:
+            "The account has no webhook channel, or the channel has no URL. Nothing was sent.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },
