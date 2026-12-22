@@ -14,6 +14,7 @@
 - The AI connection test says that the model answered without text in your language. It showed an English sentence in every language.
 - A history page from Apple Health whose daily totals changed since the server stored them is written in a few statements instead of a transaction per reading, and samples at instants the server already holds share a few transactions per page instead of one each. A page of 500 changed totals took about 6 000 statements, so on a slower host or with a long history it outlasted the reverse proxy's timeout: the app saw a gateway timeout, its retry met the first request still running, and "History from Apple Health" paused for days. One reading that cannot be written still fails on its own and the rest of its page lands. (#2174)
 - The weight by weekday card states its points, its axis and the difference in its sentence in pounds for someone who reads weight in pounds; it showed kilograms under a weight page in pounds, and the analytics answer carried the same kilogram sentence to the apps.
+- The sleep stages chart labels its hour lines where they are: the axis ticked every two and a half hours and rounded each label, so "3 h" sat on the 2.5-hour line. Durations on the sleep cards no longer read as "7 h 60 min" when a total is a fraction of a minute short of the hour.
 
 ### Security
 

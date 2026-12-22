@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { niceAxis } from "../nice-axis";
+import { hourAxis, niceAxis } from "../nice-axis";
 
 /** Every gap between neighbouring ticks, rounded against float noise. */
 function steps(ticks: number[]): number[] {
@@ -64,5 +64,23 @@ describe("niceAxis", () => {
   it("ignores gaps and answers null without a value", () => {
     expect(niceAxis([null, undefined, Number.NaN])).toBeNull();
     expect(niceAxis([null, 10, 20])!.ticks).toContain(20);
+  });
+});
+
+describe("hourAxis", () => {
+  it("puts every tick on a whole hour and covers the tallest column", () => {
+    for (const max of [0, 1, 59, 61, 150, 450, 479.6, 600, 721, 1000, 1440]) {
+      const { ticks, domain } = hourAxis(max);
+      for (const tick of ticks) expect(tick % 60).toBe(0);
+      expect(domain[1]).toBeGreaterThanOrEqual(max);
+      expect(ticks.length).toBeLessThanOrEqual(6);
+      expect(ticks[0]).toBe(0);
+    }
+  });
+
+  it("steps in single hours for a night and wider for a long day", () => {
+    expect(hourAxis(450).ticks).toEqual([0, 120, 240, 360, 480]);
+    expect(hourAxis(290).ticks).toEqual([0, 60, 120, 180, 240, 300]);
+    expect(hourAxis(0).ticks).toEqual([0, 60]);
   });
 });

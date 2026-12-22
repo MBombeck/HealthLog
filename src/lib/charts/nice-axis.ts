@@ -82,3 +82,26 @@ export function niceAxis(
   );
   return { domain: [ticks[0], ticks[ticks.length - 1]], ticks };
 }
+
+/** Whole-hour steps a duration axis may take, in hours. */
+const HOUR_STEPS = [1, 2, 3, 4, 6, 12] as const;
+
+/**
+ * A duration axis over minute values whose ticks fall on whole hours, so a
+ * label printed in hours names the line it sits on. Letting recharts pick
+ * minute ticks (0, 150, 300, 450) and rounding each to hours put "3 h" on
+ * the 2.5-hour line. At most `maxTicks` ticks; the domain ends on the last.
+ */
+export function hourAxis(
+  maxMinutes: number,
+  options: { maxTicks?: number } = {},
+): NiceAxis {
+  const maxTicks = Math.max(2, options.maxTicks ?? 6);
+  const hours = Number.isFinite(maxMinutes) ? Math.max(0, maxMinutes) / 60 : 0;
+  const step =
+    HOUR_STEPS.find((s) => Math.ceil(hours / s) + 1 <= maxTicks) ??
+    HOUR_STEPS[HOUR_STEPS.length - 1];
+  const count = Math.max(1, Math.ceil(hours / step)) + 1;
+  const ticks = Array.from({ length: count }, (_, i) => i * step * 60);
+  return { domain: [0, ticks[ticks.length - 1]], ticks };
+}
