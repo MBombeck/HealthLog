@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   readSourceText,
+  requireFloor,
   stripComments,
   walkSourceFiles,
 } from "./helpers/source-files";
@@ -40,7 +41,7 @@ function folding(): string[] {
 
 describe("a folded nutrient day counts only when it was recorded", () => {
   it("every file that folds nutrient days reads them through the rule", () => {
-    const found = folding();
+    const found = requireFloor("nutrient day folds", folding(), 5);
     expect(found).toContain("lib/nutrients/read.ts");
     const offenders = found.filter(
       (p) =>

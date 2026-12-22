@@ -24,7 +24,7 @@ import {
 } from "@/lib/analytics/trends";
 import { loggedNutrientDayTotals } from "@/lib/nutrients/period-summary";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
-import { userDayKey } from "@/lib/tz/format";
+import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
 export type NutrientTileBlock = { summary: DataSummary; lastSeenAt: string };
 
@@ -35,8 +35,7 @@ export interface NutrientTileBlocks {
 
 export async function buildNutrientTileBlocks(
   prisma: PrismaClient,
-  userId: string,
-  timezone: string,
+  user: { id: string; timezone: string | null },
 ): Promise<NutrientTileBlocks> {
   // eslint-disable-next-line healthlog/no-utc-day-key -- baseline: 30-day lower bound on stored nutrient day keys; a day either way at the far edge does not change a tile
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
@@ -44,13 +43,16 @@ export async function buildNutrientTileBlocks(
     .slice(0, 10);
   const rows = await prisma.nutrientIntakeDay.findMany({
     where: {
-      userId,
+      userId: user.id,
       nutrient: { in: ["water", "energy"] },
       day: { gte: since },
     },
     select: { nutrient: true, day: true, amount: true, source: true },
   });
-  return nutrientTileBlocks(rows, userDayKey(new Date(), timezone));
+  return nutrientTileBlocks(
+    rows,
+    userDayKey(new Date(), user.timezone ?? DEFAULT_TIMEZONE),
+  );
 }
 
 /** The tile blocks from the window's day rows; `today` is the local day key. */
