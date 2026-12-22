@@ -144,7 +144,7 @@ const SPORTS: Array<{
     labels: {
       apple: null,
       healthConnect: [63, 40],
-      garmin: null,
+      garmin: "snow_shoe_ws",
       fit: ["snowshoeing", null],
       polar: "SNOWSHOE_TREKKING",
       strava: "Snowshoe",

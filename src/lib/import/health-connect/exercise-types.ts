@@ -200,3 +200,53 @@ export function mapHealthConnectSportType(
       : exerciseType;
   return ANDROIDX_SPORT[code] ?? "other";
 }
+
+/**
+ * The sport the table before the numbering was recorded wrote for a code. It
+ * read every code as a platform one, whichever numbering it came in, and it is
+ * frozen here as it was: a stored row without
+ * {@link HC_EXERCISE_TYPE_SCHEME_KEY} holds this value, not what
+ * {@link mapHealthConnectSportType} answers today, because the buckets of the
+ * current table move when a source's sport is filed differently. A repair that
+ * re-sports a row only while it still holds "what the old table wrote"
+ * compares against {@link legacyWrittenHealthConnectSport}; reading the
+ * current table there would miss every code whose platform bucket has moved
+ * since (Jetpack elliptical 25 is platform paddling, written as `other`).
+ */
+const LEGACY_WRITTEN_SPORT: Readonly<Record<number, string>> = {
+  1: "badminton",
+  3: "basketball",
+  4: "cycling",
+  5: "cycling",
+  6: "crossTraining",
+  8: "strength",
+  10: "dance",
+  11: "mixedCardio",
+  16: "golf",
+  17: "mindAndBody",
+  20: "hiit",
+  21: "hiking",
+  27: "mindAndBody",
+  31: "rowing",
+  33: "running",
+  34: "running",
+  41: "soccer",
+  44: "stairClimber",
+  45: "strength",
+  46: "mindAndBody",
+  48: "swimming",
+  49: "swimming",
+  51: "tennis",
+  53: "walking",
+  55: "strength",
+  57: "yoga",
+  58: "other",
+  59: "stairClimber",
+  60: "elliptical",
+  61: "rowing",
+};
+
+/** What the old table wrote for a stored code; `other` for any it did not list. */
+export function legacyWrittenHealthConnectSport(code: number): string {
+  return LEGACY_WRITTEN_SPORT[code] ?? "other";
+}
