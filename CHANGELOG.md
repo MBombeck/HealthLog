@@ -15,6 +15,7 @@
 - A history page from Apple Health whose daily totals changed since the server stored them is written in a few statements instead of a transaction per reading, and samples at instants the server already holds share a few transactions per page instead of one each. A page of 500 changed totals took about 6 000 statements, so on a slower host or with a long history it outlasted the reverse proxy's timeout: the app saw a gateway timeout, its retry met the first request still running, and "History from Apple Health" paused for days. One reading that cannot be written still fails on its own and the rest of its page lands. (#2174)
 - The Min, Max, Median and Mean above a metric's chart read "—" when the chosen range holds no reading. They showed the all-time minimum, maximum and mean instead, beside an empty median, over an empty chart.
 - The HRV tile among the vitals on the insights overview reads the account's HRV measure, as the dashboard and the HRV page do. An account with RMSSD readings saw RMSSD on the dashboard and an SDNN figure, band and curve on the overview, and an account with RMSSD alone had no tile there at all.
+- The mood page's "Mood vs. resting pulse" (formerly "Mood vs. pulse") scores mood against the resting pulse, as the pulse page's "Mood × resting pulse" does. It used the day's average of every pulse reading, workouts included, so the two pages could report the same pair as rising together on one and falling together on the other.
 
 ### Security
 

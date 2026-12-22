@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "心情与睡眠",
         "stepsTitle": "心情与活动",
-        "pulseTitle": "心情与脉搏",
+        "pulseTitle": "心情与静息脉搏",
         "sleepAxis": "睡眠（分钟）",
         "stepsAxis": "步数",
-        "pulseAxis": "脉搏（bpm）",
+        "pulseAxis": "静息脉搏（bpm）",
         "strengthStrong": "强",
         "strengthModerate": "中等",
         "strengthWeak": "弱",

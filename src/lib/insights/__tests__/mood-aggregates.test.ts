@@ -342,6 +342,37 @@ describe("computeMoodMetricCorrelation", () => {
 });
 
 describe("computeMoodAggregates", () => {
+  it("scores mood against the resting pulse, as the pulse page does", () => {
+    // Resting pulse rises with mood; the day-mean of all pulse readings
+    // falls with it (a workout on the low days). The pulse page scores the
+    // resting series; the mood page read the day-mean and said the opposite.
+    const entries: MoodAggregateEntry[] = [];
+    const measurements: CrossMetricMeasurement[] = [];
+    for (let day = 0; day < 30; day++) {
+      const score = (day % 5) + 1;
+      entries.push(entry(day, score, []));
+      const at = (h: number) =>
+        new Date(NOW.getTime() - day * dayMs - h * 3_600_000);
+      measurements.push({
+        type: "RESTING_HEART_RATE",
+        value: 50 + score * 2,
+        measuredAt: at(1),
+      });
+      for (let k = 0; k < 3; k++) {
+        measurements.push({
+          type: "PULSE",
+          value: 120 - score * 10 + k,
+          measuredAt: at(2 + k),
+        });
+      }
+    }
+    entries.reverse();
+
+    const agg = computeMoodAggregates({ entries, measurements, now: NOW });
+    expect(agg.correlations.pulse.n).toBe(30);
+    expect(agg.correlations.pulse.result?.r).toBeGreaterThan(0.9);
+  });
+
   it("assembles every dimension and derives the summary headline", () => {
     const entries: MoodAggregateEntry[] = [];
     for (let day = 0; day < 200; day++) {
@@ -350,13 +381,16 @@ describe("computeMoodAggregates", () => {
     // oldest-first ordering (matches the DB read .reverse()).
     entries.reverse();
 
+    // Three pulse samples a day: enough for the resting proxy's daily floor.
     const measurements: CrossMetricMeasurement[] = [];
     for (let day = 0; day < 10; day++) {
-      measurements.push({
-        type: "PULSE",
-        value: 60 + day,
-        measuredAt: new Date(NOW.getTime() - day * dayMs),
-      });
+      for (let k = 0; k < 3; k++) {
+        measurements.push({
+          type: "PULSE",
+          value: 60 + day + k,
+          measuredAt: new Date(NOW.getTime() - day * dayMs - k * 3_600_000),
+        });
+      }
     }
 
     const agg = computeMoodAggregates({ entries, measurements, now: NOW });

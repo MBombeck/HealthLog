@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "Humeur vs. sommeil",
         "stepsTitle": "Humeur vs. activité",
-        "pulseTitle": "Humeur vs. pouls",
+        "pulseTitle": "Humeur vs. pouls au repos",
         "sleepAxis": "Sommeil (min)",
         "stepsAxis": "Pas",
-        "pulseAxis": "Pouls (bpm)",
+        "pulseAxis": "Pouls au repos (bpm)",
         "strengthStrong": "Forte",
         "strengthModerate": "Modérée",
         "strengthWeak": "Faible",

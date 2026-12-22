@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "Ánimo vs. sueño",
         "stepsTitle": "Ánimo vs. actividad",
-        "pulseTitle": "Ánimo vs. pulso",
+        "pulseTitle": "Ánimo vs. pulso en reposo",
         "sleepAxis": "Sueño (min)",
         "stepsAxis": "Pasos",
-        "pulseAxis": "Pulso (bpm)",
+        "pulseAxis": "Pulso en reposo (bpm)",
         "strengthStrong": "Fuerte",
         "strengthModerate": "Moderada",
         "strengthWeak": "Débil",

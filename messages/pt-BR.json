@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "Humor vs. sono",
         "stepsTitle": "Humor vs. atividade",
-        "pulseTitle": "Humor vs. pulso",
+        "pulseTitle": "Humor vs. pulso em repouso",
         "sleepAxis": "Sono (min)",
         "stepsAxis": "Passos",
-        "pulseAxis": "Pulso (bpm)",
+        "pulseAxis": "Pulso em repouso (bpm)",
         "strengthStrong": "Forte",
         "strengthModerate": "Moderado",
         "strengthWeak": "Fraco",

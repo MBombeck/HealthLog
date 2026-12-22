@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "Stemming vs. slaap",
         "stepsTitle": "Stemming vs. activiteit",
-        "pulseTitle": "Stemming vs. hartslag",
+        "pulseTitle": "Stemming vs. rusthartslag",
         "sleepAxis": "Slaap (min)",
         "stepsAxis": "Stappen",
-        "pulseAxis": "Hartslag (bpm)",
+        "pulseAxis": "Rusthartslag (bpm)",
         "strengthStrong": "Sterk",
         "strengthModerate": "Matig",
         "strengthWeak": "Zwak",

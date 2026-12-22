@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "Mood vs. sleep",
         "stepsTitle": "Mood vs. activity",
-        "pulseTitle": "Mood vs. pulse",
+        "pulseTitle": "Mood vs. resting pulse",
         "sleepAxis": "Sleep (min)",
         "stepsAxis": "Steps",
-        "pulseAxis": "Pulse (bpm)",
+        "pulseAxis": "Resting pulse (bpm)",
         "strengthStrong": "Strong",
         "strengthModerate": "Moderate",
         "strengthWeak": "Weak",

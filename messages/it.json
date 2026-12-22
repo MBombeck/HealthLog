@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "Umore vs. sonno",
         "stepsTitle": "Umore vs. attività",
-        "pulseTitle": "Umore vs. battito",
+        "pulseTitle": "Umore vs. battito a riposo",
         "sleepAxis": "Sonno (min)",
         "stepsAxis": "Passi",
-        "pulseAxis": "Battito (bpm)",
+        "pulseAxis": "Battito a riposo (bpm)",
         "strengthStrong": "Forte",
         "strengthModerate": "Moderata",
         "strengthWeak": "Debole",

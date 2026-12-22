@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "Настроение и сон",
         "stepsTitle": "Настроение и активность",
-        "pulseTitle": "Настроение и пульс",
+        "pulseTitle": "Настроение и пульс в покое",
         "sleepAxis": "Сон (мин)",
         "stepsAxis": "Шаги",
-        "pulseAxis": "Пульс (уд/мин)",
+        "pulseAxis": "Пульс в покое (уд/мин)",
         "strengthStrong": "Сильная",
         "strengthModerate": "Умеренная",
         "strengthWeak": "Слабая",

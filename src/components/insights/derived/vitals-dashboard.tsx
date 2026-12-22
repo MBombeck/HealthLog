@@ -39,11 +39,7 @@ import type { VitalsBaselineValue } from "@/lib/insights/derived/baseline";
 import type { FitnessAgeValue } from "@/lib/insights/derived/fitness-age";
 import type { VascularAgeDeltaValue } from "@/lib/insights/derived/vascular-age";
 import type { HrvBalanceValue } from "@/lib/insights/derived/hrv-balance";
-import {
-  HRV_MEASURES,
-  isHrvMeasure,
-  type HrvMeasure,
-} from "@/lib/measurements/hrv-measure";
+import { HRV_MEASURES, isHrvMeasure } from "@/lib/measurements/hrv-measure";
 import type { BmiValue } from "@/lib/insights/derived/bmi";
 import type { SixMinuteWalkValue } from "@/lib/insights/derived/six-minute-walk";
 import { TrendTile } from "@/components/ui/trend-tile";
@@ -387,23 +383,13 @@ function VascularAgeTile({ read, isLoading }: TileProps) {
   );
 }
 
-/**
- * HRV balance tile (reuses the baseline engine). The server computes it on
- * the account's HRV measure (`hrv-measure.ts`) and names that measure in
- * `provenance.inputs`; label, unit and headline follow it, so the tile
- * shows the measure the dashboard and the HRV page show. The headline is the
- * latest reading of that measure; the balance framing places the trailing
- * week's mean against the band.
- */
-function hrvBalanceMeasure(inputs: readonly string[] | undefined): HrvMeasure {
-  return inputs?.find(isHrvMeasure) ?? HRV_MEASURES[0];
-}
-
+/** HRV balance tile on the account's measure (`provenance.inputs`), as on the
+ * dashboard: the headline is its latest reading, the framing its band. */
 function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
   const { t } = useTranslations();
   const data = read<HrvBalanceValue>({ metric: "HRV_BALANCE" });
   if (isLoading || !data) return null;
-  const measure = hrvBalanceMeasure(data.provenance?.inputs);
+  const measure = data.provenance?.inputs.find(isHrvMeasure) ?? HRV_MEASURES[0];
   if (
     data.status === "insufficient" &&
     data.reason === "no_readings_in_window"

@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "기분 대 수면",
         "stepsTitle": "기분 대 활동",
-        "pulseTitle": "기분 대 맥박",
+        "pulseTitle": "기분 대 안정 시 맥박",
         "sleepAxis": "수면(분)",
         "stepsAxis": "걸음 수",
-        "pulseAxis": "맥박(bpm)",
+        "pulseAxis": "안정 시 맥박(bpm)",
         "strengthStrong": "강함",
         "strengthModerate": "보통",
         "strengthWeak": "약함",

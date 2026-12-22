@@ -39,6 +39,12 @@ import {
 import { round, summarizeSeries } from "@/lib/insights/status-shared";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
+  CORRELATION_FETCH_TYPES,
+  CORRELATION_METRICS,
+  correlationRows,
+  type CorrelationKey,
+} from "@/lib/insights/mood-correlation-channels";
+import {
   computeMoodNarratives,
   type MoodNarrative,
 } from "@/lib/insights/mood-narratives";
@@ -91,7 +97,6 @@ import {
   PATTERN_FAMILIES,
   syncAcceptedPatterns,
 } from "@/lib/insights/correlation-patterns";
-import type { MeasurementType } from "@/generated/prisma/enums";
 import type { MeasurementSource } from "@/generated/prisma/client";
 
 // Per-domain mood-analytics modules, re-exported so every existing call
@@ -455,23 +460,6 @@ export function computeMoodMetricCorrelation(
 
 // --- Orchestrated aggregate shape ---
 
-/**
- * v1.8.5 — the cross-metric channels the mood page correlates against,
- * mapping the correlation key the UI reads to its measurement type. This
- * is the single source for both the `correlations` object below and the
- * `fetchMoodAggregates` measurement `in:[...]` filter, so the two can
- * never drift out of sync.
- */
-export const CORRELATION_METRICS = {
-  sleep: "SLEEP_DURATION",
-  steps: "ACTIVITY_STEPS",
-  pulse: "PULSE",
-  weight: "WEIGHT",
-  bloodPressureSystolic: "BLOOD_PRESSURE_SYS",
-} as const;
-
-export type CorrelationKey = keyof typeof CORRELATION_METRICS;
-
 export interface MoodAggregates {
   summary: {
     points: number;
@@ -627,13 +615,9 @@ export function computeMoodAggregates(args: {
     ? Math.round((now.getTime() - newestEntry.getTime()) / MS_PER_DAY)
     : null;
 
-  const metricDaily = (type: string) =>
-    applyPayloadBudget(
-      measurements
-        .filter((m) => m.type === type)
-        .map((m) => ({ measuredAt: m.measuredAt, value: m.value })),
-      { now, tz },
-    ).daily;
+  const metricDaily = (key: CorrelationKey) =>
+    applyPayloadBudget(correlationRows(measurements, key, tz), { now, tz })
+      .daily;
 
   const windowDays = selectHeatmapWindow(totalSpanDays);
 
@@ -668,9 +652,9 @@ export function computeMoodAggregates(args: {
   const inTargetPct = computeInTargetPct(moodDaily);
 
   const correlations = Object.fromEntries(
-    Object.entries(CORRELATION_METRICS).map(([key, type]) => [
+    (Object.keys(CORRELATION_METRICS) as CorrelationKey[]).map((key) => [
       key,
-      computeMoodMetricCorrelation(moodDaily, metricDaily(type), now, tz),
+      computeMoodMetricCorrelation(moodDaily, metricDaily(key), now, tz),
     ]),
   ) as MoodAggregates["correlations"];
 
@@ -900,11 +884,10 @@ export async function fetchMoodAggregates(
   // cumulative metric reported by two sources on the same day is summed once.
   const crossMetricRead = await readNewestRowsPerType(
     userId,
-    // v1.8.5 — single-sourced from CORRELATION_METRICS so the fetched
-    // channels and the computed correlations never drift apart; the crosstab
-    // and factor-crosstab channels ride the same read.
+    // v1.8.5 — single-sourced from CORRELATION_METRICS so the fetched and
+    // the computed channels never drift apart; the crosstabs ride along.
     [
-      ...(Object.values(CORRELATION_METRICS) as MeasurementType[]),
+      ...CORRELATION_FETCH_TYPES,
       ...CROSSTAB_METRIC_TYPES,
       ...FACTOR_CROSSTAB_METRIC_TYPES,
     ],

@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "Nastrój a sen",
         "stepsTitle": "Nastrój a aktywność",
-        "pulseTitle": "Nastrój a tętno",
+        "pulseTitle": "Nastrój a tętno spoczynkowe",
         "sleepAxis": "Sen (min)",
         "stepsAxis": "Kroki",
-        "pulseAxis": "Tętno (bpm)",
+        "pulseAxis": "Tętno spoczynkowe (bpm)",
         "strengthStrong": "Silna",
         "strengthModerate": "Umiarkowana",
         "strengthWeak": "Słaba",

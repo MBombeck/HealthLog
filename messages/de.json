@@ -4619,10 +4619,10 @@
       "correlation": {
         "sleepTitle": "Stimmung vs. Schlaf",
         "stepsTitle": "Stimmung vs. Aktivität",
-        "pulseTitle": "Stimmung vs. Puls",
+        "pulseTitle": "Stimmung vs. Ruhepuls",
         "sleepAxis": "Schlaf (Min.)",
         "stepsAxis": "Schritte",
-        "pulseAxis": "Puls (bpm)",
+        "pulseAxis": "Ruhepuls (bpm)",
         "strengthStrong": "Stark",
         "strengthModerate": "Moderat",
         "strengthWeak": "Schwach",
