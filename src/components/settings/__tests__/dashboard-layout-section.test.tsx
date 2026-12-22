@@ -734,7 +734,7 @@ describe("<DashboardLayoutSection> — score rings", () => {
     };
   });
 
-  it("lists the offered rings, a check each, three checked and nothing else", () => {
+  it("lists the offered rings, a switch each, three on and nothing else", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     const from = html.indexOf('data-slot="hero-ring-picker"');
     const picker = html.slice(from, html.indexOf("</fieldset>", from));
@@ -747,11 +747,14 @@ describe("<DashboardLayoutSection> — score rings", () => {
       "READINESS",
       "MED_COMPLIANCE",
     ]);
-    expect(picker.match(/role="checkbox"/g)).toHaveLength(4);
+    expect(picker.match(/role="switch"/g)).toHaveLength(4);
     expect(picker.match(/aria-checked="true"/g)).toHaveLength(3);
-    // With three chosen, the fourth waits.
+    // The chosen three move (grip and arrows); the fourth waits, fixed.
+    expect(picker.match(/data-slot="hero-ring-drag-handle"/g)).toHaveLength(3);
     const fourth = picker.slice(picker.indexOf('data-ring="MED_COMPLIANCE"'));
-    expect(fourth).toMatch(/role="checkbox"[^>]*disabled/);
+    expect(fourth).toMatch(/role="switch"[^>]*aria-checked="false"/);
+    expect(fourth).not.toContain('data-slot="hero-ring-drag-handle"');
+    expect(picker).not.toContain('role="checkbox"');
     // No description line under any ring.
     expect(picker).not.toContain('data-slot="setting-row-meta"');
   });

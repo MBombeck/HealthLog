@@ -3200,8 +3200,6 @@
       "resetTitle": "¿Restablecer la vista general?",
       "resetBody": "El orden de las secciones y las que ocultaste vuelven a los valores predeterminados. Tu disposición no se guarda en ningún otro sitio.",
       "resetConfirm": "Restablecer vista",
-      "title": "Personalizar resumen",
-      "description": "Arrastra para reordenar, toca el ojo para mostrar u ocultar.",
       "groupSleep": "Sueño",
       "groupMood": "Estado de ánimo",
       "groupEvents": "Eventos",
@@ -5060,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Ordenar las pestañas de navegación",
-      "description": "Arrastra las pestañas al orden que quieras y muéstralas u ocúltalas con el icono del ojo.",
       "saveSuccess": "Orden de las pestañas guardado",
       "saveError": "No se pudo guardar el orden de las pestañas.",
       "empty": "Aún no hay pestañas de navegación disponibles.",

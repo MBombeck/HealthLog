@@ -1,18 +1,21 @@
 "use client";
 
+import { useState } from "react";
+
+import { ArrangeActions } from "@/components/settings/_arrange-actions";
 import { ArrangeList } from "@/components/ui/arrange-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { reorderById } from "@/lib/insights-layout-reorder";
 import { useTranslations } from "@/lib/i18n/context";
 
 /**
- * v1.18.6 — generic, controlled reorder list shared by settings pages
- * (Vorsorge / Illness / Labs / Medications categories).
+ * v1.18.6 — generic reorder list shared by settings pages (Vorsorge /
+ * Illness / Labs / Labs categories / Medications categories).
  *
- * A flat `ArrangeList` (grip, name, arrows) fully controlled through `items`
- * and `onChange`. Hosts either persist moves immediately (the module list
- * prefs) or buffer them into a draft with `ArrangeActions` (the medication
- * category order). The swap-and-renumber logic is the shared `reorderById`
+ * A flat `ArrangeList` (grip, name, arrows) whose moves gather in a draft,
+ * with `ArrangeActions` under it: Cancel drops the draft, Save hands the
+ * full id order to `onSave`. Every host therefore saves the same way, the
+ * start page's. The swap-and-renumber logic is the shared `reorderById`
  * helper.
  */
 
@@ -25,38 +28,88 @@ export interface ReorderItem {
 }
 
 interface ModuleOrderEditorProps {
-  /** The list in its current effective order. */
+  /** The list in its saved order. */
   items: ReorderItem[];
-  /** Persist the full id order after every move. */
-  onChange: (order: string[]) => void;
+  /**
+   * Write the full id order. A `false` answer (a failed write) keeps the
+   * draft, so the person can try again.
+   */
+  onSave: (order: string[]) => Promise<boolean> | void;
 }
 
-export function ModuleOrderEditor({ items, onChange }: ModuleOrderEditorProps) {
+/**
+ * Resolves the draft after a save attempt: if successful, clears only the
+ * exact submitted snapshot. Moves made while the write was pending are
+ * preserved in the current draft.
+ */
+export function clearSubmittedDraft(
+  current: string[] | null,
+  submitted: string[],
+): string[] | null {
+  return current === submitted ? null : current;
+}
+
+export function ModuleOrderEditor({ items, onSave }: ModuleOrderEditorProps) {
   const { t } = useTranslations();
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const [saving, setSaving] = useState(false);
 
   if (items.length === 0) {
     return <EmptyState variant="plain" title={t("moduleList.reorder.empty")} />;
   }
 
+  // The draft's order over the saved rows; a row the draft does not know yet
+  // (added meanwhile) keeps its saved place after the drafted ones.
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const shown = draft
+    ? [
+        ...draft.flatMap((id) => byId.get(id) ?? []),
+        ...items.filter((item) => !draft.includes(item.id)),
+      ]
+    : items;
+
+  async function handleSave() {
+    if (saving || !draft) return;
+    const submitted = draft;
+    setSaving(true);
+    let ok = true;
+    try {
+      ok = (await onSave(submitted)) !== false;
+    } finally {
+      setSaving(false);
+    }
+    if (ok) setDraft((current) => clearSubmittedDraft(current, submitted));
+  }
+
   return (
-    <ArrangeList
-      data-slot="module-order-editor"
-      rowSlot="module-reorder-row"
-      handleSlot="module-drag-handle"
-      onReorder={(fromId, toId) =>
-        onChange(
-          reorderById(
-            items.map((item, order) => ({ id: item.id, order })),
-            fromId,
-            toId,
-          ).map((r) => r.id),
-        )
-      }
-      items={items.map((item) => ({
-        id: item.id,
-        label: item.name,
-        caption: item.secondary,
-      }))}
-    />
+    <div className="space-y-4">
+      <ArrangeList
+        data-slot="module-order-editor"
+        rowSlot="module-reorder-row"
+        handleSlot="module-drag-handle"
+        disabled={saving}
+        onReorder={(fromId, toId) =>
+          setDraft(
+            reorderById(
+              shown.map((item, order) => ({ id: item.id, order })),
+              fromId,
+              toId,
+            ).map((r) => r.id),
+          )
+        }
+        items={shown.map((item) => ({
+          id: item.id,
+          label: item.name,
+          caption: item.secondary,
+        }))}
+      />
+      <ArrangeActions
+        dirty={draft !== null}
+        saving={saving}
+        saveSlot="module-order-save"
+        onSave={() => void handleSave()}
+        onCancel={() => setDraft(null)}
+      />
+    </div>
   );
 }

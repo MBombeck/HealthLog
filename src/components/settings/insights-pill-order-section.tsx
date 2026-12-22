@@ -254,7 +254,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
           title={t("insights.pillOrder.empty")}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="-mx-4 max-h-[60vh] space-y-3 overflow-y-auto overscroll-contain px-4 md:-mx-6 md:px-6">
           {tilesByGroup.map(({ group, rows }) => (
             <div
               key={group}

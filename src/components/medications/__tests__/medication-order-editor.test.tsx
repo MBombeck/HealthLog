@@ -53,6 +53,15 @@ const MEDS = [
 ];
 
 describe("buildSavedOrder — the active block first", () => {
+  it("composes active block first regardless of within-group churn", () => {
+    expect(buildSavedOrder(["a2", "a1"], ["i2", "i1"])).toEqual([
+      "a2",
+      "a1",
+      "i2",
+      "i1",
+    ]);
+  });
+
   it("an inactive med can never land above an active one in the SAVED order", () => {
     const saved = buildSavedOrder(["a1", "a2"], ["i2", "i1"]);
     expect(saved).toEqual(["a1", "a2", "i2", "i1"]);

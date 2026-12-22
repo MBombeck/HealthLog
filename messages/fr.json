@@ -3200,8 +3200,6 @@
       "resetTitle": "Réinitialiser la vue d’ensemble ?",
       "resetBody": "L’ordre des sections et celles que vous avez masquées reviennent aux valeurs par défaut. Votre disposition n’est conservée nulle part ailleurs.",
       "resetConfirm": "Réinitialiser la vue",
-      "title": "Personnaliser l’aperçu",
-      "description": "Faites glisser pour réorganiser, touchez l’œil pour afficher ou masquer.",
       "groupSleep": "Sommeil",
       "groupMood": "Humeur",
       "groupEvents": "Événements",
@@ -5060,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Trier les onglets de navigation",
-      "description": "Faites glisser les onglets dans l'ordre souhaité et affichez-les ou masquez-les via l'icône en forme d'œil.",
       "saveSuccess": "Ordre des onglets enregistré",
       "saveError": "L'enregistrement de l'ordre des onglets a échoué.",
       "empty": "Aucun onglet de navigation disponible pour le moment.",

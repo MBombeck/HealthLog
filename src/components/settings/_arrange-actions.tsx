@@ -10,15 +10,16 @@ import { useTranslations } from "@/lib/i18n/context";
 /**
  * `<ArrangeActions>` — the action row of an editor built on `ArrangeList`.
  *
- * One mechanic for every one of them, the start page's: Reset stands first,
- * outline and neutral (it puts back a default the person can change again,
- * so it is never red); Cancel and Save appear once there is a draft, Cancel
+ * One mechanic for every one of them, the start page's: Reset stands first
+ * as an outline button; Cancel and Save appear once there is a draft, Cancel
  * dropping it, Save writing it. An editor the person opened on purpose (the
  * Insights overview's inline editor) passes `open`, so Cancel is there to
  * close it before anything changed.
  *
- * A reset with `confirm` writes the defaults at once after the question; one
- * without puts the defaults into the draft, which Save then writes.
+ * A reset with `confirm` writes the defaults at once after the question and
+ * the person's arrangement is gone, so the question's answer is the
+ * destructive one; a reset without puts the defaults into the draft, which
+ * Save then writes or Cancel drops.
  */
 export interface ArrangeReset {
   slot: string;
@@ -67,6 +68,7 @@ export function ArrangeActions({
           disabled={saving || reset.disabled}
           pending={reset.pending}
           onConfirm={reset.onReset}
+          destructive
         />
       ) : reset ? (
         <Button
@@ -82,7 +84,9 @@ export function ArrangeActions({
         </Button>
       ) : null}
       {dirty || open ? (
-        <>
+        // Cancel and Save wrap as one: on a phone the row breaks after Reset,
+        // never between the pair, so Save does not stand alone.
+        <div className="flex items-center gap-2" data-slot="arrange-draft-pair">
           <Button
             type="button"
             variant="outline"
@@ -105,7 +109,7 @@ export function ArrangeActions({
             )}
             {t("common.save")}
           </Button>
-        </>
+        </div>
       ) : null}
     </SettingsCardActions>
   );

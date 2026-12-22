@@ -3200,8 +3200,6 @@
       "resetTitle": "Zresetować przegląd?",
       "resetBody": "Kolejność sekcji i ukryte sekcje wracają do ustawień domyślnych. Twój układ nie jest nigdzie indziej zapisany.",
       "resetConfirm": "Zresetuj przegląd",
-      "title": "Dostosuj przegląd",
-      "description": "Przeciągnij, aby zmienić kolejność, dotknij oka, aby pokazać lub ukryć.",
       "groupSleep": "Sen",
       "groupMood": "Nastrój",
       "groupEvents": "Zdarzenia",
@@ -5060,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Sortuj chipy nawigacyjne",
-      "description": "Przeciągnij chipy w wybranej kolejności i pokaż lub ukryj je ikoną oka.",
       "saveSuccess": "Zapisano kolejność chipów",
       "saveError": "Zapisanie kolejności chipów nie powiodło się.",
       "empty": "Brak dostępnych chipów nawigacyjnych.",

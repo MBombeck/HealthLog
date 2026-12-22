@@ -3200,8 +3200,6 @@
       "resetTitle": "Reimpostare la panoramica?",
       "resetBody": "L’ordine delle sezioni e quelle che hai nascosto tornano ai valori predefiniti. La tua disposizione non è salvata altrove.",
       "resetConfirm": "Reimposta panoramica",
-      "title": "Personalizza panoramica",
-      "description": "Trascina per riordinare, tocca l’occhio per mostrare o nascondere.",
       "groupSleep": "Sonno",
       "groupMood": "Umore",
       "groupEvents": "Eventi",
@@ -5060,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Ordina le schede di navigazione",
-      "description": "Trascina le schede nell'ordine desiderato e mostrale o nascondile con l'icona dell'occhio.",
       "saveSuccess": "Ordine delle schede salvato",
       "saveError": "Salvataggio dell'ordine delle schede non riuscito.",
       "empty": "Nessuna scheda di navigazione ancora disponibile.",

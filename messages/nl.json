@@ -3200,8 +3200,6 @@
       "resetTitle": "Overzicht herstellen?",
       "resetBody": "De volgorde van de secties en de secties die je hebt verborgen, gaan terug naar de standaardinstellingen. Je indeling wordt nergens anders bewaard.",
       "resetConfirm": "Overzicht herstellen",
-      "title": "Overzicht aanpassen",
-      "description": "Sleep om de volgorde te wijzigen, tik op het oog om te tonen of te verbergen.",
       "groupSleep": "Slaap",
       "groupMood": "Stemming",
       "groupEvents": "Gebeurtenissen",
@@ -5060,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Navigatiechips sorteren",
-      "description": "Sleep de chips in de gewenste volgorde en toon of verberg ze met het oogpictogram.",
       "saveSuccess": "Volgorde van chips opgeslagen",
       "saveError": "Opslaan van de chipvolgorde is mislukt.",
       "empty": "Nog geen navigatiechips beschikbaar.",

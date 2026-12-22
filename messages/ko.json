@@ -3200,8 +3200,6 @@
       "resetTitle": "개요를 초기화할까요?",
       "resetBody": "섹션 순서와 숨긴 섹션이 기본값으로 돌아가요. 배치는 다른 곳에 저장되지 않아요.",
       "resetConfirm": "개요 초기화",
-      "title": "개요 맞춤 설정",
-      "description": "끌어서 순서를 바꾸고, 눈 아이콘을 눌러 표시하거나 숨겨 주세요.",
       "groupSleep": "수면",
       "groupMood": "기분",
       "groupEvents": "이벤트",
@@ -5060,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "탐색 칩 정렬",
-      "description": "칩을 끌어 원하는 순서로 놓고, 눈 아이콘으로 표시하거나 숨기세요.",
       "saveSuccess": "칩 순서를 저장했어요",
       "saveError": "칩 순서를 저장하지 못했어요.",
       "empty": "아직 사용할 수 있는 탐색 칩이 없어요.",

@@ -3200,8 +3200,6 @@
       "resetTitle": "Reset the overview?",
       "resetBody": "Section order and the sections you hid go back to defaults. Your arrangement is not stored anywhere else.",
       "resetConfirm": "Reset overview",
-      "title": "Customize overview",
-      "description": "Drag to reorder, tap the eye to show or hide.",
       "groupSleep": "Sleep",
       "groupMood": "Mood",
       "groupEvents": "Events",
@@ -5060,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Sort the navigation chips",
-      "description": "Drag the chips into the order you want and show or hide them via the eye icon.",
       "saveSuccess": "Chip order saved",
       "saveError": "Saving the chip order failed.",
       "empty": "No navigation chips available yet.",

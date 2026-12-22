@@ -3198,8 +3198,6 @@
       "resetTitle": "Übersicht zurücksetzen?",
       "resetBody": "Abschnittsreihenfolge und ausgeblendete Abschnitte kehren zu den Standardwerten zurück. Deine Anordnung wird nirgends sonst gespeichert.",
       "resetConfirm": "Übersicht zurücksetzen",
-      "title": "Übersicht anpassen",
-      "description": "Zum Sortieren ziehen, zum Ein- oder Ausblenden auf das Auge tippen.",
       "groupSleep": "Schlaf",
       "groupMood": "Stimmung",
       "groupEvents": "Ereignisse",
@@ -5060,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Navigations-Chips sortieren",
-      "description": "Ziehe die Chips in die gewünschte Reihenfolge und blende sie über das Augensymbol ein oder aus.",
       "saveSuccess": "Reihenfolge der Chips gespeichert",
       "saveError": "Speichern der Chip-Reihenfolge fehlgeschlagen.",
       "empty": "Noch keine Navigations-Chips verfügbar.",

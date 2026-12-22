@@ -3200,8 +3200,6 @@
       "resetTitle": "Redefinir a visão geral?",
       "resetBody": "A ordem das seções e as seções que você ocultou voltam ao padrão. Seu arranjo não é armazenado em nenhum outro lugar.",
       "resetConfirm": "Redefinir visão geral",
-      "title": "Personalizar visão geral",
-      "description": "Arraste para reordenar, toque no olho para mostrar ou ocultar.",
       "groupSleep": "Sono",
       "groupMood": "Humor",
       "groupEvents": "Eventos",
@@ -5060,7 +5058,6 @@
     },
     "pillOrder": {
       "title": "Ordenar os chips de navegação",
-      "description": "Arraste os chips para a ordem que você quer e mostre ou oculte-os pelo ícone de olho.",
       "saveSuccess": "Ordem dos chips salva",
       "saveError": "Falha ao salvar a ordem dos chips.",
       "empty": "Ainda não há chips de navegação disponíveis.",

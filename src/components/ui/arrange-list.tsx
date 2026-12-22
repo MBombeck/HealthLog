@@ -30,9 +30,10 @@ import { cn } from "@/lib/utils";
 /**
  * `<ArrangeList>` — the one list a person puts in order.
  *
- * Every editor that orders rows (the start page's widgets, the Insights
- * overview and its detail pages, the source ladders, the module lists, the
- * medication order, the mood tags) draws its rows here, in the start page's
+ * Every editor that orders rows (the start page's widgets and score rings,
+ * the Insights overview and its navigation chips, the source ladders, the
+ * module lists, the medication order and its categories) draws its rows
+ * here, in the start page's
  * shape: a grip to drag, the name, the row's own controls, and up and down
  * arrows as the second, visible way to move. Showing or hiding a row is an
  * {@link ArrangeSwitch} among those controls, never an eye. The rows stand in
@@ -199,7 +200,12 @@ function rowClass(item: ArrangeItem, wrap: boolean) {
 function RowName({ item }: { item: ArrangeItem }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col">
-      <span className="truncate text-sm" title={item.label}>
+      {/* Two lines before an ellipsis: beside a switch and two arrows a
+          phone leaves the name little room, and one line cut most names. */}
+      <span
+        className="line-clamp-2 text-sm break-words hyphens-auto"
+        title={item.label}
+      >
         {item.label}
       </span>
       {item.caption ? (
