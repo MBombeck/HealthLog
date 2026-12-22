@@ -50,6 +50,12 @@ describe("classifyExtractFailure", () => {
     ).toBe("noProvider");
   });
 
+  it("keeps the dialog's own rate-limit wording for a rate-limited chain", () => {
+    expect(
+      classifyExtractFailure(503, envelope("ai.failure.rate_limited")).kind,
+    ).toBe("rateLimit");
+  });
+
   it("keeps a bare 503 as no provider and anything else as a network failure", () => {
     expect(classifyExtractFailure(503, null).kind).toBe("noProvider");
     expect(classifyExtractFailure(500, envelope()).kind).toBe("network");

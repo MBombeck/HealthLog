@@ -132,6 +132,9 @@ export function classifyExtractFailure(
     return { kind: "unavailable" };
   }
   const failure = aiFailureOfErrorCode(code);
+  // The job sentence for a rate limit promises a retry; nothing retries in
+  // this dialog, so it keeps its own wording.
+  if (failure === "rate_limited") return { kind: "rateLimit" };
   if (failure) return { kind: "provider", code: failure };
   if (status === 429) return { kind: "rateLimit" };
   if (status === 503) return { kind: "noProvider" };
