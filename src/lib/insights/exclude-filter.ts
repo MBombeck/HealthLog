@@ -64,18 +64,23 @@ export function applyInsightsExcludeFilter<
       }
     }
     if (
-      token === "anthropometrics" &&
+      (token === "anthropometrics" || token === "bp") &&
       next.context &&
       typeof next.context === "object"
     ) {
       // Anthropometrics gates the profile sub-fields inside `context`.
       // The rest of context (totals, span days) stays — those are
       // aggregate counts the model needs for narrative coverage even
-      // when the profile is hidden.
+      // when the profile is hidden. The blood-pressure band goes with
+      // either: it is blood-pressure data, and its age default names an
+      // age group.
       const ctx = { ...(next.context as Record<string, unknown>) };
-      ctx.heightCm = null;
-      ctx.ageYears = null;
-      ctx.gender = null;
+      ctx.bpTargets = null;
+      if (token === "anthropometrics") {
+        ctx.heightCm = null;
+        ctx.ageYears = null;
+        ctx.gender = null;
+      }
       next.context = ctx;
     }
   }

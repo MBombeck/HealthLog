@@ -61,6 +61,7 @@ import {
 } from "@/lib/measurements/newest-per-type";
 
 import { resolveEffectiveBpTargets } from "@/lib/analytics/effective-range";
+import type { BpTargets } from "@/lib/analytics/bp-targets";
 import {
   buildWeightTargetFeature,
   type WeightTargetFeature,
@@ -690,7 +691,8 @@ export interface AggregatedFeatures {
   }>;
   context: {
     heightCm: number | null;
-    hasBpTargets: boolean;
+    /** The effective band (own first, else the age default), as numbers. */
+    bpTargets: BpTargets | null;
     /** Readings the blocks were built from (capped per type). */
     totalMeasurements: number;
     /** First to last reading of any type inside the window. */
@@ -1186,7 +1188,7 @@ export async function extractFeatures(
   const features: AggregatedFeatures = {
     context: {
       heightCm: user?.heightCm ?? null,
-      hasBpTargets: !!bpTargets,
+      bpTargets: bpTargets || null,
       totalMeasurements: measurements.length,
       dataSpanDays: overallSpanDays,
       oldestMeasurementDaysAgo: oldestMeasurement
