@@ -13,6 +13,10 @@
 - The document chat names why the model did not answer, as the Coach does. A reply with no text, a model that only reasoned, a timeout or an unreachable server all read as "try again in a moment"; they now say what happened, and an empty reply suggests another model.
 - The AI connection test says that the model answered without text in your language. It showed an English sentence in every language.
 
+### Security
+
+- The MySQL driver that Prisma's command-line tool brings along is updated past GHSA-f763-mv98-7rv9, an SQL injection under `NO_BACKSLASH_ESCAPES`. HealthLog only ever talks to Postgres and never opens that driver, so it could not be reached; the update keeps the dependency audit clean.
+
 ### Thanks
 
 - @Mannilie for testing 1.50.2 right away and reporting what was still off: the reason box that stopped growing at about thirteen lines, and a visit that could only be read in full by opening its edit form. (#2043)
