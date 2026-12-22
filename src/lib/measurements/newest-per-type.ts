@@ -32,10 +32,10 @@
  * translation call.
  *
  * A reader that forms a value from the rows (a latest reading, a mean, a day
- * series) passes `ladder`: each day of a type with a source ladder keeps only
- * the rows of the source the person's order puts first
- * (`narrowToSourceLadder`), the readings the metric page and the dashboard
- * tile are built from.
+ * series) passes `ladder`: each local day of a type with a source ladder keeps
+ * only the rows of the source the person's order puts first
+ * (`narrowToSourceLadder`). The headline (`readLatestCanonical`) cuts UTC
+ * days, so a reading near local midnight can fall on another day here.
  */
 import { prisma } from "@/lib/db";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
@@ -183,7 +183,12 @@ export async function readNewestRowsPerType(
   const { ladder } = options;
   return {
     rows: ladder
-      ? narrowToSourceLadder(rows, ladder.priorityJson, ladder.timeZone)
+      ? narrowToSourceLadder(
+          rows,
+          ladder.priorityJson,
+          ladder.timeZone,
+          new Set(cappedTypes),
+        )
       : rows,
     cappedTypes,
   };
@@ -201,6 +206,10 @@ export interface SourceLadder {
  * estimates of one value: without this a mean blends them and the newest row
  * is whichever synced last. Sleep stage rows pass untouched, since the night
  * reconstruction resolves their source itself.
+ *
+ * A `capped` type's oldest day is cut by the row cap, not by the day, so the
+ * winner's earlier rows may be missing while the loser's later ones are not;
+ * that day is dropped before the pick, unless it is the only day read.
  */
 export function narrowToSourceLadder<
   T extends {
@@ -209,7 +218,12 @@ export function narrowToSourceLadder<
     source: MeasurementSource;
     deviceType?: string | null;
   },
->(rows: readonly T[], priorityJson: unknown, timeZone: string): T[] {
+>(
+  rows: readonly T[],
+  priorityJson: unknown,
+  timeZone: string,
+  capped: ReadonlySet<string> = new Set(),
+): T[] {
   const byType = new Map<string, T[]>();
   for (const row of rows) {
     const list = byType.get(row.type);
@@ -227,9 +241,15 @@ export function narrowToSourceLadder<
       for (const row of list) kept.add(row);
       continue;
     }
+    const days = list.map((row) => dayKey(row.measuredAt));
+    const oldest = days.reduce((a, b) => (b < a ? b : a));
+    const whole =
+      capped.has(type) && days.some((d) => d !== oldest)
+        ? list.filter((_, i) => days[i] !== oldest)
+        : list;
     // The picker returns a subset of the very rows it is given.
     const { canonicalRows } = pickCanonicalSourceRows(
-      list as ReadonlyArray<T & { type: MeasurementType }>,
+      whole as ReadonlyArray<T & { type: MeasurementType }>,
       metricKey,
       priorityJson,
       dayKey,

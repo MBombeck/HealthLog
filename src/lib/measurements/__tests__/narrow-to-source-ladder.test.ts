@@ -82,4 +82,37 @@ describe("narrowToSourceLadder", () => {
     ];
     expect(narrowToSourceLadder(rows, PRIORITY, "UTC")).toHaveLength(2);
   });
+
+  it("drops a capped type's oldest day, which the cap cut, before the pick", () => {
+    const w = (
+      iso: string,
+      value: number,
+      source: "WITHINGS" | "APPLE_HEALTH",
+    ) => ({
+      type: "WEIGHT",
+      value,
+      measuredAt: at(iso),
+      source,
+    });
+    // The cap kept only the second scale's late reading of July 1st.
+    const rows = [
+      w("2026-07-01T20:00:00Z", 83, "APPLE_HEALTH"),
+      w("2026-07-02T06:00:00Z", 80, "WITHINGS"),
+      w("2026-07-02T09:00:00Z", 82, "APPLE_HEALTH"),
+    ];
+    const capped = new Set(["WEIGHT"]);
+    expect(
+      narrowToSourceLadder(rows, PRIORITY, "UTC", capped).map((r) => r.value),
+    ).toEqual([80]);
+    // Uncapped, July 1st is whole and its one source stands.
+    expect(
+      narrowToSourceLadder(rows, PRIORITY, "UTC").map((r) => r.value),
+    ).toEqual([83, 80]);
+    // A capped read of a single day keeps that day.
+    expect(
+      narrowToSourceLadder(rows.slice(1), PRIORITY, "UTC", capped).map(
+        (r) => r.value,
+      ),
+    ).toEqual([80]);
+  });
 });
