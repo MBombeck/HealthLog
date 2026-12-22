@@ -124,7 +124,7 @@ describe("integer-metric precision guard", () => {
       expect(metricFractionDigits(type), type).toBe(0);
     }
     // A continuous metric keeps the shared default; an unknown one too.
-    expect(metricFractionDigits("RESPIRATORY_RATE")).toBe(
+    expect(metricFractionDigits("BODY_FAT")).toBe(
       DEFAULT_METRIC_FRACTION_DIGITS,
     );
     expect(metricFractionDigits("WEIGHT")).toBe(DEFAULT_METRIC_FRACTION_DIGITS);

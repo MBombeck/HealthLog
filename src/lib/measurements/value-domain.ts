@@ -95,6 +95,9 @@ export const WHOLE_UNIT_MEASUREMENT_TYPES: ReadonlySet<string> = new Set([
   "HRV_RMSSD",
   "BLOOD_PRESSURE_SYS",
   "BLOOD_PRESSURE_DIA",
+  // A pulse oximeter and a breathing rate read in whole units on every device.
+  "OXYGEN_SATURATION",
+  "RESPIRATORY_RATE",
   "ACTIVE_ENERGY_BURNED",
   "BASAL_ENERGY_BURNED",
   "TIME_IN_DAYLIGHT",
@@ -192,7 +195,11 @@ export function metricFractionDigits(type: string | null | undefined): number {
   return DEFAULT_METRIC_FRACTION_DIGITS;
 }
 
-/** True when the metric is shown with no fraction digits on every surface. */
+/**
+ * True when the metric is shown with no fraction digits on every surface:
+ * the list, the tiles and stat strips, the charts, the day values, the sleep
+ * overlays and the period narrative all ask it.
+ */
 export function isWholeNumberMetric(type: string): boolean {
   return (
     INTEGER_VALUED_MEASUREMENT_TYPES.has(type) ||
