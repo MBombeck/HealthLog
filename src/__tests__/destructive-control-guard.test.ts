@@ -155,20 +155,23 @@ const REGISTRY: DestructiveEntry[] = [
   {
     file: "components/settings/api-section.tsx",
     destroys: "an API token — revoked, and the secret is never shown again",
+    triggers: ["components/settings/access-table.tsx"],
     recovery: "permanent",
     confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/mcp-section.tsx",
     destroys: "an MCP client grant or an MCP token",
+    triggers: ["components/settings/access-table.tsx"],
     recovery: "permanent",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/sharing-section.tsx",
     destroys: "a clinician share link — the URL stays dead once revoked",
+    triggers: ["components/settings/access-table.tsx"],
     recovery: "permanent",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/account-section/avatar-section.tsx",

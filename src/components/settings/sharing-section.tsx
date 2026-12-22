@@ -21,19 +21,24 @@
  * the share-links card. Cards paint through `<SettingsCard>` so the surface
  * matches every sibling section 1:1.
  */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
-import { FileText, KeyRound, Link2, List, Trash2 } from "lucide-react";
+import { FileText, KeyRound, Link2, List } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ConfirmButton } from "@/components/ui/confirm-button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TagChip } from "@/components/ui/tag-chip";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import {
+  AccessRowMenu,
+  AccessTable,
+  type AccessRow,
+} from "@/components/settings/access-table";
+import { formatHealthInstant } from "@/components/settings/integrations/integration-health-copy";
 import {
   MAX_DAYS,
   ShareLinkCreateForm,
@@ -83,16 +88,11 @@ function prefillFrom(link: ShareLinkSummary) {
   return { key: Date.now(), label: link.label, rangeDays, expiryDays };
 }
 
-/** One share link as a row of the card: at least 56 px, on the card's inset. */
-const ROW =
-  "flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 md:px-6";
-
 function ShareLinksCard() {
   const [{ t }, fmt] = [useTranslations(), useFormatters()];
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
-  const [showRevoked, setShowRevoked] = useState(false);
   // A re-mint carries the closed link's label, window and lifetime across, so
   // the only thing left to decide is the scope it never had. Keyed so the form
   // remounts and picks the values up as its initial state.
@@ -130,14 +130,55 @@ function ShareLinksCard() {
       showErrorToast(t("settings.sharing.revokeFailed"), { cause: failure }),
   });
 
-  const activeLinks = useMemo(
-    () => (links ?? []).filter((l) => l.active),
-    [links],
-  );
-  const inactiveLinks = useMemo(
-    () => (links ?? []).filter((l) => !l.active),
-    [links],
-  );
+  const hasActive = (links ?? []).some((link) => link.active);
+  const rows: AccessRow[] = (links ?? []).map((link) => ({
+    id: link.id,
+    name: link.label,
+    access: <ShareLinkChips link={link} />,
+    date: fmt.date(link.expiresAt),
+    meta: link.active
+      ? link.lastAccessAt
+        ? formatHealthInstant(link.lastAccessAt, t, fmt)
+        : t("settings.tokenNeverUsed")
+      : link.needsReselection
+        ? t("settings.sharing.statusNeedsReselect")
+        : link.revokedAt
+          ? t("settings.sharing.statusRevoked")
+          : t("settings.sharing.statusExpired"),
+    closed: !link.active,
+    menu: link.active ? (
+      <AccessRowMenu
+        label={t("settings.tokenList.menuLabel", { name: link.label })}
+        revoke={{
+          label: t("settings.sharing.revoke"),
+          title: t("settings.sharing.revoke"),
+          body: t("settings.sharing.revokeDescription"),
+          onConfirm: () => revokeMutation.mutate(link.id),
+        }}
+        slot={`share-link-${link.id}`}
+      />
+    ) : link.needsReselection ? (
+      // A link whose frozen scope predates the selection model served a
+      // scope nobody chose, so it was closed; its replacement starts here.
+      <AccessRowMenu
+        label={t("settings.tokenList.menuLabel", { name: link.label })}
+        slot={`share-link-${link.id}`}
+      >
+        <DropdownMenuItem
+          data-testid={`share-reselect-${link.id}`}
+          onSelect={() => {
+            setPrefill(prefillFrom(link));
+            // The form it fills sits in the card above.
+            document
+              .getElementById("share-link-create")
+              ?.scrollIntoView({ block: "start" });
+          }}
+        >
+          {t("settings.sharing.reselectAction")}
+        </DropdownMenuItem>
+      </AccessRowMenu>
+    ) : undefined,
+  }));
 
   // Two cards: making a link and the links already out are separate jobs, and
   // a growing list under the form pushed the create action out of reach.
@@ -165,183 +206,84 @@ function ShareLinksCard() {
           icon={List}
           title={t("settings.sharing.activeTitle")}
         />
-        <div className="border-border/70 divide-border/70 divide-y border-t">
-          {isError ? (
-            // A read failure must not read as "no active links" on a clinical
-            // sharing surface — that is the §6 fall-through this card must avoid.
-            <div className="p-4 md:px-6">
-              <QueryErrorCard error={error} onRetry={() => refetch()} />
-            </div>
-          ) : isLoading ? (
-            <div
-              className="space-y-2 p-4 md:px-6"
-              data-testid="share-links-loading"
-            >
-              <Skeleton className="h-10 w-full rounded-lg" />
-              <Skeleton className="h-10 w-full rounded-lg" />
-            </div>
-          ) : (
-            <>
-              {activeLinks.length === 0 ? (
-                <EmptyState
-                  variant="plain"
-                  className="px-4 md:px-6"
-                  data-testid="share-active-empty"
-                  title={t("settings.sharing.noActive")}
-                />
-              ) : (
-                <ul
-                  className="divide-border/70 divide-y"
-                  data-testid="share-active-list"
-                >
-                  {activeLinks.map((link) => (
-                    <li key={link.id} className={ROW}>
-                      <div className="min-w-0 flex-1 basis-56">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="min-w-0 text-sm font-medium break-words">
-                            {link.label}
-                          </p>
-                          <Badge className="bg-success/15 text-success text-xs">
-                            {t("settings.sharing.statusActive")}
-                          </Badge>
-                          {link.protected && (
-                            <Badge
-                              variant="outline"
-                              className="gap-1 text-xs"
-                              data-testid="share-protected-badge"
-                            >
-                              <KeyRound className="h-2.5 w-2.5" />
-                              {t("settings.sharing.protected")}
-                            </Badge>
-                          )}
-                          {link.documentCount > 0 && (
-                            <Badge
-                              variant="outline"
-                              className="gap-1 text-xs"
-                              data-testid="share-doc-count-badge"
-                              aria-label={t("settings.sharing.documentCount", {
-                                count: link.documentCount,
-                              })}
-                            >
-                              <FileText className="h-2.5 w-2.5" />
-                              {link.documentCount}
-                            </Badge>
-                          )}
-                        </div>
-                        {/* One meta line: when it ends, how often it was
-                            opened and when last. When it was made is the
-                            line's tooltip. */}
-                        <p
-                          className="text-muted-foreground flex flex-wrap gap-x-3 text-xs"
-                          title={`${t("settings.sharing.created")}: ${fmt.date(link.createdAt)}`}
-                        >
-                          <span>
-                            {t("settings.sharing.expires")}:{" "}
-                            {fmt.dateTime(link.expiresAt)}
-                          </span>
-                          <span>
-                            {t("settings.sharing.accessCount")}:{" "}
-                            {link.accessCount}
-                            {link.lastAccessAt
-                              ? `, ${fmt.dateTime(link.lastAccessAt)}`
-                              : ""}
-                          </span>
-                        </p>
-                      </div>
-                      <ConfirmButton
-                        label={t("settings.sharing.revoke")}
-                        title={t("settings.sharing.revoke")}
-                        body={t("settings.sharing.revokeDescription")}
-                        confirmLabel={t("settings.sharing.revoke")}
-                        onConfirm={() => revokeMutation.mutate(link.id)}
-                        pending={
-                          revokeMutation.isPending &&
-                          revokeMutation.variables === link.id
-                        }
-                        size="sm"
-                        className="shrink-0"
-                        icon={<Trash2 className="h-3.5 w-3.5" />}
-                        destructive
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {inactiveLinks.length > 0 && (
-                <>
-                  <button
-                    type="button"
-                    aria-expanded={showRevoked}
-                    onClick={() => setShowRevoked((prev) => !prev)}
-                    className="hover:bg-muted/40 focus-visible:ring-ring/50 flex min-h-14 w-full items-center px-4 py-2 text-left text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:outline-none focus-visible:ring-inset md:px-6"
-                  >
-                    {t("settings.sharing.inactiveTitle", {
-                      count: inactiveLinks.length,
-                    })}
-                  </button>
-                  {showRevoked && (
-                    <ul
-                      className="divide-border/70 divide-y"
-                      data-testid="share-inactive-list"
-                    >
-                      {inactiveLinks.map((link) => (
-                        <li key={link.id} className={ROW}>
-                          <div className="min-w-0 flex-1 basis-56">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="min-w-0 text-sm font-medium break-words">
-                                {link.label}
-                              </p>
-                              <Badge variant="secondary" className="text-xs">
-                                {link.needsReselection
-                                  ? t("settings.sharing.statusNeedsReselect")
-                                  : link.revokedAt
-                                    ? t("settings.sharing.statusRevoked")
-                                    : t("settings.sharing.statusExpired")}
-                              </Badge>
-                            </div>
-                            {/* A link whose frozen scope predates the
-                                selection model served a scope nobody chose,
-                                so it was closed. Its badge and the re-select
-                                action say so; the reason is in the docs. */}
-                            {link.needsReselection ? null : (
-                              <p className="text-muted-foreground text-xs">
-                                {`${t("settings.sharing.accessCount")}: ${link.accessCount}`}
-                              </p>
-                            )}
-                          </div>
-                          {link.needsReselection ? (
-                            <div
-                              className="shrink-0"
-                              data-testid={`share-needs-reselect-${link.id}`}
-                            >
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                data-testid={`share-reselect-${link.id}`}
-                                onClick={() => {
-                                  setPrefill(prefillFrom(link));
-                                  // The form it fills sits in the card above.
-                                  document
-                                    .getElementById("share-link-create")
-                                    ?.scrollIntoView({ block: "start" });
-                                }}
-                              >
-                                {t("settings.sharing.reselectAction")}
-                              </Button>
-                            </div>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </div>
+        {isError ? (
+          // A read failure must not read as "no active links" on a clinical
+          // sharing surface — that is the §6 fall-through this card must avoid.
+          <div className="border-t px-4 py-4 md:px-6">
+            <QueryErrorCard error={error} onRetry={() => refetch()} />
+          </div>
+        ) : isLoading ? (
+          <div
+            className="space-y-2 border-t px-4 py-4 md:px-6"
+            data-testid="share-links-loading"
+          >
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+          </div>
+        ) : (
+          <>
+            {hasActive ? null : (
+              <EmptyState
+                variant="plain"
+                className="border-t px-4 md:px-6"
+                data-testid="share-active-empty"
+                title={t("settings.sharing.noActive")}
+              />
+            )}
+            {rows.length > 0 ? (
+              <AccessTable
+                rows={rows}
+                caption={t("settings.sharing.activeTitle")}
+                columns={{
+                  name: t("settings.sharing.label"),
+                  access: t("settings.tokenList.scopeColumn"),
+                  date: t("settings.sharing.expires"),
+                  meta: t("settings.tokenTableLastUsed"),
+                  actions: t("settings.tokenTableActions"),
+                }}
+                showClosedLabel={(count) =>
+                  t("settings.sharing.inactiveTitle", { count })
+                }
+                hideClosedLabel={t("settings.tokenList.hideRevoked")}
+                testId="share-links-table"
+                rowTestId="share-link-row"
+                toggleTestId="share-links-show-closed"
+              />
+            ) : null}
+          </>
+        )}
       </SettingsCard>
     </>
+  );
+}
+
+/** What a share link carries beyond the record: a passphrase, documents. */
+function ShareLinkChips({ link }: { link: ShareLinkSummary }) {
+  const { t } = useTranslations();
+  if (!link.protected && link.documentCount === 0) return null;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {link.protected ? (
+        <TagChip
+          className="inline-flex items-center gap-1"
+          data-testid="share-protected-badge"
+        >
+          <KeyRound className="size-2.5" aria-hidden="true" />
+          {t("settings.sharing.protected")}
+        </TagChip>
+      ) : null}
+      {link.documentCount > 0 ? (
+        <TagChip
+          className="inline-flex items-center gap-1"
+          data-testid="share-doc-count-badge"
+          aria-label={t("settings.sharing.documentCount", {
+            count: link.documentCount,
+          })}
+        >
+          <FileText className="size-2.5" aria-hidden="true" />
+          {link.documentCount}
+        </TagChip>
+      ) : null}
+    </span>
   );
 }
