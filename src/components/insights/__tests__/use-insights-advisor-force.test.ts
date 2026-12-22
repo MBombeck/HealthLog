@@ -166,6 +166,17 @@ describe("fetchAdvisor — a provider that gave nothing usable", () => {
     });
   });
 
+  it("keeps a code the route never sends on the status reading", async () => {
+    apiFetchRaw.mockResolvedValue({
+      ok: false,
+      status: 422,
+      text: async () =>
+        '{"data":null,"error":"x","meta":{"errorCode":"ai.failure.no_provider"}}',
+    } as unknown as Response);
+
+    expect((await fetchAdvisor({ force: true })).outcome).toBe("no-provider");
+  });
+
   it("keeps a 422 without a failure code as no provider", async () => {
     apiFetchRaw.mockResolvedValue({
       ok: false,

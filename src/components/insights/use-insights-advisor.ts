@@ -32,6 +32,25 @@ import {
 } from "@/lib/ai/job-failure/types";
 
 /**
+ * The `ai.failure.*` codes `/api/insights/generate` answers with: the
+ * provider was reached, or waited on, and gave nothing usable. Any other
+ * code keeps the status reading below.
+ */
+const BRIEFING_FAILURES = [
+  "provider_empty",
+  "provider_reasoning_only",
+  "provider_timeout",
+] as const satisfies readonly AiJobFailureCode[];
+
+export type BriefingFailureCode = (typeof BRIEFING_FAILURES)[number];
+
+export function isBriefingFailureCode(
+  value: string | null | undefined,
+): value is BriefingFailureCode {
+  return (BRIEFING_FAILURES as readonly string[]).includes(value ?? "");
+}
+
+/**
  * v1.4.16 — shared TanStack Query
  * helper that reads the rich advisor payload from `/api/insights/generate`.
  *
@@ -404,7 +423,7 @@ export type AdvisorFetchOutcome =
   | "unavailable"
   // The provider gave nothing usable, and the refusal's `ai.failure.*` code
   // says why (an empty or reasoning-only reply, a timeout).
-  | AiJobFailureCode;
+  | BriefingFailureCode;
 
 export interface AdvisorFetchResult {
   payload: InsightAdvisorPayload | null;
@@ -498,7 +517,9 @@ export async function fetchAdvisor(
     // query slipping into an `isError` retry loop. Each gets its own
     // outcome tag so the regenerate toast can be honest about WHY no
     // fresh payload arrived.
-    if (failure) return { payload: null, outcome: failure };
+    if (isBriefingFailureCode(failure)) {
+      return { payload: null, outcome: failure };
+    }
     if (res.status === 422) {
       return { payload: null, outcome: "no-provider" };
     }

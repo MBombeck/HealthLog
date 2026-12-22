@@ -45,9 +45,11 @@ import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { hasRecoveryData } from "@/lib/insights/recovery-empty";
-import { isAiJobFailureCode } from "@/lib/ai/job-failure/types";
 import { aiJobFailureReasonKey } from "@/components/ai/ai-job-failure-line";
-import type { AdvisorRegenerateOutcome } from "./use-insights-advisor";
+import {
+  isBriefingFailureCode,
+  type AdvisorRegenerateOutcome,
+} from "./use-insights-advisor";
 
 /**
  * v1.4.25 — routed tab strip for `/insights`.
@@ -457,7 +459,7 @@ export function regenerateToastKind(
       return null;
     default:
       // A provider failure the server named reads as its reason.
-      return outcome && isAiJobFailureCode(outcome)
+      return isBriefingFailureCode(outcome)
         ? { kind: "error", messageKey: aiJobFailureReasonKey(outcome) }
         : { kind: "success", messageKey: "insights.regenerateSuccess" };
   }
