@@ -85,10 +85,13 @@
 - A streamed Coach answer from a self-hosted model sends at most two requests again, the second being the one repeat without reasoning, and is logged as one call. The repeat started with a fresh request allowance, so a model that kept answering with reasoning alone could be asked again and again, and each repeat was logged as a call of its own.
 - The document chat names why the model did not answer, as the Coach does. A reply with no text, a model that only reasoned, a timeout or an unreachable server all read as "try again in a moment"; they now say what happened, and an empty reply suggests another model.
 - The AI connection test says that the model answered without text in your language. It showed an English sentence in every language.
+- A history page from Apple Health whose daily totals changed since the server stored them is written in a few statements instead of a transaction per reading, and samples at instants the server already holds share a few transactions per page instead of one each. A page of 500 changed totals took about 6 000 statements, so on a slower host or with a long history it outlasted the reverse proxy's timeout: the app saw a gateway timeout, its retry met the first request still running, and "History from Apple Health" paused for days. One reading that cannot be written still fails on its own and the rest of its page lands. (#2174)
 
 ### Security
 
 - The MySQL driver that Prisma's command-line tool brings along is updated past GHSA-f763-mv98-7rv9, an SQL injection under `NO_BACKSLASH_ESCAPES`. HealthLog only ever talks to Postgres and never opens that driver, so it could not be reached; the update keeps the dependency audit clean.
+- Next.js is updated to 16.5.3, which closes the framework advisories published for 16.5.1 and earlier: GHSA-4f2j-f7g9-g3gf, GHSA-rq6j-fh97-5944, GHSA-88fg-wmqf-r2vf, GHSA-8887-pcm3-cj28, GHSA-7v27-pfr2-q832, GHSA-v7pf-f7p7-pj9g, GHSA-v3w4-h9c5-whmh and GHSA-ccxq-p9j9-rxm5. HealthLog uses no Server Actions, no custom build directory, no image optimisation, no downloaded fonts and no query conditions in its proxy matcher, so six of them never applied; the two that did concern HEAD requests to streaming routes and link prefetch across origins.
+- nodemailer is updated to 10.6.11, which closes the address-parser advisories GHSA-2rr7-3r8j-j22f, GHSA-88gx-fmgj-xx9h and GHSA-ppgq-hq5v-jvjg (high) and four moderate siblings, where a crafted address names one mailbox to a reader and sends to another. The only address a user can set is the email channel's recipient, and its validation refuses every shape these advisories need, so they could not be reached; a test now pins that.
 
 ### Updating
 
@@ -117,6 +120,7 @@
 - @2q2code for the LAN-only setup that made a send-only Telegram worth doing properly. (#2085)
 - @Mannilie for testing 1.50.2 right away and reporting what was still off: the reason box that stopped growing at about thirteen lines, and a visit that could only be read in full by opening its edit form. (#2043)
 - @elchrobert for noticing that the operator's key worked for lab reports but not for the Coach, and for checking the same key as a personal one, which pointed straight at the cause. (#2159)
+- @AntonPalmqvist for the support report on the stalled Apple Health history, whose list of recent errors showed the timeouts and the retries behind them. (#2174)
 
 ## [1.50.2] - 2026-12-19
 

@@ -14,10 +14,21 @@ import type {
   MeasurementAggregationProvenance,
 } from "@/generated/prisma/client";
 import type {
+  ExactExternalMatch,
   ExternalMeasurementWrite,
+  MeasurementReconciliationOptions,
   MeasurementReconciliationVerdict,
   ReconciledMeasurementRow,
 } from "@/lib/measurements/reconcile-contract";
+
+/** The exact-match rule for one entry: a batch may mix re-scores and samples. */
+export function exactMatchFor(
+  options: MeasurementReconciliationOptions,
+  desired: ExternalMeasurementWrite,
+): ExactExternalMatch | undefined {
+  const rule = options.exactExternalMatch;
+  return typeof rule === "function" ? rule(desired) : rule;
+}
 
 const AGGREGATION_AUTHORITY: Readonly<
   Record<MeasurementAggregationProvenance, number>

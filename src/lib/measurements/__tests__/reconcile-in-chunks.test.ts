@@ -8,11 +8,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaClient } from "@/generated/prisma/client";
 
-import { reconcileExternalMeasurementsInChunks } from "../reconcile-external-measurement";
-import {
-  type ExternalMeasurementWrite,
-  type MeasurementReconciliationVerdict,
+import type {
+  ExternalMeasurementWrite,
+  MeasurementReconciliationVerdict,
 } from "../reconcile-contract";
+import { reconcileExternalMeasurementsInChunks } from "../reconcile-in-chunks";
 
 function entry(i: number): ExternalMeasurementWrite {
   return {
@@ -62,5 +62,64 @@ describe("reconcileExternalMeasurementsInChunks", () => {
     expect(verdicts.slice(200).every((v) => v.status === "duplicate")).toBe(
       true,
     );
+  });
+
+  it("settles a failed chunk entry by entry for a writer that asks, and reports each found row's day as touched", async () => {
+    const batch = Array.from({ length: 3 }, (_, i) => entry(i));
+    let call = 0;
+    const transaction = vi.fn(async () => {
+      call += 1;
+      if (call === 1) throw new Error("Transaction already closed");
+      // The second entry fails on a fault that is no Prisma error.
+      if (call === 3)
+        throw Object.assign(new Error("socket hang up"), {
+          code: "ECONNRESET",
+        });
+      return inserted(1)[0];
+    });
+    const db: Pick<PrismaClient, "$transaction"> = {
+      $transaction: transaction as unknown as PrismaClient["$transaction"],
+    };
+
+    const verdicts = await reconcileExternalMeasurementsInChunks(
+      db,
+      batch,
+      {},
+      { onChunkFailure: "per-entry" },
+    );
+
+    expect(transaction).toHaveBeenCalledTimes(4);
+    expect(verdicts.map((v) => v.status)).toEqual([
+      "duplicate",
+      "failed",
+      "duplicate",
+    ]);
+    // The same failed verdict the reconciler builds: a code only from Prisma.
+    expect(verdicts[1]).toEqual({
+      status: "failed",
+      error: { message: "socket hang up" },
+    });
+    for (const i of [0, 2]) {
+      const v = verdicts[i]!;
+      expect(v.status === "duplicate" && v.dirtyIdentities).toEqual([
+        { type: "ACTIVITY_STEPS", measuredAt: batch[i]!.measuredAt },
+      ]);
+    }
+  });
+
+  it("reports no touched day when every chunk commits", async () => {
+    const transaction = vi.fn(async () => inserted(2));
+    const db: Pick<PrismaClient, "$transaction"> = {
+      $transaction: transaction as PrismaClient["$transaction"],
+    };
+    const verdicts = await reconcileExternalMeasurementsInChunks(
+      db,
+      [entry(0), entry(1)],
+      {},
+      { onChunkFailure: "per-entry" },
+    );
+    expect(
+      verdicts.every((v) => v.status === "duplicate" && !v.dirtyIdentities),
+    ).toBe(true);
   });
 });

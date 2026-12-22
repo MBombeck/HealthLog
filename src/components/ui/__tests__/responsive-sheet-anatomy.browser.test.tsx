@@ -49,6 +49,22 @@ function Sheet() {
   );
 }
 
+/**
+ * Every finite animation (the sheet's slide, the dialog's zoom) has ended or
+ * was cancelled; a looping one (a spinner) never ends and is not waited for.
+ */
+async function settled() {
+  await Promise.all(
+    document
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation.effect?.getComputedTiming().endTime !== Infinity,
+      )
+      .map((animation) => animation.finished.catch(() => undefined)),
+  );
+}
+
 function slot(name: string): HTMLElement {
   const el = document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
   if (!el) throw new Error(`no ${name}`);
@@ -72,6 +88,9 @@ describe("<ResponsiveSheet> anatomy", () => {
           return body.scrollHeight > body.clientHeight + 1;
         })
         .toBe(true);
+      // Measure the sheet at rest: while it slides or fades in, its footer
+      // is still on the way to its place.
+      await settled();
       const footer = slot("responsive-sheet-footer").getBoundingClientRect();
       const body = slot("responsive-sheet-body").getBoundingClientRect();
       expect(footer.height).toBeGreaterThan(0);

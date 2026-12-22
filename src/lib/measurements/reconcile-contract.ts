@@ -98,12 +98,17 @@ export interface MeasurementReconciliationOptions {
   /**
    * Provider re-scores overwrite an exact identity match. Immutable sample
    * uploads instead report an exact live match as a duplicate. Identity moves,
-   * collision merges, and tombstone resurrection always reconcile.
+   * collision merges, and tombstone resurrection always reconcile. A batch
+   * that mixes the two names the rule per entry.
    */
-  exactExternalMatch?: "update" | "duplicate";
+  exactExternalMatch?:
+    | ExactExternalMatch
+    | ((desired: ExternalMeasurementWrite) => ExactExternalMatch);
   /**
    * `file-import` for a file the person imports on purpose: a reading they
    * deleted is written again (`personDeletionHolds`). A sync by default.
    */
   origin?: RecordWriteOrigin;
 }
+
+export type ExactExternalMatch = "update" | "duplicate";

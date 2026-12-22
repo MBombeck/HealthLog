@@ -20,7 +20,7 @@ import { upsertPolarMeasurements } from "@/lib/polar/sync";
 import { upsertWhoopMeasurements } from "@/lib/whoop/sync-core";
 
 import { makeUser } from "../kit/factories";
-import { countStatements } from "./query-counter";
+import { countStatements, isMeasurementUpdate } from "./query-counter";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
@@ -142,7 +142,7 @@ describe.each(Object.entries(PROVIDERS))("%s re-read", (_, write) => {
 
     expect(again.result).toBe(1);
     const updates = writesOf(again.statements).filter((s) =>
-      /^UPDATE "public"\."measurements"/i.test(s),
+      isMeasurementUpdate(s),
     );
     expect(updates).toHaveLength(1);
     const row = await prisma.measurement.findFirstOrThrow({
