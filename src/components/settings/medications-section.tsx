@@ -3,13 +3,7 @@
 import { isMedicationActive } from "@/lib/medications/medication-active";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  FolderTree,
-  Layers,
-  LayoutGrid,
-  ListOrdered,
-  Loader2,
-} from "lucide-react";
+import { FolderTree, Layers, LayoutGrid, ListOrdered } from "lucide-react";
 
 import {
   MedicationOrderEditor,
@@ -21,8 +15,7 @@ import {
   ModuleOrderEditor,
   type ReorderItem,
 } from "@/components/module-list/module-order-editor";
-import { ActionPair } from "@/components/ui/action-pair";
-import { Button } from "@/components/ui/button";
+import { ArrangeActions } from "@/components/settings/_arrange-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Segmented } from "@/components/ui/segmented";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -344,28 +337,12 @@ export function MedicationsCategoryOrderCard({
           data-slot="medications-category-order-editor"
         >
           <ModuleOrderEditor items={reorderItems} onChange={setDraftOrder} />
-          {dirty && (
-            <ActionPair>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCancel}
-                disabled={saving}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => void handleSave()}
-                disabled={saving}
-              >
-                {saving && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                )}
-                {t("common.save")}
-              </Button>
-            </ActionPair>
-          )}
+          <ArrangeActions
+            dirty={dirty}
+            saving={saving}
+            onSave={() => void handleSave()}
+            onCancel={handleCancel}
+          />
         </div>
       )}
     </SettingsCard>

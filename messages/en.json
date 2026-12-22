@@ -3196,17 +3196,12 @@
     "emptyTitle": "Not enough data yet",
     "emptyAddMeasurement": "Add a measurement",
     "editMode": {
-      "done": "Done",
       "reset": "Reset",
       "resetTitle": "Reset the overview?",
       "resetBody": "Section order and the sections you hid go back to defaults. Your arrangement is not stored anywhere else.",
       "resetConfirm": "Reset overview",
       "title": "Customize overview",
       "description": "Drag to reorder, tap the eye to show or hide.",
-      "dragHandle": "Drag to reorder",
-      "show": "Show",
-      "hide": "Hide",
-      "manageInSettings": "Manage chips & detail pages in Settings",
       "groupSleep": "Sleep",
       "groupMood": "Mood",
       "groupEvents": "Events",
@@ -5066,10 +5061,8 @@
     "pillOrder": {
       "title": "Sort the navigation chips",
       "description": "Drag the chips into the order you want and show or hide them via the eye icon.",
-      "dragHandle": "Reorder",
       "saveSuccess": "Chip order saved",
       "saveError": "Saving the chip order failed.",
-      "save": "Save",
       "empty": "No navigation chips available yet.",
       "detail": "Hidden detail pages are also removed from the top navigation."
     },
@@ -5749,8 +5742,6 @@
         "resetDefaultsTitle": "Reset the source order?",
         "resetDefaultsBody": "Every ladder you arranged goes back to the default order, for all metrics and device types at once. This is saved immediately and cannot be brought back.",
         "resetDefaultsConfirm": "Reset order",
-        "moveUp": "Move up",
-        "moveDown": "Move down",
         "saveSuccess": "Source priority saved",
         "saveError": "Saving the source priority failed.",
         "resetSuccess": "Source priority reset to defaults",
@@ -6389,7 +6380,6 @@
         "presets": {
           "all": "All pillars"
         },
-        "save": "Save",
         "saved": "Saved",
         "error": "Couldn't save. Please try again.",
         "loadFailed": "Couldn't load your selection.",

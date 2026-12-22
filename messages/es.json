@@ -3196,17 +3196,12 @@
     "emptyTitle": "Aún no hay datos suficientes",
     "emptyAddMeasurement": "Registrar medición",
     "editMode": {
-      "done": "Listo",
       "reset": "Restablecer",
       "resetTitle": "¿Restablecer la vista general?",
       "resetBody": "El orden de las secciones y las que ocultaste vuelven a los valores predeterminados. Tu disposición no se guarda en ningún otro sitio.",
       "resetConfirm": "Restablecer vista",
       "title": "Personalizar resumen",
       "description": "Arrastra para reordenar, toca el ojo para mostrar u ocultar.",
-      "dragHandle": "Arrastra para reordenar",
-      "show": "Mostrar",
-      "hide": "Ocultar",
-      "manageInSettings": "Gestionar pestañas y páginas de detalle en los ajustes",
       "groupSleep": "Sueño",
       "groupMood": "Estado de ánimo",
       "groupEvents": "Eventos",
@@ -5066,10 +5061,8 @@
     "pillOrder": {
       "title": "Ordenar las pestañas de navegación",
       "description": "Arrastra las pestañas al orden que quieras y muéstralas u ocúltalas con el icono del ojo.",
-      "dragHandle": "Reordenar",
       "saveSuccess": "Orden de las pestañas guardado",
       "saveError": "No se pudo guardar el orden de las pestañas.",
-      "save": "Guardar",
       "empty": "Aún no hay pestañas de navegación disponibles.",
       "detail": "Las páginas de detalle ocultas también se quitan de la navegación superior."
     },
@@ -5749,8 +5742,6 @@
         "resetDefaultsTitle": "¿Restablecer el orden de fuentes?",
         "resetDefaultsBody": "Cada orden que configuraste vuelve al predeterminado, para todas las métricas y tipos de dispositivo a la vez. Se guarda de inmediato y no se puede recuperar.",
         "resetDefaultsConfirm": "Restablecer orden",
-        "moveUp": "Subir",
-        "moveDown": "Bajar",
         "saveSuccess": "Prioridad de fuentes guardada",
         "saveError": "No se pudo guardar la prioridad de fuentes.",
         "resetSuccess": "Prioridad de fuentes restablecida a los valores predeterminados",
@@ -6389,7 +6380,6 @@
         "presets": {
           "all": "Todos los pilares"
         },
-        "save": "Guardar",
         "saved": "Guardado",
         "error": "No se pudo guardar. Inténtalo de nuevo.",
         "loadFailed": "No se pudo cargar tu selección.",

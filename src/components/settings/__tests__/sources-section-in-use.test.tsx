@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { I18nProvider } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { parseSourcePriority } from "@/lib/validations/source-priority";
-import { moveAmongVisible, SourcesSection } from "../sources-section";
+import { reorderAmongVisible, SourcesSection } from "../sources-section";
 
 const WITH_DATA = {
   WEIGHT: { count: 9 },
@@ -92,19 +92,25 @@ describe("Settings → Source priority, sources in use", () => {
   });
 });
 
-describe("moveAmongVisible", () => {
+describe("reorderAmongVisible", () => {
   const visible = (s: string) => s !== "B";
 
   it("swaps past a hidden neighbour, keeping its slot", () => {
-    expect(moveAmongVisible(["A", "B", "C"], "C", -1, visible)).toEqual([
+    expect(reorderAmongVisible(["A", "B", "C"], "C", "A", visible)).toEqual([
       "C",
       "B",
       "A",
     ]);
   });
 
-  it("refuses a move with no visible neighbour", () => {
-    expect(moveAmongVisible(["A", "B", "C"], "A", -1, visible)).toBeNull();
-    expect(moveAmongVisible(["A", "B"], "A", 1, visible)).toBeNull();
+  it("moves across several visible entries, hidden slots untouched", () => {
+    expect(
+      reorderAmongVisible(["A", "B", "C", "D"], "D", "A", visible),
+    ).toEqual(["D", "B", "A", "C"]);
+  });
+
+  it("refuses a move onto itself or onto a hidden entry", () => {
+    expect(reorderAmongVisible(["A", "B", "C"], "A", "A", visible)).toBeNull();
+    expect(reorderAmongVisible(["A", "B", "C"], "A", "B", visible)).toBeNull();
   });
 });

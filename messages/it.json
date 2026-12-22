@@ -3196,17 +3196,12 @@
     "emptyTitle": "Dati ancora insufficienti",
     "emptyAddMeasurement": "Registra misurazione",
     "editMode": {
-      "done": "Fine",
       "reset": "Reimposta",
       "resetTitle": "Reimpostare la panoramica?",
       "resetBody": "L’ordine delle sezioni e quelle che hai nascosto tornano ai valori predefiniti. La tua disposizione non è salvata altrove.",
       "resetConfirm": "Reimposta panoramica",
       "title": "Personalizza panoramica",
       "description": "Trascina per riordinare, tocca l’occhio per mostrare o nascondere.",
-      "dragHandle": "Trascina per riordinare",
-      "show": "Mostra",
-      "hide": "Nascondi",
-      "manageInSettings": "Gestisci schede e pagine di dettaglio nelle impostazioni",
       "groupSleep": "Sonno",
       "groupMood": "Umore",
       "groupEvents": "Eventi",
@@ -5066,10 +5061,8 @@
     "pillOrder": {
       "title": "Ordina le schede di navigazione",
       "description": "Trascina le schede nell'ordine desiderato e mostrale o nascondile con l'icona dell'occhio.",
-      "dragHandle": "Riordina",
       "saveSuccess": "Ordine delle schede salvato",
       "saveError": "Salvataggio dell'ordine delle schede non riuscito.",
-      "save": "Salva",
       "empty": "Nessuna scheda di navigazione ancora disponibile.",
       "detail": "Le pagine di dettaglio nascoste vengono rimosse anche dalla navigazione in alto."
     },
@@ -5749,8 +5742,6 @@
         "resetDefaultsTitle": "Reimpostare l’ordine delle fonti?",
         "resetDefaultsBody": "Ogni gerarchia che hai impostato torna all’ordine predefinito, per tutte le metriche e tutti i tipi di dispositivo insieme. Viene salvato subito e non può essere recuperato.",
         "resetDefaultsConfirm": "Reimposta ordine",
-        "moveUp": "Sposta su",
-        "moveDown": "Sposta giù",
         "saveSuccess": "Priorità delle fonti salvata",
         "saveError": "Salvataggio della priorità delle fonti non riuscito.",
         "resetSuccess": "Priorità delle fonti ripristinata ai valori predefiniti",
@@ -6389,7 +6380,6 @@
         "presets": {
           "all": "Tutti i pilastri"
         },
-        "save": "Salva",
         "saved": "Salvato",
         "error": "Non è stato possibile salvare. Riprova.",
         "loadFailed": "Non è stato possibile caricare la tua selezione.",

@@ -3196,17 +3196,12 @@
     "emptyTitle": "아직 데이터가 부족해요",
     "emptyAddMeasurement": "측정 추가",
     "editMode": {
-      "done": "완료",
       "reset": "초기화",
       "resetTitle": "개요를 초기화할까요?",
       "resetBody": "섹션 순서와 숨긴 섹션이 기본값으로 돌아가요. 배치는 다른 곳에 저장되지 않아요.",
       "resetConfirm": "개요 초기화",
       "title": "개요 맞춤 설정",
       "description": "끌어서 순서를 바꾸고, 눈 아이콘을 눌러 표시하거나 숨겨 주세요.",
-      "dragHandle": "끌어서 순서 바꾸기",
-      "show": "표시",
-      "hide": "숨기기",
-      "manageInSettings": "칩과 상세 페이지는 설정에서 관리",
       "groupSleep": "수면",
       "groupMood": "기분",
       "groupEvents": "이벤트",
@@ -5066,10 +5061,8 @@
     "pillOrder": {
       "title": "탐색 칩 정렬",
       "description": "칩을 끌어 원하는 순서로 놓고, 눈 아이콘으로 표시하거나 숨기세요.",
-      "dragHandle": "순서 변경",
       "saveSuccess": "칩 순서를 저장했어요",
       "saveError": "칩 순서를 저장하지 못했어요.",
-      "save": "저장",
       "empty": "아직 사용할 수 있는 탐색 칩이 없어요.",
       "detail": "숨긴 상세 페이지는 상단 탐색에서도 사라져요."
     },
@@ -5749,8 +5742,6 @@
         "resetDefaultsTitle": "소스 순서를 되돌릴까요?",
         "resetDefaultsBody": "직접 정한 순서가 모든 지표와 기기 유형에서 한 번에 기본 순서로 돌아가요. 바로 저장되고 다시 되돌릴 수 없어요.",
         "resetDefaultsConfirm": "순서 되돌리기",
-        "moveUp": "위로",
-        "moveDown": "아래로",
         "saveSuccess": "소스 우선순위를 저장했어요",
         "saveError": "소스 우선순위를 저장하지 못했어요.",
         "resetSuccess": "소스 우선순위를 기본값으로 되돌렸어요",
@@ -6389,7 +6380,6 @@
         "presets": {
           "all": "모든 항목"
         },
-        "save": "저장",
         "saved": "저장됨",
         "error": "저장하지 못했어요. 다시 시도해 주세요.",
         "loadFailed": "선택을 불러오지 못했어요.",

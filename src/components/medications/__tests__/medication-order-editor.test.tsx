@@ -36,7 +36,7 @@ vi.mock("@/lib/queries/use-medication-list-layout", () => ({
   runSaveMedicationListOrder: vi.fn().mockResolvedValue(true),
 }));
 
-const { MedicationOrderEditor, buildSavedOrder, moveWithinSection } =
+const { MedicationOrderEditor, buildSavedOrder } =
   await import("../medication-order-editor");
 
 function render(node: React.ReactNode): string {
@@ -52,38 +52,9 @@ const MEDS = [
   { id: "i2", name: "Ibuprofen", dose: "400 mg", active: false },
 ];
 
-describe("moveWithinSection — moves stay inside the group", () => {
-  it("swaps neighbours within the section (the arrow / drag contract)", () => {
-    expect(moveWithinSection(["a1", "a2"], "a2", -1)).toEqual(["a2", "a1"]);
-    expect(moveWithinSection(["i1", "i2"], "i1", 1)).toEqual(["i2", "i1"]);
-  });
-
-  it("cannot move past either section edge — the group boundary is unreachable", () => {
-    expect(moveWithinSection(["a1", "a2"], "a1", -1)).toEqual(["a1", "a2"]);
-    expect(moveWithinSection(["a1", "a2"], "a2", 1)).toEqual(["a1", "a2"]);
-    // The first inactive row moving "up" stays where it is — it cannot
-    // climb into the active block.
-    expect(moveWithinSection(["i1", "i2"], "i1", -1)).toEqual(["i1", "i2"]);
-  });
-});
-
-describe("buildSavedOrder — active ids always precede inactive ids", () => {
-  it("composes active block first regardless of within-group churn", () => {
-    expect(buildSavedOrder(["a2", "a1"], ["i2", "i1"])).toEqual([
-      "a2",
-      "a1",
-      "i2",
-      "i1",
-    ]);
-  });
-
+describe("buildSavedOrder — the active block first", () => {
   it("an inactive med can never land above an active one in the SAVED order", () => {
-    // Drive the editor's own move primitive as far up as it allows and
-    // compose the save payload exactly like save() does.
-    let inactive = ["i1", "i2"];
-    inactive = moveWithinSection(inactive, "i2", -1); // i2 to the top of its group
-    inactive = moveWithinSection(inactive, "i2", -1); // edge — no-op
-    const saved = buildSavedOrder(["a1", "a2"], inactive);
+    const saved = buildSavedOrder(["a1", "a2"], ["i2", "i1"]);
     expect(saved).toEqual(["a1", "a2", "i2", "i1"]);
     const firstInactiveIdx = Math.min(saved.indexOf("i1"), saved.indexOf("i2"));
     const lastActiveIdx = Math.max(saved.indexOf("a1"), saved.indexOf("a2"));
@@ -142,13 +113,9 @@ describe("medication-order-editor — structural guards (source)", () => {
     expect(src).toContain("buildSavedOrder(activeIds, inactiveIds)");
   });
 
-  it("each section owns its own DndContext, so a drag cannot cross groups", () => {
-    // One <DndContext> inside the per-section component, none at the
-    // editor level spanning both lists.
-    const sectionBody = src.slice(src.indexOf("function ReorderSection"));
-    expect(sectionBody).toContain("<DndContext");
-    expect(src.slice(0, src.indexOf("function ReorderSection"))).not.toContain(
-      "<DndContext",
-    );
+  it("each section is its own ArrangeList, so a move cannot cross groups", () => {
+    const sectionBody = src.slice(src.indexOf("function section("));
+    expect(sectionBody).toContain("<ArrangeList");
+    expect(src.match(/<ArrangeList\b/g)).toHaveLength(1);
   });
 });

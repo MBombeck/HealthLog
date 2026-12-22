@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2748,
-  "total": 8366,
+  "total": 8362,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -936,7 +936,7 @@
     "components/insights/health-status-card.tsx": 1,
     "components/insights/healthkit-metric-page.tsx": 15,
     "components/insights/insight-status-card.tsx": 10,
-    "components/insights/insights-edit-mode.tsx": 5,
+    "components/insights/insights-edit-mode.tsx": 2,
     "components/insights/insights-layout-shell.tsx": 3,
     "components/insights/insights-tab-strip.tsx": 21,
     "components/insights/intraday-pulse-chart.tsx": 1,
@@ -1277,7 +1277,7 @@
     "components/settings/import-panel/index.tsx": 1,
     "components/settings/injection-sites-card.tsx": 1,
     "components/settings/insights-overview-arrange-section.tsx": 1,
-    "components/settings/insights-pill-order-section.tsx": 7,
+    "components/settings/insights-pill-order-section.tsx": 6,
     "components/settings/insights-section.tsx": 2,
     "components/settings/integrations/__tests__/apple-health-card.test.tsx": 2,
     "components/settings/integrations/apple-health-card.tsx": 1,

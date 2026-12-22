@@ -3196,17 +3196,12 @@
     "emptyTitle": "Nog niet genoeg gegevens",
     "emptyAddMeasurement": "Meting toevoegen",
     "editMode": {
-      "done": "Klaar",
       "reset": "Herstellen",
       "resetTitle": "Overzicht herstellen?",
       "resetBody": "De volgorde van de secties en de secties die je hebt verborgen, gaan terug naar de standaardinstellingen. Je indeling wordt nergens anders bewaard.",
       "resetConfirm": "Overzicht herstellen",
       "title": "Overzicht aanpassen",
       "description": "Sleep om de volgorde te wijzigen, tik op het oog om te tonen of te verbergen.",
-      "dragHandle": "Sleep om de volgorde te wijzigen",
-      "show": "Tonen",
-      "hide": "Verbergen",
-      "manageInSettings": "Chips en detailpagina's beheren in Instellingen",
       "groupSleep": "Slaap",
       "groupMood": "Stemming",
       "groupEvents": "Gebeurtenissen",
@@ -5066,10 +5061,8 @@
     "pillOrder": {
       "title": "Navigatiechips sorteren",
       "description": "Sleep de chips in de gewenste volgorde en toon of verberg ze met het oogpictogram.",
-      "dragHandle": "Volgorde wijzigen",
       "saveSuccess": "Volgorde van chips opgeslagen",
       "saveError": "Opslaan van de chipvolgorde is mislukt.",
-      "save": "Opslaan",
       "empty": "Nog geen navigatiechips beschikbaar.",
       "detail": "Verborgen detailpagina's worden ook uit de navigatie bovenaan verwijderd."
     },
@@ -5749,8 +5742,6 @@
         "resetDefaultsTitle": "Bronvolgorde herstellen?",
         "resetDefaultsBody": "Elke rangorde die je hebt ingesteld gaat terug naar de standaardvolgorde, voor alle meetwaarden en apparaattypen tegelijk. Dit wordt direct opgeslagen en kan niet worden teruggezet.",
         "resetDefaultsConfirm": "Volgorde herstellen",
-        "moveUp": "Omhoog",
-        "moveDown": "Omlaag",
         "saveSuccess": "Bronprioriteit opgeslagen",
         "saveError": "Opslaan van de bronprioriteit is mislukt.",
         "resetSuccess": "Bronprioriteit teruggezet naar standaard",
@@ -6389,7 +6380,6 @@
         "presets": {
           "all": "Alle pijlers"
         },
-        "save": "Opslaan",
         "saved": "Opgeslagen",
         "error": "Opslaan is mislukt. Probeer het opnieuw.",
         "loadFailed": "Je selectie kon niet worden geladen.",
