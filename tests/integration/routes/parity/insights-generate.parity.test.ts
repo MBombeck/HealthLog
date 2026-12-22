@@ -899,12 +899,20 @@ describe("insights-generate parity walk", { shuffle: false }, () => {
       await post("P18-chain-rate-limited");
     });
 
+    it("P19 a provider in a 5xx", async () => {
+      await resetBriefing(OWNER_ID);
+      seams.script.push({
+        error: () => new AllProvidersFailedError([hop(502)]),
+      });
+      await post("P19-chain-5xx");
+    });
+
     it("P19 the first provider refused the credential, the next in a 5xx", async () => {
       await resetBriefing(OWNER_ID);
       seams.script.push({
         error: () => new AllProvidersFailedError([hop(401), hop(502, 2)]),
       });
-      await post("P19-chain-5xx");
+      await post("P19-chain-auth-then-5xx");
     });
 
     it("P20 every provider unreachable", async () => {
