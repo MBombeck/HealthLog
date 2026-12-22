@@ -32,6 +32,7 @@ import {
 import {
   foldNutrientDays,
   type NutrientAmountBySource,
+  type NutrientDayFold,
   type NutrientDayRow,
 } from "@/lib/nutrients/day-total";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
@@ -64,6 +65,17 @@ export function isNutrientDayLogged(
   return !onlyHealthConnect || energyLogged;
 }
 
+/** Days with energy logged: the nutrition days coverage counts against. */
+export function loggedEnergyDays(
+  folds: ReadonlyMap<string, NutrientDayFold>,
+): Set<string> {
+  const days = new Set<string>();
+  for (const [day, fold] of folds) {
+    if (isNutrientDayLogged(fold, false)) days.add(day);
+  }
+  return days;
+}
+
 /**
  * Each nutrient's recorded days and their folded totals, for a reader that
  * turns day rows into a series: a day {@link isNutrientDayLogged} does not
@@ -73,14 +85,13 @@ export function isNutrientDayLogged(
 export function loggedNutrientDayTotals(
   rows: ReadonlyArray<NutrientDayRow & { nutrient: string; day: string }>,
 ): Map<string, Map<string, number>> {
+  const energyDays = loggedEnergyDays(
+    foldNutrientDays(
+      rows.filter((row) => row.nutrient === "energy"),
+      (row) => row.day,
+    ),
+  );
   const folds = foldNutrientDays(rows, (row) => `${row.nutrient}|${row.day}`);
-  const energyDays = new Set<string>();
-  for (const [key, fold] of folds) {
-    const [nutrient, day] = key.split("|");
-    if (nutrient === "energy" && isNutrientDayLogged(fold, false)) {
-      energyDays.add(day);
-    }
-  }
   const out = new Map<string, Map<string, number>>();
   for (const [key, fold] of folds) {
     const [nutrient, day] = key.split("|");

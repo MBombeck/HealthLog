@@ -57,7 +57,7 @@ export interface NewestPerTypeRow {
   externalId: string | null;
   glucoseContext: GlucoseContext | null;
   /** The reading's own zone (`reading-zone.ts`), or null for the profile's. */
-  timeZone?: string | null;
+  timeZone: string | null;
 }
 
 export interface NewestPerTypeRead {

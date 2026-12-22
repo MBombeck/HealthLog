@@ -72,8 +72,11 @@ export interface MeasurementSeriesRow {
   sleepStage: SleepStageRow["sleepStage"] | null;
   /** The sleep session mark, and a day total's `stats:` id (#1940). */
   externalId: string | null;
-  /** The reading's own zone; absent or null reads it in the profile zone. */
-  timeZone?: string | null;
+  /**
+   * The reading's own zone; null reads it in the profile zone. Required, so a
+   * reader that drops the column fails to compile instead of moving the day.
+   */
+  timeZone: string | null;
 }
 
 /**
@@ -188,7 +191,8 @@ export interface DayValueSourceRow {
   ingestTokenId: string | null;
   externalId: string | null;
   sleepStage?: SleepStageRow["sleepStage"] | null;
-  timeZone?: string | null;
+  /** The reading's own zone; null reads it in the profile zone. */
+  timeZone: string | null;
 }
 
 /**

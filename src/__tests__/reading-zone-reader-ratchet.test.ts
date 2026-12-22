@@ -34,9 +34,12 @@ const SRC = join(process.cwd(), "src");
 
 const SQL_PROFILE_DAY = /measured_at"\)?\s*AT TIME ZONE/;
 const CODE_PROFILE_DAY = /userDayKey\(\s*[A-Za-z_$][\w$.]*\.measuredAt\b/;
-/** `(d) => userDayKey(d, tz)`, `(at: Date) => userDayKey(at, zone)`. */
+/**
+ * `(d) => userDayKey(d, tz)`, `(at: Date) => userDayKey(at, zone)`,
+ * `(d: Date): string => userDayKey(d, tz)`.
+ */
 const CALLBACK_PROFILE_DAY =
-  /\(\s*([A-Za-z_$][\w$]*)\s*(?::\s*Date\s*)?\)\s*=>\s*userDayKey\(\s*\1\s*,/;
+  /\(\s*([A-Za-z_$][\w$]*)\s*(?::\s*Date\s*)?\)\s*(?::\s*string\s*)?=>\s*userDayKey\(\s*\1\s*,/;
 
 const BASELINE_SQL = [
   "lib/activity/calendar-read.ts",
@@ -138,10 +141,13 @@ describe("readers that place a reading on the profile zone's day", () => {
   });
 
   it("recognise the callback form", () => {
-    // The matcher's positive control: both spellings a bucketer is handed.
+    // The matcher's positive control: every spelling a bucketer is handed.
     expect(CALLBACK_PROFILE_DAY.test("(d) => userDayKey(d, tz)")).toBe(true);
     expect(
       CALLBACK_PROFILE_DAY.test("(at: Date) => userDayKey(at, zone)"),
+    ).toBe(true);
+    expect(
+      CALLBACK_PROFILE_DAY.test("(d: Date): string => userDayKey(d, tz)"),
     ).toBe(true);
     expect(CALLBACK_PROFILE_DAY.test("(d) => userDayKey(now, tz)")).toBe(false);
   });

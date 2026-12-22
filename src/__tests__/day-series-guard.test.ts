@@ -66,6 +66,7 @@ describe("a measurement type's day value has one definition", () => {
       ingestTokenId: null,
       externalId: null,
       sleepStage: stage,
+      timeZone: null,
     });
     const points = buildMeasurementDailySeries(
       "SLEEP_DURATION",
@@ -94,6 +95,7 @@ describe("a measurement type's day value has one definition", () => {
       deviceType: null,
       ingestTokenId: null,
       externalId: null,
+      timeZone: null,
     });
     expect(
       dayValueReadings(

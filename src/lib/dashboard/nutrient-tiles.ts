@@ -10,11 +10,11 @@
  * (`loggedNutrientDayTotals`, the nutrients page's rule), the convention
  * every real `MeasurementType` summary follows, so an unlogged day is absent
  * rather than a zero reading. Today is still running: it is the tile's latest
- * value and stays out of every mean and trend. A tile with no data in the window has
- * no block, and its key is left out entirely (as mood's is). The blocks are
- * always read and stripped afterwards by `gateSummariesByModules` when the
- * `nutrients` module is off, the fetch-then-gate posture the sleep, glucose
- * and recovery types use.
+ * value and stays out of every mean and trend. A tile with no data in the
+ * window has no block, and its key is left out entirely (as mood's is). The
+ * blocks are always read and stripped afterwards by `gateSummariesByModules`
+ * when the `nutrients` module is off, the fetch-then-gate posture the sleep,
+ * glucose and recovery types use.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import {
@@ -84,6 +84,8 @@ function nutrientTileBlock(
   return {
     summary: {
       ...summary,
+      // Every recorded day, today included, so a tile with only today shows;
+      // the mean and trend above leave today out, so count is not their base.
       count: points.length,
       latest: days.get(today) ?? summary.latest,
     },
