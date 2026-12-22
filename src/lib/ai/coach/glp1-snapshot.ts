@@ -31,13 +31,10 @@ import { readNote } from "@/lib/crypto/note-cipher";
 import { matchGlp1SideEffectTags } from "@/lib/medications/glp1-side-effect-tag-match";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
 import { dueSchedules, isRecordOnly } from "@/lib/medications/intake-tracking";
-import { floorWhole } from "@/lib/medications/units-per-dose";
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
 import {
   cadenceIntervalDays,
-  effectiveUnitsPerDose,
-  estimateUnitsRunwayDays,
-  runwayDaysFromDoses,
+  penSupply,
   type RunwaySchedule,
 } from "@/lib/medications/supply-runway";
 import { readMedicationsListCached } from "@/lib/medications/list-read";
@@ -127,6 +124,8 @@ interface LastInjection {
 interface NextInjection {
   date: string;
   daysAway: number;
+  /** The card's next dose is a missed one still open, not a coming one. */
+  overdue: boolean;
 }
 
 interface PenInventory {
@@ -192,78 +191,39 @@ function cadenceOf(schedule: RunwaySchedule): ScheduleEntry["cadence"] {
  * day. The Coach and the card cannot name different days.
  */
 function nextInjectionFrom(
-  nextDueAt: unknown,
+  next: { nextDueAt: unknown; overdue: boolean } | undefined,
   now: Date,
   tz: string,
 ): NextInjection | null {
-  if (typeof nextDueAt !== "string") return null;
-  const at = new Date(nextDueAt);
+  if (typeof next?.nextDueAt !== "string") return null;
+  const at = new Date(next.nextDueAt);
   if (Number.isNaN(at.getTime())) return null;
   const date = userDayKey(at, tz);
   return {
     date,
     daysAway: Math.max(0, daysBetweenDateKeys(userDayKey(now, tz), date)),
+    overdue: next.overdue,
   };
 }
 
 /**
- * Pen inventory over the per-item entities (v1.16.10 — the same rows the
- * Bestand tab and the consumption hook move). `pensRemaining` counts usable
- * containers; `dosesRemaining` pools the units over the slot-aware units per
- * dose. Ledger-only accounts (the pre-item delta writer) fall back to the
- * running sum — items win whenever any exist. The supply span is the card's
- * runway in whole weeks; with intake tracking off (#1033) or no consuming
- * cadence there is no runway, so no span is invented.
+ * Pen inventory from the shared supply count (`penSupply`, the GLP-1 read
+ * counts from it too). The supply span is the card's runway in whole
+ * weeks; with intake tracking off (#1033) or no consuming cadence there is
+ * no runway, so no span is invented.
  */
 function penInventoryOf(
-  med: {
-    inventoryItems: ReadonlyArray<{ state: string; unitsRemaining: unknown }>;
-    inventoryEvents: ReadonlyArray<{ delta: number }>;
-    dosesPerUnit: number | null;
-    unitsPerDose: unknown;
-  },
+  med: Parameters<typeof penSupply>[0],
   runwaySchedules: RunwaySchedule[],
 ): PenInventory | null {
-  const unitsPerDose = Number(med.unitsPerDose);
-  if (med.inventoryItems.length > 0) {
-    const usable = med.inventoryItems.filter(
-      (item) =>
-        (item.state === "ACTIVE" || item.state === "IN_USE") &&
-        Number(item.unitsRemaining) > 0,
-    );
-    const unitsRemaining = usable.reduce(
-      (sum, item) => sum + Number(item.unitsRemaining),
-      0,
-    );
-    const runwayDays = estimateUnitsRunwayDays(
-      unitsRemaining,
-      runwaySchedules,
-      unitsPerDose,
-    );
-    return {
-      pensRemaining: usable.length,
-      dosesRemaining: floorWhole(
-        unitsRemaining / effectiveUnitsPerDose(runwaySchedules, unitsPerDose),
-      ),
-      weeksOfSupplyApprox:
-        runwayDays === null ? null : Math.floor(runwayDays / 7),
-    };
-  }
-  if (med.dosesPerUnit && med.inventoryEvents.length > 0) {
-    // Legacy-ledger fallback — the pre-item contract verbatim: the delta
-    // sum counts pens, `dosesPerUnit` maps pens to doses.
-    const pens = med.inventoryEvents.reduce((sum, ev) => sum + ev.delta, 0);
-    const pensRemaining = Math.max(0, pens);
-    const dosesRemaining = pensRemaining * med.dosesPerUnit;
-    const runwayDays = runwayDaysFromDoses(dosesRemaining, runwaySchedules);
-    return {
-      pensRemaining,
-      dosesRemaining,
-      weeksOfSupplyApprox:
-        runwayDays === null ? null : Math.floor(runwayDays / 7),
-    };
-  }
-  return null;
+  const supply = penSupply(med, runwaySchedules);
+  if (supply === null) return null;
+  return {
+    pensRemaining: supply.pensRemaining,
+    dosesRemaining: supply.dosesRemaining,
+    weeksOfSupplyApprox:
+      supply.runwayDays === null ? null : Math.floor(supply.runwayDays / 7),
+  };
 }
 
 /**
@@ -323,12 +283,18 @@ export async function buildGlp1SnapshotBlock(
   // The engine's next-due per medication, read through the same cached
   // list the medication cards render from. A failed read leaves the next
   // injection out rather than guessing one.
-  const nextDueById = new Map<string, unknown>();
+  const nextDueById = new Map<
+    string,
+    { nextDueAt: unknown; overdue: boolean }
+  >();
   try {
     const list = await readMedicationsListCached({ id: userId, timezone: tz });
     for (const entry of list) {
       if (typeof entry.id === "string") {
-        nextDueById.set(entry.id, entry.nextDueAt);
+        nextDueById.set(entry.id, {
+          nextDueAt: entry.nextDueAt,
+          overdue: entry.nextDueOverdue === true,
+        });
       }
     }
   } catch {

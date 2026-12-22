@@ -5,6 +5,7 @@
  * person: a beta account unlocked the badge while every card read under 10 %.
  */
 import { describe, expect, it } from "vitest";
+import { readSource } from "@/__tests__/helpers/source-files";
 import {
   buildComplianceMedicationContext,
   calculateCompliance,
@@ -87,5 +88,30 @@ describe("80 % adherence badge from the compliance ledger", () => {
     const keys = getCompliance80DayKeys([medication], events, START, NOW, TZ);
     expect(cardRate30(events)).toBeGreaterThanOrEqual(80);
     expect(keys).toContain(TODAY);
+  });
+
+  it("counts an imported take, as the card does", () => {
+    // Every dose taken, a third of them through a dose-history import.
+    const events = Array.from({ length: 45 }, (_, n) => ({
+      ...dose(n, "taken"),
+      source: n % 3 === 0 ? "IMPORT" : "MANUAL",
+    }));
+    const keys = getCompliance80DayKeys([medication], events, START, NOW, TZ);
+    expect(cardRate30(events)).toBe(100);
+    expect(keys).toContain(TODAY);
+
+    // The badge read keeps imported rows for the ledger and drops them only
+    // for the streaks, or an imported take reads as a missed slot.
+    const source = readSource("src/lib/gamification/achievements-result.ts", [
+      "export async function buildAchievementsResult",
+      "getCompliance80DayKeys(",
+    ]);
+    const read = source.slice(
+      source.indexOf("prisma.medicationIntakeEvent.findMany("),
+    );
+    expect(read.slice(0, read.indexOf("}),"))).not.toMatch(/IMPORT/);
+    expect(source).toMatch(
+      /getCompliance80DayKeys\(\s*medications,\s*ledgerIntakeEvents\b/,
+    );
   });
 });

@@ -25,9 +25,8 @@ import { glp1PostBodySchema } from "@/lib/validations/medication";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { withIdempotency } from "@/lib/idempotency";
 import {
-  estimateUnitsRunwayDays,
-  runwayDaysFromDoses,
   lowStockTriggerDays,
+  penSupply,
   type RunwaySchedule,
 } from "@/lib/medications/supply-runway";
 import {
@@ -45,7 +44,6 @@ import type { MedicationDoseChange } from "@/generated/prisma/client";
 import { isP2002 } from "@/lib/prisma-errors";
 import { GLP1_DOSE_CHANGE_DELETED_ERROR_CODE } from "@/lib/medications/glp1-dose-change-tombstone";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
-import { floorWhole } from "@/lib/medications/units-per-dose";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -145,74 +143,18 @@ export const GET = apiHandler(
       return runwayDays <= triggerDays;
     };
 
-    // Inventory math over the per-item entities. The response shape is
-    // locked for the iOS client: `pensRemaining` = count of usable
-    // containers (ACTIVE / IN_USE with units left), `dosesRemaining` =
-    // pooled units divided by `unitsPerDose` (floored — consumption
-    // spills across containers), `weeksOfSupply` keeps the weekly-
-    // cadence approximation (the canonical GLP-1 case).
-    let inventory: {
-      pensRemaining: number | null;
-      dosesRemaining: number | null;
-      weeksOfSupply: number | null;
-      lowStock: boolean;
-    } | null = null;
-    if (medication.inventoryItems.length > 0) {
-      const usable = medication.inventoryItems.filter(
-        (item) =>
-          (item.state === "ACTIVE" || item.state === "IN_USE") &&
-          Number(item.unitsRemaining) > 0,
-      );
-      const unitsRemaining = usable.reduce(
-        (sum, item) => sum + Number(item.unitsRemaining),
-        0,
-      );
-      const pensRemaining = usable.length;
-      const dosesRemaining = floorWhole(
-        unitsRemaining / (Number(medication.unitsPerDose) || 1),
-      );
-      const weeksOfSupply = dosesRemaining;
-      // The flag reads the same units runway as the card's `runwayDays`.
-      const lowStock = isLowStock(
-        estimateUnitsRunwayDays(
-          unitsRemaining,
-          schedules,
-          Number(medication.unitsPerDose),
-        ),
-      );
-      inventory = {
-        pensRemaining,
-        dosesRemaining,
-        weeksOfSupply,
-        lowStock,
-      };
-    } else if (
-      medication.dosesPerUnit &&
-      medication.inventoryEvents.length > 0
-    ) {
-      // Read-side fallback for ledger-only accounts (pre-v1.16.10 the
-      // POST below was the only inventory writer). Items win whenever
-      // any exist — the ledger never overrides them and no item rows
-      // are fabricated from it. Math is the pre-item contract verbatim:
-      // running sum of deltas counts pens, `dosesPerUnit` maps pens to
-      // doses, weekly cadence approximates the supply horizon.
-      const pens = medication.inventoryEvents.reduce(
-        (sum, ev) => sum + ev.delta,
-        0,
-      );
-      const pensRemaining = Math.max(0, pens);
-      const dosesRemaining = pensRemaining * medication.dosesPerUnit;
-      const weeksOfSupply = dosesRemaining;
-      const lowStock = isLowStock(
-        runwayDaysFromDoses(dosesRemaining, schedules),
-      );
-      inventory = {
-        pensRemaining,
-        dosesRemaining,
-        weeksOfSupply,
-        lowStock,
-      };
-    }
+    // The response shape is locked for the iOS client: `pensRemaining`
+    // counts usable containers, `dosesRemaining` the whole doses left (the
+    // slot-aware divisor the card and the Coach use), `weeksOfSupply` keeps
+    // the weekly-cadence approximation (the canonical GLP-1 case), and the
+    // flag reads the card's runway.
+    const supply = penSupply(medication, schedules);
+    const inventory = supply && {
+      pensRemaining: supply.pensRemaining,
+      dosesRemaining: supply.dosesRemaining,
+      weeksOfSupply: supply.dosesRemaining,
+      lowStock: isLowStock(supply.runwayDays),
+    };
 
     return apiSuccess({
       doseChanges: medication.doseChanges.map((dc) => ({

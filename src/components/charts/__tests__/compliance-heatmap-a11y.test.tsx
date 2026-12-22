@@ -67,6 +67,12 @@ describe("<ComplianceHeatmap> — keyboard-reachable day values", () => {
     // rate, as on the medication card: D1 (one taken, one skipped) is 100 %.
     expect(table![1].match(/100 %/g)?.length).toBe(2);
     expect(table![1]).toContain("50 %");
+    // The expected column is the rate's own denominator: D1 reads 1 of 1,
+    // not 1 of 2 beside its 100 %.
+    const d1Row = table![1]
+      .split("chart-data-table-row")
+      .find((row) => row.includes(`data-day="${D1}"`));
+    expect(d1Row?.match(/>(\d+)</g)).toEqual([">1<", ">1<"]);
     expect(table![1]).toContain(`data-day="${D0}"`);
     expect(table![1]).toContain(`data-day="${D1}"`);
   });

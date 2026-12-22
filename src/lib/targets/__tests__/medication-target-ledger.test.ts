@@ -102,6 +102,56 @@ describe("medication goal from the compliance ledger", () => {
     expect(target?.daysLogged30d).toBeGreaterThan(5);
   });
 
+  it("binds a pinned take and counts an auto-missed dose as the card does", () => {
+    // Day 8 taken at 14:00 and pinned onto its 08:00 slot; day 9 flipped
+    // to missed by the auto-miss job.
+    const pinnedAt = slot(8);
+    pinnedAt.setUTCHours(14, 0, 0, 0);
+    const withPinAndMiss: TargetIntakeEvent[] = [
+      ...events,
+      {
+        ...event(8, "taken"),
+        takenAt: pinnedAt,
+        attributionSource: "USER_PIN",
+      },
+      { ...event(9, "skipped"), autoMissed: true },
+    ];
+    const ctx = buildComplianceMedicationContext(
+      medication,
+      lastNonSkippedTakenAt(withPinAndMiss),
+      TZ,
+    );
+    const goal = buildMedicationTarget({
+      activeMedications: [medication],
+      intakeEvents: withPinAndMiss,
+      timezone: TZ,
+      now: NOW,
+    });
+    const card = calculateCompliance(
+      withPinAndMiss,
+      medication.schedules,
+      30,
+      medication.createdAt,
+      { now: NOW, medicationContext: ctx },
+    );
+    expect(goal?.average30).toBe(card.rate);
+  });
+
+  it("reads the intake rows with the card's select", () => {
+    // Without the pin and auto-miss fields the ledger reads a pinned take as
+    // ad hoc plus a missed slot, under the card beside it.
+    const source = readSource("src/lib/targets/build-response.ts", [
+      "export async function buildTargetsResponse",
+      "prisma.medicationIntakeEvent.findMany(",
+    ]);
+    const read = source.slice(
+      source.indexOf("prisma.medicationIntakeEvent.findMany("),
+    );
+    expect(read.slice(0, read.indexOf("});"))).toMatch(
+      /select:\s*COMPLIANCE_EVENT_SELECT\b/,
+    );
+  });
+
   it("builds no rate or band of its own", () => {
     const source = readSource("src/lib/targets/medication-builder.ts", [
       "export function buildMedicationTarget",

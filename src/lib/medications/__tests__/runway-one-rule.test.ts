@@ -6,13 +6,14 @@
  * weekly 0.5 dose with 1.4 units left: the wire said 19 days, the job 14).
  */
 import { describe, expect, it, vi } from "vitest";
-import { readSourceFolder } from "@/__tests__/helpers/source-files";
+import { readSource, readSourceFolder } from "@/__tests__/helpers/source-files";
 
 vi.mock("@/lib/modules/gate", () => ({ isModuleEnabled: vi.fn() }));
 
 import { evaluateMedicationRunway } from "@/lib/jobs/medication-low-stock";
 import {
   estimateUnitsRunwayDays,
+  penSupply,
   type RunwaySchedule,
 } from "@/lib/medications/supply-runway";
 
@@ -123,5 +124,39 @@ describe("supply runway: one formula", () => {
       .filter(([, text]) => pattern.test(text))
       .map(([rel]) => rel);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("pen supply: the GLP-1 read and the Coach count one way", () => {
+  const pen = (units: number, unitsPerDose: number) => ({
+    inventoryItems: [{ state: "ACTIVE", unitsRemaining: units }],
+    inventoryEvents: [],
+    dosesPerUnit: null,
+    unitsPerDose,
+  });
+
+  for (const c of cases) {
+    it(`${c.name}: the pen runway is the wire runway`, () => {
+      expect(
+        penSupply(pen(c.units, c.unitsPerDose), c.schedules)?.runwayDays,
+      ).toBe(c.expected);
+    });
+  }
+
+  it("counts whole doses over the per-slot units", () => {
+    // 1 unit at 08:00 and 2 at 20:00: 1.5 units a dose, so 5 units are 3
+    // doses, not the 5 the medication-level unit gave.
+    const schedules = cases.find((c) => c.name === "per-slot units")!.schedules;
+    expect(penSupply(pen(5, 1), schedules)?.dosesRemaining).toBe(3);
+  });
+
+  it("is the only pen count", () => {
+    for (const rel of [
+      "src/app/api/medications/[id]/glp1/route.ts",
+      "src/lib/ai/coach/glp1-snapshot.ts",
+    ]) {
+      const text = readSource(rel, "penSupply(");
+      expect(text).not.toMatch(/inventoryItems\.filter\(|unitsRemaining\)/);
+    }
   });
 });

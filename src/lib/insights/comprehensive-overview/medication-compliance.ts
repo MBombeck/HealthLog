@@ -25,7 +25,7 @@ import {
 import type { DailyValue } from "./daily-series";
 
 /** Read the tracked scheduled medications with what compliance needs. */
-async function readScheduledMedications(userId: string) {
+export async function readScheduledMedications(userId: string) {
   const medicationRows = await prisma.medication.findMany({
     // As-needed (PRN) medications never surface a compliance rate (no
     // expected doses).

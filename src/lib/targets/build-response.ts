@@ -53,6 +53,7 @@ import {
 
 import type { User } from "@/generated/prisma/client";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { COMPLIANCE_EVENT_SELECT } from "@/lib/medications/compliance-payload";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /**
@@ -188,12 +189,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
           scheduledFor: { gte: thirtyDaysAgo },
         },
         orderBy: [{ scheduledFor: "desc" }, { id: "desc" }],
-        select: {
-          medicationId: true,
-          takenAt: true,
-          skipped: true,
-          scheduledFor: true,
-        },
+        select: COMPLIANCE_EVENT_SELECT,
       });
       return { activeMedications, intakeEvents };
     }),

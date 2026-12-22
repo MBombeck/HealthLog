@@ -424,7 +424,7 @@ export async function buildAchievementsResult(
 
   const [
     vitalsBuckets,
-    intakeEvents,
+    ledgerIntakeEvents,
     medications,
     passkeys,
     auditEvents,
@@ -477,7 +477,6 @@ export async function buildAchievementsResult(
         userId,
         // v1.7.0 sync — exclude tombstoned rows from streak counting.
         deletedAt: null,
-        source: { not: "IMPORT" },
         scheduledFor: { gte: startDate, lte: now },
         // v1.39.1 (#1033) — doses of a medication with intake tracking off
         // count toward no streak or badge.
@@ -493,6 +492,7 @@ export async function buildAchievementsResult(
         autoMissed: true,
         // The compliance ledger binds a pinned take to its slot.
         attributionSource: true,
+        source: true,
       },
     }),
     prisma.medication.findMany({
@@ -595,15 +595,15 @@ export async function buildAchievementsResult(
       : Promise.resolve([]),
   ]);
 
-  // v1.18.1 — Rest Mode streak-freeze. Build the set of local-day keys
-  // covered by an illness episode (onset → resolved, or → now while
-  // ongoing). A day-streak that lapses only across these days is bridged
-  // rather than broken (see `bridgeFrozenStreakGaps`): being unwell pauses a
-  // streak, it does not fail it.
+  // Rest Mode: a day-streak that lapses only across an illness episode's
+  // days is bridged, not broken (`bridgeFrozenStreakGaps`).
   const frozenIllnessDayKeys = collectIllnessDayKeys(illnessEpisodes, now, tz);
   const freeze = (dayKeys: string[]): string[] =>
     bridgeFrozenStreakGaps(dayKeys, frozenIllnessDayKeys);
 
+  // An imported dose earns no streak, but the adherence badge reads every
+  // row the card reads, or an imported take would count as a missed slot.
+  const intakeEvents = ledgerIntakeEvents.filter((e) => e.source !== "IMPORT");
   const schedulesByMedicationId = new Map(
     medications.map((med) => [med.id, med.schedules]),
   );
@@ -649,7 +649,7 @@ export async function buildAchievementsResult(
     tz,
   );
   const complianceSeries = toDaySeries(
-    getCompliance80DayKeys(medications, intakeEvents, startDate, now, tz),
+    getCompliance80DayKeys(medications, ledgerIntakeEvents, startDate, now, tz),
   );
 
   // v1.16.1 — care-routine series. Miss-free days and sleep-logging

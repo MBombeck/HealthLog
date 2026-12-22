@@ -338,7 +338,11 @@ describe("buildGlp1SnapshotBlock injection days in the user's zone", () => {
     );
     const med = out?.medications[0];
     expect(med?.lastInjection?.date).toBe("2026-09-25");
-    expect(med?.nextInjection).toEqual({ date: "2026-10-02", daysAway: 4 });
+    expect(med?.nextInjection).toEqual({
+      date: "2026-10-02",
+      daysAway: 4,
+      overdue: false,
+    });
   });
 
   it("names the next day from the local day east of UTC", async () => {
@@ -358,6 +362,7 @@ describe("buildGlp1SnapshotBlock injection days in the user's zone", () => {
     expect(out?.medications[0].nextInjection).toEqual({
       date: "2026-09-30",
       daysAway: 1,
+      overdue: false,
     });
   });
 });
@@ -380,6 +385,27 @@ describe("buildGlp1SnapshotBlock reads the plan the card reads", () => {
     expect(out?.medications[0].nextInjection).toEqual({
       date: "2026-10-06",
       daysAway: 6,
+      overdue: false,
+    });
+  });
+
+  it("names an open missed injection as overdue, not as the next one", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({ schedules: [rolling7] }),
+    ]);
+    listMock.mockResolvedValue([
+      {
+        id: "med-1",
+        nextDueAt: "2026-09-28T06:00:00.000Z",
+        nextDueOverdue: true,
+      },
+    ]);
+    const now = new Date("2026-09-30T12:00:00.000Z");
+    const out = await buildGlp1SnapshotBlock("user-1", now, "Europe/Berlin");
+    expect(out?.medications[0].nextInjection).toEqual({
+      date: "2026-09-28",
+      daysAway: 0,
+      overdue: true,
     });
   });
 

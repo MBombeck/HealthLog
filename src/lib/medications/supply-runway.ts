@@ -233,6 +233,56 @@ export function estimateUnitsRunwayDays(
 }
 
 /**
+ * A pen medication's supply in whole doses and the runway they cover. The
+ * usable items (ACTIVE or IN_USE with units left) pool their units over the
+ * slot-aware units per dose; a ledger-only account (the pre-item delta
+ * writer) counts pens times doses per pen. Items win whenever any exist;
+ * `null` with neither. The GLP-1 read and the Coach snapshot count from it.
+ */
+export function penSupply(
+  med: {
+    inventoryItems: ReadonlyArray<{ state: string; unitsRemaining: unknown }>;
+    inventoryEvents: ReadonlyArray<{ delta: number }>;
+    dosesPerUnit: number | null;
+    unitsPerDose: unknown;
+  },
+  schedules: RunwaySchedule[],
+): {
+  pensRemaining: number;
+  dosesRemaining: number;
+  runwayDays: number | null;
+} | null {
+  let pensRemaining: number;
+  let dosesRemaining: number;
+  if (med.inventoryItems.length > 0) {
+    const usable = med.inventoryItems.filter(
+      (item) =>
+        (item.state === "ACTIVE" || item.state === "IN_USE") &&
+        Number(item.unitsRemaining) > 0,
+    );
+    const units = usable.reduce(
+      (s, item) => s + Number(item.unitsRemaining),
+      0,
+    );
+    pensRemaining = usable.length;
+    dosesRemaining = floorWhole(
+      units / effectiveUnitsPerDose(schedules, Number(med.unitsPerDose)),
+    );
+  } else if (med.dosesPerUnit && med.inventoryEvents.length > 0) {
+    const pens = med.inventoryEvents.reduce((s, ev) => s + ev.delta, 0);
+    pensRemaining = Math.max(0, pens);
+    dosesRemaining = pensRemaining * med.dosesPerUnit;
+  } else {
+    return null;
+  }
+  return {
+    pensRemaining,
+    dosesRemaining,
+    runwayDays: runwayDaysFromDoses(dosesRemaining, schedules),
+  };
+}
+
+/**
  * Whole days the remaining supply covers, or `null` when no estimate is
  * possible (no supply, no consuming schedule). The client fallback for a
  * stale payload; an exhausted supply reads as no estimate here because the

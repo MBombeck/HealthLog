@@ -250,7 +250,7 @@ export function ComplianceHeatmap({
       ? ` | ${cell.data.onTime ?? 0} ${t("charts.heatmapOnTime")}, ${cell.data.late ?? 0} ${t("charts.heatmapLate")}, ${cell.data.veryLate ?? 0} ${t("charts.heatmapVeryLate")}`
       : "";
     const rateInfo = rate === undefined ? "" : ` (${rate}%)`;
-    return `${formatDay(cell.dateKey)}: ${cell.data.taken}/${cell.data.expected}${rateInfo}${timingInfo}`;
+    return `${formatDay(cell.dateKey)}: ${cell.data.taken}/${scoredDoses(cell.data)}${rateInfo}${timingInfo}`;
   };
   // Only days that carried a scheduled or taken dose go into the data
   // table; empty days are covered by the aggregate summary on the SVG.
@@ -382,7 +382,7 @@ export function ComplianceHeatmap({
               date: cell.dateKey,
               timestamp: dayAnchor(cell.dateKey),
               taken: cell.data.taken,
-              expected: cell.data.expected,
+              expected: scoredDoses(cell.data),
               rate: complianceDayRate(cell.data),
             }))}
             columns={[
