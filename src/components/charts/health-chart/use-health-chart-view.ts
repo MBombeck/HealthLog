@@ -340,21 +340,23 @@ export function useHealthChartView({
   // the stat strip a sub-page lifts the callback into. Read from the daily
   // slice, not from the drawn points, so the strip does not change meaning
   // with the grain: on the 90-day tab "Min" is still the lowest day, not the
-  // lowest weekly mean. Mini mode has no stat strip.
+  // lowest weekly mean. Mini mode has no stat strip. A type with no reading
+  // under the tab is reported with a zero count, not left out: left out, the
+  // strip fell back to the all-time summary and printed all-time figures
+  // over an empty chart.
   const visibleStatsByType = useMemo<Record<
     string,
     MetricWindowStats
   > | null>(() => {
-    if (mini || !chartData?.length || !visibleSlice) return null;
+    if (mini || !data?.length || !visibleSlice) return null;
     const out: Record<string, MetricWindowStats> = {};
     for (const type of types) {
-      const stats = computeWindowStats(
+      out[type] = computeWindowStats(
         visibleSlice.sliced.map((point) => point[type] as number | undefined),
       );
-      if (stats.count > 0) out[type] = stats;
     }
-    return Object.keys(out).length > 0 ? out : null;
-  }, [mini, chartData, visibleSlice, types]);
+    return out;
+  }, [mini, data, visibleSlice, types]);
 
   // An effect, so the parent's state update never runs during this render,
   // and only once the read settled: a report during the first fetch would

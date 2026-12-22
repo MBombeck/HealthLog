@@ -246,4 +246,18 @@ describe("useHealthChartView on weekly points", () => {
     expect(visibleStatsByType?.PULSE.min).toBe(60);
     expect(visibleStatsByType?.PULSE.max).toBe(66);
   });
+
+  it("reports a tab with no reading as an empty window, not as no window", async () => {
+    // The newest reading is 60 days old: the 30-day tab is empty. Left out
+    // of the report, the strip above fell back to the all-time summary.
+    const data = dailySeries(120).slice(0, 60);
+    const { visibleStatsByType } = await view(30, data);
+    expect(visibleStatsByType?.PULSE).toEqual({
+      count: 0,
+      min: null,
+      max: null,
+      median: null,
+      mean: null,
+    });
+  });
 });

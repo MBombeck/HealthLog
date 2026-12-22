@@ -212,8 +212,10 @@ function SeriesBlock({
   // v1.12.8 — the chart reports stats for the data under its active range tab;
   // when present those visible-range numbers win over the full-range summary
   // so the strip always reads the same window the chart paints. No pill — the
-  // chart's range tab is the single, visible selector for both.
-  const windowed = windowStats != null && windowStats.count > 0;
+  // chart's range tab is the single, visible selector for both. An empty
+  // window is still the window: its cells read "—", never the all-time
+  // summary's figures over an empty chart.
+  const windowed = windowStats != null;
   const source = windowed ? windowStats : summary;
   const holding = windowPending && !windowed;
 

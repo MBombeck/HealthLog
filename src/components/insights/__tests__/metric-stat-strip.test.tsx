@@ -213,6 +213,28 @@ describe("<MetricStatStrip> waits for the chart's window", () => {
     expect(html).not.toContain("88.0\u00A0bpm");
   });
 
+  it("shows an empty window as empty, never the all-time summary", () => {
+    // The chart's range tab holds no reading: the cells read "—" rather
+    // than the summary's all-time min / max / mean over an empty chart.
+    const html = render(
+      <MetricStatStrip
+        summary={populated}
+        unit="bpm"
+        windowStats={{
+          count: 0,
+          min: null,
+          max: null,
+          median: null,
+          mean: null,
+        }}
+      />,
+    );
+    expect(html).toContain('data-windowed="true"');
+    expect(html).not.toContain("58.0\u00A0bpm");
+    expect(html).not.toContain("88.0\u00A0bpm");
+    expect(html.match(/—/g)?.length).toBe(4);
+  });
+
   it("paints the window's numbers once the chart reported", () => {
     const html = render(
       <MetricStatStrip
