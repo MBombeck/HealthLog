@@ -191,9 +191,10 @@ describe("PUT /api/insights/provider-chain", () => {
   // entries. The chain editor only reorders and toggles, so saving the order
   // must not wipe a value it never sent.
   describe("reasoning setting", () => {
-    function storedChain(chain: unknown) {
+    function storedChain(chain: unknown, aiProvider?: string) {
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
         aiProviderChain: chain,
+        ...(aiProvider ? { aiProvider } : {}),
       } as never);
     }
     async function put(chain: unknown[]) {
@@ -305,10 +306,7 @@ describe("PUT /api/insights/provider-chain", () => {
           reasoningEffort: "low",
         },
       ];
-      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
-        aiProvider: "OPENAI_COMPATIBLE",
-        aiProviderChain: holder,
-      } as never);
+      storedChain(holder, "OPENAI_COMPATIBLE");
       await put([
         { providerType: "openai-compatible", enabled: false },
         { providerType: "admin-openai", enabled: true },

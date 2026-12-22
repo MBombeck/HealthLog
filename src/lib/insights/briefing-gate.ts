@@ -99,15 +99,6 @@ export async function parseOrRepairBriefingReply(args: {
   let { result, workingProviderType } = args.first;
   let parsed = parseInsightReply(result.content, gate);
   if (!parsed.ok) {
-    annotate({
-      action: {
-        name:
-          parsed.reason === "invalid-json"
-            ? "insights.generate.json_retry"
-            : "insights.generate.briefing_schema_retry",
-      },
-      meta: { locale, issueCount: parsed.issues.length },
-    });
     const miss = parsed;
     // A reply the token ceiling cut off would be cut off again under the same
     // ceiling, so it gets no correction pass.
@@ -121,6 +112,15 @@ export async function parseOrRepairBriefingReply(args: {
         retried: false,
       };
     }
+    annotate({
+      action: {
+        name:
+          miss.reason === "invalid-json"
+            ? "insights.generate.json_retry"
+            : "insights.generate.briefing_schema_retry",
+      },
+      meta: { locale, issueCount: miss.issues.length },
+    });
     try {
       const repaired = await retry(replyCorrection(miss), "json-retry");
       result = repaired.result;

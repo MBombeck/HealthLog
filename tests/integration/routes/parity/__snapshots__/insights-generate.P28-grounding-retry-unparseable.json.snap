@@ -37,8 +37,10 @@
         "chainProviderType": "anthropic",
         "fallbackHopCount": 0,
         "include_raw": false,
+        "locale": "en",
         "model": "claude-parity",
         "providerType": "anthropic",
+        "retryFailure": "content",
         "scopes": 13,
         "since_days": 400,
         "tokensUsed": 1200,
@@ -92,8 +94,8 @@
             "responseFormat": "json",
             "timeoutMs": 180000
           },
-          "promptChars": 35459,
-          "promptSha256": "de58c8d5bd882bc22429bec24d2112016cbaa8da60a21034de67cead3cc4f726"
+          "promptChars": 35496,
+          "promptSha256": "7fe4b4c0048e92e397e59193f5c39663fde56e794709d536b4a598d25420070e"
         }
       ]
     },
