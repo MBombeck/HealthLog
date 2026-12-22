@@ -31,19 +31,6 @@ vi.mock("@tanstack/react-query", () => ({
                 skipped30: 2,
                 missed30: 1,
               },
-              {
-                // A payload cached before the 30-day counts existed.
-                id: "m2",
-                name: "Metformin",
-                dose: "500 mg",
-                category: "OTHER",
-                compliance7: 50,
-                compliance30: 60,
-                streak: 0,
-                taken7: 3,
-                skipped7: 1,
-                missed7: 3,
-              },
             ],
           },
           isLoading: false,
@@ -104,7 +91,6 @@ describe("/insights/medications on entry", () => {
     );
 
     const rows = html.split('data-slot="medication-rate-counts"');
-    // One counts row: the cached payload without 30-day counts shows none.
     expect(rows).toHaveLength(2);
     const text = rows[1]
       .slice(0, rows[1].indexOf("</div>"))
@@ -113,6 +99,5 @@ describe("/insights/medications on entry", () => {
     expect(text).toContain("2 skipped");
     expect(text).toContain("1 missed");
     expect(html).not.toContain(">7</span> taken");
-    expect(html).not.toContain(">3</span> missed");
   });
 });

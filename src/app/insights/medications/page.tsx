@@ -58,10 +58,10 @@ interface MedicationEntry {
   streak: number;
   /** Absent on a payload cached before it existed. */
   expected30?: number;
-  /** The 30-day rate's counts; absent on a payload cached before them. */
-  taken30?: number;
-  skipped30?: number;
-  missed30?: number;
+  /** The 30-day rate's counts. */
+  taken30: number;
+  skipped30: number;
+  missed30: number;
 }
 
 interface ComprehensiveMedicationData {
@@ -341,19 +341,10 @@ function ShownRate({ label, rate }: { label: string; rate: number | null }) {
   );
 }
 
-/**
- * The counts under the 30-day rate, from the same window. A payload cached
- * before the 30-day counts existed shows none rather than another window's.
- */
+/** The counts under the 30-day rate, from the same window. */
 function RateCounts({ med }: { med: MedicationEntry }) {
   const { t } = useTranslations();
   const { taken30, skipped30, missed30 } = med;
-  if (
-    taken30 === undefined ||
-    skipped30 === undefined ||
-    missed30 === undefined
-  )
-    return null;
   return (
     <div
       className="text-muted-foreground flex justify-between text-xs"
