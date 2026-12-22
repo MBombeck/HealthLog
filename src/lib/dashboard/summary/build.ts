@@ -176,13 +176,16 @@ async function readSummaryInputs(
     // Every card reads its type as the web tile's headline, in the same
     // statement (`readLatestEver`'s canonical arm).
     time("latestEver", () =>
-      readLatestEver(prisma, userId, measurementTypes, null, {
-        types: measurementTypes,
-        priorityJson,
-      }),
+      readLatestEver(prisma, userId, measurementTypes, null, { priorityJson }),
     ),
     time("sparkline", () =>
-      readSparkBuckets(prisma, userId, measurementTypes, SPARK_DAYS),
+      readSparkBuckets(
+        prisma,
+        userId,
+        measurementTypes,
+        SPARK_DAYS,
+        priorityJson,
+      ),
     ),
     // Counted from the DAY rollups where they cover the days, not by one
     // index entry per reading (see `readAllTimeCounts`).

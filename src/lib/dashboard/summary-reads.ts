@@ -99,10 +99,7 @@ export function readLatestEver(
   userId: string,
   measurementTypes: readonly MeasurementType[],
   since: Date | null = null,
-  canonical: {
-    types: readonly MeasurementType[];
-    priorityJson: unknown;
-  } | null = null,
+  canonical: { priorityJson: unknown } | null = null,
 ): Promise<LatestEverRow[]> {
   if (canonical)
     return readLatestWithCanonical(
@@ -131,8 +128,8 @@ export function readLatestEver(
 }
 
 /**
- * `readLatestEver` in the same one statement, with `canonical.types` read as
- * a tile's headline (`readLatestCanonical`): of the day of the type's newest
+ * `readLatestEver` in the same one statement, every type read as a tile's
+ * headline (`readLatestCanonical`): of the day of the type's newest
  * reading (its UTC day), the reading of the source the person's ladder puts
  * first, then the latest. The dashboard summary's cards read their values
  * so, the figures the web tiles show, without a second statement.
@@ -146,7 +143,7 @@ function readLatestWithCanonical(
   userId: string,
   measurementTypes: readonly MeasurementType[],
   since: Date | null,
-  canonical: { types: readonly MeasurementType[]; priorityJson: unknown },
+  canonical: { priorityJson: unknown },
 ): Promise<LatestEverRow[]> {
   const rank = Prisma.raw(
     buildSourceRankCase(
@@ -186,7 +183,6 @@ function readLatestWithCanonical(
           AND m."measured_at" >= date_trunc('day', l."measured_at")
           ${since === null ? Prisma.empty : Prisma.sql`AND m."measured_at" >= ${since}`}
           AND m."measured_at" < date_trunc('day', l."measured_at") + INTERVAL '1 day'
-          AND mt."type"::text = ANY(${[...canonical.types]}::text[])
         ORDER BY m."type" ASC, m."measured_at" DESC
       ) day_rows
       ORDER BY (${rank}), day_rows."measured_at" DESC, day_rows."id" DESC
@@ -213,30 +209,47 @@ function readLatestWithCanonical(
  * narrowed to the types the metric cards happen to render: the full enum
  * keeps the returned row set provably identical to the unfiltered read,
  * and a new measurement type stays included by construction.
+ *
+ * A day two sources reported is one point: the bucket of the source the
+ * person's order puts first (`buildSourceRankCase`, ties by source name, as
+ * `collapseRollupRowsBySource` picks), so a sparkline ends on its card's
+ * headline source instead of alternating between devices.
  */
 export function readSparkBuckets(
   db: PrismaClient,
   userId: string,
   measurementTypes: readonly MeasurementType[],
   sparkDays: number,
+  priorityJson: unknown,
 ): Promise<SparklineRow[]> {
+  const rank = Prisma.raw(
+    buildSourceRankCase(priorityJson, 'r."type"', 'r."source"'),
+  );
   return db.$queryRaw<SparklineRow[]>`
     SELECT type, bucket_start, mean, count, sum_value
     FROM (
-      SELECT
-        r."type"                                  AS type,
-        r."bucket_start"                          AS bucket_start,
-        r."mean"::double precision                AS mean,
-        r."count"::int                            AS count,
-        r."sum_value"::double precision           AS sum_value,
+      SELECT day.*,
         ROW_NUMBER() OVER (
-          PARTITION BY r."type"
-          ORDER BY r."bucket_start" DESC
+          PARTITION BY day."type"
+          ORDER BY day."bucket_start" DESC
         ) AS rn
-      FROM measurement_rollups r
-      WHERE r."user_id" = ${userId}
-        AND r."type" = ANY(${[...measurementTypes]}::"measurement_type"[])
-        AND r."granularity" = 'DAY'
+      FROM (
+        SELECT
+          r."type"                                AS type,
+          r."bucket_start"                        AS bucket_start,
+          r."mean"::double precision              AS mean,
+          r."count"::int                          AS count,
+          r."sum_value"::double precision         AS sum_value,
+          ROW_NUMBER() OVER (
+            PARTITION BY r."type", r."bucket_start"
+            ORDER BY (${rank}), r."source"::text
+          ) AS source_rn
+        FROM measurement_rollups r
+        WHERE r."user_id" = ${userId}
+          AND r."type" = ANY(${[...measurementTypes]}::"measurement_type"[])
+          AND r."granularity" = 'DAY'
+      ) day
+      WHERE day.source_rn = 1
     ) sub
     WHERE rn <= ${sparkDays}
     ORDER BY type, bucket_start ASC

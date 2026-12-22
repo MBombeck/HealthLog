@@ -3,13 +3,18 @@
  * latest day, the reading of the source the person's ladder puts first. Two
  * scales report the same day here; the newest row is the second-ranked one.
  * The dashboard tile (`readLatestCanonical`), the summary's latest read
- * (`readLatestEver`'s canonical arm) and the rows the Coach and the insight
+ * (`readLatestEver`'s canonical arm), the summary's sparkline point for the
+ * day (`readSparkBuckets`) and the rows the Coach and the insight
  * features read (`readNewestRowsPerType` with `ladder`) must all agree.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
-import { readLatestEver } from "@/lib/dashboard/summary-reads";
+import {
+  readLatestEver,
+  readSparkBuckets,
+} from "@/lib/dashboard/summary-reads";
+import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
 
@@ -48,6 +53,7 @@ beforeAll(async () => {
       },
     ],
   });
+  await recomputeUserRollups(USER, { granularities: ["DAY"] });
 });
 
 describe("a point value reads the headline rule", () => {
@@ -55,7 +61,6 @@ describe("a point value reads the headline rule", () => {
     const [tile] = await readLatestCanonical(USER, PRIORITY, null, ["WEIGHT"]);
     expect(Number(tile.value)).toBe(80);
     const [summary] = await readLatestEver(prisma, USER, ["WEIGHT"], null, {
-      types: ["WEIGHT"],
       priorityJson: PRIORITY,
     });
     expect(Number(summary.value)).toBe(Number(tile.value));
@@ -74,5 +79,10 @@ describe("a point value reads the headline rule", () => {
       perTypeCap: 10,
     });
     expect(raw).toHaveLength(2);
+  });
+
+  it("ends the summary's sparkline on one point per day, the ladder's source", async () => {
+    const spark = await readSparkBuckets(prisma, USER, ["WEIGHT"], 7, PRIORITY);
+    expect(spark.map((r) => Number(r.mean))).toEqual([80]);
   });
 });
