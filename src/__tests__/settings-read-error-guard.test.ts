@@ -21,8 +21,32 @@ import { readSourceFolder } from "./helpers/source-files";
 const HANDLES_ERROR =
   /isError|QueryErrorRow|QueryErrorCard|ChartErrorState|CardQueryBody|\bquery=\{statusQuery\}/;
 
+// A switch's stored state needs a rendered failure, not a mention of
+// `isError`: `disabled={q.isError}` alone still shows the literal.
+const RENDERS_ERROR =
+  /QueryErrorRow|QueryErrorCard|ChartErrorState|CardQueryBody|\bquery=\{statusQuery\}/;
+
 // `checked={settings?.enabled ?? false}`, across lines too.
 const SWITCH_DEFAULT = /checked=\{[^{}]*\?\?\s*(?:true|false)\s*\}/;
+
+// The same fallback pulled into a name first:
+// `const on = data?.reasoning?.enabled ?? true;` ... `checked={on}`.
+function hasSwitchDefault(text: string): boolean {
+  if (SWITCH_DEFAULT.test(text)) return true;
+  for (const m of text.matchAll(
+    /\b(?:const|let)\s+(\w+)\s*=[^;]*?\?\?\s*(?:true|false)\s*;/g,
+  )) {
+    if (new RegExp(`checked=\\{\\s*${m[1]}\\s*\\}`).test(text)) return true;
+  }
+  return false;
+}
+
+// Every folder that holds a settings card.
+const SWITCH_DIRS = [
+  "components/settings",
+  "components/admin",
+  "components/labs",
+];
 
 const KNOWN_GAPS = new Set([
   "components/admin/_shared.tsx",
@@ -107,23 +131,35 @@ describe("settings and admin reads render their failure", () => {
   });
 
   it("shows no literal as a stored switch state without the error state", () => {
-    const switchDefaults = ["components/settings", "components/admin"].flatMap(
-      (dir) =>
-        readSourceFolder(`src/${dir}`, {
-          floor: 50,
-          include: (rel) => !rel.includes("__tests__"),
-        })
-          .filter(([, text]) => SWITCH_DEFAULT.test(text))
-          .map(([rel, text]) => [`${dir}/${rel}`, text] as const),
+    const switchDefaults = SWITCH_DIRS.flatMap((dir) =>
+      readSourceFolder(`src/${dir}`, {
+        floor: 20,
+        include: (rel) => !rel.includes("__tests__"),
+      })
+        .filter(([, text]) => hasSwitchDefault(text))
+        .map(([rel, text]) => [`${dir}/${rel}`, text] as const),
     );
     // The matcher is not blind: the cards that keep a fallback inside
     // `CardQueryBody` still carry it.
     expect(switchDefaults.length).toBeGreaterThan(3);
     expect(
       switchDefaults
-        .filter(([, text]) => !HANDLES_ERROR.test(text))
+        .filter(([, text]) => !RENDERS_ERROR.test(text))
         .map(([file]) => file),
     ).toEqual([]);
+  });
+
+  it("sees a fallback pulled into a name before the switch", () => {
+    expect(
+      hasSwitchDefault(
+        "const on = data?.x?.enabled ?? true;\n<Switch checked={on} />",
+      ),
+    ).toBe(true);
+    expect(
+      hasSwitchDefault(
+        "const n = data?.count ?? false;\n<Switch checked={x} />",
+      ),
+    ).toBe(false);
   });
 
   it("covers the 1.49.0 import and snooze cards", () => {

@@ -68,6 +68,9 @@ import { GlitchtipSection } from "@/components/admin/glitchtip-section";
 import { UmamiSection } from "@/components/admin/umami-section";
 import { RemindersSection } from "@/components/admin/reminders-section";
 import { WebPushVapidSection } from "@/components/admin/web-push-vapid-section";
+import { WorkoutRoutesCard } from "../workout-routes-card";
+import { GlucoseReferenceCard } from "../glucose-reference-card";
+import { LabsModuleSettings } from "@/components/labs/labs-settings";
 
 function renderCard(node: React.ReactNode) {
   return renderToStaticMarkup(
@@ -101,6 +104,10 @@ const cases: Array<[string, () => React.ReactNode]> = [
   ["UmamiSection", () => <UmamiSection />],
   ["RemindersSection", () => <RemindersSection />],
   ["WebPushVapidSection", () => <WebPushVapidSection />],
+  // A header switch showed "off" next to the failure, or with none at all.
+  ["WorkoutRoutesCard", () => <WorkoutRoutesCard />],
+  ["GlucoseReferenceCard", () => <GlucoseReferenceCard />],
+  ["LabsModuleSettings", () => <LabsModuleSettings />],
 ];
 
 describe("settings read-error family — a read failure is foreground and recoverable", () => {

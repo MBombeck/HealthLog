@@ -24,7 +24,6 @@ import {
 import { RowValueSelect } from "@/components/ui/row-value";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import {
-  DEFAULT_REASONING_MAX_EFFORT,
   REASONING_ADMIN_KEYS,
   REASONING_LEVEL_LABEL_KEYS,
   REASONING_MAX_EFFORTS,
@@ -129,7 +128,8 @@ export function AssistantSection() {
   const raw = data?.raw;
   const masterOn = raw?.assistantEnabled === true;
   const disabledSubs = !masterOn || mutation.isPending;
-  const reasoningOn = data?.reasoning?.enabled ?? true;
+  // The reasoning pair renders only with its stored answer, never a guess.
+  const reasoning = data?.reasoning;
 
   return (
     <SettingsCardWithNote>
@@ -183,40 +183,42 @@ export function AssistantSection() {
                 disabled={disabledSubs}
               />
               {/* Reasoning: allowed at all, and how deep at most. */}
-              <SettingsToggle
-                label={t(REASONING_ADMIN_KEYS.enabled)}
-                checked={reasoningOn}
-                onCheckedChange={(checked) =>
-                  mutation.mutate({ aiReasoningEnabled: checked })
-                }
-                disabled={disabledSubs}
-              />
-              <SettingRow
-                label={t(REASONING_ADMIN_KEYS.max)}
-                labelFor="admin-reasoning-max"
-                trailing={
-                  <RowValueSelect
-                    id="admin-reasoning-max"
-                    data-slot="admin-reasoning-max"
-                    value={
-                      data?.reasoning?.maxEffort ?? DEFAULT_REASONING_MAX_EFFORT
+              {reasoning && (
+                <>
+                  <SettingsToggle
+                    label={t(REASONING_ADMIN_KEYS.enabled)}
+                    checked={reasoning.enabled}
+                    onCheckedChange={(checked) =>
+                      mutation.mutate({ aiReasoningEnabled: checked })
                     }
-                    disabled={disabledSubs || !reasoningOn}
-                    onChange={(e) =>
-                      mutation.mutate({
-                        aiReasoningMaxEffort: e.target
-                          .value as ReasoningMaxEffort,
-                      })
+                    disabled={disabledSubs}
+                  />
+                  <SettingRow
+                    label={t(REASONING_ADMIN_KEYS.max)}
+                    labelFor="admin-reasoning-max"
+                    trailing={
+                      <RowValueSelect
+                        id="admin-reasoning-max"
+                        data-slot="admin-reasoning-max"
+                        value={reasoning.maxEffort}
+                        disabled={disabledSubs || !reasoning.enabled}
+                        onChange={(e) =>
+                          mutation.mutate({
+                            aiReasoningMaxEffort: e.target
+                              .value as ReasoningMaxEffort,
+                          })
+                        }
+                      >
+                        {REASONING_MAX_EFFORTS.map((effort) => (
+                          <option key={effort} value={effort}>
+                            {t(REASONING_LEVEL_LABEL_KEYS[effort])}
+                          </option>
+                        ))}
+                      </RowValueSelect>
                     }
-                  >
-                    {REASONING_MAX_EFFORTS.map((effort) => (
-                      <option key={effort} value={effort}>
-                        {t(REASONING_LEVEL_LABEL_KEYS[effort])}
-                      </option>
-                    ))}
-                  </RowValueSelect>
-                }
-              />
+                  />
+                </>
+              )}
             </SettingRows>
           )}
         </CardQueryBody>
