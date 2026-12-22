@@ -83,6 +83,7 @@ import { PUT } from "../route";
 import { prisma } from "@/lib/db";
 import { forgetLastWorkingProvider } from "@/lib/ai/provider-runner";
 import { annotate } from "@/lib/logging/context";
+import { mainChainServing } from "@/lib/ai/provider-chain";
 
 interface Envelope {
   data?: { saved: true } | null;
@@ -289,6 +290,40 @@ describe("PUT /api/insights/provider-chain", () => {
         },
         { providerType: "local", priority: 2, enabled: true },
       ]);
+    });
+
+    it("switches off the holder of a picked gateway, which the editor showed as on", async () => {
+      // The GET lists a picked gateway's holder as on (`mainChainServing`), so
+      // a save that sends it off is the person switching it off, and the
+      // effort that kept it serving goes with the switch.
+      const holder = [
+        { providerType: "admin-openai", priority: 1, enabled: true },
+        {
+          providerType: "openai-compatible",
+          priority: 2,
+          enabled: false,
+          reasoningEffort: "low",
+        },
+      ];
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+        aiProvider: "OPENAI_COMPATIBLE",
+        aiProviderChain: holder,
+      } as never);
+      await put([
+        { providerType: "openai-compatible", enabled: false },
+        { providerType: "admin-openai", enabled: true },
+      ]);
+      expect(persisted()).toEqual([
+        { providerType: "openai-compatible", priority: 1, enabled: false },
+        { providerType: "admin-openai", priority: 2, enabled: true },
+      ]);
+      const served = mainChainServing({
+        aiProvider: "OPENAI_COMPATIBLE",
+        aiProviderChain: persisted(),
+      });
+      expect(
+        served.filter((e) => e.enabled).map((e) => e.providerType),
+      ).toEqual(["admin-openai"]);
     });
 
     it("clears it on null", async () => {

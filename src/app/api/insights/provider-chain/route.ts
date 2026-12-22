@@ -141,7 +141,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   const normalised = await withUserRowLock(user.id, async (tx) => {
     const stored = await tx.user.findUnique({
       where: { id: user.id },
-      select: { aiProviderChain: true },
+      select: { aiProviderChain: true, aiProvider: true },
     });
     const storedChain = parseProviderChain(stored?.aiProviderChain ?? null);
     const storedEffort = new Map(
@@ -149,11 +149,14 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     );
     // A disabled gateway entry with an effort is the holder the gateway form
     // writes, which the picked gateway still serves behind
-    // (`servesPickedGateway`). Switching the gateway off here is the person's
-    // word, so its effort goes with the switch.
+    // (`servesPickedGateway`). Whether it was on is read from the chain as it
+    // serves, the one the GET showed, so switching the holder off here is the
+    // person's word and its effort goes with the switch.
     const gatewayWasOn =
-      storedChain.find((e) => e.providerType === "openai-compatible")
-        ?.enabled !== false;
+      mainChainServing({
+        aiProvider: stored?.aiProvider ?? null,
+        aiProviderChain: stored?.aiProviderChain ?? null,
+      }).find((e) => e.providerType === "openai-compatible")?.enabled === true;
     const chain = parsed.data.chain.map((entry, idx) => {
       const switchedOff =
         entry.providerType === "openai-compatible" &&
