@@ -90,16 +90,15 @@ urgent warning takes its place. Above them are the date the pass is as of and,
 when the pass carries one, the QR code. Everything else you tick is in the pass's details, and where the
 pass comes from is on its back. The name is ticked by default; untick it to
 keep it off.
-What you tick is frozen when you add the pass. To change it, withdraw the pass
-and make a new one.
+What you tick is frozen when you add the pass (the QR switch below excepted).
+To change it, withdraw the pass and make a new one.
 
 **With or without the QR code.** The code links to the full card on your
 server, which helps nobody when the server cannot be reached from outside.
 **QR code to the full card** decides whether the pass carries it. A new pass
 starts with the code when the server has a public https address
 (`NEXT_PUBLIC_APP_URL` or `APP_URL`), and without it otherwise. Without the
-code, the front shows the allergies, the medications and the emergency
-contact in its place. The switch stays on the card page; changing it updates
+code, the medications and the emergency contact take its place. The switch stays on the card page; changing it updates
 the pass already in Wallet, so there is no need to add it again.
 
 **It updates itself.** When something on the card changes (an allergy, a
@@ -109,7 +108,7 @@ burst of edits reaches a phone at most once every 15 minutes, and the server
 also looks every six hours, so a new day (a medication course ending, the
 next week of a pregnancy) reaches the pass without an edit.
 
-**Its own QR code.** The pass carries a link of its own, apart from the
+**Its own QR code.** When it carries the code, the pass has a link of its own, apart from the
 printed card's, with the same rules: read-only, rate-limited, every opening on
 your audit log, an optional end. Revoking the printed card's link leaves the
 pass alone, and withdrawing the pass leaves the printed card's link alone.
@@ -125,13 +124,13 @@ told to ask them.
 **On another device.** Once a device has the pass, the card page offers
 **Add to another device**: the same pass, for an iPad or a Mac as well.
 
-**Withdrawing.** **Withdraw pass**, after a confirmation, stops its QR code at once, and Wallet
+**Withdrawing.** **Withdraw pass**, after a confirmation, stops its QR code (when it has one) at once, and Wallet
 replaces the pass with one that says it is withdrawn and holds no health data.
 A password change, an administrator's reset, asking for the account to be
 deleted, the handover of a managed profile, or a guardian losing the right to
 manage the profile withdraw it the same way. The card page says when and why.
 A phone that is offline keeps showing the old pass until it is back online;
-the QR code is dead either way. When a pass cannot be updated any more (after
+a QR code on it is dead either way. When a pass cannot be updated any more (after
 a restore from backup, after "Delete all data", or when the server changed
 how it signs passes), delete it in Wallet by hand.
 

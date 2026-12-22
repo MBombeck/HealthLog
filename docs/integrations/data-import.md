@@ -375,7 +375,8 @@ openScale 3 (`DATE`, `TIME` and one upper-case column per measurement) or
 openScale 2 (`dateTime` and lower-case columns). It knows the file by its
 header and sends it to `POST /api/import/openscale-csv`. **Preview** runs the
 whole file without writing and lists what each column becomes; **Import**
-writes it. Times are read in the account's zone. A file a spreadsheet
+writes it. Times are read in the account's zone unless `timezone` names
+another. A file a spreadsheet
 saved again with semicolons, decimal commas and dates such as `01.07.2025` is
 read too. Slashed dates (`7/1/2025`) take the order the column shows: one
 date such as `7/15/2025` settles it for the whole file. Where none does, your
@@ -419,7 +420,8 @@ The **Daylio (CSV)** row takes the CSV file Daylio exports (`full_date`,
 `POST /api/import/daylio-csv`. It needs the mood module. **Check file** reads
 the whole file without writing and lists every mood name in it, the tags and
 custom metrics the import would create, and every refused row; the import
-starts only after that. Times are read in the account's zone, and the date
+starts only after that. Times are read in the account's zone unless
+`timezone` names another, and the date
 order (`2025-07-01`, `01.07.2025` or `7/1/2025`) is picked on the sheet.
 
 | Daylio              | Imported as                                                                               |

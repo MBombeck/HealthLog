@@ -67,7 +67,8 @@ Save the PDF from the registry page the search opened, then choose **Save a
 leaflet PDF to Documents** beside the leaflet link and pick the file. Your
 browser uploads it to Documents, filed against the medication, so it is there
 offline and beside the medication's other papers. A PDF Documents already
-holds is filed, not stored twice. This needs the Documents module.
+holds is filed, not stored twice. This needs the Documents module and the
+right to edit the medication, and is not offered in a shared record.
 
 ## For the iOS app and other clients
 
