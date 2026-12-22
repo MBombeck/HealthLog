@@ -86,12 +86,21 @@ another device the page asks you to open it on one of those.
 seconds: your name, one short value beside it (a pregnancy when there is one,
 otherwise your blood type) and one warning line, the first allergy (marked
 severe when it is) or else your first condition. Without the name, the most
-urgent warning takes its place. Above them are the date the pass is as of and
-the QR code. Everything else you tick is in the pass's details, and where the
+urgent warning takes its place. Above them are the date the pass is as of and,
+when the pass carries one, the QR code. Everything else you tick is in the pass's details, and where the
 pass comes from is on its back. The name is ticked by default; untick it to
 keep it off.
 What you tick is frozen when you add the pass. To change it, withdraw the pass
 and make a new one.
+
+**With or without the QR code.** The code links to the full card on your
+server, which helps nobody when the server cannot be reached from outside.
+**QR code to the full card** decides whether the pass carries it. A new pass
+starts with the code when the server has a public https address
+(`NEXT_PUBLIC_APP_URL` or `APP_URL`), and without it otherwise. Without the
+code, the front shows the allergies, the medications and the emergency
+contact in its place. The switch stays on the card page; changing it updates
+the pass already in Wallet, so there is no need to add it again.
 
 **It updates itself.** When something on the card changes (an allergy, a
 medication, your emergency details, your name), the pass is rebuilt about a
