@@ -41,7 +41,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   CORRELATION_FETCH_TYPES,
   CORRELATION_METRICS,
-  correlationRows,
+  correlationDailySeries,
   type CorrelationKey,
 } from "@/lib/insights/mood-correlation-channels";
 import {
@@ -616,8 +616,7 @@ export function computeMoodAggregates(args: {
     : null;
 
   const metricDaily = (key: CorrelationKey) =>
-    applyPayloadBudget(correlationRows(measurements, key, tz), { now, tz })
-      .daily;
+    correlationDailySeries(measurements, key, now, tz).daily;
 
   const windowDays = selectHeatmapWindow(totalSpanDays);
 

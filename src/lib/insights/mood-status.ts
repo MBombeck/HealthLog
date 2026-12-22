@@ -26,6 +26,7 @@ import {
   pairDailyBuckets,
 } from "@/lib/insights/mood-aggregates";
 import { computeMoodNarratives } from "@/lib/insights/mood-narratives";
+import { correlationDailySeries } from "@/lib/insights/mood-correlation-channels";
 import { buildGradedSeriesFromPoints } from "@/lib/insights/graded-series";
 import { buildMetricSignal } from "@/lib/insights/metric-signal";
 import { round, summarizeSeries } from "@/lib/insights/status-shared";
@@ -542,9 +543,10 @@ async function computeMoodRelations(args: {
     now,
     userTz,
   );
-  const pulseSeries = crossMetricDailySeries(
+  // The resting pulse, as the mood page scores mood against it.
+  const pulseSeries = correlationDailySeries(
     measurements,
-    "PULSE",
+    "pulse",
     now,
     userTz,
   );

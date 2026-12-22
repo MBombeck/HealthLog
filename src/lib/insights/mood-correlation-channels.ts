@@ -4,11 +4,12 @@
  */
 import type { MeasurementType } from "@/generated/prisma/enums";
 import { restingPulseSeriesOf } from "@/lib/analytics/resting-pulse";
+import { applyPayloadBudget } from "@/lib/insights/bucket-series";
 import type { CrossMetricMeasurement } from "@/lib/insights/mood-aggregates";
 import { userDayKey } from "@/lib/tz/format";
 
 /**
- * v1.8.5 — the cross-metric channels the mood page correlates against,
+ * The cross-metric channels the mood page correlates against,
  * mapping the correlation key the UI reads to its measurement type. This
  * is the single source for both the `correlations` object below and the
  * `fetchMoodAggregates` measurement `in:[...]` filter, so the two can
@@ -54,5 +55,22 @@ export function correlationRows(
     restingSamples: rowsOf("RESTING_HEART_RATE"),
     pulseSamples: rowsOf(CORRELATION_METRICS.pulse),
     dayKeyOf: (d) => userDayKey(d, tz),
+  });
+}
+
+/**
+ * One channel's daily series, as the mood page pairs it with mood. The Coach
+ * mood card pairs through this too, so the model and the page score one
+ * pair on one series.
+ */
+export function correlationDailySeries(
+  measurements: CrossMetricMeasurement[],
+  key: CorrelationKey,
+  now: Date,
+  tz: string,
+) {
+  return applyPayloadBudget(correlationRows(measurements, key, tz), {
+    now,
+    tz,
   });
 }

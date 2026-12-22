@@ -52,6 +52,7 @@ vi.mock("@/lib/insights/memory", () => ({
 import { prisma } from "@/lib/db";
 import { runStatusCompletion } from "@/lib/insights/status-provider";
 import { generateMoodStatusForUser } from "../mood-status";
+import { computeMoodAggregates } from "../mood-aggregates";
 import { noteRow, upsertedNotes, writtenNotes } from "./status-note-fixtures";
 
 const dayMs = 24 * 60 * 60 * 1000;
@@ -228,5 +229,62 @@ describe("generateMoodStatusForUser — token-leak hardening (v1.4.27 F16)", () 
     const notes = writtenNotes(prisma.insightStatusCache.upsert);
     expect(notes.length).toBeGreaterThan(0);
     expect(notes[0].text).not.toContain("metric:");
+  });
+});
+
+describe("generateMoodStatusForUser — mood and pulse", () => {
+  it("sends the model the resting-pulse correlation the mood page shows", async () => {
+    // Resting pulse rises with mood; the day-mean of all pulse readings falls
+    // with it (a workout on the low days). The page scores the resting
+    // series, so the model must be handed the same sign.
+    const now = new Date();
+    const entries: Array<{
+      date: string;
+      score: number;
+      tags: string[];
+      moodLoggedAt: Date;
+    }> = [];
+    const rows: Array<{ type: string; value: number; measuredAt: Date }> = [];
+    for (let day = 0; day < 30; day++) {
+      const t = new Date(now.getTime() - day * dayMs);
+      const score = (day % 5) + 1;
+      entries.push({
+        date: t.toISOString().slice(0, 10),
+        score,
+        tags: [],
+        moodLoggedAt: t,
+      });
+      const at = (h: number) => new Date(t.getTime() - h * 3_600_000);
+      rows.push({
+        type: "RESTING_HEART_RATE",
+        value: 50 + score * 2,
+        measuredAt: at(1),
+      });
+      for (let k = 0; k < 3; k++) {
+        rows.push({
+          type: "PULSE",
+          value: 120 - score * 10 + k,
+          measuredAt: at(2 + k),
+        });
+      }
+    }
+    entries.reverse();
+
+    vi.mocked(prisma.moodEntry.findMany).mockResolvedValue(entries as never);
+    vi.mocked(prisma.measurement.findMany).mockResolvedValue(rows as never);
+    const captured: { userPrompt: string | null } = { userPrompt: null };
+    stubCompletion('{"summary":"OK"}', captured);
+
+    await generateMoodStatusForUser("user-1", { locale: "en" });
+    const snapshot = JSON.parse(captured.userPrompt!.match(/\{[\s\S]*\}/)![0]);
+    const sent = snapshot.crossMetricContext.pulse.correlation.r;
+
+    const page = computeMoodAggregates({
+      entries,
+      measurements: rows as never,
+      now,
+    }).correlations.pulse.result?.r;
+    expect(sent).toBeGreaterThan(0.9);
+    expect(page).toBeGreaterThan(0.9);
   });
 });

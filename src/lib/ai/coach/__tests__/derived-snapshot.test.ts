@@ -309,6 +309,20 @@ describe("the one proxy rule in the Coach snapshot", () => {
     expect(block!.STRAIN_SCORE?.label).toBe("strain (HealthLog estimate)");
   });
 
+  it("names the HRV measure the balance reads", async () => {
+    compute.mockImplementation(async (args?: { metric?: string }) => {
+      if (args?.metric !== "HRV_BALANCE") return insufficient;
+      const read = ok({ recentAvg: 52, band: "balanced" });
+      return {
+        ...read,
+        provenance: { ...read.provenance, inputs: ["HRV_RMSSD"] },
+      };
+    });
+    const block = await buildDerivedSnapshotBlock("u1", PROFILE, NOW);
+    expect(block!.HRV_BALANCE?.value).toBe(52);
+    expect(block!.HRV_BALANCE?.label).toBe("Heart-rate variability (RMSSD)");
+  });
+
   it("gives a readiness that is not fresh no band, its day, and no tension", async () => {
     compute.mockImplementation(async (args?: { metric?: string }) =>
       args?.metric === "READINESS"

@@ -348,11 +348,14 @@ export function useHealthChartView({
     string,
     MetricWindowStats
   > | null>(() => {
-    if (mini || !data?.length || !visibleSlice) return null;
+    // An empty read is an empty window too: the fetch only asks for the
+    // range under the tab, so a range with no reading arrives as [].
+    if (mini || !data) return null;
+    const sliced = visibleSlice?.sliced ?? [];
     const out: Record<string, MetricWindowStats> = {};
     for (const type of types) {
       out[type] = computeWindowStats(
-        visibleSlice.sliced.map((point) => point[type] as number | undefined),
+        sliced.map((point) => point[type] as number | undefined),
       );
     }
     return out;

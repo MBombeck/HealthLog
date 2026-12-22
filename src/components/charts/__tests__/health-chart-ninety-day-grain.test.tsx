@@ -248,10 +248,10 @@ describe("useHealthChartView on weekly points", () => {
   });
 
   it("reports a tab with no reading as an empty window, not as no window", async () => {
-    // The newest reading is 60 days old: the 30-day tab is empty. Left out
-    // of the report, the strip above fell back to the all-time summary.
-    const data = dailySeries(120).slice(0, 60);
-    const { visibleStatsByType } = await view(30, data);
+    // The fetch asks only for the range under the tab, so a range with no
+    // reading arrives as []. Reported as no window, the strip above fell
+    // back to the all-time summary over an empty chart.
+    const { visibleStatsByType } = await view(30, []);
     expect(visibleStatsByType?.PULSE).toEqual({
       count: 0,
       min: null,

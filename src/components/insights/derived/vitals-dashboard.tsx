@@ -39,7 +39,7 @@ import type { VitalsBaselineValue } from "@/lib/insights/derived/baseline";
 import type { FitnessAgeValue } from "@/lib/insights/derived/fitness-age";
 import type { VascularAgeDeltaValue } from "@/lib/insights/derived/vascular-age";
 import type { HrvBalanceValue } from "@/lib/insights/derived/hrv-balance";
-import { HRV_MEASURES, isHrvMeasure } from "@/lib/measurements/hrv-measure";
+import { isHrvMeasure } from "@/lib/measurements/hrv-measure";
 import type { BmiValue } from "@/lib/insights/derived/bmi";
 import type { SixMinuteWalkValue } from "@/lib/insights/derived/six-minute-walk";
 import { TrendTile } from "@/components/ui/trend-tile";
@@ -388,8 +388,8 @@ function VascularAgeTile({ read, isLoading }: TileProps) {
 function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
   const { t } = useTranslations();
   const data = read<HrvBalanceValue>({ metric: "HRV_BALANCE" });
-  if (isLoading || !data) return null;
-  const measure = data.provenance?.inputs.find(isHrvMeasure) ?? HRV_MEASURES[0];
+  const measure = data?.provenance?.inputs.find(isHrvMeasure);
+  if (isLoading || !data || !measure) return null;
   if (
     data.status === "insufficient" &&
     data.reason === "no_readings_in_window"

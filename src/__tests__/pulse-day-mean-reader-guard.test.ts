@@ -148,7 +148,10 @@ const TS_READERS: Record<string, Entry> = {
     exempt: "means of mood day means; pulse is only counted",
   },
   "lib/illness/correlation.ts": { exempt: "mean of episode durations" },
-  "lib/insights/mood-aggregates.ts": { exempt: "the mood series only" },
+  "lib/insights/mood-correlation-channels.ts": {
+    exempt:
+      "folds the resting series, already one value a day (resting rows, or the proxy's day percentile); raw pulse is never averaged",
+  },
   "lib/insights/narrative/period-narrative.ts": {
     exempt: "means of day-keyed series, already one value per day",
   },
