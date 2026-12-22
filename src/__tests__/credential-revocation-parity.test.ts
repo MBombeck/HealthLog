@@ -14,8 +14,6 @@
  * table list equal to it in order. It also holds the CLI to running that
  * list and nothing of its own.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { credentialRevocations } from "@/lib/auth/credential-revocations";
@@ -25,9 +23,8 @@ import {
   credentialRevocationQueries,
 } from "@/lib/auth/credential-revocation-statements.mjs";
 
-import { stripComments } from "./helpers/source-files";
+import { readSource, stripComments } from "./helpers/source-files";
 
-const ROOT = process.cwd();
 const USER = "user-under-reset";
 
 type Recorded = {
@@ -53,7 +50,10 @@ function recordRevocations(): Recorded[] {
         ),
     },
   );
-  credentialRevocations(db as never, USER);
+  credentialRevocations(
+    db as unknown as Parameters<typeof credentialRevocations>[0],
+    USER,
+  );
   return calls;
 }
 
@@ -62,7 +62,7 @@ function schemaNames(): Map<
   string,
   { table: string; columns: Map<string, string> }
 > {
-  const schema = readFileSync(join(ROOT, "prisma/schema.prisma"), "utf8");
+  const schema = readSource("prisma/schema.prisma", /^model Session \{/m);
   const out = new Map<
     string,
     { table: string; columns: Map<string, string> }
@@ -158,7 +158,7 @@ describe("the operator reset ends every credential the app's rule ends", () => {
 
   it("the CLI runs that list and writes no credential statement of its own", () => {
     const cli = stripComments(
-      readFileSync(join(ROOT, "scripts/reset-password.mjs"), "utf8"),
+      readSource("scripts/reset-password.mjs", "credentialRevocationQueries"),
     );
     expect(cli).toMatch(
       /from\s+"\.\.\/src\/lib\/auth\/credential-revocation-statements\.mjs"/,
