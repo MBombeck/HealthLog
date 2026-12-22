@@ -73,10 +73,12 @@ overrides:
   # but the copy sits on a production path.
   "proxy-addr@<2.0.8": "^2.0.8"
   # GHSA-3f6p-5ww8-9rcr: auth-plugin downgrade leaking plaintext credentials.
+  # GHSA-f763-mv98-7rv9 (HIGH, SQL injection under NO_BACKSLASH_ESCAPES)
+  # raised the floor to 3.24.7; prisma 7.10.1 still pins 3.24.4 exactly.
   # Reached only through prisma's MySQL driver, which this app never opens;
-  # pinned so the audit reads clean, and mirrored for /opt/prisma-cli in the
-  # Dockerfile.
-  "mysql2@<3.22.0": "^3.22.0"
+  # pinned so the audit reads clean, and mirrored for /opt/prisma-cli in
+  # docker/prisma-cli/package.json.
+  "mysql2@<3.24.7": "^3.24.7"
   # The scanner suggests 10.x (latest), but the ReDoS fix is backported: only
   # <3.1.4 is vulnerable, so the 3.x line stays where its consumers expect it.
   "minimatch@<3.1.4": "^3.1.4"
