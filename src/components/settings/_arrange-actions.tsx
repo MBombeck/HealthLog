@@ -53,6 +53,8 @@ export function ArrangeActions({
 }) {
   const { t } = useTranslations();
   const icon = <RotateCcw className="h-3.5 w-3.5" />;
+  // Nothing to offer yet: no empty row under the list.
+  if (!reset && !dirty && !open) return null;
   return (
     <SettingsCardActions data-arrange-actions="">
       {reset?.confirm ? (
