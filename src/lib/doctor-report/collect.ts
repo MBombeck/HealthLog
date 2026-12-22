@@ -50,7 +50,7 @@ import {
   minMaxOf,
   sanitisePracticeName,
   summariseWellnessScores,
-  withoutRecovery,
+  withoutRestatedRows,
 } from "@/lib/doctor-report-helpers";
 import {
   excludedMeasurementTypes,
@@ -517,10 +517,10 @@ export async function collectDoctorReportData(
   const practiceName = sanitisePracticeName(options.practiceName);
 
   // The output half of the query gate, reading the same gate object.
-  const filteredByType = withoutRecovery(
+  const filteredByType = withoutRestatedRows(
     filterMeasurementKeys(byType, gate),
   );
-  const filteredStats = withoutRecovery(filterMeasurementKeys(stats, gate));
+  const filteredStats = withoutRestatedRows(filterMeasurementKeys(stats, gate));
 
   const glp1 = gate.admits("GLP1_THERAPY")
     ? buildGlp1Block({

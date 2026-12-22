@@ -1,11 +1,12 @@
 /**
  * The one rule for the adult WHO weight and BMI cut-offs, the one BMI chart
- * band geometry and the one record height.
+ * band geometry, the one record height, and the report's one BMI.
  */
 import { describe, expect, it } from "vitest";
 
 import { whoWeightBandsApply } from "@/lib/analytics/classifications";
 import { buildWhoBmiBands } from "@/lib/analytics/value-bands";
+import { withoutRestatedRows } from "@/lib/doctor-report-helpers";
 import { recordHeightCm } from "@/hooks/use-record-height";
 
 describe("whoWeightBandsApply", () => {
@@ -62,5 +63,12 @@ describe("recordHeightCm", () => {
 
   it("is unknown under a switch until the record's read lands", () => {
     expect(recordHeightCm(true, 180, undefined)).toBeUndefined();
+  });
+});
+
+describe("withoutRestatedRows", () => {
+  it("drops the stored BMI series beside the report's own BMI", () => {
+    const map = { WEIGHT: 1, BODY_MASS_INDEX: 2, RECOVERY_SCORE: 3, PULSE: 4 };
+    expect(withoutRestatedRows(map)).toEqual({ WEIGHT: 1, PULSE: 4 });
   });
 });
