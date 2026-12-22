@@ -7,7 +7,8 @@
  * `stats:` re-post answered without a write, a duplicate found without a
  * transaction (the cross-source merge, the exact stored duplicate, the
  * folded window), or a write: the set-based insert for rows that share no
- * identity with another entry, the per-entry reconciler for the rest.
+ * identity with another entry and hold none in the store, the set reconciler
+ * (`reconcileExternalMeasurementsInChunks`) for the rest.
  */
 import { prisma } from "@/lib/db";
 import {
@@ -27,9 +28,9 @@ import {
 } from "@/lib/measurements/batch-stored-rows";
 import {
   lockMeasurementUser,
-  reconcileExternalMeasurement,
   type MeasurementReconciliationVerdict,
 } from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
 import {
   FOLDED_WINDOW_REASON,
@@ -298,6 +299,8 @@ export class MeasurementBatchWriter {
    */
   private readonly inBatchCandidates: MergeCandidate[] = [];
   private readonly pendingInserts: PreparedEntry[] = [];
+  /** Rows for the set reconciler, settled once after every other verdict. */
+  private readonly pendingReconciles: PreparedEntry[] = [];
   private stored!: StoredState;
 
   constructor(
@@ -322,15 +325,16 @@ export class MeasurementBatchWriter {
     }
 
     for (const p of prepared) {
-      await this.writeRow(p, lastStatsIndexByKey);
+      this.writeRow(p, lastStatsIndexByKey);
     }
     await this.flushPendingInserts();
+    await this.flushPendingReconciles();
   }
 
-  private async writeRow(
+  private writeRow(
     p: PreparedEntry,
     lastStatsIndexByKey: Map<string, number>,
-  ): Promise<void> {
+  ): void {
     const externalId = p.row.externalId as string;
     const statsRow = isStatsExternalId(externalId);
     const key = `${p.row.type}::${p.row.source}::${externalId}`;
@@ -394,14 +398,22 @@ export class MeasurementBatchWriter {
       return;
     }
 
-    if (this.stored.onceInThisBatch(p.row)) {
+    // A row whose external identity the store already holds would only be
+    // skipped by the insert; it goes to the reconciler straight away.
+    if (this.stored.onceInThisBatch(p.row) && !this.holdsStoredIdentity(p)) {
       this.pendingInserts.push(p);
-      this.pushMergeCandidate(p);
-      return;
+    } else {
+      this.pendingReconciles.push(p);
     }
+    this.pushMergeCandidate(p);
+  }
 
-    await this.flushPendingInserts();
-    this.applyVerdict(p, await this.reconcileRow(p), true);
+  private holdsStoredIdentity(p: PreparedEntry): boolean {
+    const key = externalKeyOf(p.row.type, p.row.source, p.row.externalId);
+    return (
+      this.stored.existingByExternalKey.has(key) ||
+      this.stored.storedStats.has(key)
+    );
   }
 
   private hasSameReadingSibling(p: PreparedEntry): boolean {
@@ -561,14 +573,38 @@ export class MeasurementBatchWriter {
     if (candidate) this.pushMergeCandidate(p);
   }
 
-  private reconcileRow(p: PreparedEntry) {
-    return prisma.$transaction((tx) =>
-      reconcileExternalMeasurement(tx, desiredFor(this.userId, p), {
-        exactExternalMatch: isStatsExternalId(p.row.externalId as string)
-          ? "update"
-          : "duplicate",
-      }),
+  // Every row that needs the reconciler, settled by the set reconciler in
+  // chunk transactions, in input order. Until #2174 each one took a reconciler
+  // transaction of its own, about ten statements with three advisory locks,
+  // so a 500-entry history page that met stored rows (changed daily totals,
+  // samples at instants the store already holds) cost several thousand
+  // statements and ran past a reverse proxy's timeout. The set reconciler
+  // reads the stored rows once, overwrites them in sets and reconciles the
+  // rest one by one, with the verdict each entry would have got on its own.
+  // A chunk whose transaction fails is settled again one entry at a time, so
+  // one entry that cannot be written does not take the page down with it.
+  //
+  // A row's merge candidate was pushed when it was buffered, so later rows of
+  // the page see it as they saw it when it was reconciled in place; only a
+  // write that fails outright leaves its candidate standing.
+  //
+  // Rows the set insert buffers share no identity with another entry, so
+  // settling them first changes nothing for the rows reconciled here.
+  private async flushPendingReconciles(): Promise<void> {
+    const batch = this.pendingReconciles
+      .splice(0, this.pendingReconciles.length)
+      .sort((x, y) => x.index - y.index);
+    if (batch.length === 0) return;
+    const verdicts = await reconcileExternalMeasurementsInChunks(
+      prisma,
+      batch.map((p) => desiredFor(this.userId, p)),
+      {
+        exactExternalMatch: (desired) =>
+          isStatsExternalId(desired.externalId) ? "update" : "duplicate",
+      },
+      { onChunkFailure: "per-entry" },
     );
+    batch.forEach((p, i) => this.applyVerdict(p, verdicts[i]!, false));
   }
 
   // Set-based inserts. A fresh sample used to cost one interactive
@@ -581,7 +617,7 @@ export class MeasurementBatchWriter {
   // natural identity `(type, measuredAt, source, sleepStage)`. Both are
   // full unique indexes (the natural one NULLS NOT DISTINCT), so
   // `INSERT … ON CONFLICT DO NOTHING` inserts exactly those rows and skips
-  // every other; a skipped row then goes through the reconciler as before
+  // every other; a skipped row then goes through the set reconciler
   // and gets its own verdict (update, resurrect, duplicate). The insert
   // runs under the same per-account advisory lock the reconciler takes, so
   // the two serialise like two reconcilers would.
@@ -638,7 +674,7 @@ export class MeasurementBatchWriter {
     this.setInsertedCount += landed.size;
     for (const p of batch) {
       if (landed.has(p)) this.applyVerdict(p, { status: "inserted" }, false);
-      else this.applyVerdict(p, await this.reconcileRow(p), false);
+      else this.pendingReconciles.push(p);
     }
   }
 }

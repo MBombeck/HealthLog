@@ -1,11 +1,13 @@
 import {
   Prisma,
-  type PrismaClient,
   type Measurement,
   type Prisma as PrismaTypes,
 } from "@/generated/prisma/client";
-import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
-import { getEvent } from "@/lib/logging/context";
+import {
+  insertNewMeasurementRows,
+  overwriteMeasurementRows,
+  type MeasurementOverwrite,
+} from "@/lib/export/measurement-bulk-insert";
 import {
   classifyRangeRejection,
   recordRangeRejections,
@@ -13,6 +15,7 @@ import {
 } from "@/lib/measurements/plausibility-gate";
 import {
   aggregationAuthority,
+  exactMatchFor,
   foreignTokenRow,
   heldByAnotherToken,
   isStaleStatsWrite,
@@ -128,10 +131,15 @@ export interface MeasurementReconciliationOptions {
   /**
    * Provider re-scores overwrite an exact identity match. Immutable sample
    * uploads instead report an exact live match as a duplicate. Identity moves,
-   * collision merges, and tombstone resurrection always reconcile.
+   * collision merges, and tombstone resurrection always reconcile. A batch
+   * that mixes the two names the rule per entry.
    */
-  exactExternalMatch?: "update" | "duplicate";
+  exactExternalMatch?:
+    | ExactExternalMatch
+    | ((desired: ExternalMeasurementWrite) => ExactExternalMatch);
 }
+
+export type ExactExternalMatch = "update" | "duplicate";
 
 function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
   const message = err instanceof Error ? err.message : String(err);
@@ -252,6 +260,7 @@ export async function reconcileExternalMeasurement(
   desired: ExternalMeasurementWrite,
   options: MeasurementReconciliationOptions = {},
 ): Promise<MeasurementReconciliationVerdict> {
+  const exactMatch = exactMatchFor(options, desired);
   const rejection = classifyRangeRejection(desired.type, desired.value);
   if (rejection) {
     recordRangeRejections(
@@ -346,7 +355,7 @@ export async function reconcileExternalMeasurement(
     // written again below (`tombstone-repost.ts`). A provider re-score
     // (`update`) still may revive either.
     if (
-      options.exactExternalMatch === "duplicate" &&
+      exactMatch === "duplicate" &&
       externalHit &&
       deletedInHealthLog(externalHit)
     ) {
@@ -375,12 +384,12 @@ export async function reconcileExternalMeasurement(
     if (
       exactExternalMatch &&
       !redundant &&
-      (options.exactExternalMatch === "duplicate"
+      (exactMatch === "duplicate"
         ? canonical.deletedAt === null
         : measurementWriteUnchanged(canonical, desired))
     ) {
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
-      const unchanged = options.exactExternalMatch !== "duplicate";
+      const unchanged = exactMatch !== "duplicate";
       const kept = reconciledRow(canonical);
       return {
         status: "duplicate",
@@ -551,10 +560,9 @@ async function insertFresh(
 
 /**
  * Settle the entries whose row already holds both of their identities: one
- * read for all of them, then the reconciler's own update (or its duplicate
- * verdict) per entry. The update repeats the identity in its condition, so a
- * row that changed since the read is left alone and its entry goes through
- * the reconciler.
+ * read and the set overwrite for all of them (or each one's duplicate
+ * verdict). The overwrite repeats the identity, so a row that changed since
+ * the read is left alone and its entry goes through the reconciler.
  */
 async function settleExactMatches(
   tx: PrismaTypes.TransactionClient,
@@ -562,6 +570,8 @@ async function settleExactMatches(
   options: MeasurementReconciliationOptions,
 ): Promise<Array<[number, MeasurementReconciliationVerdict]>> {
   const settled: Array<[number, MeasurementReconciliationVerdict]> = [];
+  const writes: Array<[number, MeasurementReconciliationVerdict, string]> = [];
+  const overwrites: MeasurementOverwrite[] = [];
   const byUser = new Map<string, Entry[]>();
   for (const entry of entries) {
     const list = byUser.get(entry.desired.userId) ?? [];
@@ -593,7 +603,7 @@ async function settleExactMatches(
       // aggregate, a newer `stats:` total, a caller that keeps the stored row
       // (unless deleted in Apple Health), or a no-op.
       const keeps =
-        options.exactExternalMatch === "duplicate" &&
+        exactMatchFor(options, desired) === "duplicate" &&
         (row.deletedAt === null || deletedInHealthLog(row));
       const stale = isStaleStatsWrite(row, desired);
       const weaker =
@@ -617,47 +627,36 @@ async function settleExactMatches(
       }
       const { userId: _ownerId, ...mutable } = desired;
       void _ownerId;
-      const { count } = await tx.measurement.updateMany({
-        where: {
-          id: row.id,
-          userId,
-          type: desired.type,
-          source: desired.source,
-          externalId: desired.externalId,
-          measuredAt: desired.measuredAt,
-          sleepStage: desired.sleepStage ?? null,
-          deletedAt: row.deletedAt === null ? null : { not: null },
-          // A newer total landing since the read leaves the row alone; the
-          // entry then goes through the reconciler, which answers `stale`.
-          ...(desired.statsComputedAt instanceof Date
-            ? {
-                OR: [
-                  { statsComputedAt: null },
-                  { statsComputedAt: { lte: desired.statsComputedAt } },
-                ],
-              }
-            : {}),
-        },
-        data: {
-          ...mutable,
-          sleepStage: desired.sleepStage ?? null,
-          deletedAt: null,
-          appleHealthDeletedAt: null,
-          syncVersion: { increment: 1 },
-        },
+      const set = { ...mutable, sleepStage: desired.sleepStage ?? null };
+      // A newer total landing since the read leaves the row alone; the entry
+      // then goes through the reconciler, which answers `stale`.
+      const computedAt = desired.statsComputedAt;
+      overwrites.push({
+        id: row.id,
+        userId,
+        wasDeleted: row.deletedAt !== null,
+        computedAt: computedAt instanceof Date ? computedAt : null,
+        set: set as MeasurementOverwrite["set"],
       });
-      if (count !== 1) continue;
-      settled.push([
+      writes.push([
         index,
         {
           status: row.deletedAt === null ? "updated" : "resurrected",
           row: reconciled,
           dirtyIdentities: [{ type: row.type, measuredAt: row.measuredAt }],
         },
+        row.id,
       ]);
     }
   }
-  return settled;
+  // A statement per hundred rows, not per row (#2174).
+  const written = await overwriteMeasurementRows(tx, overwrites);
+  return [
+    ...settled,
+    ...writes.flatMap(([i, verdict, id]) =>
+      written.has(id) ? [[i, verdict] as [number, typeof verdict]] : [],
+    ),
+  ];
 }
 
 /**
@@ -748,51 +747,4 @@ export async function reconcileExternalMeasurements(
     );
   }
   return verdicts as MeasurementReconciliationVerdict[];
-}
-
-/** Entries one chunk transaction settles; the account's lock is held per chunk. */
-export const RECONCILE_CHUNK_SIZE = 200;
-
-/**
- * `reconcileExternalMeasurements` over a batch of any size, one transaction
- * per `chunk` entries, for a writer whose entries need not land together:
- * every verdict is its entry's own, and a failed one is returned, not thrown.
- * A chunk whose transaction fails (a timeout, a lock wait, a dropped
- * connection) returns `failed` for each of its entries and the next chunk
- * still runs, so one slow stretch of an import does not cost the rest of it.
- */
-export async function reconcileExternalMeasurementsInChunks(
-  db: Pick<PrismaClient, "$transaction">,
-  batch: readonly ExternalMeasurementWrite[],
-  options: MeasurementReconciliationOptions = {},
-  chunk = RECONCILE_CHUNK_SIZE,
-): Promise<MeasurementReconciliationVerdict[]> {
-  const verdicts: MeasurementReconciliationVerdict[] = [];
-  for (let at = 0; at < batch.length; at += chunk) {
-    const slice = batch.slice(at, at + chunk);
-    try {
-      verdicts.push(
-        ...(await db.$transaction(
-          (tx) => reconcileExternalMeasurements(tx, slice, options),
-          { timeout: 60_000 },
-        )),
-      );
-    } catch (err) {
-      const code =
-        typeof err === "object" && err !== null && "code" in err
-          ? String((err as { code: unknown }).code)
-          : undefined;
-      getEvent()?.addWarning(
-        `measurement reconcile chunk failed: ${slice.length} entries${code ? ` (${code})` : ""}`,
-      );
-      const error = {
-        message: err instanceof Error ? err.message : String(err),
-        ...(code ? { code } : {}),
-      };
-      for (let i = 0; i < slice.length; i++) {
-        verdicts.push({ status: "failed", error });
-      }
-    }
-  }
-  return verdicts;
 }

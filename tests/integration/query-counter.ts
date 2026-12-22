@@ -104,3 +104,12 @@ export function summariseStatements(statements: readonly string[]): string {
     .map(([s, n]) => `${String(n).padStart(4)} × ${s}`)
     .join("\n");
 }
+
+/**
+ * Whether a counted statement writes `measurements` rows: the client's own
+ * update and the set overwrite (`overwriteMeasurementRows`) alike, so a
+ * check for "no update" cannot pass because the write changed its spelling.
+ */
+export function isMeasurementUpdate(sql: string): boolean {
+  return /^\s*UPDATE\s+("public"\.)?"?measurements"?\s/i.test(sql);
+}

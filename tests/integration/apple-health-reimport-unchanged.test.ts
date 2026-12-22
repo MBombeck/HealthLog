@@ -18,7 +18,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { streamParseExportXml } from "@/lib/measurements/import-apple-health-export";
 
 import { makeUser } from "../kit/factories";
-import { countStatements, summariseStatements } from "./query-counter";
+import {
+  countStatements,
+  isMeasurementUpdate,
+  summariseStatements,
+} from "./query-counter";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 const prisma = getPrismaClient();
@@ -87,7 +91,7 @@ describe("Apple Health re-import of unchanged rows", () => {
     expect(measured.result.perType.WEIGHT?.updated).toBe(values.length);
     expect(await stored(userId)).toEqual(before);
     const updates = measured.statements.filter((sql) =>
-      /^\s*UPDATE "public"\."measurements"/i.test(sql),
+      isMeasurementUpdate(sql),
     );
     expect(updates).toEqual([]);
   });
