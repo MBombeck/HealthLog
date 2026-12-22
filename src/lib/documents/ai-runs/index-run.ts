@@ -36,6 +36,7 @@ import { annotate } from "@/lib/logging/context";
 import {
   pdfRendererUnavailable,
   pdfRenderFailed,
+  providerReadFailure,
   readerBusyFailure,
 } from "./run-support";
 import { settleAiRunBudget } from "./store";
@@ -247,11 +248,14 @@ export async function executeDocumentIndex(args: {
       action: { name: "documents.contentIndex.failed" },
       meta: { reason: "provider_error", mode: "vision" },
     });
-    return failure({
-      status: 502,
-      message: "Couldn't read the document. Try a clearer copy.",
-      errorCode: "documents.inbound.extractFailed",
-    });
+    return providerReadFailure(
+      err,
+      failure({
+        status: 502,
+        message: "Couldn't read the document. Try a clearer copy.",
+        errorCode: "documents.inbound.extractFailed",
+      }),
+    );
   }
   await settleAiRunBudget(userId, budget, budget.reserved, servedBy);
 

@@ -5,12 +5,14 @@ import {
   codeForProviderCalls,
   codeForProviderError,
   codeForRefusal,
+  namedProviderFailure,
   refusalOf,
 } from "../classify";
 import {
   aiFailureErrorCode,
   aiFailureOfBody,
   aiFailureOfErrorCode,
+  aiFailureReasonKey,
 } from "../types";
 
 describe("codeForProviderCall", () => {
@@ -154,5 +156,46 @@ describe("the failure code on the wire", () => {
     expect(aiFailureOfErrorCode(undefined)).toBeNull();
     expect(aiFailureOfBody("<html>")).toBeNull();
     expect(aiFailureOfBody("null")).toBeNull();
+  });
+});
+
+describe("the reason a read names on its own refusal", () => {
+  const wire = (fields: Record<string, unknown>) =>
+    Object.assign(new Error("provider failed"), {
+      upstream: "openai",
+      ...fields,
+    });
+
+  it("names an empty or reasoning-only reply, a refused key and our own deadline", () => {
+    expect(
+      namedProviderFailure(wire({ httpStatus: 0, kind: "empty_response" })),
+    ).toBe("provider_empty");
+    expect(
+      namedProviderFailure(wire({ httpStatus: 0, kind: "reasoning_only" })),
+    ).toBe("provider_reasoning_only");
+    expect(namedProviderFailure(wire({ httpStatus: 401 }))).toBe(
+      "credential_expired",
+    );
+    const deadline = new Error("timed out");
+    deadline.name = "TimeoutError";
+    expect(namedProviderFailure(deadline)).toBe("provider_timeout");
+  });
+
+  it("leaves a plain provider error, a rate limit and a server defect to the surface", () => {
+    expect(namedProviderFailure(wire({ httpStatus: 500 }))).toBeNull();
+    expect(namedProviderFailure(wire({ httpStatus: 429 }))).toBeNull();
+    expect(namedProviderFailure(new Error("bug"))).toBeNull();
+    expect(
+      namedProviderFailure(Object.assign(new Error("x"), { httpStatus: 403 })),
+    ).toBeNull();
+  });
+
+  it("gives the client the sentence for a named code, and none for a rate limit", () => {
+    expect(aiFailureReasonKey("ai.failure.provider_empty")).toBe(
+      "aiRuns.jobFailure.code.provider_empty",
+    );
+    expect(aiFailureReasonKey("ai.failure.rate_limited")).toBeNull();
+    expect(aiFailureReasonKey("labs.ocr.extractFailed")).toBeNull();
+    expect(aiFailureReasonKey(null)).toBeNull();
   });
 });

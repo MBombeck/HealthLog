@@ -29,6 +29,11 @@ import { DEFAULT_ERROR_CODES } from "@/lib/api/default-error-codes";
  *     `src/lib/feature-flags/index.ts` gate), so the last segment is open. It
  *     is one of `coach`, `briefing`, `insightStatus`, `documentAi` and
  *     `enabled`; `assistant.disabled.coach` is the one the iOS contract names.
+ *   - `ai.failure.<code>` is built from the closed list `AI_JOB_FAILURE_CODES`
+ *     (`src/lib/ai/job-failure/types.ts`, `aiFailureErrorCode`): why a
+ *     provider gave nothing usable, in the words `GET /api/ai/job-failures`
+ *     uses. The briefing, the medication text reader and the background
+ *     reads (`GET /api/ai-runs/{id}`) answer with it.
  *   - The integration-probe classes — `credentials_rejected`, `rate_limited`,
  *     `upstream_error`, `timeout`, `connection_failed`, and the per-provider
  *     additions beside them — are chosen by each `/test` route's own

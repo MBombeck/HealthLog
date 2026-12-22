@@ -12,6 +12,8 @@ import type {
   requireDocumentVisionProvider,
 } from "@/lib/documents/provider-order";
 import type { VisionInput } from "@/lib/documents/ai-route-support";
+import { namedProviderFailure } from "@/lib/ai/job-failure/classify";
+import { aiFailureErrorCode } from "@/lib/ai/job-failure/types";
 
 import { AI_RUN_ERROR_CODES, type AiRunOutcome } from "./types";
 
@@ -34,6 +36,23 @@ export const runFailure = (f: {
   message: string;
   errorCode: string;
 }): AiRunOutcome<never> => ({ ok: false, ...f });
+
+/**
+ * A failed provider call's outcome: the surface's own, with
+ * `ai.failure.<code>` as its code when the shared classifier names why the
+ * provider gave nothing usable (an empty or reasoning-only reply, no answer
+ * in time, a refused key, a host it cannot reach), so the client says that
+ * instead of blaming the file.
+ */
+export function providerReadFailure(
+  error: unknown,
+  outcome: AiRunOutcome<never>,
+): AiRunOutcome<never> {
+  const code = namedProviderFailure(error);
+  return code && !outcome.ok
+    ? { ...outcome, errorCode: aiFailureErrorCode(code) }
+    : outcome;
+}
 
 /** The provider error every document read answers with (422 parse, 502 wire). */
 export function unreadableDocument(parseError: boolean): AiRunOutcome<never> {

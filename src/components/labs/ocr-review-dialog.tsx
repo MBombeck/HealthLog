@@ -49,6 +49,7 @@ import {
   type OcrCommitResult,
 } from "./use-ocr-extract";
 import { FileInput } from "@/components/ui/file-picker";
+import { aiFailureReasonKey } from "@/lib/ai/job-failure/types";
 
 type Stage = "pick" | "review";
 
@@ -134,6 +135,8 @@ export function extractErrorMessage(
   if (err instanceof ApiError) {
     const code =
       typeof err.meta?.errorCode === "string" ? err.meta.errorCode : null;
+    const reason = aiFailureReasonKey(code);
+    if (reason) return t(reason);
     switch (code) {
       case "labs.ocr.providerUnsupported":
         return t("labs.ocr.providerUnsupported");

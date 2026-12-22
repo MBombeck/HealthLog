@@ -56,6 +56,7 @@ import {
   pdfRenderFailed,
   readerBusyFailure,
   runFailure,
+  providerReadFailure,
   unreadableDocument,
   type DocumentTextPick,
   type DocumentVisionPick,
@@ -330,7 +331,7 @@ export async function executeDocumentExtract(args: {
       action: { name: "documents.inbound.extractFailed" },
       meta: { reason: "provider_error", mode: input.mode },
     });
-    return unreadableDocument(false);
+    return providerReadFailure(err, unreadableDocument(false));
   }
   await settle(true);
   const incomplete = result.incomplete || plan.partial;

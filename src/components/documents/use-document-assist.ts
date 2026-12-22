@@ -22,6 +22,7 @@ import { useAiRunPhase } from "@/hooks/use-ai-run";
 import { apiGet, ApiError } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
+import { aiFailureReasonKey } from "@/lib/ai/job-failure/types";
 import type {
   DocumentAiCapabilityDto,
   DocumentSuggestionDto,
@@ -207,6 +208,8 @@ export function documentAiErrorKey(err: unknown): string {
   if (err instanceof ApiError) {
     const code =
       typeof err.meta?.errorCode === "string" ? err.meta.errorCode : "";
+    const reason = aiFailureReasonKey(code);
+    if (reason) return reason;
     switch (code) {
       case "documents.inbound.rateLimited":
         return "documents.assist.errorRateLimited";

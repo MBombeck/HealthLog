@@ -23,6 +23,7 @@ import { providerInputOf } from "@/lib/documents/vision-input";
 import { annotate } from "@/lib/logging/context";
 
 import {
+  providerReadFailure,
   unreadableDocument,
   visionPreparationFailure,
   type DocumentTextPick,
@@ -88,7 +89,10 @@ export async function executeDocumentSuggest(args: {
         meta: { reason: "provider_error", mode: input.mode },
       });
     }
-    return unreadableDocument(err instanceof DocumentAssistError);
+    return providerReadFailure(
+      err,
+      unreadableDocument(err instanceof DocumentAssistError),
+    );
   }
   await settleAiRunBudget(userId, budget, budget.reserved, servedBy);
 

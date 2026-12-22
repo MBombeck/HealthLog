@@ -15,7 +15,11 @@
  *      reason it does not answer a request with a refusal reason.
  *   2. No file outside the classifier and the error's own definition reads
  *      the hops with `attempts.every(` / `attempts.some(` to decide a reason.
- *   3. The matchers find what they judge: non-zero counts.
+ *   3. Every read that answers a provider error with a run outcome (the lab
+ *      scan, the document reads, the supplement label) passes it through
+ *      `providerReadFailure`, which names the reason from the same
+ *      classifier; before, an empty reply read as "try a clearer photo".
+ *   4. The matchers find what they judge: non-zero counts.
  */
 import { describe, expect, it } from "vitest";
 
@@ -78,6 +82,28 @@ describe("one classifier names why a provider chain gave nothing", () => {
       readers.filter(
         (rel) => rel !== CLASSIFIER && rel !== "lib/ai/provider-runner.ts",
       ),
+    ).toEqual([]);
+  });
+});
+
+describe("a read's provider error names its reason", () => {
+  // A run body that answers a provider error: it records the error as
+  // `reason: "provider_error"` and returns an `AiRunOutcome`.
+  const readers = PRODUCTION.filter(
+    ([, text]) =>
+      /reason:\s*"provider_error"/.test(text) && /\bAiRunOutcome\b/.test(text),
+  ).map(([rel]) => rel);
+
+  it("finds the reads", () => {
+    expect(readers.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("every one passes the error through providerReadFailure", () => {
+    expect(
+      PRODUCTION.filter(
+        ([rel, text]) =>
+          readers.includes(rel) && !/\bproviderReadFailure\s*\(/.test(text),
+      ).map(([rel]) => rel),
     ).toEqual([]);
   });
 });

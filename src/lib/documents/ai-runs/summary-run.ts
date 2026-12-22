@@ -32,6 +32,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { annotate } from "@/lib/logging/context";
 
 import {
+  providerReadFailure,
   unreadableDocument,
   visionPreparationFailure,
   type DocumentTextPick,
@@ -231,7 +232,10 @@ export async function executeDocumentSummary(args: {
         meta: { reason: "provider_error", mode: input.mode },
       });
     }
-    return unreadableDocument(err instanceof DocumentDescribeError);
+    return providerReadFailure(
+      err,
+      unreadableDocument(err instanceof DocumentDescribeError),
+    );
   }
   await settleAiRunBudget(userId, budget, budget.reserved, servedBy);
 

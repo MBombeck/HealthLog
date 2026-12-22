@@ -129,6 +129,16 @@ export function aiJobFailureReasonKey(code: string): string {
   return `aiRuns.jobFailure.code.${isAiJobFailureCode(code) ? code : "provider_error"}`;
 }
 
+/**
+ * The sentence for a refusal's `ai.failure.<code>`, or null when the code is
+ * not one. A rate limit stays with the surface: its job sentence promises a
+ * retry, and nothing retries a dialog.
+ */
+export function aiFailureReasonKey(errorCode: unknown): string | null {
+  const code = aiFailureOfErrorCode(errorCode);
+  return code && code !== "rate_limited" ? aiJobFailureReasonKey(code) : null;
+}
+
 /** The code inside a refusal body's `meta.errorCode`, or null. */
 export function aiFailureOfBody(body: string): AiJobFailureCode | null {
   try {

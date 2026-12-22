@@ -32,6 +32,15 @@ describe("documentAiErrorKey", () => {
     );
   });
 
+  it("names why the provider gave nothing usable, from the shared sentence", () => {
+    expect(
+      documentAiErrorKey(refusal("ai.failure.provider_timeout", 502)),
+    ).toBe("aiRuns.jobFailure.code.provider_timeout");
+    expect(
+      documentAiErrorKey(refusal("ai.failure.provider_reasoning_only", 502)),
+    ).toBe("aiRuns.jobFailure.code.provider_reasoning_only");
+  });
+
   it("keeps the existing route codes", () => {
     expect(
       documentAiErrorKey(refusal("documents.inbound.budgetExceeded", 429)),
