@@ -549,6 +549,7 @@ async function writeHydration(
         day: d.dayKey,
         code: "water",
         amount: hcHydrationMl(d.litres),
+        origin: null,
       })),
       { zeroRemoves: true },
     );

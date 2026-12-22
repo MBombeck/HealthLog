@@ -43,6 +43,7 @@
  * Privacy: the result carries counts only, per type and per app. No value,
  * no timestamp and nothing a person typed (notes, titles) leaves this module.
  */
+import { buildHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 import { importValue } from "@/lib/integrations/import-value";
 import type {
   FlowLevel,
@@ -1005,6 +1006,7 @@ class ImportRun {
           day: day.dayKey,
           code: "water",
           amount: hcHydrationMl(day.total),
+          origin: buildHealthConnectOrigin({ package: this.apps.get(day.app) }),
         });
         await flushIfFull();
       }

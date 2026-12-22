@@ -28,7 +28,9 @@ two years. A week's bar is the mean of the days logged in it.
   Water, caffeine and alcohol count every day from their first logged day.
 - When several apps send the same day, the largest day total counts; water
   entered by hand and taken supplements add on top. **All values** on a
-  nutrient's page names the source that counted each day.
+  nutrient's page names the source that counted each day. Behind Health Connect it also names
+  the app whose meals were summed, which matters when two apps write the same
+  meals.
 
 ## Reference and target
 
