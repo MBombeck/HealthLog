@@ -142,8 +142,11 @@ export function AiInsightsCard({
     setSeededFor(seedKey);
     if (isProviderType(queryProvider)) {
       setSelectedProvider(queryProvider);
-    } else if (chainData?.activeProvider) {
-      setSelectedProvider(chainData.activeProvider);
+    } else {
+      // The active provider can be one the picker does not list (the
+      // operator's Codex), which must not become the picked value.
+      const active = chainData?.activeProvider ?? null;
+      if (isProviderType(active)) setSelectedProvider(active);
     }
   }
 
