@@ -186,13 +186,13 @@ const BUDGET = {
   // A history page of 500 daily totals whose values changed (#2174). Each
   // entry took a reconciler transaction of its own, about twelve statements,
   // so the page cost about 6 000 and ran past a reverse proxy's timeout. The
-  // set reconciler reads the stored rows once and overwrites them a hundred
-  // to a statement, in one transaction.
-  batchOverwrite500: 35,
+  // set reconciler reads the stored rows once per chunk of 200 and
+  // overwrites them a hundred to a statement.
+  batchOverwrite500: 51,
   // 500 samples at instants stored rows hold under other ids: each entry
-  // still moves its row through the reconciler, but all of them in one
-  // transaction instead of one each.
-  batchReidentified500Transactions: 4,
+  // still moves its row through the reconciler, but in six transactions
+  // (the set insert's, then chunks of 200) instead of one each.
+  batchReidentified500Transactions: 6,
   // The Apple Health card and the phone's sync read (1.49.0). The newest and
   // the oldest reading of each type are two index probes per type in ONE
   // statement, so `oldestSeenAt` costs no statement of its own. One more for

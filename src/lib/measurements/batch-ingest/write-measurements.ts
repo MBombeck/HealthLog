@@ -8,7 +8,7 @@
  * transaction (the cross-source merge, the exact stored duplicate, the
  * folded window), or a write: the set-based insert for rows that share no
  * identity with another entry and hold none in the store, the set reconciler
- * (`reconcileExternalMeasurements`), once for the batch, for the rest.
+ * (`reconcileExternalMeasurementsInChunks`) for the rest.
  */
 import { prisma } from "@/lib/db";
 import {
@@ -28,9 +28,9 @@ import {
 } from "@/lib/measurements/batch-stored-rows";
 import {
   lockMeasurementUser,
-  reconcileExternalMeasurementsInChunks,
   type MeasurementReconciliationVerdict,
 } from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
 import {
   FOLDED_WINDOW_REASON,
@@ -574,13 +574,19 @@ export class MeasurementBatchWriter {
   }
 
   // Every row that needs the reconciler, settled by the set reconciler in
-  // one transaction, in input order. Until #2174 each one took a reconciler
+  // chunk transactions, in input order. Until #2174 each one took a reconciler
   // transaction of its own, about ten statements with three advisory locks,
   // so a 500-entry history page that met stored rows (changed daily totals,
   // samples at instants the store already holds) cost several thousand
   // statements and ran past a reverse proxy's timeout. The set reconciler
   // reads the stored rows once, overwrites them in sets and reconciles the
   // rest one by one, with the verdict each entry would have got on its own.
+  // A chunk whose transaction fails is settled again one entry at a time, so
+  // one entry that cannot be written does not take the page down with it.
+  //
+  // A row's merge candidate was pushed when it was buffered, so later rows of
+  // the page see it as they saw it when it was reconciled in place; only a
+  // write that fails outright leaves its candidate standing.
   //
   // Rows the set insert buffers share no identity with another entry, so
   // settling them first changes nothing for the rows reconciled here.
@@ -596,7 +602,7 @@ export class MeasurementBatchWriter {
         exactExternalMatch: (desired) =>
           isStatsExternalId(desired.externalId) ? "update" : "duplicate",
       },
-      batch.length,
+      { onChunkFailure: "per-entry" },
     );
     batch.forEach((p, i) => this.applyVerdict(p, verdicts[i]!, false));
   }

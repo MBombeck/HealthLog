@@ -411,9 +411,9 @@ describe("exact-duplicate prefilter (v1.42)", () => {
       entries,
     );
     expect(next.duplicates).toBe(500);
-    // Sequentially: two set-insert statements that land nothing, then one
-    // reconciler transaction per row.
-    expect(oldTransactions).toBe(502);
+    // Without the prefilter: two set-insert statements that land nothing,
+    // then the reconciler in chunks of 200.
+    expect(oldTransactions).toBe(5);
     expect(transactions).toBe(0);
   });
 
@@ -526,7 +526,8 @@ describe("exact-duplicate prefilter (v1.42)", () => {
       weight("uuid-twice", at),
       weight("uuid-twice", at),
     ]);
-    expect(transactions).toBe(2);
+    // Both in one reconciler chunk, one after the other.
+    expect(transactions).toBe(1);
   });
 
   it("9: the same id held by another account is not a duplicate", async () => {
@@ -717,7 +718,7 @@ describe("set-based insert (v1.44)", () => {
       entries,
     );
     expect(next.inserted).toBe(500);
-    expect(oldTransactions).toBe(502);
+    expect(oldTransactions).toBe(5);
     expect(transactions).toBe(2);
   });
 
@@ -754,8 +755,8 @@ describe("set-based insert (v1.44)", () => {
       "inserted",
     ]);
     expect(next.entries[4]).toMatchObject({ reason: "deleted_in_healthlog" });
-    // One set statement, then the three rows it skipped.
-    expect(transactions).toBe(4);
+    // One set statement, then the three rows it skipped in one chunk.
+    expect(transactions).toBe(2);
   });
 
   it("a row sharing an identity in the batch flushes the buffer first", async () => {

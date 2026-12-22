@@ -1,8 +1,8 @@
 /**
  * The set reconciler for the route tests that stand in a reconciler of their
- * own: every entry goes through that stand-in, in input order, one
- * transaction each, with the exact-match rule resolved for the entry. What
- * the set reconciler does in sets is the integration suite's to prove
+ * own: every entry of a chunk goes through that stand-in, in input order,
+ * with the exact-match rule resolved for the entry. What the set reconciler
+ * does in sets is the integration suite's to prove
  * (`tests/integration/query-budget-hot-routes.test.ts`).
  */
 type Options = {
@@ -16,10 +16,8 @@ export function withSetReconciler<
 >(mocked: T) {
   return {
     ...mocked,
-    reconcileExternalMeasurementsInChunks: async (
-      db: {
-        $transaction: (fn: (tx: never) => Promise<unknown>) => Promise<unknown>;
-      },
+    reconcileExternalMeasurements: async (
+      tx: never,
       batch: ReadonlyArray<{ externalId: string }>,
       options: Options = {},
     ) => {
@@ -29,14 +27,10 @@ export function withSetReconciler<
         const exactExternalMatch =
           typeof rule === "function" ? rule(desired) : rule;
         verdicts.push(
-          await db.$transaction((tx) =>
-            mocked.reconcileExternalMeasurement(
-              tx,
-              desired as never,
-              {
-                exactExternalMatch,
-              } as never,
-            ),
+          await mocked.reconcileExternalMeasurement(
+            tx,
+            desired as never,
+            { exactExternalMatch } as never,
           ),
         );
       }

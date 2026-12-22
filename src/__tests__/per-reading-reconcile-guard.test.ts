@@ -28,6 +28,8 @@ const SINGLE_RECONCILE = /\breconcileExternalMeasurement\s*\(/g;
 const ALLOWED: Record<string, string> = {
   "lib/measurements/reconcile-external-measurement.ts":
     "the definition, and the batch form's fallback for the entries it cannot settle in sets",
+  "lib/measurements/reconcile-in-chunks.ts":
+    "a chunk whose transaction failed, settled again one entry at a time for a writer that asks for it",
   "lib/measurements/create/create-sleep-stage.ts":
     "one hand-entered sleep segment per request",
   "lib/google-health/sync-core.ts":
@@ -56,6 +58,20 @@ describe("per-reading reconcile", () => {
     // for nothing.
     expect(found.size).toBeGreaterThan(0);
     expect([...found.keys()].filter((rel) => !(rel in ALLOWED))).toEqual([]);
+  });
+
+  it("reads the exact-match rule only through exactMatchFor", () => {
+    // The rule may be a function of the entry; a direct comparison of the
+    // option with a value is silently wrong when a writer passes one.
+    const reads: string[] = [];
+    for (const rel of walkSourceFiles(SRC, { floor: 3000 })) {
+      if (rel.startsWith("generated/") || rel.includes("__tests__")) continue;
+      if (!/\.tsx?$/.test(rel)) continue;
+      const text = readSourceText(join(SRC, rel));
+      const n = text.match(/\.exactExternalMatch\b/g)?.length ?? 0;
+      for (let i = 0; i < n; i++) reads.push(rel);
+    }
+    expect(reads).toEqual(["lib/measurements/reconcile-rules.ts"]);
   });
 
   it("names no file that no longer calls it", () => {
