@@ -4119,7 +4119,8 @@
     "workouts": {
       "title": "Treinos",
       "emptyState": {
-        "title": "Ainda não há treinos"
+        "title": "Ainda não há treinos",
+        "description": "Os treinos aparecem aqui assim que o Apple Health, o Health Connect ou um dispositivo de atividade sincroniza uma sessão."
       },
       "detail": {
         "backToList": "Voltar aos treinos",

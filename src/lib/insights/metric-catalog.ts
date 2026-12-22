@@ -80,7 +80,7 @@ export const CATALOG_GROUP_HEADER_KEYS: Record<ManagerGroup, string> = {
 export const CATALOG_GROUP_ORDER: readonly ManagerGroup[] = MANAGER_GROUP_ORDER;
 
 /**
- * The eight slugs whose source copy does NOT live at
+ * The slugs whose source copy does NOT live at
  * `insights.<camelSlug>.emptyState.description` (the `HealthKitMetricPage`
  * convention) — the seven specialised metrics carry it at
  * `insights.emptyState.<key>.description` instead, and nutrients (event-
@@ -159,8 +159,9 @@ const MANUAL_CTA: Partial<
  * Derive the `insights.<camel>.emptyState.*` namespace segment from a
  * `SUB_PAGE_TABS` nav label key (`insights.navOxygenSaturation` →
  * `oxygenSaturation`). Mirrors the pill label exactly, so a slug whose nav
- * key and empty-state key already agree (41 of the 49 routed sub-pages)
- * needs no entry in `SOURCE_KEY_OVERRIDES` at all.
+ * key and empty-state key already agree needs no entry in
+ * `SOURCE_KEY_OVERRIDES` at all. `metric-catalog.test.ts` resolves every
+ * derived key in every locale.
  */
 function camelFromNavLabelKey(labelKey: string): string {
   const suffix = labelKey.replace(/^insights\.nav/, "");

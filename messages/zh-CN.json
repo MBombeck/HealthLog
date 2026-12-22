@@ -4119,7 +4119,8 @@
     "workouts": {
       "title": "运动",
       "emptyState": {
-        "title": "还没有运动记录"
+        "title": "还没有运动记录",
+        "description": "Apple Health、Health Connect 或活动设备同步一次训练后，运动记录就会出现在这里。"
       },
       "detail": {
         "backToList": "返回运动列表",

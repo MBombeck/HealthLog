@@ -4119,7 +4119,8 @@
     "workouts": {
       "title": "Trainingen",
       "emptyState": {
-        "title": "Nog geen trainingen"
+        "title": "Nog geen trainingen",
+        "description": "Trainingen verschijnen hier zodra Apple Health, Health Connect of een activiteitsapparaat een sessie synchroniseert."
       },
       "detail": {
         "backToList": "Terug naar trainingen",
