@@ -11,8 +11,8 @@
  *
  *   1. Every production file that catches the chain error with `instanceof`
  *      imports the shared classifier (`codeForProviderError`, or the Coach's
- *      `chainFailureCode`, which maps it), or is listed in `FACTS_ONLY` with
- *      the reason it only records facts and tells the person nothing.
+ *      `chainFailureCode`, which maps it), or is listed in `EXEMPT` with the
+ *      reason it does not answer a request with a refusal reason.
  *   2. No file outside the classifier and the error's own definition reads
  *      the hops with `attempts.every(` / `attempts.some(` to decide a reason.
  *   3. The matchers find what they judge: non-zero counts.
@@ -31,12 +31,12 @@ const PRODUCTION = readSourceFolder("src", {
 
 const CLASSIFIER = "lib/ai/job-failure/classify.ts";
 
-/** Catches the chain error, records facts, and shows the person nothing. */
-const FACTS_ONLY: Record<string, string> = {
+/** Catches the chain error but answers no request with a refusal reason. */
+const EXEMPT: Record<string, string> = {
   "lib/insights/chain-failure-facts.ts":
     "the nightly pass's facts (first provider, refused credential, nothing sent)",
   "lib/insights/briefing-failure-marker.ts":
-    "the first hop's status and kind on the dated failure marker",
+    "writes the first hop's status and kind on the dated failure marker; its read side (`classifyBriefingFailure`) is a second rule, the card's settings-lever hint over stored first-hop facts, markers from older releases included",
   "lib/insights/comprehensive-steps.ts":
     "the background briefing, whose reason the job reporter records",
 };
@@ -53,19 +53,19 @@ describe("one classifier names why a provider chain gave nothing", () => {
     expect(catchers.length).toBeGreaterThanOrEqual(6);
   });
 
-  it("every file that catches it uses the shared classifier, or only records facts", () => {
+  it("every file that catches it uses the shared classifier, or is exempt", () => {
     const missing = PRODUCTION.filter(
       ([rel, text]) =>
         catchers.includes(rel) &&
-        !(rel in FACTS_ONLY) &&
+        !(rel in EXEMPT) &&
         !IMPORTS_CLASSIFIER.test(text),
     ).map(([rel]) => rel);
     expect(missing).toEqual([]);
   });
 
-  it("the facts-only list names files that still catch it", () => {
+  it("the exempt list names files that still catch it", () => {
     expect(
-      Object.keys(FACTS_ONLY).filter((rel) => !catchers.includes(rel)),
+      Object.keys(EXEMPT).filter((rel) => !catchers.includes(rel)),
     ).toEqual([]);
   });
 
