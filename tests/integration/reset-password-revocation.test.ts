@@ -6,9 +6,10 @@
  * password rotation plus revocation of every credential the app's own rule
  * ends: browser, native, API, trusted-device and elevation credentials, and the
  * doors that open the record without a sign-in (a connected assistant, a
- * share link, a calendar feed, an emergency-card link). The rollback case installs a test-only trigger
- * that raises during session deletion, proving the whole transaction unwinds
- * without a production schema change or a test-only branch in the CLI.
+ * share link, a calendar feed, an emergency-card link). The rollback case
+ * installs a test-only trigger that raises during session deletion, proving
+ * the whole transaction unwinds without a production schema change or a
+ * test-only branch in the CLI.
  */
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
@@ -30,6 +31,18 @@ type CliResult = {
   stderr: string;
 };
 
+/**
+ * The CLI's connection, opened in a session time zone fourteen hours from
+ * UTC: `now()` lands in the `timestamp` columns in UTC only because the CLI
+ * sets the zone itself, so the stamp check below can fail.
+ */
+function farFromUtc(databaseUrl: string | undefined): string | undefined {
+  if (!databaseUrl) return databaseUrl;
+  const url = new URL(databaseUrl);
+  url.searchParams.set("options", "-c TimeZone=Pacific/Kiritimati");
+  return url.toString();
+}
+
 function runReset(identifier: string, password: string): Promise<CliResult> {
   return new Promise((resolveResult, reject) => {
     const child = spawn(
@@ -41,7 +54,10 @@ function runReset(identifier: string, password: string): Promise<CliResult> {
       ],
       {
         cwd: process.cwd(),
-        env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL },
+        env: {
+          ...process.env,
+          DATABASE_URL: farFromUtc(process.env.DATABASE_URL),
+        },
         stdio: ["ignore", "pipe", "pipe"],
       },
     );
