@@ -16,6 +16,7 @@
 - The admin switch cards and the Email, Telegram, ntfy and webhook cards show a loading line while their settings load and the read-failure row with Retry when the read fails. Until now they showed made-up values as the stored state: every channel and the API on, every module and AI feature available, second-factor enforcement for admins on and for every account off, and an operator could flip a switch on that basis.
 - The weekly and monthly review is refreshed on an instance or account without AI. Once written, its plain summary was never replaced, so it kept showing the numbers of the day it was first made under "This week".
 - The metric catalogue shows where workouts come from instead of the raw text key `insights.workouts.emptyState.description`.
+- A vitals, HRV or same-time tile that is still building its range fills its dots by the days so far, the same count its sentence names. "Building your typical range: 1 of 7 days" stood beside full dots and "1/1".
 
 ### Security
 

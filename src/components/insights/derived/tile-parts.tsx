@@ -73,6 +73,11 @@ export function MetricProvenance({
  * A tile whose band is still being built: the header, one sentence saying how
  * far the history has come, and the coverage meter. The baseline, same-time
  * and HRV tiles each spelled this out by hand.
+ *
+ * The sentence and the meter count the same thing, the days of history
+ * toward `target`. The coverage the server sends in this state counts one
+ * input present of one required, which drew full dots and "1/1" beside
+ * "1 of 7 days".
  */
 export function BuildingTile({
   slot,
@@ -80,19 +85,25 @@ export function BuildingTile({
   state,
   icon,
   title,
-  message,
+  messageKey,
   messageSlot,
   coverage,
+  target,
 }: {
   slot: string;
   metric: string;
   state: string;
   icon: LucideIcon;
   title: string | MetricName;
-  message: string;
+  /** Takes `{count}` (days so far) and `{target}`. */
+  messageKey: string;
   messageSlot: string;
   coverage: ComponentProps<typeof CoverageMeter>["coverage"];
+  /** The days of history the band needs. */
+  target: number;
 }) {
+  const { t } = useTranslations();
+  const days = Math.min(Math.max(0, coverage.historyDays), target);
   return (
     <TrendTile
       data-slot={slot}
@@ -102,9 +113,15 @@ export function BuildingTile({
     >
       <TileHeader icon={icon} title={title} titleAs="h2" reserveLines={2} />
       <p className="text-muted-foreground text-sm" data-slot={messageSlot}>
-        {message}
+        {t(messageKey, { count: coverage.historyDays, target })}
       </p>
-      <CoverageMeter coverage={coverage} />
+      <CoverageMeter
+        coverage={{ ...coverage, presentInputs: days, requiredInputs: target }}
+        axisLabel={t("insights.derived.coverage.ratioLabel", {
+          present: days,
+          required: target,
+        })}
+      />
     </TrendTile>
   );
 }

@@ -190,7 +190,13 @@ describe("<VitalsDashboard>", () => {
     expect(html).toContain('data-metric="WEIGHT"');
     expect(html).toContain('data-state="provisional"');
     expect(html).toContain('data-slot="coverage-meter"');
-    expect(html).toContain("Building your typical range");
+    expect(html).toContain("Building your typical range: 4 of 7 days");
+    // The meter counts the same days as the sentence: 4 of 7, not the one
+    // input of one the server sends in this state.
+    expect(html).toContain('data-present="4"');
+    expect(html).toContain('data-required="7"');
+    expect(html).toContain(">4/7<");
+    expect(html).not.toContain(">1/1<");
   });
 
   it("renders the fitness-age tile with its age framing", () => {
@@ -423,6 +429,8 @@ describe("<VitalsDashboard>", () => {
         />,
       );
       expect(html).toContain("Learning your usual day: 3 of 7 days");
+      expect(html).toContain('data-present="3"');
+      expect(html).toContain('data-required="7"');
     });
 
     it("hides the section when no day-total reading arrived today", () => {
