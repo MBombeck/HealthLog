@@ -16,6 +16,7 @@
 - The weight by weekday card states its points, its axis and the difference in its sentence in pounds for someone who reads weight in pounds; it showed kilograms under a weight page in pounds, and the analytics answer carried the same kilogram sentence to the apps.
 - The sleep stages chart labels its hour lines where they are: the axis ticked every two and a half hours and rounded each label, so "3 h" sat on the 2.5-hour line. Durations on the sleep cards no longer read as "7 h 60 min" when a total is a fraction of a minute short of the hour.
 - Pulse, blood pressure, heart rate variability, energy, minute rings and room CO2 read as whole numbers on every surface: the dashboard, the metric pages, the vitals tiles and the measurement list each kept their own list of whole-number types, so active energy read "666 kcal" in the list and "551.0 kcal" on its page, and a resting heart rate "75 bpm" on the dashboard and "75.0 bpm" on the vitals tile.
+- An expanded day in the measurement list shows its samples in the same unit and number format as the day total above them, and a distance day total reads in kilometres or miles like a single reading. The samples printed the stored number with a full stop and the storage unit ("812.3456 m" under a total in another notation).
 
 ### Security
 

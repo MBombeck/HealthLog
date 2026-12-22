@@ -12,6 +12,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
 import { sleepStageLabel, type Measurement } from "./list-model";
+import { useMeasurementRowDisplay } from "./use-measurement-row-display";
 
 /**
  * The lazy drill-down for a collapsed day or night.
@@ -22,16 +23,21 @@ import { sleepStageLabel, type Measurement } from "./list-model";
 export function DayDrillDown({
   type,
   dayKey,
-  unit,
   layout,
 }: {
   type: string;
   dayKey: string;
-  unit: string;
   layout: "desktop" | "mobile";
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const { rowReading } = useMeasurementRowDisplay();
+  // A sample under a day total reads in the same notation and unit as the
+  // total above it.
+  const sampleText = (s: Measurement) => {
+    const reading = rowReading(s, fmt, t);
+    return `${reading.value} ${reading.unit}`;
+  };
   const { isAuthenticated } = useAuth();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.measurementDrilldown(type, dayKey),
@@ -94,9 +100,7 @@ export function DayDrillDown({
                 : fmt.dateTime(s.measuredAt)}
             </span>
             <span className="font-medium tabular-nums">
-              {isSleep
-                ? formatDurationMinutes(s.value, t)
-                : `${s.value} ${unit}`}
+              {isSleep ? formatDurationMinutes(s.value, t) : sampleText(s)}
             </span>
           </div>
         ))}
@@ -116,7 +120,7 @@ export function DayDrillDown({
               : fmt.dateTime(s.measuredAt)}
           </span>
           <span className="font-medium tabular-nums">
-            {isSleep ? formatDurationMinutes(s.value, t) : `${s.value} ${unit}`}
+            {isSleep ? formatDurationMinutes(s.value, t) : sampleText(s)}
           </span>
         </div>
       ))}

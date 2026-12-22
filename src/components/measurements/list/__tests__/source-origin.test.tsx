@@ -38,6 +38,7 @@ const rows: MeasurementRowContext = {
   onDelete: () => {},
   display: {
     rowDisplay: (m: Measurement) => ({ value: m.value, unit: m.unit }),
+    rowReading: (m: Measurement) => ({ value: String(m.value), unit: m.unit }),
     rowIdentityAttrs: () => ({}),
   } as unknown as MeasurementRowContext["display"],
 };
