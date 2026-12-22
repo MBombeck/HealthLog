@@ -2,7 +2,7 @@
  * The contract names the credential each handler really accepts.
  *
  * The document default is "a Bearer token or a session cookie", and a client
- * generated from it sends the token first. Seventy-two published operations
+ * generated from it sends the token first. Seventy-three published operations
  * accept only the cookie (the admin console, token minting, the guardian
  * surfaces, re-proof) and five only a token (the paired Android device, the
  * native step-up mint, medication ingest), and all of them inherited the default: a generated
@@ -15,8 +15,10 @@
  * following calls into same-file functions (`helpers/route-handlers.ts`). The
  * first statement that pins the transport decides it:
  *
- *   - cookie: `requireAdmin()`, `requireCookieAuth()`, `requireFreshMfa(…)`
- *     (all resolve through the session and have no Bearer arm), an
+ *   - cookie: `requireAdmin()`, `requireCookieAuth()`, `requireFreshMfa(…)`,
+ *     a session read straight from the cookie (`validateSessionWithCreatedAt`,
+ *     `validateSessionFromCookieValue`; all resolve through the session and
+ *     have no Bearer arm), an
  *     `if (….authMethod !== "cookie")` refusal, or a call to a helper on
  *     {@link COOKIE_ONLY_HELPERS};
  *   - Bearer: `requireBearerAuth()`, `requirePairedDevice()`, an
@@ -30,7 +32,9 @@
  *
  * Limits, stated: a transport pinned inside an imported helper that is not on
  * {@link COOKIE_ONLY_HELPERS} reads as "both", which is the document default,
- * so such a route passes here while being undocumented. The floors below are
+ * so such a route passes here while being undocumented. `getSession(…)` is
+ * not read as a pin either, because the anonymous claim and health routes call
+ * it only to see whether someone is signed in. The floors below are
  * what keep a matcher that stopped seeing the guards from passing quietly.
  *
  * Mutation check: drop `/api/tokens/measurements` from the cookie table in
@@ -48,7 +52,8 @@ import { routeVerbs, type RouteVerb } from "./helpers/route-handlers";
 
 type Transport = "cookie" | "bearer" | "both";
 
-const COOKIE_GUARD = /\brequire(?:Admin|CookieAuth)\(|\brequireFreshMfa\(/;
+const COOKIE_GUARD =
+  /\brequire(?:Admin|CookieAuth)\(|\brequireFreshMfa\(|\bvalidateSession(?:WithCreatedAt|FromCookieValue)\(/;
 const BEARER_GUARD = /\brequire(?:BearerAuth|PairedDevice)\(/;
 /** A handler that reads the Authorization header itself and refuses without it. */
 const BEARER_HEADER_REFUSAL = /^!\s*\w+\?\.startsWith\(\s*"Bearer "\s*\)$/;
@@ -158,7 +163,7 @@ describe("each operation declares the transport its handler enforces", () => {
     requireFloor(
       "cookie-only verbs",
       derived.filter((d) => d.transport === "cookie"),
-      72,
+      73,
     );
     requireFloor(
       "Bearer-only verbs",

@@ -25,6 +25,7 @@ type Method = "get" | "put" | "post" | "patch" | "delete";
 const COOKIE_ONLY: Readonly<Record<string, readonly Method[]>> = {
   "/api/account/switch": ["post"],
   "/api/auth/me/passkey-nudge/dismiss": ["post"],
+  "/api/auth/native/complete": ["get"],
   "/api/auth/me/trusted-devices": ["get", "delete"],
   "/api/auth/me/trusted-devices/{id}": ["delete"],
   "/api/auth/passkey/register-options": ["post"],
