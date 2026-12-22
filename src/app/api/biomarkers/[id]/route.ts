@@ -22,6 +22,7 @@ import {
   replaceAliases,
 } from "@/lib/labs/biomarker-aliases";
 import { serialiseBiomarker } from "@/lib/labs/biomarker-dto";
+import { labValueOnMarkerScale } from "@/lib/labs/serialise";
 import { mergedInto } from "@/lib/labs/biomarker-merge";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
 import { matchAnalyteKey } from "@/lib/labs/analyte-match";
@@ -68,9 +69,10 @@ export const GET = apiHandler(
 
     const [aliases, readings] = await Promise.all([
       aliasNamesByMarker(prisma, user.id, [row]),
-      // v1.44 — the marker's numeric readings for the trend line. Every
-      // reading is stored in the marker's unit, so the series needs no
-      // conversion; the cap is far above any real panel history.
+      // v1.44 — the marker's numeric readings for the trend line, on the
+      // marker's scale: an older reading stored in another unit is converted,
+      // or left out when its unit does not convert. The cap is far above any
+      // real panel history.
       prisma.labResult.findMany({
         where: {
           userId: user.id,
@@ -82,13 +84,15 @@ export const GET = apiHandler(
         // (the staleness check reads the newest reading); the fit sorts.
         orderBy: { takenAt: "desc" },
         take: LAB_TREND_READ_CAP,
-        select: { takenAt: true, value: true },
+        select: { takenAt: true, value: true, unit: true },
       }),
     ]);
     const trend = computeLabTrend(
-      readings.flatMap((r) =>
-        r.value === null ? [] : [{ takenAt: r.takenAt, value: r.value }],
-      ),
+      readings.flatMap((r) => {
+        const value =
+          r.value === null ? null : labValueOnMarkerScale(r.value, r.unit, row);
+        return value === null ? [] : [{ takenAt: r.takenAt, value }];
+      }),
       { low: row.lowerBound, high: row.upperBound },
       new Date(),
     );

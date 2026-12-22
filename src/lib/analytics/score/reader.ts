@@ -49,6 +49,12 @@ import {
   isScreenerInstrument,
 } from "@/lib/validations/mental-health";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
+import {
+  LAB_READING_SELECT,
+  resolveLabReading,
+  type LabReadingRow,
+  type ResolvedBiomarker,
+} from "@/lib/labs/serialise";
 
 const HISTORY_OFFSET_DAYS = 14;
 const SCORE_READ_DAYS = 365 + HISTORY_OFFSET_DAYS;
@@ -448,22 +454,13 @@ function scoreInputsFor(args: {
     }>
   >;
   labs: Settled<
-    Array<{
-      analyte: string;
-      value: number | null;
-      unit: string;
-      referenceLow: number | null;
-      referenceHigh: number | null;
-      panel: string | null;
-      takenAt: Date;
-      source: string;
-      biomarker: {
-        name: string;
-        unit: string;
-        lowerBound: number | null;
-        upperBound: number | null;
-      } | null;
-    }>
+    Array<
+      LabReadingRow & {
+        takenAt: Date;
+        source: string;
+        biomarker: ResolvedBiomarker | null;
+      }
+    >
   >;
 }): PillarInputs {
   const { asOf, input } = args;
@@ -492,13 +489,19 @@ function scoreInputsFor(args: {
     tz,
     input.profile.sourcePriorityJson,
   );
-  const hba1c = args.labs.value.filter((row) => {
-    const name = normaliseAnalyte(row.biomarker?.name ?? row.analyte);
-    return row.value != null && HBA1C_NAMES[name] === true;
+  // Each reading with its number, unit and window in one unit
+  // (`resolveLabReading`), never a stored figure beside the marker's unit.
+  const labReadings = args.labs.value.flatMap((row) => {
+    if (row.value == null) return [];
+    return [{ row, reading: resolveLabReading(row, row.biomarker) }];
   });
-  const lipids = args.labs.value.filter((row) => {
+  const hba1c = labReadings.filter(({ row }) => {
     const name = normaliseAnalyte(row.biomarker?.name ?? row.analyte);
-    return row.value != null && LIPID_NAMES[name] === true;
+    return HBA1C_NAMES[name] === true;
+  });
+  const lipids = labReadings.filter(({ row }) => {
+    const name = normaliseAnalyte(row.biomarker?.name ?? row.analyte);
+    return LIPID_NAMES[name] === true;
   });
   const adiposityCanonical = pickStableSourceRows(
     args.adiposity.value,
@@ -532,9 +535,9 @@ function scoreInputsFor(args: {
       hba1cReadFailed: input.modules.labs && !args.labs.ok,
       fastingReadFailed: input.modules.glucose && !args.glucose.ok,
       hba1c: input.modules.labs
-        ? hba1c.map((row) => ({
-            value: row.value!,
-            unit: row.biomarker?.unit ?? row.unit,
+        ? hba1c.map(({ row, reading }) => ({
+            value: reading.value!,
+            unit: reading.unit,
             at: row.takenAt,
             source: row.source,
           }))
@@ -614,12 +617,12 @@ function scoreInputsFor(args: {
       source: "live",
       readFailed: !args.labs.ok,
       asOf,
-      rows: lipids.map((row) => ({
-        marker: row.biomarker?.name ?? row.analyte,
-        value: row.value!,
-        unit: row.unit || row.biomarker?.unit || "",
-        referenceLow: row.referenceLow ?? row.biomarker?.lowerBound ?? null,
-        referenceHigh: row.referenceHigh ?? row.biomarker?.upperBound ?? null,
+      rows: lipids.map(({ row, reading }) => ({
+        marker: reading.analyte,
+        value: reading.value!,
+        unit: reading.unit,
+        referenceLow: reading.referenceLow,
+        referenceHigh: reading.referenceHigh,
         panel: row.panel,
         at: row.takenAt,
         source: row.source,
@@ -731,30 +734,9 @@ export async function computeUserHealthScore(
               value: { not: null },
             },
             orderBy: { takenAt: "asc" },
-            select: {
-              analyte: true,
-              value: true,
-              unit: true,
-              referenceLow: true,
-              referenceHigh: true,
-              panel: true,
-              takenAt: true,
-              source: true,
-              // The catalog's range columns are `lowerBound` / `upperBound`
-              // (`lower_bound` / `upper_bound`), not the LabResult's own
-              // `reference*` names. Prisma rejects a select against names a
-              // model does not have at query-validation time — before any
-              // row is read — so getting this wrong fails EVERY labs read,
-              // not just rows that use the catalog fallback.
-              biomarker: {
-                select: {
-                  name: true,
-                  unit: true,
-                  lowerBound: true,
-                  upperBound: true,
-                },
-              },
-            },
+            // The resolver's own columns (`resolveLabReading`), so the
+            // number, unit and window of a reading arrive together.
+            select: { ...LAB_READING_SELECT, takenAt: true, source: true },
           }),
           [],
           ["GLYCAEMIA", "LIPIDS"],

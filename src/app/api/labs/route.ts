@@ -72,6 +72,7 @@ function toResolved(
     lowerBound: number | null;
     upperBound: number | null;
     panel: string | null;
+    analyteKey?: string | null;
   } | null,
 ): ResolvedBiomarker | null {
   return bm ?? null;
@@ -131,6 +132,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
             lowerBound: true,
             upperBound: true,
             panel: true,
+            analyteKey: true,
           },
         },
       },

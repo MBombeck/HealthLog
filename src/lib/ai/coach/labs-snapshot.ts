@@ -6,7 +6,7 @@
  * SERVER-AUTHORITATIVE and GROUNDED: each biomarker carries the canonical
  * name, value, unit, resolved reference bounds, the in/out-of-range verdict,
  * and the measured date — all computed from the DB via the same resolver the
- * Labs API + doctor-report PDF use (`resolveLabFields` / `classifyReferenceRange`),
+ * Labs API + doctor-report PDF use (`resolveLabReading` / `classifyReferenceRange`),
  * never re-derived. The Coach reads these numbers verbatim and must not invent
  * a lab value the block does not carry.
  *
@@ -74,8 +74,10 @@ import {
   reachFloor,
   type CoachHistoryReach,
 } from "./history-reach";
-import { classifyAgainstEffectiveRange } from "@/lib/labs/reference-range";
-import { resolveLabFields } from "@/lib/labs/serialise";
+import {
+  resolveLabReading,
+  type ResolvedLabReading,
+} from "@/lib/labs/serialise";
 import { sanitizeForPrompt } from "@/lib/insights/sanitize";
 import { prisma } from "@/lib/db";
 import { userDayKey } from "@/lib/tz/format";
@@ -318,6 +320,7 @@ const LAB_READING_SELECT = {
   sourceReferenceHigh: true,
   sourceReferenceText: true,
   sourceUnit: true,
+  sourceValue: true,
   takenAt: true,
   biomarkerId: true,
   biomarker: {
@@ -328,6 +331,7 @@ const LAB_READING_SELECT = {
       lowerBound: true,
       upperBound: true,
       panel: true,
+      analyteKey: true,
     },
   },
 } as const satisfies Prisma.LabResultSelect;
@@ -339,7 +343,7 @@ type LabReadingRow = Prisma.LabResultGetPayload<{
 /** One stored row as a reading, without its id. */
 function labReading(
   row: LabReadingRow,
-  resolved: ReturnType<typeof resolveLabFields>,
+  resolved: ResolvedLabReading,
 ): CoachLabReading {
   return {
     // v1.30.25 — analyte / panel / unit are NOT server-authored. A lab row
@@ -355,7 +359,7 @@ function labReading(
     panel: resolved.panel
       ? sanitizeForPrompt(resolved.panel, MAX_ANALYTE_CHARS)
       : null,
-    value: row.value,
+    value: resolved.value,
     valueText: row.valueText ? sanitizeValueText(row.valueText) : null,
     // A value without a unit is stored as "1"; the model is shown none,
     // so it never writes "3.6 1".
@@ -367,10 +371,7 @@ function labReading(
     // classifies against the window in force for it — the report's own
     // range when it carries one, the catalog band otherwise. Same rule as
     // every other lab surface.
-    rangeStatus: classifyAgainstEffectiveRange(
-      row.value,
-      resolved.effectiveRange,
-    ),
+    rangeStatus: resolved.rangeStatus,
     takenAt: row.takenAt.toISOString(),
   };
 }
@@ -492,7 +493,7 @@ export async function buildLabsSnapshotBlock(
     }
   >();
   for (const row of rows) {
-    const resolved = resolveLabFields(row, row.biomarker);
+    const resolved = resolveLabReading(row, row.biomarker);
     if (
       wanted &&
       !(marker && row.biomarkerId === marker.id) &&
@@ -507,16 +508,13 @@ export async function buildLabsSnapshotBlock(
       // One unit written two ways ("mg/dl", "mg/dL") is one series.
       if (
         named &&
-        row.value !== null &&
+        resolved.value !== null &&
         sameLabUnit(resolved.unit, existing.unit)
       ) {
         existing.earlier.push({
-          value: row.value,
+          value: resolved.value,
           takenAt: row.takenAt,
-          rangeStatus: classifyAgainstEffectiveRange(
-            row.value,
-            resolved.effectiveRange,
-          ),
+          rangeStatus: resolved.rangeStatus,
           ...id,
         });
       }
@@ -569,5 +567,5 @@ export async function readLabReading(
     select: LAB_READING_SELECT,
   });
   if (!row) return null;
-  return labReading(row, resolveLabFields(row, row.biomarker));
+  return labReading(row, resolveLabReading(row, row.biomarker));
 }
