@@ -192,53 +192,49 @@ export function IntakeCard({
                 count: missed,
               });
 
-  const legend: { tone: CellTone; text: string }[] = asNeeded
-    ? [
-        {
-          tone: "taken",
-          text: t("medications.detail.overview.legend.taken", {
-            count: counts.extra,
-          }),
-        },
-      ]
-    : // A key to the grid's tones, not a count: the only visible count on
-      // the card is the sentence's, over the window it names.
-      (
+  // One row per tone the grid holds: the legend keys the tone, the grid's
+  // accessible name carries the count, over the window it names.
+  const tones = asNeeded
+    ? []
+    : (
         [
-          ["taken", counts.taken, t("medications.dose.state.taken")],
-          ["late", counts.late, t("medications.dose.state.takenLate")],
-          ["missed", counts.missed, t("medications.dose.state.missed")],
-          ["skipped", counts.skipped, t("medications.dose.state.skipped")],
+          [
+            "taken",
+            counts.taken,
+            "medications.dose.state.taken",
+            "medications.detail.overview.legend.taken",
+          ],
+          [
+            "late",
+            counts.late,
+            "medications.dose.state.takenLate",
+            "medications.detail.overview.legend.late",
+          ],
+          [
+            "missed",
+            counts.missed,
+            "medications.dose.state.missed",
+            "medications.detail.overview.legend.missed",
+          ],
+          [
+            "skipped",
+            counts.skipped,
+            "medications.dose.state.skipped",
+            "medications.detail.overview.legend.skipped",
+          ],
         ] as const
-      )
-        .filter(([tone, count]) => tone === "taken" || count > 0)
-        .map(([tone, , text]) => ({ tone, text }));
-
-  // The grid's accessible name: its window and what it holds, the counts
-  // the legend no longer shows.
+      ).filter(([tone, count]) => tone === "taken" || count > 0);
+  const asNeededText = t("medications.detail.overview.legend.taken", {
+    count: counts.extra,
+  });
+  const legend: { tone: CellTone; text: string }[] = asNeeded
+    ? [{ tone: "taken", text: asNeededText }]
+    : tones.map(([tone, , stateKey]) => ({ tone, text: t(stateKey) }));
   const gridLabel = [
     t("medications.detail.overview.daysChip", { days: GRID_DAYS }),
     asNeeded
-      ? legend[0].text
-      : [
-          t("medications.detail.overview.legend.taken", {
-            count: counts.taken,
-          }),
-          counts.late > 0 &&
-            t("medications.detail.overview.legend.late", {
-              count: counts.late,
-            }),
-          counts.missed > 0 &&
-            t("medications.detail.overview.legend.missed", {
-              count: counts.missed,
-            }),
-          counts.skipped > 0 &&
-            t("medications.detail.overview.legend.skipped", {
-              count: counts.skipped,
-            }),
-        ]
-          .filter(Boolean)
-          .join(", "),
+      ? asNeededText
+      : tones.map(([, count, , countKey]) => t(countKey, { count })).join(", "),
   ].join(": ");
 
   const showRate = !asNeeded && !notApplicable && !recordOnly && rate !== null;
