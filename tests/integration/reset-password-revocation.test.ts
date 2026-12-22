@@ -3,8 +3,10 @@
  *
  * The production `.mjs` CLI is executed as a real child process against the
  * PostgreSQL Testcontainer. Success must be one credential-family event:
- * password rotation plus revocation of browser, native, API, trusted-device,
- * and elevation credentials. The rollback case installs a test-only trigger
+ * password rotation plus revocation of every credential the app's own rule
+ * ends: browser, native, API, trusted-device and elevation credentials, and the
+ * doors that open the record without a sign-in (a connected assistant, a
+ * share link, a calendar feed, an emergency-card link). The rollback case installs a test-only trigger
  * that raises during session deletion, proving the whole transaction unwinds
  * without a production schema change or a test-only branch in the CLI.
  */
@@ -108,6 +110,63 @@ async function seedCredentialFamily(
       expiresAt: new Date(Date.now() + 5 * 60_000),
     },
   });
+  await prisma.mcpOAuthConnection.create({
+    data: {
+      id: `${prefix}-mcp`,
+      userId,
+      clientId: `${prefix}-client`,
+      clientName: `${prefix} assistant`,
+      scope: "health:read",
+      resource: "https://healthlog.example.test/mcp",
+      currentJti: `${prefix}-jti`,
+    },
+  });
+  await prisma.clinicianShareLink.create({
+    data: {
+      id: `${prefix}-share`,
+      userId,
+      tokenHash: `${prefix}-share-hash`,
+      label: `${prefix} share`,
+      rangeStart: new Date(Date.now() - 30 * 24 * 60 * 60_000),
+      sectionsJson: [],
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60_000),
+    },
+  });
+  await prisma.cycleCalendarFeed.create({
+    data: {
+      id: `${prefix}-cycle-feed`,
+      userId,
+      createdById: userId,
+      tokenHash: `${prefix}-cycle-feed-hash`,
+      tokenPrefix: `${prefix}-cf`,
+    },
+  });
+  await prisma.emergencyCardLink.create({
+    data: {
+      id: `${prefix}-card-link`,
+      userId,
+      createdById: userId,
+      tokenHash: `${prefix}-card-link-hash`,
+      tokenPrefix: `${prefix}-cl`,
+      fields: ["BLOOD_TYPE"],
+    },
+  });
+}
+
+/** The doors that open the record without a sign-in, with their stamps. */
+async function standingDoors(userId: string) {
+  const prisma = getPrismaClient();
+  const select = { id: true, revokedAt: true } as const;
+  const [mcp, share, feed, card] = await Promise.all([
+    prisma.mcpOAuthConnection.findMany({ where: { userId }, select }),
+    prisma.clinicianShareLink.findMany({ where: { userId }, select }),
+    prisma.cycleCalendarFeed.findMany({ where: { userId }, select }),
+    prisma.emergencyCardLink.findMany({ where: { userId }, select }),
+  ]);
+  return [...mcp, ...share, ...feed, ...card].map((row) => ({
+    id: row.id,
+    revokedAt: row.revokedAt?.toISOString() ?? null,
+  }));
 }
 
 async function snapshot(userId: string) {
@@ -155,6 +214,7 @@ async function snapshot(userId: string) {
     })),
     trustedDevices,
     elevations,
+    doors: await standingDoors(userId),
   };
 }
 
@@ -210,6 +270,15 @@ describe("scripts/reset-password.mjs (real Postgres)", () => {
     expect(targetAfter.refreshTokens[0].revokedAt).not.toBeNull();
     expect(targetAfter.trustedDevices).toEqual([]);
     expect(targetAfter.elevations).toEqual([]);
+    // Every door is stamped now, in UTC as the app writes it.
+    expect(targetAfter.doors).toHaveLength(4);
+    for (const at of [
+      targetAfter.refreshTokens[0].revokedAt,
+      ...targetAfter.doors.map((door) => door.revokedAt),
+    ]) {
+      expect(at).not.toBeNull();
+      expect(Math.abs(Date.parse(at!) - Date.now())).toBeLessThan(5 * 60_000);
+    }
 
     expect(await snapshot(ADMIN_ID)).toEqual(adminBefore);
     expect(
