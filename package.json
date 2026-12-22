@@ -136,7 +136,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
     "eslint": "^9",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.5.3",
     "fast-check": "4.11.0",
     "knip": "^6.56.2",
     "lefthook": "^2.3.3",
