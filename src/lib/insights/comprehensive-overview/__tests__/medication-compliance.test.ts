@@ -7,10 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * the card printed the 7-day counts under the 30-day bar.
  */
 
+const db = vi.hoisted(() => ({
+  medications: vi.fn(),
+  intakeEvents: vi.fn(),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
-    medication: { findMany: vi.fn() },
-    medicationIntakeEvent: { findMany: vi.fn() },
+    medication: { findMany: db.medications },
+    medicationIntakeEvent: { findMany: db.intakeEvents },
   },
 }));
 vi.mock("@/lib/medication-category", () => ({
@@ -19,7 +23,6 @@ vi.mock("@/lib/medication-category", () => ({
   })),
 }));
 
-import { prisma } from "@/lib/db";
 import { readMedicationCompliance } from "../medication-compliance";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -88,12 +91,8 @@ describe("readMedicationCompliance window counts", () => {
       if (d === 10 || d === 20) events.push(dose(d, "skipped"));
       else if (d % 2 === 0) events.push(dose(d, "taken"));
     }
-    vi.mocked(prisma.medication.findMany).mockResolvedValue([
-      MEDICATION,
-    ] as never);
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue(
-      events as never,
-    );
+    db.medications.mockResolvedValue([MEDICATION]);
+    db.intakeEvents.mockResolvedValue(events);
 
     const { medCompliance } = await readMedicationCompliance({
       userId: "user-1",
