@@ -294,19 +294,44 @@ export interface SelectTrendChartsOptions {
 export interface TrendPresence {
   metrics: Readonly<Record<string, { count: number }>>;
   hasMood: boolean;
+  /**
+   * The newest reading per type (`/api/analytics` `lastSeenByType`) and the
+   * days the row's charts draw. With both, a measurement slot needs a reading
+   * inside that window: `metrics` counts the whole record, so a type with
+   * only old readings passed and drew an empty chart. Absent: the count
+   * alone decides.
+   */
+  recent?: {
+    lastSeenByType: Readonly<
+      Record<string, { lastSeenAt: string } | null | undefined>
+    >;
+    windowDays: number;
+  } | null;
 }
+
+const DAY_MS = 86_400_000;
 
 /**
  * Whether a slot's series has data. Mood lives in `MoodEntry`, not in the
  * measurement summaries, so it reads its own flag; every other slot needs a
- * reading on at least one of its types.
+ * reading on at least one of its types, inside the charts' window when the
+ * newest readings are known. The window starts where the chart's own cut
+ * does (`now - days`).
  */
 export function hasTrendData(
   config: TrendChartConfig,
   presence: TrendPresence,
+  now: number = Date.now(),
 ): boolean {
   if (config.kind === "mood") return presence.hasMood;
-  return config.types.some((type) => (presence.metrics[type]?.count ?? 0) > 0);
+  const recent = presence.recent;
+  const since = recent ? now - recent.windowDays * DAY_MS : null;
+  return config.types.some((type) => {
+    if ((presence.metrics[type]?.count ?? 0) === 0) return false;
+    if (!recent || since === null || recent.windowDays <= 0) return true;
+    const last = recent.lastSeenByType[type]?.lastSeenAt;
+    return last !== undefined && Date.parse(last) >= since;
+  });
 }
 
 /**

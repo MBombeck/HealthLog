@@ -17,6 +17,7 @@
 - The weekly and monthly review is refreshed on an instance or account without AI. Once written, its plain summary was never replaced, so it kept showing the numbers of the day it was first made under "This week".
 - The metric catalogue shows where workouts come from instead of the raw text key `insights.workouts.emptyState.description`.
 - A vitals, HRV or same-time tile that is still building its range fills its dots by the days so far, the same count its sentence names. "Building your typical range: 1 of 7 days" stood beside full dots and "1/1".
+- The Trends row on Insights picks only metrics with a reading in the 30 days its charts draw. A metric whose readings were all older passed the check and drew an empty chart.
 
 ### Security
 

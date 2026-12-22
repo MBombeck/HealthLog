@@ -255,6 +255,42 @@ describe("selectTrendCharts — data presence", () => {
     ]);
   });
 
+  // A count over the whole record let a type whose readings are all older
+  // than the charts' window through, and the row drew an empty chart.
+  it("skips a slot whose readings all lie before the charts' window", () => {
+    const now = Date.parse("2026-12-22T12:00:00Z");
+    const presence = {
+      ...only(
+        { WEIGHT: { count: 40 }, BLOOD_PRESSURE_SYS: { count: 9 } },
+        false,
+      ),
+      recent: {
+        windowDays: 30,
+        lastSeenByType: {
+          WEIGHT: { lastSeenAt: "2026-12-21T07:00:00Z" },
+          BLOOD_PRESSURE_SYS: { lastSeenAt: "2024-09-27T07:00:00Z" },
+        },
+      },
+    };
+    const bp = TREND_CHART_CONFIG.bp!;
+    const weight = TREND_CHART_CONFIG.weight!;
+    expect(hasTrendData(bp, presence, now)).toBe(false);
+    expect(hasTrendData(weight, presence, now)).toBe(true);
+    // The window's first instant still counts, as it does in the chart.
+    const edge = {
+      ...presence,
+      recent: {
+        windowDays: 30,
+        lastSeenByType: {
+          BLOOD_PRESSURE_SYS: {
+            lastSeenAt: new Date(now - 30 * 86_400_000).toISOString(),
+          },
+        },
+      },
+    };
+    expect(hasTrendData(bp, edge, now)).toBe(true);
+  });
+
   it("asks every configured slot the same question", () => {
     for (const config of Object.values(TREND_CHART_CONFIG)) {
       if (!config) continue;

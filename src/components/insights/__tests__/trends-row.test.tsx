@@ -100,16 +100,31 @@ const EVERYTHING = {
   hasEcgRecordings: false,
 };
 
+/** The page's analytics read: every series last read an hour ago. */
+const RECENT = {
+  lastSeenByType: Object.fromEntries(
+    Object.keys(EVERYTHING.metrics).map((type) => [
+      type,
+      {
+        lastSeenAt: new Date(Date.now() - 3_600_000).toISOString(),
+        daysAgo: 0,
+      },
+    ]),
+  ),
+};
+
 function render(
   node: React.ReactNode,
   locale: "en" | "de" = "en",
   presence: object | null = EVERYTHING,
+  analytics: object = RECENT,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   if (presence)
     queryClient.setQueryData(queryKeys.insightsPresence(), presence);
+  queryClient.setQueryData(queryKeys.analytics(), analytics);
   return renderToStaticMarkup(
     <QueryClientProvider client={queryClient}>
       <I18nProvider initialLocale={locale}>{node}</I18nProvider>
@@ -137,6 +152,22 @@ describe("<TrendsRow>", () => {
     expect(html).not.toContain("/insights/mood");
     // Two cards, two columns: no empty third column on a wide screen.
     expect(html).toMatch(/md:grid-cols-2/);
+  });
+
+  // The presence count covers the whole record; the charts draw 30 days. A
+  // series whose readings are all older drew an empty chart in the row.
+  it("leaves out a slot whose readings all lie before the charts' window", () => {
+    const old = new Date(Date.now() - 400 * 86_400_000).toISOString();
+    const html = render(<TrendsRow />, "en", EVERYTHING, {
+      lastSeenByType: {
+        ...RECENT.lastSeenByType,
+        BLOOD_PRESSURE_SYS: { lastSeenAt: old, daysAgo: 400 },
+        BLOOD_PRESSURE_DIA: { lastSeenAt: old, daysAgo: 400 },
+      },
+    });
+    expect(html).not.toMatch(/data-metric="bp"/);
+    expect(html).toMatch(/data-metric="weight"/);
+    expect(html).toMatch(/data-metric="mood"/);
   });
 
   it("keeps the mood slot when the record has mood entries", () => {
