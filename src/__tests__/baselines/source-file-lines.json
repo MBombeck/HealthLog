@@ -58,7 +58,7 @@
     "lib/jobs/offhost-backup.ts": 1079,
     "lib/managed-profiles/handover.ts": 986,
     "lib/mcp/record-search.ts": 1351,
-    "lib/mcp/rich-reads.ts": 1432,
+    "lib/mcp/rich-reads.ts": 1430,
     "lib/measurements/dense-intraday-retention.ts": 1016,
     "lib/medications/scheduling/cadence.ts": 973,
     "lib/medications/scheduling/recurrence.ts": 1078,

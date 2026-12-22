@@ -839,72 +839,69 @@ interface SideSpec {
 }
 
 /**
- * Snapshot a metric over `[fromMs, toMs)` through the one window reader:
- * sleep by night, a step-like total by completed day, everything else from
- * its rollup buckets (`readWindowSeries`).
+ * Snapshot a metric over `[fromMs, toMs)` through `readWindowSeries`, with
+ * the span read beside it (sleep is read over at most a year).
  */
 async function snapshotSpan(
   userId: string,
   metric: RichMetric,
   fromMs: number,
   toMs: number,
-  windowDays: number,
-  trailing = false,
-): Promise<MetricWindowSnapshot | null> {
+  opts: { now: number; trailing?: boolean },
+): Promise<{ snap: MetricWindowSnapshot; fromMs: number } | null> {
   const read = await readWindowSeries(
     userId,
     metric.measurementType,
     fromMs,
     toMs,
-    { trailing },
+    opts,
   );
   if (!read || read.aggregate.count === 0) return null;
   return {
-    label: metric.label,
-    unit: metric.unit,
-    band: metric.band,
-    windowDays,
-    granularity: read.granularity,
-    count: read.aggregate.count,
-    mean: read.aggregate.mean,
-    min: read.aggregate.min,
-    max: read.aggregate.max,
+    fromMs: read.fromMs,
+    snap: {
+      label: metric.label,
+      unit: metric.unit,
+      band: metric.band,
+      windowDays: Math.max(1, Math.round((toMs - read.fromMs) / DAY_MS)),
+      granularity: read.granularity,
+      count: read.aggregate.count,
+      mean: read.aggregate.mean,
+      min: read.aggregate.min,
+      max: read.aggregate.max,
+    },
   };
 }
 
 /** Snapshot a metric over one of the fixed trailing windows. */
-function snapshotMetricWindow(
+async function snapshotMetricWindow(
   userId: string,
   metric: RichMetric,
   windowDays: number,
 ): Promise<MetricWindowSnapshot | null> {
   const now = Date.now();
-  return snapshotSpan(
-    userId,
-    metric,
-    now - windowDays * DAY_MS,
+  const from = now - windowDays * DAY_MS;
+  const read = await snapshotSpan(userId, metric, from, now, {
     now,
-    windowDays,
-    true,
-  );
+    trailing: true,
+  });
+  return read ? { ...read.snap, windowDays } : null;
 }
 
-/**
- * Snapshot a metric over an explicit `{from,to}` range (`to` inclusive), on
- * the same window reader the trailing-window path uses.
- */
+/** An explicit `{from,to}` range (`to` inclusive); `from` is the start read. */
 async function snapshotMetricRange(
   userId: string,
   metric: RichMetric,
   fromMs: number,
   toMs: number,
 ): Promise<MetricWindowSnapshot | null> {
-  const windowDays = Math.max(1, Math.round((toMs - fromMs) / DAY_MS));
-  const snap = await snapshotSpan(userId, metric, fromMs, toMs + 1, windowDays);
-  if (!snap) return null;
+  const read = await snapshotSpan(userId, metric, fromMs, toMs + 1, {
+    now: Date.now(),
+  });
+  if (!read) return null;
   return {
-    ...snap,
-    from: new Date(fromMs).toISOString(),
+    ...read.snap,
+    from: new Date(read.fromMs).toISOString(),
     to: new Date(toMs).toISOString(),
   };
 }
@@ -1038,8 +1035,9 @@ export interface MetricBaselineResult {
   placement?: "within" | "above" | "below";
   /**
    * `"sameHours"` when today is still in progress for a metric whose day
-   * mean moves with the hour (glucose): `latest` is today's mean so far and
-   * the band is the usual range for the same hours of earlier days.
+   * mean moves with the hour (glucose) or a step-like total (steps, active
+   * energy, distance, flights): `latest` is today's mean or running total so
+   * far and the band is the usual range for the same hours of earlier days.
    */
   basis?: "sameHours";
   /** Population reference band, or `null` when none exists for the metric. */
@@ -1172,15 +1170,12 @@ export async function detectChangepoints(
   }
   const metric = resolved.metric;
 
-  // Either an explicit `{from,to}` range (reach-back + filter) or one of the
-  // five fixed trailing windows — both land on the same reader: nights for
-  // sleep, completed days for a step-like total, rollup buckets otherwise.
+  // An explicit `{from,to}` range or a fixed trailing window, both on the
+  // one window reader (`readWindowSeries`).
   const rangeMs = resolveRangeMs(args.range);
-  const windowDays = rangeMs
-    ? Math.max(1, Math.round((rangeMs.toMs - rangeMs.fromMs) / DAY_MS))
-    : windowToDays(args.window ?? "last90days");
+  const trailingDays = windowToDays(args.window ?? "last90days");
   const now = Date.now();
-  const fromMs = rangeMs ? rangeMs.fromMs : now - windowDays * DAY_MS;
+  const fromMs = rangeMs ? rangeMs.fromMs : now - trailingDays * DAY_MS;
   // `to` is inclusive, as for the rollup buckets.
   const toMs = rangeMs ? rangeMs.toMs + 1 : now;
 
@@ -1191,7 +1186,11 @@ export async function detectChangepoints(
     toMs,
     { now, trailing: !rangeMs },
   );
-  const series = read?.points ?? null;
+  // A range reports the span read (sleep is read over at most a year).
+  const windowDays = rangeMs
+    ? Math.max(1, Math.round((toMs - (read?.fromMs ?? fromMs)) / DAY_MS))
+    : trailingDays;
+  const points = read?.points ?? null;
   const granularity = read?.granularity ?? null;
 
   const miss = (reason: string): ChangepointsResult => {
@@ -1208,11 +1207,10 @@ export async function detectChangepoints(
     };
   };
 
-  if (!series || granularity === null || series.length < 2 * MIN_SEGMENT) {
+  if (!points || granularity === null || points.length < 2 * MIN_SEGMENT) {
     return miss("insufficient_data");
   }
 
-  const points = series;
   const values = points.map((p) => p.value);
   const found = detectLevelShifts(
     values,

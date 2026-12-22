@@ -11,10 +11,22 @@
  * through it in the same file, or is listed below with the reason no sleep or
  * step-like type reaches it. The floor fails the guard if the matcher stops
  * finding the rollup readers at all.
+ *
+ * Its limit: the matcher asks whether a period reader is named somewhere in
+ * the file, not whether the rollup read sits behind `periodKindOf`, and an
+ * allowed file is held to its reason only as far as the type lists checked
+ * below reach. A caller handing such a file another type is not seen here.
  */
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
 
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import {
+  TRAJECTORY_TYPES,
+  VITALS_BASELINE_TYPES,
+} from "@/lib/insights/derived/registry";
+import { MED_TARGET_MAP } from "@/lib/medications/med-target-map";
+import { MILESTONE_SALIENT_TYPES } from "@/lib/daily/milestones";
 import {
   readSourceText,
   scanSourceMatches,
@@ -25,9 +37,9 @@ const SRC = join(__dirname, "..");
 
 const ALLOWED: Record<string, string> = {
   "lib/insights/derived/baseline.ts":
-    "the vitals band engine; its callers pass a vital, and the coach read places sleep and step-like totals by night or day before it is reached",
+    "the day-mean band engine for readings; the coach read places sleep and step-like totals by period before it, and the vitals, trajectory, medication-target and milestone type lists that feed it are checked below; the efficacy and return-to-band callers are not",
   "lib/insights/graded-series.ts":
-    "the graded display series; metric-status builds sleep from its nights and never calls it for sleep",
+    "the graded display series; metric-status builds sleep from its nights, while step-like totals still read DAY bucket means here (an open finding of its own)",
   "lib/illness/correlation-read.ts":
     "illness context reads vitals through the rollups and sleep through its own night reconstruction",
 };
@@ -71,6 +83,20 @@ describe("window readers route sleep and step-like totals by period", () => {
     // The MCP reads summarise windows through `readWindowSeries` alone.
     expect(files).not.toContain("lib/mcp/rich-reads.ts");
     expect(ALLOWED).not.toHaveProperty("lib/mcp/rich-reads.ts");
+  });
+
+  it("feeds the day-mean band engine no sleep or step-like type", () => {
+    const fed = [
+      ...VITALS_BASELINE_TYPES,
+      ...TRAJECTORY_TYPES,
+      ...Object.values(MED_TARGET_MAP).flat(),
+      ...MILESTONE_SALIENT_TYPES,
+    ];
+    expect(fed.length).toBeGreaterThan(10);
+    const byPeriod = fed.filter(
+      (t) => t === "SLEEP_DURATION" || CUMULATIVE_HK_TYPES.has(t),
+    );
+    expect(byPeriod).toEqual([]);
   });
 
   it("gives every listed file a reason", () => {

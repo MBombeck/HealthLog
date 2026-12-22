@@ -125,7 +125,9 @@ export async function readDailyTotals(
 
 /**
  * Time asleep per reconstructed night whose latest instant lies in
- * `[fromMs, toMs)`, one point per night with sleep in it.
+ * `[fromMs, toMs)`, one point per night with sleep in it. A night is read
+ * whole on both sides of the span before it is kept or dropped, so a span
+ * that ends mid-night never counts the hours before `toMs` as a short night.
  */
 export async function readNightlySleep(
   userId: string,
@@ -133,13 +135,17 @@ export async function readNightlySleep(
   toMs: number,
   known: PeriodReadKnown = {},
 ): Promise<PeriodPoint[]> {
-  // A night's rows start the evening before its wake day: read one day more.
+  // A night's rows start the evening before its wake day and may run past
+  // `toMs`: read one day more on each side, keep whole nights below.
   const rows = await prisma.measurement.findMany({
     where: {
       userId,
       type: "SLEEP_DURATION",
       deletedAt: null,
-      measuredAt: { gte: new Date(fromMs - DAY_MS), lt: new Date(toMs) },
+      measuredAt: {
+        gte: new Date(fromMs - DAY_MS),
+        lt: new Date(toMs + DAY_MS),
+      },
     },
     orderBy: { measuredAt: "asc" },
     select: SLEEP_STAGE_ROW_SELECT,
@@ -164,7 +170,9 @@ export async function readNightlySleep(
 /**
  * The nights or completed days of `type` in `[fromMs, toMs)`, oldest first;
  * `null` for a metric whose rollup buckets already describe it. Daily totals
- * end at `dailyTotalsEndKey(now)`, so a day still running never counts.
+ * end at `dailyTotalsEndKey(now)`, so a day still running never counts. A
+ * daily total cannot be split, so a span starting inside a UTC day bucket
+ * includes that day.
  */
 export async function readPeriodValues(
   userId: string,
@@ -195,10 +203,20 @@ export async function readPeriodValues(
   };
 }
 
+/**
+ * The longest span sleep is read over night by night. Nights are rebuilt
+ * from every stage row in memory, so a span reaching back years would load
+ * them all; a longer span keeps its latest year (the reach of the longest
+ * trailing window).
+ */
+export const NIGHT_SPAN_MAX_DAYS = 365;
+
 /** A window's values: nights, completed days, or rollup bucket means. */
 export interface WindowSeries {
   /** `night`, `DAY` for daily totals, or the rollup granularity. */
   granularity: string;
+  /** The span's start as read: later than asked when sleep was capped. */
+  fromMs: number;
   points: Array<{ at: Date; value: number }>;
   /** Count / mean / min / max over the window, by the same rule. */
   aggregate: WindowAggregate;
@@ -209,20 +227,26 @@ export interface WindowSeries {
  * completed day (`readPeriodValues`), every other metric from the rollup
  * buckets that start inside the span, at the coarsest granularity that
  * reaches back to `fromMs`; `trailing` marks `[fromMs, now)` as the router's
- * own trailing window. `null` when the rollup tier has nothing.
+ * own trailing window. `null` when the rollup tier has nothing. Sleep is
+ * read over at most `NIGHT_SPAN_MAX_DAYS`, ending at `toMs`.
  */
 export async function readWindowSeries(
   userId: string,
   type: MeasurementType,
-  fromMs: number,
+  askedFromMs: number,
   toMs: number,
   opts: { now?: number; trailing?: boolean } = {},
 ): Promise<WindowSeries | null> {
   const now = opts.now ?? Date.now();
+  const fromMs =
+    periodKindOf(type) === "night"
+      ? Math.max(askedFromMs, toMs - NIGHT_SPAN_MAX_DAYS * DAY_MS)
+      : askedFromMs;
   const periods = await readPeriodValues(userId, type, fromMs, toMs, { now });
   if (periods) {
     return {
       granularity: periods.kind === "night" ? "night" : "DAY",
+      fromMs,
       points: periods.points,
       aggregate: aggregatePerPeriod(periods.points.map((p) => p.value)),
     };
@@ -241,6 +265,7 @@ export async function readWindowSeries(
       });
   return {
     granularity: read.granularity,
+    fromMs,
     points: rows.map((r) => ({ at: r.bucketStart, value: r.mean })),
     aggregate: aggregateWmyBuckets(rows, windowWeighting(type)),
   };

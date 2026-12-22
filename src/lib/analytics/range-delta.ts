@@ -71,8 +71,6 @@ import {
 // server-only rollup readers (and `pg`) through a range import. Re-exported
 // here so existing server-side callers keep importing from `range-delta`.
 export {
-  aggregatePerPeriod,
-  dailyTotalsEndKey,
   ANALYTICS_RANGES,
   rangeTrend,
   rangeWindowDays,

@@ -912,6 +912,49 @@ describe("sleep and step-like totals are read per night and per day", () => {
     expect(readBestGranularityRollups).not.toHaveBeenCalled();
   });
 
+  it("compare_metric never counts the part of a night before a range's end", async () => {
+    serveSleep(Array.from({ length: 10 }, (_, i) => night(i)).flat());
+    // The range ends at 04:00, mid-way through the night that wakes two
+    // days back at 07:00: its first stage lies inside, the rest after.
+    const to = new Date(todayUtc - 2 * DAY + 4 * 60 * 60 * 1000);
+    const res = await compareMetric(USER, {
+      metric: "sleep",
+      range: {
+        from: new Date(todayUtc - 10 * DAY).toISOString(),
+        to: to.toISOString(),
+      },
+      rangeB: {
+        from: new Date(todayUtc - 10 * DAY).toISOString(),
+        to: to.toISOString(),
+      },
+    });
+    expect(res.present).toBe(true);
+    expect(res.a?.count).toBe(7);
+    expect(res.a?.mean).toBe(480);
+    expect(res.a?.min).toBe(480);
+  });
+
+  it("compare_metric reads sleep over at most a year of a longer range", async () => {
+    serveSleep(Array.from({ length: 10 }, (_, i) => night(i)).flat());
+    const to = new Date(todayUtc);
+    const range = {
+      from: new Date(todayUtc - 3 * 365 * DAY).toISOString(),
+      to: to.toISOString(),
+    };
+    const res = await compareMetric(USER, {
+      metric: "sleep",
+      range,
+      rangeB: range,
+    });
+    const gte = measurement.findMany.mock.calls
+      .map((c) => (c[0] as { where: { measuredAt: { gte: Date } } }).where)
+      .map((w) => w.measuredAt.gte.getTime());
+    expect(Math.min(...gte)).toBeGreaterThanOrEqual(todayUtc - 367 * DAY);
+    expect(res.a?.windowDays).toBe(365);
+    expect(res.a?.from).toBe(new Date(todayUtc - 365 * DAY + 1).toISOString());
+    expect(res.a?.count).toBe(9);
+  });
+
   it("detect_changepoints scans sleep night by night", async () => {
     serveSleep(
       Array.from({ length: 40 }, (_, i) =>
