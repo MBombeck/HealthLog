@@ -24,12 +24,20 @@ import {
 
 const SRC = join(process.cwd(), "src");
 
+/**
+ * The units a metric stays in by convention (pulse wave velocity in m/s). A
+ * page for such a metric names its unit; that unit is not a transformed one.
+ */
+const UNITS_KEPT_SI: ReadonlySet<string> = new Set(["m/s"]);
+
 /** The set of display-unit strings a transformed type can render. */
 const TRANSFORMED_UNITS: ReadonlySet<string> = new Set(
-  [...TRANSFORMED_TYPES].flatMap((type) => [
-    getDisplayTransform(type, "metric").displayUnit,
-    getDisplayTransform(type, "imperial").displayUnit,
-  ]),
+  [...TRANSFORMED_TYPES]
+    .flatMap((type) => [
+      getDisplayTransform(type, "metric").displayUnit,
+      getDisplayTransform(type, "imperial").displayUnit,
+    ])
+    .filter((unit) => !UNITS_KEPT_SI.has(unit)),
 );
 
 /**
@@ -663,7 +671,7 @@ describe("unit-preference display guard — locale strings", () => {
  * beside `i18nPrefix`), so a new page joins the check by existing.
  */
 const SPELLED_UNIT =
-  /kilogra|kilomet|kilógra|kilóme|chilogr|chilom|quilogr|quilôm|килогр|киломе|千克|公里|摄氏|섭씨|celsius|celsjusz|цельси|centimet|centímet|centymet|zentimet|厘米|km\/h|km\/u|км\/ч|\bkg\b|°C|\bcm\b/i;
+  /kilogra|kilomet|kilógra|kilóme|chilogr|chilom|quilogr|quilôm|килогр|киломе|千克|公里|摄氏|섭씨|celsius|celsjusz|цельси|centimet|centímet|centymet|zentimet|厘米|km\/h|km\/u|км\/ч|\bkg\b|°C|\bcm\b|\bmeters?\b|\bmetres?\b|\bmetern\b|\bmetros\b|mètres|\bmetri\b|\bmetrach\b|метрах|单位为米|\(m\)|m\/s/i;
 
 /** Descriptions that still quote a canonical figure, each with its reason. */
 const DESCRIPTION_UNIT_ALLOWLIST: Record<string, string> = {

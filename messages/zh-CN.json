@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "双支撑时间",
     "walkingStepLength": {
       "title": "步长",
-      "description": "你的平均步长随时间的变化，单位为米。",
+      "description": "你的平均步长随时间的变化，单位为 {unit}。",
       "chartTitle": "步长",
       "emptyState": {
         "title": "还没有步长数据",

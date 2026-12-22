@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "Двойная опора",
     "walkingStepLength": {
       "title": "Длина шага при ходьбе",
-      "description": "Ваша средняя длина шага при ходьбе в динамике, в метрах.",
+      "description": "Ваша средняя длина шага при ходьбе в динамике, в {unit}.",
       "chartTitle": "Длина шага",
       "emptyState": {
         "title": "Пока нет данных о длине шага",

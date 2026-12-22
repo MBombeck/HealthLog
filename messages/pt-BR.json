@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "Duplo apoio",
     "walkingStepLength": {
       "title": "Comprimento do passo ao caminhar",
-      "description": "Seu comprimento médio de passo ao caminhar ao longo do tempo, em metros.",
+      "description": "Seu comprimento médio de passo ao caminhar ao longo do tempo, em {unit}.",
       "chartTitle": "Comprimento do passo",
       "emptyState": {
         "title": "Ainda não há dados de comprimento do passo",

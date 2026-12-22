@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "Podwójne podparcie",
     "walkingStepLength": {
       "title": "Długość kroku",
-      "description": "Twoja średnia długość kroku w czasie, w metrach.",
+      "description": "Twoja średnia długość kroku w czasie, w {unit}.",
       "chartTitle": "Długość kroku",
       "emptyState": {
         "title": "Brak danych",

@@ -136,11 +136,7 @@ function unitLabel(type: string, t: (key: string) => string): string {
   return measurementUnitLabel(type, getUnitForType(type), t);
 }
 
-/**
- * v1.15.11 — the layout `order` for a tile id, used to sort the grid.
- * Falls back to `MAX_SAFE_INTEGER` (render last) for an unenumerated id and to
- * a stable 0 when no layout is present (callers keep their source order).
- */
+/** A tile id's layout `order`: an unknown id sorts last, no layout keeps source order. */
 function tileOrder(layout: InsightsLayout | undefined, tileId: string): number {
   if (!layout) return 0;
   return resolveTileLayout(layout, tileId).order;
@@ -263,9 +259,13 @@ function BaselineTile({
  */
 function SixMinuteWalkTile({ read, isLoading }: TileProps) {
   const { t } = useTranslations();
+  const unitDisplay = useUnitDisplay();
   const data = read<SixMinuteWalkValue>({ metric: "SIX_MINUTE_WALK_BAND" });
   if (isLoading || !data || data.status !== "ok" || !data.value) return null;
   const v = data.value;
+  // Distance, line and change in the reader's unit; the band stays metric.
+  const type = "SIX_MINUTE_WALK_DISTANCE";
+  const delta = v.trendDelta;
   const framing =
     v.band != null && v.percentOfPredicted != null
       ? t(`insights.derived.vitals.sixMinuteBand.${v.band}`, {
@@ -280,11 +280,11 @@ function SixMinuteWalkTile({ read, isLoading }: TileProps) {
     >
       <SparklineDeltaTile
         label={metricName("SIX_MINUTE_WALK_DISTANCE", t)}
-        value={v.distanceM}
-        unit={unitLabel("SIX_MINUTE_WALK_DISTANCE", t)}
+        value={unitDisplay.toDisplay(type, v.distanceM)}
+        unit={unitDisplay.unitFor(type)}
         icon={MEASUREMENT_TYPE_ICONS.SIX_MINUTE_WALK_DISTANCE ?? Footprints}
-        series={v.series}
-        delta={v.trendDelta}
+        series={v.series.map((m) => unitDisplay.toDisplay(type, m))}
+        delta={delta === null ? null : unitDisplay.toDisplayDelta(type, delta)}
         directionSentiment="up-good"
         framing={framing}
         precision={0}

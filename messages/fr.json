@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "Double appui",
     "walkingStepLength": {
       "title": "Longueur de pas",
-      "description": "Votre longueur de pas moyenne au fil du temps, en mètres.",
+      "description": "Votre longueur de pas moyenne au fil du temps, en {unit}.",
       "chartTitle": "Longueur de pas",
       "emptyState": {
         "title": "Aucune donnée",

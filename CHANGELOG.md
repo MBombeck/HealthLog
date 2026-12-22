@@ -18,6 +18,7 @@
 - Pulse, blood pressure, heart rate variability, energy, minute rings and room CO2 read as whole numbers on every surface: the dashboard, the metric pages, the vitals tiles and the measurement list each kept their own list of whole-number types, so active energy read "666 kcal" in the list and "551.0 kcal" on its page, and a resting heart rate "75 bpm" on the dashboard and "75.0 bpm" on the vitals tile.
 - An expanded day in the measurement list shows its samples in the same unit and number format as the day total above them, and a distance day total reads in kilometres or miles like a single reading. The samples printed the stored number with a full stop and the storage unit ("812.3456 m" under a total in another notation).
 - The descriptions on the body composition, body and skin temperature, walking distance and walking speed pages name the unit the chart is in. Someone reading in pounds, miles or degrees Fahrenheit read "in kilograms", "in kilometers" or "in Celsius" over their own chart.
+- Cycling and rowing distances, the six-minute walk, step and stride length, vertical oscillation, running and rowing speed and stair speed follow the imperial setting: miles, feet, inches, mph and ft/s. They stayed in metres and metres per second while the walking distance beside them read in miles. The metric view keeps its units.
 
 ### Security
 

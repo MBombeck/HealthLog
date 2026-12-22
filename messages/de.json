@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "Doppelstandphase",
     "walkingStepLength": {
       "title": "Schrittlänge",
-      "description": "Deine durchschnittliche Schrittlänge im Zeitverlauf, in Metern.",
+      "description": "Deine durchschnittliche Schrittlänge im Zeitverlauf, in {unit}.",
       "chartTitle": "Schrittlänge",
       "emptyState": {
         "title": "Noch keine Schrittlängendaten",

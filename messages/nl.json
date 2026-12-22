@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "Dubbele ondersteuning",
     "walkingStepLength": {
       "title": "Paslengte tijdens wandelen",
-      "description": "Je gemiddelde paslengte tijdens het wandelen in de loop van de tijd, in meter.",
+      "description": "Je gemiddelde paslengte tijdens het wandelen in de loop van de tijd, in {unit}.",
       "chartTitle": "Paslengte",
       "emptyState": {
         "title": "Nog geen gegevens over paslengte",

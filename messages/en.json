@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "Double support",
     "walkingStepLength": {
       "title": "Walking step length",
-      "description": "Your average walking step length over time, in meters.",
+      "description": "Your average walking step length over time, in {unit}.",
       "chartTitle": "Step length",
       "emptyState": {
         "title": "No step-length data yet",

@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "Doppio appoggio",
     "walkingStepLength": {
       "title": "Lunghezza del passo",
-      "description": "La tua lunghezza media del passo nel tempo, in metri.",
+      "description": "La tua lunghezza media del passo nel tempo, in {unit}.",
       "chartTitle": "Lunghezza del passo",
       "emptyState": {
         "title": "Nessun dato",

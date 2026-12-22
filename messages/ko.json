@@ -4581,7 +4581,7 @@
     "navWalkingDoubleSupport": "이중 지지",
     "walkingStepLength": {
       "title": "보행 보폭",
-      "description": "시간에 따른 평균 보행 보폭이에요(m).",
+      "description": "시간에 따른 평균 보행 보폭이에요({unit}).",
       "chartTitle": "보폭",
       "emptyState": {
         "title": "아직 보폭 데이터가 없어요",
