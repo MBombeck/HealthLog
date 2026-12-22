@@ -536,6 +536,7 @@ export async function fetchMeasurementWindowSeries(
       ingestTokenId: m.ingestTokenId,
       sleepStage: m.sleepStage,
       externalId: m.externalId ?? null,
+      timeZone: m.timeZone ?? null,
     });
     byType.set(m.type, list);
   }

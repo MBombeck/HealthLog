@@ -241,6 +241,7 @@ export function metricDayMap(
           ingestTokenId: m.ingestTokenId ?? null,
           sleepStage: m.sleepStage ?? null,
           externalId: m.externalId ?? null,
+          timeZone: m.timeZone ?? null,
         })),
         timeZone,
         userPriorityJson,

@@ -84,12 +84,17 @@ const BASELINE_CODE = [
  * readings and are to move onto `readingDayKeyIn`.
  */
 const BASELINE_CALLBACK = [
+  "lib/activity/calendar-read.ts",
   "lib/analytics/correlations-fast-path.ts",
   "lib/analytics/intraday-pulse-io.ts",
+  "lib/analytics/resting-pulse-read.ts",
+  "lib/analytics/score/activity-read.ts",
+  "lib/analytics/score/device-exercise-minutes.ts",
   "lib/analytics/score/reader.ts",
   "lib/daily/morning-refresh-trigger.ts",
+  "lib/gamification/achievements-result.ts",
+  "lib/garmin/sync.ts",
   "lib/insights/comprehensive-overview/resting-pulse-daily.ts",
-  "lib/insights/correlation-channel-series.ts",
   "lib/insights/pulse-status.ts",
   "lib/insights/signals-of-day.ts",
   "lib/personal-records/pr-detection-worker.ts",
@@ -141,9 +146,10 @@ describe("readers that place a reading on the profile zone's day", () => {
     expect(CALLBACK_PROFILE_DAY.test("(d) => userDayKey(now, tz)")).toBe(false);
   });
 
-  it("do not include the doctor report, the BP status or the source picks", () => {
+  it("do not include the doctor report, the BP status, the source picks or the day values", () => {
     for (const f of [
       "lib/doctor-report-helpers.ts",
+      "lib/measurements/day-series.ts",
       "lib/insights/bmi-status.ts",
       "lib/insights/mood-crosstab.ts",
       "lib/insights/recent-readings.ts",
