@@ -102,14 +102,10 @@ describe("readMedicationCompliance window counts", () => {
     });
 
     const [row] = medCompliance;
-    expect(row.skipped30).toBe(2);
-    expect(row.taken30).toBeGreaterThan(row.taken7);
-    expect(row.missed30).toBeGreaterThan(row.missed7);
-    // One tally: the counts add up to the rate's denominator and give its
-    // rate.
-    expect(row.taken30 + row.missed30).toBe(row.expected30);
-    expect(row.compliance30).toBe(
-      Math.round((100 * row.taken30) / row.expected30),
-    );
+    // Thirty days: 15 taken, 2 skipped, 13 without a dose. The last week
+    // alone: 6 taken, 1 missed, so the two tallies cannot be swapped.
+    expect([row.taken30, row.skipped30, row.missed30]).toEqual([15, 2, 13]);
+    expect([row.taken7, row.skipped7, row.missed7]).toEqual([6, 0, 1]);
+    expect(row.compliance30).toBe(54);
   });
 });
