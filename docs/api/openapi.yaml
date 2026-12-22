@@ -2150,6 +2150,7 @@ paths:
     post:
       tags:
         - Export
+      security: []
       summary: Verify a share-link passphrase (v1.18.7, public)
       description: Anonymous, no-session passphrase gate for a protected share link. The raw path token plus the submitted
         passphrase are the only credentials. On success the server sets a short-lived (30 min), token-scoped, httpOnly
@@ -3341,6 +3342,7 @@ paths:
     post:
       tags:
         - Auth
+      security: []
       summary: Exchange a native OIDC handoff code for the token bundle
       description: >-
         The cookie-less native leg of the OIDC SSO flow. The iOS app opens `GET
@@ -3367,13 +3369,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/OidcNativeTokenResponse"
         "401": *a1
-        "403": *a9
         "422": *a4
         "429": *a5
   /api/auth/native/login:
     get:
       tags:
         - Auth
+      security: []
       summary: Start the first-party web-handoff login (browser navigation)
       description: "First leg of the native web-handoff login (iOS #65). On a self-hosted domain the iOS app opens this URL
         inside an `ASWebAuthenticationSession` with its PKCE `code_challenge`, so the login runs in the instance's real
@@ -3409,6 +3411,7 @@ paths:
         token pair never rides the URL; only the opaque code does. The app never calls this directly. Every failure
         302-redirects to `healthlog://login-callback?error=<reason>` (`invalid_state`, `no_session`, `stale_session`,
         `rate_limited`). Rate-limited 20 / 15 min."
+      security: *a10
       responses:
         "302":
           description: Redirect to `healthlog://login-callback?code=hlh_…` on success, or `…?error=<reason>` on any failure.
@@ -3416,6 +3419,7 @@ paths:
     post:
       tags:
         - Auth
+      security: []
       summary: Exchange a web-handoff code for the token bundle
       description: >-
         Third leg of the native web-handoff login (iOS #65). The app exchanges the one-time handoff code from
@@ -3441,7 +3445,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/NativeHandoffTokenResponse"
         "401": *a1
-        "403": *a9
         "422": *a4
         "429": *a5
   /api/auth/step-up/options:
@@ -28988,6 +28991,7 @@ paths:
     post:
       tags:
         - Notifications
+      security: []
       summary: Log a quick answer tapped inside a notification
       description: "Called by a notification app (ntfy `http` action), never by a signed-in client: the signed path token is
         the only credential. The token is bound to one user and one answer, expires six hours after the reminder was

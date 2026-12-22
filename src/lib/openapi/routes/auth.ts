@@ -1075,6 +1075,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/auth/oidc/native/token": {
     post: {
       tags: ["Auth"],
+      security: [],
       summary: "Exchange a native OIDC handoff code for the token bundle",
       description:
         "The cookie-less native leg of the OIDC SSO flow. The iOS app opens `GET /api/auth/oidc/login?client=native&code_challenge=<S256>` inside an `ASWebAuthenticationSession`; the callback returns a one-time handoff code on `healthlog://oidc-callback?code=hlh_…` (or an `mfa_ticket` when the account has a second factor, completed at /api/auth/mfa/verify). This endpoint exchanges the code + its PKCE `codeVerifier` for the SAME native bundle password login issues.\n\n" +
@@ -1102,6 +1103,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/auth/native/login": {
     get: {
       tags: ["Auth"],
+      security: [],
       summary: "Start the first-party web-handoff login (browser navigation)",
       description:
         "First leg of the native web-handoff login (iOS #65). On a self-hosted domain the iOS app opens this URL inside an `ASWebAuthenticationSession` with its PKCE `code_challenge`, so the login runs in the instance's real web origin (fixing password autofill + passkeys). The endpoint validates the challenge, sets a short-lived encrypted state cookie carrying the challenge + a DB-clock start time, and 302-redirects to `/auth/login?flow=native`. It writes no database rows. Every error 302-redirects to `healthlog://login-callback?error=<reason>` (a closed set: `invalid_request`, `rate_limited`) — an error carries no code or session. Anonymous; rate-limited 10 / 15 min.",
@@ -1142,6 +1144,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/auth/native/token": {
     post: {
       tags: ["Auth"],
+      security: [],
       summary: "Exchange a web-handoff code for the token bundle",
       description:
         "Third leg of the native web-handoff login (iOS #65). The app exchanges the one-time handoff code from `healthlog://login-callback?code=hlh_…` plus its PKCE `codeVerifier` for the SAME native bundle password login issues.\n\n" +
