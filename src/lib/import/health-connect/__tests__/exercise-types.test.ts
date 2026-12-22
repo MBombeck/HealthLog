@@ -75,8 +75,10 @@ describe("platform ExerciseSessionType (the export database)", () => {
     expect(mapHealthConnectSportType(21, "platform")).toBe("hiking");
   });
 
-  it("resolves every platform code exactly as the export import always did", () => {
-    // The table the export import used, which was keyed on platform codes.
+  it("resolves every platform code to its Jetpack twin's sport", () => {
+    // The table the export import used, which was keyed on platform codes,
+    // plus the sports it used to leave on "other" that every other source
+    // buckets (paddling, racket sports, climbing, snowshoeing, water polo).
     const exportTable: Record<number, string> = {
       1: "badminton",
       3: "basketball",
@@ -90,18 +92,25 @@ describe("platform ExerciseSessionType (the export database)", () => {
       17: "mindAndBody",
       20: "hiit",
       21: "hiking",
+      25: "rowing", // PADDLING
       27: "mindAndBody",
+      28: "tennis", // RACQUETBALL
+      29: "crossTraining", // ROCK_CLIMBING
       31: "rowing",
       33: "running",
       34: "running",
+      40: "hiking", // SNOWSHOEING
       41: "soccer",
+      43: "tennis", // SQUASH
       44: "stairClimber",
       45: "strength",
       46: "mindAndBody",
       48: "swimming",
       49: "swimming",
+      50: "tennis", // TABLE_TENNIS
       51: "tennis",
       53: "walking",
+      54: "swimming", // WATER_POLO
       55: "strength",
       57: "yoga",
       58: "other",

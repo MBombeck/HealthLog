@@ -1,168 +1,860 @@
 /**
- * Cross-integration sport-mapping parity.
+ * Cross-source sport-mapping parity.
  *
- * Every workout integration normalises its raw sport label to HealthLog's
- * canonical `WorkoutSportType` at ingest time: Google Health
- * (`mapGoogleHealthSportType()`), WHOOP (`mapWhoopSportType()`), and — as of
- * the Strava-brick-collapse fix — Strava (`mapStravaSportType()`). This
- * table-driven suite checks the mappers together so a future integration or a re-tuned mapping can't
- * silently drift out of parity: every mapper must (a) only ever return a
- * value from `workoutSportTypeEnum`, (b) default unmapped/garbage input to
- * `"other"`, never throw or return the raw input, and (c) agree on the
- * handful of sports every wearable reports (walking, running, cycling,
- * swimming, strength, yoga, hiit).
+ * Every workout source normalises its own sport vocabulary onto the canonical
+ * `WorkoutSportType` at ingest time, each through its own mapper. The
+ * read-time duplicate cluster (`workoutClusterGroup` in
+ * `src/lib/measurements/pick-canonical-workout-rows.ts`) is keyed on
+ * `userId:sportType`, so one real session reported by two sources (Garmin
+ * Connect and the Health Connect copy Garmin writes, Polar and the Apple
+ * Health copy Polar Flow writes) is recognised as one workout only when both
+ * mappers put it in the same bucket. A sport the two disagree on is counted
+ * twice: in the workout list, the training minutes, strain and calories.
+ *
+ * `SPORTS` is the one table of that agreement. Each row is one real-world
+ * activity, the bucket every source must land it in, and each source's own
+ * label for it. Every source is named on every row; `null` says the source
+ * has no label for the activity, so adding a row forces a decision per
+ * source instead of leaving one to fall through to "other" unnoticed.
  */
 import { describe, expect, it } from "vitest";
 
+import { mapFitSportType } from "@/lib/fit/sport-map";
+import { mapGarminSportType } from "@/lib/garmin/sport-map";
 import { mapGoogleHealthSportType } from "@/lib/google-health/mappers";
-import { mapWhoopSportType } from "@/lib/whoop/sport-map";
+import {
+  ANDROIDX_SPORT,
+  PLATFORM_TO_ANDROIDX,
+  mapHealthConnectSportType,
+} from "@/lib/import/health-connect/exercise-types";
+import { resolveHkWorkoutSportType } from "@/lib/measurements/hk-workout-activity-type-map";
+import { mapOuraSportType } from "@/lib/oura/sport-map";
+import { mapPolarSportType } from "@/lib/polar/sport-map";
 import { mapStravaSportType } from "@/lib/strava/sport-map";
-import { workoutSportTypeEnum } from "@/lib/validations/workout";
+import { mapWhoopSportType } from "@/lib/whoop/sport-map";
+import {
+  workoutSportTypeEnum,
+  type WorkoutSportType,
+} from "@/lib/validations/workout";
 
-type Mapper = (raw: string) => string;
+interface SourceLabels {
+  /** `HKWorkoutActivityType` identifier, as the Apple Health export writes it. */
+  apple: string | null;
+  /** Health Connect: [Jetpack constant (the sync), platform code (the export)]. */
+  healthConnect: readonly [jetpack: number, platform: number] | null;
+  garmin: string | null;
+  /** FIT `session.sport` and `session.sub_sport`. */
+  fit: readonly [sport: string, subSport: string | null] | null;
+  /** Polar `detailed_sport_info`. */
+  polar: string | null;
+  strava: string | null;
+  /** WHOOP `sport_name`. */
+  whoop: string | null;
+  oura: string | null;
+  googleHealth: string | null;
+}
 
-const MAPPERS: Record<string, Mapper> = {
-  googleHealth: (raw) => mapGoogleHealthSportType(raw),
-  // WHOOP's mapper takes (sportId, sportName) — exercise it via sport_name
-  // to line up with the other integrations' string-in shape.
-  whoop: (raw) => mapWhoopSportType(undefined, raw),
-  strava: (raw) => mapStravaSportType(raw),
+type Source = keyof SourceLabels;
+
+const MAPPERS: {
+  [S in Source]: (label: NonNullable<SourceLabels[S]>) => string[];
+} = {
+  apple: (id) => [resolveHkWorkoutSportType(id).sportType],
+  healthConnect: ([jetpack, platform]) => [
+    mapHealthConnectSportType(jetpack, "androidx"),
+    mapHealthConnectSportType(platform, "platform"),
+  ],
+  garmin: (key) => [mapGarminSportType(key)],
+  fit: ([sport, subSport]) => [mapFitSportType(sport, subSport)],
+  polar: (name) => [mapPolarSportType(name, null)],
+  strava: (name) => [mapStravaSportType(name)],
+  whoop: (name) => [mapWhoopSportType(undefined, name)],
+  oura: (name) => [mapOuraSportType(name)],
+  googleHealth: (name) => [mapGoogleHealthSportType(name)],
 };
 
-describe("sport-map parity — every mapper only emits canonical values", () => {
-  const valid = new Set(workoutSportTypeEnum.options);
-
-  it.each(Object.entries(MAPPERS))(
-    "%s: garbage input resolves to 'other', never throws, never echoes the raw string",
-    (_name, mapper) => {
-      for (const garbage of ["", "   ", "not-a-real-sport", "🚴", "NaN"]) {
-        expect(() => mapper(garbage)).not.toThrow();
-        const result = mapper(garbage);
-        expect(
-          valid.has(result as (typeof workoutSportTypeEnum.options)[number]),
-        ).toBe(true);
-      }
-    },
-  );
-});
-
-/**
- * Common-sport agreement table. Each row is one real-world activity every
- * wearable reports; `labels` gives each mapper its OWN vocabulary for that
- * activity (integrations don't share a wire format), and `expected` is the
- * canonical bucket all three must land on.
- */
-const COMMON_SPORTS: Array<{
-  expected: string;
-  labels: {
-    googleHealth: string;
-    whoop: string;
-    strava: string;
-  };
+const SPORTS: Array<{
+  activity: string;
+  expected: WorkoutSportType;
+  labels: SourceLabels;
 }> = [
   {
+    activity: "walking",
     expected: "walking",
     labels: {
-      googleHealth: "WALKING",
-      whoop: "Walking",
+      apple: "HKWorkoutActivityTypeWalking",
+      healthConnect: [79, 53],
+      garmin: "walking",
+      fit: ["walking", null],
+      polar: "WALKING",
       strava: "Walk",
+      whoop: "Walking",
+      oura: "walking",
+      googleHealth: "WALKING",
     },
   },
   {
+    activity: "running",
     expected: "running",
     labels: {
-      googleHealth: "RUNNING",
-      whoop: "Running",
+      apple: "HKWorkoutActivityTypeRunning",
+      healthConnect: [56, 33],
+      garmin: "running",
+      fit: ["running", null],
+      polar: "RUNNING",
       strava: "Run",
+      whoop: "Running",
+      oura: "running",
+      googleHealth: "RUNNING",
     },
   },
   {
+    activity: "cycling",
     expected: "cycling",
     labels: {
-      googleHealth: "BIKING",
-      whoop: "Cycling",
+      apple: "HKWorkoutActivityTypeCycling",
+      healthConnect: [8, 4],
+      garmin: "road_biking",
+      fit: ["cycling", null],
+      polar: "CYCLING",
       strava: "Ride",
+      whoop: "Cycling",
+      oura: "cycling",
+      googleHealth: "BIKING",
     },
   },
   {
+    activity: "hiking",
+    expected: "hiking",
+    labels: {
+      apple: "HKWorkoutActivityTypeHiking",
+      healthConnect: [37, 21],
+      garmin: "hiking",
+      fit: ["hiking", null],
+      polar: "HIKING",
+      strava: "Hike",
+      whoop: "Hiking/Rucking",
+      oura: "hiking",
+      googleHealth: "HIKING",
+    },
+  },
+  {
+    activity: "snowshoeing",
+    expected: "hiking",
+    labels: {
+      apple: null,
+      healthConnect: [63, 40],
+      garmin: null,
+      fit: ["snowshoeing", null],
+      polar: "SNOWSHOE_TREKKING",
+      strava: "Snowshoe",
+      whoop: null,
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "swimming",
     expected: "swimming",
     labels: {
-      googleHealth: "SWIMMING",
-      whoop: "Swimming",
+      apple: "HKWorkoutActivityTypeSwimming",
+      healthConnect: [74, 49],
+      garmin: "lap_swimming",
+      fit: ["swimming", null],
+      polar: "POOL_SWIMMING",
       strava: "Swim",
+      whoop: "Swimming",
+      oura: "swimming",
+      googleHealth: "SWIMMING",
     },
   },
   {
-    expected: "strength",
+    activity: "water polo",
+    expected: "swimming",
     labels: {
-      googleHealth: "STRENGTH_TRAINING",
-      whoop: "Weightlifting",
-      strava: "WeightTraining",
+      apple: "HKWorkoutActivityTypeWaterPolo",
+      healthConnect: [80, 54],
+      garmin: null,
+      fit: null,
+      polar: null,
+      strava: null,
+      whoop: "Water Polo",
+      oura: null,
+      googleHealth: null,
     },
   },
   {
-    expected: "yoga",
-    labels: {
-      googleHealth: "YOGA",
-      whoop: "Yoga",
-      strava: "Yoga",
-    },
-  },
-  {
-    expected: "hiit",
-    labels: {
-      googleHealth: "HIIT",
-      whoop: "HIIT",
-      strava: "HighIntensityIntervalTraining",
-    },
-  },
-  {
-    expected: "golf",
-    labels: {
-      googleHealth: "GOLF",
-      whoop: "Golf",
-      strava: "Golf",
-    },
-  },
-  {
-    expected: "tennis",
-    labels: {
-      googleHealth: "TENNIS",
-      whoop: "Tennis",
-      strava: "Tennis",
-    },
-  },
-  {
+    activity: "rowing",
     expected: "rowing",
     labels: {
-      googleHealth: "ROWING",
-      whoop: "Rowing",
+      apple: "HKWorkoutActivityTypeRowing",
+      healthConnect: [53, 31],
+      garmin: "rowing",
+      fit: ["rowing", null],
+      polar: "ROWING",
       strava: "Rowing",
+      whoop: "Rowing",
+      oura: "rowing",
+      googleHealth: "ROWING",
+    },
+  },
+  {
+    activity: "paddling",
+    expected: "rowing",
+    labels: {
+      apple: "HKWorkoutActivityTypePaddleSports",
+      healthConnect: [46, 25],
+      garmin: "paddling",
+      fit: ["paddling", null],
+      polar: "PADDLING",
+      strava: "Kayaking",
+      whoop: "Kayaking",
+      oura: "paddling",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "elliptical",
+    expected: "elliptical",
+    labels: {
+      apple: "HKWorkoutActivityTypeElliptical",
+      healthConnect: [25, 60],
+      garmin: "elliptical",
+      fit: ["fitness_equipment", "elliptical"],
+      polar: "ELLIPTICAL",
+      strava: "Elliptical",
+      whoop: "Elliptical",
+      oura: "elliptical",
+      googleHealth: "ELLIPTICAL",
+    },
+  },
+  {
+    activity: "stair climbing",
+    expected: "stairClimber",
+    labels: {
+      apple: "HKWorkoutActivityTypeStairClimbing",
+      healthConnect: [68, 44],
+      garmin: "stair_climbing",
+      fit: ["fitness_equipment", "stair_climbing"],
+      polar: "STAIR_CLIMBING",
+      strava: "StairStepper",
+      whoop: "Stairmaster",
+      oura: "stair_climbing",
+      googleHealth: "STAIR_CLIMBING",
+    },
+  },
+  {
+    activity: "strength training",
+    expected: "strength",
+    labels: {
+      apple: "HKWorkoutActivityTypeTraditionalStrengthTraining",
+      healthConnect: [70, 45],
+      garmin: "strength_training",
+      fit: ["training", "strength_training"],
+      polar: "STRENGTH_TRAINING",
+      strava: "WeightTraining",
+      whoop: "Weightlifting",
+      oura: "strength_training",
+      googleHealth: "STRENGTH_TRAINING",
+    },
+  },
+  {
+    activity: "interval training",
+    expected: "hiit",
+    labels: {
+      apple: "HKWorkoutActivityTypeHighIntensityIntervalTraining",
+      healthConnect: [36, 20],
+      garmin: "hiit",
+      fit: ["hiit", null],
+      polar: "HIIT",
+      strava: "HighIntensityIntervalTraining",
+      whoop: "HIIT",
+      oura: "hiit",
+      googleHealth: "HIIT",
+    },
+  },
+  {
+    activity: "yoga",
+    expected: "yoga",
+    labels: {
+      apple: "HKWorkoutActivityTypeYoga",
+      healthConnect: [83, 57],
+      garmin: "yoga",
+      fit: ["training", "yoga"],
+      polar: "YOGA",
+      strava: "Yoga",
+      whoop: "Yoga",
+      oura: "yoga",
+      googleHealth: "YOGA",
+    },
+  },
+  {
+    activity: "pilates",
+    expected: "mindAndBody",
+    labels: {
+      apple: "HKWorkoutActivityTypePilates",
+      healthConnect: [48, 27],
+      garmin: "pilates",
+      fit: ["training", "pilates"],
+      polar: "PILATES",
+      strava: "Pilates",
+      whoop: "Pilates",
+      oura: "pilates",
+      googleHealth: "PILATES",
+    },
+  },
+  {
+    activity: "dance",
+    expected: "dance",
+    labels: {
+      apple: "HKWorkoutActivityTypeDance",
+      healthConnect: [16, 10],
+      garmin: "dance",
+      fit: ["dance", null],
+      polar: "DANCE",
+      strava: "Dance",
+      whoop: "Dance",
+      oura: "dance",
+      googleHealth: "DANCE",
+    },
+  },
+  {
+    activity: "climbing",
+    expected: "crossTraining",
+    labels: {
+      apple: "HKWorkoutActivityTypeClimbing",
+      healthConnect: [51, 29],
+      garmin: "rock_climbing",
+      fit: ["rock_climbing", null],
+      polar: "ROCK_CLIMBING",
+      strava: "RockClimbing",
+      whoop: "Rock Climbing",
+      oura: "rock_climbing",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "gymnastics",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeGymnastics",
+      healthConnect: [34, 18],
+      garmin: null,
+      fit: null,
+      polar: null,
+      strava: null,
+      whoop: "Gymnastics",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "golf",
+    expected: "golf",
+    labels: {
+      apple: "HKWorkoutActivityTypeGolf",
+      healthConnect: [32, 16],
+      garmin: "golf",
+      fit: ["golf", null],
+      polar: "GOLF",
+      strava: "Golf",
+      whoop: "Golf",
+      oura: "golf",
+      googleHealth: "GOLF",
+    },
+  },
+  {
+    activity: "tennis",
+    expected: "tennis",
+    labels: {
+      apple: "HKWorkoutActivityTypeTennis",
+      healthConnect: [76, 51],
+      garmin: "tennis",
+      fit: ["tennis", null],
+      polar: "TENNIS",
+      strava: "Tennis",
+      whoop: "Tennis",
+      oura: "tennis",
+      googleHealth: "TENNIS",
+    },
+  },
+  {
+    activity: "squash",
+    expected: "tennis",
+    labels: {
+      apple: "HKWorkoutActivityTypeSquash",
+      healthConnect: [66, 43],
+      garmin: "squash",
+      fit: ["racket", "squash"],
+      polar: "SQUASH",
+      strava: "Squash",
+      whoop: "Squash",
+      oura: "squash",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "racquetball",
+    expected: "tennis",
+    labels: {
+      apple: "HKWorkoutActivityTypeRacquetball",
+      healthConnect: [50, 28],
+      garmin: "racquetball",
+      fit: ["racket", "racquetball"],
+      polar: "RACQUETBALL",
+      strava: "Racquetball",
+      whoop: null,
+      oura: "racquetball",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "table tennis",
+    expected: "tennis",
+    labels: {
+      apple: "HKWorkoutActivityTypeTableTennis",
+      healthConnect: [75, 50],
+      garmin: "table_tennis",
+      fit: ["racket", "table_tennis"],
+      polar: "TABLE_TENNIS",
+      strava: "TableTennis",
+      whoop: "Table Tennis",
+      oura: "table_tennis",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "pickleball",
+    expected: "tennis",
+    labels: {
+      apple: "HKWorkoutActivityTypePickleball",
+      healthConnect: null,
+      garmin: "pickleball",
+      fit: ["racket", "pickleball"],
+      polar: "PICKLEBALL",
+      strava: "Pickleball",
+      whoop: "Pickleball",
+      oura: "pickleball",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "badminton",
+    expected: "badminton",
+    labels: {
+      apple: "HKWorkoutActivityTypeBadminton",
+      healthConnect: [2, 1],
+      garmin: "badminton",
+      fit: ["racket", "badminton"],
+      polar: "BADMINTON",
+      strava: "Badminton",
+      whoop: "Badminton",
+      oura: "badminton",
+      googleHealth: "BADMINTON",
+    },
+  },
+  {
+    activity: "basketball",
+    expected: "basketball",
+    labels: {
+      apple: "HKWorkoutActivityTypeBasketball",
+      healthConnect: [5, 3],
+      garmin: "basketball",
+      fit: ["basketball", null],
+      polar: "BASKETBALL",
+      strava: "Basketball",
+      whoop: "Basketball",
+      oura: "basketball",
+      googleHealth: "BASKETBALL",
+    },
+  },
+  {
+    activity: "soccer",
+    expected: "soccer",
+    labels: {
+      apple: "HKWorkoutActivityTypeSoccer",
+      healthConnect: [64, 41],
+      garmin: "soccer",
+      fit: ["soccer", null],
+      polar: "SOCCER",
+      strava: "Soccer",
+      whoop: "Soccer",
+      oura: "soccer",
+      googleHealth: "SOCCER",
+    },
+  },
+  {
+    activity: "american football",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeAmericanFootball",
+      healthConnect: [28, 13],
+      garmin: null,
+      fit: ["american_football", null],
+      polar: null,
+      strava: null,
+      whoop: null,
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "australian football",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeAustralianFootball",
+      healthConnect: [29, 14],
+      garmin: null,
+      fit: null,
+      polar: null,
+      strava: null,
+      whoop: "Australian Football",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "rugby",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeRugby",
+      healthConnect: [55, 32],
+      garmin: null,
+      fit: ["rugby", null],
+      polar: null,
+      strava: null,
+      whoop: "Rugby",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "volleyball",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeVolleyball",
+      healthConnect: [78, 52],
+      garmin: null,
+      fit: ["volleyball", null],
+      polar: "VOLLEYBALL",
+      strava: "Volleyball",
+      whoop: "Volleyball",
+      oura: "volleyball",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "handball",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeHandball",
+      healthConnect: [35, 19],
+      garmin: null,
+      fit: null,
+      polar: "HANDBALL",
+      strava: null,
+      whoop: "Handball",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "baseball",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeBaseball",
+      healthConnect: [4, 2],
+      garmin: null,
+      fit: ["baseball", null],
+      polar: null,
+      strava: null,
+      whoop: "Baseball",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "softball",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeSoftball",
+      healthConnect: [65, 42],
+      garmin: null,
+      fit: null,
+      polar: null,
+      strava: null,
+      whoop: "Softball",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "cricket",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeCricket",
+      healthConnect: [14, 9],
+      garmin: null,
+      fit: ["cricket", null],
+      polar: null,
+      strava: "Cricket",
+      whoop: "Cricket",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "hockey",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeHockey",
+      healthConnect: [38, 22],
+      garmin: null,
+      fit: ["hockey", null],
+      polar: "ICE_HOCKEY",
+      strava: null,
+      whoop: "Ice Hockey",
+      oura: "hockey",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "lacrosse",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeLacrosse",
+      healthConnect: null,
+      garmin: null,
+      fit: ["lacrosse", null],
+      polar: null,
+      strava: null,
+      whoop: "Lacrosse",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "boxing",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeBoxing",
+      healthConnect: [11, 7],
+      garmin: "boxing",
+      fit: ["boxing", null],
+      polar: "BOXING",
+      strava: null,
+      whoop: "Boxing",
+      oura: "boxing",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "kickboxing",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeKickboxing",
+      healthConnect: null,
+      garmin: null,
+      fit: null,
+      polar: "KICKBOXING",
+      strava: null,
+      whoop: "Kickboxing",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "martial arts",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeMartialArts",
+      healthConnect: [44, 24],
+      garmin: null,
+      fit: null,
+      polar: "MARTIAL_ARTS",
+      strava: null,
+      whoop: "Martial Arts",
+      oura: "martial_arts",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "fencing",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeFencing",
+      healthConnect: [27, 12],
+      garmin: null,
+      fit: null,
+      polar: null,
+      strava: null,
+      whoop: "Fencing",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "downhill skiing",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeDownhillSkiing",
+      healthConnect: [61, 38],
+      garmin: "resort_skiing",
+      fit: ["alpine_skiing", null],
+      polar: "ALPINE_SKIING",
+      strava: "AlpineSki",
+      whoop: "Skiing",
+      oura: "downhill_skiing",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "snowboarding",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeSnowboarding",
+      healthConnect: [62, 39],
+      garmin: "resort_snowboarding",
+      fit: ["snowboarding", null],
+      polar: "SNOWBOARDING",
+      strava: "Snowboard",
+      whoop: "Snowboarding",
+      oura: "snowboarding",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "ice skating",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeSkatingSports",
+      healthConnect: [39, 23],
+      garmin: null,
+      fit: ["ice_skating", null],
+      polar: "ICE_SKATING",
+      strava: "IceSkate",
+      whoop: "Ice Skating",
+      oura: "ice_skating",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "surfing",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeSurfingSports",
+      healthConnect: [72, 47],
+      garmin: "surfing",
+      fit: ["surfing", null],
+      polar: "SURFING",
+      strava: "Surfing",
+      whoop: "Surfing",
+      oura: "surfing",
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "sailing",
+    expected: "other",
+    labels: {
+      apple: "HKWorkoutActivityTypeSailing",
+      healthConnect: [58, 35],
+      garmin: null,
+      fit: ["sailing", null],
+      polar: "SAILING",
+      strava: "Sail",
+      whoop: "Sailing",
+      oura: null,
+      googleHealth: null,
+    },
+  },
+  {
+    activity: "wheelchair",
+    expected: "other",
+    labels: {
+      // Apple splits wheelchair workouts by pace (walking / running).
+      apple: null,
+      healthConnect: [82, 56],
+      garmin: null,
+      fit: null,
+      polar: null,
+      strava: "Wheelchair",
+      whoop: "Wheelchair Pushing",
+      oura: null,
+      googleHealth: null,
     },
   },
 ];
 
-describe("sport-map parity — Google Health / WHOOP / Strava agree on common sports", () => {
-  it.each(COMMON_SPORTS)(
-    "$expected: all three integrations map to the same canonical bucket",
-    ({ expected, labels }) => {
-      expect(mapGoogleHealthSportType(labels.googleHealth)).toBe(expected);
-      expect(mapWhoopSportType(undefined, labels.whoop)).toBe(expected);
-      expect(mapStravaSportType(labels.strava)).toBe(expected);
-    },
-  );
+describe("sport-map parity: every source lands one activity in one bucket", () => {
+  it.each(SPORTS)("$activity -> $expected", ({ expected, labels }) => {
+    for (const source of Object.keys(MAPPERS) as Source[]) {
+      const label = labels[source];
+      if (label === null) continue;
+      const map = MAPPERS[source] as (l: NonNullable<typeof label>) => string[];
+      for (const got of map(label)) {
+        expect(got, `${source} ${JSON.stringify(label)}`).toBe(expected);
+      }
+    }
+  });
+
+  it("every Apple identifier in the table is one the Apple map knows", () => {
+    for (const { labels } of SPORTS) {
+      if (labels.apple === null) continue;
+      expect(resolveHkWorkoutSportType(labels.apple).known, labels.apple).toBe(
+        true,
+      );
+    }
+  });
 });
 
-describe("sport-map parity — the confirmed bug, guarded across integrations", () => {
-  it("a cycling workout NEVER lands on a non-canonical / provider-specific string", () => {
-    for (const [name, mapper] of Object.entries(MAPPERS)) {
-      const cyclingLabels: Record<string, string> = {
-        googleHealth: "BIKING",
-        whoop: "Cycling",
-        strava: "Ride",
-      };
-      const result = mapper(cyclingLabels[name]!);
-      expect(result).toBe("cycling");
+describe("sport-map parity: Health Connect decides every exercise type explicitly", () => {
+  it("every Jetpack constant has its own row in the sport table", () => {
+    // The platform numbering's Jetpack twins plus OTHER_WORKOUT are the
+    // whole Jetpack set; a constant missing from the table would fall to
+    // "other" without anyone having decided it.
+    const jetpack = new Set([0, ...Object.values(PLATFORM_TO_ANDROIDX)]);
+    expect(jetpack.size).toBeGreaterThan(60);
+    for (const code of jetpack) {
+      expect(Object.hasOwn(ANDROIDX_SPORT, code), `Jetpack ${code}`).toBe(true);
+    }
+  });
+});
+
+describe("sport-map parity: every mapper only emits canonical values", () => {
+  const valid = new Set<string>(workoutSportTypeEnum.options);
+  const stringMappers: Record<string, (raw: string) => string> = {
+    apple: (raw) => resolveHkWorkoutSportType(raw).sportType,
+    garmin: (raw) => mapGarminSportType(raw),
+    fit: (raw) => mapFitSportType(raw, raw),
+    polar: (raw) => mapPolarSportType(raw, raw),
+    strava: (raw) => mapStravaSportType(raw),
+    whoop: (raw) => mapWhoopSportType(undefined, raw),
+    oura: (raw) => mapOuraSportType(raw),
+    googleHealth: (raw) => mapGoogleHealthSportType(raw),
+  };
+
+  it.each(Object.entries(stringMappers))(
+    "%s: garbage input resolves to 'other', never throws, never echoes the raw string",
+    (_name, mapper) => {
+      for (const garbage of ["", "   ", "not-a-real-sport", "🚴", "NaN"]) {
+        expect(() => mapper(garbage)).not.toThrow();
+        expect(mapper(garbage)).toBe("other");
+      }
+    },
+  );
+
+  it("Health Connect: unreadable or unknown codes resolve to 'other'", () => {
+    for (const scheme of ["androidx", "platform"] as const) {
+      for (const code of [-1, 999, 1.5, "56", null, undefined]) {
+        expect(mapHealthConnectSportType(code, scheme)).toBe("other");
+      }
+    }
+  });
+
+  it("every value in the Health Connect sport table is canonical", () => {
+    for (const sport of Object.values(ANDROIDX_SPORT)) {
+      expect(valid.has(sport), sport).toBe(true);
     }
   });
 
@@ -170,9 +862,7 @@ describe("sport-map parity — the confirmed bug, guarded across integrations", 
     for (const raw of ["Run", "Ride", "VirtualRide", "TrailRun", "Workout"]) {
       const result = mapStravaSportType(raw);
       expect(result).not.toBe(raw);
-      expect(
-        (workoutSportTypeEnum.options as readonly string[]).includes(result),
-      ).toBe(true);
+      expect(valid.has(result)).toBe(true);
     }
   });
 });

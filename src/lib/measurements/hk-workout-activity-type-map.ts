@@ -8,6 +8,12 @@
  * through to `"other"` — the escape hatch already on the
  * `workoutSportTypeEnum` union in `src/lib/validations/workout.ts`.
  *
+ * The buckets are the ones every other workout source uses for the same
+ * activity (`src/lib/workouts/__tests__/sport-map-parity.test.ts`): the
+ * cross-source duplicate cluster is keyed on the sport, so a session a
+ * provider writes to Apple Health and also reports directly is one workout
+ * only when both land in the same bucket.
+ *
  * Adding a new sport: append the literal to `workoutSportTypeEnum`,
  * then add the HK activity-type entry here. The unit test under
  * `__tests__/hk-workout-activity-type-map.test.ts` enforces that every
@@ -57,12 +63,11 @@ export const HK_WORKOUT_ACTIVITY_TYPE_MAP: Record<string, WorkoutSportType> = {
   HKWorkoutActivityTypeFunctionalStrengthTraining: "strength",
   HKWorkoutActivityTypeTraditionalStrengthTraining: "strength",
   HKWorkoutActivityTypeCoreTraining: "strength",
-  HKWorkoutActivityTypeKickboxing: "strength",
-  HKWorkoutActivityTypeMartialArts: "strength",
 
   // ── High intensity / mixed ─────────────────────────────────
   HKWorkoutActivityTypeHighIntensityIntervalTraining: "hiit",
   HKWorkoutActivityTypeCrossTraining: "crossTraining",
+  HKWorkoutActivityTypeClimbing: "crossTraining",
   HKWorkoutActivityTypeMixedCardio: "mixedCardio",
   HKWorkoutActivityTypeMixedMetabolicCardioTraining: "mixedCardio",
   HKWorkoutActivityTypeJumpRope: "hiit",
@@ -78,22 +83,23 @@ export const HK_WORKOUT_ACTIVITY_TYPE_MAP: Record<string, WorkoutSportType> = {
   HKWorkoutActivityTypeTennis: "tennis",
   HKWorkoutActivityTypeBasketball: "basketball",
   HKWorkoutActivityTypeSoccer: "soccer",
-  HKWorkoutActivityTypeAmericanFootball: "soccer",
-  HKWorkoutActivityTypeAustralianFootball: "soccer",
-  HKWorkoutActivityTypeRugby: "soccer",
-  HKWorkoutActivityTypeBaseball: "tennis",
-  HKWorkoutActivityTypeCricket: "tennis",
-  HKWorkoutActivityTypeBadminton: "tennis",
+  HKWorkoutActivityTypeBadminton: "badminton",
   HKWorkoutActivityTypeRacquetball: "tennis",
   HKWorkoutActivityTypeSquash: "tennis",
   HKWorkoutActivityTypeTableTennis: "tennis",
-  HKWorkoutActivityTypeVolleyball: "tennis",
-  HKWorkoutActivityTypeHandball: "tennis",
-  HKWorkoutActivityTypeHockey: "tennis",
-  HKWorkoutActivityTypeLacrosse: "tennis",
-  HKWorkoutActivityTypeSoftball: "tennis",
-  HKWorkoutActivityTypePaddleSports: "rowing",
   HKWorkoutActivityTypePickleball: "tennis",
+  HKWorkoutActivityTypePaddleSports: "rowing",
+  // Team sports without a bucket of their own, as every other source has them.
+  HKWorkoutActivityTypeAmericanFootball: "other",
+  HKWorkoutActivityTypeAustralianFootball: "other",
+  HKWorkoutActivityTypeRugby: "other",
+  HKWorkoutActivityTypeBaseball: "other",
+  HKWorkoutActivityTypeCricket: "other",
+  HKWorkoutActivityTypeVolleyball: "other",
+  HKWorkoutActivityTypeHandball: "other",
+  HKWorkoutActivityTypeHockey: "other",
+  HKWorkoutActivityTypeLacrosse: "other",
+  HKWorkoutActivityTypeSoftball: "other",
 
   // ── Snow / ice / water ──────────────────────────────────────
   HKWorkoutActivityTypeDownhillSkiing: "other",
@@ -114,11 +120,12 @@ export const HK_WORKOUT_ACTIVITY_TYPE_MAP: Record<string, WorkoutSportType> = {
   HKWorkoutActivityTypeHandCycling: "cycling",
 
   // ── Misc / catch-all ───────────────────────────────────────
-  HKWorkoutActivityTypeBoxing: "strength",
+  HKWorkoutActivityTypeBoxing: "other",
+  HKWorkoutActivityTypeKickboxing: "other",
+  HKWorkoutActivityTypeMartialArts: "other",
   HKWorkoutActivityTypeFencing: "other",
   HKWorkoutActivityTypeArchery: "other",
   HKWorkoutActivityTypeBowling: "other",
-  HKWorkoutActivityTypeClimbing: "other",
   HKWorkoutActivityTypeEquestrianSports: "other",
   HKWorkoutActivityTypeGymnastics: "other",
   HKWorkoutActivityTypeHunting: "other",
