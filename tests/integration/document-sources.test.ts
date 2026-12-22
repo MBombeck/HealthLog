@@ -452,6 +452,46 @@ describe("only the owner's browser session", () => {
     expect(fake.calls).toHaveLength(0);
     expect(await getPrismaClient().inboundDocument.count()).toBe(0);
   });
+
+  it("refuses a guardian acting for a managed profile", async () => {
+    const guardian = await makeUser("guardian");
+    const { createManagedProfile } =
+      await import("@/lib/managed-profiles/create");
+    const { profile } = await createManagedProfile({
+      creatorId: guardian.id,
+      displayName: "Managed record",
+      dateOfBirth: null,
+      locale: "en",
+      timezone: "UTC",
+    });
+    await getPrismaClient().user.update({
+      where: { id: profile.id },
+      data: { modulePreferencesJson: { inboundDocuments: true } },
+    });
+    const session = await signIn(guardian.id);
+    const switched = await getPrismaClient().session.update({
+      where: { id: session.id },
+      data: { actingAsUserId: profile.id },
+    });
+    asCookie(session.id);
+    headerJar.set("x-healthlog-record-epoch", String(switched.recordEpoch));
+    headerJar.set("x-healthlog-record-scope", profile.id);
+    fake.acceptToken = TOKEN;
+    fake.calls.length = 0;
+
+    for (const res of [
+      await status(),
+      await save({ baseUrl: ORIGIN, token: TOKEN }),
+      await search("q=blood"),
+      await importDoc({ sourceId: "41" }),
+      await disconnect(),
+    ]) {
+      expect(res.status).toBe(403);
+      expect((await res.json()).meta.errorCode).toBe("sharing.not_permitted");
+    }
+    expect(fake.calls).toHaveLength(0);
+    expect(await getPrismaClient().documentSourceConnection.count()).toBe(0);
+  });
 });
 
 describe("search and import", () => {

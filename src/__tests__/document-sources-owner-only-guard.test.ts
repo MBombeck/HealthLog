@@ -8,18 +8,20 @@
  * has no business managing it either. The rule is in two halves, and this file
  * freezes both at every route module under `src/app/api/documents/sources`:
  *
- *   1. the module calls a bare `requireAuth()` itself (no scope, so a narrow
- *      token is refused, and a request acting on another record is refused
- *      403 `sharing.not_permitted`), and names none of the resolvers that
- *      would admit a delegate, a guardian, or an actor surface;
+ *   1. the module calls a bare `requireSelfAuth()` itself (no scope, so a
+ *      narrow token is refused, and every request acting on another record,
+ *      a managed profile's guardian included, is refused 403
+ *      `sharing.not_permitted`), and names none of the resolvers that would
+ *      admit one: `requireAuth()` admits a managed profile's guardian with the
+ *      owner's rights (#1615), the others a delegate or an actor surface;
  *   2. every handler passes the result through `admitDocumentSourceCaller`,
  *      which refuses any transport but the cookie.
  *
  * The scan asserts it found the modules it expects, so an empty directory or a
  * moved tree fails rather than passing on nothing.
  *
- * Mutation checks: swap one route's `requireAuth()` for
- * `requireRecordAuth("write", "documents")`, or drop its
+ * Mutation checks: swap one route's `requireSelfAuth()` for `requireAuth()`
+ * or `requireRecordAuth("write", "documents")`, or drop its
  * `admitDocumentSourceCaller` call, and this file fails naming that module.
  */
 import { readFileSync, readdirSync } from "node:fs";
@@ -61,19 +63,22 @@ describe("document-source routes are owner-only and cookie-only", () => {
   });
 
   it.each(EXPECTED)(
-    "%s resolves a bare requireAuth and no wider resolver",
+    "%s resolves a bare requireSelfAuth and no wider resolver",
     (rel) => {
       const source = stripComments(readFileSync(join(ROOT, rel), "utf8"));
-      expect(source).toMatch(/requireAuth\(\s*\)/);
-      expect(source).not.toMatch(/requireAuth\(\s*[^)\s]/);
+      expect(source).toMatch(/\brequireSelfAuth\(\s*\)/);
+      expect(source).not.toMatch(/\brequireSelfAuth\(\s*[^)\s]/);
       for (const wider of [
+        "requireAuth",
         "requireRecordAuth",
         "requireGuardianAuth",
         "requireActorAuth",
         "requireCookieAuth",
         "requireBearerAuth",
       ]) {
-        expect(source, `${rel} names ${wider}`).not.toContain(wider);
+        expect(source, `${rel} names ${wider}`).not.toMatch(
+          new RegExp(`\\b${wider}\\b`),
+        );
       }
     },
   );
@@ -86,7 +91,7 @@ describe("document-source routes are owner-only and cookie-only", () => {
         /export const (GET|POST|PUT|PATCH|DELETE)\b/g,
       );
       expect(handlers?.length ?? 0).toBeGreaterThan(0);
-      const auths = source.match(/await requireAuth\(\s*\)/g) ?? [];
+      const auths = source.match(/await requireSelfAuth\(\s*\)/g) ?? [];
       const admits = source.match(/await admitDocumentSourceCaller\(/g) ?? [];
       expect(auths.length).toBe(handlers!.length);
       expect(admits.length).toBe(handlers!.length);
