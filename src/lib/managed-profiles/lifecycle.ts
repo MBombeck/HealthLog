@@ -577,19 +577,6 @@ export async function clearManagedProfileMarker(
         where: { id: profile.id },
         data: { managedProfileAt: null },
       });
-      // A document folder on the profile is read with a Guardian's service
-      // account key, or names a folder on the server, stored before a switched
-      // session was refused at those routes. The grown-up does not inherit it.
-      const folders = await client.documentFolderSource.deleteMany({
-        where: { userId: profile.id },
-      });
-      if (folders.count > 0) {
-        await auditLog("documents.folders.delete.handover", {
-          userId: profile.id,
-          details: { removed: folders.count },
-          client,
-        });
-      }
       // #1350 — a calendar feed a Guardian minted on the profile ends with the
       // handover. The new owner never saw the disclosure that came with it,
       // and a Guardian who keeps MANAGE afterwards would otherwise keep a
@@ -645,6 +632,19 @@ export async function clearManagedProfileMarker(
         await auditLog("emergency-card.link.revoke.handover", {
           userId: profile.id,
           details: { revoked: cardLinks.count },
+          client,
+        });
+      }
+      // A document folder on the profile is read with a Guardian's service
+      // account key, or names a folder on the server, stored before a switched
+      // session was refused at those routes. The grown-up does not inherit it.
+      const folders = await client.documentFolderSource.deleteMany({
+        where: { userId: profile.id },
+      });
+      if (folders.count > 0) {
+        await auditLog("documents.folders.delete.handover", {
+          userId: profile.id,
+          details: { removed: folders.count },
           client,
         });
       }
