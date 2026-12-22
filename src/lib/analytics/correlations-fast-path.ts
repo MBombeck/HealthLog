@@ -68,6 +68,7 @@ import { defaultLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import type { UnitPreference } from "@/lib/measurements/display-transform";
 
 /**
  * v1.4.37 — cold-path correlation window. Trim from 30 to 28 days
@@ -131,6 +132,8 @@ export interface CorrelationsFastPathInput {
    * to English.
    */
   locale?: Locale;
+  /** Reader's mass unit system for the weight × weekday figures and sentence. */
+  unitSystem: UnitPreference;
 }
 
 export async function computeCorrelationHypothesesFastPath(
@@ -348,15 +351,13 @@ export async function computeCorrelationHypothesesFastPath(
   const weightWeekdayPairs: Array<{ weekday: number; weight: number }> = [];
   for (const row of weightRows) {
     const isoWeekday = isoWeekdayInTz(row.measuredAt, userTz);
-    weightWeekdayPairs.push({
-      weekday: isoWeekday - 1,
-      weight: row.value,
-    });
+    weightWeekdayPairs.push({ weekday: isoWeekday - 1, weight: row.value });
   }
   const weightWeekday = correlateWeightWeekday(
     { daily: weightWeekdayPairs },
     t,
     input.locale ?? defaultLocale,
+    input.unitSystem,
   );
 
   annotate({

@@ -3152,7 +3152,7 @@
           "surprising": "I giorni di umore migliore si accompagnano a un polso a riposo più alto nei tuoi dati, il che è sorprendente.",
           "none": "L'umore e il polso a riposo non si muovono insieme in modo marcato in questo periodo."
         },
-        "weightWeekday": "Il peso del {weekday} è {delta} kg {direction} la tua media degli altri giorni, un andamento da osservare."
+        "weightWeekday": "Il peso del {weekday} è {delta} {unit} {direction} la tua media degli altri giorni, un andamento da osservare."
       },
       "dailySameDay": {
         "high": "Più {behaviour} nello stesso giorno e in quello prima tende ad accompagnarsi a {direction} {outcome} nei tuoi dati: uno schema da osservare, non una causa.",

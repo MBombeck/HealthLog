@@ -3152,7 +3152,7 @@
           "surprising": "Dias de humor mais alto se alinham com pulso em repouso mais alto nos seus dados, o que é surpreendente.",
           "none": "Humor e pulso em repouso não se movem juntos de forma forte nesta janela."
         },
-        "weightWeekday": "Pesos de {weekday} ficam {delta} kg {direction} a sua média dos outros dias, um padrão que vale a pena observar."
+        "weightWeekday": "Pesos de {weekday} ficam {delta} {unit} {direction} a sua média dos outros dias, um padrão que vale a pena observar."
       },
       "dailySameDay": {
         "high": "Maior {behaviour} no dia e no dia anterior tende a vir com {direction} {outcome} nos seus dados. É um padrão para observar, não uma causa.",

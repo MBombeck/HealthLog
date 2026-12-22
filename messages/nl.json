@@ -3152,7 +3152,7 @@
           "surprising": "Dagen met een betere stemming vallen in je gegevens samen met een hogere hartslag in rust, wat verrassend is.",
           "none": "Stemming en hartslag in rust bewegen in deze periode niet sterk samen."
         },
-        "weightWeekday": "{weekday}: je gewicht ligt {delta} kg {direction} je gemiddelde op andere dagen, een patroon om in de gaten te houden."
+        "weightWeekday": "{weekday}: je gewicht ligt {delta} {unit} {direction} je gemiddelde op andere dagen, een patroon om in de gaten te houden."
       },
       "dailySameDay": {
         "high": "Bij hogere waarden voor {behaviour} op dezelfde dag en de dag ervoor ligt {outcome} in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",

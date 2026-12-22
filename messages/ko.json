@@ -3152,7 +3152,7 @@
           "surprising": "기록에서는 기분이 좋은 날에 안정 시 맥박도 높은 편이에요. 뜻밖이에요.",
           "none": "이 기간에는 기분과 안정 시 맥박이 뚜렷하게 함께 움직이지 않아요."
         },
-        "weightWeekday": "{weekday} 체중이 다른 요일 평균보다 {delta}kg {direction} 편이에요. 지켜볼 만한 패턴이에요."
+        "weightWeekday": "{weekday} 체중이 다른 요일 평균보다 {delta}{unit} {direction} 편이에요. 지켜볼 만한 패턴이에요."
       },
       "dailySameDay": {
         "high": "당일과 전날의 {behaviour}이(가) 높을수록 내 데이터에서는 {outcome}이(가) {direction} 경향이 있습니다. 지켜볼 만한 패턴이지 원인은 아닙니다.",

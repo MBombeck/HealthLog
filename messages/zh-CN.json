@@ -3152,7 +3152,7 @@
           "surprising": "在你的数据中，心情较好的日子与更高的静息脉搏相吻合，这有些出乎意料。",
           "none": "在此窗口内，心情与静息脉搏没有明显的同向变动。"
         },
-        "weightWeekday": "{weekday}的体重比其他日子的平均{direction} {delta} kg，值得留意。"
+        "weightWeekday": "{weekday}的体重比其他日子的平均{direction} {delta} {unit}，值得留意。"
       },
       "dailySameDay": {
         "high": "当天与前一天的较高{behaviour}往往伴随{direction}的{outcome}。这是值得留意的规律，不是因果。",

@@ -270,6 +270,8 @@ const UNIT_LITERAL_PATTERNS: readonly RegExp[] = [
   /\bkg\/(?!m²)/,
   // A unit spelled out after a number or an interpolation: "5 metres".
   /(?:\d|\})\s?(?:metres?|kilograms?)\b/,
+  // A unit fixed into an axis or column label: "Weight (kg)".
+  /\((?:kg|km|°C)\)/,
 ];
 
 /**
@@ -516,6 +518,8 @@ const READER_UNIT_PRODUCERS = [
   // The medication Effect tab: series, means, band and segmented estimates
   // in the account's unit (#1406).
   "lib/medications/efficacy/account-units.ts",
+  // The weight × weekday hypothesis: points, difference and sentence.
+  "lib/insights/correlations.ts",
 ];
 
 /**

@@ -3152,7 +3152,7 @@
           "surprising": "Higher-mood days line up with higher resting pulse in your data, which is surprising.",
           "none": "Mood and resting pulse do not move together strongly in this window."
         },
-        "weightWeekday": "{weekday} weights run {delta} kg {direction} your other-day average, a pattern worth watching."
+        "weightWeekday": "{weekday} weights run {delta} {unit} {direction} your other-day average, a pattern worth watching."
       },
       "dailySameDay": {
         "high": "Higher {behaviour} on the day and the day before tends to go with {direction} {outcome} in your data. It is a pattern to watch, not a cause.",

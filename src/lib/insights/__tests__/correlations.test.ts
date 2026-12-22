@@ -409,6 +409,28 @@ describe("correlateWeightWeekday", () => {
     expect(en.interpretation).toMatch(/3\.6/);
   });
 
+  it("states points, difference and axis in the reader's mass unit", () => {
+    const daily: Array<{ weekday: number; weight: number }> = [];
+    for (let week = 0; week < 4; week++) {
+      daily.push({ weekday: 0, weight: 84.0 + week * 0.1 });
+      for (let d = 1; d < 7; d++) daily.push({ weekday: d, weight: 80.0 });
+    }
+    const t = getServerTranslator("en").t;
+    const metric = correlateWeightWeekday({ daily }, t, "en", "metric");
+    const imperial = correlateWeightWeekday({ daily }, t, "en", "imperial");
+    if (metric.status !== "ok" || imperial.status !== "ok") throw new Error();
+    // 3.56 kg is 7.84 lb; the statistic does not move with the unit.
+    expect(metric.interpretation).toMatch(/3\.6\s?kg/);
+    expect(imperial.interpretation).toMatch(/7\.8\s?lb/);
+    expect(imperial.interpretation).not.toMatch(/kg/);
+    expect(imperial.yLabel).toBe("Weight (lb)");
+    expect(metric.yLabel).toBe("Weight (kg)");
+    expect(imperial.points[1].y).toBe(176.4);
+    expect(metric.points[1].y).toBe(80);
+    expect(imperial.statistic).toBeCloseTo(metric.statistic, 10);
+    expect(imperial.pValue).toBeCloseTo(metric.pValue, 10);
+  });
+
   it("returns insufficient when no weekday meaningfully differs", () => {
     const daily = Array.from({ length: 28 }, (_, i) => ({
       weekday: i % 7,

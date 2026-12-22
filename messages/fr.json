@@ -3152,7 +3152,7 @@
           "surprising": "Les jours de meilleur moral vont de pair avec un pouls au repos plus élevé dans vos données, ce qui est surprenant.",
           "none": "L'humeur et le pouls au repos n'évoluent pas nettement ensemble sur cette période."
         },
-        "weightWeekday": "Le poids du {weekday} est {delta} kg {direction} votre moyenne des autres jours, une tendance à surveiller."
+        "weightWeekday": "Le poids du {weekday} est {delta} {unit} {direction} votre moyenne des autres jours, une tendance à surveiller."
       },
       "dailySameDay": {
         "high": "Plus de {behaviour} le jour même et la veille va souvent de pair avec {direction} {outcome} dans vos données : un schéma à surveiller, pas une cause.",
