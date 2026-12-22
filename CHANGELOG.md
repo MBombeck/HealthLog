@@ -67,6 +67,7 @@
 
 ### Fixed
 
+- The linked day in the mood sheet reads its figures like the measurement list: sleep and time in bed as hours and minutes, steps and active energy as grouped whole numbers, every unit in the app's language. It showed raw minutes, the English word "steps" and summed energy with a long tail of decimals.
 - A lab reading is judged against the same window everywhere: the marker's current reference range, or the range its own report printed. A SMART Health Card, the doctor report, the lab-change card, the lipid part of the health score and the lab trajectory for connected assistants used the range copied onto the reading when it was saved, so after a marker's range was edited they showed a different range and verdict than the labs page.
 - A side-effect note, a medication's note on its card and a measurement's comment in the list open in full in place when they are cut, with the same chevron as a visit's note; a mood note's "More" link is that chevron now too. A side-effect note stopped after two lines with no way to the rest, a medication's note showed the rest only on hover, and a comment was cut after 40 characters.
 - A visit's note cut to three lines on its card opens in full in place, with the chevron under the card. Someone who may only read a shared record has no edit sheet, so since 1.50.2 the rest of a longer reason or outcome was out of their reach. The chevron appears only when a note is actually cut and works the same for everyone. (#2043)
