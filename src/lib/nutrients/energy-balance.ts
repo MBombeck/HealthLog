@@ -33,7 +33,7 @@ import { dateOfBirthKey } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
-import { foldNutrientDays } from "./day-total";
+import { loggedNutrientDayTotals } from "./period-summary";
 
 export const ENERGY_BALANCE_MIN_DAYS = 7;
 const TREND_DAYS = 7;
@@ -209,7 +209,7 @@ export async function readEnergyBalance(args: {
   const [intakeRows, stats, seed] = await Promise.all([
     prisma.nutrientIntakeDay.findMany({
       where: { userId: args.userId, nutrient: "energy", day: { gte: first } },
-      select: { day: true, amount: true, source: true },
+      select: { nutrient: true, day: true, amount: true, source: true },
     }),
     readLocalDailyStats({
       userId: args.userId,
@@ -231,10 +231,9 @@ export async function readEnergyBalance(args: {
     }),
   ]);
 
-  const intake = new Map<string, number>();
-  for (const [day, fold] of foldNutrientDays(intakeRows, (r) => r.day)) {
-    intake.set(day, fold.total);
-  }
+  const intake =
+    loggedNutrientDayTotals(intakeRows).get("energy") ??
+    new Map<string, number>();
   return computeEnergyBalance({
     dayKeys,
     today,
