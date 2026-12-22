@@ -9,84 +9,57 @@
 import { annotate, getEvent } from "@/lib/logging/context";
 import { redactOptional, redactSecrets } from "@/lib/logging/redact";
 import type { AllProvidersFailedError } from "@/lib/ai/provider-runner";
-import type { ProviderFailureKind } from "@/lib/ai/failure-kind";
+import { codeForProviderError } from "@/lib/ai/job-failure/classify";
+import type { AiJobFailureCode } from "@/lib/ai/job-failure/types";
 
 import type { TurnEmitter } from "./types";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
+/** The suffix of a `coach.provider.*` code. */
+export type CoachProviderCode =
+  | "credential_expired"
+  | "rate_limited"
+  | "reasoning_only"
+  | "empty"
+  | "timeout"
+  | "unreachable"
+  | "unavailable";
+
 /**
- * The `coach.provider.*` code for a provider chain where every hop failed.
+ * The Coach's name for each reason the shared classifier
+ * (`codeForProviderError`) gives; any other reason is `unavailable`.
  *
- *  - v1.11.0 — the person's PRIMARY provider failed auth-class (401/403):
- *    the credential is dead, not the service, so the drawer deep-links to
- *    reconnect (`credential_expired`).
- *  - v1.4.25 — every hop landed on 429: transient, on the provider's side
- *    (`rate_limited`).
+ *  - v1.11.0 — the person's PRIMARY provider refused the credential
+ *    (401/403): the drawer deep-links to reconnect (`credential_expired`).
+ *  - v1.4.25 — every hop landed on 429 (`rate_limited`).
  *  - #1276 — every hop answered with reasoning and no reply, after the
- *    client already asked once more (`reasoning_only`). The provider was
- *    reached; "try again in a moment" is the wrong advice, and the thought
- *    itself is never shown as the answer.
- *  - #1404 — every hop ran out of time (`timeout`), every hop could not be
- *    reached at all (`unreachable`: refused, DNS, reset, TLS, a host the
- *    policy refused), or every hop answered with nothing (`empty`). A chain
- *    bound to one provider has exactly one hop, so a stopped local model
- *    now says so instead of the generic "try again in a moment".
- *  - Anything else: `unavailable`.
+ *    client already asked once more (`reasoning_only`). The thought itself is
+ *    never shown as the answer.
+ *  - #1404 — every hop ran out of time (`timeout`), could not be reached at
+ *    all (`unreachable`, also for a mix of the two), or answered with
+ *    nothing (`empty`).
  */
+const COACH_PROVIDER_CODE: Partial<
+  Record<AiJobFailureCode, CoachProviderCode>
+> = {
+  credential_expired: "credential_expired",
+  rate_limited: "rate_limited",
+  provider_reasoning_only: "reasoning_only",
+  provider_empty: "empty",
+  provider_timeout: "timeout",
+  provider_unreachable: "unreachable",
+};
+
+function coachProviderCode(error: unknown): CoachProviderCode {
+  const code = codeForProviderError(error);
+  return (code && COACH_PROVIDER_CODE[code]) ?? "unavailable";
+}
+
+/** The `coach.provider.*` code for a provider chain where every hop failed. */
 export function chainFailureCode(
   err: Pick<AllProvidersFailedError, "attempts" | "primaryCredentialExpired">,
 ): string {
-  if (err.primaryCredentialExpired) return "coach.provider.credential_expired";
-  const { attempts } = err;
-  if (attempts.length > 0 && attempts.every((a) => a.httpStatus === 429)) {
-    return "coach.provider.rate_limited";
-  }
-  if (
-    attempts.length > 0 &&
-    attempts.every((a) => a.failureKind === "reasoning_only")
-  ) {
-    return "coach.provider.reasoning_only";
-  }
-  const kinds = attempts.map((a) => a.failureKind);
-  if (attempts.length > 0 && kinds.every((k) => k === "empty_response")) {
-    return "coach.provider.empty";
-  }
-  if (attempts.length > 0 && kinds.every(isTimeout)) {
-    return "coach.provider.timeout";
-  }
-  if (
-    attempts.length > 0 &&
-    kinds.every((k) => isTimeout(k) || isUnreachable(k))
-  ) {
-    return "coach.provider.unreachable";
-  }
-  return "coach.provider.unavailable";
-}
-
-const TIMEOUT_KINDS: ReadonlySet<ProviderFailureKind> = new Set([
-  "timeout",
-  "connect_timeout",
-  "headers_timeout",
-  "body_timeout",
-]);
-
-const UNREACHABLE_KINDS: ReadonlySet<ProviderFailureKind> = new Set([
-  "private_host",
-  "dns",
-  "refused",
-  "unreachable",
-  "reset",
-  "socket",
-  "tls",
-  "network",
-]);
-
-function isTimeout(kind: ProviderFailureKind | undefined): boolean {
-  return kind !== undefined && TIMEOUT_KINDS.has(kind);
-}
-
-function isUnreachable(kind: ProviderFailureKind | undefined): boolean {
-  return kind !== undefined && UNREACHABLE_KINDS.has(kind);
+  return `coach.provider.${coachProviderCode(err)}`;
 }
 
 /**
@@ -96,39 +69,21 @@ function isUnreachable(kind: ProviderFailureKind | undefined): boolean {
  * provider failure that must surface a graceful `coach.provider.*` frame rather
  * than rethrow into an HTTP 500. Returns `null` for anything that is NOT a
  * recognisable provider error (a real server bug), so those keep the 500 +
- * GlitchTip path. Status mapping mirrors `chainFailureCode`: 401/403 →
- * credential_expired, 429 → rate_limited, a reasoning-only reply →
- * reasoning_only, everything else → unavailable.
+ * GlitchTip path. The reason comes from the same classifier as the chain's.
  */
 export function classifyBubblingProviderError(err: unknown): {
-  code:
-    | "credential_expired"
-    | "rate_limited"
-    | "reasoning_only"
-    | "empty"
-    | "unavailable";
+  code: CoachProviderCode;
   httpStatus: number | null;
 } | null {
   if (err === null || typeof err !== "object") return null;
-  const e = err as { upstream?: unknown; httpStatus?: unknown; kind?: unknown };
-  const hasUpstreamTag = typeof e.upstream === "string";
-  const status = typeof e.httpStatus === "number" ? e.httpStatus : null;
+  const e = err as { upstream?: unknown; httpStatus?: unknown };
   // Require the wire tag — a bare `{ httpStatus }` from unrelated code must not
   // be swallowed as a provider outage.
-  if (!hasUpstreamTag) return null;
-  if (status === 401 || status === 403) {
-    return { code: "credential_expired", httpStatus: status };
-  }
-  if (status === 429) return { code: "rate_limited", httpStatus: status };
-  // #1276 — the empty-reply sentinel of a reply that was reasoning only.
-  if (e.kind === "reasoning_only") {
-    return { code: "reasoning_only", httpStatus: status };
-  }
-  // #1404 — and of a reply that held nothing at all.
-  if (e.kind === "empty_response") {
-    return { code: "empty", httpStatus: status };
-  }
-  return { code: "unavailable", httpStatus: status };
+  if (typeof e.upstream !== "string") return null;
+  return {
+    code: coachProviderCode(err),
+    httpStatus: typeof e.httpStatus === "number" ? e.httpStatus : null,
+  };
 }
 
 /**

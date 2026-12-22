@@ -7,6 +7,11 @@ import {
   codeForRefusal,
   refusalOf,
 } from "../classify";
+import {
+  aiFailureErrorCode,
+  aiFailureOfBody,
+  aiFailureOfErrorCode,
+} from "../types";
 
 describe("codeForProviderCall", () => {
   it("names the key, the rate limit and each failure kind", () => {
@@ -125,5 +130,29 @@ describe("refusals", () => {
     expect(codeForRefusal("consent_required")).toBe("consent_required");
     expect(codeForRefusal("not_permitted_for_record")).toBe("not_permitted");
     expect(codeForRefusal("check_failed")).toBe("check_failed");
+  });
+});
+
+describe("the failure code on the wire", () => {
+  it("round-trips a code through `ai.failure.<code>`", () => {
+    expect(aiFailureErrorCode("provider_timeout")).toBe(
+      "ai.failure.provider_timeout",
+    );
+    expect(aiFailureOfErrorCode("ai.failure.provider_empty")).toBe(
+      "provider_empty",
+    );
+    expect(
+      aiFailureOfBody(
+        '{"data":null,"meta":{"errorCode":"ai.failure.rate_limited"}}',
+      ),
+    ).toBe("rate_limited");
+  });
+
+  it("reads nothing from another code, an unknown one or a body that is not JSON", () => {
+    expect(aiFailureOfErrorCode("ai.provider.none")).toBeNull();
+    expect(aiFailureOfErrorCode("ai.failure.not_a_code")).toBeNull();
+    expect(aiFailureOfErrorCode(undefined)).toBeNull();
+    expect(aiFailureOfBody("<html>")).toBeNull();
+    expect(aiFailureOfBody("null")).toBeNull();
   });
 });

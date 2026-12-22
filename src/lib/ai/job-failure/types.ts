@@ -103,6 +103,37 @@ export interface AiJobFailureDto {
   lastFailedAt: string;
 }
 
+const AI_FAILURE_ERROR_CODE_PREFIX = "ai.failure.";
+
+/**
+ * The `meta.errorCode` a request answers with when its provider gave nothing
+ * usable: `ai.failure.<code>`, one of the closed codes above, so a client
+ * names the reason with the sentence it already has for it.
+ */
+export function aiFailureErrorCode(code: AiJobFailureCode): string {
+  return `${AI_FAILURE_ERROR_CODE_PREFIX}${code}`;
+}
+
+/** The code inside an `ai.failure.<code>` error code, or null. */
+export function aiFailureOfErrorCode(
+  errorCode: unknown,
+): AiJobFailureCode | null {
+  if (typeof errorCode !== "string") return null;
+  if (!errorCode.startsWith(AI_FAILURE_ERROR_CODE_PREFIX)) return null;
+  const code = errorCode.slice(AI_FAILURE_ERROR_CODE_PREFIX.length);
+  return isAiJobFailureCode(code) ? code : null;
+}
+
+/** The code inside a refusal body's `meta.errorCode`, or null. */
+export function aiFailureOfBody(body: string): AiJobFailureCode | null {
+  try {
+    const parsed = JSON.parse(body) as { meta?: { errorCode?: unknown } };
+    return aiFailureOfErrorCode(parsed?.meta?.errorCode);
+  } catch {
+    return null;
+  }
+}
+
 export function isAiJobKind(value: string): value is AiJobKind {
   return Object.prototype.hasOwnProperty.call(AI_JOB_CAPABILITY, value);
 }
