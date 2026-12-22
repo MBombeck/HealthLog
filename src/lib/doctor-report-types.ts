@@ -637,6 +637,8 @@ export interface CanonicalCollapseRow {
   measuredAt: Date;
   source: MeasurementSource;
   deviceType?: string | null;
+  /** The reading's own zone; its local day is read there when present. */
+  timeZone?: string | null;
 }
 
 export interface DoctorReportRange {

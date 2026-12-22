@@ -201,6 +201,7 @@ export const GET = apiHandler(async () => {
     value: m.sum,
     count: m.n,
     measuredAt: m.firstAt,
+    day: m.day,
     source: m.source,
     deviceType: m.deviceType,
   }));

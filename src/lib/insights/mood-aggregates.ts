@@ -266,6 +266,14 @@ export interface CrossMetricMeasurement {
    * `value` and their number here, so the day's mean stays exact.
    */
   count?: number;
+  /**
+   * The local day a pre-aggregated row stands for, as the SQL fold decided
+   * it (in the reading's own zone). A raw reading leaves it out and is filed
+   * by `timeZone` instead.
+   */
+  day?: string;
+  /** The reading's own zone, when it has one (`reading-zone.ts`). */
+  timeZone?: string | null;
 }
 
 /**
@@ -918,6 +926,7 @@ export async function fetchMoodAggregates(
     type: row.type,
     value: row.value,
     measuredAt: row.measuredAt,
+    timeZone: row.timeZone,
     source: row.source,
     deviceType: row.deviceType,
   }));

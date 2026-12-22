@@ -255,6 +255,8 @@ export async function collectDoctorReportData(
           ...SLEEP_STAGE_ROW_SELECT,
           type: true,
           glucoseContext: true,
+          // The source pick files each reading on its own local day.
+          timeZone: true,
         },
       }),
       wantsMedications

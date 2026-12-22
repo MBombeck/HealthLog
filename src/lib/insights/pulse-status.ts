@@ -38,6 +38,7 @@ import {
 import { binaryReferenceSex } from "@/lib/profile/sex";
 import { ageInYears } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/resolver";
+import { readingDayKeyIn } from "@/lib/tz/reading-zone";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 
@@ -328,6 +329,7 @@ async function readRestingRows(userId: string, userTz: string) {
     select: {
       value: true,
       measuredAt: true,
+      timeZone: true,
       source: true,
       deviceType: true,
       type: true,
@@ -337,6 +339,6 @@ async function readRestingRows(userId: string, userTz: string) {
     rows.reverse(),
     "restingHeartRate",
     await loadUserSourcePriority(userId),
-    (d) => userDayKey(d, userTz),
+    readingDayKeyIn(userTz),
   ).canonicalRows;
 }

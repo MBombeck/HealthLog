@@ -14,7 +14,6 @@ import {
   type MeasurementType,
 } from "@/generated/prisma/client";
 import { pageWithWindowTotal } from "./paging";
-import { userDayKey } from "@/lib/tz/format";
 
 /**
  * The day-grouped list for a cumulative type, paged over local days.
@@ -147,7 +146,7 @@ export async function dayGroupedListResponse(
   // this list and the tile agree on which source wins. A type with no
   // ladder (e.g. TIME_IN_DAYLIGHT, FALL_COUNT) has nothing to collapse
   // against — every group passes through unchanged. Each group stands at
-  // its day's local noon, so the picker files it under the day SQL cut.
+  // its day's local noon; the picker files it under the day SQL cut.
   const groupRows = groups.map((g) => ({
     ...g,
     type,
@@ -157,8 +156,11 @@ export async function dayGroupedListResponse(
   const metricKey = metricKeyForType(type);
   const priorityJson = metricKey ? await loadUserSourcePriority(user.id) : null;
   const canonicalGroups = metricKey
-    ? pickCanonicalSourceRows(groupRows, metricKey, priorityJson, (d) =>
-        userDayKey(d, tz),
+    ? pickCanonicalSourceRows(
+        groupRows,
+        metricKey,
+        priorityJson,
+        (_at, g) => g.day_key,
       ).canonicalRows
     : groupRows;
 

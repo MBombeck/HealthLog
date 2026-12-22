@@ -88,7 +88,9 @@ export interface SourcePickerRow {
  *
  * Day-key strategy: the caller supplies the function so the analytics
  * paths (timezone-aware) and tests (deterministic ISO date) can share
- * code without dragging a TZ runtime into the helper.
+ * code without dragging a TZ runtime into the helper. It also receives the
+ * row, so a reader of raw readings files each one on its own local day
+ * (`readingDayKeyIn` in `@/lib/tz/reading-zone`).
  *
  * Determinism precondition: input rows MUST be in a deterministic
  * order (typically `ORDER BY measuredAt ASC, id ASC` from the caller's
@@ -104,7 +106,7 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
   rows: readonly T[],
   metricKey: SourcePriorityMetricKey,
   userPriorityJson: unknown,
-  dayKey: (d: Date) => string,
+  dayKey: (d: Date, row: T) => string,
 ): {
   canonicalRows: T[];
   pickedByDay: Map<string, MeasurementSource>;
@@ -125,7 +127,7 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
     }
   >();
   for (const row of rows) {
-    const key = dayKey(row.measuredAt);
+    const key = dayKey(row.measuredAt, row);
     const slot = buckets.get(key) ?? { rows: [], sources: new Set() };
     slot.rows.push(row);
     slot.sources.add(row.source);
