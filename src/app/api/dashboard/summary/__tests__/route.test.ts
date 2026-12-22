@@ -79,6 +79,31 @@ vi.mock("@/lib/logging/transports", () => ({
 // v1.11.4 — the route loads the user's source-priority ladder to collapse a
 // dual-source sleep night; pin it to the defaults (null) so the test stays
 // hermetic.
+// `computeBmi` follows the weight card's reads (its headline and daily
+// means); here they answer from the weights `mockBmiInputs` sets, so the
+// derivability check reads the same fixture the card does.
+const bmiWeights = vi.hoisted(() => ({
+  rows: [] as Array<{ value: number; measuredAt: Date }>,
+}));
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: vi.fn(async () =>
+    bmiWeights.rows
+      .slice(0, 1)
+      .map((row) => ({
+        type: "WEIGHT",
+        value: row.value,
+        measured_at: row.measuredAt,
+      })),
+  ),
+}));
+vi.mock("@/lib/rollups/measurement-coverage", () => ({
+  probeRollupCoverage: vi.fn(async () => new Map()),
+}));
+vi.mock("@/lib/insights/derived/baseline", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/insights/derived/baseline")>()),
+  readDayMeanSeries: vi.fn(async () => ({ points: [], source: "none" })),
+}));
+
 vi.mock("@/lib/rollups/measurement-read", () => ({
   loadUserSourcePriority: vi.fn(async () => null),
 }));
@@ -137,6 +162,7 @@ function makeReq(): NextRequest {
 }
 
 beforeEach(() => {
+  bmiWeights.rows = [];
   vi.resetAllMocks();
   // v1.4.38 — three `$queryRaw` invocations land inside the
   // Promise.all in the order [latest7d, sparkline, streakDays]. The
@@ -1181,6 +1207,7 @@ describe("GET /api/dashboard/summary — mood + BMI cards", () => {
       heightCm: 180,
     } as never);
     vi.mocked(prisma.measurement.findMany).mockResolvedValue(weights as never);
+    bmiWeights.rows = weights;
   }
 
   it("emits a mood card from the canonical daily series", async () => {
@@ -1247,7 +1274,7 @@ describe("GET /api/dashboard/summary — mood + BMI cards", () => {
   });
 
   it("emits a BMI card computed from the profile height and latest weight", async () => {
-    // `computeBmi` reads recent weight rows through `measurement.findMany`.
+    // `computeBmi` reads the weight card's latest reading.
     // 81 kg at 1.80 m => 25.0.
     mockBmiInputs([
       { value: 81, measuredAt: new Date("2026-07-03T08:00:00.000Z") },

@@ -88,10 +88,6 @@ const READERS_WITHOUT_RULE: Record<string, { reason: Reason; why: string }> = {
     reason: "per-source",
     why: "device scores of the last nights with their source on every row; the card names each device's own score",
   },
-  "lib/insights/derived/bmi.ts": {
-    reason: "latest-reading",
-    why: "the newest weight in the window as the BMI input",
-  },
   "lib/insights/derived/fitness-age.ts": {
     reason: "latest-reading",
     why: "the newest VO2 max reading, a sparse type a device writes every few days",

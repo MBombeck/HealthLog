@@ -104,14 +104,6 @@ interface ChartTile {
 const countOf = (summary: { count?: number } | null | undefined) =>
   summary?.count ?? 0;
 
-const BMI_BANDS = [
-  { min: 0, max: 17, color: "var(--destructive)", opacity: 0.16 },
-  { min: 17, max: 18.5, color: "var(--warning)", opacity: 0.18 },
-  { min: 18.5, max: 24.9, color: "var(--success)", opacity: 0.2 },
-  { min: 24.9, max: 29.9, color: "var(--warning)", opacity: 0.18 },
-  { min: 29.9, max: 120, color: "var(--destructive)", opacity: 0.16 },
-];
-
 const hasRestingHr = (ctx: DashboardTileContext) =>
   countOf(ctx.summaries?.RESTING_HEART_RATE) > 0;
 
@@ -167,13 +159,13 @@ export const CHART_TILES: readonly ChartTile[] = [
   },
   {
     // BMI rides the weight widget, right behind its chart, and only for a
-    // profile that carries a height.
+    // record that carries a height.
     id: "bmi-chart",
     widget: "weight",
     orderOffset: 0.5,
     revealGated: true,
     visible: (ctx) =>
-      countOf(ctx.summaries?.WEIGHT) > 0 && Boolean(ctx.user?.heightCm),
+      countOf(ctx.summaries?.WEIGHT) > 0 && Boolean(ctx.recordHeightCm),
     render: (ctx) =>
       metricChart(
         ctx,
@@ -184,7 +176,9 @@ export const CHART_TILES: readonly ChartTile[] = [
           title: ctx.t("targets.bmi"),
           unit: "kg/m²",
           valueMode: "bmi",
-          valueBands: BMI_BANDS,
+          // Only where the server names a BMI range (`useRecordHeight`): a
+          // child's record and a pregnancy show the values without them.
+          valueBands: ctx.bmiBands,
         },
         { timezone: false },
       ),

@@ -12,7 +12,7 @@
  * stays OUT of the cached factory — see v1.18.0 notes on the route).
  */
 import { prisma } from "@/lib/db";
-import { pregnancyDayTest } from "@/lib/cycle/pregnancy-context";
+import { whoWeightBandsDayTest } from "@/lib/cycle/pregnancy-context";
 import { REST_MODE_EPISODE_WHERE } from "@/lib/illness/rest-mode";
 import { requireAuth } from "@/lib/api-handler";
 import type { ModuleKey } from "@/lib/modules/gate";
@@ -227,7 +227,7 @@ function getEventDaySeries(
 function getHealthGreenDaySeries(
   buckets: VitalsHourBucket[],
   heightCm: number | null,
-  inPregnancy: (dayKey: string) => boolean, // no BMI band in a pregnancy
+  bmiGraded: (dayKey: string) => boolean, // `whoWeightBandsDayTest`
 ) {
   type Acc = { sum: number; count: number };
   const dayStats = new Map<
@@ -260,7 +260,7 @@ function getHealthGreenDaySeries(
   const pulseGreenDays: string[] = [];
 
   for (const [dayKey, slot] of dayStats.entries()) {
-    if (heightCm && slot.weight.count > 0 && !inPregnancy(dayKey)) {
+    if (heightCm && slot.weight.count > 0 && bmiGraded(dayKey)) {
       const bmi = bmiOf(slot.weight.sum / slot.weight.count, heightCm);
       if (classifyBMI(bmi).severity === "normal") {
         bmiGreenDays.push(dayKey);
@@ -676,7 +676,7 @@ export async function buildAchievementsResult(
   const healthSeries = getHealthGreenDaySeries(
     vitalsBuckets,
     user.heightCm,
-    await pregnancyDayTest(prisma, userId),
+    await whoWeightBandsDayTest(prisma, user, now),
   );
   const onTimeSeries = getOnTimePerfectDaySeries(
     intakeEvents,

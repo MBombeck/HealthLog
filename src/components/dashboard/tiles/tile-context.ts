@@ -7,6 +7,7 @@ import {
   resolveGlucoseTiles,
 } from "@/components/dashboard/dashboard-gates";
 import type { AuthUser } from "@/hooks/use-auth";
+import { recordHeightCm, useRecordHeight } from "@/hooks/use-record-height";
 import {
   useUnitDisplayOnceMounted,
   type UnitDisplay,
@@ -211,6 +212,9 @@ export function useDashboardTileContext({
           heightCm: user?.heightCm ?? null,
           thresholdsJson: null,
           timezone: displayTimezone,
+          // Pregnancy and a child's record are the server's to know: the
+          // weight band waits for the snapshot's.
+          weightFraming: null,
         },
         inSharedRecord,
       ),
@@ -221,6 +225,11 @@ export function useDashboardTileContext({
     [clientBandProfile],
   );
   const bands = snapshot?.targetBands ?? clientBands;
+  // The BMI chart's bands, read only once there is weight to chart.
+  const { bmiBands } = useRecordHeight({
+    bands: true,
+    enabled: (summaries?.WEIGHT?.count ?? 0) > 0,
+  });
 
   // Which way a weight change counts as progress against the stored target.
   // The snapshot carries the server's answer; the fallback asks the same
@@ -252,6 +261,14 @@ export function useDashboardTileContext({
     td,
     tdd,
     user,
+    // The record's height, the snapshot's under a switch (undefined until
+    // it lands), so the BMI card follows the record on screen.
+    recordHeightCm: recordHeightCm(
+      inSharedRecord,
+      user?.heightCm,
+      snapshot?.user.heightCm,
+    ),
+    bmiBands,
     data,
     summaries,
     moodSummary: moodData?.summary,

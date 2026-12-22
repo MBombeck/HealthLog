@@ -922,7 +922,7 @@
     "components/insights/derived/standards.ts": 1,
     "components/insights/derived/use-dashboard-derived.ts": 2,
     "components/insights/derived/use-derived-metric.ts": 3,
-    "components/insights/derived/vitals-dashboard.tsx": 9,
+    "components/insights/derived/vitals-dashboard.tsx": 8,
     "components/insights/device-score-tile-skeleton.tsx": 1,
     "components/insights/device-score-tile.tsx": 3,
     "components/insights/ecg-detail.tsx": 1,

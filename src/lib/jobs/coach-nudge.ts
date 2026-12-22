@@ -110,7 +110,7 @@ import { resolveRestMode } from "@/lib/illness/rest-mode";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
-import { weightFramingPaused } from "@/lib/cycle/pregnancy-context";
+import { weightRangeGrades } from "@/lib/cycle/pregnancy-context";
 import {
   DEFAULT_HEALTH_PROFILE_AI_SECTIONS,
   type HealthProfileAiSection,
@@ -609,9 +609,9 @@ export async function findTriggerForUser(
       .map((m) => m.value);
     if (evaluateScoreTrigger(recent, prior)) return "score";
 
-    // 4) Weight weekly mean drifting away from the effective range; never in a pregnancy.
+    // 4) Weight weekly mean drifting away from a range that grades it.
     const weightRange = effectiveRange("WEIGHT");
-    if (weightRange && !(await weightFramingPaused(prisma, user, now))) {
+    if (weightRange && (await weightRangeGrades(prisma, user.id, now))) {
       const weights = await prisma.measurement.findMany({
         where: {
           userId: user.id,

@@ -224,6 +224,7 @@ export default function DashboardPageClient({
         primaryLoading={primaryLoading}
         mounted={mounted}
         user={user}
+        recordHeightCm={tileContext.recordHeightCm}
         canAddMeasurement={canAddMeasurement}
         onAddMeasurement={() => openQuickEntry("measurement")}
       />

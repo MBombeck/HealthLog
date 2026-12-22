@@ -160,6 +160,7 @@ export async function readDashboardSnapshotCached(
     timezone: user.timezone,
     heightCm: user.heightCm,
     dateOfBirth: user.dateOfBirth,
+    managedProfileAt: user.managedProfileAt,
     gender: user.gender,
     glucoseUnit: user.glucoseUnit,
     onboardingTourCompleted: user.onboardingTourCompleted,

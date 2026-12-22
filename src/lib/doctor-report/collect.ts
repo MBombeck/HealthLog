@@ -84,7 +84,7 @@ import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
 import { bmiOf } from "@/lib/analytics/classifications";
-import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
+import { whoWeightBandsFor } from "@/lib/cycle/pregnancy-context";
 import {
   findReportIntakeEvents,
   findReportMedications,
@@ -123,6 +123,29 @@ const DENSE_STAT_TYPES = [
  * a watch sampling every few minutes stays under the cap and stays raw.
  */
 const DENSE_REPORT_RAW_ROW_CAP = 10_000;
+
+/**
+ * The report's BMI: the latest weight over the profile height, to one
+ * decimal. Every renderer grades it on the adult WHO cut-offs, so there is
+ * none where they do not grade the record (`whoWeightBandsFor`): a child's
+ * record, or a pregnancy at the end of the period.
+ */
+async function reportBmi(
+  userId: string,
+  profile: {
+    heightCm: number | null;
+    dateOfBirth: Date | null;
+    managedProfileAt: Date | null;
+  } | null,
+  weight: DoctorReportStats | undefined,
+  timezone: string,
+  end: Date,
+): Promise<number | null> {
+  if (!weight || !profile?.heightCm) return null;
+  const record = { ...profile, id: userId, timezone };
+  if (!(await whoWeightBandsFor(prisma, record, end))) return null;
+  return Math.round(bmiOf(weight.latest, profile.heightCm) * 10) / 10;
+}
 
 /** No medication row is read unless at least one medication leaf is admitted. */
 const MEDICATION_LEAVES = [
@@ -185,6 +208,7 @@ export async function collectDoctorReportData(
     select: {
       ...PATIENT_NAME_SELECT,
       dateOfBirth: true,
+      managedProfileAt: true,
       gender: true,
       heightCm: true,
       glucoseUnit: true,
@@ -418,14 +442,8 @@ export async function collectDoctorReportData(
       : null;
 
   // BMI from the latest weight and the profile height, gated by the leaf that
-  // gates the BODY_MASS_INDEX rows too; none at the end of a pregnancy period.
-  const weightStats = stats.WEIGHT;
-  const pregnant = await pregnancyContextActive(prisma, userId, reportTz, end);
-  const bmiRaw =
-    weightStats && userProfile?.heightCm && !pregnant
-      ? bmiOf(weightStats.latest, userProfile.heightCm)
-      : null;
-  const bmi = bmiRaw !== null ? Math.round(bmiRaw * 10) / 10 : null;
+  // gates the BODY_MASS_INDEX rows too.
+  const bmi = await reportBmi(userId, userProfile, stats.WEIGHT, reportTz, end);
 
   // Per-context glucose stats + effective ranges (canonical mg/dL). The whole
   // panel rides the GLUCOSE_PANEL leaf: stats, ranges and clinical metrics
@@ -499,7 +517,9 @@ export async function collectDoctorReportData(
   const practiceName = sanitisePracticeName(options.practiceName);
 
   // The output half of the query gate, reading the same gate object.
-  const filteredByType = withoutRecovery(filterMeasurementKeys(byType, gate));
+  const filteredByType = withoutRecovery(
+    filterMeasurementKeys(byType, gate),
+  );
   const filteredStats = withoutRecovery(filterMeasurementKeys(stats, gate));
 
   const glp1 = gate.admits("GLP1_THERAPY")

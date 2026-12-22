@@ -1103,6 +1103,7 @@ export async function extractFeatures(
     select: {
       heightCm: true,
       dateOfBirth: true,
+      managedProfileAt: true,
       gender: true,
       thresholdsJson: true,
       timezone: true,
@@ -1114,10 +1115,8 @@ export async function extractFeatures(
 
   // Fetch measurements. Default = ALL (full temporal context for the
   // dashboard / insights generator). Callers that only consume the
-  // ≤90-day windows (Coach snapshot per turn) pass `sinceDays: 90` so
-  // the per-turn I/O stays bounded — `findMany({ where: { userId } })`
-  // is unbounded by user-history size and gets paid once per Coach turn
-  // for power users with multi-year Withings imports.
+  // ≤90-day windows (Coach snapshot per turn) pass `sinceDays: 90` so the
+  // per-turn I/O stays bounded however long the account's history is.
   const sinceDays = options.sinceDays;
   const sinceCutoff =
     typeof sinceDays === "number" && sinceDays > 0
@@ -1208,8 +1207,10 @@ export async function extractFeatures(
   const weightData = byType("WEIGHT");
   if (wants("weight") && weightData.length > 0) {
     const summary = summarize(toDataPoints(weightData));
+    // None in a pregnancy or on a child's record (`whoWeightBandsApply`).
+    const framing = await weightTargetFor(prisma, userId, user);
     const bmi =
-      user?.heightCm && summary.latest
+      framing.whoBands && user?.heightCm && summary.latest
         ? parseFloat(bmiOf(summary.latest, user.heightCm).toFixed(1))
         : null;
 
@@ -1218,8 +1219,7 @@ export async function extractFeatures(
       avg7: summary.avg7,
       avg30: summary.avg30,
       avg90: avgInWindow(weightData, now, 90),
-      // v1.18.11 — full-history extremes from the grouped aggregation when
-      // the bulk read is windowed; the in-window summary otherwise.
+      // v1.18.11 — full-history extremes when the bulk read is windowed.
       allTimeAvg: allTimeExtremes
         ? roundMean(allTimeExtremes.get("WEIGHT")?.mean ?? null)
         : summary.count > 0
@@ -1240,10 +1240,10 @@ export async function extractFeatures(
       bmi,
       coverage: computeCoverage(weightData, now),
     };
-    const weightTarget = buildWeightTargetFeature(
-      (await weightTargetFor(prisma, userId, user)).target,
-      { avg7: summary.avg7, latest: summary.latest },
-    );
+    const weightTarget = buildWeightTargetFeature(framing.target, {
+      avg7: summary.avg7,
+      latest: summary.latest,
+    });
     if (weightTarget) features.weight.target = weightTarget;
   }
 

@@ -64,9 +64,8 @@ import { TrendTile } from "@/components/ui/trend-tile";
  * the "app hangs then recovers" symptom (v1.9.1 / v1.4.49.1).
  */
 
-// v1.12.6 — `SECTION_VITALS`, `SECTION_MOBILITY` and the batch token list
-// moved to `use-dashboard-derived.ts` so the page can own the one shared batch
-// and feed it to both the wellness strip and this grid. Imported above.
+// `SECTION_VITALS`, `SECTION_MOBILITY` and the batch token list live in
+// `use-dashboard-derived.ts`, so the page owns the one shared batch.
 
 interface DashboardProps {
   /**
@@ -435,13 +434,14 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
   );
 }
 
-/** BMI tile (weight + height fallback). */
 function BmiTile({ read, isLoading }: TileProps) {
   const { t } = useTranslations();
   const data = read<BmiValue>({ metric: "BMI" });
   if (isLoading || !data || data.status !== "ok" || !data.value) return null;
   const v = data.value;
-  const framing = t(`insights.derived.vitals.bmiCategory.${v.category}`);
+  const framing = v.category
+    ? t(`insights.derived.vitals.bmiCategory.${v.category}`)
+    : undefined;
   return (
     <div data-slot="vitals-tile" data-metric="BMI" data-state="ok">
       <SparklineDeltaTile

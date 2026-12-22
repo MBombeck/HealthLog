@@ -32,6 +32,7 @@ import { textContains } from "@/lib/db-like";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
+import { whoWeightBandsFor } from "@/lib/cycle/pregnancy-context";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
 import { windowWeighting } from "@/lib/measurements/day-statistic";
 import {
@@ -686,7 +687,24 @@ async function resolveRichMetricForUser(
       return { ok: false, reason: "module_disabled" };
     }
   }
-  return { ok: true, metric };
+  return { ok: true, metric: await withWeightFraming(userId, metric) };
+}
+
+/** The adult WHO BMI band, only where it grades the record (`whoWeightBandsFor`). */
+async function withWeightFraming(
+  userId: string,
+  metric: RichMetric,
+): Promise<RichMetric> {
+  if (metric.measurementType !== "BODY_MASS_INDEX" || !metric.band) {
+    return metric;
+  }
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true, dateOfBirth: true, managedProfileAt: true },
+  });
+  const graded =
+    user && (await whoWeightBandsFor(prisma, { id: userId, ...user }));
+  return graded ? metric : { ...metric, band: null };
 }
 
 /** The miss reasons the module-gated resolver can produce. */
