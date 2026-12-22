@@ -31,14 +31,16 @@ vi.mock("@/lib/db", () => ({
 // Main routes every ingested row through `reconcileExternalMeasurement`; the
 // plausibility guard runs BEFORE that call, so a valid entry only needs the
 // reconcile to report a non-skip status for the assertion to hold.
-vi.mock("@/lib/measurements/reconcile-external-measurement", () => ({
-  reconcileExternalMeasurement: vi.fn(
-    async (_tx: unknown, input: Record<string, unknown>) => ({
-      status: "inserted",
-      row: { id: "row-1", ...input },
-    }),
-  ),
-}));
+vi.mock("@/lib/measurements/reconcile-external-measurement", async () =>
+  (await import("./reconcile-mock")).withSetReconciler({
+    reconcileExternalMeasurement: vi.fn(
+      async (_tx: unknown, input: Record<string, unknown>) => ({
+        status: "inserted",
+        row: { id: "row-1", ...input },
+      }),
+    ),
+  }),
+);
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 
