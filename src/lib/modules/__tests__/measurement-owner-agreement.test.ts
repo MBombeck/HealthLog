@@ -24,10 +24,9 @@
  * the report on purpose (`catalogue-guard.test.ts`), so a report with Recovery
  * off keeps an account's only HRV series.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { readSource } from "@/__tests__/helpers/source-files";
 import type { MeasurementType } from "@/generated/prisma/client";
 import {
   UNSCOPED_REVIEWED_TYPES,
@@ -140,10 +139,7 @@ const SUMMARY_DIVERGES: Partial<Record<MeasurementType, Owner>> = {
 };
 
 function schemaMeasurementTypes(): MeasurementType[] {
-  const schema = readFileSync(
-    join(process.cwd(), "prisma/schema.prisma"),
-    "utf8",
-  );
+  const schema = readSource("prisma/schema.prisma", "enum MeasurementType {");
   const body = /enum MeasurementType \{([\s\S]*?)\}/.exec(schema)?.[1] ?? "";
   return body
     .split("\n")

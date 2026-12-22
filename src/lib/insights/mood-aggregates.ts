@@ -266,11 +266,7 @@ export interface CrossMetricMeasurement {
    * `value` and their number here, so the day's mean stays exact.
    */
   count?: number;
-  /**
-   * The local day a pre-aggregated row stands for, as the SQL fold decided
-   * it (in the reading's own zone). A raw reading leaves it out and is filed
-   * by `timeZone` instead.
-   */
+  /** Local day of a pre-aggregated row, as its SQL fold filed it. */
   day?: string;
   /** The reading's own zone, when it has one (`reading-zone.ts`). */
   timeZone?: string | null;
@@ -895,17 +891,12 @@ export async function fetchMoodAggregates(
       }));
     });
 
-  // v1.12.1 — the read is raw because the DAY rollup buckets on UTC midnight
-  // while the crosstab / correlations key on the user's calendar day, and
-  // feeding a UTC-bucketed metric series against a locally bucketed mood
-  // series would skew the day pairing at the boundary. The cap keeps a full
-  // data-rich year intact; when it is hit, the drop is annotated rather than
-  // silently recency-biased. #1398: the cap is shared fairly across the
-  // channels (each keeps at least its share, a sparse one all of its year),
-  // because newest-first across all of them a dense pulse stream filled it
-  // within days and every sparse channel fell out of the pairing.
-  // `source` + `deviceType` drive the crosstab's canonical per-day pick so a
-  // cumulative metric reported by two sources on the same day is summed once.
+  // The read is raw: the DAY rollup buckets on UTC midnight while the
+  // crosstab and correlations key on the reading's own calendar day. The cap
+  // keeps a data-rich year; each channel keeps at least its share (#1398), so
+  // a dense pulse stream cannot crowd the sparse ones out of the pairing, and
+  // a hit is annotated. `source` + `deviceType` drive the crosstab's per-day
+  // pick so a cumulative metric from two sources is summed once.
   const crossMetricRead = await readNewestRowsPerType(
     userId,
     // v1.8.5 — single-sourced from CORRELATION_METRICS so the fetched

@@ -305,8 +305,7 @@ export async function buildCycleSnapshotBlock(
         today,
       );
 
-  // Next predicted event — period range + confidence + method, fertile window
-  // goal-gated.
+  // Next predicted event: period range, confidence, method; fertile window
   let nextEvent: NextEventBlock | null = null;
   if (prediction) {
     const daysUntilPeriod = Math.max(

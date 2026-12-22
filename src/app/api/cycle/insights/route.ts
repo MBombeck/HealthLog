@@ -194,8 +194,7 @@ export const GET = apiHandler(async () => {
     today,
   );
 
-  // Each row stands for its day's readings: `value` is their sum and
-  // `count` their number, so `metricDayMap` gets the raw readings' day mean.
+  // Each row is a day's readings: `value` their sum, `count` their number.
   const measurements: CrossMetricMeasurement[] = measurementRows.map((m) => ({
     type: m.type,
     value: m.sum,
