@@ -108,8 +108,8 @@ export async function loadIntegrationOverview(
       // The archives (Paperless-ngx, Papra) need the operator's list; a
       // Google Drive folder (#1617) needs only the documents module, so the
       // row is offered wherever Documents are on.
-      const stored =
-        !actingForAnother && documentConnections + documentFolders > 0;
+      const storedSources = documentConnections + documentFolders;
+      const stored = !actingForAnother && storedSources > 0;
       return resolveSourceItem({
         key,
         connected: stored,
