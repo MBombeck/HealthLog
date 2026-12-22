@@ -1,16 +1,16 @@
 {
-  "status": 503,
+  "status": 422,
   "body": {
     "data": null,
-    "error": "AI provider temporarily unavailable, try again in a moment",
+    "error": "AI provider rejected the request. Check your API key in Settings > AI",
     "meta": {
-      "errorCode": "http.unavailable",
+      "errorCode": "http.invalid",
       "requestId": "<requestId>"
     }
   },
   "events": [
     {
-      "status": 503,
+      "status": 422,
       "action": {
         "name": "insights.feature_cache.miss"
       },

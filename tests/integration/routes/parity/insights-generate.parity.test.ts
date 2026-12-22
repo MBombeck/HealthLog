@@ -347,6 +347,8 @@ function hop(httpStatus: number | null, attempt = 1) {
     attempt,
     failureReason: httpStatus === null ? "ECONNRESET" : `HTTP ${httpStatus}`,
     httpStatus,
+    // The runner classifies every hop; a reset socket is `reset`.
+    ...(httpStatus === null ? { failureKind: "reset" as const } : {}),
   };
 }
 
@@ -897,7 +899,7 @@ describe("insights-generate parity walk", { shuffle: false }, () => {
       await post("P18-chain-rate-limited");
     });
 
-    it("P19 a provider in a 5xx", async () => {
+    it("P19 the first provider refused the credential, the next in a 5xx", async () => {
       await resetBriefing(OWNER_ID);
       seams.script.push({
         error: () => new AllProvidersFailedError([hop(401), hop(502, 2)]),

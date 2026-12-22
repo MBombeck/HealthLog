@@ -26,6 +26,10 @@ import { useAiCapability, useAiProviderState } from "@/hooks/use-ai-capability";
 import { AI_BUDGETS, COMPREHENSIVE_MODEL_CALLS } from "@/lib/ai/ai-budgets";
 import { clientAbortMs } from "@/lib/ai/effective-timeout";
 import type { BriefingFailureClass } from "@/lib/insights/briefing-failure-marker";
+import {
+  aiFailureOfBody,
+  type AiJobFailureCode,
+} from "@/lib/ai/job-failure/types";
 
 /**
  * v1.4.16 — shared TanStack Query
@@ -397,7 +401,10 @@ export type AdvisorFetchOutcome =
   | "rate-limited"
   | "timeout"
   | "no-provider"
-  | "unavailable";
+  | "unavailable"
+  // The provider gave nothing usable, and the refusal's `ai.failure.*` code
+  // says why (an empty or reasoning-only reply, a timeout).
+  | AiJobFailureCode;
 
 export interface AdvisorFetchResult {
   payload: InsightAdvisorPayload | null;
@@ -474,11 +481,11 @@ export async function fetchAdvisor(
     clearTimeout(timeoutHandle);
   }
   if (!res.ok) {
-    // Read the refusal body to its end even though only the status is used.
-    // API responses are `no-store`, so the browser no longer drains an
-    // unread body into its cache: left unread, the request stays open for
-    // the life of the page and holds its connection.
-    await res.text().catch(() => "");
+    // Read the refusal body to its end, for its code. API responses are
+    // `no-store`, so the browser no longer drains an unread body into its
+    // cache: left unread, the request stays open for the life of the page
+    // and holds its connection.
+    const failure = aiFailureOfBody(await res.text().catch(() => ""));
     // #1499 — the route itself never answers with these: they come from a
     // proxy that stopped waiting while the server went on generating. On a
     // regenerate that is a timeout, not a verdict.
@@ -491,6 +498,7 @@ export async function fetchAdvisor(
     // query slipping into an `isError` retry loop. Each gets its own
     // outcome tag so the regenerate toast can be honest about WHY no
     // fresh payload arrived.
+    if (failure) return { payload: null, outcome: failure };
     if (res.status === 422) {
       return { payload: null, outcome: "no-provider" };
     }
