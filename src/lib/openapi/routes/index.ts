@@ -121,6 +121,7 @@ import { syncPaths } from "./sync";
 import { workoutPaths } from "./workouts";
 import { externalIdDeletePaths } from "./external-id-deletes";
 import { coachPrefsSchema, withScopeRefusal } from "./shared";
+import { withTransport } from "./transport";
 
 const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...cyclePaths,
@@ -264,9 +265,10 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
 };
 
 // The generic auth gate's 403 is declared on the assembled table, not spread
-// from `stdResponses`; `scopeRefusalResponse` in `./shared` says why.
+// from `stdResponses`; `scopeRefusalResponse` in `./shared` says why. The
+// single-credential operations are marked there too, from `./transport`.
 export const openApiPaths: NonNullable<ZodOpenApiObject["paths"]> =
-  withScopeRefusal(registeredPaths);
+  withScopeRefusal(withTransport(registeredPaths));
 
 export const openApiComponents: NonNullable<ZodOpenApiObject["components"]> = {
   // Schemas listed here are forced into `components.schemas` even when no
