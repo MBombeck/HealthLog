@@ -17,6 +17,9 @@
  *   2. every handler passes the result through `admitDocumentSourceCaller`,
  *      which refuses any transport but the cookie.
  *
+ * The integrations list answers the same question for its row: a request
+ * acting on another record is neither offered the archive nor shown one.
+ *
  * The scan asserts it found the modules it expects, so an empty directory or a
  * moved tree fails rather than passing on nothing.
  *
@@ -107,5 +110,20 @@ describe("document-source routes are owner-only and cookie-only", () => {
     );
     expect(support).toContain('auth.authMethod !== "cookie"');
     expect(support).toContain('"documents.sources.browserOnly"');
+  });
+
+  it("the integrations list does not offer the row to a request the routes refuse", () => {
+    const read = (rel: string) =>
+      stripComments(readFileSync(join(process.cwd(), rel), "utf8"));
+    const route = read("src/app/api/integrations/overview/route.ts");
+    expect(route).toMatch(/actingForAnother:\s*actor\.id\s*!==\s*user\.id/);
+    const load = read("src/lib/integrations/overview-load.ts");
+    const at = load.indexOf('key === "document-sources"');
+    expect(at).toBeGreaterThan(-1);
+    const branch = load.slice(at, load.indexOf("const fact", at));
+    expect(branch).toMatch(/const stored = !actingForAnother && /);
+    expect(branch).toMatch(/connected: stored,/);
+    expect(branch).toMatch(/configured: stored,/);
+    expect(branch).toMatch(/offered: !actingForAnother && /);
   });
 });

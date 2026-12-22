@@ -491,6 +491,33 @@ describe("only the owner's browser session", () => {
     }
     expect(fake.calls).toHaveLength(0);
     expect(await getPrismaClient().documentSourceConnection.count()).toBe(0);
+
+    // The integrations list follows the routes: a connection stored on the
+    // profile before the refusal is neither offered nor shown as set up,
+    // while the guardian's own record still offers the row.
+    await getPrismaClient().documentSourceConnection.create({
+      data: {
+        userId: profile.id,
+        system: "PAPERLESS",
+        baseUrl: ORIGIN,
+        tokenEncrypted: "stored-before-the-refusal",
+      },
+    });
+    const { GET: overview } =
+      await import("@/app/api/integrations/overview/route");
+    const row = async () => {
+      const res = await (overview as unknown as () => Promise<Response>)();
+      expect(res.status).toBe(200);
+      const items = (await res.json()).data.items as Array<{
+        key: string;
+        offered: boolean;
+        setUp: boolean;
+      }>;
+      return items.find((item) => item.key === "document-sources");
+    };
+    expect(await row()).toMatchObject({ offered: false, setUp: false });
+    asCookie((await signIn(guardian.id)).id);
+    expect(await row()).toMatchObject({ offered: true, setUp: false });
   });
 });
 
