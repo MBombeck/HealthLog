@@ -1095,7 +1095,7 @@ describe("streamParseExportXml — end-to-end", () => {
     expect(secondRun.workouts.updated).toBe(1);
   });
 });
-describe("streamParseExportXml — sync exclusions", () => {
+describe("streamParseExportXml: sync exclusions", () => {
   // The setup file lets every row through; these cases read the rules.
   beforeEach(async () => {
     const actual = await vi.importActual<
