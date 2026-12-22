@@ -28,6 +28,9 @@ HealthLog has these ways to bring data in, all reachable from
 9. An **openScale CSV export** — weight and body composition from the
    Android scale app, through the CSV row. Documented under
    [openScale export](#openscale-export) below.
+10. A **Daylio CSV export**: mood entries with their activities, scales
+    and notes, on its own card. Documented under
+    [Daylio export](#daylio-export) below.
 
 All paths skip rows that already exist, so re-running an import is
 safe — it merges rather than duplicating.
@@ -344,6 +347,8 @@ of lab results or of medications. You pick which column holds what,
 **Check file** runs the whole file without writing anything and lists every
 refused row with its line number and reason, and the import starts only
 after that. **Download template** gives a file with the expected columns.
+Lab results go to `POST /api/import/labs-csv`, medications to
+`POST /api/import/medications-csv`; `?dryRun=1` is the check.
 
 A medication row maps name, dose, daily intake times, as-needed, and a
 start and end date. Two rules to know before you fill the file:
@@ -406,6 +411,40 @@ Importing the same export again, or a later one that repeats older
 weigh-ins, adds only what is new, even after a move to another time zone. A weigh-in another source already
 brought in (the same metric within a minute, the same value) is not
 stored twice.
+
+### Daylio export
+
+The **Daylio (CSV)** row takes the CSV file Daylio exports (`full_date`,
+`time`, `mood`, `activities`, `scales`, `note_title`, `note`) and sends it to
+`POST /api/import/daylio-csv`. It needs the mood module. **Check file** reads
+the whole file without writing and lists every mood name in it, the tags and
+custom metrics the import would create, and every refused row; the import
+starts only after that. Times are read in the account's zone, and the date
+order (`2025-07-01`, `01.07.2025` or `7/1/2025`) is picked on the sheet.
+
+| Daylio              | Imported as                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| Mood                | The mood entry, on the 1 to 5 scale                                                       |
+| Each activity       | A mood tag: the one you pick on the check, else your tag of the same name, else a new one |
+| Each scale          | A value of one custom metric per scale name                                               |
+| Note title and note | The entry's note, up to 500 characters                                                    |
+
+- **Moods.** Daylio's five default names (`rad`, `good`, `meh`, `bad`,
+  `awful`, and their German counterparts) and HealthLog's own mood words
+  are known. A renamed or added mood is not guessed: assign it under
+  **Which mood is which**, or its rows are refused.
+- **Scales.** A rating (`Pain: Mild 2/5`) becomes the value on a metric with
+  the unit `/5`, a duration (`Sleep: 7:30`) a value in minutes, a number a
+  value without a unit. A `pain 8/10` among the activities is read as a
+  rating too.
+- **Tags.** A file whose new tags would take the account past 500 own tags
+  is refused before anything is written; map some activities to tags you
+  have.
+
+The export has no row id, so an entry is known by its date and minute.
+Importing the same export again, or a later one that repeats older entries,
+adds only what is new; an entry deleted in HealthLog since stays deleted.
+At most 20,000 rows per file.
 
 ## 4. Activity files (FIT)
 
