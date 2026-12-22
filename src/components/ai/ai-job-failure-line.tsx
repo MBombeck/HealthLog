@@ -7,16 +7,11 @@
  * server records; the client derives nothing.
  */
 import {
-  isAiJobFailureCode,
+  aiJobFailureReasonKey,
   isAiJobKind,
   type AiJobFailureDto,
 } from "@/lib/ai/job-failure/types";
 import { useTranslations } from "@/lib/i18n/context";
-
-/** The sentence for a failure's code; an unknown code reads as a provider error. */
-export function aiJobFailureReasonKey(code: string): string {
-  return `aiRuns.jobFailure.code.${isAiJobFailureCode(code) ? code : "provider_error"}`;
-}
 
 /** The label of a failure's kind; an unknown kind reads as other work. */
 export function aiJobFailureJobKey(job: string): string {

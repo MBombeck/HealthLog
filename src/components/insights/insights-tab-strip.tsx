@@ -45,11 +45,9 @@ import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { hasRecoveryData } from "@/lib/insights/recovery-empty";
-import { aiJobFailureReasonKey } from "@/components/ai/ai-job-failure-line";
-import {
-  isBriefingFailureCode,
-  type AdvisorRegenerateOutcome,
-} from "./use-insights-advisor";
+import { aiJobFailureReasonKey } from "@/lib/ai/job-failure/types";
+import { isBriefingFailureCode } from "@/lib/insights/briefing-failure-codes";
+import type { AdvisorRegenerateOutcome } from "./use-insights-advisor";
 
 /**
  * v1.4.25 — routed tab strip for `/insights`.

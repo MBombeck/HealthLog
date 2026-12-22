@@ -26,29 +26,11 @@ import { useAiCapability, useAiProviderState } from "@/hooks/use-ai-capability";
 import { AI_BUDGETS, COMPREHENSIVE_MODEL_CALLS } from "@/lib/ai/ai-budgets";
 import { clientAbortMs } from "@/lib/ai/effective-timeout";
 import type { BriefingFailureClass } from "@/lib/insights/briefing-failure-marker";
+import { aiFailureOfBody } from "@/lib/ai/job-failure/types";
 import {
-  aiFailureOfBody,
-  type AiJobFailureCode,
-} from "@/lib/ai/job-failure/types";
-
-/**
- * The `ai.failure.*` codes `/api/insights/generate` answers with: the
- * provider was reached, or waited on, and gave nothing usable. Any other
- * code keeps the status reading below.
- */
-const BRIEFING_FAILURES = [
-  "provider_empty",
-  "provider_reasoning_only",
-  "provider_timeout",
-] as const satisfies readonly AiJobFailureCode[];
-
-export type BriefingFailureCode = (typeof BRIEFING_FAILURES)[number];
-
-export function isBriefingFailureCode(
-  value: string | null | undefined,
-): value is BriefingFailureCode {
-  return (BRIEFING_FAILURES as readonly string[]).includes(value ?? "");
-}
+  isBriefingFailureCode,
+  type BriefingFailureCode,
+} from "@/lib/insights/briefing-failure-codes";
 
 /**
  * v1.4.16 — shared TanStack Query

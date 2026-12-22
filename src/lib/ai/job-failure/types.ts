@@ -124,6 +124,11 @@ export function aiFailureOfErrorCode(
   return isAiJobFailureCode(code) ? code : null;
 }
 
+/** The sentence for a failure's code; an unknown code reads as a provider error. */
+export function aiJobFailureReasonKey(code: string): string {
+  return `aiRuns.jobFailure.code.${isAiJobFailureCode(code) ? code : "provider_error"}`;
+}
+
 /** The code inside a refusal body's `meta.errorCode`, or null. */
 export function aiFailureOfBody(body: string): AiJobFailureCode | null {
   try {

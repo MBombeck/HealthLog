@@ -49,13 +49,13 @@ import { Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { DocumentReadingConsentPrompt } from "@/components/ai/document-reading-consent-prompt";
-import { aiJobFailureReasonKey } from "@/components/ai/ai-job-failure-line";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
 import {
   aiFailureOfErrorCode,
+  aiJobFailureReasonKey,
   type AiJobFailureCode,
 } from "@/lib/ai/job-failure/types";
 
