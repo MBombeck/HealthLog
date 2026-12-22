@@ -24,6 +24,15 @@
  *     boring, clinically useful habit of measuring most days of the
  *     week, week after week, without demanding a perfect daily streak.
  */
+import {
+  buildComplianceLedgerRows,
+  buildComplianceMedicationContext,
+  dailyComplianceRatesFromLedger,
+  lastNonSkippedTakenAt,
+  type ComplianceSchedule,
+  type IntakeEvent,
+} from "@/lib/analytics/compliance";
+import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
 export interface CareIntakeEventRecord {
@@ -72,6 +81,10 @@ export function getMissFreeDayKeys(
 function dayKeyToSerial(dayKey: string): number {
   const [year, month, day] = dayKey.split("-").map(Number);
   return Date.UTC(year, month - 1, day) / 86_400_000;
+}
+
+function serialToDayKey(serial: number): string {
+  return new Date(serial * 86_400_000).toISOString().slice(0, 10);
 }
 
 /**
@@ -135,4 +148,80 @@ export function getWeeklyConsistency(
   }
 
   return { longestRunWeeks, completionDayKey };
+}
+
+/** A medication as the 30-day adherence badge reads it. */
+export type ComplianceBadgeMedication = Parameters<
+  typeof buildComplianceMedicationContext
+>[0] & { id: string; schedules: ComplianceSchedule[] };
+
+/**
+ * Day keys on which the trailing 30-day adherence reaches 80 %, sorted
+ * ascending. The rate is the card's: each medication's compliance ledger,
+ * taken over taken plus missed, so a dose that was due and never recorded
+ * counts against it and a deliberate skip counts for neither side. Only a
+ * day with a full 30-day window inside `[startDate, endDate]` and at least
+ * one countable dose in it qualifies.
+ */
+export function getCompliance80DayKeys(
+  medications: ComplianceBadgeMedication[],
+  events: Array<IntakeEvent & { medicationId: string }>,
+  startDate: Date,
+  endDate: Date,
+  tz: string,
+  windowDays = 30,
+): string[] {
+  const rows: DoseHistoryRow[] = [];
+  for (const medication of medications) {
+    if (medication.schedules.length === 0) continue;
+    const own = events.filter((e) => e.medicationId === medication.id);
+    const ctx = buildComplianceMedicationContext(
+      medication,
+      lastNonSkippedTakenAt(own),
+      tz,
+    );
+    rows.push(
+      ...buildComplianceLedgerRows(
+        own,
+        medication.schedules,
+        ctx,
+        startDate,
+        endDate,
+        endDate,
+      ),
+    );
+  }
+
+  const perDay = new Map<number, { taken: number; missed: number }>();
+  for (const day of dailyComplianceRatesFromLedger(rows, tz)) {
+    perDay.set(dayKeyToSerial(userDayKey(day.date, tz)), {
+      taken: day.taken,
+      missed: day.missed,
+    });
+  }
+
+  const startSerial = dayKeyToSerial(userDayKey(startDate, tz));
+  const endSerial = dayKeyToSerial(userDayKey(endDate, tz));
+  let taken = 0;
+  let missed = 0;
+  const qualifying: string[] = [];
+  for (let serial = startSerial; serial <= endSerial; serial++) {
+    const add = perDay.get(serial);
+    if (add) {
+      taken += add.taken;
+      missed += add.missed;
+    }
+    const drop = perDay.get(serial - windowDays);
+    if (drop) {
+      taken -= drop.taken;
+      missed -= drop.missed;
+    }
+    if (serial < startSerial + windowDays - 1) continue;
+    const due = taken + missed;
+    if (due <= 0) continue;
+    if (Math.round((taken / due) * 100) >= 80) {
+      qualifying.push(serialToDayKey(serial));
+    }
+  }
+  return qualifying;
 }
