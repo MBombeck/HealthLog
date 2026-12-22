@@ -86,15 +86,15 @@ export async function issueHealthCard(input: {
   if (!name) return { ok: false, reason: "name_missing" };
 
   const labResults: CardLabResult[] = labs.map((r) => {
-    // The window the app shows: the marker's current band, the reading's own
-    // report window first.
+    // The window and unit the app shows: the marker's current band, the
+    // reading's own report window first, and the unit that band is in.
     const range = resolveLabFields(r, r.biomarker);
     return {
       analyte: r.analyte,
       markerName: r.biomarker?.name ?? null,
       value: r.value,
       valueText: r.valueText,
-      unit: r.unit,
+      unit: range.unit,
       takenAt: r.takenAt,
       referenceLow: range.referenceLow,
       referenceHigh: range.referenceHigh,

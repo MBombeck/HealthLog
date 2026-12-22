@@ -342,7 +342,6 @@ export function buildChronicle(
   ].filter((d): d is string => !!d && d <= today);
   if (oldest.length === 0) return [];
   const first = oldest.sort()[0];
-  const read = groupOf(timeline.range.from, grouping);
 
   const byGroup = new Map<string, ChronicleEntry[]>();
   for (const e of entries) {
@@ -391,8 +390,10 @@ export function buildChronicle(
         flushGap();
         continue;
       }
-      if (group < read) {
-        // Not read, so not known to be empty.
+      if (group < timeline.range.from) {
+        // Not read in full, so not known to be empty. A group that starts
+        // before the window's first day (a quarter read from the 23rd) was
+        // only partly read and is left out as well.
         flushGap();
         continue;
       }

@@ -236,6 +236,20 @@ describe("buildChronicle", () => {
     );
   });
 
+  it("leaves a partly read oldest month out of the gap rows", () => {
+    // A quarter zoom reads from 90 days back, mid-month: the first days of
+    // that month were never read, so it cannot be called empty either.
+    const tl = {
+      ...eventsOnly(),
+      range: { from: "2026-09-23", to: "2026-12-31", dataFrom: "2019-01-01" },
+    };
+    const rows = buildChronicle(tl, TODAY, "month");
+    const gaps = rows.filter((r) => r.type === "gap");
+    expect(gaps.every((r) => r.type === "gap" && r.from >= "2026-10-01")).toBe(
+      true,
+    );
+  });
+
   it("is empty for a record without anything dated", () => {
     expect(
       buildChronicle(

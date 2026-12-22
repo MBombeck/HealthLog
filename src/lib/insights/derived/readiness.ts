@@ -510,7 +510,10 @@ async function readReadinessParts(
       ...(untilNow ? { until: now } : {}),
     }),
     readMoodStability(userId, windowDays, now, tz, untilNow),
-    loadNativeSleepDebt(userId, priorityJson, now),
+    loadNativeSleepDebt(userId, priorityJson, now).catch(() => {
+      annotate({ meta: { readinessNativeSleepDebtReadFailed: true } });
+      return null;
+    }),
   ]);
   const night = nightRead?.vitals ?? new Map<MeasurementType, NightVital>();
   const load: FactorRead = nightRead
