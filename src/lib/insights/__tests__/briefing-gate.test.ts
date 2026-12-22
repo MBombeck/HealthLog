@@ -109,6 +109,16 @@ describe("parseOrRepairBriefingReply", () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
+  it("gives a reply the token ceiling cut off no correction pass", async () => {
+    const retry = retryAnswering(payload("Your weight is 82.4 kg."));
+    const first = answered('{"summary": "cut off mid');
+    first.result.finishReason = "length";
+    const out = await parseOrRepairBriefingReply({ first, inputs, retry });
+    expect(out.ok).toBe(false);
+    if (!out.ok) expect(out.result.finishReason).toBe("length");
+    expect(retry).not.toHaveBeenCalled();
+  });
+
   it("asks nothing more of a reply that passes", async () => {
     const retry = retryAnswering();
     const out = await parseOrRepairBriefingReply({

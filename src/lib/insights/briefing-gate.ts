@@ -109,6 +109,18 @@ export async function parseOrRepairBriefingReply(args: {
       meta: { locale, issueCount: parsed.issues.length },
     });
     const miss = parsed;
+    // A reply the token ceiling cut off would be cut off again under the same
+    // ceiling, so it gets no correction pass.
+    if (result.finishReason === "length") {
+      return {
+        ok: false,
+        miss,
+        result,
+        workingProviderType,
+        retryError: null,
+        retried: false,
+      };
+    }
     try {
       const repaired = await retry(replyCorrection(miss), "json-retry");
       result = repaired.result;

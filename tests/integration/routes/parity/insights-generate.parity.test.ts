@@ -948,10 +948,11 @@ describe("insights-generate parity walk", { shuffle: false }, () => {
 
     it("P24 a reply cut off at the token ceiling", async () => {
       await resetBriefing(OWNER_ID);
-      seams.script.push(
-        { content: '{"summary": "Your', finishReason: "length" },
-        { content: '{"summary": "Your', finishReason: "length" },
-      );
+      // Cut off again under the same ceiling, so no correction pass.
+      seams.script.push({
+        content: '{"summary": "Your',
+        finishReason: "length",
+      });
       await post("P24-truncated");
     });
 
