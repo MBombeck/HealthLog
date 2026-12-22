@@ -82,7 +82,7 @@
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.90.0",
     "mmdb-lib": "^3.0.5",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "nodemailer": "10.6.6",
     "otpauth": "^9.6.0",
     "p-limit": "^7.3.3",
