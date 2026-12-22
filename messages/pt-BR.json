@@ -4879,7 +4879,7 @@
           "method": "Sua faixa pessoal típica é a mediana dos seus valores diários na janela, ± uma dispersão robusta (desvio absoluto mediano, escalado). Ela acompanha as SUAS leituras, não uma norma populacional, então um valor dentro da faixa é típico para você."
         },
         "HRV_BALANCE": {
-          "method": "Sua média recente de VFC (SDNN) posicionada contra a sua própria base contínua (mediana ± uma dispersão robusta). Equilibrado significa que está dentro da sua faixa pessoal; a faixa é construída a partir dos seus dados, nunca de um corte populacional."
+          "method": "Sua média recente de VFC posicionada contra a sua própria base contínua (mediana ± uma dispersão robusta). Equilibrado significa que está dentro da sua faixa pessoal; a faixa é construída a partir dos seus dados, nunca de um corte populacional."
         },
         "BMI": {
           "method": "Peso ÷ altura², classificado contra as categorias adultas da OMS (abaixo do peso / normal / sobrepeso / obesidade). Apenas uma razão de triagem; não distingue músculo de gordura."

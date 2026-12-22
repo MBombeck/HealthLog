@@ -4879,7 +4879,7 @@
           "method": "Je persoonlijke typische bereik is de mediaan van je dagwaarden over de periode, ± een robuuste spreiding (mediane absolute afwijking, geschaald). Het volgt JOUW metingen, geen populatienorm, dus een waarde binnen de band is typisch voor jou."
         },
         "HRV_BALANCE": {
-          "method": "Je recente gemiddelde HRV (SDNN), afgezet tegen je eigen voortschrijdende basislijn (mediaan ± een robuuste spreiding). In balans betekent dat de waarde binnen je persoonlijke bereik valt; de band wordt opgebouwd uit jouw gegevens, nooit uit een grenswaarde voor de bevolking."
+          "method": "Je recente gemiddelde HRV, afgezet tegen je eigen voortschrijdende basislijn (mediaan ± een robuuste spreiding). In balans betekent dat de waarde binnen je persoonlijke bereik valt; de band wordt opgebouwd uit jouw gegevens, nooit uit een grenswaarde voor de bevolking."
         },
         "BMI": {
           "method": "Gewicht ÷ lengte², ingedeeld volgens de WHO-categorieën voor volwassenen (ondergewicht / normaal / overgewicht / obesitas). Alleen een screeningsverhouding; er wordt geen onderscheid gemaakt tussen spieren en vet."

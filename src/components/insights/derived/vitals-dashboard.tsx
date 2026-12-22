@@ -39,6 +39,11 @@ import type { VitalsBaselineValue } from "@/lib/insights/derived/baseline";
 import type { FitnessAgeValue } from "@/lib/insights/derived/fitness-age";
 import type { VascularAgeDeltaValue } from "@/lib/insights/derived/vascular-age";
 import type { HrvBalanceValue } from "@/lib/insights/derived/hrv-balance";
+import {
+  HRV_MEASURES,
+  isHrvMeasure,
+  type HrvMeasure,
+} from "@/lib/measurements/hrv-measure";
 import type { BmiValue } from "@/lib/insights/derived/bmi";
 import type { SixMinuteWalkValue } from "@/lib/insights/derived/six-minute-walk";
 import { TrendTile } from "@/components/ui/trend-tile";
@@ -383,14 +388,22 @@ function VascularAgeTile({ read, isLoading }: TileProps) {
 }
 
 /**
- * HRV (SDNN) balance tile (reuses the baseline engine). The headline is the
- * latest SDNN reading, as on the dashboard; the balance framing places the
- * trailing week's mean against the band.
+ * HRV balance tile (reuses the baseline engine). The server computes it on
+ * the account's HRV measure (`hrv-measure.ts`) and names that measure in
+ * `provenance.inputs`; label, unit and headline follow it, so the tile
+ * shows the measure the dashboard and the HRV page show. The headline is the
+ * latest reading of that measure; the balance framing places the trailing
+ * week's mean against the band.
  */
+function hrvBalanceMeasure(inputs: readonly string[] | undefined): HrvMeasure {
+  return inputs?.find(isHrvMeasure) ?? HRV_MEASURES[0];
+}
+
 function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
   const { t } = useTranslations();
   const data = read<HrvBalanceValue>({ metric: "HRV_BALANCE" });
   if (isLoading || !data) return null;
+  const measure = hrvBalanceMeasure(data.provenance?.inputs);
   if (
     data.status === "insufficient" &&
     data.reason === "no_readings_in_window"
@@ -404,7 +417,7 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
         metric="HRV_BALANCE"
         state="provisional"
         icon={HeartPulse}
-        title={metricName("HEART_RATE_VARIABILITY", t)}
+        title={metricName(measure, t)}
         messageSlot="vitals-tile-building"
         message={t("insights.derived.vitals.building", {
           count: data.coverage.historyDays,
@@ -419,9 +432,9 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
   return (
     <div data-slot="vitals-tile" data-metric="HRV_BALANCE" data-state="ok">
       <SparklineDeltaTile
-        label={metricName("HEART_RATE_VARIABILITY", t)}
-        value={headline("HEART_RATE_VARIABILITY")}
-        unit={unitLabel("HEART_RATE_VARIABILITY", t)}
+        label={metricName(measure, t)}
+        value={headline(measure)}
+        unit={unitLabel(measure, t)}
         icon={HeartPulse}
         series={v.series}
         directionSentiment="up-good"
