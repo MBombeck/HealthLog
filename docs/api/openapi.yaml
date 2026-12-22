@@ -87667,6 +87667,21 @@ components:
                 minimum: -9007199254740991
                 maximum: 9007199254740991
                 description: "Since v1.49.0: the doses the 30-day rate counts (taken plus missed)."
+              taken30:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: "Since v1.51.0: doses taken in the 30-day window."
+              skipped30:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: "Since v1.51.0: doses skipped in the 30-day window, outside the rate."
+              missed30:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: "Since v1.51.0: doses missed in the 30-day window."
             required:
               - id
               - name
@@ -87680,6 +87695,9 @@ components:
               - skipped7
               - missed7
               - expected30
+              - taken30
+              - skipped30
+              - missed30
             additionalProperties: false
           description: Cadence-aware compliance per active medication.
         alerts:

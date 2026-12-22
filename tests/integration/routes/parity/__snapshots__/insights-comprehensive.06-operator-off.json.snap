@@ -1198,7 +1198,10 @@
           "taken7": 6,
           "skipped7": 0,
           "missed7": 0,
-          "expected30": 29
+          "expected30": 29,
+          "taken30": 22,
+          "skipped30": 4,
+          "missed30": 7
         },
         {
           "id": "<id:2>",
@@ -1212,7 +1215,10 @@
           "taken7": 3,
           "skipped7": 0,
           "missed7": 4,
-          "expected30": 30
+          "expected30": 30,
+          "taken30": 14,
+          "skipped30": 0,
+          "missed30": 16
         }
       ],
       "alerts": [
