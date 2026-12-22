@@ -30,6 +30,7 @@
 import { prisma } from "@/lib/db";
 import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
+import { tokenState } from "@/lib/auth/token-state";
 import { apiSuccess } from "@/lib/api-response";
 
 export const GET = apiHandler(async () => {
@@ -53,5 +54,7 @@ export const GET = apiHandler(async () => {
     orderBy: { createdAt: "desc" },
   });
 
-  return apiSuccess(tokens);
+  return apiSuccess(
+    tokens.map((token) => ({ ...token, state: tokenState(token) })),
+  );
 });
