@@ -7,13 +7,15 @@ import {
   SettingsCardNote,
   SettingsCardWithNote,
 } from "@/components/settings/_card-note";
+import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { SettingRows } from "@/components/ui/setting-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { SettingsToggle, useAdminSettings, useUpdateSettings } from "./_shared";
 
 export function ServicesSection() {
   const { t } = useTranslations();
-  const { data: settings } = useAdminSettings();
+  const settingsQuery = useAdminSettings();
+  const settings = settingsQuery.data;
   const updateSettings = useUpdateSettings();
 
   return (
@@ -24,44 +26,48 @@ export function ServicesSection() {
           icon={Globe}
           title={t("admin.servicesGlobal")}
         />
-        <SettingRows>
-          <SettingsToggle
-            label="Telegram"
-            icon={MessageCircle}
-            checked={settings?.telegramGlobal ?? true}
-            onCheckedChange={(checked) =>
-              updateSettings.mutate({ telegramGlobal: checked })
-            }
-            disabled={updateSettings.isPending}
-          />
-          <SettingsToggle
-            label="ntfy"
-            icon={Bell}
-            checked={settings?.ntfyGlobal ?? true}
-            onCheckedChange={(checked) =>
-              updateSettings.mutate({ ntfyGlobal: checked })
-            }
-            disabled={updateSettings.isPending}
-          />
-          <SettingsToggle
-            label={t("admin.integrationWebPush")}
-            icon={Globe}
-            checked={settings?.webPushGlobal ?? true}
-            onCheckedChange={(checked) =>
-              updateSettings.mutate({ webPushGlobal: checked })
-            }
-            disabled={updateSettings.isPending}
-          />
-          <SettingsToggle
-            label="API"
-            icon={Key}
-            checked={settings?.apiGlobal ?? true}
-            onCheckedChange={(checked) =>
-              updateSettings.mutate({ apiGlobal: checked })
-            }
-            disabled={updateSettings.isPending}
-          />
-        </SettingRows>
+        <CardQueryBody flush query={settingsQuery} slot="admin-services">
+          {settings && (
+            <SettingRows>
+              <SettingsToggle
+                label="Telegram"
+                icon={MessageCircle}
+                checked={settings.telegramGlobal}
+                onCheckedChange={(checked) =>
+                  updateSettings.mutate({ telegramGlobal: checked })
+                }
+                disabled={updateSettings.isPending}
+              />
+              <SettingsToggle
+                label="ntfy"
+                icon={Bell}
+                checked={settings.ntfyGlobal}
+                onCheckedChange={(checked) =>
+                  updateSettings.mutate({ ntfyGlobal: checked })
+                }
+                disabled={updateSettings.isPending}
+              />
+              <SettingsToggle
+                label={t("admin.integrationWebPush")}
+                icon={Globe}
+                checked={settings.webPushGlobal}
+                onCheckedChange={(checked) =>
+                  updateSettings.mutate({ webPushGlobal: checked })
+                }
+                disabled={updateSettings.isPending}
+              />
+              <SettingsToggle
+                label="API"
+                icon={Key}
+                checked={settings.apiGlobal}
+                onCheckedChange={(checked) =>
+                  updateSettings.mutate({ apiGlobal: checked })
+                }
+                disabled={updateSettings.isPending}
+              />
+            </SettingRows>
+          )}
+        </CardQueryBody>
       </SettingsCard>
       <SettingsCardNote reason="operation" slot="admin-services-note">
         {t("admin.servicesGlobalDescription")}

@@ -8,6 +8,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   aiInputDependentKeys,
@@ -90,10 +91,10 @@ function useUpdateModuleAvailability() {
 
 export function ModuleAvailabilitySection() {
   const { t } = useTranslations();
-  const { data } = useModuleAvailability();
+  const availabilityQuery = useModuleAvailability();
   const mutation = useUpdateModuleAvailability();
 
-  const availability = data?.availability;
+  const availability = availabilityQuery.data?.availability;
 
   return (
     <SettingsCard flush>
@@ -102,53 +103,57 @@ export function ModuleAvailabilitySection() {
         icon={ToggleLeft}
         title={t("admin.modules.title")}
       />
-      <SettingRows>
-        {MODULE_KEYS
-          // A module switched off in code (pending a rebuild) is hard-off
-          // server-wide; drop its row so the operator toggle can't mislead.
-          .filter((key) => !isCodeDisabledModule(key))
-          .map((key) => {
-            const def = MODULE_REGISTRY[key];
-            // Default-available until the read resolves; an explicit `false`
-            // from the operator layer is the only thing that turns it off.
-            const available = availability?.[key] ?? true;
-            // The Coach has one operator switch, on the assistant panel. The
-            // row stays so the operator sees its state here, read-only, with
-            // the way to the switch that decides it.
-            if (SWITCH_OWNED_MODULE_KEYS.includes(key)) {
-              return (
-                <SwitchRow
-                  key={key}
-                  label={t(def.labelKey)}
-                  description={t("admin.modules.coachFollowsSwitch")}
-                  checked={available}
-                  onCheckedChange={() => {}}
-                  disabled
-                >
-                  <InlineAction asChild>
-                    <Link href="/admin/coach">
-                      {t("admin.section.coach.title")}
-                    </Link>
-                  </InlineAction>
-                </SwitchRow>
-              );
-            }
-            return (
-              <SettingsToggle
-                key={key}
-                label={t(def.labelKey)}
-                description={t(def.descriptionKey)}
-                checked={available}
-                onCheckedChange={(checked) =>
-                  mutation.mutate({
-                    [key]: checked,
-                  } as Partial<AvailabilityMap>)
+      <CardQueryBody flush query={availabilityQuery} slot="admin-modules">
+        {availability && (
+          <SettingRows>
+            {MODULE_KEYS
+              // A module switched off in code (pending a rebuild) is hard-off
+              // server-wide; drop its row so the operator toggle can't mislead.
+              .filter((key) => !isCodeDisabledModule(key))
+              .map((key) => {
+                const def = MODULE_REGISTRY[key];
+                // An explicit `false` from the operator layer is the only thing
+                // that turns a module off.
+                const available = availability[key] !== false;
+                // The Coach has one operator switch, on the assistant panel. The
+                // row stays so the operator sees its state here, read-only, with
+                // the way to the switch that decides it.
+                if (SWITCH_OWNED_MODULE_KEYS.includes(key)) {
+                  return (
+                    <SwitchRow
+                      key={key}
+                      label={t(def.labelKey)}
+                      description={t("admin.modules.coachFollowsSwitch")}
+                      checked={available}
+                      onCheckedChange={() => {}}
+                      disabled
+                    >
+                      <InlineAction asChild>
+                        <Link href="/admin/coach">
+                          {t("admin.section.coach.title")}
+                        </Link>
+                      </InlineAction>
+                    </SwitchRow>
+                  );
                 }
-                disabled={mutation.isPending}
-              />
-            );
-          })}
-      </SettingRows>
+                return (
+                  <SettingsToggle
+                    key={key}
+                    label={t(def.labelKey)}
+                    description={t(def.descriptionKey)}
+                    checked={available}
+                    onCheckedChange={(checked) =>
+                      mutation.mutate({
+                        [key]: checked,
+                      } as Partial<AvailabilityMap>)
+                    }
+                    disabled={mutation.isPending}
+                  />
+                );
+              })}
+          </SettingRows>
+        )}
+      </CardQueryBody>
     </SettingsCard>
   );
 }

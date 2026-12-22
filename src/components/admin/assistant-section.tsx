@@ -7,6 +7,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   aiInputDependentKeys,
@@ -121,11 +122,12 @@ function useUpdateAssistantFlags() {
 
 export function AssistantSection() {
   const { t } = useTranslations();
-  const { data } = useAssistantFlags();
+  const flagsQuery = useAssistantFlags();
   const mutation = useUpdateAssistantFlags();
 
+  const data = flagsQuery.data;
   const raw = data?.raw;
-  const masterOn = raw?.assistantEnabled ?? true;
+  const masterOn = raw?.assistantEnabled === true;
   const disabledSubs = !masterOn || mutation.isPending;
   const reasoningOn = data?.reasoning?.enabled ?? true;
 
@@ -137,82 +139,87 @@ export function AssistantSection() {
           icon={Sparkles}
           title={t("admin.assistant.title")}
         />
-        <SettingRows>
-          <SettingsToggle
-            label={t("admin.assistant.master.title")}
-            checked={raw?.assistantEnabled ?? true}
-            onCheckedChange={(checked) =>
-              mutation.mutate({ assistantEnabled: checked })
-            }
-            disabled={mutation.isPending}
-          />
-          <SettingsToggle
-            label={t("admin.assistant.coach.title")}
-            checked={raw?.assistantCoachEnabled ?? true}
-            onCheckedChange={(checked) =>
-              mutation.mutate({ assistantCoachEnabled: checked })
-            }
-            disabled={disabledSubs}
-          />
-          <SettingsToggle
-            label={t("admin.assistant.briefing.title")}
-            checked={raw?.assistantBriefingEnabled ?? true}
-            onCheckedChange={(checked) =>
-              mutation.mutate({ assistantBriefingEnabled: checked })
-            }
-            disabled={disabledSubs}
-          />
-          <SettingsToggle
-            label={t("admin.assistant.insightStatus.title")}
-            checked={raw?.assistantInsightStatusEnabled ?? true}
-            onCheckedChange={(checked) =>
-              mutation.mutate({ assistantInsightStatusEnabled: checked })
-            }
-            disabled={disabledSubs}
-          />
-          <SettingsToggle
-            label={t("admin.assistant.documentAi.title")}
-            checked={raw?.assistantDocumentAiEnabled ?? true}
-            onCheckedChange={(checked) =>
-              mutation.mutate({ assistantDocumentAiEnabled: checked })
-            }
-            disabled={disabledSubs}
-          />
-          {/* Reasoning: allowed at all, and how deep at most. */}
-          <SettingsToggle
-            label={t(REASONING_ADMIN_KEYS.enabled)}
-            checked={reasoningOn}
-            onCheckedChange={(checked) =>
-              mutation.mutate({ aiReasoningEnabled: checked })
-            }
-            disabled={disabledSubs}
-          />
-          <SettingRow
-            label={t(REASONING_ADMIN_KEYS.max)}
-            labelFor="admin-reasoning-max"
-            trailing={
-              <RowValueSelect
-                id="admin-reasoning-max"
-                data-slot="admin-reasoning-max"
-                value={
-                  data?.reasoning?.maxEffort ?? DEFAULT_REASONING_MAX_EFFORT
+        <CardQueryBody flush query={flagsQuery} slot="admin-assistant">
+          {raw && (
+            <SettingRows>
+              <SettingsToggle
+                label={t("admin.assistant.master.title")}
+                checked={raw.assistantEnabled}
+                onCheckedChange={(checked) =>
+                  mutation.mutate({ assistantEnabled: checked })
                 }
-                disabled={disabledSubs || !reasoningOn}
-                onChange={(e) =>
-                  mutation.mutate({
-                    aiReasoningMaxEffort: e.target.value as ReasoningMaxEffort,
-                  })
+                disabled={mutation.isPending}
+              />
+              <SettingsToggle
+                label={t("admin.assistant.coach.title")}
+                checked={raw.assistantCoachEnabled}
+                onCheckedChange={(checked) =>
+                  mutation.mutate({ assistantCoachEnabled: checked })
                 }
-              >
-                {REASONING_MAX_EFFORTS.map((effort) => (
-                  <option key={effort} value={effort}>
-                    {t(REASONING_LEVEL_LABEL_KEYS[effort])}
-                  </option>
-                ))}
-              </RowValueSelect>
-            }
-          />
-        </SettingRows>
+                disabled={disabledSubs}
+              />
+              <SettingsToggle
+                label={t("admin.assistant.briefing.title")}
+                checked={raw.assistantBriefingEnabled}
+                onCheckedChange={(checked) =>
+                  mutation.mutate({ assistantBriefingEnabled: checked })
+                }
+                disabled={disabledSubs}
+              />
+              <SettingsToggle
+                label={t("admin.assistant.insightStatus.title")}
+                checked={raw.assistantInsightStatusEnabled}
+                onCheckedChange={(checked) =>
+                  mutation.mutate({ assistantInsightStatusEnabled: checked })
+                }
+                disabled={disabledSubs}
+              />
+              <SettingsToggle
+                label={t("admin.assistant.documentAi.title")}
+                checked={raw.assistantDocumentAiEnabled}
+                onCheckedChange={(checked) =>
+                  mutation.mutate({ assistantDocumentAiEnabled: checked })
+                }
+                disabled={disabledSubs}
+              />
+              {/* Reasoning: allowed at all, and how deep at most. */}
+              <SettingsToggle
+                label={t(REASONING_ADMIN_KEYS.enabled)}
+                checked={reasoningOn}
+                onCheckedChange={(checked) =>
+                  mutation.mutate({ aiReasoningEnabled: checked })
+                }
+                disabled={disabledSubs}
+              />
+              <SettingRow
+                label={t(REASONING_ADMIN_KEYS.max)}
+                labelFor="admin-reasoning-max"
+                trailing={
+                  <RowValueSelect
+                    id="admin-reasoning-max"
+                    data-slot="admin-reasoning-max"
+                    value={
+                      data?.reasoning?.maxEffort ?? DEFAULT_REASONING_MAX_EFFORT
+                    }
+                    disabled={disabledSubs || !reasoningOn}
+                    onChange={(e) =>
+                      mutation.mutate({
+                        aiReasoningMaxEffort: e.target
+                          .value as ReasoningMaxEffort,
+                      })
+                    }
+                  >
+                    {REASONING_MAX_EFFORTS.map((effort) => (
+                      <option key={effort} value={effort}>
+                        {t(REASONING_LEVEL_LABEL_KEYS[effort])}
+                      </option>
+                    ))}
+                  </RowValueSelect>
+                }
+              />
+            </SettingRows>
+          )}
+        </CardQueryBody>
       </SettingsCard>
       <SettingsCardNote reason="operation" slot="admin-assistant-note">
         {t("admin.assistant.description")}

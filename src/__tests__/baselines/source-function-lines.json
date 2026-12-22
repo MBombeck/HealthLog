@@ -51,7 +51,7 @@
     "components/admin/invite-tokens-section.tsx :: InviteTokensSection": 520,
     "components/admin/login-overview-section.tsx :: LoginOverviewSection": 351,
     "components/admin/pulse-day-mean-card.tsx :: PulseDayMeanCard": 296,
-    "components/admin/reminders-section.tsx :: RemindersSection": 225,
+    "components/admin/reminders-section.tsx :: RemindersSection": 206,
     "components/admin/user-management-section.tsx :: UserManagementSection": 614,
     "components/admin/web-push-vapid-section.tsx :: WebPushVapidSection": 216,
     "components/auth/claim-profile.tsx :: ClaimProfile": 426,
