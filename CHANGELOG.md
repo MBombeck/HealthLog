@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Sleep efficiency, performance, consistency, need, debt and disturbances, breathing-disturbance events, the recovery, stress and resilience scores, mindful minutes, State of Mind and the indoor climate readings leave the day view, the daily digest, the record search and the assistant connection when their module is switched off, as they already left the doctor report and the correlations.
 - A reading taken in another time zone counts on the day the day view shows it on in the doctor report's source choice, the mood and cycle comparisons, and the weight, pulse and recent-reading summaries. They placed it on the home zone's day, so a reading from an evening abroad could push out another source's reading of the next day, and in the cycle comparison two days could merge into one.
 - A side-effect note, a medication's note on its card and a measurement's comment in the list open in full in place when they are cut, with the same chevron as a visit's note; a mood note's "More" link is that chevron now too. A side-effect note stopped after two lines with no way to the rest, a medication's note showed the rest only on hover, and a comment was cut after 40 characters.
 - A visit's note cut to three lines on its card opens in full in place, with the chevron under the card. Someone who may only read a shared record has no edit sheet, so since 1.50.2 the rest of a longer reason or outcome was out of their reach. The chevron appears only when a note is actually cut and works the same for everyone. (#2043)
