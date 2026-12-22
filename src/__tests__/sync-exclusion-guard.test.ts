@@ -12,8 +12,13 @@
  *
  * So every file under `src/lib` and `src/app` that inserts a measurement row
  * either goes through the helper (or the reconciler, which does), or is
- * listed here with the reason it is not a sync. The matcher tolerates
- * whitespace and asserts a floor, so an empty match set fails.
+ * listed here with the reason it is not a sync. An update that brings a
+ * deleted reading back (the revival columns) counts as such a write, so a
+ * range the person hid stays hidden when an import posts it again. A helper
+ * that writes for a caller which applies the rules first is listed in
+ * `DELEGATED` with that caller, and gains no other caller unnoticed. The
+ * matchers tolerate whitespace and assert a floor, so an empty match set
+ * fails.
  *
  * A record stored beside a measurement (a companion, such as the screen-time
  * day row with its app names) follows its lead reading through the same
@@ -43,6 +48,18 @@ const ROOT = process.cwd();
 const INSERT =
   /\.\s*measurement\s*\.\s*(create|createMany|createManyAndReturn|upsert)\s*\(/;
 
+/**
+ * An update that brings a deleted reading back is a write of that reading
+ * too: a file that updates a measurement and spreads the revival columns
+ * (`src/lib/sync/tombstone-repost.ts`) answers to the rules like an insert.
+ */
+const REVIVAL_UPDATE =
+  /\.\s*measurement\s*\.\s*(update|updateMany|upsert)\s*\(/;
+const REVIVAL = /\brevivalColumns\s*\(|\bREVIVED_ROW\b/;
+
+/** A caller that tells the bulk insert it already applied the rules. */
+const CLAIMS_APPLIED = /\bexclusionsApplied\s*:\s*true\b/;
+
 const EXEMPT: Readonly<Record<string, string>> = {
   "src/lib/insights/score-row.ts":
     "the server's own computed scores, not an integration's readings",
@@ -57,6 +74,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "the person's own file import, not an integration",
   "src/lib/import/json/measurements.ts":
     "the person's own file import, not an integration",
+  "src/lib/import/file-import/write-measurements.ts":
+    "the person's own file import under `IMPORT`, a source no rule can name",
   "src/lib/export/measurements-restore.ts":
     "a restore writes back the account's own rows",
   "src/lib/measurements/consolidate-daily-mean.ts":
@@ -86,18 +105,45 @@ const LINKED_NOT_COMPANION: Readonly<Record<string, string>> = {
 const FILTERS =
   /\bwithoutExcludedReadings\s*\(|\breconcileExternalMeasurements?\s*\(/;
 
-function insertingFiles(pattern: RegExp = INSERT): string[] {
+/**
+ * A helper that writes for callers which run the rules first: the file, the
+ * function that writes, and every file that calls it. The guard holds the
+ * callers to the rules and fails when the function gains another caller.
+ */
+const DELEGATED: Readonly<
+  Record<string, { fn: string; callers: readonly string[] }>
+> = {
+  "src/lib/measurements/import-unchanged-rows.ts": {
+    fn: "adoptNaturalKeyTwin",
+    callers: ["src/lib/measurements/import-apple-health-export-writer.ts"],
+  },
+};
+
+function sourceFiles(): string[] {
   const out: string[] = [];
   for (const dir of ["src/lib", "src/app"]) {
     for (const rel of walkSourceFiles(join(ROOT, dir), { floor: 200 })) {
       if (/(^|\/)__tests__\//.test(rel) || /\.test\.tsx?$/.test(rel)) continue;
-      const path = `${dir}/${rel}`;
-      if (pattern.test(stripComments(readSourceText(join(ROOT, path))))) {
-        out.push(path);
-      }
+      out.push(`${dir}/${rel}`);
     }
   }
   return out.sort();
+}
+
+function code(path: string): string {
+  return stripComments(readSourceText(join(ROOT, path)));
+}
+
+/** Files that update a measurement and bring a deleted one back. */
+function revivingFiles(): string[] {
+  return sourceFiles().filter((path) => {
+    const source = code(path);
+    return REVIVAL_UPDATE.test(source) && REVIVAL.test(source);
+  });
+}
+
+function insertingFiles(pattern: RegExp = INSERT): string[] {
+  return sourceFiles().filter((path) => pattern.test(code(path)));
 }
 
 function companionInsert(model: string): RegExp {
@@ -138,6 +184,40 @@ describe("sync exclusions", () => {
     },
   );
 
+  const reviving = revivingFiles();
+
+  it("finds the writes that bring a deleted reading back", () => {
+    expect(reviving.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(reviving.filter((f) => !(f in EXEMPT) && !(f in DELEGATED)))(
+    "%s keeps an excluded reading deleted",
+    (file) => {
+      expect(code(file)).toMatch(FILTERS);
+    },
+  );
+
+  it("holds every delegated writer's callers to the rules", () => {
+    const all = sourceFiles();
+    for (const [file, { fn, callers }] of Object.entries(DELEGATED)) {
+      const call = new RegExp(`\\b${fn}\\s*\\(`);
+      expect(code(file), file).toMatch(call);
+      const found = all.filter((f) => f !== file && call.test(code(f)));
+      expect(found, fn).toEqual([...callers].sort());
+      for (const caller of callers) {
+        expect(code(caller), caller).toMatch(/\bwithoutExcludedReadings\s*\(/);
+      }
+    }
+  });
+
+  it("applies the rules wherever a caller says it did", () => {
+    const claiming = sourceFiles().filter((f) => CLAIMS_APPLIED.test(code(f)));
+    expect(claiming.length).toBeGreaterThanOrEqual(2);
+    for (const file of claiming) {
+      expect(code(file), file).toMatch(/\bwithoutExcludedReadings\s*\(/);
+    }
+  });
+
   it("filters in the reconciler and the bulk insert", () => {
     for (const file of [
       "src/lib/measurements/reconcile-external-measurement.ts",
@@ -149,9 +229,12 @@ describe("sync exclusions", () => {
     }
   });
 
-  it("lists no exemption that inserts nothing", () => {
+  it("lists no exemption that writes nothing", () => {
     for (const file of Object.keys(EXEMPT)) {
-      expect(files, file).toContain(file);
+      expect([...files, ...reviving], file).toContain(file);
+    }
+    for (const file of Object.keys(DELEGATED)) {
+      expect(reviving, file).toContain(file);
     }
   });
 });

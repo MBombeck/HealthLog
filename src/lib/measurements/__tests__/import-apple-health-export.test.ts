@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { writeFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -58,6 +58,7 @@ import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import {
   APPLE_HEALTH_TYPE_MAP,
   CUMULATIVE_HK_TYPES,
@@ -151,6 +152,13 @@ function makeFakePrisma(
   options: {
     measurementRaceExternalIds?: string[];
     workoutRaceExternalIds?: string[];
+    /** Sync exclusions of the account, as `sync_exclusions` rows. */
+    exclusions?: Array<{
+      source: string;
+      type: string;
+      from_at: Date | null;
+      to_at: Date | null;
+    }>;
   } = {},
 ) {
   type Row = Record<string, unknown>;
@@ -212,6 +220,12 @@ function makeFakePrisma(
     _measurements: measurements,
     _workouts: workouts,
     $queryRaw: async () => [],
+    $queryRawUnsafe: async (sql: string, ids?: unknown) =>
+      /FROM "sync_exclusions"/.test(sql) && Array.isArray(ids)
+        ? ids.flatMap((user_id) =>
+            (options.exclusions ?? []).map((rule) => ({ user_id, ...rule })),
+          )
+        : [],
     $executeRawUnsafe: async () => 0,
     $transaction: async (
       callback: (tx: unknown) => Promise<unknown>,
@@ -1081,6 +1095,88 @@ describe("streamParseExportXml — end-to-end", () => {
     expect(secondRun.workouts.updated).toBe(1);
   });
 });
+describe("streamParseExportXml — sync exclusions", () => {
+  // The setup file lets every row through; these cases read the rules.
+  beforeEach(async () => {
+    const actual = await vi.importActual<
+      typeof import("@/lib/sync-exclusions/filter")
+    >("@/lib/sync-exclusions/filter");
+    vi.mocked(withoutExcludedReadings).mockImplementation(
+      actual.withoutExcludedReadings,
+    );
+  });
+  afterEach(() => {
+    vi.mocked(withoutExcludedReadings).mockImplementation(
+      async (_db, rows) => ({ kept: [...rows], excluded: new Set<number>() }),
+    );
+  });
+
+  async function importTwice(
+    between: (prisma: ReturnType<typeof makeFakePrisma>) => void,
+  ) {
+    const tmp = mkdtempSync(join(tmpdir(), "healthlog-parser-test-"));
+    const xmlPath = join(tmp, "export.xml");
+    writeFileSync(xmlPath, tinyExportXml());
+    const prisma = makeFakePrisma();
+    const run = () =>
+      streamParseExportXml({
+        xmlPath,
+        userId: "user-1",
+        userTimezone: "Europe/Berlin",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        prisma: prisma as any,
+      });
+    await run();
+    between(prisma);
+    return { prisma, second: await run() };
+  }
+
+  const weightOff = {
+    source: "APPLE_HEALTH",
+    type: "WEIGHT",
+    from_at: null,
+    to_at: null,
+  };
+
+  it("leaves a reading the range rule deleted deleted", async () => {
+    const { prisma, second } = await importTwice((prisma) => {
+      const row = prisma._measurements.find((m) => m.type === "WEIGHT")!;
+      row.deletedAt = new Date("2026-06-01T00:00:00Z");
+      row.deletedByPersonAt = row.deletedAt;
+      const at = (row.measuredAt as Date).getTime();
+      prisma.$queryRawUnsafe = makeFakePrisma({
+        exclusions: [
+          {
+            ...weightOff,
+            from_at: new Date(at - 60_000),
+            to_at: new Date(at + 60_000),
+          },
+        ],
+      }).$queryRawUnsafe;
+    });
+    const row = prisma._measurements.find((m) => m.type === "WEIGHT")!;
+    expect(row.deletedAt).not.toBeNull();
+    expect(row.deletedByPersonAt).not.toBeNull();
+    expect(second.perType.WEIGHT?.updated ?? 0).toBe(0);
+    expect(second.perType.WEIGHT?.inserted ?? 0).toBe(0);
+    expect(second.unknown["WEIGHT::excluded"]).toBe(1);
+  });
+
+  it("does not overwrite a stored reading of a metric switched off", async () => {
+    const { prisma, second } = await importTwice((prisma) => {
+      const row = prisma._measurements.find((m) => m.type === "WEIGHT")!;
+      row.value = 70;
+      prisma.$queryRawUnsafe = makeFakePrisma({
+        exclusions: [weightOff],
+      }).$queryRawUnsafe;
+    });
+    const row = prisma._measurements.find((m) => m.type === "WEIGHT")!;
+    expect(row.value).toBe(70);
+    expect(second.perType.WEIGHT?.updated ?? 0).toBe(0);
+    expect(second.unknown["WEIGHT::excluded"]).toBe(1);
+  });
+});
+
 describe("streamParseExportXml — statement-level insertion identity", () => {
   it("passes only rows returned by measurement INSERT to arrivals and morning refresh", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "healthlog-parser-test-"));

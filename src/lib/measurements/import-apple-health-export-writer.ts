@@ -51,6 +51,10 @@ import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { validateMeasurementRange } from "@/lib/validations/measurement";
 import { ownRecord, type OwnRecord } from "@/lib/own-key";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import {
+  SYNC_EXCLUDED_REASON,
+  withoutExcludedReadings,
+} from "@/lib/sync-exclusions/filter";
 
 /**
  * Every write here is the person's own export (`personDeletionHolds`): it
@@ -406,13 +410,43 @@ export class ExportImportWriter {
     });
   }
 
+  // A reading the person keeps out of the Apple Health sync touches
+  // nothing: neither a new row nor a stored one, live or deleted. Settled
+  // before the unchanged check, the insert and the update, so an excluded
+  // row is never counted as written, and never revived.
+  private async withoutExcluded(
+    rows: PreparedMeasurement[],
+  ): Promise<PreparedMeasurement[]> {
+    const { kept, excluded } = await withoutExcludedReadings(
+      this.prisma,
+      rows,
+      (row) => ({
+        userId: this.userId,
+        source: "APPLE_HEALTH",
+        type: row.type,
+        measuredAt: row.measuredAt,
+      }),
+    );
+    for (const index of excluded) {
+      tallyReason(
+        this.tally.unknown,
+        `${rows[index]!.type}::${SYNC_EXCLUDED_REASON}`,
+      );
+    }
+    return kept;
+  }
+
   async flushSpotBatch(): Promise<void> {
     const { prisma, userId, tally } = this;
     const unknown = tally.unknown;
     if (this.spotBatch.length === 0) return;
     const incoming = this.spotBatch.splice(0, this.spotBatch.length);
-    const chunk = await this.withoutFoldedWindows(
-      await this.withoutManualMirrors(await this.withoutHealthLogIds(incoming)),
+    const chunk = await this.withoutExcluded(
+      await this.withoutFoldedWindows(
+        await this.withoutManualMirrors(
+          await this.withoutHealthLogIds(incoming),
+        ),
+      ),
     );
     for (const row of incoming) {
       this.healthLogIdOf.delete(row);
@@ -446,16 +480,20 @@ export class ExportImportWriter {
     let createdRows: InsertedMeasurementRow[] = [];
     const failedInsertIndexes = new Set<number>();
     try {
-      createdRows = await insertNewMeasurementRows(prisma, createData);
+      createdRows = await insertNewMeasurementRows(prisma, createData, {
+        exclusionsApplied: true,
+      });
     } catch {
       // Retain the old per-sample failure isolation if an unexpected database
       // error rejects the bulk statement. Conflicts remain non-errors because
       // every retry still skips duplicates.
       for (let index = 0; index < createData.length; index += 1) {
         try {
-          const created = await insertNewMeasurementRows(prisma, [
-            createData[index],
-          ]);
+          const created = await insertNewMeasurementRows(
+            prisma,
+            [createData[index]],
+            { exclusionsApplied: true },
+          );
           createdRows.push(...created);
         } catch {
           failedInsertIndexes.add(index);
@@ -764,8 +802,12 @@ export class ExportImportWriter {
           tallyReason(unknown, `${type}::aggregate_out_of_range`);
           return;
         }
-        // A reading the person keeps out of the sync counts as nothing.
-        if (verdict.status === "excluded") return;
+        // A reading the person keeps out of the sync counts as nothing
+        // written, as on the spot path.
+        if (verdict.status === "excluded") {
+          tallyReason(unknown, `${type}::${SYNC_EXCLUDED_REASON}`);
+          return;
+        }
         tally.cumulativeEstimatedDays.add(days[index]!);
         tally.cumulativeEstimatedRows += 1;
         if (verdict.status === "inserted") stat.inserted += 1;
