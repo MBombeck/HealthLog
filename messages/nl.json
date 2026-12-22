@@ -3821,7 +3821,7 @@
     },
     "bodyTemperature": {
       "title": "Lichaamstemperatuur",
-      "description": "Trend van je kerntemperatuur in graden Celsius. Huidtemperatuurmetingen van Withings staan bij een aparte meetwaarde.",
+      "description": "Trend van je kerntemperatuur in {unit}. Huidtemperatuurmetingen van Withings staan bij een aparte meetwaarde.",
       "chartTitle": "Lichaamstemperatuur",
       "emptyState": {
         "title": "Nog geen lichaamstemperatuur",
@@ -4360,7 +4360,7 @@
     },
     "totalBodyWater": {
       "title": "Totaal lichaamswater",
-      "description": "Je totale lichaamswater in de loop van de tijd, in kilogram.",
+      "description": "Je totale lichaamswater in de loop van de tijd, in {unit}.",
       "chartTitle": "Totaal lichaamswater",
       "emptyState": {
         "title": "Nog geen gegevens over lichaamswater",
@@ -4370,7 +4370,7 @@
     "navTotalBodyWater": "Lichaamswater",
     "boneMass": {
       "title": "Botmassa",
-      "description": "Je botmassa in de loop van de tijd, in kilogram.",
+      "description": "Je botmassa in de loop van de tijd, in {unit}.",
       "chartTitle": "Botmassa",
       "emptyState": {
         "title": "Nog geen gegevens over botmassa",
@@ -4390,7 +4390,7 @@
     "navFlightsClimbed": "Verdiepingen",
     "walkingRunningDistance": {
       "title": "Afstand wandelen + hardlopen",
-      "description": "De afstand die je per dag wandelend en hardlopend hebt afgelegd, in kilometer.",
+      "description": "De afstand die je per dag wandelend en hardlopend hebt afgelegd, in {unit}.",
       "chartTitle": "Afstand per dag",
       "emptyState": {
         "title": "Nog geen afstandsgegevens",
@@ -4400,7 +4400,7 @@
     "navWalkingRunningDistance": "Afstand",
     "fatFreeMass": {
       "title": "Vetvrije massa",
-      "description": "Je vetvrije massa in de loop van de tijd, in kilogram.",
+      "description": "Je vetvrije massa in de loop van de tijd, in {unit}.",
       "chartTitle": "Vetvrije massa",
       "emptyState": {
         "title": "Nog geen gegevens over vetvrije massa",
@@ -4410,7 +4410,7 @@
     "navFatFreeMass": "Vetvrije massa",
     "fatMass": {
       "title": "Vetmassa",
-      "description": "Je vetmassa in de loop van de tijd, in kilogram.",
+      "description": "Je vetmassa in de loop van de tijd, in {unit}.",
       "chartTitle": "Vetmassa",
       "emptyState": {
         "title": "Nog geen gegevens over vetmassa",
@@ -4431,7 +4431,7 @@
     "navBodyFat": "Vetpercentage",
     "muscleMass": {
       "title": "Spiermassa",
-      "description": "Je spiermassa in de loop van de tijd, in kilogram.",
+      "description": "Je spiermassa in de loop van de tijd, in {unit}.",
       "chartTitle": "Spiermassa",
       "emptyState": {
         "title": "Nog geen gegevens over spiermassa",
@@ -4441,7 +4441,7 @@
     "navMuscleMass": "Spiermassa",
     "skinTemperature": {
       "title": "Huidtemperatuur",
-      "description": "De huidtemperatuur van je pols in de loop van de tijd, in graden Celsius.",
+      "description": "De huidtemperatuur van je pols in de loop van de tijd, in {unit}.",
       "chartTitle": "Huidtemperatuur",
       "emptyState": {
         "title": "Nog geen gegevens over huidtemperatuur",
@@ -4541,7 +4541,7 @@
     "navRespiratoryRate": "Ademhalingsfrequentie",
     "leanBodyMass": {
       "title": "Vetvrije lichaamsmassa",
-      "description": "Je vetvrije lichaamsmassa in de loop van de tijd, in kilogram.",
+      "description": "Je vetvrije lichaamsmassa in de loop van de tijd, in {unit}.",
       "chartTitle": "Vetvrije lichaamsmassa",
       "emptyState": {
         "title": "Nog geen gegevens over vetvrije lichaamsmassa",
@@ -4591,7 +4591,7 @@
     "navWalkingStepLength": "Paslengte",
     "walkingSpeed": {
       "title": "Loopsnelheid",
-      "description": "Je gemiddelde loopsnelheid in de loop van de tijd, in km/u.",
+      "description": "Je gemiddelde loopsnelheid in de loop van de tijd, in {unit}.",
       "chartTitle": "Loopsnelheid",
       "emptyState": {
         "title": "Nog geen gegevens over loopsnelheid",

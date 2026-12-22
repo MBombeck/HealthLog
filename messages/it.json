@@ -3821,7 +3821,7 @@
     },
     "bodyTemperature": {
       "title": "Temperatura corporea",
-      "description": "Andamento della temperatura corporea centrale in Celsius. La temperatura cutanea di Withings vive su una metrica separata.",
+      "description": "Andamento della temperatura corporea centrale in {unit}. La temperatura cutanea di Withings vive su una metrica separata.",
       "chartTitle": "Temperatura corporea",
       "emptyState": {
         "title": "Ancora nessuna temperatura corporea",
@@ -4360,7 +4360,7 @@
     },
     "totalBodyWater": {
       "title": "Acqua corporea totale",
-      "description": "La tua acqua corporea totale nel tempo, in chilogrammi.",
+      "description": "La tua acqua corporea totale nel tempo, in {unit}.",
       "chartTitle": "Acqua corporea totale",
       "emptyState": {
         "title": "Nessun dato di acqua corporea",
@@ -4370,7 +4370,7 @@
     "navTotalBodyWater": "Acqua corporea",
     "boneMass": {
       "title": "Massa ossea",
-      "description": "La tua massa ossea nel tempo, in chilogrammi.",
+      "description": "La tua massa ossea nel tempo, in {unit}.",
       "chartTitle": "Massa ossea",
       "emptyState": {
         "title": "Nessun dato di massa ossea",
@@ -4390,7 +4390,7 @@
     "navFlightsClimbed": "Piani",
     "walkingRunningDistance": {
       "title": "Distanza camminata + corsa",
-      "description": "Distanza di cammino e corsa percorsa ogni giorno, in chilometri.",
+      "description": "Distanza di cammino e corsa percorsa ogni giorno, in {unit}.",
       "chartTitle": "Distanza al giorno",
       "emptyState": {
         "title": "Nessun dato di distanza",
@@ -4400,7 +4400,7 @@
     "navWalkingRunningDistance": "Distanza",
     "fatFreeMass": {
       "title": "Massa magra",
-      "description": "La tua massa magra nel tempo, in chilogrammi.",
+      "description": "La tua massa magra nel tempo, in {unit}.",
       "chartTitle": "Massa magra",
       "emptyState": {
         "title": "Nessun dato",
@@ -4410,7 +4410,7 @@
     "navFatFreeMass": "Massa magra",
     "fatMass": {
       "title": "Massa grassa",
-      "description": "La tua massa grassa nel tempo, in chilogrammi.",
+      "description": "La tua massa grassa nel tempo, in {unit}.",
       "chartTitle": "Massa grassa",
       "emptyState": {
         "title": "Nessun dato di massa grassa",
@@ -4431,7 +4431,7 @@
     "navBodyFat": "Grasso corporeo",
     "muscleMass": {
       "title": "Massa muscolare",
-      "description": "La tua massa muscolare nel tempo, in chilogrammi.",
+      "description": "La tua massa muscolare nel tempo, in {unit}.",
       "chartTitle": "Massa muscolare",
       "emptyState": {
         "title": "Nessun dato muscolare",
@@ -4441,7 +4441,7 @@
     "navMuscleMass": "Massa muscolare",
     "skinTemperature": {
       "title": "Temperatura cutanea",
-      "description": "La temperatura cutanea del polso nel tempo, in gradi Celsius.",
+      "description": "La temperatura cutanea del polso nel tempo, in {unit}.",
       "chartTitle": "Temperatura cutanea",
       "emptyState": {
         "title": "Nessun dato",
@@ -4541,7 +4541,7 @@
     "navRespiratoryRate": "Frequenza respiratoria",
     "leanBodyMass": {
       "title": "Massa corporea magra",
-      "description": "La tua massa corporea magra nel tempo, in chilogrammi.",
+      "description": "La tua massa corporea magra nel tempo, in {unit}.",
       "chartTitle": "Massa corporea magra",
       "emptyState": {
         "title": "Nessun dato",
@@ -4591,7 +4591,7 @@
     "navWalkingStepLength": "Lunghezza del passo",
     "walkingSpeed": {
       "title": "Velocità di cammino",
-      "description": "La tua velocità media di cammino nel tempo, in km/h.",
+      "description": "La tua velocità media di cammino nel tempo, in {unit}.",
       "chartTitle": "Velocità di cammino",
       "emptyState": {
         "title": "Nessun dato",

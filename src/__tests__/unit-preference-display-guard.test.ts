@@ -655,3 +655,80 @@ describe("unit-preference display guard — locale strings", () => {
     expect(stale).toEqual([]);
   });
 });
+
+/**
+ * A metric page's description is handed the reader's unit as `{unit}`; a
+ * description that names the canonical unit instead read "in kilograms" over
+ * a chart in pounds. The pages are found from the source (`measurementType`
+ * beside `i18nPrefix`), so a new page joins the check by existing.
+ */
+const SPELLED_UNIT =
+  /kilogra|kilomet|kilógra|kilóme|chilogr|chilom|quilogr|quilôm|килогр|киломе|千克|公里|摄氏|섭씨|celsius|celsjusz|цельси|centimet|centímet|centymet|zentimet|厘米|km\/h|km\/u|км\/ч|\bkg\b|°C|\bcm\b/i;
+
+/** Descriptions that still quote a canonical figure, each with its reason. */
+const DESCRIPTION_UNIT_ALLOWLIST: Record<string, string> = {
+  "insights.waist.description":
+    "quotes the WHO cut-offs in cm; the page would have to hand converted figures",
+  "insights.gripStrength.description":
+    "quotes the sarcopenia cut-offs in kg; the page would have to hand converted figures",
+};
+
+describe("unit-preference display guard — metric page descriptions", () => {
+  const PAGES = join(SRC, "app/insights");
+  const prefixes = readdirSync(PAGES, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => {
+      let text: string;
+      try {
+        text = readFileSync(join(PAGES, entry.name, "page.tsx"), "utf8");
+      } catch {
+        return [];
+      }
+      const type = /measurementType="([A-Z_]+)"/.exec(text)?.[1];
+      const prefix = /i18nPrefix="([\w.]+)"/.exec(text)?.[1];
+      return type && prefix && TRANSFORMED_TYPES.has(type) ? [prefix] : [];
+    });
+
+  it("finds the converted metric pages (a sweep that matches nothing proves nothing)", () => {
+    expect(prefixes.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("no converted page's description names a unit outside {unit}", () => {
+    const offenders: string[] = [];
+    for (const file of readdirSync(join(process.cwd(), "messages"))) {
+      if (!file.endsWith(".json")) continue;
+      const entries: Array<[string, string]> = [];
+      flattenStrings(
+        JSON.parse(readFileSync(join(process.cwd(), "messages", file), "utf8")),
+        "",
+        entries,
+      );
+      const byKey = new Map(entries);
+      for (const prefix of prefixes) {
+        const key = `${prefix}.description`;
+        if (key in DESCRIPTION_UNIT_ALLOWLIST) continue;
+        if (SPELLED_UNIT.test(byKey.get(key) ?? "")) {
+          offenders.push(`${file}: ${key}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("every allowlisted description is a converted page that still names a unit", () => {
+    const en = new Map<string, string>();
+    const entries: Array<[string, string]> = [];
+    flattenStrings(
+      JSON.parse(readFileSync(join(process.cwd(), "messages/en.json"), "utf8")),
+      "",
+      entries,
+    );
+    for (const [key, value] of entries) en.set(key, value);
+    const stale = Object.keys(DESCRIPTION_UNIT_ALLOWLIST).filter(
+      (key) =>
+        !prefixes.includes(key.replace(/\.description$/, "")) ||
+        !SPELLED_UNIT.test(en.get(key) ?? ""),
+    );
+    expect(stale).toEqual([]);
+  });
+});

@@ -3821,7 +3821,7 @@
     },
     "bodyTemperature": {
       "title": "Körpertemperatur",
-      "description": "Verlauf der Körperkerntemperatur in Celsius. Hauttemperaturwerte von Withings laufen über eine separate Metrik.",
+      "description": "Verlauf der Körperkerntemperatur in {unit}. Hauttemperaturwerte von Withings laufen über eine separate Metrik.",
       "chartTitle": "Körpertemperatur",
       "emptyState": {
         "title": "Noch keine Körpertemperatur",
@@ -4360,7 +4360,7 @@
     },
     "totalBodyWater": {
       "title": "Gesamtkörperwasser",
-      "description": "Dein Gesamtkörperwasser im Zeitverlauf, in Kilogramm.",
+      "description": "Dein Gesamtkörperwasser im Zeitverlauf, in {unit}.",
       "chartTitle": "Gesamtkörperwasser",
       "emptyState": {
         "title": "Noch keine Körperwasserdaten",
@@ -4370,7 +4370,7 @@
     "navTotalBodyWater": "Körperwasser",
     "boneMass": {
       "title": "Knochenmasse",
-      "description": "Deine Knochenmasse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine Knochenmasse im Zeitverlauf, in {unit}.",
       "chartTitle": "Knochenmasse",
       "emptyState": {
         "title": "Noch keine Knochenmassedaten",
@@ -4390,7 +4390,7 @@
     "navFlightsClimbed": "Stockwerke",
     "walkingRunningDistance": {
       "title": "Geh- + Laufstrecke",
-      "description": "Geh- und Laufstrecke pro Tag, in Kilometern.",
+      "description": "Geh- und Laufstrecke pro Tag, in {unit}.",
       "chartTitle": "Strecke pro Tag",
       "emptyState": {
         "title": "Noch keine Streckendaten",
@@ -4400,7 +4400,7 @@
     "navWalkingRunningDistance": "Strecke",
     "fatFreeMass": {
       "title": "Fettfreie Masse",
-      "description": "Deine fettfreie Masse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine fettfreie Masse im Zeitverlauf, in {unit}.",
       "chartTitle": "Fettfreie Masse",
       "emptyState": {
         "title": "Noch keine Daten zur fettfreien Masse",
@@ -4410,7 +4410,7 @@
     "navFatFreeMass": "Fettfreie Masse",
     "fatMass": {
       "title": "Fettmasse",
-      "description": "Deine Fettmasse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine Fettmasse im Zeitverlauf, in {unit}.",
       "chartTitle": "Fettmasse",
       "emptyState": {
         "title": "Noch keine Fettmassedaten",
@@ -4431,7 +4431,7 @@
     "navBodyFat": "Körperfett",
     "muscleMass": {
       "title": "Muskelmasse",
-      "description": "Deine Muskelmasse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine Muskelmasse im Zeitverlauf, in {unit}.",
       "chartTitle": "Muskelmasse",
       "emptyState": {
         "title": "Noch keine Muskelmassedaten",
@@ -4441,7 +4441,7 @@
     "navMuscleMass": "Muskelmasse",
     "skinTemperature": {
       "title": "Hauttemperatur",
-      "description": "Deine Handgelenk-Hauttemperatur im Zeitverlauf, in Grad Celsius.",
+      "description": "Deine Handgelenk-Hauttemperatur im Zeitverlauf, in {unit}.",
       "chartTitle": "Hauttemperatur",
       "emptyState": {
         "title": "Noch keine Hauttemperaturdaten",
@@ -4541,7 +4541,7 @@
     "navRespiratoryRate": "Atemfrequenz",
     "leanBodyMass": {
       "title": "Magermasse",
-      "description": "Deine Magermasse im Zeitverlauf, in Kilogramm.",
+      "description": "Deine Magermasse im Zeitverlauf, in {unit}.",
       "chartTitle": "Magermasse",
       "emptyState": {
         "title": "Noch keine Magermassedaten",
@@ -4591,7 +4591,7 @@
     "navWalkingStepLength": "Schrittlänge",
     "walkingSpeed": {
       "title": "Gehgeschwindigkeit",
-      "description": "Deine durchschnittliche Gehgeschwindigkeit im Zeitverlauf, in km/h.",
+      "description": "Deine durchschnittliche Gehgeschwindigkeit im Zeitverlauf, in {unit}.",
       "chartTitle": "Gehgeschwindigkeit",
       "emptyState": {
         "title": "Noch keine Gehgeschwindigkeitsdaten",

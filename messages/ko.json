@@ -3821,7 +3821,7 @@
     },
     "bodyTemperature": {
       "title": "체온",
-      "description": "심부 체온 추이(섭씨)예요. Withings의 피부 온도 측정값은 별도 지표로 따로 있어요.",
+      "description": "심부 체온 추이({unit})예요. Withings의 피부 온도 측정값은 별도 지표로 따로 있어요.",
       "chartTitle": "체온",
       "emptyState": {
         "title": "아직 체온 기록이 없어요",
@@ -4360,7 +4360,7 @@
     },
     "totalBodyWater": {
       "title": "총 체수분",
-      "description": "시간에 따른 총 체수분이에요(kg).",
+      "description": "시간에 따른 총 체수분이에요({unit}).",
       "chartTitle": "총 체수분",
       "emptyState": {
         "title": "아직 체수분 데이터가 없어요",
@@ -4370,7 +4370,7 @@
     "navTotalBodyWater": "체수분",
     "boneMass": {
       "title": "골량",
-      "description": "시간에 따른 골량이에요(kg).",
+      "description": "시간에 따른 골량이에요({unit}).",
       "chartTitle": "골량",
       "emptyState": {
         "title": "아직 골량 데이터가 없어요",
@@ -4390,7 +4390,7 @@
     "navFlightsClimbed": "층수",
     "walkingRunningDistance": {
       "title": "걷기 + 달리기 거리",
-      "description": "날마다 걷고 달린 거리예요(km).",
+      "description": "날마다 걷고 달린 거리예요({unit}).",
       "chartTitle": "하루 이동 거리",
       "emptyState": {
         "title": "아직 거리 데이터가 없어요",
@@ -4400,7 +4400,7 @@
     "navWalkingRunningDistance": "거리",
     "fatFreeMass": {
       "title": "제지방량",
-      "description": "시간에 따른 제지방량이에요(kg).",
+      "description": "시간에 따른 제지방량이에요({unit}).",
       "chartTitle": "제지방량",
       "emptyState": {
         "title": "아직 제지방량 데이터가 없어요",
@@ -4410,7 +4410,7 @@
     "navFatFreeMass": "제지방량",
     "fatMass": {
       "title": "체지방량",
-      "description": "시간에 따른 체지방량이에요(kg).",
+      "description": "시간에 따른 체지방량이에요({unit}).",
       "chartTitle": "체지방량",
       "emptyState": {
         "title": "아직 체지방량 데이터가 없어요",
@@ -4431,7 +4431,7 @@
     "navBodyFat": "체지방률",
     "muscleMass": {
       "title": "근육량",
-      "description": "시간에 따른 근육량이에요(kg).",
+      "description": "시간에 따른 근육량이에요({unit}).",
       "chartTitle": "근육량",
       "emptyState": {
         "title": "아직 근육량 데이터가 없어요",
@@ -4441,7 +4441,7 @@
     "navMuscleMass": "근육량",
     "skinTemperature": {
       "title": "피부 온도",
-      "description": "시간에 따른 손목 피부 온도예요(°C).",
+      "description": "시간에 따른 손목 피부 온도예요({unit}).",
       "chartTitle": "피부 온도",
       "emptyState": {
         "title": "아직 피부 온도 데이터가 없어요",
@@ -4541,7 +4541,7 @@
     "navRespiratoryRate": "호흡수",
     "leanBodyMass": {
       "title": "제지방 체중",
-      "description": "시간에 따른 제지방 체중이에요(kg).",
+      "description": "시간에 따른 제지방 체중이에요({unit}).",
       "chartTitle": "제지방 체중",
       "emptyState": {
         "title": "아직 제지방 체중 데이터가 없어요",
@@ -4591,7 +4591,7 @@
     "navWalkingStepLength": "보폭",
     "walkingSpeed": {
       "title": "보행 속도",
-      "description": "시간에 따른 평균 보행 속도예요(km/h).",
+      "description": "시간에 따른 평균 보행 속도예요({unit}).",
       "chartTitle": "보행 속도",
       "emptyState": {
         "title": "아직 보행 속도 데이터가 없어요",

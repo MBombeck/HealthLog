@@ -3821,7 +3821,7 @@
     },
     "bodyTemperature": {
       "title": "Body temperature",
-      "description": "Core body temperature trend in Celsius. Skin-temperature readings from Withings live on a separate metric.",
+      "description": "Core body temperature trend in {unit}. Skin-temperature readings from Withings live on a separate metric.",
       "chartTitle": "Body temperature",
       "emptyState": {
         "title": "No body temperature yet",
@@ -4360,7 +4360,7 @@
     },
     "totalBodyWater": {
       "title": "Total body water",
-      "description": "Your total body water over time, in kilograms.",
+      "description": "Your total body water over time, in {unit}.",
       "chartTitle": "Total body water",
       "emptyState": {
         "title": "No body-water data yet",
@@ -4370,7 +4370,7 @@
     "navTotalBodyWater": "Body water",
     "boneMass": {
       "title": "Bone mass",
-      "description": "Your bone mass over time, in kilograms.",
+      "description": "Your bone mass over time, in {unit}.",
       "chartTitle": "Bone mass",
       "emptyState": {
         "title": "No bone-mass data yet",
@@ -4390,7 +4390,7 @@
     "navFlightsClimbed": "Flights",
     "walkingRunningDistance": {
       "title": "Walking + running distance",
-      "description": "Walking and running distance you covered each day, in kilometers.",
+      "description": "Walking and running distance you covered each day, in {unit}.",
       "chartTitle": "Distance per day",
       "emptyState": {
         "title": "No distance data yet",
@@ -4400,7 +4400,7 @@
     "navWalkingRunningDistance": "Distance",
     "fatFreeMass": {
       "title": "Fat-free mass",
-      "description": "Your fat-free mass over time, in kilograms.",
+      "description": "Your fat-free mass over time, in {unit}.",
       "chartTitle": "Fat-free mass",
       "emptyState": {
         "title": "No fat-free-mass data yet",
@@ -4410,7 +4410,7 @@
     "navFatFreeMass": "Fat-free mass",
     "fatMass": {
       "title": "Fat mass",
-      "description": "Your fat mass over time, in kilograms.",
+      "description": "Your fat mass over time, in {unit}.",
       "chartTitle": "Fat mass",
       "emptyState": {
         "title": "No fat-mass data yet",
@@ -4431,7 +4431,7 @@
     "navBodyFat": "Body fat",
     "muscleMass": {
       "title": "Muscle mass",
-      "description": "Your muscle mass over time, in kilograms.",
+      "description": "Your muscle mass over time, in {unit}.",
       "chartTitle": "Muscle mass",
       "emptyState": {
         "title": "No muscle-mass data yet",
@@ -4441,7 +4441,7 @@
     "navMuscleMass": "Muscle mass",
     "skinTemperature": {
       "title": "Skin temperature",
-      "description": "Your wrist skin temperature over time, in degrees Celsius.",
+      "description": "Your wrist skin temperature over time, in {unit}.",
       "chartTitle": "Skin temperature",
       "emptyState": {
         "title": "No skin-temperature data yet",
@@ -4541,7 +4541,7 @@
     "navRespiratoryRate": "Respiratory rate",
     "leanBodyMass": {
       "title": "Lean body mass",
-      "description": "Your lean body mass over time, in kilograms.",
+      "description": "Your lean body mass over time, in {unit}.",
       "chartTitle": "Lean body mass",
       "emptyState": {
         "title": "No lean-body-mass data yet",
@@ -4591,7 +4591,7 @@
     "navWalkingStepLength": "Step length",
     "walkingSpeed": {
       "title": "Walking speed",
-      "description": "Your average walking speed over time, in km/h.",
+      "description": "Your average walking speed over time, in {unit}.",
       "chartTitle": "Walking speed",
       "emptyState": {
         "title": "No walking-speed data yet",
