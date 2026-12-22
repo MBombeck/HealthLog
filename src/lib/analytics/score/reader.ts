@@ -49,6 +49,12 @@ import {
   isScreenerInstrument,
 } from "@/lib/validations/mental-health";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
+import {
+  LAB_FIELDS_SELECT,
+  resolveLabFields,
+  type LabFieldRow,
+  type ResolvedBiomarker,
+} from "@/lib/labs/serialise";
 
 const HISTORY_OFFSET_DAYS = 14;
 const SCORE_READ_DAYS = 365 + HISTORY_OFFSET_DAYS;
@@ -448,22 +454,14 @@ function scoreInputsFor(args: {
     }>
   >;
   labs: Settled<
-    Array<{
-      analyte: string;
-      value: number | null;
-      unit: string;
-      referenceLow: number | null;
-      referenceHigh: number | null;
-      panel: string | null;
-      takenAt: Date;
-      source: string;
-      biomarker: {
-        name: string;
-        unit: string;
-        lowerBound: number | null;
-        upperBound: number | null;
-      } | null;
-    }>
+    Array<
+      LabFieldRow & {
+        value: number | null;
+        takenAt: Date;
+        source: string;
+        biomarker: ResolvedBiomarker | null;
+      }
+    >
   >;
 }): PillarInputs {
   const { asOf, input } = args;
@@ -614,16 +612,19 @@ function scoreInputsFor(args: {
       source: "live",
       readFailed: !args.labs.ok,
       asOf,
-      rows: lipids.map((row) => ({
-        marker: row.biomarker?.name ?? row.analyte,
-        value: row.value!,
-        unit: row.unit || row.biomarker?.unit || "",
-        referenceLow: row.referenceLow ?? row.biomarker?.lowerBound ?? null,
-        referenceHigh: row.referenceHigh ?? row.biomarker?.upperBound ?? null,
-        panel: row.panel,
-        at: row.takenAt,
-        source: row.source,
-      })),
+      rows: lipids.map((row) => {
+        const range = resolveLabFields(row, row.biomarker);
+        return {
+          marker: row.biomarker?.name ?? row.analyte,
+          value: row.value!,
+          unit: row.unit || row.biomarker?.unit || "",
+          referenceLow: range.referenceLow,
+          referenceHigh: range.referenceHigh,
+          panel: row.panel,
+          at: row.takenAt,
+          source: row.source,
+        };
+      }),
     },
   };
 }
@@ -731,29 +732,12 @@ export async function computeUserHealthScore(
               value: { not: null },
             },
             orderBy: { takenAt: "asc" },
+            // The window the labs page judges each reading against.
             select: {
-              analyte: true,
+              ...LAB_FIELDS_SELECT,
               value: true,
-              unit: true,
-              referenceLow: true,
-              referenceHigh: true,
-              panel: true,
               takenAt: true,
               source: true,
-              // The catalog's range columns are `lowerBound` / `upperBound`
-              // (`lower_bound` / `upper_bound`), not the LabResult's own
-              // `reference*` names. Prisma rejects a select against names a
-              // model does not have at query-validation time — before any
-              // row is read — so getting this wrong fails EVERY labs read,
-              // not just rows that use the catalog fallback.
-              biomarker: {
-                select: {
-                  name: true,
-                  unit: true,
-                  lowerBound: true,
-                  upperBound: true,
-                },
-              },
             },
           }),
           [],

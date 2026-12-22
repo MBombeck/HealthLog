@@ -106,6 +106,34 @@ export type LabFieldRow = Pick<
   | "biomarkerId"
 >;
 
+/**
+ * The Prisma `select` for everything `resolveLabFields` reads, the linked
+ * marker's current band included. A surface that judges a reading spreads it
+ * rather than picking the row's stamped `referenceLow` / `referenceHigh` alone.
+ */
+export const LAB_FIELDS_SELECT = {
+  analyte: true,
+  unit: true,
+  panel: true,
+  referenceLow: true,
+  referenceHigh: true,
+  sourceReferenceLow: true,
+  sourceReferenceHigh: true,
+  sourceReferenceText: true,
+  sourceUnit: true,
+  biomarkerId: true,
+  biomarker: {
+    select: {
+      id: true,
+      name: true,
+      unit: true,
+      lowerBound: true,
+      upperBound: true,
+      panel: true,
+    },
+  },
+} as const;
+
 /** What every lab surface reads off a row: identity, unit, and one window. */
 export interface ResolvedLabFields {
   analyte: string;
