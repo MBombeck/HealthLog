@@ -549,6 +549,9 @@ export class MeasurementBatchWriter {
           this.results[p.index] = { index: p.index, status: "duplicate" };
           this.duplicateCount++;
         }
+        // Only a chunk settled again entry by entry names any: its commit
+        // may have landed unanswered (`reconcile-in-chunks.ts`).
+        this.writtenIdentities.push(...(verdict.dirtyIdentities ?? []));
         break;
       case "failed":
         this.results[p.index] = {

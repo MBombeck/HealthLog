@@ -6,6 +6,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { getEvent } from "@/lib/logging/context";
 import {
+  errorVerdict,
   reconcileExternalMeasurement,
   reconcileExternalMeasurements,
   type ExternalMeasurementWrite,
@@ -32,20 +33,6 @@ export interface ReconcileInChunksOptions {
   onChunkFailure?: "fail" | "per-entry";
 }
 
-function failedVerdict(err: unknown): MeasurementReconciliationVerdict {
-  const code =
-    typeof err === "object" && err !== null && "code" in err
-      ? String((err as { code: unknown }).code)
-      : undefined;
-  return {
-    status: "failed",
-    error: {
-      message: err instanceof Error ? err.message : String(err),
-      ...(code ? { code } : {}),
-    },
-  };
-}
-
 export async function reconcileExternalMeasurementsInChunks(
   db: Pick<PrismaClient, "$transaction">,
   batch: readonly ExternalMeasurementWrite[],
@@ -66,7 +53,7 @@ export async function reconcileExternalMeasurementsInChunks(
         )),
       );
     } catch (err) {
-      const failed = failedVerdict(err);
+      const failed = errorVerdict(err);
       const code = failed.status === "failed" ? failed.error.code : undefined;
       getEvent()?.addWarning(
         `measurement reconcile chunk failed: ${slice.length} entries${code ? ` (${code})` : ""}${onChunkFailure === "per-entry" ? ", settled one by one" : ""}`,
@@ -76,13 +63,26 @@ export async function reconcileExternalMeasurementsInChunks(
         continue;
       }
       for (const desired of slice) {
+        const verdict = await db
+          .$transaction(
+            (tx) => reconcileExternalMeasurement(tx, desired, options),
+            { timeout: CHUNK_TIMEOUT_MS },
+          )
+          .catch(errorVerdict);
+        // The chunk's commit may have landed with only its answer lost, so
+        // the row this entry now finds as its own may be the chunk's write:
+        // its day is reported as touched, to be recomputed once too often
+        // rather than never.
         verdicts.push(
-          await db
-            .$transaction(
-              (tx) => reconcileExternalMeasurement(tx, desired, options),
-              { timeout: CHUNK_TIMEOUT_MS },
-            )
-            .catch(failedVerdict),
+          verdict.status === "duplicate"
+            ? {
+                ...verdict,
+                dirtyIdentities: [
+                  ...(verdict.dirtyIdentities ?? []),
+                  { type: desired.type, measuredAt: desired.measuredAt },
+                ],
+              }
+            : verdict,
         );
       }
     }
