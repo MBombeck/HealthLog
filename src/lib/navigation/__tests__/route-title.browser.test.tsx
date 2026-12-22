@@ -66,6 +66,15 @@ describe("document title", () => {
     await screen.unmount();
   });
 
+  it("gives the metadata title back when the page stops naming itself", async () => {
+    mountNextTitle("HealthLog");
+    const screen = await render(<Shell name="Labs" />);
+    expect(document.title).toBe("Labs | HealthLog");
+    await screen.rerender(<Shell name={null} />);
+    expect(document.title).toBe("HealthLog");
+    await screen.unmount();
+  });
+
   it("puts the name back when Next mounts a fresh metadata title", async () => {
     mountNextTitle("HealthLog");
     const screen = await render(<Shell name="Labs" />);

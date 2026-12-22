@@ -21,8 +21,8 @@ import { formatDocumentTitle } from "./document-title";
  *    Admin shells' section heading, an Insights sub-page) claims it with
  *    `useDocumentTitle`. One claim per page; the newest one wins.
  *
- * With neither, nothing is written and the route's own metadata title
- * stands: a page outside the app shell's navigation exports one
+ * With neither, the route's own metadata title stands (and is put back
+ * where this layer wrote over it): a page outside the app shell's navigation exports one
  * (`routeTitleMetadata`), as the legal pages, the clinician view and the
  * setup flow already did.
  *
@@ -34,12 +34,36 @@ let shellName: string | null = null;
 const claims: Array<{ name: string }> = [];
 let observer: MutationObserver | null = null;
 
+/**
+ * The metadata `<title>` this layer last wrote over, and what it said before.
+ * React does not rewrite a title whose props did not change, so a page that
+ * names nothing (a refusal panel, a loading shell) would keep the previous
+ * page's name; it gets its own metadata text back instead.
+ */
+let overwritten: { el: Element; original: string; written: string } | null =
+  null;
+
 function apply(): void {
   if (typeof document === "undefined") return;
   const name = claims.at(-1)?.name ?? shellName;
-  if (name === null) return;
+  const el = document.querySelector("title");
+  if (name === null) {
+    if (overwritten?.el === el && el?.textContent === overwritten.written) {
+      el.textContent = overwritten.original;
+    }
+    overwritten = null;
+    return;
+  }
   const next = formatDocumentTitle(name);
-  if (document.title !== next) document.title = next;
+  if (document.title === next) return;
+  if (
+    el &&
+    (overwritten?.el !== el || el.textContent !== overwritten.written)
+  ) {
+    overwritten = { el, original: el.textContent ?? "", written: next };
+  }
+  document.title = next;
+  if (overwritten) overwritten.written = document.title;
 }
 
 /**
@@ -63,6 +87,7 @@ export function useShellDocumentTitle(name: string | null): void {
     apply();
     return () => {
       shellName = null;
+      apply();
     };
   }, [name]);
 }

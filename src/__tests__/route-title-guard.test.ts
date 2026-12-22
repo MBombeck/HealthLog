@@ -131,7 +131,7 @@ function pageWithImports(file: string): string {
 }
 
 const METADATA_TITLE =
-  /export\s+(?:async\s+)?function\s+generateMetadata|export\s+const\s+metadata\b[^;]*\btitle\s*:/;
+  /export\s+(?:async\s+)?function\s+generateMetadata[\s\S]*?(?:routeTitleMetadata\(|\btitle\s*:)|export\s+const\s+metadata\b[^;]*\btitle\s*:/;
 
 /** The page, or a layout of a segment below the root, exports a title. */
 function hasOwnMetadataTitle(file: string): boolean {
