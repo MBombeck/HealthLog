@@ -3757,7 +3757,7 @@ paths:
         "401": *a1
         "403": *a9
         "409":
-          description: No second factor is active, so there are no recovery codes to replace.
+          description: No TOTP factor is active, so there are no recovery codes to replace.
           content:
             application/json:
               schema:
@@ -30065,6 +30065,7 @@ paths:
         home-automation rule gets three independent allowances rather than three shares of one, which is what the
         previous per-IP bucket gave them. A request that presents no valid token falls back to a per-IP bucket with the
         same ceiling, so an unauthenticated flood is still capped.
+      security: *a27
       requestBody:
         required: true
         content:

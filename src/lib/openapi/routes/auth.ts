@@ -1396,7 +1396,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         ...stdResponses,
         "409": {
           description:
-            "No second factor is active, so there are no recovery codes to replace.",
+            "No TOTP factor is active, so there are no recovery codes to replace.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },

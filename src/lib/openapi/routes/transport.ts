@@ -11,8 +11,8 @@
  *     re-proof and passkey enrolment flows, and the handlers that refuse a
  *     Bearer caller themselves. A token sent there is answered 401 or 403
  *     whatever its scope;
- *   - Bearer only: the paired Android device's routes and the native step-up
- *     mint, which refuse a session.
+ *   - Bearer only: the paired Android device's routes, the native step-up
+ *     mint and medication ingest, which refuse a session.
  *
  * The admin set is derived from the path, because the gate is. The rest is
  * listed here, and `openapi-transport-guard.test.ts` reads every handler and
@@ -61,6 +61,7 @@ const BEARER_ONLY: Readonly<Record<string, readonly Method[]>> = {
   "/api/auth/step-up/options": ["post"],
   "/api/health-connect/batch": ["post"],
   "/api/health-connect/state": ["get"],
+  "/api/ingest/medication": ["post"],
 };
 
 const COOKIE_SECURITY = [{ cookieAuth: [] }];

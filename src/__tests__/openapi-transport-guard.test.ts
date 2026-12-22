@@ -2,10 +2,10 @@
  * The contract names the credential each handler really accepts.
  *
  * The document default is "a Bearer token or a session cookie", and a client
- * generated from it sends the token first. Seventy-odd published operations
+ * generated from it sends the token first. Seventy-two published operations
  * accept only the cookie (the admin console, token minting, the guardian
- * surfaces, re-proof) and four only a token (the paired Android device, the
- * native step-up mint), and all of them inherited the default: a generated
+ * surfaces, re-proof) and five only a token (the paired Android device, the
+ * native step-up mint, medication ingest), and all of them inherited the default: a generated
  * client reached for the token on an admin route and was answered 401, and a
  * reader of the Health Connect routes believed a browser session would do.
  * `openapi-security-declaration-guard.test.ts` proves an operation names a
@@ -19,8 +19,10 @@
  *     (all resolve through the session and have no Bearer arm), an
  *     `if (….authMethod !== "cookie")` refusal, or a call to a helper on
  *     {@link COOKIE_ONLY_HELPERS};
- *   - Bearer: `requireBearerAuth()`, `requirePairedDevice()`, or an
- *     `if (….authMethod !== "bearer")` refusal.
+ *   - Bearer: `requireBearerAuth()`, `requirePairedDevice()`, an
+ *     `if (….authMethod !== "bearer")` refusal, or, in the handler's own
+ *     body, an `if (!header?.startsWith("Bearer "))` refusal of a handler
+ *     that reads the Authorization header itself.
  *
  * A guard call nested in a branch does not count, because it does not hold for
  * every request: inviting someone with MANAGE access refuses a token inside an
@@ -48,6 +50,8 @@ type Transport = "cookie" | "bearer" | "both";
 
 const COOKIE_GUARD = /\brequire(?:Admin|CookieAuth)\(|\brequireFreshMfa\(/;
 const BEARER_GUARD = /\brequire(?:BearerAuth|PairedDevice)\(/;
+/** A handler that reads the Authorization header itself and refuses without it. */
+const BEARER_HEADER_REFUSAL = /^!\s*\w+\?\.startsWith\(\s*"Bearer "\s*\)$/;
 
 /**
  * Imported helpers that refuse every non-cookie caller as their first act.
@@ -81,10 +85,13 @@ function transportOf(verb: RouteVerb): Transport {
     `\\b(?:${Object.keys(COOKIE_ONLY_HELPERS).join("|")})\\(`,
   );
 
-  const walk = (statements: readonly ts.Statement[]): Transport | null => {
+  const walk = (
+    statements: readonly ts.Statement[],
+    depth = 0,
+  ): Transport | null => {
     for (const statement of statements) {
       if (ts.isTryStatement(statement)) {
-        const found = walk(statement.tryBlock.statements);
+        const found = walk(statement.tryBlock.statements, depth);
         if (found) return found;
         continue;
       }
@@ -92,6 +99,9 @@ function transportOf(verb: RouteVerb): Transport {
         const condition = statement.expression.getText(verb.sourceFile);
         if (/\bauthMethod\s*!==\s*"cookie"/.test(condition)) return "cookie";
         if (/\bauthMethod\s*!==\s*"bearer"/.test(condition)) return "bearer";
+        if (depth === 0 && BEARER_HEADER_REFUSAL.test(condition)) {
+          return "bearer";
+        }
         continue;
       }
       // A synthesised statement (an expression-bodied arrow) has no position
@@ -107,7 +117,7 @@ function transportOf(verb: RouteVerb): Transport {
           continue;
         }
         entered.add(local);
-        const found = walk(statementsOf(local));
+        const found = walk(statementsOf(local), depth + 1);
         if (found) return found;
       }
       if (COOKIE_GUARD.test(text) || helperCall.test(text)) return "cookie";
@@ -153,7 +163,7 @@ describe("each operation declares the transport its handler enforces", () => {
     requireFloor(
       "Bearer-only verbs",
       derived.filter((d) => d.transport === "bearer"),
-      4,
+      5,
     );
 
     const disagree = derived
