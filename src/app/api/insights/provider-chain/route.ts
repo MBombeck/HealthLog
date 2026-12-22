@@ -11,6 +11,7 @@ import {
 import { prisma } from "@/lib/db";
 import {
   localServesMainChain,
+  mainChainServing,
   parseProviderChain,
 } from "@/lib/ai/provider-chain";
 import { isReasoningProviderType } from "@/lib/ai/reasoning-effort";
@@ -47,16 +48,18 @@ export const GET = apiHandler(async () => {
   // to surface the resolveProviderChain()-filtered list, which DROPS
   // disabled entries. The Settings UI seeded `enabled: true` for every
   // returned row, so disabling an entry made it disappear from the
-  // list and lose its toggle position. Read the *persisted* chain
-  // directly via parseProviderChain() so disabled rows still round-
-  // trip and the user can re-enable them. The active-provider summary
-  // still uses resolveProviderChain so the displayed "active = …"
-  // matches the actual runner ordering (enabled entries only).
+  // list and lose its toggle position. Read the *persisted* chain as it
+  // serves (`mainChainServing`, the picked gateway placed) so disabled rows
+  // still round-trip and the user can re-enable them. The active-provider
+  // summary still uses resolveProviderChain (enabled entries only).
   const userRow = await prisma.user.findUnique({
     where: { id: user.id },
     select: { aiProviderChain: true, aiProvider: true },
   });
-  const persisted = parseProviderChain(userRow?.aiProviderChain ?? null);
+  const persisted = mainChainServing({
+    aiProvider: userRow?.aiProvider ?? null,
+    aiProviderChain: userRow?.aiProviderChain ?? null,
+  });
 
   const [resolved, presence] = await Promise.all([
     resolveProviderChain(user.id, null),

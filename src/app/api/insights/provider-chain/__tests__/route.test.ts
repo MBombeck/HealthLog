@@ -53,7 +53,7 @@ vi.mock("@/lib/db", () => ({
 
 import { GET } from "../route";
 import { probeProviderChain, resolveProviderChain } from "@/lib/ai/provider";
-import { getLastWorkingProvider } from "@/lib/ai/provider-runner";
+import { getLastWorkingProvider, servingOrder } from "@/lib/ai/provider-runner";
 import { prisma } from "@/lib/db";
 
 interface Envelope {
@@ -161,6 +161,36 @@ describe("GET /api/insights/provider-chain", () => {
     // only the cache hint is updated. The UI reads both — primary line
     // is "Active provider: codex (cached: openai)".
     expect(body.data?.activeProvider).toBe("codex");
+  });
+
+  it("lists the picked gateway ahead of the operator's key on a chain never saved", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      aiProviderChain: null,
+      aiProvider: "OPENAI_COMPATIBLE",
+    } as never);
+    vi.mocked(resolveProviderChain).mockResolvedValue([]);
+    vi.mocked(probeProviderChain).mockResolvedValueOnce({
+      entries: [],
+      localOcrEnabled: false,
+      managedBy: null,
+      availableTypes: ["openai-compatible", "admin-openai"],
+    } as never);
+
+    const res = await (GET as () => Promise<Response>)();
+    const body = (await res.json()) as Envelope;
+    const types = body.data?.configuredChain.map((e) => e.providerType) ?? [];
+    expect(types.indexOf("openai-compatible")).toBe(
+      types.indexOf("admin-openai") - 1,
+    );
+    expect(
+      body.data?.configuredChain.find(
+        (e) => e.providerType === "openai-compatible",
+      ),
+    ).toEqual({
+      providerType: "openai-compatible",
+      enabled: true,
+      available: true,
+    });
   });
 
   it("falls back to the default chain when nothing is configured", async () => {
