@@ -93,7 +93,7 @@ import {
   parseWithingsWebhookSubscriptionState,
   retryDueWithingsWebhookSubscriptions,
   setupWebhook,
-} from "../sync";
+} from "../webhook-subscription";
 
 const NOW = new Date("2026-07-21T10:00:00.000Z");
 

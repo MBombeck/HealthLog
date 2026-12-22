@@ -19,7 +19,7 @@ import { unsubscribeWebhook } from "@/lib/withings/client";
 import {
   WITHINGS_NOTIFY_APPLIS,
   getWithingsWebhookCallbackUrl,
-} from "@/lib/withings/sync";
+} from "@/lib/withings/webhook-subscription";
 import { stravaOAuth } from "@/lib/strava/oauth";
 import {
   STRAVA_DISCONNECTED,

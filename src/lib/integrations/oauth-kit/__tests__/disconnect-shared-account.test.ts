@@ -39,7 +39,7 @@ vi.mock("@/lib/integrations/status", () => ({ markDisconnected: vi.fn() }));
 vi.mock("@/lib/withings/client", () => ({
   unsubscribeWebhook: unsubscribeMock,
 }));
-vi.mock("@/lib/withings/sync", () => ({
+vi.mock("@/lib/withings/webhook-subscription", () => ({
   WITHINGS_NOTIFY_APPLIS: [1, 44],
   getWithingsWebhookCallbackUrl: () => "https://app.example/hook",
 }));
