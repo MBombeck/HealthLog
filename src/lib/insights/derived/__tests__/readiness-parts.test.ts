@@ -2,14 +2,16 @@
  * The readiness parts added for 1.51: the night measures with their
  * per-device baseline, the load and sleep-debt parts, and the dampers.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { SleepNight } from "@/lib/analytics/sleep-night";
 import { getBpTargets } from "@/lib/analytics/bp-targets";
+import { prisma } from "@/lib/db";
 
 import {
   damperDeduction,
   READINESS_DAMPER_MAX_POINTS,
+  readNativeSleepDebt,
   scoreDamper,
   scoreLoadRatio,
   scoreSleepDebt,
@@ -168,6 +170,20 @@ describe("load, sleep debt and dampers", () => {
     // Held for its own freshness window, not tied to last night's row.
     expect(sleepDebtFactor(rested, 40, day(26), native).value).toBe(50);
     expect(sleepDebtFactor(rested, 40, day(25), null).reading?.today).toBe(0);
+  });
+
+  it("reads the device's debt only for an account with a SLEEP_DEBT reading", async () => {
+    const findMany = vi
+      .spyOn(prisma.measurement, "findMany")
+      .mockResolvedValue([] as never);
+    const now = new Date("2026-11-25T08:00:00.000Z");
+    const without = new Map([["SLEEP_DURATION", true]]);
+    expect(await readNativeSleepDebt("u1", without, null, now)).toBeNull();
+    expect(findMany).not.toHaveBeenCalled();
+    const withDebt = new Map([["SLEEP_DEBT", false]]);
+    expect(await readNativeSleepDebt("u1", withDebt, null, now)).toBeNull();
+    expect(findMany).toHaveBeenCalledTimes(1);
+    findMany.mockRestore();
   });
 
   it("takes points off outside the band and never adds any", () => {

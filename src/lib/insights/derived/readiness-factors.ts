@@ -24,11 +24,12 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
 import type { TrainingLoad } from "@/lib/insights/training-load";
+import { annotate } from "@/lib/logging/context";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
-import type { NativeSleepDebt } from "./native-sleep-debt";
+import { loadNativeSleepDebt, type NativeSleepDebt } from "./native-sleep-debt";
 import type { NightVital } from "./readiness-night";
 import { computeSleepDebt } from "./sleep-debt";
 import { sleepNeedMinutes } from "./sleep-score";
@@ -143,6 +144,24 @@ export function loadFactorOf(load: TrainingLoad, todayKey: string): FactorRead {
       center: load.ctl,
     },
   };
+}
+
+/**
+ * The device's debt for the sleep debt part, read only for an account with a
+ * `SLEEP_DEBT` reading, so an account without a band sends no statement for
+ * it. A failed read leaves the computed balance in place, never the score.
+ */
+export function readNativeSleepDebt(
+  userId: string,
+  coverage: RollupCoverageMap,
+  priorityJson: unknown,
+  now: Date,
+): Promise<NativeSleepDebt | null> {
+  if (!coverage.has("SLEEP_DEBT")) return Promise.resolve(null);
+  return loadNativeSleepDebt(userId, priorityJson, now).catch(() => {
+    annotate({ meta: { readinessNativeSleepDebtReadFailed: true } });
+    return null;
+  });
 }
 
 /**

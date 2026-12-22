@@ -77,6 +77,7 @@ import {
   isCurrentNight,
   readDampers,
   readinessInputAge,
+  readNativeSleepDebt,
   TEMPERATURE_DAMPER_LADDER,
   scoreDeviation,
   scoreVitalAgainstBaseline,
@@ -92,7 +93,6 @@ import {
 import { wakeDayKeyOf } from "./recovery-resolve";
 import { computeSleepScore } from "./sleep-score";
 import { readSleepRowsFor } from "./sleep-rows";
-import { loadNativeSleepDebt } from "./native-sleep-debt";
 import { withReadings } from "./readiness-readings";
 import {
   SPARKLINE_MAX_POINTS,
@@ -510,10 +510,7 @@ async function readReadinessParts(
       ...(untilNow ? { until: now } : {}),
     }),
     readMoodStability(userId, windowDays, now, tz, untilNow),
-    loadNativeSleepDebt(userId, priorityJson, now).catch(() => {
-      annotate({ meta: { readinessNativeSleepDebtReadFailed: true } });
-      return null;
-    }),
+    readNativeSleepDebt(userId, coverage, priorityJson, now),
   ]);
   const night = nightRead?.vitals ?? new Map<MeasurementType, NightVital>();
   const load: FactorRead = nightRead
