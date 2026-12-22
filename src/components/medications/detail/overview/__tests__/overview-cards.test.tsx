@@ -125,11 +125,16 @@ describe("intake card", () => {
     expect(html).toContain('data-slot="medication-overview-adherence"');
     expect(html).toContain("98%");
     expect(html).toContain("You missed one dose in 30 days.");
-    // One grid row per dose time, the legend counting the grid's cells.
+    // One grid row per dose time; the legend keys the grid's tones and
+    // counts nothing, so the sentence's window is the only count's window.
     expect(html.match(/data-tone=/g)).toHaveLength(28);
-    expect(html).toContain("1 taken");
-    expect(html).toContain("1 late");
-    expect(html).toContain("1 missed");
+    const legend = html
+      .slice(html.indexOf('data-slot="medication-overview-legend"'))
+      .replace(/<[^>]+>/g, "|");
+    expect(legend).toContain("|Taken|");
+    expect(legend).toContain("|Taken late|");
+    expect(legend).toContain("|Missed|");
+    expect(legend).not.toMatch(/\d+ (taken|late|missed|skipped)/);
     expect(html.match(/data-tone="missed"/g)).toHaveLength(1);
     expect(html.match(/data-tone="open"/g)).toHaveLength(1);
   });

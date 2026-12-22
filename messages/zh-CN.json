@@ -2590,8 +2590,7 @@
         "legend": {
           "taken": "{count, plural, other {已服#次}}",
           "late": "{count, plural, other {迟服#次}}",
-          "missed": "{count, plural, other {漏服#次}}",
-          "skipped": "{count, plural, other {跳过#次}}"
+          "missed": "{count, plural, other {漏服#次}}"
         },
         "plan": {
           "title": "方案",

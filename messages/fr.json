@@ -2590,8 +2590,7 @@
         "legend": {
           "taken": "{count, plural, one {# prise} other {# prises}}",
           "late": "{count, plural, one {# en retard} other {# en retard}}",
-          "missed": "{count, plural, one {# manquée} other {# manquées}}",
-          "skipped": "{count, plural, one {# sautée} other {# sautées}}"
+          "missed": "{count, plural, one {# manquée} other {# manquées}}"
         },
         "plan": {
           "title": "Plan",
