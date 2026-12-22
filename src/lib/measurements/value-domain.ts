@@ -28,7 +28,10 @@
  * merely tend to be logged as whole numbers (bpm, mmHg, kcal, minutes,
  * metres). A mean of 68.4 bpm is a real quantity; a mean of 104.3 steps is a
  * real quantity too, but a step is indivisible, so the metric is read as a
- * count and rendered as one.
+ * count and rendered as one. The continuous quantities a person reads in
+ * whole units all the same (a pulse, a pressure, a day of energy) are a
+ * second set below; `metricFractionDigits` reads both, and every display
+ * surface (the list, the tiles, the stat strips) asks it.
  */
 import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
 import { ownValue } from "@/lib/own-key";
@@ -76,6 +79,32 @@ export const INTEGER_VALUED_MEASUREMENT_TYPES: ReadonlySet<string> = new Set([
   "VISCERAL_FAT",
   // Whole years, as the device reports it.
   "VASCULAR_AGE",
+]);
+
+/**
+ * Continuous metrics read in whole units: a fraction of a beat, a millimetre
+ * of mercury, a kilocalorie, a minute or a ppm is below what the reading
+ * means. Not integer by construction (a mean can fall between), so they stay
+ * out of the set above; they are shown with no fraction digits all the same.
+ */
+export const WHOLE_UNIT_MEASUREMENT_TYPES: ReadonlySet<string> = new Set([
+  "PULSE",
+  "RESTING_HEART_RATE",
+  "WALKING_HEART_RATE_AVERAGE",
+  "HEART_RATE_VARIABILITY",
+  "HRV_RMSSD",
+  "BLOOD_PRESSURE_SYS",
+  "BLOOD_PRESSURE_DIA",
+  "ACTIVE_ENERGY_BURNED",
+  "BASAL_ENERGY_BURNED",
+  "TIME_IN_DAYLIGHT",
+  "EXERCISE_MINUTES",
+  "STAND_MINUTES",
+  "MINDFUL_MINUTES",
+  "INDOOR_CO2",
+  // The dashboard's synthetic nutrient day totals: whole millilitres and kcal.
+  "NUTRIENT_WATER",
+  "NUTRIENT_ENERGY",
 ]);
 
 /**
@@ -153,13 +182,22 @@ export function clampDerivedLowerBound(
 }
 
 /**
- * Decimal places a metric's values are read at. Zero for a discrete metric,
- * the shared default otherwise. Surfaces call this instead of hard-coding a
- * default, so a page that says nothing still renders the metric correctly.
+ * Decimal places a metric's values are read at. Zero for a discrete metric
+ * and for one read in whole units, the shared default otherwise. Surfaces
+ * call this instead of hard-coding a default, so a page that says nothing
+ * still renders the metric correctly.
  */
 export function metricFractionDigits(type: string | null | undefined): number {
-  if (type && INTEGER_VALUED_MEASUREMENT_TYPES.has(type)) return 0;
+  if (type && isWholeNumberMetric(type)) return 0;
   return DEFAULT_METRIC_FRACTION_DIGITS;
+}
+
+/** True when the metric is shown with no fraction digits on every surface. */
+export function isWholeNumberMetric(type: string): boolean {
+  return (
+    INTEGER_VALUED_MEASUREMENT_TYPES.has(type) ||
+    WHOLE_UNIT_MEASUREMENT_TYPES.has(type)
+  );
 }
 
 /**

@@ -42,6 +42,7 @@ import type { HrvBalanceValue } from "@/lib/insights/derived/hrv-balance";
 import type { BmiValue } from "@/lib/insights/derived/bmi";
 import type { SixMinuteWalkValue } from "@/lib/insights/derived/six-minute-walk";
 import { TrendTile } from "@/components/ui/trend-tile";
+import { metricFractionDigits } from "@/lib/measurements/value-domain";
 
 /**
  * v1.10.0 — the Vitals dashboard surface (Apple-Health-Highlights grid).
@@ -220,9 +221,10 @@ function BaselineTile({
   // where every other surface prints the current value.
   const latest = headline(type);
   // Range bounds + latest + sparkline are ABSOLUTE readings → affine-convert.
+  const digits = metricFractionDigits(type);
   const framing = t("insights.derived.vitals.typicalRange", {
-    low: fmt.number(toShown(v.low), 1),
-    high: fmt.number(toShown(v.high), 1),
+    low: fmt.number(toShown(v.low), digits),
+    high: fmt.number(toShown(v.high), digits),
   });
   const displaySeries = unitDisplay.isTransformed(type)
     ? v.series.map(toShown)
@@ -237,18 +239,14 @@ function BaselineTile({
         icon={Icon}
         series={displaySeries}
         framing={framing}
+        precision={digits}
         // v1.43 — resolved on the server against the person's own target
         // or profile default; an older server sends none and the tile
         // stays neutral rather than assuming a polarity.
         directionSentiment={v.direction?.direction ?? "neutral"}
         provenance={
-          // v1.29.1 muted this on VITALS_BASELINE tiles because the always-on
-          // "typical range = median ± MAD" caption repeated across every vital
-          // baseline tile and read as clutter. v1.29.2 restores the context —
-          // now behind the compact (i) trigger (`InfoPopover`) instead of a
-          // full-width caption, so every baseline tile carries it again
-          // without the repetition or the header-row squeeze that clipped the
-          // cardio-fitness heading.
+          // The "typical range = median ± MAD" context, behind the compact
+          // (i) trigger so every baseline tile carries it without clutter.
           <MetricProvenance metric={metric} provenance={data.provenance} />
         }
       />

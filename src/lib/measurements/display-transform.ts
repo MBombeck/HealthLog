@@ -67,6 +67,7 @@ import {
   type GlucoseUnit,
 } from "@/lib/glucose";
 import { getUnitForType } from "@/lib/measurements/unit-map";
+import { isWholeNumberMetric } from "@/lib/measurements/value-domain";
 
 export type UnitPreference = "metric" | "imperial";
 
@@ -321,37 +322,13 @@ export function getDisplayTransform(
 }
 
 /**
- * v1.16.4 — count metrics are integers by definition; any fractional
- * part on a stored sample is source noise (HK chunk splitting, device
- * estimation), so the raw-value surfaces render them with 0 decimals
- * ("9.689 steps", never "9.688,595 steps"). Every other type keeps the
- * formatter's default precision (≤3 digits, trailing zeros dropped).
- */
-const INTEGER_DISPLAY_TYPES: ReadonlySet<string> = new Set([
-  "ACTIVITY_STEPS",
-  "FLIGHTS_CLIMBED",
-  "FALL_COUNT",
-  // kcal + daylight minutes — whole units are the meaningful display
-  // grain for these day-cumulative counts.
-  "ACTIVE_ENERGY_BURNED",
-  "BASAL_ENERGY_BURNED",
-  "TIME_IN_DAYLIGHT",
-  // v1.44 — the minute rings, mindful minutes and stood hours.
-  "EXERCISE_MINUTES",
-  "STAND_MINUTES",
-  "STAND_HOURS",
-  "MINDFUL_MINUTES",
-  // CO2 sensors report whole ppm.
-  "INDOOR_CO2",
-]);
-
-/**
- * Display fraction digits for a RAW (untransformed) value of `type`.
- * `0` for integer count metrics, `undefined` (= formatter default)
- * otherwise — pass the result straight into `Formatters.number`.
+ * Display fraction digits for a RAW (untransformed) reading of `type`: `0`
+ * for a metric shown in whole numbers (`isWholeNumberMetric`, the one list
+ * every surface reads), `undefined` (= formatter default) otherwise, so a
+ * stored 78.45 kg keeps reading 78.45. Pass it into `Formatters.number`.
  */
 export function rawDisplayFractionDigits(type: string): number | undefined {
-  return INTEGER_DISPLAY_TYPES.has(type) ? 0 : undefined;
+  return isWholeNumberMetric(type) ? 0 : undefined;
 }
 
 /**
