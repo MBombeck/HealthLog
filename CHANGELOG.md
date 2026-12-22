@@ -14,6 +14,10 @@
 - The AI connection test says that the model answered without text in your language. It showed an English sentence in every language.
 - A history page from Apple Health whose daily totals changed since the server stored them is written in a few statements instead of a transaction per reading, and samples at instants the server already holds share a few transactions per page instead of one each. A page of 500 changed totals took about 6 000 statements, so on a slower host or with a long history it outlasted the reverse proxy's timeout: the app saw a gateway timeout, its retry met the first request still running, and "History from Apple Health" paused for days. One reading that cannot be written still fails on its own and the rest of its page lands. (#2174)
 
+### Security
+
+- The MySQL driver that Prisma's command-line tool brings along is updated past GHSA-f763-mv98-7rv9, an SQL injection under `NO_BACKSLASH_ESCAPES`. HealthLog only ever talks to Postgres and never opens that driver, so it could not be reached; the update keeps the dependency audit clean.
+
 ### Thanks
 
 - @Mannilie for testing 1.50.2 right away and reporting what was still off: the reason box that stopped growing at about thirteen lines, and a visit that could only be read in full by opening its edit form. (#2043)
