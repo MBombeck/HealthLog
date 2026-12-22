@@ -60,6 +60,11 @@ describe("blood-pressure target band: the panel reads the one ladder", () => {
 });
 
 // ── Structural guard: one file defines the ladder ──────────────────────
+//
+// Limit: the matcher only sees the keys `sysLow:` / `sysHigh:` followed by a
+// number literal. A second ladder written in another shape (`{ min: 130,
+// max: 139 }`, `sysHigh = 139`, or a band held in a named constant such as
+// `sysHigh: SYS_HIGH_80`) would slip past it.
 
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const SRC = join(ROOT, "src");
