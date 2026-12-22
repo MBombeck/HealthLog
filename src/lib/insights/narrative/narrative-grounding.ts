@@ -22,6 +22,7 @@
  */
 import type { PeriodNarrativeContext } from "@/lib/insights/narrative/period-narrative";
 import type { Locale } from "@/lib/i18n/config";
+import { refusedProseNumbers } from "@/lib/ai/prose-numbers";
 import {
   screenModelOutput,
   INSIGHTS_CONTRACTS,
@@ -47,19 +48,6 @@ export interface NarrativeGroundingFinding {
   reason: NarrativeGroundingReason;
   /** The matched token (truncated). */
   source: string;
-}
-
-/** Parse every standalone number out of free text (`.`/`,` decimals). */
-function extractNumbers(text: string): Array<{ value: number; raw: string }> {
-  const out: Array<{ value: number; raw: string }> = [];
-  const re = /[+-]?\d+(?:[.,]\d+)?/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(text)) !== null) {
-    const raw = match[0];
-    const value = Number.parseFloat(raw.replace(",", "."));
-    if (Number.isFinite(value)) out.push({ value, raw });
-  }
-  return out;
 }
 
 /** Every authoritative magnitude the context exposes (signed + absolute). */
@@ -142,9 +130,13 @@ export function validateNarrativeText(
   }
 
   const authoritative = authoritativeValues(context);
-  for (const { value, raw } of extractNumbers(text)) {
-    if (isStructural(value, raw)) continue;
-    if (isGrounded(value, authoritative)) continue;
+  const refused = refusedProseNumbers(
+    text,
+    locale,
+    (value, raw) =>
+      isStructural(value, raw) || isGrounded(value, authoritative),
+  );
+  for (const { raw } of refused) {
     findings.push({ reason: "ungrounded_number", source: raw.slice(0, 32) });
   }
 

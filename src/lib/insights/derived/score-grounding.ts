@@ -18,7 +18,8 @@
  * mapping is a closed deterministic table in the deterministic fallback, the
  * interpretation can never hallucinate a verdict either.
  */
-import { extractNumbers } from "@/lib/ai/briefing-grounding";
+import type { Locale } from "@/lib/i18n/config";
+import { refusedProseNumbers } from "@/lib/ai/prose-numbers";
 import type { MetricSignal } from "@/lib/insights/metric-signal";
 
 /** Same tolerance basis as the briefing + Coach verifiers. */
@@ -80,14 +81,14 @@ function isGrounded(value: number, authoritative: readonly number[]): boolean {
 export function findUngroundedScoreNumbers(
   summary: string,
   signal: MetricSignal,
+  locale: Locale = "en",
 ): UngroundedScoreNumber[] {
   if (!summary) return [];
   const authoritative = authoritativeScoreValues(signal);
-  const findings: UngroundedScoreNumber[] = [];
-  for (const { value, raw } of extractNumbers(summary)) {
-    if (isStructural(value, raw)) continue;
-    if (isGrounded(value, authoritative)) continue;
-    findings.push({ value, source: raw.slice(0, 32) });
-  }
-  return findings;
+  return refusedProseNumbers(
+    summary,
+    locale,
+    (value, raw) =>
+      isStructural(value, raw) || isGrounded(value, authoritative),
+  ).map(({ value, raw }) => ({ value, source: raw.slice(0, 32) }));
 }

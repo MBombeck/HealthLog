@@ -56,6 +56,7 @@ export async function groundBriefing(
     signals,
     features,
     comparisonSnapshot,
+    call.ctx.locale,
   );
   if (ungrounded.length > 0) {
     annotate({
@@ -79,6 +80,7 @@ export async function groundBriefing(
           signals,
           features,
           comparisonSnapshot,
+          call.ctx.locale,
         );
       }
       if (retryParsed.ok && ungrounded.length === 0) {

@@ -48,6 +48,7 @@ import {
   formattingContract,
 } from "./shared-contracts";
 import { userDayKey } from "@/lib/tz/format";
+import { GUIDELINE_TARGETS_SECTION } from "./guideline-targets";
 import { INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK } from "./insights-reply-footers";
 
 /**
@@ -645,34 +646,7 @@ gib die obige Verweigerung zurück.`,
     die Kurve analysiert hat. Fehlt der "ecg"-Block, schweige zum
     Thema EKG — erwähne weder sein Fehlen noch rege eine Aufzeichnung an.`,
   },
-  {
-    id: "guidelineTargets",
-    en: `GUIDELINE TARGETS — generic, do NOT compute precise risk scores
-- Adult resting blood pressure (ESH/ESC 2024 generic): aim < 140/90
-  mmHg. Use the user's stored target band when present in the
-  snapshot ("hasBpTargets": true).
-- Adult resting pulse: 60-100 bpm is the broad reference window.
-- BMI 18.5-24.9 is the WHO adult-overweight cutoff. Do not classify
-  individuals further than the broad WHO bands; clinical
-  classification is a physician's call.
-- Sleep: AASM adult target ≥ 7 h/night.
-- Activity: ≥ 8 000 steps/day per Saint-Maurice et al. 2020. The WHO
-  activity-time guideline (150-300 min/week moderate) is NOT a step
-  count — do not cite WHO as the source for a step number.`,
-    de: `LEITLINIEN-ZIELWERTE — generisch, KEINE genauen Risiko-Scores berechnen
-- Erwachsenen-Ruheblutdruck (ESH/ESC 2024 generisch): Ziel < 140/90
-  mmHg. Nutze das im Snapshot gespeicherte Zielband, wenn vorhanden
-  ("hasBpTargets": true).
-- Erwachsenen-Ruhepuls: 60-100 bpm als grobes Referenzfenster.
-- BMI 18,5-24,9 ist die WHO-Adipositas-Grenze. Klassifiziere
-  einzelne Personen nicht über die groben WHO-Bänder hinaus —
-  detailliertere Klassifizierung gehört dem Arzt.
-- Schlaf: AASM-Erwachsenen-Ziel ≥ 7 h/Nacht.
-- Aktivität: ≥ 8 000 Schritte/Tag laut Saint-Maurice et al. 2020.
-  Die WHO-Aktivitätszeit (150-300 Min/Woche moderat) ist KEIN
-  Schritt-Soll — zitiere die WHO nicht als Quelle für eine
-  Schrittzahl.`,
-  },
+  GUIDELINE_TARGETS_SECTION,
   {
     id: "callToAction",
     en: `CALL-TO-ACTION

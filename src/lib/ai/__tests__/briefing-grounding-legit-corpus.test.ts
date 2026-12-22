@@ -1,0 +1,114 @@
+/**
+ * Numbers a briefing writes honestly must pass the number check, in the way
+ * the reader's language writes them; invented ones must still fail. And every
+ * figure the guideline section of the prompt states is one the check admits.
+ */
+import { describe, expect, it } from "vitest";
+
+import { findUngroundedBriefingNumbers } from "@/lib/ai/briefing-grounding";
+import { refusedProseNumbers } from "@/lib/ai/prose-numbers";
+import {
+  GUIDELINE_SOURCE_YEARS,
+  GUIDELINE_TARGET_VALUES,
+  GUIDELINE_TARGETS_SECTION,
+} from "@/lib/ai/prompts/guideline-targets";
+import type { Locale } from "@/lib/i18n/config";
+import type { AggregatedFeatures, SignalOfDay } from "@/lib/insights/features";
+
+const weight: SignalOfDay = {
+  metric: "weight",
+  label: "Weight",
+  latest: 82.4,
+  latestDaysAgo: 0,
+  avg7: 82.9,
+  avg30: 83.6,
+  deltaVs7: -0.5,
+  deltaVs30: -1.2,
+  spread30: 0.6,
+  outsideNormalSwing: true,
+  emergingTrend: "falling",
+  recentAnomaly: null,
+};
+
+const features = {
+  activity: { avg7: 8512, avg30: 7990, latest: 9120 },
+  sleep: { avg7: 452, avg30: 441, latest: 467 },
+  medications: [{ complianceRate: 92.9 }],
+} as unknown as AggregatedFeatures;
+
+function ungrounded(paragraph: string, locale: Locale) {
+  return findUngroundedBriefingNumbers(
+    { paragraph },
+    [weight],
+    features,
+    undefined,
+    locale,
+  ).map((f) => f.source);
+}
+
+const LEGIT: Array<[Locale, string]> = [
+  ["en", "You averaged 8,512 steps a day this week."],
+  ["de", "Diese Woche waren es im Schnitt 8.512 Schritte am Tag."],
+  ["de", "Diese Woche waren es im Schnitt 8 512 Schritte am Tag."],
+  ["de", "You averaged 8,512 steps a day this week."],
+  ["en", "You slept 7.8 hours last night (7 h 47 min)."],
+  ["de", "Du hast 7,8 Stunden geschlafen (7 h 47 min)."],
+  ["en", "Your blood pressure stays below the 140/90 target."],
+  ["en", "You are above the 8 000 steps reference."],
+  ["de", "Du liegst über dem Richtwert von 8 000 Schritten."],
+  ["en", "Your pulse sits inside the 60-100 bpm window."],
+  ["en", "A BMI band of 18.5-24.9 is the broad reference."],
+  ["de", "Das BMI-Band 18,5-24,9 ist die grobe Referenz."],
+  ["de", "Seit dem 21.12. ist dein Gewicht 82,4 kg."],
+  ["en", "Since 2026-12-15 your weight is 82.4 kg."],
+  ["en", "Measured at 07:45, your weight was 82.4 kg."],
+  ["en", "Adherence was 93 % this month."],
+  ["en", "Your weight is 82.4 kg, down 1.2 kg on your monthly average."],
+];
+
+const INVENTED: Array<[Locale, string, string]> = [
+  ["en", "Your weight dropped 6.4 kg this week.", "6.4"],
+  ["de", "Dein Puls lag bei 72.", "72"],
+  ["en", "You walked 12,345 steps yesterday.", "12,345"],
+  ["de", "Du bist 12.345 Schritte gegangen.", "12.345"],
+  ["en", "You slept 5.2 hours.", "5.2"],
+];
+
+describe("the briefing number check reads honest numbers as written", () => {
+  it.each(LEGIT)("[%s] admits: %s", (locale, paragraph) => {
+    expect(ungrounded(paragraph, locale)).toEqual([]);
+  });
+
+  it.each(INVENTED)("[%s] still refuses: %s", (locale, paragraph, token) => {
+    expect(ungrounded(paragraph, locale)).toContain(token);
+  });
+});
+
+describe("the guideline section of the prompt", () => {
+  const admitted = new Set<number>([
+    ...GUIDELINE_TARGET_VALUES,
+    ...GUIDELINE_SOURCE_YEARS,
+  ]);
+  it.each([
+    ["en", GUIDELINE_TARGETS_SECTION.en],
+    ["de", GUIDELINE_TARGETS_SECTION.de],
+  ] as const)("states only GUIDELINE_TARGETS figures (%s)", (locale, text) => {
+    const stray = refusedProseNumbers(
+      text,
+      locale,
+      (value) => admitted.has(value) || value === 0,
+    ).map((t) => t.raw);
+    expect(stray).toEqual([]);
+  });
+
+  it("names every target it holds", () => {
+    const stated = new Set<number>();
+    refusedProseNumbers(GUIDELINE_TARGETS_SECTION.en, "en", (value) => {
+      stated.add(value);
+      return true;
+    });
+    for (const value of GUIDELINE_TARGET_VALUES) {
+      expect(stated.has(value)).toBe(true);
+    }
+  });
+});

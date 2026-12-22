@@ -491,6 +491,7 @@ export async function applyBriefingGroundingGate(
       signals,
       features,
       groundingExtra,
+      locale,
     );
     if (ungrounded.length > 0) {
       annotate({
@@ -522,6 +523,7 @@ export async function applyBriefingGroundingGate(
               signals,
               features,
               groundingExtra,
+              locale,
             )
           : ungrounded;
         if (retryParsed.ok && retryUngrounded.length === 0) {
@@ -677,6 +679,7 @@ export async function screenAndRepairOutbound(
             features.signalsOfDay ?? null,
             features,
             groundingExtra,
+            locale,
           )
         : [];
       if (

@@ -33,6 +33,9 @@
  *  - Pure + side-effect-free, so it unit-tests in isolation.
  */
 import type { AggregatedFeatures, SignalOfDay } from "@/lib/insights/features";
+import type { Locale } from "@/lib/i18n/config";
+import { refusedProseNumbers } from "@/lib/ai/prose-numbers";
+import { GUIDELINE_TARGET_VALUES } from "@/lib/ai/prompts/guideline-targets";
 
 /**
  * Absolute rounding tolerance when matching a restated number to a
@@ -71,14 +74,11 @@ export interface UngroundedBriefingNumber {
 }
 
 /**
- * Parse every standalone number out of a free-text string. Captures an
- * optional leading sign and both `.`/`,` decimal separators (the DE briefing
- * writes "1,2 kg"). Percent / unit suffixes are ignored — only the magnitude
- * matters for grounding. Years and obvious dates (YYYY-MM-DD, "6 May") are not
- * special-cased: a 4-digit run is allowed through and simply won't match any
- * signal figure, which is fine because real briefings do not quote bare years
- * as health numbers, and the tolerance band keeps small ordinals from
- * colliding with real values.
+ * Every digit run in a free-text string as a number, `.` or `,` read as the
+ * decimal point. For collecting the figures a server-written string carries
+ * (a plan line, a scalar like "92%"), not for grading prose: it reads
+ * "8,512" as 8.512 and splits a date or a clock time into parts. Prose is
+ * graded through `refusedProseNumbers` (`prose-numbers.ts`).
  */
 export function extractNumbers(
   text: string,
@@ -184,6 +184,20 @@ function authoritativeValues(
   // authoritative on exactly the same footing.
   walkNumbers(extra, push);
 
+  // The guideline targets the system prompt states, which it asks the model
+  // to compare against ("below the 140/90 target"). Trade-off: an invented
+  // figure that happens to equal one of them (140, 90, 60, 100, ...) passes.
+  for (const target of GUIDELINE_TARGET_VALUES) push(target);
+  // Sleep is handed over in minutes and read in hours: "7.8 hours", or
+  // "7 h 47 min" for 467.
+  const sleep = features?.sleep;
+  for (const minutes of [sleep?.latest, sleep?.avg7, sleep?.avg30]) {
+    if (typeof minutes !== "number" || !Number.isFinite(minutes)) continue;
+    push(minutes / 60);
+    push(Math.floor(minutes / 60));
+    push(Math.round(minutes % 60));
+  }
+
   return values;
 }
 
@@ -224,7 +238,9 @@ function isStructural(value: number, raw: string): boolean {
 
 /**
  * Find every number the briefing block asserts that does not trace to a
- * pre-computed `features.signalsOfDay` figure. Returns an empty array when the
+ * figure the prompt handed the model. Numbers are read by the shared prose
+ * tokenizer (`prose-numbers.ts`): dates, clock times and years are not graded,
+ * thousands groups are one number, a range is its two ends. Returns an empty array when the
  * briefing is absent, when no signals were pre-computed (nothing to grade
  * against), or when every restated number is grounded.
  */
@@ -238,6 +254,11 @@ export function findUngroundedBriefingNumbers(
    * like `features`; pass nothing when the prompt carried no extra section.
    */
   extraPromptPayload?: unknown,
+  /**
+   * The reader's language, which decides how a number is read ("8.512
+   * Schritte" is 8512). The English reading runs as well.
+   */
+  locale: Locale = "en",
 ): UngroundedBriefingNumber[] {
   if (!briefing) return [];
   if (!signals || signals.length === 0) return [];
@@ -257,9 +278,13 @@ export function findUngroundedBriefingNumbers(
     text: unknown,
   ): void => {
     if (typeof text !== "string" || text.length === 0) return;
-    for (const { value, raw } of extractNumbers(text)) {
-      if (isStructural(value, raw)) continue;
-      if (isGrounded(value, authoritative)) continue;
+    const refused = refusedProseNumbers(
+      text,
+      locale,
+      (value, raw) =>
+        isStructural(value, raw) || isGrounded(value, authoritative),
+    );
+    for (const { value, raw } of refused) {
       findings.push({ field, value, source: raw.slice(0, 32) });
     }
   };
@@ -306,8 +331,8 @@ export function buildBriefingGroundingCorrection(
     .map((f) => `${f.source} (in ${f.field})`)
     .join(", ");
   return `
-Your daily-briefing block stated numbers that do NOT appear in the snapshot's pre-computed "signalsOfDay" figures: ${list}.
+Your daily-briefing block stated numbers that do NOT appear in the snapshot or in the guideline targets: ${list}.
 
-Re-write the dailyBriefing (paragraph, signalsOfDay, keyFindings) so EVERY number you state matches a value the snapshot already gives you — the latest reading, the 7-day or 30-day average, or the signed delta against one of those. Do NOT invent or re-derive a figure. If you cannot ground a number, drop the number and keep only the qualitative framing. Return the full JSON object again.
+Re-write the dailyBriefing (paragraph, signalsOfDay, keyFindings) so EVERY number you state matches a value the snapshot already gives you — the latest reading, the 7-day or 30-day average, or the signed delta against one of those — or a guideline target from the system prompt. Do NOT invent or re-derive a figure. If you cannot ground a number, drop the number and keep only the qualitative framing. Return the full JSON object again.
 `;
 }
