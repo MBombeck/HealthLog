@@ -96,6 +96,26 @@ describe("rowReading", () => {
       { value: "25.000", unit: "m" },
     );
   });
+
+  it("prints a sample under an unconverted day total as whole as the total", () => {
+    const sample = display("metric").rowReading(
+      row("CYCLING_DISTANCE", 812.346),
+      de,
+      t,
+      true,
+    );
+    expect(sample).toEqual({ value: "812", unit: "m" });
+  });
+});
+
+describe("the day drill-down reads its samples like the day total", () => {
+  it("passes the total flag for every sample", () => {
+    const [[, text]] = readSourceFolder("src/components/measurements/list", {
+      floor: 1,
+      include: (rel) => rel === "day-drill-down.tsx",
+    });
+    expect(text).toMatch(/rowReading\(\s*s,\s*fmt,\s*t,\s*true\s*\)/);
+  });
 });
 
 describe("the list surfaces print readings through rowReading", () => {

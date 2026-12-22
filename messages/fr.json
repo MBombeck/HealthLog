@@ -5016,7 +5016,7 @@
     "sixMinuteWalk": {
       "title": "Marche de 6 minutes",
       "description": "L'estimation d'Apple de la distance que vous pourriez parcourir en six minutes.",
-      "chartTitle": "Distance sur 6 minutes (m)",
+      "chartTitle": "Distance sur 6 minutes",
       "emptyState": {
         "title": "Pas encore de données de marche de 6 minutes",
         "description": "Les estimations apparaissent ici dès qu'Apple Santé se synchronise."
@@ -5026,7 +5026,7 @@
     "stairAscentSpeed": {
       "title": "Vitesse en montée d'escaliers",
       "description": "À quelle vitesse vous montez les escaliers, mesurée par votre iPhone ou Watch.",
-      "chartTitle": "Vitesse de montée (m/s)",
+      "chartTitle": "Vitesse de montée",
       "emptyState": {
         "title": "Pas encore de données de montée d'escaliers",
         "description": "Les valeurs apparaissent ici dès qu'Apple Santé se synchronise."
@@ -5036,7 +5036,7 @@
     "stairDescentSpeed": {
       "title": "Vitesse en descente d'escaliers",
       "description": "À quelle vitesse vous descendez les escaliers, mesurée par votre iPhone ou Watch.",
-      "chartTitle": "Vitesse de descente (m/s)",
+      "chartTitle": "Vitesse de descente",
       "emptyState": {
         "title": "Pas encore de données de descente d'escaliers",
         "description": "Les valeurs apparaissent ici dès qu'Apple Santé se synchronise."

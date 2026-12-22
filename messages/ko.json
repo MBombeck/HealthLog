@@ -5016,7 +5016,7 @@
     "sixMinuteWalk": {
       "title": "6분 보행",
       "description": "6분 동안 걸을 수 있는 거리를 Apple이 추정한 값이에요.",
-      "chartTitle": "6분 보행 거리 (m)",
+      "chartTitle": "6분 보행 거리",
       "emptyState": {
         "title": "아직 6분 보행 데이터가 없어요",
         "description": "Apple Health가 동기화하면 6분 보행 추정값이 여기에 표시돼요."
@@ -5026,7 +5026,7 @@
     "stairAscentSpeed": {
       "title": "계단 오르기 속도",
       "description": "iPhone이나 Watch가 측정한 계단 오르는 속도예요.",
-      "chartTitle": "계단 오르기 속도 (m/s)",
+      "chartTitle": "계단 오르기 속도",
       "emptyState": {
         "title": "아직 계단 오르기 속도 데이터가 없어요",
         "description": "Apple Health가 동기화하면 계단 오르기 속도 측정값이 여기에 표시돼요."
@@ -5036,7 +5036,7 @@
     "stairDescentSpeed": {
       "title": "계단 내려가기 속도",
       "description": "iPhone이나 Watch가 측정한 계단 내려가는 속도예요.",
-      "chartTitle": "계단 내려가기 속도 (m/s)",
+      "chartTitle": "계단 내려가기 속도",
       "emptyState": {
         "title": "아직 계단 내려가기 속도 데이터가 없어요",
         "description": "Apple Health가 동기화하면 계단 내려가기 속도 측정값이 여기에 표시돼요."

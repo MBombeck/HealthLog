@@ -5016,7 +5016,7 @@
     "sixMinuteWalk": {
       "title": "Zes minuten wandelen",
       "description": "De schatting van Apple van hoe ver je in zes minuten zou kunnen lopen.",
-      "chartTitle": "Afstand zes minuten wandelen (m)",
+      "chartTitle": "Afstand zes minuten wandelen",
       "emptyState": {
         "title": "Nog geen gegevens over zes minuten wandelen",
         "description": "Schattingen van zes minuten wandelen verschijnen hier zodra Apple Health synchroniseert."
@@ -5026,7 +5026,7 @@
     "stairAscentSpeed": {
       "title": "Snelheid trap op",
       "description": "Hoe snel je trappen oploopt, gemeten door je iPhone of Watch.",
-      "chartTitle": "Snelheid trap op (m/s)",
+      "chartTitle": "Snelheid trap op",
       "emptyState": {
         "title": "Nog geen gegevens over snelheid trap op",
         "description": "Metingen van de snelheid trap op verschijnen hier zodra Apple Health synchroniseert."
@@ -5036,7 +5036,7 @@
     "stairDescentSpeed": {
       "title": "Snelheid trap af",
       "description": "Hoe snel je trappen afloopt, gemeten door je iPhone of Watch.",
-      "chartTitle": "Snelheid trap af (m/s)",
+      "chartTitle": "Snelheid trap af",
       "emptyState": {
         "title": "Nog geen gegevens over snelheid trap af",
         "description": "Metingen van de snelheid trap af verschijnen hier zodra Apple Health synchroniseert."

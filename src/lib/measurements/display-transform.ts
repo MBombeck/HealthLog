@@ -145,9 +145,10 @@ const MPS_TO_MPH = 2.2369362920544;
 /**
  * The stored-SI lengths and speeds a person reads in their own system. The
  * metric branch is the identity in the stored unit; only the imperial branch
- * rescales. A step or stride reads to the centimetre or the whole inch (a
- * stored length keeps two decimals of a metre, so a typed inch survives). A distance of a day reads in miles, a body length (a step, a
- * stride) in inches, a walk test in feet, a speed in mph or ft/s.
+ * rescales. A distance of a day reads in miles, a walk test in feet, a speed
+ * in mph or ft/s. A body length (a step, a stride) reads to the centimetre or
+ * the whole inch; a stored length keeps two decimals of a metre, so a typed
+ * inch survives.
  */
 const SI_DISTANCE: Record<UnitPreference, DisplayTransform> = {
   metric: { factor: 1, displayUnit: "m", decimals: 0 },

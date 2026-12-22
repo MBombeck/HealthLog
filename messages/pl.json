@@ -5016,7 +5016,7 @@
     "sixMinuteWalk": {
       "title": "Marsz 6-minutowy",
       "description": "Szacunek Apple, jak daleko możesz przejść w sześć minut.",
-      "chartTitle": "Dystans w 6 minut (m)",
+      "chartTitle": "Dystans w 6 minut",
       "emptyState": {
         "title": "Brak danych o marszu 6-minutowym",
         "description": "Szacunki pojawią się tutaj, gdy Apple Health się zsynchronizuje."
@@ -5026,7 +5026,7 @@
     "stairAscentSpeed": {
       "title": "Prędkość wchodzenia po schodach",
       "description": "Jak szybko wchodzisz po schodach, mierzone przez iPhone'a lub Watch.",
-      "chartTitle": "Prędkość wchodzenia (m/s)",
+      "chartTitle": "Prędkość wchodzenia",
       "emptyState": {
         "title": "Brak danych o wchodzeniu po schodach",
         "description": "Wartości pojawią się tutaj, gdy Apple Health się zsynchronizuje."
@@ -5036,7 +5036,7 @@
     "stairDescentSpeed": {
       "title": "Prędkość schodzenia po schodach",
       "description": "Jak szybko schodzisz po schodach, mierzone przez iPhone'a lub Watch.",
-      "chartTitle": "Prędkość schodzenia (m/s)",
+      "chartTitle": "Prędkość schodzenia",
       "emptyState": {
         "title": "Brak danych o schodzeniu po schodach",
         "description": "Wartości pojawią się tutaj, gdy Apple Health się zsynchronizuje."

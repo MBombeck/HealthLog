@@ -5016,7 +5016,7 @@
     "sixMinuteWalk": {
       "title": "Caminhada de seis minutos",
       "description": "A estimativa da Apple de quão longe você poderia caminhar em seis minutos.",
-      "chartTitle": "Distância de caminhada de seis minutos (m)",
+      "chartTitle": "Distância de caminhada de seis minutos",
       "emptyState": {
         "title": "Ainda não há dados de caminhada de seis minutos",
         "description": "As estimativas de caminhada de seis minutos aparecem aqui assim que o Apple Health sincroniza."
@@ -5026,7 +5026,7 @@
     "stairAscentSpeed": {
       "title": "Velocidade de subida de escada",
       "description": "Quão rápido você sobe escadas, medido pelo seu iPhone ou Watch.",
-      "chartTitle": "Velocidade de subida de escada (m/s)",
+      "chartTitle": "Velocidade de subida de escada",
       "emptyState": {
         "title": "Ainda não há dados de velocidade de subida de escada",
         "description": "As leituras de velocidade de subida de escada aparecem aqui assim que o Apple Health sincroniza."
@@ -5036,7 +5036,7 @@
     "stairDescentSpeed": {
       "title": "Velocidade de descida de escada",
       "description": "Quão rápido você desce escadas, medido pelo seu iPhone ou Watch.",
-      "chartTitle": "Velocidade de descida de escada (m/s)",
+      "chartTitle": "Velocidade de descida de escada",
       "emptyState": {
         "title": "Ainda não há dados de velocidade de descida de escada",
         "description": "As leituras de velocidade de descida de escada aparecem aqui assim que o Apple Health sincroniza."

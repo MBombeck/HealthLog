@@ -32,10 +32,10 @@ export function DayDrillDown({
   const { t } = useTranslations();
   const fmt = useFormatters();
   const { rowReading } = useMeasurementRowDisplay();
-  // A sample under a day total reads in the same notation and unit as the
-  // total above it.
+  // A sample under a day total reads in the same notation, unit and
+  // precision as the total above it.
   const sampleText = (s: Measurement) => {
-    const reading = rowReading(s, fmt, t);
+    const reading = rowReading(s, fmt, t, true);
     return `${reading.value} ${reading.unit}`;
   };
   const { isAuthenticated } = useAuth();

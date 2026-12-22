@@ -11,7 +11,7 @@
  * Mutation check: add `unit="kg"` back to any swept page and this goes red.
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 import { stripComments, walkSourceFiles } from "./helpers/source-files";
 
@@ -25,19 +25,20 @@ import {
 const SRC = join(process.cwd(), "src");
 
 /**
- * The units a metric stays in by convention (pulse wave velocity in m/s). A
- * page for such a metric names its unit; that unit is not a transformed one.
+ * Pages whose metric stays in its unit by convention (pulse wave velocity in
+ * m/s), each with the one unit it may name. The exemption is per page, not per
+ * unit: m/s is also the metric branch of the converted speeds.
  */
-const UNITS_KEPT_SI: ReadonlySet<string> = new Set(["m/s"]);
+const UNITS_KEPT_SI: Readonly<Record<string, string>> = {
+  "app/insights/pulse-wave-velocity/page.tsx": "m/s",
+};
 
 /** The set of display-unit strings a transformed type can render. */
 const TRANSFORMED_UNITS: ReadonlySet<string> = new Set(
-  [...TRANSFORMED_TYPES]
-    .flatMap((type) => [
-      getDisplayTransform(type, "metric").displayUnit,
-      getDisplayTransform(type, "imperial").displayUnit,
-    ])
-    .filter((unit) => !UNITS_KEPT_SI.has(unit)),
+  [...TRANSFORMED_TYPES].flatMap((type) => [
+    getDisplayTransform(type, "metric").displayUnit,
+    getDisplayTransform(type, "imperial").displayUnit,
+  ]),
 );
 
 /**
@@ -107,11 +108,23 @@ describe("unit-preference display guard", () => {
     expect(sweptFiles().length).toBeGreaterThan(10);
   });
 
+  it("every kept-SI page is swept and still names its unit", () => {
+    const swept = new Set(sweptFiles().map((file) => relative(SRC, file)));
+    const stale = Object.entries(UNITS_KEPT_SI).filter(
+      ([rel, unit]) =>
+        !swept.has(rel) ||
+        !readFileSync(join(SRC, rel), "utf8").includes(`unit="${unit}"`),
+    );
+    expect(stale).toEqual([]);
+  });
+
   it("no swept surface hardcodes a transformed type's display unit", () => {
     const offenders: string[] = [];
     for (const file of sweptFiles()) {
       const src = readFileSync(file, "utf8");
+      const keptSi = UNITS_KEPT_SI[relative(SRC, file)];
       for (const unit of TRANSFORMED_UNITS) {
+        if (unit === keptSi) continue;
         // Match `unit="kg"` / `yAxisUnit="°C"` exactly (closing quote pinned so
         // `unit="kg/m²"` — the excluded BMI unit — never trips it).
         for (const prop of ["unit", "yAxisUnit"]) {
@@ -665,13 +678,14 @@ describe("unit-preference display guard — locale strings", () => {
 });
 
 /**
- * A metric page's description is handed the reader's unit as `{unit}`; a
- * description that names the canonical unit instead read "in kilograms" over
- * a chart in pounds. The pages are found from the source (`measurementType`
- * beside `i18nPrefix`), so a new page joins the check by existing.
+ * A metric page's description and chart title are handed the reader's unit as
+ * `{unit}` or name none; one that names the canonical unit instead read "in
+ * kilograms" or "(m)" over a chart in pounds or feet. The pages are found
+ * from the source (`measurementType` beside `i18nPrefix`), so a new page joins
+ * the check by existing.
  */
 const SPELLED_UNIT =
-  /kilogra|kilomet|kilógra|kilóme|chilogr|chilom|quilogr|quilôm|килогр|киломе|千克|公里|摄氏|섭씨|celsius|celsjusz|цельси|centimet|centímet|centymet|zentimet|厘米|km\/h|km\/u|км\/ч|\bkg\b|°C|\bcm\b|\bmeters?\b|\bmetres?\b|\bmetern\b|\bmetros\b|mètres|\bmetri\b|\bmetrach\b|метрах|单位为米|\(m\)|m\/s/i;
+  /kilogra|kilomet|kilógra|kilóme|chilogr|chilom|quilogr|quilôm|килогр|киломе|千克|公里|摄氏|섭씨|celsius|celsjusz|цельси|centimet|centímet|centymet|zentimet|厘米|km\/h|km\/u|км\/ч|\bkg\b|°C|\bcm\b|\bmeters?\b|\bmetres?\b|\bmetern\b|\bmetros\b|mètres|\bmetri\b|\bmetrach\b|метрах|单位为米|m\/s|м\/с|[(（]\s*(?:m|cm|kg|km|°C|м|см|кг|км)\s*[)）]/i;
 
 /** Descriptions that still quote a canonical figure, each with its reason. */
 const DESCRIPTION_UNIT_ALLOWLIST: Record<string, string> = {
@@ -701,7 +715,7 @@ describe("unit-preference display guard — metric page descriptions", () => {
     expect(prefixes.length).toBeGreaterThanOrEqual(10);
   });
 
-  it("no converted page's description names a unit outside {unit}", () => {
+  it("no converted page's description or chart title names a unit outside {unit}", () => {
     const offenders: string[] = [];
     for (const file of readdirSync(join(process.cwd(), "messages"))) {
       if (!file.endsWith(".json")) continue;
@@ -713,10 +727,11 @@ describe("unit-preference display guard — metric page descriptions", () => {
       );
       const byKey = new Map(entries);
       for (const prefix of prefixes) {
-        const key = `${prefix}.description`;
-        if (key in DESCRIPTION_UNIT_ALLOWLIST) continue;
-        if (SPELLED_UNIT.test(byKey.get(key) ?? "")) {
-          offenders.push(`${file}: ${key}`);
+        for (const key of [`${prefix}.description`, `${prefix}.chartTitle`]) {
+          if (key in DESCRIPTION_UNIT_ALLOWLIST) continue;
+          if (SPELLED_UNIT.test(byKey.get(key) ?? "")) {
+            offenders.push(`${file}: ${key}`);
+          }
         }
       }
     }

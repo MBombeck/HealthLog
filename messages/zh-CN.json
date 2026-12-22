@@ -5016,7 +5016,7 @@
     "sixMinuteWalk": {
       "title": "六分钟步行",
       "description": "Apple 对你六分钟内能走多远的估算。",
-      "chartTitle": "六分钟步行距离（m）",
+      "chartTitle": "六分钟步行距离",
       "emptyState": {
         "title": "还没有六分钟步行数据",
         "description": "Apple Health 同步后，六分钟步行估算值就会出现在这里。"
@@ -5026,7 +5026,7 @@
     "stairAscentSpeed": {
       "title": "上楼速度",
       "description": "你爬楼梯的快慢，由 iPhone 或 Watch 测量。",
-      "chartTitle": "上楼速度（m/s）",
+      "chartTitle": "上楼速度",
       "emptyState": {
         "title": "还没有上楼速度数据",
         "description": "Apple Health 同步后，上楼速度读数就会出现在这里。"
@@ -5036,7 +5036,7 @@
     "stairDescentSpeed": {
       "title": "下楼速度",
       "description": "你下楼梯的快慢，由 iPhone 或 Watch 测量。",
-      "chartTitle": "下楼速度（m/s）",
+      "chartTitle": "下楼速度",
       "emptyState": {
         "title": "还没有下楼速度数据",
         "description": "Apple Health 同步后，下楼速度读数就会出现在这里。"

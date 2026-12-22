@@ -217,7 +217,10 @@ function BaselineTile({
   // where every other surface prints the current value.
   const latest = headline(type);
   // Range bounds + latest + sparkline are ABSOLUTE readings → affine-convert.
-  const digits = metricFractionDigits(type);
+  // A converted type reads at its display unit's precision, as on its page.
+  const digits = unitDisplay.isTransformed(type)
+    ? unitDisplay.decimalsFor(type)
+    : metricFractionDigits(type);
   const framing = t("insights.derived.vitals.typicalRange", {
     low: fmt.number(toShown(v.low), digits),
     high: fmt.number(toShown(v.high), digits),

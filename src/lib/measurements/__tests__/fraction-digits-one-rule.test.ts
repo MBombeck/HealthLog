@@ -73,4 +73,27 @@ describe("no second whole-number list", () => {
       "lib/measurements/value-domain.ts",
     ]);
   });
+
+  it("no set named for precision lists a whole-number type outside value-domain", () => {
+    // A list of vitals alone (pulse, SpO2) would slip the steps-first match
+    // above; what every such list had in common is its name.
+    const named = scanSourceMatches(
+      join(process.cwd(), "src"),
+      /(?:const|let)\s+\w*(?:whole|integer|decimal|precision|fraction|digits)\w*\s*(?::[^=]*)?=\s*new Set(?:<[^>]*>)?\(\s*\[[^\]]*\]/gi,
+      {
+        fileFloor: 1400,
+        matchFloor: 2,
+        stripComments: true,
+        include: (rel) =>
+          !rel.startsWith("generated/") && !rel.includes("__tests__"),
+      },
+    ).filter((m) =>
+      [...m.text.matchAll(/"([A-Z][A-Z0-9_]+)"/g)].some(([, type]) =>
+        isWholeNumberMetric(type),
+      ),
+    );
+    expect([...new Set(named.map((m) => m.file))]).toEqual([
+      "lib/measurements/value-domain.ts",
+    ]);
+  });
 });

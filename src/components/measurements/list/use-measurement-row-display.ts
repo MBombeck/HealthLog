@@ -62,8 +62,8 @@ export function rowDisplayFor(
    * the precision its unit is read at, and the unit label. One rule for a
    * reading, a day total and the samples under it, so an expanded day never
    * prints "812.3456 m" under "0.81 km". A rescaled value takes its unit's
-   * decimals; an unconverted day total stays whole; a single reading keeps its
-   * stored precision.
+   * decimals; a day total and its samples (`total`) stay whole in an
+   * unconverted unit; a single reading keeps its stored precision.
    */
   const rowReading = (
     m: { type: string; value: number; unit: string },

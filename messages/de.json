@@ -5016,7 +5016,7 @@
     "sixMinuteWalk": {
       "title": "6-Minuten-Gehtest",
       "description": "Apples Schätzung, wie weit du in sechs Minuten gehen könntest.",
-      "chartTitle": "6-Minuten-Gehstrecke (m)",
+      "chartTitle": "6-Minuten-Gehstrecke",
       "emptyState": {
         "title": "Noch keine 6-Minuten-Gehtest-Daten",
         "description": "Schätzwerte erscheinen hier, sobald Apple Health synchronisiert."
@@ -5026,7 +5026,7 @@
     "stairAscentSpeed": {
       "title": "Treppensteig-Tempo",
       "description": "Wie schnell du Treppen hinaufgehst, gemessen von iPhone oder Watch.",
-      "chartTitle": "Treppensteig-Tempo (m/s)",
+      "chartTitle": "Treppensteig-Tempo",
       "emptyState": {
         "title": "Noch keine Daten zum Treppensteig-Tempo",
         "description": "Werte erscheinen hier, sobald Apple Health synchronisiert."
@@ -5036,7 +5036,7 @@
     "stairDescentSpeed": {
       "title": "Treppab-Tempo",
       "description": "Wie schnell du Treppen hinabgehst, gemessen von iPhone oder Watch.",
-      "chartTitle": "Treppab-Tempo (m/s)",
+      "chartTitle": "Treppab-Tempo",
       "emptyState": {
         "title": "Noch keine Daten zum Treppab-Tempo",
         "description": "Werte erscheinen hier, sobald Apple Health synchronisiert."
