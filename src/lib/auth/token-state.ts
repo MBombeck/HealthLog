@@ -1,6 +1,7 @@
 /**
- * Where an API token stands: the one rule, used by the Bearer check that
- * refuses it and by every list that shows it.
+ * Where an API token stands: the one rule, used by every server check that
+ * refuses an expired token (Bearer, medication ingest, the idempotency
+ * resolver, the measurement hold) and by every list that shows it.
  *
  * Lists used to compare `expiresAt` against the device clock, so a token read
  * as active on one screen and expired on another, and neither had to agree

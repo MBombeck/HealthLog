@@ -7,8 +7,9 @@
  * The anatomy is the Settings > API & tokens table: name, what it grants as a
  * chip, a date, when it was last used (or why it no longer works), and a
  * "..." menu whose revoke asks through `ConfirmDialog`. Closed entries sit
- * behind one muted toggle. On a phone the two date columns fold into one meta
- * line under the name.
+ * behind one muted toggle. On a phone both date columns are hidden and one
+ * line under the name carries the row's `phoneMeta`, or its `meta` when it
+ * names none (a share link shows when it ends).
  *
  * Where a token stands comes from the server (`state`, `src/lib/auth/
  * token-state.ts`); no list compares `expiresAt` with the device clock.
@@ -98,6 +99,8 @@ export interface AccessRow {
   date: string;
   /** Last used, or why it no longer works. */
   meta: string;
+  /** The line under the name on a phone; `meta` when absent. */
+  phoneMeta?: string;
   /** Revoked (or, for a share link, ended): dimmed, behind the toggle. */
   closed: boolean;
   menu?: ReactNode;
@@ -233,9 +236,10 @@ export function AccessTable({
                   <span className="block truncate" title={row.name}>
                     {row.name}
                   </span>
-                  {/* On a phone the two date columns fold into one meta line. */}
                   <span className="text-muted-foreground block truncate font-normal md:hidden">
-                    {row.owner ? `${row.owner}, ${row.meta}` : row.meta}
+                    {[row.owner, row.phoneMeta ?? row.meta]
+                      .filter(Boolean)
+                      .join(", ")}
                   </span>
                 </th>
                 <td className="px-2 py-3 whitespace-nowrap">{row.access}</td>
@@ -286,6 +290,8 @@ export function AccessRowMenu({
     title: string;
     body: string;
     onConfirm: () => void;
+    /** A revoke in flight: the item waits instead of sending a second one. */
+    pending?: boolean;
   };
   slot: string;
   children?: ReactNode;
@@ -314,6 +320,7 @@ export function AccessRowMenu({
           {revoke ? (
             <DropdownMenuItem
               variant="destructive"
+              disabled={revoke.pending}
               onSelect={() => setConfirming(true)}
               data-testid={`${slot}-revoke`}
             >

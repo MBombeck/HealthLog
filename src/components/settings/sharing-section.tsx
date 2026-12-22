@@ -36,9 +36,10 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import {
   AccessRowMenu,
   AccessTable,
+  accessMeta,
   type AccessRow,
 } from "@/components/settings/access-table";
-import { formatHealthInstant } from "@/components/settings/integrations/integration-health-copy";
+import type { TokenState } from "@/lib/auth/token-state";
 import {
   MAX_DAYS,
   ShareLinkCreateForm,
@@ -88,6 +89,12 @@ function prefillFrom(link: ShareLinkSummary) {
   return { key: Date.now(), label: link.label, rangeDays, expiryDays };
 }
 
+/** A share link read as a token: open, revoked by its owner, or run out. */
+function shareLinkState(link: ShareLinkSummary): TokenState {
+  if (link.active) return "active";
+  return link.revokedAt ? "revoked" : "expired";
+}
+
 function ShareLinksCard() {
   const [{ t }, fmt] = [useTranslations(), useFormatters()];
   const { isAuthenticated } = useAuth();
@@ -130,22 +137,22 @@ function ShareLinksCard() {
       showErrorToast(t("settings.sharing.revokeFailed"), { cause: failure }),
   });
 
-  const hasActive = (links ?? []).some((link) => link.active);
   const rows: AccessRow[] = (links ?? []).map((link) => ({
     id: link.id,
     name: link.label,
     access: <ShareLinkChips link={link} />,
-    date: fmt.date(link.expiresAt),
-    meta: link.active
-      ? link.lastAccessAt
-        ? formatHealthInstant(link.lastAccessAt, t, fmt)
-        : t("settings.tokenNeverUsed")
-      : link.needsReselection
-        ? t("settings.sharing.statusNeedsReselect")
-        : link.revokedAt
-          ? t("settings.sharing.statusRevoked")
-          : t("settings.sharing.statusExpired"),
-    closed: !link.active,
+    date: fmt.dateTime(link.expiresAt),
+    meta: link.needsReselection
+      ? t("settings.sharing.statusNeedsReselect")
+      : accessMeta(shareLinkState(link), link.lastAccessAt, t, fmt),
+    // On a phone an open link shows the day it ends, the one date that
+    // matters and the one that fits beside the chip.
+    phoneMeta: link.active
+      ? `${t("settings.sharing.expires")}: ${fmt.date(link.expiresAt)}`
+      : undefined,
+    // A link waiting for its contents to be picked again stays in view: its
+    // replacement is the one thing left to do.
+    closed: !link.active && !link.needsReselection,
     menu: link.active ? (
       <AccessRowMenu
         label={t("settings.tokenList.menuLabel", { name: link.label })}
@@ -154,6 +161,7 @@ function ShareLinksCard() {
           title: t("settings.sharing.revoke"),
           body: t("settings.sharing.revokeDescription"),
           onConfirm: () => revokeMutation.mutate(link.id),
+          pending: revokeMutation.isPending,
         }}
         slot={`share-link-${link.id}`}
       />
@@ -222,7 +230,7 @@ function ShareLinksCard() {
           </div>
         ) : (
           <>
-            {hasActive ? null : (
+            {rows.some((row) => !row.closed) ? null : (
               <EmptyState
                 variant="plain"
                 className="border-t px-4 md:px-6"
@@ -244,7 +252,7 @@ function ShareLinksCard() {
                 showClosedLabel={(count) =>
                   t("settings.sharing.inactiveTitle", { count })
                 }
-                hideClosedLabel={t("settings.tokenList.hideRevoked")}
+                hideClosedLabel={t("settings.sharing.hideInactive")}
                 testId="share-links-table"
                 rowTestId="share-link-row"
                 toggleTestId="share-links-show-closed"

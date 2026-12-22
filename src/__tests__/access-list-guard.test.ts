@@ -15,16 +15,25 @@
  *     builds no table, badge or dash of its own;
  *   - nothing under Settings or Admin decides expiry against the device
  *     clock (`new Date(x.expiresAt) <` and its spellings);
- *   - no component prints a token's raw scopes (`permissions.join`/`.map`);
+ *   - no component prints a token's raw scopes (`permissions.join`/`.map`,
+ *     or `{x.scope}` / `{x.permissions}` as a child), and no UI text in any
+ *     locale names a scope identifier (`Allow logging (health:write)`);
+ *   - every server check of a token's expiry goes through `isTokenExpired`,
+ *     the rule the lists' `state` comes from;
  *   - every scope the server mints has a chip word, so `ScopeChip` never
  *     falls back to showing nothing for a real token.
  */
 import { describe, expect, it } from "vitest";
 
 import { SCOPE_LABEL_KEY } from "@/components/settings/access-table";
+import { locales } from "@/lib/i18n/config";
 import { SCOPE_HEALTH_READ, SCOPE_HEALTH_WRITE } from "@/lib/mcp/scopes";
 
-import { readSource, readSourceFolder } from "./helpers/source-files";
+import {
+  readSource,
+  readSourceFolder,
+  readSourceText,
+} from "./helpers/source-files";
 
 const LISTS = [
   "src/components/settings/api-section.tsx",
@@ -41,7 +50,11 @@ const CLIENT_EXPIRY: Record<string, string> = {
 
 const CLOCK_EXPIRY =
   /new Date\(\s*[\w.?!]*expiresAt\s*\)(?:\.getTime\(\))?\s*(?:<|>|<=|>=)/;
-const RAW_SCOPES = /\bpermissions\s*\.\s*(?:join|map)\s*\(/;
+const RAW_SCOPES =
+  /\bpermissions\s*\.\s*(?:join|map)\s*\(|(?<!=)\{\s*[\w?.]+\.(?:scope|permissions)\s*\}/;
+/** A token's expiry compared by hand instead of through `isTokenExpired`. */
+const SERVER_EXPIRY =
+  /\b(?:apiToken|token|tok)\??\.expiresAt(?:\.getTime\(\))?\s*(?:<|<=|>|>=)/;
 
 const readTree = (dir: string, floor: number) =>
   readSourceFolder(`src/${dir}`, {
@@ -89,6 +102,29 @@ describe("access handed out is one list", () => {
     expect(hits(components, RAW_SCOPES)).toEqual([]);
   });
 
+  it("names no scope identifier in any locale's text", () => {
+    const ids = SCOPE_LABEL_KEY.map(([scope]) => scope).filter(
+      (scope) => scope !== "*",
+    );
+    const found: string[] = [];
+    const walk = (node: unknown, path: string, locale: string) => {
+      if (typeof node === "string") {
+        for (const id of ids)
+          if (node.includes(id)) found.push(`${locale}:${path} (${id})`);
+      } else if (node && typeof node === "object")
+        for (const [key, value] of Object.entries(node))
+          walk(value, path ? `${path}.${key}` : key, locale);
+    };
+    for (const locale of locales)
+      walk(JSON.parse(readSourceText(`messages/${locale}.json`)), "", locale);
+    expect(found).toEqual([]);
+  });
+
+  it("checks token expiry on the server only through isTokenExpired", () => {
+    const server = [...readTree("lib", 400), ...readTree("app", 400)];
+    expect(hits(server, SERVER_EXPIRY)).toEqual([]);
+  });
+
   it("recognises the idioms it exists to refuse", () => {
     for (const sample of [
       "tok.expiresAt && new Date(tok.expiresAt) < new Date()",
@@ -100,6 +136,16 @@ describe("access handed out is one list", () => {
       false,
     );
     expect(RAW_SCOPES.test('{tok.permissions.join(", ")}')).toBe(true);
+    expect(RAW_SCOPES.test("<span>{conn.scope}</span>")).toBe(true);
+    expect(RAW_SCOPES.test("<ScopeChip permissions={tok.permissions} />")).toBe(
+      false,
+    );
+    for (const sample of [
+      "apiToken.expiresAt < new Date()",
+      "token.expiresAt.getTime() <= now.getTime()",
+      "token?.expiresAt <= now",
+    ])
+      expect(SERVER_EXPIRY.test(sample), sample).toBe(true);
   });
 
   it("has a chip word for every scope the server mints", () => {
