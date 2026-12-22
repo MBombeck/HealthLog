@@ -91,8 +91,8 @@ export async function deliveredDefaultTiles(
 ): Promise<TileCapableWidgetId[] | null> {
   const [slice, nutrientTiles, mood, modules] = await Promise.all([
     readSummariesSlice(userId),
-    resolveUserTimezone(userId).then((timezone) =>
-      buildNutrientTileBlocks(prisma, { id: userId, timezone }),
+    resolveUserTimezone(userId).then((timeZone) =>
+      buildNutrientTileBlocks(prisma, { id: userId }, timeZone),
     ),
     buildMoodDailySeries(userId, prisma),
     resolveModuleMap(userId),

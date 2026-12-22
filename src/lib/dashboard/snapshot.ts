@@ -1223,7 +1223,7 @@ export async function buildDashboardSnapshot(
       ),
     ).catch(() => [] as DashboardScoreRing[]),
     // The nutrient strip tiles (water, opt-in energy): see `./nutrient-tiles`.
-    time("nutrientTiles", () => buildNutrientTileBlocks(prisma, user)),
+    time("nutrientTiles", () => buildNutrientTileBlocks(prisma, user, userTz)),
     // A held-back phase reads its score live beside the rest, not after it.
     warm
       ? null

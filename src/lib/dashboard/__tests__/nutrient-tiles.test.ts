@@ -57,4 +57,17 @@ describe("the dashboard nutrient tiles", () => {
     expect(blocks.energy?.summary.avg7).toBe(2400);
     expect(blocks.energy?.lastSeenAt).toBe(`${TODAY}T00:00:00.000Z`);
   });
+
+  it("show today alone as the latest value with no mean yet", () => {
+    const blocks = nutrientTileBlocks(
+      [{ nutrient: "water", day: TODAY, amount: 500, source: "MANUAL" }],
+      TODAY,
+    );
+    expect(blocks.water?.summary.latest).toBe(500);
+    expect(blocks.water?.summary.count).toBe(1);
+    expect(blocks.water?.summary.mean).toBeNull();
+    expect(blocks.water?.summary.avg7).toBeNull();
+    expect(blocks.water?.summary.slope7).toBeNull();
+    expect(blocks.water?.lastSeenAt).toBe(`${TODAY}T00:00:00.000Z`);
+  });
 });
