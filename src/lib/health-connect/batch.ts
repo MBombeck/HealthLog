@@ -18,9 +18,10 @@ import {
 } from "@/lib/import/health-connect/sink";
 import {
   DAILY_METRIC_TYPE,
-  mapHourlyOxygenSaturation,
+  isPhoneFoldedHourly,
   mapHourlyPulse,
   mapLiveRecord,
+  mapPhoneFoldedHour,
 } from "@/lib/import/health-connect/records";
 import { importValue } from "@/lib/integrations/import-value";
 import {
@@ -579,10 +580,10 @@ async function writeAggregates(run: BatchRun): Promise<void> {
           : undefined;
       const known =
         metric === "HEART_RATE_BPM" ||
-        metric === "OXYGEN_SATURATION_PCT" ||
         metric === "HYDRATION_VOLUME_TOTAL" ||
         metric === SCREEN_TIME_DAY_METRIC ||
-        (typeof metric === "string" && metric in DAILY_METRIC_TYPE);
+        (typeof metric === "string" &&
+          (isPhoneFoldedHourly(metric) || metric in DAILY_METRIC_TYPE));
       run.results.push(
         typeof metric === "string" && !known
           ? {
@@ -605,8 +606,11 @@ async function writeAggregates(run: BatchRun): Promise<void> {
       hourly.push({ index, row: mapHourlyPulse(agg) });
       return;
     }
-    if (agg.metric === "OXYGEN_SATURATION_PCT") {
-      hourly.push({ index, row: mapHourlyOxygenSaturation(agg) });
+    if (
+      agg.metric === "OXYGEN_SATURATION_PCT" ||
+      agg.metric === "RESPIRATORY_RATE_PER_MIN"
+    ) {
+      hourly.push({ index, row: mapPhoneFoldedHour(agg) });
       return;
     }
     if (agg.metric === "HYDRATION_VOLUME_TOTAL") {

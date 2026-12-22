@@ -105,7 +105,7 @@ export class HealthConnectSink {
   /**
    * Write one batch of rows. `sameReadingCheck` leaves out a reading another
    * source already holds; `hourlyPulse` marks hourly means (heart rate,
-   * SpO2), which stay out of an hour that holds raw samples.
+   * SpO2, respiratory rate), which stay out of an hour that holds raw samples.
    */
   async writeRows(
     rows: readonly PendingRow[],
@@ -398,7 +398,7 @@ export class HealthConnectSink {
   }
 
   /**
-   * An hourly mean (heart rate, SpO2) is left out for an hour that already
+   * An hourly mean is left out for an hour that already
    * holds raw samples of its type from this source. A sample written raw
    * while it was recent falls past the 90-day window by the next import;
    * folding it then would put the mean beside the samples it summarises.

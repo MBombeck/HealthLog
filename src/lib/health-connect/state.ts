@@ -12,6 +12,7 @@ import { foldBoundary } from "@/lib/measurements/consolidation-tz";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
+import { PHONE_FOLDED_HOURLY } from "@/lib/import/health-connect/records";
 import { loadFoldTimezone } from "@/lib/measurements/folded-window";
 import { loadRawSampleWindowMs } from "@/lib/measurements/dense-intraday-fold-setting";
 import {
@@ -102,10 +103,11 @@ async function wantedNow(userId: string) {
       ),
       "HEART_RATE_BPM",
       SCREEN_TIME_DAY_METRIC,
-      // Hourly SpO2 before `rawDenseFrom`, for as long as SpO2 is asked for.
-      ...(types.includes("OxygenSaturationRecord")
-        ? ["OXYGEN_SATURATION_PCT"]
-        : []),
+      // Hourly means before `rawDenseFrom`, for as long as their record type
+      // is asked for.
+      ...Object.entries(PHONE_FOLDED_HOURLY)
+        .filter(([, { record }]) => types.includes(record))
+        .map(([metric]) => metric),
     ],
   };
 }
@@ -193,9 +195,9 @@ export async function buildHealthConnectState(
     wantedAggregates: wanted.aggregates,
     skipPackages: [...packagesToSkip(integrations)].sort(),
     rawHeartRateDays: Math.round(rawWindowMs / 86_400_000),
-    // The instant the export import and the nightly fold split heart rate
-    // and SpO2 at: day-aligned in the account's zone, so a day is never half
-    // raw. The fold takes both at the same age, the operator's window
+    // The instant the export import and the nightly fold split the dense
+    // types at: day-aligned in the account's zone, so a day is never half
+    // raw. The fold takes them all at the same age, the operator's window
     // (`loadRawSampleWindowMs`), a century while the fold is off.
     rawHeartRateFrom: rawFrom,
     rawDenseFrom: rawFrom,

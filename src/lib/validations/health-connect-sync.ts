@@ -14,6 +14,7 @@
  */
 import { z } from "zod/v4";
 
+import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
 import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
@@ -541,6 +542,33 @@ export const hcHourlyOxygenSaturationSchema = z
   .strict()
   .meta({ id: "HealthConnectHourlyOxygenSaturation" });
 
+/** Breaths a minute the server takes, from the shared value ranges. */
+const RESPIRATORY_RANGE = VALUE_RANGES.RESPIRATORY_RATE;
+
+/**
+ * Respiratory rate of one local hour, before `rawDenseFrom`, computed on the
+ * phone as SpO2 is. The phone leaves out readings outside the range before it
+ * averages: the server refuses them one by one when they arrive raw, and in a
+ * mean it could no longer tell.
+ */
+export const hcHourlyRespiratoryRateSchema = z
+  .object({
+    metric: z.literal("RESPIRATORY_RATE_PER_MIN"),
+    hour: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
+      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
+    zoneOffsetSeconds: zoneOffset,
+    avg: z.number().min(RESPIRATORY_RANGE.min).max(RESPIRATORY_RANGE.max).meta({
+      description:
+        "Mean of the hour's readings, in breaths a minute. Readings outside the bounds here are left out before the mean, minimum and maximum are taken.",
+    }),
+    min: z.number().min(RESPIRATORY_RANGE.min).max(RESPIRATORY_RANGE.max),
+    max: z.number().min(RESPIRATORY_RANGE.min).max(RESPIRATORY_RANGE.max),
+  })
+  .strict()
+  .meta({ id: "HealthConnectHourlyRespiratoryRate" });
+
 export const hcAggregateSchema = z
   .discriminatedUnion("metric", [
     hcDailyAggregateSchema.extend({ metric: z.literal("STEPS_COUNT_TOTAL") }),
@@ -562,6 +590,7 @@ export const hcAggregateSchema = z
     }),
     hcHourlyHeartRateSchema,
     hcHourlyOxygenSaturationSchema,
+    hcHourlyRespiratoryRateSchema,
     hcScreenTimeDaySchema,
   ])
   .meta({ id: "HealthConnectAggregate" });
@@ -734,7 +763,7 @@ export const hcStateResultSchema = z
     }),
     wantedAggregates: z.array(z.string()).meta({
       description:
-        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage. `OXYGEN_SATURATION_PCT` (hourly SpO2 before `rawDenseFrom`) is listed whenever `OxygenSaturationRecord` is a wanted type.",
+        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage. `OXYGEN_SATURATION_PCT` and `RESPIRATORY_RATE_PER_MIN` (hourly SpO2 and respiratory rate before `rawDenseFrom`) are listed whenever `OxygenSaturationRecord` and `RespiratoryRateRecord` are wanted types.",
     }),
     skipPackages: z.array(z.string()).meta({
       description:
@@ -747,7 +776,7 @@ export const hcStateResultSchema = z
     }),
     rawDenseFrom: isoDateTime().meta({
       description:
-        "SpO2 before this instant is sent as `OXYGEN_SATURATION_PCT` hourly aggregates, from it on as raw records: the boundary the nightly fold folds older readings at. Read only by an app that sends that aggregate.",
+        "SpO2 and respiratory rate before this instant are sent as `OXYGEN_SATURATION_PCT` and `RESPIRATORY_RATE_PER_MIN` hourly aggregates, from it on as raw records: the boundary the nightly fold folds older readings at. Read only by an app that sends those aggregates.",
     }),
     historyFrom: isoDateTime().nullable().meta({
       description: "How far back to read; null is the whole history.",

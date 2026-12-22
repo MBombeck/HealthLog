@@ -554,10 +554,13 @@ a minute, or too many heavy batches at once on the server, answer 429 with
 401 means the phone was disconnected and has to be paired again. The full
 contract is in the OpenAPI document under these four paths.
 
-SpO2 older than `rawDenseFrom` in `state` (the same instant as
-`rawHeartRateFrom`) is sent as one `OXYGEN_SATURATION_PCT` aggregate per local
-hour: the mean, minimum and maximum of the hour's readings, which the phone
-computes itself because Health Connect has no SpO2 aggregate. The server
+SpO2 and respiratory rate older than `rawDenseFrom` in `state` (the same
+instant as `rawHeartRateFrom`) are sent as one `OXYGEN_SATURATION_PCT` or
+`RESPIRATORY_RATE_PER_MIN` aggregate per local hour, when `state` lists it
+under `wantedAggregates`: the mean, minimum and maximum of the hour's
+readings, which the phone computes itself because Health Connect has no such
+aggregate. Respiratory rates outside 3 to 60 a minute are left out before the
+mean is taken, as the server refuses them when they arrive raw. The server
 stores it as exactly the hourly row its nightly fold writes when the readings
 arrive raw, so an older app that still sends every reading ends up with the
 same row, minus the hour's minimum and maximum, which the fold keeps on the
