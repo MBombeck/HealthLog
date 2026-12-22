@@ -20,6 +20,11 @@ import { scanSourceMatches } from "./helpers/source-files";
  *     of < 140/90, a document that does not exist, and age cut-offs at 70
  *     where the target bands change at 65), so the narrative and the targets
  *     panel disagreed on the same reading.
+ *
+ * Scope: the ladder-call matcher sees calls whose arguments hold no nested
+ * parentheses, and the prose-pair check walks `src/lib/ai/prompts` only (the
+ * Coach prompt under `src/lib/ai/coach` is outside it). Neither holds a
+ * match today; a new call or prompt outside that reach is not covered.
  */
 
 const SRC = join(process.cwd(), "src");
