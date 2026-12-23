@@ -2,7 +2,7 @@
  * The contract names the credential each handler really accepts.
  *
  * The document default is "a Bearer token or a session cookie", and a client
- * generated from it sends the token first. Seventy-three published operations
+ * generated from it sends the token first. Eighty-one published operations
  * accept only the cookie (the admin console, token minting, the guardian
  * surfaces, re-proof) and five only a token (the paired Android device, the
  * native step-up mint, medication ingest), and all of them inherited the default: a generated
@@ -30,10 +30,12 @@
  * every request: inviting someone with MANAGE access refuses a token inside an
  * `if`, and the route still takes one for every other invitation.
  *
- * Limits, stated: a transport pinned inside an imported helper that is not on
- * {@link COOKIE_ONLY_HELPERS} reads as "both", which is the document default,
- * so such a route passes here while being undocumented. `getSession(…)` is
- * not read as a pin either, because the anonymous claim and health routes call
+ * A helper imported from `src/lib` is not followed, so a transport pinned in
+ * one that is not on {@link COOKIE_ONLY_HELPERS} would read as "both". The last
+ * case closes that: every place under `src/lib` that compares the transport
+ * for inequality must be on that list or on {@link NOT_A_PIN} with its reason.
+ *
+ * Limits, stated: `getSession(…)` is not read as a pin, because the anonymous claim and health routes call
  * it only to see whether someone is signed in. The floors below are
  * what keep a matcher that stopped seeing the guards from passing quietly.
  *
@@ -47,7 +49,11 @@ import { describe, expect, it } from "vitest";
 
 import { openApiPaths } from "@/lib/openapi/routes";
 import { LISTED_TRANSPORT_PATHS } from "@/lib/openapi/routes/transport";
-import { readSource, requireFloor } from "./helpers/source-files";
+import {
+  readSource,
+  requireFloor,
+  scanSourceMatches,
+} from "./helpers/source-files";
 import { routeVerbs, type RouteVerb } from "./helpers/route-handlers";
 
 type Transport = "cookie" | "bearer" | "both";
@@ -64,6 +70,17 @@ const BEARER_HEADER_REFUSAL = /^!\s*\w+\?\.startsWith\(\s*"Bearer "\s*\)$/;
  */
 const COOKIE_ONLY_HELPERS: Readonly<Record<string, string>> = {
   admitDocumentSourceCaller: "src/lib/documents/sources/route-support.ts",
+  admitFolderCaller: "src/lib/documents/folders/route-support.ts",
+};
+
+/** Files under `src/lib` that compare the transport and refuse nobody by it. */
+const NOT_A_PIN: Readonly<Record<string, string>> = {
+  "src/lib/health-connect/device-auth.ts":
+    "requirePairedDevice(), read by name through BEARER_GUARD.",
+  "src/lib/i18n/server-locale.ts":
+    "Picks the language source; every caller is answered.",
+  "src/lib/sharing/record-session-fence.ts":
+    "The fence has nothing to compare for a Bearer caller and lets it pass.",
 };
 
 function statementsOf(node: ts.Node | undefined): readonly ts.Statement[] {
@@ -163,7 +180,7 @@ describe("each operation declares the transport its handler enforces", () => {
     requireFloor(
       "cookie-only verbs",
       derived.filter((d) => d.transport === "cookie"),
-      73,
+      81,
     );
     requireFloor(
       "Bearer-only verbs",
@@ -208,5 +225,31 @@ describe("each operation declares the transport its handler enforces", () => {
         ),
       );
     }
+  });
+
+  it("no other helper under src/lib pins a transport unseen", () => {
+    const comparing = scanSourceMatches(
+      "src/lib",
+      /\bauthMethod\s*!==\s*"(?:cookie|bearer)"/g,
+      {
+        fileFloor: 500,
+        matchFloor: 5,
+        include: (rel) => !rel.includes("__tests__/"),
+        stripComments: true,
+      },
+    ).map((match) => `src/lib/${match.file}`);
+    const named = new Set([
+      ...Object.values(COOKIE_ONLY_HELPERS),
+      ...Object.keys(NOT_A_PIN),
+    ]);
+
+    expect(
+      [...new Set(comparing)].filter((file) => !named.has(file)),
+      "add the helper to COOKIE_ONLY_HELPERS, or the file to NOT_A_PIN with its reason",
+    ).toEqual([]);
+    expect(
+      [...named].filter((file) => !comparing.includes(file)),
+      "these no longer compare the transport",
+    ).toEqual([]);
   });
 });

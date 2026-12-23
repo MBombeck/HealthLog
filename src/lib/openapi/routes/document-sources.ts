@@ -22,7 +22,12 @@ import {
   documentSourceSaveSchema,
 } from "@/lib/validations/document-sources";
 
-import { dataEnvelope, errorEnvelope, stdResponses } from "./shared";
+import {
+  dataEnvelope,
+  errorEnvelope,
+  notFoundResponse,
+  stdResponses,
+} from "./shared";
 
 const systemParameter = {
   name: "system",
@@ -199,6 +204,7 @@ export const documentSourcePaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "403": refusal,
         ...stdResponses,
+        ...notFoundResponse("Document system"),
       },
     },
   },

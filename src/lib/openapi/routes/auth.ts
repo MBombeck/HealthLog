@@ -50,6 +50,7 @@ import {
 import {
   dataEnvelope,
   profileEmailRateLimitResponse,
+  notFoundResponse,
   stdResponses,
   errorEnvelope,
   loginPasswordSchema,
@@ -1497,6 +1498,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "`auth.sso_factor.unavailable`: the choice is not open to this account.",
         },
         ...stdResponses,
+        ...notFoundResponse("Account"),
       },
     },
   },
