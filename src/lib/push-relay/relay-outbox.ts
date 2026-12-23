@@ -1,7 +1,7 @@
 /**
  * The relay outbox as rows (`push_relay_deliveries`): writing pushes into it,
  * taking them for one run, and what a waiting push needs known about it (the
- * keys it was sealed for, the event its send was recorded under). What the
+ * keys it was sealed for, the ledger entry of its send). What the
  * relay's answers do to a row is `relay-send.ts`.
  *
  * One run sends a row at a time. A row being sent has its next attempt a
@@ -10,9 +10,11 @@
  * the same statement ({@link claimRows}). A run that dies leaves its rows to
  * the minute pass once the lease ran out.
  */
+import { randomUUID } from "node:crypto";
+
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { recordPushAttempt } from "@/lib/notifications/senders/push-attempt-record";
+import { settleWaitingAttempt } from "@/lib/notifications/senders/push-attempt-record";
 import type { SealedFor } from "@/lib/push-relay/envelope";
 import { publishedSenderKeys } from "@/lib/push-relay/sender-keys";
 
@@ -59,12 +61,22 @@ export interface RelayItemInput {
   neverOwed?: boolean;
   /** The keys the envelope was sealed for (`SealedPush.sealedFor`). */
   sealedFor?: SealedFor;
-  /**
-   * An alert only: the event its send is recorded under in `push_attempts`,
-   * which is not always `eventType` (the template it travels as). With it a
-   * push that had to wait records there how it ended.
-   */
-  ledgerEvent?: string;
+  /** An alert only: where its send is recorded ({@link LedgerEntry}). */
+  ledger?: LedgerEntry;
+}
+
+/**
+ * The `push_attempts` row of an alert's send, named before it is written, so
+ * a push that had to wait can turn it into how it ended.
+ */
+export interface LedgerEntry {
+  id: string;
+  /** Not always the push's `eventType` (the template it travels as). */
+  event: string;
+}
+
+export function ledgerEntry(event: string): LedgerEntry {
+  return { id: randomUUID(), event };
 }
 
 /**
@@ -108,7 +120,7 @@ export async function queueItems(items: RelayItemInput[]): Promise<{
         ...(item.domains ? { domains: [...item.domains] } : {}),
         ...(item.neverOwed ? { neverOwed: true } : {}),
         ...(item.sealedFor ? { sealedFor: item.sealedFor } : {}),
-        ...(item.ledgerEvent ? { ledgerEvent: item.ledgerEvent } : {}),
+        ...(item.ledger ? { ledger: { ...item.ledger } } : {}),
       },
       expiresAt: item.expiresAt,
       nextAttemptAt: leasedUntil,
@@ -208,23 +220,23 @@ export function sealedForOf(row: PendingRow): unknown {
 
 /**
  * The end of an alert that had waited, for the attempt ledger. Its send had
- * recorded that it waits, and nothing said later whether it went: the
- * operator's delivery card counted it as skipped for good, and a job that
- * sends once a day and looks for an `ok` sent it again. A push final in its
- * first attempt was recorded by the send itself.
+ * recorded that it waits; that entry becomes the end, else the operator's
+ * delivery card counts it as skipped for good, and a job that sends once a
+ * day and looks for an `ok` sends it again. A push final in its first attempt
+ * was recorded by the send itself.
  */
 export function recordLateOutcome(
   row: PendingRow,
   status: "accepted" | "dropped" | "failed",
   reason: string | null,
 ) {
-  const event = (row.item as { ledgerEvent?: unknown } | null)?.ledgerEvent;
-  if (typeof event !== "string") return;
+  const ledger = (row.item as { ledger?: LedgerEntry } | null)?.ledger;
+  if (!ledger) return;
   if (row.attempts === 0 && row.reason === null) return;
-  recordPushAttempt({
+  settleWaitingAttempt(ledger.id, {
     userId: row.device.userId,
     channel: "APNS",
-    eventType: event,
+    eventType: ledger.event,
     ...(status === "accepted"
       ? { result: "ok" }
       : {

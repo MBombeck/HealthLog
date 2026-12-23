@@ -9,9 +9,9 @@
  *   key it was sealed for. When one of them changed while the push waited,
  *   it does not go out: an alert is dropped with its reason, a silent push
  *   is owed again.
- * - An alert that waited writes its final outcome to `push_attempts` under
- *   the event it announced, and a pause that outlasts the alert drops it at
- *   once instead of reporting it as waiting.
+ * - An alert that waited turns its waiting entry in `push_attempts` into its
+ *   final outcome, so the delivery card counts it once, and a pause that
+ *   outlasts the alert drops it at once instead of reporting it as waiting.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +43,8 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
 });
 
 import { getPrismaClient, truncateAllTables } from "./setup";
+import { callRoute } from "../kit/call-route";
+import type { SessionFixture } from "../kit/factories";
 import {
   bindDevice,
   deviceBody,
@@ -330,46 +332,183 @@ describe("an alert that waited tells the attempt ledger how it ended", () => {
   // An event the app has no template for travels as `REMINDER`; the ledger
   // names the event itself, which is what the once-a-day jobs look for.
   const EVENT = "COACH_NUDGE";
+  const WAITS = [{ result: "skipped", reason: "relay_waiting" }];
 
-  it("writes ok once the relay took it after a pause", async () => {
-    const { instanceId } = await enableRelay();
+  const inTheLedger = async (expected: unknown) => {
+    await eventually(
+      async () =>
+        JSON.stringify(await attempts(EVENT)) === JSON.stringify(expected),
+      3_000,
+    ).catch(() => undefined);
+    expect(await attempts(EVENT)).toEqual(expected);
+  };
+
+  /** Past the deadline, and due: what the next pass finds after 15 minutes. */
+  const expire = () =>
+    getPrismaClient().pushRelayDelivery.updateMany({
+      data: {
+        expiresAt: new Date(Date.now() - 1000),
+        nextAttemptAt: new Date(Date.now() - 1000),
+      },
+    });
+
+  /** The iPhone row of the operator's delivery card. */
+  async function card(adminSession: SessionFixture) {
+    const { GET } = await import("@/app/api/admin/notifications/health/route");
+    const res = await callRoute<{ channels: Array<Record<string, unknown>> }>(
+      GET,
+      {
+        method: "GET",
+        route: "/api/admin/notifications/health",
+        auth: adminSession,
+        contract: { skip: "admin route, not in the public contract" },
+      },
+    );
+    return res.data.channels.find((c) => c.channel === "APNS");
+  }
+
+  it("turns the waiting entry into ok once the relay took it", async () => {
+    const { instanceId, adminSession } = await enableRelay();
     const { session } = await bindDevice(instanceId, "d1".repeat(32));
     const prisma = getPrismaClient();
     await prisma.pushRelayRegistration.updateMany({
       data: { pausedUntil: new Date(Date.now() + 120_000) },
     });
     await alert(session.userId, EVENT);
-    await eventually(async () => (await attempts(EVENT)).length === 1);
-    expect(await attempts(EVENT)).toEqual([
-      { result: "skipped", reason: "relay_waiting" },
-    ]);
+    await inTheLedger(WAITS);
     await prisma.pushRelayRegistration.updateMany({
       data: { pausedUntil: null },
     });
     await makeDue();
     await maintenance();
-    await eventually(async () => (await attempts(EVENT)).length === 2);
-    expect((await attempts(EVENT))[1]).toEqual({ result: "ok", reason: null });
+    await inTheLedger([{ result: "ok", reason: null }]);
+    expect(await card(adminSession)).toMatchObject({
+      ok: 1,
+      skipped: 0,
+      error: 0,
+      total: 1,
+    });
   });
 
-  it("writes the error once a waiting alert reached its deadline", async () => {
-    const { instanceId } = await enableRelay();
+  it("turns it into the error once the alert reached its deadline", async () => {
+    const { instanceId, adminSession } = await enableRelay();
     const { session } = await bindDevice(instanceId, "d2".repeat(32));
     fake.itemAnswer = () => ({ status: 503, error: "apns_unavailable" });
     await alert(session.userId, EVENT);
-    await eventually(async () => (await attempts(EVENT)).length === 1);
-    await getPrismaClient().pushRelayDelivery.updateMany({
-      data: {
-        expiresAt: new Date(Date.now() - 1000),
-        nextAttemptAt: new Date(Date.now() - 1000),
-      },
+    await inTheLedger(WAITS);
+    await expire();
+    await maintenance();
+    await inTheLedger([
+      { result: "error", reason: "relay_item_failed:deadline" },
+    ]);
+    expect(await card(adminSession)).toMatchObject({
+      ok: 0,
+      skipped: 0,
+      error: 1,
+      total: 1,
     });
+  });
+
+  it("keeps the end of each device when two of them waited", async () => {
+    const { instanceId } = await enableRelay();
+    const { session } = await bindDevice(instanceId, "d5".repeat(32));
+    await bindDevice(instanceId, "d6".repeat(32), session);
+    fake.itemAnswer = () => ({ status: 503, error: "apns_unavailable" });
+    await alert(session.userId, EVENT);
+    await inTheLedger(WAITS);
+    const [first] = await deliveries();
+    fake.itemAnswer = ({ ref }) =>
+      ref === first.ref ? null : { status: 422, error: "invalid_item" };
+    await makeDue();
     await maintenance();
     await eventually(async () => (await attempts(EVENT)).length === 2);
-    expect((await attempts(EVENT))[1]).toEqual({
-      result: "error",
-      reason: "relay_item_failed:deadline",
+    expect((await attempts(EVENT)).map((a) => a.result).sort()).toEqual([
+      "error",
+      "ok",
+    ]);
+  });
+
+  it.each([
+    ["the breaker is open", { state: "down", circuitOpenedAt: new Date() }],
+    ["the relay suspended this server", { state: "suspended" }],
+  ] as const)("ends a dead alert while %s", async (_name, state) => {
+    const { instanceId } = await enableRelay();
+    const { session } = await bindDevice(instanceId, "d7".repeat(32));
+    fake.itemAnswer = () => ({ status: 503, error: "apns_unavailable" });
+    await alert(session.userId, EVENT);
+    await inTheLedger(WAITS);
+    await getPrismaClient().pushRelayRegistration.updateMany({
+      data: {
+        ...state,
+        nextProbeAt: new Date(Date.now() + 300_000),
+        statusCheckedAt: new Date(),
+      },
     });
+    // One that still lives stays where it is.
+    await makeDue();
+    await maintenance();
+    expect((await deliveries())[0].status).toBe("pending");
+    await expire();
+    await maintenance();
+    expect(await deliveries()).toEqual([
+      expect.objectContaining({ status: "dropped", reason: "deadline" }),
+    ]);
+    await inTheLedger([
+      { result: "error", reason: "relay_item_failed:deadline" },
+    ]);
+  });
+
+  it("writes one end for a device whose deletion is held back", async () => {
+    const { instanceId } = await enableRelay();
+    const { session, deviceId } = await bindDevice(instanceId, "d8".repeat(32));
+    const prisma = getPrismaClient();
+    await prisma.pushRelayRegistration.updateMany({
+      data: { deletionHoldUntil: new Date(Date.now() + 3600_000) },
+    });
+    fake.itemAnswer = () => ({ status: 503, error: "apns_unavailable" });
+    await alert(session.userId, EVENT);
+    await inTheLedger(WAITS);
+    fake.itemAnswer = () => ({ status: 410, error: "unregistered" });
+    await makeDue();
+    await maintenance();
+    expect(await prisma.device.count({ where: { id: deviceId } })).toBe(1);
+    expect(await deliveries()).toEqual([
+      expect.objectContaining({ status: "failed", reason: "unregistered" }),
+    ]);
+    await makeDue();
+    await maintenance();
+    await new Promise((r) => setTimeout(r, 200));
+    await inTheLedger([
+      { result: "error", reason: "relay_item_failed:unregistered" },
+    ]);
+  });
+
+  it("does the same for the confirmation of a recorded dose", async () => {
+    const { instanceId } = await enableRelay();
+    const { session } = await bindDevice(instanceId, "d9".repeat(32));
+    const { queueIntakeRecorded, INTAKE_RECORDED_EVENT } =
+      await import("@/lib/notifications/medication-intake-recorded");
+    fake.itemAnswer = () => ({ status: 503, error: "apns_unavailable" });
+    queueIntakeRecorded({
+      userId: session.userId,
+      originDeviceToken: null,
+      event: {
+        medicationId: "med",
+        intakeId: "intake",
+        slotInstant: new Date(),
+        outcome: "taken",
+        takenAt: new Date(),
+        takenVia: "WEB",
+      },
+    });
+    const rows = () => attempts(INTAKE_RECORDED_EVENT);
+    await eventually(async () => (await rows()).length === 1);
+    expect(await rows()).toEqual(WAITS);
+    fake.itemAnswer = null;
+    await makeDue();
+    await maintenance();
+    await eventually(async () => (await rows())[0].result !== "skipped");
+    expect(await rows()).toEqual([{ result: "ok", reason: null }]);
   });
 
   it("writes one row for an alert the relay takes at once", async () => {

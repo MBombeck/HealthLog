@@ -14,9 +14,11 @@
  * One run sends a row at a time (`claimRows`, `relay-outbox.ts`), so no answer
  * is applied twice.
  *
- * An alert that waited and then went, or did not, writes that outcome to
- * `push_attempts` (`recordLateOutcome`), where its send had written that it
- * waits.
+ * An alert that waited and then went, or did not, turns its send's entry in
+ * `push_attempts` from waiting into that outcome (`recordLateOutcome`).
+ *
+ * Switching the relay off deletes the waiting rows, also one whose answer is
+ * still on its way: the writes below leave a row that is gone alone.
  *
  * What an answer does ({@link classifyRelayAnswer}, the one reading of a
  * result code). Only `200 accepted` is a delivery: the relay answers `200`
@@ -254,7 +256,7 @@ async function finish(
   holdUntil: Date | null = null,
 ) {
   const now = new Date();
-  await prisma.pushRelayDelivery.update({
+  await prisma.pushRelayDelivery.updateMany({
     where: { id: row.id },
     data: {
       status,
@@ -443,7 +445,7 @@ async function retryLater(
     await dropAtDeadline(row, now, summary);
     return;
   }
-  await prisma.pushRelayDelivery.update({
+  const { count: kept } = await prisma.pushRelayDelivery.updateMany({
     where: { id: row.id },
     // A waiting push keeps the code it waits on as its reason, so the
     // ledger and the diagnostics say why it has not gone yet
@@ -454,7 +456,7 @@ async function retryLater(
       reason: reasonCode(code),
     },
   });
-  mark(summary, row, "waiting");
+  mark(summary, row, kept ? "waiting" : "failed");
 }
 
 /**
@@ -723,7 +725,9 @@ async function applyItemResult(
   if (kind === "rebind") await markBindingUnknown(row.device.id);
   if (kind === "unregistered") {
     await releaseUnregistered(registration, row.device.id, now, gone);
-    recordLateOutcome(row, "failed", code);
+    // The row went with the device, or a held deletion keeps both: then it
+    // ends here too and does not wait for a second end.
+    await finish(row, "failed", code);
     mark(summary, row, "failed");
     return;
   }

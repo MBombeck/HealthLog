@@ -67,6 +67,7 @@ import {
   sendSealedIntakeRecorded,
   type RecordedOutcome,
 } from "@/lib/push-relay/medication-pushes";
+import { ledgerEntry } from "@/lib/push-relay/relay-outbox";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 /** What a writer reports of a row it answered or opened again. */
@@ -392,6 +393,7 @@ async function sendIntakeRecorded(userId: string, item: Pending) {
     let waitingOn: string | undefined;
     // Whether any device was handed a push at all, sealed or plaintext.
     let attempted = false;
+    const ledger = ledgerEntry(INTAKE_RECORDED_EVENT);
     // A device with a push key gets the confirmation sealed, over this
     // server's APNs key or the relay; never the plaintext below.
     const sealedDevices = recipients.filter((d) => d.pushKeyPublic !== null);
@@ -401,6 +403,7 @@ async function sendIntakeRecorded(userId: string, item: Pending) {
         { ...item.event, asOf: item.asOf },
         recordedText(item.event, locale),
         await loadPushContext(),
+        ledger,
       );
       if (sealed.handled.length > 0) {
         attempted = true;
@@ -444,6 +447,7 @@ async function sendIntakeRecorded(userId: string, item: Pending) {
       return;
     }
     recordPushAttempt({
+      id: ledger.id,
       userId,
       channel: "APNS",
       eventType: INTAKE_RECORDED_EVENT,
