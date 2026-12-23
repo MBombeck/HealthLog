@@ -7,9 +7,10 @@
  * reaches the plaintext sender, whatever happens to its sealed push.
  *
  * Over the relay go only pushes a person's action or the server's own state
- * causes. Reminders the app plans itself stay off it: mood, measurement and
- * cycle reminders, and the medication reminder to a device that reminds
- * itself. Which devices get the server's medication reminder is decided once
+ * causes. Reminders the app plans itself stay off it: the mood reminder, and
+ * the medication reminder to a device that reminds itself. Check-ups,
+ * appointments and cycle reminders the app does not plan, so they travel.
+ * Which devices get the server's medication reminder is decided once
  * per dispatch (`resolveApnsDeliveryTargets`, `client-managed-apns.ts`) and
  * handed in as `serverDeviceIds`; the relay reads that decision and no rule
  * of its own, so a device the server's own key would remind is reminded over
@@ -55,6 +56,11 @@ import { CLIENT_MANAGED_APNS_EVENTS } from "@/lib/notifications/client-managed-a
 import { plainPushText } from "@/lib/notifications/strip-emoji";
 import { stripHtml } from "@/lib/notifications/strip-html";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
+import {
+  BODY_NAMES_MEDICATION,
+  GENERIC_ALERT_TEMPLATE,
+  sealedAlertTemplate,
+} from "@/lib/push-relay/alert-templates";
 import type { EnvelopeMessage } from "@/lib/push-relay/envelope";
 import {
   attemptResultOf,
@@ -76,13 +82,13 @@ type ApnsChannelOptions = NonNullable<Parameters<typeof sendViaApns>[2]> & {
   serverDeviceIds?: readonly string[];
 };
 
-/** Reminders the app plans locally; never sent over the relay. */
-const LOCALLY_PLANNED = new Set([
-  "MOOD_REMINDER",
-  "MEASUREMENT_REMINDER",
-  "CYCLE_PERIOD_SOON",
-  "CYCLE_FERTILE_SOON",
-]);
+/**
+ * Reminders the released app plans locally; never sent over the relay. It
+ * plans the mood reminder and nothing else of this kind: for check-ups,
+ * appointments, a series running out and the cycle the server is the only
+ * one who reminds.
+ */
+const LOCALLY_PLANNED = new Set(["MOOD_REMINDER"]);
 
 /**
  * The types a receiver accepts `ui.level: time-sensitive` for
@@ -103,7 +109,11 @@ const ALERT_LIFETIME_S = 6 * 3600;
 /** The sealed form of one dispatcher alert. */
 export function alertMessage(payload: ApnsChannelPayload): EnvelopeMessage {
   const managed = isManagedGuardianDelivery(payload);
-  const type = payload.discreet ? "REMINDER" : payload.eventType;
+  const template = payload.discreet
+    ? GENERIC_ALERT_TEMPLATE
+    : sealedAlertTemplate(payload.eventType);
+  // The event itself, so alerts that share a template do not share a stack.
+  const kind = payload.discreet ? GENERIC_ALERT_TEMPLATE : payload.eventType;
   const timeSensitive =
     TIME_SENSITIVE_ALWAYS.has(payload.eventType) ||
     (payload.urgent === true &&
@@ -113,7 +123,7 @@ export function alertMessage(payload: ApnsChannelPayload): EnvelopeMessage {
   delete data.url;
   return {
     pushClass: "alert",
-    type,
+    type: template,
     lifetimeSeconds:
       payload.eventType === "MEDICATION_REMINDER"
         ? REMINDER_LIFETIME_S
@@ -121,11 +131,15 @@ export function alertMessage(payload: ApnsChannelPayload): EnvelopeMessage {
     data,
     text: {
       title: plainPushText(payload.title, payload.eventType),
-      body: plainPushText(stripHtml(payload.message), payload.eventType),
+      ...(BODY_NAMES_MEDICATION.has(payload.eventType)
+        ? {}
+        : {
+            body: plainPushText(stripHtml(payload.message), payload.eventType),
+          }),
     },
     ui: {
-      ...(managed || payload.suppressActions ? {} : { category: type }),
-      thread: type,
+      ...(managed || payload.suppressActions ? {} : { category: kind }),
+      thread: kind,
       level: timeSensitive ? "time-sensitive" : "active",
       sound: "default",
     },
