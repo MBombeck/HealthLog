@@ -186,9 +186,9 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
     const survivors: string[] = [];
     for (const model of ADMIN_WIPE_MODELS) {
       const table = tables.get(model)!;
-      // `AuditLog` is wiped inside the transaction and then receives exactly
-      // one new row after it commits: the receipt for the wipe itself.
-      const expected = model === "AuditLog" ? 1 : 0;
+      // `AuditLog` is wiped inside the transaction and keeps exactly two
+      // rows: the erasure's own trace and the receipt written after the commit.
+      const expected = model === "AuditLog" ? 2 : 0;
       if ((await countRows(prisma, table)) > expected) {
         survivors.push(`${model} (${table})`);
       }
@@ -201,7 +201,10 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
     const auditRows = await prisma.auditLog.findMany({
       select: { action: true },
     });
-    expect(auditRows.map((r) => r.action)).toEqual(["admin.data.clear"]);
+    expect(auditRows.map((r) => r.action).sort()).toEqual([
+      "admin.data.clear",
+      "audit_log.erased",
+    ]);
 
     // ── assert: the kept set is exactly what the copy promises ──
     const missing: string[] = [];

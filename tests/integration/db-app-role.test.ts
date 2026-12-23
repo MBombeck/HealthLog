@@ -517,6 +517,23 @@ describe("the restricted role (Postgres 17+)", () => {
           `SELECT audit_logs_erase_all() AS n`,
         );
         expect(all.rows[0].n).toBeGreaterThanOrEqual(1);
+
+        // The role can produce the condition itself, so the function leaves a
+        // trace the role cannot take away: one row naming the count and the
+        // caller.
+        const trace = await app.query<{
+          user_id: string | null;
+          action: string;
+          details: string;
+        }>(`SELECT user_id, action, details FROM audit_logs`);
+        expect(trace.rows).toHaveLength(1);
+        expect(trace.rows[0].user_id).toBeNull();
+        expect(trace.rows[0].action).toBe("audit_log.erased");
+        expect(JSON.parse(trace.rows[0].details)).toEqual({
+          count: all.rows[0].n,
+          role: roleA(),
+        });
+        expect(await sqlState(app, `DELETE FROM audit_logs`)).toBe("42501");
       } finally {
         await app.query(`ROLLBACK`);
       }

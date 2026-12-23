@@ -11,11 +11,16 @@
 --
 -- `audit_logs_erase_all` deletes every row, and only while there is an
 -- account and every account is marked for deletion; with no account at all
--- the condition would hold vacuously, so it refuses. The admin wipe marks them and takes the marks back in
--- its own transaction. That is the condition `audit_logs_erase_account` has,
--- asked of all accounts, so the role gains no way to thin the log out that it
--- did not have, except for the rows that name no account (those older than
--- six days it could already purge).
+-- the condition would hold vacuously, so it refuses. The admin wipe marks
+-- the accounts and takes the marks back in its own transaction.
+--
+-- The app's role can set that mark itself, so the condition does not hold
+-- the role back. What holds is the trace: after the delete the function
+-- writes one row of its own, `audit_log.erased`, with the number of rows it
+-- removed and the role that called it. It writes as the owner, the row names
+-- no account, and the role cannot delete it, nor can the retention sweep take
+-- it within six days. Emptying the log therefore always leaves a row that
+-- says so.
 --
 -- The deletion below is a function body, not work this file runs; the
 -- statement bound is there because the guard cannot tell the two apart.
@@ -46,6 +51,14 @@ BEGIN
         END IF;
         DELETE FROM "audit_logs";
         GET DIAGNOSTICS removed = ROW_COUNT;
+        INSERT INTO "audit_logs" (id, user_id, action, details, created_at)
+        VALUES (
+            gen_random_uuid()::text,
+            NULL,
+            'audit_log.erased',
+            json_build_object('count', removed, 'role', session_user)::text,
+            now() AT TIME ZONE 'UTC'
+        );
         RETURN removed;
     END
     $fn$;

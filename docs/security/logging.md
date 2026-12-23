@@ -106,7 +106,9 @@ the admin's "Delete all data", erases the log only while every account is
 marked, and refuses on an empty `users` table. A process running as the app
 role, compromised or not, cannot rewrite a row; it can remove older rows, an
 account's rows after marking the account for deletion, or the whole log after
-marking every account. The test is in
+marking every account, which is itself visible: `audit_logs_erase_all` writes
+an `audit_log.erased` row with the count and the calling role, and the role
+cannot remove it. The test is in
 `tests/integration/db-app-role.test.ts`.
 An install that turned the separate role off
 ([`self-hosting/database-role.md`](../self-hosting/database-role.md#turning-it-off))
