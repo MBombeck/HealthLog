@@ -132,6 +132,28 @@ describe("buildBriefingIllnessCyclePrompt", () => {
     expect(out).toContain("never causal");
   });
 
+  it("says a pregnancy when it is all the cycle block carries", () => {
+    const cycle = {
+      phase: null,
+      dayOfCycle: null,
+      goal: "GENERAL",
+      cyclesObserved: 0,
+      nextEvent: null,
+      upcoming: [],
+      phaseInsight: null,
+      pregnancy: {
+        state: "PREGNANT" as const,
+        gestationalWeeks: 17,
+        gestationalDays: 2,
+        dueDate: "2026-09-01",
+        deliveryDate: null,
+        postpartumWeek: null,
+      },
+    };
+    const out = buildBriefingIllnessCyclePrompt({ illness: null, cycle }, "en");
+    expect(out).toContain("The person is pregnant, in week 17.");
+  });
+
   it("returns the empty string when there is nothing to say", () => {
     const out = buildBriefingIllnessCyclePrompt(
       {

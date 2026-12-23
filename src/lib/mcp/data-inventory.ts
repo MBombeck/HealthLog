@@ -38,6 +38,8 @@ import { countLiveReadings } from "@/lib/rollups/live-counts";
 import { isModuleEnabled, resolveModuleMap } from "@/lib/modules/gate";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
+import { loadPregnancySnapshotBlock } from "@/lib/ai/pregnancy-context";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { parseCoachPrefs } from "@/lib/validations/coach-prefs";
 import { admitCoachSources, coachExclusions } from "@/lib/ai/coach/scope-gate";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
@@ -140,7 +142,19 @@ export async function buildMcpDataInventory(
             })
           : null,
       ),
-      cycleEnabled ? cycleRecorded(userId) : false,
+      cycleEnabled
+        ? cycleRecorded(userId).then(
+            async (logged) =>
+              logged ||
+              // A recorded pregnancy is an answer of its own, with or
+              // without a logged cycle (`cycle-snapshot.ts`).
+              (await loadPregnancySnapshotBlock(
+                userId,
+                await resolveUserTimezone(userId),
+                now,
+              )) !== null,
+          )
+        : false,
       buildIllnessSnapshotBlock(userId, now),
       probeEnvironment(userId),
     ]);

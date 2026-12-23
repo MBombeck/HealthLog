@@ -1,6 +1,8 @@
 import { buildCoachSnapshot } from "@/lib/ai/coach/snapshot";
 import type { CoachScope } from "@/lib/ai/coach/types";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
+import { buildPregnancyOnlyCycleBlock } from "@/lib/ai/coach/cycle-snapshot";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
   isBounded,
   type CoachHistoryReach,
@@ -24,9 +26,18 @@ export async function getCycle(
   if (!parsed.success) return badArgs("get_cycle", parsed.error);
   // The cycle block predicts from every logged cycle, so the snapshot leaves
   // it out under any lookback limit. Say why, rather than that it is absent.
+  // A recorded pregnancy is the state of today and is named all the same.
   if (isBounded(reach)) {
-    return (await isCycleAvailableForUser(userId)) &&
-      (await cycleRecorded(userId))
+    const available = await isCycleAvailableForUser(userId);
+    const state = available
+      ? await buildPregnancyOnlyCycleBlock(
+          userId,
+          await resolveUserTimezone(userId),
+          new Date(),
+        )
+      : null;
+    if (state) return { present: true, data: state };
+    return available && (await cycleRecorded(userId))
       ? { present: false, reason: OUTSIDE_REACH_REASON }
       : { present: false, reason: "no_data" };
   }

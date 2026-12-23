@@ -32,7 +32,10 @@ import { buildDerivedSnapshotBlock } from "../derived-snapshot";
 import { buildCorrelationsSnapshotBlock } from "../correlations-snapshot";
 import { buildCoachMemoryBlock } from "../memory-snapshot";
 import { buildTrajectorySnapshotBlock } from "../trajectory-snapshot";
-import { buildCycleSnapshotBlock } from "../cycle-snapshot";
+import {
+  buildCycleSnapshotBlock,
+  buildPregnancyOnlyCycleBlock,
+} from "../cycle-snapshot";
 import { buildIllnessSnapshotBlock } from "../illness-snapshot";
 import { buildLabsSnapshotBlock } from "../labs-snapshot";
 import { buildVisitsSnapshotBlock } from "../visits-snapshot";
@@ -372,11 +375,13 @@ async function startContextReads(ctx: Readonly<SnapshotReadsContext>) {
     wants("cycle") && (await isCycleAvailableForUser(userId));
   // The cycle block predicts from every logged cycle, of any age, so that its
   // "day N, period in M days" matches the calendar. Any lookback limit leaves
-  // it out rather than predicting from a part of the history.
-  const cycleBlockPromise =
-    cycleEnabled && !ctx.bounded
-      ? buildCycleSnapshotBlock(userId, ctx.gender, now, userTz)
-      : null;
+  // it out rather than predicting from a part of the history. A recorded
+  // pregnancy is the state of today, not history, and stays.
+  const cycleBlockPromise = !cycleEnabled
+    ? null
+    : ctx.bounded
+      ? buildPregnancyOnlyCycleBlock(userId, userTz, now)
+      : buildCycleSnapshotBlock(userId, ctx.gender, now, userTz);
 
   // Illness/condition context. Always attempted (the helper is
   // module-gated internally and short-circuits to null for a non-illness

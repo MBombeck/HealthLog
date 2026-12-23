@@ -201,7 +201,6 @@
     "hooks/use-sheet-drag.ts :: createSheetDrag": 319,
     "lib/activity/calendar-math.ts :: buildActivityCalendar": 204,
     "lib/ai/anthropic-client.ts :: generateCompletion": 294,
-    "lib/ai/coach/cycle-snapshot.ts :: buildCycleSnapshotBlock": 202,
     "lib/ai/coach/glp1-snapshot.ts :: buildGlp1SnapshotBlock": 218,
     "lib/ai/coach/tools/loop.ts :: runCoachToolLoop": 438,
     "lib/ai/coach/turn/model.ts :: runTurnModel": 531,
