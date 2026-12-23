@@ -71,9 +71,10 @@ Redaction happens once, where an event leaves the process, not at call sites
 - **Identifiers on failed sign-in**: the typed username or e-mail is stored as
   an HMAC (`identifierHash`), never in clear.
 - **Health values**: routes annotate events with ids, counts and action
-  names, not with a measurement, a note or a document's content. This is a
-  convention held by review and by the central denylist above, not by a
-  structural test.
+  names, not with a measurement, a note or a document's content. Review and the
+  central denylist above hold this, and
+  `src/__tests__/health-classification-log-guard.test.ts` fails when a log line
+  quotes the name, label or substance of a record.
 
 GlitchTip receives the message, the error type, the URL without its query
 string and the request id, after the same redaction

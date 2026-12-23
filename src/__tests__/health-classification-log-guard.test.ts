@@ -364,3 +364,54 @@ describe("health classifications in wide events", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+/** The text of every `addMeta(`, `addWarning(` and `annotate(` call. */
+function logArguments(source: string): string[] {
+  return source
+    .split(/\b(?:addMeta|addWarning|annotate)\s*\(/)
+    .slice(1)
+    .map((rest) => {
+      let depth = 1;
+      let i = 0;
+      for (; i < rest.length && depth > 0; i++) {
+        if (rest[i] === "(") depth++;
+        else if (rest[i] === ")") depth--;
+      }
+      return rest.slice(0, i - 1);
+    });
+}
+
+/**
+ * A record's own words set into a log text. An error's, a function's and a
+ * browser event's `name` is code, not a record.
+ */
+const QUOTED_NAME =
+  /\$\{\s*(?!(?:err|error|e|cause|fn|event)\??\.)[\w.?[\]]+\.(?:name|label|title|substance|analyte|medicationName|displayName)\b/;
+
+describe("a record's name in a log text", () => {
+  const calls = walkSourceFiles(SRC, { floor: 3000 })
+    .filter((p) => !p.startsWith("generated/") && !p.includes("__tests__"))
+    .filter((p) => !/\.test\.tsx?$/.test(p))
+    // Names the steps of the server's own start.
+    .filter((p) => p !== "lib/boot/boot-steps.ts")
+    .flatMap((p) =>
+      logArguments(stripComments(readSourceText(join(SRC, p)))).map((args) => ({
+        file: p,
+        args,
+      })),
+    );
+
+  it("is found by the matcher", () => {
+    requireFloor("log calls", calls, 1000);
+    expect(QUOTED_NAME.test("`due ${med.name}:${slot}`")).toBe(true);
+    expect(QUOTED_NAME.test("`failed: ${err.name}`")).toBe(false);
+  });
+
+  it("is quoted nowhere", () => {
+    expect(
+      calls
+        .filter(({ args }) => QUOTED_NAME.test(args))
+        .map(({ file, args }) => `${file}: ${args.trim()}`),
+    ).toEqual([]);
+  });
+});

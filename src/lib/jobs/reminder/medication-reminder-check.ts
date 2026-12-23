@@ -639,7 +639,6 @@ export async function handleReminderCheck(
                 });
 
                 missedDosesMinted++;
-                evt.addMeta("missed_dose", `${med.name}:${slotTime}`);
               }
             }
 
