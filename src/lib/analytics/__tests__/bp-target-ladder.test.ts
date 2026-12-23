@@ -1,10 +1,8 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { getBpTargets } from "@/lib/analytics/bp-targets";
 import { buildVitalTargets } from "@/lib/targets/vitals-builder";
+import { readSourceFolder } from "@/__tests__/helpers/source-files";
 import { ageInYears } from "@/lib/tz/date-only";
 
 /**
@@ -66,23 +64,14 @@ describe("blood-pressure target band: the panel reads the one ladder", () => {
 // max: 139 }`, `sysHigh = 139`, or a band held in a named constant such as
 // `sysHigh: SYS_HIGH_80`) would slip past it.
 
-const ROOT = join(__dirname, "..", "..", "..", "..");
-const SRC = join(ROOT, "src");
-const LADDER_FILE = "src/lib/analytics/bp-targets.ts";
+// Paths are relative to src/.
+const LADDER_FILE = "lib/analytics/bp-targets.ts";
 // A literal band (`sysLow: 120` / `sysHigh : 129`), whitespace-tolerant.
 const BAND_LITERAL = /\bsys(?:Low|High)\s*:\s*\d/g;
 
-function sourceFiles(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) {
-      if (name === "generated" || name === "__tests__") continue;
-      sourceFiles(full, out);
-    } else if (/\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name)) {
-      out.push(full);
-    }
-  }
-  return out;
+function isProductionSource(rel: string): boolean {
+  if (/(?:^|\/)(?:generated|__tests__)\//.test(rel)) return false;
+  return !/\.test\.tsx?$/.test(rel);
 }
 
 function filesWithBandLiterals(
@@ -97,10 +86,10 @@ function filesWithBandLiterals(
 }
 
 describe("blood-pressure age ladder guard", () => {
-  const files = sourceFiles(SRC).map((full) => ({
-    path: relative(ROOT, full).split("\\").join("/"),
-    text: readFileSync(full, "utf8"),
-  }));
+  const files = readSourceFolder("src", {
+    floor: 4000,
+    include: isProductionSource,
+  }).map(([path, text]) => ({ path, text }));
   const hits = filesWithBandLiterals(files);
 
   it("finds the ladder in bp-targets.ts (the matcher is not blind)", () => {
