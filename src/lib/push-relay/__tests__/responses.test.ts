@@ -89,14 +89,13 @@ describe("a value a newer relay brings", () => {
     ).toBe("degraded");
   });
 
-  it("leaves an unknown tier and notice level out", () => {
+  it("leaves an unknown tier out and shows an unknown notice as information", () => {
     const body = status({
       tier: "trusted",
       notice: { id: "x", level: "urgent" },
     }) as Record<string, unknown>;
     expect(body.tier).toBeUndefined();
-    expect(body.notice).toMatchObject({ id: "x" });
-    expect((body.notice as { level?: string }).level).toBeUndefined();
+    expect(body.notice).toMatchObject({ id: "x", level: "info" });
   });
 
   it("takes a binding state it does not know", () => {

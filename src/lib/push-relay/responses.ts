@@ -9,7 +9,8 @@
  * its release, and refusing the body for it would turn a delivered batch into
  * "the relay was not reached". So a list the relay may extend is read as any
  * word, and an unknown one becomes the neutral value where something here
- * acts on it: `degraded` for the relay's state, nothing for tier and level.
+ * acts on it: `degraded` for the relay's state, `info` for a notice's level,
+ * nothing for the tier.
  */
 import { z } from "zod/v4";
 
@@ -37,7 +38,7 @@ const tier = word(
 const notice = z
   .object({
     id: code,
-    level: word(["info", "planned", "action_required"], undefined),
+    level: word(["info", "planned", "action_required"], "info"),
     until: unixTime.optional(),
   })
   .nullable();
