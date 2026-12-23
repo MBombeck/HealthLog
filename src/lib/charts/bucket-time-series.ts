@@ -8,7 +8,7 @@
  *
  *   - range ≤ 90 days  → "day"   (no change, daily points)
  *   - range 91-730     → "week"  (ISO weekly mean per metric)
- *   - range > 730 days → "month" (Berlin calendar monthly mean)
+ *   - range > 730 days → "month" (calendar monthly mean)
  *
  * That span ladder is what the "All" tab uses. The fixed tabs name their
  * grain instead (`pickRangeBucket` in `range-grain.ts`): the 90-day tab is
@@ -23,7 +23,7 @@
 export type ChartBucketType = "day" | "week" | "month";
 
 export interface ChartBucketPoint {
-  /** Berlin TZ start-of-bucket as a Unix ms timestamp. */
+  /** UTC midnight of the bucket's first calendar day, as unix ms. */
   timestamp: number;
   /**
    * The mean value per metric. Days/weeks/months without an
@@ -49,73 +49,28 @@ export interface BucketedChartSeries {
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/**
- * One formatter per timezone. Building an `Intl.DateTimeFormat` is expensive
- * enough that doing it per point matters on a two-year monthly chart.
- */
-const ymdFormatters = new Map<string, Intl.DateTimeFormat>();
-
-function ymdFormatter(timeZone: string): Intl.DateTimeFormat {
-  const cached = ymdFormatters.get(timeZone);
-  if (cached) return cached;
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  ymdFormatters.set(timeZone, fmt);
-  return fmt;
+/** UTC midnight of the calendar day a point stands on. */
+function dayStartUtc(ms: number): number {
+  return Math.floor(ms / MS_PER_DAY) * MS_PER_DAY;
 }
 
-interface ZonedYmd {
-  year: number;
-  month: number;
-  day: number;
+/** UTC midnight of the Monday of the ISO 8601 week holding that day. */
+function isoWeekStartUtc(ms: number): number {
+  const day = dayStartUtc(ms);
+  return day - ((new Date(day).getUTCDay() + 6) % 7) * MS_PER_DAY;
 }
 
-function toZonedYmd(date: Date, timeZone: string): ZonedYmd {
-  const parts = ymdFormatter(timeZone).formatToParts(date);
-  const year = Number(parts.find((p) => p.type === "year")?.value);
-  const month = Number(parts.find((p) => p.type === "month")?.value);
-  const day = Number(parts.find((p) => p.type === "day")?.value);
-  if (!year || !month || !day) {
-    throw new Error(`Could not derive Y-M-D in ${timeZone}`);
-  }
-  return { year, month, day };
-}
-
-function utcMidnight({ year, month, day }: ZonedYmd): number {
-  return Date.UTC(year, month - 1, day);
-}
-
-/**
- * ISO 8601 week starts on Monday. Week 1 of a year is the week
- * containing the first Thursday of that year. Returns the UTC
- * midnight of the Monday of the week containing `date`.
- */
-function isoWeekStartUtc(date: Date, timeZone: string): number {
-  const ymd = toZonedYmd(date, timeZone);
-  const utc = utcMidnight(ymd);
-  // Day of week, 1=Mon..7=Sun (ISO).
-  const dow = ((new Date(utc).getUTCDay() + 6) % 7) + 1;
-  return utc - (dow - 1) * MS_PER_DAY;
-}
-
-function monthStartUtc(date: Date, timeZone: string): number {
-  const { year, month } = toZonedYmd(date, timeZone);
-  return Date.UTC(year, month - 1, 1);
-}
-
-function dayStartUtc(date: Date, timeZone: string): number {
-  return utcMidnight(toZonedYmd(date, timeZone));
+/** UTC midnight of the 1st of the month holding that day. */
+function monthStartUtc(ms: number): number {
+  const date = new Date(ms);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
 }
 
 export interface BucketInputPoint {
   /**
-   * Either a Date or a unix-ms number. Daily aggregations from the
-   * health-chart adapter come in as numbers; raw API rows come in as
-   * Date.
+   * The point's CALENDAR DAY, encoded in UTC (`dayKeyToTimestamp`'s noon, or
+   * `dayKeyAsUtcMidnight`), as a Date or unix ms. Not an instant: cut a
+   * reading's instant into its owner's day first.
    */
   timestamp: number | Date;
   /** Per-metric value map (same keys as the chart series). */
@@ -125,49 +80,31 @@ export interface BucketInputPoint {
 export interface BucketTimeSeriesOptions {
   /** The grain; a chart with range tabs takes it from `pickRangeBucket`. */
   bucket: ChartBucketType;
-  /**
-   * The calendar the day / week / month boundaries are drawn in.
-   *
-   * Deliberately required rather than defaulted. This module used to hard-code
-   * Europe/Berlin, which meant a reading late on the last evening of a month
-   * fell into the wrong month's bar for anyone who does not live there — and a
-   * default would have left every caller that forgets to pass one still wrong,
-   * silently. Required turns that into a compile error instead.
-   */
-  timeZone: string;
 }
+
+const BUCKET_START: Record<ChartBucketType, (ms: number) => number> = {
+  day: dayStartUtc,
+  week: isoWeekStartUtc,
+  month: monthStartUtc,
+};
 
 /**
  * Bucket a daily-aggregated chart series into day/week/month groups.
- * Weeks use ISO 8601 (Monday start); every boundary is drawn in the caller's
- * `timeZone`. Empty buckets are skipped so a sparse user does not get a flat
- * zero baseline.
+ * Weeks use ISO 8601 (Monday start). There is no time zone to pass: the days
+ * were cut in the person's zone before they got here, and reading their UTC
+ * encoding in that zone a second time moved every noon-anchored day onto the
+ * next one from UTC+12 on, a Sunday into the week after and the last of a
+ * month into the month after. Empty buckets are skipped so a sparse user does
+ * not get a flat zero baseline.
  */
 export function bucketTimeSeries(
   points: BucketInputPoint[],
-  options: BucketTimeSeriesOptions,
+  { bucket }: BucketTimeSeriesOptions,
 ): BucketedChartSeries {
-  const { bucket, timeZone } = options;
   const sorted = [...points].sort(
     (a, b) => toMs(a.timestamp) - toMs(b.timestamp),
   );
-
-  if (bucket === "day") {
-    // Day-granularity is the upstream's native shape, but we still go
-    // through aggregation so the output shape is consistent and so
-    // duplicate-day callers (raw API mode) collapse cleanly.
-    return aggregate(sorted, bucket, (ts) =>
-      dayStartUtc(new Date(toMs(ts)), timeZone),
-    );
-  }
-  if (bucket === "week") {
-    return aggregate(sorted, bucket, (ts) =>
-      isoWeekStartUtc(new Date(toMs(ts)), timeZone),
-    );
-  }
-  return aggregate(sorted, bucket, (ts) =>
-    monthStartUtc(new Date(toMs(ts)), timeZone),
-  );
+  return aggregate(sorted, bucket, (ts) => BUCKET_START[bucket](toMs(ts)));
 }
 
 function toMs(ts: number | Date): number {

@@ -1,29 +1,29 @@
 /**
- * v1.4.16 — comparison overlay helper.
+ * The prior-period overlay: last month's or last year's values laid under the
+ * current period's points.
  *
- * The dashboard charts already fetch every measurement for the active
- * type set (paged through `/api/measurements`). When the comparison
- * toggle is active we re-use the SAME daily aggregates and shift them
- * forward by 30 days (lastMonth) or 365 days (lastYear) so the prior
- * period lines up with the current period on the visible x-axis.
- *
- * The shift is integer-day exact because the dashboard's daily bucket
- * keys live at UTC noon of each Berlin calendar day — adding or
- * subtracting 30 / 365 days at noon does NOT cross a DST boundary
- * (only 02:00-03:00 wall-clock crossings can flip the calendar day).
- *
- * Pure & deterministic: the helper takes the already-bucketed
- * `[timestamp, value]` rows the chart computes, and emits a parallel
- * series with timestamps shifted forward and values intact. The chart
- * then merges the two series by visible-day so a single Recharts
- * tooltip can render both at once.
+ * Every chart row stands on a calendar day encoded in UTC (noon of the day,
+ * or UTC midnight of a week's or month's first day), so moving it is plain
+ * day arithmetic and never crosses a DST boundary. Pure and deterministic.
  */
+import {
+  bucketTimeSeries,
+  type BucketInputPoint,
+  type ChartBucketType,
+} from "./bucket-time-series";
+
 export type ComparisonShift = "lastMonth" | "lastYear";
 
 /** Days the shift moves the prior period forward by. */
 export const COMPARISON_SHIFT_DAYS: Record<ComparisonShift, number> = {
   lastMonth: 30,
   lastYear: 365,
+};
+
+/** Months the shift moves a monthly point forward by. */
+const COMPARISON_SHIFT_MONTHS: Record<ComparisonShift, number> = {
+  lastMonth: 1,
+  lastYear: 12,
 };
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -33,12 +33,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * each prior-period point lines up with its current-period sibling on
  * the same visible x-axis position. The shift adds days, never
  * subtracts: a "last month" shift on a Jan 15 prior-period point lands
- * the resulting overlay row at Feb 14 — directly under the current Feb
+ * the resulting overlay row at Feb 14, directly under the current Feb
  * 14 reading where the user expects to see the comparison.
- *
- * Empty input → empty output. The chart's empty-state then handles
- * "Comparison unavailable — no data from last month yet" without the
- * helper having to know about i18n.
  */
 export function shiftDailySeriesForward<T extends { timestamp: number }>(
   rows: T[],
@@ -49,4 +45,41 @@ export function shiftDailySeriesForward<T extends { timestamp: number }>(
     ...row,
     timestamp: row.timestamp + days * MS_PER_DAY,
   }));
+}
+
+/**
+ * The prior period's values keyed by the timestamp of the visible point each
+ * belongs under. Daily points match their shifted day. Weeks match the
+ * shifted days folded into the same weeks, so a week is compared with the
+ * mean of the shifted week and not with its Monday alone. Months match month
+ * by calendar: 30 or 365 days after the 1st is not always the 1st, and a
+ * month-start row pushed by days fell into the month before its own.
+ */
+export function priorPeriodByPoint(
+  rows: ReadonlyArray<BucketInputPoint & { timestamp: number }>,
+  shift: ComparisonShift,
+  bucket: ChartBucketType,
+): Map<number, Record<string, number | undefined>> {
+  if (bucket === "month") {
+    return new Map(
+      bucketTimeSeries([...rows], { bucket }).points.map((point) => {
+        const start = new Date(point.timestamp);
+        return [
+          Date.UTC(
+            start.getUTCFullYear(),
+            start.getUTCMonth() + COMPARISON_SHIFT_MONTHS[shift],
+            1,
+          ),
+          point.values,
+        ];
+      }),
+    );
+  }
+  const shifted = shiftDailySeriesForward([...rows], shift);
+  return new Map(
+    (bucket === "day"
+      ? shifted
+      : bucketTimeSeries(shifted, { bucket }).points
+    ).map((row) => [row.timestamp, row.values]),
+  );
 }

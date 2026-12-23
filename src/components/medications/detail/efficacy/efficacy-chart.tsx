@@ -25,7 +25,7 @@ import {
   ReferenceArea,
   ReferenceDot,
 } from "recharts";
-import { makeFormatters } from "@/lib/format-locale";
+import { makeBucketLabelFormatters } from "@/lib/charts/bucket-label";
 import { useDateFormatPreference, useTranslations } from "@/lib/i18n/context";
 import { axisUnitSuffix } from "@/lib/charts/axis-unit";
 import {
@@ -39,8 +39,7 @@ import {
   dayAnchor,
   useChartDayLinks,
 } from "@/components/day/chart-day-links";
-import { dateKeyOfInstant } from "@/components/day/day-url";
-import { dateOnlyKey, isNoonUtcAnchor } from "@/lib/tz/date-only";
+import { dateOnlyInstantKey } from "@/lib/tz/date-only";
 
 export interface EfficacyChartTarget {
   label: string;
@@ -83,13 +82,16 @@ export function EfficacyChart({
 }: EfficacyChartProps) {
   const { locale } = useTranslations();
   // Issue #922 — the axis ticks and the tooltip label follow the profile's
-  // date order. The hour cycle is AUTO on purpose: this formatter renders
-  // days only (`fmt.date`), never a clock.
+  // date order. A metric's points are calendar days and a lab's the instants
+  // of its draws, so a position is read as its day first (`dayOf`) and the
+  // label names that day whatever the zone.
   const dateFormat = useDateFormatPreference();
   const fmt = useMemo(
-    () => makeFormatters(locale, timezone, "AUTO", dateFormat),
-    [locale, timezone, dateFormat],
+    () => makeBucketLabelFormatters(locale, dateFormat),
+    [locale, dateFormat],
   );
+  const dayOf = (ms: number) => dateOnlyInstantKey(new Date(ms), timezone);
+  const dayLabel = (ms: number) => fmt.date(dayOf(ms));
 
   const seriesData = useMemo(
     () =>
@@ -155,12 +157,7 @@ export function EfficacyChart({
   // every day-linked chart has. The series and the adherence lane are two
   // `<Line data>` arrays on one time axis, so a click is placed by its x
   // value, not by an index into the chart's data.
-  const seriesDays = displaySeries.map((p) => {
-    const instant = new Date(p.t);
-    return isNoonUtcAnchor(instant)
-      ? dateOnlyKey(instant)
-      : dateKeyOfInstant(instant, timezone);
-  });
+  const seriesDays = displaySeries.map((p) => dayOf(p.t));
   const chartDays = useChartDayLinks({
     enabled: displaySeries.length > 0,
     days: seriesDays,
@@ -220,7 +217,7 @@ export function EfficacyChart({
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               tickLine={false}
               axisLine={false}
-              tickFormatter={(v: number) => fmt.date(new Date(v))}
+              tickFormatter={dayLabel}
             />
             <YAxis
               yAxisId="target"
@@ -390,7 +387,7 @@ export function EfficacyChart({
                 return (
                   <RichChartTooltip
                     active
-                    label={typeof x === "number" ? fmt.date(new Date(x)) : ""}
+                    label={typeof x === "number" ? dayLabel(x) : ""}
                     rows={rows}
                     action={chartDays.tooltipAction(
                       index === -1 ? undefined : index,

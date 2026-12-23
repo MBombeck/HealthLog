@@ -256,10 +256,6 @@ const RAW_ALLOWLIST: ReadonlyArray<{ file: string; why: string }> = [
     why: "`makeDayKeyFormatter` — the per-row bucketing key. Its fields are read back through `formatToParts` and reassembled as `YYYY-MM-DD`.",
   },
   {
-    file: "src/lib/charts/bucket-time-series.ts",
-    why: "Bucket boundary arithmetic. The bucket LABELS are a separate step and go through `makeBucketLabelFormatters`.",
-  },
-  {
     file: "src/lib/jobs/reminder/medication-reminder-check.ts",
     why: "The same dedup key, plus the ISO day carried in notification metadata for the per-slot message ledger.",
   },
@@ -284,7 +280,7 @@ describe("numeric dates render in the user's field order", () => {
     // If any of these drops to zero the matcher has stopped matching and
     // every assertion below became free. `pinned` proves the guard can
     // recognise a CORRECT site, not only flag every site it sees.
-    expect(found.bare.length + found.pinned.length).toBeGreaterThan(10);
+    expect(found.bare.length + found.pinned.length).toBeGreaterThan(5);
     expect(found.pinned.length).toBeGreaterThan(0);
     expect(found.threaded.length).toBeGreaterThan(5);
   });

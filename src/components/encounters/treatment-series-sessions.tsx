@@ -13,11 +13,7 @@ import type { TreatmentSeries } from "@/hooks/use-treatment-series";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
 import { encounterStatusText } from "./encounter-labels";
-import {
-  SeriesProgressRow,
-  SeriesStatusPill,
-  dayInstant,
-} from "./treatment-series-card";
+import { SeriesProgressRow, SeriesStatusPill } from "./treatment-series-card";
 import { sessionText } from "./treatment-series-labels";
 
 export function TreatmentSeriesSessions({
@@ -122,7 +118,7 @@ function TreatmentSeriesSummary({ series }: { series: TreatmentSeries }) {
       : null,
     series.validUntil
       ? t("treatmentSeries.validUntil", {
-          date: format.date(dayInstant(series.validUntil)),
+          date: format.date(series.validUntil),
         })
       : null,
   ].filter(Boolean);

@@ -12,7 +12,7 @@
  * A week or month means one thing per metric, whatever serves it. A total
  * (steps, energy, distance, daylight, loud-sound events: `aggregationKind`)
  * is the sum of its days, labelled as a total; a level is the mean of its
- * days, folded by `bucketTimeSeries` in the user's zone as the chart folds
+ * days, folded by `bucketTimeSeries` as the chart folds
  * it. All time is read as calendar months straight from the MONTH fold of
  * the rollup tier (or the same fold of the live table when the tier has no
  * rows), keyed by the UTC month the bucket starts in: the tier's buckets are
@@ -74,7 +74,7 @@ import type {
 
 import { aggregationKind } from "./chart-spec";
 import { RESULT_TABLE_MAX_ROWS } from "./project";
-import { dateOnlyKey } from "@/lib/tz/date-only";
+import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 
 /**
@@ -659,16 +659,15 @@ async function readSleepDays(args: {
 
 /**
  * Fold per-day values into the table's periods. Days stay as they are. A
- * level's weeks and months go through `bucketTimeSeries` in the user's zone
- * — the chart's own fold, so a weekly mean here is the chart's weekly point;
- * a total's are the sum of its local days.
+ * level's weeks and months go through `bucketTimeSeries`, the chart's own
+ * fold over the user's local days, so a weekly mean here is the chart's
+ * weekly point; a total's are the sum of its local days.
  */
 function foldIntoPeriods(args: {
   days: MetricDays;
   granularity: CoachResultGranularity;
-  timeZone: string;
 }): PeriodValues {
-  const { days, granularity, timeZone } = args;
+  const { days, granularity } = args;
   const values = new Map<string, Array<number | undefined>>();
   const counts = new Map<string, number>();
   for (const [day, count] of days.counts) {
@@ -707,10 +706,10 @@ function foldIntoPeriods(args: {
   });
   const bucketed = bucketTimeSeries(
     [...points.entries()].map(([day, pointValues]) => ({
-      timestamp: startOfLocalDayKey(day, timeZone),
+      timestamp: dayKeyAsUtcMidnight(day),
       values: pointValues,
     })),
-    { bucket: granularity, timeZone },
+    { bucket: granularity },
   );
   const levels = new Map<string, Record<string, number>>();
   for (const point of bucketed.points) {
@@ -790,7 +789,7 @@ export async function readMetricTable(args: {
         ? await readMoodDays({ userId, range })
         : await readSleepDays({ userId, range, timeZone });
     series = days.series;
-    folded = foldIntoPeriods({ days, granularity, timeZone });
+    folded = foldIntoPeriods({ days, granularity });
   } else if (window === "allTime") {
     const read = await readMeasurementMonths({ userId, metric, range, units });
     series = read.series;
@@ -807,7 +806,7 @@ export async function readMetricTable(args: {
       units,
     });
     series = read.series;
-    folded = foldIntoPeriods({ days: read, granularity, timeZone });
+    folded = foldIntoPeriods({ days: read, granularity });
     suffixes = read.suffixes;
   }
 

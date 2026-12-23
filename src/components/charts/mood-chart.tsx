@@ -149,7 +149,7 @@ export function MoodChart({
   const fmt = useFormatters();
   // Issue #490 — x-axis tick + tooltip date labels. Every timestamp this
   // chart formats encodes a CALENDAR DAY (noon-UTC of a server day key,
-  // or a `bucketTimeSeries` Berlin-day UTC-midnight bucket start), so
+  // or a `bucketTimeSeries` UTC-midnight bucket start), so
   // labels render UTC-pinned via `makeBucketLabelFormatters` — the
   // encoded day paints verbatim in every profile zone (a profile-tz
   // formatter shifted week/month bucket labels for zones west of Berlin).
@@ -160,10 +160,7 @@ export function MoodChart({
     () => makeBucketLabelFormatters(locale, dateFormat),
     [locale, dateFormat],
   );
-  // The bucket BOUNDARIES follow the profile, even though the bucket LABELS
-  // stay UTC-pinned (see above): a week that starts on the wrong day puts a
-  // reading in the wrong bar, which is a different mistake from a label that
-  // reads a few hours off.
+  // Which day is today, the end of the visible window, is the profile's.
   const profileTimeZone = readStoredTimezone() || DEFAULT_TIMEZONE;
   const initialRangePoints = windowOverride
     ? MINI_RANGE_POINTS[windowOverride]

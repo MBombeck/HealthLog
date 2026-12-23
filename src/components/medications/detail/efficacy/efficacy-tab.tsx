@@ -36,6 +36,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { useAuth } from "@/hooks/use-auth";
+import { dateOnlyKey } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import type {
   MedicationEfficacyDTO,
@@ -387,7 +388,7 @@ function TargetCard({
               data-slot="medication-wirkung-levelshift"
             >
               {t("medications.efficacy.levelShift", {
-                date: fmt.date(target.levelShift.at),
+                date: fmt.date(dateOnlyKey(new Date(target.levelShift.at))),
               })}
             </p>
           ) : null}

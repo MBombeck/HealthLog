@@ -129,8 +129,7 @@ export function HealthChart({
   // Every timestamp the chart labels encodes a CALENDAR DAY (noon UTC of a
   // profile-zone day key, or a bucket start), so labels render UTC-pinned
   // and the encoded day paints verbatim in every zone (#490); the profile's
-  // date order decides how it is spelled (#922). Bucketing still uses the
-  // profile zone.
+  // date order decides how it is spelled (#922).
   const dateFormat = useDateFormatPreference();
   const tzFmt = useMemo(
     () => makeBucketLabelFormatters(locale, dateFormat),
@@ -176,25 +175,26 @@ export function HealthChart({
 
   const bmiDivisor = useBmiDivisor(valueMode);
 
+  const { chartQuery, priorData } = useHealthChartSeries({
+    types,
+    valueMode,
+    bmiDivisor,
+    valueScale,
+    valueOffset,
+    userTimezone,
+    dayKeyFormatter,
+    tzFmt,
+    rangePoints,
+    effectiveCompareBaseline,
+    preloadedSeries,
+    preloadedCoverageDays,
+    enabled: isAuthenticated,
+    onDataReady,
+    partOfDay,
+    sourceEq,
+  });
   const { data, isLoading, isError, error, isPlaceholderData, refetch } =
-    useHealthChartSeries({
-      types,
-      valueMode,
-      bmiDivisor,
-      valueScale,
-      valueOffset,
-      userTimezone,
-      dayKeyFormatter,
-      tzFmt,
-      rangePoints,
-      effectiveCompareBaseline,
-      preloadedSeries,
-      preloadedCoverageDays,
-      enabled: isAuthenticated,
-      onDataReady,
-      partOfDay,
-      sourceEq,
-    });
+    chartQuery;
 
   const {
     visibleSlice,
@@ -209,6 +209,7 @@ export function HealthChart({
     yTicks,
   } = useHealthChartView({
     data,
+    priorData,
     rangePoints,
     types,
     userTimezone,
@@ -343,7 +344,8 @@ export function HealthChart({
           bucketCaption={bucketCaption}
           trendInfo={showTrend ? trendInfo : []}
           compareBaseline={effectiveCompareBaseline}
-          hasComparisonData={hasComparisonData}
+          // "No data from last year" only once that year has been read.
+          hasComparisonData={hasComparisonData || priorData === undefined}
           rangePoints={rangePoints}
           onRangeChange={(days) => {
             setRangeHydrated(true);

@@ -18,7 +18,7 @@ import {
 } from "@/lib/charts/range-grain";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
-import { shiftDailySeriesForward } from "@/lib/charts/comparison-shift";
+import { priorPeriodByPoint } from "@/lib/charts/comparison-shift";
 import {
   computeWindowStats,
   type MetricWindowStats,
@@ -62,13 +62,11 @@ function bucketVisibleSeries(
   { sliced, bucketType, period }: VisibleSlice,
   {
     types,
-    userTimezone,
     tzFmt,
     showMA,
     showTrend,
   }: {
     types: string[];
-    userTimezone: string;
     tzFmt: ReturnType<typeof makeBucketLabelFormatters>;
     showMA: boolean;
     showTrend: boolean;
@@ -97,7 +95,7 @@ function bucketVisibleSeries(
               }),
             ),
           })),
-          { bucket: bucketType, timeZone: userTimezone },
+          { bucket: bucketType },
         ).points.flatMap<ChartDataPoint>((point) => {
           const date = new Date(point.timestamp);
           const covered = bucketPeriod(point.timestamp, bucketType, period);
@@ -184,69 +182,29 @@ function bucketVisibleSeries(
 }
 
 /**
- * The prior period stamped onto the visible points as `${type}_compare`: the
- * fetched daily series shifted forward by 30 / 365 days. On daily points a
- * prior point paints only where its shifted day is a visible day. On week or
- * month points the shifted days fold into the same buckets first, so a week
- * is compared with the mean of the shifted week, not with its Monday alone.
+ * The prior period stamped onto the visible points as `${type}_compare`,
+ * each point's value picked by `priorPeriodByPoint`.
  */
 function mergePriorPeriod(
   chartData: ChartDataPoint[],
-  data: ChartDataPoint[],
-  {
-    types,
-    tzFmt,
-    baseline,
-    bucketType,
-    userTimezone,
-  }: {
-    types: string[];
-    tzFmt: ReturnType<typeof makeBucketLabelFormatters>;
-    baseline: Exclude<ComparisonBaseline, "none">;
-    bucketType: ChartBucketType;
-    userTimezone: string;
-  },
+  priorData: ChartDataPoint[],
+  types: string[],
+  baseline: Exclude<ComparisonBaseline, "none">,
+  bucketType: ChartBucketType,
 ): ChartDataPoint[] {
-  const shifted = shiftDailySeriesForward(
-    data.map((row) => ({
+  const prior = priorPeriodByPoint(
+    priorData.map((row) => ({
       timestamp: row.timestamp,
       values: Object.fromEntries(
         types.map((type) => [type, row[type] as number | undefined]),
       ),
     })),
     baseline,
+    bucketType,
   );
 
-  // Keyed by what identifies a visible point: its day label on daily
-  // points, its bucket start on week and month points.
-  const priorByKey = new Map<string | number, Record<string, number>>();
-  const rows =
-    bucketType === "day"
-      ? shifted.map((row) => ({
-          key: tzFmt.dateShortSmart(new Date(row.timestamp)) as string | number,
-          values: row.values,
-        }))
-      : bucketTimeSeries(shifted, {
-          bucket: bucketType,
-          timeZone: userTimezone,
-        }).points.map((point) => ({
-          key: point.timestamp as string | number,
-          values: point.values as Record<string, number | undefined>,
-        }));
-  for (const row of rows) {
-    const slot = priorByKey.get(row.key) ?? {};
-    for (const [type, value] of Object.entries(row.values)) {
-      if (typeof value === "number" && Number.isFinite(value)) {
-        slot[type] = value;
-      }
-    }
-    priorByKey.set(row.key, slot);
-  }
-
   return chartData.map((point) => {
-    const compareValues = priorByKey.get(
-      bucketType === "day" ? point.date : point.timestamp,
-    );
+    const compareValues = prior.get(point.timestamp);
     if (!compareValues) return point;
     const merged: ChartDataPoint = { ...point };
     for (const type of types) {
@@ -266,6 +224,7 @@ function mergePriorPeriod(
  */
 export function useHealthChartView({
   data,
+  priorData,
   rangePoints,
   types,
   userTimezone,
@@ -280,6 +239,8 @@ export function useHealthChartView({
   onVisibleStats,
 }: {
   data: ChartDataPoint[] | undefined;
+  /** The comparison's own days; undefined while they load. */
+  priorData: ChartDataPoint[] | undefined;
   rangePoints: ChartRangePoints;
   types: string[];
   userTimezone: string;
@@ -329,12 +290,11 @@ export function useHealthChartView({
     if (!data?.length || !visibleSlice) return data;
     return bucketVisibleSeries(visibleSlice, {
       types,
-      userTimezone,
       tzFmt,
       showMA,
       showTrend,
     });
-  }, [data, visibleSlice, showMA, showTrend, types, tzFmt, userTimezone]);
+  }, [data, visibleSlice, showMA, showTrend, types, tzFmt]);
 
   // Min / max / median / mean of the days under the active range tab, for
   // the stat strip a sub-page lifts the callback into. Read from the daily
@@ -365,28 +325,17 @@ export function useHealthChartView({
     onVisibleStats?.(isError ? null : visibleStatsByType);
   }, [mini, isLoading, isError, visibleStatsByType, onVisibleStats]);
 
-  // The prior period, from the already-fetched daily series shifted forward
-  // by 30 / 365 days, stamped onto the visible points under `${type}_compare`.
-  // A prior point paints only where its shifted day is a visible day.
   const chartDataWithCompare = useMemo(() => {
     if (!chartData || effectiveCompareBaseline === "none") return chartData;
-    if (!data?.length) return chartData;
-    return mergePriorPeriod(chartData, data, {
+    if (!priorData?.length) return chartData;
+    return mergePriorPeriod(
+      chartData,
+      priorData,
       types,
-      tzFmt,
-      baseline: effectiveCompareBaseline,
-      bucketType: visibleSlice?.bucketType ?? "day",
-      userTimezone,
-    });
-  }, [
-    chartData,
-    effectiveCompareBaseline,
-    data,
-    types,
-    tzFmt,
-    visibleSlice,
-    userTimezone,
-  ]);
+      effectiveCompareBaseline,
+      visibleSlice?.bucketType ?? "day",
+    );
+  }, [chartData, effectiveCompareBaseline, priorData, types, visibleSlice]);
 
   // True when at least one visible day has a prior value. A partial overlay
   // counts as available, so the "comparison unavailable" caption never sits

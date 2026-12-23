@@ -62,8 +62,7 @@ import {
   dayAnchor,
   useChartDayLinks,
 } from "@/components/day/chart-day-links";
-import { dateKeyOfInstant } from "@/components/day/day-url";
-import { dateOnlyKey, isNoonUtcAnchor } from "@/lib/tz/date-only";
+import { dateOnlyInstantKey } from "@/lib/tz/date-only";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { prefersReducedMotion } from "@/lib/charts/reduced-motion";
@@ -197,6 +196,8 @@ export function DoseStrengthCurve({
   // every day-linked chart has. The point carried forward to today is not a
   // change and opens nothing.
   const timeZone = useDisplayTimezone();
+  // A change dated by its day alone is that day in every zone.
+  const dayOf = (ms: number) => dateOnlyInstantKey(new Date(ms), timeZone);
   const changeCount = Math.min(
     doseChanges.filter(
       (dc) =>
@@ -206,11 +207,7 @@ export function DoseStrengthCurve({
     chartData.length,
   );
   const pointDays = chartData.map((p, index) => {
-    if (index >= changeCount) return null;
-    const instant = new Date(p.t);
-    return isNoonUtcAnchor(instant)
-      ? dateOnlyKey(instant)
-      : dateKeyOfInstant(instant, timeZone);
+    return index >= changeCount ? null : dayOf(p.t);
   });
   const chartDays = useChartDayLinks({
     enabled: hasCurve,
@@ -283,7 +280,9 @@ export function DoseStrengthCurve({
               scale="time"
               domain={["dataMin", "dataMax"]}
               ticks={ticks}
-              tickFormatter={(v) => fmt.dateShortSmart(new Date(v as number))}
+              tickFormatter={(v) =>
+                fmt.dateShortSmartCalendar(dayOf(v as number))
+              }
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               tickLine={false}
               axisLine={false}
@@ -324,7 +323,7 @@ export function DoseStrengthCurve({
                 return (
                   <RichChartTooltip
                     active
-                    label={fmt.dateShortSmart(new Date(point.t))}
+                    label={fmt.dateShortSmartCalendar(dayOf(point.t))}
                     rows={rows}
                     action={chartDays.tooltipAction(chartData.indexOf(point))}
                   />

@@ -29,9 +29,10 @@ vi.mock("@/lib/rollups/measurement-read", () => ({
 }));
 
 import { bucketTimeSeries } from "@/lib/charts/bucket-time-series";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { findUnverifiedCoachNumbers } from "@/lib/ai/coach/coach-prose-grounding";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
-import { shiftDateKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import {
   TABLE_SUMMARY_MAX_CHARS,
@@ -221,10 +222,10 @@ describe("readMetricTable", () => {
     });
     const chart = bucketTimeSeries(
       rows.map((r) => ({
-        timestamp: new Date(r.measuredAt),
+        timestamp: dayKeyAsUtcMidnight(userDayKey(new Date(r.measuredAt), TZ)),
         values: { PULSE: r.value },
       })),
-      { bucket: "week", timeZone: TZ },
+      { bucket: "week" },
     );
     const byWeek = new Map(
       table!.rows.map((row) => [row[0] as string, row[1]]),

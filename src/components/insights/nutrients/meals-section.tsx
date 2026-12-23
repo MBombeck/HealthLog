@@ -112,7 +112,7 @@ export function MealsSection({ timeZone }: { timeZone: string }) {
       {days.map(([day, list]) => (
         <div key={day} className="space-y-1.5" data-slot="nutrients-meals-day">
           <h3 className="text-muted-foreground text-xs font-medium">
-            {fmt.dateWithWeekdaySmart(`${day}T12:00:00`)}
+            {fmt.dateWithWeekdaySmart(day)}
           </h3>
           <ListGroup>
             {list.map((meal) => (

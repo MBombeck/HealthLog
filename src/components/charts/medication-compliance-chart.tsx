@@ -59,7 +59,7 @@ import {
   useTranslations,
   useFormatters,
 } from "@/lib/i18n/context";
-import { makeFormatters } from "@/lib/format-locale";
+import { makeBucketLabelFormatters } from "@/lib/charts/bucket-label";
 import { cn } from "@/lib/utils";
 import { RichChartTooltip, type RichTooltipRow } from "./chart-tooltip";
 import { ChartCardTitle } from "./chart-card-title";
@@ -73,7 +73,6 @@ import { useViewportWidth } from "@/hooks/use-viewport-width";
 import { chooseTickInterval } from "@/lib/charts/x-axis-density";
 import { apiGet } from "@/lib/api/api-fetch";
 import { shouldFireDataReady } from "@/lib/charts/data-ready-latch";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { chartPointDayKey } from "@/components/day/chart-day";
 import {
   ChartDayFooter,
@@ -110,10 +109,9 @@ type RangeDays = (typeof RANGE_DAYS)[number];
  *
  * Pure & deterministic so the unit test pins exact rates.
  *
- * v1.4.25 — the `dateFormatter` argument lets the chart pass a
- * tz-aware formatter so a Pacific/Auckland user's X-axis tick label
- * for "2026-05-15" reads as 15.05. in their tz. The caller always
- * supplies it, so the helper never guesses a locale.
+ * `dateFormatter` spells the axis label of a day. It has to read the
+ * timestamp as a calendar date (`makeBucketLabelFormatters`): in the zone of
+ * a Pacific/Auckland reader noon UTC of "2026-05-15" is already the 16th.
  */
 export function aggregateMedicationCompliance(
   points: DailyCompliancePoint[],
@@ -202,12 +200,6 @@ interface MedicationComplianceChartProps {
    */
   compareBaseline?: "none" | "lastMonth" | "lastYear";
   /**
-   * v1.4.25 — per-user display timezone for x-axis tick + tooltip
-   * date strings. Defaults to "Europe/Berlin" so older callers stay
-   * byte-identical.
-   */
-  userTimezone?: string;
-  /**
    * v1.16.0 — fires once the compliance query has settled (initial
    * load finished). The dashboard's shared reveal gate listens here so
    * every chart cell swaps from skeleton to content in one frame.
@@ -248,7 +240,6 @@ function RangeButtons({
 
 export function MedicationComplianceChart({
   title,
-  userTimezone = DEFAULT_TIMEZONE,
   compareBaseline,
   onDataReady,
   dayLinks = false,
@@ -264,15 +255,13 @@ export function MedicationComplianceChart({
   const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const [days, setDays] = useState<RangeDays>(30);
-  // v1.4.25 — tz-aware date formatter for the x-axis labels and
-  // the tooltip's `dateLabel`. Same pattern as health-chart + mood-chart.
-  // Issue #922 — the axis labels and the tooltip date follow the profile's
-  // date order. The hour cycle is AUTO on purpose: this formatter renders
-  // days only (`dateShortSmart` / `date`), never a clock.
+  // The points stand on calendar days, so the axis, the tooltip and the table
+  // read them as such, as health-chart and mood-chart do; the profile's date
+  // order decides how a day is spelled (#922).
   const dateFormat = useDateFormatPreference();
   const tzFmt = useMemo(
-    () => makeFormatters(locale, userTimezone, "AUTO", dateFormat),
-    [locale, userTimezone, dateFormat],
+    () => makeBucketLabelFormatters(locale, dateFormat),
+    [locale, dateFormat],
   );
 
   // v1.4.18 — three overlay toggles persisted per chart. The 7-day

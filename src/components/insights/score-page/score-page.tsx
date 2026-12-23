@@ -304,7 +304,7 @@ function DayPicker({
       ? t("insights.scorePage.today", { date })
       : day === shiftDateKey(today, -1)
         ? t("insights.scorePage.yesterday", { date })
-        : fmt.dateWithWeekdaySmart(`${day}T12:00:00Z`);
+        : fmt.dateWithWeekdaySmart(day);
   return (
     <div data-slot="score-day-picker" className="flex items-center gap-1">
       <Button
@@ -547,7 +547,7 @@ function ValuesSheet({
               <ListItem
                 key={d.day}
                 data-day={d.day}
-                title={fmt.dateWithWeekdaySmart(`${d.day}T12:00:00Z`)}
+                title={fmt.dateWithWeekdaySmart(d.day)}
                 trailing={fmt.integer(d.value)}
                 {...(d.day >= from
                   ? { onSelect: () => onPick(d.day) }
