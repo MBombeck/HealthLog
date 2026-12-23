@@ -20,7 +20,11 @@ import {
   OIDC_STATE_COOKIE_PATH,
   OIDC_STATE_TTL_MS,
 } from "@/lib/auth/oidc-cookie";
-import { OIDC_REPROOF_STAGE, reproofReturnUrl } from "@/lib/auth/oidc-reproof";
+import {
+  OIDC_REPROOF_MAX_AGE_SECONDS,
+  OIDC_REPROOF_STAGE,
+  reproofReturnUrl,
+} from "@/lib/auth/oidc-reproof";
 
 export const dynamic = "force-dynamic";
 
@@ -35,9 +39,9 @@ export const dynamic = "force-dynamic";
  * provider is configured; anything else goes straight back with
  * `reproof=failed`.
  *
- * The round trip asks for a fresh authentication (`prompt=login`,
- * `max_age=0`) with its own state, nonce and PKCE verifier, sealed into the
- * same single-use cookie the sign-in uses, together with the account and the
+ * The round trip asks for a fresh authentication (`prompt=login`, and
+ * `max_age` set to the gate's window) with its own state, nonce and PKCE
+ * verifier, sealed into the same single-use cookie the sign-in uses, together with the account and the
  * session it confirms. The callback stamps that session's `reproofAt` and
  * returns to `next` (a same-origin path) with `reproof=done`. It never mints
  * a session.
@@ -90,7 +94,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
       nonce,
       codeChallenge: s256Challenge(codeVerifier),
       redirectUri: getOidcRedirectUri(),
-      reauthenticate: true,
+      reauthenticateWithinSeconds: OIDC_REPROOF_MAX_AGE_SECONDS,
     }),
   );
   response.cookies.set(

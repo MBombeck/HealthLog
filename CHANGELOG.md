@@ -14,6 +14,7 @@
 - The document chat names why the model did not answer, as the Coach does. A reply with no text, a model that only reasoned, a timeout or an unreachable server all read as "try again in a moment"; they now say what happened, and an empty reply suggests another model.
 - The AI connection test says that the model answered without text in your language. It showed an English sentence in every language.
 - A history page from Apple Health whose daily totals changed since the server stored them is written in a few statements instead of a transaction per reading, and samples at instants the server already holds share a few transactions per page instead of one each. A page of 500 changed totals took about 6 000 statements, so on a slower host or with a long history it outlasted the reverse proxy's timeout: the app saw a gateway timeout, its retry met the first request still running, and "History from Apple Health" paused for days. One reading that cannot be written still fails on its own and the rest of its page lands. (#2174)
+- Confirming it is you through single sign-on works with Authelia. HealthLog asked the provider for a sign-in no older than zero seconds, and Authelia up to 4.39.28 reads that as a request no fresh sign-in can meet: it took the password and then said it failed to confirm your identity, so an account that signs in only through Authelia could not pair HealthLog Connect, mint a token or start an export. The request now names the five minutes HealthLog accepts, which the callback already enforced, and still asks for a fresh sign-in. (#2225)
 
 ### Security
 
@@ -28,6 +29,7 @@
 - @Mannilie for testing 1.50.2 right away and reporting what was still off: the reason box that stopped growing at about thirteen lines, and a visit that could only be read in full by opening its edit form. (#2043)
 - @elchrobert for noticing that the operator's key worked for lab reports but not for the Coach, and for checking the same key as a personal one, which pointed straight at the cause. (#2159)
 - @AntonPalmqvist for the support report on the stalled Apple Health history, whose list of recent errors showed the timeouts and the retries behind them. (#2174)
+- @2q2code for the logs from both sides, HealthLog's and Authelia's, which together showed that the password was accepted and the request itself was the problem. (#2225)
 
 ## [1.50.2] - 2026-12-19
 

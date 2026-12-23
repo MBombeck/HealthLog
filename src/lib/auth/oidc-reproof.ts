@@ -5,9 +5,10 @@
  * factor, so the recent-proof gate (token minting, exports, share links, the
  * admin data actions) had nothing to ask it for. This is the proof such an
  * account can give: the browser goes back to the provider with
- * `prompt=login` and `max_age=0`, and the callback counts the round trip only
- * when the ID token says the provider authenticated the person inside the
- * gate's own window and names the identity linked to the signed-in account.
+ * `prompt=login` and `max_age` set to the gate's window, and the callback
+ * counts the round trip only when the ID token says the provider
+ * authenticated the person inside that window and names the identity linked
+ * to the signed-in account.
  *
  * It records the proof exactly as a password re-proof does, `Session.reproofAt`
  * and nothing else, so it never stands in for a second factor. It creates no
@@ -30,6 +31,12 @@ import {
 /** The query parameter the browser comes back with, and its two values. */
 export const OIDC_REPROOF_RESULT_PARAM = "reproof";
 export type OidcReproofResult = "done" | "failed";
+
+/**
+ * The `max_age` the round trip asks for: the window `isFreshAuthTime` holds
+ * `auth_time` to, so the request and the check state one rule.
+ */
+export const OIDC_REPROOF_MAX_AGE_SECONDS = RECENT_PROOF_MAX_AGE_MS / 1000;
 
 /** The stage name the shared re-proof bucket and the audit rows carry. */
 export const OIDC_REPROOF_STAGE = "oidc_reproof";
