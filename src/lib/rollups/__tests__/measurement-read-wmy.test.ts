@@ -55,6 +55,8 @@ import {
 } from "../measurement-read-wmy";
 import { bucketTimeSeries } from "@/lib/charts/bucket-time-series";
 import { pickRangeBucket } from "@/lib/charts/range-grain";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 
 const { findMany, aggregate, queryRaw } = mocks;
 const DAY_MS = 86_400_000;
@@ -470,11 +472,21 @@ describe("readBestGranularityRollups — cross-consumer routing parity", () => {
  * truncated recent slice; that the finer fallback rescues a coverage
  * miss; and that the wire shape mirrors the daily reader.
  */
+/** The tier reader's coarse answer; a "days are called for" answer fails. */
+async function readRows(opts: Parameters<typeof readTieredRollupSeries>[0]) {
+  const result = await readTieredRollupSeries(opts);
+  if (!result || result.granularity === "DAY") {
+    throw new Error("expected WEEK or MONTH rows");
+  }
+  return result;
+}
+
 /**
  * Whole-history series reader. Pins that a very long "Alle" window reads
  * the display-matching tier (chosen from the real span of the data, WEEK for
- * 1–2 years, MONTH beyond), that it spans the whole history, and that the
- * wire shape mirrors the daily reader.
+ * 1–2 years, MONTH beyond), that it spans the whole history, that it leaves
+ * a history of days to the caller's local-day fold, and that the wire shape
+ * mirrors the daily reader.
  */
 describe("readTieredRollupSeries", () => {
   const NOW = new Date("2026-06-21T00:00:00.000Z");
@@ -519,7 +531,7 @@ describe("readTieredRollupSeries", () => {
       folded("2026-01-01T00:00:00.000Z", [["2026-01-01", 82]]),
     ]);
 
-    const result = await readTieredRollupSeries({
+    const result = await readRows({
       userId: "u",
       type: "WEIGHT",
       ...win(3650),
@@ -554,23 +566,12 @@ describe("readTieredRollupSeries", () => {
     ]);
     const averageDay = JAN.reduce((s, [, v]) => s + v, 0) / JAN.length;
 
-    /** How the chart folds a tier's rows into the month on screen. */
-    function chartMonth(rows: Array<{ measuredAt: string; value: number }>) {
-      return bucketTimeSeries(
-        rows.map((row) => ({
-          timestamp: new Date(row.measuredAt),
-          values: { v: row.value },
-        })),
-        { bucket: "month", timeZone: "Europe/Berlin" },
-      ).points.map((p) => p.values.v);
-    }
-
     it("serves a MONTH row of a long history as its average day", async () => {
       aggregate.mockResolvedValueOnce(
         spanOf("2023-01-01T00:00:00.000Z", "2026-01-20T00:00:00.000Z"),
       );
       queryRaw.mockResolvedValueOnce([folded("2026-01-01T00:00:00.000Z", JAN)]);
-      const result = await readTieredRollupSeries({
+      const result = await readRows({
         userId: "u",
         type: "ACTIVITY_STEPS",
         ...win(3650),
@@ -582,22 +583,6 @@ describe("readTieredRollupSeries", () => {
       expect(result?.rows[0].maxValue).toBeUndefined();
     });
 
-    it("gives the same month for a short history served by days", async () => {
-      aggregate.mockResolvedValueOnce(
-        spanOf("2026-01-01T00:00:00.000Z", "2026-01-20T00:00:00.000Z"),
-      );
-      findMany.mockResolvedValueOnce(
-        JAN.map(([day, value]) => dayRow(day, "APPLE_HEALTH", 1, value)),
-      );
-      const result = await readTieredRollupSeries({
-        userId: "u",
-        type: "ACTIVITY_STEPS",
-        ...win(3650),
-      });
-      expect(result?.granularity).toBe("DAY");
-      expect(chartMonth(result!.rows)).toEqual([averageDay]);
-    });
-
     it("gives each WEEK row of a middle-length history its own average day", async () => {
       aggregate.mockResolvedValueOnce(
         spanOf("2025-01-01T00:00:00.000Z", "2026-01-20T00:00:00.000Z"),
@@ -606,7 +591,7 @@ describe("readTieredRollupSeries", () => {
       queryRaw.mockResolvedValueOnce([
         folded("2026-01-05T00:00:00.000Z", week),
       ]);
-      const result = await readTieredRollupSeries({
+      const result = await readRows({
         userId: "u",
         type: "ACTIVITY_STEPS",
         ...win(3650),
@@ -631,48 +616,31 @@ describe("readTieredRollupSeries", () => {
       queryRaw.mockResolvedValueOnce([
         folded("2026-01-01T00:00:00.000Z", readings),
       ]);
-      const monthly = await readTieredRollupSeries({
+      const monthly = await readRows({
         userId: "u",
         type: "BLOOD_PRESSURE_SYS",
         ...win(3650),
       });
       expect(monthly?.rows[0].value).toBe(112.5);
-
-      aggregate.mockResolvedValueOnce(
-        spanOf("2026-01-03T00:00:00.000Z", "2026-01-04T00:00:00.000Z"),
-      );
-      findMany.mockResolvedValueOnce([
-        dayRow("2026-01-03", "MANUAL", 2, 125),
-        dayRow("2026-01-04", "MANUAL", 1, 100),
-      ]);
-      const daily = await readTieredRollupSeries({
-        userId: "u",
-        type: "BLOOD_PRESSURE_SYS",
-        ...win(3650),
-      });
-      expect(chartMonth(daily!.rows)).toEqual([112.5]);
     });
   });
 
   // v1.37.29 — the tier keys off the ACTUAL data span, not the requested
   // window width.
   describe("span refinement", () => {
-    it("serves DAY rows for four months of data on an All request", async () => {
+    it("leaves four months of data on an All request to the local-day fold", async () => {
       aggregate.mockResolvedValueOnce(
         spanOf("2026-02-03T00:00:00.000Z", "2026-05-28T00:00:00.000Z"),
       );
-      findMany.mockResolvedValueOnce([
-        dayRow("2026-02-03", "MANUAL", 1, 80),
-        dayRow("2026-05-28", "MANUAL", 1, 81),
-      ]);
       const result = await readTieredRollupSeries({
         userId: "u",
         type: "WEIGHT",
         ...win(3650),
       });
-      expect(result?.granularity).toBe("DAY");
+      // The DAY buckets are UTC days: no row of theirs may be drawn as a day.
+      expect(result).toEqual({ granularity: "DAY" });
+      expect(findMany).not.toHaveBeenCalled();
       expect(queryRaw).not.toHaveBeenCalled();
-      expect(result?.rows[0].measuredAt).toBe("2026-02-03T12:00:00.000Z");
     });
 
     it("serves WEEK buckets for a span between one and two years", async () => {
@@ -715,7 +683,7 @@ describe("readTieredRollupSeries", () => {
         folded("2026-02-01T00:00:00.000Z", [["2026-02-01", 81]]),
         folded("2026-03-01T00:00:00.000Z", [["2026-03-01", 82]]),
       ]);
-      const result = await readTieredRollupSeries({
+      const result = await readRows({
         userId: "u",
         type: "WEIGHT",
         ...win(3650),
@@ -724,10 +692,12 @@ describe("readTieredRollupSeries", () => {
       for (const timeZone of ZONES) {
         const months = bucketTimeSeries(
           result!.rows.map((row) => ({
-            timestamp: new Date(row.measuredAt),
+            timestamp: dayKeyAsUtcMidnight(
+              userDayKey(new Date(row.measuredAt), timeZone),
+            ),
             values: { v: row.value },
           })),
-          { bucket: "month", timeZone },
+          { bucket: "month" },
         ).points.map((p) => new Date(p.timestamp).toISOString().slice(0, 7));
         expect(months, timeZone).toEqual(["2026-01", "2026-02", "2026-03"]);
       }
@@ -741,7 +711,7 @@ describe("readTieredRollupSeries", () => {
         folded("2025-12-29T00:00:00.000Z", [["2025-12-29", 80]]),
         folded("2026-01-05T00:00:00.000Z", [["2026-01-05", 81]]),
       ]);
-      const result = await readTieredRollupSeries({
+      const result = await readRows({
         userId: "u",
         type: "WEIGHT",
         ...win(3650),
@@ -750,10 +720,12 @@ describe("readTieredRollupSeries", () => {
       for (const timeZone of ZONES) {
         const weeks = bucketTimeSeries(
           result!.rows.map((row) => ({
-            timestamp: new Date(row.measuredAt),
+            timestamp: dayKeyAsUtcMidnight(
+              userDayKey(new Date(row.measuredAt), timeZone),
+            ),
             values: { v: row.value },
           })),
-          { bucket: "week", timeZone },
+          { bucket: "week" },
         ).points.map((p) => new Date(p.timestamp).toISOString().slice(0, 10));
         expect(weeks, timeZone).toEqual(["2025-12-29", "2026-01-05"]);
       }

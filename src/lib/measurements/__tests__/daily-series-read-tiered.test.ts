@@ -59,6 +59,10 @@ afterEach(() => {
 
 const TZ = "Europe/Berlin";
 
+/** The numbers bound into a fold (its LIMIT among them). */
+const limitsOf = (call: unknown[]) =>
+  call.filter((value): value is number => typeof value === "number");
+
 describe("readDailySeries — long-range tier step-up", () => {
   it("routes a multi-year window through the tiered reader and returns its whole-history rows", async () => {
     const to = new Date("2026-06-21T00:00:00.000Z");
@@ -104,6 +108,27 @@ describe("readDailySeries — long-range tier step-up", () => {
     expect(mocks.queryRaw).not.toHaveBeenCalled();
   });
 
+  it("reads a short history on a long window as local days, never from the UTC-day rollup", async () => {
+    const to = new Date("2026-06-21T00:00:00.000Z");
+    const from = new Date(to.getTime() - 3650 * DAY_MS);
+    mocks.readTieredRollupSeries.mockResolvedValueOnce({ granularity: "DAY" });
+
+    const result = await readDailySeries({
+      userId: "u",
+      type: "WEIGHT",
+      from,
+      to,
+      priorityJson: null,
+      timeZone: TZ,
+    });
+
+    expect(mocks.queryRaw).toHaveBeenCalledTimes(1);
+    expect(result).toHaveLength(3);
+    // The LIMIT holds every day of the window: a fold ordered oldest first
+    // under the 365-day cap dropped the newest days.
+    expect(Math.max(...limitsOf(mocks.queryRaw.mock.calls[0]))).toBe(3652);
+  });
+
   it("folds the readings older than the rollups live and puts them first", async () => {
     const to = new Date("2026-06-03T12:00:00.000Z");
     const from = new Date(to.getTime() - 3650 * DAY_MS);
@@ -114,7 +139,13 @@ describe("readDailySeries — long-range tier step-up", () => {
           type: "WEIGHT",
           value: 79,
           measuredAt: "2021-07-01T12:00:00.000Z",
-          count: 30,
+          count: 28,
+        },
+        {
+          type: "WEIGHT",
+          value: 78,
+          measuredAt: "2021-08-01T12:00:00.000Z",
+          count: 31,
         },
       ],
       firstDay: new Date("2021-07-04T00:00:00.000Z"),
@@ -129,6 +160,14 @@ describe("readDailySeries — long-range tier step-up", () => {
         min_value: 83,
         max_value: 85,
       },
+      {
+        type: "WEIGHT",
+        bucket_start: new Date("2021-06-30T22:00:00.000Z"),
+        avg: 80,
+        cnt: 31,
+        min_value: 79,
+        max_value: 81,
+      },
     ]);
 
     const result = await readDailySeries({
@@ -140,13 +179,15 @@ describe("readDailySeries — long-range tier step-up", () => {
       timeZone: TZ,
     });
 
-    // The head reads before the first tier bucket (July 2021) only.
     expect(mocks.findFirst.mock.calls[0][0].where.measuredAt.lt).toEqual(
-      new Date("2021-07-01T00:00:00.000Z"),
+      new Date("2021-07-04T00:00:00.000Z"),
     );
-    expect(result).toHaveLength(2);
-    expect(result[0].value).toBe(84);
-    expect(result[1].measuredAt).toBe("2021-07-01T12:00:00.000Z");
+    // The rollups begin on 4 July, so their July row averages 28 days. The
+    // live side takes July whole and ends at the local start of August.
+    expect(mocks.queryRaw.mock.calls[0]).toContainEqual(
+      new Date("2021-07-31T21:59:59.999Z"),
+    );
+    expect(result.map((row) => row.value)).toEqual([84, 80, 78]);
   });
 
   it("falls through to the daily path on a tiered coverage miss (no silent empty)", async () => {

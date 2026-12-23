@@ -1,10 +1,10 @@
 /**
  * v1.39.4 — the chart's "All" range means one thing at every history length.
  *
- * A long history is served from the WEEK or MONTH rollup tier, a short one
- * from DAY rows, and a coverage miss from the live table. The chart folds
- * whatever arrives into the average day of each week (a range up to two
- * years) or month (longer). Seeded with real rows and folded through the real
+ * A long history is served from the WEEK or MONTH rollup tier, a short one,
+ * a coverage miss and everything before the rollups begin from the live
+ * table. The chart folds whatever arrives into the average day of each week
+ * (a range up to two years) or month (longer). Seeded with real rows and folded through the real
  * rollup writer, a fully covered week or month must read the same average day
  * on every path: for steps the average daily total, for a level the average
  * of its days. Before, a MONTH-tier month of steps read
@@ -17,6 +17,9 @@ import { readDailySeries } from "@/lib/measurements/daily-series-read";
 import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { bucketTimeSeries } from "@/lib/charts/bucket-time-series";
 import type { MeasurementType } from "@/generated/prisma/client";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { localHmAsUtc, startOfLocalDayKey } from "@/lib/tz/local-day";
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
   getGlobalBoss: vi.fn(() => null),
@@ -30,14 +33,14 @@ const WEEK = { from: "2026-06-08", to: "2026-06-14" };
 const MONTH = { from: "2026-06-01", to: "2026-06-30" };
 
 let seq = 0;
-async function seedUser() {
+async function seedUser(timezone = TZ) {
   seq += 1;
   return getPrismaClient().user.create({
     data: {
       username: `chart-all-${seq}`,
       email: `chart-all-${seq}@example.test`,
       role: "USER",
-      timezone: TZ,
+      timezone,
     },
   });
 }
@@ -110,10 +113,10 @@ async function chartPoint(
   });
   const points = bucketTimeSeries(
     rows.map((row) => ({
-      timestamp: new Date(row.measuredAt),
+      timestamp: dayKeyAsUtcMidnight(userDayKey(new Date(row.measuredAt), TZ)),
       values: { v: row.value },
     })),
-    { bucket, timeZone: TZ },
+    { bucket },
   ).points;
   const point = points.find(
     (p) => new Date(p.timestamp).toISOString().slice(0, 10) === period.from,
@@ -180,4 +183,134 @@ describe("chart All range — one quantity at every history length", () => {
       }
     },
   );
+});
+
+/** Fold what production folds: the DAY tier of the last five years only. */
+async function seedAndFold(userId: string, rows: ReturnType<typeof history>) {
+  await getPrismaClient().measurement.createMany({
+    data: rows.map((r) => ({
+      userId,
+      type: r.type,
+      value: r.value,
+      unit: r.type === "ACTIVITY_STEPS" ? "count" : "bpm",
+      source: "APPLE_HEALTH" as const,
+      measuredAt: r.at,
+    })),
+  });
+  await recomputeUserRollups(userId, { to: NOW });
+}
+
+describe("chart All range: one quantity on both sides of the rollups' start", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reads the average day before, across and after the five-year boundary", async () => {
+    const user = await seedUser();
+    // Uneven readings per day on a level that is not folded by hours, so a
+    // reading-weighted mean differs from a day-weighted one.
+    const rows = history(2_600).map((r) =>
+      r.type === "PULSE"
+        ? { ...r, type: "RESTING_HEART_RATE" as MeasurementType }
+        : r,
+    );
+    await seedAndFold(user.id, rows);
+    const first = await getPrismaClient().measurementRollup.aggregate({
+      where: { userId: user.id, granularity: "DAY" },
+      _min: { bucketStart: true },
+    });
+    const boundary = first._min.bucketStart!.toISOString().slice(0, 7);
+    expect(boundary).toBe("2021-09");
+
+    for (const type of ["ACTIVITY_STEPS", "RESTING_HEART_RATE"] as const) {
+      // The month before the rollups, the one they begin inside, and two after.
+      for (const month of ["2020-06", boundary, "2021-10", "2026-06"]) {
+        const period = { from: `${month}-01`, to: `${month}-31` };
+        const point = await chartPoint(user.id, type, "month", period);
+        expect(point, `${type} ${month}`).toBeCloseTo(
+          expectedAverageDay(rows, type, period),
+          6,
+        );
+      }
+    }
+  });
+
+  it("reads one source alone as the average day of its weeks too", async () => {
+    const user = await seedUser();
+    const rows = history(500);
+    await seedAndFold(user.id, rows);
+    const series = await readDailySeries({
+      userId: user.id,
+      type: "ACTIVITY_STEPS",
+      from: new Date(NOW.getTime() - 3_650 * DAY_MS),
+      to: NOW,
+      priorityJson: null,
+      timeZone: TZ,
+      sourceEq: "APPLE_HEALTH",
+    });
+    const week = series.find(
+      (row) => userDayKey(new Date(row.measuredAt), TZ) === WEEK.from,
+    );
+    expect(week?.value).toBeCloseTo(
+      expectedAverageDay(rows, "ACTIVITY_STEPS", WEEK),
+      6,
+    );
+  });
+});
+
+describe("chart All range: a day is the person's local day", () => {
+  // Evenings west of UTC sit on the next UTC day, and past UTC+11 a UTC day is
+  // stamped onto the next local one.
+  it.each([
+    ["America/Los_Angeles", 20, 0, 60],
+    ["Europe/Berlin", 0, 30, 60],
+    ["Pacific/Auckland", 20, 0, 60],
+    // The longest history still served by days: none of them may be missing.
+    ["America/Los_Angeles", 20, 0, 366],
+  ])("in %s at %i:%i over %i days", async (zone, hour, minute, days) => {
+    const user = await seedUser(zone);
+    const today = userDayKey(NOW, zone);
+    const expected = Array.from({ length: days }, (_, i) => ({
+      day: shiftDateKey(today, i - days),
+      value: 1_000 + i,
+    }));
+    await seedAndFold(
+      user.id,
+      expected.map(({ day, value }) => ({
+        type: "ACTIVITY_STEPS" as MeasurementType,
+        value,
+        at: localHmAsUtc(startOfLocalDayKey(day, zone), zone, hour, minute),
+      })),
+    );
+    const read = async (windowDays: number, partOfDay?: "evening") =>
+      (
+        await readDailySeries({
+          userId: user.id,
+          type: "ACTIVITY_STEPS",
+          from: new Date(NOW.getTime() - windowDays * DAY_MS),
+          to: NOW,
+          priorityJson: null,
+          partOfDay,
+        })
+      ).map((row) => ({
+        day: userDayKey(new Date(row.measuredAt), zone),
+        value: row.value,
+      }));
+
+    const all = await read(3_650);
+    expect(all).toEqual(expected);
+    // The 30-day tab shows the same days with the same values.
+    const month = await read(30);
+    expect(all.slice(-month.length)).toEqual(month);
+    // So does a part of the day while the history is short; past a year it
+    // folds into weeks.
+    if (hour === 20 && days < 365) {
+      const evenings = await read(3_650, "evening");
+      expect(evenings.length).toBe(days);
+    }
+  });
 });

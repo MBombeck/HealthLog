@@ -420,12 +420,12 @@ describe("coarse buckets — canonical source per day", () => {
       to: new Date("2026-01-31T00:00:00.000Z"),
       priorityJson: null,
     });
-    expect(tiered?.granularity).toBe("WEEK");
+    if (tiered?.granularity !== "WEEK") throw new Error("expected weeks");
     // Every seeded day counts once, with the cuff winning the shared days.
     const days = 73;
     const cuffDays = 25;
-    expect(tiered?.rows.reduce((n, r) => n + r.count, 0)).toBe(days);
-    const total = tiered?.rows.reduce((n, r) => n + r.value * r.count, 0) ?? 0;
+    expect(tiered.rows.reduce((n, r) => n + r.count, 0)).toBe(days);
+    const total = tiered.rows.reduce((n, r) => n + r.value * r.count, 0);
     expect(total).toBeCloseTo((days - cuffDays) * 150 + cuffDays * 120, 6);
   });
 });
