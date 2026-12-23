@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2748,
-  "total": 8424,
+  "count": 2745,
+  "total": 8421,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1792,8 +1792,6 @@
     "lib/cache/__tests__/invalidate.test.ts": 7,
     "lib/cache/invalidate.ts": 2,
     "lib/cache/server-cache.ts": 21,
-    "lib/charts/__tests__/comparison-shift-edge-cases.test.ts": 1,
-    "lib/charts/__tests__/comparison-shift.test.ts": 1,
     "lib/charts/__tests__/data-ready-latch.test.ts": 1,
     "lib/charts/__tests__/x-axis-density.test.ts": 1,
     "lib/charts/data-ready-latch.ts": 1,
@@ -2090,7 +2088,6 @@
     "lib/insights/derived/wellness-scores.ts": 3,
     "lib/insights/discovery-matrix.ts": 4,
     "lib/insights/ecg-decimate.ts": 1,
-    "lib/insights/exclude-filter.ts": 1,
     "lib/insights/feature-blocks.ts": 5,
     "lib/insights/feature-cache.ts": 2,
     "lib/insights/features.ts": 24,
