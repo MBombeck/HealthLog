@@ -23,6 +23,7 @@
 import { prisma } from "@/lib/db";
 import { drainQueuedUnbinds } from "@/lib/devices/signed-out-push";
 import { deviceDeleteWrites } from "@/lib/devices/delete-devices";
+import { clearPhoneApps, otherPhones } from "@/lib/screen-time/write";
 import { endDeviceLiveActivities } from "@/lib/notifications/live-activity-end";
 
 export interface RevokeDeviceCascadeResult {
@@ -101,12 +102,14 @@ export async function revokeDeviceCascade(
         data: { revoked: true },
       }),
       // The per-app screen-time names it sent go with it: without the phone
-      // no later send could switch them off. The day figures and categories
-      // stay, as every reading a removed device sent does.
-      prisma.screenTimeDay.updateMany({
-        where: { userId, appsEncrypted: { not: null } },
-        data: { appsEncrypted: null },
-      }),
+      // no later send could switch them off. Another phone's names stay, and
+      // so do the day figures and categories, as every reading a removed
+      // device sent does.
+      clearPhoneApps(
+        prisma,
+        userId,
+        await otherPhones(prisma, userId, device.id),
+      ),
     );
   }
   // A revoked device leaves the push relay too, so its token is not bound to

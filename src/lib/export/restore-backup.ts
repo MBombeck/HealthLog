@@ -84,6 +84,7 @@ import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { annotate } from "@/lib/logging/context";
 import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { recomputeUserMoodRollups } from "@/lib/rollups/mood-rollups";
+import { askAfterRestore } from "@/lib/health-connect/rereads";
 import { stampSyncReset } from "@/lib/sync/reset";
 import {
   summarizeBackup,
@@ -528,6 +529,14 @@ async function afterCommit(
       "fold_repair_enqueue_error",
     );
   }
+
+  // What the Android phones brought after the backup went with the restore,
+  // and they take it for delivered.
+  await bestEffort(
+    () => askAfterRestore(prisma, ownerId, new Date(read.payload.exportedAt)),
+    "health_connect_reread_failed",
+    "health_connect_reread_error",
+  );
 
   // Re-fold the persistent measurement rollup tier from the just-restored
   // measurements, outside the transaction (the 5-year fold would otherwise

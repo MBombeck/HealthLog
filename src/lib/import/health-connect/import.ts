@@ -1012,20 +1012,18 @@ class ImportRun {
       }
     }
 
-    // The nutrition records' day totals are derived from the meals after
-    // this (`importHealthConnectMeals`), one path with the Android sync.
+    // The nutrition records' day totals follow from the meals after this.
     await this.writeNutrients(entries);
   }
 
   private async writeNutrients(entries: readonly HcDayTotal[]): Promise<void> {
     if (entries.length === 0) return;
     this.nutrients.entries += entries.length;
-    // Hydration only: a day without water has no figure, not 0.
     const outcomes = await writeHealthConnectDayTotals(
       this.prisma,
       this.userId,
       entries,
-      { zeroRemoves: true },
+      { zeroRemoves: true }, // A day without water has no figure, not 0.
     );
     outcomes.forEach((o, i) => {
       if (o.status === "skipped") {

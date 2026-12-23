@@ -152,6 +152,12 @@ export const WIPE_MODELS = [
   // The day breakdown beside the SCREEN_TIME measurements, app names sealed.
   "ScreenTimeDay",
 
+  // ── Android phones ──────────────────────────────────────────────────────
+  // What each phone counted for a day, beside the figure shown, and what the
+  // phones are asked to read again: after a wipe they are asked for nothing.
+  "HealthConnectPhoneFigure",
+  "HealthConnectReread",
+
   // ── Imaging exams ───────────────────────────────────────────────────────
   // The document link cascades from the exam and from the stored document,
   // so it goes first for a truthful count.

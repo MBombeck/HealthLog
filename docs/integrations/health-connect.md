@@ -377,6 +377,24 @@ A height fills the profile's height when it has none and never replaces one
 (`profile_height_set`); BMI and the waist-to-height ratio read it from
 there. Deleting a height record leaves the profile as it is.
 
+### Several phones on one account
+
+Each phone counts its own day. Of their totals the largest is the day's:
+steps, energy, distance, floors, wheelchair pushes and water are never added
+up, because two phones usually see the same watch and the same apps. A phone
+that counts less answers `unchanged` and changes nothing; a phone that
+corrects its own total, up or down, or sends 0, changes its own count only,
+and the other phone's stands again if it is now the larger. An hourly mean
+stays with the first phone that sent the hour; the same hour from another
+answers `skipped`, reason `same_instant_exists`. A day's screen time is that
+of the phone used most, with its unlocks, categories and apps, and is not
+added up either: the app installed again on the same phone sends its last
+week as a new phone, and adding would count it twice.
+
+What was stored before a phone was paired counts as another phone's, so a
+second phone does not lower the days already there. What a removed phone sent
+stays.
+
 ### Screen time
 
 Screen time does not come from Health Connect but from Android's usage data,
@@ -398,10 +416,11 @@ it is off by default. Then a day carries `appLevel: true` and `apps` with
 package, label, category and minutes. The server stores that list encrypted
 at rest, shows it only to the account's owner (never to someone reading a
 shared record) and keeps it out of its logs. A day sent with `appLevel:
-false` deletes every app list the server holds for the account, so turning
-the switch off cleans up on the next sync. A batch in which any day says
+false` deletes every app list this phone sent, so turning the switch off
+cleans up on the next sync; the lists of another phone, of another model,
+follow that phone's switch. A batch in which any day says
 `appLevel: false` stores no app names on any of its days. Removing the phone
-under Settings, Devices deletes them too, without the phone.
+under Settings, Devices deletes its lists too, without the phone.
 
 Limits worth knowing:
 
@@ -417,12 +436,12 @@ Limits worth knowing:
 
 The QR code holds `healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
 
-| Route                              | Auth                                     | What it does                                                                                                                           |
-| ---------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                                    |
-| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                                     |
-| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom` and `rawDenseFrom`, newest reading per type, limits, `capabilities` |
-| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                                      |
+| Route                              | Auth                                     | What it does                                                                                                                                      |
+| ---------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                                               |
+| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                                                |
+| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom` and `rawDenseFrom`, newest reading per type, `rereads`, limits, `capabilities` |
+| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                                                 |
 
 Every record may name its origin: `package` (`metadata.dataOrigin.packageName`),
 `deviceType` (`metadata.device.type`) and `device` with `manufacturer` and
@@ -566,6 +585,18 @@ arrive raw, so an older app that still sends every reading ends up with the
 same row, minus the hour's minimum and maximum, which the fold keeps on the
 day's figures instead. An hour that already holds raw readings keeps them,
 and the aggregate is answered `skipped`, reason `hour_already_raw`.
+
+An answer in a 200 is final for the app, so a record the server turned away
+does not come again by itself. When the server wants it after all, `state`
+says so under `rereads`: per record type or aggregate metric a `key` and
+`from`, the instant to read from (null for the whole history). The app reads
+that type once per key and sends it as `backfill`; its change token stays
+where it is. The server asks after a Health Connect exclusion is removed
+(what it kept out), after a backup is restored (what arrived since the backup)
+and, once with the update to 1.51, for the meals sent before it took all of
+their nutrients. It never asks a phone for something from before it was
+paired, because that phone reads its whole history anyway, and an app that
+does not know the field ignores it.
 
 When `state` lists `gzip` under `capabilities`, the app may send a batch with
 `Content-Encoding: gzip`. The 4 MiB cap then holds for the decompressed body,

@@ -342,14 +342,14 @@ describe("the app behind a Health Connect day", () => {
     vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
       row("HEALTH_CONNECT", 2100, "com.sbs.diet|"),
       row("APPLE_HEALTH", 900, "17.4"),
-    ] as never);
+    ]);
     const won = daily(await getNutrients("u1", { nutrient: "energy" }));
     expect(won.days?.at(-1)?.sourceApp).toBe("MacroFactor");
 
     vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
       row("HEALTH_CONNECT", 2100, "com.sbs.diet|"),
       row("APPLE_HEALTH", 2400, "17.4"),
-    ] as never);
+    ]);
     const lost = daily(await getNutrients("u1", { nutrient: "energy" }));
     expect(lost.days?.at(-1)?.sourceApp).toBeNull();
   });

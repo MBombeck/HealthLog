@@ -26,8 +26,10 @@ import {
   HC_SYNC_MAX_ITEMS,
   HC_SYNC_MAX_SAMPLES,
   HC_SYNC_RECORD_TYPES,
-  type HcSyncRecordType,
 } from "@/lib/validations/health-connect-sync";
+
+import { RECORD_MEASUREMENT_TYPES } from "./record-types";
+import { readRereads } from "./rereads";
 
 /**
  * Request fields added after the first contract. The batch parses strictly,
@@ -42,36 +44,6 @@ export const HC_SYNC_CAPABILITIES = [
 
 /** Batches per account per minute, the bucket the batch route enforces. */
 export const HC_BATCHES_PER_MINUTE = 60;
-
-/** The measurement type a record type's newest reading is read from. */
-const NEWEST_TYPE: Record<
-  Exclude<
-    HcSyncRecordType,
-    | "ExerciseSessionRecord"
-    | "NutritionRecord"
-    | "HeightRecord"
-    | (typeof HC_CYCLE_RECORD_TYPES)[number]
-  >,
-  MeasurementType
-> = {
-  WeightRecord: "WEIGHT",
-  BodyFatRecord: "BODY_FAT",
-  LeanBodyMassRecord: "LEAN_BODY_MASS",
-  BloodPressureRecord: "BLOOD_PRESSURE_SYS",
-  RestingHeartRateRecord: "RESTING_HEART_RATE",
-  HeartRateVariabilityRmssdRecord: "HRV_RMSSD",
-  OxygenSaturationRecord: "OXYGEN_SATURATION",
-  RespiratoryRateRecord: "RESPIRATORY_RATE",
-  BloodGlucoseRecord: "BLOOD_GLUCOSE",
-  BodyTemperatureRecord: "BODY_TEMPERATURE",
-  Vo2MaxRecord: "VO2_MAX",
-  HeartRateRecord: "PULSE",
-  SleepSessionRecord: "SLEEP_DURATION",
-  BodyWaterMassRecord: "TOTAL_BODY_WATER",
-  BoneMassRecord: "BONE_MASS",
-  MindfulnessSessionRecord: "MINDFUL_MINUTES",
-  SkinTemperatureRecord: "BODY_TEMPERATURE_DEVIATION",
-};
 
 /**
  * The record types and day totals the batch takes right now. Meals and water
@@ -114,10 +86,16 @@ async function wantedNow(userId: string) {
 
 export async function buildHealthConnectState(
   prisma: PrismaClient,
-  input: { userId: string; tokenExpiresAt: Date | null; now?: Date },
+  input: {
+    userId: string;
+    /** When the asking phone was paired. */
+    pairedAt: Date;
+    tokenExpiresAt: Date | null;
+    now?: Date;
+  },
 ) {
   const now = input.now ?? new Date();
-  const types = Object.values(NEWEST_TYPE);
+  const types = Object.values(RECORD_MEASUREMENT_TYPES).map(([lead]) => lead);
   const [
     wanted,
     integrations,
@@ -183,7 +161,9 @@ export async function buildHealthConnectState(
             : cycleTypes.has(recordType)
               ? cycleAt
               : (byType.get(
-                  NEWEST_TYPE[recordType as keyof typeof NEWEST_TYPE],
+                  RECORD_MEASUREMENT_TYPES[
+                    recordType as keyof typeof RECORD_MEASUREMENT_TYPES
+                  ][0],
                 ) ?? null);
     typesOut[recordType] = { newestAt: at ? at.toISOString() : null };
   }
@@ -204,6 +184,10 @@ export async function buildHealthConnectState(
     historyFrom: null,
     capabilities: [...HC_SYNC_CAPABILITIES],
     types: typesOut,
+    rereads: await readRereads(prisma, input.userId, input.pairedAt, [
+      ...wanted.types,
+      ...wanted.aggregates,
+    ]),
     limits: {
       maxItems: HC_SYNC_MAX_ITEMS,
       maxSamples: HC_SYNC_MAX_SAMPLES,

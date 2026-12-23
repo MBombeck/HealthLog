@@ -14,8 +14,12 @@
  */
 import { z } from "zod/v4";
 
-import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
 import { isoDateTime } from "@/lib/validations/datetime";
+import {
+  hcHourlyHeartRateSchema,
+  hcHourlyOxygenSaturationSchema,
+  hcHourlyRespiratoryRateSchema,
+} from "@/lib/validations/health-connect-hourly";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
 import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
 
@@ -505,70 +509,6 @@ export const hcDailyAggregateSchema = z
   .strict()
   .meta({ id: "HealthConnectDailyAggregate" });
 
-export const hcHourlyHeartRateSchema = z
-  .object({
-    metric: z.literal("HEART_RATE_BPM"),
-    hour: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
-      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
-    zoneOffsetSeconds: zoneOffset,
-    avg: z.number().min(0).max(1000),
-    min: z.number().min(0).max(1000),
-    max: z.number().min(0).max(1000),
-  })
-  .strict()
-  .meta({ id: "HealthConnectHourlyHeartRate" });
-
-/**
- * SpO2 of one local hour, before `rawDenseFrom`, computed on the phone from
- * the hour's readings (Health Connect has no SpO2 aggregate). Written as the
- * hourly row the nightly fold writes for raw readings of that age.
- */
-export const hcHourlyOxygenSaturationSchema = z
-  .object({
-    metric: z.literal("OXYGEN_SATURATION_PCT"),
-    hour: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
-      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
-    zoneOffsetSeconds: zoneOffset,
-    avg: z.number().min(0).max(100).meta({
-      description: "Mean of the hour's readings, in percent.",
-    }),
-    min: z.number().min(0).max(100),
-    max: z.number().min(0).max(100),
-  })
-  .strict()
-  .meta({ id: "HealthConnectHourlyOxygenSaturation" });
-
-/** Breaths a minute the server takes, from the shared value ranges. */
-const RESPIRATORY_RANGE = VALUE_RANGES.RESPIRATORY_RATE;
-
-/**
- * Respiratory rate of one local hour, before `rawDenseFrom`, computed on the
- * phone as SpO2 is. The phone leaves out readings outside the range before it
- * averages: the server refuses them one by one when they arrive raw, and in a
- * mean it could no longer tell.
- */
-export const hcHourlyRespiratoryRateSchema = z
-  .object({
-    metric: z.literal("RESPIRATORY_RATE_PER_MIN"),
-    hour: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}$/)
-      .meta({ description: "The local hour, `YYYY-MM-DDTHH`." }),
-    zoneOffsetSeconds: zoneOffset,
-    avg: z.number().min(RESPIRATORY_RANGE.min).max(RESPIRATORY_RANGE.max).meta({
-      description:
-        "Mean of the hour's readings, in breaths a minute. Readings outside the bounds here are left out before the mean, minimum and maximum are taken.",
-    }),
-    min: z.number().min(RESPIRATORY_RANGE.min).max(RESPIRATORY_RANGE.max),
-    max: z.number().min(RESPIRATORY_RANGE.min).max(RESPIRATORY_RANGE.max),
-  })
-  .strict()
-  .meta({ id: "HealthConnectHourlyRespiratoryRate" });
-
 export const hcAggregateSchema = z
   .discriminatedUnion("metric", [
     hcDailyAggregateSchema.extend({ metric: z.literal("STEPS_COUNT_TOTAL") }),
@@ -793,6 +733,27 @@ export const hcStateResultSchema = z
       .meta({
         description:
           "Per record type, the newest reading the server holds from Health Connect, null when it holds none.",
+      }),
+    rereads: z
+      .record(
+        z.string(),
+        z
+          .object({
+            key: z.string().meta({
+              description:
+                "Changes with every request. The app remembers the last key it acted on, per entry.",
+            }),
+            from: isoDateTime().nullable().meta({
+              description:
+                "Read records from this instant on; null is the whole history.",
+            }),
+          })
+          .strict(),
+      )
+      .optional()
+      .meta({
+        description:
+          "v1.51: what the server asks the phone to read again from Health Connect, by record type or aggregate metric; usually empty. An entry whose `key` the app has not acted on yet is read once from `from` and sent as `backfill`, and the type's change token stays where it is. The server names a kind after it turned its readings away or lost them (a sync exclusion was removed, a backup was restored) and only what it takes now; an app may ignore it.",
       }),
     limits: z
       .object({

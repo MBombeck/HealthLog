@@ -448,7 +448,7 @@ export const nutrientDailySeriesSchema = z
           .nullable()
           .optional()
           .describe(
-            "v1.51 — the app the day's `HEALTH_CONNECT` amount was summed from, by name (its package where the name is unknown). Null where another source counted, and for water from the sync, which Health Connect adds up over its apps itself.",
+            "v1.51: the app the day's `HEALTH_CONNECT` amount was summed from, by name (its package where the name is unknown). Null where another source counted, and for water from the sync, which Health Connect adds up over its apps itself.",
           ),
         aboveUpperLimit: z
           .boolean()
