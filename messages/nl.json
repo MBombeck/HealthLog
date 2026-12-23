@@ -364,38 +364,9 @@
     "emergency": {
       "title": "Noodinformatie",
       "subtitle": "Voor gebruik in een acute situatie. Door de patiënt zelf opgegeven; bevestig waar mogelijk.",
-      "none": "Niet vastgelegd",
       "unreadable": "Opgeslagen waarde kon niet worden gelezen",
-      "bloodType": "Bloedgroep",
-      "bloodTypeUnknown": "Onbekend",
-      "bloodTypeValues": {
-        "A_POS": "A positief",
-        "A_NEG": "A negatief",
-        "B_POS": "B positief",
-        "B_NEG": "B negatief",
-        "AB_POS": "AB positief",
-        "AB_NEG": "AB negatief",
-        "O_POS": "O positief",
-        "O_NEG": "O negatief"
-      },
-      "severeAllergies": "Ernstige allergieën",
       "activeMedications": "Huidige medicatie",
-      "chronicConditions": "Chronische aandoeningen",
-      "implants": "Implantaten en hulpmiddelen",
-      "advanceDirective": "Wilsverklaring",
-      "advanceDirectiveValues": {
-        "EXISTS": "Aanwezig",
-        "NONE": "Geen",
-        "UNKNOWN": "Niet opgegeven"
-      },
-      "organDonor": "Orgaandonor",
-      "organDonorValues": {
-        "YES": "Ja",
-        "NO": "Nee",
-        "UNKNOWN": "Niet opgegeven"
-      },
-      "contacts": "Contactpersonen voor noodgevallen",
-      "notes": "Aanvullende opmerkingen"
+      "chronicConditions": "Chronische aandoeningen"
     },
     "vitalsTitle": "Vitale functies: overzicht",
     "colParameter": "Parameter",

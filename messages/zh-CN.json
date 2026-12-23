@@ -364,38 +364,9 @@
     "emergency": {
       "title": "急救信息",
       "subtitle": "供急性情况下使用。为自我报告，请尽可能核实。",
-      "none": "未记录",
       "unreadable": "存储的值无法读取",
-      "bloodType": "血型",
-      "bloodTypeUnknown": "未知",
-      "bloodTypeValues": {
-        "A_POS": "A 型 RH 阳性",
-        "A_NEG": "A 型 RH 阴性",
-        "B_POS": "B 型 RH 阳性",
-        "B_NEG": "B 型 RH 阴性",
-        "AB_POS": "AB 型 RH 阳性",
-        "AB_NEG": "AB 型 RH 阴性",
-        "O_POS": "O 型 RH 阳性",
-        "O_NEG": "O 型 RH 阴性"
-      },
-      "severeAllergies": "严重过敏",
       "activeMedications": "当前用药",
-      "chronicConditions": "慢性疾病",
-      "implants": "植入物与装置",
-      "advanceDirective": "预立医疗指示",
-      "advanceDirectiveValues": {
-        "EXISTS": "已有",
-        "NONE": "无",
-        "UNKNOWN": "未说明"
-      },
-      "organDonor": "器官捐献者",
-      "organDonorValues": {
-        "YES": "是",
-        "NO": "否",
-        "UNKNOWN": "未说明"
-      },
-      "contacts": "紧急联系人",
-      "notes": "补充说明"
+      "chronicConditions": "慢性疾病"
     },
     "vitalsTitle": "生命体征：汇总",
     "colParameter": "参数",

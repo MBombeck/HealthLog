@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 296,
-  "total": 91260,
+  "total": 91201,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -14,7 +14,7 @@
     "app/api/cycle/insights/route.ts :: apiHandler(arg)": 225,
     "app/api/encounters/[id]/route.ts :: apiHandler(arg) #2": 256,
     "app/api/environment/route.ts :: apiHandler(arg)": 201,
-    "app/api/export/health-record/route.ts :: apiHandler(arg)": 230,
+    "app/api/export/health-record/route.ts :: apiHandler(arg)": 207,
     "app/api/ingest/medication/route.ts :: apiHandler(arg)": 251,
     "app/api/insights/cards/route.ts :: apiHandler(arg)": 203,
     "app/api/integrations/status/route.ts :: apiHandler(arg)": 420,
@@ -174,7 +174,7 @@
     "components/settings/low-stock-card.tsx :: LowStockCard": 261,
     "components/settings/mcp-section.tsx :: McpTokensCard": 240,
     "components/settings/mood-reminder-card.tsx :: MoodReminderRows": 218,
-    "components/settings/report-selection/selection-panel.tsx :: HealthRecordExportPanel": 348,
+    "components/settings/report-selection/selection-panel.tsx :: HealthRecordExportPanel": 312,
     "components/settings/score-section.tsx :: ScoreSection": 357,
     "components/settings/security-section/passkey-list-section.tsx :: PasskeyListSection": 386,
     "components/settings/security-section/security-keys-card.tsx :: SecurityKeysCard": 284,

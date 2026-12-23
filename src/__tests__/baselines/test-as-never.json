@@ -1,7 +1,7 @@
 {
   "$comment": "as never casts in tests, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
   "count": 514,
-  "total": 5262,
+  "total": 5258,
   "entries": {
     "__tests__/api/auth/login/mfa-branch.test.ts": 10,
     "__tests__/api/auth/mfa/verify.test.ts": 9,
@@ -102,7 +102,7 @@
     "app/api/export/__tests__/per-type-routes.test.ts": 100,
     "app/api/export/__tests__/soft-delete-filter.test.ts": 39,
     "app/api/export/encrypted/__tests__/route.test.ts": 20,
-    "app/api/export/health-record/__tests__/route.test.ts": 32,
+    "app/api/export/health-record/__tests__/route.test.ts": 30,
     "app/api/feature-flags/__tests__/route.test.ts": 6,
     "app/api/fhir/__tests__/observation-series.test.ts": 8,
     "app/api/fhir/__tests__/route.test.ts": 9,
@@ -373,7 +373,7 @@
     "lib/export/__tests__/reminders-backup-appointment-address.test.ts": 1,
     "lib/export/__tests__/restore-backup-owner-mismatch.test.ts": 4,
     "lib/export/__tests__/restore-backup-round-trip.test.ts": 5,
-    "lib/fhir/__tests__/conformance.test.ts": 3,
+    "lib/fhir/__tests__/conformance.test.ts": 1,
     "lib/fhir/__tests__/rest-module-backstop.test.ts": 4,
     "lib/google-health/__tests__/sync-failsoft.test.ts": 6,
     "lib/illness/__tests__/red-flag-notify.test.ts": 2,

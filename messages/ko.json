@@ -364,38 +364,9 @@
     "emergency": {
       "title": "응급 정보",
       "subtitle": "응급 상황에서 참고하세요. 본인이 기록한 정보라 가능하면 확인이 필요해요.",
-      "none": "기록 없음",
       "unreadable": "저장된 값을 읽지 못했어요",
-      "bloodType": "혈액형",
-      "bloodTypeUnknown": "모름",
-      "bloodTypeValues": {
-        "A_POS": "A형 Rh+",
-        "A_NEG": "A형 Rh-",
-        "B_POS": "B형 Rh+",
-        "B_NEG": "B형 Rh-",
-        "AB_POS": "AB형 Rh+",
-        "AB_NEG": "AB형 Rh-",
-        "O_POS": "O형 Rh+",
-        "O_NEG": "O형 Rh-"
-      },
-      "severeAllergies": "중증 알레르기",
       "activeMedications": "현재 복용 약",
-      "chronicConditions": "만성 질환",
-      "implants": "이식물 및 의료기기",
-      "advanceDirective": "사전연명의료의향서",
-      "advanceDirectiveValues": {
-        "EXISTS": "있음",
-        "NONE": "없음",
-        "UNKNOWN": "미기재"
-      },
-      "organDonor": "장기기증 의사",
-      "organDonorValues": {
-        "YES": "예",
-        "NO": "아니요",
-        "UNKNOWN": "미기재"
-      },
-      "contacts": "비상 연락처",
-      "notes": "추가 메모"
+      "chronicConditions": "만성 질환"
     },
     "vitalsTitle": "활력징후: 요약",
     "colParameter": "항목",

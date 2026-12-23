@@ -68,7 +68,6 @@ import { userDayKey, validTimezoneOr, DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   loadAllergies,
   loadAnamnesis,
-  loadEmergency,
   loadFamilyHistory,
   loadIllnessEpisodes,
   loadImmunizations,
@@ -77,9 +76,9 @@ import {
   loadSurgicalHistory,
   loadLabResults,
 } from "./clinical-records";
+import { loadReportEmergency } from "./emergency";
 import { loadSeizureReport } from "@/lib/seizures/report";
 import { dateOfBirthKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
-import { pauseErasInCourse } from "@/lib/medications/medication-active";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
@@ -88,6 +87,7 @@ import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import {
   findReportIntakeEvents,
   findReportMedications,
+  reportPauseEras,
   toReportMedicationRows,
 } from "./collect-medications";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
@@ -202,6 +202,7 @@ export async function collectDoctorReportData(
   // and a course that ended on the first day read as over before it began.
   const firstDay = dayKeyAsUtcMidnight(userDayKey(start, reportTz));
   const lastDay = dayKeyAsUtcMidnight(userDayKey(end, reportTz));
+  const reportWindow = { start, end, firstDay, lastDay, timeZone: reportTz };
 
   const aggregateDenseTypes = days > DENSE_REPORT_RAW_WINDOW_DAYS;
   const includedDenseStatTypes = DENSE_STAT_TYPES.filter(
@@ -258,7 +259,7 @@ export async function collectDoctorReportData(
         },
       }),
       wantsMedications
-        ? findReportMedications(userId, { start, end, firstDay, lastDay })
+        ? findReportMedications(userId, reportWindow)
         : Promise.resolve([]),
       wantsIntakeEvents
         ? findReportIntakeEvents(userId, start, end)
@@ -368,7 +369,9 @@ export async function collectDoctorReportData(
   // the detail page uses, not a raw-row tally. As-needed medications are
   // excluded: no schedule, no expected dose, no fabricated 100 % on a
   // clinical report. The medication itself stays on the list. A medication
-  // with intake tracking off is excluded the same way (`expectsDoses`).
+  // with intake tracking off is excluded the same way (`expectsDoses`). A
+  // dose is missed when the clock has passed its window, never because the
+  // report ends: the last argument is now, not the window's end.
   const compliance = buildLedgerCompliance(
     medications.map((m) => ({
       id: m.id,
@@ -380,7 +383,7 @@ export async function collectDoctorReportData(
       createdAt: m.createdAt,
       schedules: m.schedules,
       scheduleRevisions: m.scheduleRevisions,
-      pauseEras: pauseErasInCourse(m.pauseEras, m, reportTz),
+      pauseEras: reportPauseEras(m, reportTz),
       courses: m.courses,
     })),
     intakeEvents.map((e) => ({
@@ -394,7 +397,7 @@ export async function collectDoctorReportData(
     reportTz,
     start,
     end,
-    end,
+    new Date(),
   );
 
   const ledger = buildAdministrationLedger(medications, intakeEvents);
@@ -613,7 +616,9 @@ export async function collectDoctorReportData(
       ? loadFamilyHistory(userId)
       : Promise.resolve(null),
     gate.admits("ANAMNESIS") ? loadAnamnesis(userId) : Promise.resolve(null),
-    gate.admits("EMERGENCY") ? loadEmergency(userId) : Promise.resolve(null),
+    gate.admits("EMERGENCY")
+      ? loadReportEmergency(userId, reportTz, gate)
+      : Promise.resolve(null),
   ]);
 
   const identityOn = gate.admits("PATIENT_IDENTITY");
@@ -651,7 +656,7 @@ export async function collectDoctorReportData(
     bmi: gate.admits("BODY_MASS_INDEX") ? bmi : null,
     compliance: gate.admits("MEDICATION_COMPLIANCE") ? compliance : {},
     medications: gate.admits("MEDICATION_LIST")
-      ? toReportMedicationRows(medications, firstDay, lastDay)
+      ? toReportMedicationRows(medications, reportWindow)
       : [],
     medicationAdministrations: gate.admits("MEDICATION_ADMINISTRATIONS")
       ? ledger.administrations

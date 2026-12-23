@@ -59,6 +59,12 @@ const emergencyCardView = z
           substance: z.string(),
           severity: z.enum(["MILD", "MODERATE", "SEVERE"]).nullable(),
           reaction: z.string().nullable(),
+          reactionUnreadable: z
+            .literal(true)
+            .optional()
+            .describe(
+              "Present when a reaction is stored that could not be read. Say so; do not show the allergy as one without a reaction.",
+            ),
         }),
       )
       .nullable(),
@@ -83,6 +89,12 @@ const emergencyCardView = z
     note: z.string().nullable(),
     dateOfBirth: day.nullable(),
     asOf: day.describe("The owner's calendar day the card was read on."),
+    unreadable: z
+      .array(emergencyCardFieldSchema)
+      .optional()
+      .describe(
+        "The items with a stored text that could not be read; absent when there are none. Say so; do not show them as not recorded.",
+      ),
   })
   .meta({
     id: "EmergencyCardView",

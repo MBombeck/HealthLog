@@ -15,12 +15,47 @@ import { formatBytes } from "@/lib/format/bytes";
 import type { ShareViewDocument } from "@/lib/clinician-share/share-view-data";
 import type { InboundDocumentKindValue } from "@/lib/validations/inbound-documents";
 
+import { Section } from "./report-sections";
+
 type Translate = (
   key: string,
   vars?: Record<string, string | number>,
 ) => string;
 
-export function DocumentEntry({
+/** The documents card, or nothing when the link carries none. */
+export function SharedDocuments({
+  t,
+  documents,
+  token,
+  locale,
+}: {
+  t: Translate;
+  documents: readonly ShareViewDocument[];
+  token: string;
+  locale: string;
+}) {
+  if (documents.length === 0 || !token) return null;
+  return (
+    <Section title={t("clinicianView.documents.title")}>
+      <p className="text-muted-foreground mb-3 text-xs">
+        {t("clinicianView.documents.exifNote")}
+      </p>
+      <ul className="space-y-3">
+        {documents.map((doc) => (
+          <DocumentEntry
+            key={doc.id}
+            t={t}
+            doc={doc}
+            token={token}
+            locale={locale}
+          />
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function DocumentEntry({
   t,
   doc,
   token,

@@ -4,11 +4,13 @@ import {
   allergyIntoleranceResources,
   familyMemberHistoryResources,
 } from "@/lib/fhir/records";
-import type { AllergyDTO, FamilyHistoryEntryDTO } from "@/lib/records/dto";
+import type { DoctorReportData } from "@/lib/doctor-report-data";
 
-function allergy(overrides: Partial<AllergyDTO> = {}): AllergyDTO {
+type ReportAllergy = NonNullable<DoctorReportData["allergies"]>[number];
+type ReportFamilyEntry = NonNullable<DoctorReportData["familyHistory"]>[number];
+
+function allergy(overrides: Partial<ReportAllergy> = {}): ReportAllergy {
   return {
-    id: "a1",
     substance: "Penicillin",
     category: "MEDICATION",
     type: "ALLERGY",
@@ -16,24 +18,15 @@ function allergy(overrides: Partial<AllergyDTO> = {}): AllergyDTO {
     status: "ACTIVE",
     onsetAt: "2020-01-02T00:00:00.000Z",
     reaction: "Anaphylaxis",
-    note: null,
-    createdAt: "2020-01-02T00:00:00.000Z",
-    updatedAt: "2020-01-02T00:00:00.000Z",
     ...overrides,
   };
 }
 
-function family(
-  overrides: Partial<FamilyHistoryEntryDTO> = {},
-): FamilyHistoryEntryDTO {
+function family(overrides: Partial<ReportFamilyEntry> = {}): ReportFamilyEntry {
   return {
-    id: "f1",
     relationship: "MOTHER",
     condition: "Type 2 diabetes",
     ageAtOnset: 55,
-    note: null,
-    createdAt: "2020-01-02T00:00:00.000Z",
-    updatedAt: "2020-01-02T00:00:00.000Z",
     ...overrides,
   };
 }

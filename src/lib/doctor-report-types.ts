@@ -29,11 +29,7 @@ import type {
   ShiftScheduleValue,
   SmokingStatusValue,
 } from "@/lib/validations/health-profile-facts";
-import type {
-  AdvanceDirectiveStatusValue,
-  EmergencyBloodTypeValue,
-  OrganDonorStatusValue,
-} from "@/lib/validations/emergency-profile";
+import type { EmergencyCardView } from "@/lib/emergency-card/card-data";
 
 export interface DoctorReportStats {
   avg: number;
@@ -72,6 +68,15 @@ export interface DoctorReportMood {
   count: number;
   distribution: Record<number, number>;
 }
+
+/**
+ * How a medication stood on the report's last day when it was not running:
+ * paused (`since` null when the record does not say since when), or a
+ * one-time dose that was taken. Calendar days in the report zone.
+ */
+export type ReportMedicationState =
+  | { kind: "PAUSED"; since: string | null }
+  | { kind: "ONE_TIME_TAKEN"; on: string };
 
 export interface DoctorReportData {
   /**
@@ -150,6 +155,10 @@ export interface DoctorReportData {
       windowEnd: string;
       label: string | null;
     }>;
+    /** Taken as needed, so no fixed plan. Optional for older fixtures. */
+    asNeeded?: boolean;
+    /** How it stood at the window's end; null or absent while it ran. */
+    state?: ReportMedicationState | null;
     /**
      * v1.40 (#1024) — the courses that overlap the report window, ascending
      * (`YYYY-MM-DD`, both ends inclusive; `endsOn` null = open), with where
@@ -355,6 +364,10 @@ export interface DoctorReportData {
    * window; both builders then skip the section. Optional so pre-v1.38
    * fixtures still typecheck.
    *
+   * Attended visits and ones still marked as planned (`status` DONE or
+   * PLANNED); the renderers name the second as planned. Never one that was
+   * called off or missed.
+   *
    * `kind` rides as the enum constant: the renderer names it in the REPORT's
    * language, which is the reading clinician's, not whoever generated it.
    * `reason` and `outcome` are the decrypted free text and are null on a
@@ -503,6 +516,8 @@ export interface DoctorReportData {
     severity: string | null;
     /** Status (ACTIVE / INACTIVE / RESOLVED). */
     status: string;
+    /** ISO onset, or null when not stated. Optional for older fixtures. */
+    onsetAt?: string | null;
     /** Decrypted reaction description, or null (genuinely unset). */
     reaction: string | null;
     /**
@@ -552,24 +567,15 @@ export interface DoctorReportData {
     life?: LifeClinicalSummary;
   } | null;
   /**
-   * Emergency ("Notfalldaten") facts for the page-one section. Present only
-   * when the `EMERGENCY` leaf was admitted AND at least one field holds a
-   * value; null otherwise, and the PDF then emits no emergency page. The three
-   * enums cross as constants (the renderer names them in the report's language);
-   * the free text decrypts fail-soft, an `*Unreadable` flag distinguishing a
-   * key-rotation gap from a genuinely unset field.
+   * Emergency ("Notfalldaten") facts for the page-one section: the emergency
+   * card's own view, read by its loader for the leaves this report carries
+   * (`loadReportEmergency`), so the two never describe one record by two
+   * rules. Present only when the `EMERGENCY` leaf was admitted AND the
+   * emergency profile holds a value; null otherwise, and the PDF then emits
+   * no emergency page. An item outside `fields` is not part of this report
+   * and gets no row.
    */
-  emergency?: {
-    bloodType: EmergencyBloodTypeValue | null;
-    organDonor: OrganDonorStatusValue | null;
-    advanceDirective: AdvanceDirectiveStatusValue | null;
-    contacts: string | null;
-    contactsUnreadable: boolean;
-    implants: string | null;
-    implantsUnreadable: boolean;
-    note: string | null;
-    noteUnreadable: boolean;
-  } | null;
+  emergency?: EmergencyCardView | null;
   /**
    * Workouts over the window, summed per sport (v1.44). Null when the
    * WORKOUTS leaf was not selected, the `workouts` module is off, or no

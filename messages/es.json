@@ -518,38 +518,9 @@
     "emergency": {
       "title": "Información de emergencia",
       "subtitle": "Para uso en una situación aguda. Autoinformado; confirmar cuando sea posible.",
-      "none": "No registrado",
       "unreadable": "No se pudo leer el valor guardado",
-      "bloodType": "Grupo sanguíneo",
-      "bloodTypeUnknown": "Desconocido",
-      "bloodTypeValues": {
-        "A_POS": "A positivo",
-        "A_NEG": "A negativo",
-        "B_POS": "B positivo",
-        "B_NEG": "B negativo",
-        "AB_POS": "AB positivo",
-        "AB_NEG": "AB negativo",
-        "O_POS": "O positivo",
-        "O_NEG": "O negativo"
-      },
-      "severeAllergies": "Alergias graves",
       "activeMedications": "Medicación actual",
-      "chronicConditions": "Enfermedades crónicas",
-      "implants": "Implantes y dispositivos",
-      "advanceDirective": "Voluntades anticipadas",
-      "advanceDirectiveValues": {
-        "EXISTS": "Existe",
-        "NONE": "Ninguna",
-        "UNKNOWN": "Sin indicar"
-      },
-      "organDonor": "Donante de órganos",
-      "organDonorValues": {
-        "YES": "Sí",
-        "NO": "No",
-        "UNKNOWN": "Sin indicar"
-      },
-      "contacts": "Contactos de emergencia",
-      "notes": "Notas adicionales"
+      "chronicConditions": "Enfermedades crónicas"
     },
     "courseRange": "Tratamiento del {start} al {end}",
     "courseSince": "Tratamiento desde el {start}",
