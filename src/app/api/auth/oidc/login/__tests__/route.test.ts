@@ -121,7 +121,7 @@ describe("GET /api/auth/oidc/login", () => {
     expect(res.headers.get("location")).toBe(
       "https://idp.example.com/authorize?x=1",
     );
-    const cookie = res.cookies.get("oidc_auth_state");
+    const cookie = res.cookies.get("__Host-oidc_auth_state");
     expect(cookie?.value).toMatch(/^enc\(/);
     expect(cookie?.httpOnly).toBe(true);
     expect(cookie?.sameSite).toBe("lax");
@@ -147,7 +147,7 @@ describe("GET /api/auth/oidc/login", () => {
         `/api/auth/oidc/login?next=${encodeURIComponent("/\\evil.com")}`,
       ),
     );
-    const cookie = res.cookies.get("oidc_auth_state");
+    const cookie = res.cookies.get("__Host-oidc_auth_state");
     const stored = JSON.parse(
       cookie!.value.replace(/^enc\(/, "").replace(/\)$/, ""),
     );
@@ -178,7 +178,7 @@ describe("GET /api/auth/oidc/login", () => {
     const CHALLENGE = "a".repeat(43); // valid S256 length
 
     function storedFromCookie(res: Awaited<ReturnType<typeof GET>>) {
-      const cookie = res.cookies.get("oidc_auth_state");
+      const cookie = res.cookies.get("__Host-oidc_auth_state");
       return JSON.parse(cookie!.value.replace(/^enc\(/, "").replace(/\)$/, ""));
     }
 
@@ -283,14 +283,14 @@ describe("GET /api/auth/oidc/login", () => {
         );
         expect(res.status).toBe(422);
         expect(res.headers.get("location")).toBeNull();
-        expect(res.cookies.get("oidc_auth_state")).toBeUndefined();
+        expect(res.cookies.get("__Host-oidc_auth_state")).toBeUndefined();
         expect(discoverOidcMetadata).not.toHaveBeenCalled();
       });
 
       it("answers 422 for return=https on a web sign-in", async () => {
         const res = await GET(makeRequest("/api/auth/oidc/login?return=https"));
         expect(res.status).toBe(422);
-        expect(res.cookies.get("oidc_auth_state")).toBeUndefined();
+        expect(res.cookies.get("__Host-oidc_auth_state")).toBeUndefined();
       });
 
       it("answers 422 for return=https on an instance not served over https", async () => {
@@ -301,7 +301,7 @@ describe("GET /api/auth/oidc/login", () => {
           ),
         );
         expect(res.status).toBe(422);
-        expect(res.cookies.get("oidc_auth_state")).toBeUndefined();
+        expect(res.cookies.get("__Host-oidc_auth_state")).toBeUndefined();
       });
     });
   });
@@ -328,7 +328,7 @@ describe("GET /api/auth/oidc/login?intent=claim (v1.43, #959)", () => {
       /^healthlog:\/\/oidc-callback\?error=oidc_invalid_request$/,
     );
     expect(discoverOidcMetadata).not.toHaveBeenCalled();
-    expect(res.cookies.get("oidc_auth_state")).toBeUndefined();
+    expect(res.cookies.get("__Host-oidc_auth_state")).toBeUndefined();
   });
 
   it("sends a claim without its cookie back to the claim page, before the provider", async () => {
@@ -337,7 +337,7 @@ describe("GET /api/auth/oidc/login?intent=claim (v1.43, #959)", () => {
       "https://healthlog.example.com/auth/claim?error=claim_expired",
     );
     expect(discoverOidcMetadata).not.toHaveBeenCalled();
-    expect(res.cookies.get("oidc_auth_state")).toBeUndefined();
+    expect(res.cookies.get("__Host-oidc_auth_state")).toBeUndefined();
   });
 
   it("asks the provider for a fresh sign-in on a claim, and only there", async () => {

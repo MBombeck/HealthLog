@@ -496,6 +496,7 @@ COPY --from=builder /app/scripts/db-app-role.mjs ./scripts/db-app-role.mjs
 COPY --from=builder /app/src/lib/jobs/retired-measurement-indexes.mjs ./src/lib/jobs/retired-measurement-indexes.mjs
 COPY --from=builder /app/src/lib/database-backup/dump-core.mjs ./src/lib/database-backup/dump-core.mjs
 COPY --from=builder /app/src/lib/auth/argon2-params.mjs ./src/lib/auth/argon2-params.mjs
+COPY --from=builder /app/src/lib/auth/credential-revocation-statements.mjs ./src/lib/auth/credential-revocation-statements.mjs
 COPY --from=builder /app/scripts/secret-files.mjs ./scripts/secret-files.mjs
 COPY --from=builder /app/src/lib/boot/secret-files.mjs ./src/lib/boot/secret-files.mjs
 COPY --from=builder /app/scripts/repair-intake-anomalies.ts ./scripts/repair-intake-anomalies.ts

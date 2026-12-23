@@ -155,10 +155,6 @@ const TS_READERS: Record<string, Entry> = {
   "lib/medications/efficacy/build-efficacy.ts": {
     exempt: "means of the day-mean series (readDayMeanSeries)",
   },
-  "lib/targets/build-response.ts": {
-    exempt:
-      "pulse is excluded from the 30-day averages; the resting proxy stands in",
-  },
   "lib/targets/vitals-builder.ts": {
     exempt:
       "trend halves over the other vitals and the resting proxy's day points",

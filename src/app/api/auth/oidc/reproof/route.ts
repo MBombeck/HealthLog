@@ -4,7 +4,7 @@ import { apiHandler, requireCookieAuth } from "@/lib/api-handler";
 import { getClientIp } from "@/lib/api-response";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { encrypt } from "@/lib/crypto";
-import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import { setHostCookie } from "@/lib/auth/host-cookie";
 import { s256Challenge } from "@/lib/mcp/oauth/pkce";
 import { recentProofMethods } from "@/lib/auth/second-factor";
 import { throttleReproof } from "@/lib/auth/existing-factor-proof";
@@ -15,11 +15,7 @@ import {
   getOidcRedirectUri,
   sanitizeOidcNextPath,
 } from "@/lib/auth/oidc";
-import {
-  OIDC_STATE_COOKIE,
-  OIDC_STATE_COOKIE_PATH,
-  OIDC_STATE_TTL_MS,
-} from "@/lib/auth/oidc-cookie";
+import { OIDC_STATE_COOKIE, OIDC_STATE_TTL_MS } from "@/lib/auth/oidc-cookie";
 import { OIDC_REPROOF_STAGE, reproofReturnUrl } from "@/lib/auth/oidc-reproof";
 
 export const dynamic = "force-dynamic";
@@ -93,7 +89,8 @@ export const GET = apiHandler(async (req: NextRequest) => {
       reauthenticate: true,
     }),
   );
-  response.cookies.set(
+  setHostCookie(
+    response.cookies,
     OIDC_STATE_COOKIE,
     encrypt(
       JSON.stringify({
@@ -106,13 +103,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
         reproofSessionId: session.id,
       }),
     ),
-    {
-      httpOnly: true,
-      secure: shouldEmitSecureCookie(),
-      sameSite: "lax",
-      maxAge: Math.floor(OIDC_STATE_TTL_MS / 1000),
-      path: OIDC_STATE_COOKIE_PATH,
-    },
+    { maxAge: Math.floor(OIDC_STATE_TTL_MS / 1000) },
   );
   return response;
 });
