@@ -40,7 +40,7 @@ export const dynamic = "force-dynamic";
  * `reproof=failed`.
  *
  * The round trip asks for a fresh authentication (`prompt=login`, and
- * `max_age` set to the gate's window) with its own state, nonce and PKCE
+ * a short `max_age`) with its own state, nonce and PKCE
  * verifier, sealed into the same single-use cookie the sign-in uses, together with the account and the
  * session it confirms. The callback stamps that session's `reproofAt` and
  * returns to `next` (a same-origin path) with `reproof=done`. It never mints

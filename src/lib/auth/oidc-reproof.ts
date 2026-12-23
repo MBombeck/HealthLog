@@ -5,7 +5,7 @@
  * factor, so the recent-proof gate (token minting, exports, share links, the
  * admin data actions) had nothing to ask it for. This is the proof such an
  * account can give: the browser goes back to the provider with
- * `prompt=login` and `max_age` set to the gate's window, and the callback
+ * `prompt=login` and a short `max_age`, and the callback
  * counts the round trip only when the ID token says the provider
  * authenticated the person inside that window and names the identity linked
  * to the signed-in account.
@@ -32,12 +32,6 @@ import {
 export const OIDC_REPROOF_RESULT_PARAM = "reproof";
 export type OidcReproofResult = "done" | "failed";
 
-/**
- * The `max_age` the round trip asks for: the window `isFreshAuthTime` holds
- * `auth_time` to, so the request and the check state one rule.
- */
-export const OIDC_REPROOF_MAX_AGE_SECONDS = RECENT_PROOF_MAX_AGE_MS / 1000;
-
 /** The stage name the shared re-proof bucket and the audit rows carry. */
 export const OIDC_REPROOF_STAGE = "oidc_reproof";
 
@@ -49,12 +43,20 @@ export const OIDC_REPROOF_STAGE = "oidc_reproof";
 const AUTH_TIME_CLOCK_TOLERANCE_MS = 60_000;
 
 /**
+ * The `max_age` the round trip asks for: the same tolerance, so a provider
+ * that honours `max_age` but skips `prompt=login` can only answer with a
+ * sign-in the callback accepts. Never 0, which Authelia up to 4.39.28 can
+ * never satisfy.
+ */
+export const OIDC_REPROOF_MAX_AGE_SECONDS = AUTH_TIME_CLOCK_TOLERANCE_MS / 1000;
+
+/**
  * Did the provider authenticate the person during this round trip? The
  * sign-in must be no earlier than the moment the re-proof started (less the
  * clock tolerance), so a provider session that was already open, however
- * recent, never counts. `max_age` alone would let a provider skip the prompt
- * for a session younger than the window; `prompt=login` asks it not to, and
- * this is where that is held. It must also sit inside the gate's window (the
+ * recent, never counts beyond the clock tolerance. `max_age` alone would let
+ * a provider skip the prompt for a session younger than it; `prompt=login`
+ * asks it not to, and this is where that is held. It must also sit inside the gate's window (the
  * five minutes every recent-proof surface uses) and not in the future. A
  * token without `auth_time` is refused: with `max_age` in the request the
  * provider owes the claim (OpenID Connect Core 2), and without it nothing

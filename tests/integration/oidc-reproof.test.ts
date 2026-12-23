@@ -56,8 +56,6 @@ vi.mock("@/lib/auth/oidc", async (importOriginal) => {
 
 const oidc = await import("@/lib/auth/oidc");
 const { hashToken } = await import("@/lib/auth/hmac");
-const { RECENT_PROOF_MAX_AGE_MS } =
-  await import("@/lib/auth/existing-factor-proof");
 
 const USER_ID = "user-oidc-reproof";
 const SUB = "idp-sub-reproof";
@@ -192,11 +190,10 @@ describe("confirming at the identity provider", () => {
       METADATA.authorization_endpoint,
     );
     expect(authorize.searchParams.get("prompt")).toBe("login");
-    // The gate's own window, the one the callback checks `auth_time`
-    // against. Never 0, which Authelia up to 4.39.28 can never satisfy.
-    expect(authorize.searchParams.get("max_age")).toBe(
-      String(RECENT_PROOF_MAX_AGE_MS / 1000),
-    );
+    // The clock tolerance the callback grants before the start, so any
+    // sign-in the provider may reuse under it is one the callback accepts.
+    // Never 0, which Authelia up to 4.39.28 can never satisfy.
+    expect(authorize.searchParams.get("max_age")).toBe("60");
     expect(authorize.searchParams.get("state")).toBeTruthy();
     expect(authorize.searchParams.get("nonce")).toBeTruthy();
     expect(authorize.searchParams.get("code_challenge_method")).toBe("S256");

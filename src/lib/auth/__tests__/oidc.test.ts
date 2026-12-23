@@ -292,13 +292,13 @@ describe("buildAuthorizationUrl", () => {
         nonce: "nonce-1",
         codeChallenge: "challenge-1",
         redirectUri: "https://healthlog.example.com/api/auth/oidc/callback",
-        reauthenticateWithinSeconds: 300,
+        reauthenticateWithinSeconds: 60,
       }),
     );
     expect(url.searchParams.get("prompt")).toBe("login");
-    // The window the callback enforces, never 0: Authelia up to 4.39.28
+    // Never 0: Authelia up to 4.39.28
     // treats `max_age=0` as a login no fresh authentication can satisfy.
-    expect(url.searchParams.get("max_age")).toBe("300");
+    expect(url.searchParams.get("max_age")).toBe("60");
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
   });
 });

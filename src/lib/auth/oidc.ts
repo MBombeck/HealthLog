@@ -249,8 +249,8 @@ export function buildAuthorizationUrl(params: {
    * `prompt=login` plus `max_age` (OpenID Connect Core 3.1.2.1). With
    * `max_age` in the request the ID token must carry `auth_time`, which is
    * what the re-proof leg checks before it counts the round trip as a proof.
-   * The value is the window that check enforces, in seconds, and must be
-   * positive: `prompt=login` already demands the fresh sign-in, and
+   * The value is in seconds and must be positive: `prompt=login` already
+   * demands the fresh sign-in, and
    * Authelia up to 4.39.28 treats `max_age=0` as a login that no fresh
    * authentication can ever satisfy.
    */
