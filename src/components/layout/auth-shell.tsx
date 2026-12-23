@@ -21,14 +21,14 @@ import { signInHref } from "@/lib/api/read-failure";
 import { useTranslations } from "@/lib/i18n/context";
 import { CoachLaunchProvider } from "@/lib/insights/coach-launch-context";
 import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/query-persister";
+import { anchorOf, scrollToAnchorWhenReady } from "@/lib/dom/scroll-to-anchor";
 // The leaf module, not the `@/lib/record-settings` barrel. This shell wraps
 // every authenticated route, and the barrel also re-exports the managed
 // settings-patch schemas — so one destination predicate that reads a slug
 // dragged Zod, the module registry and three validation modules into the
-// eager client bundle of all of them. `classification` carries a type import
-// and nothing else.
-import { isManageDelegateSettingsDestination } from "@/lib/record-settings/classification";
-import { isSharedRecordPathOpen } from "@/lib/navigation/shared-record";
+// eager client bundle of all of them. `shared-record` reads the settings'
+// `classification`, which carries a type import and nothing else.
+import { isRecordHrefOpen } from "@/lib/navigation/shared-record";
 import { BottomNav } from "./bottom-nav";
 import { GlobalShortcuts } from "./global-shortcuts";
 import { CommandPaletteMount } from "@/components/command-palette/command-palette.lazy";
@@ -92,8 +92,8 @@ const PUBLIC_PATHS = [
  * `<main id="main-content">` is the app shell's one scroller and stays mounted
  * across routes, so its offset would carry from page to page, and the
  * browser's own restoration on Back moves only the document, never `<main>`.
- * A forward navigation starts at the top; Back and Forward return to the
- * offset that entry was left at.
+ * A forward navigation starts at the top, or at the card its hash names; Back
+ * and Forward return to the offset that entry was left at.
  */
 function useShellScrollMemory(pathname: string): void {
   // Recorded while scrolling: once the pathname has changed, `<main>` holds
@@ -130,7 +130,11 @@ function useShellScrollMemory(pathname: string): void {
       // The body-scrolled shells (sign-in, setup, legal pages) scroll the
       // document instead.
       window.scrollTo(0, 0);
-      return;
+      // A link to a card of the page: the router jumped before this effect
+      // ran, or found nothing because the card is still loading.
+      return scrollToAnchorWhenReady(anchorOf(location.hash), {
+        pathname: location.pathname,
+      });
     }
     if (!main) return;
     // A list still painting its skeleton is shorter than the offset; keep
@@ -228,39 +232,12 @@ export function AuthShell({
     accessRefused,
     recordSessionPending,
   } = useRecordCapabilities();
-  // A shared record has a deliberately small Settings surface of its own, and
-  // which routes belong to it depends on the record.
-  //
-  // A managed profile keeps the whole `/settings` family reaching its
-  // record-aware gate: guardian configuration lives there and the gate refuses
-  // per destination.
-  //
-  // v1.37.0 — an ordinary shared record at MANAGE reaches exactly the
-  // destinations classified `manage-writable`, which today is Settings →
-  // Anamnese and nothing else. That is not a widening of what a delegate may
-  // do: `POST /api/allergies` and `POST /api/family-history` already resolve
-  // `requireRecordAuth("manage", "profile")` and have done since the level
-  // shipped. What was missing was any page from which to call them, and an
-  // admitted write with no reachable caller is the half-wired state this
-  // repository keeps rediscovering. Every other `/settings` path in an adult
-  // share stays in the generic refusal branch, at every level.
-  const settingsSlug = pathname.startsWith("/settings")
-    ? (pathname.split("/")[2] ?? "")
-    : null;
-  const isRecordSettingsPath =
-    settingsSlug !== null &&
-    (recordKind === "managed" ||
-      (level === "manage" &&
-        isManageDelegateSettingsDestination(settingsSlug)));
   // v1.36.0 — a page sharing does not cover, reached by bookmark or back
   // button: the panel below explains it instead of a row of 403 cards. Paint
   // only. A page of parts (emergency card, Health record) opens when one part's
   // route rule admits the record on screen (`RECORD_PAGE_SURFACES`).
   const viewer = { inSharedRecord, recordKind, level, sections };
-  const outsideSharedRecord =
-    inSharedRecord &&
-    !isSharedRecordPathOpen(pathname, viewer) &&
-    !isRecordSettingsPath;
+  const outsideSharedRecord = !isRecordHrefOpen(pathname, viewer);
   const fullBleed = isFullBleedPage({
     pathname,
     outsideSharedRecord,
