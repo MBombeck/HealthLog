@@ -60,7 +60,6 @@ import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
-import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
 
 /** A figure that either exists or honestly does not. */
 export type LinkedFigure =
@@ -274,14 +273,6 @@ const LINKED_MEASUREMENT_TYPES = [
   "HEART_RATE_VARIABILITY",
 ] as const satisfies readonly MeasurementType[];
 
-/** The account's HRV measure (`hrv-measure.ts`), read only when shown. */
-async function hrvMeasureFor(
-  userId: string,
-  vitalsAvailable: boolean,
-): Promise<HrvMeasure | null> {
-  return vitalsAvailable ? readPrimaryHrvMeasure(userId) : null;
-}
-
 /**
  * The modules that own anything this resolver reads, asked of the one
  * ownership table rather than restated here.
@@ -409,7 +400,9 @@ export async function resolveLinkedDayContext(
     : MODULE_OFF;
 
   const vitalsAvailable = typeAvailable("RESTING_HEART_RATE", enabled);
-  const hrvMeasure = await hrvMeasureFor(userId, vitalsAvailable);
+  const hrvMeasure = vitalsAvailable
+    ? await readPrimaryHrvMeasure(userId)
+    : null;
   const vitals: LinkedBlock<LinkedVitals> = vitalsAvailable
     ? {
         available: true,
@@ -541,7 +534,9 @@ export async function resolveLinkedDayFigures(
   const sleepAvailable = typeAvailable("SLEEP_DURATION", enabled);
   const activityAvailable = typeAvailable("ACTIVITY_STEPS", enabled);
   const vitalsAvailable = typeAvailable("RESTING_HEART_RATE", enabled);
-  const hrvMeasure = await hrvMeasureFor(userId, vitalsAvailable);
+  const hrvMeasure = vitalsAvailable
+    ? await readPrimaryHrvMeasure(userId)
+    : null;
 
   const nightByDay = new Map<string, number | null>();
   const inBedByDay = new Map<string, number | null>();
