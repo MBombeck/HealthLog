@@ -176,6 +176,11 @@ When the dumps are still in the server's `backups` volume (the database
 volume was lost, the backups volume was not), step 4 is
 `docker compose run --rm db-restore latest`.
 
+If the server uses the push relay and the dump is older than the last rotation
+of its relay key (every 30 days), the relay refuses the restored key and the
+relay card says so. Turn the relay off and on again there:
+[push-relay.md](../integrations/push-relay.md#turning-the-relay-off).
+
 `--ignore-key-mismatch` restores although the active encryption key differs.
 Use it only when that key is lost for good: everything encrypted stays
 unreadable.
