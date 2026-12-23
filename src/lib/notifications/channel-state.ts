@@ -25,6 +25,18 @@ interface ChannelRef {
 }
 
 /**
+ * What a channel that works again, or is switched on again, forgets. Every
+ * writer that sets `enabled: true` by hand spreads it: a counter left at five
+ * would switch the channel off again at the first failure.
+ */
+export const CLEARED_CHANNEL_FAILURES = {
+  disabledReason: null,
+  consecutiveFailures: 0,
+  nextRetryAt: null,
+  lastFailureReason: null,
+} as const;
+
+/**
  * Record a successful send. Resets the failure counter and clears any
  * pending retry-cooldown so the next dispatch goes out immediately.
  */
@@ -33,9 +45,7 @@ export async function recordChannelSuccess(channel: ChannelRef): Promise<void> {
     where: { id: channel.id },
     data: {
       lastSuccessAt: new Date(),
-      consecutiveFailures: 0,
-      nextRetryAt: null,
-      lastFailureReason: null,
+      ...CLEARED_CHANNEL_FAILURES,
     },
   });
 }
@@ -210,10 +220,7 @@ export async function reEnableChannel(channel: ChannelRef): Promise<void> {
     where: { id: channel.id },
     data: {
       enabled: true,
-      disabledReason: null,
-      consecutiveFailures: 0,
-      nextRetryAt: null,
-      lastFailureReason: null,
+      ...CLEARED_CHANNEL_FAILURES,
     },
   });
   await auditLog("notification.channel.re_enabled", {

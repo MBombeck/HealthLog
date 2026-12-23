@@ -16,6 +16,7 @@ import {
   type TelegramWebhookOutcome,
 } from "@/lib/telegram-webhook-state";
 import { telegramSettingsSchema } from "@/lib/validations/telegram";
+import { CLEARED_CHANNEL_FAILURES } from "@/lib/notifications/channel-state";
 import { notificationChannelEnabledSchema } from "@/lib/validations/notifications";
 import { NextRequest } from "next/server";
 import { z } from "zod/v4";
@@ -49,13 +50,16 @@ export const GET = apiHandler(async () => {
     }),
     prisma.notificationChannel.findUnique({
       where: { userId_type: { userId: user.id, type: "TELEGRAM" } },
-      select: { webhookUnreachableAt: true },
+      select: { enabled: true, webhookUnreachableAt: true },
     }),
   ]);
 
   annotate({ action: { name: "settings.telegram.get" } });
 
-  const enabled = dbUser?.telegramEnabled ?? false;
+  // The channel row says whether Telegram delivers: it is what the dispatcher
+  // reads and what an automatic switch-off writes. The account's own flag only
+  // answers for an account whose row does not exist yet.
+  const enabled = channel?.enabled ?? dbUser?.telegramEnabled ?? false;
   return apiSuccess({
     enabled,
     // Null while the channel is off. Every enable writes the channel row, so
@@ -107,7 +111,7 @@ async function writeToggleChannelRow(
   await db.notificationChannel.upsert({
     where: { userId_type: { userId, type: "TELEGRAM" } },
     create: { userId, type: "TELEGRAM", enabled, config, ...columns },
-    update: { enabled, ...columns },
+    update: { enabled, ...CLEARED_CHANNEL_FAILURES, ...columns },
   });
 }
 
@@ -279,7 +283,12 @@ export const PUT = apiHandler(async (request: NextRequest) => {
           config,
           ...columns,
         },
-        update: { enabled, config, ...columns },
+        update: {
+          enabled,
+          config,
+          ...(enabled ? CLEARED_CHANNEL_FAILURES : {}),
+          ...columns,
+        },
       });
     } else if (!enabled) {
       // Remove the channel record if disabled and no credentials

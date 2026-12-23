@@ -50,6 +50,7 @@ import {
   GET as getTelegram,
   PUT as putTelegram,
 } from "@/app/api/settings/telegram/route";
+import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { retryUnreachableTelegramWebhooks } from "@/lib/telegram-webhook-state";
 import { POST as subscribeWebPush } from "@/app/api/notifications/web-push/route";
 
@@ -698,6 +699,79 @@ describe("Telegram switched on where Telegram cannot reach the server", () => {
     }
     expect(upstream.requests).toEqual([]);
   });
+});
+
+describe("a channel switched off after failures", () => {
+  const SWITCHED_OFF = {
+    disabledReason: "give_up_after_5_failures",
+    consecutiveFailures: 5,
+    lastFailureReason: "telegram_network",
+  };
+  const CLEARED = {
+    enabled: true,
+    disabledReason: null,
+    consecutiveFailures: 0,
+    nextRetryAt: null,
+    lastFailureReason: null,
+  };
+
+  it("Telegram stays off at the next notification, reads as off, and starts clean when switched on", async () => {
+    const user = await makeUser({
+      telegramEnabled: true,
+      telegramBotToken: encrypt("saved-bot"),
+      telegramChatId: "saved-chat",
+    });
+    const auth = await makeSession(user);
+    await prisma.notificationChannel.create({
+      data: {
+        userId: user.id,
+        type: "TELEGRAM",
+        enabled: false,
+        config: encrypt(
+          JSON.stringify({ botToken: "saved-bot", chatId: "saved-chat" }),
+        ),
+        ...SWITCHED_OFF,
+      },
+    });
+
+    const outcome = await dispatchNotification({
+      eventType: "SYSTEM_ALERT",
+      userId: user.id,
+      title: "t",
+      message: "m",
+    });
+
+    expect(outcome).toMatchObject({ dispatched: false, channelsAttempted: 0 });
+    expect(upstream.requests).toEqual([]);
+    expect(await channel(user.id, "TELEGRAM")).toMatchObject({
+      enabled: false,
+      ...SWITCHED_OFF,
+    });
+    const read = await callRoute<{ enabled: boolean }>(getTelegram, {
+      method: "GET",
+      route: "/api/settings/telegram",
+      auth,
+    });
+    expect(read.data.enabled).toBe(false);
+
+    expect((await save("telegram", { enabled: true }, auth)).status).toBe(200);
+    expect(await channel(user.id, "TELEGRAM")).toMatchObject(CLEARED);
+  });
+
+  it.each(TOGGLE_FIXTURES)(
+    "%s starts clean when switched on again",
+    async (name, type, config) => {
+      const user = await makeUser();
+      const auth = await makeSession(user);
+      const row = await storeChannel(user.id, type, config, false);
+      await prisma.notificationChannel.update({
+        where: { id: row.id },
+        data: SWITCHED_OFF,
+      });
+      expect((await save(name, { enabled: true }, auth)).status).toBe(200);
+      expect(await channel(user.id, type)).toMatchObject(CLEARED);
+    },
+  );
 });
 
 describe("the full body", () => {

@@ -250,10 +250,10 @@ export async function dispatchNotification(
               enabled: true,
               config: channelConfig,
             },
-            update: {
-              enabled: true,
-              config: channelConfig,
-            },
+            // A row that is already there was switched off, by its owner or
+            // after failures. The row is the truth; the account's own
+            // Telegram switch does not turn it back on.
+            update: {},
             include: {
               preferences: {
                 where: { eventType: recipientPayload.eventType },
@@ -261,11 +261,13 @@ export async function dispatchNotification(
             },
           });
 
-          channels.push(created);
-          getEvent()?.addMeta(
-            "telegram_legacy_migration",
-            delivery.recipientUserId,
-          );
+          if (created.enabled) {
+            channels.push(created);
+            getEvent()?.addMeta(
+              "telegram_legacy_migration",
+              delivery.recipientUserId,
+            );
+          }
         }
       } catch (err) {
         getEvent()?.addWarning(`Legacy Telegram migration failed: ${err}`);
