@@ -3,7 +3,7 @@
  * data-loss the pre-fix legacy step consolidation caused.
  *
  * Background: before this release the boot-time legacy step consolidation
- * (`consolidate-legacy-steps.ts`) discovered any live `ACTIVITY_STEPS` row
+ * (`consolidate-legacy-steps.ts`, removed since) discovered any live `ACTIVITY_STEPS` row
  * whose externalId was not the narrow `stats:HKQuantityTypeIdentifierStepCount:`
  * shape and soft-deleted it — sweeping GOOGLE_HEALTH and FITBIT daily-total
  * rows (`stats:steps:<day>`) on every worker boot and, on days without an
