@@ -38,11 +38,10 @@
  *      with no rounding and no re-derivation, so a metric account's
  *      stored height is bit-for-bit unchanged by this release.
  *
- * A height first entered in centimetres and then read on the imperial
- * branch snaps to the nearest whole inch (180 cm reads as 5 ft 11 in)
- * and re-canonicalises to 180.34 cm on the next save. That single snap
- * is inherent to changing the entry granularity; every save after it is
- * stable.
+ * A height first entered in centimetres reads on the imperial branch as
+ * the nearest whole inch (180 cm as 5 ft 11 in). A save that leaves the
+ * fields as they opened keeps the stored 180 cm (`heightPatch`); only a
+ * height the person typed is written in the inch grid.
  */
 import type { UnitPreference } from "@/lib/measurements/display-transform";
 
@@ -126,6 +125,18 @@ export interface HeightUnitAdapter {
   toCanonicalCm(draft: HeightDraft): number | null;
   /** Input limits for the slots this branch renders. */
   bounds: typeof ENTRY_BOUNDS;
+}
+
+/** What a profile save says about the height: nothing while it is untouched. */
+export function heightPatch(
+  adapter: HeightUnitAdapter,
+  draft: HeightDraft,
+  opened: HeightDraft,
+): { heightCm?: number | null } {
+  const slots = ["cm", "feet", "inches"] as const;
+  return slots.every((slot) => draft[slot] === opened[slot])
+    ? {}
+    : { heightCm: adapter.toCanonicalCm(draft) };
 }
 
 function roundTo(value: number, decimals: number): number {

@@ -44,6 +44,21 @@ function parseDecimal(raw: string): number | null {
 }
 
 /**
+ * The typed range, or the key of what is wrong with it. Text that does not
+ * read is refused: taken as empty it would clear the stored bound.
+ */
+function readRange(low: string, high: string) {
+  const lower = parseDecimal(low);
+  const upper = parseDecimal(high);
+  if ((low.trim() && lower === null) || (high.trim() && upper === null)) {
+    return "customMetrics.entry.valueError";
+  }
+  return lower !== null && upper !== null && lower > upper
+    ? "labs.biomarker.form.rangeOrderError"
+    : { lower, upper };
+}
+
+/**
  * How many numbers would take the unit, when the server asks before giving a
  * marker without a unit its first one (`biomarkers.unit.confirmStamp`).
  */
@@ -189,16 +204,15 @@ export function BiomarkerForm({
       return;
     }
 
-    const low = parseDecimal(lower);
-    const high = parseDecimal(upper);
-    if (low !== null && high !== null && low > high) {
-      setError(t("labs.biomarker.form.rangeOrderError"));
+    const range = readRange(lower, upper);
+    if (typeof range === "string") {
+      setError(t(range));
       return;
     }
 
     await save(
       buildBiomarkerBody(
-        { name, unit, lower: low, upper: high, panel, context },
+        { name, unit, ...range, panel, context },
         existing ?? null,
       ),
     );

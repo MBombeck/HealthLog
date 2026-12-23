@@ -18,6 +18,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
 import type { CustomMetricEntryDto } from "./types";
+import { nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 
@@ -26,13 +27,6 @@ function parseDecimal(raw: string): number | null {
   if (trimmed === "") return null;
   const n = Number(trimmed);
   return Number.isFinite(n) ? n : null;
-}
-
-/** Local datetime string (`YYYY-MM-DDTHH:mm`) for "now", for the field default. */
-function nowLocal(): string {
-  const d = new Date();
-  const offset = d.getTimezoneOffset();
-  return new Date(d.getTime() - offset * 60 * 1000).toISOString().slice(0, 16);
 }
 
 interface CustomMetricEntryFormProps {
@@ -60,7 +54,7 @@ export function CustomMetricEntryForm({
   const post = useIdempotentPost();
 
   const [value, setValue] = useState("");
-  const [measuredAt, setMeasuredAt] = useState(() => nowLocal());
+  const [measuredAt, setMeasuredAt] = useState(nowFieldValue);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

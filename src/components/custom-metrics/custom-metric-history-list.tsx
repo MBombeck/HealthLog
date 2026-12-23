@@ -33,16 +33,11 @@ import { queryKeys } from "@/lib/query-keys";
 
 import { formatMetricValue } from "./format-value";
 import type { CustomMetricEntryDto } from "./types";
+import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 
 const DESC_COLUMNS = new Set(["measuredAt"]);
-
-function toDateTimeLocal(iso: string): string {
-  const d = new Date(iso);
-  const offset = d.getTimezoneOffset();
-  return new Date(d.getTime() - offset * 60 * 1000).toISOString().slice(0, 16);
-}
 
 function parseDecimal(raw: string): number | null {
   const trimmed = raw.trim().replace(",", ".");
@@ -152,7 +147,7 @@ export function CustomMetricHistoryList({
   function openEdit(entry: CustomMetricEntryDto) {
     setEditingId(entry.id);
     setEditValue(String(entry.value));
-    setEditMeasuredAt(toDateTimeLocal(entry.measuredAt));
+    setEditMeasuredAt(instantFieldValue(entry.measuredAt));
     setEditNote(entry.note ?? "");
     setEditError(null);
   }
@@ -171,15 +166,18 @@ export function CustomMetricHistoryList({
       setEditError(t("customMetrics.entry.valueError"));
       return;
     }
-    const measuredDate = new Date(editMeasuredAt);
-    if (Number.isNaN(measuredDate.getTime())) {
+    const measuredAt = instantFromField(
+      editMeasuredAt,
+      entries.find((entry) => entry.id === editingId)?.measuredAt,
+    );
+    if (measuredAt === null) {
       setEditError(t("customMetrics.entry.timestampError"));
       return;
     }
     updateMutation.mutate({
       id: editingId,
       value: numeric,
-      measuredAt: measuredDate.toISOString(),
+      measuredAt,
       note: editNote.trim() ? editNote.trim() : null,
     });
   }

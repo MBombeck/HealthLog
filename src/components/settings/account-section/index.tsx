@@ -23,6 +23,7 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import {
   EMPTY_HEIGHT_DRAFT,
+  heightPatch,
   resolveHeightUnitAdapter,
   type HeightDraft,
 } from "@/lib/profile/height-unit-display";
@@ -296,7 +297,7 @@ export function AccountSection() {
           ...(emailChanged && emailPassword
             ? { currentPassword: emailPassword }
             : {}),
-          heightCm: heightAdapter.toCanonicalCm(savedProfile.height),
+          ...heightPatch(heightAdapter, height, profileSeed.height),
           dateOfBirth: savedProfile.dateOfBirth || null,
           gender: savedProfile.gender || null,
           fullName: savedProfile.fullName || null,

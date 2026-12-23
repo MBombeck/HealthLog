@@ -20,6 +20,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   EMPTY_HEIGHT_DRAFT,
+  heightPatch,
   resolveHeightUnitAdapter,
 } from "@/lib/profile/height-unit-display";
 
@@ -215,5 +216,19 @@ describe("height unit adapter — resolution", () => {
   it("falls back to the metric branch for anything but imperial", () => {
     expect(resolveHeightUnitAdapter("metric")).toBe(metric);
     expect(resolveHeightUnitAdapter("imperial")).toBe(imperial);
+  });
+});
+
+describe("heightPatch", () => {
+  it("leaves an untouched height as stored, whatever its unit rounds to", () => {
+    const imperial = resolveHeightUnitAdapter("imperial");
+    const opened = imperial.toDraft(180);
+    expect(heightPatch(imperial, { ...opened }, opened)).toEqual({});
+    expect(heightPatch(imperial, { ...opened, inches: "10" }, opened)).toEqual({
+      heightCm: 177.8,
+    });
+    expect(
+      heightPatch(imperial, { cm: "", feet: "", inches: "" }, opened),
+    ).toEqual({ heightCm: null });
   });
 });

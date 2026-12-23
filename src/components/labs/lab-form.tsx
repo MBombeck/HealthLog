@@ -46,16 +46,10 @@ import {
   labUnitText,
   withLabUnit,
 } from "@/lib/labs/dimensionless";
+import { nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
 const DEFINE_NEW = "__define_new__";
-
-function defaultTakenAtValue() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
 
 /** Parse a free-text decimal that may use a comma separator. */
 function parseDecimal(raw: string): number | null {
@@ -165,7 +159,7 @@ export function LabForm({
   );
   const [value, setValue] = useState("");
   const [valueText, setValueText] = useState("");
-  const [takenAt, setTakenAt] = useState(defaultTakenAtValue);
+  const [takenAt, setTakenAt] = useState(nowFieldValue);
   /**
    * The visit this reading came out of, when the suggestion offered one.
    *
@@ -503,7 +497,7 @@ export function LabForm({
               range="past"
               value={takenAt}
               onChange={setTakenAt}
-              max={defaultTakenAtValue()}
+              max={nowFieldValue()}
               required
             />
           </div>
