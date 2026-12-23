@@ -30,10 +30,6 @@ import {
 } from "@/lib/jobs/mean-consolidation";
 import { reportWorkerError } from "@/lib/jobs/report-worker-error";
 import {
-  runStepConsolidationForUser,
-  type StepConsolidationPayload,
-} from "@/lib/jobs/step-consolidation";
-import {
   runStepConsolidationRepairForUser,
   type StepConsolidationRepairPayload,
 } from "@/lib/jobs/step-consolidation-repair";
@@ -139,30 +135,6 @@ export async function handleRollupFullBackfill(
     rows_upserted: rowsUpsertedTotal,
     windows_folded: windowsTotal,
     continued,
-  });
-}
-
-/** Collapses legacy granular step rows into one daily total per day. */
-export async function handleStepConsolidation(
-  jobs: Job<StepConsolidationPayload>[],
-): Promise<JobOutcome> {
-  let daysTotal = 0;
-  let legacyRowsTotal = 0;
-  for (const job of jobs) {
-    const { userId } = job.data;
-    const { daysConsolidated, legacyRowsSoftDeleted } =
-      await runStepConsolidationForUser(userId);
-    daysTotal += daysConsolidated;
-    legacyRowsTotal += legacyRowsSoftDeleted;
-    workerLog(
-      "info",
-      `[step-consolidation] user=${userId} days=${daysConsolidated} legacyRowsSoftDeleted=${legacyRowsSoftDeleted}`,
-    );
-  }
-  return jobDone({
-    users: jobs.length,
-    days_consolidated: daysTotal,
-    legacy_rows_soft_deleted: legacyRowsTotal,
   });
 }
 

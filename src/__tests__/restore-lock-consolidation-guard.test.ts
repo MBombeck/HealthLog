@@ -7,7 +7,7 @@
  * deletes all of them in one statement. Without a common first lock the two
  * take the same rows in different orders and deadlock (#1031, pinned end to
  * end by `tests/integration/restore-consolidation-deadlock.test.ts` for the
- * step consolidation). This guard extends the rule to every pass on the same
+ * per-sample cumulative drain). This guard extends the rule to every pass on the same
  * base, present and future: each file that calls `runConsolidation` must open
  * every transaction it starts with `holdAccountAgainstRestore(tx, …)`.
  *
@@ -48,8 +48,8 @@ const passes = sourceFiles(ROOT).filter((path) =>
 
 describe("consolidation passes hold the account against a restore", () => {
   it("finds the passes", () => {
-    // Step, mean, per-sample cumulative, dense intraday retention.
-    expect(passes.length).toBeGreaterThanOrEqual(4);
+    // Mean, per-sample cumulative, dense intraday retention.
+    expect(passes.length).toBeGreaterThanOrEqual(3);
   });
 
   it.each(passes.map((path) => [relative(ROOT, path), path]))(

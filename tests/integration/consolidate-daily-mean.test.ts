@@ -1,7 +1,6 @@
 /**
  * v1.7.0 — real-Postgres integration coverage for
- * `consolidateDailyMean()`. Mirrors the consolidate-legacy-steps
- * fixture: the testcontainer is hot before this file loads, so the
+ * `consolidateDailyMean()`. The testcontainer is hot before this file loads, so the
  * body truncates + seeds + consolidates.
  *
  * Pins the contracts the unit mocks can't:

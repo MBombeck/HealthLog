@@ -298,6 +298,7 @@ async function buildCoachSnapshotImpl(
     userId,
     wantedTypes,
     cutoff,
+    { priorityJson: prefsRow?.sourcePriorityJson ?? null, timeZone: userTz },
   );
 
   // v1.11.3 — `extractFeatures` and the shared measurement read are
