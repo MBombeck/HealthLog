@@ -20,6 +20,7 @@ import type { CoachScopeSource } from "@/lib/ai/coach/types";
 import { resolveUnitPreferences } from "@/lib/measurements/display-transform";
 import { buildMcpDataInventory } from "@/lib/mcp/data-inventory";
 import type { FetchResult } from "@/lib/mcp/record-search";
+import { ownValue } from "@/lib/own-key";
 import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { plainLabText } from "./render/citation-text";
@@ -92,6 +93,17 @@ async function sourceText(
 const miss = (result: { present: boolean; reason?: string }) =>
   result.present ? {} : { present: false, reason: result.reason ?? "no_data" };
 
+/**
+ * The sources the metric table leaves to a tool of their own, by the inventory
+ * row that answers for them: `metric:glucose` read "no data" beside a full
+ * glucose panel.
+ */
+const ROW_OF_SOURCE: Readonly<Record<string, string>> = {
+  glucose: "glucose",
+  workouts: "workouts & training",
+  compliance: "medication compliance",
+};
+
 /** `fetch metric:<source>` for a source the Coach and the charts read. */
 export async function fetchMetricSource(
   userId: string,
@@ -99,6 +111,9 @@ export async function fetchMetricSource(
   rid: string,
   origin: string,
 ): Promise<FetchResult> {
+  const row = ownValue(ROW_OF_SOURCE, rid);
+  const hit = row ? await fetchDomain(userId, id, row, origin) : null;
+  if (hit) return hit;
   const label = COACH_SOURCE_DOMAIN_LABEL[rid as CoachScopeSource] ?? rid;
   const { text, result } = await sourceText(
     userId,
@@ -121,12 +136,6 @@ async function domainText(
   { tool, domain }: InventoryEntry,
 ): Promise<{ text: string; result: { present: boolean; reason?: string } }> {
   if (tool === "get_sleep") return sourceText(userId, "sleep", domain);
-  if (tool === "get_day") {
-    return {
-      result: { present: true },
-      text: `${domain}: one calendar day is read with the get_day tool and its date.`,
-    };
-  }
   const result = await executeCoachTool({
     userId,
     name: tool,
@@ -152,11 +161,7 @@ async function domainText(
       return {
         result,
         text: labListText(domain, result, (reading) =>
-          plainLabText(
-            domain,
-            { present: true, data: { recent: [reading] } },
-            timezone,
-          ),
+          plainLabText(reading, timezone),
         ),
       };
     }
@@ -178,7 +183,8 @@ export async function fetchDomain(
   });
   const asked = rid.trim().toLowerCase();
   const entry = entries.find((e) => e.domain.toLowerCase() === asked);
-  if (!entry) return null;
+  // The day row names a tool that takes a date, not a record.
+  if (!entry || entry.tool === "get_day") return null;
   if (entry.metric) return fetchMetricSource(userId, id, entry.metric, origin);
   const { text, result } = await domainText(userId, entry);
   return {

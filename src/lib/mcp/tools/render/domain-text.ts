@@ -5,9 +5,11 @@
  * carried, each with its unit and its day on the person's calendar.
  */
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
+import type { CoachLabReading } from "@/lib/ai/coach/labs-snapshot";
 import { withUnit } from "@/lib/format/unit-join";
 import { ownValue } from "@/lib/own-key";
 import { mean } from "@/lib/stats/central";
+import { round1 } from "./citation-text";
 
 type Json = Record<string, unknown>;
 
@@ -27,10 +29,6 @@ function num(value: unknown): number | null {
 
 function str(value: unknown): string {
   return typeof value === "string" ? value : "";
-}
-
-function round1(n: number): number {
-  return Math.round(n * 10) / 10;
 }
 
 const sentence = (parts: ReadonlyArray<string | null | false>): string =>
@@ -280,12 +278,14 @@ export function environmentText(label: string, result: unknown): string {
 export function labListText(
   label: string,
   result: unknown,
-  sentenceOf: (reading: Json) => string,
+  sentenceOf: (reading: CoachLabReading) => string,
 ): string {
   const r = obj(result);
   if (r.present !== true) return missText(label, result);
   const data = obj(r.data);
-  const recent = list(data.recent);
+  const recent = Array.isArray(data.recent)
+    ? (data.recent as CoachLabReading[])
+    : [];
   const count = recent.length + (num(data.omitted) ?? 0);
   return sentence([
     `${label}: ${count} ${count === 1 ? "marker" : "markers"}, each opened by its own name (lab:<name>).`,

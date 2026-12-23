@@ -119,5 +119,7 @@ describe("medication efficacy in the account's unit", () => {
     const weight = dto!.targets.find((t) => t.key === "WEIGHT")!;
     expect(weight.unit).toBe("kg");
     expect(weight.series[0].value).toBe(100);
+    // The day of the shift at noon UTC, so a reader west of UTC sees that day.
+    expect(weight.levelShift?.at).toMatch(/T12:00:00\.000Z$/);
   });
 });

@@ -328,6 +328,11 @@ describe("fetch", () => {
     expect(hit.title).toBe("workouts & training");
     expect(hit.text).toContain("2 sessions");
     expect(hit.text).toContain("40\u00A0min on 2026-06-26");
+    // The source's own id opens the same row: the metric table leaves it out.
+    const bySource = (await tool("fetch").run(CTX, {
+      id: "metric:workouts",
+    })) as { text: string };
+    expect(bySource.text).toBe(hit.text);
     // A domain the inventory does not hold stays not found.
     const none = (await tool("fetch").run(CTX, { id: "domain:sleep" })) as {
       title: string;

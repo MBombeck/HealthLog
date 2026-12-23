@@ -213,7 +213,7 @@ export const getMedicationScheduleTool: McpToolDefinition = {
         dose: m.dose === null ? null : fenceUserText(m.dose),
         // The person's own note (#1371), fenced like the name beside it.
         note: fenceOptionalNote(readMedicationNote(m.noteEncrypted)),
-        nextDueAt: display ? display.at.toISOString() : null,
+        nextDueAt: display ? display.at : null,
         overdue: display ? display.overdue : false,
         asNeeded: m.asNeeded,
         intakeTracked: m.trackIntake,
@@ -225,7 +225,7 @@ export const getMedicationScheduleTool: McpToolDefinition = {
     const nextDue = new Map<string, Date>();
     medications.forEach((m, i) => {
       const at = rows[i].nextDueAt;
-      if (at) nextDue.set(m.id, new Date(at));
+      if (at) nextDue.set(m.id, at);
     });
     const states = await resolveDosesAt({
       userId: ctx.userId,

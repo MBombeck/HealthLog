@@ -28,16 +28,14 @@ export async function getCycle(
   // it out under any lookback limit. Say why, rather than that it is absent.
   // A recorded pregnancy is the state of today and is named all the same.
   if (isBounded(reach)) {
-    const available = await isCycleAvailableForUser(userId);
-    const state = available
-      ? await buildPregnancyOnlyCycleBlock(
-          userId,
-          await resolveUserTimezone(userId),
-          new Date(),
-        )
-      : null;
+    const state = await buildPregnancyOnlyCycleBlock(
+      userId,
+      await resolveUserTimezone(userId),
+      new Date(),
+    );
     if (state) return { present: true, data: state };
-    return available && (await cycleRecorded(userId))
+    return (await isCycleAvailableForUser(userId)) &&
+      (await cycleRecorded(userId))
       ? { present: false, reason: OUTSIDE_REACH_REASON }
       : { present: false, reason: "no_data" };
   }

@@ -39,7 +39,8 @@ import {
   readCanonicalRollupBuckets,
 } from "@/lib/rollups/measurement-read";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
-import { shiftDateKey, userDayKey, weekdayOfDateKey } from "@/lib/tz/format";
+import { weekStartOf } from "@/lib/activity/calendar-math";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { dayKeyAsUtcMidnight, dateOnlyKey } from "@/lib/tz/date-only";
 import type { WindowAggregate } from "@/lib/analytics/range-shared";
@@ -280,9 +281,7 @@ export async function readWindowSeries(
  * the week, or the month.
  */
 function foldKeyOf(dayKey: string, granularity: RollupGranularity): string {
-  if (granularity === "WEEK") {
-    return shiftDateKey(dayKey, -((weekdayOfDateKey(dayKey) + 6) % 7));
-  }
+  if (granularity === "WEEK") return weekStartOf(dayKey);
   return granularity === "MONTH" ? dayKey.slice(0, 7) : dayKey;
 }
 

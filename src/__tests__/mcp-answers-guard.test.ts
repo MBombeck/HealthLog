@@ -11,7 +11,9 @@
  *     taken (`medication-status.ts`), or filters to the active ones.
  *
  * The limit: the matchers read source text. A zone defaulted under another
- * spelling, or a day built by hand from date parts, is not seen here.
+ * spelling, or a day built by hand from date parts, is not seen here. The
+ * third rule is held per file, so a further read in a file that already
+ * resolves a status (`resources.ts`) is not seen either.
  */
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -66,7 +68,7 @@ describe("MCP answers match the record", () => {
     expect(cut).toEqual([]);
   });
 
-  it("every MCP read of medications by name resolves their status", () => {
+  it("every MCP file that reads medications by name resolves their status", () => {
     const readers = files(
       /\bprisma\s*\.\s*medication\s*\.\s*find(?:Many|First)\s*\(/g,
       (rel) => rel.startsWith("lib/mcp/"),

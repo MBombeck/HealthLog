@@ -31,7 +31,7 @@ export const detectChangepointsTool: McpToolDefinition = {
   name: "detect_changepoints",
   title: "Detect level shifts in a metric",
   description:
-    "Surface points where a metric's level shifted over a trailing window OR an explicit {from,to} date range (e.g. 'when did my weight trend change?'). Also resolves the clinical-signal metrics (grip strength, pain 0–10 NRS, waist circumference, waist-to-height ratio). A metric can be named by its alias, its key, or its display name in any language HealthLog ships (e.g. 'poids', 'Blutzucker'). Runs a conservative changepoint scan over the rollup tier's bucket means (sleep per night over at most a year, step-like totals per completed day) and reports each shift's date, direction, and before/after means with units. High firing bar — returns { present: false } when too little data exists or no shift clears the threshold.",
+    "Surface points where a metric's level shifted over a trailing window OR an explicit {from,to} date range (e.g. 'when did my weight trend change?'). Also resolves the clinical-signal metrics (grip strength, pain 0–10 NRS, waist circumference, waist-to-height ratio). A metric can be named by its alias, its key, or its display name in any language HealthLog ships (e.g. 'poids', 'Blutzucker'). Runs a conservative changepoint scan over the rollup tier's bucket means (sleep per night over at most a year, step-like totals per completed day) and reports each shift's date (a UTC day; for sleep the day the night woke on), direction, and before/after means with units. High firing bar — returns { present: false } when too little data exists or no shift clears the threshold.",
   inputShape: {
     metric: z.string().min(1).max(60),
     window: coachScopeWindowSchema.optional(),

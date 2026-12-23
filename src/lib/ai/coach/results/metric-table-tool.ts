@@ -34,7 +34,8 @@ import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import { shiftDateKey, userDayKey, weekdayOfDateKey } from "@/lib/tz/format";
+import { weekStartOf } from "@/lib/activity/calendar-math";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import {
   readDailySeries,
@@ -182,11 +183,6 @@ function dayKeyOfUtc(ms: number): string {
   return dateOnlyKey(new Date(ms));
 }
 
-/** Monday (`YYYY-MM-DD`) of the ISO week `dayKey` falls in. */
-function weekKeyOf(dayKey: string): string {
-  return shiftDateKey(dayKey, -((weekdayOfDateKey(dayKey) + 6) % 7));
-}
-
 function monthKeyOf(dayKey: string): string {
   return dayKey.slice(0, 7);
 }
@@ -195,7 +191,7 @@ function periodKeyOf(
   dayKey: string,
   granularity: CoachResultGranularity,
 ): string {
-  if (granularity === "week") return weekKeyOf(dayKey);
+  if (granularity === "week") return weekStartOf(dayKey);
   if (granularity === "month") return monthKeyOf(dayKey);
   return dayKey;
 }

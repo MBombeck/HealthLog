@@ -74,6 +74,16 @@ function countedTypes(source: CoachScopeSource): readonly MeasurementType[] {
   return COACH_SOURCE_MEASUREMENT_TYPES[source] ?? [];
 }
 
+/**
+ * Whether `get_cycle` has an answer: a logged cycle, or a recorded pregnancy,
+ * which is one of its own (`cycle-snapshot.ts`).
+ */
+async function cycleKnown(userId: string, now: Date): Promise<boolean> {
+  if (await cycleRecorded(userId)) return true;
+  const timezone = await resolveUserTimezone(userId);
+  return (await loadPregnancySnapshotBlock(userId, timezone, now)) !== null;
+}
+
 export async function buildMcpDataInventory(
   userId: string,
   options: {
@@ -142,19 +152,7 @@ export async function buildMcpDataInventory(
             })
           : null,
       ),
-      cycleEnabled
-        ? cycleRecorded(userId).then(
-            async (logged) =>
-              logged ||
-              // A recorded pregnancy is an answer of its own, with or
-              // without a logged cycle (`cycle-snapshot.ts`).
-              (await loadPregnancySnapshotBlock(
-                userId,
-                await resolveUserTimezone(userId),
-                now,
-              )) !== null,
-          )
-        : false,
+      cycleEnabled ? cycleKnown(userId, now) : false,
       buildIllnessSnapshotBlock(userId, now),
       probeEnvironment(userId),
     ]);

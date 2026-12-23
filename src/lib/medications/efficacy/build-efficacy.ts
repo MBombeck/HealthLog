@@ -41,6 +41,7 @@ import {
   type MedTargetTier,
 } from "@/lib/medications/med-target-map";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
+import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
 import {
   EFFECT_MEDICATION_INCLUDE,
   loadSegmentedEffects,
@@ -366,7 +367,8 @@ async function buildMetricTarget(
         .sort((a, b) => a.dist - b.dist)[0];
       levelShift = {
         present: true,
-        at: new Date(nearest.at).toISOString(),
+        // Noon UTC, so the reader's own zone prints the day it names.
+        at: dateOnlyAtNoonUtc(nearest.at).toISOString(),
         nearStart: nearest.dist <= CHANGEPOINT_NEAR_START_DAYS * DAY_MS,
       };
     } else {

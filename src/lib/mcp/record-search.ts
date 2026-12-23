@@ -61,7 +61,8 @@ import {
   type RecordLink,
 } from "./record-links";
 import { isModuleEnabled, type ModuleKey } from "@/lib/modules/gate";
-import { localInstant, recordDay } from "@/lib/mcp/record-day";
+import { localInstant } from "@/lib/mcp/record-day";
+import { dateOnlyInstantKey } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import {
   CUSTOM_VACCINE_RESOLVE_SELECT,
@@ -162,9 +163,9 @@ function clip(text: string, max: number): { text: string; truncated: boolean } {
   return { text: `${collapsed.slice(0, max).trimEnd()}…`, truncated: true };
 }
 
-/** The day of a column that can hold a plain date (`recordDay`). */
+/** The day of a column that can hold a plain date. */
 function datedDay(value: Date | null, owner: Owner): string | null {
-  return value ? recordDay(value, "date", owner.timezone) : null;
+  return value ? dateOnlyInstantKey(value, owner.timezone) : null;
 }
 
 // ── Deep links ───────────────────────────────────────────────────────

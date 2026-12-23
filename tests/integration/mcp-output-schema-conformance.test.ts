@@ -335,7 +335,7 @@ function ctxFor(id: string): McpAuthContext {
 }
 
 async function connect(id: string) {
-  const server = createMcpServer(ctxFor(id));
+  const server = createMcpServer(ctxFor(id), "UTC");
   const client = new Client({ name: "conformance", version: "1.0.0" });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);

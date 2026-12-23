@@ -153,6 +153,36 @@ describe("a lab answer is one marker's", () => {
     expect(part.metadata.analyte).toBe("HDL-Cholesterin");
   });
 
+  it("opens a report dated today before noon UTC", async () => {
+    const user = await makeUser("Europe/Berlin");
+    vi.useFakeTimers({
+      now: new Date("2026-06-28T06:00:00Z"),
+      toFake: ["Date"],
+    });
+    for (const [day, value] of [
+      ["2026-01-10", 1.5],
+      ["2026-06-28", 2.5],
+    ] as const) {
+      await db().labResult.create({
+        data: {
+          userId: user.id,
+          analyte: "TSH",
+          value,
+          unit: "mU/L",
+          takenAt: new Date(`${day}T12:00:00Z`),
+        },
+      });
+    }
+    expect((await fetchId(user.id, "lab:TSH")).text).toContain(
+      "TSH: 2.5 mU/L, measured 2026-06-28",
+    );
+    const { data } = await call<{ data: { recent: Array<{ value: number }> } }>(
+      user.id,
+      "get_labs",
+    );
+    expect(data.recent.map((r) => r.value)).toEqual([2.5]);
+  });
+
   it("does not answer for a marker without readings with another's", async () => {
     const user = await makeUser("Europe/Berlin");
     await seedLipids(user.id);

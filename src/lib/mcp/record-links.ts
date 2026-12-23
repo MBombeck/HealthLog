@@ -30,7 +30,8 @@ import {
   withMedicationStatus,
   type MedicationStatus,
 } from "@/lib/mcp/medication-status";
-import { recordDay } from "@/lib/mcp/record-day";
+import { dateOnlyInstantKey } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
   toDocumentSourceSystem,
@@ -98,8 +99,10 @@ function linkDate(
   timezone: string,
 ): string | null {
   if (!iso) return null;
-  const kind = DATED_BY_INSTANT.has(targetKind) ? "instant" : "date";
-  return recordDay(iso, kind, timezone);
+  const at = new Date(iso);
+  return DATED_BY_INSTANT.has(targetKind)
+    ? userDayKey(at, timezone)
+    : dateOnlyInstantKey(at, timezone);
 }
 
 /** A linked visit is labelled by its kind, in English on this wire. */

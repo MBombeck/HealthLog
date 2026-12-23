@@ -4,56 +4,40 @@
  * result carried.
  */
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
+import type { CoachLabReading } from "@/lib/ai/coach/labs-snapshot";
 import type { NutrientsDailyResult } from "@/lib/mcp/nutrients-read";
 import type { NutrientUpperLimit } from "@/lib/nutrients/catalog";
 import { labUnitText } from "@/lib/labs/dimensionless";
 import { labReadingDay } from "@/lib/labs/reading-day";
 
-function round1(n: number): number {
+/** One decimal, as every citation sentence rounds. */
+export function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
 /**
- * Render a `fetch` result for a lab analyte id as a short citation sentence,
- * quoting the latest reading's value/unit/status/date verbatim from the
- * server-authoritative result.
+ * One lab reading as a short citation sentence: value, unit, status and day
+ * verbatim from the server-authoritative reading.
  */
 export function plainLabText(
-  rid: string,
-  result: unknown,
+  reading: Pick<
+    CoachLabReading,
+    "analyte" | "value" | "valueText" | "unit" | "rangeStatus" | "takenAt"
+  >,
   timezone: string,
 ): string {
-  const r = result as {
-    present?: boolean;
-    data?: { recent?: Array<Record<string, unknown>> };
-  };
-  if (!r?.present) return `No lab result for ${rid} is on file.`;
-  const reading = Array.isArray(r.data?.recent) ? r.data!.recent[0] : undefined;
-  if (!reading) return `${rid}: a reading is on file.`;
-  const analyte = typeof reading.analyte === "string" ? reading.analyte : rid;
-  const value =
-    reading.value != null
-      ? String(reading.value)
-      : typeof reading.valueText === "string"
-        ? reading.valueText
-        : "—";
+  const { rangeStatus } = reading;
+  const value = reading.value ?? reading.valueText ?? "—";
   // A value without a unit (a ratio, INR) is stored as "1"; it reads as none.
-  const unit =
-    typeof reading.unit === "string" ? labUnitText(reading.unit) : "";
-  const status =
-    typeof reading.rangeStatus === "string" ? reading.rangeStatus : "";
-  const taken =
-    typeof reading.takenAt === "string"
-      ? labReadingDay(reading.takenAt, timezone)
-      : "";
+  const unit = labUnitText(reading.unit);
   // `analyte`, `unit` and a qualitative `valueText` are free text the server
   // did not author — a lab analyte name is transcribed by a model out of an
   // UPLOADED PDF, so a hostile document chooses it. Fence the sentence so the
   // model reads it as data, and so nothing inside can forge a fence boundary.
   return fenceUserText(
-    `${analyte}: ${value}${unit ? ` ${unit}` : ""}` +
-      `${status && status !== "unknown" ? ` (${status})` : ""}` +
-      `${taken ? `, measured ${taken}` : ""}.`,
+    `${reading.analyte}: ${value}${unit ? ` ${unit}` : ""}` +
+      `${rangeStatus !== "unknown" ? ` (${rangeStatus})` : ""}` +
+      `, measured ${labReadingDay(reading.takenAt, timezone)}.`,
   );
 }
 

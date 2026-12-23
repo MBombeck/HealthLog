@@ -32,6 +32,7 @@ import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
   readLabReading,
   readLatestLabReading,
+  type CoachLabReading,
 } from "@/lib/ai/coach/labs-snapshot";
 import {
   boundLinks,
@@ -49,11 +50,40 @@ import { fetchDomain, fetchMetricSource } from "./fetch-domain";
 import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
 import { readMedicationNote } from "@/lib/medications/medication-note";
 
+/** A reading's own free text, fenced; null stays null. */
+function fencedOrNull(value: string | null): string | null {
+  return value === null ? null : fenceUserText(value);
+}
+
+/**
+ * One lab reading as `fetch` answers it, named after the marker it belongs to
+ * and with what it is linked to. `metadata` is the id kind's own part.
+ */
+async function labAnswer(
+  userId: string,
+  id: string,
+  labResultId: string,
+  reading: CoachLabReading,
+  origin: string,
+  metadata: (analyte: string) => Record<string, unknown>,
+): Promise<FetchResult> {
+  const { links, linksTruncated } = await labResultLinks(userId, labResultId);
+  const analyte = scrubFenceMarkers(reading.analyte);
+  const timezone = await resolveUserTimezone(userId);
+  return {
+    id,
+    title: analyte,
+    text: `${plainLabText(reading, timezone)} ${linksSentence(links)}`,
+    // Deep-link to the labs surface filtered to this analyte.
+    url: `${origin}/labs?analyte=${encodeURIComponent(reading.analyte)}`,
+    metadata: { type: "lab", ...metadata(analyte), links, linksTruncated },
+  };
+}
+
 /**
  * `fetch lab:<analyte>`: the latest reading of the one marker the name means
- * (`lab-read-scope.ts`), with what it is linked to. A name that is part of
- * several markers' names is answered with those names, never with one of their
- * values.
+ * (`lab-read-scope.ts`). A name that is part of several markers' names is
+ * answered with those names, never with one of their values.
  */
 async function fetchLab(
   userId: string,
@@ -66,55 +96,36 @@ async function fetchLab(
     scope.kind === "one"
       ? await readLatestLabReading(userId, scope.where)
       : null;
-  if (!latest) {
-    const ambiguous = scope.kind === "ambiguous";
-    return {
+  if (latest) {
+    return labAnswer(
+      userId,
       id,
-      title: ambiguous ? rid : "Not found",
-      text: ambiguous
-        ? `Several markers carry this in their name: ${fenceUserText(scope.names.join(", "))}. Fetch one of them by its own name.`
-        : `No lab result for ${fenceUserText(rid)} is on file.`,
-      url: `${origin}/labs`,
-      metadata: {
-        type: "lab",
-        present: false,
-        reason: ambiguous ? "ambiguous_analyte" : "analyte_not_found",
-      },
-    };
+      latest.id,
+      latest.reading,
+      origin,
+      (analyte) => ({
+        analyte,
+        readingId: labResultFetchId(latest.id),
+      }),
+    );
   }
-  const { links, linksTruncated } = await labResultLinks(userId, latest.id);
-  const { reading } = latest;
-  // Named after the marker the answer quotes, not after the text asked for.
-  const analyte = scrubFenceMarkers(reading.analyte);
+  const ambiguous = scope.kind === "ambiguous";
   return {
     id,
-    title: analyte,
-    text: `${plainLabText(
-      analyte,
-      { present: true, data: { recent: [reading] } },
-      await resolveUserTimezone(userId),
-    )} ${linksSentence(links)}`,
-    // Deep-link to the labs surface filtered to this analyte.
-    url: `${origin}/labs?analyte=${encodeURIComponent(reading.analyte)}`,
+    title: ambiguous ? rid : "Not found",
+    text: ambiguous
+      ? `Several markers carry this in their name: ${fenceUserText(scope.names.join(", "))}. Fetch one of them by its own name.`
+      : `No lab result for ${fenceUserText(rid)} is on file.`,
+    url: `${origin}/labs`,
     metadata: {
       type: "lab",
-      analyte,
-      readingId: labResultFetchId(latest.id),
-      links,
-      linksTruncated,
+      present: false,
+      reason: ambiguous ? "ambiguous_analyte" : "analyte_not_found",
     },
   };
 }
 
-/** A reading's own free text, fenced; null stays null. */
-function fencedOrNull(value: string | null): string | null {
-  return value === null ? null : fenceUserText(value);
-}
-
-/**
- * `fetch labresult:<id>`: that one reading, with what it is linked to. The
- * reading is shaped and rendered exactly as `fetch lab:` renders the latest.
- */
+/** `fetch labresult:<id>`: that one reading. */
 async function fetchLabResult(
   userId: string,
   id: string,
@@ -131,36 +142,21 @@ async function fetchLabResult(
       metadata: { type: "lab", present: false },
     };
   }
-  const { links, linksTruncated } = await labResultLinks(userId, rid);
-  const analyte = scrubFenceMarkers(reading.analyte);
-  return {
-    id,
-    title: analyte,
-    text: `${plainLabText(
-      analyte,
-      { present: true, data: { recent: [reading] } },
-      await resolveUserTimezone(userId),
-    )} ${linksSentence(links)}`,
-    url: `${origin}/labs?analyte=${encodeURIComponent(reading.analyte)}`,
-    metadata: {
-      type: "lab",
-      present: true,
-      // The analyte view of the same marker: its latest reading and history.
-      analyteId: `lab:${analyte}`,
-      // A document's words, fenced like every labs answer's free text.
-      analyte: fenceUserText(reading.analyte),
-      panel: fencedOrNull(reading.panel),
-      value: reading.value,
-      valueText: fencedOrNull(reading.valueText),
-      unit: reading.unit ? fenceUserText(reading.unit) : "",
-      referenceLow: reading.referenceLow,
-      referenceHigh: reading.referenceHigh,
-      rangeStatus: reading.rangeStatus,
-      takenAt: reading.takenAt,
-      links,
-      linksTruncated,
-    },
-  };
+  return labAnswer(userId, id, rid, reading, origin, (analyte) => ({
+    present: true,
+    // The analyte view of the same marker: its latest reading and history.
+    analyteId: `lab:${analyte}`,
+    // A document's words, fenced like every labs answer's free text.
+    analyte: fenceUserText(reading.analyte),
+    panel: fencedOrNull(reading.panel),
+    value: reading.value,
+    valueText: fencedOrNull(reading.valueText),
+    unit: reading.unit ? fenceUserText(reading.unit) : "",
+    referenceLow: reading.referenceLow,
+    referenceHigh: reading.referenceHigh,
+    rangeStatus: reading.rangeStatus,
+    takenAt: reading.takenAt,
+  }));
 }
 
 /** `fetch med:<id>`: the medication, with what it is linked to. */
