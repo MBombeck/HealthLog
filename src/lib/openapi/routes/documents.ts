@@ -77,6 +77,18 @@ const documentAiRefusals = {
   ...recordRefusal(aiExtractionRefusalDescription("documentAi")),
 };
 
+/**
+ * What a synchronous read answers when the provider call itself failed. A
+ * queued read reports the same code on the run instead.
+ */
+const documentReadFailed = {
+  "502": {
+    description:
+      "The AI provider could not be reached or answered with an error. `meta.errorCode` = `documents.inbound.extractFailed`; the stored document is untouched. Only without `Prefer: respond-async`: a background run fails with this code instead.",
+    content: { "application/json": { schema: errorEnvelope } },
+  },
+};
+
 // ─── Vault presentation (v1.42) ────────────────────────────────────────────
 
 const documentsLayoutSchema = z
@@ -801,6 +813,11 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        "408": {
+          description:
+            "The upload stopped arriving. `meta.errorCode` = `documents.inbound.uploadTimeout`. Nothing was stored; send it again.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         "400": {
           description:
             "The multipart body or the file in it could not be read. Nothing was stored.",
@@ -1294,6 +1311,11 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        "500": {
+          description:
+            "The stored document could not be decrypted. `meta.errorCode` = `documents.inbound.decryptFailed`. The ciphertext is never served.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
@@ -1323,6 +1345,11 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        "500": {
+          description:
+            "The stored thumbnail could not be decrypted. `meta.errorCode` = `documents.inbound.decryptFailed`. The ciphertext is never served.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         ...notFoundResponse(
           "The document or its thumbnail",
           "documents.inbound.notFound",
@@ -1382,6 +1409,12 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...aiRunAccepted,
+        ...documentReadFailed,
+        "500": {
+          description:
+            "The read could not be started. `meta.errorCode` = `aiRuns.failed`. Nothing was staged.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         ...documentAiRefusals,
         ...stdResponses,
         ...notFoundResponse("Document", "documents.inbound.notFound"),
@@ -1472,6 +1505,7 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...aiRunAccepted,
+        ...documentReadFailed,
         ...documentAiRefusals,
         ...stdResponses,
         ...notFoundResponse("Document", "documents.inbound.notFound"),
@@ -1542,6 +1576,7 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...aiRunAccepted,
+        ...documentReadFailed,
         ...documentAiRefusals,
         ...stdResponses,
         ...notFoundResponse("Document", "documents.inbound.notFound"),
@@ -1583,6 +1618,7 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...aiRunAccepted,
+        ...documentReadFailed,
         ...documentAiRefusals,
         ...stdResponses,
         ...notFoundResponse("Document", "documents.inbound.notFound"),

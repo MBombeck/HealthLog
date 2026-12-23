@@ -26,11 +26,17 @@
  *     body, an `if (!header?.startsWith("Bearer "))` refusal of a handler
  *     that reads the Authorization header itself.
  *
+ * A handler none of these pin takes either credential when it reaches one of
+ * the shared auth guards ({@link AUTH_GUARD}) at all, itself or through the
+ * helpers it calls, and no credential when it reaches none: a sign-in, a
+ * token exchange, a link with its secret in the path. That one has to say
+ * `security: []`, or be on {@link OPTIONAL_CREDENTIAL}.
+ *
  * A guard call nested in a branch does not count, because it does not hold for
  * every request: inviting someone with MANAGE access refuses a token inside an
  * `if`, and the route still takes one for every other invitation.
  *
- * A helper imported from `src/lib` is not followed, so a transport pinned in
+ * A helper imported from `src/lib` is not read for a pin, so one pinned in
  * one that is not on {@link COOKIE_ONLY_HELPERS} would read as "both". The last
  * case closes that: every place under `src/lib` that compares the transport
  * for inequality must be on that list or on {@link NOT_A_PIN} with its reason.
@@ -42,7 +48,9 @@
  * Mutation check: drop `/api/tokens/measurements` from the cookie table in
  * `src/lib/openapi/routes/transport.ts` and the first case fails naming both
  * verbs; add a path the handlers do not restrict and the same case fails the
- * other way.
+ * other way. Drop the `security: []` of `POST /api/auth/refresh` and it fails
+ * naming that. Move `/api/auth/reproof` to the other cookie table there and
+ * the scope case fails.
  */
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -54,9 +62,23 @@ import {
   requireFloor,
   scanSourceMatches,
 } from "./helpers/source-files";
-import { routeVerbs, type RouteVerb } from "./helpers/route-handlers";
+import {
+  reachedFunctions,
+  routeVerbs,
+  type RouteVerb,
+} from "./helpers/route-handlers";
 
-type Transport = "cookie" | "bearer" | "both";
+type Transport = "cookie" | "bearer" | "both" | "none";
+
+/** The functions that resolve a caller, whatever module calls them. */
+const AUTH_GUARD =
+  /^(?:require(?:\w*Auth|RecentProof|FreshMfa\w*|Admin|PairedDevice)|validateSession(?:WithCreatedAt|FromCookieValue))$/;
+
+/** Handlers that act on a credential when one is sent and ask for none. */
+const OPTIONAL_CREDENTIAL: Readonly<Record<string, string>> = {
+  "POST /api/auth/logout":
+    "Ends whichever sign-in the request carries, so a client has to send it; without one it answers 200 too.",
+};
 
 const COOKIE_GUARD =
   /\brequire(?:Admin|CookieAuth)\(|\brequireFreshMfa\(|\bvalidateSession(?:WithCreatedAt|FromCookieValue)\(/;
@@ -148,10 +170,23 @@ function transportOf(verb: RouteVerb): Transport {
     return null;
   };
 
-  return walk(statementsOf(verb.handler ?? undefined)) ?? "both";
+  return (
+    walk(statementsOf(verb.handler ?? undefined)) ??
+    (resolvesCaller(verb) ? "both" : "none")
+  );
 }
 
-function declaredTransport(security: unknown): Transport | "none" {
+/** The request wrapper: it reads who is calling to log it, and asks nobody. */
+const isWrapper = (_name: string, file: string): boolean =>
+  file === "src/lib/api-handler.ts" || file === "src/lib/idempotency.ts";
+
+function resolvesCaller(verb: RouteVerb): boolean {
+  return reachedFunctions(verb, isWrapper).some(({ name }) =>
+    AUTH_GUARD.test(name),
+  );
+}
+
+function declaredTransport(security: unknown): Transport {
   if (security === undefined) return "both";
   if (!Array.isArray(security) || security.length === 0) return "none";
   const schemes = security.flatMap((entry) => Object.keys(entry as object));
@@ -163,7 +198,14 @@ function declaredTransport(security: unknown): Transport | "none" {
 describe("each operation declares the transport its handler enforces", () => {
   const table = openApiPaths as Record<
     string,
-    Record<string, { security?: unknown } | undefined>
+    Record<
+      string,
+      | {
+          security?: unknown;
+          responses?: Record<string, { description?: string } | undefined>;
+        }
+      | undefined
+    >
   >;
   const published = routeVerbs({ fileFloor: 300 }).filter(
     (verb) => table[verb.path]?.[verb.method.toLowerCase()] !== undefined,
@@ -188,8 +230,18 @@ describe("each operation declares the transport its handler enforces", () => {
       5,
     );
 
+    requireFloor(
+      "credential-free verbs",
+      derived.filter((d) => d.transport === "none"),
+      32,
+    );
+
     const disagree = derived
-      .filter((d) => d.declared !== "none" && d.declared !== d.transport)
+      .filter(
+        ({ verb, declared, transport }) =>
+          declared !== transport &&
+          !(`${verb.method} ${verb.path}` in OPTIONAL_CREDENTIAL),
+      )
       .map(
         (d) =>
           `${d.verb.method} ${d.verb.path}: handler ${d.transport}, contract ${d.declared}`,
@@ -197,16 +249,44 @@ describe("each operation declares the transport its handler enforces", () => {
 
     expect(
       disagree,
-      "set the transport in src/lib/openapi/routes/transport.ts to what the handler enforces",
+      "set the transport in src/lib/openapi/routes/transport.ts to what the handler enforces, or `security: []` on an operation that asks for no credential",
     ).toEqual([]);
   });
 
-  it("an operation opted out of authentication pins no transport", () => {
-    const pinned = derived
-      .filter((d) => d.declared === "none" && d.transport !== "both")
-      .map((d) => `${d.verb.method} ${d.verb.path}`);
+  it("an optional credential is still optional", () => {
+    const settled = Object.keys(OPTIONAL_CREDENTIAL).filter(
+      (operation) =>
+        !derived.some(
+          ({ verb, declared, transport }) =>
+            `${verb.method} ${verb.path}` === operation &&
+            transport === "none" &&
+            declared === "both",
+        ),
+    );
 
-    expect(pinned).toEqual([]);
+    expect(settled).toEqual([]);
+  });
+
+  it("a token's scope is refused only where a handler checks it", () => {
+    const wrong = derived
+      .filter(({ verb }) => !verb.path.startsWith("/api/admin/"))
+      .filter(({ verb }) => {
+        const checks = reachedFunctions(verb, isWrapper).some(
+          ({ node, sourceFile }) =>
+            node.getText(sourceFile).includes("AUTH_ERROR_CODES.scope"),
+        );
+        const refusal =
+          table[verb.path]![verb.method.toLowerCase()]!.responses?.["403"];
+        const says =
+          refusal?.description?.includes("auth.scope.insufficient") ?? false;
+        return says !== checks;
+      })
+      .map(({ verb }) => `${verb.method} ${verb.path}`);
+
+    expect(
+      wrong,
+      "a handler that reads the session alone belongs in SESSION_GATE in src/lib/openapi/routes/transport.ts, one that passes the general gate first in REFUSES_A_TOKEN",
+    ).toEqual([]);
   });
 
   it("the transport table names published paths only", () => {

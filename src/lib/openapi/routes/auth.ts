@@ -934,6 +934,18 @@ const claimRequest = claimSchema.meta({
     "`token` is the `hlp_` token from the handover link, in the body. `username` follows the registration rules and may not start with `managed-`; `email` is required, because the account needs a way back in; `password` follows the registration password policy.",
 });
 
+/**
+ * What a sign-in answers once the credential is proved and the account may
+ * still not come in. `/api/auth/login` describes the same two beside its own.
+ */
+const signInRefused = {
+  "403": {
+    description:
+      "The credential was accepted and the sign-in refused. `meta.errorCode` = `auth.account.deletion_pending`: the account is pending deletion and locked, `meta.purgeAt` is when it is erased. `meta.errorCode` = `auth.mfa.enrollment_required`, for a native caller only: a second-factor policy covers the account, it has no factor and its grace period is over; the person adds one in a browser and signs in again. No session and no token is issued.",
+    content: { "application/json": { schema: errorEnvelope } },
+  },
+};
+
 export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/auth/claim/sso": {
     post: {
@@ -1096,6 +1108,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/auth/mfa/verify": {
     post: {
+      security: [],
       tags: ["Auth"],
       summary: "Complete a second-factor login challenge",
       description:
@@ -1115,6 +1128,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...signInRefused,
         ...stdResponses,
       },
     },
@@ -1143,6 +1157,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...signInRefused,
         ...stdResponses,
       },
     },
@@ -1212,6 +1227,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...signInRefused,
         ...stdResponses,
       },
     },
@@ -1623,6 +1639,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/auth/mfa/webauthn/verify/options": {
     post: {
+      security: [],
       tags: ["Auth"],
       summary: "Begin a mid-login security-key assertion",
       description:
@@ -1656,6 +1673,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/auth/mfa/webauthn/verify": {
     post: {
+      security: [],
       tags: ["Auth"],
       summary: "Complete a security-key second-factor login challenge",
       description:
@@ -1680,6 +1698,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
+        ...signInRefused,
         ...stdResponses,
       },
     },
@@ -1712,7 +1731,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "403": {
           description:
-            "Passkey login is disabled — the operator runs `OIDC_ONLY=true`. `meta.errorCode` = `oidc_only`.",
+            "Passkey login is disabled — the operator runs `OIDC_ONLY=true`. `meta.errorCode` = `oidc_only`. Also `auth.account.deletion_pending`, after the passkey was proved: the account is pending deletion and locked, `meta.purgeAt` is when it is erased.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "404": {
@@ -1736,6 +1755,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   "/api/auth/refresh": {
     post: {
+      security: [],
       tags: ["Auth"],
       summary: "Rotate refresh token (one-time use)",
       description:

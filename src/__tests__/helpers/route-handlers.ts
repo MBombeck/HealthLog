@@ -9,12 +9,17 @@
  * export misses everything delegated to a helper. So each verb is read as its
  * export plus the closure of the same-file functions it reaches.
  *
- * Limits, stated: a helper imported from another module is not followed (the
- * guards that need one name it explicitly), and a verb exported through a
+ * `nodes` stops at the module's edge. {@link reachedFunctions} goes on through
+ * the imports, for a guard that has to see what a helper in `src/lib` does on
+ * the route's behalf.
+ *
+ * Limits, stated: a method called on an object, a dynamic `import()` and a
+ * name bound by `import * as` are not followed, and a verb exported through a
  * re-export (`export { x as GET }`) is not seen. The route-coverage guard
  * reads exports with the same shapes, so such a verb would already fail there.
  */
-import { join, relative } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 
 import ts from "typescript";
 
@@ -169,4 +174,182 @@ export function routeVerbs(options: { fileFloor: number }): RouteVerb[] {
     }
   }
   return verbs;
+}
+
+/** One function a verb reaches, and the module it is written in. */
+export interface ReachedFunction {
+  /** The name it was called by. */
+  name: string;
+  node: ts.Node;
+  /** Repository-relative file. */
+  file: string;
+  sourceFile: ts.SourceFile;
+  /** The names followed from the route to this function, for a message. */
+  via: string;
+}
+
+interface ModuleIndex {
+  file: string;
+  sourceFile: ts.SourceFile;
+  locals: Map<string, ts.Node>;
+  /** Imported or re-exported name to the module and the name it has there. */
+  imports: Map<string, { file: string; name: string }>;
+}
+
+interface Callee {
+  name: string;
+  node: ts.Node;
+  module: ModuleIndex;
+}
+
+const moduleCache = new Map<string, ModuleIndex>();
+const calleeCache = new Map<ts.Node, Callee[]>();
+
+/** The repository file a module specifier names, or null outside `src/`. */
+function resolveModule(from: string, specifier: string): string | null {
+  const base = specifier.startsWith("@/")
+    ? join("src", specifier.slice(2))
+    : specifier.startsWith(".")
+      ? join(dirname(from), specifier)
+      : null;
+  if (base === null || base.startsWith("src/generated")) return null;
+  return (
+    [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find((file) =>
+      existsSync(join(process.cwd(), file)),
+    ) ?? null
+  );
+}
+
+function moduleIndex(file: string): ModuleIndex {
+  const cached = moduleCache.get(file);
+  if (cached) return cached;
+  const sourceFile = ts.createSourceFile(
+    file,
+    readSourceText(join(process.cwd(), file)),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const locals = localFunctions(sourceFile);
+  const imports: ModuleIndex["imports"] = new Map();
+  const bind = (
+    specifier: ts.Expression,
+    elements: ts.NodeArray<ts.ImportSpecifier | ts.ExportSpecifier>,
+  ): void => {
+    const target = resolveModule(file, (specifier as ts.StringLiteral).text);
+    if (!target) return;
+    for (const element of elements) {
+      if (element.isTypeOnly) continue;
+      imports.set(element.name.text, {
+        file: target,
+        name: (element.propertyName ?? element.name).text,
+      });
+    }
+  };
+  for (const statement of sourceFile.statements) {
+    if (ts.isClassDeclaration(statement) && statement.name) {
+      locals.set(statement.name.text, statement);
+    }
+    if (ts.isImportDeclaration(statement)) {
+      const named = statement.importClause?.namedBindings;
+      if (named && ts.isNamedImports(named)) {
+        bind(statement.moduleSpecifier, named.elements);
+      }
+    }
+    if (
+      ts.isExportDeclaration(statement) &&
+      statement.moduleSpecifier &&
+      statement.exportClause &&
+      ts.isNamedExports(statement.exportClause)
+    ) {
+      bind(statement.moduleSpecifier, statement.exportClause.elements);
+    }
+  }
+  const index = { file, sourceFile, locals, imports };
+  moduleCache.set(file, index);
+  return index;
+}
+
+/** Where a name used in `module` is defined, through re-exports. */
+function definitionOf(module: ModuleIndex, name: string): Callee | null {
+  let at = module;
+  let wanted = name;
+  for (let hop = 0; hop < 6; hop += 1) {
+    const local = at.locals.get(wanted);
+    if (local) return { name, node: local, module: at };
+    const next = at.imports.get(wanted);
+    if (!next) return null;
+    at = moduleIndex(next.file);
+    wanted = next.name;
+  }
+  return null;
+}
+
+function calleesOf(node: ts.Node, module: ModuleIndex): Callee[] {
+  const cached = calleeCache.get(node);
+  if (cached) return cached;
+  const found = new Map<ts.Node, Callee>();
+  const visit = (child: ts.Node): void => {
+    if (ts.isTypeNode(child)) return;
+    if (ts.isIdentifier(child)) {
+      const { parent } = child;
+      const isMemberName =
+        (ts.isPropertyAccessExpression(parent) ||
+          ts.isPropertyAssignment(parent)) &&
+        parent.name === child;
+      const callee = isMemberName ? null : definitionOf(module, child.text);
+      // A class does something for the caller when it is built, not when an
+      // `instanceof` asks about it.
+      const inert =
+        callee !== null &&
+        ts.isClassDeclaration(callee.node) &&
+        !ts.isNewExpression(parent);
+      if (callee && !inert && callee.node !== node) {
+        found.set(callee.node, callee);
+      }
+    }
+    ts.forEachChild(child, visit);
+  };
+  ts.forEachChild(node, visit);
+  const callees = [...found.values()];
+  calleeCache.set(node, callees);
+  return callees;
+}
+
+/**
+ * Every function a verb reaches, its own first, through the imports under
+ * `src/`. `stopAt` names a function the caller does not want followed, by its
+ * name and file; it is left out together with whatever only it reaches.
+ */
+export function reachedFunctions(
+  verb: RouteVerb,
+  stopAt: (name: string, file: string) => boolean = () => false,
+): ReachedFunction[] {
+  const routeFile = moduleIndex(verb.file);
+  const start = routeFile.locals.get(verb.method);
+  if (!start) return [];
+  const reached = new Map<ts.Node, ReachedFunction>();
+  const queue: Array<{ callee: Callee; via: string }> = [
+    {
+      callee: { name: verb.method, node: start, module: routeFile },
+      via: verb.method,
+    },
+  ];
+  while (queue.length > 0) {
+    const { callee, via } = queue.shift()!;
+    if (reached.has(callee.node)) continue;
+    reached.set(callee.node, {
+      name: callee.name,
+      node: callee.node,
+      file: callee.module.file,
+      sourceFile: callee.module.sourceFile,
+      via,
+    });
+    for (const next of calleesOf(callee.node, callee.module)) {
+      if (reached.has(next.node) || stopAt(next.name, next.module.file)) {
+        continue;
+      }
+      queue.push({ callee: next, via: `${via} > ${next.name}` });
+    }
+  }
+  return [...reached.values()];
 }

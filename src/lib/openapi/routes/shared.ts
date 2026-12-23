@@ -8,6 +8,7 @@
 import { z } from "zod/v4";
 
 import { renderErrorCodeCatalogue } from "../error-codes";
+import { readsSessionOnly } from "./transport";
 import {
   createMeasurementSchema as createMeasurementSchemaBase,
   listMeasurementsSchema as listMeasurementsSchemaBase,
@@ -469,7 +470,9 @@ const OUTSIDE_THE_GENERIC_GATE = new Set([
  * Declare the gate's 403 on every operation that passes the generic auth
  * gate: one that declares a 401 and does not opt out of authentication with
  * `security: []`. Under `/api/admin/` the gate is `requireAdmin`, everywhere
- * else `requireAuth`. An operation without a 403 of its own gets the shared
+ * else `requireAuth`, except on the operations that read the session alone
+ * (`readsSessionOnly` in `./transport`): a token is answered 401 there and no
+ * scope is checked. An operation without a 403 of its own gets the shared
  * response; one with its own keeps it, and its description is prefixed with
  * the gate's code, because a client branching on that 403 has to tell a
  * module-off refusal from a gate refusal. Prefixed, not appended: the sharing
@@ -498,6 +501,7 @@ export function withScopeRefusal<T extends Record<string, unknown>>(
       const op = item[method];
       if (!isPlainRecord(op) || !isPlainRecord(op.responses)) continue;
       if (Array.isArray(op.security) && op.security.length === 0) continue;
+      if (readsSessionOnly(path, method)) continue;
       if (!op.responses["401"]) continue;
       const own = op.responses["403"];
       let forbidden: unknown =

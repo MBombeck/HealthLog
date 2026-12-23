@@ -22,8 +22,12 @@
 
 type Method = "get" | "put" | "post" | "patch" | "delete";
 
-const COOKIE_ONLY: Readonly<Record<string, readonly Method[]>> = {
-  "/api/account/switch": ["post"],
+/**
+ * Read the session and nothing else (`requireCookieAuth()`,
+ * `requireFreshMfa()`). A token is no credential here, so it is answered 401
+ * and its scope is never looked at.
+ */
+const SESSION_GATE: Readonly<Record<string, readonly Method[]>> = {
   "/api/auth/me/passkey-nudge/dismiss": ["post"],
   "/api/auth/me/sso-second-factor": ["put"],
   "/api/auth/native/complete": ["get"],
@@ -32,6 +36,27 @@ const COOKIE_ONLY: Readonly<Record<string, readonly Method[]>> = {
   "/api/auth/passkey/register-options": ["post"],
   "/api/auth/passkey/register-verify": ["post"],
   "/api/auth/reproof": ["get", "post"],
+  "/api/health-connect/pairing": ["post"],
+  "/api/managed-profiles": ["post"],
+  "/api/managed-profiles/{id}": ["get", "patch", "delete"],
+  "/api/managed-profiles/{id}/activity": ["get"],
+  "/api/managed-profiles/{id}/guardians": ["get", "post"],
+  "/api/managed-profiles/{id}/guardians/{grantId}": ["delete"],
+  "/api/managed-profiles/{id}/handover": ["get", "post", "delete"],
+  "/api/tokens/documents": ["post"],
+  "/api/tokens/environment-home": ["post"],
+  "/api/tokens/measurements": ["get", "post"],
+  "/api/tokens/workouts": ["post"],
+  "/api/tokens/{id}": ["patch"],
+};
+
+/**
+ * Pass the general gate first, which resolves either credential, and then
+ * refuse a token. A narrow token never gets to that refusal: the gate has
+ * already answered 403 for its scope.
+ */
+const REFUSES_A_TOKEN: Readonly<Record<string, readonly Method[]>> = {
+  "/api/account/switch": ["post"],
   "/api/care/feed-subscription": ["get", "post", "patch", "delete"],
   "/api/cycle/feed-subscription": ["get", "post", "patch", "delete"],
   "/api/cycle/feed-subscription/rotate": ["post"],
@@ -48,18 +73,6 @@ const COOKIE_ONLY: Readonly<Record<string, readonly Method[]>> = {
   "/api/emergency-card/offline": ["get"],
   "/api/emergency-card/wallet": ["post"],
   "/api/emergency-card/wallet/apple": ["post", "patch", "delete"],
-  "/api/health-connect/pairing": ["post"],
-  "/api/managed-profiles": ["post"],
-  "/api/managed-profiles/{id}": ["get", "patch", "delete"],
-  "/api/managed-profiles/{id}/activity": ["get"],
-  "/api/managed-profiles/{id}/guardians": ["get", "post"],
-  "/api/managed-profiles/{id}/guardians/{grantId}": ["delete"],
-  "/api/managed-profiles/{id}/handover": ["get", "post", "delete"],
-  "/api/tokens/documents": ["post"],
-  "/api/tokens/environment-home": ["post"],
-  "/api/tokens/measurements": ["get", "post"],
-  "/api/tokens/workouts": ["post"],
-  "/api/tokens/{id}": ["patch"],
 };
 
 const BEARER_ONLY: Readonly<Record<string, readonly Method[]>> = {
@@ -73,21 +86,31 @@ const BEARER_ONLY: Readonly<Record<string, readonly Method[]>> = {
 const COOKIE_SECURITY = [{ cookieAuth: [] }];
 const BEARER_SECURITY = [{ bearerAuth: [] }];
 
+/** Whether an operation outside `/api/admin/` never looks at a token's scope. */
+export function readsSessionOnly(path: string, method: Method): boolean {
+  return SESSION_GATE[path]?.includes(method) ?? false;
+}
+
 /** The `security` an operation declares, or `undefined` for the default. */
 export function transportSecurity(
   path: string,
   method: Method,
 ): typeof COOKIE_SECURITY | typeof BEARER_SECURITY | undefined {
-  if (path.startsWith("/api/admin/") || COOKIE_ONLY[path]?.includes(method)) {
+  if (
+    path.startsWith("/api/admin/") ||
+    readsSessionOnly(path, method) ||
+    REFUSES_A_TOKEN[path]?.includes(method)
+  ) {
     return COOKIE_SECURITY;
   }
   if (BEARER_ONLY[path]?.includes(method)) return BEARER_SECURITY;
   return undefined;
 }
 
-/** Every path the two tables name, for the guard's stale-entry check. */
+/** Every path the tables name, for the guard's stale-entry check. */
 export const LISTED_TRANSPORT_PATHS: readonly string[] = [
-  ...Object.keys(COOKIE_ONLY),
+  ...Object.keys(SESSION_GATE),
+  ...Object.keys(REFUSES_A_TOKEN),
   ...Object.keys(BEARER_ONLY),
 ];
 

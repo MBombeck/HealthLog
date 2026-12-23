@@ -827,6 +827,11 @@ export const coachPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "503": aiCheckFailedResponse,
         ...stdResponses,
+        "404": {
+          description:
+            "`conversationId` names no Coach conversation of the caller. Nothing was sent to a model. A conversation grounded in a document answers the same here; its turns go to `/api/insights/chat/fenced`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         "400": {
           description: "The body is not parseable JSON.",
           content: { "application/json": { schema: errorEnvelope } },
