@@ -210,6 +210,14 @@ describe("the answer to a switch-off", () => {
     await switchRelay(adminSession, false);
     release();
     await sending;
+    // The relay took the push; its outbox row went with the switch-off, and
+    // that is no failure of the iPhone channel.
+    expect(
+      await getPrismaClient().notificationChannel.findFirstOrThrow({
+        where: { userId: session.userId, type: "APNS" },
+        select: { consecutiveFailures: true, lastFailureReason: true },
+      }),
+    ).toEqual({ consecutiveFailures: 0, lastFailureReason: null });
     expect(await registrations()).toEqual([
       expect.objectContaining({ state: "deleting" }),
     ]);

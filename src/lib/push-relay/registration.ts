@@ -144,7 +144,8 @@ function noticeOf(body: Record<string, unknown> | null) {
 
 /**
  * Apply the request-level part of an answer to the registration. Returns the
- * answer unchanged so the caller can read the item results.
+ * answer unchanged so the caller can read the item results. A registration
+ * that went while the relay answered (the switch-off) takes nothing.
  */
 async function applyAnswer(
   row: RegistrationRow,
@@ -164,7 +165,7 @@ async function applyAnswer(
   ) {
     if (!governsPushes) return result;
     const next = afterTransportFailure(row, now);
-    await prisma.pushRelayRegistration.update({
+    await prisma.pushRelayRegistration.updateMany({
       where: { id: row.id },
       data: next,
     });
@@ -188,7 +189,7 @@ async function applyAnswer(
   }
   const isStatus = path.split("?")[0] === "/v1/status";
   if (result.status === 401 && error === "unknown_instance") {
-    await prisma.pushRelayRegistration.update({
+    await prisma.pushRelayRegistration.updateMany({
       where: { id: row.id },
       data: { ...circuit, instanceId: null },
     });
@@ -206,7 +207,7 @@ async function applyAnswer(
     await setState(row.id, "down", "min_server_version", circuit);
   } else if (!governsPushes) {
     if (result.status < 300) {
-      await prisma.pushRelayRegistration.update({
+      await prisma.pushRelayRegistration.updateMany({
         where: { id: row.id },
         data: { lastSuccessAt: now },
       });
@@ -260,7 +261,7 @@ async function applyAnswer(
       await enqueueWalletReadyPush(undefined, 60);
     }
   } else {
-    await prisma.pushRelayRegistration.update({
+    await prisma.pushRelayRegistration.updateMany({
       where: { id: row.id },
       data: circuit,
     });
@@ -588,9 +589,10 @@ function nothingLeftToDelete(result: RelayCallResult): boolean {
 }
 
 /**
- * How long a relay that refuses the deletion is asked again: one that
- * suspended this instance or finds this server too old may change its mind,
- * or this server is updated. As long as a waiting unbind is tried.
+ * Until how long after the switch-off a relay that refuses the deletion is
+ * asked again: one that suspended this instance or finds this server too old
+ * may change its mind, or this server is updated. As long as a waiting unbind
+ * is tried.
  */
 const DISABLE_GIVE_UP_MS = 7 * 24 * 3600 * 1000;
 
@@ -604,9 +606,10 @@ function refusesDeletion(result: RelayCallResult): boolean {
 
 /**
  * Delete a `deleting` registration's instance at the relay, and once nothing
- * is left to delete there ({@link nothingLeftToDelete}), or the relay refused
- * for a week, the registration and its key. A relay that is only out of reach
- * is asked for as long as it takes. Returns whether the registration went.
+ * is left to delete there ({@link nothingLeftToDelete}), or the relay still
+ * refuses a week after the switch-off, the registration and its key. A relay
+ * that is only out of reach is asked for as long as it takes. Returns whether
+ * the registration went.
  */
 export async function finishRelayDisable(
   config: RelayConfig = relayConfig(),
