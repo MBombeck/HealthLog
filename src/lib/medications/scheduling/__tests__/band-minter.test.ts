@@ -21,6 +21,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildBandsForMedication,
   buildBandsForSchedules,
+  fieldShapeFamily,
   type BandMinterMedication,
 } from "../band-minter";
 import { type CanonicalSchedule, type RecurrenceContext } from "../recurrence";
@@ -180,10 +181,6 @@ describe("fixed weekdays Mon/Thu via legacy daysOfWeek", () => {
   });
 });
 
-// ────────────────────────────────────────────────────────────────────
-// 3. Rolling / "every N days from last intake" (GLP-1)
-// ────────────────────────────────────────────────────────────────────
-
 describe("a slot's tail does not depend on where the read stops", () => {
   it.each([
     ["every other day", { rrule: "FREQ=DAILY;INTERVAL=2" }],
@@ -210,6 +207,31 @@ describe("a slot's tail does not depend on where the read stops", () => {
     expect(short).toEqual(long.slice(0, short.length));
   });
 });
+
+describe("the family read off the fields alone", () => {
+  const family = (over: Partial<CanonicalSchedule>) =>
+    fieldShapeFamily(schedule({ rrule: null, daysOfWeek: null, ...over }));
+
+  it("is day-scale for every plan whose doses lie two days or more apart", () => {
+    expect(family({ rrule: "FREQ=WEEKLY;BYDAY=MO" })).toBe("weekly");
+    expect(family({ rrule: "FREQ=DAILY;INTERVAL=3" })).toBe("weekly");
+    expect(family({ daysOfWeek: "1" })).toBe("weekly");
+    expect(family({ daysOfWeek: "1,4" })).toBe("weekly");
+    // Saturday and Sunday of a fortnightly plan are six days apart.
+    expect(family({ daysOfWeek: "i2;0,6" })).toBe("weekly");
+  });
+
+  it("is minute-scale for a daily one", () => {
+    expect(family({})).toBe("daily");
+    expect(family({ rrule: "FREQ=DAILY" })).toBe("daily");
+    expect(family({ daysOfWeek: "1,2,3,4,5" })).toBe("daily");
+    expect(family({ daysOfWeek: "0,6" })).toBe("daily");
+  });
+});
+
+// ────────────────────────────────────────────────────────────────────
+// 3. Rolling / "every N days from last intake" (GLP-1)
+// ────────────────────────────────────────────────────────────────────
 
 describe("rolling GLP-1 (every 7 days) — retrospective bands", () => {
   const m = med({ startsOn: new Date("2026-05-01T00:00:00Z") });
