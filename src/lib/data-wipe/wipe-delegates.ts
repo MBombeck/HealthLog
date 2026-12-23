@@ -4,6 +4,11 @@
  * lives in `wipe-plan.ts`; this file only turns a name into a delete.
  */
 import {
+  eraseAccountAuditLog,
+  eraseWholeAuditLog,
+} from "@/lib/account-deletion/audit-erasure";
+import type { Prisma } from "@/generated/prisma/client";
+import {
   WIPE_KEPT_ROWS,
   WIPE_OWNER_FIELDS,
   wipeDelegateKey,
@@ -23,6 +28,26 @@ export interface UnscopedDeleteDelegate {
 interface RawDeleteDelegate {
   deleteMany(args: { where?: object }): Promise<{ count: number }>;
 }
+
+/**
+ * Wiped models whose rows the app's own database role may not delete
+ * (`APPEND_ONLY_TABLES` in `scripts/db-app-role.mjs`), and what erases them
+ * instead. A plain `deleteMany` on one of these fails on a standard install
+ * and takes the whole wipe down with it, while it passes wherever the app
+ * runs as the database owner. `wipe-restricted-tables-guard.test.ts` holds
+ * this map against the script's lists.
+ */
+export const WIPE_ERASERS: Readonly<
+  Record<
+    string,
+    {
+      account(tx: Prisma.TransactionClient, userId: string): Promise<number>;
+      all(tx: Prisma.TransactionClient): Promise<number>;
+    }
+  >
+> = {
+  AuditLog: { account: eraseAccountAuditLog, all: eraseWholeAuditLog },
+};
 
 /**
  * The Prisma delegate for a model name, or a thrown error naming the model.
@@ -56,6 +81,15 @@ export function resolveWipeDelegate(
   client: object,
   model: string,
 ): UserScopedDeleteDelegate {
+  const eraser = WIPE_ERASERS[model];
+  if (eraser) {
+    const tx = client as Prisma.TransactionClient;
+    return {
+      deleteMany: async ({ where }) => ({
+        count: await eraser.account(tx, where.userId),
+      }),
+    };
+  }
   const delegate = rawDelegate(client, model);
   if (!WIPE_OWNER_FIELDS[model] && !WIPE_KEPT_ROWS[model]) {
     return delegate as UserScopedDeleteDelegate;
@@ -79,6 +113,11 @@ export function resolveGlobalWipeDelegate(
   client: object,
   model: string,
 ): UnscopedDeleteDelegate {
+  const eraser = WIPE_ERASERS[model];
+  if (eraser) {
+    const tx = client as Prisma.TransactionClient;
+    return { deleteMany: async () => ({ count: await eraser.all(tx) }) };
+  }
   const delegate = rawDelegate(client, model);
   return { deleteMany: () => delegate.deleteMany({}) };
 }

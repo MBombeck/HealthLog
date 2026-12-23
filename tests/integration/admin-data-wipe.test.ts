@@ -28,8 +28,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// First: it points the app at its own database role before the client is built.
+import { ownerClient } from "./as-app-role";
 import { cookieJar, headerJar } from "./mock-next-headers";
-import { getPrismaClient, truncateAllTables } from "./setup";
+import { truncateAllTables } from "./setup";
 import { countRows, modelTableMap, seedEveryTable } from "./wipe-seeder";
 import {
   ADMIN_WIPE_EXEMPT,
@@ -67,7 +69,7 @@ vi.mock("next/headers", async () => {
 });
 
 beforeEach(async () => {
-  await truncateAllTables(getPrismaClient());
+  await truncateAllTables(ownerClient);
   cookieJar.clear();
   headerJar.clear();
 });
@@ -87,7 +89,7 @@ async function runWipe(): Promise<Response> {
 
 describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
   it("empties every in-scope table for every account and keeps exactly the declared set", async () => {
-    const prisma = getPrismaClient();
+    const prisma = ownerClient;
     const tables = modelTableMap();
 
     const admin = await prisma.user.create({
@@ -149,6 +151,9 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
         durationSec: 1800,
       },
     });
+
+    // A row that names no account, such as a sign-in for an unknown name.
+    await prisma.auditLog.create({ data: { action: "auth.login.failed" } });
 
     const seeded = await seedEveryTable(prisma, admin.id);
     expect(
@@ -253,6 +258,8 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
 
     for (const row of rows) {
       const record = row as unknown as Record<string, unknown>;
+      // The mark the audit log's erasure asks for does not outlive the wipe.
+      expect(record.deletionRequestedAt).toBeNull();
       expect(record.passwordHash).toBe("argon2-placeholder");
       for (const column of Object.keys(USER_KEPT_FIELDS)) {
         expect(record).toHaveProperty(column);
@@ -287,7 +294,7 @@ describe("DELETE /api/admin/data leaves nothing it promised to delete", () => {
   });
 
   it("refuses a wipe without the typed confirmation", async () => {
-    const prisma = getPrismaClient();
+    const prisma = ownerClient;
     const admin = await prisma.user.create({
       data: {
         username: "wipe-admin-unconfirmed",
