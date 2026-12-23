@@ -279,6 +279,35 @@ describe("suggestions", () => {
     expect(matchForReview(index([ldl]), "LDL").suggestions).toEqual([]);
   });
 
+  it("offers a marker named by the abbreviation a report glosses (#2231)", () => {
+    const rdw = marker("RDW-CV", "%");
+    const suggestions = suggestInIndex(
+      index([rdw, marker("MCV", "fL")]),
+      "Red cell distribution width (RDW)",
+    );
+    expect(suggestions.map((s) => s.biomarkerId)).toEqual([rdw.id]);
+  });
+
+  it("ranks a marker carrying the whole word above one that only starts with it (#2231)", () => {
+    const markers = [
+      marker("Phenylalanin", "mg/dL"),
+      marker("Phosphat", "mmol/L"),
+      marker("Phosphor", "mmol/L"),
+      marker("Urin-pH", ""),
+      marker("Blut-pH", ""),
+      marker("Speichel-pH", ""),
+    ];
+    const names = suggestInIndex(index(markers), "pH").map((s) => s.name);
+    expect(names.sort()).toEqual(["Blut-pH", "Speichel-pH", "Urin-pH"]);
+  });
+
+  it("does not read a specimen gloss as the analyte (#2231)", () => {
+    const urinePh = marker("pH (Urin)", "");
+    expect(
+      suggestInIndex(index([urinePh]), "Kreatinin (Urin)").map((s) => s.name),
+    ).toEqual([]);
+  });
+
   it("scores names", () => {
     expect(nameSimilarity("Ferritin", "ferritin")).toBe(1);
     expect(nameSimilarity("alk phos", "alkaline phosphatase")).toBe(0.8);
