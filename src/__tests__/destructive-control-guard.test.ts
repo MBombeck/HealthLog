@@ -336,6 +336,13 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["ConfirmButton"],
   },
   {
+    file: "components/settings/environment-homes-card.tsx",
+    destroys:
+      "a saved home that is not active; the days it counted for keep their own copy of the place",
+    recovery: "permanent",
+    confirm: ["ConfirmDialog"],
+  },
+  {
     file: "components/settings/web-push-card.tsx",
     destroys: "the browser push subscription row",
     recovery: "restorable",
@@ -362,6 +369,20 @@ const REGISTRY: DestructiveEntry[] = [
     ],
     recovery: "restorable",
     confirm: ["DeleteButton", "SelectionActionBar", "AlertDialog"],
+  },
+  {
+    file: "components/settings/integrations/sync-exclusions.tsx",
+    destroys:
+      "one sync exclusion rule: a metric switched off, or an ignored date range of it",
+    recovery: "permanent",
+    confirm: [],
+    unconfirmed: [
+      {
+        control: "switch a metric back on, or stop ignoring a date range",
+        reason:
+          "Removing a rule deletes no reading: it only lets the readings synced from now on through again, and the same rule is set again in one step. What a range already hid stays deleted either way, so a dialog would guard nothing.",
+      },
+    ],
   },
   {
     file: "components/mood/mood-list.tsx",
@@ -524,7 +545,7 @@ const REGISTRY: DestructiveEntry[] = [
   {
     file: "components/workouts/delete-workout-button.tsx",
     destroys:
-      "one workout entered by hand, with the personal records it set; synced workouts are refused by the route",
+      "one workout from any source, with the personal records it set; a synced one is remembered so its next sync is dropped",
     recovery: "permanent",
     confirm: ["AlertDialog"],
   },
@@ -873,6 +894,13 @@ const REGISTRY: DestructiveEntry[] = [
       "the stored Paperless-ngx or Papra address and API token; documents already imported stay in the vault — reconnecting means typing the token again",
     recovery: "permanent",
     confirm: ["AlertDialog"],
+  },
+  {
+    file: "components/settings/integrations/document-folders-card.tsx",
+    destroys:
+      "the chosen Google Drive or server folder and the stored service account key; documents already imported stay in the vault, and the key file has to be chosen again",
+    recovery: "permanent",
+    confirm: ["ConfirmButton"],
   },
 ];
 

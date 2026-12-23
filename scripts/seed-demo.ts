@@ -342,6 +342,8 @@ const HOLIDAY = { from: 470, to: 457 };
 const DEMO_HOME = { lat: 48.0, lon: 7.8, label: "Freiburg" };
 /** The holiday location, coarse; its label is never shown on a surface. */
 const DEMO_HOLIDAY_PLACE = { lat: 54.1, lon: 12.1, label: "Holiday" };
+/** A second saved home, not active, for the homes list. */
+const DEMO_SECOND_HOME = { lat: 52.5, lon: 13.4, label: "Berlin" };
 
 /**
  * Piecewise-linear target through `[daysAgo, value]` knots, oldest first.
@@ -3476,19 +3478,50 @@ export async function seed(given?: pg.Pool) {
     // module with it. The home location is sealed the way the settings route
     // writes it.
     const homeSince = daysAgoAt(HISTORY_DAYS, 12);
+    // Freiburg is the saved home that is active and has counted since the
+    // record began (#1759); a second saved home waits to be switched to.
+    const homeId = cuid();
+    const homeSealed = sealDemoLocation(DEMO_HOME);
+    await client.query(
+      `INSERT INTO environment_homes (id, user_id, location_encrypted, timezone, created_at, updated_at)
+       VALUES ($1, $2, $3, 'Europe/Berlin', $4, NOW()),
+              ($5, $2, $6, 'Europe/Berlin', NOW(), NOW())`,
+      [
+        homeId,
+        userId,
+        homeSealed,
+        homeSince,
+        cuid(),
+        sealDemoLocation(DEMO_SECOND_HOME),
+      ],
+    );
+    await client.query(
+      `INSERT INTO environment_home_days (id, user_id, date, home_id, location_encrypted, timezone, activated_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, 'Europe/Berlin', $6, NOW(), NOW())`,
+      [
+        cuid(),
+        userId,
+        homeSince.toISOString().slice(0, 10),
+        homeId,
+        homeSealed,
+        homeSince,
+      ],
+    );
     await client.query(
       `UPDATE users
           SET module_preferences_json = $2,
               home_location_encrypted = $3,
               home_timezone = 'Europe/Berlin',
               home_since = $4,
+              environment_active_home_id = $5,
               environment_air_quality_enabled = true
         WHERE id = $1`,
       [
         userId,
         JSON.stringify({ timeline: true, nutrients: true }),
-        sealDemoLocation(DEMO_HOME),
+        homeSealed,
         homeSince,
+        homeId,
       ],
     );
     await client.query(

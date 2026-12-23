@@ -11,7 +11,6 @@ import {
 import {
   classifyRangeRejection,
   recordRangeRejections,
-  type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
 import {
   aggregationAuthority,
@@ -26,7 +25,16 @@ import {
   TOKEN_HOLDER_SELECT,
   WRITTEN_COLUMNS,
 } from "@/lib/measurements/reconcile-rules";
-import { deletedInHealthLog } from "@/lib/sync/tombstone-repost";
+import {
+  deletedInHealthLog,
+  deletionKeepsOut,
+} from "@/lib/sync/tombstone-repost";
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import {
+  type ExternalMeasurementWrite,
+  type MeasurementReconciliationVerdict,
+  type MeasurementReconciliationOptions,
+} from "@/lib/measurements/reconcile-contract";
 
 const SAVEPOINT = "measurement_identity_reconcile";
 
@@ -40,6 +48,7 @@ const rowSelect = {
   externalId: true,
   deletedAt: true,
   appleHealthDeletedAt: true,
+  deletedByPersonAt: true,
   aggregationProvenance: true,
   statsComputedAt: true,
 } satisfies PrismaTypes.MeasurementSelect;
@@ -52,94 +61,6 @@ const storedSelect = { ...writtenSelect, ...TOKEN_HOLDER_SELECT };
 type StoredRow = PrismaTypes.MeasurementGetPayload<{
   select: typeof storedSelect;
 }>;
-
-export type ExternalMeasurementWrite = Omit<
-  PrismaTypes.MeasurementUncheckedCreateInput,
-  | "id"
-  | "createdAt"
-  | "updatedAt"
-  | "syncVersion"
-  | "deletedAt"
-  | "appleHealthDeletedAt"
-  | "externalId"
-  | "measuredAt"
-> & {
-  externalId: string;
-  measuredAt: Date;
-};
-
-export type ReconciledMeasurementRow = Pick<
-  Measurement,
-  "id" | "type" | "measuredAt" | "externalId"
->;
-
-export type DirtyMeasurementIdentity = Pick<Measurement, "type" | "measuredAt">;
-
-export type MeasurementReconciliationVerdict =
-  | {
-      status: "inserted" | "updated" | "resurrected" | "duplicate";
-      row: ReconciledMeasurementRow;
-      /**
-       * On a `duplicate`: the row at the entry's external identity was
-       * deleted in HealthLog, so the re-post was refused
-       * (`tombstone-repost.ts`).
-       */
-      tombstoned?: boolean;
-      /**
-       * On a `duplicate`: the stored `stats:` total was computed later than
-       * the entry's (`statsComputedAt`), so the newer one stays.
-       */
-      stale?: boolean;
-      /** On a `duplicate`: the overwrite would have written nothing. */
-      unchanged?: boolean;
-      retiredCollisionId?: string;
-      dirtyIdentities?: DirtyMeasurementIdentity[];
-    }
-  | {
-      status: "failed";
-      error: { message: string; code?: string };
-    }
-  | {
-      /**
-       * The incoming value sits outside the metric's declared plausibility
-       * band, so nothing was written and no existing row was touched. Not a
-       * failure: the write was refused on purpose and the caller must carry
-       * on with the rest of its batch. Every caller narrows on this status
-       * because it carries no `row` — the compiler is what makes a future
-       * provider handle it rather than dereference a row that does not exist.
-       */
-      status: "rejected_range";
-      rejection: MeasurementRangeRejection;
-    };
-
-export type FailedMeasurementReconciliation = Extract<
-  MeasurementReconciliationVerdict,
-  { status: "failed" }
->;
-
-export class MeasurementReconciliationError extends Error {
-  readonly verdict: FailedMeasurementReconciliation;
-
-  constructor(verdict: FailedMeasurementReconciliation) {
-    super(verdict.error.message);
-    this.name = "MeasurementReconciliationError";
-    this.verdict = verdict;
-  }
-}
-
-export interface MeasurementReconciliationOptions {
-  /**
-   * Provider re-scores overwrite an exact identity match. Immutable sample
-   * uploads instead report an exact live match as a duplicate. Identity moves,
-   * collision merges, and tombstone resurrection always reconcile. A batch
-   * that mixes the two names the rule per entry.
-   */
-  exactExternalMatch?:
-    | ExactExternalMatch
-    | ((desired: ExternalMeasurementWrite) => ExactExternalMatch);
-}
-
-export type ExactExternalMatch = "update" | "duplicate";
 
 export function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
   const message = err instanceof Error ? err.message : String(err);
@@ -260,6 +181,26 @@ export async function reconcileExternalMeasurement(
   desired: ExternalMeasurementWrite,
   options: MeasurementReconciliationOptions = {},
 ): Promise<MeasurementReconciliationVerdict> {
+  const { excluded } = await withoutExcludedReadings(tx, [desired], readingOf);
+  if (excluded.size > 0) return { status: "excluded" };
+  return reconcileOne(tx, desired, options);
+}
+
+/** The identity an exclusion rule is matched against. */
+function readingOf(desired: ExternalMeasurementWrite) {
+  return {
+    userId: desired.userId,
+    source: desired.source ?? "MANUAL",
+    type: desired.type,
+    measuredAt: desired.measuredAt,
+  };
+}
+
+async function reconcileOne(
+  tx: PrismaTypes.TransactionClient,
+  desired: ExternalMeasurementWrite,
+  options: MeasurementReconciliationOptions,
+): Promise<MeasurementReconciliationVerdict> {
   const exactMatch = exactMatchFor(options, desired);
   const rejection = classifyRangeRejection(desired.type, desired.value);
   if (rejection) {
@@ -353,14 +294,18 @@ export async function reconcileExternalMeasurement(
     // HealthLog stays deleted, whatever else matches: a late re-post never
     // brings it back. One the phone reported deleted in Apple Health is
     // written again below (`tombstone-repost.ts`). A provider re-score
-    // (`update`) still may revive either.
+    // (`update`) may revive a row the server's own housekeeping retired, but
+    // never one the person deleted.
     if (
-      exactMatch === "duplicate" &&
-      externalHit &&
-      deletedInHealthLog(externalHit)
+      (exactMatch === "duplicate" &&
+        externalHit &&
+        deletedInHealthLog(externalHit)) ||
+      deletionKeepsOut(canonical, options.origin)
     ) {
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
-      const kept = reconciledRow(externalHit);
+      const kept = reconciledRow(
+        deletionKeepsOut(canonical, options.origin) ? canonical : externalHit!,
+      );
       return { status: "duplicate", row: kept, tombstoned: true };
     }
 
@@ -411,6 +356,7 @@ export async function reconcileExternalMeasurement(
         sleepStage: desired.sleepStage ?? null,
         deletedAt: null,
         appleHealthDeletedAt: null,
+        deletedByPersonAt: null,
         syncVersion: { increment: 1 },
       },
       select: rowSelect,
@@ -548,6 +494,8 @@ async function insertFresh(
             ? desired.statsComputedAt
             : null,
       })),
+      // `reconcileExternalMeasurements` dropped the excluded readings.
+      { exclusionsApplied: true },
     );
     for (const row of rows) {
       const index = byKey.get(JSON.stringify([row.type, row.externalId]));
@@ -603,8 +551,9 @@ async function settleExactMatches(
       // aggregate, a newer `stats:` total, a caller that keeps the stored row
       // (unless deleted in Apple Health), or a no-op.
       const keeps =
-        exactMatchFor(options, desired) === "duplicate" &&
-        (row.deletedAt === null || deletedInHealthLog(row));
+        (exactMatchFor(options, desired) === "duplicate" &&
+          (row.deletedAt === null || deletedInHealthLog(row))) ||
+        deletionKeepsOut(row, options.origin);
       const stale = isStaleStatsWrite(row, desired);
       const weaker =
         desired.aggregationProvenance != null &&
@@ -700,6 +649,26 @@ export async function reconcileExternalMeasurements(
   batch: readonly ExternalMeasurementWrite[],
   options: MeasurementReconciliationOptions = {},
 ): Promise<MeasurementReconciliationVerdict[]> {
+  // A reading the person keeps out of the integration's sync is answered
+  // `excluded` and never reaches the write below.
+  const { kept, excluded } = await withoutExcludedReadings(
+    tx,
+    batch,
+    readingOf,
+  );
+  if (excluded.size === 0) return reconcileBatch(tx, batch, options);
+  const keptVerdicts = await reconcileBatch(tx, kept, options);
+  let next = 0;
+  return batch.map((_, index) =>
+    excluded.has(index) ? { status: "excluded" } : keptVerdicts[next++]!,
+  );
+}
+
+async function reconcileBatch(
+  tx: PrismaTypes.TransactionClient,
+  batch: readonly ExternalMeasurementWrite[],
+  options: MeasurementReconciliationOptions,
+): Promise<MeasurementReconciliationVerdict[]> {
   const verdicts: Array<MeasurementReconciliationVerdict | undefined> =
     new Array(batch.length);
   const settle = (done: Array<[number, MeasurementReconciliationVerdict]>) => {
@@ -740,11 +709,7 @@ export async function reconcileExternalMeasurements(
   }
 
   for (let index = 0; index < batch.length; index++) {
-    verdicts[index] ??= await reconcileExternalMeasurement(
-      tx,
-      batch[index]!,
-      options,
-    );
+    verdicts[index] ??= await reconcileOne(tx, batch[index]!, options);
   }
   return verdicts as MeasurementReconciliationVerdict[];
 }

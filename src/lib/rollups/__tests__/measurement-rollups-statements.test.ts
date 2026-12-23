@@ -51,15 +51,17 @@ vi.mock("@/lib/rollups/measurement-read", async (importOriginal) => ({
 import {
   ROLLUP_FOLD_WINDOW_MS,
   ROLLUP_RECOMPUTE_QUEUE,
-  _resetEnsureUserRollupsFreshInFlightForTests,
   applyStatementBudget,
   enqueueRollupRecompute,
-  ensureUserRollupsFresh,
-  readRollupBuckets,
   recomputeBucketsForKeys,
   recomputeBucketsForMeasurement,
   recomputeUserRollups,
 } from "../measurement-rollups";
+import {
+  _resetEnsureUserRollupsFreshInFlightForTests,
+  ensureUserRollupsFresh,
+  readRollupBuckets,
+} from "../measurement-rollup-reads";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -293,7 +295,10 @@ describe("runRollupAggregate — the statement it sends", () => {
     expect(call.slice(1)).toEqual(["u1", from, to]);
     expect(sql).toContain("FROM measurements m");
     expect(sql).toContain(`m."deleted_at" IS NULL`);
-    expect(sql).not.toContain(`m."type" IN`);
+    // No type filter on the read; the one `m."type" IN` left is the summed
+    // types of the one-token-per-day pick (#1940).
+    expect(sql).not.toContain(`m."user_id" = $1 AND m."type" IN`);
+    expect(sql).toContain(`'EXTERNAL'::"measurement_source"`);
     expect(sql).not.toContain("ANY($4");
     expect(sql).toContain(
       `GROUP BY m."type", m."source", date_trunc('month', m."measured_at")`,

@@ -55,6 +55,8 @@ const ALLOWED: Readonly<Record<string, string>> = {
  * modules and the boot infrastructure they share (the database client, the
  * logger, the lane and the lock). Measured at 288 on 2026-10-23, against the
  * 1,164 modules the five hand-written registrars loaded; it may only fall.
+ * The document-summary reaper's queue facts live in `document-summary-queue.ts`
+ * so the module gate's `lib/modules/disabled-response.ts` fits without a raise.
  */
 const REGISTRY_GRAPH_BUDGET = 300;
 

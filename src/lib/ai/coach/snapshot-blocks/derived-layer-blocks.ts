@@ -5,7 +5,8 @@
  * attached only while `derivedActive` holds; their reads run in the parallel
  * batch (`snapshot-reads.ts`).
  */
-import type { CoachProvenanceMetric, CoachScopeSource } from "../types";
+import type { CoachScopeSource } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 import { buildDayStrainBlock } from "./context-blocks";
 
 interface DerivedLayerBlocksContext {

@@ -56,6 +56,7 @@ import { buildCoachSnapshot, type CoachSnapshotResult } from "./snapshot";
 import {
   DAILY_TIMELINE_DAYS,
   MAX_SNAPSHOT_CHARS,
+  readSleepRatingRows,
   readSleepStageRows,
   readSnapshotMeasurementRows,
   readSnapshotMoodRows,
@@ -139,7 +140,7 @@ export async function buildCoachSourceSnapshot(
   }
 
   const prelude = await resolveSnapshotPrelude(userId, scope);
-  const { prefsRow, userTz, units, sources } = prelude;
+  const { prefsRow, userTz, weekStart, units, sources } = prelude;
   const now = new Date();
   const { windowDays, cutoff, recentCutoff, additiveCutoff } =
     resolveSnapshotCutoffs(sources, prelude.window, now);
@@ -174,7 +175,13 @@ export async function buildCoachSourceSnapshot(
           prefsRow?.sourcePriorityJson ?? null,
         )
       : undefined,
-    readSnapshotMeasurementRows(userId, wantedTypes, cutoff),
+    readSnapshotMeasurementRows(
+      userId,
+      wantedTypes,
+      cutoff,
+      userTz,
+      prefsRow?.sourcePriorityJson ?? null,
+    ),
   ]);
   const moodRows =
     source === "mood" && admitted && features?.mood
@@ -197,6 +204,7 @@ export async function buildCoachSourceSnapshot(
     moodRows,
     recentCutoff,
     userTz,
+    weekStart,
     coarseTails: coarseType ? { [source]: coarseTail } : {},
     snapshot,
     windows,
@@ -212,6 +220,7 @@ export async function buildCoachSourceSnapshot(
     additiveCutoff,
     recentCutoff,
     userTz,
+    weekStart,
     snapshot,
     metrics,
     counts,
@@ -220,11 +229,16 @@ export async function buildCoachSourceSnapshot(
     units,
   });
   if (admitted && source === "sleep") {
-    const sleepRows = await readSleepStageRows(userId, additiveCutoff("sleep"));
+    const [sleepRows, ratingRows] = await Promise.all([
+      readSleepStageRows(userId, additiveCutoff("sleep")),
+      readSleepRatingRows(userId, additiveCutoff("sleep")),
+    ]);
     buildSleepTimelineBlock({
       sleepRows: sleepRows,
+      ratingRows,
       sourcePriorityJson: prefsRow?.sourcePriorityJson ?? null,
       userTz,
+      weekStart,
       recentCutoff,
       snapshot,
       metrics,

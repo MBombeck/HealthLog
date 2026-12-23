@@ -19,6 +19,7 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
+import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
 
 /** v1.4.38 — the single most recent reading per measurement
  *  type, irrespective of age. One row per metric the user has ever
@@ -98,7 +99,19 @@ export function readLatestEver(
   userId: string,
   measurementTypes: readonly MeasurementType[],
   since: Date | null = null,
+  canonical: {
+    types: readonly MeasurementType[];
+    priorityJson: unknown;
+  } | null = null,
 ): Promise<LatestEverRow[]> {
+  if (canonical)
+    return readLatestWithCanonical(
+      db,
+      userId,
+      measurementTypes,
+      since,
+      canonical,
+    );
   return db.$queryRaw<LatestEverRow[]>`
     SELECT
       mt."type"                                  AS type,
@@ -113,6 +126,72 @@ export function readLatestEver(
       ${liveTypeDescent(userId, Prisma.sql`mt."type"`, "newest", since)}
       LIMIT 1
     ) l
+    ORDER BY mt."type"
+  `;
+}
+
+/**
+ * `readLatestEver` in the same one statement, with `canonical.types` read as
+ * a tile's headline (`readLatestCanonical`): of the day of the type's newest
+ * reading (its UTC day), the reading of the source the person's ladder puts
+ * first, then the latest. The dashboard summary's pulse card reads its value
+ * so, the figure the web tile shows, without a second statement.
+ *
+ * The rank expression is spliced: `buildSourceRankCase` builds it from closed
+ * enum literals, each checked against an enum-shaped pattern before it is
+ * written, and binds no input. Every value stays a bound parameter.
+ */
+function readLatestWithCanonical(
+  db: PrismaClient,
+  userId: string,
+  measurementTypes: readonly MeasurementType[],
+  since: Date | null,
+  canonical: { types: readonly MeasurementType[]; priorityJson: unknown },
+): Promise<LatestEverRow[]> {
+  const rank = Prisma.raw(
+    buildSourceRankCase(
+      canonical.priorityJson,
+      'day_rows."type"',
+      'day_rows."source"',
+    ),
+  );
+  return db.$queryRaw<LatestEverRow[]>`
+    SELECT
+      mt."type"                                  AS type,
+      COALESCE(c."value", l."value")            AS value,
+      COALESCE(c."measured_at", l."measured_at") AS measured_at
+    FROM unnest(${[...measurementTypes]}::"measurement_type"[]) AS mt("type")
+    CROSS JOIN LATERAL (
+      SELECT
+        m."value"::double precision             AS value,
+        m."measured_at"                         AS measured_at
+      FROM measurements m
+      ${liveTypeDescent(userId, Prisma.sql`mt."type"`, "newest", since)}
+      LIMIT 1
+    ) l
+    LEFT JOIN LATERAL (
+      SELECT day_rows."value", day_rows."measured_at"
+      FROM (
+        SELECT
+          m."value"::double precision           AS value,
+          m."measured_at"                       AS measured_at,
+          m."id"                                AS id,
+          m."type"                              AS type,
+          m."source"                            AS source
+        FROM measurements m
+        WHERE m."user_id" = (SELECT ${userId}::text)
+          AND m."type" >= mt."type"
+          AND m."type" <= mt."type"
+          AND m."deleted_at" IS NULL
+          AND m."measured_at" >= date_trunc('day', l."measured_at")
+          ${since === null ? Prisma.empty : Prisma.sql`AND m."measured_at" >= ${since}`}
+          AND m."measured_at" < date_trunc('day', l."measured_at") + INTERVAL '1 day'
+          AND mt."type"::text = ANY(${[...canonical.types]}::text[])
+        ORDER BY m."type" ASC, m."measured_at" DESC
+      ) day_rows
+      ORDER BY (${rank}), day_rows."measured_at" DESC, day_rows."id" DESC
+      LIMIT 1
+    ) c ON true
     ORDER BY mt."type"
   `;
 }

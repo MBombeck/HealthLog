@@ -74,6 +74,15 @@ describe("guessFormat", () => {
     const head = readHead("a,b,date\nx,5.4,03/15/2025\n");
     expect(guessFormat(head, 2)).toEqual({ decimal: "dot", dateOrder: "mdy" });
   });
+  it("reads the order from the whole column, not the first date", () => {
+    // The first two dates read either way; the third settles it.
+    const head = readHead("a,date\nx,07/01/2025\nx,07/02/2025\nx,07/15/2025\n");
+    expect(guessFormat(head, 1).dateOrder).toBe("mdy");
+    expect(
+      guessFormat(readHead("a,date\nx,01/07/2025\nx,15/07/2025\n"), 1)
+        .dateOrder,
+    ).toBe("dmy");
+  });
   it("sees ISO", () => {
     expect(guessFormat(readHead("a,date\nx,2025-03-01\n"), 1).dateOrder).toBe(
       "iso",

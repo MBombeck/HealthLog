@@ -189,8 +189,8 @@ export function BiomarkerMergeSheet({
                       })
                     : source.conversion === "converted"
                       ? tCount("labs.merge.converted", source.readingCount, {
-                          unit: source.unit,
-                          targetUnit: preview.target.unit,
+                          unit: labUnitLabel(source.unit, t),
+                          targetUnit: labUnitLabel(preview.target.unit, t),
                         })
                       : tCount("labs.merge.moves", source.readingCount)}
                 </p>

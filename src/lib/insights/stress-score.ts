@@ -155,6 +155,9 @@ async function readIntradaySdnn(
       source: g.source,
       deviceType: g.deviceType,
       type: "HEART_RATE_VARIABILITY" as MeasurementType,
+      // A mean, not a day sum: the token pick does not apply (#1940).
+      ingestTokenId: null,
+      externalId: null,
       n: g._count._all,
       sum: g._sum.value ?? 0,
     })),

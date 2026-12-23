@@ -136,6 +136,25 @@ export async function checkEnvironmentBackfillRateLimit(
 }
 
 /**
+ * Home switches (#1759): thirty a rolling hour per account. A switch queues
+ * a weather refresh, and the caller is often an automation, so a rule stuck
+ * in a loop must stop here rather than at the shared Open-Meteo budget. A
+ * real day has a handful of arrivals.
+ */
+export const ENVIRONMENT_HOME_SWITCH_LIMIT = 30;
+const ENVIRONMENT_HOME_SWITCH_WINDOW_MS = 60 * 60 * 1000;
+
+export async function checkEnvironmentHomeSwitchRateLimit(
+  userId: string,
+): Promise<RateLimitResult> {
+  return checkRateLimit(
+    `environment-home-switch:${userId}`,
+    ENVIRONMENT_HOME_SWITCH_LIMIT,
+    ENVIRONMENT_HOME_SWITCH_WINDOW_MS,
+  );
+}
+
+/**
  * Shared per-account ceiling for every authenticated write.
  *
  * The batch endpoints have been capped at 60 calls a minute since they were

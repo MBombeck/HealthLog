@@ -214,10 +214,6 @@ export function EmergencyProfileManager() {
       {textField("implants", EMERGENCY_IMPLANTS_MAX, 2)}
       {textField("note", EMERGENCY_NOTE_MAX, 3)}
 
-      <p className="text-muted-foreground text-xs">
-        {t("records.emergency.reportHint")}
-      </p>
-
       {/* The card these details fill: a page of its own, so the way there is
           a button in the action row (ui-standards §12), secondary to Save. */}
       <SettingsCardActions>

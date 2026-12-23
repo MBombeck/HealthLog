@@ -35,7 +35,7 @@ function series(days: number, perDay: number, base: number, seed: number) {
       });
     }
   }
-  return buildGradedSeriesFromPoints(points, NOW, "Europe/Berlin");
+  return buildGradedSeriesFromPoints(points, NOW, "Europe/Berlin", 1);
 }
 
 /** A general-status-shaped snapshot over `metrics` series of `days` days. */

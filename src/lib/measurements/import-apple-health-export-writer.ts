@@ -6,6 +6,11 @@
  * fold) and flushes them. The parser in
  * `import-apple-health-export.ts` owns the order the flushes run in.
  */
+import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
+import {
+  revivalColumns,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
 import { Prisma } from "@/generated/prisma/client";
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import {
@@ -17,7 +22,7 @@ import {
   isSameReadingAcrossSource,
   MEASURED_AT_TOLERANCE_MS,
 } from "@/lib/measurements/cross-source-merge";
-import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-external-measurement";
+import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import {
   FOLDED_WINDOW_REASON,
@@ -47,10 +52,21 @@ import { validateMeasurementRange } from "@/lib/validations/measurement";
 import { ownRecord, type OwnRecord } from "@/lib/own-key";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
+/**
+ * Every write here is the person's own export (`personDeletionHolds`): it
+ * brings back the readings, totals and workouts it holds that they deleted.
+ */
+const FILE_IMPORT: RecordWriteOrigin = "file-import";
+
 /** The Prisma surface the import writes through. */
 export type ExportImportPrisma = Pick<
   PrismaClient,
-  "measurement" | "workout" | "cycleDayLog" | "$transaction" | "$queryRawUnsafe"
+  | "measurement"
+  | "workout"
+  | "workoutTombstone"
+  | "cycleDayLog"
+  | "$transaction"
+  | "$queryRawUnsafe"
 >;
 
 /** Flush row written to the `Measurement` table. */
@@ -161,9 +177,8 @@ export class ExportImportWriter {
   // queued rows that carried the origin marker.
   private readonly healthLogIdOf = new Map<PreparedMeasurement, string>();
   private readonly markedRows = new Set<PreparedMeasurement>();
-  // Marked cumulative samples that named a HealthLog row id, held to the end
-  // of the parse and added to their day only when the id is not this
-  // account's. Small: one per mirrored total.
+  // Marked cumulative samples naming a HealthLog row id, held to the end of
+  // the parse and added to their day only when the id is not this account's.
   private readonly markedCumulative: Array<{
     type: MeasurementType;
     healthLogId: string;
@@ -535,6 +550,9 @@ export class ExportImportWriter {
           externalSourceVersion: row.externalSourceVersion,
           sleepStage: row.sleepStage ?? null,
           deviceType: row.deviceType,
+          // The person's own export brings a reading they deleted back
+          // (`personDeletionHolds`); on a live row this changes nothing.
+          ...revivalColumns(FILE_IMPORT),
         },
       });
       stat.updated += 1;
@@ -565,7 +583,22 @@ export class ExportImportWriter {
     const { prisma, userId, tally } = this;
     const workouts = tally.workouts;
     if (this.workoutBatch.length === 0) return;
-    const all = this.workoutBatch.splice(0, this.workoutBatch.length);
+    const pending = this.workoutBatch.splice(0, this.workoutBatch.length);
+    // The person's own export: a workout they deleted in HealthLog, under
+    // its export key or as the iPhone app's row of the same session, is
+    // written again, and its tombstone goes (`personDeletionHolds`).
+    const { kept: all } = await withoutDeletedWorkouts(
+      userId,
+      pending,
+      (row) => ({
+        source: "APPLE_HEALTH",
+        externalId: row.externalId,
+        session: row,
+      }),
+      prisma,
+      FILE_IMPORT,
+    );
+    if (all.length === 0) return;
     // #1414: a session the iPhone app already stored under its HealthKit
     // UUID is that row. The export fills what it leaves empty, any export
     // copy of it stored earlier folds into it, and nothing new is stored.
@@ -716,10 +749,12 @@ export class ExportImportWriter {
         });
       }
       const writeStart = Date.now();
+      // The person's own export: a day total they deleted comes back
+      // (`personDeletionHolds`), as its workouts and single readings do.
       const verdicts = await reconcileExternalMeasurementsInChunks(
         prisma,
         writes,
-        { exactExternalMatch: "update" },
+        { exactExternalMatch: "update", origin: FILE_IMPORT },
       );
       verdicts.forEach((verdict, index) => {
         // The reconciler carries the same plausibility gate the block above
@@ -729,6 +764,8 @@ export class ExportImportWriter {
           tallyReason(unknown, `${type}::aggregate_out_of_range`);
           return;
         }
+        // A reading the person keeps out of the sync counts as nothing.
+        if (verdict.status === "excluded") return;
         tally.cumulativeEstimatedDays.add(days[index]!);
         tally.cumulativeEstimatedRows += 1;
         if (verdict.status === "inserted") stat.inserted += 1;

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
 import {
@@ -444,6 +445,7 @@ async function readBpMoodContext(userId: string, now: Date, userTz: string) {
   // Compact graded series for the prompt. The `*Series.daily` buckets
   // above stay for the correlation pairing + in-target gate; only the
   // graded shape is embedded so the full daily arrays never ship.
+  const weekStart = await loadUserWeekStart(userId);
   const gradedFromDaily = (buckets: DailyBucket[]) =>
     buildGradedSeriesFromPoints(
       buckets.map((b) => ({
@@ -455,6 +457,7 @@ async function readBpMoodContext(userId: string, now: Date, userTz: string) {
       })),
       now,
       userTz,
+      weekStart,
     );
   const moodGraded = gradedFromDaily(moodSeries.daily);
   return { moodSeries, moodMean, moodGraded };

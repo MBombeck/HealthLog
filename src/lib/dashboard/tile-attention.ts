@@ -66,7 +66,7 @@ export function resolveTileAttention(input: {
   const out: TileAttentionMap = {};
   for (const [widget, types] of Object.entries(TILE_TYPES)) {
     // The tile shows the first type that has readings (resting heart rate
-    // before pulse, SDNN before RMSSD); blood pressure judges both sides.
+    // before pulse, RMSSD before SDNN); blood pressure judges both sides.
     const shown = types.filter((type) => (summaries[type]?.count ?? 0) > 0);
     const judged = widget === "bp" ? shown : shown.slice(0, 1);
     let best: TileAttention | null = null;
@@ -123,7 +123,7 @@ export function withTileOrder<
     tiles: {
       ...snapshot.tiles,
       attention,
-      order: orderStripWidgets(snapshot.layout, attention),
+      order: orderStripWidgets(snapshot.layout),
       comparison: resolveTileComparison({
         summaries: snapshot.tiles.summaries,
         bands: snapshot.targetBands,

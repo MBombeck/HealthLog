@@ -28,6 +28,7 @@ const dto: OcrExtractedRowDto = {
   biomarkerMatch: "new",
   markerUnit: null,
   markerAnalyteKey: null,
+  markerUnits: [],
   duplicateOf: null,
   biomarkerId: null,
   matchKind: null,
@@ -43,9 +44,9 @@ const dto: OcrExtractedRowDto = {
 
 const lookup = (id: string) =>
   id === "bm-bili"
-    ? { name: "Bilirubin (Total)", analyteKey: "bilirubin-total" }
+    ? { name: "Bilirubin (Total)", analyteKey: "bilirubin-total", units: [] }
     : id === "bm-alp"
-      ? { name: "Alkaline Phosphatase", analyteKey: null }
+      ? { name: "Alkaline Phosphatase", analyteKey: null, units: [] }
       : null;
 
 function render(row: OcrReviewRow, locale: "en" | "de" = "en") {
@@ -86,7 +87,7 @@ describe("the scan review's marker choice (D1223)", () => {
     expect(html).toMatch(/<option value="" selected="">/);
   });
 
-  it("names the matched marker and how it was found", () => {
+  it("names the matched marker when the report prints another name", () => {
     const [row] = seedReviewRows(
       [
         {
@@ -103,23 +104,37 @@ describe("the scan review's marker choice (D1223)", () => {
     );
     const html = render(row);
     expect(html).toContain("Links to existing Alkaline Phosphatase");
-    expect(html).toContain("recognized as a common abbreviation");
+    expect(html).not.toContain("recognized as a common abbreviation");
     expect(html).not.toContain('data-slot="ocr-row-marker-choice"');
-    expect(render(row, "de")).toContain("als übliche Abkürzung erkannt");
+  });
+
+  it("says nothing when the marker carries the printed name", () => {
+    const [row] = seedReviewRows(
+      [
+        {
+          ...dto,
+          analyte: "Alkaline phosphatase",
+          biomarkerId: "bm-alp",
+          matchKind: "name",
+          suggestions: [],
+          biomarkerMatch: "existing",
+          markerUnit: "U/L",
+        },
+      ],
+      null,
+    );
+    expect(render(row)).not.toContain('data-slot="ocr-row-marker-matched"');
   });
 
   it("files a chosen row under the marker, judged in its unit", () => {
     const [row] = seedReviewRows([dto], null);
-    const chosen = chooseMarker(
-      row,
-      dto.suggestions[0],
-      (id) => lookup(id)?.analyteKey ?? null,
-    );
+    const chosen = chooseMarker(row, dto.suggestions[0], (id) => lookup(id));
     expect(chosen).toMatchObject({
       chosenBiomarkerId: "bm-bili",
       biomarkerMatch: "existing",
       markerUnit: "µmol/L",
       markerAnalyteKey: "bilirubin-total",
+      markerUnits: [],
     });
     expect(toCommitRow(chosen)).toMatchObject({ biomarkerId: "bm-bili" });
 

@@ -202,6 +202,7 @@ async function buildCoachSnapshotImpl(
     coachLocale,
     window,
     userTz,
+    weekStart,
     units,
     recoveryDisabled,
     excluded,
@@ -293,6 +294,8 @@ async function buildCoachSnapshotImpl(
     userId,
     wantedTypes,
     cutoff,
+    userTz,
+    prefsRow?.sourcePriorityJson ?? null,
   );
 
   // v1.11.3 — `extractFeatures` and the shared measurement read are
@@ -344,6 +347,7 @@ async function buildCoachSnapshotImpl(
     cutoffs: { cutoff, recentCutoff, additiveCutoff },
     now,
     userTz,
+    weekStart,
     features,
     measurementRows,
     coarseTails,

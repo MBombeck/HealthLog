@@ -133,6 +133,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "auth.scope.insufficient",
       "auth.session.insecure_transport",
       "auth.session.unavailable",
+      "auth.sso_factor.unavailable",
       "auth.setup.already_claimed",
       "auth.setup.token_invalid",
       "auth.stepup.required",
@@ -230,6 +231,11 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     documents: [
       "documents.chat.conversationNotFound",
       "documents.chat.invalid",
+      "documents.folders.adminOnly",
+      "documents.folders.browserOnly",
+      "documents.folders.notConfigured",
+      "documents.folders.rate_limited",
+      "documents.folders.serverUnavailable",
       "documents.inbound.alreadyConfirmed",
       "documents.inbound.alreadyPartlyConfirmed",
       "documents.inbound.budgetExceeded",
@@ -302,6 +308,10 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     environment: [
       "environment.backfill_pending",
       "environment.backfill_rate_limited",
+      "environment.home.active",
+      "environment.home.limit_reached",
+      "environment.home.not_found",
+      "environment.home.rate_limited",
       "environment.invalid",
       "environment.no_home",
       "environment.range_too_large",
@@ -311,7 +321,12 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     export: ["export.selection.empty", "export.selection.unknown_leaf"],
     familyHistory: ["familyHistory.invalid"],
     feedback: ["feedback.body.invalid"],
-    garmin: ["garmin.key_refused", "garmin.rate_limited", "garmin.unreachable"],
+    garmin: [
+      "garmin.key_refused",
+      "garmin.not_connected",
+      "garmin.rate_limited",
+      "garmin.unreachable",
+    ],
     glp1: ["glp1.doseChange.deleted"],
     health_score_config: [
       "health_score_config.invalid",
@@ -319,7 +334,17 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     ],
     // The status defaults, derived from the table `apiHandler` applies so the
     // two cannot drift apart.
+    "health-card": [
+      "health-card.empty-result",
+      "health-card.invalid",
+      "health-card.issuer-unavailable",
+      "health-card.item-not-found",
+      "health-card.name-missing",
+      "health-card.rate-limited",
+    ],
     "health-connect": [
+      "health-connect.batch.encoding_unsupported",
+      "health-connect.batch.gzip_invalid",
       "health-connect.batch.idempotency_key_required",
       "health-connect.batch.invalid",
       "health-connect.batch.too_large",
@@ -341,6 +366,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "illness.insights.invalid",
     ],
     imaging: ["imaging.invalid", "imaging.notFound"],
+    screen_time: ["screen_time.list.invalid"],
     nutrition: [
       "nutrition.meals.after.invalid",
       "nutrition.meals.batch.invalid",
@@ -360,13 +386,19 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "import.health_connect.remote.origin_config_invalid",
       "import.health_connect.remote.password_required",
       "import.health_connect.remote.private_origin_not_approved",
+      "import.mood_tags.too_many",
       "import.rate_limited",
+      "import.rows.too_many",
       "import.write_failed",
     ],
     ingest: [
       "ingest.idempotencyKey.reused",
       "ingest.medication.notFound",
       "ingest.rate_limited",
+    ],
+    integrations: [
+      "integrations.sync-exclusions.invalid",
+      "integrations.sync-exclusions.limit_reached",
     ],
     insights: [
       "insights.context.invalid",
@@ -408,6 +440,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "labs.update.qualitativeExpected",
       "labs.update.referenceRangeInvalid",
       "labs.update.sourceReferenceRangeInvalid",
+      "labs.value.outOfRange",
     ],
     life_event: ["life_event.invalid", "life_event.not_found"],
     managed_profile: [
@@ -429,11 +462,15 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "measurement.bulk-delete.invalid",
       "measurement.create.invalid",
       "measurement.create.source_not_permitted",
+      "measurement.delete-matching.count_changed",
+      "measurement.delete-matching.invalid",
       "measurement.delete.too_large",
       "measurement.deleted_in_healthlog",
       "measurement.duplicate_timestamp",
+      "measurement.excluded",
       "measurement.restore.invalid",
       "measurement.update.glucose_context_not_glucose",
+      "measurement.update.night_rating",
       "measurement.update.server_owned_source",
     ],
     medication: [
@@ -599,6 +636,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "source-priority.body.invalid_json",
       "source-priority.body.invalid_shape",
     ],
+    sleep: ["sleep.rating.future_night", "sleep.rating.too_old"],
     symptoms: [
       "symptoms.batch.invalid",
       "symptoms.batch.too_large",
@@ -609,20 +647,11 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "symptoms.invalid",
     ],
     telegram: [
-      "telegram.appUrl.invalid",
-      "telegram.appUrl.missing",
       "telegram.credentials.missing",
       "telegram.disabledByOperator",
       "telegram.settings.invalid",
       "telegram.user.notFound",
-      "telegram.webhook.hostUnresolved",
       "telegram.webhook.invalidToken",
-      "telegram.webhook.localhost",
-      "telegram.webhook.notHttps",
-      "telegram.webhook.portNotAllowed",
-      "telegram.webhook.privateAddress",
-      "telegram.webhook.registrationFailed",
-      "telegram.webhook.tls",
     ],
     timeline: ["timeline.invalid"],
     treatment_series: [
@@ -632,6 +661,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     ],
     tokens: [
       "tokens.documents.ceiling_reached",
+      "tokens.environment_home.ceiling_reached",
       "tokens.measurements.ceiling_reached",
       "tokens.mirror.not_measurement_token",
       "tokens.workouts.ceiling_reached",
@@ -656,7 +686,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "workout.batch.payload_too_large",
       "workout.batch.source_not_permitted",
       "workout.batch.too_large",
-      "workout.delete.synced_source",
+      "workout.no_garmin_file",
     ],
     "(unprefixed)": [
       "about_me_conflict",

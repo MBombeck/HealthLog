@@ -56,6 +56,12 @@ const WRITE_SITES: Record<string, string> = {
   "lib/import/json/measurements.ts": TAIL_VIA("lib/import/json/run.ts"),
   "app/api/measurements/[id]/route.ts": TAIL,
   "app/api/measurements/bulk-delete/route.ts": TAIL,
+  "lib/measurements/delete-matching.ts": TAIL_VIA(
+    "app/api/measurements/delete-matching/route.ts",
+  ),
+  "lib/sync-exclusions/service.ts": TAIL_VIA(
+    "app/api/integrations/sync-exclusions/route.ts",
+  ),
   "app/api/measurements/by-external-ids/route.ts": TAIL,
   "app/api/measurements/restore/route.ts": TAIL,
   "lib/measurements/batch-ingest/write-measurements.ts": TAIL_VIA(
@@ -65,6 +71,7 @@ const WRITE_SITES: Record<string, string> = {
   "lib/mental-health/score-projection.ts": TAIL,
   "lib/insights/score-row.ts": TAIL,
   "lib/mcp/writes.ts": TAIL,
+  "lib/sleep/rating.ts": TAIL_VIA("app/api/sleep/rating/route.ts"),
   "lib/measurements/create-from-telegram.ts": TAIL,
   "lib/whoop/sync-body.ts": TAIL,
   "lib/whoop/webhook-handler.ts": TAIL,
@@ -78,6 +85,9 @@ const WRITE_SITES: Record<string, string> = {
   // Integration syncs: each collects the (type, day) pairs it touched and
   // runs the provider write step over them.
   "lib/google-health/sync-core.ts": PROVIDER_TAIL,
+  // Garmin's readings through the day: set-based insert, then the provider
+  // write step over the days it reached.
+  "lib/garmin/intraday.ts": PROVIDER_TAIL,
   "lib/nightscout/sync.ts": PROVIDER_TAIL,
   "lib/withings/sync.ts": PROVIDER_TAIL,
   "lib/oura/sync-heart-rate.ts":

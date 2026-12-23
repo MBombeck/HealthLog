@@ -84,6 +84,7 @@ import { localDayWindow } from "@/lib/tz/local-day";
 import {
   DENSE_INTRADAY_FOLD_SOURCES,
   DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE,
+  denseSampleScope,
   type DenseIntradayFoldSource,
 } from "./dense-intraday-sources";
 import { foldRemovalFor, removeFoldedSamples } from "./dense-fold-removal";
@@ -556,16 +557,15 @@ export async function runDenseIntradayRetention(
       // the two surfaces can never drift), and the day-level value only
       // feeds the summary/dry-run reporting.
       reduce: meanBucketValue,
-      // Live per-sample rows for the type, scoped to the one source this walk
-      // folds so manual + Withings spot rows survive and two sources never
-      // share a mean. The minted hourly stats rows are
-      // excluded by the NOT-startsWith predicate so they are never re-folded;
-      // soft-deleted rows are excluded so a re-run converges. `cutoffAt` is
-      // the retention boundary — rows newer than it (inside the window) are
-      // NOT scanned, so the dense intra-day shape is preserved.
+      // Live per-sample rows for the type, scoped to the samples of the one
+      // source this walk folds (`denseSampleScope`), so manual + Withings spot
+      // rows and Garmin's nightly values survive and two sources never share
+      // a mean. The minted hourly stats rows are excluded by the NOT-startsWith
+      // predicate; soft-deleted rows so a re-run converges. Rows newer than
+      // `cutoffAt` (inside the window) are not scanned: the shape stays.
       buildScanWhere: ({ userId, type, cutoffAt, statsPrefix }) => ({
         userId,
-        source,
+        ...denseSampleScope(source),
         type,
         deletedAt: null,
         NOT: { externalId: { startsWith: statsPrefix } },

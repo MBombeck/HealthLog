@@ -8,6 +8,7 @@
  * (BLOOD_PRESSURE_SYS etc.).
  */
 import type { MeasurementType, SleepStage } from "@/generated/prisma/client";
+import type { PulseTileMeasure } from "@/lib/dashboard/pulse-tile";
 import {
   resolveTrendVerdict,
   trendSentimentOfTrend,
@@ -119,6 +120,11 @@ export interface MetricCard {
   direction?: TrendVerdict | null;
   /** `direction` applied to this card's `trend`. */
   trendSentiment?: TrendSentiment;
+  /**
+   * The pulse card only: which statistic it carries, the resting heart rate
+   * or the pulse (`pulseTileMeasure`, the web tile's rule).
+   */
+  pulseMeasure?: PulseTileMeasure;
 }
 
 /**
@@ -161,13 +167,16 @@ export function withVerdicts(
   const weightReference = referenceOf(cards.find((c) => c.kind === "weight"));
   return cards.map((card) => {
     const reference = card.kind === "bmi" ? weightReference : referenceOf(card);
-    const direction = resolveTrendVerdict(VERDICT_KEY[card.kind], {
-      ...ctx,
-      referenceValue:
-        reference !== null && card.kind === "sleep"
-          ? reference * 60
-          : reference,
-    });
+    const direction = resolveTrendVerdict(
+      card.pulseMeasure ?? VERDICT_KEY[card.kind],
+      {
+        ...ctx,
+        referenceValue:
+          reference !== null && card.kind === "sleep"
+            ? reference * 60
+            : reference,
+      },
+    );
     return {
       ...card,
       direction,

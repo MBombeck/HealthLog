@@ -30,6 +30,7 @@ import {
   SourceIcon,
   useOpenOnAnchor,
 } from "./import-card-shell";
+import { RecordImportOutcome } from "./record-import-outcome";
 
 /** The head of the file the mapping screen reads: enough for six rows. */
 const HEAD_BYTES = 64 * 1024;
@@ -501,83 +502,7 @@ function RecordCsvImportSheet({
         ) : null}
 
         {result ? (
-          <div
-            className="space-y-3"
-            data-slot={done ? "record-import-done" : "record-import-checked"}
-            aria-live="polite"
-          >
-            <p className="text-sm font-medium">
-              {done
-                ? t("recordImport.summaryDone", {
-                    inserted: fmt.integer(result.inserted),
-                    duplicates: fmt.integer(result.duplicates),
-                    failed: fmt.integer(result.failed),
-                  })
-                : t("recordImport.summaryCheck", {
-                    rows: fmt.integer(result.rows),
-                    inserted: fmt.integer(result.inserted),
-                    duplicates: fmt.integer(result.duplicates),
-                    failed: fmt.integer(result.failed),
-                  })}
-            </p>
-            {result.markers &&
-            (result.markers.created.length > 0 ||
-              result.markers.matched.length > 0) ? (
-              <div className="text-xs" data-slot="record-import-markers">
-                {result.markers.matched.length > 0 ? (
-                  <p>
-                    <span className="text-muted-foreground">
-                      {t("recordImport.markersMatched")}{" "}
-                    </span>
-                    {result.markers.matched
-                      .map((m) =>
-                        m.name === m.marker
-                          ? m.name
-                          : `${m.name} (${m.marker})`,
-                      )
-                      .join(", ")}
-                  </p>
-                ) : null}
-                {result.markers.created.length > 0 ? (
-                  <p>
-                    <span className="text-muted-foreground">
-                      {t("recordImport.markersCreated")}{" "}
-                    </span>
-                    {result.markers.created.join(", ")}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-            {result.errors.length > 0 ? (
-              <ul
-                className="max-h-48 divide-y overflow-y-auto overscroll-contain rounded-lg border text-xs"
-                data-slot="record-import-errors"
-              >
-                {result.errors.map((e) => (
-                  <li
-                    key={`${e.line}-${e.reason}`}
-                    className="flex gap-3 p-2"
-                    data-slot="record-import-error-row"
-                  >
-                    <span className="text-muted-foreground shrink-0 tabular-nums">
-                      {t("recordImport.line", { line: fmt.integer(e.line) })}
-                    </span>
-                    <span>
-                      {t(`recordImport.reason.${e.reason}`)}
-                      {e.field
-                        ? ` (${t(`recordImport.field.${e.field}`)})`
-                        : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {result.errorsTruncated ? (
-              <p className="text-muted-foreground text-xs">
-                {t("recordImport.errorsTruncated")}
-              </p>
-            ) : null}
-          </div>
+          <RecordImportOutcome result={result} done={done !== null} />
         ) : null}
       </div>
     </ResponsiveSheet>

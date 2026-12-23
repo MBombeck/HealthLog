@@ -25,6 +25,9 @@ HealthLog has these ways to bring data in, all reachable from
    See [`fhir-bundle-import.md`](./fhir-bundle-import.md).
 8. A **Health Connect export**, uploaded or fetched on a schedule from a
    WebDAV or Nextcloud folder. See [`health-connect.md`](./health-connect.md).
+9. An **openScale CSV export** — weight and body composition from the
+   Android scale app, through the CSV row. Documented under
+   [openScale export](#openscale-export) below.
 
 All paths skip rows that already exist, so re-running an import is
 safe — it merges rather than duplicating.
@@ -329,7 +332,10 @@ without writing anything — the **Preview** button uses it.
 The response carries per-row outcomes alongside the counts, and the card
 renders the counts, not the status code: rows written and none skipped is
 a success, a mixed result is a warning, and nothing written is a failure
-with the reasons grouped by count.
+with the reasons grouped by count. A value outside its metric's range is
+refused with the range and its unit (`Weight: expected 1 to 500 kg`), so a
+column in the wrong unit, percent for kilograms or pounds for kilograms,
+shows as that.
 
 ### Lab results and medications from a spreadsheet
 
@@ -356,6 +362,50 @@ A medication whose end date has already passed lands as an ended course,
 the same as one ended with **End medication**: nothing falls due, nothing is
 reminded and nothing counts against adherence. Intake tracking stays on,
 so doses from that course can still be recorded later.
+
+### openScale export
+
+The **CSV file** row takes the CSV file openScale exports too, from
+openScale 3 (`DATE`, `TIME` and one upper-case column per measurement) or
+openScale 2 (`dateTime` and lower-case columns). It knows the file by its
+header and sends it to `POST /api/import/openscale-csv`. **Preview** runs the
+whole file without writing and lists what each column becomes; **Import**
+writes it. Times are read in the account's zone. A file a spreadsheet
+saved again with semicolons, decimal commas and dates such as `01.07.2025` is
+read too. Slashed dates (`7/1/2025`) take the order the column shows: one
+date such as `7/15/2025` settles it for the whole file. Where none does, your
+date format setting decides; a column that shows both orders is refused.
+
+| openScale column   | Imported as                                   |
+| ------------------ | --------------------------------------------- |
+| `WEIGHT`           | Weight, kg                                    |
+| `BMI`              | BMI                                           |
+| `BODY_FAT` / `fat` | Body fat, %                                   |
+| `WATER`            | Body water, kg (percent of the row's weight)  |
+| `MUSCLE`           | Muscle mass, kg (percent of the row's weight) |
+| `LBM` / `lbw`      | Lean body mass, kg                            |
+| `VISCERAL_FAT`     | Visceral fat                                  |
+| `WAIST`            | Waist circumference, cm                       |
+| `WHTR`             | Waist-to-height ratio                         |
+| `HEART_RATE`       | Pulse                                         |
+
+The units are openScale's defaults. If you switched a unit in openScale
+(weight in lb, body fat in kg), switch it back before exporting.
+
+Not imported, and listed as such on the check:
+
+- **Bone from openScale 3.** It is a percent of body weight there;
+  HealthLog's bone mass is kilograms of bone mineral, and no fixed factor
+  turns one into the other. openScale 2 wrote bone in kilograms, and that
+  lands as bone mass.
+- **BMR, TDEE and caliper fat.** openScale computes these from a formula;
+  they are not measurements.
+- **Columns no metric holds**, such as hips, chest, impedance or WHR.
+
+Importing the same export again, or a later one that repeats older
+weigh-ins, adds only what is new, even after a move to another time zone. A weigh-in another source already
+brought in (the same metric within a minute, the same value) is not
+stored twice.
 
 ## 4. Activity files (FIT)
 

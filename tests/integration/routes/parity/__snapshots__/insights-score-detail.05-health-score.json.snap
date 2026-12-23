@@ -105,6 +105,24 @@
           }
         },
         {
+          "key": "ACTIVITY_STEPS",
+          "weight": null,
+          "window": {
+            "unit": "day",
+            "count": 28,
+            "against": null
+          }
+        },
+        {
+          "key": "ACTIVITY_EXERCISE",
+          "weight": null,
+          "window": {
+            "unit": "day",
+            "count": 28,
+            "against": null
+          }
+        },
+        {
           "key": "SLEEP",
           "weight": 0.25,
           "window": {
@@ -141,7 +159,8 @@
       "standard": {
         "name": "WHO HEARTS technical package (risk-factor set)",
         "url": "https://www.who.int/publications/i/item/9789240001367"
-      }
+      },
+      "references": []
     }
   }
 }

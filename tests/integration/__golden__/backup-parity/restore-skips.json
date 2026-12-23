@@ -26,6 +26,7 @@
         "allergies": 0,
         "familyHistory": 0,
         "workouts": 0,
+        "workoutTombstones": 0,
         "documents": 0,
         "documentConditionLinks": 0,
         "extractedFacts": 0,
@@ -60,6 +61,8 @@
         "environmentContexts": 0,
         "environmentTravelLocations": 0,
         "dawarichDays": 0,
+        "environmentHomes": 0,
+        "environmentHomeDays": 0,
         "ecgRecordings": 0
       },
       "skipped": {
@@ -147,6 +150,7 @@
         "allergies": 0,
         "familyHistory": 0,
         "workouts": 0,
+        "workoutTombstones": 0,
         "documents": 0,
         "documentConditionLinks": 0,
         "extractedFacts": 0,
@@ -181,13 +185,18 @@
         "environmentContexts": 0,
         "environmentTravelLocations": 0,
         "dawarichDays": 0,
+        "environmentHomes": 0,
+        "environmentHomeDays": 0,
         "ecgRecordings": 0,
         "symptomDefinitions": 0,
         "lifeEvents": 0,
         "seizureTypes": 0,
         "seizureEvents": 0,
         "imagingExams": 0,
-        "mealEntries": 0
+        "mealEntries": 0,
+        "syncExclusions": 0,
+        "screenTimeDays": 0,
+        "documentFolderSources": 0
       }
     }
   },
@@ -371,6 +380,7 @@
           "allergies": 0,
           "familyHistory": 0,
           "workouts": 0,
+          "workoutTombstones": 0,
           "documents": 0,
           "documentConditionLinks": 0,
           "extractedFacts": 0,
@@ -405,13 +415,18 @@
           "environmentContexts": 0,
           "environmentTravelLocations": 0,
           "dawarichDays": 0,
+          "environmentHomes": 0,
+          "environmentHomeDays": 0,
           "ecgRecordings": 0,
           "symptomDefinitions": 0,
           "lifeEvents": 0,
           "seizureTypes": 0,
           "seizureEvents": 0,
           "imagingExams": 0,
-          "mealEntries": 0
+          "mealEntries": 0,
+          "syncExclusions": 0,
+          "screenTimeDays": 0,
+          "documentFolderSources": 0
         },
         "accountSettingsApplied": 4,
         "skipped": {
@@ -494,6 +509,7 @@
           "allergies": 0,
           "familyHistory": 0,
           "workouts": 0,
+          "workoutTombstones": 0,
           "documents": 0,
           "healthProfile": 0,
           "healthProfileFactRevisions": 0,
@@ -569,9 +585,11 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
+        "deletedByPersonAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -734,11 +752,16 @@
     "CorrelationPattern": [],
     "HealthScoreRecord": [],
     "Workout": [],
+    "WorkoutTombstone": [],
     "NutrientIntakeDay": [],
     "MealEntry": [],
+    "SyncExclusion": [],
+    "DocumentFolderSource": [],
+    "ScreenTimeDay": [],
     "InboundDocument": [],
     "Practitioner": [],
     "TreatmentSeries": [],
+    "TreatmentSeriesConditionLink": [],
     "Encounter": [],
     "EncounterDocumentLink": [],
     "EncounterLabLink": [],
@@ -779,6 +802,8 @@
     "UserAchievement": [],
     "EnvironmentContext": [],
     "EnvironmentTravelLocation": [],
+    "EnvironmentHome": [],
+    "EnvironmentHomeDay": [],
     "DawarichDay": [],
     "MedicationScheduleRevision": [
       {
@@ -821,6 +846,7 @@
     "OnboardingRecord": [],
     "BiomarkerAlias": [],
     "BiomarkerMerge": [],
+    "BiomarkerUnit": [],
     "LabResultDocumentLink": [],
     "EncounterMedicationLink": [],
     "EncounterVaccinationLink": [],
@@ -865,6 +891,7 @@
       "homeLocationEncrypted": null,
       "environmentAirQualityEnabled": true,
       "environmentAqHistoryJson": null,
+      "environmentActiveHomeId": null,
       "codexAccessTokenEncrypted": null,
       "codexRefreshTokenEncrypted": null,
       "codexTokenExpiresAt": null,
@@ -920,6 +947,7 @@
       "garminRegion": null,
       "garminBackfillProgress": null,
       "garminBackfillCompletedAt": null,
+      "screenTimeAppLevel": null,
       "clientAppSharedBy": null,
       "stravaClientIdEncrypted": null,
       "stravaClientSecretEncrypted": null,
@@ -961,6 +989,7 @@
       "unitPreference": "metric",
       "timeFormat": "AUTO",
       "dateFormat": "AUTO",
+      "weekStart": "AUTO",
       "aiProvider": "OPENAI",
       "aiModel": null,
       "aiLocalBaseUrl": null,
@@ -1012,6 +1041,7 @@
       "totpLastStep": null,
       "mfaEnforced": false,
       "passkeyUpgradeNudgeDismissed": false,
+      "ssoSecondFactor": null,
       "adminNoticesDismissed": [],
       "walletRelayHintDismissed": false,
       "walletReadyPushDismissed": false,
@@ -1086,7 +1116,9 @@
       "serverSetupStepsJson": {
         "roundTrip": "rt-AppSettings-serverSetupStepsJson"
       },
-      "pushRelayDecision": "off"
+      "pushRelayDecision": "off",
+      "denseIntradayFoldEnabled": false,
+      "denseIntradayFoldDays": 180
     }
   }
 }

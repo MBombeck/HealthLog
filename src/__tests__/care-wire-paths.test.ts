@@ -131,10 +131,6 @@ const BARE_CHECKUPS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: "the checkups wrench page reading the checkups page's context links",
   },
-  "components/measurement-reminders/vorsorge-dashboard-card.tsx": {
-    count: 1,
-    why: "the checkups card's empty state opens the checkups",
-  },
   "components/illness/illness-episode-detail.tsx": {
     count: 2,
     why: "the body-site view (`?site=`); the bare fallback never renders",

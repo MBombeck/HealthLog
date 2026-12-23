@@ -44,7 +44,10 @@ import {
   iterateDayBuckets,
   iterateSourcePages,
 } from "@/lib/measurements/consolidation-base";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import {
+  keepOneExternalWriterPerHour,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 import {
@@ -203,6 +206,16 @@ const WORKOUT_SLOTS: WorkoutSlotDefinition[] = [
 ];
 
 /**
+ * The account's HRV measure, through the one rule. Loaded on use, so the
+ * job registry's static import graph stays free of the work.
+ */
+async function accountHrvMeasure(userId: string) {
+  const { readPrimaryHrvMeasure } =
+    await import("@/lib/measurements/hrv-measure-read");
+  return readPrimaryHrvMeasure(userId);
+}
+
+/**
  * Scan a single user's history and write `PersonalRecord` rows for
  * every all-time best across every PR-trackable metric and every
  * workout slot.
@@ -243,10 +256,8 @@ export async function detectPersonalRecordsForUser(
       : DEFAULT_TIMEZONE;
   const priorityJson = userRow?.sourcePriorityJson ?? null;
 
-  // v1.34 — resolve the weight goal once per run: the user's own target band
-  // plus their latest reading decide which end of the scale is the record.
-  // The latest-weight read only fires when a target actually exists, so an
-  // account without one pays nothing.
+  // v1.34 — the weight goal, once per run: the target band and the latest
+  // reading (read only when a target exists) pick the record's end.
   const weightTarget = resolveWeightTargetOverride(userRow?.thresholdsJson);
   let latestWeightKg: number | null = null;
   if (weightTarget) {
@@ -263,6 +274,7 @@ export async function detectPersonalRecordsForUser(
     weightGoal: pregnant
       ? null
       : resolveWeightGoalDirection(weightTarget, latestWeightKg),
+    hrvMeasure: await accountHrvMeasure(userId),
   };
 
   // ── Measurement-driven PRs (metricSlot = null) ─────────────
@@ -576,6 +588,7 @@ interface CumulativeRow {
   source: MeasurementSource;
   externalId: string | null;
   deviceType: string | null;
+  ingestTokenId: string | null;
 }
 
 async function findBestCumulativeDay(
@@ -606,6 +619,7 @@ async function findBestCumulativeDay(
         source: true,
         externalId: true,
         deviceType: true,
+        ingestTokenId: true,
       },
     ),
     tz,
@@ -619,7 +633,11 @@ async function findBestCumulativeDay(
           priorityJson,
           (d) => userDayKey(d, tz),
         ).canonicalRows
-      : dayRows;
+      : // No ladder: one EXTERNAL token an hour all the same (#1940).
+        keepOneExternalWriterPerHour(
+          dayRows.map((r) => ({ ...r, type })),
+          (d) => userDayKey(d, tz),
+        );
     if (canonicalRows.length === 0) continue;
 
     let total = 0;

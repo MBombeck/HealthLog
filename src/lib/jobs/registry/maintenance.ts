@@ -79,11 +79,9 @@ import {
 import {
   DOCUMENT_SUMMARY_CONCURRENCY,
   DOCUMENT_SUMMARY_QUEUE,
-} from "@/lib/jobs/document-summary-queue";
-import {
   DOCUMENT_SUMMARY_REAPER_CRON,
   DOCUMENT_SUMMARY_REAPER_QUEUE,
-} from "@/lib/jobs/document-summary-reaper-queue";
+} from "@/lib/jobs/document-summary-queue";
 import {
   DOCUMENT_THUMBNAIL_CONCURRENCY,
   DOCUMENT_THUMBNAIL_QUEUE,
@@ -200,8 +198,10 @@ import {
 import { MAINTENANCE_DISCOVERY } from "./maintenance-discovery";
 import { MAINTENANCE_FILE_IMPORT_JOBS } from "./maintenance-file-imports";
 import { MAINTENANCE_REPAIR_JOBS } from "./maintenance-repairs";
-import { MAINTENANCE_DATABASE_BACKUP_JOBS } from "./maintenance-database-backup";
-import { MAINTENANCE_RETENTION_JOBS } from "./maintenance-retention";
+import {
+  MAINTENANCE_DATABASE_BACKUP_JOBS,
+  MAINTENANCE_RETENTION_JOBS,
+} from "./maintenance-retention";
 import {
   defineJob,
   type JobDefinition,

@@ -28,7 +28,6 @@ import { useMemo } from "react";
 import { BellRing, Check, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -162,7 +161,8 @@ export function CoachRemindersSection({
   };
 
   if (hideWhenEmpty && (query.isPending || query.isError)) return null;
-  if (hideWhenEmpty && reminders.length === 0) return null;
+  // No reminder: no card (`src/lib/data/shown.ts`).
+  if (query.isSuccess && reminders.length === 0) return null;
 
   return (
     <SettingsCard
@@ -190,13 +190,7 @@ export function CoachRemindersSection({
         />
       )}
 
-      {!query.isError && reminders.length === 0 ? (
-        <EmptyState
-          data-testid="settings-coach-reminders-empty"
-          variant="plain"
-          title={t("settings.ai.coachReminders.empty")}
-        />
-      ) : (
+      {reminders.length === 0 ? null : (
         <div className="space-y-4">
           {due.length > 0 && (
             <div className="space-y-2">

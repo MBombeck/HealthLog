@@ -71,6 +71,9 @@ const GARMIN_RESOURCE_KEYS: Record<GarminBackfillStep, string> = {
   hrv: "settings.garminResource.hrv",
   weight: "settings.garminResource.weight",
   cycle: "settings.garminResource.cycle",
+  heartRate: "settings.garminResource.heartRate",
+  spo2: "settings.garminResource.spo2",
+  hrvReadings: "settings.garminResource.hrvReadings",
 };
 
 /** Where Garmin Connect creates and revokes Personal API keys. */

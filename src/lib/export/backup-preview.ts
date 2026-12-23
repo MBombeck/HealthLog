@@ -167,6 +167,7 @@ const SUMMARY_COUNTS = [
   "allergies",
   "familyHistory",
   "workouts",
+  "workoutTombstones",
   "documents",
   "documentConditionLinks",
   "extractedFacts",
@@ -201,6 +202,8 @@ const SUMMARY_COUNTS = [
   "environmentContexts",
   "environmentTravelLocations",
   "dawarichDays",
+  "environmentHomes",
+  "environmentHomeDays",
   "ecgRecordings",
 ] as const satisfies readonly (keyof BackupSummary & keyof FullBackupCounts)[];
 
