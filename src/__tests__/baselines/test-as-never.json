@@ -1,7 +1,7 @@
 {
   "$comment": "as never casts in tests, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
-  "count": 516,
-  "total": 5288,
+  "count": 515,
+  "total": 5274,
   "entries": {
     "__tests__/api/auth/login/mfa-branch.test.ts": 10,
     "__tests__/api/auth/mfa/verify.test.ts": 9,
@@ -476,10 +476,9 @@
     "lib/medications/__tests__/compliance-payload-heatmap.test.ts": 1,
     "lib/medications/__tests__/compliance-payload-pre-creation.test.ts": 1,
     "lib/medications/__tests__/intake-import-job-status.test.ts": 2,
-    "lib/medications/__tests__/intake-slot-dedup-converge.test.ts": 12,
-    "lib/medications/__tests__/intake-slot-dedup-inventory.test.ts": 7,
-    "lib/medications/__tests__/intake-slot-dedup-isolation.test.ts": 9,
-    "lib/medications/__tests__/intake-slot-dedup-pin.test.ts": 8,
+    "lib/medications/__tests__/intake-slot-dedup-converge.test.ts": 10,
+    "lib/medications/__tests__/intake-slot-dedup-isolation.test.ts": 6,
+    "lib/medications/__tests__/intake-slot-dedup-pin.test.ts": 6,
     "lib/medications/efficacy/__tests__/segmented-effect.test.ts": 1,
     "lib/medications/ingredients/__tests__/label-extract.test.ts": 2,
     "lib/medications/inventory/__tests__/consumption.test.ts": 8,

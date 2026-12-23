@@ -1,23 +1,18 @@
 /**
- * v1.8.2 — duplicate dose-slot cleanup integration tests.
+ * Duplicate dose-slot cleanup against a real database.
  *
- * Pins the one-time boot-backfill that collapses pre-fix duplicate slot
- * rows: a twice-daily med ends up with a 07:00 pending REMINDER row AND
- * a 07:00 taken WEB/API row for the same dose slot (the two
- * `scheduledFor` instants drifting by up to a minute). The cleanup keeps
- * the winner (taken > skipped > pending), soft-deletes the losers,
- * normalises the winner's `scheduledFor` to the canonical slot instant,
- * leaves PRN / off-slot rows untouched, and is a no-op on a second run.
- *
- * Coverage map:
- *   1. Duplicate 07:00 pair collapses to the taken row; loser tombstoned;
- *      the clean 19:00 row is untouched; compliance rollup self-corrects.
- *   2. A PRN med's multiple rows are never collapsed.
- *   3. A second run is a no-op (idempotent).
- *   4. taken > skipped tie-break keeps the taken row.
- *   5. Boot discovery only matches users that actually hold duplicates.
+ * The nightly pass removes an open row whose slot another row holds, and
+ * nothing else: a dose that was taken or deliberately skipped is neither
+ * deleted nor moved, whatever the plan or the account's timezone became.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Discovery answers early without a queue; this one records what it is sent.
+const { send } = vi.hoisted(() => ({ send: vi.fn(async () => "job-1") }));
+vi.mock("@/lib/jobs/boss-instance", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/jobs/boss-instance")>()),
+  getGlobalBoss: () => ({ send }),
+}));
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -35,6 +30,7 @@ const TEST_USER_ID = "user-intake-slot-dedup";
 const OTHER_USER_ID = "user-intake-slot-dedup-clean";
 
 beforeEach(async () => {
+  send.mockClear();
   const prisma = getPrismaClient();
   await truncateAllTables(prisma);
   await prisma.user.create({
@@ -85,7 +81,7 @@ async function createTwiceDailyMed(): Promise<string> {
 }
 
 describe("intake-slot-dedup — duplicate slot collapse", () => {
-  it("collapses the 07:00 pending+taken pair to the taken row, leaves 19:00 untouched, corrects the rollup", async () => {
+  it("removes the open 07:00 row beside its take, leaves the take and 19:00 as they are", async () => {
     const prisma = getPrismaClient();
     const medId = await createTwiceDailyMed();
 
@@ -128,27 +124,16 @@ describe("intake-slot-dedup — duplicate slot collapse", () => {
 
     const summary = await dedupeUserIntakeSlots(TEST_USER_ID);
 
-    expect(summary.slotsCollapsed).toBe(1);
     expect(summary.rowsSoftDeleted).toBe(1);
 
-    // Exactly one live 07:00 row survives, and it is the taken one.
-    const live0700 = await prisma.medicationIntakeEvent.findMany({
-      where: {
-        userId: TEST_USER_ID,
-        medicationId: medId,
-        deletedAt: null,
-        scheduledFor: slot0700,
-      },
-    });
-    expect(live0700).toHaveLength(1);
-    expect(live0700[0]?.id).toBe(taken.id);
-    expect(live0700[0]?.takenAt).not.toBeNull();
-    // Winner normalised onto the canonical slot instant.
-    expect(live0700[0]?.scheduledFor.toISOString()).toBe(
-      slot0700.toISOString(),
-    );
+    // The take is exactly the row it was.
+    expect(
+      await prisma.medicationIntakeEvent.findUniqueOrThrow({
+        where: { id: taken.id },
+      }),
+    ).toEqual(taken);
 
-    // The loser (the pending REMINDER row) is soft-deleted, not removed.
+    // The open REMINDER row is soft-deleted, not removed.
     const loser = await prisma.medicationIntakeEvent.findUniqueOrThrow({
       where: { id: pending.id },
     });
@@ -205,7 +190,6 @@ describe("intake-slot-dedup — duplicate slot collapse", () => {
     });
 
     const summary = await dedupeUserIntakeSlots(TEST_USER_ID);
-    expect(summary.slotsCollapsed).toBe(0);
     expect(summary.rowsSoftDeleted).toBe(0);
 
     const live = await prisma.medicationIntakeEvent.findMany({
@@ -241,12 +225,10 @@ describe("intake-slot-dedup — duplicate slot collapse", () => {
     });
 
     const first = await dedupeUserIntakeSlots(TEST_USER_ID);
-    expect(first.slotsCollapsed).toBe(1);
+    expect(first.rowsSoftDeleted).toBe(1);
 
     const second = await dedupeUserIntakeSlots(TEST_USER_ID);
-    expect(second.slotsCollapsed).toBe(0);
     expect(second.rowsSoftDeleted).toBe(0);
-    expect(second.rowsNormalised).toBe(0);
 
     const live = await prisma.medicationIntakeEvent.findMany({
       where: { userId: TEST_USER_ID, medicationId: medId, deletedAt: null },
@@ -255,44 +237,137 @@ describe("intake-slot-dedup — duplicate slot collapse", () => {
     expect(live[0]?.takenAt).not.toBeNull();
   });
 
-  it("keeps the taken row over a skipped row in the same slot", async () => {
-    const prisma = getPrismaClient();
+  it("keeps a deliberate skip beside a take", async () => {
     const medId = await createTwiceDailyMed();
     const slot0700 = localHmAsUtc(DAY, "Europe/Berlin", 7, 0);
+    await record(medId, slot0700, null, { skipped: true, source: "WEB" });
+    const at = new Date(slot0700.getTime() + 30_000);
+    await record(medId, at, at, { source: "API" });
 
-    const skipped = await prisma.medicationIntakeEvent.create({
+    await expectRecordsUntouched(medId, 0);
+  });
+});
+
+/** Store one dose row the way a write path leaves it. */
+async function record(
+  medicationId: string,
+  scheduledFor: Date,
+  takenAt: Date | null,
+  over: { skipped?: boolean; source?: "WEB" | "API" | "REMINDER" } = {},
+): Promise<void> {
+  await getPrismaClient().medicationIntakeEvent.create({
+    data: {
+      userId: TEST_USER_ID,
+      medicationId,
+      scheduledFor,
+      takenAt,
+      skipped: false,
+      source: "WEB",
+      ...over,
+    },
+  });
+}
+
+/**
+ * Run the pass and require every taken or skipped row back exactly as it was
+ * stored, tombstone and sync version included, and `openRowsRemoved` open
+ * rows gone.
+ */
+async function expectRecordsUntouched(
+  medicationId: string,
+  openRowsRemoved: number,
+): Promise<void> {
+  const answered = () =>
+    getPrismaClient().medicationIntakeEvent.findMany({
+      where: {
+        medicationId,
+        OR: [{ takenAt: { not: null } }, { skipped: true }],
+      },
+      orderBy: { id: "asc" },
+    });
+  const before = await answered();
+  expect(before.length).toBeGreaterThan(0);
+
+  const summary = await dedupeUserIntakeSlots(TEST_USER_ID);
+
+  expect(await answered()).toEqual(before);
+  expect(summary.rowsSoftDeleted).toBe(openRowsRemoved);
+}
+
+describe("intake-slot-dedup — a recorded dose is never touched", () => {
+  /** A plan as the wizard stores it: the window spans first to last time. */
+  async function createPlan(times: string[]): Promise<string> {
+    const med = await getPrismaClient().medication.create({
       data: {
         userId: TEST_USER_ID,
-        medicationId: medId,
-        scheduledFor: slot0700,
-        takenAt: null,
-        skipped: true,
-        source: "WEB",
+        name: "Metformin",
+        dose: "500mg",
+        active: true,
+        schedules: {
+          create: {
+            windowStart: times[0],
+            windowEnd: times[times.length - 1],
+            timesOfDay: times,
+            daysOfWeek: null,
+            scheduleType: "SCHEDULED",
+          },
+        },
       },
     });
-    const taken = await prisma.medicationIntakeEvent.create({
-      data: {
-        userId: TEST_USER_ID,
-        medicationId: medId,
-        scheduledFor: new Date(slot0700.getTime() + 30_000),
-        takenAt: new Date(slot0700.getTime() + 30_000),
-        skipped: false,
-        source: "API",
-      },
-    });
+    return med.id;
+  }
 
-    await dedupeUserIntakeSlots(TEST_USER_ID);
+  const berlin = (day: number, h: number, m = 0) =>
+    localHmAsUtc(
+      new Date(DAY.getTime() - day * 86_400_000),
+      "Europe/Berlin",
+      h,
+      m,
+    );
 
-    const live = await prisma.medicationIntakeEvent.findMany({
-      where: { userId: TEST_USER_ID, medicationId: medId, deletedAt: null },
-    });
-    expect(live).toHaveLength(1);
-    expect(live[0]?.id).toBe(taken.id);
+  it("keeps a full history taken three times a day after the plan went to twice", async () => {
+    const medId = await createPlan(["08:00", "20:00"]);
+    // Ten days under the old 08:00 / 14:00 / 20:00 plan, one dose skipped.
+    for (let day = 0; day < 10; day++) {
+      for (const h of [8, 14, 20]) {
+        const slot = berlin(day, h);
+        const skipped = day === 3 && h === 14;
+        const takenAt = skipped ? null : new Date(slot.getTime() + 120_000);
+        await record(medId, slot, takenAt, { skipped });
+      }
+    }
+    await expectRecordsUntouched(medId, 0);
+  });
 
-    const loser = await prisma.medicationIntakeEvent.findUniqueOrThrow({
-      where: { id: skipped.id },
+  it("keeps a take outside every dose window, and the open slot beside it", async () => {
+    const medId = await createPlan(["08:00", "20:00"]);
+    const offPlan = berlin(0, 13, 10);
+    await record(medId, berlin(0, 8), null, { source: "REMINDER" });
+    await record(medId, offPlan, offPlan, { source: "API" });
+    await expectRecordsUntouched(medId, 0);
+  });
+
+  it("keeps both takes near one slot and removes only its open row", async () => {
+    const medId = await createPlan(["08:00", "20:00"]);
+    await record(medId, berlin(0, 8), null, { source: "REMINDER" });
+    for (const at of [berlin(0, 8, 20), berlin(0, 9, 10)]) {
+      await record(medId, at, at, { source: "API" });
+    }
+    await expectRecordsUntouched(medId, 1);
+  });
+
+  it("keeps every dose after the account moved to another timezone", async () => {
+    const medId = await createPlan(["08:00", "20:00"]);
+    for (let day = 0; day < 5; day++) {
+      for (const h of [8, 20]) {
+        await record(medId, berlin(day, h), berlin(day, h, 5));
+      }
+    }
+    await getPrismaClient().user.update({
+      where: { id: TEST_USER_ID },
+      data: { timezone: "America/New_York" },
     });
-    expect(loser.deletedAt).not.toBeNull();
+    await expectRecordsUntouched(medId, 0);
   });
 });
 
@@ -504,16 +579,39 @@ describe("intake-slot-dedup — boot discovery scoping", () => {
       },
     });
 
-    // boss is not initialised in this unit context → enqueue helper
-    // returns the no-boss zero result. We assert the discovery query path
-    // by running the per-user pass directly below; the helper's
-    // discovery SQL is exercised in the live worker boot.
     const result = await enqueueBootTimeIntakeSlotDedup();
     expect(result.error).toBeNull();
     expect(result.enqueued).toBe(0);
 
     // Per-user pass on the clean user is a no-op.
     const summary = await dedupeUserIntakeSlots(OTHER_USER_ID);
-    expect(summary.slotsCollapsed).toBe(0);
+    expect(summary.rowsSoftDeleted).toBe(0);
+  });
+
+  it("enqueues an account with an open row beside a take, not one with two takes", async () => {
+    const medId = await createTwiceDailyMed();
+    const slot0700 = localHmAsUtc(DAY, "Europe/Berlin", 7, 0);
+    const near = new Date(slot0700.getTime() + 60_000);
+    await record(medId, slot0700, slot0700);
+    await record(medId, near, near);
+    expect(await enqueueBootTimeIntakeSlotDedup()).toEqual({
+      enqueued: 0,
+      skipped: 0,
+      error: null,
+    });
+
+    // An open 19:00 row and a take a minute later.
+    const slot1900 = localHmAsUtc(DAY, "Europe/Berlin", 19, 0);
+    const late = new Date(slot1900.getTime() + 60_000);
+    await record(medId, slot1900, null, { source: "REMINDER" });
+    await record(medId, late, new Date(late.getTime() + 60_000));
+    const found = await enqueueBootTimeIntakeSlotDedup();
+    expect(found).toMatchObject({ enqueued: 1, error: null });
+    expect(send).toHaveBeenLastCalledWith(
+      "intake-slot-dedup",
+      expect.objectContaining({ userId: TEST_USER_ID }),
+      expect.anything(),
+    );
+    await expectRecordsUntouched(medId, 1);
   });
 });
