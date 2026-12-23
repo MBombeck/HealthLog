@@ -21,8 +21,8 @@ import {
   settleOAuthCallback,
 } from "@/lib/oauth/callback-claim";
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 /**
  * OAuth callback from Withings. Exchanges code for tokens and stores them.
@@ -89,12 +89,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // `cross_user` (valid row but session userId mismatch) apart. A
   // matching `meta.reason` Wide-Event annotation carries the same so
   // operators can grep without DB-shell.
-  if (
-    !state ||
-    !storedState ||
-    state.length !== storedState.length ||
-    !timingSafeEqual(Buffer.from(state), Buffer.from(storedState))
-  ) {
+  if (!state || !storedState || !safeEqual(state, storedState)) {
     annotate({ meta: { reason: "csrf1" } });
     return NextResponse.redirect(
       new URL(

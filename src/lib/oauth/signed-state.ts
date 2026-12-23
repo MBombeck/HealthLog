@@ -29,9 +29,10 @@
  *     a provider / expiry / shape mismatch BEFORE the (already constant-time)
  *     compare, so a malformed probe can't leak timing about the key.
  */
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 
 import { apiTokenHmacKey } from "@/lib/auth/hmac";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 /** Providers that share this signed-state machinery. */
 export type OAuthStateProvider = "polar" | "oura" | "strava";
@@ -110,12 +111,7 @@ export function verifySignedState(
 
   const payload = [gotProvider, userId, expiryStr, nonce].join(SEP);
   const expected = sign(payload);
-  // Constant-time compare; length guard first so timingSafeEqual never throws
-  // on mismatched buffer sizes.
-  if (
-    tag.length !== expected.length ||
-    !timingSafeEqual(Buffer.from(tag), Buffer.from(expected))
-  ) {
+  if (!safeEqual(tag, expected)) {
     return null;
   }
 
@@ -135,6 +131,5 @@ export function stateMatchesCookie(
   cookieState: string | null | undefined,
 ): urlState is string {
   if (!urlState || !cookieState) return false;
-  if (urlState.length !== cookieState.length) return false;
-  return timingSafeEqual(Buffer.from(urlState), Buffer.from(cookieState));
+  return safeEqual(urlState, cookieState);
 }

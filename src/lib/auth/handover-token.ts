@@ -14,10 +14,11 @@
  * redirect), because that module must not pull in the Prisma client this one
  * does not need either. Keep the two in step.
  */
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 import { hashToken } from "@/lib/auth/hmac";
 import { publicLinkOrigin } from "@/lib/http/origin";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 /** Raw-token prefix — distinct from every other `hl*_` credential. */
 export const HANDOVER_TOKEN_PREFIX = "hlp_";
@@ -51,9 +52,7 @@ export function handoverHashMatches(
   stored: string,
   presented: string,
 ): boolean {
-  const a = Buffer.from(stored, "utf8");
-  const b = Buffer.from(presented, "utf8");
-  return a.length === b.length && timingSafeEqual(a, b);
+  return safeEqual(stored, presented);
 }
 
 /**

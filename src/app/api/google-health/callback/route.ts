@@ -28,7 +28,7 @@ import {
   settleOAuthCallback,
 } from "@/lib/oauth/callback-claim";
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 /**
  * OAuth callback from Google for the Google Health integration (v1.26.0).
@@ -104,12 +104,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // CSRF leg 1: URL state must match the cookie state byte-for-byte
   // (timing-safe). Runs BEFORE the atomic delete so a probe with arbitrary
   // state values can't grief legitimate ledger rows.
-  if (
-    !state ||
-    !storedState ||
-    state.length !== storedState.length ||
-    !timingSafeEqual(Buffer.from(state), Buffer.from(storedState))
-  ) {
+  if (!state || !storedState || !safeEqual(state, storedState)) {
     annotate({ meta: { reason: "csrf1" } });
     return ERR("csrf1");
   }

@@ -19,11 +19,12 @@
  *     different start (another tab, an older attempt) cannot be paired with
  *     this sign-in.
  */
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { NextResponse } from "next/server";
 
 import { decrypt, encrypt } from "@/lib/crypto";
 import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 export const CLAIM_COOKIE = "hl_claim";
 export const CLAIM_COOKIE_PATH = "/api/auth/oidc";
@@ -100,9 +101,7 @@ export function claimMatchesBinding(
   claim: PendingSsoClaim,
   binding: string,
 ): boolean {
-  const a = Buffer.from(claim.binding);
-  const b = Buffer.from(binding);
-  return a.length === b.length && timingSafeEqual(a, b);
+  return safeEqual(claim.binding, binding);
 }
 
 /** Expire the claim cookie on a response; the path must repeat the set's. */
