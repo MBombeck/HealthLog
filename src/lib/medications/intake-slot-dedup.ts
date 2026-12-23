@@ -20,8 +20,10 @@
  * slot keeps it from doing so.
  *
  * Discovery runs at worker boot and on a daily cron tick. It enqueues one job
- * per account that holds an open row close to another row; a second run finds
- * nothing left to do.
+ * per account that holds an open row close to another row. A slot of the
+ * account's current day can come back: the today projector re-creates an open
+ * row for a slot no live row sits on, and the first pass after that day
+ * removes it for good.
  */
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { prisma } from "@/lib/db";
@@ -121,7 +123,6 @@ async function dropOpenRow(
  * Two ways a row holds the slot of an open one: a take whose window (of the
  * plan in force when it was taken) is that slot's (`openRowsServedByTakes`),
  * or an answered row within a minute of it (`openRowsBesideAnswers`).
- * Idempotent: a second run finds nothing.
  */
 export async function dedupeUserIntakeSlots(
   userId: string,

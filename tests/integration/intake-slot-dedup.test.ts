@@ -358,7 +358,9 @@ describe("intake-slot-dedup — a recorded dose is never touched", () => {
 
   it("keeps every dose after the account moved to another timezone", async () => {
     const medId = await createPlan(["08:00", "20:00"]);
-    for (let day = 0; day < 5; day++) {
+    // 3 to 7 March: before New York's clock change on the 8th the two zones
+    // are six hours apart, half the distance between the two doses.
+    for (let day = 3; day < 8; day++) {
       for (const h of [8, 20]) {
         await record(medId, berlin(day, h), berlin(day, h, 5));
       }

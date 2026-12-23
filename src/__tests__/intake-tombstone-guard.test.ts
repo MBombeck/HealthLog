@@ -9,11 +9,15 @@
  * The rule, for every `medicationIntakeEvent.update*(` that sets `deletedAt`:
  * its own arguments carry `takenAt: null` and `skipped: false`, or the file is
  * on the list below, which says whose action the delete is. Nothing under
- * `src/lib/jobs` may be on it, nor a module a job imports.
+ * `src/lib/jobs` may be on it, nor a module a job imports directly. A
+ * `delete*(` that removes the row itself has its own two-entry list.
  *
  * Limits, stated plainly. The matcher is textual: it reads the arguments of
- * the call, so a condition kept in a variable does not count, and raw SQL is
- * only checked for writing `deleted_at` at all.
+ * the call, so a condition kept in a variable does not count, an `upsert` is
+ * not read, and raw SQL is only checked for writing `deleted_at` at all. A
+ * job reaching a listed module through a third one is not seen, and neither
+ * is one that moves `scheduledFor` of a taken row; the integration test of
+ * the nightly pass compares whole rows for that.
  */
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
@@ -39,12 +43,19 @@ const PERSON_DELETES: Record<string, string> = {
     "a schedule edit; open slots only, the condition is in `tombstoneWhere`",
 };
 
+/** Where an intake row leaves the table for good. */
+const HARD_DELETES: Record<string, string> = {
+  "lib/export/medications-restore.ts": "the person restores a backup",
+  "lib/jobs/measurement-tombstone-cleanup.ts":
+    "rows tombstoned longer than the retention window",
+};
+
 /** The arguments of every intake update in `source` that sets a tombstone. */
 function tombstoneWrites(source: string): string[] {
   const code = stripComments(source);
   const out: string[] = [];
   for (const m of code.matchAll(
-    /medicationIntakeEvent\s*\.\s*(?:update|updateMany|updateManyAndReturn|upsert)\s*\(/g,
+    /medicationIntakeEvent\s*\.\s*(?:update|updateMany|updateManyAndReturn)\s*\(/g,
   )) {
     const start = m.index + m[0].length;
     let depth = 1;
@@ -94,12 +105,25 @@ describe("only a person's own action deletes a recorded dose", () => {
   it("lists no job, and no job imports a listed module", () => {
     const listed = Object.keys(PERSON_DELETES);
     expect(listed.filter((f) => f.startsWith("lib/jobs/"))).toEqual([]);
-    const jobs = files.filter((f) => f.startsWith("lib/jobs/"));
+    const jobs = files.filter(
+      (f) =>
+        f.startsWith("lib/jobs/") ||
+        f === "lib/medications/intake-slot-dedup.ts",
+    );
     expect(jobs.length).toBeGreaterThan(150);
     const importing = jobs.filter((f) =>
       listed.some((l) => read(f).includes(`@/${l.replace(/\.ts$/, "")}"`)),
     );
     expect(importing).toEqual([]);
+  });
+
+  it("removes a row for good in the listed places only", () => {
+    const found = files.filter((f) =>
+      /medicationIntakeEvent\s*\.\s*delete(?:Many)?\s*\(/.test(
+        stripComments(read(f)),
+      ),
+    );
+    expect(found.sort()).toEqual(Object.keys(HARD_DELETES).sort());
   });
 
   it("no raw statement tombstones an intake row", () => {

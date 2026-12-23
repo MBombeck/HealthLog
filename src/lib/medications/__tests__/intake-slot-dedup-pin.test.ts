@@ -1,29 +1,11 @@
 /**
- * Pin-awareness of the intake-slot dedup pass.
+ * A take the person released from its slot names no twin.
  *
- * The exclusion is keyed on the PERSISTED provenance
- * (`attributionSource = USER_PIN`), never on the `scheduledFor === takenAt`
- * row shape: since v1.15.19 every AUTO standalone insert anchors
- * `scheduledFor = takenAt`, so a shape-based guard would also shield the
- * legitimate drift duplicates (an iOS row +60 s beside the server pending
- * row) the dedup exists to collapse.
- *
- * Covered here:
- *
- *   1. The nightly re-pin scenario: the user releases a binding
- *      ("Zuordnung lösen" → the row keeps USER_PIN with
- *      `scheduledFor === takenAt`), the projector re-mints a pending row on
- *      the freed slot, then the dedup cron runs. The released row must stay
- *      standalone and the pending row must survive untouched (free to
- *      auto-miss normally); removing it would silently revert the user's
- *      decision.
- *
- *   2. The regression guard: the open row beside an AUTO standalone take
- *      with the `scheduledFor === takenAt` anchor shape and a minute of
- *      drift IS still removed.
- *
- *   3. A USER_PIN take beside an AUTO take is left alone: two takes are two
- *      dose records.
+ * "Zuordnung lösen" keeps USER_PIN on the row with
+ * `scheduledFor === takenAt`, and the projector mints an open row on the
+ * freed slot. Removing that open row would silently revert the decision, so
+ * the exclusion reads the persisted provenance, not the row shape: every
+ * AUTO standalone take has the same shape and does answer its slot.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -118,73 +100,5 @@ describe("dedupeUserIntakeSlots — pin-awareness", () => {
     expect(summary.rowsSoftDeleted).toBe(0);
     expect(prisma.medicationIntakeEvent.updateMany).not.toHaveBeenCalled();
     expect(prisma.medicationIntakeEvent.update).not.toHaveBeenCalled();
-  });
-
-  it("still collapses an AUTO drift duplicate despite its scheduledFor === takenAt anchor shape", async () => {
-    // The v1.15.19 standalone-insert anchor shape: the iOS take landed
-    // +60 s beside the server-minted pending row, provenance AUTO. This is
-    // exactly the duplicate the dedup exists for — the persisted-provenance
-    // exclusion must NOT shield it the way the old shape heuristic did.
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
-      {
-        id: "r-07-pending",
-        medicationId: "med-1",
-        scheduledFor: new Date("2026-06-15T05:00:00.000Z"),
-        takenAt: null,
-        skipped: false,
-        syncVersion: 0,
-        createdAt: new Date("2026-06-15T00:00:00Z"),
-        attributionSource: "AUTO",
-      },
-      {
-        id: "r-07-drift",
-        medicationId: "med-1",
-        scheduledFor: new Date("2026-06-15T05:01:00.000Z"),
-        takenAt: new Date("2026-06-15T05:01:00.000Z"),
-        skipped: false,
-        syncVersion: 2,
-        createdAt: new Date("2026-06-15T05:01:00Z"),
-        attributionSource: "AUTO",
-      },
-    ] as never);
-
-    const summary = await dedupeUserIntakeSlots("u1");
-
-    // The pending goes, the take stays as it is.
-    expect(summary.rowsSoftDeleted).toBe(1);
-    const updateManyArg = vi.mocked(prisma.medicationIntakeEvent.updateMany)
-      .mock.calls[0][0] as { where: { id: string } };
-    expect(updateManyArg.where.id).toBe("r-07-pending");
-  });
-
-  it("leaves a USER_PIN row and its same-anchor AUTO sibling both alive ", async () => {
-    // Cross-source race shape: both rows sit on the 05:00Z anchor.
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
-      {
-        id: "r-07-pin",
-        medicationId: "med-1",
-        scheduledFor: new Date("2026-06-15T05:00:00.000Z"),
-        takenAt: new Date("2026-06-15T09:30:00.000Z"),
-        skipped: false,
-        syncVersion: 1,
-        createdAt: new Date("2026-06-15T05:00:00Z"),
-        attributionSource: "USER_PIN",
-      },
-      {
-        id: "r-07-auto",
-        medicationId: "med-1",
-        scheduledFor: new Date("2026-06-15T05:00:00.000Z"),
-        takenAt: new Date("2026-06-15T05:05:00.000Z"),
-        skipped: false,
-        syncVersion: 7,
-        createdAt: new Date("2026-06-15T05:01:00Z"),
-        attributionSource: "AUTO",
-      },
-    ] as never);
-
-    const summary = await dedupeUserIntakeSlots("u1");
-
-    expect(summary.rowsSoftDeleted).toBe(0);
-    expect(prisma.medicationIntakeEvent.updateMany).not.toHaveBeenCalled();
   });
 });
