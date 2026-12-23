@@ -183,9 +183,9 @@ describe("readDailySeries — long-range tier step-up", () => {
       new Date("2021-07-04T00:00:00.000Z"),
     );
     // The rollups begin on 4 July, so their July row averages 28 days. The
-    // live side takes July whole and ends at the local start of August.
+    // live side takes July whole and ends where the tier's August begins.
     expect(mocks.queryRaw.mock.calls[0]).toContainEqual(
-      new Date("2021-07-31T21:59:59.999Z"),
+      new Date("2021-07-31T23:59:59.999Z"),
     );
     expect(result.map((row) => row.value)).toEqual([84, 80, 78]);
   });

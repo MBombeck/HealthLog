@@ -315,9 +315,9 @@ const TIER_ROW_ANCHOR_MS = 12 * 3_600_000;
 
 /**
  * A cumulative type's tier row as the average day of its bucket: the bucket's
- * total over the days that hold a reading. The chart folds its shorter ranges from day totals
- * into the mean day of each week or month, and the live fallback serves day
- * totals too; a WEEK or MONTH row carrying its whole total put a monthly sum
+ * total over the days that hold a reading. The chart folds its shorter ranges
+ * from day totals into the mean day of each week or month, and the live
+ * fallback serves day totals too; a WEEK or MONTH row carrying its whole total put a monthly sum
  * where every other path puts a daily figure, so the "All" range read ~30
  * times higher once a history was long enough to be served monthly, under a
  * caption that said average.

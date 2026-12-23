@@ -4,10 +4,10 @@
  * A long history is served from the WEEK or MONTH rollup tier, a short one,
  * a coverage miss and everything before the rollups begin from the live
  * table. The chart folds whatever arrives into the average day of each week
- * (a range up to two years) or month (longer). Seeded with real rows and folded through the real
- * rollup writer, a fully covered week or month must read the same average day
- * on every path: for steps the average daily total, for a level the average
- * of its days. Before, a MONTH-tier month of steps read
+ * (a range up to two years) or month (longer). Seeded with real rows and
+ * folded through the real rollup writer, a fully covered week or month must
+ * read the same average day on every path: for steps the average daily total,
+ * for a level the average of its days. Before, a MONTH-tier month of steps read
  * as the month's total, about thirty times the same month served by days.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -166,9 +166,7 @@ describe("chart All range — one quantity at every history length", () => {
         expect(tier, `${type} from the tier`).toBeCloseTo(expected, 6);
       }
 
-      // A coverage miss serves the live table's days instead. Its daily
-      // path keeps the oldest 365 days, so only the short history still
-      // reaches June through it.
+      // A coverage miss serves the live table's days instead.
       if (days <= 365) {
         await getPrismaClient().measurementRollup.deleteMany({
           where: { userId: user.id },
@@ -259,6 +257,101 @@ describe("chart All range: one quantity on both sides of the rollups' start", ()
       expectedAverageDay(rows, "ACTIVITY_STEPS", WEEK),
       6,
     );
+  });
+});
+
+/** Readings the served rows were folded from, added up. */
+async function countedReadings(userId: string, from: Date): Promise<number> {
+  const rows = await readDailySeries({
+    userId,
+    type: "WEIGHT",
+    from,
+    to: NOW,
+    priorityJson: null,
+  });
+  return rows.reduce((sum, row) => sum + (row.count ?? 0), 0);
+}
+
+describe("chart All range: every reading counts once", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // The rollups are cut at UTC midnight. Early hours east of UTC and evenings
+  // west of it lie between that midnight and the local one.
+  it.each([
+    ["Pacific/Auckland", 7, 0],
+    ["Europe/Berlin", 0, 30],
+    ["America/Los_Angeles", 20, 0],
+  ])("where the rollups begin, in %s at %i:%i", async (zone, hour, minute) => {
+    const user = await seedUser(zone);
+    const today = userDayKey(NOW, zone);
+    const days = 2_000;
+    await seedAndFold(
+      user.id,
+      Array.from({ length: days }, (_, i) => ({
+        type: "WEIGHT" as MeasurementType,
+        value: 80,
+        at: localHmAsUtc(
+          startOfLocalDayKey(shiftDateKey(today, i - days), zone),
+          zone,
+          hour,
+          minute,
+        ),
+      })),
+    );
+    const from = new Date(NOW.getTime() - 3_650 * DAY_MS);
+    expect(await countedReadings(user.id, from)).toBe(days);
+  });
+
+  it("in a window that starts inside a month", async () => {
+    const user = await seedUser();
+    await seedAndFold(
+      user.id,
+      ["2023-06-20", "2023-07-10", "2026-09-01"].map((day) => ({
+        type: "WEIGHT" as MeasurementType,
+        value: 80,
+        at: new Date(`${day}T18:00:00.000Z`),
+      })),
+    );
+    const from = new Date("2023-06-05T00:00:00.000Z");
+    expect(await countedReadings(user.id, from)).toBe(3);
+  });
+
+  it("serves both sides of blood pressure on the same instants for a part of the day", async () => {
+    const user = await seedUser();
+    const evening = Date.parse("2026-09-20T03:00:00.000Z");
+    const row = (type: MeasurementType, value: number, daysAgo: number) => ({
+      type,
+      value,
+      at: new Date(evening - daysAgo * DAY_MS),
+    });
+    await seedAndFold(user.id, [
+      ...Array.from({ length: 60 }, (_, i) => [
+        row("BLOOD_PRESSURE_SYS", 120, i),
+        row("BLOOD_PRESSURE_DIA", 80, i),
+      ]).flat(),
+      // One old systolic value without its partner.
+      row("BLOOD_PRESSURE_SYS", 120, 420),
+    ]);
+    const instants = async (type: MeasurementType) =>
+      (
+        await readDailySeries({
+          userId: user.id,
+          type,
+          from: new Date(NOW.getTime() - 3_650 * DAY_MS),
+          to: NOW,
+          priorityJson: null,
+          partOfDay: "evening",
+        })
+      ).map((r) => r.measuredAt);
+    const diastolic = await instants("BLOOD_PRESSURE_DIA");
+    expect(diastolic.length).toBeGreaterThan(5);
+    expect((await instants("BLOOD_PRESSURE_SYS")).slice(1)).toEqual(diastolic);
   });
 });
 

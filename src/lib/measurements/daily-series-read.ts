@@ -30,9 +30,8 @@ import {
 } from "@/lib/rollups/measurement-read-wmy";
 import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
-import { dateOnlyKey } from "@/lib/tz/date-only";
-import { isValidTimezone, shiftDateKey, userDayKey } from "@/lib/tz/format";
-import { startOfLocalDayKey } from "@/lib/tz/local-day";
+import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { isValidTimezone, shiftDateKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type {
   MeasurementSource,
@@ -160,7 +159,18 @@ export async function readDailySeries(opts: {
   return rows;
 }
 
-/** Days from the first reading in the window to its end; 0 without any. */
+/** Both sides of one cuff reading: a client pairs their rows by instant. */
+const BP_PAIR: readonly MeasurementType[] = [
+  "BLOOD_PRESSURE_SYS",
+  "BLOOD_PRESSURE_DIA",
+];
+
+/**
+ * Days from the first reading in the window to its end; 0 without any. The
+ * two sides of blood pressure share one history: an unpaired old value on one
+ * side alone would serve that side in weeks and the other in days, and the
+ * apps, which pair the two reads by `measuredAt`, dropped every pair.
+ */
 async function historyDays(opts: {
   userId: string;
   type: MeasurementType;
@@ -171,7 +181,7 @@ async function historyDays(opts: {
   const first = await prisma.measurement.findFirst({
     where: {
       userId: opts.userId,
-      type: opts.type,
+      type: BP_PAIR.includes(opts.type) ? { in: [...BP_PAIR] } : opts.type,
       deletedAt: null,
       measuredAt: { gte: opts.from, lte: opts.to },
       ...(opts.sourceEq && { source: opts.sourceEq }),
@@ -263,9 +273,10 @@ function nextBucketKey(startKey: string, grain: "weekly" | "monthly"): string {
  * charted from late 2021. The older readings are folded live at the tier's
  * grain, reduced to the same average day, and lead the series.
  *
- * The first tier bucket goes to the live side whole. The rollups begin
- * somewhere inside it, so its row averaged only its later days, and the days
- * before them were on neither side. One indexed lookup when there is no older
+ * The first tier bucket goes to the live side whole: the rollups begin
+ * somewhere inside it, so its row averages only its later days. The two sides
+ * meet at the instant the second tier bucket starts, UTC midnight, so every
+ * reading is on exactly one of them. One indexed lookup when there is no older
  * reading.
  */
 async function withLiveHead(
@@ -280,27 +291,28 @@ async function withLiveHead(
   },
 ): Promise<DailySeriesRow[]> {
   const { userId, type, from, to, priorityJson } = ctx;
+  const firstBucket = dateOnlyKey(new Date(tiered.rows[0]!.measuredAt));
+  // A bucket that starts before `from` is not in the tier's rows, so the
+  // history they miss can also be the rest of that bucket.
+  const tierStart = Math.max(
+    tiered.firstDay.getTime(),
+    dayKeyAsUtcMidnight(firstBucket).getTime(),
+  );
   const older = await prisma.measurement.findFirst({
     where: {
       userId,
       type,
       deletedAt: null,
-      measuredAt: { gte: from, lt: tiered.firstDay },
+      measuredAt: { gte: from, lt: new Date(tierStart) },
     },
     select: { id: true },
   });
   if (!older) return tiered.rows;
   const timeZone = ctx.timeZone ?? (await resolveUserTimezone(userId));
   const grain = tiered.granularity === "WEEK" ? "weekly" : "monthly";
-  const tierFrom = nextBucketKey(
-    dateOnlyKey(new Date(tiered.rows[0]!.measuredAt)),
-    grain,
-  );
+  const tierFrom = nextBucketKey(firstBucket, grain);
   const headTo = new Date(
-    Math.min(
-      to.getTime(),
-      startOfLocalDayKey(tierFrom, timeZone).getTime() - 1,
-    ),
+    Math.min(to.getTime(), dayKeyAsUtcMidnight(tierFrom).getTime() - 1),
   );
   const head = await readLiveBuckets({
     userId,
@@ -312,6 +324,7 @@ async function withLiveHead(
     grain,
     reduce: "averageDay",
     timeZone,
+    lastDay: shiftDateKey(tierFrom, -1),
   });
   annotate({
     meta: {
@@ -320,14 +333,7 @@ async function withLiveHead(
       granularity: tiered.granularity,
     },
   });
-  return [
-    // A reading keeps the wall clock of its own zone, so one taken while
-    // travelling east can name the next bucket; the tier holds that one.
-    ...head.filter(
-      (row) => userDayKey(new Date(row.measuredAt), timeZone) < tierFrom,
-    ),
-    ...tiered.rows.slice(1),
-  ];
+  return [...head, ...tiered.rows.slice(1)];
 }
 
 /** SQL `date_trunc` unit per aggregate grain (a closed map, never input). */
@@ -377,6 +383,12 @@ export async function readLiveBuckets(opts: {
   partOfDay?: BpPartOfDay;
   /** Only this source's readings (bound as a parameter). */
   sourceEq?: MeasurementSource;
+  /**
+   * The last day key a reading may count on. A window that ends at a UTC
+   * midnight holds the first hours of the next local day east of UTC; they
+   * join this day instead of opening a bucket of their own.
+   */
+  lastDay?: string;
 }): Promise<DailySeriesRow[]> {
   const { userId, type, from, to, cap, priorityJson, grain } = opts;
   // A zone Postgres does not know would 500 the read; the resolver already
@@ -425,6 +437,10 @@ export async function readLiveBuckets(opts: {
     ? Prisma.sql`AND m."source" = ${opts.sourceEq}::measurement_source`
     : Prisma.empty;
   const clock = localClockSql(timeZone, opts.partOfDay);
+  const localDay = Prisma.sql`date_trunc('day', ${clock.local})`;
+  const day = opts.lastDay
+    ? Prisma.sql`LEAST(${localDay}, ${opts.lastDay}::date)`
+    : localDay;
   // measured_at is a UTC wall-clock timestamp: pin it to UTC, re-read it in
   // the user's zone and truncate there.
   //
@@ -464,7 +480,7 @@ export async function readLiveBuckets(opts: {
       SELECT
         m."type",
         m."source",
-        date_trunc('day', ${clock.local}) AS day,
+        ${day} AS day,
         date_trunc('hour', ${clock.local}) AS hr,
         SUM(m."value")::double precision AS total,
         COUNT(*) AS n,

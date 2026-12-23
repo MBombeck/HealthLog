@@ -12,8 +12,8 @@
  * A week or month means one thing per metric, whatever serves it. A total
  * (steps, energy, distance, daylight, loud-sound events: `aggregationKind`)
  * is the sum of its days, labelled as a total; a level is the mean of its
- * days, folded by `bucketTimeSeries` as the chart folds
- * it. All time is read as calendar months straight from the MONTH fold of
+ * days, folded by `bucketTimeSeries` as the chart folds it.
+ * All time is read as calendar months straight from the MONTH fold of
  * the rollup tier (or the same fold of the live table when the tier has no
  * rows), keyed by the UTC month the bucket starts in: the tier's buckets are
  * UTC months, and re-reading their start in a zone west of UTC named the
