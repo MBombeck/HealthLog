@@ -16082,7 +16082,72 @@
       "needStart": "Aggiungi una data di inizio per confrontare prima e dopo.",
       "needData": "Mancano ancora valori per un confronto."
     },
-    "medicationNotYetRated": "{name}: non ci sono ancora abbastanza dati dettagliati e costanti per una breve valutazione affidabile."
+    "medicationNotYetRated": "{name}: non ci sono ancora abbastanza dati dettagliati e costanti per una breve valutazione affidabile.",
+    "scoreAssessment": {
+      "lead": "{name}: oggi {score} su 100, {standing}.",
+      "standing": {
+        "green": "a un buon livello",
+        "yellow": "a un livello medio",
+        "red": "a un livello basso"
+      },
+      "load": {
+        "green": "livello basso",
+        "yellow": "livello moderato",
+        "red": "livello alto"
+      },
+      "carriedBy": "Sostenuto soprattutto da: {part}.",
+      "heldBackBy": "Frenato soprattutto da: {parts}.",
+      "higher": "{points, plural, one {È # punto} other {Sono # punti}} in più della tua media recente.",
+      "lower": "{points, plural, one {È # punto} other {Sono # punti}} in meno della tua media recente.",
+      "usual": "È in linea con il tuo livello abituale.",
+      "step": {
+        "sleep": "Andare a letto un po' prima è ciò che aiuterebbe di più.",
+        "sufficiency": "Dormire un po' di più è qui la leva più efficace.",
+        "consistency": "Orari di sonno più regolari durante la settimana aiutano di più.",
+        "timing": "Un ritmo di sonno più stabile è ciò che più può farlo salire.",
+        "mood": "Un piccolo momento per qualcosa che ti fa bene può aiutare in modo sensibile."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Oggi sembra una buona giornata per fare qualcosa in più.",
+          "yellow": "Una giornata nella media, adatta alle solite attività senza esagerare.",
+          "red": "Una giornata più leggera ti farebbe bene; prendilo come un segnale di recupero."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Il tuo corpo sembra recuperato, con spazio per dare qualcosa in più oggi.",
+          "yellow": "Recupero parziale. Va bene una giornata normale, niente di troppo duro.",
+          "red": "Non ancora recuperato. Oggi meglio rallentare che spingere."
+        },
+        "SLEEP_SCORE": {
+          "green": "Una notte che dovrebbe accompagnarti bene per tutta la giornata.",
+          "yellow": "Una notte così così. Oggi dosa un po' le tue energie.",
+          "red": "Una notte breve. Oggi ritagliati apposta un po' di recupero."
+        },
+        "STRAIN_SCORE": {
+          "green": "Il tuo carico è a un livello comodo e sostenibile.",
+          "yellow": "Un carico percepibile. Oggi fai attenzione al recupero.",
+          "red": "Un carico elevato. Oggi recuperare conta più che fare altro."
+        },
+        "STRESS_SCORE": {
+          "green": "Il tuo stress è basso, una buona base per la giornata.",
+          "yellow": "Stress leggermente elevato. Oggi un momento di calma può aiutare.",
+          "red": "Stress elevato. Una giornata volutamente più calma ti farebbe bene."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "Una settimana di veri cambiamenti.",
+      "monthMoving": "Un mese di veri cambiamenti.",
+      "weekCalm": "Una settimana tranquilla.",
+      "monthCalm": "Un mese tranquillo.",
+      "weekChanges": "I cambiamenti più evidenti dell'ultima settimana rispetto alla precedente: {list}.",
+      "monthChanges": "I cambiamenti più evidenti dell'ultimo mese rispetto al precedente: {list}.",
+      "weekSteady": "Nell'ultima settimana i tuoi valori registrati sono rimasti sostanzialmente stabili.",
+      "monthSteady": "Nell'ultimo mese i tuoi valori registrati sono rimasti sostanzialmente stabili.",
+      "above": "Sopra il tuo intervallo abituale: {list}.",
+      "below": "Sotto il tuo intervallo abituale: {list}.",
+      "associations": "{count, plural, one {È stata rilevata anche # associazione statistica} other {Sono state rilevate anche # associazioni statistiche}}, solo a titolo descrittivo, non causale."
+    }
   },
   "setup": {
     "finishLater": "Finisci più tardi",

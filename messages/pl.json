@@ -16082,7 +16082,72 @@
       "needStart": "Dodaj datę rozpoczęcia, aby porównać przed i po.",
       "needData": "Brakuje jeszcze wartości, by porównać."
     },
-    "medicationNotYetRated": "{name}: nie ma jeszcze wystarczająco spójnych danych szczegółowych, by podać wiarygodną krótką ocenę."
+    "medicationNotYetRated": "{name}: nie ma jeszcze wystarczająco spójnych danych szczegółowych, by podać wiarygodną krótką ocenę.",
+    "scoreAssessment": {
+      "lead": "{name}: dziś {score} na 100, {standing}.",
+      "standing": {
+        "green": "na dobrym poziomie",
+        "yellow": "na średnim poziomie",
+        "red": "na niskim poziomie"
+      },
+      "load": {
+        "green": "niski poziom",
+        "yellow": "umiarkowany poziom",
+        "red": "wysoki poziom"
+      },
+      "carriedBy": "Najbardziej pomaga: {part}.",
+      "heldBackBy": "Najbardziej obniża: {parts}.",
+      "higher": "To o {points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}} więcej niż Twoja ostatnia średnia.",
+      "lower": "To o {points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}} mniej niż Twoja ostatnia średnia.",
+      "usual": "To Twój zwykły poziom.",
+      "step": {
+        "sleep": "Najbardziej pomoże wcześniejsze pójście spać.",
+        "sufficiency": "Najskuteczniejsze będzie tu trochę więcej snu.",
+        "consistency": "Najbardziej pomagają bardziej regularne pory snu w ciągu tygodnia.",
+        "timing": "Najpewniej podniesie to bardziej stały rytm snu.",
+        "mood": "Krótka chwila na coś, co Ci służy, może tu wyraźnie pomóc."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Dziś jest dobry dzień, by zrobić trochę więcej.",
+          "yellow": "Przeciętny dzień, dobry na to, co zwykle, bez przesady.",
+          "red": "Przyda Ci się lżejszy dzień; potraktuj to jako sygnał do regeneracji."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Twój organizm wygląda na zregenerowany i ma dziś zapas na trochę więcej.",
+          "yellow": "Częściowa regeneracja. Pasuje zwykły dzień, nic zbyt ciężkiego.",
+          "red": "Jeszcze bez pełnej regeneracji. Dziś lepiej odpuścić niż się forsować."
+        },
+        "SLEEP_SCORE": {
+          "green": "Noc, która powinna dobrze ponieść Cię przez dzień.",
+          "yellow": "Noc w kratkę. Gospodaruj dziś energią trochę uważniej.",
+          "red": "Krótka noc. Zaplanuj dziś świadomie trochę odpoczynku."
+        },
+        "STRAIN_SCORE": {
+          "green": "Twoje obciążenie jest na komfortowym poziomie, który łatwo utrzymać.",
+          "yellow": "Wyraźne obciążenie. Zadbaj dziś o regenerację.",
+          "red": "Wysokie obciążenie. Dziś odpoczynek jest ważniejszy niż dokładanie."
+        },
+        "STRESS_SCORE": {
+          "green": "Twój stres jest niski, to dobra podstawa na dziś.",
+          "yellow": "Nieco podwyższony stres. Dziś może pomóc chwila spokoju.",
+          "red": "Podwyższony stres. Dobrze Ci zrobi świadomie spokojniejszy dzień."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "Tydzień z wyraźnymi zmianami.",
+      "monthMoving": "Miesiąc z wyraźnymi zmianami.",
+      "weekCalm": "Spokojny tydzień.",
+      "monthCalm": "Spokojny miesiąc.",
+      "weekChanges": "Najwyraźniejsze zmiany z ostatniego tygodnia w porównaniu z poprzednim: {list}.",
+      "monthChanges": "Najwyraźniejsze zmiany z ostatniego miesiąca w porównaniu z poprzednim: {list}.",
+      "weekSteady": "W ostatnim tygodniu Twoje zapisywane wartości pozostały w większości stabilne.",
+      "monthSteady": "W ostatnim miesiącu Twoje zapisywane wartości pozostały w większości stabilne.",
+      "above": "Powyżej Twojego zwykłego zakresu: {list}.",
+      "below": "Poniżej Twojego zwykłego zakresu: {list}.",
+      "associations": "Zauważono też {count, plural, one {# zależność statystyczną} few {# zależności statystyczne} many {# zależności statystycznych} other {# zależności statystycznej}}, wyłącznie opisowo, bez związku przyczynowego."
+    }
   },
   "setup": {
     "finishLater": "Dokończ później",

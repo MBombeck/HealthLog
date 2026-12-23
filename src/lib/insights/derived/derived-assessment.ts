@@ -20,21 +20,29 @@
  *
  * Pure prose lives here; the AI-warm read + enqueue is a thin layer over the
  * existing status cache (the same `auditLog` row pattern the per-metric cards
- * use), keyed `insights.derived-score:<ID>-status.<locale>`. de/en only — the
- * narratives, like the period narrative, are bilingual by design.
+ * use), keyed `insights.derived-score:<ID>-status.<locale>`.
+ *
+ * Every sentence is in the bundles (`serverText.scoreAssessment`), and the
+ * score and its parts are named as the score's own page names them, so the
+ * text reads in the reader's language and calls each thing what the page does.
  */
+import { resolveIntlLocale } from "@/lib/format-locale";
+import type { Locale } from "@/lib/i18n/config";
+import {
+  getServerTranslator,
+  type ServerTranslator,
+} from "@/lib/i18n/server-translator";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import {
   buildMetricSignal,
   type MetricSignal,
 } from "@/lib/insights/metric-signal";
 import type { GradedSeries } from "@/lib/insights/graded-series";
-import type { ReadinessValue, ReadinessComponentKey } from "./readiness";
-import type { SleepScoreValue, SleepSubScoreKey } from "./sleep-score";
+import type { ReadinessValue } from "./readiness";
+import type { SleepScoreValue } from "./sleep-score";
 import type { WellnessScoreValue } from "./wellness-scores";
 import type { Derived } from "./types";
 import type { DerivedMetricId } from "./registry";
-
-type Locale = "de" | "en";
 
 /** The additive per-score assessment field on the derived response. */
 export interface DerivedAssessment {
@@ -65,82 +73,20 @@ export function isAssessableDerivedScore(metric: DerivedMetricId): boolean {
   return ASSESSABLE_DERIVED_SCORES.has(metric);
 }
 
-// ── bilingual labels ────────────────────────────────────────────────────
-
-/** Display label for each assessable score. */
-const SCORE_LABELS: Record<string, { de: string; en: string }> = {
-  READINESS: { de: "deine Tagesform", en: "your readiness" },
-  SLEEP_SCORE: { de: "dein Schlafscore", en: "your sleep score" },
-  RECOVERY_SCORE: { de: "deine Erholung", en: "your recovery" },
-  STRAIN_SCORE: { de: "deine Belastung", en: "your strain" },
-  STRESS_SCORE: { de: "dein Stress", en: "your stress" },
-};
-
-/** Readiness contributor labels (its `components[].key`). */
-const READINESS_COMPONENT_LABELS: Record<
-  ReadinessComponentKey,
-  { de: string; en: string }
-> = {
-  rhr: { de: "dein Ruhepuls", en: "your resting heart rate" },
-  hrv: {
-    de: "deine Herzfrequenzvariabilität",
-    en: "your heart-rate variability",
-  },
-  sleep: { de: "dein Schlaf", en: "your sleep" },
-  respiratory: { de: "deine Atemfrequenz", en: "your respiratory rate" },
-  mood: { de: "deine Stimmung", en: "your mood" },
-  load: { de: "deine Trainingslast", en: "your training load" },
-  sleepDebt: { de: "deine Schlafschuld", en: "your sleep debt" },
-  temperature: { de: "deine Temperatur", en: "your temperature" },
-  spo2: { de: "deine Sauerstoffsättigung", en: "your blood oxygen" },
-};
-
-/** Sleep sub-score labels (its `subScores[].key`). */
-const SLEEP_SUBSCORE_LABELS: Record<
-  SleepSubScoreKey,
-  { de: string; en: string }
-> = {
-  sufficiency: { de: "die Schlafmenge", en: "sleep duration" },
-  efficiency: { de: "die Schlafeffizienz", en: "sleep efficiency" },
-  consistency: { de: "die Regelmäßigkeit", en: "sleep consistency" },
-  timing: { de: "der Schlafrhythmus", en: "sleep timing" },
-  composition: { de: "die Schlafphasen", en: "sleep composition" },
-};
-
-function scoreLabel(metric: string, locale: Locale): string {
-  return (
-    SCORE_LABELS[metric]?.[locale] ??
-    (locale === "de" ? "dein Wert" : "your score")
-  );
-}
+type Band = "green" | "yellow" | "red";
+type Translate = ServerTranslator["t"];
 
 /**
- * Band → bilingual standing phrase. Stress and strain are banded on
- * `100 - score` (a heavy day is red), so their phrase names the load: a red
- * stress is "high", never "on the low side".
+ * How the band reads. Stress and strain are banded on `100 - score` (a heavy
+ * day is red), so their phrase names the load: a red stress is "high", never
+ * "on the low side".
  */
-function bandPhrase(
-  band: "green" | "yellow" | "red",
-  locale: Locale,
-  metric?: DerivedMetricId,
-): string {
-  if (metric === "STRESS_SCORE" || metric === "STRAIN_SCORE") {
-    const de = { green: "niedrig", yellow: "mittel", red: "hoch" } as const;
-    const en = { green: "low", yellow: "moderate", red: "high" } as const;
-    return locale === "de" ? de[band] : en[band];
-  }
-  if (locale === "de") {
-    return band === "green"
-      ? "im guten Bereich"
-      : band === "yellow"
-        ? "im mittleren Bereich"
-        : "im niedrigen Bereich";
-  }
-  return band === "green"
-    ? "in a good place"
-    : band === "yellow"
-      ? "in the middle"
-      : "on the low side";
+function bandPhrase(band: Band, metric: DerivedMetricId, t: Translate): string {
+  const scale =
+    metric === "STRESS_SCORE" || metric === "STRAIN_SCORE"
+      ? "load"
+      : "standing";
+  return t(`serverText.scoreAssessment.${scale}.${band}`);
 }
 
 // ── signal builders per score ─────────────────────────────────────────────
@@ -181,7 +127,7 @@ export function buildScoreSignal(
   value: unknown,
   locale: Locale,
 ): MetricSignal | null {
-  const label = scoreLabel(metric, locale);
+  const label = metricName(metric, getServerTranslator(locale).t).full;
   if (metric === "READINESS") {
     const v = value as ReadinessValue;
     const signal = buildMetricSignal({
@@ -229,12 +175,6 @@ export function buildScoreSignal(
 
 // ── deterministic prose ────────────────────────────────────────────────────
 
-/** Format a signed integer with the typographic minus glyph. */
-function fmtSignedInt(n: number): string {
-  const sign = n > 0 ? "+" : n < 0 ? "−" : "±";
-  return `${sign}${Math.abs(Math.round(n))}`;
-}
-
 /** Rank present contributors by how far they sit from a full 100 (impact). */
 function rankContributors(
   signal: MetricSignal,
@@ -248,152 +188,29 @@ function rankContributors(
     .sort((a, b) => a.value - b.value);
 }
 
+/** A part of the score, named as the score's page names it. */
 function contributorLabel(
   metric: DerivedMetricId,
   key: string,
-  locale: Locale,
+  t: Translate,
 ): string {
-  if (metric === "READINESS") {
-    return (
-      READINESS_COMPONENT_LABELS[key as ReadinessComponentKey]?.[locale] ?? key
-    );
-  }
-  if (metric === "SLEEP_SCORE") {
-    return SLEEP_SUBSCORE_LABELS[key as SleepSubScoreKey]?.[locale] ?? key;
-  }
-  return key;
+  const parts = metric === "SLEEP_SCORE" ? "sub" : "component";
+  return t(`insights.derived.composite.${metric}.${parts}.${key}`);
 }
 
 /**
- * v1.21.0 (coach C1 MEDIUM-2) — a single grounded next-step pointer keyed to
- * the weakest BEHAVIOURALLY ADDRESSABLE contributor. Only the contributors a
- * person can actually move (sleep, mood, consistency, timing) carry a
- * pointer; physiology-only contributors (rhr, hrv, respiratory) return null,
- * so the assessment affirms-and-watches rather than manufacturing a step —
- * matching the `base-system.ts` "do NOT manufacture a step" rule.
+ * v1.21.0 (coach C1 MEDIUM-2) — the contributors a person can actually move,
+ * which close the text with one next step. Physiology-only contributors (rhr,
+ * hrv, respiratory) have none, so the assessment affirms and watches rather
+ * than manufacturing a step, matching the `base-system.ts` rule.
  */
-const CONTRIBUTOR_POINTERS: Record<string, { de: string; en: string }> = {
-  sleep: {
-    de: "Eine etwas frühere Nacht würde das am ehesten anheben.",
-    en: "An earlier night would lift this most.",
-  },
-  sufficiency: {
-    de: "Etwas mehr Schlafzeit ist hier der wirksamste Hebel.",
-    en: "A little more time asleep is the most effective lever here.",
-  },
-  consistency: {
-    de: "Gleichmäßigere Schlafzeiten über die Woche helfen am meisten.",
-    en: "More even sleep and wake times across the week help most.",
-  },
-  timing: {
-    de: "Ein gleichmäßigerer Rhythmus zieht das am ehesten nach oben.",
-    en: "A steadier sleep rhythm is the most likely thing to pull this up.",
-  },
-  mood: {
-    de: "Ein kurzer Moment für etwas, das dir guttut, kann hier spürbar helfen.",
-    en: "A small moment for something that does you good can noticeably help here.",
-  },
-};
-
-function contributorPointer(key: string, locale: Locale): string | null {
-  return CONTRIBUTOR_POINTERS[key]?.[locale] ?? null;
-}
-
-/**
- * v1.22 — band → "what it means for today" interpretation. A CLOSED
- * deterministic table (so the read can never hallucinate a verdict) keyed by
- * metric + band, mirroring the WHOOP/Oura forward read: a strong readiness /
- * recovery / sleep score is a day to take on a little more; a soft one is a
- * recovery cue. For strain/stress the bands already encode favourable→green, so
- * green reads as "in a sustainable place" and red as "ease off". This is a
- * band-conditioned interpretation, never a new number, so it carries no figure
- * the score-grounding gate could flag.
- */
-const SCORE_BAND_MEANING: Partial<
-  Record<
-    DerivedMetricId,
-    Record<"green" | "yellow" | "red", { de: string; en: string }>
-  >
-> = {
-  READINESS: {
-    green: {
-      de: "Heute ist ein guter Tag, um etwas mehr zu wagen.",
-      en: "Today reads like a good day to take on a little more.",
-    },
-    yellow: {
-      de: "Ein mittlerer Tag — gut für Gewohntes, ohne zu überziehen.",
-      en: "A middling day — fine for your usual load without overreaching.",
-    },
-    red: {
-      de: "Ein ruhigerer Tag würde dir guttun — nimm es als Erholungshinweis.",
-      en: "A lighter day would serve you — take it as a recovery cue.",
-    },
-  },
-  RECOVERY_SCORE: {
-    green: {
-      de: "Dein Körper wirkt erholt — Raum, heute etwas mehr zu geben.",
-      en: "Your body reads recovered — room to give a little more today.",
-    },
-    yellow: {
-      de: "Teilweise erholt — ein gewohnter Tag passt, kein harter Push.",
-      en: "Partly recovered — a normal day fits, nothing too hard.",
-    },
-    red: {
-      de: "Noch nicht erholt — heute eher schonen als pushen.",
-      en: "Not yet recovered — favour easing off over pushing today.",
-    },
-  },
-  SLEEP_SCORE: {
-    green: {
-      de: "Eine Nacht, die dich gut durch den Tag tragen sollte.",
-      en: "A night that should carry you well through the day.",
-    },
-    yellow: {
-      de: "Eine durchwachsene Nacht — heute etwas bewusster mit deiner Energie.",
-      en: "A mixed night — be a little deliberate with your energy today.",
-    },
-    red: {
-      de: "Eine kurze Nacht — plane heute bewusst Erholung ein.",
-      en: "A short night — build a little recovery into today on purpose.",
-    },
-  },
-  STRAIN_SCORE: {
-    green: {
-      de: "Deine Belastung liegt in einem gut tragbaren Bereich.",
-      en: "Your load is sitting in a comfortably sustainable place.",
-    },
-    yellow: {
-      de: "Eine spürbare Belastung — achte heute auf genug Erholung.",
-      en: "A noticeable load — keep an eye on recovery today.",
-    },
-    red: {
-      de: "Eine hohe Belastung — heute zählt Erholung mehr als noch mehr.",
-      en: "A high load — recovery matters more than more today.",
-    },
-  },
-  STRESS_SCORE: {
-    green: {
-      de: "Dein Stress liegt niedrig — eine gute Basis für den Tag.",
-      en: "Your stress is sitting low — a good base for the day.",
-    },
-    yellow: {
-      de: "Etwas erhöhter Stress — ein ruhiger Moment kann heute helfen.",
-      en: "Slightly raised stress — a calm moment could help today.",
-    },
-    red: {
-      de: "Erhöhter Stress — ein bewusst ruhigerer Tag würde dir guttun.",
-      en: "Raised stress — a deliberately calmer day would serve you.",
-    },
-  },
-};
-
-function scoreBandMeaning(
-  metric: DerivedMetricId,
-  band: "green" | "yellow" | "red",
-  locale: Locale,
-): string | null {
-  return SCORE_BAND_MEANING[metric]?.[band]?.[locale] ?? null;
-}
+const ADDRESSABLE_CONTRIBUTORS: ReadonlySet<string> = new Set([
+  "sleep",
+  "sufficiency",
+  "consistency",
+  "timing",
+  "mood",
+]);
 
 /**
  * Compose the deterministic per-score assessment from the score's signal +
@@ -405,28 +222,24 @@ function scoreBandMeaning(
 export function buildDeterministicScoreAssessment(
   metric: DerivedMetricId,
   signal: MetricSignal,
-  band: "green" | "yellow" | "red",
+  band: Band,
   locale: Locale,
 ): string {
-  const label = scoreLabel(metric, locale);
-  const score = Math.round(signal.current);
-  const standing = bandPhrase(band, locale, metric);
+  const { t } = getServerTranslator(locale);
+  const say = (key: string, params?: Record<string, string | number>) =>
+    t(`serverText.scoreAssessment.${key}`, params);
 
-  const sentences: string[] = [];
-
-  // v1.28.40 — verdict-first: open with the band → "what it means for today"
-  // read (a closed, non-numeric table) BEFORE the score, so the deterministic
-  // floor leads with meaning like the warm AI voice, e.g. "A good day to take
-  // on a little more — your readiness is 72/100 …". No number is introduced
-  // here, so the grounding posture is unchanged.
-  const meaning = scoreBandMeaning(metric, band, locale);
-  if (meaning) sentences.push(meaning);
-
-  sentences.push(
-    locale === "de"
-      ? `${capitalise(label)} liegt heute bei ${score} von 100 — ${standing}.`
-      : `${capitalise(label)} is ${score} out of 100 today — ${standing}.`,
-  );
+  // v1.28.40 — verdict-first: what the band means for today opens the text,
+  // before the score. A closed table without a number, so it can neither
+  // invent a verdict nor carry a figure the grounding gate would flag.
+  const sentences = [
+    say(`today.${metric}.${band}`),
+    say("lead", {
+      name: metricName(metric, t).full,
+      score: Math.round(signal.current),
+      standing: bandPhrase(band, metric, t),
+    }),
+  ];
 
   const ranked = rankContributors(signal);
   if (ranked.length > 0) {
@@ -434,69 +247,34 @@ export function buildDeterministicScoreAssessment(
     // score is not maxed; affirm the strongest when it is high.
     if (band === "green") {
       const top = ranked[ranked.length - 1];
-      const topLabel = contributorLabel(metric, top.key, locale);
       sentences.push(
-        locale === "de"
-          ? `Getragen vor allem von ${topLabel}.`
-          : `Carried mostly by ${topLabel}.`,
+        say("carriedBy", { part: contributorLabel(metric, top.key, t) }),
       );
     } else {
-      const weak = ranked
-        .slice(0, 2)
-        .map((c) => contributorLabel(metric, c.key, locale));
-      const joined =
-        locale === "de" ? joinList(weak, "und") : joinList(weak, "and");
       sentences.push(
-        locale === "de"
-          ? `Am stärksten gedämpft durch ${joined}.`
-          : `Held back most by ${joined}.`,
+        say("heldBackBy", {
+          parts: new Intl.ListFormat(resolveIntlLocale(locale)).format(
+            ranked.slice(0, 2).map((c) => contributorLabel(metric, c.key, t)),
+          ),
+        }),
       );
-      // v1.21.0 — close with ONE grounded next step drawn from the
-      // weakest contributor, but only when it is behaviourally addressable.
-      // When the weakest driver is physiology-only, no step is manufactured.
-      const pointer = contributorPointer(ranked[0].key, locale);
-      if (pointer) sentences.push(pointer);
+      // One next step from the weakest contributor, when it has one.
+      if (ADDRESSABLE_CONTRIBUTORS.has(ranked[0].key)) {
+        sentences.push(say(`step.${ranked[0].key}`));
+      }
     }
-  } else if (signal.delta !== null && signal.delta !== 0) {
-    // No contributor breakdown (recovery/stress/strain): use the trend.
-    const dir =
-      signal.delta > 0
-        ? locale === "de"
-          ? "höher"
-          : "higher"
-        : locale === "de"
-          ? "niedriger"
-          : "lower";
-    sentences.push(
-      locale === "de"
-        ? `Das sind ${fmtSignedInt(signal.delta)} Punkte ${dir} als zuletzt.`
-        : `That is ${fmtSignedInt(signal.delta)} points ${dir} than your recent average.`,
-    );
   } else {
+    // No contributor breakdown (recovery/stress/strain): use the trend. The
+    // word carries the direction, so the number carries no sign.
+    const points = Math.round(signal.delta ?? 0);
     sentences.push(
-      locale === "de"
-        ? "Das entspricht deinem üblichen Niveau."
-        : "That is in line with your usual level.",
+      points === 0
+        ? say("usual")
+        : say(points > 0 ? "higher" : "lower", { points: Math.abs(points) }),
     );
   }
 
-  // v1.28.40 — the band-conditioned "what it means for today" read now OPENS the
-  // assessment (above) instead of closing it, so the score card leads with
-  // meaning. When no meaning is mapped for this band the card falls back to its
-  // standing-first shape, which is already verdict-carrying ("… — in a good
-  // place").
-
   return sentences.join(" ");
-}
-
-function capitalise(s: string): string {
-  return s.length === 0 ? s : s[0].toUpperCase() + s.slice(1);
-}
-
-function joinList(items: string[], conjunction: string): string {
-  if (items.length === 0) return "";
-  if (items.length === 1) return items[0];
-  return `${items.slice(0, -1).join(", ")} ${conjunction} ${items[items.length - 1]}`;
 }
 
 /**
@@ -536,7 +314,7 @@ export function resolveDeterministicAssessment(
 }
 
 /** Read the band off any assessable score value (all carry `band`). */
-function readBand(value: unknown): "green" | "yellow" | "red" {
+function readBand(value: unknown): Band {
   const b = (value as { band?: unknown }).band;
   return b === "green" || b === "yellow" || b === "red" ? b : "yellow";
 }

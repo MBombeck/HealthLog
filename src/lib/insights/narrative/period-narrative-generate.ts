@@ -335,9 +335,9 @@ export async function generatePeriodNarrative(
   options: GenerateOptions,
 ): Promise<NarrativeGenerateOutcome> {
   const { locale } = options;
-  // The de/en body language the user prompt, the deterministic fallback and
-  // the grounding correction are composed in. The ROW stays keyed by the full
-  // `locale`; only the prose scaffolding collapses to a reviewed body.
+  // The de/en body language the user prompt and the grounding correction are
+  // composed in. The ROW and the deterministic text are in the full `locale`;
+  // only the prompt scaffolding collapses to a reviewed body.
   const bodyLocale = instructionLocale(locale);
   const force = options.force === true;
   const now = options.now ?? new Date();
@@ -464,7 +464,7 @@ export async function generatePeriodNarrative(
   // same structured context, so the retrospective card is never empty for an
   // active account (iOS H2). A later AI warm overwrites this row in place.
   if (completion.kind === "none") {
-    const text = buildDeterministicNarrative(context, bodyLocale);
+    const text = buildDeterministicNarrative(context, locale);
     await persist(text, DETERMINISTIC_PROVIDER_TYPE);
     return { status: "generated", providerType: DETERMINISTIC_PROVIDER_TYPE };
   }

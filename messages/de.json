@@ -16082,7 +16082,72 @@
       "needStart": "Hinterlege ein Startdatum, um vorher und nachher zu vergleichen.",
       "needData": "Für einen Vergleich fehlen noch Werte."
     },
-    "medicationNotYetRated": "{name}: Es liegen noch nicht genügend konsistente Detaildaten für eine belastbare Kurzbewertung vor."
+    "medicationNotYetRated": "{name}: Es liegen noch nicht genügend konsistente Detaildaten für eine belastbare Kurzbewertung vor.",
+    "scoreAssessment": {
+      "lead": "{name}: heute {score} von 100, {standing}.",
+      "standing": {
+        "green": "im guten Bereich",
+        "yellow": "im mittleren Bereich",
+        "red": "im niedrigen Bereich"
+      },
+      "load": {
+        "green": "niedrig",
+        "yellow": "mittel",
+        "red": "hoch"
+      },
+      "carriedBy": "Getragen vor allem von: {part}.",
+      "heldBackBy": "Am stärksten gedämpft durch: {parts}.",
+      "higher": "Das {points, plural, one {ist # Punkt} other {sind # Punkte}} höher als zuletzt.",
+      "lower": "Das {points, plural, one {ist # Punkt} other {sind # Punkte}} niedriger als zuletzt.",
+      "usual": "Das entspricht deinem üblichen Niveau.",
+      "step": {
+        "sleep": "Eine etwas frühere Nacht würde das am ehesten anheben.",
+        "sufficiency": "Etwas mehr Schlafzeit ist hier der wirksamste Hebel.",
+        "consistency": "Gleichmäßigere Schlafzeiten über die Woche helfen am meisten.",
+        "timing": "Ein gleichmäßigerer Rhythmus zieht das am ehesten nach oben.",
+        "mood": "Ein kurzer Moment für etwas, das dir guttut, kann hier spürbar helfen."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Heute ist ein guter Tag, um etwas mehr zu wagen.",
+          "yellow": "Ein mittlerer Tag, gut für Gewohntes, ohne zu überziehen.",
+          "red": "Ein ruhigerer Tag würde dir guttun; nimm es als Erholungshinweis."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Dein Körper wirkt erholt, mit Raum, heute etwas mehr zu geben.",
+          "yellow": "Teilweise erholt. Ein gewohnter Tag passt, nichts allzu Hartes.",
+          "red": "Noch nicht erholt. Heute eher schonen als fordern."
+        },
+        "SLEEP_SCORE": {
+          "green": "Eine Nacht, die dich gut durch den Tag tragen sollte.",
+          "yellow": "Eine durchwachsene Nacht. Geh heute etwas bewusster mit deiner Energie um.",
+          "red": "Eine kurze Nacht. Plane heute bewusst Erholung ein."
+        },
+        "STRAIN_SCORE": {
+          "green": "Deine Belastung liegt in einem gut tragbaren Bereich.",
+          "yellow": "Eine spürbare Belastung. Achte heute auf genug Erholung.",
+          "red": "Eine hohe Belastung. Heute zählt Erholung mehr als noch mehr."
+        },
+        "STRESS_SCORE": {
+          "green": "Dein Stress liegt niedrig, eine gute Basis für den Tag.",
+          "yellow": "Etwas erhöhter Stress. Ein ruhiger Moment kann heute helfen.",
+          "red": "Erhöhter Stress. Ein bewusst ruhigerer Tag würde dir guttun."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "Eine Woche mit echter Bewegung.",
+      "monthMoving": "Ein Monat mit echter Bewegung.",
+      "weekCalm": "Eine ruhige Woche.",
+      "monthCalm": "Ein ruhiger Monat.",
+      "weekChanges": "Am deutlichsten verändert in der letzten Woche, verglichen mit der Woche davor: {list}.",
+      "monthChanges": "Am deutlichsten verändert im letzten Monat, verglichen mit dem Monat davor: {list}.",
+      "weekSteady": "In der letzten Woche sind deine erfassten Werte weitgehend stabil geblieben.",
+      "monthSteady": "Im letzten Monat sind deine erfassten Werte weitgehend stabil geblieben.",
+      "above": "Über deinem üblichen Bereich: {list}.",
+      "below": "Unter deinem üblichen Bereich: {list}.",
+      "associations": "Außerdem {count, plural, one {wurde # statistischer Zusammenhang} other {wurden # statistische Zusammenhänge}} festgestellt, rein beschreibend, nicht ursächlich."
+    }
   },
   "setup": {
     "finishLater": "Später fertig machen",

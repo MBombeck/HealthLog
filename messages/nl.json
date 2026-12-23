@@ -16082,7 +16082,72 @@
       "needStart": "Voeg een startdatum toe om voor en na te vergelijken.",
       "needData": "Er zijn nog te weinig waarden om te vergelijken."
     },
-    "medicationNotYetRated": "{name}: er zijn nog niet genoeg consistente detailgegevens voor een betrouwbare korte beoordeling."
+    "medicationNotYetRated": "{name}: er zijn nog niet genoeg consistente detailgegevens voor een betrouwbare korte beoordeling.",
+    "scoreAssessment": {
+      "lead": "{name}: vandaag {score} van de 100, {standing}.",
+      "standing": {
+        "green": "op een goed niveau",
+        "yellow": "op een gemiddeld niveau",
+        "red": "op een laag niveau"
+      },
+      "load": {
+        "green": "laag",
+        "yellow": "gemiddeld",
+        "red": "hoog"
+      },
+      "carriedBy": "Vooral gedragen door: {part}.",
+      "heldBackBy": "Het meest geremd door: {parts}.",
+      "higher": "Dat is {points, plural, one {# punt} other {# punten}} hoger dan je recente gemiddelde.",
+      "lower": "Dat is {points, plural, one {# punt} other {# punten}} lager dan je recente gemiddelde.",
+      "usual": "Dat is je gebruikelijke niveau.",
+      "step": {
+        "sleep": "Een wat vroegere nacht zou dit het meest verhogen.",
+        "sufficiency": "Iets meer slaap is hier het meest effectief.",
+        "consistency": "Regelmatigere slaaptijden door de week helpen het meest.",
+        "timing": "Een regelmatiger slaapritme trekt dit het eerst omhoog.",
+        "mood": "Een klein moment voor iets dat je goeddoet kan hier merkbaar helpen."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Vandaag lijkt een goede dag om wat meer te doen.",
+          "yellow": "Een gemiddelde dag, prima voor je gewone belasting zonder te overdrijven.",
+          "red": "Een rustigere dag zou je goeddoen; zie het als een signaal om te herstellen."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Je lichaam lijkt hersteld, met ruimte om vandaag wat meer te geven.",
+          "yellow": "Gedeeltelijk hersteld. Een gewone dag past, niets te zwaars.",
+          "red": "Nog niet hersteld. Doe het vandaag liever rustig aan dan door te zetten."
+        },
+        "SLEEP_SCORE": {
+          "green": "Een nacht die je goed door de dag zou moeten helpen.",
+          "yellow": "Een wisselende nacht. Ga vandaag wat bewuster met je energie om.",
+          "red": "Een korte nacht. Plan vandaag bewust wat herstel in."
+        },
+        "STRAIN_SCORE": {
+          "green": "Je belasting zit op een niveau dat je goed kunt volhouden.",
+          "yellow": "Een merkbare belasting. Let vandaag op je herstel.",
+          "red": "Een hoge belasting. Vandaag telt herstel meer dan nog meer doen."
+        },
+        "STRESS_SCORE": {
+          "green": "Je stress is laag, een goede basis voor de dag.",
+          "yellow": "Licht verhoogde stress. Een rustig moment kan vandaag helpen.",
+          "red": "Verhoogde stress. Een bewust rustigere dag zou je goeddoen."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "Een week met echte beweging.",
+      "monthMoving": "Een maand met echte beweging.",
+      "weekCalm": "Een rustige week.",
+      "monthCalm": "Een rustige maand.",
+      "weekChanges": "De duidelijkste veranderingen van de afgelopen week, vergeleken met de week ervoor: {list}.",
+      "monthChanges": "De duidelijkste veranderingen van de afgelopen maand, vergeleken met de maand ervoor: {list}.",
+      "weekSteady": "De afgelopen week bleven je bijgehouden waarden grotendeels stabiel.",
+      "monthSteady": "De afgelopen maand bleven je bijgehouden waarden grotendeels stabiel.",
+      "above": "Boven je gebruikelijke bereik: {list}.",
+      "below": "Onder je gebruikelijke bereik: {list}.",
+      "associations": "Er {count, plural, one {is ook # statistisch verband} other {zijn ook # statistische verbanden}} gevonden, alleen beschrijvend, niet oorzakelijk."
+    }
   },
   "setup": {
     "finishLater": "Later afmaken",

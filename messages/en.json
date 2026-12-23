@@ -16082,7 +16082,72 @@
       "needStart": "Add a start date to compare before and after.",
       "needData": "There are not enough readings to compare yet."
     },
-    "medicationNotYetRated": "{name}: There is currently not enough consistent detail data for a robust short assessment."
+    "medicationNotYetRated": "{name}: There is currently not enough consistent detail data for a robust short assessment.",
+    "scoreAssessment": {
+      "lead": "{name}: {score} out of 100 today, {standing}.",
+      "standing": {
+        "green": "in a good place",
+        "yellow": "in the middle",
+        "red": "on the low side"
+      },
+      "load": {
+        "green": "low",
+        "yellow": "moderate",
+        "red": "high"
+      },
+      "carriedBy": "Carried mostly by: {part}.",
+      "heldBackBy": "Held back most by: {parts}.",
+      "higher": "That is {points, plural, one {# point} other {# points}} higher than your recent average.",
+      "lower": "That is {points, plural, one {# point} other {# points}} lower than your recent average.",
+      "usual": "That is in line with your usual level.",
+      "step": {
+        "sleep": "An earlier night would lift this most.",
+        "sufficiency": "A little more time asleep is the most effective lever here.",
+        "consistency": "More even sleep and wake times across the week help most.",
+        "timing": "A steadier sleep rhythm is the most likely thing to pull this up.",
+        "mood": "A small moment for something that does you good can noticeably help here."
+      },
+      "today": {
+        "READINESS": {
+          "green": "Today reads like a good day to take on a little more.",
+          "yellow": "A middling day, fine for your usual load without overreaching.",
+          "red": "A lighter day would serve you; take it as a recovery cue."
+        },
+        "RECOVERY_SCORE": {
+          "green": "Your body reads recovered, with room to give a little more today.",
+          "yellow": "Partly recovered. A normal day fits, nothing too hard.",
+          "red": "Not yet recovered. Favour easing off over pushing today."
+        },
+        "SLEEP_SCORE": {
+          "green": "A night that should carry you well through the day.",
+          "yellow": "A mixed night. Be a little deliberate with your energy today.",
+          "red": "A short night. Build a little recovery into today on purpose."
+        },
+        "STRAIN_SCORE": {
+          "green": "Your load is sitting in a comfortably sustainable place.",
+          "yellow": "A noticeable load. Keep an eye on recovery today.",
+          "red": "A high load. Recovery matters more than doing more today."
+        },
+        "STRESS_SCORE": {
+          "green": "Your stress is sitting low, a good base for the day.",
+          "yellow": "Slightly raised stress. A calm moment could help today.",
+          "red": "Raised stress. A deliberately calmer day would serve you."
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "A week of real movement.",
+      "monthMoving": "A month of real movement.",
+      "weekCalm": "A calm week.",
+      "monthCalm": "A calm month.",
+      "weekChanges": "The clearest changes over the last week, compared with the week before: {list}.",
+      "monthChanges": "The clearest changes over the last month, compared with the month before: {list}.",
+      "weekSteady": "Over the last week, your tracked metrics held largely steady.",
+      "monthSteady": "Over the last month, your tracked metrics held largely steady.",
+      "above": "Above your usual range: {list}.",
+      "below": "Below your usual range: {list}.",
+      "associations": "{count, plural, one {# statistical association was} other {# statistical associations were}} also noted, descriptive only, not causal."
+    }
   },
   "setup": {
     "finishLater": "Finish later",

@@ -331,7 +331,7 @@ describe("generatePeriodNarrative — honesty floor", () => {
     const text = Buffer.from(stored!.encryptedContent)
       .toString("utf8")
       .replace(/^enc:/, "");
-    expect(text).toContain("your weight");
+    expect(text).toContain("Weight (");
     expect(text.toLowerCase()).toContain("not causal");
   });
 });

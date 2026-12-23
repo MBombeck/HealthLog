@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { locales, type Locale } from "@/lib/i18n/config";
 import {
   resolveDeterministicAssessment,
   buildScoreSignal,
@@ -222,7 +223,7 @@ describe("resolveDeterministicAssessment", () => {
       "de",
       NOW,
     );
-    expect(de!.text).toMatch(/80 von 100( heute)? — hoch/);
+    expect(de!.text).toContain("Stressscore: heute 80 von 100, hoch.");
     expect(de!.text).not.toContain("niedrigen Bereich");
     const en = resolveDeterministicAssessment(
       "STRAIN_SCORE",
@@ -230,7 +231,7 @@ describe("resolveDeterministicAssessment", () => {
       "en",
       NOW,
     );
-    expect(en!.text).toContain("80 out of 100 today — high");
+    expect(en!.text).toContain("80 out of 100 today, high");
     expect(en!.text).not.toContain("low side");
   });
 
@@ -242,8 +243,9 @@ describe("resolveDeterministicAssessment", () => {
       NOW,
     );
     expect(a!.text).toContain("55 out of 100");
-    // trendDelta -8 → "8 points lower".
-    expect(a!.text).toContain("−8 points lower");
+    // The word carries the direction, so the number carries no sign.
+    expect(a!.text).toContain("That is 8 points lower");
+    expect(a!.text).not.toMatch(/[−-]\s?\d/);
   });
 });
 
@@ -302,12 +304,53 @@ describe("band → meaning enrichment (deterministic fallback)", () => {
   });
 });
 
+describe("the reader's language", () => {
+  const cases = [
+    ["READINESS", readiness],
+    ["READINESS", { ...readiness, band: "green" }],
+    ["SLEEP_SCORE", sleepScore],
+    ["SLEEP_SCORE", { ...sleepScore, band: "red" }],
+    ["RECOVERY_SCORE", recovery],
+    ["STRAIN_SCORE", { ...recovery, trendDelta: 5, band: "red" }],
+    ["STRESS_SCORE", { ...recovery, trendDelta: 0, band: "green" }],
+  ] as const;
+
+  it.each(locales.filter((locale) => locale !== "en"))(
+    "%s: words every sentence of every score",
+    (locale) => {
+      for (const [metric, value] of cases) {
+        const text = (l: Locale) =>
+          resolveDeterministicAssessment(metric, okDerived(value), l, NOW)!
+            .text;
+        expect(text(locale)).not.toMatch(
+          /serverText|insights\.|measurements\./,
+        );
+        const english = text("en").split(/(?<=\.) /);
+        for (const sentence of text(locale).split(/(?<=\.) /)) {
+          expect(english).not.toContain(sentence);
+        }
+      }
+    },
+  );
+
+  it("names the readiness as its page does", () => {
+    const de = resolveDeterministicAssessment(
+      "READINESS",
+      okDerived(readiness),
+      "de",
+      NOW,
+    )!.text;
+    expect(de).toContain("Bereitschaft: heute 64 von 100");
+    expect(de).not.toContain("Tagesform");
+  });
+});
+
 describe("buildScoreSignal", () => {
   it("carries contributors for READINESS", () => {
     const signal = buildScoreSignal("READINESS", readiness, "en");
     expect(signal!.current).toBe(64);
     expect(signal!.contributors).toHaveLength(5);
-    expect(signal!.metric).toBe("your readiness");
+    expect(signal!.metric).toBe("Readiness");
   });
 
   it("derives a signed delta from trendDelta for RECOVERY", () => {

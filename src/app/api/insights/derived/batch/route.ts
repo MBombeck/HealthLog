@@ -45,8 +45,8 @@ import {
   type DerivedMetricId,
 } from "@/lib/insights/derived";
 import { resolveDeterministicAssessment } from "@/lib/insights/derived/derived-assessment";
+import type { Locale } from "@/lib/i18n/config";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
-import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { DERIVED_MODULE } from "../route";
 import { ownRecord } from "@/lib/own-key";
@@ -189,18 +189,14 @@ export const GET = apiHandler(async (request: NextRequest) => {
   }
 
   // The deterministic per-score assessment is locale-dependent, so the
-  // locale joins the cache key below — a de / en pair never shares a cell.
+  // locale joins the cache key below: two languages never share a cell.
   const locale = await resolveServerLocale({
     request,
     userLocale: user.locale ?? null,
     override: request.nextUrl.searchParams.get("locale"),
   });
-  // This grid only carries the DETERMINISTIC assessment, whose templates ship
-  // de/en bodies — so the same instruction-body rule the prompts use applies:
-  // German for a German reader, English for everyone else. Deliberately NOT
-  // widened to the six; the AI-warm prose (which does carry the full locale)
-  // is served lazily by the per-score route.
-  const assessmentLocale = instructionLocale(locale);
+  // This grid only carries the DETERMINISTIC assessment; the AI-warm prose is
+  // served lazily by the per-score route.
 
   // Read-through the per-user derived cache with stale-while-revalidate,
   // one cell per token: the cold build walks the rollup tier once per
@@ -216,7 +212,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     userId: user.id,
     timezone: user.timezone,
     items,
-    assessmentLocale,
+    locale,
   });
 
   // v1.18.0 — module gate. A derived score native to a toggleable module
@@ -225,9 +221,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // module is disabled for the user. Resolved per request (NOT folded into
   // the SWR key) and applied to a NEW object so the cached map is never
   // mutated; a module toggle takes effect on the next read.
-  // The score's short name rides each entry in the reader's full locale,
-  // added here rather than in the cached body, whose cell keys on the
-  // two-way assessment locale.
+  // The score's short name rides each entry, added here rather than in the
+  // cached body.
   const moduleMap = await resolveModuleMap(user.id);
   const { t } = getServerTranslator(locale);
   const gatedMetrics = Object.fromEntries(
@@ -268,9 +263,9 @@ async function buildDerivedBatch(input: {
   userId: string;
   timezone: string | null | undefined;
   items: BatchItem[];
-  assessmentLocale: ReturnType<typeof instructionLocale>;
+  locale: Locale;
 }) {
-  const { userId, items, assessmentLocale } = input;
+  const { userId, items, locale } = input;
 
   // Profile read at most ONCE per request, and only when a token misses:
   // the same shared loader the nightly score jobs use, so the batch never
@@ -295,12 +290,7 @@ async function buildDerivedBatch(input: {
     derived: Parameters<typeof resolveDeterministicAssessment>[1],
   ) => {
     try {
-      return resolveDeterministicAssessment(
-        metric,
-        derived,
-        assessmentLocale,
-        now,
-      );
+      return resolveDeterministicAssessment(metric, derived, locale, now);
     } catch {
       return null;
     }
@@ -340,7 +330,7 @@ async function buildDerivedBatch(input: {
         const { value, outcome } = await cachedSwrWithMeta(
           cache,
           dayCellKey(
-            `${userId}|token|${item.key}|${assessmentLocale}` +
+            `${userId}|token|${item.key}|${locale}` +
               (inputs ? `|${inputsKeyPart(inputs)}` : ""),
             input.timezone,
             now,
@@ -368,7 +358,7 @@ async function buildDerivedBatch(input: {
         `${userId}|batch|${items
           .map((item) => item.key)
           .sort()
-          .join(",")}|${assessmentLocale}`,
+          .join(",")}|${locale}`,
       ),
     },
   });

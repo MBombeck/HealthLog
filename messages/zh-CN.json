@@ -16082,7 +16082,72 @@
       "needStart": "添加开始日期才能比较前后。",
       "needData": "读数还不足以比较。"
     },
-    "medicationNotYetRated": "{name}：目前还没有足够一致的详细数据，无法给出可靠的简短评估。"
+    "medicationNotYetRated": "{name}：目前还没有足够一致的详细数据，无法给出可靠的简短评估。",
+    "scoreAssessment": {
+      "lead": "{name}：今天 {score}分（满分 100），{standing}。",
+      "standing": {
+        "green": "处于良好水平",
+        "yellow": "处于中等水平",
+        "red": "处于偏低水平"
+      },
+      "load": {
+        "green": "水平较低",
+        "yellow": "水平中等",
+        "red": "水平较高"
+      },
+      "carriedBy": "主要支撑因素：{part}。",
+      "heldBackBy": "主要拉低因素：{parts}。",
+      "higher": "比你近期的平均值高 {points, plural, other {#分}}。",
+      "lower": "比你近期的平均值低 {points, plural, other {#分}}。",
+      "usual": "与你平时的水平一致。",
+      "step": {
+        "sleep": "早一点睡最能带来提升。",
+        "sufficiency": "多睡一会儿是这里最有效的办法。",
+        "consistency": "一周内保持更规律的作息时间最有帮助。",
+        "timing": "更稳定的睡眠节律最有可能把它拉上来。",
+        "mood": "花一点时间做让自己舒服的事，会有明显帮助。"
+      },
+      "today": {
+        "READINESS": {
+          "green": "今天适合多做一点。",
+          "yellow": "状态一般的一天，适合平常的强度，不必勉强。",
+          "red": "今天轻松一点会更好，把它当作该恢复的信号。"
+        },
+        "RECOVERY_SCORE": {
+          "green": "身体看起来已经恢复，今天可以多做一点。",
+          "yellow": "部分恢复。照常过一天就好，别太用力。",
+          "red": "尚未恢复。今天更适合放缓，而不是加码。"
+        },
+        "SLEEP_SCORE": {
+          "green": "这一晚的睡眠应该足以支撑你的一天。",
+          "yellow": "这一晚睡得一般。今天稍微留意一下精力分配。",
+          "red": "这一晚睡得短。今天特意安排一点恢复时间。"
+        },
+        "STRAIN_SCORE": {
+          "green": "你的负荷处于舒适且可持续的水平。",
+          "yellow": "负荷比较明显。今天注意恢复。",
+          "red": "负荷较高。今天恢复比继续加量更重要。"
+        },
+        "STRESS_SCORE": {
+          "green": "你的压力较低，是一天的良好基础。",
+          "yellow": "压力略高。今天安静一会儿可能会有帮助。",
+          "red": "压力较高。今天刻意放慢一点会更好。"
+        }
+      }
+    },
+    "periodNarrative": {
+      "weekMoving": "变化明显的一周。",
+      "monthMoving": "变化明显的一个月。",
+      "weekCalm": "平稳的一周。",
+      "monthCalm": "平稳的一个月。",
+      "weekChanges": "过去一周与前一周相比，变化最明显的是：{list}。",
+      "monthChanges": "过去一个月与前一个月相比，变化最明显的是：{list}。",
+      "weekSteady": "过去一周，你记录的各项指标大体平稳。",
+      "monthSteady": "过去一个月，你记录的各项指标大体平稳。",
+      "above": "高于你平时的范围：{list}。",
+      "below": "低于你平时的范围：{list}。",
+      "associations": "另外还发现 {count, plural, other {#项}}统计关联，仅作描述，不代表因果。"
+    }
   },
   "setup": {
     "finishLater": "稍后完成",
