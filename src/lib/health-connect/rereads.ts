@@ -16,10 +16,12 @@
  *   - in migration 0711, the nutrients of meals sent before the server took
  *     them.
  *
- * A request never reaches further back than it has to. HealthLog forgets a
- * deleted reading after a while (`TOMBSTONE_RETENTION_DAYS`), and a full read
- * would bring back the ones deleted before that.
+ * A request reaches no further back than it has to. A reading the person
+ * deleted is remembered for good and never comes back this way, but a deleted
+ * meal is forgotten after `TOMBSTONE_RETENTION_DAYS`, so old meals are asked
+ * for no further back than that.
  */
+import { TOMBSTONE_RETENTION_DAYS } from "@/lib/auth/native-client";
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { DAILY_METRIC_TYPE } from "@/lib/import/health-connect/records";
 import {
@@ -56,7 +58,10 @@ export function rereadKindsOf(type: MeasurementType): string[] {
   ];
 }
 
-type Db = Pick<PrismaClient, "device" | "$executeRawUnsafe">;
+type Db = Pick<PrismaClient, "device" | "measurement" | "$executeRawUnsafe">;
+
+/** How long a phone's first read of its history may take. */
+const FIRST_READ_MS = 7 * DAY_MS;
 
 /**
  * Ask for `kinds` from `from` on (null for the whole history). A request a
@@ -111,8 +116,10 @@ export async function askAfterRestore(
  * After a Health Connect exclusion is gone: what it kept out. A rule kept out
  * what arrived while it stood, so for the phones that had read their history
  * before it, that begins the day before it was made. A phone paired under the
- * rule had its whole history turned away, and so had a range that was over
- * before the rule was made.
+ * rule or in the week before it (its first read may not have been through)
+ * had history turned away, so had a phone that was allowed to read the type
+ * only while the rule stood, and so had a range that was over before the rule
+ * was made.
  */
 export async function askAfterExclusion(
   db: Db,
@@ -124,18 +131,30 @@ export async function askAfterExclusion(
     createdAt: Date;
   },
 ): Promise<void> {
-  const pairedUnderRule = await db.device.findFirst({
+  const readingHistory = await db.device.findFirst({
     where: {
       userId,
       bundleId: HC_DEVICE_BUNDLE_ID,
-      createdAt: { gte: rule.createdAt },
+      createdAt: { gte: new Date(rule.createdAt.getTime() - FIRST_READ_MS) },
+    },
+    select: { id: true },
+  });
+  const readBefore = await db.measurement.findFirst({
+    where: {
+      userId,
+      type: rule.type,
+      source: "HEALTH_CONNECT",
+      createdAt: { lt: rule.createdAt },
     },
     select: { id: true },
   });
   const pastRange = rule.toAt !== null && rule.toAt < rule.createdAt;
   const since = new Date(rule.createdAt.getTime() - DAY_MS);
   const from =
-    pairedUnderRule || pastRange || (rule.fromAt && rule.fromAt > since)
+    readingHistory ||
+    !readBefore ||
+    pastRange ||
+    (rule.fromAt && rule.fromAt > since)
       ? rule.fromAt
       : since;
   await ask(db, userId, rereadKindsOf(rule.type), from);
@@ -160,13 +179,20 @@ export async function readRereads(
     },
     orderBy: { kind: "asc" },
   });
+  const mealsRemembered = new Date(
+    Date.now() - TOMBSTONE_RETENTION_DAYS * DAY_MS,
+  );
   return Object.fromEntries(
-    rows.map((row) => [
-      row.kind,
-      {
-        key: row.askedAt.toISOString(),
-        from: row.fromAt?.toISOString() ?? null,
-      },
-    ]),
+    rows.map((row) => {
+      const from =
+        row.fromAt ?? (row.kind === "NutritionRecord" ? mealsRemembered : null);
+      return [
+        row.kind,
+        {
+          key: row.askedAt.toISOString(),
+          from: from?.toISOString() ?? null,
+        },
+      ];
+    }),
   );
 }

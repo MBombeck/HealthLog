@@ -385,15 +385,21 @@ up, because two phones usually see the same watch and the same apps. A phone
 that counts less answers `unchanged` and changes nothing; a phone that
 corrects its own total, up or down, or sends 0, changes its own count only,
 and the other phone's stands again if it is now the larger. An hourly mean
-stays with the first phone that sent the hour; the same hour from another
-answers `skipped`, reason `same_instant_exists`. A day's screen time is that
-of the phone used most, with its unlocks, categories and apps, and is not
-added up either: the app installed again on the same phone sends its last
-week as a new phone, and adding would count it twice.
+stays as the first phone sent it; with a second phone on the account an hour
+already stored answers `skipped`, reason `same_instant_exists`. A day's screen
+time is that of the phone used more, with its unlocks, categories and apps,
+and is not added up either. If that phone later corrects the day below the
+other's minutes, the correction stands until the other phone sends the day
+again, because the server keeps the breakdown of one phone only.
 
-What was stored before a phone was paired counts as another phone's, so a
-second phone does not lower the days already there. What a removed phone sent
-stays.
+The app installed again on the same phone, or paired again, is the same phone:
+what it sends replaces what the earlier install counted, up or down, and its
+app switch is the one that counts. The server knows it by the model and by the
+earlier install having gone quiet, so two phones of one model are told apart
+only once both have synced since the second was paired. What a removed phone
+sent stays. A total that came from an export import, or that a restore brought
+to a server the phone was not paired with, belongs to no phone, and the next
+one to send that day replaces it.
 
 ### Screen time
 
@@ -417,8 +423,8 @@ package, label, category and minutes. The server stores that list encrypted
 at rest, shows it only to the account's owner (never to someone reading a
 shared record) and keeps it out of its logs. A day sent with `appLevel:
 false` deletes every app list this phone sent, so turning the switch off
-cleans up on the next sync; the lists of another phone, of another model,
-follow that phone's switch. A batch in which any day says
+cleans up on the next sync; the lists of another phone follow that phone's
+switch. A batch in which any day says
 `appLevel: false` stores no app names on any of its days. Removing the phone
 under Settings, Devices deletes its lists too, without the phone.
 
@@ -594,7 +600,8 @@ that type once per key and sends it as `backfill`; its change token stays
 where it is. The server asks after a Health Connect exclusion is removed
 (what it kept out), after a backup is restored (what arrived since the backup)
 and, once with the update to 1.51, for the meals sent before it took all of
-their nutrients. It never asks a phone for something from before it was
+their nutrients. Old meals are asked for 75 days back at most, because
+HealthLog remembers a deleted meal no longer than that. It never asks a phone for something from before it was
 paired, because that phone reads its whole history anyway, and an app that
 does not know the field ignores it.
 

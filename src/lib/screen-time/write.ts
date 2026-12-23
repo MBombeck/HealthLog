@@ -26,11 +26,11 @@ import type {
 } from "@/generated/prisma/client";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import {
+  otherPhones,
   settlePhoneFigures,
   type SendingPhone,
 } from "@/lib/health-connect/phone-figures";
 import { HC_DEVICE_BUNDLE_ID } from "@/lib/health-connect/pairing";
-import { storedDayTotals } from "@/lib/import/health-connect/phone-rows";
 import type { HealthConnectSink } from "@/lib/import/health-connect/sink";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import {
@@ -96,17 +96,19 @@ function newestPerDay(
 
 /**
  * Keep the switch as this phone states it, and while it is off take the app
- * names off its days. `User.screenTimeAppLevel` holds a restore back while
- * any phone of the account has its switch off.
+ * names off its days. An earlier install of the app on the same phone has no
+ * switch of its own any more and takes this one. `User.screenTimeAppLevel`
+ * holds a restore back while any phone of the account has its switch off.
  */
 async function applyAppSwitch(
   prisma: PrismaClient,
   userId: string,
-  deviceId: string,
+  phone: SendingPhone,
   appsAllowed: boolean,
 ): Promise<void> {
+  const others = await otherPhones(prisma, userId, phone);
   await prisma.device.updateMany({
-    where: { id: deviceId, userId },
+    where: { userId, bundleId: HC_DEVICE_BUNDLE_ID, id: { notIn: others } },
     data: { screenTimeAppLevel: appsAllowed },
   });
   const off = await prisma.device.count({
@@ -116,32 +118,7 @@ async function applyAppSwitch(
     where: { id: userId },
     data: { screenTimeAppLevel: off === 0 },
   });
-  if (appsAllowed) return;
-  await clearPhoneApps(
-    prisma,
-    userId,
-    await otherPhones(prisma, userId, deviceId),
-  );
-}
-
-/**
- * The account's phones that are surely another phone than `deviceId`: of
- * another model. The app installed again on the same phone comes as a new
- * device, and its switch must still reach the names the first install sent.
- */
-export async function otherPhones(
-  prisma: Pick<PrismaClient, "device">,
-  userId: string,
-  deviceId: string,
-): Promise<string[]> {
-  const phones = await prisma.device.findMany({
-    where: { userId, bundleId: HC_DEVICE_BUNDLE_ID },
-    select: { id: true, model: true },
-  });
-  const model = phones.find((phone) => phone.id === deviceId)?.model ?? null;
-  return phones
-    .filter((phone) => phone.id !== deviceId && phone.model !== model)
-    .map((phone) => phone.id);
+  if (!appsAllowed) await clearPhoneApps(prisma, userId, others);
 }
 
 /**
@@ -208,7 +185,7 @@ export async function writeScreenTimeDays(
   // batch cannot bring the names back.
   const appsAllowed = days.every((d) => d.day.appLevel);
   const { deviceId } = input.phone;
-  await applyAppSwitch(prisma, input.userId, deviceId, appsAllowed);
+  await applyAppSwitch(prisma, input.userId, input.phone, appsAllowed);
 
   const existing = new Map(
     (
@@ -262,8 +239,9 @@ export async function writeScreenTimeDays(
   const keptOut = new Set(fresh.filter((_, i) => excluded.has(i)));
 
   // Whose day it is, by the day's minutes. A day another phone leads keeps
-  // everything it holds, unless the row is this phone's own and it corrects
-  // itself. A kept-out day has no minutes to weigh; its other figures are
+  // everything it holds. The phone whose day it is corrects it even below the
+  // other's minutes: what those went to is not kept, so the day changes hands
+  // only when the other phone sends it again. A kept-out day has no minutes to weigh; its other figures are
   // weighed one by one in the sink.
   const weighed = fresh.filter((d) => !keptOut.has(d));
   const settled = await settlePhoneFigures(
@@ -276,12 +254,6 @@ export async function writeScreenTimeDays(
       value: d.day.totalMinutes,
       computedAt: new Date(d.day.computedAt),
     })),
-    await storedDayTotals(
-      prisma,
-      input.userId,
-      LEAD,
-      weighed.map((d) => d.day.day),
-    ),
   );
   const newest = new Map<number, Date>();
   const written = fresh.filter((d) => {
@@ -293,8 +265,7 @@ export async function writeScreenTimeDays(
       results.push({ index: d.index, status: "skipped", reason: "stale" });
       return false;
     }
-    const minutes = d.day.totalMinutes;
-    if (!own && others !== null && others >= minutes) {
+    if (!own && others !== null && others > d.day.totalMinutes) {
       results.push({ index: d.index, status: "unchanged" });
       return false;
     }

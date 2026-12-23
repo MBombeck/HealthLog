@@ -7,26 +7,30 @@
  *
  *   - A day's figure is the largest any phone counted for it. Steps, energy,
  *     distance, floors, pushes and water overlap between phones (the same
- *     watch, the same apps), so they are never added up; nor is screen time,
- *     because a phone installed again sends its last week as a new phone and
- *     adding would count it twice.
+ *     watch, the same apps), so they are never added up; nor is screen time.
  *   - A phone's newer figure always replaces its own older one, up or down,
  *     and its 0 clears its own only.
- *   - A stored figure last written before this phone was paired is not this
- *     phone's, so it stands like another phone's: a phone paired today does
- *     not rewrite last year with what little it knows of it.
- *   - An hourly mean has no larger or smaller: the first phone to send an
- *     hour keeps it.
+ *   - An hourly mean has no larger or smaller: with another phone on the
+ *     account an hour that is stored stays (`phone-rows.ts`).
+ *
+ * What is another phone is one question with one answer, {@link otherPhones}:
+ * the app installed again on the same phone comes as a new device, and is the
+ * same phone. Its figures replace the earlier install's.
  *
  * What each phone counted stays in `HealthConnectPhoneFigure`, also after the
- * phone is removed, as every reading it sent does.
+ * phone is removed, as every reading it sent does. A stored total no phone is
+ * known for (an export import, a restored backup) is nobody's, and a phone
+ * replaces it.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { HC_DEVICE_BUNDLE_ID } from "@/lib/health-connect/pairing";
+import { withJobLock } from "@/lib/jobs/job-lock";
 
 /** The phone a batch came from. */
 export interface SendingPhone {
   deviceId: string;
+  /** Manufacturer and model as the phone named itself at pairing. */
+  model: string | null;
   /** When it was paired (`Device.createdAt`). */
   pairedAt: Date;
 }
@@ -35,12 +39,6 @@ export interface PhoneFigure {
   slot: string;
   value: number;
   computedAt?: Date;
-}
-
-/** The figure stored for a slot now, whoever wrote it. */
-export interface StoredFigure {
-  value: number;
-  updatedAt: Date;
 }
 
 export interface SettledFigure {
@@ -54,7 +52,67 @@ export interface SettledFigure {
   others: number | null;
 }
 
-type Db = Pick<PrismaClient, "$executeRawUnsafe" | "$queryRawUnsafe">;
+type Db = Pick<
+  PrismaClient,
+  "device" | "$executeRawUnsafe" | "$queryRawUnsafe"
+>;
+
+/**
+ * The account's devices that are another phone than this one: of another
+ * model, or of the same model and heard from after this one was paired. An
+ * earlier install of the app on this phone went quiet before that.
+ */
+export async function otherPhones(
+  prisma: Pick<PrismaClient, "device">,
+  userId: string,
+  phone: SendingPhone,
+): Promise<string[]> {
+  const devices = await prisma.device.findMany({
+    where: {
+      userId,
+      bundleId: HC_DEVICE_BUNDLE_ID,
+      id: { not: phone.deviceId },
+    },
+    select: { id: true, model: true, lastSeen: true },
+  });
+  return devices
+    .filter((d) => d.model !== phone.model || d.lastSeen >= phone.pairedAt)
+    .map((d) => d.id);
+}
+
+/** How long a phone's batch waits for the other's before it is sent again. */
+const TURN_WAIT_MS = 30_000;
+
+/**
+ * Run the write of a phone's figures while no other phone of the account
+ * writes its own: keeping the figure, reading the others and writing the
+ * largest are separate statements, and two phones do sync at once. Fails the
+ * batch when the other one holds on for too long; the phone sends it again.
+ */
+export async function inPhoneTurn<T>(
+  prisma: Pick<PrismaClient, "device">,
+  userId: string,
+  phone: SendingPhone,
+  write: () => Promise<T>,
+): Promise<T> {
+  const beside = await prisma.device.findFirst({
+    where: {
+      userId,
+      bundleId: HC_DEVICE_BUNDLE_ID,
+      id: { not: phone.deviceId },
+    },
+    select: { id: true },
+  });
+  if (!beside) return write();
+  const turn = await withJobLock(
+    `health-connect-phones:${userId}`,
+    write,
+    undefined,
+    { waitMs: TURN_WAIT_MS, pollMs: 200 },
+  );
+  if (!turn.ran) throw new Error("Another phone of the account is writing");
+  return turn.result;
+}
 
 /** The last of a phone's figures per slot: the newest computed, else the later. */
 function lastPerSlot(figures: readonly PhoneFigure[]): PhoneFigure[] {
@@ -75,9 +133,8 @@ function lastPerSlot(figures: readonly PhoneFigure[]): PhoneFigure[] {
 
 /**
  * Keep what `phone` counted and answer, per entry, what the slot reads now.
- * `stored` is the shown figure per slot. The caller has already left out what
- * the server does not take: a refused or excluded figure is not kept here
- * either.
+ * The caller has already left out what the server does not take: a refused or
+ * excluded figure is not kept here either.
  */
 export async function settlePhoneFigures(
   db: Db,
@@ -85,9 +142,22 @@ export async function settlePhoneFigures(
   phone: SendingPhone,
   figure: string,
   sent: readonly PhoneFigure[],
-  stored: ReadonlyMap<string, StoredFigure>,
 ): Promise<SettledFigure[]> {
   if (sent.length === 0) return [];
+  const slots = [...new Set(sent.map((s) => s.slot))];
+  // What an earlier install on this phone counted, its device gone or not.
+  await db.$executeRawUnsafe(
+    `DELETE FROM "health_connect_phone_figures"
+      WHERE "user_id" = $1 AND "figure" = $2 AND "slot" = ANY($3::text[])
+        AND "device_id" <> $4 AND "model" IS NOT DISTINCT FROM $5
+        AND NOT ("device_id" = ANY($6::text[]))`,
+    userId,
+    figure,
+    slots,
+    phone.deviceId,
+    phone.model,
+    await otherPhones(db, userId, phone),
+  );
   await keepPhoneFigures(db, userId, phone, figure, sent);
   const rows = await db.$queryRawUnsafe<
     Array<{
@@ -102,11 +172,13 @@ export async function settlePhoneFigures(
       WHERE "user_id" = $1 AND "figure" = $2 AND "slot" = ANY($3::text[])`,
     userId,
     figure,
-    [...new Set(sent.map((s) => s.slot))],
+    slots,
   );
   const bySlot = new Map<string, typeof rows>();
   for (const row of rows) {
-    bySlot.set(row.slot, [...(bySlot.get(row.slot) ?? []), row]);
+    const held = bySlot.get(row.slot);
+    if (held) held.push(row);
+    else bySlot.set(row.slot, [row]);
   }
   return sent.map((entry) => {
     const held = bySlot.get(entry.slot) ?? [];
@@ -114,8 +186,6 @@ export async function settlePhoneFigures(
     const others = held
       .filter((row) => row.device_id !== phone.deviceId)
       .map((row) => row.amount);
-    const shown = stored.get(entry.slot);
-    if (shown && writtenBeforePairing(shown, phone)) others.push(shown.value);
     const times = held.flatMap((row) =>
       row.computed_at ? [row.computed_at.getTime()] : [],
     );
@@ -131,29 +201,20 @@ export async function settlePhoneFigures(
   });
 }
 
-/** Whether a stored figure cannot be this phone's. */
-export function writtenBeforePairing(
-  stored: Pick<StoredFigure, "updatedAt">,
-  phone: Pick<SendingPhone, "pairedAt">,
-): boolean {
-  return stored.updatedAt < phone.pairedAt;
-}
-
 /** One statement for the whole set; an older computation changes nothing. */
-export async function keepPhoneFigures(
+async function keepPhoneFigures(
   db: Pick<Db, "$executeRawUnsafe">,
   userId: string,
-  phone: Pick<SendingPhone, "deviceId">,
+  phone: SendingPhone,
   figure: string,
   sent: readonly PhoneFigure[],
 ): Promise<void> {
   const figures = lastPerSlot(sent);
-  if (figures.length === 0) return;
   await db.$executeRawUnsafe(
     `INSERT INTO "health_connect_phone_figures" AS f
-            ("user_id", "figure", "slot", "device_id", "amount", "computed_at")
-     SELECT $1, $2, u.slot, $3, u.amount, u.computed_at::timestamp(3)
-       FROM unnest($4::text[], $5::float8[], $6::text[])
+            ("user_id", "figure", "slot", "device_id", "model", "amount", "computed_at")
+     SELECT $1, $2, u.slot, $3, $4, u.amount, u.computed_at::timestamp(3)
+       FROM unnest($5::text[], $6::float8[], $7::text[])
             AS u(slot, amount, computed_at)
      ON CONFLICT ("user_id", "figure", "slot", "device_id") DO UPDATE
         SET "amount" = EXCLUDED."amount",
@@ -164,47 +225,10 @@ export async function keepPhoneFigures(
     userId,
     figure,
     phone.deviceId,
+    phone.model,
     figures.map((f) => f.slot),
     figures.map((f) => f.value),
     // As UTC wall time, the way Prisma stores a DateTime.
     figures.map((f) => f.computedAt?.toISOString().replace("Z", "") ?? null),
   );
-}
-
-/** Of `slots`, the ones another phone of the account already answered. */
-export async function slotsOfOtherPhones(
-  db: Pick<Db, "$queryRawUnsafe">,
-  userId: string,
-  phone: Pick<SendingPhone, "deviceId">,
-  figure: string,
-  slots: readonly string[],
-): Promise<Set<string>> {
-  if (slots.length === 0) return new Set();
-  const rows = await db.$queryRawUnsafe<Array<{ slot: string }>>(
-    `SELECT DISTINCT "slot" FROM "health_connect_phone_figures"
-      WHERE "user_id" = $1 AND "figure" = $2
-        AND "slot" = ANY($3::text[]) AND "device_id" <> $4`,
-    userId,
-    figure,
-    [...slots],
-    phone.deviceId,
-  );
-  return new Set(rows.map((row) => row.slot));
-}
-
-/** Whether the account has a phone paired beside this one. */
-export async function hasOtherPhone(
-  prisma: Pick<PrismaClient, "device">,
-  userId: string,
-  phone: Pick<SendingPhone, "deviceId">,
-): Promise<boolean> {
-  const other = await prisma.device.findFirst({
-    where: {
-      userId,
-      bundleId: HC_DEVICE_BUNDLE_ID,
-      id: { not: phone.deviceId },
-    },
-    select: { id: true },
-  });
-  return other !== null;
 }

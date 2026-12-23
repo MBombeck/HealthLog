@@ -34,7 +34,7 @@ import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutati
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
 import { StageTimer, type HcBatchStats } from "./batch-timings";
 import { writeHydration, type SentWaterDay } from "./batch-water";
-import type { SendingPhone } from "./phone-figures";
+import { inPhoneTurn, type SendingPhone } from "./phone-figures";
 import {
   invalidateUserHealthContext,
   invalidateUserMeasurements,
@@ -154,7 +154,13 @@ export async function ingestHealthConnectBatch(
     timer: new StageTimer(),
   };
   await writeRecords(run);
-  await run.timer.time("aggregates", () => writeAggregates(run));
+  await run.timer.time("aggregates", () =>
+    input.aggregates.length === 0
+      ? Promise.resolve()
+      : inPhoneTurn(prisma, input.userId, input.phone, () =>
+          writeAggregates(run),
+        ),
+  );
   await run.timer.time("deletes", () => writeDeletes(run, prisma));
   // The sync sends meals, not nutrient day totals: derive those from the
   // meals (`@/lib/nutrition/meals/day-totals`).

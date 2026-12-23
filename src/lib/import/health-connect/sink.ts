@@ -202,12 +202,11 @@ export class HealthConnectSink {
         rest.push(i);
       }
     }
-    const phone = opts.hourlyPulse ? this.phoneRows : null;
-    const mine = phone
-      ? await phone.withoutOtherPhonesHours(rows, rest, outcomes)
-      : rest;
+    const mine =
+      opts.hourlyPulse && this.phoneRows
+        ? await this.phoneRows.storedHours(rest, outcomes)
+        : rest;
     if (mine.length > 0) await this.reconcileExisting(rows, mine, outcomes);
-    await phone?.keepHours(rows, batch, outcomes);
     return outcomes;
   }
 
@@ -523,19 +522,12 @@ export class HealthConnectSink {
             source: HC_SOURCE,
             externalId: { in: ids },
           },
-          select: {
-            externalId: true,
-            value: true,
-            deletedAt: true,
-            updatedAt: true,
-          },
+          select: { externalId: true, value: true, deletedAt: true },
         })
       ).map((row) => [row.externalId, row]),
     );
     const days = this.phoneRows
-      ? await this.phoneRows.settledDayTotals(type, sent, measuredAt, [
-          ...existing.values(),
-        ])
+      ? await this.phoneRows.settledDayTotals(type, sent, measuredAt)
       : sent;
     const writes: ExternalMeasurementWrite[] = [];
     const writeIndex: number[] = [];

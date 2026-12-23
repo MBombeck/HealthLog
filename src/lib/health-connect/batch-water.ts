@@ -7,7 +7,6 @@ import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { hcHydrationMl } from "@/lib/import/health-connect/mapper";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { NUTRIENT_CATALOG } from "@/lib/nutrients/catalog";
-import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import { writeHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 
 import type { BatchRun } from "./batch";
@@ -31,7 +30,7 @@ export interface SentWaterDay {
  * applied its app priority; the read-time fold (`foldNutrientDay`) weighs the
  * row against the other sources. Behind the opt-in nutrients module, as every
  * nutrient ingest. Of several phones on the account the largest total stands,
- * so one phone's 0 takes back its own water only (`batch-water.ts`). A failed
+ * so one phone's 0 takes back its own water only (`phone-figures.ts`). A failed
  * write throws, so the batch fails and the phone sends it again.
  */
 export async function writeHydration(
@@ -112,19 +111,6 @@ async function settleWaterDays(
 ): Promise<{ chunk: WaterDay[]; stale: number[] }> {
   const max = NUTRIENT_CATALOG.water.plausibleDailyMax;
   const taken = days.filter((d) => d.amount >= 0 && d.amount <= max);
-  const stored = new Map(
-    (
-      await prisma.nutrientIntakeDay.findMany({
-        where: {
-          userId,
-          nutrient: "water",
-          source: NUTRIENT_SOURCE.HEALTH_CONNECT,
-          day: { in: taken.map((d) => d.day) },
-        },
-        select: { day: true, amount: true, updatedAt: true },
-      })
-    ).map((r) => [r.day, { value: r.amount, updatedAt: r.updatedAt }]),
-  );
   const settled = await settlePhoneFigures(
     prisma,
     userId,
@@ -135,7 +121,6 @@ async function settleWaterDays(
       value: d.amount,
       ...(d.computedAt && { computedAt: d.computedAt }),
     })),
-    stored,
   );
   const stale: number[] = [];
   const chunk: WaterDay[] = days.filter((d) => !taken.includes(d));

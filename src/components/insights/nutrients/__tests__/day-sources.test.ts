@@ -16,6 +16,16 @@ describe("nutrientDaySources", () => {
     expect(line.endsWith(", MacroFactor")).toBe(true);
   });
 
+  it("does not say Health Connect twice for its own app", () => {
+    expect(
+      nutrientDaySources(
+        { bySource: { HEALTH_CONNECT: 2100 }, sourceApp: "Health Connect" },
+        ((key: string) =>
+          /healthconnect$/i.test(key) ? "Health Connect" : key) as typeof t,
+      ),
+    ).toBe("Health Connect");
+  });
+
   it("names the app beside its relay, not beside another source", () => {
     const line = nutrientDaySources(
       { bySource: { HEALTH_CONNECT: 500, MANUAL: 250 }, sourceApp: "Yazio" },

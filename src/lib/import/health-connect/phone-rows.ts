@@ -5,20 +5,15 @@
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import {
-  hasOtherPhone,
-  keepPhoneFigures,
+  otherPhones,
   settlePhoneFigures,
-  slotsOfOtherPhones,
-  writtenBeforePairing,
   type PhoneFigure,
   type SendingPhone,
-  type StoredFigure,
 } from "@/lib/health-connect/phone-figures";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 
-import { hcDailyStatsExternalId } from "./mapper";
-import { HC_SOURCE, type PendingRow, type RowOutcome } from "./pending";
+import { HC_SOURCE, type RowOutcome } from "./pending";
 
 /** One day's total on its way to its row. */
 export interface DayTotal {
@@ -29,123 +24,30 @@ export interface DayTotal {
   settled?: boolean;
 }
 
-/** The day or hour a `stats:<identifier>:<slot>` id names. */
-function slotOf(externalId: string): string {
-  return externalId.slice(externalId.lastIndexOf(":") + 1);
-}
-
-/** The shown total of each day, live rows only, by day key. */
-export async function storedDayTotals(
-  prisma: PrismaClient,
-  userId: string,
-  type: MeasurementType,
-  dayKeys: readonly string[],
-): Promise<Map<string, StoredFigure>> {
-  const rows = await prisma.measurement.findMany({
-    where: {
-      userId,
-      type,
-      source: HC_SOURCE,
-      externalId: { in: dayKeys.map((d) => hcDailyStatsExternalId(type, d)) },
-      deletedAt: null,
-    },
-    select: { externalId: true, value: true, updatedAt: true },
-  });
-  return new Map(rows.map((row) => [slotOf(row.externalId!), row]));
-}
-
 export class PhoneRows {
-  private otherPhone: Promise<boolean> | undefined;
-
   constructor(
     private readonly prisma: PrismaClient,
     private readonly userId: string,
-    readonly phone: SendingPhone,
+    private readonly phone: SendingPhone,
   ) {}
 
-  /** Whether another phone is paired beside this one, asked once. */
-  private async besideAnotherPhone(): Promise<boolean> {
-    this.otherPhone ??= hasOtherPhone(this.prisma, this.userId, this.phone);
-    return this.otherPhone;
-  }
-
   /**
-   * An hourly mean another phone already sent stays: means do not add up and
-   * have no larger one, so the first phone keeps the hour.
+   * Of the hourly means whose hour is stored already, those this phone may
+   * update: all of them on an account with one phone, none beside another.
+   * Two means do not add up and neither is the larger truth, so the hour
+   * stays as the first phone sent it.
    */
-  async withoutOtherPhonesHours(
-    rows: readonly PendingRow[],
+  async storedHours(
     indexes: number[],
     outcomes: RowOutcome[],
   ): Promise<number[]> {
-    const { phone } = this;
     if (indexes.length === 0) return indexes;
-    const stored = await this.prisma.measurement.findMany({
-      where: {
-        userId: this.userId,
-        source: HC_SOURCE,
-        type: { in: [...new Set(indexes.map((i) => rows[i]!.type))] },
-        externalId: { in: indexes.map((i) => rows[i]!.externalId) },
-        deletedAt: null,
-      },
-      select: { type: true, externalId: true, updatedAt: true },
-    });
-    const theirs = new Set(
-      stored
-        .filter((row) => writtenBeforePairing(row, phone))
-        .map((row) => `${row.type}|${row.externalId}`),
-    );
-    for (const type of new Set(indexes.map((i) => rows[i]!.type))) {
-      const ofType = indexes.filter((i) => rows[i]!.type === type);
-      const slots = await slotsOfOtherPhones(
-        this.prisma,
-        this.userId,
-        phone,
-        type,
-        ofType.map((i) => slotOf(rows[i]!.externalId)),
-      );
-      for (const i of ofType) {
-        const { externalId } = rows[i]!;
-        if (slots.has(slotOf(externalId))) theirs.add(`${type}|${externalId}`);
-      }
+    const others = await otherPhones(this.prisma, this.userId, this.phone);
+    if (others.length === 0) return indexes;
+    for (const i of indexes) {
+      outcomes[i] = { status: "skipped", reason: "same_instant_exists" };
     }
-    return indexes.filter((i) => {
-      const other = theirs.has(`${rows[i]!.type}|${rows[i]!.externalId}`);
-      if (other) {
-        outcomes[i] = { status: "skipped", reason: "same_instant_exists" };
-      }
-      return !other;
-    });
-  }
-
-  /**
-   * Remember the hours this phone answered, while a second phone could send
-   * the same ones. An account with one phone keeps no second row per hour of
-   * its history: a phone paired later finds those hours written before it.
-   */
-  async keepHours(
-    rows: readonly PendingRow[],
-    indexes: readonly number[],
-    outcomes: readonly RowOutcome[],
-  ): Promise<void> {
-    const { phone } = this;
-    const mine = indexes.filter((i) => outcomes[i]?.status !== "skipped");
-    if (mine.length === 0) return;
-    if (!(await this.besideAnotherPhone())) return;
-    for (const type of new Set(mine.map((i) => rows[i]!.type))) {
-      await keepPhoneFigures(
-        this.prisma,
-        this.userId,
-        phone,
-        type,
-        mine
-          .filter((i) => rows[i]!.type === type)
-          .map((i) => ({
-            slot: slotOf(rows[i]!.externalId),
-            value: rows[i]!.value,
-          })),
-      );
-    }
+    return [];
   }
 
   /**
@@ -158,11 +60,7 @@ export class PhoneRows {
     type: MeasurementType,
     days: readonly DayTotal[],
     measuredAt: readonly Date[],
-    existing: ReadonlyArray<
-      StoredFigure & { externalId: string | null; deletedAt: Date | null }
-    >,
   ): Promise<Array<DayTotal | null>> {
-    const { phone } = this;
     const out: Array<DayTotal | null> = [...days];
     if (days.every((d) => d.settled)) return out;
     const { excluded } = await withoutExcludedReadings(
@@ -183,14 +81,9 @@ export class PhoneRows {
     const settled = await settlePhoneFigures(
       this.prisma,
       this.userId,
-      phone,
+      this.phone,
       type,
       taken.map((i): PhoneFigure => ({ ...days[i]!, slot: days[i]!.dayKey })),
-      new Map(
-        existing
-          .filter((row) => row.deletedAt === null)
-          .map((row) => [slotOf(row.externalId!), row]),
-      ),
     );
     taken.forEach((i, at) => {
       const { value, computedAt, stale } = settled[at]!;

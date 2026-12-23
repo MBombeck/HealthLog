@@ -12800,9 +12800,9 @@ model ScreenTimeDay {
   updatedAt     DateTime @updatedAt @map("updated_at")
   /// The `Device` whose day this is: with several phones on the account, the
   /// one with the most screen time that day (`phone-figures.ts`). Its app
-  /// switch and its removal clear the app names, another phone's do not. Null on a day written before
-  /// the column or restored from a backup; not a relation, because a day
-  /// stays when its phone is removed.
+  /// switch and its removal clear the app names, another phone's do not. Null
+  /// on a day no known phone wrote or one restored from a backup; not a
+  /// relation, because a day stays when its phone is removed.
   deviceId      String?  @map("device_id")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -12811,7 +12811,7 @@ model ScreenTimeDay {
   @@map("screen_time_days")
 }
 
-/// What each paired Android phone last counted for a day or an hour. Two
+/// What each paired Android phone last counted for a day. Two
 /// phones on one account each send a total of their own for the same day;
 /// the shown row holds the largest, and this is where the others stay, so a
 /// phone's correction or its 0 changes its own count only
@@ -12820,11 +12820,14 @@ model HealthConnectPhoneFigure {
   userId     String    @map("user_id")
   /// The measurement type of the figure, or `water`.
   figure     String
-  /// The local day `YYYY-MM-DD`, or for an hourly mean `YYYY-MM-DDTHH`.
+  /// The local day `YYYY-MM-DD`.
   slot       String
   /// The sending `Device`. Not a relation: what a removed phone counted
   /// still stands against the other phones' figures of the same day.
   deviceId   String    @map("device_id")
+  /// The phone's model, as `Device.model`: the app installed again on the same
+  /// phone is a new device and replaces what the earlier install counted.
+  model      String?
   amount     Float
   /// When the phone computed the figure; an earlier computation of the same
   /// phone never replaces a later one.

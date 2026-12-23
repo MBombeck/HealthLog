@@ -3,7 +3,8 @@
  *
  * 0710 reads the app behind each stored day of Health Connect nutrients back
  * from the meals the day was summed from. 0711 hands the account's app switch
- * to its paired phones and asks them once for their meals again.
+ * to its paired phones, says which phone each stored day total came from, and
+ * asks them once for their meals again.
  *
  * The rows are seeded as the releases before wrote them, then the shipped
  * blocks run again from the migration files themselves.
@@ -159,5 +160,102 @@ describe("migration 0711", () => {
     // A second run asks nothing anew.
     await run();
     expect(await prisma.healthConnectReread.findMany()).toEqual(asked);
+  });
+
+  it("gives each stored day total to the phone that can have written it", async () => {
+    const user = await makeUser();
+    const phone = (
+      model: string,
+      createdAt: string,
+      lastSeen: string,
+      platform = "android",
+    ) =>
+      prisma.device.create({
+        data: {
+          userId: user.id,
+          platform,
+          bundleId: "dev.healthlog.sync",
+          token: `${platform}-${model}`,
+          model,
+          createdAt: new Date(createdAt),
+          lastSeen: new Date(lastSeen),
+        },
+      });
+    await phone(
+      "iPhone",
+      "2026-01-01T00:00:00Z",
+      "2026-12-30T00:00:00Z",
+      "ios",
+    );
+    const old = await phone(
+      "Old",
+      "2026-12-06T00:00:00Z",
+      "2026-12-10T00:00:00Z",
+    );
+    const main = await phone(
+      "Main",
+      "2026-12-08T00:00:00Z",
+      "2026-12-30T00:00:00Z",
+    );
+    const day = async (
+      slot: string,
+      writtenAt: string,
+      type = "ACTIVITY_STEPS",
+    ) => {
+      await prisma.measurement.create({
+        data: {
+          userId: user.id,
+          type: type as "ACTIVITY_STEPS",
+          value: 5000,
+          unit: "steps",
+          source: "HEALTH_CONNECT",
+          measuredAt: new Date(`${slot.slice(0, 10)}T11:00:00Z`),
+          externalId: `stats:${type}:${slot}`,
+          updatedAt: new Date(writtenAt),
+        },
+      });
+    };
+    // An export import from before any phone, then the first phone's, one both
+    // may have written, and one after the first phone went quiet.
+    await day("2026-12-01", "2026-12-05T00:00:00Z");
+    await day("2026-12-02", "2026-12-07T00:00:00Z");
+    await day("2026-12-03", "2026-12-09T00:00:00Z");
+    await day("2026-12-04", "2026-12-20T00:00:00Z");
+    await day("2026-12-04", "2026-12-20T00:00:00Z", "SCREEN_TIME");
+    await day("2026-12-05T07", "2026-12-20T00:00:00Z", "PULSE");
+    await prisma.screenTimeDay.create({
+      data: {
+        userId: user.id,
+        day: new Date("2026-12-04T00:00:00Z"),
+        partial: false,
+        computedAt: new Date("2026-12-20T00:00:00Z"),
+        categories: {},
+      },
+    });
+    await total(user.id, "2026-12-04", "water", 1500);
+    await prisma.$executeRaw`UPDATE "nutrient_intake_days" SET "updated_at" = ${new Date("2026-12-20T00:00:00Z")}`;
+
+    const run = () =>
+      prisma.$executeRawUnsafe(shipped("0711_health_connect_phones"));
+    await run();
+    const figures = () =>
+      prisma.healthConnectPhoneFigure.findMany({
+        orderBy: [{ figure: "asc" }, { slot: "asc" }],
+      });
+    const filled = await figures();
+    expect(
+      filled.map((f) => [f.figure, f.slot, f.deviceId, f.model, f.amount]),
+    ).toEqual([
+      ["ACTIVITY_STEPS", "2026-12-02", old.id, "Old", 5000],
+      ["ACTIVITY_STEPS", "2026-12-03", old.id, "Old", 5000],
+      ["ACTIVITY_STEPS", "2026-12-04", main.id, "Main", 5000],
+      ["SCREEN_TIME", "2026-12-04", main.id, "Main", 5000],
+      ["water", "2026-12-04", main.id, "Main", 1500],
+    ]);
+    expect(await prisma.screenTimeDay.findMany()).toMatchObject([
+      { deviceId: main.id },
+    ]);
+    await run();
+    expect(await figures()).toEqual(filled);
   });
 });

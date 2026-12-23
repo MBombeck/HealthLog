@@ -324,11 +324,11 @@ turns the limit off).
   finished.
 - Heart rate older than 90 days is folded into one mean per hour, for Apple
   Health, Health Connect, Google Health, Oura and Garmin alike (SpO2, Garmin's
-  overnight HRV readings and Health Connect's respiratory rate too). Admin, System status sets how long raw
-  samples stay (90, 180 or 365 days) or switches the fold off; a new install
-  asks once during the server setup. The DAY summaries keep
-  the figures taken from the raw samples, and a later backfill or full sync
-  does not write the folded samples back. On an account with a dense history
+  overnight HRV readings and Health Connect's respiratory rate too). Admin,
+  System status sets how long raw samples stay (90, 180 or 365 days) or
+  switches the fold off; a new install asks once during the server setup. The
+  DAY summaries keep the figures taken from the raw samples, and a later
+  backfill or full sync does not write the folded samples back. On an account with a dense history
   the first fold works through the backlog over a few nights, one day per
   transaction, and leaves an account alone while its summary tier is still
   being rebuilt. Postgres reuses the freed table pages for new rows; to give
@@ -337,7 +337,8 @@ turns the limit off).
   (`docs/ops/measurement-maintenance.md`).
   The fold deletes the raw samples; the DAY summaries keep their figures and
   the chosen window keeps every sample. The same card counts the heart-rate,
-  SpO2, HRV and respiratory-rate rows per year with an estimate of their size on disk.
+  SpO2, HRV and respiratory-rate rows per year with an estimate of their size
+  on disk.
   Switching the fold off or choosing a longer window stops further folds, but
   it does not restore hours that are already folded.
   `DENSE_INTRADAY_RETENTION_ENABLED=false` keeps the fold off whatever the

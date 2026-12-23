@@ -23,7 +23,8 @@
 import { prisma } from "@/lib/db";
 import { drainQueuedUnbinds } from "@/lib/devices/signed-out-push";
 import { deviceDeleteWrites } from "@/lib/devices/delete-devices";
-import { clearPhoneApps, otherPhones } from "@/lib/screen-time/write";
+import { otherPhones } from "@/lib/health-connect/phone-figures";
+import { clearPhoneApps } from "@/lib/screen-time/write";
 import { endDeviceLiveActivities } from "@/lib/notifications/live-activity-end";
 
 export interface RevokeDeviceCascadeResult {
@@ -52,6 +53,7 @@ export async function revokeDeviceCascade(
       relayState: true,
       relayConsentAt: true,
       apiTokenId: true,
+      createdAt: true,
     },
   });
 
@@ -108,7 +110,11 @@ export async function revokeDeviceCascade(
       clearPhoneApps(
         prisma,
         userId,
-        await otherPhones(prisma, userId, device.id),
+        await otherPhones(prisma, userId, {
+          deviceId: device.id,
+          model: device.model,
+          pairedAt: device.createdAt,
+        }),
       ),
     );
   }

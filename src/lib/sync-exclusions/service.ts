@@ -278,10 +278,13 @@ export async function removeSyncExclusion(
     },
   });
   if (!rule) return null;
-  await prisma.syncExclusion.delete({ where: { id: rule.id } });
-  // The phone counts what it was refused as settled; it has to be asked.
-  if (rule.source === "HEALTH_CONNECT") {
-    await askAfterExclusion(prisma, userId, rule);
-  }
+  await prisma.$transaction(async (tx) => {
+    await tx.syncExclusion.delete({ where: { id: rule.id } });
+    // The phone counts what it was refused as settled; it has to be asked,
+    // and nothing asks later if the rule went without it.
+    if (rule.source === "HEALTH_CONNECT") {
+      await askAfterExclusion(tx, userId, rule);
+    }
+  });
   return { source: rule.source, type: rule.type };
 }
