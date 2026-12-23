@@ -5,10 +5,16 @@
  * standing link, credential, channel and connection on it was set up by a
  * guardian. The new owner never chose any of them and cannot be expected to
  * go looking. The rule is therefore one sentence: whatever opens the record
- * to somebody, sends something out of it, or feeds it from an account outside
- * HealthLog ends with the claim, whoever set it up, and the new owner sets up
- * what they want. What the profile recorded stays, and so do its settings
- * that only describe how the record is kept.
+ * to somebody, sends something out of it, or holds a key to a guardian's
+ * archive or folder ends with the claim, whoever set it up, and the new owner
+ * sets up what they want.
+ *
+ * What the profile recorded stays, and so do the settings that only describe
+ * how the record is kept. The device and data connections (Withings, Oura,
+ * Nightscout and the others) stay too: they only bring readings in, their
+ * permissions are read-only and no request carries anything of the record, so
+ * they show a former guardian nothing. Ending them would silently stop a
+ * sync the person relies on. The new owner finds them under Integrations.
  *
  * It matters most for what lay dormant. A managed profile is never notified
  * itself and never uses AI keys of its own, so a channel or a provider stored
@@ -37,16 +43,12 @@ export const HANDOVER_DELETED_MODELS = [
   // Archives and folders outside HealthLog, each with a guardian's credential.
   "DocumentSourceConnection",
   "HealthConnectRemoteSource",
-  // Provider accounts, and connects that were started and not finished.
-  "WithingsConnection",
+  // Connects a guardian started and has not finished. Finished connections
+  // stay; one completed after the claim would be new.
   "WithingsOAuthState",
-  "WhoopConnection",
   "WhoopOAuthState",
   "WhoopConnectTicket",
-  "GoogleHealthConnection",
   "GoogleHealthOAuthState",
-  "IntegrationStatus",
-  "IntegrationWatch",
   "HealthConnectPairing",
 ] as const;
 
@@ -83,47 +85,6 @@ export const HANDOVER_RESET_COLUMNS = [
   // Standing instructions a guardian gave for the profile.
   "documentsAutoAiRead",
   "reportScheduleJson",
-  // Provider accounts and apps kept on the account row.
-  "withingsClientIdEncrypted",
-  "withingsClientSecretEncrypted",
-  "whoopClientIdEncrypted",
-  "whoopClientSecretEncrypted",
-  "googleHealthClientIdEncrypted",
-  "googleHealthClientSecretEncrypted",
-  "nightscoutUrlEncrypted",
-  "nightscoutTokenEncrypted",
-  "nightscoutAllowPrivateHost",
-  "dawarichUrlEncrypted",
-  "dawarichApiKeyEncrypted",
-  "dawarichPrefsEncrypted",
-  "dawarichAllowPrivateHost",
-  "garminApiKeyEncrypted",
-  "garminRegion",
-  "garminConnectedAt",
-  "garminKeyExpiresAt",
-  "garminBackfillProgress",
-  "garminBackfillCompletedAt",
-  "polarAccessTokenEncrypted",
-  "polarUserIdEncrypted",
-  "polarClientIdEncrypted",
-  "polarClientSecretEncrypted",
-  "ouraAccessTokenEncrypted",
-  "ouraRefreshTokenEncrypted",
-  "ouraClientIdEncrypted",
-  "ouraClientSecretEncrypted",
-  "ouraScopeDenied",
-  "ouraBackfillProgress",
-  "ouraBackfillCompletedAt",
-  "ouraUserId",
-  "stravaClientIdEncrypted",
-  "stravaClientSecretEncrypted",
-  "stravaAccessTokenEncrypted",
-  "stravaRefreshTokenEncrypted",
-  "stravaAthleteId",
-  "stravaLastActivityAt",
-  "stravaBackfillCompletedAt",
-  "stravaBackfillResumeBefore",
-  "clientAppSharedBy",
 ] as const satisfies readonly (keyof typeof USER_RESET)[];
 
 type Transaction = Prisma.TransactionClient;

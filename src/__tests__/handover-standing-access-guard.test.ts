@@ -51,8 +51,19 @@ const CREDENTIAL_COLUMN =
 const USER_STANDING_COLUMN =
   /token|secret|password|key|clientId|chatId|chain|codex|provider|sharedBy|schedule|autoAiRead|managedAi|oidc|privateHost/i;
 
+/**
+ * Why a device or data connection stays. It holds for a connection that only
+ * reads from its provider; one that sends the record's data anywhere does not
+ * belong under it.
+ */
+const BRINGS_READINGS_IN =
+  "a device or data connection: it only brings readings in, asks its provider for read access and sends nothing of the record, so it gives a former guardian no view of it; ending it would silently stop a sync the person relies on";
+
 /** Standing-looking models the claim leaves alone, each with the reason. */
 const KEPT_MODELS: Readonly<Record<string, string>> = {
+  WithingsConnection: BRINGS_READINGS_IN,
+  WhoopConnection: BRINGS_READINGS_IN,
+  GoogleHealthConnection: BRINGS_READINGS_IN,
   Passkey:
     "a sign-in credential. A profile has none, a guardian inside it is refused at every passkey route, and the new owner enrols their own",
   WebauthnMfaCredential:
@@ -84,8 +95,47 @@ const KEPT_MODELS: Readonly<Record<string, string>> = {
     "the removed Fitbit integration's, emptied by migration 0503; nothing reads or writes it",
 };
 
+/** The connections that keep their credentials on the account row. */
+const CONNECTION_COLUMNS = [
+  "withingsClientIdEncrypted",
+  "withingsClientSecretEncrypted",
+  "whoopClientIdEncrypted",
+  "whoopClientSecretEncrypted",
+  "googleHealthClientIdEncrypted",
+  "googleHealthClientSecretEncrypted",
+  "nightscoutUrlEncrypted",
+  "nightscoutTokenEncrypted",
+  "nightscoutAllowPrivateHost",
+  "dawarichUrlEncrypted",
+  "dawarichApiKeyEncrypted",
+  "dawarichPrefsEncrypted",
+  "dawarichAllowPrivateHost",
+  "garminApiKeyEncrypted",
+  "garminKeyExpiresAt",
+  "garminConnectedAt",
+  "garminRegion",
+  "polarAccessTokenEncrypted",
+  "polarUserIdEncrypted",
+  "polarClientIdEncrypted",
+  "polarClientSecretEncrypted",
+  "ouraAccessTokenEncrypted",
+  "ouraRefreshTokenEncrypted",
+  "ouraClientIdEncrypted",
+  "ouraClientSecretEncrypted",
+  "ouraScopeDenied",
+  "ouraUserId",
+  "stravaClientIdEncrypted",
+  "stravaClientSecretEncrypted",
+  "stravaAccessTokenEncrypted",
+  "stravaRefreshTokenEncrypted",
+  "stravaAthleteId",
+] as const;
+
 /** The same for the columns on the account row. */
 const KEPT_COLUMNS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(CONNECTION_COLUMNS.map((c) => [c, BRINGS_READINGS_IN])),
+  clientAppSharedBy:
+    "names the guardian who lent a provider app. The app is taken back when the grant the claim settles no longer is MANAGE (`settleEndedGrant`)",
   passwordHash: "the new owner's, written by the claim itself",
   oidcIssuer: "the new owner's, written by the claim itself",
   oidcSub: "the new owner's, written by the claim itself",

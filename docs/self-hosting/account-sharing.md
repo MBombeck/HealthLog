@@ -352,18 +352,27 @@ managed marker, and stops fanning reminders out to its guardians.
   onboarding and AI consent are reset so the person gives them themselves.
   After the first sign-in they confirm or change each guardian's access.
 - **What a guardian set up does not come along.** Everything that opens the
-  record, sends something out of it or feeds it from an account outside
-  HealthLog ends in the same transaction, whoever made it and whichever
+  record, sends something out of it or holds a guardian's key to an archive
+  or folder ends in the same transaction, whoever made it and whichever
   access the guardian keeps. The person sets up again what they want.
 
-  | On the profile                                                                                                                              | At the claim |
-  | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-  | Clinician share links, calendar feeds, the emergency card's link and its Wallet pass                                                        | End          |
-  | Notification channels (Telegram, ntfy, webhook, e-mail)                                                                                     | Removed      |
-  | The AI setup: provider, address, keys, chains, automatic document reading                                                                   | Removed      |
-  | Connected services (Withings, WHOOP, Google Health, Oura, Polar, Strava, Garmin, Nightscout, Dawarich) and the Health Connect export folder | Disconnected |
-  | The scheduled doctor report                                                                                                                 | Switched off |
-  | Everything recorded, imported or filed so far, and settings such as units, targets and modules                                              | Stay         |
+  | On the profile                                                                                                 | At the claim |
+  | -------------------------------------------------------------------------------------------------------------- | ------------ |
+  | Clinician share links, calendar feeds, the emergency card's link and its Wallet pass                           | End          |
+  | Notification channels (Telegram, ntfy, webhook, e-mail)                                                        | Removed      |
+  | The AI setup: provider, address, keys, chains, automatic document reading                                      | Removed      |
+  | Document sources: Paperless-ngx, Papra and the folder a Health Connect export is fetched from                  | Disconnected |
+  | The scheduled doctor report                                                                                    | Switched off |
+  | Device and data connections: Withings, WHOOP, Google Health, Oura, Polar, Strava, Garmin, Nightscout, Dawarich | Stay         |
+  | Everything recorded, imported or filed so far, and settings such as units, targets and modules                 | Stay         |
+
+  Device and data connections stay because they only bring readings in: a
+  former guardian sees nothing of the record through them, and stopping them
+  would silently end a sync the person relies on. They are listed under
+  **Settings > Integrations**; the person should look there once and
+  disconnect any that runs on somebody else's account or server. A connection
+  that uses a provider app a guardian lent asks for a reconnect once that
+  guardian no longer manages the record.
 
 - How the person signs in depends on the instance:
 

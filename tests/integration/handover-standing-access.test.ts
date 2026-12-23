@@ -8,9 +8,10 @@
  *   2. The same when that guardian is removed, steps away, or deletes or
  *      erases their account, without a handover. Another guardian's link
  *      stays.
- *   3. The channels, AI providers and connections a guardian stored on the
- *      profile lie dormant while it is managed. After the claim they are
- *      gone, instead of starting to send the new owner's data.
+ *   3. The channels and AI providers a guardian stored on the profile lie
+ *      dormant while it is managed. After the claim they are gone, instead of
+ *      starting to send the new owner's data. The device connections, which
+ *      only bring readings in, stay.
  *   4. The repair in migration 0586 ends exactly the links a past handover
  *      left open.
  */
@@ -565,7 +566,7 @@ describe("what a guardian stored on the profile that sends or feeds data", () =>
     expect(await chain()).toEqual([]);
   });
 
-  it("the rest is gone after the claim, and the record says what ended", async () => {
+  it("the rest is gone, the device connections stay, and the record says what ended", async () => {
     const prisma = getPrismaClient();
     const { first, profile } = await household();
     await signIn(first.id, profile.id);
@@ -580,7 +581,8 @@ describe("what a guardian stored on the profile that sends or feeds data", () =>
     expect(
       await put("report-schedule", { cadence: "MONTHLY", window: "PERIOD" }),
     ).toBe(200);
-    // Connections the profile's integrations page stores.
+    // Connections the profile's integrations page stores: they only bring
+    // readings in, and the new owner's syncs go on.
     await prisma.user.update({
       where: { id: profile.id },
       data: { nightscoutUrlEncrypted: "sealed", ouraUserId: "ring" },
@@ -592,6 +594,22 @@ describe("what a guardian stored on the profile that sends or feeds data", () =>
         accessToken: "sealed",
         refreshToken: "sealed",
         tokenExpiresAt: new Date(Date.now() + DAY),
+      },
+    });
+    // The guardian's own cloud folder, with their credentials.
+    await prisma.healthConnectRemoteSource.create({
+      data: {
+        userId: profile.id,
+        folderUrl: "https://cloud.example.org/export",
+        credentialsEncrypted: "sealed",
+      },
+    });
+    // A connect the guardian started and has not finished.
+    await prisma.whoopConnectTicket.create({
+      data: {
+        userId: profile.id,
+        tokenHash: "started",
+        expiresAt: new Date(Date.now() + DAY),
       },
     });
     // A channel of another account is nobody's business here.
@@ -616,13 +634,15 @@ describe("what a guardian stored on the profile that sends or feeds data", () =>
       telegramBotToken: null,
       telegramChatId: null,
       reportScheduleJson: null,
-      nightscoutUrlEncrypted: null,
-      ouraUserId: null,
+      nightscoutUrlEncrypted: "sealed",
+      ouraUserId: "ring",
     });
     expect(
       await prisma.notificationChannel.findMany({ select: { userId: true } }),
     ).toEqual([{ userId: first.id }]);
-    expect(await prisma.withingsConnection.count()).toBe(0);
+    expect(await prisma.withingsConnection.count()).toBe(1);
+    expect(await prisma.healthConnectRemoteSource.count()).toBe(0);
+    expect(await prisma.whoopConnectTicket.count()).toBe(0);
 
     // By name, never by value.
     const [entry] = await prisma.auditLog.findMany({
