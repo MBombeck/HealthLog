@@ -90,5 +90,9 @@ cosign verify \
   ghcr.io/mbombeck/healthlog:nightly
 ```
 
+Some nightlies of November and December 2026 were started by hand from the
+release branch and name it in the certificate instead
+(`…/nightly-image.yml@refs/heads/release/v1.51.0`).
+
 A release is verified against `docker-publish.yml` on a `v*` tag instead
 (`docs/ops/deploy.md`, "Verify the image signature").

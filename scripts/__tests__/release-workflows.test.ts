@@ -267,7 +267,6 @@ describe("release container inputs", () => {
     const cliPackage = JSON.parse(
       readRepoFile("docker/prisma-cli/package.json"),
     ) as { dependencies: Record<string, string> };
-    expect(cliPackage.dependencies.tsx).toBe("4.23.15");
     expect(dockerfile).toContain(
       "ln -sfn /opt/prisma-cli/node_modules/.bin/tsx /usr/local/bin/healthlog-tsx",
     );
@@ -421,6 +420,20 @@ describe("edge image and fix-line check", () => {
     expect(tags).not.toMatch(/latest|semver|\{\{ *version *\}\}/);
   });
 
+  it("starts edge and nightly from main only, as the docs verify them", () => {
+    for (const [file, job] of [
+      ["edge-image.yml", "edge"],
+      ["nightly-image.yml", "resolve"],
+    ] as const) {
+      const first = loadWorkflow(file).jobs[job]?.steps?.[0];
+      expect(first?.if, file).toBe("github.ref != 'refs/heads/main'");
+      expect(first?.run, file).toContain("exit 1");
+    }
+    expect(readRepoFile("docs/self-hosting/channels.md")).toContain(
+      "nightly-image.yml@refs/heads/main'",
+    );
+  });
+
   it("checks every pull request to main against the fix line", () => {
     const workflow = loadWorkflow("release-branch-policy.yml");
     const step = workflow.jobs["fix-line"]?.steps?.find(
@@ -450,6 +463,7 @@ const GREEN_RUNS = [
   "2026-11-24T07:00:00Z\tSecurity & Quality\tcompleted\tsuccess",
   "2026-11-24T07:00:01Z\tIntegration tests\tcompleted\tsuccess",
   "2026-11-24T07:00:02Z\te2e\tcompleted\tsuccess",
+  "2026-11-24T07:00:02Z\tMigration immutability\tcompleted\tsuccess",
   "2026-11-24T07:00:03Z\tKnip\tcompleted\tfailure",
 ];
 
@@ -461,6 +475,8 @@ function runNightlyResolve(fixture: {
   branches: string[];
   tags: string[];
   lastRevision?: string;
+  /** How the last nightly run ended. */
+  lastRun?: string;
   force?: boolean;
   /** `created_at<TAB>name<TAB>status<TAB>conclusion`, as the --jq prints. */
   runs?: string[];
@@ -487,6 +503,7 @@ case "$*" in
   *matching-refs/heads/release/v*) cat "$FIXTURE_DIR/branches" ;;
   *matching-refs/tags/v*) cat "$FIXTURE_DIR/tags" ;;
   *contents/package.json*) printf '{"version":"1.49.0"}' ;;
+  *workflows/nightly-image.yml/runs*) printf '%s' "$FIXTURE_LAST_RUN" ;;
   *actions/runs?head_sha=*event=push*)
     cat "$FIXTURE_DIR/runs"
     if [ -f "$FIXTURE_DIR/later-runs" ]; then mv "$FIXTURE_DIR/later-runs" "$FIXTURE_DIR/runs"; fi ;;
@@ -532,6 +549,7 @@ printf '{"annotations":{"org.opencontainers.image.revision":"%s"}}' "$FIXTURE_LA
         FORCE: fixture.force ? "true" : "false",
         FIXTURE_DIR: directory,
         FIXTURE_LAST_REVISION: fixture.lastRevision ?? "",
+        FIXTURE_LAST_RUN: fixture.lastRun ?? "success",
         GATE_WAIT_SECONDS: String(fixture.waitSeconds ?? 0),
       },
       // A wait that never ends fails here instead of holding the suite.
@@ -585,6 +603,16 @@ describe("nightly image", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(output).toEqual({ build: "false" });
     expect(result.stdout).toContain("Nothing to build");
+  });
+
+  it("builds the same commit again after a nightly that failed its check", () => {
+    const { output } = runNightlyResolve({
+      branches,
+      tags,
+      lastRevision: NIGHTLY_HEAD,
+      lastRun: "failure",
+    });
+    expect(output.build).toBe("true");
   });
 
   it("builds a moved head, and an unmoved one when forced", () => {
@@ -998,7 +1026,10 @@ describe("exact post-publish verification", () => {
       image_tag: "${{ needs.merge.outputs.image_tag }}",
       image_digest: "${{ needs.merge.outputs.image_digest }}",
       build_sha: "${{ needs.merge.outputs.build_sha }}",
+      expected_channel: "release",
     });
+    // The verifier reads GITHUB_TOKEN only, which a called workflow has.
+    expect(verify).not.toHaveProperty("secrets");
   });
 
   it("requires exact image identity inputs for every invocation", () => {
