@@ -20,6 +20,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   EMPTY_HEIGHT_DRAFT,
+  heightInUnit,
   heightPatch,
   resolveHeightUnitAdapter,
 } from "@/lib/profile/height-unit-display";
@@ -230,5 +231,33 @@ describe("heightPatch", () => {
     expect(
       heightPatch(imperial, { cm: "", feet: "", inches: "" }, opened),
     ).toEqual({ heightCm: null });
+  });
+});
+
+describe("heightInUnit", () => {
+  const metric = resolveHeightUnitAdapter("metric");
+  const imperial = resolveHeightUnitAdapter("imperial");
+  const cm = (value: string) => ({ cm: value, feet: "", inches: "" });
+
+  it("keeps an edit an edit when both heights are the same inch", () => {
+    const flipped = heightInUnit(metric, imperial, cm("181"), cm("180"));
+    expect(flipped.draft).toEqual({ cm: "", feet: "5", inches: "11" });
+    expect(heightPatch(imperial, flipped.draft, flipped.opened)).toEqual({
+      heightCm: 180.34,
+    });
+  });
+
+  it("keeps an untouched height untouched, there and back", () => {
+    const flipped = heightInUnit(metric, imperial, cm("180"), cm("180"));
+    expect(heightPatch(imperial, flipped.draft, flipped.opened)).toEqual({});
+    const back = heightInUnit(imperial, metric, flipped.draft, flipped.opened);
+    expect(heightPatch(metric, back.draft, back.opened)).toEqual({});
+  });
+
+  it("keeps a cleared height cleared", () => {
+    const flipped = heightInUnit(metric, imperial, cm(""), cm("180"));
+    expect(heightPatch(imperial, flipped.draft, flipped.opened)).toEqual({
+      heightCm: null,
+    });
   });
 });

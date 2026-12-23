@@ -139,6 +139,22 @@ export function heightPatch(
     : { heightCm: adapter.toCanonicalCm(draft) };
 }
 
+/**
+ * The draft and what it opened with, said in another unit. A height the person
+ * edited keeps its opening text in the old unit: 180 and 181 cm are both
+ * 5 ft 11 in, and converted together the edit would read as untouched.
+ */
+export function heightInUnit(
+  from: HeightUnitAdapter,
+  to: HeightUnitAdapter,
+  draft: HeightDraft,
+  opened: HeightDraft,
+): { draft: HeightDraft; opened: HeightDraft } {
+  const converted = to.toDraft(from.toCanonicalCm(draft));
+  const edited = "heightCm" in heightPatch(from, draft, opened);
+  return { draft: converted, opened: edited ? opened : converted };
+}
+
 function roundTo(value: number, decimals: number): number {
   const scale = 10 ** decimals;
   return Math.round(value * scale) / scale;
