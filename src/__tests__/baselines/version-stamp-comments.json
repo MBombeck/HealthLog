@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2749,
-  "total": 8416,
+  "total": 8415,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1159,7 +1159,7 @@
     "components/medications/wizard/steps/step3-dose.tsx": 1,
     "components/medications/wizard/steps/step5-cadence.tsx": 1,
     "components/medications/wizard/steps/step8-summary.tsx": 1,
-    "components/medications/wizard/wizard-payload.ts": 35,
+    "components/medications/wizard/wizard-payload.ts": 34,
     "components/mental-health/__tests__/mental-wellbeing.test.tsx": 1,
     "components/mental-health/assessment-history-chart.tsx": 4,
     "components/mental-health/assessment-history.tsx": 2,

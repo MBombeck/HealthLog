@@ -17,6 +17,7 @@ import {
   type WizardPayload,
 } from "../wizard-payload";
 import { Step8ExtrasFields } from "./step8-note-field";
+import { draftTimes } from "../wizard-schedule";
 import { scaleForCadence } from "./step7-times";
 import {
   dayScaleLateDays,
@@ -261,7 +262,7 @@ function DoseWindowPlan({
     );
   }
   const lines = intradayDoseWindowPlan(
-    draft.timesOfDay,
+    draftTimes(draft),
     draft.doseWindows ?? [],
   );
   if (lines.length === 0) return null;

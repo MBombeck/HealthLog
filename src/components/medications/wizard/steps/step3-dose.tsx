@@ -83,6 +83,8 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
     counted === null ||
     parseUnitsPerDoseInput(payload.unitsPerDose) !== Number(counted);
 
+  const ownUnit = payload.optional?.words || payload.doseUnit;
+
   function toggleAllowedSite(site: InjectionSiteKey, checked: boolean) {
     const current = new Set(payload.allowedInjectionSites);
     if (checked) current.add(site);
@@ -139,11 +141,10 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
                   {t(`medications.wizard.steps.step3.unit.${u}`)}
                 </SelectItem>
               ))}
-              {/* A stored dose in its own words shows them as its unit. */}
-              {isOwnUnit(payload.doseUnit) && (
-                <SelectItem value={payload.doseUnit}>
-                  {payload.doseUnit}
-                </SelectItem>
+              {/* A stored dose in its own words shows them as its unit, and
+                  still offers them after another one was picked. */}
+              {isOwnUnit(ownUnit) && (
+                <SelectItem value={ownUnit}>{ownUnit}</SelectItem>
               )}
             </SelectContent>
           </Select>

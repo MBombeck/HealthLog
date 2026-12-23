@@ -434,6 +434,15 @@ describe("no invented values", () => {
     expect(stepBlocker({ ...open(), doseAmount: "" }, 3)).not.toBeNull();
   });
 
+  it("a new unit beside a dose in words asks for the amount", () => {
+    const seed = open({ dose: "As directed" });
+    expect(stepBlocker(seed, 3)).toBeNull();
+    // Left at that, the save would send "mg" in place of the words.
+    const picked = { ...seed, doseUnit: "mg" };
+    expect(stepBlocker(picked, 3)).toBe("medications.wizard.blocked.amount");
+    expect(stepBlocker({ ...picked, doseAmount: "5" }, 3)).toBeNull();
+  });
+
   it("still asks a one-time dose for its date", () => {
     const seed = open({ startsOn: null });
     const oneTime = { ...seed, ...rowPick("oneShot", seed) };
@@ -466,6 +475,29 @@ describe("one-time and back", () => {
     };
     expect(stepBlocker(oneTime, 4)).toBeNull();
     expect(stepBlocker(oneTime, 8)).toBeNull();
+  });
+
+  it("a one-time dose stored without a schedule row is one, and stops being one", () => {
+    const seed = open({
+      oneShot: true,
+      endsOn: "2026-01-01T00:00:00.000Z",
+      schedules: [],
+    });
+    expect(seed.mode).toBe("oneShot");
+    expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
+    const daily = { ...rowPick("daily", seed), timesOfDay: ["08:00"] };
+    expect(save(seed, daily)).toMatchObject({
+      oneShot: false,
+      endsOn: null,
+      schedules: [{ rrule: "FREQ=DAILY", timesOfDay: ["08:00"] }],
+    });
+  });
+
+  it("a pending one-time dose can be renamed without a date", () => {
+    const seed = open({ oneShot: true, startsOn: null, endsOn: null });
+    const path = progressIndices(seed.mode, seed.cadence.kind);
+    expect(firstInvalidIndex(seed, path, 0)).toBe(path.length);
+    expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
   });
 
   it("a stored one-time dose made daily loses its one-day end", () => {

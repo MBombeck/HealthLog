@@ -338,10 +338,10 @@ export interface WizardPayload extends WizardExtras {
   doseWindows: DoseWindowEntry[];
   startsOn: Date | null;
   /**
-   * What the stored medication does not name (a start date, a plan, an amount
-   * beside a dose in words), so an edit may leave it so.
+   * What the stored medication does not name, so an edit may leave it so: a
+   * start date (of a one-time dose too), a plan, an amount beside these words.
    */
-  optional?: { start: boolean; plan: boolean; amount: boolean };
+  optional?: { start: boolean; date: boolean; plan: boolean; words: string };
   /**
    * The end the person chose. A one-time dose ends on its start date, which
    * the body says (`buildCreateBody`); this value then waits unused.
@@ -1044,17 +1044,19 @@ export function hydrateWizardPayload(
     initial.category,
   );
 
-  // v1.16.11 — an as-needed medication persists ZERO schedules; hydrate
-  // one placeholder draft carrying the asNeeded mode so the flat mirror
-  // and Step-5 selection round-trip (the encode path emits no schedule).
+  // An as-needed medication stores no schedule, a one-time dose may have none:
+  // a placeholder draft carries the mode, so Step 5 and the body know it.
   const asNeeded = initial.asNeeded === true;
-  const drafts: ScheduleDraft[] = asNeeded
-    ? [{ ...emptyScheduleDraft(), mode: "asNeeded" }]
-    : initial.schedules.length > 0
-      ? initial.schedules.map((schedule) =>
-          hydrateScheduleDraft(schedule, initial.oneShot),
-        )
-      : [emptyScheduleDraft()];
+  const placeholder: ScheduleDraft = {
+    ...emptyScheduleDraft(),
+    ...(asNeeded
+      ? { mode: "asNeeded" }
+      : initial.oneShot && { mode: "oneShot", timesOfDay: [] }),
+  };
+  const drafts =
+    asNeeded || initial.schedules.length === 0
+      ? [placeholder]
+      : initial.schedules.map((s) => hydrateScheduleDraft(s, initial.oneShot));
   const first = drafts[0];
 
   return {
@@ -1088,8 +1090,9 @@ export function hydrateWizardPayload(
     startsOn: initial.startsOn,
     optional: {
       start: initial.startsOn === null,
-      plan: !asNeeded && initial.schedules.length === 0,
-      amount: parsedDose.amount === "",
+      date: initial.oneShot && initial.startsOn === null,
+      plan: first.mode === null,
+      words: parsedDose.amount === "" ? parsedDose.unit : "",
     },
     // A one-time dose's stored end is its start date, not a chosen end.
     endsOn: initial.oneShot ? null : initial.endsOn,
@@ -1112,8 +1115,5 @@ export function landingStepForEdit(payload: WizardPayload): number {
   return payload.schedules.length > 1 ? 8 : 1;
 }
 
-// ────────────────────────────────────────────────────────────────────
-// Re-exports — convenience for the dialog and tests
-// ────────────────────────────────────────────────────────────────────
-
+// For the dialog and tests.
 export { dateToIsoString, sortTimes };

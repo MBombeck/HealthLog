@@ -22,8 +22,8 @@ export const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
  *    under "Other".
  *  - Step 3: doseAmount populated, unless the stored dose is in words;
  *    tablets or units per dose readable.
- *  - Step 4: startsOn present, unless the stored medication has none and the
- *    dose is not one-time; endsOn, when it applies, on or after it.
+ *  - Step 4: startsOn present, unless the stored medication has none (picking
+ *    a one-time dose anew asks for it); endsOn, when it applies, not before it.
  *  - Step 5: mode picked, unless the stored medication has no plan.
  *  - Step 6: cadence-specific (weekdays >= 1; interval >= 1; monthly
  *    day 1..31; rolling 1..365).
@@ -38,7 +38,7 @@ export function stepBlocker(
   const course = (): string | null => {
     const oneShot = payload.mode === "oneShot";
     if (payload.startsOn === null) {
-      return payload.optional?.start && !oneShot
+      return payload.optional?.[oneShot ? "date" : "start"]
         ? null
         : "medications.wizard.blocked.start";
     }
@@ -57,7 +57,10 @@ export function stepBlocker(
     case 3:
       if (
         payload.doseAmount.trim() === "" &&
-        !(payload.optional?.amount && payload.doseUnit.trim() !== "")
+        // The words stand only as they are: another unit replaces them.
+        !(
+          payload.optional?.words && payload.doseUnit === payload.optional.words
+        )
       ) {
         return "medications.wizard.blocked.amount";
       }
