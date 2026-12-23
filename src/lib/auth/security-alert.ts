@@ -121,7 +121,8 @@ export async function sendSecurityAlert(
       title: text.title,
       message: text.body,
       metadata: { securityKind: kind },
-      urgent: true,
+      // A date weeks ahead is no emergency.
+      urgent: kind !== "mfa_due",
     });
     return !wentUndelivered(outcome);
   } catch (err) {

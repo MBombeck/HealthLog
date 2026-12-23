@@ -60,7 +60,10 @@ beforeEach(() => {
     username: "wren",
     displayName: "Wren",
   });
-  medicationFindFirst.mockResolvedValue({ name: "Ramipril" });
+  medicationFindFirst.mockResolvedValue({
+    name: "Ramipril",
+    user: { managedProfileAt: null },
+  });
   dispatchLocalisedMock.mockResolvedValue(undefined);
 });
 
@@ -94,6 +97,20 @@ describe("notifyDelegatedIntake", () => {
       params: { name: "Wren", medication: "Ramipril" },
       metadata: { medicationId: MEDICATION },
     });
+  });
+
+  it("sends nothing on a managed record, whose guardians do not get this event", async () => {
+    medicationFindFirst.mockResolvedValue({
+      name: "Ramipril",
+      user: { managedProfileAt: new Date() },
+    });
+    await notifyDelegatedIntake({
+      ownerId: OWNER,
+      actorId: DELEGATE,
+      medicationId: MEDICATION,
+      status: "taken",
+    });
+    expect(dispatchLocalisedMock).not.toHaveBeenCalled();
   });
 
   it("carries the skipped body for a skipped dose", async () => {
@@ -159,7 +176,7 @@ describe("notifyDelegatedIntake", () => {
 
     expect(medicationFindFirst).toHaveBeenCalledWith({
       where: { id: MEDICATION, userId: OWNER },
-      select: { name: true },
+      select: { name: true, user: { select: { managedProfileAt: true } } },
     });
   });
 

@@ -704,12 +704,10 @@ export async function handleReminderCheck(
                   timeOfDay: dedupTimeOfDay,
                   scheduledAt: scheduledAtIso,
                   replyMarkup: keyboard,
-                  // v1.18.4 — stable per-slot Web Push tag. The
-                  // clear-on-taken push reuses the SAME tag so the SW
-                  // replaces/closes this reminder when the dose is logged
-                  // (the PWA equivalent of ending a Live Activity), and a
-                  // re-fired reminder for the same slot coalesces instead
-                  // of stacking on the lock screen. A tap opens the card in
+                  // Stable per-slot tag: a re-fired reminder for the same slot
+                  // replaces the one on the lock screen instead of stacking. Web
+                  // Push takes nothing back once the dose is logged; only the
+                  // iPhone withdraws its reminder. A tap opens the card in
                   // the list, where the open dose offers Take and Skip.
                   webPushTag: medicationDoseTag(med.id, scheduledAtIso),
                   url: `/medications?highlight=${encodeURIComponent(med.id)}`,
