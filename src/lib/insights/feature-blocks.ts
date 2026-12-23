@@ -37,6 +37,8 @@ import {
   readWorkoutsAroundRange,
 } from "@/lib/workouts/canonical-read";
 import { labUnitText } from "@/lib/labs/dimensionless";
+import { labReadingsUntil } from "@/lib/labs/reading-day";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { deriveBucketedTypes } from "@/lib/signals/adapters/correlation";
 import type {
   AggregatedFeatures,
@@ -430,7 +432,14 @@ export async function readLabsBriefingBlock(
   cutoff.setMonth(cutoff.getMonth() - LABS_LOOKBACK_MONTHS);
 
   const rows = await prisma.labResult.findMany({
-    where: { userId, deletedAt: null, takenAt: { gte: cutoff, lte: nowDate } },
+    where: {
+      userId,
+      deletedAt: null,
+      takenAt: {
+        gte: cutoff,
+        lte: labReadingsUntil(nowDate, await resolveUserTimezone(userId)),
+      },
+    },
     orderBy: { takenAt: "desc" },
     take: LABS_MAX_FLAGGED * 16,
     select: {

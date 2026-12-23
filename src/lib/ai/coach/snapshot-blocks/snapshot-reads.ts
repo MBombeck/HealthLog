@@ -398,7 +398,7 @@ async function startContextReads(ctx: Readonly<SnapshotReadsContext>) {
   // nothing. It carries the latest reading per biomarker (whole record or the
   // lookback limit, capped) so the Coach can answer "what was my LDL".
   const labsBlockPromise = wants("labs")
-    ? buildLabsSnapshotBlock(userId, now, reach)
+    ? buildLabsSnapshotBlock(userId, now, reach, { timezone: userTz })
     : null;
 
   // The seizure diary: counts, clusters and dates, module-gated inside. Like

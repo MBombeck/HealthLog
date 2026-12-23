@@ -79,10 +79,10 @@ import { classifyAgainstEffectiveRange } from "@/lib/labs/reference-range";
 import { resolveLabFields } from "@/lib/labs/serialise";
 import { sanitizeForPrompt } from "@/lib/insights/sanitize";
 import { prisma } from "@/lib/db";
-import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { labUnitText } from "@/lib/labs/dimensionless";
+import { labReadingDay, labReadingsUntil } from "@/lib/labs/reading-day";
 import { resolveMarkerForRead } from "@/lib/labs/biomarker-resolve";
 
 /** Cap on distinct biomarkers in the block (newest reading first). */
@@ -422,6 +422,8 @@ export async function buildLabsSnapshotBlock(
      * (`labsModuleOn`), so the module is not asked twice.
      */
     labsOn?: LabsModuleOn;
+    /** The account's zone, when the caller has resolved it already. */
+    timezone?: string;
   } = {},
 ): Promise<CoachLabsBlock | null> {
   if (!options.labsOn && !(await isModuleEnabled(userId, "labs"))) {
@@ -440,6 +442,8 @@ export async function buildLabsSnapshotBlock(
     ? await resolveMarkerForRead(userId, options.analyte ?? "")
     : null;
   const floor = reachFloor(reach, now);
+  const timezone = options.timezone ?? (await resolveUserTimezone(userId));
+  const until = labReadingsUntil(now, timezone);
 
   // Newest reading first: the first row seen per biomarker is its MOST RECENT
   // value, every later row of it feeds its history. Field-by-field `where` —
@@ -454,7 +458,7 @@ export async function buildLabsSnapshotBlock(
     where: {
       userId,
       deletedAt: null,
-      takenAt: floor ? { gte: floor, lte: now } : { lte: now },
+      takenAt: floor ? { gte: floor, lte: until } : { lte: until },
       ...(ids ? { biomarkerId: { in: ids } } : {}),
       OR: wanted
         ? [
@@ -532,11 +536,10 @@ export async function buildLabsSnapshotBlock(
   }
 
   // Every marker the read found is ranked before the cap (see the header).
-  const timezone = await resolveUserTimezone(userId);
   const ranked = [...entries]
     .map(([key, entry]) => ({
       ...entry,
-      day: userDayKey(entry.takenAt, timezone),
+      day: labReadingDay(entry.takenAt, timezone),
       asked: marker !== null && key === marker.id,
     }))
     .sort(
@@ -582,22 +585,18 @@ export async function readLabReading(
 /**
  * The newest reading of the rows `where` names (one marker, see
  * `lab-read-scope.ts`), with its lab result id, or `null` when there is none
- * or the labs module is off.
+ * or the labs module is off. The newest whatever its date, as the labs page
+ * and a marker's history show it.
  */
 export async function readLatestLabReading(
   userId: string,
   where: Prisma.LabResultWhereInput,
-  now: Date = new Date(),
 ): Promise<{ id: string; reading: CoachLabReading } | null> {
-  if (!(await isModuleEnabled(userId, "labs"))) return null;
-  const row = await prisma.labResult.findFirst({
-    where: { userId, deletedAt: null, takenAt: { lte: now }, ...where },
+  const latest = await prisma.labResult.findFirst({
+    where: { userId, deletedAt: null, ...where },
     orderBy: [{ takenAt: "desc" }, { id: "desc" }],
-    select: LAB_READING_SELECT,
+    select: { id: true },
   });
-  if (!row) return null;
-  return {
-    id: row.id,
-    reading: labReading(row, resolveLabFields(row, row.biomarker)),
-  };
+  const reading = latest && (await readLabReading(userId, latest.id));
+  return reading ? { id: latest.id, reading } : null;
 }

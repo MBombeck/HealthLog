@@ -19,6 +19,7 @@
  * channel drops out of discovery (it cannot clear the n ≥ 20 floor) rather than
  * fabricating a constant.
  */
+import { labReadingsUntil } from "@/lib/labs/reading-day";
 import { prisma } from "@/lib/db";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
 import { triggersRestMode } from "@/lib/illness/rest-mode";
@@ -1095,7 +1096,7 @@ export async function fetchLabDraws(
       userId,
       deletedAt: null,
       value: { not: null },
-      takenAt: { gte: since, lte: now },
+      takenAt: { gte: since, lte: labReadingsUntil(now, tz) },
     },
     orderBy: { takenAt: "asc" },
     take: 5000,
