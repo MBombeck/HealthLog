@@ -108,42 +108,27 @@ async function exportPregnancy(
   };
 }
 
-/**
- * The cycle summary of a doctor report over `[start, end]`, read in the
- * report zone: the phase on the last day, the pregnancy as it stood in the
- * range.
- */
-export function buildCycleReportSummary(
-  userId: string,
-  start: Date,
-  end: Date,
-  reportTz: string,
-): Promise<CycleExportSummary | null> {
-  return buildCycleExportSummary(
-    userId,
-    userDayKey(start, reportTz),
-    userDayKey(end, reportTz),
-  );
-}
-
 /** Max observed cycles surfaced in the recent-cycles table. */
 const RECENT_CYCLES_CAP = 12;
 
 /**
- * Build the cycle export summary for a user over the calendar days
- * `[from, asOf]`. Only cycles that overlap the window count, for the table,
- * the averages and the last period alike: the summary is printed under a
+ * The cycle summary of a doctor report over `[start, end]`, read as the
+ * calendar days `from` to `asOf` of the report zone. Only cycles that overlap
+ * the window count, for the table, the averages and the last period alike: the summary is printed under a
  * stated period, and a share link promises nothing older than that. The first
  * one may have begun before `from`, the way an illness that was still running
  * is listed. Nothing recorded after `asOf` is told: a cycle that was still
  * open on that day has no length yet. Returns null when no cycle and no
  * pregnancy fall into the window (the caller then omits the section).
  */
-export async function buildCycleExportSummary(
+export async function buildCycleReportSummary(
   userId: string,
-  from: string,
-  asOf: string,
+  start: Date,
+  end: Date,
+  reportTz: string,
 ): Promise<CycleExportSummary | null> {
+  const from = userDayKey(start, reportTz);
+  const asOf = userDayKey(end, reportTz);
   const started = await prisma.menstrualCycle.findMany({
     where: {
       userId,
@@ -164,22 +149,25 @@ export async function buildCycleExportSummary(
   const pregnancy = pregnancyRead?.block ?? null;
 
   // The day a cycle ended, when that is known by `asOf`: its stored end, else
-  // the day before the next start.
-  const cycles = started
-    .map((c, i) => {
-      const next = started[i + 1]?.startDate ?? null;
-      const closed =
-        c.endDate !== null && c.endDate < asOf
-          ? c.endDate
-          : next && addDays(next, -1);
-      return { ...c, closed };
-    })
-    .filter((c) => {
-      // One nothing closed is taken as running for as long as a cycle can
-      // last, so a diary given up years ago does not reach into every window.
-      const lastDay = c.closed ?? addDays(c.startDate, HARD_CYCLE_MAX - 1);
-      return lastDay >= from;
-    });
+  // the day before the next start. Its length: the stored one, else the days up to the next cycle's start
+  // (the canonical start→next-start definition).
+  const known = started.map((c, i) => {
+    const next = started[i + 1]?.startDate ?? null;
+    const closed =
+      c.endDate !== null && c.endDate < asOf
+        ? c.endDate
+        : next && addDays(next, -1);
+    const length = closed
+      ? (c.lengthDays ?? dayDiff(closed, c.startDate) + 1)
+      : null;
+    return { ...c, closed, length };
+  });
+  const cycles = known.filter((c) => {
+    // One nothing closed is taken as running for as long as a cycle can
+    // last, so a diary given up years ago does not reach into every window.
+    const lastDay = c.closed ?? addDays(c.startDate, HARD_CYCLE_MAX - 1);
+    return lastDay >= from;
+  });
 
   if (cycles.length === 0) {
     // A pregnancy with no logged cycle is still the section's content.
@@ -197,25 +185,20 @@ export async function buildCycleExportSummary(
       : null;
   }
 
-  // Observed length: prefer the stored lengthDays, else the days up to the
-  // next cycle's start (the canonical start→next-start definition).
   const observed: CycleExportCycle[] = cycles.map((c) => ({
     startDate: c.startDate,
-    lengthDays: c.closed
-      ? (c.lengthDays ?? dayDiff(c.closed, c.startDate) + 1)
-      : null,
+    lengthDays: c.length,
     periodLengthDays:
       c.periodEndDate !== null && c.periodEndDate <= asOf
         ? dayDiff(c.periodEndDate, c.startDate) + 1
         : null,
   }));
 
-  const lengths = observed
-    .map((c) => c.lengthDays)
-    .filter((n): n is number => n !== null && n > 0);
+  const positive = (n: number | null): n is number => n !== null && n > 0;
+  const lengths = cycles.map((c) => c.length).filter(positive);
   const periodLengths = observed
     .map((c) => c.periodLengthDays)
-    .filter((n): n is number => n !== null && n > 0);
+    .filter(positive);
 
   const averageCycleLengthDays =
     lengths.length >= 1 ? Math.round(median(lengths) * 10) / 10 : null;
@@ -234,8 +217,14 @@ export async function buildCycleExportSummary(
   const last = cycles[cycles.length - 1];
   if (!pregnancyRead?.heldOnAsOf) {
     // An open cycle's nextStart is unknown; estimate it from the median
-    // length so the phase math has a window.
-    const estLength = averageCycleLengthDays ?? POPULATION_DEFAULT_CYCLE;
+    // length so the phase math has a window. Every cycle closed by `asOf`
+    // counts for that, the ones before the window too: a short window may
+    // hold none, and the estimate itself is never printed.
+    const closedLengths = known.map((c) => c.length).filter(positive);
+    const estLength =
+      closedLengths.length > 0
+        ? median(closedLengths)
+        : POPULATION_DEFAULT_CYCLE;
     const nextStart = last.endDate
       ? addDays(last.endDate, 1)
       : addDays(last.startDate, Math.round(estLength));

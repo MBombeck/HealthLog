@@ -100,6 +100,20 @@ describe("the cycle summary of a report", () => {
     expect(summary?.currentPhase).toBe("MENSTRUAL");
   });
 
+  it("estimates the open cycle from the ones before the period too", async () => {
+    // Steady 35 days; on day 32 a report of 30 days holds no closed cycle,
+    // and 28 days put the day past the end of this one, into no phase.
+    state.cycles = [
+      cycle("2026-01-01", { periodEndDate: "2026-01-05" }),
+      cycle("2026-02-05", { periodEndDate: "2026-02-09" }),
+      cycle("2026-03-12", { periodEndDate: "2026-03-16" }),
+    ];
+    const summary = await report("2026-03-14", "2026-04-12");
+    expect(summary?.currentPhase).toBe("LUTEAL");
+    // The estimate is not printed: the period itself holds no length.
+    expect(summary?.averageCycleLengthDays).toBeNull();
+  });
+
   it("is absent when no cycle falls into the period", async () => {
     state.cycles = [cycle("2024-03-01", { periodEndDate: "2024-03-05" })];
     expect(await report("2026-01-01", "2026-03-31")).toBeNull();
