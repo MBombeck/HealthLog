@@ -319,6 +319,8 @@ const EXITS: Readonly<Record<string, RegExp>> = {
     /isExcludedFromModels\([\s\S]*buildEvidence\(arrived, digest, exclusions\)/,
   "src/lib/jobs/reaction-line-evidence.ts": /withoutExcludedData\(/,
   "src/lib/jobs/coach-nudge-ai.ts": /isExcludedFromModels\(/,
+  "src/lib/jobs/workout-insight-generate.ts":
+    /isExcludedFromModels\("pulse"[\s\S]*pulseWindow: pulseKept[\s\S]*workoutHrEvidence\(/,
 };
 
 const CALLERS: Readonly<Record<string, string>> = {
@@ -362,8 +364,7 @@ const CALLERS: Readonly<Record<string, string>> = {
   "src/lib/documents/describe.ts": "a document the person files",
   "src/lib/documents/ocr-read.ts": "a document the person files",
   "src/lib/documents/fenced-chat.ts": "a document the person files",
-  "src/lib/jobs/workout-insight-generate.ts":
-    "one workout session; no token names a workout",
+  "src/lib/jobs/workout-insight-generate.ts": "exit",
 };
 
 const MODEL_CALL =
@@ -384,7 +385,64 @@ function modelCallers(): readonly string[] {
   return requireFloor("model callers", found.sort(), 25);
 }
 
+/**
+ * Reading measurement rows: the Prisma model, a raw read of its table, or
+ * the shared row readers. A caller that does this itself, or through a module
+ * it imports directly, hands the record's measurements to a model and is an
+ * exit or covered by one, whatever its topic.
+ */
+const MEASUREMENT_READ =
+  /\b(?:prisma|tx|db)\.measurement\.|FROM\s+"?measurements"?\b|\b(?:readElapsedBuckets|readLatestReadingsPerType|readMeasurementRows|buildWorkoutHrSeries|buildCoachSnapshot|extractFeatures)\(/;
+
+function resolveImport(from: string, spec: string): string | null {
+  let base: string;
+  if (spec.startsWith("@/")) base = `src/${spec.slice(2)}`;
+  else if (spec.startsWith(".")) {
+    const parts = from.split("/").slice(0, -1);
+    for (const seg of spec.split("/")) {
+      if (seg === "..") parts.pop();
+      else if (seg !== ".") parts.push(seg);
+    }
+    base = parts.join("/");
+  } else return null;
+  for (const candidate of [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`]) {
+    try {
+      readSourceText(candidate);
+      return candidate;
+    } catch {
+      // not this spelling
+    }
+  }
+  return null;
+}
+
+function readsMeasurements(path: string): boolean {
+  const own = stripComments(readSourceText(path), path);
+  if (MEASUREMENT_READ.test(own)) return true;
+  for (const match of own.matchAll(/from\s+"([^"]+)"/g)) {
+    const target = resolveImport(path, match[1]);
+    if (target === null || target.includes("/generated/")) continue;
+    if (MEASUREMENT_READ.test(stripComments(readSourceText(target), target))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 describe("every model call is held", () => {
+  it("a caller that reads measurement rows is an exit or covered by one", () => {
+    const readers = requireFloor(
+      "model callers reading measurements",
+      Object.keys(CALLERS).filter(readsMeasurements),
+      5,
+    );
+    const unheld = readers.filter((path) => {
+      const how = CALLERS[path];
+      return how !== "exit" && !how.startsWith("src/");
+    });
+    expect(unheld).toEqual([]);
+  });
+
   it("each exit applies the rule", () => {
     for (const [path, pattern] of Object.entries(EXITS)) {
       expect(stripComments(readSourceText(path), path), path).toMatch(pattern);
