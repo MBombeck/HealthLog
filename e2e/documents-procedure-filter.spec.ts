@@ -5,8 +5,8 @@
  * document, labelled the way the visits page heads them, narrows the list to
  * one procedure's documents through the real `encounterId` filter, writes the
  * choice to the URL (`?encounter=`), comes back from a deep link, and clears
- * with the one clear control. Run at a 1440 px desktop and a 390 px phone,
- * where the filter row must stay a single line with no sideways scroll.
+ * with the one reset. Run at a 1440 px desktop and a 390 px phone, where the
+ * page never scrolls sideways (the pills scroll inside their own rail).
  *
  * Fixture: `ensureProcedureFixture` (two procedures over a namespaced trio of
  * documents), upserted before every test because the visits spec clears the
@@ -31,13 +31,8 @@ function card(page: Page, n: number) {
     .first();
 }
 
-/** The filter row is one line and never scrolls sideways. */
-async function expectOneRow(page: Page) {
-  const bar = page.locator('[data-slot="document-filter-bar"]');
-  const row = bar.locator("> div").first();
-  const box = await row.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.height).toBeLessThan(48);
+/** The page never scrolls sideways; the pill rail scrolls on its own. */
+async function expectNoSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
@@ -75,23 +70,26 @@ test.describe("document vault — procedure filter", () => {
     await expect(card(page, 3)).toBeVisible();
     await expect(card(page, 1)).toBeVisible();
 
-    const trigger = page.locator('[data-slot="document-procedure-filter"]');
+    const trigger = page
+      .locator('[data-slot="document-procedure-filter"]')
+      .getByRole("combobox");
     await expect(trigger).toBeVisible();
-    await expect(trigger).toHaveAttribute("aria-label", "All procedures");
-    await expectOneRow(page);
+    await expect(trigger).toHaveAttribute(
+      "aria-label",
+      "Procedures and surgeries",
+    );
+    await expectNoSidewaysScroll(page);
     await shot(page, "procedure-filter-idle", isMobile);
 
     await trigger.click();
-    const menu = page.getByRole("menu");
+    const menu = page.getByRole("listbox");
     await expect(menu).toBeVisible();
-    await expect(menu).toContainText("Procedures and surgeries");
+    await expect(menu).toContainText("All procedures");
     // Headed like the visits page, with the body site and side beneath.
-    const knee = menu.getByRole("menuitemcheckbox", {
-      name: /Knee arthroscopy/,
-    });
+    const knee = menu.getByRole("option", { name: /Knee arthroscopy/ });
     await expect(knee).toContainText("Knee (Left)");
     await expect(
-      menu.getByRole("menuitemcheckbox", { name: /Appendectomy/ }),
+      menu.getByRole("option", { name: /Appendectomy/ }),
     ).toBeVisible();
     await shot(page, "procedure-filter-menu", isMobile);
     await knee.click();
@@ -100,20 +98,26 @@ test.describe("document vault — procedure filter", () => {
     await expect(card(page, 1)).toBeVisible();
     await expect(card(page, 2)).toBeVisible();
     await expect(card(page, 3)).toHaveCount(0);
-    await expect(trigger).toHaveAttribute("aria-label", "Knee arthroscopy");
+    await expect(trigger).toHaveAttribute(
+      "aria-label",
+      "Procedures and surgeries: Knee arthroscopy",
+    );
     // Picked: the label shows at every width, phone included.
     await expect(trigger).toContainText("Knee arthroscopy");
-    await expectOneRow(page);
+    await expectNoSidewaysScroll(page);
     // The search field never collapses under the facets.
     const search = await page
       .getByRole("searchbox", { name: "Search documents" })
       .boundingBox();
-    expect(search!.width).toBeGreaterThanOrEqual(48);
+    expect(search!.width).toBeGreaterThanOrEqual(200);
     await shot(page, "procedure-filter-active", isMobile);
 
-    await page.getByRole("button", { name: "Clear filters" }).click();
+    await page.getByRole("button", { name: "Reset", exact: true }).click();
     await expect(page).not.toHaveURL(/encounter=/);
-    await expect(trigger).toHaveAttribute("aria-label", "All procedures");
+    await expect(trigger).toHaveAttribute(
+      "aria-label",
+      "Procedures and surgeries",
+    );
   });
 
   test("a deep link lands filtered and the facet names the procedure", async ({
@@ -125,7 +129,12 @@ test.describe("document vault — procedure filter", () => {
     await expect(card(page, 2)).toBeVisible();
     await expect(card(page, 3)).toHaveCount(0);
     await expect(
-      page.locator('[data-slot="document-procedure-filter"]'),
-    ).toHaveAttribute("aria-label", "Knee arthroscopy");
+      page
+        .locator('[data-slot="document-procedure-filter"]')
+        .getByRole("combobox"),
+    ).toHaveAttribute(
+      "aria-label",
+      "Procedures and surgeries: Knee arthroscopy",
+    );
   });
 });

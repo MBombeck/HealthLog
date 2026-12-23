@@ -2881,7 +2881,6 @@
     "filter": {
       "searchPlaceholder": "Поиск лекарства",
       "searchLabel": "Поиск лекарств",
-      "clearSearch": "Очистить поиск",
       "treatmentPeriod": "Период лечения",
       "noMatchesTitle": "Лекарства не найдены",
       "countOne": "{count} лекарство",
@@ -10709,6 +10708,7 @@
     "sourceLabel": "Источник",
     "resetFilters": "Сбросить",
     "clearFilter": "Очистить фильтр: {label}",
+    "clearSearch": "Очистить поиск",
     "selectAll": "Выбрать все на этой странице",
     "select": "Выбрать",
     "selectRow": "Выбрать строку",
@@ -11291,7 +11291,6 @@
     "filter": {
       "searchPlaceholder": "Поиск биомаркеров…",
       "searchLabel": "Поиск биомаркеров",
-      "clearSearch": "Очистить поиск",
       "lastMeasured": "Последнее измерение",
       "statusLabel": "Статус",
       "statusAll": "Все статусы",

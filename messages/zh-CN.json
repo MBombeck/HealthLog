@@ -2881,7 +2881,6 @@
     "filter": {
       "searchPlaceholder": "搜索药物",
       "searchLabel": "搜索药物",
-      "clearSearch": "清除搜索",
       "treatmentPeriod": "疗程期间",
       "noMatchesTitle": "没有匹配的药物",
       "countOne": "{count} 种药物",
@@ -10709,6 +10708,7 @@
     "sourceLabel": "来源",
     "resetFilters": "重置",
     "clearFilter": "清除筛选：{label}",
+    "clearSearch": "清除搜索",
     "selectAll": "全选本页",
     "select": "选择",
     "selectRow": "选择该行",
@@ -11291,7 +11291,6 @@
     "filter": {
       "searchPlaceholder": "搜索生物标志物……",
       "searchLabel": "搜索生物标志物",
-      "clearSearch": "清除搜索",
       "lastMeasured": "最近测量",
       "statusLabel": "状态",
       "statusAll": "全部状态",

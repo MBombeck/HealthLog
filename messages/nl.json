@@ -2881,7 +2881,6 @@
     "filter": {
       "searchPlaceholder": "Medicijn zoeken",
       "searchLabel": "Medicijnen zoeken",
-      "clearSearch": "Zoekopdracht wissen",
       "treatmentPeriod": "Behandelperiode",
       "noMatchesTitle": "Geen passende medicijnen",
       "countOne": "{count} medicijn",
@@ -10709,6 +10708,7 @@
     "sourceLabel": "Bron",
     "resetFilters": "Resetten",
     "clearFilter": "Filter wissen: {label}",
+    "clearSearch": "Zoekopdracht wissen",
     "selectAll": "Alles op deze pagina selecteren",
     "select": "Selecteren",
     "selectRow": "Rij selecteren",
@@ -11291,7 +11291,6 @@
     "filter": {
       "searchPlaceholder": "Biomarkers zoeken…",
       "searchLabel": "Biomarkers zoeken",
-      "clearSearch": "Zoekopdracht wissen",
       "lastMeasured": "Laatst gemeten",
       "statusLabel": "Status",
       "statusAll": "Alle statussen",

@@ -2881,7 +2881,6 @@
     "filter": {
       "searchPlaceholder": "Buscar medicamento",
       "searchLabel": "Buscar medicamentos",
-      "clearSearch": "Limpar busca",
       "treatmentPeriod": "Período de tratamento",
       "noMatchesTitle": "Nenhum medicamento encontrado",
       "countOne": "{count} medicamento",
@@ -10709,6 +10708,7 @@
     "sourceLabel": "Fonte",
     "resetFilters": "Redefinir",
     "clearFilter": "Limpar filtro: {label}",
+    "clearSearch": "Limpar busca",
     "selectAll": "Selecionar tudo nesta página",
     "select": "Selecionar",
     "selectRow": "Selecionar linha",
@@ -11291,7 +11291,6 @@
     "filter": {
       "searchPlaceholder": "Buscar biomarcadores…",
       "searchLabel": "Buscar biomarcadores",
-      "clearSearch": "Limpar busca",
       "lastMeasured": "Última medição",
       "statusLabel": "Status",
       "statusAll": "Todos os status",

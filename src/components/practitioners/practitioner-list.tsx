@@ -11,7 +11,7 @@
  * The confirmation says so in one sentence, because a person deleting a doctor
  * has every reason to fear their history goes with it.
  */
-import { ContactRound, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ContactRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -29,7 +29,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
+import { FilterBarSearch } from "@/components/ui/filter-bar";
+import { ListHeading } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -140,21 +141,13 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
         actions={addButton}
       />
 
-      <div className="relative">
-        <Search
-          className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={term}
-          onChange={(event) => setTerm(event.target.value)}
-          placeholder={t("practitioners.searchPlaceholder")}
-          aria-label={t("practitioners.searchPlaceholder")}
-          className="pl-9"
-          data-slot="practitioner-search"
-        />
-      </div>
+      <FilterBarSearch
+        value={term}
+        onChange={setTerm}
+        placeholder={t("practitioners.searchPlaceholder")}
+        label={t("practitioners.searchPlaceholder")}
+        slot="practitioner-search"
+      />
 
       {list.isError ? (
         <QueryErrorCard
@@ -181,15 +174,13 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
       ) : (
         <div className="space-y-4" data-slot="practitioner-list">
           {groups.map(([specialty, groupRows]) => (
-            <div key={specialty ?? "__unspecified__"} className="space-y-2">
+            <div key={specialty ?? "__unspecified__"} className="space-y-3">
               {showGroupHeadings ? (
-                <h2
-                  className="text-muted-foreground px-1 text-xs font-medium"
+                <ListHeading
+                  title={specialty ?? t("practitioners.noSpecialtyGroup")}
                   data-slot="practitioner-group-heading"
                   data-specialty={specialty ?? ""}
-                >
-                  {specialty ?? t("practitioners.noSpecialtyGroup")}
-                </h2>
+                />
               ) : null}
               <ul className="space-y-2">
                 {groupRows.map((row) => (
