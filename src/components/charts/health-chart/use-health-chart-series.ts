@@ -241,10 +241,9 @@ async function readDailySeries({
  * refetches, and the cache key stays put all day.
  *
  * A comparison never touches that window: the prior period is a read of its
- * own, as long as the tab and that many days earlier (`priorData`). It used
- * to ride the same read, stretched backwards; "last year" then asked for more
- * than the server's day cap and the tab's own days came back as weekly means.
- * On "All" the series already reaches back, and is its own prior period.
+ * own, as long as the tab and that many days earlier (`priorData`). A longer
+ * main read would pass the server's day cap and return weeks. On "All" the
+ * series already reaches back, and is its own prior period.
  *
  * On the dashboard the batched slice stands in for the per-type reads, but
  * only for windows over 7 days that fit the batch's coverage and only when

@@ -3,8 +3,7 @@
  *
  * Charts place a day at its noon-UTC anchor. Read back in the profile zone,
  * noon UTC is the next day from UTC+12 on, and a day key parsed as UTC
- * midnight is the day before everywhere west of UTC: axis and tooltip then
- * named another day than the table under the same chart. A component that
+ * midnight is the day before everywhere west of UTC. A component that
  * handles day anchors formats them as calendar dates: a bare day key,
  * `dateShortSmartCalendar`, or `makeBucketLabelFormatters`.
  */
@@ -16,10 +15,23 @@ import { readSourceFolder } from "./helpers/source-files";
 
 /** Marks a component that places or reads day anchors. */
 const HANDLES_DAY_ANCHORS =
-  /T12:00:00|\bdayAnchor\(|\bdayKeyToTimestamp\(|\bdateOnlyInstantKey\(|Date\.UTC\([^)]*, 12\)/;
-/** An instant handed to a formatter that reads it in the profile zone. */
-const PROFILE_ZONE_LABEL =
-  /\.(?:date|dateShort|dateShortSmart|dateWithWeekday|dateWithWeekdaySmart)\(\s*(?:new Date\(|`)/;
+  /T12:00:00|\bdayAnchor\(|\bdayKeyToTimestamp\(|\bstatedOrInstantDayKey\(|Date\.UTC\([^)]*, 12\)/;
+/** A point's position handed to a date label, with the formatter's name. */
+const POINT_LABEL =
+  /\b(\w+)\.(?:date|dateShort|dateShortSmart|dateWithWeekday|dateWithWeekdaySmart)\(\s*(?:new Date\(|`|[\w$.!?[\]\s-]+\.(?:t|timestamp)\s*[,)])/g;
+/** Formatters pinned to UTC read an anchor as the day it encodes. */
+const PINNED_FORMATTER =
+  /\b(\w+)(?: = (?:useMemo\(\s*\(\) =>\s*)?makeBucketLabelFormatters\(|: ReturnType<typeof makeBucketLabelFormatters>)/g;
+
+/** The labels in a source that read a point in the profile zone. */
+function profileZoneLabels(source: string): string[] {
+  const pinned = new Set(
+    [...source.matchAll(PINNED_FORMATTER)].map((match) => match[1]),
+  );
+  return [...source.matchAll(POINT_LABEL)]
+    .filter((match) => !pinned.has(match[1]))
+    .map((match) => match[0]);
+}
 
 /** Draw real instants; the anchors in them belong to their day table. */
 const REAL_INSTANTS = new Set(["custom-metrics/custom-metric-chart.tsx"]);
@@ -43,14 +55,35 @@ describe("labels of day-anchored points", () => {
 
   it("never reads one in the profile zone", () => {
     const offenders = anchored
-      .filter(
-        ({ file, source }) =>
-          !REAL_INSTANTS.has(file) &&
-          // UTC-pinned formatters read the anchor as the day it encodes.
-          !source.includes("makeBucketLabelFormatters") &&
-          PROFILE_ZONE_LABEL.test(source),
-      )
-      .map(({ file }) => file);
+      .filter(({ file }) => !REAL_INSTANTS.has(file))
+      .flatMap(({ file, source }) =>
+        profileZoneLabels(source).map((label) => `${file}: ${label}`),
+      );
+    expect(offenders).toEqual([]);
+  });
+
+  it("tells a pinned formatter from the profile's in the same file", () => {
+    const source = `
+      const fmt = useFormatters();
+      const tzFmt = useMemo(() => makeBucketLabelFormatters(locale, order));
+      tzFmt.date(new Date(p.t)); fmt.dateShortSmart(new Date(p.t));
+      fmt.dateShortSmart(series[0].t);`;
+    expect(profileZoneLabels(source)).toEqual([
+      "fmt.dateShortSmart(new Date(",
+      "fmt.dateShortSmart(series[0].t)",
+    ]);
+  });
+
+  it("hands a report's formatter the bare day key", () => {
+    const reports = [
+      ...readSourceFolder("src/components/clinician", { floor: 5 }),
+      ...readSourceFolder("src/lib/doctor-report-pdf", { floor: 10 }),
+      ...readSourceFolder("src/lib/treatment-series", { floor: 2 }),
+    ];
+    const offenders = reports
+      .filter(([file]) => !file.includes("__tests__"))
+      .filter(([, source]) => /T12:00:00/.test(source))
+      .map(([file]) => file);
     expect(offenders).toEqual([]);
   });
 

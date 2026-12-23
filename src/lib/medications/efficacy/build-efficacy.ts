@@ -321,6 +321,7 @@ async function buildMetricTarget(
   now: Date,
   coverage: Awaited<ReturnType<typeof probeRollupCoverage>>,
   account: EfficacyAccount,
+  timezone: string,
 ): Promise<{
   view: EfficacyTargetView;
   straddle: { at: number; value: number }[];
@@ -329,12 +330,15 @@ async function buildMetricTarget(
   const meta = resolveMetricMeta(mt);
   const display = efficacyDisplayFor(mt, meta.unit, account.preferences);
   const band = efficacyReferenceBand(mt, meta.band, account);
+  // The person's own days: the chart names and opens each point's day, and
+  // the start it is split at is a day in their calendar.
   const { points } = await readDayMeanSeries(
     userId,
     mt,
     windowDays,
     now,
     coverage,
+    timezone,
   );
   const series: EfficacySeriesPoint[] = points.map((p) => ({
     t: p.day,
@@ -652,8 +656,8 @@ export async function buildMedicationEfficacy(
         now,
         coverage,
         account,
+        timezone,
       );
-      // Legacy no-start med: fall back to the primary metric's first reading.
       if (primary && pivotMs === null && straddle.length > 0) {
         pivotMs = straddle[0].at;
         startSource = "firstReading";

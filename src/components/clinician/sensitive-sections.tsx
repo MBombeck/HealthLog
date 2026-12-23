@@ -152,16 +152,13 @@ export function CycleSection({
   fmtNum: (n: number) => string;
 }) {
   const cycle = report.cycle ?? null;
-  // The summary carries plain dates (YYYY-MM-DD); midday keeps the rendered
-  // day from sliding a day either way in the owner's zone.
-  const day = (date: string) => fmtDate(`${date}T12:00:00.000Z`);
   const days = t("doctorReport.cycleDays");
 
   const rows: Array<{ label: string; value: string }> = [];
   if (cycle?.lastPeriodStart) {
     rows.push({
       label: t("doctorReport.cycleLmp"),
-      value: day(cycle.lastPeriodStart),
+      value: fmtDate(cycle.lastPeriodStart),
     });
   }
   if (cycle && cycle.averageCycleLengthDays !== null) {
@@ -209,7 +206,7 @@ export function CycleSection({
       {(cycle?.recentCycles ?? []).map((observed) => (
         <StatRow
           key={observed.startDate}
-          label={`${t("doctorReport.cycleColStart")} ${day(observed.startDate)}`}
+          label={`${t("doctorReport.cycleColStart")} ${fmtDate(observed.startDate)}`}
           value={[
             observed.lengthDays !== null
               ? `${t("doctorReport.cycleColLength")} ${observed.lengthDays}`

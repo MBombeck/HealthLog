@@ -91,11 +91,8 @@ const BUCKET_START: Record<ChartBucketType, (ms: number) => number> = {
 /**
  * Bucket a daily-aggregated chart series into day/week/month groups.
  * Weeks use ISO 8601 (Monday start). There is no time zone to pass: the days
- * were cut in the person's zone before they got here, and reading their UTC
- * encoding in that zone a second time moved every noon-anchored day onto the
- * next one from UTC+12 on, a Sunday into the week after and the last of a
- * month into the month after. Empty buckets are skipped so a sparse user does
- * not get a flat zero baseline.
+ * were cut in the person's zone before they got here. Empty buckets are
+ * skipped so a sparse user does not get a flat zero baseline.
  */
 export function bucketTimeSeries(
   points: BucketInputPoint[],

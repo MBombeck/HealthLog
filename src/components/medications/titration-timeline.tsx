@@ -31,7 +31,7 @@ import {
   useFormatters,
   useTranslations,
 } from "@/lib/i18n/context";
-import { dateOnlyInstantKey } from "@/lib/tz/date-only";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { cn } from "@/lib/utils";
@@ -113,7 +113,7 @@ export function TitrationTimeline({
   const timeZone = useDisplayTimezone();
   // A step dated by its day alone is that day in every zone.
   const stepDate = (ms: number) =>
-    fmt.dateShortSmartCalendar(dateOnlyInstantKey(new Date(ms), timeZone));
+    fmt.dateShortSmartCalendar(statedOrInstantDayKey(new Date(ms), timeZone));
 
   const { data: details } = useQuery<Glp1DetailsResponse | null>({
     queryKey: queryKeys.medicationGlp1Details(medicationId),

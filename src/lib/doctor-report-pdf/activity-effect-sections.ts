@@ -10,7 +10,6 @@
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { PDF_FONT_FAMILY } from "./fonts";
-import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { formatEstimate } from "@/lib/medications/efficacy/segmented-format";
 import type { EfficacySegmented } from "@/lib/medications/efficacy/segmented-effect";
@@ -165,14 +164,6 @@ const CONFOUNDER_KEYS = {
   resumed: "medications.efficacy.segmented.confounderResumed",
 } as const;
 
-/** A stated calendar day printed in the report's date order. */
-function dayLabel(
-  fmtDate: DoctorReportPdfRenderContext["fmtDate"],
-  day: string,
-): string {
-  return fmtDate(dateOnlyAtNoonUtc(day).toISOString());
-}
-
 /** The segmented-regression effect, one row per medication and target. */
 export function buildMedicationEffectSection(
   context: DoctorReportPdfRenderContext,
@@ -194,7 +185,7 @@ export function buildMedicationEffectSection(
       );
       const unit = unitFor(target.type);
       const name = `${med.medicationName}\n${label}`;
-      const start = med.startsOn ? dayLabel(fmtDate, med.startsOn) : "";
+      const start = med.startsOn ? fmtDate(med.startsOn) : "";
       if (!e.present || !e.levelChange || !e.slopeChangePerWeek || !e.window) {
         rows.push([
           name,
@@ -219,8 +210,8 @@ export function buildMedicationEffectSection(
       // say which days the figures rest on.
       const extras: string[] = [
         t("doctorReport.medicationEffect.window", {
-          from: dayLabel(fmtDate, e.window.from),
-          to: dayLabel(fmtDate, e.window.to),
+          from: fmtDate(e.window.from),
+          to: fmtDate(e.window.to),
         }),
       ];
       if (e.days.excludedLowAdherence > 0) {
@@ -247,7 +238,7 @@ export function buildMedicationEffectSection(
       if (e.window.endReason === "dose_change") {
         extras.push(
           t("doctorReport.medicationEffect.endDoseChange", {
-            date: dayLabel(fmtDate, e.window.to),
+            date: fmtDate(e.window.to),
           }),
         );
       }
@@ -255,7 +246,7 @@ export function buildMedicationEffectSection(
         extras.push(
           t(CONFOUNDER_KEYS[c.event], {
             name: c.medicationName,
-            date: dayLabel(fmtDate, c.date),
+            date: fmtDate(c.date),
           }),
         );
       }

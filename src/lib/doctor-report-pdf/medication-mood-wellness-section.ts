@@ -538,7 +538,7 @@ export function buildMedicationMoodWellnessSection(
     y = drawPregnancyBlock(context, cyc.pregnancy, y);
     if (cyc.recentCycles.length > 0) {
       const cycleRows = cyc.recentCycles.map((c) => [
-        fmtDate(`${c.startDate}T12:00:00.000Z`),
+        fmtDate(c.startDate),
         c.lengthDays !== null ? String(c.lengthDays) : "—",
         c.periodLengthDays !== null ? String(c.periodLengthDays) : "—",
       ]);

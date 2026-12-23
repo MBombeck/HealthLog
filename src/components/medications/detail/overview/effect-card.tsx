@@ -18,7 +18,7 @@ import {
   useTranslations,
 } from "@/lib/i18n/context";
 import type { MedicationEfficacyDTO } from "@/lib/medications/efficacy/build-efficacy";
-import { dateOnlyInstantKey } from "@/lib/tz/date-only";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 
 import { OverviewCard } from "./anatomy";
 import { EfficacySparkline } from "./efficacy-sparkline";
@@ -50,7 +50,7 @@ export function EffectCard({
   const timeZone = useDisplayTimezone();
   // A metric's points are days, a lab's are the instants of its draws.
   const seriesDate = (at: string) =>
-    fmt.dateShortSmartCalendar(dateOnlyInstantKey(new Date(at), timeZone));
+    fmt.dateShortSmartCalendar(statedOrInstantDayKey(at, timeZone));
 
   return (
     <OverviewCard

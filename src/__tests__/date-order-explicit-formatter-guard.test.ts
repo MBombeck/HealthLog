@@ -280,7 +280,7 @@ describe("numeric dates render in the user's field order", () => {
     // If any of these drops to zero the matcher has stopped matching and
     // every assertion below became free. `pinned` proves the guard can
     // recognise a CORRECT site, not only flag every site it sees.
-    expect(found.bare.length + found.pinned.length).toBeGreaterThan(5);
+    expect(found.bare.length + found.pinned.length).toBeGreaterThan(9);
     expect(found.pinned.length).toBeGreaterThan(0);
     expect(found.threaded.length).toBeGreaterThan(5);
   });

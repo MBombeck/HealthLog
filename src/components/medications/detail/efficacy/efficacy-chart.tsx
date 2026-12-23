@@ -39,7 +39,8 @@ import {
   dayAnchor,
   useChartDayLinks,
 } from "@/components/day/chart-day-links";
-import { dateOnlyInstantKey } from "@/lib/tz/date-only";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 
 export interface EfficacyChartTarget {
   label: string;
@@ -68,6 +69,20 @@ export interface EfficacyChartProps {
 
 const toMs = (iso: string): number => Date.parse(iso);
 
+/**
+ * Padded data-range domain for the target axis, computed from the currently
+ * displayed series (never the reference band) so a real trend fills the plot
+ * instead of compressing against a zero-based axis. The band may clip.
+ */
+function paddedDomain(values: number[]): [number, number] {
+  if (values.length === 0) return [0, 1];
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  if (min === max) return [min - 1, max + 1];
+  const pad = Math.max((max - min) * 0.12, 1);
+  return [Math.floor(min - pad), Math.ceil(max + pad)];
+}
+
 export function EfficacyChart({
   target,
   startMs,
@@ -82,21 +97,18 @@ export function EfficacyChart({
 }: EfficacyChartProps) {
   const { locale } = useTranslations();
   // Issue #922 — the axis ticks and the tooltip label follow the profile's
-  // date order. A metric's points are calendar days and a lab's the instants
-  // of its draws, so a position is read as its day first (`dayOf`) and the
-  // label names that day whatever the zone.
+  // date order. A label names a calendar day (`dayLabel` below), so the
+  // formatter is the one that reads day keys and no zone.
   const dateFormat = useDateFormatPreference();
   const fmt = useMemo(
     () => makeBucketLabelFormatters(locale, dateFormat),
     [locale, dateFormat],
   );
-  const dayOf = (ms: number) => dateOnlyInstantKey(new Date(ms), timezone);
-  const dayLabel = (ms: number) => fmt.date(dayOf(ms));
 
   const seriesData = useMemo(
     () =>
       target.series
-        .map((p) => ({ t: toMs(p.t), value: p.value }))
+        .map((p) => ({ t: toMs(p.t), at: p.t, value: p.value }))
         .filter((p) => Number.isFinite(p.t))
         .sort((a, b) => a.t - b.t),
     [target.series],
@@ -135,29 +147,24 @@ export function EfficacyChart({
     // untouched rather than emit Infinity/NaN (target values are ~never 0).
     if (!Number.isFinite(baseline) || baseline === 0) return seriesData;
     return seriesData.map((p) => ({
-      t: p.t,
+      ...p,
       value: Math.round((p.value / baseline) * 1000) / 10,
     }));
   }, [seriesData, mode, startMs]);
 
-  // Padded data-range domain for the target axis, computed from the currently
-  // displayed series (never the reference band) so a real trend fills the plot
-  // instead of compressing against a zero-based axis. The band may clip.
-  const targetDomain = useMemo<[number, number]>(() => {
-    const values = displaySeries.map((p) => p.value);
-    if (values.length === 0) return [0, 1];
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    if (min === max) return [min - 1, max + 1];
-    const pad = Math.max((max - min) * 0.12, 1);
-    return [Math.floor(min - pad), Math.ceil(max + pad)];
-  }, [displaySeries]);
+  const targetDomain = useMemo(
+    () => paddedDomain(displaySeries.map((p) => p.value)),
+    [displaySeries],
+  );
 
   // v1.42 — each value of the target series opens its day, through the doors
   // every day-linked chart has. The series and the adherence lane are two
   // `<Line data>` arrays on one time axis, so a click is placed by its x
-  // value, not by an index into the chart's data.
-  const seriesDays = displaySeries.map((p) => dayOf(p.t));
+  // value, not by an index into the chart's data. A metric's point is a
+  // calendar day, a lab's the instant of its draw.
+  const seriesDays = displaySeries.map((p) =>
+    statedOrInstantDayKey(p.at, timezone),
+  );
   const chartDays = useChartDayLinks({
     enabled: displaySeries.length > 0,
     days: seriesDays,
@@ -186,6 +193,15 @@ export function EfficacyChart({
       : undefined;
 
   if (seriesData.length === 0 || !domain) return null;
+
+  // A position on the axis is the day of the series point standing there; a
+  // dose or a tick between points is an instant, read in the person's zone.
+  const dayLabel = (ms: number) => {
+    const at = displaySeries.findIndex((p) => p.t === ms);
+    return fmt.date(
+      at === -1 ? userDayKey(new Date(ms), timezone) : seriesDays[at]!,
+    );
+  };
 
   const unitSuffix = mode === "percent" ? "%" : target.unit;
 

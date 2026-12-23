@@ -164,7 +164,7 @@ export function ClinicianView({
   // guards the zone and falls back to Europe/Berlin on garbage/absence.
   // Owner hour cycle + date order ride along (issue #922).
   const fmt = makeFormatters(locale, timezone, timeFormat, dateFormat);
-  const fmtDate = (iso: string) => fmt.date(new Date(iso));
+  const fmtDate = fmt.date;
   const fmtDateTime = (iso: string) => fmt.dateTime(new Date(iso));
   // Two decimals at most, in the owner's locale: a German reader gets
   // "80,5", not the "80.5" a bare number prints.

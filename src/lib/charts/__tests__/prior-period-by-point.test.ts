@@ -8,6 +8,25 @@ const month = (y: number, m: number, v: number) => ({
   values: { v },
 });
 
+describe("priorPeriodByPoint() on days", () => {
+  const noon = (day: string) => Date.parse(`${day}T12:00:00.000Z`);
+
+  it.each([
+    // The day of a clock change in either direction, and a leap day.
+    ["2024-03-31", "lastMonth", "2024-04-30"],
+    ["2024-10-27", "lastMonth", "2024-11-26"],
+    ["2024-02-29", "lastYear", "2025-02-28"],
+    ["2024-03-01", "lastYear", "2025-03-01"],
+  ] as const)("lays %s (%s) under %s", (day, shift, under) => {
+    const prior = priorPeriodByPoint(
+      [{ timestamp: noon(day), values: { v: 7 } }],
+      shift,
+      "day",
+    );
+    expect([...prior]).toEqual([[noon(under), { v: 7 }]]);
+  });
+});
+
 describe("priorPeriodByPoint() on months", () => {
   const rows = Array.from({ length: 36 }, (_, i) => month(2023, 1 + i, i));
 

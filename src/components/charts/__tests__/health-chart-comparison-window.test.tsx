@@ -222,7 +222,19 @@ describe.each(ZONES)("the comparison overlay in %s", (timeZone) => {
   it("compares the All tab from its own series", async () => {
     const { chartDataWithCompare } = await chart("WEIGHT", 0, "lastYear");
     expect(windows).toHaveLength(1);
-    const last = chartDataWithCompare![chartDataWithCompare!.length - 2];
-    expect(last.WEIGHT_compare).toBeDefined();
+    const byMonth = new Map(
+      chartDataWithCompare!.map((point) => [point.timestamp, point]),
+    );
+    const compared = chartDataWithCompare!.filter(
+      (point) => point.WEIGHT_compare !== undefined,
+    );
+    expect(compared.length).toBeGreaterThan(12);
+    for (const point of compared) {
+      const at = new Date(point.timestamp);
+      const yearBefore = byMonth.get(
+        Date.UTC(at.getUTCFullYear() - 1, at.getUTCMonth(), 1),
+      );
+      expect(point.WEIGHT_compare).toBe(yearBefore?.WEIGHT);
+    }
   });
 });

@@ -62,7 +62,7 @@ import {
   dayAnchor,
   useChartDayLinks,
 } from "@/components/day/chart-day-links";
-import { dateOnlyInstantKey } from "@/lib/tz/date-only";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { prefersReducedMotion } from "@/lib/charts/reduced-motion";
@@ -197,7 +197,7 @@ export function DoseStrengthCurve({
   // change and opens nothing.
   const timeZone = useDisplayTimezone();
   // A change dated by its day alone is that day in every zone.
-  const dayOf = (ms: number) => dateOnlyInstantKey(new Date(ms), timeZone);
+  const dayOf = (ms: number) => statedOrInstantDayKey(new Date(ms), timeZone);
   const changeCount = Math.min(
     doseChanges.filter(
       (dc) =>

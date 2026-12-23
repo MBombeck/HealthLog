@@ -570,6 +570,35 @@ describe("<ClinicianView>", () => {
     expect(html).toContain("04/11/2026");
     expect(html).not.toContain("04/10/2026");
   });
+
+  it.each(["America/New_York", "Pacific/Auckland"])(
+    "dates a cycle on its own day in %s",
+    (timezone) => {
+      const html = render(
+        makeReport({
+          cycle: {
+            lastPeriodStart: "2026-01-09",
+            recentCycles: [
+              { startDate: "2025-12-11", lengthDays: 29, periodLengthDays: 5 },
+            ],
+            observedCycleCount: 1,
+            averageCycleLengthDays: 29,
+            cycleLengthVariabilityDays: 1.5,
+            averagePeriodLengthDays: 5,
+            currentPhase: "LUTEAL",
+            pregnancy: null,
+          },
+        }),
+        {
+          timezone,
+          locale: "en",
+          selection: selectionFromLeaves(["CYCLE"]),
+        },
+      );
+      expect(html).toContain("01/09/2026");
+      expect(html).toContain("12/11/2025");
+    },
+  );
 });
 
 /**

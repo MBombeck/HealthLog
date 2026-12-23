@@ -29,25 +29,6 @@ const COMPARISON_SHIFT_MONTHS: Record<ComparisonShift, number> = {
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Shift a daily-aggregated series forward by the comparison span so
- * each prior-period point lines up with its current-period sibling on
- * the same visible x-axis position. The shift adds days, never
- * subtracts: a "last month" shift on a Jan 15 prior-period point lands
- * the resulting overlay row at Feb 14, directly under the current Feb
- * 14 reading where the user expects to see the comparison.
- */
-export function shiftDailySeriesForward<T extends { timestamp: number }>(
-  rows: T[],
-  shift: ComparisonShift,
-): T[] {
-  const days = COMPARISON_SHIFT_DAYS[shift];
-  return rows.map((row) => ({
-    ...row,
-    timestamp: row.timestamp + days * MS_PER_DAY,
-  }));
-}
-
-/**
  * The prior period's values keyed by the timestamp of the visible point each
  * belongs under. Daily points match their shifted day. Weeks match the
  * shifted days folded into the same weeks, so a week is compared with the
@@ -75,7 +56,10 @@ export function priorPeriodByPoint(
       }),
     );
   }
-  const shifted = shiftDailySeriesForward([...rows], shift);
+  const shifted = rows.map((row) => ({
+    ...row,
+    timestamp: row.timestamp + COMPARISON_SHIFT_DAYS[shift] * MS_PER_DAY,
+  }));
   return new Map(
     (bucket === "day"
       ? shifted
