@@ -271,6 +271,30 @@ describe("<HealthRecordExportPanel> — a repeat run", () => {
     expect(html).toContain('<option value="180" selected=""');
   });
 
+  it("shows a saved length that is no preset as the custom period it sends", () => {
+    // An export of a custom period saves its length. With no option for 43
+    // days the select fell back to "Last 30 days" while 43 were sent.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-09T10:00:00.000Z"));
+    try {
+      const user = withSavedSelection(buildUser(null), ["WEIGHT"]);
+      const html = renderPanel({
+        ...user,
+        reportSelection: { ...(user.reportSelection as object), rangeDays: 43 },
+      } as AuthUser);
+      expect(html).toContain('<option value="custom" selected=""');
+      expect(html).toMatch(
+        /id="hr-range-start"[^>]*type="hidden"[^>]*value="2026-03-28"/,
+      );
+      expect(html).toMatch(
+        /id="hr-range-end"[^>]*type="hidden"[^>]*value="2026-05-09"/,
+      );
+      expect(generateDisabled(html)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("falls back to an empty scope when the saved blob cannot be read", () => {
     const user = {
       ...buildUser(null),

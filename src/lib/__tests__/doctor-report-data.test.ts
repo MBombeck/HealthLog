@@ -167,7 +167,7 @@ describe("normaliseDateRange", () => {
     expect(end.getTime() - start.getTime()).toBeGreaterThan(730 * 86_400_000);
     const range = normaliseDateRange(
       { startDate: start.toISOString(), endDate: end.toISOString() },
-      NOW,
+      end,
     );
     expect(range.start.toISOString()).toBe(start.toISOString());
     expect(range.days).toBe(730);
@@ -183,6 +183,37 @@ describe("normaliseDateRange", () => {
     );
     expect(range.days).toBeGreaterThan(700);
     expect(range.days).toBeLessThanOrEqual(730);
+  });
+
+  it("ends a range that reaches ahead now, and counts its days to now", () => {
+    // The offer before a visit used to send the appointment's day.
+    const range = normaliseDateRange(
+      {
+        startDate: "2026-05-01T00:00:00.000Z",
+        endDate: "2030-01-01T00:00:00.000Z",
+      },
+      new Date("2026-05-09T12:00:00.000Z"),
+    );
+    expect(range.start.toISOString()).toBe("2026-05-01T00:00:00.000Z");
+    expect(range.end.toISOString()).toBe("2026-05-09T12:00:00.000Z");
+    expect(range.days).toBe(9);
+  });
+
+  it("never ends after now, whatever is asked for", () => {
+    const now = new Date("2026-05-09T12:00:00.000Z");
+    const days = [-800, -400, -91, -1, 0, 1, 14, 400];
+    for (const from of days) {
+      for (const to of days) {
+        const at = (d: number) =>
+          new Date(now.getTime() + d * 86_400_000).toISOString();
+        const range = normaliseDateRange(
+          { startDate: at(from), endDate: at(to) },
+          now,
+        );
+        expect(range.end.getTime()).toBeLessThanOrEqual(now.getTime());
+        expect(range.start.getTime()).toBeLessThanOrEqual(range.end.getTime());
+      }
+    }
   });
 
   it("falls back when startDate is unparseable", () => {
