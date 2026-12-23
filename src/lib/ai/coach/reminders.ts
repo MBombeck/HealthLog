@@ -28,6 +28,7 @@ import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 
 import { encryptToBytes } from "./bytes-codec";
+import { blockField, cutCoachBlock } from "./sentinel-block";
 
 /** App-side closed status enum (NOT a DB enum — matches the schema column). */
 export const COACH_REMINDER_STATUSES = [
@@ -69,8 +70,6 @@ export const REMINDERS_INJECT_TOP_N = 6;
 const MIN_RELATIVE_DAYS = 1;
 const MAX_RELATIVE_DAYS = 366;
 
-const OPEN_SENTINEL = "---REMEMBER---";
-const CLOSE_SENTINEL = "---END---";
 /** Hard cap on the sentinel payload before parsing (prompt-injection guard). */
 const SENTINEL_BYTE_CAP = 1024;
 
@@ -144,69 +143,33 @@ export interface ParsedReminderSentinel {
 }
 
 export interface RememberParseResult {
-  /** The reply with the block stripped (run AFTER the other sentinels). */
+  /** The reply with the block stripped. */
   prose: string;
   reminder: ParsedReminderSentinel | null;
   /** True when an opening sentinel was seen but yielded no valid reminder. */
   malformed: boolean;
 }
 
-/** Pull one `key: value` line out of the block body (first match wins). */
-function fieldLine(body: string, key: string): string | null {
-  for (const rawLine of body.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    const colon = line.indexOf(":");
-    if (colon < 1) continue;
-    if (line.slice(0, colon).trim().toLowerCase() !== key) continue;
-    const value = line
-      .slice(colon + 1)
-      .trim()
-      // Strip a trailing inline comment + surrounding quotes/backticks.
-      .replace(/\s+#.*$/, "")
-      .replace(/^["'`]|["'`]$/g, "")
-      .trim();
-    if (value) return value;
-  }
-  return null;
-}
-
 /**
- * Strip the `---REMEMBER---` block out of a reply and resolve its fields. Run
- * AFTER the KEYVALUES + SUGGEST-REMINDER strips so the prose it receives is
- * already free of those blocks. A missing `note`, or a present-but-unparseable
- * `when`, drops the reminder (`malformed: true`) while still removing the raw
+ * Strip the `---REMEMBER---` block out of a reply and resolve its fields. A
+ * missing `note`, or a present-but-unparseable `when`, drops the reminder (`malformed: true`) while still removing the raw
  * marker from the prose.
  */
 export function parseRememberSentinel(
   raw: string,
   now: Date,
 ): RememberParseResult {
-  if (!raw) return { prose: "", reminder: null, malformed: false };
+  const { prose, body } = cutCoachBlock(raw, "REMEMBER", SENTINEL_BYTE_CAP);
+  if (body === null) return { prose, reminder: null, malformed: false };
 
-  const openIdx = raw.indexOf(OPEN_SENTINEL);
-  if (openIdx === -1) return { prose: raw, reminder: null, malformed: false };
-
-  const before = raw.slice(0, openIdx);
-  const afterOpen = raw.slice(openIdx + OPEN_SENTINEL.length);
-  const closeRel = afterOpen.indexOf(CLOSE_SENTINEL);
-  const bodyRaw = closeRel === -1 ? afterOpen : afterOpen.slice(0, closeRel);
-  const body =
-    bodyRaw.length > SENTINEL_BYTE_CAP
-      ? bodyRaw.slice(0, SENTINEL_BYTE_CAP)
-      : bodyRaw;
-  const after =
-    closeRel === -1 ? "" : afterOpen.slice(closeRel + CLOSE_SENTINEL.length);
-  const prose = `${before}${after}`.replace(/^\s+|\s+$/gu, "");
-
-  const noteRaw = fieldLine(body, "note");
+  const noteRaw = blockField(body, "note");
   if (!noteRaw) return { prose, reminder: null, malformed: true };
   const note = noteRaw.slice(0, REMINDER_NOTE_MAX_CHARS).trim();
   if (!note) return { prose, reminder: null, malformed: true };
 
   // `when` is optional. Present-but-invalid is a malformed drop; absent is a
   // recall-only note (active, no due moment).
-  const whenRaw = fieldLine(body, "when");
+  const whenRaw = blockField(body, "when");
   let trigger: ResolvedTrigger | null = null;
   if (whenRaw) {
     trigger = resolveWhenGrammar(whenRaw, now);
@@ -214,7 +177,7 @@ export function parseRememberSentinel(
   }
 
   let metric: string | null = null;
-  const metricRaw = fieldLine(body, "metric");
+  const metricRaw = blockField(body, "metric");
   if (metricRaw && METRIC_KEY_RE.test(metricRaw)) {
     metric = metricRaw.slice(0, REMINDER_METRIC_MAX_CHARS).toUpperCase();
   }

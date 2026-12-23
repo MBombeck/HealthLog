@@ -1,6 +1,6 @@
 /**
  * Every guard a Coach reply passes before a byte of it reaches the client:
- * the sentinel strips (KEYVALUES, SUGGEST-REMINDER, REMEMBER, SUGGEST-ACTION),
+ * the block strips (every one through `cutCoachBlock`),
  * the outbound safety screen, the grounding ledger, the empty-record
  * replacement, and the learn-link scrub.
  */
@@ -36,6 +36,7 @@ import {
 } from "@/lib/ai/coach/clarify";
 import { parseFollowUpsSentinel } from "@/lib/ai/coach/follow-ups/parse-sentinel";
 import { stripResultRefs } from "@/lib/ai/coach/results/refs";
+import { stripCoachBlocks } from "@/lib/ai/coach/sentinel-block";
 import type { CoachClarification } from "@/lib/ai/coach/types";
 import type { InventoryEntry } from "@/lib/ai/coach/tools/inventory";
 
@@ -122,26 +123,43 @@ export async function guardReply(args: {
     });
     return { ok: false, code: "coach.provider.empty" };
   }
-  // v1.18.1 — strip the optional `---SUGGEST-REMINDER---`
-  // block out of the prose-after-keyvalues. The model proposes a cadence;
-  // the gate decides whether it actually surfaces (module-toggle + opt-out
-  // + dismissal memory + cooldown + dedup against a live COACH reminder).
-  // A suppressed proposal leaves the prose unchanged and emits no card.
+  // The cards behind the evidence block. Every parser cuts through
+  // `cutCoachBlock`, which keeps the text on both sides of a block, so none
+  // of them can lose another's, in whatever order the model wrote them.
+  //
+  // SUGGEST-REMINDER proposes a cadence; the gate decides whether it surfaces
+  // (module-toggle + opt-out + dismissal memory + cooldown + dedup against a
+  // live COACH reminder). SUGGEST-ACTION names one action from the closed
+  // allowlist (`checkup.create` / `reminder.note`); nothing is created until
+  // the person confirms. FOLLOWUPS proposes chips, CLARIFY asks a question.
+  // All of it is stripped before the safety screen and the number check read
+  // the prose.
   const suggestParse = parseSuggestReminder(proseAfterStrip);
-  let replyText = suggestParse.prose.trim() || proseAfterStrip;
+  const rememberParse = parseRememberSentinel(suggestParse.prose, new Date());
+  const actionParse = parseSuggestAction(rememberParse.prose);
+  const followUpsParse = parseFollowUpsSentinel(actionParse.prose);
+  const clarifyParse = parseClarifySentinel({
+    prose: followUpsParse.prose,
+    // v1.41 — the no-tools path has no inventory; the metrics its snapshot
+    // covered stand in for one, so a metric question can still be asked.
+    inventory: model.inventory ?? snapshotInventory(ctx),
+    locale,
+  });
+  // The last pass takes an end marker left without its block. A reply of
+  // blocks alone leaves nothing to show; the raw marker must never reach the
+  // person, so that reply is unusable, and none of its blocks takes effect.
+  let replyText = stripCoachBlocks(clarifyParse.prose).trim();
+  if (!replyText) return { ok: false, code: "coach.provider.empty" };
 
-  // v1.22 — strip the optional `---REMEMBER---` block and capture the
-  // reminder INLINE on this turn (not in the >20-turn memory worker), so a
-  // casual "remind me about X" in a SHORT chat is no longer lost. A missing
-  // note / invalid `when` drops the block (the user never sees the raw
-  // marker). Fire-and-forget: the capture write must never break the turn.
+  // v1.22 — the `---REMEMBER---` reminder is captured INLINE on this turn
+  // (not in the >20-turn memory worker), so a casual "remind me about X" in a
+  // SHORT chat is no longer lost. A missing note / invalid `when` drops the
+  // block. Fire-and-forget: the capture write must never break the turn.
   //
   // v1.30.25 — the capture writes `proposed`, not `active`. The block is
   // model output, and the model reads a prompt carrying document-sourced
   // text, so the write needs the same propose-then-confirm moat every other
   // model-driven write already has. See `captureReminderFromSentinel`.
-  const rememberParse = parseRememberSentinel(replyText, new Date());
-  replyText = rememberParse.prose.trim() || replyText;
   if (rememberParse.reminder) {
     const capture = {
       userId,
@@ -158,31 +176,6 @@ export async function guardReply(args: {
     });
   }
 
-  // v1.22 — strip the optional `---SUGGEST-ACTION---` block (the
-  // generalised confirm→apply moat). The model names ONE action from the closed
-  // allowlist (`checkup.create` / `reminder.note`); the card surfaces additively
-  // and NOTHING is created until the user taps confirm (the entity is built
-  // server-side, field-by-field, by `POST /api/coach/suggested-actions`).
-  const actionParse = parseSuggestAction(replyText);
-  replyText = actionParse.prose.trim() || replyText;
-
-  // v1.39.4 — the dialog sentinels and marks, stripped before the safety
-  // screen and the number check read the prose: the optional
-  // `---FOLLOWUPS---` proposal, the optional `---CLARIFY---` block, and the
-  // `result:rN` marks (whose digits must never reach the number check).
-  const followUpsParse = parseFollowUpsSentinel(replyText);
-  replyText = followUpsParse.prose.trim() || replyText;
-  const clarifyParse = parseClarifySentinel({
-    prose: replyText,
-    // v1.41 — the no-tools path has no inventory; the metrics its snapshot
-    // covered stand in for one, so a metric question can still be asked.
-    inventory: model.inventory ?? snapshotInventory(ctx),
-    locale,
-  });
-  // A block with no question before it leaves nothing to show; the raw
-  // marker must never reach the person, so that reply is unusable.
-  replyText = clarifyParse.prose.trim();
-  if (!replyText) return { ok: false, code: "coach.provider.empty" };
   // v1.41 — a question asked through `ask_clarification` is the reply
   // itself, validated and braked when it was asked; the sentinel stays the
   // no-tools path's way to ask.
