@@ -33,8 +33,14 @@ import {
 } from "@/lib/rollups/mood-rollups";
 import { foldMoodEntriesToDays } from "@/lib/rollups/mood-day-fold";
 import { readRestingPulseProxy } from "@/lib/analytics/resting-pulse-read";
-import { readSevenDayMeans } from "@/lib/analytics/seven-day-means";
-import { readLatestEver } from "@/lib/dashboard/summary-reads";
+import {
+  readWindowMeans,
+  type WindowMeans,
+} from "@/lib/analytics/window-means";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
+import { narrowToSourceLadder } from "@/lib/measurements/newest-per-type";
+import { roundTo } from "@/lib/stats/central";
 import { summarizeSleepNights } from "@/lib/analytics/sleep-night";
 import { buildGlucoseTargets } from "./glucose-builder";
 import { readGlucoseTargetSummaries } from "./glucose-read";
@@ -100,7 +106,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
   const limit = pLimit(4);
   const [
     dbUser,
-    recentMeasurements,
+    recentRows,
     latestEverByType,
     sleepStageRows,
     medicationBundle,
@@ -108,7 +114,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
     latestMoodEntry,
     glucoseSummaries,
     restingPulseProxy,
-    sevenDayMeans,
+    windowMeans,
   ] = await Promise.all([
     limit(() =>
       prisma.user.findUnique({
@@ -134,10 +140,18 @@ export async function buildTargetsResponse(user: AuthedUser) {
           deletedAt: null,
         },
         orderBy: { measuredAt: "desc" },
-        select: { type: true, value: true, measuredAt: true },
+        select: {
+          type: true,
+          value: true,
+          measuredAt: true,
+          source: true,
+          deviceType: true,
+        },
       }),
     ),
-    limit(() => readLatestEver(prisma, userId, types, oneYearAgo)),
+    // The headline of each card is the dashboard tile's (`readLatestCanonical`):
+    // of the latest day, the reading of the source the ladder puts first.
+    limit(() => readHeadlines(userId, oneYearAgo, types)),
     limit(() =>
       prisma.measurement.findMany({
         where: {
@@ -226,7 +240,8 @@ export async function buildTargetsResponse(user: AuthedUser) {
     // The verdict is placed with the value the dashboard tile places it
     // with: the seven-day mean, computed by the summary slice's own query,
     // so a target and its tile never disagree on which way a change counts.
-    limit(() => readSevenDayMeans(userId)),
+    // The cards' thirty-day average is the tile's `avg30` from the same read.
+    limit(() => readWindowMeans(userId)),
   ]);
 
   const moodDays =
@@ -239,25 +254,19 @@ export async function buildTargetsResponse(user: AuthedUser) {
   const age = ageInYears(dbUser?.dateOfBirth ?? null, timezone, now);
   const gender = toProfileSex(dbUser?.gender);
   const heightCm = dbUser?.heightCm ?? null;
-  const latestByType: TargetValueByType = {};
-  const average30ByType: TargetValueByType = {};
-  for (const type of types) {
-    latestByType[type] =
-      latestEverByType.find((row) => row.type === type)?.value ?? null;
-  }
-  for (const type of recentTypes) {
-    const recent = recentMeasurements.filter(
-      (measurement) => measurement.type === type,
-    );
-    average30ByType[type] =
-      recent.length > 0
-        ? Math.round(
-            (recent.reduce((sum, measurement) => sum + measurement.value, 0) /
-              recent.length) *
-              10,
-          ) / 10
-        : null;
-  }
+  const { latestByType, average30ByType } = cardValues(
+    types,
+    recentTypes,
+    latestEverByType,
+    windowMeans,
+  );
+  // The cards' charts and trends read each day's ladder-winning source, so a
+  // second device's readings never blend into the series.
+  const recentMeasurements = narrowToSourceLadder(
+    recentRows,
+    dbUser?.sourcePriorityJson ?? null,
+    timezone,
+  );
 
   const framed = await weightTargetFor(prisma, userId, { ...dbUser, timezone });
   const vitalSection = buildVitalTargets({
@@ -341,7 +350,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
       },
       thresholdsJson: dbUser?.thresholdsJson ?? null,
     },
-    verdictSummaries(sevenDayMeans, latestByType, {
+    verdictSummaries(windowMeans, latestByType, {
       // Sleep the way the dashboard summarises it: per night, from the
       // same stage rows and source ladder.
       SLEEP_DURATION: summarizeSleepNights(
@@ -452,12 +461,49 @@ type VerdictSummaries = Readonly<
   Record<string, { avg7: number | null; latest: number | null } | undefined>
 >;
 
+/** Each card's headline, read as the dashboard tile reads it. */
+async function readHeadlines(
+  userId: string,
+  since: Date,
+  types: readonly MeasurementType[],
+) {
+  return readLatestCanonical(
+    userId,
+    await loadUserSourcePriority(userId),
+    since,
+    types,
+  );
+}
+
+/**
+ * Each card's `current` (the tile's headline) and `average30` (the tile's
+ * thirty-day mean, at the cards' one decimal).
+ */
+function cardValues(
+  types: readonly MeasurementType[],
+  recentTypes: readonly MeasurementType[],
+  headlines: ReadonlyArray<{ type: string; value: number }>,
+  windowMeans: Readonly<Record<string, WindowMeans>>,
+) {
+  const latestByType: TargetValueByType = {};
+  const average30ByType: TargetValueByType = {};
+  for (const type of types) {
+    latestByType[type] =
+      headlines.find((row) => row.type === type)?.value ?? null;
+  }
+  for (const type of recentTypes) {
+    const avg30 = windowMeans[type]?.avg30 ?? null;
+    average30ByType[type] = avg30 === null ? null : roundTo(avg30, 1);
+  }
+  return { latestByType, average30ByType };
+}
+
 /**
  * The dashboard's `{ avg7, latest }` per type: the slice's seven-day mean,
  * and the newest reading where there is none in the last seven days.
  */
 function verdictSummaries(
-  sevenDayMeans: Readonly<Record<string, number | null>>,
+  windowMeans: Readonly<Record<string, WindowMeans>>,
   latestByType: TargetValueByType,
   folded: Readonly<
     Record<string, { avg7: number | null; latest: number | null }>
@@ -466,12 +512,12 @@ function verdictSummaries(
   const out: Record<string, { avg7: number | null; latest: number | null }> =
     {};
   const types = new Set([
-    ...Object.keys(sevenDayMeans),
+    ...Object.keys(windowMeans),
     ...Object.keys(latestByType),
   ]);
   for (const type of types) {
     out[type] = {
-      avg7: sevenDayMeans[type] ?? null,
+      avg7: windowMeans[type]?.avg7 ?? null,
       latest: latestByType[type as keyof TargetValueByType] ?? null,
     };
   }
