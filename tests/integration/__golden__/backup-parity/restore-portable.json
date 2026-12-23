@@ -2098,6 +2098,7 @@
     "ConsentReceipt": [],
     "DocumentConditionLink": [],
     "ExtractedFact": [],
+    "DocumentContentIndex": [],
     "DocumentImportKey": [
       {
         "id": "<id:83>",
@@ -2121,7 +2122,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-10km",
-        "createdAt": "2026-05-06T14:51:02.000Z"
+        "createdAt": "2026-05-06T16:31:02.000Z"
       },
       {
         "id": "<id:85>",
@@ -2135,7 +2136,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-5km",
-        "createdAt": "2026-05-06T14:51:01.000Z"
+        "createdAt": "2026-05-06T16:31:01.000Z"
       },
       {
         "id": "<id:86>",
@@ -2149,7 +2150,7 @@
         "sourceMeasurementId": "<id:4>",
         "source": "MANUAL",
         "externalId": null,
-        "createdAt": "2026-05-06T14:51:00.000Z"
+        "createdAt": "2026-05-06T16:31:00.000Z"
       }
     ],
     "UserAchievement": [
@@ -2158,14 +2159,14 @@
         "userId": "round-trip-owner",
         "achievementId": "intake-total-10",
         "unlockedAt": "2026-02-21T10:15:00.000Z",
-        "createdAt": "2026-05-06T16:24:00.000Z"
+        "createdAt": "2026-05-06T18:04:00.000Z"
       },
       {
         "id": "<id:88>",
         "userId": "round-trip-owner",
         "achievementId": "retired-badge-from-an-older-release",
         "unlockedAt": "2025-11-05T08:00:00.000Z",
-        "createdAt": "2026-05-06T16:24:01.000Z"
+        "createdAt": "2026-05-06T18:04:01.000Z"
       }
     ],
     "EnvironmentContext": [
@@ -2210,8 +2211,8 @@
         "aqHours": 3,
         "aqFetchedAt": "2026-06-30T12:34:56.789Z",
         "fetchedAt": "2026-06-16T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:00.000Z",
-        "updatedAt": "2026-05-06T18:41:00.000Z"
+        "createdAt": "2026-05-06T20:20:00.000Z",
+        "updatedAt": "2026-05-06T20:21:00.000Z"
       },
       {
         "id": "<id:90>",
@@ -2254,8 +2255,8 @@
         "aqHours": null,
         "aqFetchedAt": null,
         "fetchedAt": "2026-07-02T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:01.000Z",
-        "updatedAt": "2026-05-06T18:41:01.000Z"
+        "createdAt": "2026-05-06T20:20:01.000Z",
+        "updatedAt": "2026-05-06T20:21:01.000Z"
       }
     ],
     "EnvironmentTravelLocation": [
@@ -2265,8 +2266,8 @@
         "startDate": "2026-06-10",
         "endDate": "2026-06-20",
         "locationEncrypted": "<sealed:v2:{\"lat\":41.4,\"lon\":2.2,\"label\":\"Barcelona\"}>",
-        "createdAt": "2026-05-06T19:45:00.000Z",
-        "updatedAt": "2026-05-06T19:46:00.000Z"
+        "createdAt": "2026-05-06T21:25:00.000Z",
+        "updatedAt": "2026-05-06T21:26:00.000Z"
       }
     ],
     "DawarichDay": [
@@ -2282,8 +2283,8 @@
         "countryCodeEncrypted": "<sealed:v2:country:ES>",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-06T21:31:00.000Z",
-        "updatedAt": "2026-05-06T21:32:00.000Z"
+        "createdAt": "2026-05-06T23:11:00.000Z",
+        "updatedAt": "2026-05-06T23:12:00.000Z"
       }
     ],
     "MedicationScheduleRevision": [
@@ -2301,7 +2302,7 @@
         ],
         "source": "ARCHIVED",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-06T23:07:00.000Z"
+        "createdAt": "2026-05-07T00:47:00.000Z"
       },
       {
         "id": "<id:94>",
@@ -2317,7 +2318,7 @@
         ],
         "source": "ARCHIVED",
         "supersededByRevisionId": "<id:95>",
-        "createdAt": "2026-05-06T23:07:02.000Z"
+        "createdAt": "2026-05-07T00:47:02.000Z"
       },
       {
         "id": "<id:95>",
@@ -2333,7 +2334,7 @@
         ],
         "source": "MANUAL",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-06T23:07:01.000Z"
+        "createdAt": "2026-05-07T00:47:01.000Z"
       }
     ],
     "MedicationEfficacyTarget": [
@@ -2362,8 +2363,8 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:2>",
-        "createdAt": "2026-05-07T02:33:00.000Z",
-        "updatedAt": "2026-05-07T02:34:00.000Z"
+        "createdAt": "2026-05-07T04:13:00.000Z",
+        "updatedAt": "2026-05-07T04:14:00.000Z"
       }
     ],
     "OnboardingRecord": [
@@ -2470,7 +2471,7 @@
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T07:26:00.000Z"
+        "mergedAt": "2026-05-07T09:06:00.000Z"
       }
     ],
     "LabResultDocumentLink": [],
@@ -2480,7 +2481,7 @@
         "encounterId": "<id:62>",
         "medicationId": "<id:7>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T10:44:00.000Z"
+        "createdAt": "2026-05-07T12:24:00.000Z"
       }
     ],
     "EncounterVaccinationLink": [
@@ -2489,7 +2490,7 @@
         "encounterId": "<id:62>",
         "vaccinationId": "<id:66>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T12:24:00.000Z"
+        "createdAt": "2026-05-07T14:04:00.000Z"
       }
     ],
     "MedicationDocumentLink": [],
@@ -2499,7 +2500,7 @@
         "medicationId": "<id:7>",
         "episodeId": "<id:30>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T15:44:00.000Z"
+        "createdAt": "2026-05-07T17:24:00.000Z"
       }
     ],
     "AccountGrant": [
@@ -3233,7 +3234,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": null,
-            "createdAt": "2026-05-06T23:07:00.000Z"
+            "createdAt": "2026-05-07T00:47:00.000Z"
           },
           {
             "validFrom": "2026-02-01T00:00:00.000Z",
@@ -3247,7 +3248,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": 2,
-            "createdAt": "2026-05-06T23:07:02.000Z"
+            "createdAt": "2026-05-07T00:47:02.000Z"
           },
           {
             "validFrom": "2026-03-01T00:00:00.000Z",
@@ -3261,7 +3262,7 @@
             ],
             "source": "MANUAL",
             "supersededByIndex": null,
-            "createdAt": "2026-05-06T23:07:01.000Z"
+            "createdAt": "2026-05-07T00:47:01.000Z"
           }
         ],
         "efficacyTargets": [
@@ -3540,7 +3541,7 @@
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T07:26:00.000Z"
+        "mergedAt": "2026-05-07T09:06:00.000Z"
       }
     ],
     "labResultImportKeys": [
@@ -4216,7 +4217,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-5km",
-        "createdAt": "2026-05-06T14:51:01.000Z"
+        "createdAt": "2026-05-06T16:31:01.000Z"
       },
       {
         "metricType": "WALKING_RUNNING_DISTANCE",
@@ -4228,7 +4229,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-10km",
-        "createdAt": "2026-05-06T14:51:02.000Z"
+        "createdAt": "2026-05-06T16:31:02.000Z"
       },
       {
         "metricType": "WEIGHT",
@@ -4240,19 +4241,19 @@
         "sourceMeasurementId": "<id:3>",
         "source": "MANUAL",
         "externalId": null,
-        "createdAt": "2026-05-06T14:51:00.000Z"
+        "createdAt": "2026-05-06T16:31:00.000Z"
       }
     ],
     "userAchievements": [
       {
         "achievementId": "retired-badge-from-an-older-release",
         "unlockedAt": "2025-11-05T08:00:00.000Z",
-        "createdAt": "2026-05-06T16:24:01.000Z"
+        "createdAt": "2026-05-06T18:04:01.000Z"
       },
       {
         "achievementId": "intake-total-10",
         "unlockedAt": "2026-02-21T10:15:00.000Z",
-        "createdAt": "2026-05-06T16:24:00.000Z"
+        "createdAt": "2026-05-06T18:04:00.000Z"
       }
     ],
     "environmentContexts": [
@@ -4297,8 +4298,8 @@
         "aqHours": 3,
         "aqFetchedAt": "2026-06-30T12:34:56.789Z",
         "fetchedAt": "2026-06-16T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:00.000Z",
-        "updatedAt": "2026-05-06T18:41:00.000Z"
+        "createdAt": "2026-05-06T20:20:00.000Z",
+        "updatedAt": "2026-05-06T20:21:00.000Z"
       },
       {
         "date": "2026-07-01",
@@ -4341,8 +4342,8 @@
         "aqHours": null,
         "aqFetchedAt": null,
         "fetchedAt": "2026-07-02T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:01.000Z",
-        "updatedAt": "2026-05-06T18:41:01.000Z"
+        "createdAt": "2026-05-06T20:20:01.000Z",
+        "updatedAt": "2026-05-06T20:21:01.000Z"
       }
     ],
     "environmentTravelLocations": [
@@ -4352,8 +4353,8 @@
         "lat": 41.4,
         "lon": 2.2,
         "label": "Barcelona",
-        "createdAt": "2026-05-06T19:45:00.000Z",
-        "updatedAt": "2026-05-06T19:46:00.000Z"
+        "createdAt": "2026-05-06T21:25:00.000Z",
+        "updatedAt": "2026-05-06T21:26:00.000Z"
       }
     ],
     "dawarichDays": [
@@ -4367,8 +4368,8 @@
         "countryCode": "ES",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-06T21:31:00.000Z",
-        "updatedAt": "2026-05-06T21:32:00.000Z"
+        "createdAt": "2026-05-06T23:11:00.000Z",
+        "updatedAt": "2026-05-06T23:12:00.000Z"
       }
     ],
     "ecgRecordings": [
@@ -4393,8 +4394,8 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:4>",
-        "createdAt": "2026-05-07T02:33:00.000Z",
-        "updatedAt": "2026-05-07T02:34:00.000Z"
+        "createdAt": "2026-05-07T04:13:00.000Z",
+        "updatedAt": "2026-05-07T04:14:00.000Z"
       }
     ],
     "symptomDefinitions": [
@@ -4599,14 +4600,14 @@
       {
         "encounterId": "<id:21>",
         "medicationId": "<id:5>",
-        "createdAt": "2026-05-07T10:44:00.000Z"
+        "createdAt": "2026-05-07T12:24:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
         "encounterId": "<id:21>",
         "vaccinationId": "<id:24>",
-        "createdAt": "2026-05-07T12:24:00.000Z"
+        "createdAt": "2026-05-07T14:04:00.000Z"
       }
     ],
     "medicationDocumentLinks": [],
@@ -4614,7 +4615,7 @@
       {
         "medicationId": "<id:5>",
         "episodeId": "<id:14>",
-        "createdAt": "2026-05-07T15:44:00.000Z"
+        "createdAt": "2026-05-07T17:24:00.000Z"
       }
     ],
     "mealEntries": [

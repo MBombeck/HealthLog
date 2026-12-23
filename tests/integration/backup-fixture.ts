@@ -14,6 +14,12 @@ import { encrypt, encryptBytes } from "@/lib/crypto";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { sealDayCountry } from "@/lib/dawarich/connection";
 import { sealLocation } from "@/lib/environment/location-cipher";
+import {
+  CONTENT_TOKENIZER_VERSION,
+  encryptIndexText,
+  encryptVerbatimText,
+  tokeniseAndHash,
+} from "@/lib/documents/content-index";
 import { encryptFactData, encryptFactProvenance } from "@/lib/documents/store";
 import { encryptWaveformToBytes } from "@/lib/withings/ecg-waveform-codec";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
@@ -987,6 +993,18 @@ export async function seedEveryTwoEndedModel(
       // Held back from automatic AI reading; a restore that dropped the
       // marker would hand the page to the summary catch-up.
       aiReadDeferred: true,
+      // What was read out of it, the only copy of a paid transcription.
+      contentIndex: {
+        create: {
+          userId: OWNER_ID,
+          textEncrypted: encryptIndexText("ferritin 41 ng/ml"),
+          verbatimTextEncrypted: encryptVerbatimText("Ferritin 41 ng/mL"),
+          searchTokens: tokeniseAndHash("ferritin 41 ng/ml"),
+          source: "vision",
+          providerType: "OPENAI",
+          tokenizerVersion: CONTENT_TOKENIZER_VERSION,
+        },
+      },
     },
   });
 

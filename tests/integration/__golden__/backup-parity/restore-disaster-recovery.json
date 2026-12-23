@@ -2599,9 +2599,26 @@
         "updatedAt": "2026-05-06T11:32:00.000Z"
       }
     ],
-    "DocumentImportKey": [
+    "DocumentContentIndex": [
       {
         "id": "<id:117>",
+        "documentId": "<id:54>",
+        "userId": "round-trip-owner",
+        "textEncrypted": "<sealed:v1:ferritin 41 ng/ml>",
+        "verbatimTextEncrypted": "<sealed:v1:Ferritin 41 ng/mL>",
+        "searchTokens": [
+          "2e3fe2987d62405e"
+        ],
+        "source": "vision",
+        "providerType": "OPENAI",
+        "tokenizerVersion": "1",
+        "createdAt": "2026-05-06T13:09:00.000Z",
+        "updatedAt": "2026-05-06T13:10:00.000Z"
+      }
+    ],
+    "DocumentImportKey": [
+      {
+        "id": "<id:118>",
         "userId": "round-trip-owner",
         "sourceSystem": "PAPRA",
         "sourceId": "doc_deleted",
@@ -2611,7 +2628,7 @@
     ],
     "PersonalRecord": [
       {
-        "id": "<id:118>",
+        "id": "<id:119>",
         "userId": "round-trip-owner",
         "metricType": "WALKING_RUNNING_DISTANCE",
         "metricSlot": "running_10km_time",
@@ -2622,10 +2639,10 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-10km",
-        "createdAt": "2026-05-06T14:51:02.000Z"
+        "createdAt": "2026-05-06T16:31:02.000Z"
       },
       {
-        "id": "<id:119>",
+        "id": "<id:120>",
         "userId": "round-trip-owner",
         "metricType": "WALKING_RUNNING_DISTANCE",
         "metricSlot": "running_5km_time",
@@ -2636,10 +2653,10 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-5km",
-        "createdAt": "2026-05-06T14:51:01.000Z"
+        "createdAt": "2026-05-06T16:31:01.000Z"
       },
       {
-        "id": "<id:120>",
+        "id": "<id:121>",
         "userId": "round-trip-owner",
         "metricType": "WEIGHT",
         "metricSlot": null,
@@ -2650,28 +2667,28 @@
         "sourceMeasurementId": "<id:5>",
         "source": "MANUAL",
         "externalId": null,
-        "createdAt": "2026-05-06T14:51:00.000Z"
+        "createdAt": "2026-05-06T16:31:00.000Z"
       }
     ],
     "UserAchievement": [
       {
-        "id": "<id:121>",
+        "id": "<id:122>",
         "userId": "round-trip-owner",
         "achievementId": "intake-total-10",
         "unlockedAt": "2026-02-21T10:15:00.000Z",
-        "createdAt": "2026-05-06T16:24:00.000Z"
+        "createdAt": "2026-05-06T18:04:00.000Z"
       },
       {
-        "id": "<id:122>",
+        "id": "<id:123>",
         "userId": "round-trip-owner",
         "achievementId": "retired-badge-from-an-older-release",
         "unlockedAt": "2025-11-05T08:00:00.000Z",
-        "createdAt": "2026-05-06T16:24:01.000Z"
+        "createdAt": "2026-05-06T18:04:01.000Z"
       }
     ],
     "EnvironmentContext": [
       {
-        "id": "<id:123>",
+        "id": "<id:124>",
         "userId": "round-trip-owner",
         "date": "2026-06-15",
         "locationEncrypted": "<sealed:v1:{\"lat\":41.4,\"lon\":2.2,\"label\":\"Barcelona\"}>",
@@ -2711,11 +2728,11 @@
         "aqHours": 3,
         "aqFetchedAt": "2026-06-30T12:34:56.789Z",
         "fetchedAt": "2026-06-16T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:00.000Z",
-        "updatedAt": "2026-05-06T18:41:00.000Z"
+        "createdAt": "2026-05-06T20:20:00.000Z",
+        "updatedAt": "2026-05-06T20:21:00.000Z"
       },
       {
-        "id": "<id:124>",
+        "id": "<id:125>",
         "userId": "round-trip-owner",
         "date": "2026-07-01",
         "locationEncrypted": "<sealed:v1:{\"lat\":52.5,\"lon\":13.4,\"label\":\"Berlin\"}>",
@@ -2755,24 +2772,24 @@
         "aqHours": null,
         "aqFetchedAt": null,
         "fetchedAt": "2026-07-02T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:01.000Z",
-        "updatedAt": "2026-05-06T18:41:01.000Z"
+        "createdAt": "2026-05-06T20:20:01.000Z",
+        "updatedAt": "2026-05-06T20:21:01.000Z"
       }
     ],
     "EnvironmentTravelLocation": [
       {
-        "id": "<id:125>",
+        "id": "<id:126>",
         "userId": "round-trip-owner",
         "startDate": "2026-06-10",
         "endDate": "2026-06-20",
         "locationEncrypted": "<sealed:v1:{\"lat\":41.4,\"lon\":2.2,\"label\":\"Barcelona\"}>",
-        "createdAt": "2026-05-06T19:45:00.000Z",
-        "updatedAt": "2026-05-06T19:46:00.000Z"
+        "createdAt": "2026-05-06T21:25:00.000Z",
+        "updatedAt": "2026-05-06T21:26:00.000Z"
       }
     ],
     "DawarichDay": [
       {
-        "id": "<id:126>",
+        "id": "<id:127>",
         "userId": "round-trip-owner",
         "date": "2026-06-15",
         "totalDistanceM": 48300,
@@ -2783,13 +2800,13 @@
         "countryCodeEncrypted": "<sealed:v1:country:ES>",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-06T21:31:00.000Z",
-        "updatedAt": "2026-05-06T21:32:00.000Z"
+        "createdAt": "2026-05-06T23:11:00.000Z",
+        "updatedAt": "2026-05-06T23:12:00.000Z"
       }
     ],
     "MedicationScheduleRevision": [
       {
-        "id": "<id:127>",
+        "id": "<id:128>",
         "medicationId": "<id:8>",
         "validFrom": "2026-01-01T00:00:00.000Z",
         "validUntil": "2026-03-01T00:00:00.000Z",
@@ -2802,10 +2819,10 @@
         ],
         "source": "ARCHIVED",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-06T23:07:00.000Z"
+        "createdAt": "2026-05-07T00:47:00.000Z"
       },
       {
-        "id": "<id:128>",
+        "id": "<id:129>",
         "medicationId": "<id:8>",
         "validFrom": "2026-02-01T00:00:00.000Z",
         "validUntil": "2026-03-01T00:00:00.000Z",
@@ -2817,11 +2834,11 @@
           }
         ],
         "source": "ARCHIVED",
-        "supersededByRevisionId": "<id:129>",
-        "createdAt": "2026-05-06T23:07:02.000Z"
+        "supersededByRevisionId": "<id:130>",
+        "createdAt": "2026-05-07T00:47:02.000Z"
       },
       {
-        "id": "<id:129>",
+        "id": "<id:130>",
         "medicationId": "<id:8>",
         "validFrom": "2026-03-01T00:00:00.000Z",
         "validUntil": "2026-05-01T00:00:00.000Z",
@@ -2834,23 +2851,23 @@
         ],
         "source": "MANUAL",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-06T23:07:01.000Z"
+        "createdAt": "2026-05-07T00:47:01.000Z"
       }
     ],
     "MedicationEfficacyTarget": [
       {
-        "id": "<id:130>",
+        "id": "<id:131>",
         "medicationId": "<id:8>",
         "measurementType": "WEIGHT",
         "biomarkerId": "<id:28>",
         "primary": false,
-        "createdAt": "2026-05-07T00:45:00.000Z",
-        "updatedAt": "2026-05-07T00:46:00.000Z"
+        "createdAt": "2026-05-07T02:25:00.000Z",
+        "updatedAt": "2026-05-07T02:26:00.000Z"
       }
     ],
     "EcgRecording": [
       {
-        "id": "<id:131>",
+        "id": "<id:132>",
         "userId": "round-trip-owner",
         "source": "MANUAL",
         "externalRecordingId": "round-trip-signal-1",
@@ -2863,13 +2880,13 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:2>",
-        "createdAt": "2026-05-07T02:33:00.000Z",
-        "updatedAt": "2026-05-07T02:34:00.000Z"
+        "createdAt": "2026-05-07T04:13:00.000Z",
+        "updatedAt": "2026-05-07T04:14:00.000Z"
       }
     ],
     "OnboardingRecord": [
       {
-        "id": "<id:132>",
+        "id": "<id:133>",
         "userId": "round-trip-owner",
         "needsJson": {
           "areas": [
@@ -2948,80 +2965,80 @@
           "reminders"
         ],
         "cardDismissedAt": "2026-06-30T12:34:56.789Z",
-        "createdAt": "2026-05-07T04:09:00.000Z",
-        "updatedAt": "2026-05-07T04:10:00.000Z"
+        "createdAt": "2026-05-07T05:49:00.000Z",
+        "updatedAt": "2026-05-07T05:50:00.000Z"
       }
     ],
     "BiomarkerAlias": [
       {
-        "id": "<id:133>",
+        "id": "<id:134>",
         "userId": "round-trip-owner",
         "biomarkerId": "<id:28>",
         "name": "Ferr.",
         "nameFolded": "ferr.",
         "source": "IMPORT_CHOICE",
-        "createdAt": "2026-05-07T05:46:00.000Z"
+        "createdAt": "2026-05-07T07:26:00.000Z"
       }
     ],
     "BiomarkerMerge": [
       {
-        "id": "<id:134>",
+        "id": "<id:135>",
         "userId": "round-trip-owner",
         "targetBiomarkerId": "<id:28>",
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T07:26:00.000Z"
+        "mergedAt": "2026-05-07T09:06:00.000Z"
       }
     ],
     "LabResultDocumentLink": [
       {
-        "id": "<id:135>",
+        "id": "<id:136>",
         "labResultId": "<id:27>",
         "documentId": "<id:54>",
-        "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T09:04:00.000Z"
-      }
-    ],
-    "EncounterMedicationLink": [
-      {
-        "id": "<id:136>",
-        "encounterId": "<id:82>",
-        "medicationId": "<id:8>",
         "userId": "round-trip-owner",
         "createdAt": "2026-05-07T10:44:00.000Z"
       }
     ],
-    "EncounterVaccinationLink": [
+    "EncounterMedicationLink": [
       {
         "id": "<id:137>",
         "encounterId": "<id:82>",
-        "vaccinationId": "<id:88>",
+        "medicationId": "<id:8>",
         "userId": "round-trip-owner",
         "createdAt": "2026-05-07T12:24:00.000Z"
       }
     ],
-    "MedicationDocumentLink": [
+    "EncounterVaccinationLink": [
       {
         "id": "<id:138>",
-        "medicationId": "<id:8>",
-        "documentId": "<id:54>",
+        "encounterId": "<id:82>",
+        "vaccinationId": "<id:88>",
         "userId": "round-trip-owner",
         "createdAt": "2026-05-07T14:04:00.000Z"
       }
     ],
-    "MedicationConditionLink": [
+    "MedicationDocumentLink": [
       {
         "id": "<id:139>",
         "medicationId": "<id:8>",
-        "episodeId": "<id:36>",
+        "documentId": "<id:54>",
         "userId": "round-trip-owner",
         "createdAt": "2026-05-07T15:44:00.000Z"
       }
     ],
-    "AccountGrant": [
+    "MedicationConditionLink": [
       {
         "id": "<id:140>",
+        "medicationId": "<id:8>",
+        "episodeId": "<id:36>",
+        "userId": "round-trip-owner",
+        "createdAt": "2026-05-07T17:24:00.000Z"
+      }
+    ],
+    "AccountGrant": [
+      {
+        "id": "<id:141>",
         "grantorId": "round-trip-owner",
         "granteeId": "parity-delegate",
         "access": "READ",
@@ -3900,7 +3917,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": null,
-            "createdAt": "2026-05-06T23:07:00.000Z"
+            "createdAt": "2026-05-07T00:47:00.000Z"
           },
           {
             "id": "<id:21>",
@@ -3915,7 +3932,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": 2,
-            "createdAt": "2026-05-06T23:07:02.000Z"
+            "createdAt": "2026-05-07T00:47:02.000Z"
           },
           {
             "id": "<id:22>",
@@ -3930,14 +3947,14 @@
             ],
             "source": "MANUAL",
             "supersededByIndex": null,
-            "createdAt": "2026-05-06T23:07:01.000Z"
+            "createdAt": "2026-05-07T00:47:01.000Z"
           }
         ],
         "efficacyTargets": [
           {
             "id": "<id:23>",
-            "createdAt": "2026-05-07T00:45:00.000Z",
-            "updatedAt": "2026-05-07T00:46:00.000Z",
+            "createdAt": "2026-05-07T02:25:00.000Z",
+            "updatedAt": "2026-05-07T02:26:00.000Z",
             "measurementType": "WEIGHT",
             "biomarkerName": "Ferritin",
             "primary": false
@@ -4419,7 +4436,7 @@
             "name": "Ferr.",
             "source": "IMPORT_CHOICE",
             "id": "<id:42>",
-            "createdAt": "2026-05-07T05:46:00.000Z"
+            "createdAt": "2026-05-07T07:26:00.000Z"
           }
         ]
       }
@@ -4432,7 +4449,7 @@
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T07:26:00.000Z"
+        "mergedAt": "2026-05-07T09:06:00.000Z"
       }
     ],
     "labResultImportKeys": [
@@ -4669,7 +4686,15 @@
         "lastIndexAttemptAt": "2026-06-30T12:34:56.789Z",
         "lastIndexOutcome": "rt-InboundDocument-lastIndexOutcome",
         "aiReadDeferred": true,
-        "extractionIncomplete": true
+        "extractionIncomplete": true,
+        "contentIndex": {
+          "textEncrypted": "<sealed:v1:ferritin 41 ng/ml>",
+          "verbatimTextEncrypted": "<sealed:v1:Ferritin 41 ng/mL>",
+          "source": "vision",
+          "providerType": "OPENAI",
+          "createdAt": "2026-05-06T13:09:00.000Z",
+          "updatedAt": "2026-05-06T13:10:00.000Z"
+        }
       }
     ],
     "manifest": {
@@ -4919,8 +4944,8 @@
     ],
     "onboardingRecord": {
       "id": "<id:67>",
-      "createdAt": "2026-05-07T04:09:00.000Z",
-      "updatedAt": "2026-05-07T04:10:00.000Z",
+      "createdAt": "2026-05-07T05:49:00.000Z",
+      "updatedAt": "2026-05-07T05:50:00.000Z",
       "needs": {
         "recordTarget": "me",
         "areas": [
@@ -5529,7 +5554,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-5km",
-        "createdAt": "2026-05-06T14:51:01.000Z"
+        "createdAt": "2026-05-06T16:31:01.000Z"
       },
       {
         "metricType": "WALKING_RUNNING_DISTANCE",
@@ -5541,7 +5566,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-10km",
-        "createdAt": "2026-05-06T14:51:02.000Z"
+        "createdAt": "2026-05-06T16:31:02.000Z"
       },
       {
         "metricType": "WEIGHT",
@@ -5553,19 +5578,19 @@
         "sourceMeasurementId": "<id:4>",
         "source": "MANUAL",
         "externalId": null,
-        "createdAt": "2026-05-06T14:51:00.000Z"
+        "createdAt": "2026-05-06T16:31:00.000Z"
       }
     ],
     "userAchievements": [
       {
         "achievementId": "retired-badge-from-an-older-release",
         "unlockedAt": "2025-11-05T08:00:00.000Z",
-        "createdAt": "2026-05-06T16:24:01.000Z"
+        "createdAt": "2026-05-06T18:04:01.000Z"
       },
       {
         "achievementId": "intake-total-10",
         "unlockedAt": "2026-02-21T10:15:00.000Z",
-        "createdAt": "2026-05-06T16:24:00.000Z"
+        "createdAt": "2026-05-06T18:04:00.000Z"
       }
     ],
     "environmentContexts": [
@@ -5611,8 +5636,8 @@
         "aqHours": 3,
         "aqFetchedAt": "2026-06-30T12:34:56.789Z",
         "fetchedAt": "2026-06-16T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:00.000Z",
-        "updatedAt": "2026-05-06T18:41:00.000Z"
+        "createdAt": "2026-05-06T20:20:00.000Z",
+        "updatedAt": "2026-05-06T20:21:00.000Z"
       },
       {
         "date": "2026-07-01",
@@ -5656,8 +5681,8 @@
         "aqHours": null,
         "aqFetchedAt": null,
         "fetchedAt": "2026-07-02T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:01.000Z",
-        "updatedAt": "2026-05-06T18:41:01.000Z"
+        "createdAt": "2026-05-06T20:20:01.000Z",
+        "updatedAt": "2026-05-06T20:21:01.000Z"
       }
     ],
     "environmentTravelLocations": [
@@ -5668,8 +5693,8 @@
         "lon": null,
         "label": null,
         "locationEncrypted": "<sealed:v1:{\"lat\":41.4,\"lon\":2.2,\"label\":\"Barcelona\"}>",
-        "createdAt": "2026-05-06T19:45:00.000Z",
-        "updatedAt": "2026-05-06T19:46:00.000Z"
+        "createdAt": "2026-05-06T21:25:00.000Z",
+        "updatedAt": "2026-05-06T21:26:00.000Z"
       }
     ],
     "dawarichDays": [
@@ -5684,8 +5709,8 @@
         "countryCodeEncrypted": "<sealed:v1:country:ES>",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-06T21:31:00.000Z",
-        "updatedAt": "2026-05-06T21:32:00.000Z"
+        "createdAt": "2026-05-06T23:11:00.000Z",
+        "updatedAt": "2026-05-06T23:12:00.000Z"
       }
     ],
     "ecgRecordings": [
@@ -5702,8 +5727,8 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:5>",
-        "createdAt": "2026-05-07T02:33:00.000Z",
-        "updatedAt": "2026-05-07T02:34:00.000Z"
+        "createdAt": "2026-05-07T04:13:00.000Z",
+        "updatedAt": "2026-05-07T04:14:00.000Z"
       }
     ],
     "symptomDefinitions": [
@@ -5935,35 +5960,35 @@
       {
         "labResultId": "<id:39>",
         "documentId": "<id:55>",
-        "createdAt": "2026-05-07T09:04:00.000Z"
+        "createdAt": "2026-05-07T10:44:00.000Z"
       }
     ],
     "encounterMedicationLinks": [
       {
         "encounterId": "<id:71>",
         "medicationId": "<id:6>",
-        "createdAt": "2026-05-07T10:44:00.000Z"
+        "createdAt": "2026-05-07T12:24:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
         "encounterId": "<id:71>",
         "vaccinationId": "<id:76>",
-        "createdAt": "2026-05-07T12:24:00.000Z"
+        "createdAt": "2026-05-07T14:04:00.000Z"
       }
     ],
     "medicationDocumentLinks": [
       {
         "medicationId": "<id:6>",
         "documentId": "<id:55>",
-        "createdAt": "2026-05-07T14:04:00.000Z"
+        "createdAt": "2026-05-07T15:44:00.000Z"
       }
     ],
     "medicationConditionLinks": [
       {
         "medicationId": "<id:6>",
         "episodeId": "<id:46>",
-        "createdAt": "2026-05-07T15:44:00.000Z"
+        "createdAt": "2026-05-07T17:24:00.000Z"
       }
     ],
     "mealEntries": [

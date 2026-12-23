@@ -961,6 +961,7 @@
     "ConsentReceipt": [],
     "DocumentConditionLink": [],
     "ExtractedFact": [],
+    "DocumentContentIndex": [],
     "DocumentImportKey": [],
     "PersonalRecord": [],
     "UserAchievement": [],

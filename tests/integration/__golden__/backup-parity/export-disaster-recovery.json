@@ -565,7 +565,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": null,
-            "createdAt": "2026-05-06T23:07:00.000Z"
+            "createdAt": "2026-05-07T00:47:00.000Z"
           },
           {
             "id": "<id:21>",
@@ -580,7 +580,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": 2,
-            "createdAt": "2026-05-06T23:07:02.000Z"
+            "createdAt": "2026-05-07T00:47:02.000Z"
           },
           {
             "id": "<id:22>",
@@ -595,14 +595,14 @@
             ],
             "source": "MANUAL",
             "supersededByIndex": null,
-            "createdAt": "2026-05-06T23:07:01.000Z"
+            "createdAt": "2026-05-07T00:47:01.000Z"
           }
         ],
         "efficacyTargets": [
           {
             "id": "<id:23>",
-            "createdAt": "2026-05-07T00:45:00.000Z",
-            "updatedAt": "2026-05-07T00:46:00.000Z",
+            "createdAt": "2026-05-07T02:25:00.000Z",
+            "updatedAt": "2026-05-07T02:26:00.000Z",
             "measurementType": "WEIGHT",
             "biomarkerName": "Ferritin",
             "primary": false
@@ -1084,7 +1084,7 @@
             "name": "Ferr.",
             "source": "IMPORT_CHOICE",
             "id": "<id:42>",
-            "createdAt": "2026-05-07T05:46:00.000Z"
+            "createdAt": "2026-05-07T07:26:00.000Z"
           }
         ]
       }
@@ -1097,7 +1097,7 @@
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T07:26:00.000Z"
+        "mergedAt": "2026-05-07T09:06:00.000Z"
       }
     ],
     "labResultImportKeys": [
@@ -1334,7 +1334,15 @@
         "lastIndexAttemptAt": "2026-06-30T12:34:56.789Z",
         "lastIndexOutcome": "rt-InboundDocument-lastIndexOutcome",
         "aiReadDeferred": true,
-        "extractionIncomplete": true
+        "extractionIncomplete": true,
+        "contentIndex": {
+          "textEncrypted": "<sealed:v1:ferritin 41 ng/ml>",
+          "verbatimTextEncrypted": "<sealed:v1:Ferritin 41 ng/mL>",
+          "source": "vision",
+          "providerType": "OPENAI",
+          "createdAt": "2026-05-06T13:09:00.000Z",
+          "updatedAt": "2026-05-06T13:10:00.000Z"
+        }
       }
     ],
     "manifest": {
@@ -1584,8 +1592,8 @@
     ],
     "onboardingRecord": {
       "id": "<id:67>",
-      "createdAt": "2026-05-07T04:09:00.000Z",
-      "updatedAt": "2026-05-07T04:10:00.000Z",
+      "createdAt": "2026-05-07T05:49:00.000Z",
+      "updatedAt": "2026-05-07T05:50:00.000Z",
       "needs": {
         "recordTarget": "me",
         "areas": [
@@ -2194,7 +2202,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-5km",
-        "createdAt": "2026-05-06T14:51:01.000Z"
+        "createdAt": "2026-05-06T16:31:01.000Z"
       },
       {
         "metricType": "WALKING_RUNNING_DISTANCE",
@@ -2206,7 +2214,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-10km",
-        "createdAt": "2026-05-06T14:51:02.000Z"
+        "createdAt": "2026-05-06T16:31:02.000Z"
       },
       {
         "metricType": "WEIGHT",
@@ -2218,19 +2226,19 @@
         "sourceMeasurementId": "<id:4>",
         "source": "MANUAL",
         "externalId": null,
-        "createdAt": "2026-05-06T14:51:00.000Z"
+        "createdAt": "2026-05-06T16:31:00.000Z"
       }
     ],
     "userAchievements": [
       {
         "achievementId": "retired-badge-from-an-older-release",
         "unlockedAt": "2025-11-05T08:00:00.000Z",
-        "createdAt": "2026-05-06T16:24:01.000Z"
+        "createdAt": "2026-05-06T18:04:01.000Z"
       },
       {
         "achievementId": "intake-total-10",
         "unlockedAt": "2026-02-21T10:15:00.000Z",
-        "createdAt": "2026-05-06T16:24:00.000Z"
+        "createdAt": "2026-05-06T18:04:00.000Z"
       }
     ],
     "environmentContexts": [
@@ -2276,8 +2284,8 @@
         "aqHours": 3,
         "aqFetchedAt": "2026-06-30T12:34:56.789Z",
         "fetchedAt": "2026-06-16T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:00.000Z",
-        "updatedAt": "2026-05-06T18:41:00.000Z"
+        "createdAt": "2026-05-06T20:20:00.000Z",
+        "updatedAt": "2026-05-06T20:21:00.000Z"
       },
       {
         "date": "2026-07-01",
@@ -2321,8 +2329,8 @@
         "aqHours": null,
         "aqFetchedAt": null,
         "fetchedAt": "2026-07-02T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:01.000Z",
-        "updatedAt": "2026-05-06T18:41:01.000Z"
+        "createdAt": "2026-05-06T20:20:01.000Z",
+        "updatedAt": "2026-05-06T20:21:01.000Z"
       }
     ],
     "environmentTravelLocations": [
@@ -2333,8 +2341,8 @@
         "lon": null,
         "label": null,
         "locationEncrypted": "<sealed:v1:{\"lat\":41.4,\"lon\":2.2,\"label\":\"Barcelona\"}>",
-        "createdAt": "2026-05-06T19:45:00.000Z",
-        "updatedAt": "2026-05-06T19:46:00.000Z"
+        "createdAt": "2026-05-06T21:25:00.000Z",
+        "updatedAt": "2026-05-06T21:26:00.000Z"
       }
     ],
     "dawarichDays": [
@@ -2349,8 +2357,8 @@
         "countryCodeEncrypted": "<sealed:v1:country:ES>",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-06T21:31:00.000Z",
-        "updatedAt": "2026-05-06T21:32:00.000Z"
+        "createdAt": "2026-05-06T23:11:00.000Z",
+        "updatedAt": "2026-05-06T23:12:00.000Z"
       }
     ],
     "ecgRecordings": [
@@ -2367,8 +2375,8 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:5>",
-        "createdAt": "2026-05-07T02:33:00.000Z",
-        "updatedAt": "2026-05-07T02:34:00.000Z"
+        "createdAt": "2026-05-07T04:13:00.000Z",
+        "updatedAt": "2026-05-07T04:14:00.000Z"
       }
     ],
     "symptomDefinitions": [
@@ -2600,35 +2608,35 @@
       {
         "labResultId": "<id:39>",
         "documentId": "<id:55>",
-        "createdAt": "2026-05-07T09:04:00.000Z"
+        "createdAt": "2026-05-07T10:44:00.000Z"
       }
     ],
     "encounterMedicationLinks": [
       {
         "encounterId": "<id:71>",
         "medicationId": "<id:6>",
-        "createdAt": "2026-05-07T10:44:00.000Z"
+        "createdAt": "2026-05-07T12:24:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
         "encounterId": "<id:71>",
         "vaccinationId": "<id:76>",
-        "createdAt": "2026-05-07T12:24:00.000Z"
+        "createdAt": "2026-05-07T14:04:00.000Z"
       }
     ],
     "medicationDocumentLinks": [
       {
         "medicationId": "<id:6>",
         "documentId": "<id:55>",
-        "createdAt": "2026-05-07T14:04:00.000Z"
+        "createdAt": "2026-05-07T15:44:00.000Z"
       }
     ],
     "medicationConditionLinks": [
       {
         "medicationId": "<id:6>",
         "episodeId": "<id:46>",
-        "createdAt": "2026-05-07T15:44:00.000Z"
+        "createdAt": "2026-05-07T17:24:00.000Z"
       }
     ],
     "mealEntries": [
@@ -3352,8 +3360,8 @@
             "measurementType": "WEIGHT",
             "biomarkerName": "Ferritin",
             "primary": false,
-            "createdAt": "2026-05-07T00:45:00.000Z",
-            "updatedAt": "2026-05-07T00:46:00.000Z"
+            "createdAt": "2026-05-07T02:25:00.000Z",
+            "updatedAt": "2026-05-07T02:26:00.000Z"
           }
         ],
         "scheduleRevisions": [
@@ -3370,7 +3378,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": null,
-            "createdAt": "2026-05-06T23:07:00.000Z"
+            "createdAt": "2026-05-07T00:47:00.000Z"
           },
           {
             "id": "<id:21>",
@@ -3385,7 +3393,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": 2,
-            "createdAt": "2026-05-06T23:07:02.000Z"
+            "createdAt": "2026-05-07T00:47:02.000Z"
           },
           {
             "id": "<id:22>",
@@ -3400,7 +3408,7 @@
             ],
             "source": "MANUAL",
             "supersededByIndex": null,
-            "createdAt": "2026-05-06T23:07:01.000Z"
+            "createdAt": "2026-05-07T00:47:01.000Z"
           }
         ],
         "courses": [
@@ -3908,7 +3916,7 @@
             "id": "<id:42>",
             "name": "Ferr.",
             "source": "IMPORT_CHOICE",
-            "createdAt": "2026-05-07T05:46:00.000Z"
+            "createdAt": "2026-05-07T07:26:00.000Z"
           }
         ],
         "createdAt": "2026-05-02T15:50:00.000Z",
@@ -3923,7 +3931,7 @@
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T07:26:00.000Z"
+        "mergedAt": "2026-05-07T09:06:00.000Z"
       }
     ],
     "labResultImportKeys": [
@@ -4405,6 +4413,14 @@
         "sourceInstance": "https://paperless.example.test",
         "aiReadDeferred": true,
         "extractionIncomplete": true,
+        "contentIndex": {
+          "textEncrypted": "<sealed:v1:ferritin 41 ng/ml>",
+          "verbatimTextEncrypted": "<sealed:v1:Ferritin 41 ng/mL>",
+          "source": "vision",
+          "providerType": "OPENAI",
+          "createdAt": "2026-05-06T13:09:00.000Z",
+          "updatedAt": "2026-05-06T13:10:00.000Z"
+        },
         "createdAt": "2026-05-04T16:25:00.000Z",
         "updatedAt": "2026-05-04T16:26:00.000Z"
       }
@@ -4792,8 +4808,8 @@
         "reminders"
       ],
       "cardDismissedAt": "2026-06-30T12:34:56.789Z",
-      "createdAt": "2026-05-07T04:09:00.000Z",
-      "updatedAt": "2026-05-07T04:10:00.000Z"
+      "createdAt": "2026-05-07T05:49:00.000Z",
+      "updatedAt": "2026-05-07T05:50:00.000Z"
     },
     "practitioners": [
       {
@@ -4974,35 +4990,35 @@
       {
         "labResultId": "<id:39>",
         "documentId": "<id:55>",
-        "createdAt": "2026-05-07T09:04:00.000Z"
+        "createdAt": "2026-05-07T10:44:00.000Z"
       }
     ],
     "encounterMedicationLinks": [
       {
         "encounterId": "<id:71>",
         "medicationId": "<id:6>",
-        "createdAt": "2026-05-07T10:44:00.000Z"
+        "createdAt": "2026-05-07T12:24:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
         "encounterId": "<id:71>",
         "vaccinationId": "<id:76>",
-        "createdAt": "2026-05-07T12:24:00.000Z"
+        "createdAt": "2026-05-07T14:04:00.000Z"
       }
     ],
     "medicationDocumentLinks": [
       {
         "medicationId": "<id:6>",
         "documentId": "<id:55>",
-        "createdAt": "2026-05-07T14:04:00.000Z"
+        "createdAt": "2026-05-07T15:44:00.000Z"
       }
     ],
     "medicationConditionLinks": [
       {
         "medicationId": "<id:6>",
         "episodeId": "<id:46>",
-        "createdAt": "2026-05-07T15:44:00.000Z"
+        "createdAt": "2026-05-07T17:24:00.000Z"
       }
     ],
     "coachConversations": [
@@ -5308,7 +5324,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-5km",
-        "createdAt": "2026-05-06T14:51:01.000Z"
+        "createdAt": "2026-05-06T16:31:01.000Z"
       },
       {
         "metricType": "WALKING_RUNNING_DISTANCE",
@@ -5320,7 +5336,7 @@
         "sourceMeasurementId": null,
         "source": "APPLE_HEALTH",
         "externalId": "workout-pr-10km",
-        "createdAt": "2026-05-06T14:51:02.000Z"
+        "createdAt": "2026-05-06T16:31:02.000Z"
       },
       {
         "metricType": "WEIGHT",
@@ -5332,19 +5348,19 @@
         "sourceMeasurementId": "<id:4>",
         "source": "MANUAL",
         "externalId": null,
-        "createdAt": "2026-05-06T14:51:00.000Z"
+        "createdAt": "2026-05-06T16:31:00.000Z"
       }
     ],
     "userAchievements": [
       {
         "achievementId": "retired-badge-from-an-older-release",
         "unlockedAt": "2025-11-05T08:00:00.000Z",
-        "createdAt": "2026-05-06T16:24:01.000Z"
+        "createdAt": "2026-05-06T18:04:01.000Z"
       },
       {
         "achievementId": "intake-total-10",
         "unlockedAt": "2026-02-21T10:15:00.000Z",
-        "createdAt": "2026-05-06T16:24:00.000Z"
+        "createdAt": "2026-05-06T18:04:00.000Z"
       }
     ],
     "environmentContexts": [
@@ -5390,8 +5406,8 @@
         "aqHours": 3,
         "aqFetchedAt": "2026-06-30T12:34:56.789Z",
         "fetchedAt": "2026-06-16T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:00.000Z",
-        "updatedAt": "2026-05-06T18:41:00.000Z"
+        "createdAt": "2026-05-06T20:20:00.000Z",
+        "updatedAt": "2026-05-06T20:21:00.000Z"
       },
       {
         "date": "2026-07-01",
@@ -5435,8 +5451,8 @@
         "aqHours": null,
         "aqFetchedAt": null,
         "fetchedAt": "2026-07-02T03:15:00.000Z",
-        "createdAt": "2026-05-06T18:40:01.000Z",
-        "updatedAt": "2026-05-06T18:41:01.000Z"
+        "createdAt": "2026-05-06T20:20:01.000Z",
+        "updatedAt": "2026-05-06T20:21:01.000Z"
       }
     ],
     "environmentTravelLocations": [
@@ -5447,8 +5463,8 @@
         "lon": null,
         "label": null,
         "locationEncrypted": "<sealed:v1:{\"lat\":41.4,\"lon\":2.2,\"label\":\"Barcelona\"}>",
-        "createdAt": "2026-05-06T19:45:00.000Z",
-        "updatedAt": "2026-05-06T19:46:00.000Z"
+        "createdAt": "2026-05-06T21:25:00.000Z",
+        "updatedAt": "2026-05-06T21:26:00.000Z"
       }
     ],
     "dawarichDays": [
@@ -5463,8 +5479,8 @@
         "countryCodeEncrypted": "<sealed:v1:country:ES>",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-06T21:31:00.000Z",
-        "updatedAt": "2026-05-06T21:32:00.000Z"
+        "createdAt": "2026-05-06T23:11:00.000Z",
+        "updatedAt": "2026-05-06T23:12:00.000Z"
       }
     ],
     "ecgRecordings": [
@@ -5481,8 +5497,8 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:5>",
-        "createdAt": "2026-05-07T02:33:00.000Z",
-        "updatedAt": "2026-05-07T02:34:00.000Z"
+        "createdAt": "2026-05-07T04:13:00.000Z",
+        "updatedAt": "2026-05-07T04:14:00.000Z"
       }
     ],
     "manifest": {

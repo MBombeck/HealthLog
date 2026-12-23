@@ -82,6 +82,7 @@ import {
   listTenantEdges,
 } from "@/lib/export/tenant-boundary";
 import { refreshTextsAfterUnitChange } from "@/lib/insights/unit-change-refresh";
+import { enqueueDocumentIndex } from "@/lib/jobs/document-index";
 import { enqueueMeasurementFoldRepair } from "@/lib/jobs/measurement-fold-repair";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { annotate } from "@/lib/logging/context";
@@ -249,6 +250,7 @@ interface TransactionResult {
   foldRepairReset: boolean;
   accountSettings: AccountSettingsRestoreResult;
   mergedDoseSlots: RestoreOutputs["mergedDoseSlots"];
+  documentsToRead: string[];
 }
 
 /**
@@ -315,6 +317,7 @@ async function replaceAccount(
           foldRepairReset: false,
           accountSettings: { applied: 0, refused: [], unitsChanged: false },
           mergedDoseSlots: [],
+          documentsToRead: [],
         },
         cleared: {},
         reportSection: tracker.reportSection,
@@ -345,6 +348,7 @@ async function replaceAccount(
         foldRepairReset: ctx.outputs.foldRepairReset,
         accountSettings: ctx.outputs.accountSettings,
         mergedDoseSlots: ctx.outputs.mergedDoseSlots,
+        documentsToRead: ctx.outputs.documentsToRead,
       };
     },
     {
@@ -583,6 +587,18 @@ async function afterCommit(
       "mood_rollup_restore_failed",
       "mood_rollup_restore_error",
     );
+  }
+
+  // Documents that came back without their text are read again by this server
+  // alone: nothing about a restore is a person's word to send a vault to an
+  // outside provider. The boot discovery picks up what is not queued here.
+  if (result.documentsToRead.length > 0) {
+    annotate({
+      meta: { restore_documents_to_read: result.documentsToRead.length },
+    });
+    for (const documentId of result.documentsToRead) {
+      await enqueueDocumentIndex(ownerId, documentId, { localOnly: true });
+    }
   }
 
   const summary = {
