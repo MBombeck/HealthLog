@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Lab readings in IU/L link to markers tracked in U/L, and the reverse, with the value and reference range kept at 1:1.
+- An eGFR reading printed in mL/min/1.73 matches a marker in mL/min/1.73m², including plain m2 and UCUM spellings of the surface area.
+- Lab scans recognise more US names for free T4, calculated LDL cholesterol, red and white blood cell counts and platelet counts, so those readings join existing markers instead of being offered as new ones.
 - Imported step totals stay as you imported them across restarts. A cleanup from 1.5.6 that ran on every start folded each day's step rows from a file import (Gadgetbridge, CSV, JSON) into a typed-in total and removed the original, and after a later import with a higher figure it removed that one too and kept the older number. The cleanup is gone; the phone's old per-sample rows are already folded by the nightly pass. Days it rewrote before this release are not reconstructed: they keep the typed-in total it left behind.
 - A dose reminder in the browser and the installed web app is sent as urgent, as on the iPhone, so an Android phone lying idle is meant to show it when the dose is due instead of when it next wakes. A reminder the phone could not receive is dropped after an hour; it used to wait up to four weeks and could announce a dose long past once the phone was back.
 - A dose you took or deliberately skipped is no longer removed or moved overnight. The nightly cleanup of duplicate dose rows read the whole history against today's schedule and timezone, so after a schedule change, or after a dose logged between two dose times, it could delete one of two real doses and return its units to the stock. It now removes only open entries whose dose is already recorded. Doses it removed before this update are not brought back by it.
