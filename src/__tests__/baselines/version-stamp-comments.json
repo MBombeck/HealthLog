@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2758,
-  "total": 8454,
+  "count": 2753,
+  "total": 8432,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -2358,10 +2358,6 @@
     "lib/medications/__tests__/auto-mark-taken.test.ts": 1,
     "lib/medications/__tests__/auto-take-window.test.ts": 1,
     "lib/medications/__tests__/category-label.test.ts": 1,
-    "lib/medications/__tests__/intake-slot-dedup-converge.test.ts": 1,
-    "lib/medications/__tests__/intake-slot-dedup-inventory.test.ts": 1,
-    "lib/medications/__tests__/intake-slot-dedup-isolation.test.ts": 2,
-    "lib/medications/__tests__/intake-slot-dedup-pin.test.ts": 1,
     "lib/medications/__tests__/lifecycle.test.ts": 1,
     "lib/medications/__tests__/medication-order.test.ts": 1,
     "lib/medications/__tests__/supply-runway.test.ts": 2,
@@ -2386,7 +2382,6 @@
     "lib/medications/injection-site-write.ts": 1,
     "lib/medications/injection-sites.ts": 6,
     "lib/medications/intake-actionable.ts": 1,
-    "lib/medications/intake-slot-dedup.ts": 17,
     "lib/medications/intake-tracking.ts": 1,
     "lib/medications/inventory/__tests__/consumption.test.ts": 1,
     "lib/medications/inventory/__tests__/summary.test.ts": 2,
