@@ -548,6 +548,9 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
   "health-connect-exercise-type-repair": short(
     "Stamps the numbering on Health Connect workouts whose code decides it, five hundred rows per update and forty updates per run at most.",
   ),
+  "workout-sport-repair": short(
+    "Moves workouts still filed under a sport their source has moved since, in two passes of five hundred rows per update and forty updates each at most.",
+  ),
   "measurement-maintenance": {
     runtime: "long",
     expireInSeconds: MEASUREMENT_MAINTENANCE_SEND_OPTIONS.expireInSeconds,

@@ -63,6 +63,7 @@ function stored(
     elevationM: null,
     pauseDurationSec: null,
     externalSourceVersion: null,
+    metadata: null,
     route: null,
     samples: null,
     insight: null,

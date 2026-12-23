@@ -27,11 +27,23 @@ import {
   PLATFORM_TO_ANDROIDX,
   mapHealthConnectSportType,
 } from "@/lib/import/health-connect/exercise-types";
-import { resolveHkWorkoutSportType } from "@/lib/measurements/hk-workout-activity-type-map";
+import {
+  HK_WORKOUT_ACTIVITY_TYPE_MAP,
+  resolveHkWorkoutSportType,
+} from "@/lib/measurements/hk-workout-activity-type-map";
 import { mapOuraSportType } from "@/lib/oura/sport-map";
 import { mapPolarSportType } from "@/lib/polar/sport-map";
 import { mapStravaSportType } from "@/lib/strava/sport-map";
 import { mapWhoopSportType } from "@/lib/whoop/sport-map";
+import {
+  IPHONE_APP_SPORT,
+  iphoneAppSport,
+  iphoneAppSports,
+} from "@/lib/workouts/iphone-app-sport";
+import {
+  AMBIGUOUS_APP_SPORTS,
+  MOVED_SPORTS,
+} from "@/lib/workouts/stored-sport";
 import {
   workoutSportTypeEnum,
   type WorkoutSportType,
@@ -804,6 +816,69 @@ describe("sport-map parity: every source lands one activity in one bucket", () =
       expect(resolveHkWorkoutSportType(labels.apple).known, labels.apple).toBe(
         true,
       );
+    }
+  });
+});
+
+describe("sport-map parity: the iPhone app's own table", () => {
+  /**
+   * The activities a released app build files elsewhere than the server, with
+   * what it sends. Such a row carries no HealthKit type, so it is matched to
+   * its twins by `stored-sport.ts` and `export-healthkit-twins.ts`, which read
+   * this disagreement from the same two tables. A new line here means more
+   * workouts depend on that matching; it is a decision, not a fix for a red
+   * test.
+   */
+  const FILED_ELSEWHERE: Record<string, string> = {
+    Climbing: "other",
+    Dance: "other",
+    DanceInspiredTraining: "other",
+    JumpRope: "mixedCardio",
+    MixedMetabolicCardioTraining: "other",
+    PaddleSports: "other",
+    Pickleball: "other",
+    Racquetball: "other",
+    Squash: "other",
+    SwimBikeRun: "swimming",
+    TableTennis: "other",
+    WaterPolo: "other",
+    WaterSports: "other",
+  };
+
+  it("agrees with the server on every activity but the ones on record", () => {
+    const differs: Record<string, string> = {};
+    for (const type of Object.keys(HK_WORKOUT_ACTIVITY_TYPE_MAP)) {
+      const sent = iphoneAppSport(type);
+      if (sent !== resolveHkWorkoutSportType(type).sportType) {
+        differs[type.replace("HKWorkoutActivityType", "")] = sent;
+      }
+    }
+    expect(differs).toEqual(FILED_ELSEWHERE);
+  });
+
+  it("names only activities the server's table knows", () => {
+    for (const type of Object.keys(IPHONE_APP_SPORT)) {
+      expect(resolveHkWorkoutSportType(type).known, type).toBe(true);
+    }
+  });
+
+  it.each(SPORTS)(
+    "$activity: a build's own sport is the bucket, or one the twin match covers",
+    ({ expected, labels }) => {
+      if (labels.apple === null) return;
+      for (const sent of iphoneAppSports(labels.apple)) {
+        if (sent === expected) continue;
+        expect(AMBIGUOUS_APP_SPORTS, labels.apple).toContain(sent);
+      }
+    },
+  );
+});
+
+describe("sport-map parity: stored rows follow a moved bucket", () => {
+  it("every move ends in another bucket than it starts from", () => {
+    // Equal ends would leave the row a candidate of every run.
+    for (const move of MOVED_SPORTS) {
+      expect(move.to, `${move.source} ${move.label}`).not.toBe(move.from);
     }
   });
 });

@@ -12,7 +12,9 @@
  * An Apple Health workout is also remembered by its session
  * (`workoutSessionKey`), because the iPhone app and an Apple Health export
  * store one session under two different ids: deleting either keeps the
- * iPhone's sync of both out.
+ * iPhone's sync of both out. The two may file it under different sports, and
+ * a sport may have moved since the deletion, so the lookup asks for every
+ * sport the session can carry (`appleHealthSessionSports`).
  * Other sources match by id alone, so a person entering the same session by
  * hand again is never refused.
  *
@@ -34,6 +36,8 @@ import {
   personDeletionHolds,
   type RecordWriteOrigin,
 } from "@/lib/sync/tombstone-repost";
+
+import { appleHealthSessionSports } from "./iphone-app-sport";
 
 /** The per-entry `reason` of a workout dropped because it was deleted. */
 export const WORKOUT_DELETED_IN_HEALTHLOG_REASON = DELETED_IN_HEALTHLOG_REASON;
@@ -62,6 +66,16 @@ export function tombstoneSessionKey(key: WorkoutTombstoneKey): string | null {
   return workoutSessionKey({ source: key.source, ...key.session });
 }
 
+/** Every session key a deletion of this Apple Health row may be stored under. */
+function sessionKeysFor(key: WorkoutTombstoneKey): string[] {
+  const { session } = key;
+  if (!session) return [];
+  return appleHealthSessionSports(session.sportType).flatMap(
+    (sportType) =>
+      tombstoneSessionKey({ ...key, session: { ...session, sportType } }) ?? [],
+  );
+}
+
 /**
  * The rows of a write that were not deleted in HealthLog, and the ones that
  * were. `keyFor` names a row's key; a row it answers `null` for (no external
@@ -77,7 +91,7 @@ export async function withoutDeletedWorkouts<T>(
 ): Promise<{ kept: T[]; deleted: T[] }> {
   const keyed = rows.map((row) => {
     const key = keyFor(row);
-    return { row, key, session: key ? tombstoneSessionKey(key) : null };
+    return { row, key, sessions: key ? sessionKeysFor(key) : [] };
   });
   const wanted = keyed.filter((k) => k.key !== null);
   if (wanted.length === 0) return { kept: [...rows], deleted: [] };
@@ -86,9 +100,7 @@ export async function withoutDeletedWorkouts<T>(
     // The person's own file: the deletion is lifted for what it holds.
     for (let at = 0; at < wanted.length; at += LOOKUP_CHUNK) {
       const chunk = wanted.slice(at, at + LOOKUP_CHUNK);
-      const sessions = [
-        ...new Set(chunk.flatMap((k) => (k.session ? [k.session] : []))),
-      ];
+      const sessions = [...new Set(chunk.flatMap((k) => k.sessions))];
       await client.workoutTombstone.deleteMany({
         where: {
           userId,
@@ -109,9 +121,7 @@ export async function withoutDeletedWorkouts<T>(
   const foundSessions = new Set<string>();
   for (let at = 0; at < wanted.length; at += LOOKUP_CHUNK) {
     const chunk = wanted.slice(at, at + LOOKUP_CHUNK);
-    const sessions = [
-      ...new Set(chunk.flatMap((k) => (k.session ? [k.session] : []))),
-    ];
+    const sessions = [...new Set(chunk.flatMap((k) => k.sessions))];
     const hits = await client.workoutTombstone.findMany({
       where: {
         userId,
@@ -135,11 +145,11 @@ export async function withoutDeletedWorkouts<T>(
 
   const kept: T[] = [];
   const deleted: T[] = [];
-  for (const { row, key, session } of keyed) {
+  for (const { row, key, sessions } of keyed) {
     const gone =
       key !== null &&
       (foundIds.has(idKey(key.source, key.externalId)) ||
-        (session !== null && foundSessions.has(session)));
+        sessions.some((session) => foundSessions.has(session)));
     if (gone) deleted.push(row);
     else kept.push(row);
   }

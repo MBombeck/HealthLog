@@ -17,22 +17,29 @@
  *     (`workouts-backup.ts`), and migration 0562 folded the pairs already
  *     stored.
  *
- * "The same session" is `workoutSessionKey`, the rule the reads apply, and
- * nothing else. The HealthKit UUID stays the identity, because the phone
+ * "The same session" is `workoutSessionKey`, the rule the reads apply, with
+ * the sport read for what it is: an export workout names its HealthKit type,
+ * while a build of the app that sends no type files some activities under a
+ * sport of its own (`iphone-app-sport.ts`), so the app's `other` and the
+ * export's squash of one start and one duration are one session. The HealthKit UUID stays the identity, because the phone
  * reports a deletion by that UUID. What a fold keeps: every column of the
  * HealthKit row it states; a column it leaves empty from the oldest copy that
  * states it (`FOLDED_WORKOUT_COLUMNS`); a GPS track, a heart-rate series and
  * a workout insight from the oldest copy that has one when the HealthKit row
- * has none; personal records that named a copy name the HealthKit row. The
- * export's `metadata` (its activity type, source name and units) is
+ * has none; personal records that named a copy name the HealthKit row; and,
+ * where the app sent no type, the copy's type and the sport it stands for.
+ * The rest of the export's `metadata` (its source name and units) is
  * provenance of the copy and nothing reads it, so it goes with the copy.
  */
-import type {
-  MeasurementSource,
+import {
   Prisma,
-  PrismaClient,
+  type MeasurementSource,
+  type PrismaClient,
 } from "@/generated/prisma/client";
+import { resolveHkWorkoutSportType } from "@/lib/measurements/hk-workout-activity-type-map";
 import { workoutSessionKey } from "@/lib/measurements/pick-canonical-workout-rows";
+
+import { hkActivityTypeOf, iphoneAppSports } from "./iphone-app-sport";
 
 /** Whether an Apple Health workout key is one the export importer wrote. */
 export function isAppleHealthExportKey(
@@ -122,6 +129,8 @@ export interface WorkoutSession {
   sportType: string;
   startedAt: Date;
   durationSec: number;
+  /** Where the write names its HealthKit type (`metadata.activityType`). */
+  metadata?: unknown;
 }
 
 const STORED_SESSION_SELECT = {
@@ -141,6 +150,7 @@ const STORED_SESSION_SELECT = {
   elevationM: true,
   pauseDurationSec: true,
   externalSourceVersion: true,
+  metadata: true,
   route: { select: { id: true } },
   samples: { select: { id: true } },
   insight: { select: { id: true } },
@@ -155,27 +165,62 @@ const PROBE_CHUNK = 500;
 
 type WorkoutReader = Pick<PrismaClient, "workout">;
 
+/** What the sport of an Apple Health row says once its type is read. */
+function sportOf(row: { sportType: string; metadata?: unknown }): string {
+  const type = hkActivityTypeOf(row.metadata);
+  return type ? resolveHkWorkoutSportType(type).sportType : row.sportType;
+}
+
+/**
+ * Whether two Apple Health rows of one start and one duration carry one
+ * sport: the same bucket, or one names its HealthKit type and the other is an
+ * app row without one that holds what the app sends for it.
+ */
+function sameSport(
+  a: { sportType: string; metadata?: unknown },
+  b: { sportType: string; metadata?: unknown },
+): boolean {
+  if (sportOf(a) === sportOf(b)) return true;
+  const [typeA, typeB] = [
+    hkActivityTypeOf(a.metadata),
+    hkActivityTypeOf(b.metadata),
+  ];
+  if (typeA && !typeB) {
+    return (iphoneAppSports(typeA) as string[]).includes(b.sportType);
+  }
+  if (typeB && !typeA) {
+    return (iphoneAppSports(typeB) as string[]).includes(a.sportType);
+  }
+  return false;
+}
+
 /**
  * The stored Apple Health workouts that are the same session as one of
- * `sessions`, grouped by `workoutSessionKey`, each group oldest first. The
- * query narrows by start (the `(user_id, started_at)` index); the key decides.
+ * `sessions`, under that session's `workoutSessionKey`, each group oldest
+ * first. The query narrows by start (the `(user_id, started_at)` index); the
+ * duration and the sport ({@link sameSport}) decide.
  */
 export async function readAppleHealthSessionRows(
   db: WorkoutReader,
   userId: string,
   sessions: readonly WorkoutSession[],
 ): Promise<Map<string, StoredSessionRow[]>> {
-  const wanted = new Set<string>();
-  const starts = new Map<number, Date>();
+  const wanted = new Map<string, WorkoutSession>();
+  const byStart = new Map<number, Set<string>>();
   for (const session of sessions) {
     if (session.source !== "APPLE_HEALTH") continue;
     const key = workoutSessionKey(session);
     if (key === null) continue;
-    wanted.add(key);
-    starts.set(session.startedAt.getTime(), session.startedAt);
+    const known = wanted.get(key);
+    // Of two writes of one session, the one that names its type decides.
+    if (!known || !hkActivityTypeOf(known.metadata)) wanted.set(key, session);
+    const at = session.startedAt.getTime();
+    const keys = byStart.get(at);
+    if (keys) keys.add(key);
+    else byStart.set(at, new Set([key]));
   }
   const out = new Map<string, StoredSessionRow[]>();
-  const all = [...starts.values()];
+  const all = [...byStart.keys()].map((at) => new Date(at));
   for (let at = 0; at < all.length; at += PROBE_CHUNK) {
     const rows = await db.workout.findMany({
       where: {
@@ -187,11 +232,14 @@ export async function readAppleHealthSessionRows(
       select: STORED_SESSION_SELECT,
     });
     for (const row of rows) {
-      const key = workoutSessionKey(row);
-      if (key === null || !wanted.has(key)) continue;
-      const group = out.get(key);
-      if (group) group.push(row);
-      else out.set(key, [row]);
+      for (const key of byStart.get(row.startedAt.getTime()) ?? []) {
+        const session = wanted.get(key)!;
+        if (session.durationSec !== row.durationSec) continue;
+        if (!sameSport(session, row)) continue;
+        const group = out.get(key);
+        if (group) group.push(row);
+        else out.set(key, [row]);
+      }
     }
   }
   return out;
@@ -209,6 +257,76 @@ export function exportRowsOf(
   group: readonly StoredSessionRow[] | undefined,
 ): StoredSessionRow[] {
   return (group ?? []).filter((row) => isExportWorkout(row));
+}
+
+/**
+ * The HealthKit type an app row without one takes from its copies, and the
+ * sport the server files it under while the row still holds what the app
+ * sends for that type. Empty when the row names its own type or no copy does.
+ */
+function foldedActivityType(
+  kept: { sportType: string; metadata?: unknown },
+  copies: ReadonlyArray<{ metadata?: unknown }>,
+): { sportType?: string; metadata?: Prisma.InputJsonObject } {
+  if (hkActivityTypeOf(kept.metadata)) return {};
+  const type = copies
+    .map((copy) => hkActivityTypeOf(copy.metadata))
+    .find((t) => t !== null);
+  if (!type) return {};
+  const own =
+    kept.metadata !== null &&
+    typeof kept.metadata === "object" &&
+    !Array.isArray(kept.metadata)
+      ? (kept.metadata as Prisma.InputJsonObject)
+      : {};
+  return {
+    metadata: { ...own, activityType: type },
+    ...((iphoneAppSports(type) as string[]).includes(kept.sportType)
+      ? { sportType: resolveHkWorkoutSportType(type).sportType }
+      : {}),
+  };
+}
+
+/**
+ * Apple Health entries about to be stored that say no HealthKit type, given
+ * the type and the sport of the export's stored copy of the same session.
+ * Runs before the duplicate pick, which compares sports.
+ */
+export async function adoptExportTypes(
+  db: WorkoutReader,
+  userId: string,
+  rows: readonly Prisma.WorkoutCreateManyInput[],
+  ambiguous: readonly string[],
+): Promise<void> {
+  const open = rows.filter(
+    (row) =>
+      isHealthKitWorkout({
+        source: row.source ?? "MANUAL",
+        externalId: row.externalId,
+      }) &&
+      ambiguous.includes(row.sportType) &&
+      !hkActivityTypeOf(row.metadata),
+  );
+  if (open.length === 0) return;
+  const sessionOf = (row: Prisma.WorkoutCreateManyInput): WorkoutSession => ({
+    source: "APPLE_HEALTH",
+    sportType: row.sportType,
+    startedAt: row.startedAt as Date,
+    durationSec: row.durationSec,
+  });
+  const stored = await readAppleHealthSessionRows(
+    db,
+    userId,
+    open.map(sessionOf),
+  );
+  for (const row of open) {
+    const copies = exportRowsOf(
+      stored.get(workoutSessionKey(sessionOf(row)) ?? ""),
+    );
+    const { sportType } = row;
+    const metadata = row.metadata === Prisma.JsonNull ? null : row.metadata;
+    Object.assign(row, foldedActivityType({ sportType, metadata }, copies));
+  }
 }
 
 type FoldClient = Pick<
@@ -233,10 +351,13 @@ export async function foldExportCopiesInto(
   userId: string,
   kept: StoredSessionRow,
   copies: readonly StoredSessionRow[],
-  incoming: readonly FoldedWorkoutValues[] = [],
+  incoming: ReadonlyArray<FoldedWorkoutValues & { metadata?: unknown }> = [],
 ): Promise<boolean> {
   const folded = copies.filter((copy) => copy.id !== kept.id);
-  const values = foldedWorkoutValues(kept, [...folded, ...incoming]);
+  const values = {
+    ...foldedWorkoutValues(kept, [...folded, ...incoming]),
+    ...foldedActivityType(kept, [...folded, ...incoming]),
+  };
   const changesValues = Object.keys(values).length > 0;
   if (folded.length === 0) {
     if (changesValues) {

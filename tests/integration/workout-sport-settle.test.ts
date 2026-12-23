@@ -1,0 +1,417 @@
+/**
+ * One session is one workout whichever tables filed it (real Postgres).
+ *
+ * The duplicate match compares sports, so a sport that moves to another
+ * bucket has to move for every copy of a session: the rows an older table
+ * wrote, the copy that kept no label, and the iPhone's row, whose build folds
+ * climbing, squash and a dozen more into `other` without saying which.
+ */
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { beforeEach, describe, expect, it } from "vitest";
+
+import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
+import { handleWorkoutSportRepair } from "@/lib/jobs/workout-sport-repair";
+import { streamParseExportXml } from "@/lib/measurements/import-apple-health-export";
+import { pickCanonicalWorkoutRows } from "@/lib/measurements/pick-canonical-workout-rows";
+import { upsertPolarWorkouts } from "@/lib/polar/sync-workouts";
+import { createBatchWorkoutSchema } from "@/lib/validations/workout";
+import { ingestWorkoutBatch } from "@/lib/workouts/batch-ingest/ingest";
+import { rememberDeletedWorkout } from "@/lib/workouts/tombstones";
+import {
+  hasUnsettledSports,
+  moveStoredSports,
+  settleAppSports,
+} from "@/lib/workouts/stored-sport";
+
+import { getPrismaClient, truncateAllTables } from "./setup";
+import { makeUser } from "../kit/factories";
+
+const prisma = getPrismaClient();
+const START = new Date("2026-10-03T09:00:00.000Z");
+const END = new Date("2026-10-03T10:00:00.000Z");
+const BEFORE = new Date("2026-10-03T12:00:00.000Z");
+const UUID = "6C1E6A0F-0D4B-4C2F-9F0A-6E3B2D1C0A9F";
+const HK = "HKWorkoutActivityType";
+
+let user: { id: string };
+let n = 0;
+
+beforeEach(async () => {
+  await truncateAllTables(prisma);
+  user = await makeUser();
+});
+
+/** A stored workout; each call takes its own hour unless `at` says otherwise. */
+async function stored(
+  source: MeasurementSource,
+  sportType: string,
+  metadata: Record<string, unknown> | null,
+  opts: { at?: Date; userId?: string; externalId?: string } = {},
+) {
+  n += 1;
+  const startedAt = opts.at ?? new Date(START.getTime() + n * 86_400_000);
+  return prisma.workout.create({
+    data: {
+      userId: opts.userId ?? user.id,
+      source,
+      sportType,
+      startedAt,
+      endedAt: new Date(startedAt.getTime() + 3_600_000),
+      durationSec: 3600,
+      externalId: opts.externalId ?? `row-${n}`,
+      ...(metadata ? { metadata: metadata as Prisma.InputJsonObject } : {}),
+      createdAt: BEFORE,
+      updatedAt: BEFORE,
+    },
+  });
+}
+
+const read = (id: string) =>
+  prisma.workout.findUniqueOrThrow({
+    where: { id },
+    select: { sportType: true, metadata: true, updatedAt: true },
+  });
+const sportOf = async (id: string) => (await read(id)).sportType;
+
+const all = () =>
+  prisma.workout.findMany({
+    where: { userId: user.id },
+    orderBy: [{ startedAt: "asc" }, { id: "asc" }],
+  });
+
+/** How many workouts the lists show. */
+const shown = async () => pickCanonicalWorkoutRows(await all()).length;
+
+/** The session as an iPhone build syncs it. */
+function sync(
+  entry: { sportType: string; healthKitActivityType?: number },
+  externalId = UUID,
+) {
+  const { workouts } = createBatchWorkoutSchema.parse({
+    workouts: [
+      {
+        ...entry,
+        startedAt: START.toISOString(),
+        endedAt: END.toISOString(),
+        source: "APPLE_HEALTH",
+        externalId,
+      },
+    ],
+  });
+  return ingestWorkoutBatch({
+    userId: user.id,
+    scoped: false,
+    keepRoutes: false,
+    sourcePriorityJson: null,
+    workouts,
+    refusedSampleIndices: new Set(),
+    ipAddress: null,
+  });
+}
+
+/** The same session as an Apple Health export states it. */
+function importExport(type: string) {
+  const path = join(
+    mkdtempSync(join(tmpdir(), "healthlog-sport-settle-")),
+    "export.xml",
+  );
+  writeFileSync(
+    path,
+    `<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_US">
+<Workout workoutActivityType="${HK}${type}" duration="60" durationUnit="min" sourceName="Watch" sourceVersion="11" startDate="2026-10-03 09:00:00 +0000" endDate="2026-10-03 10:00:00 +0000"/>
+</HealthData>`,
+  );
+  return streamParseExportXml({
+    xmlPath: path,
+    userId: user.id,
+    userTimezone: "UTC",
+    prisma,
+  });
+}
+
+describe("rows an older table wrote", () => {
+  it("move by their own label, and only while they hold what was written", async () => {
+    const moves = [
+      [
+        "APPLE_HEALTH",
+        "tennis",
+        { activityType: `${HK}Badminton` },
+        "badminton",
+      ],
+      ["APPLE_HEALTH", "strength", { activityType: `${HK}Boxing` }, "other"],
+      ["GARMIN", "other", { garminActivity: "snow_shoe_ws" }, "hiking"],
+      ["IMPORT", "other", { fitSport: "snowshoeing" }, "hiking"],
+      ["POLAR", "tennis", { polarDetailedSportInfo: "BADMINTON" }, "badminton"],
+      ["STRAVA", "tennis", { stravaType: "Badminton" }, "badminton"],
+      ["WHOOP", "hiit", { whoopSportId: 39 }, "other"],
+      ["WHOOP", "hiit", { whoopSportName: "martial-arts" }, "other"],
+      [
+        "HEALTH_CONNECT",
+        "other",
+        {
+          healthConnectExerciseType: 66,
+          healthConnectExerciseTypeScheme: "androidx",
+        },
+        "tennis",
+      ],
+      [
+        "HEALTH_CONNECT",
+        "other",
+        {
+          healthConnectExerciseType: 25,
+          healthConnectExerciseTypeScheme: "platform",
+        },
+        "rowing",
+      ],
+    ] as const;
+    const rows = [];
+    for (const [source, from, metadata, to] of moves) {
+      rows.push({
+        id: (await stored(source, from, metadata)).id,
+        metadata,
+        to,
+      });
+    }
+    const stays = [
+      // Someone or something set the sport since.
+      await stored("STRAVA", "golf", { stravaType: "Badminton" }),
+      // The sender's own word.
+      await stored("MANUAL", "tennis", null),
+      await stored("EXTERNAL", "tennis", null),
+      // Tennis that is tennis, and an elliptical in the other numbering.
+      await stored("POLAR", "tennis", { polarDetailedSportInfo: "TENNIS" }),
+      await stored("HEALTH_CONNECT", "other", {
+        healthConnectExerciseType: 25,
+      }),
+    ];
+    // An account on its way out is frozen.
+    const leaving = await makeUser();
+    await prisma.user.update({
+      where: { id: leaving.id },
+      data: { deletionRequestedAt: new Date() },
+    });
+    stays.push(
+      await stored(
+        "STRAVA",
+        "tennis",
+        { stravaType: "Badminton" },
+        { userId: leaving.id },
+      ),
+    );
+
+    expect(await hasUnsettledSports(prisma)).toBe(true);
+    // Bounded: one batch of three leaves the rest for the next run.
+    expect(
+      await moveStoredSports(prisma, { batchSize: 3, maxBatches: 1 }),
+    ).toEqual({ updated: 3, done: false });
+    expect(await handleWorkoutSportRepair([], prisma)).toMatchObject({
+      ok: true,
+      did: { updated: 7 },
+    });
+
+    for (const { id, metadata, to } of rows) {
+      const row = await read(id);
+      expect(row, JSON.stringify(metadata)).toMatchObject({
+        sportType: to,
+        metadata,
+      });
+      expect(row.updatedAt.getTime()).toBeGreaterThan(BEFORE.getTime());
+    }
+    for (const row of stays) {
+      expect(await read(row.id)).toEqual({
+        sportType: row.sportType,
+        metadata: row.metadata,
+        updatedAt: BEFORE,
+      });
+    }
+    // Converged: nothing left, and a second run writes nothing.
+    expect(await hasUnsettledSports(prisma)).toBe(false);
+    expect(await moveStoredSports(prisma)).toEqual({ updated: 0, done: true });
+    expect(await settleAppSports(prisma)).toEqual({ updated: 0, done: true });
+  });
+
+  it("take the twin that kept no label along", async () => {
+    const at = new Date("2026-05-01T18:00:00Z");
+    await stored(
+      "APPLE_HEALTH",
+      "strength",
+      { activityType: `${HK}Boxing` },
+      { at, externalId: "workout:a" },
+    );
+    // Stored before the provider's label was kept.
+    const twin = await stored("WHOOP", "strength", null, {
+      at: new Date(at.getTime() + 60_000),
+    });
+    const later = await stored("WHOOP", "strength", null, {
+      at: new Date(at.getTime() + 6 * 60_000),
+    });
+    expect(await shown()).toBe(2);
+
+    await moveStoredSports(prisma);
+
+    expect(await sportOf(twin.id)).toBe("other");
+    expect(await sportOf(later.id)).toBe("strength");
+    expect(await shown()).toBe(2);
+  });
+
+  it("are still one workout after one source syncs it again", async () => {
+    const strava = await stored(
+      "STRAVA",
+      "tennis",
+      { stravaType: "Badminton" },
+      { at: START },
+    );
+    await stored(
+      "POLAR",
+      "tennis",
+      { polarDetailedSportInfo: "BADMINTON" },
+      { at: START, externalId: "polar-1" },
+    );
+    expect(await shown()).toBe(1);
+
+    await upsertPolarWorkouts(user.id, [
+      {
+        externalId: "polar-1",
+        sportType: "badminton",
+        startedAt: START,
+        endedAt: END,
+        durationSec: 3600,
+        totalEnergyKcal: null,
+        totalDistanceM: null,
+        avgHeartRate: 131,
+        maxHeartRate: null,
+        elevationM: null,
+        metadata: { polarDetailedSportInfo: "BADMINTON" },
+      },
+    ]);
+
+    expect(await sportOf(strava.id)).toBe("badminton");
+    expect(await shown()).toBe(1);
+  });
+});
+
+describe("an iPhone build that sends no HealthKit type", () => {
+  // Climbing is `other` in the app and cross training here; squash is `other`
+  // and tennis; a triathlon is swimming and cross training.
+  it.each([
+    ["Climbing", "other", "crossTraining"],
+    ["Squash", "other", "tennis"],
+    ["SwimBikeRun", "swimming", "crossTraining"],
+    // An app before 1.2.0.
+    ["Badminton", "other", "badminton"],
+  ])("shares one row with the export: %s", async (type, sent, expected) => {
+    const expectOne = async () => {
+      const rows = await all();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        externalId: UUID,
+        sportType: expected,
+        metadata: { activityType: `${HK}${type}` },
+      });
+    };
+    await sync({ sportType: sent });
+    await importExport(type);
+    await expectOne();
+    // Neither side moves it back.
+    await sync({ sportType: sent });
+    await importExport(type);
+    await expectOne();
+
+    await prisma.workout.deleteMany({});
+    await importExport(type);
+    await sync({ sportType: sent });
+    await expectOne();
+  });
+
+  it("takes the sport of another source's copy, in either order", async () => {
+    await sync({ sportType: "other" });
+    const app = (await all())[0]!;
+    await stored(
+      "GARMIN",
+      "crossTraining",
+      { garminActivity: "rock_climbing" },
+      { at: new Date(START.getTime() + 90_000) },
+    );
+    await settleAppSports(prisma, { userId: user.id });
+    expect(await sportOf(app.id)).toBe("crossTraining");
+    expect(await shown()).toBe(1);
+
+    await prisma.workout.deleteMany({ where: { source: "APPLE_HEALTH" } });
+    await sync({ sportType: "other" });
+    expect(await shown()).toBe(1);
+  });
+
+  it("keeps its sport where the other copy says something else", async () => {
+    // A walk another device detected during a hockey game, a short dance
+    // inside the hour, and a boxing copy that already agrees on `other`.
+    await sync({ sportType: "other" });
+    const app = (await all())[0]!;
+    const walk = await stored(
+      "OURA",
+      "walking",
+      { ouraActivity: "walking" },
+      {
+        at: START,
+      },
+    );
+    await settleAppSports(prisma, { userId: user.id });
+    expect(await sportOf(app.id)).toBe("other");
+
+    await prisma.workout.delete({ where: { id: walk.id } });
+    await stored("WHOOP", "other", { whoopSportId: 39 }, { at: START });
+    await stored("OURA", "dance", { ouraActivity: "dance" }, { at: START });
+    await settleAppSports(prisma, { userId: user.id });
+    expect(await sportOf(app.id)).toBe("other");
+  });
+
+  it("stays out when the export's copy was deleted in HealthLog", async () => {
+    await importExport("Climbing");
+    const row = (await all())[0]!;
+    await prisma.$transaction(async (tx) => {
+      await rememberDeletedWorkout(tx, user.id, row);
+      await tx.workout.delete({ where: { id: row.id } });
+    });
+    const result = await sync({ sportType: "other" });
+    expect(result.entries[0]).toMatchObject({
+      status: "skipped",
+      reason: "deleted_in_healthlog",
+    });
+    expect(await all()).toHaveLength(0);
+  });
+});
+
+describe("an iPhone build that sends the HealthKit type", () => {
+  it("is filed by the server, as the export is", async () => {
+    // 9 is climbing.
+    await sync({ sportType: "other", healthKitActivityType: 9 });
+    expect((await all())[0]).toMatchObject({
+      sportType: "crossTraining",
+      metadata: { activityType: `${HK}Climbing` },
+    });
+    await importExport("Climbing");
+    expect(await all()).toHaveLength(1);
+  });
+
+  it("keeps the sent sport for a type this server does not know", async () => {
+    await sync({ sportType: "running", healthKitActivityType: 9999 });
+    expect((await all())[0]).toMatchObject({
+      sportType: "running",
+      metadata: null,
+    });
+  });
+
+  it("tells a workout an earlier build stored which activity it was", async () => {
+    await sync({ sportType: "other" });
+    await sync({ sportType: "other", healthKitActivityType: 43 });
+    const rows = await all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      sportType: "tennis",
+      metadata: { activityType: `${HK}Squash` },
+    });
+  });
+});

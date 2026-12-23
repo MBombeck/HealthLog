@@ -66,6 +66,7 @@ export type ExportImportPrisma = Pick<
   | "workoutTombstone"
   | "cycleDayLog"
   | "$transaction"
+  | "$queryRaw"
   | "$queryRawUnsafe"
 >;
 
@@ -599,9 +600,8 @@ export class ExportImportWriter {
       FILE_IMPORT,
     );
     if (all.length === 0) return;
-    // #1414: a session the iPhone app already stored under its HealthKit
-    // UUID is that row. The export fills what it leaves empty, any export
-    // copy of it stored earlier folds into it, and nothing new is stored.
+    // #1414: a session the iPhone app already stored is that row: the export
+    // and any earlier copy of it fold into it, and nothing new is stored.
     const folded = await foldIntoHealthKitRows(prisma, userId, all);
     workouts.updated += folded.merged;
     workouts.mergedIntoHealthKit += folded.merged;
