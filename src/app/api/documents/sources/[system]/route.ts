@@ -17,7 +17,7 @@
  */
 import { NextRequest } from "next/server";
 
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
@@ -47,7 +47,7 @@ type RouteParams = { params: Promise<{ system: string }> };
 
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     const refused = await admitDocumentSourceCaller(auth);
     if (refused) return refused;
     const system = await systemParam(params);
@@ -160,7 +160,7 @@ export const PUT = apiHandler(
 
 export const DELETE = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const auth = await requireAuth();
+    const auth = await requireSelfAuth();
     // Neither the list nor the module is needed to forget a connection: an
     // operator who removed the origin, or a person who switched Documents
     // off, must still be able to delete the stored token.
