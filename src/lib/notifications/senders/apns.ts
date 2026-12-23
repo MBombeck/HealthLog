@@ -32,6 +32,7 @@ import { getEvent } from "@/lib/logging/context";
 import { apnsTokenGone } from "@/lib/notifications/senders/apns-token-gone";
 import type { SendOutcome } from "@/lib/notifications/retry-policy";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
+import { collapseKey } from "@/lib/notifications/collapse-key";
 import { plainPushText } from "@/lib/notifications/strip-emoji";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
 import { NEUTRAL_TAP_PATH } from "@/lib/notifications/tap-target";
@@ -129,12 +130,6 @@ interface ApnsConfig {
    */
   forceProduction: boolean;
 }
-
-/**
- * Apple's documented ceiling for the `apns-collapse-id` header. A longer
- * value is rejected with `BadCollapseId`, i.e. the push is lost.
- */
-const APNS_COLLAPSE_ID_MAX_BYTES = 64;
 
 /**
  * node-apn owns an HTTP/2 connection pool but exposes no AbortSignal on
@@ -690,23 +685,9 @@ export async function sendViaApns(
     const GENERIC_EVENT = "REMINDER";
     const routingEvent = payload.discreet ? GENERIC_EVENT : payload.eventType;
     // `apns-collapse-id` REPLACES an earlier undelivered push carrying the
-    // same id. Keyed on the event type it made every medication reminder
-    // replace the last one, so three medications due at 08:00 arrived as a
-    // single notification naming a single medication. Key it on the
-    // per-slot tag the Web Push sender already coalesces on
-    // (`medicationDoseTag`), and keep grouping — `threadId` — on the event.
-    // Discreet mode wins: no record-identifying string on the lock screen.
-    // Apple caps the header at 64 bytes and rejects anything longer, so an
-    // oversized tag falls back rather than costing the send.
-    const slotTag =
-      typeof payload.metadata?.webPushTag === "string" &&
-      Buffer.byteLength(payload.metadata.webPushTag, "utf8") <=
-        APNS_COLLAPSE_ID_MAX_BYTES
-        ? payload.metadata.webPushTag
-        : undefined;
-    const collapseId = payload.discreet
-      ? routingEvent
-      : (slotTag ?? routingEvent);
+    // same id, so it names the subject; grouping (`threadId`) stays on the
+    // event.
+    const collapseId = collapseKey(payload);
     let workingEnv: "production" | "sandbox" | null = null;
     for (const attemptEnv of envSequence) {
       result = await sendApnsPush({

@@ -910,10 +910,9 @@ describe("sendViaApns — dispatcher fan-out", () => {
     expect(sendMock.mock.calls[0][0].collapseId).toBe("MOOD_REMINDER");
   });
 
-  it("ignores a per-slot tag that would exceed the APNs collapse-id limit", async () => {
+  it("shortens a per-slot tag that would exceed the APNs collapse-id limit", async () => {
     // Apple caps `apns-collapse-id` at 64 bytes and rejects the push
-    // outright above it. A reminder that never arrives is worse than one
-    // that collapses too eagerly, so an oversized tag falls back.
+    // outright above it, so an oversized tag is hashed.
     vi.mocked(prisma.device.findMany).mockResolvedValueOnce([
       { id: "d1", apnsToken: "tok-a", apnsEnvironment: "sandbox" },
     ] as never);
@@ -924,7 +923,7 @@ describe("sendViaApns — dispatcher fan-out", () => {
       eventType: "MEDICATION_REMINDER",
       metadata: { webPushTag: `med:${"x".repeat(70)}` },
     });
-    expect(sendMock.mock.calls[0][0].collapseId).toBe("MEDICATION_REMINDER");
+    expect(sendMock.mock.calls[0][0].collapseId).toMatch(/^tag:.{43}$/);
   });
 
   it("discreet mode keeps the generic collapse id even with a per-slot tag", async () => {
