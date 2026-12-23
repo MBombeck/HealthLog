@@ -42,7 +42,7 @@ export interface SnapshotAccumulators {
   windows: Set<CoachProvenance["windows"][number]>;
   metrics: Set<CoachProvenance["metrics"][number]>;
   counts: NonNullable<CoachProvenance["counts"]>;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: Map<ReferenceMetric, number | null>;
   registry: SnapshotBlockRegistry;
 }
 
@@ -73,7 +73,7 @@ export function createSnapshotAccumulators(
   // carry. A metric with a block but no clean scalar is left unset (the
   // grounding line still cites its band with an insufficient placement only
   // if it is added with a null value; we omit such metrics).
-  const groundingValues = new Map<ReferenceMetric, number>();
+  const groundingValues = new Map<ReferenceMetric, number | null>();
 
   return {
     snapshot,

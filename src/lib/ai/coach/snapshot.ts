@@ -110,10 +110,9 @@ export interface CoachSnapshotResult {
 }
 
 /**
- * Build the Coach prompt snapshot for `userId`. Always uses
- * `includeRaw=false` because the Coach replies are conversational and
- * the user is asking the model — they should never depend on raw
- * measurement timestamps that the privacy mode controls.
+ * Build the Coach prompt snapshot for `userId`. It is the same in both
+ * privacy modes: `insightsPrivacyMode` decides what the briefing gets, and
+ * the settings row says the Coach sends daily values either way.
  *
  * The snapshot now carries two sections per active metric:
  *   - aggregate: the v1.4.20 shape (mean, slope, SD, range, count)
@@ -409,7 +408,7 @@ function finaliseSnapshot(input: {
   condenseRequested: boolean;
   maxChars: number;
   registry: SnapshotBlockRegistry;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: Map<ReferenceMetric, number | null>;
   hasDiabetes: boolean;
   units: CoachSnapshotResult["units"];
   windows: Set<CoachProvenance["windows"][number]>;

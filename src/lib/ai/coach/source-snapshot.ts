@@ -191,7 +191,7 @@ export async function buildCoachSourceSnapshot(
   const metrics = new Set<CoachProvenance["metrics"][number]>();
   const counts: NonNullable<CoachProvenance["counts"]> = {};
   const registerBlock = () => {};
-  const groundingValues = new Map<ReferenceMetric, number>();
+  const groundingValues = new Map<ReferenceMetric, number | null>();
 
   buildCoreMetricsBlocks({
     sources,

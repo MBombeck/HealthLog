@@ -45,7 +45,7 @@ interface SleepTimelineBlockContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: Map<ReferenceMetric, number | null>;
 }
 
 /**

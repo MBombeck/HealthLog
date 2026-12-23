@@ -268,7 +268,7 @@ interface ValueSeriesBlocksContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: Map<ReferenceMetric, number | null>;
   /** The reader's units; every block is stated and labelled in them. */
   units: UnitPreferences;
 }
