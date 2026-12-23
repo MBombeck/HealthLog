@@ -42,19 +42,7 @@ import {
 import { convertLabValue } from "./unit-conversion/convert";
 import { sameLabUnit } from "./unit-normalise";
 
-export type {
-  BiomarkerMatchKind,
-  IndexedAlias,
-  IndexedMarker,
-  MarkerIndex,
-  MarkerMatch,
-} from "./marker-name-match";
-export {
-  BIOMARKER_SUGGESTION_LIMIT,
-  diceSimilarity,
-  nameSimilarity,
-  SIMILARITY_FLOOR,
-} from "./marker-name-match";
+export type { IndexedMarker, MarkerIndex } from "./marker-name-match";
 export type BiomarkerSuggestionKind = "catalog" | "similar";
 
 export interface MarkerSuggestion {

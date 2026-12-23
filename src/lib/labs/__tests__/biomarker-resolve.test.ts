@@ -7,13 +7,13 @@ import { ANALYTE_ALIASES, LAB_NAME_ALIASES } from "../biomarker-catalog";
 import {
   addAliasToIndex,
   matchForReview,
-  nameSimilarity,
   resolveInIndex,
   suggestInIndex,
   type IndexedMarker,
   type MarkerIndex,
   unitFitsMarker,
 } from "../biomarker-resolve";
+import { nameSimilarity } from "../marker-name-match";
 
 let seq = 0;
 function marker(
