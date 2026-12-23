@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2758,
-  "total": 8455,
+  "total": 8454,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -203,7 +203,7 @@
     "app/api/cycle/__tests__/external-id-floor.test.ts": 1,
     "app/api/cycle/calendar/route.ts": 1,
     "app/api/cycle/cycles/[id]/route.ts": 1,
-    "app/api/cycle/day-logs/[id]/route.ts": 4,
+    "app/api/cycle/day-logs/[id]/route.ts": 3,
     "app/api/cycle/day-logs/route.ts": 1,
     "app/api/cycle/period/route.ts": 4,
     "app/api/cycle/symptoms/custom/__tests__/custom-crud.test.ts": 1,

@@ -218,7 +218,7 @@
     "lib/api-handler.ts :: apiHandler": 205,
     "lib/auth/profile-update.ts :: applyProfileUpdate": 338,
     "lib/cycle/backup.ts :: restoreCycleData": 222,
-    "lib/cycle/day-log-write.ts :: writeDayLog": 310,
+    "lib/cycle/day-log-write.ts :: writeDayLog": 309,
     "lib/daily/digest.ts :: buildDailyDigest": 223,
     "lib/daily/load-digest.ts :: loadDailyDigest": 427,
     "lib/dashboard/snapshot.ts :: buildDashboardSnapshot": 296,

@@ -172,7 +172,11 @@ export const cycleDayLogCreateSchema = cycleDayLogInputSchema.superRefine(
   assertStableExternalId,
 );
 
-/** PATCH body — every field optional; `date`/`source`/`externalId` are immutable on update. */
+/**
+ * PATCH body — every field optional; it cannot set `date`, `source` or
+ * `externalId`. The route moves a Health Connect day to `MANUAL` when the edit
+ * changes it (`claimHealthConnectDay`).
+ */
 export const cycleDayLogPatchSchema = z.object({
   flow: flowLevelEnum.nullable().optional(),
   intermenstrualBleeding: z.boolean().optional(),

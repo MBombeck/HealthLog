@@ -389,7 +389,10 @@ async function writeMealRecords(
  * record fills each day it covers that no flow record names
  * (`hc:<uuid>:<epoch day>`), as light flow. Of two flow records on one day
  * the heavier flow stands, as the export's per-day maximum. A re-sent record
- * that no longer names a day it wrote takes that day back out.
+ * that no longer names a day it wrote takes that day back out. A record this
+ * batch deletes no longer holds its day: an app that replaces an entry sends
+ * the new record and the old one's deletion together, and the day goes over to
+ * the new one instead of falling with the old.
  *
  * Behind the cycle module: while it is off every cycle record answers
  * `skipped`, reason `cycle_module_off`, and nothing is written.
@@ -452,6 +455,12 @@ async function writeCycleRecords(
     ).map((r) => [r.date, r]),
   );
   const writer = await HcCycleWriter.load(prisma, input.userId, input.timezone);
+  const deleting = new Set(
+    input.deletes.flatMap((raw) => {
+      const id = hcRecordId.safeParse(raw);
+      return id.success ? [id.data] : [];
+    }),
+  );
 
   // Flow records first, so a period in the same batch never fills a day a
   // flow record names.
@@ -472,7 +481,8 @@ async function writeCycleRecords(
       const ownedByOther =
         prior !== undefined &&
         prior.deletedAt === null &&
-        prior.externalId !== day.externalId;
+        prior.externalId !== day.externalId &&
+        !deleting.has(prior.externalId?.split(":")[1] ?? "");
       if (ownedByOther) {
         // A period day under another record: the day already bleeds.
         if (day.fromPeriod) {

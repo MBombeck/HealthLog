@@ -111,7 +111,7 @@ const cyclePrefsRequest = cyclePrefsSchema.meta({
 const cycleDayLogPatchRequest = cycleDayLogPatchSchema.meta({
   id: "CycleDayLogPatchRequest",
   description:
-    "Partial day-log edit. Every field optional; `note` re-encrypts (explicit null clears it). `date` / `source` / `externalId` are immutable on update.",
+    "Partial day-log edit. Every field optional; `note` re-encrypts (explicit null clears it). `date` / `source` / `externalId` cannot be set on update. An edit that changes a `HEALTH_CONNECT` day makes it the person's own: `source` becomes `MANUAL` and `externalId` null, so Health Connect no longer writes or removes it.",
 });
 
 const cycleSymptomDto = z.object({
