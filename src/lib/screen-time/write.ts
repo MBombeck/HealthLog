@@ -64,7 +64,7 @@ export interface ScreenTimeWriteOutcome {
 }
 
 /** The figure the day row follows through the sync exclusions. */
-const LEAD = SYNC_EXCLUSION_COMPANIONS.screenTimeDay;
+const [LEAD] = SYNC_EXCLUSION_COMPANIONS.screenTimeDay;
 
 /**
  * One entry per day: a day sent twice in one batch keeps its newest

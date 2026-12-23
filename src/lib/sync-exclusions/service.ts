@@ -8,7 +8,8 @@
  * and only stops what comes next; "Delete all matching" on the measurement
  * list removes the rest when wanted. A record stored beside a hidden reading
  * (`SYNC_EXCLUSION_COMPANIONS`) goes with it, so a hidden range of screen
- * time takes its day rows, categories and app names included.
+ * time takes its day rows, categories and app names included, and a hidden
+ * range of steps the hourly profile of the days it touches.
  *
  * An account holds at most `MAX_SYNC_EXCLUSIONS` rules, and one rule per
  * source, metric and range (a unique index, migration 0703).
@@ -29,6 +30,8 @@ import {
 } from "@/lib/sync-exclusions/filter";
 import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { dateOnlyKey } from "@/lib/tz/date-only";
+import { shiftDateKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 /** The sources the settings offer exclusions for: the measurement syncs. */
 export const SYNC_EXCLUSION_SOURCES = [
@@ -115,11 +118,12 @@ export async function addSyncExclusion(
     fromAt,
     toAt,
   );
-  for (const [model, lead] of Object.entries(SYNC_EXCLUSION_COMPANIONS)) {
-    if (lead !== rule.type) continue;
+  for (const [model, leads] of Object.entries(SYNC_EXCLUSION_COMPANIONS)) {
+    if (!(leads as readonly MeasurementType[]).includes(rule.type)) continue;
     await HIDE_COMPANION[model as keyof typeof SYNC_EXCLUSION_COMPANIONS](
       userId,
       rule.source,
+      rule.type,
       fromAt,
       toAt,
     );
@@ -138,13 +142,14 @@ const HIDE_COMPANION: {
   [model in keyof typeof SYNC_EXCLUSION_COMPANIONS]: (
     userId: string,
     source: SyncExclusionSource,
+    type: MeasurementType,
     fromAt: Date | null,
     toAt: Date | null,
   ) => Promise<void>;
 } = {
   // The day row of each day whose figure the range covers: the figure's
   // instant is local noon in the account's zone, as the sync anchors it.
-  screenTimeDay: async (userId, source, fromAt, toAt) => {
+  screenTimeDay: async (userId, source, _type, fromAt, toAt) => {
     if (source !== "HEALTH_CONNECT") return;
     const { timezone } = await prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -169,7 +174,44 @@ const HIDE_COMPANION: {
       where: { userId, id: { in: covered.map((row) => row.id) } },
     });
   },
+  // Every day of the metric's intraday profile the range touches, in the
+  // zone the day was cut in. A profile is one day's 24 running totals and
+  // cannot lose a part of its day, so a day the range covers in part goes
+  // whole; the profile is built from Apple Health alone. A later post of
+  // that day's hours rebuilds it from the hours outside the range only.
+  intradayCumulativeProfile: async (userId, source, type, fromAt, toAt) => {
+    if (source !== "APPLE_HEALTH") return;
+    const rows = await prisma.intradayCumulativeProfile.findMany({
+      where: {
+        userId,
+        type,
+        dateKey: {
+          ...(fromAt && { gte: utcDayKey(fromAt, -1) }),
+          ...(toAt && { lte: utcDayKey(toAt, 1) }),
+        },
+      },
+      select: { id: true, dateKey: true, timezone: true },
+    });
+    const touched = rows.filter((row) => {
+      const start = startOfLocalDayKey(row.dateKey, row.timezone);
+      const end = startOfLocalDayKey(
+        shiftDateKey(row.dateKey, 1),
+        row.timezone,
+      );
+      return (!toAt || start <= toAt) && (!fromAt || end > fromAt);
+    });
+    if (touched.length === 0) return;
+    await prisma.intradayCumulativeProfile.deleteMany({
+      where: { userId, id: { in: touched.map((row) => row.id) } },
+    });
+  },
 };
+
+/** The UTC calendar day of `at`, moved by `days`: a bound wide of any zone. */
+function utcDayKey(at: Date, days: number): string {
+  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: a coarse bound over every zone a profile row may carry; each row is then read in its own zone
+  return shiftDateKey(at.toISOString().slice(0, 10), days);
+}
 
 /**
  * The rule's row: the one that exists, or a new one while the account is

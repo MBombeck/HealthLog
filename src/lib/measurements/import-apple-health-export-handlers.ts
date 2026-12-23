@@ -32,11 +32,13 @@ import { CycleImportAccumulator } from "@/lib/cycle/import-accumulator";
 import { HK_SEXUAL_ACTIVITY_PROTECTION_META } from "@/lib/cycle/healthkit-mapping";
 import { userDayKey } from "@/lib/tz/format";
 import {
-  tallyReason,
   type ExportImportWriter,
-  type ImportTally,
   type PreparedMeasurement,
 } from "@/lib/measurements/import-apple-health-export-writer";
+import {
+  tallyReason,
+  type ImportTally,
+} from "@/lib/measurements/import-apple-health-export-tally";
 import type {
   ExportCycleWriter,
   MarkedCycleSample,
