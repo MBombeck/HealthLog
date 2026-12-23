@@ -64,6 +64,7 @@ import {
   computeTagMetricCrosstab,
   CROSSTAB_METRIC_TYPES,
   FACTOR_CROSSTAB_METRIC_TYPES,
+  metricDailyPoints,
   type FactorMetricCrosstabRow,
   type TagMetricCrosstabRow,
 } from "@/lib/insights/mood-crosstab";
@@ -92,7 +93,7 @@ import {
   syncAcceptedPatterns,
 } from "@/lib/insights/correlation-patterns";
 import type { MeasurementType } from "@/generated/prisma/enums";
-import type { MeasurementSource } from "@/generated/prisma/client";
+import type { MeasurementSource, SleepStage } from "@/generated/prisma/client";
 
 // Per-domain mood-analytics modules, re-exported so every existing call
 // site keeps importing from this hub.
@@ -260,11 +261,11 @@ export interface CrossMetricMeasurement {
   measuredAt: Date;
   source?: MeasurementSource | null;
   deviceType?: string | null;
-  /**
-   * Readings this row stands for. Absent on a raw reading (one). A row
-   * pre-aggregated per day, source and device carries its readings' sum in
-   * `value` and their number here, so the day's mean stays exact.
-   */
+  /** A raw `EXTERNAL` row's token (#1940); SQL day rows already kept one. */
+  ingestTokenId?: string | null;
+  externalId?: string | null;
+  sleepStage?: SleepStage | null;
+  /** Readings this row stands for (one when absent); a day row's sum is `value`. */
   count?: number;
 }
 
@@ -628,12 +629,7 @@ export function computeMoodAggregates(args: {
     : null;
 
   const metricDaily = (type: string) =>
-    applyPayloadBudget(
-      measurements
-        .filter((m) => m.type === type)
-        .map((m) => ({ measuredAt: m.measuredAt, value: m.value })),
-      { now, tz },
-    ).daily;
+    metricDailyPoints(measurements, type, userPriorityJson, tz, now);
 
   const windowDays = selectHeatmapWindow(totalSpanDays);
 
@@ -914,13 +910,7 @@ export async function fetchMoodAggregates(
       since: windowCutoff,
     },
   );
-  const measurements = crossMetricRead.rows.map((row) => ({
-    type: row.type,
-    value: row.value,
-    measuredAt: row.measuredAt,
-    source: row.source,
-    deviceType: row.deviceType,
-  }));
+  const measurements: CrossMetricMeasurement[] = crossMetricRead.rows;
 
   if (crossMetricRead.cappedTypes.length > 0) {
     // The oldest rows of a channel in the 365-day window were dropped.

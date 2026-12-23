@@ -49,12 +49,11 @@ const dashboardWidgetConfig = z.object({
   visible: z.boolean(),
   tileVisible: z.boolean().optional(),
   order: z.number().int().min(0).max(99),
-  pinned: z
-    .boolean()
-    .optional()
-    .describe(
-      "v1.50 — the tile always makes the dashboard's one row, ahead of the tiles with something to say. Only `true` is stored. Additive.",
-    ),
+  pinned: z.boolean().optional().meta({
+    deprecated: true,
+    description:
+      "Deprecated since 1.51, removed in 1.52. Never stored or served: the tiles follow the saved order alone. A PUT that still sends it is accepted and the field dropped; it switches nothing on or off.",
+  }),
 });
 
 const dashboardChartOverlayPrefs = z.object({
@@ -84,14 +83,33 @@ const dashboardLayoutSchema = z
     chartOverlayPrefs: z
       .partialRecord(z.enum(CHART_OVERLAY_KEYS), dashboardChartOverlayPrefs)
       .optional(),
-    selectedScoreRings: z.array(z.enum(SCORE_RING_IDS)).max(3).optional(),
-    heroRingOrder: z.array(z.enum(HERO_RING_IDS)).max(4).optional(),
+    selectedScoreRings: z
+      .array(z.enum(SCORE_RING_IDS))
+      .max(SCORE_RING_IDS.length)
+      .optional()
+      .describe(
+        "The chosen score rings other than the Health score, each id at most once. Since 1.51 any number may be chosen (no cap below the id set). Kept in step with heroRingOrder.",
+      ),
+    heroRingOrder: z
+      .array(z.enum(HERO_RING_IDS))
+      .min(1)
+      .max(HERO_RING_IDS.length)
+      .optional()
+      .describe(
+        "The chosen rings in display order, each at most once, at least one. Since 1.51 HEALTH_SCORE is in the order only when chosen. Default HEALTH_SCORE, SLEEP_SCORE, READINESS. CYCLE is a start-page ring only (DailyMorning.heroRings) and never appears in the snapshot's scoreRings.",
+      ),
+    heroRingsVersion: z
+      .literal(2)
+      .optional()
+      .describe(
+        "1.51 — set by the server on every PUT that carries heroRingOrder; ignored on input. Without it, a layout holding HEALTH_SCORE and three rings more (the most the 1.50 rules stored, which drew three) resolves to its first three. Draw DailyMorning.heroRings as given.",
+      ),
     enabledHeroItemKinds: z
       .array(z.enum(HERO_ITEM_KINDS))
       .max(HERO_ITEM_KINDS.length)
       .optional()
       .describe(
-        "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a feature not used yet (`DailyAsk.kind` `emergency_wallet`).",
+        "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a feature not used yet (`DailyAsk.kind` `emergency_wallet`). `sleep_rating` is no rail kind either: it is the switch of the ask for a rating of last night (`DailyAsk.kind` `sleep_rating`).",
       ),
     hero: z
       .enum(HERO_PRIMARY_CONTENTS)
@@ -115,13 +133,13 @@ const dashboardLayoutSchema = z
       .boolean()
       .optional()
       .describe(
-        "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile switched on or off against the default). The server decides on a PUT: on an account still on the default set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored. Additive.",
+        "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or off, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (any tile switched on or off against the default). The server decides on a PUT: on an account still on the default set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch is stored and marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored. Additive.",
       ),
   })
   .meta({
     id: "DashboardLayoutBody",
     description:
-      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `enabledHeroItemKinds`, `hero`, `todayCardVisible`, `tilesExpanded` and `tilesCustomized` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
+      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list: per widget a tile switch (`tileVisible`) and a chart switch (`visible`), and one saved order the tiles and the charts both follow. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `enabledHeroItemKinds`, `hero`, `todayCardVisible`, `tilesExpanded` and `tilesCustomized` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
   });
 
 const dashboardLayoutPutBody = dashboardLayoutSchema
@@ -209,7 +227,7 @@ const dashboardMetricCard = z
       .number()
       .nullable()
       .describe(
-        "Most recent reading regardless of age, systolic for `bloodPressure`, last night's time asleep in HOURS for `sleep`, the latest daily mean for `mood`, and the derived figure for `bmi`. Null when the card is alive on history alone.",
+        "Most recent reading regardless of age, systolic for `bloodPressure`, the statistic `pulseMeasure` names for `pulse`, last night's time asleep in HOURS for `sleep`, the latest daily mean for `mood`, and the derived figure for `bmi`. Null when the card is alive on history alone.",
       ),
     secondaryValue: z
       .number()
@@ -287,6 +305,12 @@ const dashboardMetricCard = z
     trendSentiment: trendSentiment
       .optional()
       .describe("v1.43 — the verdict applied to this card's `trend`."),
+    pulseMeasure: z
+      .enum(["RESTING_HEART_RATE", "PULSE"])
+      .optional()
+      .describe(
+        "v1.51 — on the `pulse` card only: the statistic it carries, the same one the web tile shows. `RESTING_HEART_RATE` once the account has resting rows (one figure a day; `latestValue`, `sparkline`, `trend`, `direction`, `allTimeCount` and `lastSeenAt` are then the resting heart rate's), else `PULSE`. `latestValue` is the web tile's figure: of the latest day, the reading of the source the person's order puts first. Label the card by it.",
+      ),
   })
   .meta({
     id: "DashboardMetricCard",
@@ -470,14 +494,14 @@ export const dashboardWidgetPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Dashboard"],
       summary: "Replace the calling user's dashboard widget layout",
       description:
-        "Persists the layout with preserve-when-absent semantics and returns the normalised layout plus the advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid bodies return the multi-issue 422 envelope. On a Bearer write, an ask-only category in `enabledHeroItemKinds` (`feature_offer`) keeps its stored state unless the client names it in `X-HealthLog-Hero-Item-Kinds`; a client that does not know the category cannot switch it off by leaving it out.",
+        "Persists the layout with preserve-when-absent semantics and returns the normalised layout plus the advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid bodies return the multi-issue 422 envelope. On a Bearer write, an ask-only category in `enabledHeroItemKinds` (`feature_offer`, `sleep_rating`) keeps its stored state unless the client names it in `X-HealthLog-Hero-Item-Kinds`; a client that does not know the category cannot switch it off by leaving it out.",
       requestParams: {
         header: z.object({
           "x-healthlog-hero-item-kinds": z
             .string()
             .optional()
             .describe(
-              "Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns every kind.",
+              "Comma-separated ask-only categories the client knows (`feature_offer`, `sleep_rating`). Bearer only; the web always owns every kind.",
             ),
         }),
       },

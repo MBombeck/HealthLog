@@ -808,6 +808,54 @@ export const SIGNALS: Record<string, SignalDefinition> = {
       category: "vital-signs",
     },
   },
+  // The Withings Body Scan's split of total body water. No LOINC code names
+  // either part as a body measurement, so neither carries a FHIR coding.
+  EXTRACELLULAR_WATER: {
+    key: "EXTRACELLULAR_WATER",
+    kind: "measurement",
+    source: { measurementType: "EXTRACELLULAR_WATER" },
+    displayName: "Extracellular water",
+    unit: "kg",
+    direction: "target-band",
+    archetype: "body-composition",
+    surfaces: {
+      detailPage: true,
+      correlationEligible: false,
+      coachSnapshot: coachScope("extracellular_water"),
+      mcp: true,
+    },
+  },
+  INTRACELLULAR_WATER: {
+    key: "INTRACELLULAR_WATER",
+    kind: "measurement",
+    source: { measurementType: "INTRACELLULAR_WATER" },
+    displayName: "Intracellular water",
+    unit: "kg",
+    direction: "target-band",
+    archetype: "body-composition",
+    surfaces: {
+      detailPage: true,
+      correlationEligible: false,
+      coachSnapshot: coachScope("intracellular_water"),
+      mcp: true,
+    },
+  },
+  // Withings' Nerve Response Score from the Body Scan's foot electrodes.
+  NERVE_RESPONSE_SCORE: {
+    key: "NERVE_RESPONSE_SCORE",
+    kind: "measurement",
+    source: { measurementType: "NERVE_RESPONSE_SCORE" },
+    displayName: "Nerve response score",
+    unit: "score",
+    direction: "target-band",
+    archetype: "body-composition",
+    surfaces: {
+      detailPage: true,
+      correlationEligible: false,
+      coachSnapshot: coachScope("nerve_response_score"),
+      mcp: true,
+    },
+  },
   BONE_MASS: {
     key: "BONE_MASS",
     kind: "measurement",
@@ -1948,6 +1996,38 @@ export const SIGNALS: Record<string, SignalDefinition> = {
       category: "activity",
     },
   },
+  // The day's intensity minutes from Garmin and Withings: the WHO measure of
+  // moderate and vigorous physical activity, per day.
+  MODERATE_ACTIVITY_MINUTES: {
+    key: "MODERATE_ACTIVITY_MINUTES",
+    kind: "measurement",
+    source: { measurementType: "MODERATE_ACTIVITY_MINUTES" },
+    displayName: "Moderate activity",
+    unit: "min/day",
+    direction: "higher-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: true,
+    },
+  },
+  VIGOROUS_ACTIVITY_MINUTES: {
+    key: "VIGOROUS_ACTIVITY_MINUTES",
+    kind: "measurement",
+    source: { measurementType: "VIGOROUS_ACTIVITY_MINUTES" },
+    displayName: "Vigorous activity",
+    unit: "min/day",
+    direction: "higher-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: true,
+    },
+  },
   STAND_MINUTES: {
     key: "STAND_MINUTES",
     kind: "measurement",
@@ -2011,6 +2091,57 @@ export const SIGNALS: Record<string, SignalDefinition> = {
       display: "Mindful session",
       unit: "min",
       category: "activity",
+    },
+  },
+  // Phone usage from the Android sync's usage access. Day behaviours with no
+  // band: what a day of screen time should be is the person's call. The total
+  // has its own page; total and evening share reach the Coach and the
+  // correlations (through `EXTENDED_BEHAVIOUR_TYPES`, as the activity rings
+  // do), so "evening screen time and the night after" can surface as an
+  // association. Unlocks show on the page only.
+  SCREEN_TIME: {
+    key: "SCREEN_TIME",
+    kind: "measurement",
+    source: { measurementType: "SCREEN_TIME" },
+    displayName: "Screen time",
+    unit: "min/day",
+    direction: "lower-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: true,
+      correlationEligible: false,
+      coachSnapshot: coachScope("screen_time"),
+      mcp: true,
+    },
+  },
+  SCREEN_TIME_EVENING: {
+    key: "SCREEN_TIME_EVENING",
+    kind: "measurement",
+    source: { measurementType: "SCREEN_TIME_EVENING" },
+    displayName: "Screen time after 21:00",
+    unit: "min/day",
+    direction: "lower-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: coachScope("screen_time_evening"),
+      mcp: true,
+    },
+  },
+  PHONE_UNLOCKS: {
+    key: "PHONE_UNLOCKS",
+    kind: "measurement",
+    source: { measurementType: "PHONE_UNLOCKS" },
+    displayName: "Phone unlocks",
+    unit: "count/day",
+    direction: "lower-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: false,
     },
   },
   STATE_OF_MIND_VALENCE: {
@@ -2363,6 +2494,49 @@ export const SIGNALS: Record<string, SignalDefinition> = {
     fhir: {
       loinc: "HKQuantityTypeIdentifierRunningStrideLength",
       display: "Running stride length",
+      unit: "m",
+      category: "activity",
+    },
+  },
+  // Wheelchair activity: the day's pushes and distance.
+  WHEELCHAIR_PUSHES: {
+    key: "WHEELCHAIR_PUSHES",
+    kind: "measurement",
+    source: { measurementType: "WHEELCHAIR_PUSHES" },
+    displayName: "Wheelchair pushes",
+    unit: "pushes/day",
+    direction: "higher-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: true,
+    },
+    fhir: {
+      loinc: "HKQuantityTypeIdentifierPushCount",
+      display: "Push count",
+      unit: "{pushes}",
+      category: "activity",
+    },
+  },
+  WHEELCHAIR_DISTANCE: {
+    key: "WHEELCHAIR_DISTANCE",
+    kind: "measurement",
+    source: { measurementType: "WHEELCHAIR_DISTANCE" },
+    displayName: "Wheelchair distance",
+    unit: "m/day",
+    direction: "higher-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: true,
+    },
+    fhir: {
+      loinc: "HKQuantityTypeIdentifierDistanceWheelchair",
+      display: "Distance wheelchair",
       unit: "m",
       category: "activity",
     },

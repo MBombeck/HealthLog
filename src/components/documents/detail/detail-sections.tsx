@@ -328,13 +328,16 @@ export function DocumentDetailMeta({
 
       {/* Where an imported document came from (#1038). Meta, so
           muted like the line above; the id is what the person looks
-          up in the other system. */}
+          up in the other system. A folder's key (#1617) is a file id
+          and a checksum, nothing a person looks up, so it is left out. */}
       {doc.sourceSystem ? (
         <p
           className="text-muted-foreground text-xs break-all"
           data-slot="document-detail-provenance"
         >
-          {doc.sourceId
+          {doc.sourceId &&
+          doc.sourceSystem !== "GOOGLE_DRIVE" &&
+          doc.sourceSystem !== "SERVER_FOLDER"
             ? t("documents.detail.importedFromWithId", {
                 system: sourceSystemName(doc.sourceSystem),
                 id: doc.sourceId,

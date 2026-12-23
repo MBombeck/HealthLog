@@ -5,6 +5,7 @@
  * extract DTO seeds it; the review screen mutates it; only confirmed rows are
  * mapped back to the commit payload.
  */
+import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 
 import { readingUnitBlocked } from "./ocr-review-validation";
@@ -32,6 +33,11 @@ export interface OcrReviewRow {
   markerUnit: string | null;
   /** Which analyte the matched marker is (catalog slug or registry-only key), or null. */
   markerAnalyteKey: string | null;
+  /**
+   * The further units the matched marker takes, each with the factor the
+   * person set into `markerUnit` (#1785). A row in one of them converts by it.
+   */
+  markerUnits: readonly MarkerUnitFactor[];
   /** Non-null when the server flagged a likely duplicate of a live reading. */
   duplicateOf: string | null;
   /**
@@ -67,6 +73,8 @@ export function seedReviewRows(
     biomarkerMatch: row.biomarkerMatch,
     markerUnit: row.markerUnit,
     markerAnalyteKey: row.markerAnalyteKey,
+    // An older server sends none.
+    markerUnits: row.markerUnits ?? [],
     duplicateOf: row.duplicateOf,
     // A scan read before v1.43 carries none of the three.
     biomarkerId: row.biomarkerId ?? null,
@@ -86,19 +94,24 @@ export function seedReviewRows(
         unit: row.unit,
         markerUnit: row.markerUnit,
         markerAnalyteKey: row.markerAnalyteKey,
+        markerUnits: row.markerUnits ?? [],
       }),
   }));
 }
 
 /**
  * Point a row at a suggestion the person picked, or back at a new marker. The
- * marker's unit and analyte come with the choice, so the unit check and the
- * conversion badge judge the row against the marker it will be filed under.
+ * marker's unit, analyte and further units come with the choice, so the unit
+ * check and the conversion badge judge the row against the marker it will be
+ * filed under.
  */
 export function chooseMarker(
   row: OcrReviewRow,
   choice: { biomarkerId: string; unit: string } | null,
-  analyteKeyOf: (biomarkerId: string) => string | null,
+  markerOf: (biomarkerId: string) => {
+    analyteKey: string | null;
+    units: readonly MarkerUnitFactor[];
+  } | null,
 ): OcrReviewRow {
   if (choice === null) {
     return {
@@ -107,6 +120,7 @@ export function chooseMarker(
       biomarkerMatch: "new",
       markerUnit: null,
       markerAnalyteKey: null,
+      markerUnits: [],
     };
   }
   return {
@@ -114,6 +128,7 @@ export function chooseMarker(
     chosenBiomarkerId: choice.biomarkerId,
     biomarkerMatch: "existing",
     markerUnit: choice.unit,
-    markerAnalyteKey: analyteKeyOf(choice.biomarkerId),
+    markerAnalyteKey: markerOf(choice.biomarkerId)?.analyteKey ?? null,
+    markerUnits: markerOf(choice.biomarkerId)?.units ?? [],
   };
 }

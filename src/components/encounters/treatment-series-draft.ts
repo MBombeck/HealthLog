@@ -6,6 +6,7 @@
  */
 import { todayKeyIn } from "@/components/timeline/timeline-dates";
 import type { Practitioner } from "@/hooks/use-practitioners";
+import type { EncounterLinkDTO } from "@/lib/encounters/dto";
 import type {
   TreatmentSeries,
   TreatmentSeriesWriteBody,
@@ -20,9 +21,9 @@ export interface TreatmentSeriesDraft {
   validUntil: string;
   prescriber: Practitioner | null;
   performer: Practitioner | null;
-  episodeId: string | null;
-  /** The condition's label as the series' own read named it, for its chip. */
-  conditionLabel: string | null;
+  episodeIds: string[];
+  /** The conditions as the series' own read named them, for their chips. */
+  conditions: EncounterLinkDTO[];
   note: string;
 }
 
@@ -40,8 +41,8 @@ export function emptySeriesDraft(): TreatmentSeriesDraft {
     validUntil: "",
     prescriber: null,
     performer: null,
-    episodeId: null,
-    conditionLabel: null,
+    episodeIds: [],
+    conditions: [],
     note: "",
   };
 }
@@ -56,8 +57,8 @@ export function draftFromSeries(row: TreatmentSeries): TreatmentSeriesDraft {
     validUntil: row.validUntil ?? "",
     prescriber: row.prescriber,
     performer: row.performer,
-    episodeId: row.condition?.id ?? null,
-    conditionLabel: row.condition?.label ?? null,
+    episodeIds: row.conditions.map((condition) => condition.id),
+    conditions: row.conditions,
     note: row.note ?? "",
   };
 }
@@ -86,7 +87,7 @@ export function seriesDraftToBody(
     validUntil: draft.validUntil || null,
     prescriberId: draft.prescriber?.id ?? null,
     performerId: draft.performer?.id ?? null,
-    episodeId: draft.episodeId,
+    episodeIds: draft.episodeIds,
     note: draft.note.trim() || null,
   };
 }

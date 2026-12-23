@@ -59,14 +59,13 @@ function render(node: React.ReactNode, client?: QueryClient) {
 }
 
 describe("medication card-parts — shared presentational components", () => {
-  it("compliance bars render the 7d / 30d labels and the day-streak flame", () => {
-    const html = render(
-      <MedicationComplianceBars rate7={90} rate30={88} streak={5} />,
-    );
-    expect(html).toContain("Adherence (7 days)");
+  it("compliance bars render one window, the 30-day label, and the day-streak flame", () => {
+    const html = render(<MedicationComplianceBars rate30={88} streak={5} />);
+    expect(html).not.toContain("Adherence (7 days)");
     expect(html).toContain("Adherence (30 days)");
-    expect(html).toContain("90%");
     expect(html).toContain("88%");
+    // The explanation sits once beside the page title, not on every card.
+    expect(html).not.toContain('data-hint="compliance-info-trigger"');
     expect(html).toContain("lucide-flame");
     // v1.12.2 — semantic warning token, NOT the Tailwind-stock drift nor the
     // raw Dracula palette token.
@@ -75,27 +74,18 @@ describe("medication card-parts — shared presentational components", () => {
     expect(html).not.toContain("text-dracula-orange");
   });
 
-  it("compliance bars scale the row labels to the chosen windows", () => {
-    // v1.8.6 — a sparse cadence steps both windows up; the labels follow.
+  it("compliance bars scale the row label to the chosen window", () => {
+    // v1.8.6 — a sparse cadence steps the window up; the label follows.
     const html = render(
-      <MedicationComplianceBars
-        rate7={75}
-        rate30={80}
-        streak={0}
-        shortDays={90}
-        longDays={365}
-      />,
+      <MedicationComplianceBars rate30={80} streak={0} longDays={365} />,
     );
-    expect(html).toContain("Adherence (90 days)");
     expect(html).toContain("Adherence (365 days)");
     expect(html).not.toContain("Adherence (7 days)");
     expect(html).not.toContain("Adherence (30 days)");
   });
 
   it("compliance bars hide the streak flame when streak is zero", () => {
-    const html = render(
-      <MedicationComplianceBars rate7={90} rate30={88} streak={0} />,
-    );
+    const html = render(<MedicationComplianceBars rate30={88} streak={0} />);
     expect(html).not.toContain("lucide-flame");
   });
 
@@ -104,10 +94,10 @@ describe("medication card-parts — shared presentational components", () => {
     // the grid; the `min-h-4` slot is now always mounted in every state so
     // the card height is invariant to the streak.
     const withStreak = render(
-      <MedicationComplianceBars rate7={90} rate30={88} streak={5} />,
+      <MedicationComplianceBars rate30={88} streak={5} />,
     );
     const withoutStreak = render(
-      <MedicationComplianceBars rate7={90} rate30={88} streak={0} />,
+      <MedicationComplianceBars rate30={88} streak={0} />,
     );
     const skeleton = render(<MedicationComplianceSkeleton />);
     const error = render(
@@ -132,16 +122,12 @@ describe("medication card-parts — shared presentational components", () => {
     // The auto-miss engine now makes the two windows' percentages genuinely
     // diverge, so the per-row count (`· 12 / 12`) is gone: percentage + bar
     // + window-days label only.
-    const html = render(
-      <MedicationComplianceBars rate7={100} rate30={92} streak={3} />,
-    );
-    expect(html).toContain("100%");
+    const html = render(<MedicationComplianceBars rate30={92} streak={3} />);
     expect(html).toContain("92%");
     // No middle-dot separator and no "doses" count caption anywhere.
     expect(html).not.toContain("·");
     expect(html).not.toContain("doses");
     // The bar + the window-days label survive.
-    expect(html).toContain("Adherence (7 days)");
     expect(html).toContain("Adherence (30 days)");
   });
 
@@ -338,7 +324,7 @@ describe("medication cycle status — open-cycle line", () => {
     expect(html).toBe("");
   });
 
-  it("renders the neutral no-closed-cycles state with the dashed glyph", () => {
+  it("renders nothing while no cycle has closed yet", () => {
     const html = render(
       <MedicationCycleStatus
         cycle={{
@@ -349,11 +335,7 @@ describe("medication cycle status — open-cycle line", () => {
         }}
       />,
     );
-    expect(html).toContain("No closed dose cycles yet");
-    expect(html).toContain("lucide-circle-dashed");
-    expect(html).toContain("text-muted-foreground");
-    // never leaks a relative count when there's no closed cycle to anchor.
-    expect(html).not.toContain("Next dose in");
+    expect(html).toBe("");
   });
 
   it("on_track renders nothing — the next-dose timing already reads on the card's top slot", () => {
@@ -533,7 +515,6 @@ describe("medication card body — shared shell + dose-state presentation", () =
         highlighted={highlighted}
         name="Ramipril"
         dose="5 mg"
-        categoryLabel="Blood Pressure"
         active={active}
         href="/medications/m1"
         linkLabel="Open"
@@ -548,10 +529,8 @@ describe("medication card body — shared shell + dose-state presentation", () =
         nextLine="Tomorrow, 08:00"
         lastLine="Today, 07:30"
         compliance={{
-          rate7: 90,
           rate30: 88,
           streak: 0,
-          shortDays: 7,
           longDays: 30,
         }}
         currentCycle={null}
@@ -655,7 +634,6 @@ describe("medication card body — shared shell + dose-state presentation", () =
         id="m2"
         name="Amoxicillin"
         dose="1000 mg"
-        categoryLabel="Other"
         active={false}
         href="/medications/m2"
         linkLabel="Open"
@@ -706,43 +684,29 @@ describe("compliance bars — fixed geometry (v1.16.6)", () => {
     };
   }
 
-  it("pins both rows to the same fixed-height markup regardless of rates", () => {
-    const low = render(
-      <MedicationComplianceBars rate7={0} rate30={13} streak={0} />,
-    );
-    const high = render(
-      <MedicationComplianceBars rate7={100} rate30={100} streak={9} />,
-    );
+  it("pins the row to the same fixed-height markup regardless of rates", () => {
+    const low = render(<MedicationComplianceBars rate30={13} streak={0} />);
+    const high = render(<MedicationComplianceBars rate30={100} streak={9} />);
     const wide = render(
-      <MedicationComplianceBars
-        rate7={50}
-        rate30={50}
-        streak={0}
-        shortDays={90}
-        longDays={365}
-      />,
+      <MedicationComplianceBars rate30={50} streak={0} longDays={365} />,
     );
 
     for (const html of [low, high, wide]) {
       const sig = geometrySignature(html);
-      expect(sig.labelRows).toBe(2);
-      expect(sig.bars).toBe(2);
-      expect(sig.truncated).toBe(2);
-      // Both bars carry the same fixed track height.
-      expect(html.match(/data-slot="progress"[^>]*h-2/g) ?? []).toHaveLength(2);
+      expect(sig.labelRows).toBe(1);
+      expect(sig.bars).toBe(1);
+      expect(sig.truncated).toBe(1);
+      // The bar carries the fixed track height.
+      expect(html.match(/data-slot="progress"[^>]*h-2/g) ?? []).toHaveLength(1);
     }
   });
 
   it("rate / streak changes alter text only, never the geometry classes", () => {
-    const a = render(
-      <MedicationComplianceBars rate7={0} rate30={0} streak={0} />,
-    );
-    const b = render(
-      <MedicationComplianceBars rate7={100} rate30={42} streak={0} />,
-    );
+    const a = render(<MedicationComplianceBars rate30={0} streak={0} />);
+    const b = render(<MedicationComplianceBars rate30={42} streak={0} />);
     // Strip text nodes; the remaining tag/class skeleton must be identical
     // between a 0% and a 100% card (transform style varies with the value
-    // by design, so it is normalised too — as are the two rate attributes the
+    // by design, so it is normalised too — as is the rate attribute the
     // block publishes, which are the value and not the geometry).
     const skeleton = (html: string) =>
       html
@@ -751,7 +715,6 @@ describe("compliance bars — fixed geometry (v1.16.6)", () => {
         .replace(/aria-valuenow="\d+"/g, 'aria-valuenow="N"')
         .replace(/data-state="[^"]*"/g, 'data-state="S"')
         .replace(/data-value="[^"]*"/g, 'data-value="V"')
-        .replace(/data-rate-short="[^"]*"/g, 'data-rate-short="R"')
         .replace(/data-rate-long="[^"]*"/g, 'data-rate-long="R"')
         .replace(/data-max="[^"]*"/g, 'data-max="M"');
     expect(skeleton(a)).toBe(skeleton(b));
@@ -761,7 +724,7 @@ describe("compliance bars — fixed geometry (v1.16.6)", () => {
 /**
  * v1.16.8 — when the batched compliance query FAILS (post-retry), the
  * card swaps the loading skeleton for a quiet error fallback: same
- * two-row footprint (no layout jump), no bars (a failed read must not
+ * one-row footprint (no layout jump), no bars (a failed read must not
  * paint a 0 % adherence), one muted notice line + a small retry that
  * refetches the shared query. Without it the swallowed-error path left
  * every card on a permanent skeleton with no recovery affordance.
@@ -777,7 +740,6 @@ describe("compliance error fallback (v1.16.8)", () => {
         id="m1"
         name="Ramipril"
         dose="5 mg"
-        categoryLabel="Blood Pressure"
         active
         href="/medications/m1"
         linkLabel="Open"
@@ -788,9 +750,7 @@ describe("compliance error fallback (v1.16.8)", () => {
         nextLine="Tomorrow, 08:00"
         lastLine="Today, 07:30"
         compliance={
-          args.compliance
-            ? { rate7: 90, rate30: 88, streak: 0, shortDays: 7, longDays: 30 }
-            : null
+          args.compliance ? { rate30: 88, streak: 0, longDays: 30 } : null
         }
         complianceError={args.complianceError}
         complianceNotApplicable={args.complianceNotApplicable}
@@ -809,13 +769,16 @@ describe("compliance error fallback (v1.16.8)", () => {
     expect(html).not.toContain('data-slot="progress"');
   });
 
-  it("mirrors the skeleton's two-row footprint so the card height holds", () => {
+  it("mirrors the skeleton's one-row footprint so the card height holds", () => {
     const error = render(<MedicationComplianceError onRetry={() => {}} />);
-    // Two h-5 label lines + two h-2 bar-height slots — exactly the
+    const skeleton = render(<MedicationComplianceSkeleton />);
+    // One h-5 label line + one h-2 bar-height slot — exactly the
     // skeleton's reserved geometry, so failed/loading/loaded states all
     // occupy the same space.
-    expect((error.match(/flex h-5 items-center/g) ?? []).length).toBe(2);
-    expect((error.match(/h-2 rounded/g) ?? []).length).toBe(2);
+    expect((error.match(/flex h-5 items-center/g) ?? []).length).toBe(1);
+    expect((error.match(/h-2 rounded/g) ?? []).length).toBe(1);
+    expect((skeleton.match(/flex h-5 items-center/g) ?? []).length).toBe(1);
+    expect((skeleton.match(/h-2 rounded/g) ?? []).length).toBe(1);
   });
 
   it("the body shows the error fallback instead of the skeleton on a failed query", () => {

@@ -50,6 +50,10 @@ import { summaryLookups, type SummaryLookups } from "./lookups";
 import { measurementCards } from "./measurement-cards";
 
 const STREAK_WINDOW_DAYS = 365;
+const PULSE_TILE_TYPES: readonly MeasurementType[] = [
+  "RESTING_HEART_RATE",
+  "PULSE",
+];
 
 export interface SummaryBuilderContext {
   greetingName: string;
@@ -146,6 +150,8 @@ async function readSummaryInputs(
     now.getTime() - STREAK_WINDOW_DAYS * 86_400_000,
   );
   const profile = loadBaselineProfile(prisma, userId);
+  // The source order, first: the latest read ranks the pulse card's day by it.
+  const priorityJson = await loadUserSourcePriority(userId);
   // Derived from the canonical enum so a new measurement type is
   // auto-included. The card builders decide which types render as cards.
   const measurementTypes = [
@@ -171,7 +177,14 @@ async function readSummaryInputs(
     // Short version: PostgreSQL 16 has no index skip scan, so "one row per
     // type" has to be driven FROM the type list or it degrades to a full
     // pass over the account.
-    time("latestEver", () => readLatestEver(prisma, userId, measurementTypes)),
+    // The pulse card's types read as the web tile's headline, in the same
+    // statement (`readLatestEver`'s canonical arm).
+    time("latestEver", () =>
+      readLatestEver(prisma, userId, measurementTypes, null, {
+        types: PULSE_TILE_TYPES,
+        priorityJson,
+      }),
+    ),
     time("sparkline", () =>
       readSparkBuckets(prisma, userId, measurementTypes, SPARK_DAYS),
     ),
@@ -233,7 +246,7 @@ async function readSummaryInputs(
     // The user's sleep source-priority ladder collapses a dual-source night
     // (e.g. WHOOP + Apple Health) to one canonical source before the
     // per-night reconstruction sums it.
-    loadUserSourcePriority(userId),
+    priorityJson,
     // The baseline profile resolves the sleep-rhythm block's age-based
     // sleep need.
     profile,

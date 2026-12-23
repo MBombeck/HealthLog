@@ -34,6 +34,7 @@ function build(glucoseUnit: GlucoseUnit) {
     glucoseUnit,
     recentCutoff: new Date(NOW.getTime() - 7 * DAY),
     userTz: "UTC",
+    weekStart: 1,
     now: NOW,
     snapshot,
     metrics: new Set(),

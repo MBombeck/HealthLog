@@ -113,28 +113,35 @@ model User {
   // without a home set) simply has no environment rows. `homeTimezone` anchors
   // the day-key an observation is stored under (it can differ from the display
   // `timezone` above for an account that tracks weather for another locale).
-  homeTimezone                 String?   @map("home_timezone")
+  homeTimezone                 String?          @map("home_timezone")
   // v1.25 — effective-from instant for the home location. Stamped the moment a
   // home is set/updated. Day resolution attributes a past day to home ONLY when
   // the day is on/after this instant; earlier days are skipped (never fabricated
   // from the current home). To fill the deep past the user adds an explicit
   // dated location period instead. Backfill defaults its start to this instant.
-  homeSince                    DateTime? @map("home_since")
+  homeSince                    DateTime?        @map("home_since")
   /// v1.42 — sealed home location (lat, lon, label)
   /// under AAD `healthlog/environment-location/v1`. The only copy since
   /// v1.43: migration 0409 dropped the plaintext columns it replaced.
-  homeLocationEncrypted        Bytes?    @map("home_location_encrypted")
+  homeLocationEncrypted        Bytes?           @map("home_location_encrypted")
   /// v1.42 — per-user switch for the air-quality and
   /// pollen part of the environment module. On by default; off means the
   /// nightly fetch skips the air-quality feed and the surfaces leave the
   /// fields out. The operator switch `ENVIRONMENT_AIR_QUALITY_DISABLED` wins.
-  environmentAirQualityEnabled Boolean   @default(true) @map("environment_air_quality_enabled")
+  environmentAirQualityEnabled Boolean          @default(true) @map("environment_air_quality_enabled")
   /// v1.42 — progress of the air-quality history backfill
   /// (`src/lib/environment/air-quality-history.ts`): how many past days with
   /// entries the source can cover, how many carry air quality, when it was
   /// last checked and whether it is through. Written by the job only; read by
   /// `GET /api/environment` for the settings card. Null until the first run.
-  environmentAqHistoryJson     Json?     @map("environment_aq_history_json")
+  environmentAqHistoryJson     Json?            @map("environment_aq_history_json")
+  /// The saved home that is active now. The three `home*`
+  /// columns above hold its location, zone and activation instant, written
+  /// only by `activateHome` (`src/lib/environment/homes.ts`), so every reader
+  /// of the current home keeps reading one row. Which home counted on a past
+  /// day is `EnvironmentHomeDay`, never this column.
+  environmentActiveHomeId      String?          @map("environment_active_home_id")
+  environmentActiveHome        EnvironmentHome? @relation("ActiveEnvironmentHome", fields: [environmentActiveHomeId], references: [id], onDelete: SetNull)
 
   // Codex OAuth (ChatGPT subscription)
   codexAccessTokenEncrypted   String?   @map("codex_access_token_encrypted")
@@ -344,6 +351,11 @@ model User {
   garminBackfillProgress    Json?     @map("garmin_backfill_progress")
   /// v1.47 — the Garmin history backfill finished (discovery predicate `garmin_backfill_completed_at IS NULL`). Cleared on connect.
   garminBackfillCompletedAt DateTime? @map("garmin_backfill_completed_at")
+  /// The app switch of the Android sync's screen time as its last send
+  /// stated it; null before any send. A restore drops a file's per-app names
+  /// while it is false (`src/lib/export/screen-time-backup.ts`).
+  /// @internal: the phone's switch, not the person's data; no backup carries it.
+  screenTimeAppLevel        Boolean?  @map("screen_time_app_level")
   /// v1.44 — which provider apps on this record were copied from a
   /// guardian at connect, and from whom: `{ "<provider>": "<guardianUserId>" }`.
   /// A managed profile has no settings page for its own app, so a guardian's is
@@ -509,6 +521,12 @@ model User {
   // MDY pins month-day-year, YMD pins ISO yyyy-MM-dd. Display-time only —
   // canonical storage stays UTC instants.
   dateFormat                    DateFormatPreference @default(AUTO) @map("date_format")
+  // First day of the week. AUTO: calendars and pickers follow the region
+  // the browser names, weekly numbers keep ISO weeks (Monday). MONDAY,
+  // SATURDAY and SUNDAY pin it for every week-based view and aggregation.
+  // Resolved by `resolveWeekStart` (src/lib/week-start.ts). Display-time and
+  // read-time bucketing only — stored rows stay as they are.
+  weekStart                     WeekStartPreference  @default(AUTO) @map("week_start")
   // AI provider selection for insights. Null = OPENAI fallback.
   aiProvider                    String?              @map("ai_provider") // "OPENAI" | "ANTHROPIC" | "LOCAL" | "CHATGPT_OAUTH"
   /// The model of the OpenAI and Anthropic providers (and the gateway's
@@ -917,36 +935,46 @@ model User {
   // credential (registered in ENCRYPTED_COLUMNS + the rotation script);
   // `totpConfirmedAt` marks the pending→active promotion. `mfaEnforced` and
   // `passkeyUpgradeNudgeDismissed` are per-account flags.
-  totpSecretEncrypted          String?   @map("totp_secret_encrypted")
-  totpConfirmedAt              DateTime? @map("totp_confirmed_at")
+  totpSecretEncrypted          String?          @map("totp_secret_encrypted")
+  totpConfirmedAt              DateTime?        @map("totp_confirmed_at")
   // v1.23 — TOTP replay guard. The last accepted time-step counter
   // (RFC 6238 `T = floor(now / period)`). A code is rejected when its
   // resolved step is <= this value even while still inside the ±1 drift
   // window, so a captured code cannot be reused within its 30-second
   // life. BigInt because the step counter grows unbounded with wall time.
-  totpLastStep                 BigInt?   @map("totp_last_step")
-  mfaEnforced                  Boolean   @default(false) @map("mfa_enforced")
-  passkeyUpgradeNudgeDismissed Boolean   @default(false) @map("passkey_upgrade_nudge_dismissed")
+  totpLastStep                 BigInt?          @map("totp_last_step")
+  mfaEnforced                  Boolean          @default(false) @map("mfa_enforced")
+  passkeyUpgradeNudgeDismissed Boolean          @default(false) @map("passkey_upgrade_nudge_dismissed")
+  /// v1.51 — whether a single sign-on sign-in still asks for this account's
+  /// own second factor. Null: never asked. APP: ask, stored when the one-time
+  /// question is shown. PROVIDER: the identity provider's own second step is
+  /// enough at SSO sign-in; the factor stays enrolled, password sign-ins and
+  /// every step-up still demand it, and an admin MFA policy overrides it.
+  /// Changed only with a fresh factor proof
+  /// (`PUT /api/auth/me/sso-second-factor`), cleared with the last factor.
+  /// Readers: `startOidcSecondFactor`, `offerSsoFactorChoice`,
+  /// `GET /api/auth/me/mfa`.
+  ssoSecondFactor              SsoSecondFactor? @map("sso_second_factor")
   /// One-time admin notices this admin account has dismissed, by id
   /// (`server_setup_available`). Reader: the admin start page, which shows a
   /// notice only while its id is absent here. The push relay's notice
   /// (`push_relay_available`) gave way to the relay question in 1.49, which
   /// is answered once for the server (`AppSettings.pushRelayDecision`); an id
   /// already stored is inert.
-  adminNoticesDismissed        String[]  @default([]) @map("admin_notices_dismissed")
+  adminNoticesDismissed        String[]         @default([]) @map("admin_notices_dismissed")
   /// The caller said no to "Wallet needs the push relay" on the emergency
   /// card (v1.50). Reader: `emergencyCard.wallet.apple.relayHintDismissed`
   /// on `/api/auth/me`; the card stops prompting, the action stays.
-  walletRelayHintDismissed     Boolean   @default(false) @map("wallet_relay_hint_dismissed")
+  walletRelayHintDismissed     Boolean          @default(false) @map("wallet_relay_hint_dismissed")
   /// The person said no to "your emergency card is ready for Wallet" (v1.50),
   /// reported by the app's dismiss action. Reader: the ready push
   /// (`wallet-pass/ready-push.ts`), which never sends again once it is set.
-  walletReadyPushDismissed     Boolean   @default(false) @map("wallet_ready_push_dismissed")
+  walletReadyPushDismissed     Boolean          @default(false) @map("wallet_ready_push_dismissed")
   /// One-time hints, notes and banners this account has put away, by id
   /// (`src/lib/hints/dismissible-hints.ts`): a family, or `family.member`.
   /// Reader: `/api/auth/me` `dismissedHints`, which every such hint gates on.
   /// Written by `PATCH /api/auth/me/dismissed-hints`.
-  dismissedHints               String[]  @default([]) @map("dismissed_hints")
+  dismissedHints               String[]         @default([]) @map("dismissed_hints")
 
   // Relations
   passkeys                                  Passkey[]
@@ -1038,6 +1066,7 @@ model User {
   // (1:1), not User — the User → WorkoutRoute path is two hops by
   // design.
   workouts                                  Workout[]
+  workoutTombstones                         WorkoutTombstone[]
   // v1.4.25 — personal records (schema only; detection worker
   // lands in a later release). The GET /api/personal-records route
   // ships with v1.4.25 so the iOS app can build its query path
@@ -1190,11 +1219,16 @@ model User {
   // that win over the home location for the days they cover.
   environmentContexts                       EnvironmentContext[]
   environmentTravelLocations                EnvironmentTravelLocation[]
+  // The saved homes and the day each one counted for.
+  environmentHomes                          EnvironmentHome[]
+  environmentHomeDays                       EnvironmentHomeDay[]
   // v1.28 — micronutrient intake daily totals synced from Apple Health
   // (vitamins, minerals, water, caffeine). Opt-in `nutrients` module, off
   // by default; the ingest route refuses while the module is off.
   nutrientIntakeDays                        NutrientIntakeDay[]
   mealEntries                               MealEntry[]
+  syncExclusions                            SyncExclusion[]
+  screenTimeDays                            ScreenTimeDay[]
   // v1.25 (W-DOCS-IN) — inbound clinical documents (doctor reports /
   // discharge letters) the user uploads. The raw document is encrypted at
   // rest; extracted facts land in a review-then-confirm staging area
@@ -1213,6 +1247,7 @@ model User {
   // v1.39.3 — the person's own connection to a Paperless-ngx or Papra
   // instance for the document picker. See DocumentSourceConnection.
   documentSourceConnections                 DocumentSourceConnection[]
+  documentFolderSources                     DocumentFolderSource[]
   documentAiRuns                            DocumentAiRun[]
   aiJobFailures                             AiJobFailure[]
   extractedFacts                            ExtractedFact[]
@@ -1234,6 +1269,7 @@ model User {
   encounterConditionLinks                   EncounterConditionLink[]
   // Courses of several visits (physiotherapy, radiation, a dental plan).
   treatmentSeries                           TreatmentSeries[]
+  treatmentSeriesConditionLinks             TreatmentSeriesConditionLink[]
   // v1.38.0 — the immunization log. One row per administered dose, plus the
   // link table that files the scanned Impfpass page beside it. Gated by the
   // `vaccinations` module key, which governs the surfaces and not the store.
@@ -1261,6 +1297,7 @@ model User {
   // composition, Dawarich daily values, and the relation links that close
   // the remaining pairs of the relation matrix.
   biomarkerAliases                          BiomarkerAlias[]
+  biomarkerUnits                            BiomarkerUnit[]
   biomarkerMerges                           BiomarkerMerge[]
   medicationIngredients                     MedicationIngredient[]
   dawarichDays                              DawarichDay[]
@@ -1349,6 +1386,7 @@ model User {
   // unique indexes ignore NULL pairs).
   @@unique([oidcIssuer, oidcSub])
   @@index([deletionPurgeAt], map: "users_deletion_purge_at_idx")
+  @@index([environmentActiveHomeId])
   @@index([ouraUserId])
   @@map("users")
 }
@@ -1511,6 +1549,61 @@ model EnvironmentTravelLocation {
 
   @@index([userId, startDate, endDate])
   @@map("environment_travel_locations")
+}
+
+/// A saved home. An account keeps several and one of them is
+/// active (`User.environmentActiveHomeId`); switching is a settings action or
+/// a call with a token that can do nothing else. Coarse location only, sealed
+/// like every other location of the module.
+model EnvironmentHome {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Sealed coarse location (lat, lon, label), AAD
+  /// `healthlog/environment-location/v1`.
+  locationEncrypted Bytes  @map("location_encrypted")
+  /// IANA zone of the place, copied to `User.homeTimezone` on activation.
+  timezone          String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  activeFor User[]               @relation("ActiveEnvironmentHome")
+  days      EnvironmentHomeDay[]
+
+  @@index([userId])
+  @@map("environment_homes")
+}
+
+/// The home that counted for one UTC day, written when a home
+/// is activated. The last activation of a day wins for the whole day, and a
+/// day without a row keeps the home of the latest earlier row, so a past day
+/// never changes when the active home does. The location is a sealed copy,
+/// not only a reference, so removing a saved home leaves its days as they
+/// were. A travel period still wins over this for the days it covers.
+model EnvironmentHomeDay {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// UTC `YYYY-MM-DD`, the day key the module has always used for the home.
+  date              String
+  /// The saved home activated that day; null once that home was removed.
+  homeId            String?          @map("home_id")
+  home              EnvironmentHome? @relation(fields: [homeId], references: [id], onDelete: SetNull)
+  /// Sealed copy of the home's location, AAD `healthlog/environment-location/v1`.
+  locationEncrypted Bytes            @map("location_encrypted")
+  timezone          String
+  /// The instant of the activation that decided the day.
+  activatedAt       DateTime         @map("activated_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, date])
+  @@index([homeId])
+  @@map("environment_home_days")
 }
 
 model Passkey {
@@ -2010,8 +2103,38 @@ enum MeasurementType {
   // balance HealthLog computes itself. Read by the sleep-debt card when the
   // device leads the user's `sleepDebt` source ladder.
   SLEEP_DEBT // minutes — WHOOP `sleep.score.sleep_needed.need_from_sleep_debt_milli` (ms→min). The share of the night's sleep need that comes from sleep debt; main sleeps only.
+  // Phone usage from the Android sync (usage access on the phone), one row a
+  // local day, `stats:` overwrite while the day runs. Never sleep figures.
+  SCREEN_TIME // minutes — foreground time of every app, launcher and system UI left out
+  SCREEN_TIME_EVENING // minutes — the same from 21:00 local to midnight
+  PHONE_UNLOCKS // count — keyguard dismissals in the local day
+
+  // Wheelchair activity. Pushes are the wheelchair user's counterpart of
+  // steps: Health Connect `WheelchairPushesRecord` and HealthKit `pushCount`.
+  // Wheelchair distance comes from HealthKit `distanceWheelchair` only;
+  // Health Connect has no such record. Both are day totals.
+  WHEELCHAIR_PUSHES // count — HealthKit `pushCount`, Health Connect `WheelchairPushesRecord`. Pushes per day; daily SUM.
+  WHEELCHAIR_DISTANCE // m — HealthKit `distanceWheelchair`. Summed per day like walking + running distance.
+  EXTRACELLULAR_WATER // kg — Withings meastype 168 (Body Scan). The water outside the cells; with INTRACELLULAR_WATER it splits TOTAL_BODY_WATER.
+  INTRACELLULAR_WATER // kg — Withings meastype 169 (Body Scan). The water inside the cells.
+  NERVE_RESPONSE_SCORE // score — Withings meastype 196, the Nerve Response Score of the Body Scan's feet electrodes.
+  MODERATE_ACTIVITY_MINUTES // minutes — the day's moderate-intensity minutes: Garmin `intensityMinutes.moderate`, Withings `getactivity` moderate. One row per day and source, never summed across sources.
+  VIGOROUS_ACTIVITY_MINUTES // minutes — the day's vigorous-intensity minutes: Garmin `intensityMinutes.vigorous`, Withings `getactivity` intense. One row per day and source.
+  SLEEP_QUALITY_SELF // score — the person's own rating of a night, 1 (very poor) to 5 (very good), the quality item of the Consensus Sleep Diary. One MANUAL row per wake day, `externalId` `sleep-rating:<YYYY-MM-DD>`, overwritten by a new rating (`src/lib/sleep/rating.ts`). Never part of a score.
 
   @@map("measurement_type")
+}
+
+/// How a reading came about, as its writer says. Health Connect's
+/// `RECORDING_METHOD_*`: ACTIVE for a reading taken during a session the
+/// person started (a workout), AUTOMATIC for one a device took on its own,
+/// MANUAL for one typed in by hand.
+enum RecordingMethod {
+  ACTIVE
+  AUTOMATIC
+  MANUAL
+
+  @@map("recording_method")
 }
 
 /// v1.25 — validated mental-health self-assessment instruments: PHQ-9
@@ -2164,6 +2287,17 @@ enum DateFormatPreference {
   YMD
 
   @@map("date_format_preference")
+}
+
+// First day of the week. AUTO defers to the browser's region for display and
+// keeps ISO (Monday) weeks for aggregation; the others pin the day.
+enum WeekStartPreference {
+  AUTO
+  MONDAY
+  SATURDAY
+  SUNDAY
+
+  @@map("week_start_preference")
 }
 
 enum MeasurementSource {
@@ -2364,6 +2498,11 @@ model Measurement {
   // include `deviceType` so two ingest paths from the same source
   // still dedup on (type, source, externalId).
   deviceType            String?                           @map("device_type")
+  /// How the reading came about, as its writer says (Health Connect
+  /// `metadata.recordingMethod`): typed in by hand, recorded during a
+  /// session the person started, or taken by a device on its own. Null when
+  /// the writer does not say. Shown beside the origin in the measurement list.
+  recordingMethod       RecordingMethod?                  @map("recording_method")
   // v1.4.30 — iOS SyncMode foundation (R-E C-2). Monotonically
   // incremented on every server-side mutation of the row. iOS uses
   // it for last-writer-wins reconciliation when two devices write
@@ -2386,6 +2525,14 @@ model Measurement {
   /// row deleted in HealthLog is refused, one deleted in Apple Health may
   /// come back (`src/lib/sync/tombstone-repost.ts`).
   appleHealthDeletedAt  DateTime?                         @map("apple_health_deleted_at")
+  /// When the person deleted this row in HealthLog: the list's delete, the
+  /// selection, "Delete all matching", an integration's ignored date range.
+  /// The deletion is the person's while this equals `deletedAt`. No sync
+  /// writes such a row back, not even a provider's re-score of it
+  /// (`deletedByPerson` in `src/lib/sync/tombstone-repost.ts`); a row the
+  /// server's own housekeeping retired leaves it null and may be written
+  /// again. Cleared with the tombstone when the person restores the row.
+  deletedByPersonAt     DateTime?                         @map("deleted_by_person_at")
   /// When the phone computed this `stats:` day total (`computedAt` on the
   /// batch entry). A write of the same row carrying an earlier `computedAt`
   /// is refused as `stale`, so an out-of-order replay never replaces a newer
@@ -2791,6 +2938,13 @@ model Workout {
   /// JSON only — never duck-typed at runtime; consumers run their
   /// own Zod schema against the slice they care about.
   metadata              Json?
+  /// The session's own title, as the app that recorded it named it
+  /// ("Morning run"). AES-256-GCM, like every free-text note. Shown on the
+  /// workout detail.
+  titleEncrypted        Bytes?            @map("title_encrypted")
+  /// The note the person wrote on the session in the recording app.
+  /// AES-256-GCM. Shown on the workout detail.
+  notesEncrypted        Bytes?            @map("notes_encrypted")
   createdAt             DateTime          @default(now()) @map("created_at")
   updatedAt             DateTime          @updatedAt @map("updated_at")
 
@@ -2822,14 +2976,45 @@ model Workout {
   /// Both pickers resolve the user's `sourcePriorityJson` ladder.
   /// Note (v1.12.1): unlike Measurement / MedicationIntakeEvent, Workout
   /// has no `deletedAt` (workout deletes are hard deletes), so this stays
-  /// a full unique — there is no tombstone to collide with and no
-  /// resurrection gap to close.
+  /// a full unique. A workout the person deleted is remembered beside the
+  /// table instead, in `WorkoutTombstone` (v1.51.0), so the row itself never
+  /// lingers and no read has to filter it.
   @@unique([userId, source, externalId], map: "workouts_user_source_external_key")
   /// Dashboard "recent workouts" query path.
   @@index([userId, startedAt], map: "workouts_user_started_idx")
   /// "Show me my last 10 runs" — per-sport history.
   @@index([userId, sportType, startedAt], map: "workouts_user_sport_started_idx")
   @@map("workouts")
+}
+
+/// A workout the person deleted in HealthLog, by the key every sync writes it
+/// under. Each workout write path consults it (`withoutDeletedWorkouts` in
+/// `src/lib/workouts/tombstones.ts`) and drops a tombstoned workout before it
+/// is stored, so no sync brings it back; the batch routes answer such an entry
+/// `skipped` with reason `deleted_in_healthlog`. Only the person's delete
+/// writes one: a deletion at the source (Apple Health or Health Connect,
+/// `DELETE /api/workouts/by-external-ids`) removes the workout and leaves no
+/// tombstone, so a sample restored there may come back. Backed up and
+/// restored with the workouts.
+model WorkoutTombstone {
+  userId     String            @map("user_id")
+  source     MeasurementSource
+  externalId String            @map("external_id")
+  /// An Apple Health workout's session (`workoutSessionKey`: source, sport,
+  /// start, duration). The iPhone app and an Apple Health export store one
+  /// session under two different ids, so a deleted one is also matched by
+  /// its session, and the export cannot bring back what the app's row was.
+  /// Null for every other source.
+  sessionKey String?           @map("session_key")
+  /// When the person deleted the workout. Not a soft delete: the row is the
+  /// memory itself and is kept for as long as the account is.
+  createdAt  DateTime          @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, source, externalId])
+  @@index([userId, sessionKey])
+  @@map("workout_tombstones")
 }
 
 model WorkoutRoute {
@@ -5864,11 +6049,11 @@ model AppSettings {
   /// offered. Migration 0551 stamps instances that already had accounts, so an
   /// upgrade never offers it. Written by `PATCH /api/admin/server-setup`, read
   /// by its GET (the setup screens, the admin notice, the done screen line).
-  serverSetupCompletedAt DateTime? @map("server_setup_completed_at")
+  serverSetupCompletedAt   DateTime? @map("server_setup_completed_at")
   /// 1.49 — each server setup step's state, `[{ id, status }]` with the ids of
   /// `SERVER_SETUP_STEP_IDS` (`src/lib/admin/server-setup.ts`); NULL before
   /// the first step. Same writer and readers as the stamp above.
-  serverSetupStepsJson   Json?     @map("server_setup_steps_json")
+  serverSetupStepsJson     Json?     @map("server_setup_steps_json")
   /// 1.49 — the operator's answer to "Send push notifications through the
   /// HealthLog relay?": `on` once a registration at the relay succeeded, `off`
   /// once the admin said no or switched the relay off, NULL while nobody
@@ -5876,7 +6061,19 @@ model AppSettings {
   /// (`recordRelayDecision`) and the answer route; read by
   /// `operatorDecisionOf` (`operator-decision.ts`) for `/api/auth/me`
   /// `push.relay.operatorDecision` and the admin relay status.
-  pushRelayDecision      String?   @map("push_relay_decision")
+  pushRelayDecision        String?   @map("push_relay_decision")
+  /// 1.51 — whether the dense intraday fold runs: raw heart rate, SpO2 and
+  /// HRV samples older than `denseIntradayFoldDays` become hourly means.
+  /// On for every install that existed before the column, as before.
+  /// `DENSE_INTRADAY_RETENTION_ENABLED=false` overrides it. Written by
+  /// `PUT /api/admin/dense-intraday-fold` (Admin › System status, the server
+  /// setup's data step); read by `loadDenseIntradayFold`
+  /// (`dense-intraday-fold-setting.ts`) for the fold jobs and the workout
+  /// heart-rate series.
+  denseIntradayFoldEnabled Boolean   @default(true) @map("dense_intraday_fold_enabled")
+  /// 1.51 — how many days of raw samples the fold keeps: 90, 180 or 365
+  /// (CHECK in migration 0685). Same writer and readers as above.
+  denseIntradayFoldDays    Int       @default(90) @map("dense_intraday_fold_days")
 
   @@map("app_settings")
 }
@@ -5987,15 +6184,22 @@ model NotificationChannel {
   // OR was disabled manually (in which case `enabled=false` alone
   // is enough — no automated process should treat that as
   // re-enable-able).
-  disabledReason      String?   @map("disabled_reason")
-  consecutiveFailures Int       @default(0) @map("consecutive_failures")
-  lastSuccessAt       DateTime? @map("last_success_at")
-  lastFailureAt       DateTime? @map("last_failure_at")
-  lastFailureReason   String?   @map("last_failure_reason")
+  disabledReason           String?   @map("disabled_reason")
+  consecutiveFailures      Int       @default(0) @map("consecutive_failures")
+  lastSuccessAt            DateTime? @map("last_success_at")
+  lastFailureAt            DateTime? @map("last_failure_at")
+  lastFailureReason        String?   @map("last_failure_reason")
   // The next time the dispatcher is allowed to attempt a send for
   // this channel after a transient failure. NULL = no cooldown.
   // Hard rejects flip `enabled=false` instead of writing this.
-  nextRetryAt         DateTime? @map("next_retry_at")
+  nextRetryAt              DateTime? @map("next_retry_at")
+  // Telegram only: when registering the webhook last failed, so the bot
+  // sends but nothing comes back (no buttons, no replies). NULL = the webhook
+  // is registered. Set and cleared by `src/lib/telegram-webhook-state.ts`.
+  webhookUnreachableAt     DateTime? @map("webhook_unreachable_at")
+  // Why: the `apiErrors` code of the address or secret this server checked,
+  // or of Telegram's refusal. Read by the admin status and support report.
+  webhookUnreachableReason String?   @map("webhook_unreachable_reason")
 
   user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   preferences NotificationPreference[]
@@ -7266,6 +7470,9 @@ model Biomarker {
   /// folded other markers into it.
   aliases         BiomarkerAlias[]
   mergesInto      BiomarkerMerge[]
+  /// Further units this marker's readings may arrive in,
+  /// each with the factor the person set into `unit`.
+  units           BiomarkerUnit[]
 
   @@unique([userId, name])
   @@map("biomarkers")
@@ -7629,6 +7836,14 @@ model CoachConversation {
   // route). Replaces the pre-S7 scalar `documentId` discriminator, which could
   // only express one document and would UNFENCE on that document's delete.
   documentScoped Boolean @default(false) @map("document_scoped")
+
+  /// The workout a conversation was opened from ("Ask the Coach" on a
+  /// workout), so every turn, not only the first, carries that workout's
+  /// evidence. A pointer only: each turn re-reads the workout narrowed to the
+  /// conversation's owner, so a deleted or foreign id resolves to nothing and
+  /// the turn proceeds unscoped. No foreign key for the same reason, and not
+  /// carried in the Coach backup, whose restore gives workouts new ids.
+  workoutId String? @map("workout_id")
 
   user        User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages    CoachMessage[]
@@ -8916,6 +9131,14 @@ model CycleProfile {
   @@map("cycle_profiles")
 }
 
+/// v1.51 — the account's choice for its own second factor at SSO sign-in.
+enum SsoSecondFactor {
+  APP
+  PROVIDER
+
+  @@map("sso_second_factor")
+}
+
 /// #1350 — how the feed titles its events. DISCREET shows a dot and names the
 /// calendar "HealthLog"; DESCRIPTIVE names the period and the calendar.
 enum CycleCalendarFeedTitleMode {
@@ -9209,6 +9432,11 @@ model WalletPass {
   /// When "ready for Wallet" was pushed for this pass; the send's claim, set
   /// by a conditional update. Reader: the ready push (`ready-push.ts`).
   readyPushSentAt    DateTime?             @map("ready_push_sent_at")
+  /// Whether the pass carries the QR code to the full card; without it the
+  /// front shows allergies, medications and the emergency contact. Chosen at
+  /// creation, changed on the card page. Reader: the pass builder
+  /// (`content.ts`) and the pass summary on `/api/auth/me`.
+  qrCode             Boolean               @default(true) @map("qr_code")
 
   user          User                     @relation("WalletPassSubject", fields: [userId], references: [id], onDelete: Cascade)
   createdBy     User                     @relation("WalletPassCreator", fields: [createdById], references: [id], onDelete: Cascade)
@@ -9379,6 +9607,13 @@ model CycleDayLog {
   /// row deleted in HealthLog is refused, one deleted in Apple Health may
   /// come back (`src/lib/sync/tombstone-repost.ts`).
   appleHealthDeletedAt DateTime? @map("apple_health_deleted_at")
+  /// The Health Connect cycle-detail records that filled a field of this
+  /// day, one `<field>:<record uuid>` each (`intermenstrualBleeding`,
+  /// `basalBodyTempC`, `ovulationTest`, `cervicalMucus`, `sexualActivity`).
+  /// A delete of such a record takes back that field alone
+  /// (`src/lib/cycle/health-connect-details.ts`).
+  /// @internal: delete bookkeeping of the Android sync; no read surface, backup or export shows it.
+  hcRecordRefs         String[]  @default([]) @map("hc_record_refs")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -9541,18 +9776,20 @@ model IllnessEpisode {
   /// Soft-delete tombstone. NULL = live; non-NULL = deleted at the instant.
   deletedAt         DateTime?        @map("deleted_at")
 
-  user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                 User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Parent condition for a flare/recurrence (self-relation).
-  parent          IllnessEpisode?           @relation("IllnessFlares", fields: [parentConditionId], references: [id], onDelete: SetNull)
-  flares          IllnessEpisode[]          @relation("IllnessFlares")
-  dayLogs         IllnessDayLog[]
-  documentLinks   DocumentConditionLink[]
-  encounterLinks  EncounterConditionLink[]
-  medicationLinks MedicationConditionLink[]
+  parent               IllnessEpisode?                @relation("IllnessFlares", fields: [parentConditionId], references: [id], onDelete: SetNull)
+  flares               IllnessEpisode[]               @relation("IllnessFlares")
+  dayLogs              IllnessDayLog[]
+  documentLinks        DocumentConditionLink[]
+  encounterLinks       EncounterConditionLink[]
+  medicationLinks      MedicationConditionLink[]
+  /// Read-only since 1.51 (`TreatmentSeries.episodeId`); removal in 1.52.
+  treatmentSeries      TreatmentSeries[]
   /// Treatment series given for this condition.
-  treatmentSeries TreatmentSeries[]
+  treatmentSeriesLinks TreatmentSeriesConditionLink[]
   /// Symptom events the person filed against this episode while it was open.
-  symptomEvents   SymptomEvent[]
+  symptomEvents        SymptomEvent[]
 
   @@index([userId, deletedAt])
   @@index([userId, onsetAt])
@@ -10672,6 +10909,51 @@ model DocumentSourceConnection {
   @@map("document_source_connections")
 }
 
+/// A folder documents are read from on a schedule (#1617): a Google Drive
+/// folder shared with a service account, or a folder on this server below the
+/// operator's `DOCUMENT_FOLDER_ROOT`. Read only: nothing is ever written to or
+/// deleted from the folder. At most one of each kind per account.
+model DocumentFolderSource {
+  id                         String    @id @default(cuid())
+  userId                     String    @map("user_id")
+  /// `GOOGLE_DRIVE` | `SERVER_FOLDER` (`DOCUMENT_FOLDER_KINDS` in
+  /// `src/lib/documents/folders/types.ts`).
+  kind                       String    @db.VarChar(16)
+  /// The Drive folder id, or the path below `DOCUMENT_FOLDER_ROOT` (empty for
+  /// the root itself). Plaintext: the card shows it. Not health data.
+  folderRef                  String    @map("folder_ref") @db.VarChar(1024)
+  /// The service account's address, read from its key on save, so the card can
+  /// say whom the folder is shared with. Null for a server folder.
+  serviceAccountEmail        String?   @map("service_account_email") @db.VarChar(320)
+  /// The service account's JSON key, AES-256-GCM via `encrypt()`. No route
+  /// returns it and no backup carries it. Null for a server folder, and for a
+  /// Drive folder restored from a backup until the key is entered again.
+  serviceAccountKeyEncrypted String?   @map("service_account_key_encrypted")
+  enabled                    Boolean   @default(true)
+  /// When the next read is due: six hours after a read that worked, a growing
+  /// backoff after one that failed.
+  nextAttemptAt              DateTime  @default(now()) @map("next_attempt_at")
+  lastAttemptAt              DateTime? @map("last_attempt_at")
+  /// The closed outcome of the last read (`ok`, `auth_refused`,
+  /// `folder_not_found`, `rate_limited`, ...).
+  lastOutcome                String?   @map("last_outcome") @db.VarChar(32)
+  /// Documents the last read stored.
+  lastImportedCount          Int       @default(0) @map("last_imported_count")
+  /// The checksum of the last Health Connect export found in the folder and
+  /// handed to its import (Drive's MD5, or size and time of change on this
+  /// server), so an unchanged export is not read again.
+  lastExportChecksum         String?   @map("last_export_checksum") @db.VarChar(128)
+  consecutiveFailures        Int       @default(0) @map("consecutive_failures")
+  createdAt                  DateTime  @default(now()) @map("created_at")
+  updatedAt                  DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind])
+  @@index([enabled, nextAttemptAt])
+  @@map("document_folder_sources")
+}
+
 model ExtractedFact {
   id                  String              @id @default(cuid())
   documentId          String              @map("document_id")
@@ -11131,9 +11413,11 @@ model TreatmentSeries {
   /// Who gives it, usually a practice rather than a person, since the
   /// therapist changes from session to session. A new session starts with it.
   performerId     String?       @map("performer_id")
-  /// The condition it treats. One scalar rather than a link table: a
-  /// prescription carries one indication, and the sessions can still link any
-  /// number of conditions themselves.
+  /// Read-only since 1.51 and dropped in 1.52: the conditions a series treats
+  /// are `conditionLinks`. Migration 0690 copied every value into the link
+  /// table; nothing writes or reads this column any more, and it stays only so
+  /// the previous image still reads it after a rollback.
+  /// @internal: superseded by `TreatmentSeriesConditionLink`, removal in 1.52
   episodeId       String?       @map("episode_id")
   /// Free-text note, AES-256-GCM.
   noteEncrypted   Bytes?        @map("note_encrypted")
@@ -11142,11 +11426,13 @@ model TreatmentSeries {
   /// Soft-delete tombstone. NULL = live; non-NULL = deleted at the instant.
   deletedAt       DateTime?     @map("deleted_at")
 
-  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  prescriber Practitioner?   @relation("TreatmentSeriesPrescriber", fields: [prescriberId], references: [id], onDelete: SetNull)
-  performer  Practitioner?   @relation("TreatmentSeriesPerformer", fields: [performerId], references: [id], onDelete: SetNull)
-  episode    IllnessEpisode? @relation(fields: [episodeId], references: [id], onDelete: SetNull)
-  sessions   Encounter[]
+  user           User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prescriber     Practitioner?                  @relation("TreatmentSeriesPrescriber", fields: [prescriberId], references: [id], onDelete: SetNull)
+  performer      Practitioner?                  @relation("TreatmentSeriesPerformer", fields: [performerId], references: [id], onDelete: SetNull)
+  episode        IllnessEpisode?                @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+  sessions       Encounter[]
+  /// The conditions it treats, as many as a visit can name.
+  conditionLinks TreatmentSeriesConditionLink[]
 
   @@index([userId, deletedAt, startsOn])
   @@index([prescriberId])
@@ -11321,6 +11607,26 @@ model EncounterConditionLink {
   @@map("encounter_condition_links")
 }
 
+/// Treatment series ↔ condition episode (1.51), in the shape of
+/// `EncounterConditionLink`: a course of physiotherapy can treat the knee and
+/// the back at once, exactly as a single visit can be about both.
+model TreatmentSeriesConditionLink {
+  id        String   @id @default(cuid())
+  seriesId  String   @map("series_id")
+  episodeId String   @map("episode_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  series  TreatmentSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  episode IllnessEpisode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([seriesId, episodeId])
+  @@index([episodeId])
+  @@index([userId])
+  @@map("treatment_series_condition_links")
+}
+
 // ─── Vaccinations ─────────────────────────────────────────────
 
 /// v1.38.0 — one administered dose, the Impfpass line made structured.
@@ -11379,6 +11685,9 @@ model VaccinationRecord {
   /// Chargenbezeichnung (IfSG §22). A batch code, not a secret: plaintext and
   /// bounded so the list and the report can render it without a decrypt.
   lotNumber       String?          @map("lot_number")
+  /// The batch's expiry date, printed next to the batch code on the card.
+  /// Date-only; it may lie before or after the dose. NULL = not recorded.
+  lotExpiresOn    DateTime?        @map("lot_expires_on") @db.Date
   site            VaccinationSite?
   practitionerId  String?          @map("practitioner_id")
   encounterId     String?          @map("encounter_id")
@@ -11762,6 +12071,36 @@ model MeasurementFoldRepair {
 }
 
 // ─── v1.43 contract tables ───────────────────────────────────
+
+/// A unit the person added to a marker, with the factor that
+/// takes a reading in it into the marker's own unit: one `unit` is `factor`
+/// of `Biomarker.unit`. A reading that arrives in it is stored converted, with
+/// what the report printed kept in `LabResult.sourceValue` / `sourceUnit`, the
+/// same way a conversion from the unit tables is. Read by `convertLabValue`
+/// (`markerUnits`) on every write path, the scan review and the read-time
+/// conversions; carried by the labs backup. Plaintext like `Biomarker.unit`.
+/// Adding or correcting a factor writes the marker's stored readings in
+/// that unit again (`src/lib/labs/marker-unit-reconvert.ts`).
+model BiomarkerUnit {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  biomarkerId    String   @map("biomarker_id")
+  /// The unit as the person wrote it.
+  unit           String   @db.VarChar(32)
+  /// `normaliseLabUnit(unit)`, the match key; unique per marker.
+  unitNormalised String   @map("unit_normalised") @db.VarChar(64)
+  /// One `unit` in the marker's unit. Positive (CHECK in migration 0660).
+  factor         Float
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  biomarker Biomarker @relation(fields: [biomarkerId], references: [id], onDelete: Cascade)
+
+  @@unique([biomarkerId, unitNormalised])
+  @@index([userId])
+  @@map("biomarker_units")
+}
 
 /// v1.43 — another spelling of a biomarker on one account: a name a
 /// merge folded in, a name chosen at import, or one typed on the marker. The
@@ -12398,4 +12737,88 @@ model ImagingExamDocumentLink {
   @@index([documentId])
   @@index([userId])
   @@map("imaging_exam_document_links")
+}
+
+/// What the person keeps out of one integration's sync (#1814): a metric
+/// switched off (`fromAt` and `toAt` both null), or a date range of a metric
+/// to ignore (readings measured in `[fromAt, toAt]`). Every measurement write
+/// drops a matching reading before it is stored (`withoutExcludedReadings` in
+/// `src/lib/sync-exclusions/filter.ts`). Saving a range also deletes, for the
+/// person, the readings already stored in it, so a later correction from the
+/// provider cannot bring them back. Backed up and restored with the
+/// measurements.
+model SyncExclusion {
+  id        String            @id @default(cuid())
+  userId    String            @map("user_id")
+  source    MeasurementSource
+  type      MeasurementType
+  fromAt    DateTime?         @map("from_at")
+  toAt      DateTime?         @map("to_at")
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // NULLS NOT DISTINCT in migration 0703 (hand-written; Prisma would
+  // regenerate it NULLS DISTINCT): a metric switched off has no bounds, and
+  // two such rules are equal.
+  @@unique([userId, source, type, fromAt, toAt], map: "sync_exclusions_user_id_source_type_from_at_to_at_key")
+  @@map("sync_exclusions")
+}
+
+/// One local day of phone usage from the Android sync, beside the day's
+/// SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS measurements: what the
+/// day's minutes went to. Written by `@/lib/screen-time/write`, read by the
+/// screen-time breakdown (`GET /api/screen-time`). The Coach reads the day
+/// figures only, never this row.
+model ScreenTimeDay {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  /// The phone's local calendar day.
+  day           DateTime @db.Date
+  /// True while the day is still running on the phone; the next send
+  /// overwrites it. The breakdown leaves a partial day out of its averages.
+  partial       Boolean  @default(false)
+  /// When the phone computed the day. An older computation never overwrites
+  /// a newer one.
+  computedAt    DateTime @map("computed_at")
+  /// `{ "<category>": minutes }` over the closed set in
+  /// `@/lib/screen-time/categories`. Zero categories are left out.
+  categories    Json
+  /// The per-app minutes (`[{ package, label, category, minutes }]`) as
+  /// sealed JSON. Stored only while the phone's app switch is on; a send with
+  /// the switch off clears it on every day.
+  appsEncrypted Bytes?   @map("apps_encrypted")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@map("screen_time_days")
+}
+
+/// #1437: the instance's SMART Health Card signing keys (ES256, P-256). The
+/// issuer is the instance, not a person, so the keys are instance-wide and
+/// belong to no user. One row is active (`retiredAt` NULL, held unique by the
+/// partial index `health_card_signing_keys_one_active` in migration 0650);
+/// every other row is a retired key whose public half stays in
+/// `/.well-known/jwks.json` so the cards it signed keep verifying. Written and
+/// read only by `src/lib/health-cards/signing-key.ts`.
+model HealthCardSigningKey {
+  id                  String    @id @default(cuid())
+  /// RFC 7638 JWK thumbprint (base64url SHA-256), the JWS `kid`.
+  kid                 String    @unique
+  /// The public JWK (`kty`, `crv`, `x`, `y`). Public by definition: it is
+  /// served to anyone at `/.well-known/jwks.json`.
+  publicJwk           Json      @map("public_jwk")
+  /// The PKCS#8 DER private key, sealed with `encryptBytes` under
+  /// `HEALTH_CARD_SIGNING_KEY_AAD`. NULL once the key is retired: the
+  /// specification says a retired private key is destroyed, and a NULL is the
+  /// destruction.
+  privateKeyEncrypted Bytes?    @map("private_key_encrypted")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  /// When the key stopped signing. NULL on the one active key.
+  retiredAt           DateTime? @map("retired_at")
+
+  @@map("health_card_signing_keys")
 }

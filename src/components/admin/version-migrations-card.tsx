@@ -95,24 +95,31 @@ export function VersionMigrationsCard() {
                       shipped: m.shipped,
                     })}
               </dd>
-              <dd
-                className={
-                  m.pending > 0 || m.failedNames.length > 0
-                    ? "text-destructive text-xs"
-                    : "text-muted-foreground text-xs"
-                }
-                data-slot="migrations-pending"
-                data-pending={m.pending}
-              >
-                {m.failedNames.length > 0
-                  ? t(`${k}.failed`, { names: m.failedNames.join(", ") })
-                  : m.pending > 0
-                    ? t(`${k}.pending`, {
-                        count: m.pending,
-                        names: m.pendingNames.join(", "),
-                      })
-                    : t(`${k}.upToDate`)}
-              </dd>
+              {/* "521 of 521 applied" already says the database is up to
+                  date, so that line only stands when the shipped count is
+                  unknown. Pending and failed migrations always speak. */}
+              {m.pending > 0 ||
+              m.failedNames.length > 0 ||
+              m.shipped === null ? (
+                <dd
+                  className={
+                    m.pending > 0 || m.failedNames.length > 0
+                      ? "text-destructive text-xs"
+                      : "text-muted-foreground text-xs"
+                  }
+                  data-slot="migrations-pending"
+                  data-pending={m.pending}
+                >
+                  {m.failedNames.length > 0
+                    ? t(`${k}.failed`, { names: m.failedNames.join(", ") })
+                    : m.pending > 0
+                      ? t(`${k}.pending`, {
+                          count: m.pending,
+                          names: m.pendingNames.join(", "),
+                        })
+                      : t(`${k}.upToDate`)}
+                </dd>
+              ) : null}
               {m.lastApplied ? (
                 <dd className="text-muted-foreground text-xs">
                   {t(`${k}.lastApplied`, {

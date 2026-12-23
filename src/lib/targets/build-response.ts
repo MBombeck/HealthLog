@@ -36,6 +36,7 @@ import { readRestingPulseProxy } from "@/lib/analytics/resting-pulse-read";
 import { readSevenDayMeans } from "@/lib/analytics/seven-day-means";
 import { readLatestEver } from "@/lib/dashboard/summary-reads";
 import { summarizeSleepNights } from "@/lib/analytics/sleep-night";
+import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 import { buildGlucoseTargets } from "./glucose-builder";
 import { readGlucoseTargetSummaries } from "./glucose-read";
 import { buildMedicationTarget } from "./medication-builder";
@@ -80,9 +81,8 @@ export async function buildTargetsResponse(user: AuthedUser) {
     "BODY_FAT",
     "ACTIVITY_STEPS",
   ];
-  // Heart rate is the one vital a device streams. Its thirty days reach the
-  // resting-pulse card as one proxy point per day, folded in SQL below; every
-  // other vital is written a few times a day and is read as rows.
+  // Heart rate alone is streamed: its thirty days reach the resting-pulse card
+  // as one point per day, folded in SQL below; other vitals are read as rows.
   const recentTypes = types.filter((type) => type !== "PULSE");
   const thirtyDaysAgo = new Date(queryNow.getTime() - 30 * 24 * 60 * 60 * 1000);
   const oneYearAgo = new Date(queryNow.getTime() - 365 * 24 * 60 * 60 * 1000);
@@ -94,9 +94,8 @@ export async function buildTargetsResponse(user: AuthedUser) {
     action: "rollups.mood.refresh",
   });
 
-  // All independent reads stay in one bounded fan-out. The medication event
-  // read is the sole dependent query and remains chained to its medication
-  // list inside one concurrency slot.
+  // Independent reads share one bounded fan-out; the medication event read
+  // stays chained to its medication list inside one concurrency slot.
   const limit = pLimit(4);
   const [
     dbUser,
@@ -147,15 +146,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
           deletedAt: null,
         },
         orderBy: { measuredAt: "asc" },
-        select: {
-          value: true,
-          measuredAt: true,
-          sleepStage: true,
-          externalId: true,
-          source: true,
-          deviceType: true,
-          ingestTokenId: true,
-        },
+        select: SLEEP_STAGE_ROW_SELECT,
       }),
     ),
     limit(async () => {

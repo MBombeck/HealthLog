@@ -1,5 +1,6 @@
 "use client";
 
+import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
@@ -96,26 +97,29 @@ function useBiomarkerSave(
     }
   }
 
-  const stampDialog = (unit: string) => (
-    <ConfirmDialog
-      open={stamp !== null}
-      onOpenChange={(open) => {
-        if (!open) setStamp(null);
-      }}
-      slot="biomarker-unit-stamp"
-      title={t("labs.biomarker.form.unitStampTitle", { unit })}
-      body={t("labs.biomarker.form.unitStampBody", {
-        count: stamp?.count ?? 0,
-        unit,
-      })}
-      confirmLabel={t("labs.biomarker.form.unitStampConfirm")}
-      onConfirm={() => {
-        const pending = stamp;
-        setStamp(null);
-        if (pending) void save({ ...pending.body, confirmUnitStamp: true });
-      }}
-    />
-  );
+  const stampDialog = (rawUnit: string) => {
+    const unit = labUnitDisplay(rawUnit);
+    return (
+      <ConfirmDialog
+        open={stamp !== null}
+        onOpenChange={(open) => {
+          if (!open) setStamp(null);
+        }}
+        slot="biomarker-unit-stamp"
+        title={t("labs.biomarker.form.unitStampTitle", { unit })}
+        body={t("labs.biomarker.form.unitStampBody", {
+          count: stamp?.count ?? 0,
+          unit,
+        })}
+        confirmLabel={t("labs.biomarker.form.unitStampConfirm")}
+        onConfirm={() => {
+          const pending = stamp;
+          setStamp(null);
+          if (pending) void save({ ...pending.body, confirmUnitStamp: true });
+        }}
+      />
+    );
+  };
 
   return { submitting, error, setError, save, stampDialog };
 }

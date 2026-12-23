@@ -58,7 +58,7 @@ describe("setTelegramWebhook names Telegram's reason", () => {
   ])("an unresolvable host is hostUnresolved (%s)", async (description) => {
     expect(await refusalFor(description)).toEqual({
       ok: false,
-      errorCode: "telegram.webhook.hostUnresolved",
+      reason: "telegram.webhook.hostUnresolved",
     });
   });
 
@@ -70,7 +70,7 @@ describe("setTelegramWebhook names Telegram's reason", () => {
     async (description) => {
       expect(await refusalFor(description)).toEqual({
         ok: false,
-        errorCode: "telegram.webhook.privateAddress",
+        reason: "telegram.webhook.privateAddress",
       });
     },
   );
@@ -82,22 +82,22 @@ describe("setTelegramWebhook names Telegram's reason", () => {
   ])("a TLS or certificate problem is tls (%s)", async (description) => {
     expect(await refusalFor(description)).toEqual({
       ok: false,
-      errorCode: "telegram.webhook.tls",
+      reason: "telegram.webhook.tls",
     });
   });
 
   it("an invalid bot token is invalidToken, by status as well as by text", async () => {
     expect(await refusalFor("Unauthorized", 401)).toEqual({
       ok: false,
-      errorCode: "telegram.webhook.invalidToken",
+      reason: "telegram.webhook.invalidToken",
     });
     expect(await refusalFor("unauthorized")).toEqual({
       ok: false,
-      errorCode: "telegram.webhook.invalidToken",
+      reason: "telegram.webhook.invalidToken",
     });
     expect(await refusalFor("Not Found", 404)).toEqual({
       ok: false,
-      errorCode: "telegram.webhook.invalidToken",
+      reason: "telegram.webhook.invalidToken",
     });
   });
 
@@ -109,7 +109,7 @@ describe("setTelegramWebhook names Telegram's reason", () => {
     async (description) => {
       expect(await refusalFor(description)).toEqual({
         ok: false,
-        errorCode: "telegram.webhook.portNotAllowed",
+        reason: "telegram.webhook.portNotAllowed",
       });
     },
   );
@@ -121,20 +121,19 @@ describe("setTelegramWebhook names Telegram's reason", () => {
   ])("anything else stays registrationFailed (%s)", async (description) => {
     expect(await refusalFor(description)).toEqual({
       ok: false,
-      errorCode: "telegram.webhook.registrationFailed",
+      reason: "telegram.webhook.registrationFailed",
     });
   });
 
-  it("a request that never reached Telegram stays registrationFailed", async () => {
+  // A timeout, a dropped connection or a proxy's page carries no Telegram
+  // error code: it says nothing about the address, so it names no reason.
+  it("an answer without Telegram's error code names no reason", async () => {
     reply.status = 502;
     reply.body = {} as Record<string, unknown>;
     const result = await setTelegramWebhook(
       "token",
       "https://health.example/api/telegram/webhook",
     );
-    expect(result).toEqual({
-      ok: false,
-      errorCode: "telegram.webhook.registrationFailed",
-    });
+    expect(result).toEqual({ ok: false, reason: null });
   });
 });

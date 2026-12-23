@@ -10,17 +10,24 @@
  *
  * This module owns FETCHING one channel at a time. It does NOT decide which
  * channels a surface gets: that is `discovery-matrix.ts`, the one assembler
- * every consumer of the matrix calls. Fetch discipline was hoisted here in
- * v1.30.3 and the assembly was left behind at four call sites, which is how the
- * Coach tool spent v1.25 onward scanning a matrix with no weather in it. Add a
- * channel here, admit it there, and every surface has it.
+ * every consumer of the matrix calls. Add a channel here, admit it there, and
+ * every surface has it.
  *
  * Each helper degrades to an EMPTY series when the user has no data, so the
  * channel drops out of discovery (it cannot clear the n ≥ 20 floor) rather than
  * fabricating a constant.
  */
 import { prisma } from "@/lib/db";
+import {
+  buildMeasurementDailySeries,
+  toDailyMeans,
+  type MeasurementSeriesRow,
+} from "@/lib/measurements/day-series";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
+import {
+  isDeviceExerciseMinuteType,
+  withExerciseMinutesChannel,
+} from "@/lib/analytics/score/device-exercise-minutes";
 import { triggersRestMode } from "@/lib/illness/rest-mode";
 import {
   buildComplianceMedicationContext,
@@ -29,6 +36,11 @@ import {
   lastNonSkippedTakenAt,
   SCHEDULE_COMPLIANCE_SELECT,
 } from "@/lib/analytics/compliance";
+import type {
+  DailySeriesPoint,
+  LabDrawPoint,
+  NamedSeries,
+} from "@/lib/insights/correlation-discovery";
 import {
   FACTOR_CHANNEL_PREFIX,
   INDOOR_CLIMATE_TARGETS,
@@ -37,10 +49,7 @@ import {
   MOVEMENT_AWAY_CHANNEL_KEY,
   MOVEMENT_DISTANCE_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
-  type DailySeriesPoint,
-  type LabDrawPoint,
-  type NamedSeries,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 import { resolveLabFields } from "@/lib/labs/serialise";
 import {
   ENVIRONMENT_FIELDS,
@@ -62,14 +71,7 @@ import {
 } from "@/lib/insights/correlation-series-builders";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
-import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
-import {
-  reconstructSleepSessions,
-  nightSleepMinutes,
-  pickMainNightAndNaps,
-  type SleepStageRow,
-} from "@/lib/analytics/sleep-night";
+import { withoutCutOffDays } from "@/lib/measurements/cut-off-day";
 import {
   isNearUtc,
   isValidTimezone,
@@ -84,13 +86,9 @@ import {
 } from "@/lib/workouts/canonical-read";
 import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
-import type {
-  MeasurementSource,
-  MeasurementType,
-} from "@/generated/prisma/client";
+import type { MeasurementType } from "@/generated/prisma/client";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { dateOnlyKey } from "@/lib/tz/date-only";
-import { dayValueRows } from "@/lib/measurements/day-mean";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import { decryptSymptomText } from "@/lib/symptoms/server";
 import { readCorrelationSymptomEvents } from "@/lib/symptoms/correlation-channel-read";
@@ -497,28 +495,24 @@ export interface MeasurementWindowFetch {
 }
 
 /**
- * v1.30.3 — shared measurement-window fetch for every
- * correlation-adjacent surface: the `/api/insights/correlations` route, the
- * Coach `get_correlations` tool, the per-metric assessment card, and the
- * period narrative. Hoisted here so a fourth independently-maintained copy
- * can't drift the way the period-narrative one did.
+ * The shared measurement-window fetch of every correlation-adjacent surface:
+ * the correlations route, the Coach `get_correlations` tool, the per-metric
+ * assessment card and the period narrative.
  *
  * Reads newest-first under {@link MEASUREMENT_READ_CAP}, shared fairly
  * across the types, and returns ASC, so a dense account's cap falls on the
- * OLDEST rows of the densest types, never the newest —
- * the inverse of a naive `orderBy asc, take N`, which silently drops the
- * NEWEST reads once an account's in-window row count crosses the cap
- * (exactly backwards for a recent-window read, e.g. the Coach's emerging-
- * correlations pass or a current-vs-prior period narrative). Selects
+ * OLDEST rows of the densest types, never the newest (a naive `orderBy asc,
+ * take N` drops the NEWEST reads, backwards for a recent-window read). Selects
  * `source` / `deviceType` / `sleepStage` unconditionally so every caller can
  * feed `buildMeasurementDailySeries`'s per-type grain resolution (source
  * collapse for cumulative types, per-night reconstruction for sleep)
- * without a second query.
+ * without a second query. A capped type's cut-off oldest day is left out.
  */
 export async function fetchMeasurementWindowSeries(
   userId: string,
   since: Date,
   types: MeasurementType[],
+  tz: string,
 ): Promise<MeasurementWindowFetch> {
   // #1398: the cap is shared fairly across the types (each keeps at least its
   // share, a sparse one all of its window). Newest-first across all of them,
@@ -532,16 +526,16 @@ export async function fetchMeasurementWindowSeries(
   const measurementsCapped = cappedTypes.length > 0;
 
   const byType = new Map<string, MeasurementSeriesRow[]>();
-  for (const m of rows) {
+  for (const m of withoutCutOffDays(rows, cappedTypes, tz)) {
     const list = byType.get(m.type) ?? [];
     list.push({
       value: m.value,
       at: m.measuredAt,
       source: m.source,
       deviceType: m.deviceType,
+      ingestTokenId: m.ingestTokenId,
       sleepStage: m.sleepStage,
       externalId: m.externalId ?? null,
-      ingestTokenId: m.ingestTokenId,
     });
     byType.set(m.type, list);
   }
@@ -709,158 +703,11 @@ export async function fetchMoodFactorWindowSeries(
   return { moodDaily, moodCapped, factorSeries: factorDailyMeans(links, tz) };
 }
 
-/**
- * v1.29.6 — collapse rows to per-day MEANS keyed in the user's tz. This is
- * the correct grain for spot metrics (BP, glucose, HRV, resting HR, weight,
- * mood) where a day's reduction is the average of its readings. Cumulative
- * metrics and sleep must NOT use this — see `buildMeasurementDailySeries`.
- *
- * Hoisted here from the two former call sites (`/api/insights/correlations`
- * and `metric-correlation-context.ts`) so both surfaces stay byte-identical
- * instead of drifting as two independently-maintained copies — the same
- * class of drift that let the cumulative/sleep grain bug below slip into
- * one file and not the other.
- */
-export function toDailyMeans(
-  rows: Array<{ value: number; at: Date }>,
-  tz: string,
-): DailySeriesPoint[] {
-  const byDay = new Map<string, { sum: number; count: number }>();
-  for (const r of rows) {
-    if (!Number.isFinite(r.value)) continue;
-    const day = userDayKey(r.at, tz);
-    const acc = byDay.get(day) ?? { sum: 0, count: 0 };
-    acc.sum += r.value;
-    acc.count += 1;
-    byDay.set(day, acc);
-  }
-  return [...byDay.entries()]
-    .map(([day, acc]) => ({ day, value: acc.sum / acc.count }))
-    .sort((a, b) => (a.day < b.day ? -1 : 1));
-}
-
-/** Minimum row shape `buildMeasurementDailySeries` needs per raw reading. */
-export interface MeasurementSeriesRow {
-  value: number;
-  at: Date;
-  source: MeasurementSource;
-  deviceType: string | null;
-  /** Only populated (and only consulted) for SLEEP_DURATION rows. */
-  sleepStage: SleepStageRow["sleepStage"] | null;
-  /** A sleep row's externalId, for the session mark (`sleep/session-mark.ts`). */
-  externalId?: string | null;
-  /** The token an `EXTERNAL` row arrived with; part of a sleep writer. */
-  ingestTokenId: string | null;
-}
-
-/**
- * v1.29.6 — collapse one MeasurementType's raw rows to a single-grain daily
- * series, keyed in the user's tz. Fixes a correlation-discovery distortion:
- * `ACTIVITY_STEPS` and other cumulative HK types were being reduced with
- * `toDailyMeans`, which blends per-sample chunk averages (~350 steps, from
- * the not-yet-nightly-drained window) with drained `stats:` daily totals
- * (~8400 steps) into one meaningless per-day figure. `SLEEP_DURATION` was
- * averaging per-STAGE segment durations (~45 min) instead of summing a
- * night's total time asleep, and without collapsing overlapping sources
- * first (a WHOOP + Apple Health night double-counted).
- *
- *  - `SLEEP_DURATION` → per-night TOTAL time asleep for the MAIN session
- *    (naps excluded, matching the dashboard/list convention), via
- *    `reconstructSleepSessions` — the same writer-dedup + per-night
- *    collapse the sleep list route and dashboard tile use.
- *  - `CUMULATIVE_HK_TYPES` (steps, active energy, distance, flights,
- *    daylight, falls) → source-collapsed per-day SUM, via
- *    `pickCanonicalSourceRows` (a type with no ladder passes every row
- *    through unchanged, matching the picker's documented fallback).
- *  - everything else → per-day MEAN via `toDailyMeans` (unchanged).
- */
-export function buildMeasurementDailySeries(
-  type: MeasurementType,
-  rows: MeasurementSeriesRow[],
-  tz: string,
-  priorityJson: unknown,
-): DailySeriesPoint[] {
-  if (type === "SLEEP_DURATION") {
-    return buildSleepDailySeries(rows, tz, priorityJson);
-  }
-  if (CUMULATIVE_HK_TYPES.has(type)) {
-    return buildCumulativeDailySeries(type, rows, tz, priorityJson);
-  }
-  // A day of pulse is the weighted mean of its local hours' means
-  // (`day-mean.ts`): collapse each local day to that value first, so the daily
-  // mean below passes it through. Every other type passes through unchanged.
-  return toDailyMeans(
-    dayValueRows(
-      type,
-      rows.map((r) => ({ value: r.value, measuredAt: r.at })),
-      tz,
-    ).map((r) => ({ value: r.value, at: r.measuredAt })),
-    tz,
-  );
-}
-
-function buildSleepDailySeries(
-  rows: MeasurementSeriesRow[],
-  tz: string,
-  priorityJson: unknown,
-): DailySeriesPoint[] {
-  const stageRows: SleepStageRow[] = rows.map(({ at, ...r }) => ({
-    ...r,
-    measuredAt: at,
-  }));
-  const sessions = reconstructSleepSessions(stageRows, tz, priorityJson);
-
-  const byNight = new Map<string, typeof sessions>();
-  for (const s of sessions) {
-    const list = byNight.get(s.night) ?? [];
-    list.push(s);
-    byNight.set(s.night, list);
-  }
-
-  // A day's sleep point is the night (`nightSleepMinutes`), as the series
-  // route and the sleep score read it; a nap is not added to it.
-  const points: DailySeriesPoint[] = [];
-  for (const [night, nightSessions] of byNight) {
-    const day = pickMainNightAndNaps(nightSessions);
-    if (!day.main && day.naps.length === 0) continue;
-    points.push({ day: night, value: nightSleepMinutes(day) });
-  }
-  return points.sort((a, b) => (a.day < b.day ? -1 : 1));
-}
-
-function buildCumulativeDailySeries(
-  type: MeasurementType,
-  rows: MeasurementSeriesRow[],
-  tz: string,
-  priorityJson: unknown,
-): DailySeriesPoint[] {
-  const metricKey = metricKeyForType(type);
-  const canonicalRows = metricKey
-    ? pickCanonicalSourceRows(
-        rows.map((r) => ({
-          measuredAt: r.at,
-          source: r.source,
-          deviceType: r.deviceType,
-          type,
-          value: r.value,
-        })),
-        metricKey,
-        priorityJson,
-        (d) => userDayKey(d, tz),
-      ).canonicalRows
-    : rows.map((r) => ({ measuredAt: r.at, value: r.value }));
-
-  const byDay = new Map<string, number>();
-  for (const row of canonicalRows) {
-    if (!Number.isFinite(row.value)) continue;
-    const key = userDayKey(row.measuredAt, tz);
-    byDay.set(key, (byDay.get(key) ?? 0) + row.value);
-  }
-  return [...byDay.entries()]
-    .map(([day, value]) => ({ day, value }))
-    .sort((a, b) => (a.day < b.day ? -1 : 1));
-}
-
+export {
+  buildMeasurementDailySeries,
+  toDailyMeans,
+  type MeasurementSeriesRow,
+} from "@/lib/measurements/day-series";
 /** One tiered measurement daily-series fetch's result. */
 export interface TieredMeasurementDailySeries {
   /**
@@ -881,23 +728,18 @@ export interface TieredMeasurementDailySeries {
 
 /**
  * True for the discovery measurement channels whose daily reduction the
- * DAY rollup tier can reproduce. Two families are structurally excluded:
- *
- *   - `SLEEP_DURATION` — the daily figure is the MAIN night's total asleep
- *     minutes via `reconstructSleepSessions` (writer-dedup, midnight-spanning
- *     session clustering, nap exclusion). A DAY bucket over per-STAGE rows
- *     carries none of that; no composition of `count/mean/sum` recovers it.
- *   - `CUMULATIVE_HK_TYPES` (steps, daylight, …) — the raw path collapses on
- *     TWO axes via `pickCanonicalSourceRows`: source ladder, then device-type
- *     ladder WITHIN the picked source (watch beats phone beats scale). Rollup
- *     rows are per `(day, source)` only — the device-type axis is folded away
- *     at write time, so a multi-device day would re-inflate the total the raw
- *     path deliberately de-duplicates.
- *
- * Both stay on the raw path rather than shipping a silent value change.
+ * DAY rollup tier can reproduce. Excluded: `SLEEP_DURATION`, whose day is the
+ * MAIN night's time asleep (`reconstructSleepSessions`: writer dedup,
+ * midnight-spanning sessions, no naps), which no `count/mean/sum` over
+ * per-STAGE buckets recovers; `CUMULATIVE_HK_TYPES`, which the raw path
+ * collapses by source and then by device type within it (watch beats phone
+ * beats scale), an axis rollup rows fold away; and the device exercise
+ * minutes, which their channel reads as rows. No silent value change.
  */
 function isRollupSwapEligible(type: MeasurementType): boolean {
-  return type !== "SLEEP_DURATION" && !CUMULATIVE_HK_TYPES.has(type);
+  const summed =
+    CUMULATIVE_HK_TYPES.has(type) || isDeviceExerciseMinuteType(type);
+  return type !== "SLEEP_DURATION" && !summed;
 }
 
 /**
@@ -1052,6 +894,7 @@ export async function fetchMeasurementDailySeriesTiered(
       userId,
       since,
       rawTypes,
+      tz,
     );
     measurementsCapped = rawFetch.measurementsCapped;
     for (const type of rawTypes) {
@@ -1065,6 +908,7 @@ export async function fetchMeasurementDailySeriesTiered(
         ),
       );
     }
+    withExerciseMinutesChannel(byType, rawFetch.byType, tz, priorityJson);
   }
 
   return { byType, measurementsCapped, rollupTypes };

@@ -10,6 +10,8 @@
  * measuredAt, count, minValue?, maxValue? }`), with `measuredAt` the instant
  * of the bucket's local midnight.
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import { type IsoWeekday, sqlWeekStart } from "@/lib/week-start";
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
 import { prisma } from "@/lib/db";
 import {
@@ -23,7 +25,10 @@ import {
 } from "@/lib/measurements/day-mean";
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
 import { readTieredRollupSeries } from "@/lib/rollups/measurement-read-wmy";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import {
+  buildSourceRankCase,
+  oneExternalWriterPerHourSql,
+} from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
 import { isValidTimezone } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -372,6 +377,8 @@ export async function readLiveBuckets(opts: {
   partOfDay?: BpPartOfDay;
   /** Only this source's readings (bound as a parameter). */
   sourceEq?: MeasurementSource;
+  /** First day of a weekly bucket (#1809); the account's own when omitted. */
+  weekStart?: IsoWeekday;
 }): Promise<DailySeriesRow[]> {
   const { userId, type, from, to, cap, priorityJson, grain } = opts;
   // A zone Postgres does not know would 500 the read; the resolver already
@@ -379,7 +386,16 @@ export async function readLiveBuckets(opts: {
   const timeZone = isValidTimezone(opts.timeZone) ? opts.timeZone : "UTC";
   // `date_trunc` needs its unit as a literal; the unit comes from the closed
   // `TRUNC_UNIT` map keyed by the Zod-constrained grain, never from input.
-  const unit = Prisma.raw(`'${TRUNC_UNIT[grain]}'`);
+  // A weekly bucket starts on the account's first day of the week (#1809):
+  // `sqlWeekStart` splices a closed 1–7 shift, never input.
+  const bucketStart = Prisma.raw(
+    grain === "weekly"
+      ? sqlWeekStart(
+          "c.day",
+          opts.weekStart ?? (await loadUserWeekStart(userId)),
+        )
+      : `date_trunc('${TRUNC_UNIT[grain]}', c.day)`,
+  );
   // Cumulative types SUM per bucket, every other type averages. The type list
   // is the closed code constant, spliced as literals; `m."type"` is a GROUP BY
   // column, so choosing the aggregate per group is legal.
@@ -461,6 +477,16 @@ export async function readLiveBuckets(opts: {
         ${typeFilter}
         ${sourceFilter}
         ${clock.filter}
+        AND ${oneExternalWriterPerHourSql({
+          alias: "m",
+          scope: Prisma.sql`m."user_id" = ${userId}
+            AND m."measured_at" >= ${from}
+            AND m."measured_at" <= ${to}
+            ${typeFilter}
+            ${sourceFilter}
+            ${clock.filter}`,
+          types: type ? [type] : null,
+        })}
       GROUP BY m."type", m."source", 3, 4
     ),
     per_source AS (
@@ -485,7 +511,7 @@ export async function readLiveBuckets(opts: {
     folded AS (
       SELECT
         c."type",
-        date_trunc(${unit}, c.day) AS d,
+        ${bucketStart} AS d,
         (CASE
            WHEN ${isCumulative} THEN SUM(c.total)
            -- Hourly-mean types: every day once, so a window of days does not

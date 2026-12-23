@@ -21,6 +21,8 @@
       "source": "APPLE_HEALTH",
       "externalId": "hk-run-1",
       "metadata": null,
+      "title": null,
+      "notes": null,
       "performance": null,
       "route": {
         "geometry": {

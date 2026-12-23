@@ -281,12 +281,10 @@ describe("<TrendsRow>", () => {
     expect(html).toContain("Mood stable");
   });
 
-  it("renders the empty-state hint when annotations are absent", () => {
+  it("renders no caption when annotations are absent", () => {
     const html = render(<TrendsRow />);
-    expect(html).toContain("Awaiting more data");
-    // All three metric slots show the hint when nothing is supplied.
-    const matches = html.match(/Awaiting more data/g) ?? [];
-    expect(matches.length).toBe(3);
+    expect(html).not.toContain('data-slot="trend-annotation-empty"');
+    expect(html.match(/data-slot="trends-row-card"/g)?.length).toBe(3);
   });
 
   it("loading=true paints the pending shimmer for every metric (no 'mehr Daten' flash)", () => {

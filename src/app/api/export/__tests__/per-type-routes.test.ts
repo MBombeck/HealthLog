@@ -31,6 +31,9 @@ vi.mock("@/lib/db", () => ({
     moodTag: { findMany: vi.fn() },
     nutrientIntakeDay: { findMany: vi.fn().mockResolvedValue([]) },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    syncExclusion: { findMany: async () => [] },
+    documentFolderSource: { findMany: async () => [] },
+    screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },
     // Durable self-context + user-defined metrics, read by
     // `buildProfileBackupSection`.
     userHealthProfile: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -47,6 +50,7 @@ vi.mock("@/lib/db", () => ({
     // still answer for.
     practitioner: { findMany: vi.fn().mockResolvedValue([]) },
     treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
+    treatmentSeriesConditionLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     encounterDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterLabLink: { findMany: vi.fn().mockResolvedValue([]) },
@@ -65,6 +69,8 @@ vi.mock("@/lib/db", () => ({
     environmentContext: { findMany: vi.fn().mockResolvedValue([]) },
     environmentTravelLocation: { findMany: vi.fn().mockResolvedValue([]) },
     dawarichDay: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHome: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHomeDay: { findMany: vi.fn().mockResolvedValue([]) },
     coachConversation: { findMany: vi.fn().mockResolvedValue([]) },
     moodTagCategory: { findMany: vi.fn().mockResolvedValue([]) },
     moodTagHidden: { findMany: vi.fn().mockResolvedValue([]) },
@@ -101,6 +107,7 @@ vi.mock("@/lib/db", () => ({
     labResult: { findMany: vi.fn() },
     biomarker: { findMany: vi.fn() },
     biomarkerAlias: { findMany: vi.fn() },
+    biomarkerUnit: { findMany: vi.fn(async () => []) },
     biomarkerMerge: { findMany: vi.fn() },
     labResultImportKey: { findMany: vi.fn(async () => []) },
     fhirImportedResource: { findMany: vi.fn(async () => []) },
@@ -108,6 +115,7 @@ vi.mock("@/lib/db", () => ({
     allergy: { findMany: vi.fn() },
     familyHistoryEntry: { findMany: vi.fn() },
     workout: { findMany: vi.fn() },
+    workoutTombstone: { findMany: async () => [] },
     inboundDocument: { findMany: vi.fn() },
     user: { findUnique: vi.fn() },
     auditLog: { create: vi.fn() },
@@ -154,6 +162,7 @@ beforeEach(() => {
   // builder reads these unconditionally.
   vi.mocked(prisma.nutrientIntakeDay.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.mealEntry.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.screenTimeDay.findMany).mockResolvedValue([]);
   vi.mocked(prisma.biomarkerAlias.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.biomarkerMerge.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.medicationCategoryLabel.findMany).mockResolvedValue(
@@ -173,6 +182,7 @@ beforeEach(() => {
   vi.mocked(prisma.healthScoreRecord.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.practitioner.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.treatmentSeries.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.treatmentSeriesConditionLink.findMany).mockResolvedValue([]);
   vi.mocked(prisma.encounter.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.encounterDocumentLink.findMany).mockResolvedValue(
     [] as never,
@@ -234,6 +244,8 @@ beforeEach(() => {
     [] as never,
   );
   vi.mocked(prisma.dawarichDay.findMany).mockResolvedValue([] as never);
+  vi.mocked(prisma.environmentHome.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.environmentHomeDay.findMany).mockResolvedValue([]);
 });
 
 afterEach(() => {

@@ -58,6 +58,7 @@ import { cyclePaths } from "./cycle";
 import { cycleFeedPaths } from "./cycle-feed";
 import { careFeedPaths } from "./care-feed";
 import { emergencyCardPaths } from "./emergency-card";
+import { healthCardPaths } from "./health-cards";
 import { walletWebServicePaths } from "./wallet-web-service";
 import { reportSchedulePaths } from "./report-schedule";
 import { dashboardWidgetPaths } from "./dashboard";
@@ -109,6 +110,8 @@ import { notificationTransportPaths } from "./notifications-transport";
 import { notificationChannelPaths } from "./notifications";
 import { nutrientPaths } from "./nutrients";
 import { nutritionMealPaths } from "./nutrition-meals";
+import { screenTimePaths } from "./screen-time";
+import { documentFolderPaths } from "./document-folders";
 import { onboardingPaths } from "./onboarding";
 import { profilePaths } from "./profile";
 import { recordSettingsPaths } from "./record-settings";
@@ -128,6 +131,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...cycleFeedPaths,
   ...careFeedPaths,
   ...emergencyCardPaths,
+  ...healthCardPaths,
   ...walletWebServicePaths,
   ...navigationPaths,
   ...reportSchedulePaths,
@@ -254,6 +258,13 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...seizurePaths,
   // Imaging exams (appended, spread order is load-bearing).
   ...imagingPaths,
+  // Screen-time days from the Android sync (appended, spread order is
+  // load-bearing).
+  ...screenTimePaths,
+  // The folder sources: a Google Drive folder or a folder on this
+  // server, read for new documents; cookie-only (appended, spread order is
+  // load-bearing).
+  ...documentFolderPaths,
   // The environmental-context overview. Its own module because nothing else
   // owns the surface (appended, spread order is load-bearing).
   //

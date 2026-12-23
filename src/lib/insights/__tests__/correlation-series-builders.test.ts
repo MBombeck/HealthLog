@@ -8,10 +8,12 @@ import {
 } from "../correlation-series-builders";
 import {
   discoverCorrelations,
-  MEDICATION_COMPLIANCE_CHANNEL_KEY,
-  SYMPTOM_SEVERITY_CHANNEL_KEY,
   type NamedSeries,
 } from "../correlation-discovery";
+import {
+  MEDICATION_COMPLIANCE_CHANNEL_KEY,
+  SYMPTOM_SEVERITY_CHANNEL_KEY,
+} from "../correlation-channels";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 
 /** Minimal slot ledger row at a UTC instant with a given status. */

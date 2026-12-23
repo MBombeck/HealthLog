@@ -289,7 +289,7 @@ export function FactRow({
                     (fact.data as ObservationFactData).label)
                   : null
               }
-              matchKind={fact.matchKind ?? null}
+              analyte={(fact.data as ObservationFactData).label}
               suggestions={fact.suggestions ?? []}
               chosenId={chosenBiomarkerId}
               onChoose={(suggestion) =>

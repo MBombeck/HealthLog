@@ -34,6 +34,7 @@ import { ThemeSegmented } from "@/components/layout/theme-choice";
 import { TimezoneSelect } from "@/components/settings/timezone-select";
 import { TimeFormatSelect } from "@/components/settings/time-format-select";
 import { DateFormatSelect } from "@/components/settings/date-format-select";
+import { WeekStartSelect } from "@/components/settings/week-start-select";
 import { UnitPreferenceSelect } from "@/components/settings/unit-preference-select";
 import { GlucoseUnitSelect } from "@/components/settings/glucose-unit-select";
 import { NavCountsSwitch } from "@/components/settings/nav-counts-switch";
@@ -746,6 +747,7 @@ export function DisplayPreferencesCard({
         <GlucoseUnitSelect isAuthenticated={isAuthenticated} />
         <TimeFormatSelect isAuthenticated={isAuthenticated} />
         <DateFormatSelect isAuthenticated={isAuthenticated} />
+        <WeekStartSelect isAuthenticated={isAuthenticated} />
         {/* #1113: the counts on Medications and Checkups in the navigation. */}
         <NavCountsSwitch isAuthenticated={isAuthenticated} />
       </SettingRows>

@@ -28,6 +28,7 @@ import {
   mfaVerifySchema,
   totpConfirmSchema,
   mfaDisableSchema,
+  ssoSecondFactorSchema,
   mfaWebauthnRegisterVerifySchema,
   mfaWebauthnRenameSchema,
   mfaWebauthnLoginOptionsSchema,
@@ -39,6 +40,7 @@ import {
   createMeasurementTokenSchema,
   updateMeasurementTokenSchema,
   createWorkoutTokenSchema,
+  createEnvironmentHomeTokenSchema,
 } from "@/lib/validations/tokens";
 import { nativeHandoffTokenSchema } from "@/lib/validations/native-handoff";
 import {
@@ -350,8 +352,28 @@ const mfaStatusResponse = z
       .describe(
         "The ways this account can confirm it is you, the same list a recent-proof refusal names in `meta.methods`. `password` and `oidc` only on an account without a second factor; `oidc` is a browser round trip to the identity provider (`GET /api/auth/oidc/reproof`) and is never offered to a token.",
       ),
+    ssoSecondFactor: z
+      .object({
+        choosable: z
+          .boolean()
+          .describe(
+            "Whether the account may choose (PUT /api/auth/me/sso-second-factor): single sign-on is configured, the account has a linked identity and an authenticator app or security key, and no MFA policy covers it.",
+          ),
+        askAtSsoSignIn: z
+          .boolean()
+          .describe(
+            "Whether a browser single sign-on sign-in asks for the account's own second factor (a native one always does). Always true while `choosable` is false.",
+          ),
+      })
+      .describe(
+        "The account's choice for its own second factor at single sign-on. Password sign-ins and step-up always ask for the factor regardless.",
+      ),
   })
   .meta({ id: "MfaStatusResponse" });
+
+const ssoSecondFactorResponse = z
+  .object({ choice: z.enum(["APP", "PROVIDER"]) })
+  .meta({ id: "SsoSecondFactorResponse" });
 
 const webauthnOptionsResponse = z
   .object({
@@ -621,6 +643,30 @@ const createWorkoutTokenResponse = z
     id: "CreateWorkoutTokenResponse",
     description:
       "The one response that carries a usable workout-ingest Bearer value.",
+  });
+
+const createEnvironmentHomeTokenRequest = createEnvironmentHomeTokenSchema.meta(
+  {
+    id: "CreateEnvironmentHomeTokenRequest",
+    description:
+      "Mint a home-switch Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is listed under; name it after the automation it is pasted into. `expiresInDays` defaults to 365.",
+  },
+);
+
+const createEnvironmentHomeTokenResponse = z
+  .object({
+    token: z
+      .string()
+      .describe(
+        "The raw `hlk_` Bearer, RETURNED EXACTLY ONCE. It is stored only as an HMAC-SHA256 hash and cannot be retrieved later. Treat it as a secret.",
+      ),
+    name: z.string(),
+    expiresAt: isoDateTime(),
+  })
+  .meta({
+    id: "CreateEnvironmentHomeTokenResponse",
+    description:
+      "The one response that carries a usable home-switch Bearer value.",
   });
 
 const createDocumentTokenRequest = createDocumentTokenSchema.meta({
@@ -1040,7 +1086,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           description:
             "Password login is disabled — the operator runs `OIDC_ONLY=true`. `meta.errorCode` = `oidc_only`; sign in through SSO instead. The one exception is a browser the SSO callback sent back with a pending link to confirm an existing account: it may sign in with that one account's password, which links the account. A sign-in to any other account on that browser is refused before its password is checked, so the answer is the same whether the password was right or wrong.\n\n" +
             "Also 403 `auth.account.deletion_pending`, after the password was proved and before a second factor is asked for: the account is pending deletion and locked. `meta.purgeAt` is when it is erased; an admin can undo the deletion until then. Every other sign-in surface (passkey, second-factor completion, the native token exchanges) refuses with the same code. A session, refresh token or API token issued before the deletion is revoked by it, so those answer 401 (`auth.refresh.revoked` on refresh), the same as for a signed-out session.\n\n" +
-            "Also 403 `auth.mfa.enrollment_required` (v1.50), for a native caller only and after the password was proved: a second-factor policy (for admins, for everyone, or set on this account) covers the account, it has no factor, and its grace period is over. No token is issued; the person adds a factor in a browser (Settings > Security) and signs in again. The native web hand-off and SSO token exchanges refuse the same way. A browser sign-in still gets its session, which then reaches only the enrolment routes until a factor exists: every other route answers the same 403. A native sign-in token issued before the due date is not refused in v1.50 (from v1.51 it is held to the enrolment routes too).",
+            "Also 403 `auth.mfa.enrollment_required` (v1.50), for a native caller only and after the password was proved: a second-factor policy (for admins, for everyone, or set on this account) covers the account, it has no factor, and its grace period is over. No token is issued; the person adds a factor in a browser (Settings > Security) and signs in again. The native web hand-off and SSO token exchanges refuse the same way. A browser sign-in still gets its session, which then reaches only the enrolment routes until a factor exists: every other route answers the same 403. A native sign-in token issued before the due date is not refused.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
@@ -1052,7 +1098,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Auth"],
       summary: "Complete a second-factor login challenge",
       description:
-        "Presents the `mfaTicket` from the login `meta.mfaRequired` response plus a TOTP or recovery code. On success returns the SAME token bundle / session the password path issues, with the session marked second-factor-verified. The ticket is single-use; wrong codes are throttled and the ticket is burned at the attempt cap.",
+        "Presents the `mfaTicket` from the login `meta.mfaRequired` response plus a TOTP or recovery code. On success returns the SAME token bundle / session the password path issues, with the session marked second-factor-verified. The ticket is single-use; wrong codes are throttled and the ticket is burned at the attempt cap. After a single sign-on with the account's own factor, a browser response may carry `meta.ssoFactorChoice: true`: the page then asks once whether the identity provider already asks for a second step (PUT /api/auth/me/sso-second-factor). A token transport never carries it.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: mfaVerifySchema } },
@@ -1233,7 +1279,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Auth"],
       summary: "Re-prove a credential on a browser session (cookie only)",
       description:
-        "Stamps the calling browser session as recently re-proved, so for the next five minutes it may run the actions that ask for a fresh proof: GET /api/export/full-backup, POST /api/export/encrypted, POST /api/share-links, POST /api/mcp/tokens, POST /api/tokens/measurements, POST /api/tokens/workouts, POST /api/tokens/documents, and the admin backup download, upload and restore, the admin data wipe and the admin password reset. Those answer 401 `auth.reproof.required` with `meta.methods` (the proofs this account can give) when the session signed in or re-proved more than five minutes ago. A `totp`, `webauthn` or `passkey` proof here also clears the routes that ask for a fresh second factor (the managed-profile acts, the second-factor and passkey changes, the password change, account deletion, the data wipe and key rotation): on a browser session those answer 401 `auth.stepup.required` with `meta.methods` naming the possession proofs the account holds, and the web re-proves here and retries.\n\n" +
+        "Stamps the calling browser session as recently re-proved, so for the next five minutes it may run the actions that ask for a fresh proof: GET /api/export/full-backup, POST /api/export/encrypted, POST /api/share-links, POST /api/mcp/tokens, POST /api/tokens/measurements, POST /api/tokens/workouts, POST /api/tokens/documents, POST /api/tokens/environment-home, and the admin backup download, upload and restore, the admin data wipe and the admin password reset. Those answer 401 `auth.reproof.required` with `meta.methods` (the proofs this account can give) when the session signed in or re-proved more than five minutes ago. A `totp`, `webauthn` or `passkey` proof here also clears the routes that ask for a fresh second factor (the managed-profile acts, the second-factor and passkey changes, the password change, account deletion, the data wipe and key rotation): on a browser session those answer 401 `auth.stepup.required` with `meta.methods` naming the possession proofs the account holds, and the web re-proves here and retries.\n\n" +
         'The body takes the same shapes as POST /api/auth/step-up. On an account with a second factor only `totp`, `webauthn` (a security key) or `passkey` are accepted, because a password has never stood in for the second factor; on one without, `password` or `passkey`. An account without a second factor whose identity is linked to the configured identity provider is also offered `oidc` in `meta.methods`; that proof is not posted here but given by the browser round trip GET /api/auth/oidc/reproof, which stamps the session exactly as a password proof does. A method the account cannot use here is refused with 422 `auth.reproof.too_weak` and `meta.methods`, before any guess is spent. A second-factor or passkey proof also refreshes the session\'s second-factor stamp, exactly as signing in again would. Assertions begin at POST /api/auth/passkey/register-options with `{ method: "passkey" | "webauthn" }`.\n\n' +
         "Proofs draw on the account's shared re-proof budget (five per fifteen minutes, 429 once spent). A proof that does not verify is 401 `auth.reproof.failed` and is audited. Bearer callers use POST /api/auth/step-up instead.",
       requestBody: {
@@ -1424,6 +1470,36 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
   },
+  "/api/auth/me/sso-second-factor": {
+    put: {
+      tags: ["Auth"],
+      summary: "Choose whether SSO sign-in asks for the own second factor",
+      description:
+        "`PROVIDER` stops asking for the account's own authenticator app or security key after a single sign-on sign-in in the browser; `APP` asks again. A native SSO sign-in always asks for the factor. The factor stays enrolled: password sign-ins and every step-up still ask for it, and an MFA policy covering the account overrides the choice. Cookie session only, with a second factor proved within the last five minutes (401 `auth.stepup.required` otherwise); a Bearer token is refused. `PROVIDER` is refused with 409 `auth.sso_factor.unavailable` when the choice is not open to the account. Each change writes an `auth.mfa.sso_choice.app` or `auth.mfa.sso_choice.provider` audit row.",
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: ssoSecondFactorSchema } },
+      },
+      responses: {
+        "200": {
+          description: "Choice stored.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                ssoSecondFactorResponse,
+                "SsoSecondFactorEnvelope",
+              ),
+            },
+          },
+        },
+        "409": {
+          description:
+            "`auth.sso_factor.unavailable`: the choice is not open to this account.",
+        },
+        ...stdResponses,
+      },
+    },
+  },
   "/api/auth/me/mfa/webauthn/register/options": {
     post: {
       tags: ["Auth"],
@@ -1581,7 +1657,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Auth"],
       summary: "Complete a security-key second-factor login challenge",
       description:
-        "Presents the login `mfaTicket` plus the assertion. On success returns the SAME token bundle / session the password path issues, with the session marked second-factor-verified. The ticket is single-use; failures are throttled and the ticket is burned at the attempt cap.",
+        "Presents the login `mfaTicket` plus the assertion. On success returns the SAME token bundle / session the password path issues, with the session marked second-factor-verified. The ticket is single-use; failures are throttled and the ticket is burned at the attempt cap. After a single sign-on with the account's own factor, a browser response may carry `meta.ssoFactorChoice: true`: the page then asks once whether the identity provider already asks for a second step (PUT /api/auth/me/sso-second-factor). A token transport never carries it.",
       requestBody: {
         required: true,
         content: {
@@ -1664,7 +1740,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "Reuse of a consumed refresh token revokes every refresh token still active for the originating device (per-device blast radius from v1.4.23). Legacy tokens issued before v1.4.23 with a null deviceId fall back to revoke-all-for-user.\n\n" +
         "On a 401, `meta.errorCode` is a stable machine code so the client can branch terminal re-auth from a transient blip without parsing the prose `error`: `auth.refresh.reuse` (a consumed token was replayed — device family revoked, re-pair required), `auth.refresh.revoked` (family revoked out-of-band — re-pair required), `auth.refresh.invalid` (not found / expired — drop the token and re-authenticate).\n\n" +
         "A 409 with `meta.errorCode` = `auth.refresh.superseded` (v1.49.0) answers the loser of two concurrent refreshes with the same token: the other request rotated it, nothing is revoked, and its pair is live. Not terminal: read the credentials the winning request stored and continue. Do not present this refresh token again, since that is a replay and revokes the device family. Before v1.49.0 this case answered 401 `auth.refresh.reuse`.\n\n" +
-        "A second-factor policy does not refuse a refresh in v1.50: a sign-in made before the account's due date keeps refreshing, and `/api/auth/me` `mfaEnrollment` carries the state and the date. From v1.51 a refresh of an account past its due date answers 403 `auth.mfa.enrollment_required` without consuming the token.",
+        "A second-factor policy does not refuse a refresh: a sign-in made before the account's due date keeps refreshing, and `/api/auth/me` `mfaEnrollment` carries the state and the date.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: refreshRequest } },
@@ -2080,7 +2156,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "List the caller's API tokens",
       description:
         "Every `ApiToken` row belonging to the caller, newest first, revoked ones included — presence in this list is not validity, `revoked` is. The hash is never returned and there is no path that re-reveals a token's plaintext.\n\n" +
-        "Three things the name understates. The list is not limited to tokens a person minted from the settings surface: a native login mints a wildcard access token as an `ApiToken` row, so a signed-in phone shows up here too. There is no GENERIC mint any more — the POST at this exact path issued `[\"medication:ingest\"]` and was removed, because that scope reached no ingest route while the pre-fail-closed default let it reach everything else. The credentials that work are minted where they are scoped: the per-medication API-endpoint toggle, `POST /api/mcp/tokens` for a connector, the sibling `POST /api/tokens/measurements` for third-party measurement ingest, `POST /api/tokens/workouts` for workout ingest from a bridge, and `POST /api/tokens/documents` for document upload from another system. And unlike the revoke, this read is NOT gated on the operator's instance-wide API switch: that switch governs the surfaces a token is for, not a token's ability to authenticate, so tokens stay live while it is off and their owner has to be able to see them.",
+        "Three things the name understates. The list is not limited to tokens a person minted from the settings surface: a native login mints a wildcard access token as an `ApiToken` row, so a signed-in phone shows up here too. There is no GENERIC mint any more — the POST at this exact path issued `[\"medication:ingest\"]` and was removed, because that scope reached no ingest route while the pre-fail-closed default let it reach everything else. The credentials that work are minted where they are scoped: the per-medication API-endpoint toggle, `POST /api/mcp/tokens` for a connector, the sibling `POST /api/tokens/measurements` for third-party measurement ingest, `POST /api/tokens/workouts` for workout ingest from a bridge, `POST /api/tokens/documents` for document upload from another system, and `POST /api/tokens/environment-home` for switching the active home from an automation. And unlike the revoke, this read is NOT gated on the operator's instance-wide API switch: that switch governs the surfaces a token is for, not a token's ability to authenticate, so tokens stay live while it is off and their owner has to be able to see them.",
       responses: {
         "200": {
           description: "The caller's tokens, newest first.",
@@ -2243,6 +2319,70 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "409": {
           description:
             "The account already holds 10 live workout tokens (`meta.errorCode` = `tokens.workouts.ceiling_reached`). Nothing was minted. Revoke one at `DELETE /api/tokens/{id}`; only live tokens carrying `workouts:write` count.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
+    },
+  },
+  "/api/tokens/environment-home": {
+    post: {
+      tags: ["Auth"],
+      summary: "Mint a home-switch token",
+      description:
+        "v1.51 — mints a Bearer scoped to exactly `environment:home:activate` and audits the mint. THE RESPONSE CARRIES THE RAW TOKEN, once; it is stored as an HMAC and no path re-reveals it.\n\n" +
+        "**What it can do.** `PUT /api/environment/homes/active`, on its owner's own account, and nothing else. It is the door a home automation calls when the person arrives somewhere: switch to a saved home by its id.\n\n" +
+        "**What it cannot do.** List the saved homes, read a location, save or remove a home, reach any other route, act on a shared record, or mint another token. Every other route names no scope and refuses it 403.\n\n" +
+        "Minting requires a COOKIE SESSION with a fresh proof, as for the measurement mint, for the reason it gives: a day-lived native access token must not be able to leave behind a year-lived credential. Gated by the operator's instance-wide API switch. Body capped at 16 KiB; 10 mints per user per minute, and at most 10 live home-switch tokens held at once. Tokens appear in `GET /api/tokens` and are revoked at `DELETE /api/tokens/{id}`.",
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": { schema: createEnvironmentHomeTokenRequest },
+        },
+      },
+      responses: {
+        "201": {
+          description:
+            "Token minted. The `token` field is the only copy of the secret.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                createEnvironmentHomeTokenResponse,
+                "CreateEnvironmentHomeTokenEnvelope",
+              ),
+            },
+          },
+        },
+        "400": {
+          description: "Body is not parseable JSON.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "403": {
+          description:
+            "The operator has switched the API off instance-wide. Nothing was minted. A Bearer caller is refused 401 before the switch is read.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "413": {
+          description: "Body exceeds 16 KiB.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "415": {
+          description: "Content-Type is not `application/json`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        "422": {
+          description:
+            "Validation failed. The envelope carries every offending issue.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "429": {
+          description:
+            "More than 10 mints from this account in a minute. Nothing was minted.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "409": {
+          description:
+            "The account already holds 10 live home-switch tokens (`meta.errorCode` = `tokens.environment_home.ceiling_reached`). Nothing was minted. Revoke one at `DELETE /api/tokens/{id}`.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },

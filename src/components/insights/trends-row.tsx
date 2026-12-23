@@ -234,7 +234,6 @@ export function TrendsRow({
     return (
       <TrendDescriptorCaption
         metric={config.metric}
-        emptyMetric={annotationKey}
         kind={config.kind === "mood" ? "mood" : "numeric"}
         types={config.types}
       />

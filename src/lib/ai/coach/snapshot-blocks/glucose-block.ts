@@ -12,6 +12,7 @@
  * read plus the shared accumulators, so the emitted shape and ordering
  * are unchanged.
  */
+import type { IsoWeekday } from "@/lib/week-start";
 import {
   convertGlucose,
   glucoseContextBucket,
@@ -25,7 +26,8 @@ import {
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { bucketWeekly, buildDailyValueRows } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
-import type { CoachProvenance, CoachProvenanceMetric } from "../types";
+import type { CoachProvenance } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 
 /**
  * v1.17.0 — the glucose clinical panel is a fixed trailing-30-day artifact,
@@ -49,6 +51,8 @@ interface GlucoseBlockContext {
   glucoseUnit: GlucoseUnit;
   recentCutoff: Date;
   userTz: string;
+  /** First day of the week (`loadUserWeekStart`). */
+  weekStart: IsoWeekday;
   now: Date;
   snapshot: Record<string, unknown>;
   metrics: Set<CoachProvenanceMetric>;
@@ -65,6 +69,7 @@ export function buildGlucoseBlock(ctx: Readonly<GlucoseBlockContext>): void {
     glucoseUnit,
     recentCutoff,
     userTz,
+    weekStart,
     now,
     snapshot,
     metrics,
@@ -112,6 +117,7 @@ export function buildGlucoseBlock(ctx: Readonly<GlucoseBlockContext>): void {
       const weekly = bucketWeekly(
         rows.filter((r) => r.measuredAt < recentCutoff),
         userTz,
+        weekStart,
       ).map((w) =>
         glucoseUnit === "mmol/L"
           ? { ...w, mean: convertGlucose(w.mean, glucoseUnit) }

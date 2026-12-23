@@ -7,9 +7,12 @@
  * keeping these in one place is what makes that promise hold by construction
  * instead of by two copies staying in step.
  */
+import { resolveWeekStart } from "@/lib/week-start";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import { dayValueReadings } from "@/lib/measurements/day-series";
 import { parseCoachPrefs } from "@/lib/validations/coach-prefs";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import { locales, defaultLocale, type Locale } from "@/lib/i18n/config";
@@ -134,6 +137,8 @@ export async function resolveSnapshotPrelude(
       select: {
         coachPrefsJson: true,
         timezone: true,
+        // #1809 — the weekly buckets start on the account's first day.
+        weekStart: true,
         locale: true,
         // v1.11.5 — needed to collapse a dual-source sleep night to one
         // canonical source before reconstructing per-night asleep totals.
@@ -174,6 +179,7 @@ export async function resolveSnapshotPrelude(
   );
   const window = clampWindow(requestedWindow, reach);
   const userTz = prefsRow?.timezone ?? DEFAULT_TIMEZONE;
+  const weekStart = resolveWeekStart(prefsRow?.weekStart);
   const units = resolveUnitPreferences({
     unitPreference: prefsRow?.unitPreference,
     glucoseUnit: prefsRow?.glucoseUnit,
@@ -192,6 +198,7 @@ export async function resolveSnapshotPrelude(
     coachLocale,
     window,
     userTz,
+    weekStart,
     units,
     recoveryDisabled: moduleMap.recovery === false,
     excluded,
@@ -256,6 +263,13 @@ export function resolveSnapshotCutoffs(
 /**
  * The windowed measurement read the timeline blocks share.
  *
+ * A cumulative type (steps, energy, distance, flights, daylight, falls) is
+ * handed out as one row per local day, its canonical day total
+ * (`day-series.ts`), stamped at the day's last reading: the blocks average
+ * their rows per day and per week, and an average of raw steps rows is a
+ * mean chunk, not a day's steps. Two sources of one day are never added.
+ * When the cap cut a cumulative type, its oldest day is partial and left out.
+ *
  * One statement for all measurement types, each type read newest-first up to
  * its own cap (`readNewestRowsPerType`), so a dense stream cannot push a
  * sparse type's rows out of the read and a single-source build sees exactly
@@ -267,17 +281,47 @@ export async function readSnapshotMeasurementRows(
   userId: string,
   wantedTypes: readonly MeasurementType[],
   cutoff: Date,
+  tz: string,
+  priorityJson: unknown,
 ) {
-  const { rows } = await readNewestRowsPerType(userId, wantedTypes, {
-    perTypeCap: SNAPSHOT_MEASUREMENT_ROW_CAP,
-    since: cutoff,
-  });
-  return rows.map((row) => ({
-    type: row.type,
-    value: row.value,
-    measuredAt: row.measuredAt,
-    glucoseContext: row.glucoseContext,
-  }));
+  const { rows, cappedTypes } = await readNewestRowsPerType(
+    userId,
+    wantedTypes,
+    {
+      perTypeCap: SNAPSHOT_MEASUREMENT_ROW_CAP,
+      since: cutoff,
+    },
+  );
+  const out: Array<{
+    type: MeasurementType;
+    value: number;
+    measuredAt: Date;
+    glucoseContext: (typeof rows)[number]["glucoseContext"];
+  }> = [];
+  const summed = new Map<MeasurementType, typeof rows>();
+  for (const row of rows) {
+    if (CUMULATIVE_HK_TYPES.has(row.type)) {
+      const list = summed.get(row.type) ?? [];
+      list.push(row);
+      summed.set(row.type, list);
+      continue;
+    }
+    out.push({
+      type: row.type,
+      value: row.value,
+      measuredAt: row.measuredAt,
+      glucoseContext: row.glucoseContext,
+    });
+  }
+  for (const [type, list] of summed) {
+    // A type cut by the cap has a partial oldest day; it is left out.
+    for (const day of dayValueReadings(type, list, tz, priorityJson, {
+      capped: cappedTypes.includes(type),
+    })) {
+      out.push({ type, ...day, glucoseContext: null });
+    }
+  }
+  return out.sort((a, b) => a.measuredAt.getTime() - b.measuredAt.getTime());
 }
 
 /**
@@ -303,6 +347,26 @@ export function readSleepStageRows(userId: string, since: Date) {
       deviceType: true,
       ingestTokenId: true,
     },
+  });
+}
+
+/**
+ * The person's own night ratings (`SLEEP_QUALITY_SELF`, one row per wake
+ * day) from `since` on, for the sleep block's felt-against-measured pairing.
+ */
+export function readSleepRatingRows(userId: string, since: Date) {
+  return prisma.measurement.findMany({
+    where: {
+      userId,
+      type: "SLEEP_QUALITY_SELF" as never,
+      // The rating route's own rows only (`sleep-rating:<day>`, MANUAL).
+      source: "MANUAL",
+      externalId: { startsWith: "sleep-rating:" },
+      measuredAt: { gte: since },
+      deletedAt: null,
+    },
+    orderBy: { measuredAt: "asc" },
+    select: { value: true, externalId: true, source: true },
   });
 }
 

@@ -101,6 +101,20 @@ export const biomarkerBackupSchema = z
           .passthrough(),
       )
       .optional(),
+    // The further units the marker takes, each with its factor into
+    // the marker's unit. Absent on files written before them.
+    units: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).optional(),
+            unit: z.string().min(1).max(32),
+            factor: z.number().finite().positive(),
+            createdAt: isoDateTime.optional(),
+          })
+          .passthrough(),
+      )
+      .optional(),
     createdAt: isoDateTime.optional(),
     updatedAt: isoDateTime.optional(),
   })

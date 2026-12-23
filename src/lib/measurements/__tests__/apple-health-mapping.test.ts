@@ -112,6 +112,24 @@ const MEASUREMENT_TYPES_WITHOUT_HK_COUNTERPART = new Set<MeasurementType>([
   // Blood ketones (#1367): HealthKit has no beta-hydroxybutyrate quantity
   // type, so a ketone reading is typed by hand. No HK mapping by design.
   "BLOOD_KETONES",
+  // Phone usage from the Android sync (usage access on the phone). Apple
+  // offers no Screen Time API to HealthKit readers. No HK mapping by design.
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+  "PHONE_UNLOCKS",
+  // The person's own rating of a night: HealthKit has no type for it (sleep
+  // analysis carries stages only, State of Mind is emotional valence). No HK
+  // mapping by design.
+  "SLEEP_QUALITY_SELF",
+  // Garmin and Withings: the Body Scan's body-water split and its Nerve
+  // Response Score, and the day's moderate and vigorous minutes. They ingest
+  // server-side; HealthKit has no identifier for any of them (its exercise
+  // time is one undivided total). No HK mapping by design.
+  "EXTRACELLULAR_WATER",
+  "INTRACELLULAR_WATER",
+  "NERVE_RESPONSE_SCORE",
+  "MODERATE_ACTIVITY_MINUTES",
+  "VIGOROUS_ACTIVITY_MINUTES",
 ]);
 
 describe("APPLE_HEALTH_TYPE_MAP", () => {
@@ -808,6 +826,9 @@ describe("dailyStatsExternalId (v1.4.30 — R-A Option A handoff lock)", () => {
         // #1415 — cycling and rowing distance.
         "HKQuantityTypeIdentifierDistanceCycling",
         "HKQuantityTypeIdentifierDistanceRowing",
+        // Wheelchair pushes and distance.
+        "HKQuantityTypeIdentifierPushCount",
+        "HKQuantityTypeIdentifierDistanceWheelchair",
       ].sort(),
     );
   });
@@ -1556,5 +1577,54 @@ describe("Apple sport quantities (#1415)", () => {
       validateMeasurementRange("RUNNING_STRIDE_LENGTH", 112),
     ).not.toBeNull();
     expect(validateMeasurementRange("RUNNING_SPEED", 30)).not.toBeNull();
+  });
+});
+
+describe("Wheelchair activity", () => {
+  it("maps pushCount and distanceWheelchair onto day-sum types", () => {
+    expect(
+      mapAppleHealthEntry({
+        hkIdentifier: "HKQuantityTypeIdentifierPushCount",
+        value: 1830,
+        unit: "count",
+        startDate: "2026-06-02T00:00:00.000Z",
+        endDate: "2026-06-02T23:59:59.000Z",
+      }),
+    ).toMatchObject({ type: "WHEELCHAIR_PUSHES", value: 1830, unit: "count" });
+    expect(
+      mapAppleHealthEntry({
+        hkIdentifier: "HKQuantityTypeIdentifierDistanceWheelchair",
+        value: 2410.5,
+        unit: "m",
+        startDate: "2026-06-02T00:00:00.000Z",
+        endDate: "2026-06-02T23:59:59.000Z",
+      }),
+    ).toMatchObject({ type: "WHEELCHAIR_DISTANCE", value: 2410.5, unit: "m" });
+    for (const type of ["WHEELCHAIR_PUSHES", "WHEELCHAIR_DISTANCE"] as const) {
+      expect(CUMULATIVE_HK_TYPES.has(type)).toBe(true);
+      expect(HIGH_FREQUENCY_MEAN_TYPES.has(type)).toBe(false);
+    }
+  });
+
+  it("converts a wheelchair distance written in kilometres", () => {
+    expect(
+      mapAppleHealthEntry(
+        {
+          hkIdentifier: "HKQuantityTypeIdentifierDistanceWheelchair",
+          value: 3.2,
+          unit: "km",
+          startDate: "2026-06-02T06:00:00.000Z",
+          endDate: "2026-06-02T06:40:00.000Z",
+        },
+        { convertRecordUnit: true },
+      ),
+    ).toMatchObject({ type: "WHEELCHAIR_DISTANCE", value: 3200, unit: "m" });
+  });
+
+  it("refuses a day of pushes no person could make", () => {
+    expect(
+      validateMeasurementRange("WHEELCHAIR_PUSHES", 250_000),
+    ).not.toBeNull();
+    expect(validateMeasurementRange("WHEELCHAIR_PUSHES", 4200)).toBeNull();
   });
 });

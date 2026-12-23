@@ -20,6 +20,8 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 
 vi.mock("@/lib/auth/mfa/challenge", () => ({
+  isLoginChallengeKind: (kind: string) =>
+    kind === "login" || kind === "login.oidc",
   loadActiveChallenge: vi.fn(),
   reserveChallengeAttempt: vi.fn().mockResolvedValue(true),
   recordChallengeFailure: vi.fn().mockResolvedValue({ exhausted: false }),

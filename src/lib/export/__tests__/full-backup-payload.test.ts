@@ -395,6 +395,9 @@ function makePrisma() {
       ]),
     },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    syncExclusion: { findMany: async () => [] },
+    documentFolderSource: { findMany: async () => [] },
+    screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },
     nutrientIntakeDay: {
       findMany: vi.fn().mockResolvedValue([
         {
@@ -435,6 +438,7 @@ function makePrisma() {
     // still answer for.
     practitioner: { findMany: vi.fn().mockResolvedValue([]) },
     treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
+    treatmentSeriesConditionLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     encounterDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterLabLink: { findMany: vi.fn().mockResolvedValue([]) },
@@ -453,6 +457,8 @@ function makePrisma() {
     environmentContext: { findMany: vi.fn().mockResolvedValue([]) },
     environmentTravelLocation: { findMany: vi.fn().mockResolvedValue([]) },
     dawarichDay: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHome: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHomeDay: { findMany: vi.fn().mockResolvedValue([]) },
     // The Coach transcript. Deliberately NOT `?? []` at the call site, so a
     // future `include` that forgets the relation fails here loudly instead of
     // exporting an account whose Coach never spoke.

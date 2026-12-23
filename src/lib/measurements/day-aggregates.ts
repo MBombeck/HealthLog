@@ -32,7 +32,10 @@ import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import { MS_PER_DAY } from "@/lib/time-constants";
 import { dayWeightedRowsSql } from "@/lib/measurements/day-mean";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
-import { sourceRankOfTypeSql } from "@/lib/analytics/source-rank-sql";
+import {
+  oneExternalWriterPerHourSql,
+  sourceRankOfTypeSql,
+} from "@/lib/analytics/source-rank-sql";
 
 export interface DayAggregateRow {
   /** Calendar day in the requested zone, `YYYY-MM-DD`. */
@@ -210,6 +213,15 @@ export async function readDayAggregates(
         AND m."measured_at" >= ${opts.since}
         ${until}
         ${range}
+        AND ${oneExternalWriterPerHourSql({
+          alias: "m",
+          scope: Prisma.sql`m."user_id" = ${opts.userId}
+            AND m."type" = ${opts.type}::measurement_type
+            AND m."measured_at" >= ${opts.since}
+            ${until}
+            ${range}`,
+          types: [opts.type],
+        })}
     )
     SELECT
       day,
@@ -373,6 +385,13 @@ export async function readSourceDayAggregates(opts: {
         AND m."type" IN (${types})
         AND m."deleted_at" IS NULL
         AND m."measured_at" >= ${opts.since}
+        AND ${oneExternalWriterPerHourSql({
+          alias: "m",
+          scope: Prisma.sql`m."user_id" = ${opts.userId}
+            AND m."type" IN (${types})
+            AND m."measured_at" >= ${opts.since}`,
+          types: opts.types,
+        })}
     )
     SELECT
       type, day, source, device_type,

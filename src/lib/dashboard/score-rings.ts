@@ -55,6 +55,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { ModuleKey } from "@/lib/modules/gate";
 import { SCORE_RING_IDS, type ScoreRingId } from "@/lib/dashboard-layout";
+import { legacyScoreRingSelection } from "@/lib/dashboard/hero-rings";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import {
   isProxyRecovery,
@@ -63,6 +64,7 @@ import {
 import {
   computeDerivedMetric,
   loadBaselineProfile,
+  type BaselineProfileUser,
   isDerivedOk,
   type DerivedMetricId,
 } from "@/lib/insights/derived";
@@ -164,8 +166,12 @@ export async function buildScoreRingsBlock(
   modules: Record<ModuleKey, boolean>,
   now: Date,
   medsToday: MedsTodayForRings | null,
+  /** The user's row the request already holds: the profile needs no read. */
+  profileUser?: BaselineProfileUser,
 ): Promise<DashboardScoreRing[]> {
-  const eligible = selected.filter((id) => {
+  // An app built before the start page's own row knows at most three rings
+  // and no cycle ring (`legacyScoreRingSelection`).
+  const eligible = legacyScoreRingSelection(selected).filter((id) => {
     if (!(SCORE_RING_IDS as readonly string[]).includes(id)) return false;
     return isSurfaceVisible(`score-ring:${id}`, modules);
   });
@@ -175,7 +181,7 @@ export async function buildScoreRingsBlock(
   // only when a derived ring is actually selected.
   const needsProfile = eligible.some((id) => DERIVED_RING_METRIC[id]);
   const profile = needsProfile
-    ? await loadBaselineProfile(prisma, userId)
+    ? await loadBaselineProfile(prisma, userId, profileUser)
     : null;
 
   const resolved = await Promise.all(

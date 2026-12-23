@@ -33,10 +33,20 @@ import { OcrRowEditor } from "./ocr-row-editor";
 import type { BiomarkerListResponse } from "./types";
 import { seedReviewRows, type OcrReviewRow } from "./ocr-review-types";
 import { collectRowErrors, planSave } from "./ocr-review-validation";
+import { parseMarkerFactor } from "./biomarker-units";
+import {
+  confirmSameUnit,
+  draftFor,
+  filedUnder,
+  useOcrMarkerUnits,
+  withBaseUnits,
+  withPendingUnits,
+} from "./use-ocr-marker-units";
 import {
   useOcrCommit,
   useOcrExtract,
   useOcrTextExtract,
+  type OcrCommitResult,
 } from "./use-ocr-extract";
 import { FileInput } from "@/components/ui/file-picker";
 
@@ -79,6 +89,37 @@ export function unitSkippedAnalytes(
   if (names.length === 0) return null;
   const shown = names.slice(0, 3).join(", ");
   return names.length > 3 ? `${shown} +${names.length - 3}` : shown;
+}
+
+/**
+ * The toast after a commit. The commit re-checks each confirmed row against
+ * what is already stored, so a re-scan can legitimately write nothing; the
+ * server resolves the outcome from the two lists and this names it. A row
+ * skipped for its unit is the one the person has to act on, so when there is
+ * one the message names it; the plain "already recorded" wording would be
+ * wrong for it.
+ */
+function savedText(
+  result: OcrCommitResult,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  const unitSkipped = unitSkippedAnalytes(result.skipped);
+  const count = result.inserted.length;
+  const skipped = result.skipped.length;
+  switch (result.outcome) {
+    case "success":
+      return t("labs.ocr.savedToast", { count });
+    case "partial":
+      return unitSkipped
+        ? t("labs.ocr.savedPartialUnitToast", { count, analytes: unitSkipped })
+        : t("labs.ocr.savedPartialToast", { count, skipped });
+    case "failed":
+      return unitSkipped
+        ? t("labs.ocr.savedNothingUnitToast", { analytes: unitSkipped })
+        : t("labs.ocr.savedNothingToast", { skipped });
+    default:
+      return t("labs.ocr.savedEmptyToast");
+  }
 }
 
 /**
@@ -191,6 +232,12 @@ export function OcrReviewDialog({
   const textExtract = useOcrTextExtract();
   const extract = mode === "text" ? textExtract : visionExtract;
   const commit = useOcrCommit();
+  const markerUnits = useOcrMarkerUnits();
+  // The rows as Save will judge them: with the factors typed on the review.
+  const reviewed = useMemo(
+    () => withPendingUnits(rows, markerUnits.pending),
+    [rows, markerUnits.pending],
+  );
   // v1.43 — the account's markers, so a matched row names its marker and a
   // chosen suggestion brings the analyte it converts with. Only once rows are
   // on screen; the review works without it (names fall back to the printed
@@ -204,7 +251,7 @@ export function OcrReviewDialog({
     const byId = new Map(
       (markers.data?.biomarkers ?? []).map((m) => [
         m.id,
-        { name: m.name, analyteKey: m.analyteKey },
+        { name: m.name, analyteKey: m.analyteKey, units: m.units ?? [] },
       ]),
     );
     return (id: string) => byId.get(id) ?? null;
@@ -231,7 +278,7 @@ export function OcrReviewDialog({
   }, [rows]);
 
   /** Blocking fields per confirmed row; rows that are writable are absent. */
-  const rowErrors = useMemo(() => collectRowErrors(rows), [rows]);
+  const rowErrors = useMemo(() => collectRowErrors(reviewed), [reviewed]);
 
   // Move focus to the first marked field once the marks have rendered.
   useEffect(() => {
@@ -249,6 +296,7 @@ export function OcrReviewDialog({
     setPageCoverage(null);
     setReadNotes({});
     setRows([]);
+    markerUnits.reset();
     setPickedFile(null);
     setVisitId(null);
     extract.reset();
@@ -285,8 +333,8 @@ export function OcrReviewDialog({
     });
   }
 
-  function onSave() {
-    const plan = planSave(rows);
+  async function onSave() {
+    const plan = planSave(reviewed);
     if (plan.kind === "nothing-selected") {
       showErrorToast(t("labs.ocr.nothingToSave"));
       return;
@@ -297,43 +345,17 @@ export function OcrReviewDialog({
       return;
     }
     const { payload } = plan;
+    try {
+      await markerUnits.flush(reviewed.filter((r) => r.confirmed));
+    } catch (failure) {
+      showErrorToast(t("labs.units.saveError"), { cause: failure });
+      return;
+    }
     commit.mutate(
       { rows: payload, file: pickedFile, encounterId: visitId },
       {
         onSuccess: (result) => {
-          // The commit re-checks each confirmed row against what is already
-          // stored, so a re-scan can legitimately write nothing. The toast
-          // used to be green on any 200 and print the count regardless; the
-          // server resolves the outcome from the two lists and the dialog
-          // renders it.
-          // A row skipped for its unit is the one the person has to act on, so
-          // when there is one the message names it; the plain "already
-          // recorded" wording would be wrong for it.
-          const unitSkipped = unitSkippedAnalytes(result.skipped);
-          toastWrittenOutcome(
-            result.outcome,
-            result.outcome === "success"
-              ? t("labs.ocr.savedToast", { count: result.inserted.length })
-              : result.outcome === "partial"
-                ? unitSkipped
-                  ? t("labs.ocr.savedPartialUnitToast", {
-                      count: result.inserted.length,
-                      analytes: unitSkipped,
-                    })
-                  : t("labs.ocr.savedPartialToast", {
-                      count: result.inserted.length,
-                      skipped: result.skipped.length,
-                    })
-                : result.outcome === "failed"
-                  ? unitSkipped
-                    ? t("labs.ocr.savedNothingUnitToast", {
-                        analytes: unitSkipped,
-                      })
-                    : t("labs.ocr.savedNothingToast", {
-                        skipped: result.skipped.length,
-                      })
-                  : t("labs.ocr.savedEmptyToast"),
-          );
+          toastWrittenOutcome(result.outcome, savedText(result, t));
           handleClose(false);
         },
         onError: (failure) =>
@@ -469,15 +491,28 @@ export function OcrReviewDialog({
             slot="labs-ocr-encounter-suggestion"
           />
 
-          {rows.map((row) => (
+          {reviewed.map((row) => (
             <OcrRowEditor
               key={row.key}
               row={row}
               markerLookup={markerLookup}
               errors={showErrors ? rowErrors.get(row.key) : undefined}
+              factor={draftFor(markerUnits.drafts, row)?.raw ?? null}
+              onFactor={(raw) => {
+                markerUnits.setDraft(
+                  filedUnder(row) ?? "",
+                  row.unit ?? "",
+                  raw,
+                );
+                if (parseMarkerFactor(raw) !== null) {
+                  setRows((prev) => confirmSameUnit(prev, row));
+                }
+              }}
               onChange={(next) =>
                 setRows((prev) =>
-                  prev.map((r) => (r.key === next.key ? next : r)),
+                  prev.map((r) =>
+                    r.key === next.key ? withBaseUnits(r, next) : r,
+                  ),
                 )
               }
             />

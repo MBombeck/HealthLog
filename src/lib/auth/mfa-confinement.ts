@@ -130,10 +130,9 @@ export async function callerMfaEnrollment(
  * `mfaEnrollment` on `/api/auth/me`: the caller's state from
  * `callerMfaEnrollment` and the routes a confined browser session may still
  * reach. For a browser session `required` means exactly that every route
- * outside `openPaths` is refused. A sign-in token is not confined in 1.50:
- * for it `required` means the date has passed, a new sign-in of the account
- * is refused until a factor exists, and from 1.51 the token is held to
- * `openPaths` too.
+ * outside `openPaths` is refused. A sign-in token is not confined: for it
+ * `required` means the date has passed and a new sign-in of the account is
+ * refused until a factor exists.
  */
 export async function mfaEnrollmentPayload(
   user: MfaPolicyUser & { id: string },

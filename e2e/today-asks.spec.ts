@@ -40,8 +40,8 @@ const MORNING: DailyMorning = {
     },
     readiness: {
       shortLabel: "Readiness",
-      ring: { score: null, band: null, fresh: false, asOfDay: "2026-11-24" },
-      line: "Last 81 on Nov 24",
+      ring: { score: 72, band: "green", fresh: true, asOfDay: "2026-11-26" },
+      line: "Resting heart rate 81",
       href: "/insights/scores/readiness",
     },
   },
@@ -170,10 +170,6 @@ test.describe("the top of the dashboard", () => {
       await expect(page.locator('[data-slot="today-asks"]')).toHaveCount(0);
       const tiles = scores.locator('[data-slot="today-score-tile"]');
       await expect(tiles).toHaveCount(3);
-      // A stale readiness is the bare track, never a number.
-      await expect(
-        tiles.nth(2).locator('[data-slot="score-ring"]'),
-      ).toHaveAttribute("data-provisional", "true");
 
       // Each score tile spans exactly two strip columns: its outer edges sit
       // on the strip's own edges and gutters.
@@ -538,5 +534,39 @@ test.describe("the top of the dashboard", () => {
       expect(new Set(buttons.map((b) => b.width)).size).toBe(1);
       expect(new Set(rows.map((r) => r[r.length - 1].right)).size).toBe(1);
     }
+  });
+
+  test("last night's ask: Rate opens the five faces, one tap saves and closes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    const sleepOnly = serverAsks("en").filter((a) => a.kind === "sleep_rating");
+    expect(sleepOnly).toHaveLength(1);
+    await serveToday(page, { asks: sleepOnly });
+    const puts: unknown[] = [];
+    await page.route(/\/api\/sleep\/rating$/, async (route) => {
+      puts.push(route.request().postDataJSON());
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({ data: { date: "x", rating: 2 }, error: null }),
+      });
+    });
+    await page.goto("/");
+    const row = page.locator(
+      '[data-slot="today-ask"][data-kind="sleep_rating"]',
+    );
+    await expect(row).toBeVisible({ timeout: 20_000 });
+    await row.getByRole("button", { name: "Rate" }).click();
+    const sheet = page.getByRole("dialog");
+    const faces = sheet.getByRole("radio");
+    await expect(faces).toHaveCount(5);
+    // No words on the faces: each is named for assistive tech only.
+    await expect(sheet.locator('[data-slot="sleep-rating"]')).toHaveText("");
+    await faces.nth(3).click();
+    await expect(sheet).toBeHidden();
+    expect(puts).toEqual([
+      { date: sleepOnly[0].itemKey.split(":")[1], rating: 2 },
+    ]);
   });
 });

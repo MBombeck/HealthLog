@@ -29,11 +29,12 @@ import {
   ASK_TEXT_BUDGET,
   askTextLength,
   buildAdminAsk,
-  buildEmergencyWalletAsk,
   doseMeta,
   quietMeta,
   SOURCE_ASK_TITLE,
 } from "@/lib/daily/asks";
+import { buildEmergencyWalletAsk } from "@/lib/daily/emergency-wallet-ask";
+import { buildSleepRatingAsk } from "@/lib/daily/sleep-rating-ask";
 import { CONNECTION_LABELS } from "@/lib/integrations/connection-health";
 import { STALL_SOURCES } from "@/lib/sync-stall/quiet";
 import { makeFormatters, type TimeFormatPreference } from "@/lib/format-locale";
@@ -62,11 +63,13 @@ function width(text: string, px: number, weight: Weight): number {
 }
 
 /** Every label key an ask can put on a button, read from the policy. */
-const ASKS_SOURCE = readSource("src/lib/daily/asks.ts", [
-  "PRIMARY_BY_KIND",
-  "buildAdminAsk",
-  "buildEmergencyWalletAsk",
-]);
+const ASKS_SOURCE = [
+  readSource("src/lib/daily/asks.ts", ["PRIMARY_BY_KIND", "buildAdminAsk"]),
+  readSource("src/lib/daily/emergency-wallet-ask.ts", [
+    "buildEmergencyWalletAsk",
+  ]),
+  readSource("src/lib/daily/sleep-rating-ask.ts", ["buildSleepRatingAsk"]),
+].join("\n");
 /** Quiet days a source's state line can count, small and large. */
 const QUIET_DAYS = [1, 2, 3, 4, 5, 7, 11, 12, 21, 22, 25, 99, 100, 365, 1000];
 
@@ -151,6 +154,8 @@ describe(`asks text budget at ${ASK_TEXT_BUDGET.phoneCssPx} px`, () => {
       const relay = buildAdminAsk("push_relay", t, "2026-11-27");
       const setup = buildAdminAsk("server_setup", t, "2026-11-27");
       const wallet = buildEmergencyWalletAsk(t, "2026-07-15");
+      // The longest night a phone shows: two-digit hours and minutes.
+      const sleep = buildSleepRatingAsk(t, "2026-07-15", 659);
       const metas: Record<string, string> = {
         overdueNow: t("daily.ask.overdueNow"),
         dueNow: t("daily.ask.dueNow"),
@@ -162,6 +167,7 @@ describe(`asks text budget at ${ASK_TEXT_BUDGET.phoneCssPx} px`, () => {
         setup: setup.body ?? "",
         relay: relay.body ?? "",
         wallet: wallet.body ?? "",
+        sleep: sleep.body ?? "",
       };
       // A dose's meta as the server sends it, at every time of day and
       // hour cycle: with the time when it fits, else the state alone.
@@ -192,6 +198,7 @@ describe(`asks text budget at ${ASK_TEXT_BUDGET.phoneCssPx} px`, () => {
         setup: setup.title,
         relay: relay.title,
         wallet: wallet.title,
+        sleep: sleep.title,
       };
       // A quiet source is titled with the provider's name.
       for (const source of STALL_SOURCES) {
