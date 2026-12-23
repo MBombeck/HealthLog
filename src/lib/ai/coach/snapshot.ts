@@ -42,9 +42,9 @@ import {
 import {
   buildReferenceGroundingBlock,
   type GroundingMetricInput,
+  type GroundingValues,
 } from "./reference-grounding";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { CLUSTER_PRIORITY, sourceCluster } from "./clusters";
 import { COACH_SOURCE_SNAPSHOT_KEY } from "./tools/source-keys";
 import type { CoachProvenance, CoachScope, CoachScopeSource } from "./types";
@@ -115,10 +115,9 @@ export interface CoachSnapshotResult {
 }
 
 /**
- * Build the Coach prompt snapshot for `userId`. Always uses
- * `includeRaw=false` because the Coach replies are conversational and
- * the user is asking the model — they should never depend on raw
- * measurement timestamps that the privacy mode controls.
+ * Build the Coach prompt snapshot for `userId`. It is the same in both
+ * privacy modes: `insightsPrivacyMode` decides what the briefing gets, and
+ * the settings row says the Coach sends daily values either way.
  *
  * The snapshot now carries two sections per active metric:
  *   - aggregate: the v1.4.20 shape (mean, slope, SD, range, count)
@@ -415,7 +414,7 @@ function finaliseSnapshot(input: {
   condenseRequested: boolean;
   maxChars: number;
   registry: SnapshotBlockRegistry;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: GroundingValues;
   hasDiabetes: boolean;
   units: CoachSnapshotResult["units"];
   windows: Set<CoachProvenance["windows"][number]>;

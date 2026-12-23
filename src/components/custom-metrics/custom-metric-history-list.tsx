@@ -40,6 +40,10 @@ const NOTE_MAX_LENGTH = 2000;
 
 const DESC_COLUMNS = new Set(["measuredAt"]);
 
+/** The stored instant of an entry: what its time field opened with. */
+const timeOf = (entries: CustomMetricEntryDto[], id: string) =>
+  entries.find((entry) => entry.id === id)?.measuredAt;
+
 /**
  * v1.25.5 — reverse-chronological value history for one custom metric, with
  * full edit + delete. An edit overwrites in place; delete tombstones with an
@@ -160,18 +164,15 @@ export function CustomMetricHistoryList({
       setEditError(t("customMetrics.entry.valueError"));
       return;
     }
-    const measuredAt = instantFromField(
-      editMeasuredAt,
-      entries.find((entry) => entry.id === editingId)?.measuredAt,
-    );
-    if (measuredAt === null) {
+    const at = instantFromField(editMeasuredAt, timeOf(entries, editingId));
+    if (at === null) {
       setEditError(t("customMetrics.entry.timestampError"));
       return;
     }
     updateMutation.mutate({
       id: editingId,
       value: numeric,
-      measuredAt,
+      measuredAt: at,
       note: editNote.trim() ? editNote.trim() : null,
     });
   }
