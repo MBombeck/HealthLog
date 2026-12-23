@@ -183,10 +183,8 @@ export async function pushOwedWalletUpdates(
     select: PUSHABLE_SELECT,
   });
   if (!pass) return { ...outcome, skipped: "none_owed" };
-  const owed = owedRegistrations(
-    walletPassChangedAt(pass, now),
-    pass.registrations,
-  );
+  const changedAt = walletPassChangedAt(pass, now);
+  const owed = owedRegistrations(changedAt, pass.registrations);
   outcome.owed = owed.length;
   if (owed.length === 0) return { ...outcome, skipped: "none_owed" };
   // With the operator's external-access switch off, Wallet's fetch would be
@@ -220,6 +218,12 @@ export async function pushOwedWalletUpdates(
     }
   }
 
+  // The reference names the change, not only the registration: the relay
+  // answers one it has seen in the last ten minutes from memory and sends
+  // nothing, which swallowed a withdrawal soon after a content push. A retry
+  // of the same change keeps its reference.
+  const change = changedAt.getTime().toString(36);
+  const registrationOf = new Map<string, string>();
   const items: WalletNotifyItem[] = [];
   const unreadable: string[] = [];
   for (const reg of owed) {
@@ -229,19 +233,24 @@ export async function pushOwedWalletUpdates(
     } catch {
       token = null;
     }
-    if (token && PUSH_TOKEN.test(token)) items.push({ ref: reg.id, token });
-    else unreadable.push(reg.id);
+    if (token && PUSH_TOKEN.test(token)) {
+      const ref = `${reg.id}-${change}`;
+      registrationOf.set(ref, reg.id);
+      items.push({ ref, token });
+    } else unreadable.push(reg.id);
   }
 
   const results = await send(mode, items);
   const accepted: string[] = [];
   const gone: string[] = [];
   for (const [ref, result] of results) {
-    if (result === "accepted") accepted.push(ref);
+    const id = registrationOf.get(ref);
+    if (!id) continue;
+    if (result === "accepted") accepted.push(id);
     // Only a dead token drops its registration, and only through the
     // breaker; `rejected` is about the certificate, topic or payload and
     // would otherwise wipe every device.
-    else if (result === "unregistered") gone.push(ref);
+    else if (result === "unregistered") gone.push(id);
     else if (result === "rejected") outcome.rejected += 1;
   }
   if (accepted.length > 0) {
