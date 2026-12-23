@@ -262,32 +262,6 @@ const LEGACY_REDIRECTS: Record<string, string> = {
 };
 
 /**
- * v1.5 admin refactor — sections moved from `/admin#section-<id>` anchors
- * to per-section dynamic routes under `/admin/<slug>`. Pure URL fragments
- * (`#foo`) are never sent to the server, so we cannot redirect those
- * here; the in-app callsites (status-card-grid, anything else linking
- * into admin) have all been rewritten to use the new routes directly.
- *
- * What we *can* redirect server-side is the path-style form, in case
- * anyone bookmarked `/admin/section-XYZ` (which never existed but is a
- * plausible mis-typing) or is following an old URL where the fragment
- * was somehow promoted to a path segment by a referrer rewriter.
- */
-const LEGACY_ADMIN_ANCHORS: Record<string, string> = {
-  "/admin/section-system-status": "/admin/system-status",
-  "/admin/section-admin-general": "/admin/general",
-  "/admin/section-admin-services": "/admin/services",
-  "/admin/section-admin-umami": "/admin/integrations",
-  "/admin/section-admin-glitchtip": "/admin/integrations",
-  "/admin/section-admin-webpush": "/admin/services",
-  "/admin/section-admin-reminders": "/admin/reminders",
-  "/admin/section-user-management": "/admin/users",
-  "/admin/section-api-tokens": "/admin/api-tokens",
-  "/admin/section-login-overview": "/admin/login-overview",
-  "/admin/section-danger-zone": "/admin/danger-zone",
-};
-
-/**
  * Presence marker on every HealthLog page response, read by `public/sw.js`.
  *
  * The service worker is registered with scope `/` and serves `/_next/static/*`
@@ -439,14 +413,6 @@ export function proxy(request: NextRequest) {
   if (redirect) {
     return applyBaselineSecurityHeaders(
       NextResponse.redirect(new URL(redirect, request.url), 301),
-    );
-  }
-
-  // 301 for the v1.5 admin section-anchor → dynamic-route migration.
-  const legacyAdmin = LEGACY_ADMIN_ANCHORS[pathname];
-  if (legacyAdmin) {
-    return applyBaselineSecurityHeaders(
-      NextResponse.redirect(new URL(legacyAdmin, request.url), 301),
     );
   }
 
@@ -709,41 +675,14 @@ export function proxy(request: NextRequest) {
   // `connect-src` are gated to the surfaces that actually need them so a
   // DOM-XSS on an unrelated page can't exfiltrate to them (audit:
   // blanket chatgpt.com on /auth/login was a DOM-XSS exfil channel).
-  //
-  // F-5 (mobile security audit, 2026-05-16): `wbsapi.withings.net` used
-  // to live in the global `connect-src` and shipped on every page. The
-  // Withings client lives server-side, so the browser never needs to
-  // reach it from a non-Withings surface; mirror the AI gating shape.
+  // Every
+  // connected service is spoken to by the server, so none is listed.
   const isDev = process.env.NODE_ENV === "development";
   const cspReportEndpoint = "/api/monitoring/csp-report";
   const isAiSettingsRoute = pathname.startsWith("/settings/ai");
   const aiConnectSrc = isAiSettingsRoute
     ? " https://api.openai.com https://chatgpt.com"
     : "";
-  const isWithingsRoute =
-    pathname.startsWith("/settings/integrations/withings") ||
-    pathname.startsWith("/api/withings/");
-  const withingsConnectSrc = isWithingsRoute
-    ? " https://wbsapi.withings.net"
-    : "";
-  // v1.11.0 — `api.prod.whoop.com` gated to the WHOOP settings surface +
-  // `/api/whoop/*`, mirroring the Withings gating shape. The WHOOP data
-  // client lives server-side and the OAuth handshake is a browser
-  // redirect (not a fetch), so this is belt-and-suspenders parity — no
-  // other surface ever needs to reach the WHOOP host from the browser.
-  const isWhoopRoute =
-    pathname.startsWith("/settings/integrations/whoop") ||
-    pathname.startsWith("/api/whoop/");
-  const whoopConnectSrc = isWhoopRoute ? " https://api.prod.whoop.com" : "";
-  // v1.28.x — `www.strava.com` gated to the Strava settings surface +
-  // `/api/strava/*`, mirroring the WHOOP gating shape. The Strava data client
-  // lives server-side and the OAuth handshake is a browser redirect (not a
-  // fetch), so this is belt-and-suspenders parity — no other surface ever needs
-  // to reach the Strava host from the browser.
-  const isStravaRoute =
-    pathname.startsWith("/settings/integrations/strava") ||
-    pathname.startsWith("/api/strava/");
-  const stravaConnectSrc = isStravaRoute ? " https://www.strava.com" : "";
   // Local lab OCR runs tesseract's WebAssembly engine in a same-origin worker
   // served from `/tesseract/`. A worker runs under the CSP delivered with its
   // own script, so compiling the WebAssembly needs `'wasm-unsafe-eval'` on
@@ -789,7 +728,7 @@ export function proxy(request: NextRequest) {
       // Safari (macOS and iOS); 'self' still refuses every foreign origin.
       isDev
       ? `default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'; font-src 'self';`
-      : `default-src 'self'; script-src 'self' 'nonce-${nonce}'${wasmScriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'${aiConnectSrc}${withingsConnectSrc}${whoopConnectSrc}${stravaConnectSrc}; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; worker-src 'self'; report-uri ${cspReportEndpoint}; report-to csp-endpoint;`;
+      : `default-src 'self'; script-src 'self' 'nonce-${nonce}'${wasmScriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'${aiConnectSrc}; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; worker-src 'self'; report-uri ${cspReportEndpoint}; report-to csp-endpoint;`;
   // The MCP OAuth authorization endpoint sets its own CSP. Its consent form
   // posts to this origin and the server then redirects to the connecting
   // client's `redirect_uri`; Chromium applies `form-action` to that redirect,

@@ -3,15 +3,13 @@ import { NextRequest } from "next/server";
 
 /**
  * F-5 (mobile security audit, 2026-05-16): two security headers
- * needed to harden against first-visit MITM and to scope the
- * Withings backend host to its surface only.
+ * needed to harden against first-visit MITM and against a script that
+ * would send what it reads to another host.
  *
  *   - HSTS now carries `; preload` so the served host is
  *     eligible for the Chromium HSTS preload list.
- *   - The `wbsapi.withings.net` `connect-src` entry only ships on
- *     the Withings surfaces (`/settings/integrations/withings/*`
- *     and `/api/withings/*`) instead of globally — same gating
- *     pattern the AI hosts already use.
+ *   - `connect-src` names no connected service: the browser never
+ *     speaks to one.
  *
  * Both checks lock the proxy in place so a future refactor cannot
  * silently regress either one.
@@ -68,68 +66,20 @@ describe("proxy.ts HSTS preload (F-5, 2026-05-16)", () => {
   });
 });
 
-describe("proxy.ts Withings CSP gating (F-5, 2026-05-16)", () => {
-  it("does NOT allow wbsapi.withings.net on a non-Withings page", () => {
-    const res = proxy(makeRequest("/", { healthlog_session: "sess-1" }));
+describe("proxy.ts connect-src", () => {
+  // The server speaks to every connected service; a grant for one of them
+  // would only be a way out for a script that got onto the page.
+  it.each([
+    "/",
+    "/auth/login",
+    "/settings/integrations",
+    "/settings/integrations/withings",
+    "/api/withings/callback",
+    "/api/whoop/callback",
+    "/api/strava/callback",
+  ])("names no connected service on %s", (path) => {
+    const res = proxy(makeRequest(path, { healthlog_session: "sess-1" }));
     const csp = res.headers.get("content-security-policy") ?? "";
-    expect(csp).not.toMatch(/wbsapi\.withings\.net/);
-  });
-
-  it("allows wbsapi.withings.net under /settings/integrations/withings/*", () => {
-    const res = proxy(
-      makeRequest("/settings/integrations/withings", {
-        healthlog_session: "sess-1",
-      }),
-    );
-    const csp = res.headers.get("content-security-policy") ?? "";
-    expect(csp).toMatch(/connect-src[^;]*https:\/\/wbsapi\.withings\.net/);
-  });
-
-  it("allows wbsapi.withings.net under /api/withings/*", () => {
-    const res = proxy(
-      makeRequest("/api/withings/callback", {
-        healthlog_session: "sess-1",
-      }),
-    );
-    const csp = res.headers.get("content-security-policy") ?? "";
-    expect(csp).toMatch(/connect-src[^;]*https:\/\/wbsapi\.withings\.net/);
-  });
-
-  it("never ships the Withings host on the auth surface (DOM-XSS exfil channel)", () => {
-    const res = proxy(makeRequest("/auth/login"));
-    const csp = res.headers.get("content-security-policy") ?? "";
-    expect(csp).not.toMatch(/wbsapi\.withings\.net/);
-  });
-});
-
-describe("proxy.ts WHOOP CSP gating (v1.11.0)", () => {
-  it("does NOT allow api.prod.whoop.com on a non-WHOOP page", () => {
-    const res = proxy(makeRequest("/", { healthlog_session: "sess-1" }));
-    const csp = res.headers.get("content-security-policy") ?? "";
-    expect(csp).not.toMatch(/api\.prod\.whoop\.com/);
-  });
-
-  it("allows api.prod.whoop.com under /settings/integrations/whoop/*", () => {
-    const res = proxy(
-      makeRequest("/settings/integrations/whoop", {
-        healthlog_session: "sess-1",
-      }),
-    );
-    const csp = res.headers.get("content-security-policy") ?? "";
-    expect(csp).toMatch(/connect-src[^;]*https:\/\/api\.prod\.whoop\.com/);
-  });
-
-  it("allows api.prod.whoop.com under /api/whoop/*", () => {
-    const res = proxy(
-      makeRequest("/api/whoop/callback", { healthlog_session: "sess-1" }),
-    );
-    const csp = res.headers.get("content-security-policy") ?? "";
-    expect(csp).toMatch(/connect-src[^;]*https:\/\/api\.prod\.whoop\.com/);
-  });
-
-  it("never ships the WHOOP host on the auth surface", () => {
-    const res = proxy(makeRequest("/auth/login"));
-    const csp = res.headers.get("content-security-policy") ?? "";
-    expect(csp).not.toMatch(/api\.prod\.whoop\.com/);
+    expect(csp).toMatch(/connect-src 'self';/);
   });
 });
