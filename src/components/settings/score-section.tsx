@@ -47,9 +47,10 @@ import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
-import { ArrangeActions } from "@/components/settings/_arrange-actions";
-import { Gauge } from "lucide-react";
+import { SettingsCardActions } from "@/components/settings/_card-actions";
+import { Gauge, Loader2 } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { RevealWhenSettled } from "@/components/ui/reveal-when-settled";
@@ -428,30 +429,40 @@ export function ScoreSection() {
                 </SettingRows>
               )}
 
-              {/* The actions every arrangement editor has: "All areas" is
-                  the reset, a starting point put into the draft; Cancel and
-                  Save appear once there is one. */}
+              {/* Bottom-right, in its own row, like every other settings
+                  card that saves a form. "All areas" is the one starting
+                  point: it names data, never a person. */}
               <div className={CARD_FOOT}>
-                <ArrangeActions
-                  dirty={dirty}
-                  saving={busy}
-                  onSave={() => saveMutation.mutate(draft)}
-                  onCancel={() => {
-                    setRefusal(null);
-                    setDraft([...serverSelection]);
-                  }}
-                  saveDisabled={configQuery.isLoading}
-                  saveSlot="score-config-save"
-                  reset={{
-                    slot: "score-config-preset-all",
-                    label: t("settings.sections.score.presets.all"),
-                    disabled: configQuery.isLoading,
-                    onReset: () => {
+                <SettingsCardActions>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy || configQuery.isLoading}
+                    data-slot="score-config-preset-all"
+                    onClick={() => {
                       setRefusal(null);
                       setDraft([...SCORE_PILLAR_IDS]);
-                    },
-                  }}
-                />
+                    }}
+                  >
+                    {t("settings.sections.score.presets.all")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    onClick={() => saveMutation.mutate(draft)}
+                    disabled={busy || !dirty || configQuery.isLoading}
+                    data-slot="score-config-save"
+                  >
+                    {busy ? (
+                      <Loader2
+                        aria-hidden="true"
+                        className="size-3.5 animate-spin motion-reduce:animate-none"
+                      />
+                    ) : null}
+                    {t("settings.sections.score.save")}
+                  </Button>
+                </SettingsCardActions>
               </div>
             </SettingsCard>
 

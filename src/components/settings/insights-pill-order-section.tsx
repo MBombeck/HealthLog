@@ -12,10 +12,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { useAuth } from "@/hooks/use-auth";
 import { queryKeys } from "@/lib/query-keys";
 import { useInsightsLayoutQuery } from "@/hooks/use-insights-layout";
-import {
-  reorderById,
-  rebuildTilesWithReorderedVitals,
-} from "@/lib/insights-layout-reorder";
+import { reorderById } from "@/lib/insights-layout-reorder";
 import {
   type InsightsLayoutWithToken,
   type InsightsTileConfig,
@@ -195,16 +192,9 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
   function reorderInGroup(group: ManagerGroup, fromId: string, toId: string) {
     const groupRows = tilesByGroup.find((g) => g.group === group)?.rows ?? [];
     const groupMemberIds = new Set(groupRows.map((r) => r.id));
-    const subset = groupRows.map((r) => ({ id: r.id, order: r.order }));
-    const reorderedIds = reorderById(subset, fromId, toId).map((r) => r.id);
-
-    // Substitute this group's slots in their new relative order through the
-    // tested, total-order helper, leaving every other tile's relative order
-    // untouched.
+    // Within this group's slots; every other tile keeps its place.
     setDraftTiles((tiles) =>
-      rebuildTilesWithReorderedVitals(tiles, reorderedIds, (id) =>
-        groupMemberIds.has(id),
-      ),
+      reorderById(tiles, fromId, toId, (tile) => groupMemberIds.has(tile.id)),
     );
   }
 

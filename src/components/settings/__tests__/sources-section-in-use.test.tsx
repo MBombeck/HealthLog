@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
 import { I18nProvider } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { parseSourcePriority } from "@/lib/validations/source-priority";
-import { reorderAmongVisible, SourcesSection } from "../sources-section";
+import { reorderAmongVisible } from "@/lib/insights-layout-reorder";
+import { SourcesSection } from "../sources-section";
 
 const WITH_DATA = {
   WEIGHT: { count: 9 },

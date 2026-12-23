@@ -56,6 +56,7 @@ import {
 import type { MeasurementType } from "@/generated/prisma/client";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { hasCount } from "@/lib/data/shown";
+import { reorderAmongVisible } from "@/lib/insights-layout-reorder";
 import { useInsightsPresence } from "@/lib/queries/use-insights-presence";
 import { HRV_MEASURE_LABEL_KEY } from "@/lib/measurements/hrv-measure";
 
@@ -75,29 +76,6 @@ interface ResolvedPriority extends Required<MetricPriority> {
 }
 
 type LadderSource = Required<MetricPriority>[SourcePriorityMetricKey][number];
-
-/**
- * Move `from` to the place of `to` among the VISIBLE entries of `list`.
- *
- * The editor hides sources the account does not use. The visible entries are
- * reordered among themselves and written back into the slots visible entries
- * held, so a hidden source keeps its slot and a move never trades places with
- * an entry the person cannot see. Returns `null` when nothing moves.
- */
-export function reorderAmongVisible<T>(
-  list: readonly T[],
-  from: T,
-  to: T,
-  isVisible: (entry: T) => boolean,
-): T[] | null {
-  const shown = list.filter(isVisible);
-  const fromIdx = shown.indexOf(from);
-  const toIdx = shown.indexOf(to);
-  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return null;
-  shown.splice(toIdx, 0, ...shown.splice(fromIdx, 1));
-  let next = 0;
-  return list.map((entry) => (isVisible(entry) ? shown[next++] : entry));
-}
 
 const METRIC_LABEL_KEYS: Record<SourcePriorityMetricKey, string> = {
   steps: "settings.sections.sources.metrics.steps",
@@ -286,7 +264,7 @@ export function SourcesSection() {
     if (!priority) return;
     const current =
       priority.deviceTypePriority.default ?? DEFAULT_DEVICE_TYPE_PRIORITY;
-    const list = reorderAmongVisible<string>(current, from, to, () => true);
+    const list = reorderAmongVisible<string>(current, from, to);
     if (!list) return;
     const nextDevicePriority: DeviceTypePriority = {
       ...priority.deviceTypePriority,

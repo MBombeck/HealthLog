@@ -53,7 +53,11 @@ export interface ArrangeItem {
   label: string;
   /** A muted second line under the name. */
   caption?: string;
-  /** The row's own controls, between the name and the arrows. */
+  /**
+   * The row's own controls: at the right edge after the arrows, or with
+   * `wrapTrailing` between the name and the arrows (a line of their own
+   * below `lg`).
+   */
   trailing?: ReactNode;
   /** Fades the row (a section whose module is off). */
   dimmed?: boolean;
@@ -75,7 +79,7 @@ interface ArrangeListProps {
   wrapTrailing?: boolean;
   /**
    * A list inside a group of the card (a source ladder under its metric):
-   * the rows stand on the card's column and the lines stop there too,
+   * the rows stand under the group's name and the lines stop there too,
    * instead of running from card edge to card edge.
    */
   nested?: boolean;
@@ -140,7 +144,7 @@ export function ArrangeList({
           <SettingRows
             className={
               nested
-                ? "mx-0 md:mx-0 [&_[data-setting-row]]:px-0 md:[&_[data-setting-row]]:px-0"
+                ? "mx-0 pl-6 md:mx-0 [&_[data-setting-row]]:px-0 md:[&_[data-setting-row]]:px-0"
                 : undefined
             }
           >
@@ -170,11 +174,12 @@ export function ArrangeList({
                 {/* The grip's place, so the names stand in one column. */}
                 <span aria-hidden="true" className="-m-1 h-7 w-7 shrink-0" />
                 <RowName item={item} />
-                <RowTrailing item={item} wrap={wrapTrailing} />
+                {wrapTrailing && <RowTrailing item={item} wrap />}
                 <span aria-hidden="true" className="flex">
                   <span className="size-(--control-h) pointer-coarse:size-11" />
                   <span className="size-(--control-h) pointer-coarse:size-11" />
                 </span>
+                {!wrapTrailing && <RowTrailing item={item} wrap={false} />}
               </div>
             ))}
           </SettingRows>
@@ -299,7 +304,7 @@ function SortableArrangeRow({
         <GripVertical className="h-4 w-4" />
       </button>
       <RowName item={item} />
-      <RowTrailing item={item} wrap={wrapTrailing} />
+      {wrapTrailing && <RowTrailing item={item} wrap />}
       <div className="flex">
         <Button
           type="button"
@@ -324,6 +329,9 @@ function SortableArrangeRow({
           <ArrowDown className="h-4 w-4" />
         </Button>
       </div>
+      {/* A single switch stands at the row's right edge, where every
+          settings row keeps its switch. */}
+      {!wrapTrailing && <RowTrailing item={item} wrap={false} />}
     </div>
   );
 }

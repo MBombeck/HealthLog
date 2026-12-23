@@ -6,20 +6,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrangeActions } from "@/components/settings/_arrange-actions";
 import { ArrangeList } from "@/components/ui/arrange-list";
 import { EmptyState } from "@/components/ui/empty-state";
-import { reorderById } from "@/lib/insights-layout-reorder";
+import { moveId, sameOrder } from "@/lib/insights-layout-reorder";
 import { useTranslations } from "@/lib/i18n/context";
 import { formatDose } from "@/lib/medications/format-dose";
 import { runSaveMedicationListOrder } from "@/lib/queries/use-medication-list-layout";
 
 /**
- * v1.16.10 — manual medication ordering, shared by BOTH /medications
- * views (cards + table). Reuses the dashboard / insights reorder
- * vocabulary: a vertical row list with a drag handle (@dnd-kit, pointer
- * + keyboard sensors) AND per-row up/down arrow buttons as the primary
- * keyboard surface, flushed by an explicit Save. The swap-and-renumber
- * logic is the shared `reorderById` helper the inline Insights edit
- * mode rides (the standalone extraction of the dashboard's
- * `reorderWidgets` contract), so the surfaces cannot drift.
+ * Manual medication ordering, shared by BOTH /medications views (cards +
+ * table): an `ArrangeList` per group (grip, name, arrows) flushed by an
+ * explicit Save in `ArrangeActions`, the start page's mechanic.
  *
  * Hosted inline by the Medikamente settings section
  * (`/settings/medications`), exactly like the dashboard layout editor
@@ -72,19 +67,23 @@ export function MedicationOrderEditor({
   const [draftInactive, setDraftInactive] = useState<string[] | null>(null);
 
   const byId = new Map(medications.map((m) => [m.id, m]));
-  const activeIds =
-    draftActive ?? medications.filter((m) => m.active).map((m) => m.id);
-  const inactiveIds =
-    draftInactive ?? medications.filter((m) => !m.active).map((m) => m.id);
+  const savedActive = medications.filter((m) => m.active).map((m) => m.id);
+  const savedInactive = medications.filter((m) => !m.active).map((m) => m.id);
+  const activeIds = draftActive ?? savedActive;
+  const inactiveIds = draftInactive ?? savedInactive;
 
   async function save() {
     setSaving(true);
-    const ok = await runSaveMedicationListOrder({
-      order: buildSavedOrder(activeIds, inactiveIds),
-      queryClient,
-      t,
-    });
-    setSaving(false);
+    let ok = false;
+    try {
+      ok = await runSaveMedicationListOrder({
+        order: buildSavedOrder(activeIds, inactiveIds),
+        queryClient,
+        t,
+      });
+    } finally {
+      setSaving(false);
+    }
     if (ok) cancel();
   }
 
@@ -93,7 +92,7 @@ export function MedicationOrderEditor({
     setDraftInactive(null);
   }
 
-  // Presence of a draft implies dirty — no JSON comparison needed.
+  // A group moved back to its saved order holds no draft (see `section`).
   const dirty = draftActive !== null || draftInactive !== null;
 
   /**
@@ -103,7 +102,8 @@ export function MedicationOrderEditor({
   function section(
     heading: string,
     ids: string[],
-    onChange: (ids: string[]) => void,
+    saved: string[],
+    onChange: (ids: string[] | null) => void,
     slot: string,
   ) {
     return (
@@ -113,15 +113,10 @@ export function MedicationOrderEditor({
           disabled={saving}
           rowSlot="medication-reorder-row"
           handleSlot="medication-drag-handle"
-          onReorder={(fromId, toId) =>
-            onChange(
-              reorderById(
-                ids.map((id, order) => ({ id, order })),
-                fromId,
-                toId,
-              ).map((r) => r.id),
-            )
-          }
+          onReorder={(fromId, toId) => {
+            const next = moveId(ids, fromId, toId);
+            onChange(sameOrder(next, saved) ? null : next);
+          }}
           items={ids.flatMap((id) => {
             const med = byId.get(id);
             if (!med) return [];
@@ -148,6 +143,7 @@ export function MedicationOrderEditor({
         section(
           t("common.active"),
           activeIds,
+          savedActive,
           setDraftActive,
           "medication-reorder-section-active",
         )}
@@ -155,6 +151,7 @@ export function MedicationOrderEditor({
         section(
           t("common.inactive"),
           inactiveIds,
+          savedInactive,
           setDraftInactive,
           "medication-reorder-section-inactive",
         )}

@@ -6377,6 +6377,7 @@
         "presets": {
           "all": "Alle Bereiche"
         },
+        "save": "Speichern",
         "saved": "Gespeichert",
         "error": "Konnte nicht gespeichert werden. Bitte versuche es erneut.",
         "loadFailed": "Deine Auswahl konnte nicht geladen werden.",

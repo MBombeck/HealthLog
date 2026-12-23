@@ -6377,6 +6377,7 @@
         "presets": {
           "all": "Todos os pilares"
         },
+        "save": "Salvar",
         "saved": "Salvo",
         "error": "Não foi possível salvar. Tente novamente.",
         "loadFailed": "Não foi possível carregar sua seleção.",

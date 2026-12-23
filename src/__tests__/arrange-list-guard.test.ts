@@ -3,7 +3,7 @@
  * `ArrangeActions`.
  *
  * The layout editors (the start page with its score rings, the Insights
- * overview and its navigation chips, the source ladders, the score, the
+ * overview and its navigation chips, the source ladders, the
  * medication order and categories, the module orders of illnesses, checkups
  * and labs) each had their own way to order, show or hide, save and reset:
  * a grip with arrows, a grip without, arrows without a grip; a switch, a
@@ -22,8 +22,8 @@
  *   - Every editor on `ArrangeList` renders `ArrangeActions`, in its own
  *     file or in the one card file named for it below; `ModuleOrderEditor`
  *     renders it itself, so none of its hosts can write at every move.
- *   - None of those files writes a Save or Cancel of its own, an
- *     `ActionPair` or a `ConfirmButton`.
+ *   - None of those files writes a Save, Cancel or Done of its own, an
+ *     `ActionPair`, a `ConfirmButton` or an arrow icon.
  *   - A reset in `ArrangeActions` that writes at once after a question
  *     answers it with the destructive action (the arrangement is gone), and
  *     its trigger stays an outline button.
@@ -75,7 +75,11 @@ const ACTIONS_IN: Readonly<
 };
 
 const OWN_ACTIONS =
-  /t\(\s*["'][\w.]*\.(?:save|cancel)["']|<ActionPair\b|<ConfirmButton\b/;
+  /t\(\s*["'][\w.]*\.(?:save|cancel|done)["']|<ActionPair\b|<ConfirmButton\b/;
+
+/** An arrow icon of its own: a second way to draw "move up" or "move down". */
+const OWN_ARROWS =
+  /import\s*\{[^}]*\b(?:ArrowUp|ArrowDown|ChevronUp|MoveUp|MoveDown)\b[^}]*\}\s*from\s*["']lucide-react["']/;
 
 function sources(): { rel: string; code: string }[] {
   return walkSourceFiles(SRC, { floor: 1500, extensions: [".ts", ".tsx"] })
@@ -168,6 +172,13 @@ describe("one sortable list", () => {
     expect(
       own,
       "Save, Cancel and Reset of an arrangement come from <ArrangeActions>.",
+    ).toEqual([]);
+    const arrows = [...editors].filter((rel) =>
+      OWN_ARROWS.test(byRel.get(rel) ?? ""),
+    );
+    expect(
+      arrows,
+      "An arrangement editor moves rows with <ArrangeList>'s arrows, not arrow icons of its own.",
     ).toEqual([]);
   });
 

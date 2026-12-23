@@ -6377,6 +6377,7 @@
         "presets": {
           "all": "Tutti i pilastri"
         },
+        "save": "Salva",
         "saved": "Salvato",
         "error": "Non è stato possibile salvare. Riprova.",
         "loadFailed": "Non è stato possibile caricare la tua selezione.",

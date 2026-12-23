@@ -229,7 +229,7 @@ function LabsGroupingCard({
 function LabsCategoryOrderCard({
   onSave,
 }: {
-  onSave: (categoryOrder: string[]) => void;
+  onSave: (categoryOrder: string[]) => Promise<boolean>;
 }) {
   const { t, locale } = useTranslations();
   const { data, isLoading, isError, error, refetch } = useQuery({

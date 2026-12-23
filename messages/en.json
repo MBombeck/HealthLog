@@ -6377,6 +6377,7 @@
         "presets": {
           "all": "All pillars"
         },
+        "save": "Save",
         "saved": "Saved",
         "error": "Couldn't save. Please try again.",
         "loadFailed": "Couldn't load your selection.",

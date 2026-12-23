@@ -16,13 +16,13 @@ import type {
 } from "@/lib/dashboard-layout";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
+import { reorderById } from "@/lib/insights-layout-reorder";
 import { useDashboardSnapshot } from "@/lib/queries/use-dashboard-snapshot";
 import { queryKeys } from "@/lib/query-keys";
 
 import {
   DASHBOARD_WIDGETS_MUTATION_SCOPE,
   mergeReorderIntoLayout,
-  reorderWidgets,
   setHeroItemKindEnabled,
 } from "./layout-model";
 
@@ -288,12 +288,17 @@ function layoutEdits(
   }
 
   /**
-   * Move `fromId` to the place of `toId`: the arrows and a drag both arrive
-   * here from `ArrangeList`, through the one `reorderWidgets()` rewrite.
+   * Move `fromId` to the place of `toId` among the rows the list shows
+   * (`shownIds`): the arrows and a drag both arrive here from
+   * `ArrangeList`. A widget the list does not show (another platform's, an
+   * unavailable one) keeps its slot.
    */
-  function reorder(fromId: string, toId: string) {
+  function reorder(fromId: string, toId: string, shownIds: readonly string[]) {
     if (!layout) return;
-    const reordered = reorderWidgets(layout.widgets, fromId, toId);
+    const shown = new Set(shownIds);
+    const reordered = reorderById(layout.widgets, fromId, toId, (w) =>
+      shown.has(w.id),
+    );
     setDraft({
       ...layout,
       tilesCustomized: true,

@@ -5,18 +5,17 @@ import { useState } from "react";
 import { ArrangeActions } from "@/components/settings/_arrange-actions";
 import { ArrangeList } from "@/components/ui/arrange-list";
 import { EmptyState } from "@/components/ui/empty-state";
-import { reorderById } from "@/lib/insights-layout-reorder";
+import { moveId, sameOrder } from "@/lib/insights-layout-reorder";
 import { useTranslations } from "@/lib/i18n/context";
 
 /**
- * v1.18.6 — generic reorder list shared by settings pages (Vorsorge /
- * Illness / Labs / Labs categories / Medications categories).
+ * The reorder list shared by settings pages (Vorsorge, Illness, Labs, Labs
+ * categories, Medications categories).
  *
  * A flat `ArrangeList` (grip, name, arrows) whose moves gather in a draft,
  * with `ArrangeActions` under it: Cancel drops the draft, Save hands the
  * full id order to `onSave`. Every host therefore saves the same way, the
- * start page's. The swap-and-renumber logic is the shared `reorderById`
- * helper.
+ * start page's. A draft moved back to the saved order is no draft.
  */
 
 export interface ReorderItem {
@@ -34,7 +33,7 @@ interface ModuleOrderEditorProps {
    * Write the full id order. A `false` answer (a failed write) keeps the
    * draft, so the person can try again.
    */
-  onSave: (order: string[]) => Promise<boolean> | void;
+  onSave: (order: string[]) => Promise<boolean>;
 }
 
 /**
@@ -67,14 +66,16 @@ export function ModuleOrderEditor({ items, onSave }: ModuleOrderEditorProps) {
         ...items.filter((item) => !draft.includes(item.id)),
       ]
     : items;
+  const shownIds = shown.map((item) => item.id);
+  const savedIds = items.map((item) => item.id);
 
   async function handleSave() {
     if (saving || !draft) return;
     const submitted = draft;
     setSaving(true);
-    let ok = true;
+    let ok = false;
     try {
-      ok = (await onSave(submitted)) !== false;
+      ok = await onSave(submitted);
     } finally {
       setSaving(false);
     }
@@ -89,13 +90,10 @@ export function ModuleOrderEditor({ items, onSave }: ModuleOrderEditorProps) {
         handleSlot="module-drag-handle"
         disabled={saving}
         onReorder={(fromId, toId) =>
-          setDraft(
-            reorderById(
-              shown.map((item, order) => ({ id: item.id, order })),
-              fromId,
-              toId,
-            ).map((r) => r.id),
-          )
+          setDraft(() => {
+            const next = moveId(shownIds, fromId, toId);
+            return sameOrder(next, savedIds) ? null : next;
+          })
         }
         items={shown.map((item) => ({
           id: item.id,

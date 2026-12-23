@@ -6377,6 +6377,7 @@
         "presets": {
           "all": "Alle pijlers"
         },
+        "save": "Opslaan",
         "saved": "Opgeslagen",
         "error": "Opslaan is mislukt. Probeer het opnieuw.",
         "loadFailed": "Je selectie kon niet worden geladen.",

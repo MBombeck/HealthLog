@@ -135,9 +135,11 @@ function countsByPillar(html: string): Record<string, string> {
   return out;
 }
 
-/** Save stands only once there is a draft (`ArrangeActions`). */
-function offersSave(html: string): boolean {
-  return html.includes('data-slot="score-config-save"');
+function saveIsDisabled(html: string): boolean {
+  const at = html.indexOf('data-slot="score-config-save"');
+  expect(at, "save button is rendered").toBeGreaterThan(-1);
+  const open = html.lastIndexOf("<button", at);
+  return html.slice(open, html.indexOf(">", at)).includes("disabled=");
 }
 
 beforeEach(() => {
@@ -165,7 +167,7 @@ describe("a selection that is already stored", () => {
   it("has nothing to save the moment it loads", () => {
     configState.pillars = ALL.filter((id) => id !== "SLEEP");
 
-    expect(offersSave(render())).toBe(false);
+    expect(saveIsDisabled(render())).toBe(true);
   });
 
   it("settles on the every-pillar starting point too", () => {
@@ -176,7 +178,7 @@ describe("a selection that is already stored", () => {
     const html = render();
 
     expect(Object.values(countsByPillar(html))).toEqual(ALL.map(() => "true"));
-    expect(offersSave(html)).toBe(false);
+    expect(saveIsDisabled(html)).toBe(true);
   });
 });
 

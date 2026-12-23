@@ -79,7 +79,7 @@ export function InsightsEditMode({
   const queryClient = useQueryClient();
 
   // Local section draft seeded from the resolved layout. Edits mutate the
-  // draft only; "Fertig" flushes it via the PUT mutation. When the server copy
+  // draft only; Save flushes it via the PUT mutation. When the server copy
   // changes underneath (the pill manager beside the Settings card also flips
   // the "ecg" section), an untouched draft re-seeds in render — the
   // React-sanctioned "adjust state on prop change" pattern — so it never turns

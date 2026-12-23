@@ -4,7 +4,7 @@ import { ArrangeList, ArrangeSwitch } from "@/components/ui/arrange-list";
 import { chosenHeroRings } from "@/lib/dashboard/hero-rings";
 import type { DashboardLayout, HeroRingId } from "@/lib/dashboard-layout";
 import { useTranslations } from "@/lib/i18n/context";
-import { reorderById } from "@/lib/insights-layout-reorder";
+import { moveId } from "@/lib/insights-layout-reorder";
 import { useDailyMorning } from "@/lib/queries/use-daily-morning";
 
 import { HERO_RING_LABEL_KEYS } from "./layout-model";
@@ -74,13 +74,7 @@ export function HeroRingPicker({
         items={chosen.filter((id) => resolved.choices.includes(id)).map(row)}
         fixed={resolved.choices.filter((id) => !chosen.includes(id)).map(row)}
         onReorder={(fromId, toId) =>
-          draft.setHeroRings(
-            reorderById(
-              chosen.map((id, order) => ({ id, order })),
-              fromId,
-              toId,
-            ).map((r) => r.id),
-          )
+          draft.setHeroRings(moveId(chosen, fromId, toId))
         }
       />
     </fieldset>

@@ -92,7 +92,13 @@ export function WebWidgetList({
       <ArrangeList
         wrapTrailing
         disabled={disabled}
-        onReorder={reorder}
+        onReorder={(fromId, toId) =>
+          reorder(
+            fromId,
+            toId,
+            sortedWidgets.map((w) => w.id),
+          )
+        }
         rowSlot="widget-row"
         handleSlot="widget-drag-handle"
         items={sortedWidgets.map((widget) => {

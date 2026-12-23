@@ -6377,6 +6377,7 @@
         "presets": {
           "all": "Tous les piliers"
         },
+        "save": "Enregistrer",
         "saved": "Enregistré",
         "error": "Enregistrement impossible. Veuillez réessayer.",
         "loadFailed": "Impossible de charger votre sélection.",

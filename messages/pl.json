@@ -6377,6 +6377,7 @@
         "presets": {
           "all": "Wszystkie filary"
         },
+        "save": "Zapisz",
         "saved": "Zapisano",
         "error": "Nie udało się zapisać. Spróbuj ponownie.",
         "loadFailed": "Nie udało się wczytać Twojego wyboru.",
