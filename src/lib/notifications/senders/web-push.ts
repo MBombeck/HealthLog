@@ -18,7 +18,23 @@ import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery"
 import { isSafeAppPath } from "@/lib/notifications/tap-target";
 
 /** How long a push service keeps a dose reminder for a phone it cannot reach. */
-const DOSE_REMINDER_TTL_SECONDS = 60 * 60;
+const REMINDER_PUSH_TTL_SECONDS = 60 * 60;
+
+/**
+ * The Web Push `Urgency` header (RFC 8030) tells the push service to deliver
+ * now rather than when the phone next wakes. Which events that is comes from
+ * the shared rule, so a dose reminder is as urgent here as on APNs. Its
+ * lifetime is short: a phone switched on days later must not announce a dose
+ * long past. Everything else keeps the library default.
+ */
+function deliveryOptions(payload: NotificationPayload) {
+  return {
+    ...(isUrgentPayload(payload) ? { urgency: "high" as const } : {}),
+    ...(payload.eventType === "MEDICATION_REMINDER"
+      ? { TTL: REMINDER_PUSH_TTL_SECONDS }
+      : {}),
+  };
+}
 
 /**
  * Send Web Push notification to all subscribed devices of a user.
@@ -123,18 +139,6 @@ export async function sendViaWebPush(
       requireInteraction: payload.urgent === true,
     });
 
-    // The Web Push `Urgency` header (RFC 8030) tells the push service to
-    // deliver now rather than when the phone next wakes. Which events that is
-    // comes from the shared rule, so a dose reminder is as urgent here as on
-    // APNs. Its lifetime is short: a phone switched on days later must not
-    // announce a dose long past. Everything else keeps the library default.
-    const sendOptions = {
-      ...(isUrgentPayload(payload) ? { urgency: "high" as const } : {}),
-      ...(payload.eventType === "MEDICATION_REMINDER"
-        ? { TTL: DOSE_REMINDER_TTL_SECONDS }
-        : {}),
-    };
-
     let anySuccess = false;
     const expiredIds: string[] = [];
     let lastTransientStatus: number | undefined;
@@ -170,7 +174,7 @@ export async function sendViaWebPush(
             keys: { p256dh, auth },
           },
           pushPayload,
-          sendOptions,
+          deliveryOptions(payload),
         ) as {
           endpoint: string;
           method: string;
