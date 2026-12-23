@@ -11,6 +11,7 @@ import { defaultLocale, type Locale } from "@/lib/i18n/config";
 // hash under plain `node` in the production standalone image — there is one
 // source of truth for the cost parameters, not two.
 import { ARGON2_HASH_OPTIONS } from "./argon2-params.mjs";
+import { describeError } from "@/lib/logging/describe-error";
 
 export async function hashPassword(password: string): Promise<string> {
   return hash(password, ARGON2_HASH_OPTIONS);
@@ -102,7 +103,10 @@ export async function verifyPasswordOrDummy(
     // the oracle again, in the status code, and cheaper to read than the
     // timing gap was. The breadcrumb makes a degraded instance visible; the
     // answer below is the same either way.
-    console.error("[auth] dummy password verification failed", error);
+    console.error(
+      "[auth] dummy password verification failed",
+      describeError(error),
+    );
   }
   return false;
 }

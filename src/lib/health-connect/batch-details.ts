@@ -20,6 +20,7 @@ import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { userDayKey } from "@/lib/tz/format";
 
 import type { BatchRun } from "./batch";
+import { describeError } from "@/lib/logging/describe-error";
 
 /**
  * Meals (#1116), through the one meal write path. The opt-in nutrients module
@@ -154,7 +155,10 @@ export async function writeCycleDetailRecords(
       if (status !== "unchanged") wrote = true;
       run.results.push({ kind: "record", index, status });
     } catch (err: unknown) {
-      console.error("[health-connect] cycle detail write failed", err);
+      console.error(
+        "[health-connect] cycle detail write failed",
+        describeError(err),
+      );
       run.results.push({
         kind: "record",
         index,

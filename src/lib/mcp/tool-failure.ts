@@ -11,6 +11,7 @@
  * error takes.
  */
 import { annotate, getEvent } from "@/lib/logging/context";
+import { describeError } from "@/lib/logging/describe-error";
 
 /** The code a failed tool call carries in its MCP result (not an HTTP `meta.errorCode`). */
 export const MCP_TOOL_FAILED = "mcp.tool.failed";
@@ -32,7 +33,10 @@ export function toolFailure(
     });
   } else {
     // The stdio entrypoint runs outside a request, and stderr is its log.
-    console.error(`HealthLog MCP: tool ${toolName} failed`, error);
+    console.error(
+      `HealthLog MCP: tool ${toolName} failed`,
+      describeError(error),
+    );
   }
   return {
     isError: true,

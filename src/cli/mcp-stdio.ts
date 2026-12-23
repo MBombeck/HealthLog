@@ -24,6 +24,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
 import { createMcpServer } from "@/lib/mcp/server";
 import { resolveMcpAuthContext } from "@/lib/mcp/auth";
+import { describeError } from "@/lib/logging/describe-error";
 
 function readToken(): string | null {
   const fromEnv = process.env.HEALTHLOG_MCP_TOKEN?.trim();
@@ -60,6 +61,9 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error("HealthLog MCP: fatal error during startup.", error);
+  console.error(
+    "HealthLog MCP: fatal error during startup.",
+    describeError(error),
+  );
   process.exit(1);
 });

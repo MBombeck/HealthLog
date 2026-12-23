@@ -21,6 +21,8 @@ import {
   mapHourlyOxygenSaturation,
   mapHourlyPulse,
   mapLiveRecord,
+  type HcCycleDay,
+  type HcCycleDetail,
 } from "@/lib/import/health-connect/records";
 import { importValue } from "@/lib/integrations/import-value";
 import {
@@ -60,10 +62,6 @@ import {
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
-import type {
-  HcCycleDay,
-  HcCycleDetail,
-} from "@/lib/import/health-connect/records";
 import {
   releaseHcCycleDetails,
   retireHcFlowDays,
@@ -76,6 +74,7 @@ import {
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { writeScreenTimeDays } from "@/lib/screen-time/write";
 import type { HcScreenTimeDay } from "@/lib/validations/screen-time-sync";
+import { describeError } from "@/lib/logging/describe-error";
 
 /** Rows per write statement batch, as the export import writes them. */
 const WRITE_BATCH = 500;
@@ -156,8 +155,7 @@ export async function ingestHealthConnectBatch(
   await writeRecords(run);
   await run.timer.time("aggregates", () => writeAggregates(run));
   await run.timer.time("deletes", () => writeDeletes(run, prisma));
-  // The sync sends meals, not nutrient day totals: derive those from the
-  // meals (`@/lib/nutrition/meals/day-totals`).
+  // The sync sends meals, not nutrient day totals: derive those from them.
   if (run.mealDays.size > 0) {
     const changed = await run.timer.time("dayTotals", () =>
       refreshHealthConnectDayTotals(
@@ -500,7 +498,10 @@ async function writeCycleRecords(
         else outcomes.push({ status: "unchanged" });
         if (!written.existed || written.changed) wrote = true;
       } catch (err: unknown) {
-        console.error("[health-connect] cycle day write failed", err);
+        console.error(
+          "[health-connect] cycle day write failed",
+          describeError(err),
+        );
         outcomes.push({ status: "skipped", reason: "write_failed" });
       }
     }

@@ -12,6 +12,7 @@ import {
   tallyReason,
   type ImportTally,
 } from "@/lib/measurements/import-apple-health-export-tally";
+import { redactSecrets } from "@/lib/logging/redact";
 
 /** A reproductive sample bound for a CYCLE day-log. */
 export interface CycleSample {
@@ -109,7 +110,9 @@ export class ExportCycleWriter {
           cycle = await cycleAccumulator.flush();
           this.tally.rowsUpserted += cycle.daysUpserted;
         } catch (err: unknown) {
-          const reason = err instanceof Error ? err.message : String(err);
+          const reason = redactSecrets(
+            err instanceof Error ? err.message : String(err),
+          );
           cycle = {
             ...EMPTY_CYCLE_IMPORT_STATS,
             samplesConsumed: cycleAccumulator.sampleCount(),

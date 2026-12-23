@@ -13,6 +13,7 @@ import type { ProviderFailureKind } from "@/lib/ai/failure-kind";
 
 import type { TurnEmitter } from "./types";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { describeError } from "@/lib/logging/describe-error";
 
 /**
  * The `coach.provider.*` code for a provider chain where every hop failed.
@@ -146,7 +147,7 @@ async function reportCoachStreamDefect(err: unknown): Promise<void> {
   const e =
     err instanceof Error ? err : new Error("Unknown coach stream error");
   const message = redactSecrets(`[insights.coach.stream] ${e.message}`);
-  console.error("[coach-stream]", message, e);
+  console.error("[coach-stream]", message, describeError(e));
   try {
     const [{ getGlitchtipSettings }, { sendGlitchtipEvent }] =
       await Promise.all([

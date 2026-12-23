@@ -70,6 +70,7 @@ import {
   APPLE_HEALTH_IMPORT_V2_QUEUE,
   APPLE_HEALTH_IMPORT_LEGACY_QUEUE,
 } from "./apple-health-import-queue";
+import { describeError } from "@/lib/logging/describe-error";
 
 /** `ImportJob.kind` of the rows this worker owns. */
 export const APPLE_HEALTH_IMPORT_KIND = "apple_health";
@@ -635,7 +636,7 @@ export async function handleAppleHealthImport(
     } catch (updateErr) {
       console.warn(
         `[apple-health-import] Could not record the failure on ImportJob=${importJobId}`,
-        updateErr,
+        describeError(updateErr),
       );
     }
     throw err;
