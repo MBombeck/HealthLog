@@ -234,10 +234,10 @@ one minor and removed no earlier than two minors later.
   `Out of schedule:` line; with it, publishing waits for approval on the
   `off-schedule-release` environment.
 - `.github/workflows/release-branch-policy.yml` fails a pull request to `main`
-  from anything other than a `release/v*` branch when it carries a `feat`
+  from anything other than a `release/vX.Y.0` branch when it carries a `feat`
   commit or adds a heading under `## [Unreleased]` that a patch cannot have.
 - `.github/workflows/edge-image.yml` publishes `:edge` on every push to
-  `main`.
+  `main`. Started by hand it runs from `main` only.
 - `.github/workflows/migration-immutability.yml` refuses a change to a merged
   migration on `main` and `release/**`, and a pull request to either that
   deletes a file under `.github/workflows/`, `scripts/`, `prisma/migrations/`
@@ -252,7 +252,9 @@ one minor and removed no earlier than two minors later.
 - `.github/workflows/nightly-image.yml` publishes `:nightly` from the newest
   `release/vX.Y.0` every night, skips a night on which the branch did not
   move or is not green, and checks the published image's `/api/version` through
-  `post-publish-verify.yml`.
+  `post-publish-verify.yml`. Started by hand it runs from `main` only
+  (`gh workflow run nightly-image.yml --ref main`), because the signature names
+  the ref it ran from; it finds the release branch itself.
 - The `release-manifest`, `release-provenance` and `release-assets` jobs in
   `docker-publish.yml` attach the signed manifest and its provenance to the
   release for every `v*` tag, with the shape held by

@@ -292,6 +292,17 @@ export function evaluateRelease({
   const earlier = released
     .filter((t) => compareVersions(t, current) < 0)
     .sort(compareVersions);
+  const later = released
+    .filter((t) => compareVersions(t, current) > 0)
+    .sort(compareVersions);
+  if (later.length > 0) {
+    // Publishing moves `:latest` and `:X.Y` to this tag. A re-run of an old
+    // publish would hand every host an older image for a newer database.
+    errors.push(
+      `${later.at(-1).tag} is already released; publishing ${tag} again would move :latest back.`,
+    );
+    return result();
+  }
   const previous = earlier.at(-1);
   if (!previous) {
     // A rule that finds nothing to compare against must not pass.
@@ -391,11 +402,12 @@ export function evaluateRelease({
 }
 
 /**
- * Judge a pull request to main. Only a release branch may bring features.
+ * Judge a pull request to main. Only a minor's branch, `release/vX.Y.0`, may
+ * bring features; a branch named after a patch is a fix branch like any other.
  */
 export function evaluatePullRequest({ source, commitSubjects, changelog }) {
   const errors = [];
-  if (/^release\/v/.test(source)) {
+  if (/^release\/v\d+\.\d+\.0$/.test(source)) {
     return {
       errors,
       notes: [`${source} is a release branch; features are expected.`],
