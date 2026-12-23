@@ -25,8 +25,11 @@
  * with {@link AccountRestoreInProgressError}, and the pass leaves the account
  * for its next run, which reads the restored rows rather than the ones it had
  * scanned before the restore replaced them.
+ *
+ * The other writer of whole sets of readings is the ingest. It is ordered by
+ * its own lock, which {@link lockAccountReadings} takes beside this one.
  */
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 
 type LockClient = Pick<Prisma.TransactionClient, "$queryRaw">;
 
@@ -50,6 +53,47 @@ export async function takeRestoreLock(
     SELECT 1 AS locked
     FROM pg_advisory_xact_lock(hashtext(${restoreLockKey(userId)}))
   `;
+}
+
+/**
+ * The per-account advisory lock every cooperative measurement writer takes
+ * first: the reconciler, and the batch route's set-based insert around its
+ * `INSERT … ON CONFLICT DO NOTHING`, so it serialises with the reconciler
+ * exactly as a second reconciler would.
+ */
+export async function lockMeasurementUser(
+  tx: LockClient,
+  userId: string,
+): Promise<void> {
+  const key = JSON.stringify(["measurement-reconcile-user", userId]);
+  await tx.$queryRaw(
+    Prisma.sql`
+      SELECT 1::int AS "locked"
+      FROM (
+        SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))
+      ) AS user_lock
+    `,
+  );
+}
+
+/**
+ * Order a transaction that deletes every reading of the account (a restore,
+ * either "delete all data") against everything that writes them, for the rest
+ * of that transaction. Call it before the transaction locks a row.
+ *
+ * Two locks, because the writers come in two families. The background passes
+ * hold the restore lock shared and are refused while it is taken. The ingest
+ * (the phone's pages, provider syncs, imports) takes the account's
+ * measurement lock and waits: a page settles up to 200 stored readings in one
+ * transaction, so without it the page and the delete each held rows the other
+ * needed, and Postgres cancelled one of them.
+ */
+export async function lockAccountReadings(
+  tx: LockClient,
+  userId: string,
+): Promise<void> {
+  await takeRestoreLock(tx, userId);
+  await lockMeasurementUser(tx, userId);
 }
 
 /** A restore of the account is running; the pass should leave it for now. */

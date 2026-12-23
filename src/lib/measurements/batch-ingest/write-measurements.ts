@@ -26,10 +26,8 @@ import {
   sampleIsStoredDuplicate,
   statsWriteUnchanged,
 } from "@/lib/measurements/batch-stored-rows";
-import {
-  lockMeasurementUser,
-  type MeasurementReconciliationVerdict,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { lockMeasurementUser } from "@/lib/export/restore-lock";
+import type { MeasurementReconciliationVerdict } from "@/lib/measurements/reconcile-external-measurement";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
 import {
