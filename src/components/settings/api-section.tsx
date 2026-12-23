@@ -27,16 +27,14 @@ import {
   NEW_TOKEN_PARAM,
   openNewToken,
 } from "@/components/settings/api-new-token-button";
-import {
-  CopyValueButton,
-  NewTokenSheet,
-} from "@/components/settings/api-new-token-sheet";
+import { NewTokenSheet } from "@/components/settings/api-new-token-sheet";
 import {
   UnattributedReadingsNotice,
   isMeasurementTokenInfo,
   patchTokenMirror,
 } from "@/components/settings/apple-health-mirror-token";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CopyValueButton } from "@/components/settings/copy-value-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-button";

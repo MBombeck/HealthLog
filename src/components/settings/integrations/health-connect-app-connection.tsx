@@ -7,8 +7,9 @@
  * server, with Disconnect), and a row that opens the pairing sheet. The sheet
  * mints a one-time code (`POST /api/health-connect/pairing`, behind the
  * recent-proof gate) and shows it as a QR code holding the deep link the app
- * opens. The code lives ten minutes; "New code" mints another. No prose: the
- * app says what to do with the code.
+ * opens, and as text to copy; an Android browser gets the link itself, for
+ * pairing the phone it runs on. The code lives ten minutes; "New code" mints
+ * another. No prose: the app says what to do with the code.
  *
  * Disconnecting deletes the device (`DELETE /api/auth/me/devices/{id}`),
  * which revokes the token it was paired with.
@@ -23,6 +24,10 @@ import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SourceIcon } from "@/components/settings/import-panel/import-card-shell";
+import {
+  HealthConnectPairingDetails,
+  type Pairing,
+} from "@/components/settings/integrations/health-connect-pairing-details";
 import {
   recentProofErrorMessage,
   throwIfReproofRequired,
@@ -39,14 +44,6 @@ interface DeviceRow {
   label: string;
   platform: string;
   lastSeenAt: string;
-}
-
-interface Pairing {
-  code: string;
-  expiresAt: string;
-  link: string;
-  /** The link as an SVG data URL, drawn here. */
-  qr: string;
 }
 
 async function drawQr(link: string): Promise<string> {
@@ -124,6 +121,9 @@ export function HealthConnectAppConnection() {
   }
 
   const title = t("settings.healthConnectApp.connect");
+  // On the phone itself the link is the way in; elsewhere no app answers it.
+  const openHere =
+    pairing && /Android/.test(navigator.userAgent) ? pairing.link : undefined;
   return (
     <div data-testid="health-connect-app">
       <ListGroup>
@@ -174,45 +174,43 @@ export function HealthConnectAppConnection() {
         onOpenChange={onOpenChange}
         title={title}
         footer={
-          <Button
-            type="button"
-            disabled={minting}
-            data-testid="health-connect-app-new-code"
-            onClick={() => void mint()}
-          >
-            {t("settings.healthConnectApp.newCode")}
-          </Button>
+          <>
+            <Button
+              type="button"
+              variant={openHere ? "outline" : "default"}
+              disabled={minting}
+              data-testid="health-connect-app-new-code"
+              onClick={() => void mint()}
+            >
+              {t("settings.healthConnectApp.newCode")}
+            </Button>
+            {openHere ? (
+              <Button asChild>
+                <a href={openHere} data-testid="health-connect-app-open">
+                  {t("settings.healthConnectApp.openApp")}
+                </a>
+              </Button>
+            ) : null}
+          </>
         }
       >
         <div
           data-testid="health-connect-app-sheet"
           className="flex flex-col items-center gap-3"
         >
-          {pairing ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element -- a data URL drawn here, nothing to optimise */}
-              <img
-                src={pairing.qr}
-                alt={t("settings.healthConnectApp.qrAlt")}
-                data-testid="health-connect-app-qr"
-                className="bg-background size-56 rounded-lg"
-              />
-              <p className="text-muted-foreground text-sm">
-                {t("settings.healthConnectApp.validUntil", {
-                  time: fmt.time(pairing.expiresAt),
-                })}
-              </p>
-            </>
-          ) : error ? (
+          {error ? (
             <p className="text-destructive text-sm" role="alert">
               {error}
             </p>
-          ) : (
+          ) : null}
+          {pairing ? (
+            <HealthConnectPairingDetails pairing={pairing} />
+          ) : minting ? (
             <Loader2
               className="text-muted-foreground size-6 animate-spin motion-reduce:animate-none"
               aria-hidden="true"
             />
-          )}
+          ) : null}
         </div>
       </ResponsiveSheet>
       {recentProof.dialog}

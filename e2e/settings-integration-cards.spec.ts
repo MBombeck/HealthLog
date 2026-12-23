@@ -274,7 +274,7 @@ test.describe("Settings → Integrations: connect an Android device", () => {
   });
 
   for (const viewport of VIEWPORTS) {
-    test(`the row opens the pairing sheet with a QR code at ${viewport.name}`, async ({
+    test(`the row opens the pairing sheet with QR code, address and code at ${viewport.name}`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -303,6 +303,12 @@ test.describe("Settings → Integrations: connect an Android device", () => {
       await expect(sheet.getByTestId("health-connect-app-qr")).toHaveAttribute(
         "src",
         /^data:image\/svg\+xml/,
+      );
+      await expect(sheet.getByTestId("health-connect-app-code")).toHaveText(
+        "hcp_0123456789abcdef0123456789abcdef",
+      );
+      await expect(sheet.getByTestId("health-connect-app-server")).toHaveText(
+        "http://localhost",
       );
     });
   }

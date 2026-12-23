@@ -6,10 +6,11 @@
  * then the token, shown once with a copy button.
  */
 
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
+import { CopyValueBox } from "@/components/settings/copy-value-button";
 import {
   recentProofErrorMessage,
   throwIfReproofRequired,
@@ -111,64 +112,6 @@ function MoreInfo({ children, label }: { children: string; label: string }) {
     </Popover>
   );
 }
-
-/** A copy button with its own announced outcome (`role="status"`). */
-export function CopyValueButton({
-  value,
-  label,
-  testId,
-}: {
-  value: string;
-  /** Names what is copied, for screen readers. */
-  label: string;
-  testId?: string;
-}) {
-  const { t } = useTranslations();
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const timer = useRef<number | null>(null);
-
-  async function copy() {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    try {
-      await navigator.clipboard.writeText(value);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-    timer.current = window.setTimeout(() => setState("idle"), 2000);
-  }
-
-  return (
-    <span className="relative inline-flex shrink-0 items-center">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="min-h-11 sm:min-h-9"
-        aria-label={label}
-        onClick={() => void copy()}
-        data-state={state}
-        data-testid={testId}
-      >
-        {state === "copied" ? (
-          <Check className="size-3.5" aria-hidden="true" />
-        ) : (
-          <Copy className="size-3.5" aria-hidden="true" />
-        )}
-        {state === "copied" ? t("settings.tokenList.copied") : t("common.copy")}
-      </Button>
-      <span role="status" className="sr-only">
-        {state === "copied"
-          ? t("settings.tokenList.copied")
-          : state === "failed"
-            ? t("settings.tokenCopyFailed")
-            : ""}
-      </span>
-    </span>
-  );
-}
-
-/** The API address once, with copy, and the reference. */
 
 /** Name, access, expiry; then the token, shown once. */
 export function NewTokenSheet({
@@ -280,19 +223,12 @@ export function NewTokenSheet({
       >
         {created ? (
           <div className="space-y-3" data-slot="settings-token-created">
-            <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
-              <code
-                className="min-w-0 flex-1 font-mono text-sm break-all"
-                data-testid="api-new-token-value"
-              >
-                {token}
-              </code>
-              <CopyValueButton
-                value={token}
-                label={t("settings.tokenCopy")}
-                testId="api-new-token-copy"
-              />
-            </div>
+            <CopyValueBox
+              value={token}
+              copyLabel={t("settings.tokenCopy")}
+              testId="api-new-token-value"
+              copyTestId="api-new-token-copy"
+            />
             <p className="text-muted-foreground text-sm">
               {t("settings.tokenList.create.shownOnce")}
             </p>
