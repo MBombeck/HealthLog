@@ -209,7 +209,11 @@ reach the relay it registered with (`PUSH_RELAY_MODE=off`, or a
 the relay card says how many, and that the server is still registered there.
 That relay keeps the server's device bindings until the server leaves it:
 set the variable back and switch the relay off. An unbind is dropped unsent
-only when no relay holds a binding of this server any more.
+only once this server has no instance at a relay any more. Its bindings went
+with the instance then, with one exception: the relay refused the deletion
+until the server gave up, or no longer accepted the server's key (next
+section). The bindings stay at the relay in that case, those of an erased
+account included, until its own retention removes them.
 
 ### Turning the relay off
 
@@ -218,9 +222,9 @@ nothing more is sent, and no answer of the relay turns it on again. The
 server then deletes its instance at the relay, with every binding, and asks
 again each minute while the relay is out of reach. A relay that refuses the
 deletion, because it suspended this server or wants a newer HealthLog, is
-asked for seven days. After that the server deletes its own key and
-registration, and the bindings left at the relay end when it no longer hears
-from the server.
+asked until seven days after you turned it off. Then the server deletes its
+own key and registration, and the bindings left at the relay end when it no
+longer hears from the server.
 
 If the card says the relay does not accept this server's signature, turn the
 relay off and on again. The server registers anew with a fresh key, and the
@@ -407,9 +411,10 @@ minutes) and retries with backoff; a push past its deadline is dropped, never
 delivered late. A push that waited is dropped as well when the device got a
 new push token or key meanwhile, because it was sealed for the old ones and
 the app could only show a placeholder. After three failed connections in a row
-the server stops trying item by item and checks the relay's status about every
-minute, later about every five, at varying moments, so the servers do not all
-come back at once.
+the server stops trying item by item and checks the relay's status instead:
+after one or two minutes, and once the outage is older than a quarter of an
+hour after three to six. Which it is, is drawn anew each time, so the servers
+do not all come back in the same minute.
 
 Apart from pushes, the server asks the relay once an hour how its instance
 stands (a signed `GET /v1/status`: the relay's state, a notice, the device

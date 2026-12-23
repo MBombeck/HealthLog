@@ -402,7 +402,7 @@ describe("dispatchNotification — a notice told again until it arrives", () => 
   );
 });
 
-describe("dispatchNotification — an outage of the push service", () => {
+describe("dispatchNotification: an outage of the push service", () => {
   it("rests the channel briefly, counts nothing and never switches it off", async () => {
     vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
       {
