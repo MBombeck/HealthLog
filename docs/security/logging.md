@@ -79,8 +79,10 @@ Redaction happens once, where an event leaves the process, not at call sites
   neutral name it stays a convention held by review.
 
 GlitchTip receives the message, the error type, the URL without its query
-string and the request id, after the same redaction
-(`src/lib/monitoring/glitchtip.ts`); the stack is not sent as frames.
+string and fragment and the request id, after the same redaction
+(`src/lib/monitoring/glitchtip.ts`); the stack is not sent as frames. The
+Umami proxy shortens the page address and the referrer the same way
+(`src/lib/monitoring/telemetry-url.ts`) and leaves the page title out.
 
 ## Audit log
 

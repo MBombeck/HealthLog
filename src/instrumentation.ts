@@ -297,10 +297,11 @@ export const onRequestError: Instrumentation.onRequestError = async (
   if (process.env.NEXT_RUNTIME === "edge") return;
 
   try {
-    const [{ getGlitchtipSettings }, { sendGlitchtipEvent }] =
+    const [{ getGlitchtipSettings }, { sendGlitchtipEvent }, { telemetryUrl }] =
       await Promise.all([
         import("@/lib/monitoring-settings"),
         import("@/lib/monitoring/glitchtip"),
+        import("@/lib/monitoring/telemetry-url"),
       ]);
 
     const settings = await getGlitchtipSettings();
@@ -326,7 +327,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
       `Type: ${context.routeType}`,
       `Router: ${context.routerKind}`,
       `Method: ${request.method}`,
-      `Path: ${request.path}`,
+      `Path: ${telemetryUrl(request.path)}`,
       context.renderSource ? `Render: ${context.renderSource}` : null,
       context.revalidateReason
         ? `Revalidate: ${context.revalidateReason}`
