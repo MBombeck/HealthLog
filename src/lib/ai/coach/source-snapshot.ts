@@ -48,7 +48,6 @@ import {
 import { compactSections } from "@/lib/ai/prompts/compact-sections";
 import { memoizePerRequest } from "@/lib/request-cache";
 import type { MeasurementType } from "@/generated/prisma/client";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "./source-measurement-types";
 import { sourceCluster } from "./clusters";
 import { COACH_SOURCE_SNAPSHOT_KEY } from "./tools/source-keys";
@@ -63,7 +62,10 @@ import {
   resolveSnapshotPrelude,
 } from "./snapshot-prelude";
 import { annotateSnapshotFreshness } from "./snapshot-freshness";
-import { buildReferenceGroundingBlock } from "./reference-grounding";
+import {
+  buildReferenceGroundingBlock,
+  type GroundingValues,
+} from "./reference-grounding";
 import { buildCoarseTimelineTail } from "./snapshot-series";
 import { buildCoreMetricsBlocks } from "./snapshot-blocks/core-metrics-block";
 import {
@@ -191,7 +193,7 @@ export async function buildCoachSourceSnapshot(
   const metrics = new Set<CoachProvenance["metrics"][number]>();
   const counts: NonNullable<CoachProvenance["counts"]> = {};
   const registerBlock = () => {};
-  const groundingValues = new Map<ReferenceMetric, number>();
+  const groundingValues: GroundingValues = new Map();
 
   buildCoreMetricsBlocks({
     sources,

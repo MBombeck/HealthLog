@@ -54,8 +54,8 @@ export function buildUserPrompt(
   if (instructionLocale(locale) === "en") {
     const modeLabel =
       privacyMode === "raw"
-        ? "Aggregated data + raw values (entire available period, anonymised)"
-        : "Aggregated data only (no exact timestamps or raw values)";
+        ? "Aggregated data + daily, weekly and monthly averages (anonymised)"
+        : "Aggregated data only (no daily, weekly or monthly series)";
 
     return `Analyse the following health data.
 Data mode: ${modeLabel}
@@ -66,8 +66,8 @@ ${featuresJson}${comparisonBlock}`;
 
   const modeLabel =
     privacyMode === "raw"
-      ? "Aggregierte Daten + Rohdaten (gesamter verfügbarer Zeitraum, anonymisiert)"
-      : "Nur aggregierte Daten (keine exakten Zeitstempel oder Rohwerte)";
+      ? "Aggregierte Daten + Tages-, Wochen- und Monatsmittel (anonymisiert)"
+      : "Nur aggregierte Daten (keine Tages-, Wochen- oder Monatsreihen)";
 
   return `Analysiere die folgenden Gesundheitsdaten.
 Datenmodus: ${modeLabel}
