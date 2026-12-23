@@ -17,6 +17,7 @@
  */
 import { prisma } from "@/lib/db";
 import {
+  isCycleReminderClientManaged,
   isMeasurementReminderClientManaged,
   isMedicationReminderClientManaged,
 } from "@/lib/validations/notification-prefs";
@@ -57,10 +58,15 @@ function str(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+const CYCLE_GATE: ClientManagedGate = {
+  isClientManaged: isCycleReminderClientManaged,
+  metaKey: "cycle_reminder_suppressed_client_managed",
+  tag: (metadata) => str(metadata?.localDate),
+};
+
 /**
  * Closed map: only these event types honour a client-managed flag. Every
- * other event dispatches to APNs unconditionally. Cycle reminders are not
- * listed — that cron still resolves its own flag before dispatching.
+ * other event dispatches to APNs unconditionally.
  */
 export const CLIENT_MANAGED_APNS_EVENTS: Record<string, ClientManagedGate> = {
   MEDICATION_REMINDER: {
@@ -94,6 +100,9 @@ export const CLIENT_MANAGED_APNS_EVENTS: Record<string, ClientManagedGate> = {
     // that push alone (`treatment-series/expiry-reminder.ts`).
     covers: (metadata) => typeof metadata?.treatmentSeriesId !== "string",
   },
+  CYCLE_PERIOD_SOON: CYCLE_GATE,
+  CYCLE_PERIOD_CONFIRM: CYCLE_GATE,
+  CYCLE_FERTILE_SOON: CYCLE_GATE,
 };
 
 /**
