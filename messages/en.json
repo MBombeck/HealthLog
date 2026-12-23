@@ -3129,7 +3129,6 @@
         "RESTING_HEART_RATE": "resting heart rate",
         "TIME_IN_DAYLIGHT": "time in daylight",
         "MOOD": "mood",
-        "PULSE": "resting pulse",
         "MEDICATION_COMPLIANCE": "medication compliance",
         "SYMPTOM_SEVERITY": "symptom severity",
         "ENV_TEMP_MEAN": "daily temperature",
@@ -3284,7 +3283,7 @@
       "caption": {
         "bp": "Systolic and diastolic readings over the last 30 days.",
         "weight": "Body-weight trend over the last 30 days.",
-        "pulse": "Resting pulse over the last 30 days.",
+        "pulse": "Pulse over the last 30 days.",
         "mood": "Daily mood score over the last 30 days.",
         "sleep": "Nightly sleep duration over the last 30 days.",
         "steps": "Daily step count over the last 30 days.",
@@ -4926,17 +4925,12 @@
         "historyWindow": "Last {days, plural, one {# day} other {# days}}"
       },
       "coincident": {
-        "label": "Several vitals off baseline",
-        "summary": "{count} of your vitals sat outside their personal range today.",
         "vitals": "Outside range: {list}",
         "cardTitle": "Signals of the day",
-        "allClear": "All your vitals are within their personal range today.",
-        "allClearMeta": "Checked {count} of your vitals against your own typical range.",
         "watch": "One vital is outside its usual range today.",
         "watchVital": "Outside range: {vital}. Often just a one-off, worth a glance over the next few days.",
         "firedHeadline": "{count} of your vitals are outside their personal range today.",
         "factors": "Possible factors (never a cause): a hard workout, poor sleep, alcohol, altitude, stress, or illness.",
-        "building": "Building your personal baselines. Track a few more days and this will appear.",
         "illnessExplained": "These shifts likely reflect the condition you logged."
       },
       "trajectory": {

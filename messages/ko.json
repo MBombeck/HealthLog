@@ -3129,7 +3129,6 @@
         "RESTING_HEART_RATE": "안정 시 심박수",
         "TIME_IN_DAYLIGHT": "햇빛 노출 시간",
         "MOOD": "기분",
-        "PULSE": "안정 시 맥박",
         "MEDICATION_COMPLIANCE": "복약 순응도",
         "SYMPTOM_SEVERITY": "증상 심각도",
         "ENV_TEMP_MEAN": "일평균 기온",
@@ -3284,7 +3283,7 @@
       "caption": {
         "bp": "최근 30일 동안의 수축기·이완기 측정값이에요.",
         "weight": "최근 30일 동안의 체중 추이예요.",
-        "pulse": "최근 30일 동안의 안정 시 맥박이에요.",
+        "pulse": "최근 30일 동안의 맥박이에요.",
         "mood": "최근 30일 동안의 하루 기분 점수예요.",
         "sleep": "최근 30일 동안의 밤별 수면 시간이에요.",
         "steps": "최근 30일 동안의 하루 걸음 수예요.",
@@ -3441,7 +3440,7 @@
         "vascular_age": "혈관 나이",
         "body_fat": "체지방",
         "fat_mass": "체지방량",
-        "fat_free_mass": "제지방량",
+        "fat_free_mass": "무지방량",
         "muscle_mass": "근육량",
         "lean_body_mass": "제지방 체중",
         "bone_mass": "골량",
@@ -4421,14 +4420,14 @@
     },
     "navWalkingRunningDistance": "거리",
     "fatFreeMass": {
-      "title": "제지방량",
-      "description": "시간에 따른 제지방량이에요(kg).",
-      "chartTitle": "제지방량",
+      "title": "무지방량",
+      "description": "시간에 따른 무지방량이에요(kg).",
+      "chartTitle": "무지방량",
       "emptyState": {
-        "title": "아직 제지방량 데이터가 없어요"
+        "title": "아직 무지방량 데이터가 없어요"
       }
     },
-    "navFatFreeMass": "제지방량",
+    "navFatFreeMass": "무지방량",
     "fatMass": {
       "title": "체지방량",
       "description": "시간에 따른 체지방량이에요(kg).",
@@ -4926,17 +4925,12 @@
         "historyWindow": "최근 {days, plural, other {#일}}"
       },
       "coincident": {
-        "label": "여러 지표가 기준값 밖",
-        "summary": "오늘 생체 지표 {count}개가 개인 범위를 벗어났어요.",
         "vitals": "범위 밖: {list}",
         "cardTitle": "오늘의 신호",
-        "allClear": "오늘은 생체 지표가 모두 개인 범위 안에 있어요.",
-        "allClearMeta": "생체 지표 {count}개를 내 일반 범위와 비교했어요.",
         "watch": "오늘 지표 하나가 평소 범위를 벗어났어요.",
         "watchVital": "범위 밖: {vital}. 대개는 한 번뿐이지만 며칠 지켜볼 만해요.",
         "firedHeadline": "오늘 생체 지표 {count}개가 개인 범위를 벗어났어요.",
         "factors": "가능한 요인(원인은 아니에요): 힘든 운동, 부족한 수면, 음주, 고도, 스트레스, 아픈 날.",
-        "building": "개인 기준값을 만드는 중이에요. 며칠 더 기록하면 여기에 표시돼요.",
         "illnessExplained": "이 변화는 기록해 둔 상태 때문일 가능성이 커요."
       },
       "trajectory": {
@@ -5017,7 +5011,7 @@
     },
     "navStairDescentSpeed": "계단 내려가기",
     "breathingDisturbances": {
-      "title": "호흡 장애",
+      "title": "수면 중 호흡 장애",
       "description": "자는 동안 호흡이 얼마나 자주 흐트러졌는지 보여줘요.",
       "chartTitle": "수면 중 호흡 장애",
       "emptyState": {
@@ -10768,7 +10762,7 @@
       "BODY_FAT": "체지방",
       "BODY_TEMPERATURE": "체온",
       "FAT_MASS": "체지방량",
-      "FAT_FREE_MASS": "제지방량",
+      "FAT_FREE_MASS": "무지방량",
       "MUSCLE_MASS": "근육량",
       "LEAN_BODY_MASS": "제지방 체중",
       "BONE_MASS": "골량",

@@ -359,7 +359,7 @@ describe("<TrendsRow>", () => {
     expect(html).toMatch(
       /data-slot="trends-row-caption"[^>]*data-metric="pulse"/,
     );
-    expect(html).toContain("Resting pulse over the last 30 days.");
+    expect(html).toContain("Pulse over the last 30 days.");
   });
 
   it("never renders a caption-less card — every briefing-driven tile carries a caption", () => {

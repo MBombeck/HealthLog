@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 
 import type { DailyBriefing, DailyBriefingKeyFinding } from "@/lib/ai/schema";
+import { locales } from "@/lib/i18n/config";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { isSurfaceVisible, surfaceModule } from "@/lib/modules/surface";
 import {
   selectTrendCharts,
@@ -266,5 +268,19 @@ describe("selectTrendCharts — data presence", () => {
       );
       expect(hasTrendData(config, only({}, false))).toBe(false);
     }
+  });
+});
+
+describe("pulse and resting-pulse captions", () => {
+  // The pulse chart draws every reading, workouts included, so its caption
+  // may not call them resting values.
+  it.each(locales)("%s names the two series apart", (locale) => {
+    const { t } = getServerTranslator(locale);
+    expect(t("insights.trendsRow.caption.pulse")).not.toBe(
+      t("insights.trendsRow.caption.resting_hr"),
+    );
+    expect(t("insights.trendsRow.caption.pulse").toLowerCase()).not.toMatch(
+      /rest|ruhe|repos|repouso|riposo|spoczynk|안정|покое|静息/,
+    );
   });
 });

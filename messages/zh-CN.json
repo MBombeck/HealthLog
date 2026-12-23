@@ -3129,7 +3129,6 @@
         "RESTING_HEART_RATE": "静息心率",
         "TIME_IN_DAYLIGHT": "日照时长",
         "MOOD": "心情",
-        "PULSE": "静息脉搏",
         "MEDICATION_COMPLIANCE": "服药依从性",
         "SYMPTOM_SEVERITY": "症状严重程度",
         "ENV_TEMP_MEAN": "日平均气温",
@@ -3284,7 +3283,7 @@
       "caption": {
         "bp": "最近 30天的收缩压与舒张压读数。",
         "weight": "最近 30天的体重趋势。",
-        "pulse": "最近 30天的静息脉搏。",
+        "pulse": "最近 30天的脉搏。",
         "mood": "最近 30天的每日心情评分。",
         "sleep": "最近 30天的夜间睡眠时长。",
         "steps": "最近 30天的每日步数。",
@@ -4926,17 +4925,12 @@
         "historyWindow": "最近 {days, plural, other {#天}}"
       },
       "coincident": {
-        "label": "多项生命体征偏离基线",
-        "summary": "今天你有 {count}项生命体征超出个人范围。",
         "vitals": "超出范围：{list}",
         "cardTitle": "当天的信号",
-        "allClear": "今天你的所有生命体征都在个人范围内。",
-        "allClearMeta": "已对照你自己的典型范围检查了 {count}项生命体征。",
         "watch": "今天有一项生命体征超出其常规范围。",
         "watchVital": "超出范围：{vital}。常常只是一次性的，值得在接下来几天留意。",
         "firedHeadline": "今天你有 {count}项生命体征超出个人范围。",
         "factors": "可能的影响因素（绝非病因）：高强度运动、睡眠不足、饮酒、高原、压力或疾病。",
-        "building": "正在建立你的个人基线。再记录几天，这里就会出现。",
         "illnessExplained": "这些变化很可能反映你记录的疾病。"
       },
       "trajectory": {
@@ -5017,7 +5011,7 @@
     },
     "navStairDescentSpeed": "下楼速度",
     "breathingDisturbances": {
-      "title": "呼吸紊乱",
+      "title": "睡眠呼吸紊乱",
       "description": "你睡眠中呼吸被打断的频率。",
       "chartTitle": "睡眠呼吸紊乱",
       "emptyState": {

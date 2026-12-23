@@ -333,7 +333,7 @@
     },
     "oidc_only": "Dieser Server erlaubt nur Single Sign-on. Fahre stattdessen mit deinem Identitätsanbieter fort.",
     "seizures": {
-      "disabled": "Der Anfallskalender ist für diesen Datensatz ausgeschaltet.",
+      "disabled": "Der Anfallskalender ist für diese Akte ausgeschaltet.",
       "event": {
         "notFound": "Diesen Anfall gibt es nicht mehr."
       },
@@ -3129,7 +3129,6 @@
         "RESTING_HEART_RATE": "der Ruhepuls",
         "TIME_IN_DAYLIGHT": "die Zeit im Tageslicht",
         "MOOD": "die Stimmung",
-        "PULSE": "der Ruhepuls",
         "MEDICATION_COMPLIANCE": "die Medikamententreue",
         "SYMPTOM_SEVERITY": "die Symptomstärke",
         "ENV_TEMP_MEAN": "die Tagestemperatur",
@@ -3284,7 +3283,7 @@
       "caption": {
         "bp": "Systolische und diastolische Werte der letzten 30 Tage.",
         "weight": "Gewichtsverlauf der letzten 30 Tage.",
-        "pulse": "Ruhepuls der letzten 30 Tage.",
+        "pulse": "Puls der letzten 30 Tage.",
         "mood": "Täglicher Stimmungswert der letzten 30 Tage.",
         "sleep": "Nächtliche Schlafdauer der letzten 30 Tage.",
         "steps": "Tägliche Schrittzahl der letzten 30 Tage.",
@@ -4187,7 +4186,7 @@
         "elliptical": "Crosstrainer",
         "stairClimber": "Stepper",
         "yoga": "Yoga",
-        "mindAndBody": "Mind and Body",
+        "mindAndBody": "Körper und Geist",
         "strength": "Kraft",
         "hiit": "HIIT",
         "dance": "Tanz",
@@ -4860,7 +4859,7 @@
           }
         },
         "VITALS_BASELINE": {
-          "method": "Dein persönlicher Normalbereich ist der Median deiner Tageswerte über den Zeitraum, ± eine robuste Streuung (skalierte mittlere absolute Abweichung). Er folgt DEINEN Werten, keiner Bevölkerungsnorm. Ein Wert im Band ist also typisch für dich."
+          "method": "Dein persönlicher Normalbereich ist der Median deiner Tageswerte über den Zeitraum, ± eine robuste Streuung (skalierter Median der absoluten Abweichungen). Er folgt DEINEN Werten, keiner Bevölkerungsnorm. Ein Wert im Band ist also typisch für dich."
         },
         "HRV_BALANCE": {
           "method": "Dein jüngster HRV-(SDNN-)Durchschnitt im Vergleich zu deiner eigenen gleitenden Baseline (Median ± robuste Streuung). Ausgeglichen heißt: er liegt in deinem persönlichen Bereich; das Band stammt aus deinen Daten, nie aus einem Bevölkerungswert."
@@ -4895,13 +4894,13 @@
           "deviceSource": "Bis HealthLog nachts einen eigenen Wert berechnet hat, zeigt die Karte die Tagesbelastung deines Geräts, umgerechnet auf 0–100."
         },
         "WRIST_TEMPERATURE_BASELINE": {
-          "method": "Deine typische nächtliche Handgelenkstemperatur ist der Median deiner nächtlichen Messwerte im Zeitraum, ± einer robusten Streuung (skalierte mittlere absolute Abweichung). Sie folgt DEINEN Werten: Letzte Nacht wird als Abweichung von deiner eigenen Baseline gezeigt, nicht von einer Bevölkerungsnorm."
+          "method": "Deine typische nächtliche Handgelenkstemperatur ist der Median deiner nächtlichen Messwerte im Zeitraum, ± einer robusten Streuung (skalierter Median der absoluten Abweichungen). Sie folgt DEINEN Werten: Letzte Nacht wird als Abweichung von deiner eigenen Baseline gezeigt, nicht von einer Bevölkerungsnorm."
         },
         "STAIR_ASCENT_SPEED_BASELINE": {
-          "method": "Dein typisches Treppensteig-Tempo ist der Median deiner Tageswerte im Zeitraum, ± einer robusten Streuung (skalierte mittlere absolute Abweichung). Das Band wird aus deinen Daten gebildet. Es gibt keinen Bevölkerungs-Grenzwert für Treppentempo, da es von Treppengeometrie und Beinlänge abhängt."
+          "method": "Dein typisches Treppensteig-Tempo ist der Median deiner Tageswerte im Zeitraum, ± einer robusten Streuung (skalierter Median der absoluten Abweichungen). Das Band wird aus deinen Daten gebildet. Es gibt keinen Bevölkerungs-Grenzwert für Treppentempo, da es von Treppengeometrie und Beinlänge abhängt."
         },
         "STAIR_DESCENT_SPEED_BASELINE": {
-          "method": "Dein typisches Treppen-Abstiegstempo ist der Median deiner Tageswerte im Zeitraum, ± einer robusten Streuung (skalierte mittlere absolute Abweichung). Das Band wird aus deinen Daten gebildet. Es gibt keinen Bevölkerungs-Grenzwert für Treppentempo, da es von Treppengeometrie und Beinlänge abhängt."
+          "method": "Dein typisches Treppen-Abstiegstempo ist der Median deiner Tageswerte im Zeitraum, ± einer robusten Streuung (skalierter Median der absoluten Abweichungen). Das Band wird aus deinen Daten gebildet. Es gibt keinen Bevölkerungs-Grenzwert für Treppentempo, da es von Treppengeometrie und Beinlänge abhängt."
         },
         "SIX_MINUTE_WALK_BAND": {
           "method": "Die von deinem Gerät GESCHÄTZTE 6-Minuten-Gehstrecke, eingeordnet gegen die Referenz von Enright & Sherrill für Alter, Größe, Gewicht und Geschlecht, als Prozent des Vorhersagewerts. Die Strecke ist die Schätzung des Geräts, hier nie neu berechnet. Ohne Alter, Größe, Gewicht und Geschlecht wird der Prozentwert ausgeblendet und nur Strecke und Trend gezeigt."
@@ -4926,17 +4925,12 @@
         "historyWindow": "{days, plural, =1 {Letzter Tag} other {Letzte # Tage}}"
       },
       "coincident": {
-        "label": "Mehrere Vitalwerte außerhalb der Baseline",
-        "summary": "{count} deiner Vitalwerte lagen heute außerhalb ihres persönlichen Bereichs.",
         "vitals": "Außerhalb des Bereichs: {list}",
         "cardTitle": "Signale des Tages",
-        "allClear": "Alle deine Vitalwerte liegen heute in ihrem persönlichen Bereich.",
-        "allClearMeta": "{count} deiner Vitalwerte gegen deinen eigenen typischen Bereich geprüft.",
         "watch": "Ein Vitalwert liegt heute außerhalb seines üblichen Bereichs.",
         "watchVital": "Außerhalb des Bereichs: {vital}. Oft nur einmalig. Behalte es in den nächsten Tagen im Blick.",
         "firedHeadline": "{count} deiner Vitalwerte liegen heute außerhalb ihres persönlichen Bereichs.",
         "factors": "Mögliche Faktoren (nie eine Ursache): ein hartes Training, schlechter Schlaf, Alkohol, Höhe, Stress oder Krankheit.",
-        "building": "Deine persönlichen Baselines entstehen. Erfasse ein paar Tage mehr, dann erscheint dies.",
         "illnessExplained": "Diese Abweichungen hängen wahrscheinlich mit der erfassten Erkrankung zusammen."
       },
       "trajectory": {
@@ -5663,8 +5657,8 @@
           "unusable": "Die gewählte Kette kann gerade nicht bedienen: Die betreuende Person, die sie gewählt hat, verwaltet das Profil nicht mehr, oder die Kette wurde gelöscht. Bis jemand neu wählt, hat das Profil keine KI."
         }
       },
-      "unavailableTitle": "In diesem geteilten Datensatz nicht verfügbar",
-      "unavailableDescription": "Dieser Einstellungsbereich ist beim Anzeigen des Datensatzes einer anderen Person bewusst nicht verfügbar.",
+      "unavailableTitle": "In dieser geteilten Akte nicht verfügbar",
+      "unavailableDescription": "Dieser Einstellungsbereich ist beim Anzeigen der Akte einer anderen Person bewusst nicht verfügbar.",
       "integrationStatusDetail": "Dienste, die du hier verbindest, schicken ihre Daten in das Profil von {name}, nicht in deins. Ohne eigene Anbieter-App nutzt das Profil deine.",
       "integrationStatusDocs": "So funktioniert das Teilen",
       "integrationConnectsFor": "Verbindet für {name}",
@@ -8878,7 +8872,7 @@
         "rotationState": "Status",
         "lastRun": "Letzter Lauf: {scanned} geprüft, {rotated} rotiert, {errors} Fehler.",
         "rotateNow": "Jetzt rotieren",
-        "rotateConfirmTitle": "Den gesamten Datensatz neu verschlüsseln?",
+        "rotateConfirmTitle": "Alle Daten neu verschlüsseln?",
         "rotateConfirmDescription": "Verschlüsselt jede verschlüsselte Spalte auf den aktiven Schlüssel neu. Es wird nie ein Schlüssel hinzugefügt oder entfernt, und ein erneuter Lauf ist sicher. Bei großen Konten kann das eine Weile dauern.",
         "cancel": "Abbrechen",
         "rotateConfirm": "Rotation starten",
@@ -14458,7 +14452,7 @@
       "notePlaceholder": "Was war sonst noch?",
       "reset": "Formular zurücksetzen",
       "emptyHint": "Leg dein erstes Symptom an, zum Beispiel Aura oder Kopfschmerz.",
-      "emptyHintNoManage": "Für diesen Datensatz sind noch keine Symptome angelegt.",
+      "emptyHintNoManage": "Für diese Akte sind noch keine Symptome angelegt.",
       "limitHint": "Bis zu {limit, plural, one {# Symptom} other {# Symptome}}. Blende auf der Krankheitsseite eins aus, um ein neues anzulegen.",
       "intensityFor": "Stärke: {symptom}",
       "partlySaved": "{saved} von {total} gespeichert, der Rest ist noch ausgewählt.",

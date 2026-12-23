@@ -395,12 +395,12 @@
     "avgBp": "Tensión arterial media",
     "classification": "Clasificación",
     "bmiTitle": "Índice de masa corporal (IMC)",
-    "bmiRow": "IMC:{bmi} kg/m², Classification: {class} (WHO)",
+    "bmiRow": "IMC: {bmi} kg/m², clasificación: {class} (OMS)",
     "complianceTitle": "Cumplimiento de medicación",
     "glp1Title": "Terapia GLP-1",
     "glp1WeightSummary": "Peso en el periodo del informe: de {start} kg a {end} kg ({delta} kg)",
-    "glp1CurrentDose": "Dosis actual:{value} {unit} (since {since})",
-    "glp1Compliance": "Cumplimiento:{taken} / {total} ({rate} %)",
+    "glp1CurrentDose": "Dosis actual: {value} {unit} (desde el {since})",
+    "glp1Compliance": "Cumplimiento: {taken} / {total} ({rate} %)",
     "glp1SideEffectsTitle": "Efectos secundarios registrados",
     "colGlp1Date": "Fecha",
     "colGlp1Dose": "Dosis",
@@ -3129,7 +3129,6 @@
         "RESTING_HEART_RATE": "la frecuencia cardíaca en reposo",
         "TIME_IN_DAYLIGHT": "el tiempo con luz natural",
         "MOOD": "el estado de ánimo",
-        "PULSE": "el pulso en reposo",
         "MEDICATION_COMPLIANCE": "la adherencia a la medicación",
         "SYMPTOM_SEVERITY": "la intensidad de los síntomas",
         "ENV_TEMP_MEAN": "la temperatura diaria",
@@ -3284,7 +3283,7 @@
       "caption": {
         "bp": "Valores sistólicos y diastólicos de los últimos 30 días.",
         "weight": "Evolución del peso corporal de los últimos 30 días.",
-        "pulse": "Pulso en reposo de los últimos 30 días.",
+        "pulse": "Pulso de los últimos 30 días.",
         "mood": "Puntuación diaria del estado de ánimo de los últimos 30 días.",
         "sleep": "Duración del sueño nocturno de los últimos 30 días.",
         "steps": "Recuento diario de pasos de los últimos 30 días.",
@@ -4428,7 +4427,7 @@
         "title": "Aún no hay datos"
       }
     },
-    "navFatFreeMass": "Masa magra",
+    "navFatFreeMass": "Masa libre de grasa",
     "fatMass": {
       "title": "Masa grasa",
       "description": "Tu masa grasa en el tiempo, en kilogramos.",
@@ -4926,17 +4925,12 @@
         "historyWindow": "{days, plural, =1 {Último día} other {Últimos # días}}"
       },
       "coincident": {
-        "label": "Varias constantes fuera de la base",
-        "summary": "Hoy, {count} de tus constantes quedaron fuera de su rango personal.",
         "vitals": "Fuera de rango: {list}",
         "cardTitle": "Señales del día",
-        "allClear": "Hoy todas tus constantes están dentro de su rango personal.",
-        "allClearMeta": "Se revisaron {count} de tus constantes frente a tu propio rango habitual.",
         "watch": "Hoy una constante está fuera de su rango habitual.",
         "watchVital": "Fuera de rango: {vital}. A menudo es algo puntual; conviene vigilarlo los próximos días.",
         "firedHeadline": "Hoy, {count} de tus constantes están fuera de su rango personal.",
         "factors": "Posibles factores, nunca una causa: un entrenamiento intenso, dormir mal, alcohol, altitud, estrés o una enfermedad.",
-        "building": "Construyendo tus bases personales: registra unos días más y esto aparecerá.",
         "illnessExplained": "Es probable que estas variaciones reflejen la afección que registraste."
       },
       "trajectory": {

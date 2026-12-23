@@ -395,12 +395,12 @@
     "avgBp": "Pressione arteriosa media",
     "classification": "Classificazione",
     "bmiTitle": "Indice di massa corporea (BMI)",
-    "bmiRow": "IMC:{bmi} kg/m², Classification: {class} (WHO)",
+    "bmiRow": "IMC: {bmi} kg/m², classificazione: {class} (OMS)",
     "complianceTitle": "Aderenza ai farmaci",
     "glp1Title": "Terapia GLP-1",
     "glp1WeightSummary": "Peso nel periodo del referto: da {start} kg a {end} kg ({delta} kg)",
-    "glp1CurrentDose": "Dose attuale:{value} {unit} (since {since})",
-    "glp1Compliance": "Aderenza:{taken} / {total} ({rate}%)",
+    "glp1CurrentDose": "Dose attuale: {value} {unit} (dal {since})",
+    "glp1Compliance": "Aderenza: {taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "Effetti collaterali registrati",
     "colGlp1Date": "Data",
     "colGlp1Dose": "Dose",
@@ -3129,7 +3129,6 @@
         "RESTING_HEART_RATE": "la frequenza cardiaca a riposo",
         "TIME_IN_DAYLIGHT": "il tempo alla luce del giorno",
         "MOOD": "l'umore",
-        "PULSE": "il polso a riposo",
         "MEDICATION_COMPLIANCE": "l'aderenza ai farmaci",
         "SYMPTOM_SEVERITY": "la gravità dei sintomi",
         "ENV_TEMP_MEAN": "la temperatura giornaliera",
@@ -3284,7 +3283,7 @@
       "caption": {
         "bp": "Valori sistolici e diastolici degli ultimi 30 giorni.",
         "weight": "Andamento del peso corporeo degli ultimi 30 giorni.",
-        "pulse": "Battito a riposo degli ultimi 30 giorni.",
+        "pulse": "Battito degli ultimi 30 giorni.",
         "mood": "Punteggio giornaliero dell'umore degli ultimi 30 giorni.",
         "sleep": "Durata del sonno notturno degli ultimi 30 giorni.",
         "steps": "Conteggio giornaliero dei passi degli ultimi 30 giorni.",
@@ -3441,7 +3440,7 @@
         "vascular_age": "Età vascolare",
         "body_fat": "Grasso corporeo",
         "fat_mass": "Massa grassa",
-        "fat_free_mass": "Massa magra",
+        "fat_free_mass": "Massa libera da grasso",
         "muscle_mass": "Massa muscolare",
         "lean_body_mass": "Massa corporea magra",
         "bone_mass": "Massa ossea",
@@ -4421,14 +4420,14 @@
     },
     "navWalkingRunningDistance": "Distanza",
     "fatFreeMass": {
-      "title": "Massa magra",
-      "description": "La tua massa magra nel tempo, in chilogrammi.",
-      "chartTitle": "Massa magra",
+      "title": "Massa libera da grasso",
+      "description": "La tua massa libera da grasso nel tempo, in chilogrammi.",
+      "chartTitle": "Massa libera da grasso",
       "emptyState": {
         "title": "Nessun dato"
       }
     },
-    "navFatFreeMass": "Massa magra",
+    "navFatFreeMass": "Massa libera da grasso",
     "fatMass": {
       "title": "Massa grassa",
       "description": "La tua massa grassa nel tempo, in chilogrammi.",
@@ -4926,17 +4925,12 @@
         "historyWindow": "{days, plural, =1 {Ultimo giorno} other {Ultimi # giorni}}"
       },
       "coincident": {
-        "label": "Più parametri fuori dalla base",
-        "summary": "Oggi {count} dei tuoi parametri vitali sono usciti dal loro intervallo personale.",
         "vitals": "Fuori intervallo: {list}",
         "cardTitle": "Segnali del giorno",
-        "allClear": "Oggi tutti i tuoi parametri vitali sono nel loro intervallo personale.",
-        "allClearMeta": "Controllati {count} dei tuoi parametri rispetto al tuo intervallo abituale.",
         "watch": "Oggi un parametro è fuori dal suo intervallo abituale.",
         "watchVital": "Fuori intervallo: {vital}. Spesso è un episodio isolato: tienilo d’occhio nei prossimi giorni.",
         "firedHeadline": "Oggi {count} dei tuoi parametri vitali sono fuori dal loro intervallo personale.",
         "factors": "Possibili fattori, mai una causa: un allenamento intenso, poco sonno, alcol, altitudine, stress o una malattia.",
-        "building": "Stiamo costruendo i tuoi riferimenti personali. Registra ancora qualche giorno e comparirà.",
         "illnessExplained": "Questi scostamenti riflettono probabilmente la condizione che hai registrato."
       },
       "trajectory": {
@@ -10768,7 +10762,7 @@
       "BODY_FAT": "Grasso corporeo",
       "BODY_TEMPERATURE": "Temperatura corporea",
       "FAT_MASS": "Massa grassa",
-      "FAT_FREE_MASS": "Massa magra totale",
+      "FAT_FREE_MASS": "Massa libera da grasso",
       "MUSCLE_MASS": "Massa muscolare",
       "LEAN_BODY_MASS": "Massa magra",
       "BONE_MASS": "Massa ossea",

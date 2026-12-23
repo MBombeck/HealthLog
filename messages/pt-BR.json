@@ -3129,7 +3129,6 @@
         "RESTING_HEART_RATE": "frequência cardíaca em repouso",
         "TIME_IN_DAYLIGHT": "tempo sob luz do dia",
         "MOOD": "humor",
-        "PULSE": "pulso em repouso",
         "MEDICATION_COMPLIANCE": "aderência à medicação",
         "SYMPTOM_SEVERITY": "gravidade dos sintomas",
         "ENV_TEMP_MEAN": "temperatura média do dia",
@@ -3284,7 +3283,7 @@
       "caption": {
         "bp": "Leituras sistólicas e diastólicas nos últimos 30 dias.",
         "weight": "Tendência do peso corporal nos últimos 30 dias.",
-        "pulse": "Pulso em repouso nos últimos 30 dias.",
+        "pulse": "Pulso nos últimos 30 dias.",
         "mood": "Pontuação diária de humor nos últimos 30 dias.",
         "sleep": "Duração noturna do sono nos últimos 30 dias.",
         "steps": "Contagem diária de passos nos últimos 30 dias.",
@@ -4926,17 +4925,12 @@
         "historyWindow": "{days, plural, one {Último # dia} other {Últimos # dias}}"
       },
       "coincident": {
-        "label": "Vários sinais vitais fora da base",
-        "summary": "{count} dos seus sinais vitais ficaram fora da sua faixa pessoal hoje.",
         "vitals": "Fora da faixa: {list}",
         "cardTitle": "Sinais do dia",
-        "allClear": "Todos os seus sinais vitais estão dentro da sua faixa pessoal hoje.",
-        "allClearMeta": "Verificados {count} dos seus sinais vitais contra a sua própria faixa típica.",
         "watch": "Um sinal vital está fora da sua faixa habitual hoje.",
         "watchVital": "Fora da faixa: {vital}. Muitas vezes é apenas um caso isolado, vale a pena dar uma olhada nos próximos dias.",
         "firedHeadline": "{count} dos seus sinais vitais estão fora da sua faixa pessoal hoje.",
         "factors": "Fatores possíveis (nunca uma causa): um treino intenso, sono ruim, álcool, altitude, estresse ou doença.",
-        "building": "Construindo suas bases pessoais. Acompanhe mais alguns dias e isto aparecerá.",
         "illnessExplained": "Essas mudanças provavelmente refletem a condição que você registrou."
       },
       "trajectory": {

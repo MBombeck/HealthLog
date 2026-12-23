@@ -3129,7 +3129,6 @@
         "RESTING_HEART_RATE": "rusthartslag",
         "TIME_IN_DAYLIGHT": "tijd in daglicht",
         "MOOD": "stemming",
-        "PULSE": "hartslag in rust",
         "MEDICATION_COMPLIANCE": "therapietrouw",
         "SYMPTOM_SEVERITY": "ernst van symptomen",
         "ENV_TEMP_MEAN": "dagtemperatuur",
@@ -3284,7 +3283,7 @@
       "caption": {
         "bp": "Systolische en diastolische metingen van de afgelopen 30 dagen.",
         "weight": "Trend van het lichaamsgewicht over de afgelopen 30 dagen.",
-        "pulse": "Hartslag in rust over de afgelopen 30 dagen.",
+        "pulse": "Hartslag over de afgelopen 30 dagen.",
         "mood": "Dagelijkse stemmingsscore over de afgelopen 30 dagen.",
         "sleep": "Slaapduur per nacht over de afgelopen 30 dagen.",
         "steps": "Aantal stappen per dag over de afgelopen 30 dagen.",
@@ -4926,17 +4925,12 @@
         "historyWindow": "Afgelopen {days, plural, one {# dag} other {# dagen}}"
       },
       "coincident": {
-        "label": "Meerdere vitale waarden wijken af van je basislijn",
-        "summary": "{count} van je vitale waarden lagen vandaag buiten hun persoonlijke bereik.",
         "vitals": "Buiten het bereik: {list}",
         "cardTitle": "Signalen van de dag",
-        "allClear": "Al je vitale waarden liggen vandaag binnen hun persoonlijke bereik.",
-        "allClearMeta": "{count} van je vitale waarden vergeleken met je eigen typische bereik.",
         "watch": "Eén vitale waarde ligt vandaag buiten het gebruikelijke bereik.",
         "watchVital": "Buiten het bereik: {vital}. Vaak eenmalig, maar het is goed om er de komende dagen even op te letten.",
         "firedHeadline": "{count} van je vitale waarden liggen vandaag buiten hun persoonlijke bereik.",
         "factors": "Mogelijke factoren (nooit een oorzaak): een zware training, slecht slapen, alcohol, hoogte, stress of ziekte.",
-        "building": "Je persoonlijke basislijnen worden opgebouwd. Houd nog een paar dagen bij, dan verschijnt dit.",
         "illnessExplained": "Deze verschuivingen hangen waarschijnlijk samen met de aandoening die je hebt vastgelegd."
       },
       "trajectory": {
