@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { defaultLocale, locales, type Locale } from "@/lib/i18n/config";
+import { channelCarriesEvent } from "@/lib/notifications/types";
 import type {
   NotificationPayload,
   TelegramChannelConfig,
@@ -351,6 +352,9 @@ export async function dispatchNotification(
     };
 
     for (const channel of channels) {
+      if (!channelCarriesEvent(channel.type, recipientPayload.eventType)) {
+        continue;
+      }
       const pref = channel.preferences[0];
       if (pref) {
         if (!pref.enabled) continue;

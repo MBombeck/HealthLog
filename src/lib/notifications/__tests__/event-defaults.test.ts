@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({
-  prisma: { user: { findUnique: vi.fn() } },
+  prisma: { user: { findUnique: vi.fn() }, device: { findFirst: vi.fn() } },
 }));
 
 import { prisma } from "@/lib/db";
@@ -28,39 +28,44 @@ import {
 import { preferenceCellEnabled } from "../event-default-rule";
 
 const findUnique = vi.mocked(prisma.user.findUnique);
+const findDevice = vi.mocked(prisma.device.findFirst);
+
+const ON = { moodReminderEnabled: true, phoneRemindsItself: true };
+const OFF = { moodReminderEnabled: false, phoneRemindsItself: false };
 
 beforeEach(() => {
   findUnique.mockReset();
+  findDevice.mockReset().mockResolvedValue(null);
 });
 
 describe("eventDefaultsFor", () => {
   it("follows the reminder card for the mood reminder", () => {
-    expect(eventDefaultsFor({ moodReminderEnabled: true }).MOOD_REMINDER).toBe(
-      true,
-    );
-    expect(eventDefaultsFor({ moodReminderEnabled: false }).MOOD_REMINDER).toBe(
-      false,
-    );
+    expect(eventDefaultsFor(ON).MOOD_REMINDER).toBe(true);
+    expect(eventDefaultsFor(OFF).MOOD_REMINDER).toBe(false);
+  });
+
+  it("follows a phone that keeps its own reminders for a dose recorded elsewhere", () => {
+    expect(eventDefaultsFor(ON).MEDICATION_INTAKE_RECORDED).toBe(true);
+    expect(eventDefaultsFor(OFF).MEDICATION_INTAKE_RECORDED).toBe(false);
   });
 
   it("answers every other event from the constant table", () => {
-    const map = eventDefaultsFor({ moodReminderEnabled: true });
+    const map = eventDefaultsFor(ON);
     for (const eventType of EVENT_TYPES) {
       if (eventType === "MOOD_REMINDER") continue;
+      if (eventType === "MEDICATION_INTAKE_RECORDED") continue;
       expect(map[eventType], eventType).toBe(EVENT_DEFAULT_ENABLED[eventType]);
     }
   });
 
   it("covers every event the server knows", () => {
-    expect(
-      Object.keys(eventDefaultsFor({ moodReminderEnabled: false })).sort(),
-    ).toEqual([...EVENT_TYPES].sort());
+    expect(Object.keys(eventDefaultsFor(OFF)).sort()).toEqual(
+      [...EVENT_TYPES].sort(),
+    );
   });
 
   it("keeps the opt-out default for an event it does not know", () => {
-    expect(
-      eventDefaultFor("NOT_AN_EVENT", { moodReminderEnabled: false }),
-    ).toBe(true);
+    expect(eventDefaultFor("NOT_AN_EVENT", OFF)).toBe(true);
   });
 });
 
@@ -75,12 +80,26 @@ describe("the account reads", () => {
     }
   });
 
+  it.each([
+    ["the account-wide switch", { medication: { clientManaged: true } }, null],
+    ["one device's own choice", null, { id: "d1" }],
+  ])(
+    "shows the confirmation of a dose recorded elsewhere as on through %s",
+    async (_, notificationPrefs, device) => {
+      findUnique.mockResolvedValue({ notificationPrefs } as never);
+      findDevice.mockResolvedValue(device as never);
+      const map = await resolveEventDefaults("u1");
+      expect(map.MEDICATION_INTAKE_RECORDED).toBe(true);
+    },
+  );
+
   it("reads the account only for an event whose default follows it", async () => {
     await resolveEventDefault("u1", "MEDICATION_REMINDER");
     expect(findUnique).not.toHaveBeenCalled();
     findUnique.mockResolvedValue({ moodReminderEnabled: false } as never);
     expect(await resolveEventDefault("u1", "MOOD_REMINDER")).toBe(false);
     expect(findUnique).toHaveBeenCalledTimes(1);
+    expect(findDevice).not.toHaveBeenCalled();
   });
 });
 

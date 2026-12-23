@@ -624,6 +624,26 @@ describe("dispatchNotification — MOOD_REMINDER single source of truth (v1.7.0)
   });
 });
 
+describe("dispatchNotification — an event only the iPhone can take", () => {
+  it("goes to APNs and to no other channel", async () => {
+    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
+      makeChannel({ id: "apns", type: "APNS" }),
+      makeChannel({ id: "ntfy", type: "NTFY" }),
+      makeChannel({ id: "web", type: "WEB_PUSH" }),
+    ] as never);
+    sendViaApnsMock.mockResolvedValueOnce({ ok: true });
+    const outcome = await dispatchNotification({
+      eventType: "EMERGENCY_CARD_WALLET_READY",
+      userId: "u-1",
+      title: "t",
+      message: "Add it to Apple Wallet on this iPhone.",
+    });
+    expect(outcome).toMatchObject({ dispatched: true, channelsAttempted: 1 });
+    expect(sendViaNtfyMock).not.toHaveBeenCalled();
+    expect(sendViaWebPushMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("dispatchNotification — a resting channel", () => {
   it.each([
     ["after a failure, as a delivery still owed", "ntfy_503", 1],
