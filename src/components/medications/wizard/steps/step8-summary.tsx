@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { SwitchRow } from "@/components/ui/switch-row";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -55,6 +56,7 @@ export interface Step8SummaryProps {
 export function Step8Summary({
   payload,
   applyPartial,
+  mode,
   submitError,
   onEditSchedule,
   onRemoveSchedule,
@@ -70,7 +72,14 @@ export function Step8Summary({
   );
   const canRemove = payload.schedules.length > 1;
 
-  const showNoChannelHint = useNoChannelHint(payload.notificationsEnabled);
+  const offersReminders =
+    mode === "create" && payload.mode !== "asNeeded" && payload.trackIntake;
+  // The channels read is the caller's own, and a profile's reminders go to
+  // its guardians' channels, so it says nothing inside somebody's record.
+  const { inSharedRecord } = useRecordCapabilities();
+  const showNoChannelHint = useNoChannelHint(
+    offersReminders && !inSharedRecord && payload.notificationsEnabled,
+  );
 
   return (
     <div className="space-y-4" data-slot="wizard-step8">
@@ -185,8 +194,10 @@ export function Step8Summary({
         />
       )}
 
-      {/* As-needed never reminds: no reminders toggle. */}
-      {payload.mode !== "asNeeded" && payload.trackIntake && (
+      {/* As-needed never reminds: no reminders toggle. An edit has none
+          either: the medication's own page holds that switch, and an edit
+          never sends this one. */}
+      {offersReminders && (
         <SwitchRow
           label={t("medications.wizard.steps.step8.remindersLabel")}
           description={t("medications.wizard.steps.step8.remindersDescription")}
@@ -200,22 +211,20 @@ export function Step8Summary({
         />
       )}
 
-      {payload.mode !== "asNeeded" &&
-        payload.trackIntake &&
-        showNoChannelHint && (
-          <p
-            className="text-muted-foreground text-xs"
-            data-slot="wizard-no-channel-hint"
+      {offersReminders && showNoChannelHint && (
+        <p
+          className="text-muted-foreground text-xs"
+          data-slot="wizard-no-channel-hint"
+        >
+          {t("medications.wizard.steps.step8.noChannelHint")}{" "}
+          <Link
+            href="/settings/integrations#channels"
+            className="text-primary underline-offset-2 hover:underline"
           >
-            {t("medications.wizard.steps.step8.noChannelHint")}{" "}
-            <Link
-              href="/settings/integrations#channels"
-              className="text-primary underline-offset-2 hover:underline"
-            >
-              {t("medications.wizard.steps.step8.noChannelHintLink")}
-            </Link>
-          </p>
-        )}
+            {t("medications.wizard.steps.step8.noChannelHintLink")}
+          </Link>
+        </p>
+      )}
 
       {submitError && (
         <p
