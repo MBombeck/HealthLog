@@ -96,7 +96,7 @@ function metadataValue(metadata: unknown, key: string): unknown {
   return metadata !== null &&
     typeof metadata === "object" &&
     !Array.isArray(metadata)
-    ? (metadata as Record<string, unknown>)[key]
+    ? ownValue(metadata as Record<string, unknown>, key)
     : undefined;
 }
 
