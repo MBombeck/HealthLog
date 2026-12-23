@@ -7,15 +7,38 @@
  * blood pressure and pulse beside it. Weight is deselected. Then the Coach
  * snapshot is built the way a chat turn builds it (no explicit sources, so
  * the cross-cutting blocks run), every Coach tool is executed, the briefing
- * features are filtered the way both briefing paths filter them, and the AI
- * overview status prompt is assembled. None of them may carry a weight
- * figure or the weight type. The same reads with nothing deselected must
- * carry them, or the absence would prove nothing.
+ * features are filtered the way both briefing paths filter them, the AI
+ * overview status prompt is assembled, and the memory block and the
+ * briefing's plan lines are built over an active plan on weight. None of them
+ * may carry a weight figure or the weight type. The same reads with nothing
+ * deselected must carry them, or the absence would prove nothing.
+ *
+ * Beside weight: the profile (age and gender) in the self-context, and the
+ * pulse behind a workout without a series of its own. And the card of a
+ * deselected measure answers its plain text at once, before and after the
+ * worker ran, instead of asking the client to wait for a note nobody writes.
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 process.env.APP_URL ??= "http://localhost";
 
+const enqueued = vi.hoisted(() => ({ metrics: [] as string[] }));
+vi.mock("@/lib/jobs/insight-status-generate-shared", async (original) => ({
+  ...(await original<
+    typeof import("@/lib/jobs/insight-status-generate-shared")
+  >()),
+  enqueueStatusGeneration: vi.fn(async (payload: { metric: string }) => {
+    enqueued.metrics.push(payload.metric);
+  }),
+}));
+
+import { getSelfContextTextForUser } from "@/lib/ai/coach/about-me";
+import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import {
+  buildMemoryContextBlock,
+  buildPlanProgressLines,
+} from "@/lib/ai/coach/memory/contract";
+import { buildWorkoutEvidenceSection } from "@/lib/ai/coach/workout-evidence-builder";
 import { executeCoachTool } from "@/lib/ai/coach/tools/executor";
 import { COACH_TOOL_NAMES } from "@/lib/ai/coach/tools/definitions";
 import {
@@ -25,6 +48,12 @@ import {
 import { prepareGeneralStatusForUser } from "@/lib/insights/general-status";
 import { applyInsightsExcludeFilter } from "@/lib/insights/exclude-filter";
 import { extractFeatures } from "@/lib/insights/features";
+import {
+  statusCacheAction,
+  writeStatusNote,
+} from "@/lib/insights/status-cache";
+import { generateWeightStatusForUser } from "@/lib/insights/weight-status";
+import { userDayKey } from "@/lib/tz/format";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -52,6 +81,27 @@ async function seedRecord(): Promise<string> {
       email: "coach-selection-egress@example.test",
       timezone: "UTC",
       createdAt: new Date(now - 400 * DAY),
+      dateOfBirth: new Date("1980-03-04T00:00:00Z"),
+      gender: "FEMALE",
+      // The Coach and the notes may reach a model: the person's own key.
+      aiProvider: "ANTHROPIC",
+      aiAnthropicKeyEncrypted: "v1:presence-only",
+      consentReceipts: {
+        create: { kind: "ai_full", artefact: "test", signedAt: new Date() },
+      },
+    },
+  });
+  await prisma.userHealthProfile.create({
+    data: { userId: user.id, aboutMeEncrypted: encryptToBytes("I like tea.") },
+  });
+  await prisma.coachPlan.create({
+    data: {
+      userId: user.id,
+      metric: "WEIGHT",
+      status: "active",
+      ifCueEncrypted: encryptToBytes("after dinner"),
+      thenActionEncrypted: encryptToBytes("a walk"),
+      createdAt: new Date(now - 20 * DAY),
     },
   });
   const rows: Array<{
@@ -132,6 +182,16 @@ async function modelBoundPayloads(): Promise<Array<[string, string]>> {
       ),
     ]);
   }
+  const memory = await buildMemoryContextBlock({
+    userId,
+    conversationId: "none",
+    locale: "en",
+  });
+  out.push(["memory block", memory?.text ?? ""]);
+  out.push([
+    "briefing plan lines",
+    (await buildPlanProgressLines(userId)).join("\n"),
+  ]);
   const prefs = await getPrismaClient().user.findUniqueOrThrow({
     where: { id: userId },
     select: { insightsExcludeMetrics: true },
@@ -172,6 +232,8 @@ describe("a deselected measure stays out of every model-bound payload", () => {
         "coach snapshot",
         "briefing features",
         "briefing features (raw)",
+        "memory block",
+        "briefing plan lines",
       ]),
     );
   });
@@ -186,5 +248,98 @@ describe("a deselected measure stays out of every model-bound payload", () => {
     // Blood pressure was not deselected and still reaches the Coach.
     const snapshot = payloads.find(([label]) => label === "coach snapshot");
     expect(snapshot?.[1]).toMatch(/121/);
+  });
+
+  it("the self-context keeps age and gender back with the profile", async () => {
+    await select([]);
+    expect(await getSelfContextTextForUser(userId, "en")).toMatch(
+      /Age: \d+ .*Gender: female/,
+    );
+    await select(["anthropometrics"]);
+    const text = await getSelfContextTextForUser(userId, "en");
+    expect(text).toContain("I like tea.");
+    expect(text).not.toMatch(/Age|Gender|female/);
+  });
+
+  it("the Coach's workout evidence rebuilds no curve from deselected pulse", async () => {
+    const prisma = getPrismaClient();
+    const startedAt = daysAgo(3, 18);
+    const workout = await prisma.workout.create({
+      data: {
+        userId,
+        sportType: "running",
+        source: "MANUAL",
+        startedAt,
+        endedAt: new Date(startedAt.getTime() + 30 * 60_000),
+        durationSec: 1800,
+      },
+    });
+    await prisma.measurement.createMany({
+      data: Array.from({ length: 180 }, (_, i) => ({
+        userId,
+        type: "PULSE" as const,
+        value: 150 + (i % 9),
+        unit: "bpm",
+        measuredAt: new Date(startedAt.getTime() + i * 10_000),
+        source: "MANUAL" as const,
+      })),
+    });
+    const evidence = async () =>
+      JSON.stringify(await buildWorkoutEvidenceSection(userId, workout.id));
+    await select([]);
+    expect(await evidence()).toMatch(/"hrShape":\{"peakBpm":158/);
+    await select(["pulse"]);
+    const kept = await evidence();
+    expect(kept).toContain("running");
+    expect(kept).not.toMatch(/hrShape":\{|"seconds"|1[45]\d/);
+  });
+});
+
+describe("the card of a deselected measure", () => {
+  const read = () =>
+    generateWeightStatusForUser(userId, { locale: "en", readOnly: true });
+
+  it("waits for a note while weight is not deselected", async () => {
+    await select([]);
+    enqueued.metrics = [];
+    expect(await read()).toMatchObject({ text: null, preparing: true });
+    expect(enqueued.metrics).toEqual(["weight"]);
+  });
+
+  it("answers its plain text as finished, before and after the worker ran, and queues nothing", async () => {
+    await select(["weight"]);
+    enqueued.metrics = [];
+    const finished = {
+      hasProvider: true,
+      cached: true,
+      updatedAt: null,
+      text: expect.stringMatching(/^No assessment on this one right now\./),
+    };
+    const before = await read();
+    expect(before).toEqual(finished);
+    // What the queue's worker does with a job that was already waiting.
+    await generateWeightStatusForUser(userId, { locale: "en", force: true });
+    expect(await read()).toEqual(finished);
+    expect(enqueued.metrics).toEqual([]);
+  });
+
+  it("does not serve a note written before the measure was deselected", async () => {
+    const note = {
+      userId,
+      cacheAction: statusCacheAction("weight", "en"),
+      todayKey: userDayKey(new Date(), "UTC"),
+      text: "Your weight is 93.7 kg.",
+    };
+    await writeStatusNote(note);
+    await select([]);
+    expect((await read()).text).toBe(note.text);
+    await select(["weight"]);
+    const after = await read();
+    expect(after.text).not.toContain("93.7");
+    expect(after.preparing ?? after.revalidating ?? false).toBe(false);
+    // Kept, not deleted: selecting weight again brings it back.
+    await select([]);
+    expect((await read()).text).toBe(note.text);
+    expect(enqueued.metrics).toEqual([]);
   });
 });
