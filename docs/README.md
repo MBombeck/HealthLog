@@ -83,7 +83,7 @@ notes, and machine-readable specs that ship alongside the source:
   [`using/treatment-series.md`](./using/treatment-series.md) covers courses
   of several visits, such as a physiotherapy prescription.
   [`using/medication-leaflets.md`](./using/medication-leaflets.md) covers
-  finding a medication's official leaflet and saving its link.
+  finding a medication's official leaflet and saving its link or its PDF.
   [`using/documents-without-ai.md`](./using/documents-without-ai.md) covers
   what the server reads with no AI: text layers, scans by OCR, and lab
   values read by rule into the review.
