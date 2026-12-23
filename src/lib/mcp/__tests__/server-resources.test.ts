@@ -59,6 +59,17 @@ describe("server instructions", () => {
     expect(MCP_SERVER_INSTRUCTIONS).toMatch(/no diagnosis|never a diagnosis/i);
   });
 
+  it("states the account's time zone when the caller resolved it", () => {
+    const instructionsOf = (timezone?: string) =>
+      (
+        createMcpServer(CTX, timezone).server as unknown as {
+          _instructions: string;
+        }
+      )._instructions;
+    expect(instructionsOf("Pacific/Auckland")).toContain("Pacific/Auckland");
+    expect(instructionsOf()).toBe(MCP_SERVER_INSTRUCTIONS);
+  });
+
   it("is passed to the underlying server instance", () => {
     const server = createMcpServer(CTX);
     // The SDK stores the instructions on the underlying Server; expose check

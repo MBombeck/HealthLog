@@ -185,6 +185,7 @@ import { getNutrients } from "@/lib/mcp/nutrients-read";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
 import { listTargetsBySource } from "@/lib/links";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
+import { invalidateUserTimezone } from "@/lib/tz/resolver";
 import type { McpAuthContext } from "../auth";
 import { readLatestEver } from "@/lib/dashboard/summary-reads";
 
@@ -803,7 +804,8 @@ describe("get_medication_schedule", () => {
       overdue: true,
       asNeeded: false,
     });
-    expect(result.medications[0].nextDueAt).toBe("2026-06-28T08:00:00.000Z");
+    // The person's clock with its offset, so no client has to guess a zone.
+    expect(result.medications[0].nextDueAt).toBe("2026-06-28T08:00:00+00:00");
   });
 
   it("returns { present: false } when no medications are tracked", async () => {
@@ -1021,6 +1023,7 @@ describe("get_preventive_care", () => {
   ) {
     vi.setSystemTime(Date.parse(now));
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ timezone } as never);
+    invalidateUserTimezone("user-1");
     vi.mocked(prisma.measurementReminder.findMany).mockResolvedValue([
       { id: "r-1" },
     ] as never);
@@ -1090,6 +1093,7 @@ describe("get_preventive_care", () => {
       ).toBe(true);
     } finally {
       vi.useRealTimers();
+      invalidateUserTimezone("user-1");
       vi.mocked(prisma.user.findUnique).mockResolvedValue({
         timezone: "UTC",
       } as never);

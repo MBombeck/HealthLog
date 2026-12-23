@@ -43,7 +43,14 @@ import { resolveSavedSelection } from "@/lib/report-selection/saved-profile";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { NUTRIENT_CODES, type NutrientCode } from "@/lib/nutrients/catalog";
 import { getNutrients, NUTRIENT_LABELS } from "@/lib/mcp/nutrients-read";
+import {
+  MEDICATION_STATUS_SELECT,
+  medicationStatusAt,
+  withMedicationStatus,
+  type MedicationStatusRow,
+} from "@/lib/mcp/medication-status";
 import { metricStatusDiscoveryRows } from "@/lib/mcp/rich-reads";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { summariseForVisit } from "./doctor-visit-summary";
 import type { McpAuthContext } from "./auth";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
@@ -128,6 +135,16 @@ function fenceOptional(text: string | null | undefined): string | null {
   return text ? fenceUserText(text) : null;
 }
 
+/**
+ * Whether the medication is being taken now (`medication-status.ts`). The
+ * dates alone do not say it: a course ended today still names today as its
+ * last day, and a switched-off one may carry no pause date.
+ */
+function medicationStanding(med: MedicationStatusRow, timezone: string) {
+  const { status } = medicationStatusAt(med, timezone);
+  return { status, paused: status === "paused" };
+}
+
 function firstVar(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
   return value ?? "";
@@ -175,7 +192,7 @@ export const MCP_RESOURCES: McpResourceDefinition[] = [
     uri: "healthlog://medications",
     title: "Medications",
     description:
-      "The user's tracked medications with their schedules (dose, cadence, time windows) and the user's own note on each (null when none). Read-only list; use get_medication_compliance for adherence figures. Returns { present: false, reason: \"module_disabled\" } when its module is switched off.",
+      "The user's tracked medications with their schedules (dose, cadence, time windows), whether each is current, planned, paused or ended (status), and the user's own note on each (null when none). Read-only list; use get_medication_compliance for adherence figures. Returns { present: false, reason: \"module_disabled\" } when its module is switched off.",
     mimeType: "application/json",
     async read(ctx) {
       if (!(await isModuleEnabled(ctx.userId, "medications"))) {
@@ -197,6 +214,7 @@ export const MCP_RESOURCES: McpResourceDefinition[] = [
         meta: { resource: "medications", present: medications.length > 0 },
       });
       if (medications.length === 0) return { present: false, count: 0 };
+      const timezone = await resolveUserTimezone(ctx.userId);
       const categories = await resolveMedicationCategories(
         medications.map((med) => med.id),
       );
@@ -220,7 +238,7 @@ export const MCP_RESOURCES: McpResourceDefinition[] = [
           // v1.39.1 (#1033) — false: kept as a record, nothing is due and
           // no adherence applies; the schedules below are information.
           intakeTracked: med.trackIntake,
-          paused: med.pausedAt !== null,
+          ...medicationStanding(med, timezone),
           startsOn: med.startsOn ? med.startsOn.toISOString() : null,
           endsOn: med.endsOn ? med.endsOn.toISOString() : null,
           // v1.40 (#1024) — every course, so "when did they last take it" is
@@ -555,21 +573,33 @@ export const MCP_RESOURCE_TEMPLATES: McpResourceTemplateDefinition[] = [
     uriTemplate: "healthlog://medication/{id}",
     title: "Medication summary",
     description:
-      "One of the user's medications by id, with its schedules and the user's own note on it (null when none). User-scoped: returns { present: false } when the id does not belong to this user. Use get_medication_compliance for adherence figures. Returns { present: false, reason: \"module_disabled\" } when its module is switched off.",
+      "One of the user's medications by id, with its schedules, whether it is current, planned, paused or ended (status), and the user's own note on it (null when none). User-scoped: returns { present: false } when the id does not belong to this user. Use get_medication_compliance for adherence figures. Returns { present: false, reason: \"module_disabled\" } when its module is switched off.",
     mimeType: "application/json",
     async list(ctx) {
       if (!(await isModuleEnabled(ctx.userId, "medications"))) return [];
       const meds = await prisma.medication.findMany({
         where: { userId: ctx.userId },
-        select: { id: true, name: true, dose: true },
+        select: {
+          id: true,
+          name: true,
+          dose: true,
+          ...MEDICATION_STATUS_SELECT,
+        },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 200,
       });
-      return meds.map((m) => ({
-        uri: `healthlog://medication/${m.id}`,
-        name: m.dose ? `${m.name} ${m.dose}` : m.name,
-        title: m.name,
-      }));
+      const timezone = await resolveUserTimezone(ctx.userId);
+      return meds.map((m) => {
+        const status = medicationStatusAt(m, timezone);
+        return {
+          uri: `healthlog://medication/${m.id}`,
+          name: withMedicationStatus(
+            m.dose ? `${m.name} ${m.dose}` : m.name,
+            status,
+          ),
+          title: withMedicationStatus(m.name, status),
+        };
+      });
     },
     async read(ctx, variables) {
       if (!(await isModuleEnabled(ctx.userId, "medications"))) {
@@ -596,7 +626,7 @@ export const MCP_RESOURCE_TEMPLATES: McpResourceTemplateDefinition[] = [
         treatmentClass: med.treatmentClass,
         asNeeded: med.asNeeded,
         intakeTracked: med.trackIntake,
-        paused: med.pausedAt !== null,
+        ...medicationStanding(med, await resolveUserTimezone(ctx.userId)),
         startsOn: med.startsOn ? med.startsOn.toISOString() : null,
         endsOn: med.endsOn ? med.endsOn.toISOString() : null,
         schedules: med.schedules.map((s) => ({

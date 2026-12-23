@@ -290,13 +290,13 @@ export function inferMedTargetClass(
 
 /**
  * A resolved target: either a first-class measurement series or a lab analyte.
- * The lab variant carries a `contains`-match needle (matched against a
- * `LabResult.analyte` or the linked `Biomarker.name`, exactly as
- * `getLabHistory` matches) plus a human label for the DTO / UI.
+ * The lab variant carries the marker's name, resolved to one marker of the
+ * account the way `getLabHistory` does (`lab-read-scope.ts`), plus a human
+ * label for the DTO / UI. A target the person picked carries the marker's id.
  */
 export type MedTarget =
   | { kind: "metric"; measurementType: MeasurementType }
-  | { kind: "lab"; analyte: string; label: string };
+  | { kind: "lab"; analyte: string; label: string; biomarkerId?: string };
 
 /**
  * The wider class set the efficacy resolver reasons about: the three

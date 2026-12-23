@@ -14,11 +14,15 @@
  *
  * Every other metric is a reading, and its rollup buckets already describe it.
  * `periodKindOf` names which rule applies, `readPeriodValues` reads it over a
- * span, and `readWindowSeries` / `readWindowAggregate` read any metric over a
- * span by the rule that fits it, so a reader that summarises a window never
- * averages rollup buckets for sleep or a running total.
+ * span, and `readWindowSeries` (a trailing window) and `readDayRange` (stated
+ * calendar days) read any metric by the rule that fits it, so a reader that
+ * summarises a window never averages rollup buckets for sleep or a running
+ * total.
  */
-import type { MeasurementType } from "@/generated/prisma/client";
+import type {
+  MeasurementType,
+  RollupGranularity,
+} from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
@@ -27,11 +31,15 @@ import { readRollupBuckets } from "@/lib/rollups/measurement-rollups";
 import { windowWeighting } from "@/lib/measurements/day-statistic";
 import {
   aggregateWmyBuckets,
+  pickRollupGranularityForWindow,
   readBestGranularityRollups,
 } from "@/lib/rollups/measurement-read-wmy";
-import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
+import {
+  loadUserSourcePriority,
+  readCanonicalRollupBuckets,
+} from "@/lib/rollups/measurement-read";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
-import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey, weekdayOfDateKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { dayKeyAsUtcMidnight, dateOnlyKey } from "@/lib/tz/date-only";
 import type { WindowAggregate } from "@/lib/analytics/range-shared";
@@ -217,32 +225,32 @@ export interface WindowSeries {
   granularity: string;
   /** The span's start as read: later than asked when sleep was capped. */
   fromMs: number;
-  points: Array<{ at: Date; value: number }>;
+  /** `day` is the bucket's first day, or the wake day of a night. */
+  points: Array<{ day: string; at: Date; value: number }>;
   /** Count / mean / min / max over the window, by the same rule. */
   aggregate: WindowAggregate;
 }
 
 /**
- * Any metric over `[fromMs, toMs)`: sleep by night and a step-like total by
- * completed day (`readPeriodValues`), every other metric from the rollup
- * buckets that start inside the span, at the coarsest granularity that
- * reaches back to `fromMs`; `trailing` marks `[fromMs, now)` as the router's
- * own trailing window. `null` when the rollup tier has nothing. Sleep is
- * read over at most `NIGHT_SPAN_MAX_DAYS`, ending at `toMs`.
+ * Any metric over the trailing window `[askedFromMs, now)`: sleep by night
+ * and a step-like total by completed day (`readPeriodValues`), every other
+ * metric from the rollup buckets at the coarsest granularity that resolves
+ * the window. `null` when the rollup tier has nothing. Sleep is read over at
+ * most `NIGHT_SPAN_MAX_DAYS`, ending at `now`. A stated range is
+ * {@link readDayRange}: this router picks its granularity by the distance to
+ * today, which says nothing about a range that ended in the past.
  */
 export async function readWindowSeries(
   userId: string,
   type: MeasurementType,
   askedFromMs: number,
-  toMs: number,
-  opts: { now?: number; trailing?: boolean } = {},
+  now: number = Date.now(),
 ): Promise<WindowSeries | null> {
-  const now = opts.now ?? Date.now();
   const fromMs =
     periodKindOf(type) === "night"
-      ? Math.max(askedFromMs, toMs - NIGHT_SPAN_MAX_DAYS * DAY_MS)
+      ? Math.max(askedFromMs, now - NIGHT_SPAN_MAX_DAYS * DAY_MS)
       : askedFromMs;
-  const periods = await readPeriodValues(userId, type, fromMs, toMs, { now });
+  const periods = await readPeriodValues(userId, type, fromMs, now, { now });
   if (periods) {
     return {
       granularity: periods.kind === "night" ? "night" : "DAY",
@@ -255,18 +263,105 @@ export async function readWindowSeries(
   if (!Number.isFinite(reachDays) || reachDays <= 0) return null;
   const read = await readBestGranularityRollups(userId, type, reachDays);
   if (!read) return null;
-  // A trailing window is the router's own; a span reaches back to `fromMs`
-  // and keeps the buckets that start inside it.
-  const rows = opts.trailing
-    ? read.rows
-    : read.rows.filter((r) => {
-        const t = r.bucketStart.getTime();
-        return t >= fromMs && t < toMs;
-      });
   return {
     granularity: read.granularity,
     fromMs,
-    points: rows.map((r) => ({ at: r.bucketStart, value: r.mean })),
-    aggregate: aggregateWmyBuckets(rows, windowWeighting(type)),
+    points: read.rows.map((r) => ({
+      day: dateOnlyKey(r.bucketStart),
+      at: r.bucketStart,
+      value: r.mean,
+    })),
+    aggregate: aggregateWmyBuckets(read.rows, windowWeighting(type)),
+  };
+}
+
+/**
+ * The bucket a day of a long range is folded into for its points: Monday of
+ * the week, or the month.
+ */
+function foldKeyOf(dayKey: string, granularity: RollupGranularity): string {
+  if (granularity === "WEEK") {
+    return shiftDateKey(dayKey, -((weekdayOfDateKey(dayKey) + 6) % 7));
+  }
+  return granularity === "MONTH" ? dayKey.slice(0, 7) : dayKey;
+}
+
+/**
+ * Any metric over the calendar days `fromKey` to `toKey`, both included and
+ * nothing outside them, however long ago they were. The figures come from the
+ * days themselves: a week, month or year bucket holds days the range does not
+ * name, and one that starts before the range was left out whole.
+ *
+ * Sleep counts the nights that woke on one of the days (at most the last
+ * `NIGHT_SPAN_MAX_DAYS` of them), a step-like total the completed days, any
+ * other metric the DAY rollups. Those are UTC days, as for every reader of
+ * the tier. Only the POINTS of a range longer than a year are folded into
+ * weeks or months (`pickRollupGranularityForWindow`), each from its days
+ * inside the range and dated by the first of them.
+ */
+export async function readDayRange(
+  userId: string,
+  type: MeasurementType,
+  fromKey: string,
+  toKey: string,
+  now: number = Date.now(),
+): Promise<WindowSeries | null> {
+  const kind = periodKindOf(type);
+  const earliest = shiftDateKey(toKey, -(NIGHT_SPAN_MAX_DAYS - 1));
+  const startKey = kind === "night" && fromKey < earliest ? earliest : fromKey;
+  const from = dayKeyAsUtcMidnight(startKey);
+  const to = dayKeyAsUtcMidnight(shiftDateKey(toKey, 1));
+  if (kind !== null) {
+    // A night belongs to its wake day in the person's zone, which can lie a
+    // day off the UTC edges.
+    const points =
+      kind === "night"
+        ? (
+            await readNightlySleep(
+              userId,
+              from.getTime() - DAY_MS,
+              to.getTime() + DAY_MS,
+            )
+          ).filter((n) => n.day >= startKey && n.day <= toKey)
+        : ((
+            await readPeriodValues(userId, type, from.getTime(), to.getTime(), {
+              now,
+            })
+          )?.points ?? []);
+    return {
+      granularity: kind === "night" ? "night" : "DAY",
+      fromMs: from.getTime(),
+      points,
+      aggregate: aggregatePerPeriod(points.map((p) => p.value)),
+    };
+  }
+  const days = await readCanonicalRollupBuckets({
+    userId,
+    type,
+    granularity: "DAY",
+    from,
+    to,
+  });
+  if (days.length === 0) return null;
+  const weighting = windowWeighting(type);
+  const granularity = pickRollupGranularityForWindow(
+    Math.round((to.getTime() - from.getTime()) / DAY_MS),
+  );
+  const buckets = new Map<string, typeof days>();
+  for (const day of days) {
+    const key = foldKeyOf(dateOnlyKey(day.bucketStart), granularity);
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(day);
+    else buckets.set(key, [day]);
+  }
+  return {
+    granularity,
+    fromMs: from.getTime(),
+    points: [...buckets.values()].flatMap((bucket) => {
+      const at = bucket[0].bucketStart;
+      const value = aggregateWmyBuckets(bucket, weighting).mean;
+      return value === null ? [] : [{ day: dateOnlyKey(at), at, value }];
+    }),
+    aggregate: aggregateWmyBuckets(days, weighting),
   };
 }

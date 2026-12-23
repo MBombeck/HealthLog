@@ -1,7 +1,8 @@
 import { z } from "zod/v4";
 
 import { coachScopeWindowSchema } from "@/lib/ai/coach/types";
-import { detectChangepoints, type DateRange } from "@/lib/mcp/rich-reads";
+import type { DateRange } from "@/lib/mcp/date-range";
+import { detectChangepoints } from "@/lib/mcp/rich-reads";
 import { dateRangeShape } from "./output-shapes";
 import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
 

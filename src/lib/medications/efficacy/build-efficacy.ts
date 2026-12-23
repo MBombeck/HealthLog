@@ -34,6 +34,7 @@ import {
   getLabHistory,
   detectChangepoints,
 } from "@/lib/mcp/rich-reads";
+import { markerScope, resolveLabReadScope } from "@/lib/labs/lab-read-scope";
 import {
   resolveMedicationTargets,
   type MedTarget,
@@ -365,7 +366,7 @@ async function buildMetricTarget(
         .sort((a, b) => a.dist - b.dist)[0];
       levelShift = {
         present: true,
-        at: nearest.at,
+        at: new Date(nearest.at).toISOString(),
         nearStart: nearest.dist <= CHANGEPOINT_NEAR_START_DAYS * DAY_MS,
       };
     } else {
@@ -393,15 +394,26 @@ async function buildMetricTarget(
   };
 }
 
-/** Build the lab-target view (analyte trajectory + before/after over readings). */
+/**
+ * Build the lab-target view (analyte trajectory + before/after over readings)
+ * of one marker. A class target found only by a part of a marker's name
+ * ("LDL" in "VLDL") is labelled as that marker, not as the class's.
+ */
 async function buildLabTarget(
   userId: string,
-  analyte: string,
-  label: string,
+  target: Extract<MedTarget, { kind: "lab" }>,
   primary: boolean,
   pivotMs: number | null,
 ): Promise<EfficacyTargetView> {
-  const hist = await getLabHistory(userId, { analyte, limit: 50 });
+  const { analyte } = target;
+  const scope = target.biomarkerId
+    ? markerScope(target.biomarkerId)
+    : await resolveLabReadScope(userId, analyte);
+  const hist = await getLabHistory(userId, { analyte, limit: 50, scope });
+  const label =
+    scope.kind === "one" && scope.by === "text"
+      ? (hist.analyte ?? target.label)
+      : target.label;
   const readings = (hist.present ? (hist.readings ?? []) : [])
     .filter((r) => r.value !== null)
     .slice()
@@ -483,7 +495,7 @@ export async function resolveEffectiveTargets(med: {
     select: {
       measurementType: true,
       primary: true,
-      biomarker: { select: { name: true } },
+      biomarker: { select: { id: true, name: true } },
     },
   });
   const overrideTargets: MedTarget[] = [];
@@ -498,6 +510,7 @@ export async function resolveEffectiveTargets(med: {
         kind: "lab",
         analyte: row.biomarker.name,
         label: row.biomarker.name,
+        biomarkerId: row.biomarker.id,
       });
     }
   }
@@ -661,13 +674,7 @@ export async function buildMedicationEfficacy(
       }
       targets.push(view);
     } else {
-      const view = await buildLabTarget(
-        userId,
-        target.analyte,
-        target.label,
-        primary,
-        pivotMs,
-      );
+      const view = await buildLabTarget(userId, target, primary, pivotMs);
       if (primary && pivotMs === null && view.series.length > 0) {
         pivotMs = Date.parse(view.series[0].t);
         startSource = "firstReading";

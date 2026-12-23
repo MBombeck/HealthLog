@@ -64,6 +64,7 @@ import {
 } from "@/lib/mcp/oauth/config";
 import { wwwAuthenticateChallenge } from "@/lib/mcp/oauth/metadata";
 import type { ModuleKey } from "@/lib/modules/registry";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 // The Bearer resolver + module gate + rate limiter all touch Prisma, so the
 // route must run on the Node runtime, never the Edge runtime.
@@ -219,7 +220,7 @@ async function handleMcp(request: Request): Promise<Response> {
       meta: { method: request.method },
     });
 
-    const server = createMcpServer(ctx);
+    const server = createMcpServer(ctx, await resolveUserTimezone(ctx.userId));
     const transport = new WebStandardStreamableHTTPServerTransport({
       // Stateless mode — no server-held session; each request stands alone.
       sessionIdGenerator: undefined,

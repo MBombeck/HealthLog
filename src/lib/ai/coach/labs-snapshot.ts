@@ -38,7 +38,8 @@
  *  - A named read finds a marker by its name, an alias of the account or a
  *    name the catalog knows for the same analyte ("GPT" for "ALT (GPT)"),
  *    through the same resolver the MCP read uses (`resolveMarkerForRead`),
- *    as well as by a part of its name.
+ *    as well as by a part of its name. The marker the name resolves to leads
+ *    the list; the others follow in the order above.
  *
  * Qualitative readings (`value` null, `valueText` "negativ" / …) are included
  * with a neutral `"unknown"` range status — there is nothing to compare against
@@ -532,9 +533,15 @@ export async function buildLabsSnapshotBlock(
 
   // Every marker the read found is ranked before the cap (see the header).
   const timezone = await resolveUserTimezone(userId);
-  const ranked = [...entries.values()]
-    .map((entry) => ({ ...entry, day: userDayKey(entry.takenAt, timezone) }))
-    .sort(compareLabEntries);
+  const ranked = [...entries]
+    .map(([key, entry]) => ({
+      ...entry,
+      day: userDayKey(entry.takenAt, timezone),
+      asked: marker !== null && key === marker.id,
+    }))
+    .sort(
+      (a, b) => Number(b.asked) - Number(a.asked) || compareLabEntries(a, b),
+    );
   const kept = ranked.slice(0, MAX_BIOMARKERS);
   const omitted = ranked.length - kept.length;
 
@@ -570,4 +577,27 @@ export async function readLabReading(
   });
   if (!row) return null;
   return labReading(row, resolveLabFields(row, row.biomarker));
+}
+
+/**
+ * The newest reading of the rows `where` names (one marker, see
+ * `lab-read-scope.ts`), with its lab result id, or `null` when there is none
+ * or the labs module is off.
+ */
+export async function readLatestLabReading(
+  userId: string,
+  where: Prisma.LabResultWhereInput,
+  now: Date = new Date(),
+): Promise<{ id: string; reading: CoachLabReading } | null> {
+  if (!(await isModuleEnabled(userId, "labs"))) return null;
+  const row = await prisma.labResult.findFirst({
+    where: { userId, deletedAt: null, takenAt: { lte: now }, ...where },
+    orderBy: [{ takenAt: "desc" }, { id: "desc" }],
+    select: LAB_READING_SELECT,
+  });
+  if (!row) return null;
+  return {
+    id: row.id,
+    reading: labReading(row, resolveLabFields(row, row.biomarker)),
+  };
 }

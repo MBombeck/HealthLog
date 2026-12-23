@@ -7,44 +7,10 @@ import { fenceUserText } from "@/lib/ai/coach/data-fence";
 import type { NutrientsDailyResult } from "@/lib/mcp/nutrients-read";
 import type { NutrientUpperLimit } from "@/lib/nutrients/catalog";
 import { labUnitText } from "@/lib/labs/dimensionless";
-
-/** Finite-number guard for the citation summarisers. */
-function num(v: unknown): number | null {
-  return typeof v === "number" && Number.isFinite(v) ? v : null;
-}
+import { labReadingDay } from "@/lib/labs/reading-day";
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
-}
-
-/**
- * Render a `fetch` result for a metric id as a short, human-readable citation
- * sentence (NOT a JSON blob). Pulls the recent aggregate + the grounding band
- * out of the server-authoritative result; falls back to a plain factual line
- * when a field is absent. Never fabricates a number the result did not carry.
- */
-export function plainMetricText(rid: string, result: unknown): string {
-  const r = result as {
-    present?: boolean;
-    data?: { section?: Record<string, unknown> } & Record<string, unknown>;
-    grounding?: string;
-  };
-  if (!r?.present) return `No recent ${rid} data is on file.`;
-  const section = (r.data?.section ?? r.data) as
-    Record<string, unknown> | undefined;
-  const agg = section?.aggregate as Record<string, unknown> | undefined;
-  const parts: string[] = [];
-  const mean = num(agg?.mean);
-  const count = num(agg?.count);
-  if (mean !== null) parts.push(`recent mean ${round1(mean)}`);
-  if (count !== null) parts.push(`${count} readings`);
-  const head =
-    parts.length > 0
-      ? `${rid}: ${parts.join(", ")}.`
-      : `${rid}: data is available for the recent window.`;
-  return [head, typeof r.grounding === "string" ? r.grounding : ""]
-    .filter(Boolean)
-    .join(" ");
 }
 
 /**
@@ -52,7 +18,11 @@ export function plainMetricText(rid: string, result: unknown): string {
  * quoting the latest reading's value/unit/status/date verbatim from the
  * server-authoritative result.
  */
-export function plainLabText(rid: string, result: unknown): string {
+export function plainLabText(
+  rid: string,
+  result: unknown,
+  timezone: string,
+): string {
   const r = result as {
     present?: boolean;
     data?: { recent?: Array<Record<string, unknown>> };
@@ -73,7 +43,9 @@ export function plainLabText(rid: string, result: unknown): string {
   const status =
     typeof reading.rangeStatus === "string" ? reading.rangeStatus : "";
   const taken =
-    typeof reading.takenAt === "string" ? reading.takenAt.slice(0, 10) : "";
+    typeof reading.takenAt === "string"
+      ? labReadingDay(reading.takenAt, timezone)
+      : "";
   // `analyte`, `unit` and a qualitative `valueText` are free text the server
   // did not author — a lab analyte name is transcribed by a model out of an
   // UPLOADED PDF, so a hostile document chooses it. Fence the sentence so the

@@ -61,6 +61,7 @@ import {
   type RecordLink,
 } from "./record-links";
 import { isModuleEnabled, type ModuleKey } from "@/lib/modules/gate";
+import { localInstant, recordDay } from "@/lib/mcp/record-day";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import {
   CUSTOM_VACCINE_RESOLVE_SELECT,
@@ -161,9 +162,9 @@ function clip(text: string, max: number): { text: string; truncated: boolean } {
   return { text: `${collapsed.slice(0, max).trimEnd()}…`, truncated: true };
 }
 
-function dateOnly(value: Date | null): string | null {
-  // eslint-disable-next-line healthlog/no-utc-day-key -- baseline: text label mixing date-only columns and instants, read without a zone
-  return value ? value.toISOString().slice(0, 10) : null;
+/** The day of a column that can hold a plain date (`recordDay`). */
+function datedDay(value: Date | null, owner: Owner): string | null {
+  return value ? recordDay(value, "date", owner.timezone) : null;
 }
 
 // ── Deep links ───────────────────────────────────────────────────────
@@ -630,7 +631,7 @@ async function documentCandidates(
     return {
       id: `document:${row.id}`,
       title: scrubFenceMarkers(
-        `${name} (${kindLabel}${dated ? `, ${dateOnly(dated)}` : ""})`,
+        `${name} (${kindLabel}${dated ? `, ${datedDay(dated, owner)}` : ""})`,
       ),
       url: recordUrl(origin, "document", row.id),
       kindOrder: KIND_ORDER.document,
@@ -648,7 +649,7 @@ async function documentCandidates(
           row.title ? row.filename : null,
         ]),
         day: dated
-          ? dateOnly(dated)
+          ? datedDay(dated, owner)
           : userDayKey(row.createdAt, owner.timezone),
         path: recordPath("document", row.id),
       },
@@ -697,7 +698,7 @@ async function vaccinationCandidates(
         row.antigenSlug ??
         "Vaccination";
       const dose = row.doseNumber ? `dose ${row.doseNumber}, ` : "";
-      const day = dateOnly(row.occurredAt);
+      const day = datedDay(row.occurredAt, owner);
       return {
         id: `vaccination:${row.id}`,
         title: scrubFenceMarkers(`${name} (${dose}${day})`),
@@ -973,7 +974,7 @@ async function fetchVisit(
           dose.antigenSlug ??
           "Vaccination",
       ),
-      date: dateOnly(dose.occurredAt),
+      date: datedDay(dose.occurredAt, owner),
     })),
   ];
   const { links, linksTruncated } = boundLinks(all);
@@ -1015,7 +1016,7 @@ async function fetchVisit(
     metadata: {
       type: "visit",
       present: true,
-      occurredAt: row.occurredAt.toISOString(),
+      occurredAt: localInstant(row.occurredAt, owner.timezone),
       status: row.status,
       kind: row.kind,
       practitioner: practitioner ? scrubFenceMarkers(practitioner) : null,
@@ -1089,8 +1090,10 @@ async function fetchCondition(
       label: scrubFenceMarkers(row.label),
       illnessType: row.type,
       lifecycle: row.lifecycle,
-      onsetAt: row.onsetAt.toISOString(),
-      resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
+      onsetAt: localInstant(row.onsetAt, owner.timezone),
+      resolvedAt: row.resolvedAt
+        ? localInstant(row.resolvedAt, owner.timezone)
+        : null,
       bodySite: fenced(bodySite),
       laterality: row.laterality,
       links,
@@ -1145,6 +1148,7 @@ async function fetchDocument(
   id: string,
   rid: string,
   origin: string,
+  owner: Owner,
 ): Promise<FetchResult> {
   // Metadata only. The stored bytes and the model-written summary are never
   // selected, so neither can reach this answer by accident.
@@ -1177,7 +1181,7 @@ async function fetchDocument(
   const name = row.title ?? row.filename ?? kindLabel;
   const dated = row.documentDate ?? row.reportDate;
   const sentences = [
-    `Document ${fenceUserText(name)}: ${kindLabel}, ${dated ? `dated ${dateOnly(dated)}` : "undated"}, added ${dateOnly(row.createdAt)}.`,
+    `Document ${fenceUserText(name)}: ${kindLabel}, ${dated ? `dated ${datedDay(dated, owner)}` : "undated"}, added ${userDayKey(row.createdAt, owner.timezone)}.`,
     deferred
       ? "This document was stored without AI reading, so its text is not shared here."
       : content.excerpt
@@ -1191,7 +1195,7 @@ async function fetchDocument(
   return {
     id,
     title: scrubFenceMarkers(
-      `${name} (${kindLabel}${dated ? `, ${dateOnly(dated)}` : ""})`,
+      `${name} (${kindLabel}${dated ? `, ${datedDay(dated, owner)}` : ""})`,
     ),
     text: sentences.join(" "),
     url: recordUrl(origin, "document", rid),
@@ -1201,9 +1205,9 @@ async function fetchDocument(
       kind: row.kind,
       title: row.title ? scrubFenceMarkers(row.title) : null,
       filename: row.filename ? scrubFenceMarkers(row.filename) : null,
-      documentDate: dateOnly(row.documentDate),
-      reportDate: dateOnly(row.reportDate),
-      createdAt: row.createdAt.toISOString(),
+      documentDate: datedDay(row.documentDate, owner),
+      reportDate: datedDay(row.reportDate, owner),
+      createdAt: localInstant(row.createdAt, owner.timezone),
       mimeType: row.mimeType,
       byteSize: row.byteSize,
       ...(deferred ? { reason: "ai_read_deferred" } : {}),
@@ -1222,6 +1226,7 @@ async function fetchVaccination(
   rid: string,
   origin: string,
   kinds: ReadonlySet<RecordKind>,
+  owner: Owner,
 ): Promise<FetchResult> {
   const row = await prisma.vaccinationRecord.findFirst({
     where: { id: rid, userId, deletedAt: null },
@@ -1251,7 +1256,7 @@ async function fetchVaccination(
             id: `visit:${visit.id}`,
             kind: "visit" as const,
             label: encounterKindLabel(visit.kind, "en"),
-            date: dateOnly(visit.occurredAt),
+            date: userDayKey(visit.occurredAt, owner.timezone),
           },
         ]
       : []),
@@ -1263,7 +1268,7 @@ async function fetchVaccination(
   const name =
     row.vaccineName ?? catalog ?? own?.name ?? row.antigenSlug ?? "Vaccination";
   const practitioner = visitPractitioner(row.practitioner);
-  const day = dateOnly(row.occurredAt);
+  const day = datedDay(row.occurredAt, owner);
   const dose =
     row.doseNumber !== null
       ? `dose ${row.doseNumber}${row.seriesDoses ? ` of ${row.seriesDoses}` : ""}`
@@ -1322,30 +1327,17 @@ export async function fetchRecord(
 ): Promise<FetchResult> {
   const id = `${kind}:${rid}`;
   const kinds = await readableKinds(userId);
-  const owner = RECORD_KIND_MODULE[kind];
-  if (owner && !kinds.has(kind)) return moduleOff(id, kind, origin, owner);
+  const gate = RECORD_KIND_MODULE[kind];
+  if (gate && !kinds.has(kind)) return moduleOff(id, kind, origin, gate);
+  const owner = await loadOwner(userId);
   switch (kind) {
     case "visit":
-      return fetchVisit(
-        userId,
-        id,
-        rid,
-        origin,
-        kinds,
-        await loadOwner(userId),
-      );
+      return fetchVisit(userId, id, rid, origin, kinds, owner);
     case "condition":
-      return fetchCondition(
-        userId,
-        id,
-        rid,
-        origin,
-        kinds,
-        await loadOwner(userId),
-      );
+      return fetchCondition(userId, id, rid, origin, kinds, owner);
     case "document":
-      return fetchDocument(userId, id, rid, origin);
+      return fetchDocument(userId, id, rid, origin, owner);
     case "vaccination":
-      return fetchVaccination(userId, id, rid, origin, kinds);
+      return fetchVaccination(userId, id, rid, origin, kinds, owner);
   }
 }
