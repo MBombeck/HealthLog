@@ -56735,6 +56735,40 @@ components:
                 type: boolean
               extractionIncomplete:
                 type: boolean
+              contentIndex:
+                anyOf:
+                  - type: object
+                    properties:
+                      textEncrypted:
+                        type: string
+                        minLength: 1
+                      verbatimTextEncrypted:
+                        anyOf:
+                          - type: string
+                            minLength: 1
+                          - type: "null"
+                      source:
+                        type: string
+                        minLength: 1
+                      providerType:
+                        type:
+                          - string
+                          - "null"
+                      createdAt:
+                        type: string
+                        minLength: 1
+                      updatedAt:
+                        type: string
+                        minLength: 1
+                    required:
+                      - textEncrypted
+                      - verbatimTextEncrypted
+                      - source
+                      - providerType
+                      - createdAt
+                      - updatedAt
+                    additionalProperties: false
+                  - type: "null"
               summary:
                 type:
                   - string
