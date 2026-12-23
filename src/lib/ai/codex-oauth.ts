@@ -39,6 +39,15 @@ const CODEX_SCOPES =
 const DEVICE_VERIFICATION_URL = `${ISSUER}/codex/device`;
 const DEVICE_REDIRECT_URI = `${ISSUER}/deviceauth/callback`;
 
+/**
+ * The encrypted device-flow cookies between `device-start` and `device-poll`
+ * (per account, and the admin's instance-wide one). Set, read and expired
+ * through `host-cookie.ts`: a planted one would make the poll fetch a code
+ * someone else approved.
+ */
+export const CODEX_DEVICE_COOKIE = "codex_device";
+export const CENTRAL_CODEX_DEVICE_COOKIE = "central_codex_device";
+
 export function getCodexClientId(): string {
   return process.env.CODEX_OAUTH_CLIENT_ID?.trim() || DEFAULT_CLIENT_ID;
 }

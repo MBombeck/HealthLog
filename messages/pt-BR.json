@@ -8612,7 +8612,7 @@
         "restore": "Restaurar",
         "restoreAria": "Restaurar do backup para {username}",
         "restoreTitle": "Restaurar do backup",
-        "restoreDescription": "Isso substituirá TODOS os dados atuais de {username} pelo instantâneo de {when}. Medições, medicamentos, eventos de tomada, registros de humor, canais de notificação, assinaturas push e exclusões do Telegram na fila serão excluídos.",
+        "restoreDescription": "Isso substituirá TODOS os dados atuais de {username} pelo instantâneo de {when}. Medições, medicamentos, eventos de tomada e registros de humor serão excluídos.",
         "restoreInstanceSettingsLabel": "Restaurar também as configurações da instância",
         "restoreInstanceSettingsHint": "Registro, exigência de MFA, idioma padrão, disponibilidade de módulos e configuração de notificações e IA, extraídos do instantâneo e aplicados a todos nesta instalação. Deixe em branco para restaurar apenas esta conta.",
         "restorePromptLabel": "Digite RESTORE para continuar",

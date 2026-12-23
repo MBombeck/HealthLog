@@ -8612,7 +8612,7 @@
         "restore": "Terugzetten",
         "restoreAria": "Back-up van {username} terugzetten",
         "restoreTitle": "Back-up terugzetten",
-        "restoreDescription": "Hiermee worden ALLE huidige gegevens van {username} vervangen door de snapshot van {when}. Bestaande metingen, medicatie, innamegebeurtenissen, stemmingsregistraties, meldingskanalen, pushabonnementen en geplande Telegram-verwijderingen worden verwijderd.",
+        "restoreDescription": "Hiermee worden ALLE huidige gegevens van {username} vervangen door de snapshot van {when}. Bestaande metingen, medicatie, innamegebeurtenissen en stemmingsregistraties worden verwijderd.",
         "restoreInstanceSettingsLabel": "Ook instellingen van de instantie terugzetten",
         "restoreInstanceSettingsHint": "Registratie, MFA-verplichting, standaardtaal, beschikbaarheid van modules, configuratie van meldingen en AI, overgenomen uit de snapshot en toegepast op iedereen op deze installatie. Laat dit uit om alleen dit account terug te zetten.",
         "restorePromptLabel": "Typ RESTORE om door te gaan",

@@ -341,8 +341,9 @@ Both wakes go only to app versions that registered a push key; older app
 versions get nothing new. A server with its own APNs key sends the same
 sealed wakes itself.
 
-Mood, measurement and cycle reminders do not go over the relay; the app plans
-them itself. A medication reminder goes over the relay to exactly the devices
+The mood reminder does not go over the relay; the app plans it itself.
+Check-up, appointment and cycle reminders do, because the app plans none of
+them. A medication reminder goes over the relay to exactly the devices
 the server would remind over its own APNs key: a device set to server
 delivery, a device without its own setting on an account set to server
 delivery, and a device that reminds itself but whose local plan has run out

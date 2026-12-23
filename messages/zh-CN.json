@@ -8612,7 +8612,7 @@
         "restore": "恢复",
         "restoreAria": "从备份恢复 {username}",
         "restoreTitle": "从备份恢复",
-        "restoreDescription": "这会用 {when} 的快照替换 {username} 的全部现有数据。现有的测量、用药、服药事件、心情记录、通知渠道、推送订阅与排队中的 Telegram 删除都会被删除。",
+        "restoreDescription": "这会用 {when} 的快照替换 {username} 的全部现有数据。现有的测量、用药、服药事件与心情记录都会被删除。",
         "restoreInstanceSettingsLabel": "同时恢复实例设置",
         "restoreInstanceSettingsHint": "从快照中读取注册、MFA 要求、默认语言区域、模块可用性、通知与 AI 配置，并应用到本安装的所有人。保持未勾选则只恢复该账户。",
         "restorePromptLabel": "输入 RESTORE 以继续",
