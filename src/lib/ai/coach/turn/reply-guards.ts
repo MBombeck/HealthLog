@@ -98,35 +98,11 @@ export async function guardReply(args: {
     return { ok: false, code: "coach.provider.empty" };
   }
 
-  // v1.4.22 — strip the optional `---KEYVALUES---` … `---END---`
-  // sentinel out of the prose. The stripped prose is what we stream
-  // to the client and persist; the parsed entries enrich the
-  // provenance envelope so the UI can render the collapsible
-  // "Worauf bezieht sich das?" disclosure.
-  const sentinel = parseKeyValuesSentinel(rawReply);
-  const proseAfterStrip = sentinel.prose.trim();
-  // v1.4.22 — when the model emits a
-  // sentinel-only / malformed reply, `sentinel.prose` is empty after
-  // stripping. The previous fallback `sentinel.prose.trim() || rawReply`
-  // surfaced raw `---KEYVALUES---` markers to the user. The empty-prose
-  // condition signals an unusable provider response: short-circuit to
-  // the structured `coach.provider.empty` error frame instead of
-  // streaming the raw sentinel body.
-  if (!proseAfterStrip) {
-    annotate({
-      action: { name: "coach.keyvalues.parse_failed" },
-      meta: {
-        kept: sentinel.keyValues.length,
-        reason: "empty_prose_after_strip",
-        promptVersion: PROMPT_VERSION,
-      },
-    });
-    return { ok: false, code: "coach.provider.empty" };
-  }
-  // The cards behind the evidence block. Every parser cuts through
+  // The machine blocks: the evidence block, whose entries enrich the
+  // provenance envelope, and the cards. Every parser cuts through
   // `cutCoachBlock`, which keeps the text on both sides of a block, so none
   // of them can lose another's, in whatever order the model wrote them.
-  //
+  const sentinel = parseKeyValuesSentinel(rawReply);
   // SUGGEST-REMINDER proposes a cadence; the gate decides whether it surfaces
   // (module-toggle + opt-out + dismissal memory + cooldown + dedup against a
   // live COACH reminder). SUGGEST-ACTION names one action from the closed
@@ -134,7 +110,7 @@ export async function guardReply(args: {
   // the person confirms. FOLLOWUPS proposes chips, CLARIFY asks a question.
   // All of it is stripped before the safety screen and the number check read
   // the prose.
-  const suggestParse = parseSuggestReminder(proseAfterStrip);
+  const suggestParse = parseSuggestReminder(sentinel.prose);
   const rememberParse = parseRememberSentinel(suggestParse.prose, new Date());
   const actionParse = parseSuggestAction(rememberParse.prose);
   const followUpsParse = parseFollowUpsSentinel(actionParse.prose);
@@ -149,7 +125,17 @@ export async function guardReply(args: {
   // blocks alone leaves nothing to show; the raw marker must never reach the
   // person, so that reply is unusable, and none of its blocks takes effect.
   let replyText = stripCoachBlocks(clarifyParse.prose).trim();
-  if (!replyText) return { ok: false, code: "coach.provider.empty" };
+  if (!replyText) {
+    annotate({
+      action: { name: "coach.keyvalues.parse_failed" },
+      meta: {
+        kept: sentinel.keyValues.length,
+        reason: "empty_prose_after_strip",
+        promptVersion: PROMPT_VERSION,
+      },
+    });
+    return { ok: false, code: "coach.provider.empty" };
+  }
 
   // v1.22 — the `---REMEMBER---` reminder is captured INLINE on this turn
   // (not in the >20-turn memory worker), so a casual "remind me about X" in a

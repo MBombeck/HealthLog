@@ -22,7 +22,7 @@ import {
   GLUCOSE_PANEL_WINDOW_DAYS,
   TIME_IN_RANGE_MGDL,
 } from "@/lib/analytics/glucose-metrics";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../reference-grounding";
 import { bucketWeekly, buildDailyValueRows } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
 import type { CoachProvenance, CoachProvenanceMetric } from "../types";
@@ -54,7 +54,7 @@ interface GlucoseBlockContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number | null>;
+  groundingValues: GroundingValues;
 }
 
 export function buildGlucoseBlock(ctx: Readonly<GlucoseBlockContext>): void {

@@ -37,9 +37,9 @@ import {
 import {
   buildReferenceGroundingBlock,
   type GroundingMetricInput,
+  type GroundingValues,
 } from "./reference-grounding";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { CLUSTER_PRIORITY, sourceCluster } from "./clusters";
 import { COACH_SOURCE_SNAPSHOT_KEY } from "./tools/source-keys";
 import type { CoachProvenance, CoachScope, CoachScopeSource } from "./types";
@@ -408,7 +408,7 @@ function finaliseSnapshot(input: {
   condenseRequested: boolean;
   maxChars: number;
   registry: SnapshotBlockRegistry;
-  groundingValues: Map<ReferenceMetric, number | null>;
+  groundingValues: GroundingValues;
   hasDiabetes: boolean;
   units: CoachSnapshotResult["units"];
   windows: Set<CoachProvenance["windows"][number]>;

@@ -7,7 +7,7 @@
 import type { SleepStageRow } from "@/lib/analytics/sleep-night";
 import { loadNativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
 import { loadFreeWeekdaySpansForPrompt } from "@/lib/profile/life-circumstances";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../reference-grounding";
 import type { RegisterBlock } from "../series-condense";
 import type {
   CoachProvenance,
@@ -41,7 +41,7 @@ interface SourceTableBlocksContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number | null>;
+  groundingValues: GroundingValues;
 }
 
 export async function buildSourceTableBlocks(

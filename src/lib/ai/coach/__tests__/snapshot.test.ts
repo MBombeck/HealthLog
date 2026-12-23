@@ -1537,7 +1537,7 @@ describe("buildCoachSnapshot — reference grounding (W7)", () => {
 
       const out = await buildCoachSnapshot("user-1", { sources: ["glucose"] });
       expect(out.referenceGrounding).toContain(
-        "No fasting reading in this window",
+        "No fasting reading among the readings used here",
       );
       expect(out.referenceGrounding).not.toMatch(/Yours (?:is|sits|has)/);
     },

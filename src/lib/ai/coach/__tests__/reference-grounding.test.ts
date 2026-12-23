@@ -122,7 +122,7 @@ describe("buildReferenceGroundingBlock", () => {
       })!;
       const line = block.split("\n").find((l) => l.startsWith("- fasting"));
       expect(line).toContain(hasDiabetes ? "80–130 mg/dL" : "≤100 mg/dL");
-      expect(line).toContain("No fasting reading in this window");
+      expect(line).toContain("No fasting reading among the readings used here");
       expect(line).not.toMatch(/Yours|sits|inside|outside|fixed population/);
     },
   );

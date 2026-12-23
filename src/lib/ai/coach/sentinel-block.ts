@@ -49,16 +49,20 @@ export interface CoachBlockCut {
  * model may have meant and stays.
  */
 function dropPartialMarker(text: string): string {
-  const trimmed = text.trimEnd();
-  for (const marker of MARKERS) {
-    for (let len = marker.length - 1; len > 3; len--) {
-      if (trimmed.endsWith(marker.slice(0, len))) {
-        return trimmed.slice(0, -len).trimEnd();
-      }
-    }
-  }
-  return text;
+  const at = text.lastIndexOf("---");
+  if (at === -1) return text;
+  const tail = text.slice(at).trimEnd();
+  return tail.length > 3 && MARKERS.some((marker) => marker.startsWith(tail))
+    ? text.slice(0, at).trimEnd()
+    : text;
 }
+
+/** The prose around what was cut, a blank line between the pieces. */
+const joinPieces = (pieces: string[]): string =>
+  pieces
+    .map((piece) => piece.trim())
+    .filter((piece) => piece.length > 0)
+    .join("\n\n");
 
 /**
  * Where the body that starts `text` ends: at its `---END---`, or, when the
@@ -95,16 +99,16 @@ export function cutCoachBlock(
   const pieces: string[] = [];
   let first: { body: string; closed: boolean } | null = null;
   for (let at = rest.indexOf(open); at !== -1; at = rest.indexOf(open)) {
-    pieces.push(rest.slice(0, at).trimEnd());
+    pieces.push(rest.slice(0, at));
     const afterOpen = rest.slice(at + open.length);
     const end = bodyEnd(afterOpen, name);
     first ??= { body: afterOpen.slice(0, end.at), closed: end.closed };
-    rest = afterOpen.slice(end.resume).trimStart();
+    rest = afterOpen.slice(end.resume);
   }
-  pieces.push(rest.trimEnd());
+  pieces.push(rest);
   const body = first?.body ?? "";
   return {
-    prose: pieces.filter((piece) => piece.length > 0).join("\n\n"),
+    prose: joinPieces(pieces),
     body: body.slice(0, cap),
     closed: first?.closed ?? false,
     truncated: body.length > cap,
@@ -119,13 +123,7 @@ export function stripCoachBlocks(raw: string): string {
   let prose = raw;
   for (const name of COACH_BLOCK_NAMES)
     prose = cutCoachBlock(prose, name).prose;
-  return prose.includes(COACH_BLOCK_END)
-    ? prose
-        .split(COACH_BLOCK_END)
-        .map((piece) => piece.trim())
-        .filter((piece) => piece.length > 0)
-        .join("\n\n")
-    : prose;
+  return joinPieces(prose.split(COACH_BLOCK_END));
 }
 
 /** Pull one `key: value` line out of a block body (first match wins). */

@@ -8,7 +8,7 @@ vi.mock("@/lib/logging/context", () => ({ annotate: vi.fn() }));
 
 import { buildGlucoseBlock } from "../glucose-block";
 import type { GlucoseUnit } from "@/lib/glucose";
-import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../../reference-grounding";
 
 const NOW = new Date("2026-06-14T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -28,7 +28,7 @@ function build(
     glucoseContext: contextOf(i),
   }));
   const snapshot: Record<string, unknown> = {};
-  const groundingValues = new Map<ReferenceMetric, number | null>();
+  const groundingValues: GroundingValues = new Map();
   buildGlucoseBlock({
     measurementRows: rows,
     glucoseCutoff: new Date(NOW.getTime() - 60 * DAY),

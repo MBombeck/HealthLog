@@ -73,6 +73,12 @@ export interface GroundingMetricInput {
   readonly value: number | null;
 }
 
+/** The representative values the snapshot blocks collect, one per metric. */
+export type GroundingValues = Map<
+  ReferenceMetric,
+  GroundingMetricInput["value"]
+>;
+
 export interface ReferenceGroundingInput {
   readonly metrics: readonly GroundingMetricInput[];
   /**
@@ -217,7 +223,11 @@ function glucoseLine(
   const placed = value != null && Number.isFinite(value) ? value : null;
   // Both bands are fasting bands. Readings without that context (a sensor's,
   // a random one) are not placed against them.
-  const noFasting = "No fasting reading in this window, so nothing to place.";
+  // The caller reads the newest rows up to a cap, so a dense sensor can push an
+  // older fasting reading out: the line speaks of what was read, not of the
+  // record.
+  const noFasting =
+    "No fasting reading among the readings used here, so nothing to place.";
   if (hasDiabetes) {
     const { edge, unit } = bandEdges("BLOOD_GLUCOSE", units);
     const { low, high } = ADA_DIABETIC_FASTING_GOAL;

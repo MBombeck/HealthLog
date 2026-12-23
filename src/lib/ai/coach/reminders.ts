@@ -152,8 +152,8 @@ export interface RememberParseResult {
 
 /**
  * Strip the `---REMEMBER---` block out of a reply and resolve its fields. A
- * missing `note`, or a present-but-unparseable `when`, drops the reminder (`malformed: true`) while still removing the raw
- * marker from the prose.
+ * missing `note`, or a present-but-unparseable `when`, drops the reminder
+ * (`malformed: true`) while still removing the raw marker from the prose.
  */
 export function parseRememberSentinel(
   raw: string,

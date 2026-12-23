@@ -100,20 +100,32 @@ describe("stripCoachBlocks", () => {
 });
 
 describe("no second cutter", () => {
-  it("spells a marker as a string in sentinel-block.ts only", () => {
-    const spelled = scanSourceMatches(
-      join(process.cwd(), "src/lib/ai"),
-      /(["'`])---[A-Z][A-Z-]*---\1|`---\$\{/g,
-      {
-        fileFloor: 150,
-        // The end marker and the template of the opening ones.
-        matchFloor: 2,
-        include: (rel) => !rel.includes("__tests__/"),
-        stripComments: true,
-      },
-    );
+  // A marker as a string or a template, or a pattern that opens with one.
+  const SPELLED =
+    /(["'`])---[A-Z][A-Z-]*---\1|`---\$\{|\/(?:\^|\\[ns][*+?]?)*---[A-Z[(]/g;
+
+  it("recognises every way a cutter spelled its marker", () => {
+    for (const source of [
+      'const OPEN = "---REMEMBER---";',
+      "const open = `---${name}---`;",
+      "answer.replace(/---[A-Z-]+---[\\s\\S]*?---END---/g, '')",
+      "raw.split(/\\n---END---/)",
+      "raw.match(/^\\s*---(\\w+)---/)",
+    ]) {
+      expect(source.match(SPELLED), source).not.toBeNull();
+    }
+  });
+
+  it("spells a marker in sentinel-block.ts only", () => {
+    const spelled = scanSourceMatches(join(process.cwd(), "src/lib"), SPELLED, {
+      fileFloor: 1000,
+      // The end marker and the template of the opening ones.
+      matchFloor: 2,
+      include: (rel) => !rel.includes("__tests__/"),
+      stripComments: true,
+    });
     expect([...new Set(spelled.map((m) => m.file))]).toEqual([
-      "coach/sentinel-block.ts",
+      "ai/coach/sentinel-block.ts",
     ]);
   });
 });
