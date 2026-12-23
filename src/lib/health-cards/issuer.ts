@@ -14,6 +14,8 @@
  * worse than none.
  */
 
+import { configuredAppUrls } from "@/lib/http/app-url";
+
 /** Why no issuer could be resolved. */
 export type IssuerRefusal = "not_configured" | "not_https";
 
@@ -23,19 +25,10 @@ export type IssuerResolution =
 export function resolveHealthCardIssuer(
   env: Record<string, string | undefined> = process.env,
 ): IssuerResolution {
-  for (const value of [env.APP_URL, env.NEXT_PUBLIC_APP_URL]) {
-    const trimmed = value?.trim();
-    if (!trimmed) continue;
-    let url: URL;
-    try {
-      url = new URL(trimmed);
-    } catch {
-      continue;
-    }
-    if (url.protocol !== "https:") return { ok: false, reason: "not_https" };
-    // The key set lives at the origin's root, so the issuer is the origin:
-    // a path in APP_URL would name a JWKS location nothing serves.
-    return { ok: true, iss: url.origin };
-  }
-  return { ok: false, reason: "not_configured" };
+  const [url] = configuredAppUrls(env);
+  if (!url) return { ok: false, reason: "not_configured" };
+  if (url.protocol !== "https:") return { ok: false, reason: "not_https" };
+  // The key set lives at the origin's root, so the issuer is the origin:
+  // a path in APP_URL would name a JWKS location nothing serves.
+  return { ok: true, iss: url.origin };
 }

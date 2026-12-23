@@ -17,6 +17,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
 import { hashToken } from "@/lib/auth/hmac";
+import { publicLinkOrigin } from "@/lib/http/origin";
 
 /** Raw-token prefix — distinct from every other `hl*_` credential. */
 export const HANDOVER_TOKEN_PREFIX = "hlp_";
@@ -58,27 +59,8 @@ export function handoverHashMatches(
 /**
  * The link a Guardian hands over: `<origin>/claim/<hlp_token>`.
  *
- * Origin precedence matches `buildInviteUrl`: the operator-configured
- * `APP_URL` / `NEXT_PUBLIC_APP_URL` win over the request origin, which behind
- * a reverse proxy may be an internal hostname.
+ * The origin is `publicLinkOrigin`'s, as in `buildInviteUrl`.
  */
-export function buildHandoverUrl(rawToken: string, requestUrl: string): string {
-  const candidates = [
-    process.env.APP_URL,
-    process.env.NEXT_PUBLIC_APP_URL,
-    requestUrl,
-  ]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value));
-
-  let origin = "http://localhost:3000";
-  for (const candidate of candidates) {
-    try {
-      origin = new URL(candidate).origin;
-      break;
-    } catch {
-      // try the next candidate
-    }
-  }
-  return `${origin}/claim/${encodeURIComponent(rawToken)}`;
+export function buildHandoverUrl(rawToken: string, request: Request): string {
+  return `${publicLinkOrigin(request)}/claim/${encodeURIComponent(rawToken)}`;
 }

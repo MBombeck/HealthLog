@@ -151,7 +151,7 @@ export const POST = apiHandler(
       {
         id: created.id,
         token: created.token,
-        url: buildHandoverUrl(created.token, request.url),
+        url: buildHandoverUrl(created.token, request),
         expiresAt: created.expiresAt.toISOString(),
       },
       201,

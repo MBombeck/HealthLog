@@ -30,6 +30,7 @@ import type {
 } from "@/lib/notifications/types";
 import { CARE_WIRE_PATH } from "@/lib/encounters/visit-links";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
+import { configuredAppUrls } from "@/lib/http/app-url";
 
 /**
  * The default in-app path per event type. `null` means the event is never
@@ -125,18 +126,7 @@ export function resolveTapPath(
  * the `Host` header is never trusted for a link that leaves the server.
  */
 export function configuredAppOrigin(): string | null {
-  for (const value of [process.env.APP_URL, process.env.NEXT_PUBLIC_APP_URL]) {
-    const trimmed = value?.trim();
-    if (!trimmed) continue;
-    try {
-      const url = new URL(trimmed);
-      if (url.protocol !== "https:" && url.protocol !== "http:") continue;
-      return url.origin;
-    } catch {
-      // try the next candidate
-    }
-  }
-  return null;
+  return configuredAppUrls()[0]?.origin ?? null;
 }
 
 /** Absolute URL for a path, or `null` when no public origin is configured. */

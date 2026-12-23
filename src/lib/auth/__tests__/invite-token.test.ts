@@ -154,7 +154,10 @@ describe("buildInviteUrl", () => {
 
   it("encodes the invite universal-link path the iOS app intercepts", () => {
     const token = generateInviteToken();
-    const url = buildInviteUrl(token, "https://health.example.com/api/x");
+    const url = buildInviteUrl(
+      token,
+      new Request("https://health.example.com/api/x"),
+    );
     // The AASA-matched path shape — NOT the legacy ?invite query form.
     expect(url).toBe(`https://health.example.com/invite/${token}`);
     expect(new URL(url).pathname).toBe(`/invite/${token}`);
@@ -163,7 +166,26 @@ describe("buildInviteUrl", () => {
   it("prefers the operator-configured origin over the request URL", () => {
     process.env.APP_URL = "https://app.example.org";
     const token = generateInviteToken();
-    const url = buildInviteUrl(token, "http://internal-host:3000/api/x");
+    const url = buildInviteUrl(
+      token,
+      new Request("http://internal-host:3000/api/x"),
+    );
     expect(url).toBe(`https://app.example.org/invite/${token}`);
+  });
+
+  it("does not hand out localhost when the page was opened elsewhere", () => {
+    // What docker-compose.yml sets when the operator set nothing.
+    process.env.APP_URL = "http://localhost:3000";
+    process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
+    const request = new Request("http://0.0.0.0:3000/api/admin/invites", {
+      headers: { host: "192.168.1.20:3000" },
+    });
+    expect(buildInviteUrl("hlv_x", request)).toBe(
+      "http://192.168.1.20:3000/invite/hlv_x",
+    );
+    process.env.NEXT_PUBLIC_APP_URL = "https://health.example.org";
+    expect(buildInviteUrl("hlv_x", request)).toBe(
+      "https://health.example.org/invite/hlv_x",
+    );
   });
 });

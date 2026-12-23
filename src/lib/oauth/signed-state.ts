@@ -31,6 +31,8 @@
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { apiTokenHmacKey } from "@/lib/auth/hmac";
+
 /** Providers that share this signed-state machinery. */
 export type OAuthStateProvider = "polar" | "oura" | "strava";
 
@@ -44,23 +46,15 @@ export function oauthStateCookieName(provider: OAuthStateProvider): string {
   return `${provider}_oauth_state`;
 }
 
-function getKey(): string {
-  const key = process.env.API_TOKEN_HMAC_KEY;
-  if (!key || key.length < 32) {
-    throw new Error(
-      "API_TOKEN_HMAC_KEY must be set (>=32 chars) to sign OAuth state",
-    );
-  }
-  return key;
-}
-
 /** Field separator — `.` is base64url-safe-adjacent and absent from every
  * field (provider is a fixed literal, userId is a cuid, the rest are digits /
  * base64url), so the split is unambiguous. */
 const SEP = ".";
 
 function sign(payload: string): string {
-  return createHmac("sha256", getKey()).update(payload).digest("base64url");
+  return createHmac("sha256", apiTokenHmacKey())
+    .update(payload)
+    .digest("base64url");
 }
 
 /**

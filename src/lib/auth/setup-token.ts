@@ -26,6 +26,7 @@ import { cookies } from "next/headers";
 
 import { apiError } from "@/lib/api-response";
 import { auditLog } from "@/lib/auth/audit";
+import { apiTokenHmacKey, isPlaceholderSecret } from "@/lib/auth/hmac";
 import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
 import { annotate } from "@/lib/logging/context";
 import { operatorLine } from "@/lib/logging/operator-line";
@@ -37,26 +38,35 @@ export const MIN_SETUP_TOKEN_LENGTH = 32;
 export const SETUP_PROOF_COOKIE = "hl_setup";
 const SETUP_PROOF_MAX_AGE_S = 30 * 60;
 
-function hmacKey(): string {
-  const key = process.env.API_TOKEN_HMAC_KEY;
-  if (!key || key.length < 32) {
-    throw new Error("API_TOKEN_HMAC_KEY must be set to claim the instance");
-  }
-  return key;
+/**
+ * A server still on the example file's API_TOKEN_HMAC_KEY: its derived token
+ * and its proofs can be worked out from the public repository, so it cannot
+ * be claimed. A server that already has an account keeps running.
+ */
+function keyIsPublic(): boolean {
+  return isPlaceholderSecret(process.env.API_TOKEN_HMAC_KEY);
 }
 
 function derive(info: string, bytes: number): Buffer {
   return Buffer.from(
-    hkdfSync("sha256", hmacKey(), "healthlog-first-account", info, bytes),
+    hkdfSync(
+      "sha256",
+      apiTokenHmacKey(),
+      "healthlog-first-account",
+      info,
+      bytes,
+    ),
   );
 }
 
 /**
  * The token that claims the instance, or null when the operator set a
- * `SETUP_TOKEN` too short to trust: then no first account can be created
- * until it is fixed, and the boot log says so.
+ * `SETUP_TOKEN` too short to trust or left `API_TOKEN_HMAC_KEY` on the example
+ * text: then no first account can be created until it is fixed, and the boot
+ * log says so.
  */
 export function expectedSetupToken(): string | null {
+  if (keyIsPublic()) return null;
   const configured = process.env.SETUP_TOKEN?.trim();
   if (configured) {
     return configured.length >= MIN_SETUP_TOKEN_LENGTH ? configured : null;
@@ -91,7 +101,7 @@ export function mintSetupProof(now = Date.now()): string {
 
 /** Whether a proof cookie value is one this instance signed and still live. */
 export function isSetupProof(value: string | undefined | null): boolean {
-  if (!value) return false;
+  if (!value || keyIsPublic()) return false;
   const match = /^(\d{13})\.([0-9a-f]{64})$/.exec(value);
   if (!match) return false;
   const expiresAtMs = Number(match[1]);
@@ -119,6 +129,12 @@ export async function logSetupTokenAtBoot(prisma: {
 }): Promise<void> {
   try {
     if ((await prisma.user.count()) > 0) return;
+    if (keyIsPublic()) {
+      console.warn(
+        "[setup] API_TOKEN_HMAC_KEY is still the example file's text, which is public, so no first account can be created. Set a generated value (openssl rand -hex 32) and restart.",
+      );
+      return;
+    }
     if (process.env.SETUP_TOKEN?.trim()) {
       if (expectedSetupToken() === null) {
         console.warn(

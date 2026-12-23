@@ -15,23 +15,10 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { apiTokenHmacKey } from "@/lib/auth/hmac";
+
 /** Unlock-cookie lifetime: 30 minutes. */
 export const UNLOCK_TTL_SECONDS = 30 * 60;
-
-const MIN_HMAC_KEY_LENGTH = 32;
-
-function unlockKey(): string {
-  const key = process.env.API_TOKEN_HMAC_KEY;
-  if (!key) {
-    throw new Error("API_TOKEN_HMAC_KEY env var must be set");
-  }
-  if (key.length < MIN_HMAC_KEY_LENGTH) {
-    throw new Error(
-      `API_TOKEN_HMAC_KEY must be at least ${MIN_HMAC_KEY_LENGTH} characters, got ${key.length}.`,
-    );
-  }
-  return key;
-}
 
 /**
  * The per-token cookie name. A short prefix of the token hash keeps cookies for
@@ -44,7 +31,7 @@ export function unlockCookieName(tokenHash: string): string {
 }
 
 function sign(tokenHash: string, expiryMs: number): string {
-  return createHmac("sha256", unlockKey())
+  return createHmac("sha256", apiTokenHmacKey())
     .update(`${tokenHash}.${expiryMs}`)
     .digest("hex");
 }

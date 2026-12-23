@@ -29,6 +29,8 @@
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { apiTokenHmacKey } from "@/lib/auth/hmac";
+
 /**
  * The mood quick answers and the five-point mood scale value each one logs
  * (`MOOD_ENUM_BY_SCORE`: 4 = GUT, 3 = OKAY, 2 = SCHLECHT). Three answers,
@@ -61,13 +63,7 @@ const MAX_TOKEN_LENGTH = 300;
 const KEY_LABEL = "healthlog:notification-action:v1";
 
 function signingKey(): Buffer {
-  const root = process.env.API_TOKEN_HMAC_KEY;
-  if (!root || root.length < 32) {
-    throw new Error(
-      "API_TOKEN_HMAC_KEY must be set (>=32 chars) to sign notification actions",
-    );
-  }
-  return createHmac("sha256", root).update(KEY_LABEL).digest();
+  return createHmac("sha256", apiTokenHmacKey()).update(KEY_LABEL).digest();
 }
 
 function sign(payload: string): string {
