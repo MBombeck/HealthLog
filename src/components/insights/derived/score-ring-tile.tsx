@@ -22,8 +22,8 @@
  * ring's accessible name says "not from today" and when the last value was. `ring` replaces the ScoreRing where
  * a tile draws its own dial (the cycle ring).
  */
+import { RecordLink } from "@/components/layout/record-link";
 import type { ComponentType, ReactNode } from "react";
-import Link from "next/link";
 
 import { TileHeader } from "@/components/insights/tile-header";
 import { TrendTile } from "@/components/ui/trend-tile";
@@ -99,13 +99,14 @@ export function ScoreRingTile({
     />
   );
   return (
-    <Link
+    <RecordLink
       href={href}
       data-slot="score-ring-tile"
       data-size={size}
       data-score={id}
       data-fresh={score !== null && !stale ? "true" : "false"}
-      className="focus-visible:ring-ring/50 hover:ring-ring/30 block min-w-0 rounded-xl transition-[box-shadow] hover:ring-2 focus-visible:ring-2 focus-visible:outline-none"
+      className="block min-w-0 rounded-xl"
+      linkClassName="focus-visible:ring-ring/50 hover:ring-ring/30 transition-[box-shadow] hover:ring-2 focus-visible:ring-2 focus-visible:outline-none"
     >
       {size === "wide" ? (
         <TrendTile className="flex-row items-center gap-4 md:py-4">
@@ -132,6 +133,6 @@ export function ScoreRingTile({
           />
         </TrendTile>
       )}
-    </Link>
+    </RecordLink>
   );
 }

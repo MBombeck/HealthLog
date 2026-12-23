@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
+import { RecordLink } from "@/components/layout/record-link";
 import type { DayResponse } from "@/lib/day/contract";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import {
@@ -33,10 +32,11 @@ export function DayGkiTile({ points }: { points: readonly DayGki[] }) {
   };
   return (
     <li data-slot="day-gki" className="flex min-w-0">
-      <Link
+      <RecordLink
         href="/insights/ketones"
         data-slot="day-value-link"
-        className="bg-muted/60 hover:bg-muted focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 flex-col rounded-lg px-3 py-2.5 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
+        className="bg-muted/60 flex min-h-11 w-full min-w-0 flex-col rounded-lg px-3 py-2.5"
+        linkClassName="hover:bg-muted focus-visible:ring-ring/50 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
       >
         <span className="text-muted-foreground truncate text-xs">
           {t("measurements.glucoseKetoneIndex")}
@@ -61,7 +61,7 @@ export function DayGkiTile({ points }: { points: readonly DayGki[] }) {
             <span className="sr-only">{t("day.gkiPair", pair)}</span>
           </>
         )}
-      </Link>
+      </RecordLink>
     </li>
   );
 }

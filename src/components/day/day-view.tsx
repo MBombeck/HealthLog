@@ -1,5 +1,6 @@
 "use client";
 
+import { useOpenHref } from "@/hooks/use-open-href";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ComponentType, type ReactNode, type Ref } from "react";
@@ -18,7 +19,8 @@ import { useAiCapability } from "@/hooks/use-ai-capability";
 import { useAuth } from "@/hooks/use-auth";
 import { useModuleEnabled } from "@/hooks/use-module-enabled";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
-import { DAY_QUERY_PARAM, type DateKey } from "@/lib/day/contract";
+import type { DateKey } from "@/lib/day/contract";
+import { dayHref } from "@/lib/links/hrefs";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -108,7 +110,9 @@ export function DayView({
   const pathname = usePathname();
   const day = useDay(date);
   const { labelFor } = useDayValueFormat();
-  const timelineOn = useModuleEnabled("timeline");
+  // A record shared in part has no timeline.
+  const timelineHref = useOpenHref()(dayHref("timeline", date));
+  const timelineOn = useModuleEnabled("timeline") && timelineHref;
   const coach = useAiCapability("coach");
   const capabilities = useRecordCapabilities();
   const { user } = useAuth();
@@ -356,10 +360,7 @@ export function DayView({
           <ActionPair pairClassName={compact ? "w-full" : undefined}>
             {timelineOn && !onTimeline ? (
               <Button asChild variant="outline">
-                <Link
-                  href={`/timeline?${DAY_QUERY_PARAM}=${date}`}
-                  data-slot="day-in-timeline"
-                >
+                <Link href={timelineHref} data-slot="day-in-timeline">
                   {compact ? t("day.inTimelineShort") : t("day.inTimeline")}
                 </Link>
               </Button>

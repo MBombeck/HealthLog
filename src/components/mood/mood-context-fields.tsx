@@ -20,6 +20,7 @@
  * a way in to change it there. It is never an input here, because the moment
  * it were, the same night would have two homes.
  */
+import { useOpenHref } from "@/hooks/use-open-href";
 import { useMemo } from "react";
 import {
   Activity,
@@ -605,45 +606,45 @@ export function MoodLinkedDaySection({
 
   const rows = useMemo(() => {
     if (!linked) return [];
-    const out: Array<{ label: string; value: string; href: string }> = [];
+    const out: Array<{ label: string; value: string }> = [];
     if (linked.sleep.available) {
       out.push({
         label: t("mood.dayContext.linkedSleep"),
         value: formatFigure(linked.sleep.asleep, notRecorded),
-        href: "/insights/sleep",
       });
       out.push({
         label: t("mood.dayContext.linkedInBed"),
         value: formatFigure(linked.sleep.inBed, notRecorded),
-        href: "/insights/sleep",
       });
     }
     if (linked.activity.available) {
       out.push({
         label: t("mood.dayContext.linkedSteps"),
         value: formatFigure(linked.activity.steps, notRecorded),
-        href: "/insights/steps",
       });
       out.push({
         label: t("mood.dayContext.linkedActiveEnergy"),
         value: formatFigure(linked.activity.activeEnergy, notRecorded),
-        href: "/insights/steps",
       });
     }
     if (linked.vitals.available) {
       out.push({
         label: t("mood.dayContext.linkedRestingHeartRate"),
         value: formatFigure(linked.vitals.restingHeartRate, notRecorded),
-        href: "/measurements",
       });
       out.push({
         label: t("mood.dayContext.linkedHrv"),
         value: formatFigure(linked.vitals.heartRateVariability, notRecorded),
-        href: "/measurements",
       });
     }
     return out;
   }, [linked, notRecorded, t]);
+
+  const illnessHref = useOpenHref()(
+    linked?.body.available && linked.body.episodeId
+      ? `/illness/${linked.body.episodeId}`
+      : "/illness",
+  );
 
   if (!linked) return null;
 
@@ -684,17 +685,11 @@ export function MoodLinkedDaySection({
               <Activity className="mr-1 inline h-3 w-3" aria-hidden="true" />
               {bodyLine}
             </span>
-            <InlineAction asChild className="underline">
-              <a
-                href={
-                  linked.body.available && linked.body.episodeId
-                    ? `/illness/${linked.body.episodeId}`
-                    : "/illness"
-                }
-              >
-                {t("mood.dayContext.openIllness")}
-              </a>
-            </InlineAction>
+            {illnessHref ? (
+              <InlineAction asChild className="underline">
+                <a href={illnessHref}>{t("mood.dayContext.openIllness")}</a>
+              </InlineAction>
+            ) : null}
           </div>
         ) : null}
       </div>

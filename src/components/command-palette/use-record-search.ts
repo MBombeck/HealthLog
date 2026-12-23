@@ -1,8 +1,10 @@
 "use client";
 
+import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useOpenHref } from "@/hooks/use-open-href";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { apiPost } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
@@ -67,11 +69,24 @@ export function useRecordSearch(rawQuery: string): RecordSearchState {
     retry: false,
   });
 
+  // A hit whose page a shared record does not include leads nowhere.
+  const openHref = useOpenHref();
+  const data = useMemo(() => {
+    if (!result.data) return undefined;
+    const groups = result.data.groups
+      .map((group) => ({
+        ...group,
+        hits: group.hits.filter((hit) => openHref(hit.path) !== null),
+      }))
+      .filter((group) => group.hits.length > 0);
+    return { ...result.data, groups };
+  }, [result.data, openHref]);
+
   // Still typing, or the answer for the typed text not in yet.
   const current = typed === query && !result.isPlaceholderData;
   return {
     query: wanted ? typed : null,
-    data: wanted && enabled ? result.data : undefined,
+    data: wanted && enabled ? data : undefined,
     loading: wanted && (!current || result.isFetching),
     error: wanted && current && result.isError,
   };

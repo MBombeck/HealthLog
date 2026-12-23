@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { locales, type Locale } from "@/lib/i18n/config";
+
+// The links' own rule has its tests; these render without a query client.
+vi.mock("@/hooks/use-open-href", () => ({
+  useOpenHref: () => (href: string | null | undefined) => href ?? null,
+}));
 
 /**
  * The GKI tile sits in a two-column grid, about 150 px of text wide at phone

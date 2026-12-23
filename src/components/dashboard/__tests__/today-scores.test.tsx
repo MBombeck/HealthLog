@@ -3,7 +3,7 @@
  * one decision about what the row paints while its two reads land. The
  * values are the server's; the row only resolves them for display.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { I18nProvider } from "@/lib/i18n/context";
@@ -15,6 +15,11 @@ import {
   todaySlot,
   TodayScores,
 } from "@/components/dashboard/today-scores";
+
+// The links' own rule has its tests; these render without a query client.
+vi.mock("@/hooks/use-open-href", () => ({
+  useOpenHref: () => (href: string | null | undefined) => href ?? null,
+}));
 
 const t = getServerTranslator("en").t;
 
