@@ -32,7 +32,13 @@ import { ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { getEvent } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
+import {
+  CONFIG_NOTICE_EVENT_TYPE,
+  claimNotificationEvent,
+  releaseNotificationEvent,
+} from "@/lib/notifications/reminder-dedup";
 import {
   fetchLeafSpki,
   parseKnownPins,
@@ -55,13 +61,18 @@ export interface TlsPinMonitorSummary {
  * deploy-webhook + integration-status admin-alert idiom: the dispatcher
  * silently no-ops on a user with no configured channel, so this is safe
  * even before any operator notification channel is wired.
+ *
+ * Once per served pin and admin: the monitor runs four times a day and the
+ * pin stays unknown until someone changes the baseline. An alert that reached
+ * no channel gives its claim back, so the next run tries again. True when
+ * this run had something new to say.
  */
 async function alertAdminsOfPinChange(
   prisma: PrismaClient,
   host: string,
   probe: LeafProbeResult,
   knownPins: string[],
-): Promise<void> {
+): Promise<boolean> {
   const admins = await prisma.user.findMany({
     where: { role: "ADMIN", ...ACTIVE_ACCOUNT },
     select: { id: true },
@@ -71,11 +82,23 @@ async function alertAdminsOfPinChange(
     getEvent()?.addWarning(
       "No admin user configured to alert about TLS leaf SPKI change",
     );
-    return;
+    return true;
   }
 
+  let news = false;
   for (const admin of admins) {
-    await dispatchLocalisedNotification({
+    const claim = {
+      recordUserId: admin.id,
+      eventType: CONFIG_NOTICE_EVENT_TYPE,
+      dedupKey: tlsPinDedupKey(probe.pin),
+    };
+    const claimed = await claimNotificationEvent(prisma, {
+      ...claim,
+      since: new Date(0),
+    });
+    if (!claimed) continue;
+    news = true;
+    const outcome = await dispatchLocalisedNotification({
       userId: admin.id,
       titleKey: "notifications.admin.tlsPinChangedTitle",
       messageKey: "notifications.admin.tlsPinChangedBody",
@@ -94,7 +117,13 @@ async function alertAdminsOfPinChange(
         fingerprint256: probe.fingerprint256,
       },
     });
+    if (wentUndelivered(outcome)) await releaseNotificationEvent(prisma, claim);
   }
+  return news;
+}
+
+function tlsPinDedupKey(pin: string): string {
+  return `tls-pin:${pin}`;
 }
 
 /**
@@ -171,6 +200,12 @@ export async function runTlsPinMonitor(
   if (isPinKnown(probe.pin, knownPins)) {
     evt?.addMeta("tls_pin_outcome", "ok");
     evt?.addMeta("tls_pin_host", target.host);
+    // The operator knows this pin now; dropped from the baseline again, it is
+    // news again.
+    await releaseNotificationEvent(prisma, {
+      eventType: CONFIG_NOTICE_EVENT_TYPE,
+      dedupKey: tlsPinDedupKey(probe.pin),
+    });
     return {
       outcome: "ok",
       host: target.host,
@@ -188,19 +223,19 @@ export async function runTlsPinMonitor(
   evt?.addMeta("tls_pin_known", knownPins.join(","));
   evt?.addMeta("tls_pin_valid_to", probe.validTo);
 
-  await auditLog("system.tls.pin_changed", {
-    details: {
-      host: target.host,
-      port: target.port,
-      servedPin: probe.pin,
-      knownPins,
-      validTo: probe.validTo,
-      fingerprint256: probe.fingerprint256,
-    },
-  });
-
   try {
-    await alertAdminsOfPinChange(prisma, target.host, probe, knownPins);
+    if (await alertAdminsOfPinChange(prisma, target.host, probe, knownPins)) {
+      await auditLog("system.tls.pin_changed", {
+        details: {
+          host: target.host,
+          port: target.port,
+          servedPin: probe.pin,
+          knownPins,
+          validTo: probe.validTo,
+          fingerprint256: probe.fingerprint256,
+        },
+      });
+    }
   } catch (err) {
     evt?.addWarning(
       `tls-pin-monitor admin alert failed: ${err instanceof Error ? err.message : String(err)}`,

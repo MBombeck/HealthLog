@@ -14,13 +14,19 @@
  *
  * Dedup: at most one push per (user, reason) per rolling 24h window, anchored
  * on a record event keyed by reason — so a user re-checking a
- * stubbornly-high reading repeatedly doesn't get spammed. Owner-scoped, never
- * throws (a notification failure must not break the measurement write).
+ * stubbornly-high reading repeatedly doesn't get spammed. A push that reached
+ * no channel gives its claim back, so the next confirmed reading tells it.
+ * Owner-scoped, never throws (a notification failure must not break the
+ * measurement write).
  */
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
-import { claimNotificationEvent } from "@/lib/notifications/reminder-dedup";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
+import {
+  claimNotificationEvent,
+  releaseNotificationEvent,
+} from "@/lib/notifications/reminder-dedup";
 import { convertGlucose, type GlucoseUnit } from "@/lib/glucose";
 import {
   GLUCOSE_HYPO,
@@ -32,8 +38,14 @@ import {
 /** One escalation per (user, reason) per this window. */
 const DEDUPE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-/** Stable event key prefix so the dedupe lookup is exact-matchable. */
+/**
+ * The confirmed breach itself, which the morning reads
+ * (`daily/morning-load.ts`). It stands whether or not the push went out.
+ */
 const LEDGER_REASON_PREFIX = "safety_floor:";
+
+/** The claim on the push about it; released when nothing was delivered. */
+const PUSH_CLAIM_PREFIX = "safety_floor_push:";
 
 /**
  * The i18n title/body keys for a decision. Two body variants per reason: the
@@ -114,18 +126,22 @@ export async function notifySafetyFloor(input: {
   if (!decision) return;
 
   try {
-    const reason = `${LEDGER_REASON_PREFIX}${decision.reason}`;
     const since = new Date(Date.now() - DEDUPE_WINDOW_MS);
-    const claimed = await claimNotificationEvent(prisma, {
-      recordUserId: userId,
-      eventType: "SYSTEM_ALERT",
-      dedupKey: reason,
+    const event = { recordUserId: userId, eventType: "SYSTEM_ALERT" };
+    const claim = {
+      ...event,
+      dedupKey: `${PUSH_CLAIM_PREFIX}${decision.reason}`,
+    };
+    const claimed = await claimNotificationEvent(prisma, { ...claim, since });
+    if (!claimed) return;
+    await claimNotificationEvent(prisma, {
+      ...event,
+      dedupKey: `${LEDGER_REASON_PREFIX}${decision.reason}`,
       since,
     });
-    if (!claimed) return;
 
     const { titleKey, messageKey } = copyKeysFor(decision);
-    await dispatchLocalisedNotification({
+    const outcome = await dispatchLocalisedNotification({
       userId,
       titleKey,
       messageKey,
@@ -137,6 +153,11 @@ export async function notifySafetyFloor(input: {
       metadata: { url: "/measurements" },
     });
 
+    if (wentUndelivered(outcome)) {
+      await releaseNotificationEvent(prisma, claim);
+      getEvent()?.addMeta("safety_floor_undelivered", decision.reason);
+      return;
+    }
     getEvent()?.addMeta("safety_floor_notified", decision.reason);
   } catch (err) {
     getEvent()?.addWarning(

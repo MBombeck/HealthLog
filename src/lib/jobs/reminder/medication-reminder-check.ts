@@ -17,6 +17,7 @@ import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import { recordError, recordReminderCheck } from "@/lib/jobs/worker-status";
 import { jobDone, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { withBackgroundEvent } from "@/lib/logging/background";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { medicationDoseTag } from "@/lib/notifications/dose-tag";
 import { buildBandsForMedication } from "@/lib/medications/scheduling/band-minter";
@@ -679,57 +680,46 @@ export async function handleReminderCheck(
               // The slot as ISO 8601: the iOS snooze pins to it.
               const scheduledAtIso = slotScheduledFor.toISOString();
 
-              evt.addMeta(
-                "notification_phase",
-                `${currentPhase}:${med.name}:${slotTime}`,
-              );
-
-              try {
-                await dispatchNotification({
-                  eventType: "MEDICATION_REMINDER",
-                  userId: med.user.id,
-                  title,
-                  message,
-                  renderForRecipient,
-                  metadata: {
-                    medicationId: med.id,
-                    scheduleId: schedule.id,
-                    phase: currentPhase,
-                    // False for the reminder that announces the dose (the
-                    // slot's opening phase), true for every escalation after
-                    // it. A client that reminds locally at dose time
-                    // (`medication.clientManaged`) replaces only the first
-                    // one, so only that one is kept off APNs.
-                    followUp,
-                    date: slotScheduledFor.toLocaleDateString("sv-SE", {
-                      timeZone: userTz,
-                    }),
-                    // v1.7.0 — carry the dedup time-of-day so
-                    // the Telegram-message ledger keys per slot.
-                    timeOfDay: dedupTimeOfDay,
-                    scheduledAt: scheduledAtIso,
-                    replyMarkup: keyboard,
-                    // v1.18.4 — stable per-slot Web Push tag. The
-                    // clear-on-taken push reuses the SAME tag so the SW
-                    // replaces/closes this reminder when the dose is logged
-                    // (the PWA equivalent of ending a Live Activity), and a
-                    // re-fired reminder for the same slot coalesces instead
-                    // of stacking on the lock screen. A tap opens the card in
-                    // the list, where the open dose offers Take and Skip.
-                    webPushTag: medicationDoseTag(med.id, scheduledAtIso),
-                    url: `/medications?highlight=${encodeURIComponent(med.id)}`,
-                  },
-                });
-                notificationsDispatched++;
-              } catch (notifErr) {
-                // One user's channel failing must not fail the tick — the
-                // dedup anchor is already stamped, so the count is the only
-                // trace this slot's notice never left the host.
-                notificationsFailed++;
-                evt.addWarning(
-                  `Notification dispatch failed for ${currentPhase} phase ${med.name}: ${notifErr}`,
-                );
-              }
+              const outcome = await dispatchNotification({
+                eventType: "MEDICATION_REMINDER",
+                userId: med.user.id,
+                title,
+                message,
+                renderForRecipient,
+                metadata: {
+                  medicationId: med.id,
+                  scheduleId: schedule.id,
+                  phase: currentPhase,
+                  // False for the reminder that announces the dose (the
+                  // slot's opening phase), true for every escalation after
+                  // it. A client that reminds locally at dose time
+                  // (`medication.clientManaged`) replaces only the first
+                  // one, so only that one is kept off APNs.
+                  followUp,
+                  date: slotScheduledFor.toLocaleDateString("sv-SE", {
+                    timeZone: userTz,
+                  }),
+                  // v1.7.0 — carry the dedup time-of-day so
+                  // the Telegram-message ledger keys per slot.
+                  timeOfDay: dedupTimeOfDay,
+                  scheduledAt: scheduledAtIso,
+                  replyMarkup: keyboard,
+                  // v1.18.4 — stable per-slot Web Push tag. The
+                  // clear-on-taken push reuses the SAME tag so the SW
+                  // replaces/closes this reminder when the dose is logged
+                  // (the PWA equivalent of ending a Live Activity), and a
+                  // re-fired reminder for the same slot coalesces instead
+                  // of stacking on the lock screen. A tap opens the card in
+                  // the list, where the open dose offers Take and Skip.
+                  webPushTag: medicationDoseTag(med.id, scheduledAtIso),
+                  url: `/medications?highlight=${encodeURIComponent(med.id)}`,
+                },
+              });
+              // The dispatcher never throws. The claim stays stamped on a
+              // failure, by design (`reminder-dedup.ts`), so the count is the
+              // only trace that this slot's notice never left the host.
+              if (outcome.dispatched) notificationsDispatched++;
+              else if (wentUndelivered(outcome)) notificationsFailed++;
             }
           }
         }

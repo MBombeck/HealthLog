@@ -51,6 +51,7 @@ import { presentError } from "@/lib/jobs/job-failures";
 import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { SUBSYSTEM_SURFACE } from "@/lib/jobs/subsystem-surface";
 import { withBackgroundEvent } from "@/lib/logging/background";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
 import {
   decideNotice,
@@ -326,8 +327,10 @@ export async function notifySystemJobFailures(
         ).count;
     if (claimed !== 1 || decision.send === null) continue;
 
+    let delivered = false;
+    let undelivered = false;
     for (const admin of admins) {
-      await dispatchLocalisedNotification({
+      const sent = await dispatchLocalisedNotification({
         userId: admin.id,
         eventType: "SYSTEM_ALERT",
         titleKey: titleKey(decision.send),
@@ -347,6 +350,20 @@ export async function notifySystemJobFailures(
           kind: decision.send,
         },
       });
+      delivered ||= sent.dispatched;
+      undelivered ||= wentUndelivered(sent);
+    }
+    if (!delivered && undelivered) {
+      // No admin heard it: the row goes back to what it was, so the next
+      // hour decides the same notice again.
+      await prisma.systemJobAlertNotice.updateMany({
+        where: { queue, ...decision.next },
+        data: {
+          notifiedState: row?.notifiedState ?? null,
+          notifiedAt: row?.notifiedAt ?? null,
+        },
+      });
+      continue;
     }
     outcome.sent.push({ queue, kind: decision.send });
   }

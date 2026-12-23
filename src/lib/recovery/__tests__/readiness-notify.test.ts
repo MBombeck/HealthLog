@@ -90,6 +90,7 @@ vi.mock("@/lib/db", () => ({
 const dispatch = vi.hoisted(() =>
   vi.fn(async (opts: Record<string, unknown>) => {
     void opts;
+    return { dispatched: true, channelsAttempted: 1, channelsSucceeded: 1 };
   }),
 );
 vi.mock("@/lib/notifications/dispatch-localised", () => ({
@@ -223,6 +224,24 @@ describe("notifyReadinessChanges", () => {
       url: "/admin/backups",
       signal: "weekly_copy",
     });
+  });
+
+  it("says it again the next hour when no admin's channel took it, and only then", async () => {
+    const failed = {
+      dispatched: false,
+      channelsAttempted: 1,
+      channelsSucceeded: 0,
+    };
+    const run = (h: number) =>
+      notifyReadinessChanges(
+        readiness({ weekly_copy: ["attention", "stale"] }, at(h)),
+      );
+    dispatch.mockResolvedValueOnce(failed).mockResolvedValueOnce(failed);
+    expect((await run(0)).sent).toEqual([]);
+    // One of two admins reached is told: the row is the same for both.
+    dispatch.mockResolvedValueOnce(failed);
+    expect((await run(1)).sent).toHaveLength(1);
+    expect((await run(2)).sent).toEqual([]);
   });
 
   it("runs an hourly sequence without nagging: change, silence, escalation, daily reminder, recovery", async () => {

@@ -133,6 +133,12 @@ export interface DispatchOutcome {
   channelsAttempted: number;
   /** Subset of attempted channels that returned ok. */
   channelsSucceeded: number;
+  /**
+   * Channels that want the event and were not tried: resting after a failure,
+   * or never reached because the dispatch itself broke off. Not the same as
+   * nobody wanting it; `wentUndelivered` (`delivery-outcome.ts`) reads both.
+   */
+  channelsResting?: number;
 }
 
 function isLocale(value: string | null | undefined): value is Locale {
@@ -160,6 +166,7 @@ export async function dispatchNotification(
 ): Promise<DispatchOutcome> {
   let channelsAttempted = 0;
   let channelsSucceeded = 0;
+  let channelsResting = 0;
 
   try {
     const guardianRecipientIds =
@@ -181,8 +188,15 @@ export async function dispatchNotification(
             aggregate.channelsAttempted + outcome.channelsAttempted,
           channelsSucceeded:
             aggregate.channelsSucceeded + outcome.channelsSucceeded,
+          channelsResting:
+            (aggregate.channelsResting ?? 0) + (outcome.channelsResting ?? 0),
         }),
-        { dispatched: false, channelsAttempted: 0, channelsSucceeded: 0 },
+        {
+          dispatched: false,
+          channelsAttempted: 0,
+          channelsSucceeded: 0,
+          channelsResting: 0,
+        },
       );
     }
 
@@ -384,6 +398,10 @@ export async function dispatchNotification(
           `notification_skip_${channel.type.toLowerCase()}_cooldown`,
           channel.nextRetryAt?.toISOString() ?? "unknown",
         );
+        // A rest for want of a recipient is not a delivery still owed.
+        if (!NO_RECIPIENT_REASONS.has(channel.lastFailureReason ?? "")) {
+          channelsResting += 1;
+        }
         continue;
       }
 
@@ -506,6 +524,7 @@ export async function dispatchNotification(
       }
     }
   } catch (err) {
+    channelsResting += 1;
     getEvent()?.addWarning(`Notification dispatcher error: ${err}`);
   }
 
@@ -513,6 +532,7 @@ export async function dispatchNotification(
     dispatched: channelsSucceeded > 0,
     channelsAttempted,
     channelsSucceeded,
+    channelsResting,
   };
 }
 

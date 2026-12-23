@@ -255,6 +255,7 @@ describe("dispatchNotification — nobody to send to", () => {
         dispatched: false,
         channelsAttempted: 0,
         channelsSucceeded: 0,
+        channelsResting: 0,
       });
       expect(prisma.notificationChannel.update).toHaveBeenCalledTimes(1);
       const { data } = vi.mocked(prisma.notificationChannel.update).mock
@@ -620,6 +621,35 @@ describe("dispatchNotification — MOOD_REMINDER single source of truth (v1.7.0)
 
     // Card off → no delivery.
     expect(sendViaNtfyMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("dispatchNotification — a resting channel", () => {
+  it.each([
+    ["after a failure, as a delivery still owed", "ntfy_503", 1],
+    ["for want of a recipient, as nobody to tell", "apns_no_devices", 0],
+  ])("is counted %s", async (_, lastFailureReason, channelsResting) => {
+    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
+      {
+        ...makeChannel({
+          type: "NTFY",
+          nextRetryAt: new Date(Date.now() + 60_000),
+        }),
+        lastFailureReason,
+      },
+    ] as never);
+    const outcome = await dispatchNotification({
+      eventType: "SYSTEM_ALERT",
+      userId: "u-1",
+      title: "t",
+      message: "m",
+    });
+    expect(outcome).toEqual({
+      dispatched: false,
+      channelsAttempted: 0,
+      channelsSucceeded: 0,
+      channelsResting,
+    });
   });
 });
 

@@ -20,6 +20,7 @@
  * Best effort: a failure here never fails the action that caused it.
  */
 import { prisma } from "@/lib/db";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
@@ -92,8 +93,8 @@ async function localeOf(userId: string): Promise<Locale> {
  * the kind's body (`device` and `location` for `new_device`). A `dueAt`
  * becomes the body's `date`, written in the account's language and time
  * zone. Never throws. True when the alert is settled: delivered, or no
- * channel of the account wants it; false when every channel tried failed or
- * the send threw, so a caller holding a claim can give it back.
+ * channel of the account wants it; false when every channel failed or rests
+ * after a failure, or the send threw, so a caller holding a claim can give it back.
  */
 export async function sendSecurityAlert(
   userId: string,
@@ -122,7 +123,7 @@ export async function sendSecurityAlert(
       metadata: { securityKind: kind },
       urgent: true,
     });
-    return outcome.dispatched || outcome.channelsAttempted === 0;
+    return !wentUndelivered(outcome);
   } catch (err) {
     getEvent()?.addWarning(
       `security alert ${kind} failed: ${err instanceof Error ? err.message : String(err)}`,

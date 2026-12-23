@@ -129,6 +129,7 @@ vi.mock("@/lib/modules/gate", () => ({
 }));
 
 import { handleReminderCheck } from "@/lib/jobs/reminder/medication-reminder-check";
+import { jobDone } from "@/lib/jobs/job-outcome";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 /** One 08:00–09:00 slot, every day, notifications on, no Telegram anywhere. */
@@ -263,6 +264,35 @@ describe("medication reminder — one dispatch per slot, phase and local day", (
     await tickAt("2026-06-15T09:45:00Z");
 
     expect(dispatchedPhases()).toEqual(["ORANGE"]);
+  });
+
+  it.each([
+    [
+      "delivered",
+      1,
+      1,
+      { notifications_dispatched: 1, notifications_failed: 0 },
+    ],
+    ["failed", 1, 0, { notifications_dispatched: 0, notifications_failed: 1 }],
+    [
+      "wanted by no channel",
+      0,
+      0,
+      { notifications_dispatched: 0, notifications_failed: 0 },
+    ],
+  ])("reports a reminder that %s as such", async (_, tried, ok, facts) => {
+    prismaMock.medication.findMany.mockResolvedValue([medicationFixture()]);
+    vi.mocked(dispatchNotification).mockResolvedValue({
+      dispatched: ok > 0,
+      channelsAttempted: tried,
+      channelsSucceeded: ok,
+    });
+    vi.setSystemTime(new Date("2026-06-15T09:15:00Z"));
+    expect(await handleReminderCheck([])).toEqual(
+      jobDone(
+        expect.objectContaining(facts) as unknown as Record<string, number>,
+      ),
+    );
   });
 
   it("does not let one slot's anchor silence a second slot of the same medication", async () => {

@@ -13,6 +13,13 @@ const createMock = vi.fn();
 const dispatchMock = vi.fn();
 const userFindUniqueMock = vi.fn();
 const claimMock = vi.fn();
+const releaseMock = vi.fn();
+
+const DELIVERED = {
+  dispatched: true,
+  channelsAttempted: 1,
+  channelsSucceeded: 1,
+};
 
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -36,6 +43,7 @@ vi.mock("@/lib/notifications/dispatch-localised", () => ({
 
 vi.mock("@/lib/notifications/reminder-dedup", () => ({
   claimNotificationEvent: (...a: unknown[]) => claimMock(...a),
+  releaseNotificationEvent: (...a: unknown[]) => releaseMock(...a),
 }));
 
 import { notifySafetyFloor } from "../safety-floor-notify";
@@ -62,7 +70,8 @@ beforeEach(() => {
   userFindUniqueMock.mockReset().mockResolvedValue({ managedProfileAt: null });
   findFirstMock.mockReset().mockResolvedValue(null);
   createMock.mockReset().mockResolvedValue({});
-  dispatchMock.mockReset().mockResolvedValue(undefined);
+  dispatchMock.mockReset().mockResolvedValue(DELIVERED);
+  releaseMock.mockReset().mockResolvedValue(undefined);
   claimMock.mockReset().mockResolvedValue(true);
 });
 
@@ -149,5 +158,34 @@ describe("notifySafetyFloor", () => {
     await expect(
       notifySafetyFloor({ userId: "u1", decision: bpHigh }),
     ).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["a channel failed", { channelsAttempted: 1, channelsResting: 0 }],
+    ["every channel rests", { channelsAttempted: 0, channelsResting: 1 }],
+  ])("gives its claim back when %s", async (_, counts) => {
+    dispatchMock.mockResolvedValueOnce({
+      dispatched: false,
+      channelsSucceeded: 0,
+      ...counts,
+    });
+    await notifySafetyFloor({ userId: "u1", decision: bpHigh });
+    expect(releaseMock).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      recordUserId: "u1",
+      eventType: "SYSTEM_ALERT",
+      dedupKey: "safety_floor_push:bp_hypertensive",
+    });
+  });
+
+  it("keeps its claim when delivered, and when no channel wants it", async () => {
+    await notifySafetyFloor({ userId: "u1", decision: bpHigh });
+    dispatchMock.mockResolvedValueOnce({
+      dispatched: false,
+      channelsAttempted: 0,
+      channelsSucceeded: 0,
+      channelsResting: 0,
+    });
+    await notifySafetyFloor({ userId: "u1", decision: bpHigh });
+    expect(releaseMock).not.toHaveBeenCalled();
   });
 });

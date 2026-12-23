@@ -25,6 +25,7 @@ import { coerceLocale, type Locale } from "@/lib/i18n/config";
 import { resolveJobLocale } from "@/lib/i18n/job-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { getEvent } from "@/lib/logging/context";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { claimNotificationEvent } from "@/lib/notifications/reminder-dedup";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
@@ -208,7 +209,7 @@ export async function runTreatmentSeriesExpiryTick(
       }
       if (outcome.dispatched) summary.dispatched += 1;
       else {
-        if (outcome.channelsAttempted > 0) await release();
+        if (wentUndelivered(outcome)) await release();
         summary.skippedNoChannel += 1;
       }
     } catch (err: unknown) {
