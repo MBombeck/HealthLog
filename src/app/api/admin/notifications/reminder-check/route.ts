@@ -11,7 +11,8 @@ import {
 } from "@/lib/api-response";
 import { adminReminderCheckSchema } from "@/lib/validations/notifications";
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
-import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
+import { dispatchNotification } from "@/lib/notifications/dispatcher";
+import { getPhaseMessage, slotClock } from "@/lib/jobs/reminder-phases";
 import { getUserTodayBounds, getDayOfWeekInTz } from "@/lib/tz/local-day";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
@@ -22,7 +23,7 @@ import {
 } from "@/lib/medications/scheduling/reminder-slots";
 import { LIVE_ERA_REVISION_ARGS } from "@/lib/medications/scheduling/live-era";
 import { DEFAULT_TIMEZONE, formatInUserTz } from "@/lib/tz/format";
-import type { Locale } from "@/lib/i18n/config";
+import { coerceLocale, type Locale } from "@/lib/i18n/config";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { isoWeekdayOf, weekdayName } from "@/lib/i18n/weekdays";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
@@ -122,7 +123,16 @@ export const POST = apiHandler(async (request: NextRequest) => {
     include: {
       schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
       scheduleRevisions: LIVE_ERA_REVISION_ARGS,
-      user: { select: { id: true, username: true, timezone: true } },
+      user: {
+        select: {
+          id: true,
+          username: true,
+          timezone: true,
+          locale: true,
+          timeFormat: true,
+          dateFormat: true,
+        },
+      },
     },
   });
 
@@ -201,24 +211,23 @@ export const POST = apiHandler(async (request: NextRequest) => {
           sendsMedicationReminders(med, { now, timeZone: userTz })
         ) {
           try {
-            // Each notification renders in the affected user's language (the
-            // recipient is the person whose dose is overdue, not the admin
-            // running the check).
-            await dispatchLocalisedNotification({
+            // The worker's own words, in the language of the person whose
+            // dose it is, not of the admin running the check.
+            const clock = slotClock(dose.slotInstant, userTz, med.user);
+            const render = (recipient: Locale) =>
+              getPhaseMessage(
+                missed ? "RED" : "ORANGE",
+                med.name,
+                schedule.dose ?? med.dose,
+                clock(recipient),
+                -minutesPastEnd,
+                recipient,
+              );
+            await dispatchNotification({
               userId: med.user.id,
               eventType: "MEDICATION_REMINDER",
-              titleKey: missed
-                ? "notifications.admin.reminderCheckMissedTitle"
-                : "notifications.admin.reminderCheckOverdueTitle",
-              messageKey: missed
-                ? "notifications.admin.reminderCheckMissedBody"
-                : "notifications.admin.reminderCheckOverdueBody",
-              params: {
-                medication: med.name,
-                dose: schedule.dose ?? med.dose,
-                window: dose.timeOfDay,
-                minutes: minutesPastEnd,
-              },
+              ...render(coerceLocale(med.user.locale)),
+              renderForRecipient: render,
               metadata: { medicationId: med.id },
             });
             notificationSent = true;

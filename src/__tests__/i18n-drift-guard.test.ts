@@ -86,10 +86,6 @@ const REQUIRED_KEY_SETS: Array<{
       "notifications.admin.deployFailedBody",
       "notifications.admin.testNotificationTitle",
       "notifications.admin.testNotificationBody",
-      "notifications.admin.reminderCheckMissedTitle",
-      "notifications.admin.reminderCheckMissedBody",
-      "notifications.admin.reminderCheckOverdueTitle",
-      "notifications.admin.reminderCheckOverdueBody",
       // v1.4.27 — offline-geo fallback notifications.
       "notifications.admin.offlineGeoUnavailableTitle",
       "notifications.admin.offlineGeoUnavailableBody",

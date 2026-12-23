@@ -42,14 +42,14 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("@/lib/notifications/dispatch-localised", () => ({
-  dispatchLocalisedNotification: vi.fn(async () => undefined),
+vi.mock("@/lib/notifications/dispatcher", () => ({
+  dispatchNotification: vi.fn(async () => undefined),
 }));
 
 import { POST } from "../route";
 import { requireAdmin } from "@/lib/api-handler";
 import { prisma } from "@/lib/db";
-import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
+import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 const ADMIN_CTX = {
   authMethod: "cookie" as const,
@@ -130,12 +130,19 @@ describe("the sweep reads a dose's own state", () => {
         dose: null,
       },
     ],
-    user: { id: "u1", username: "kim", timezone: "UTC" },
+    user: {
+      id: "u1",
+      username: "kim",
+      timezone: "UTC",
+      locale: "en",
+      timeFormat: "AUTO",
+      dateFormat: "AUTO",
+    },
   };
 
   async function sweepAt(iso: string) {
     vi.useFakeTimers({ now: new Date(iso), toFake: ["Date"] });
-    vi.mocked(dispatchLocalisedNotification).mockClear();
+    vi.mocked(dispatchNotification).mockClear();
     const res = await POST(bare());
     const json = (await res.json()) as {
       data: { medications: { schedules: { status: string }[] }[] };
@@ -143,8 +150,8 @@ describe("the sweep reads a dose's own state", () => {
     return {
       status: json.data.medications[0].schedules.map((s) => s.status),
       sent: vi
-        .mocked(dispatchLocalisedNotification)
-        .mock.calls.map(([n]) => n.titleKey.split(".").at(-1)),
+        .mocked(dispatchNotification)
+        .mock.calls.map(([n]) => n.message.split("\n").at(-1)),
     };
   }
 
@@ -162,7 +169,8 @@ describe("the sweep reads a dose's own state", () => {
     });
     expect(await sweepAt("2026-06-17T15:00:00Z")).toEqual({
       status: ["threshold"],
-      sent: ["reminderCheckOverdueTitle"],
+      // Two hours or more in hours, as the worker says it.
+      sent: ["Overdue by 31\u00a0hr."],
     });
     expect(await sweepAt("2026-06-21T15:00:00Z")).toEqual({
       status: ["skipped"],
