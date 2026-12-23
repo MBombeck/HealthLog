@@ -529,7 +529,7 @@ describe("drainPerSampleCumulative — late-sync fold into existing total", () =
       expect(update).not.toHaveBeenCalled();
       expect(create).not.toHaveBeenCalled();
       expect(deleteMany).toHaveBeenCalledWith({
-        where: { id: { in: ["late-1", "late-2"], not: "stats-row" } },
+        where: { id: { in: ["late-1", "late-2"] } },
       });
     },
   );

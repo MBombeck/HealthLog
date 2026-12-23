@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2753,
-  "total": 8428,
+  "count": 2749,
+  "total": 8423,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -2091,7 +2091,6 @@
     "lib/insights/derived/wellness-scores.ts": 3,
     "lib/insights/discovery-matrix.ts": 4,
     "lib/insights/ecg-decimate.ts": 1,
-    "lib/insights/exclude-filter.ts": 1,
     "lib/insights/feature-blocks.ts": 5,
     "lib/insights/feature-cache.ts": 2,
     "lib/insights/features.ts": 24,
@@ -2476,7 +2475,7 @@
     "lib/notifications/senders/push-attempt-record.ts": 1,
     "lib/notifications/senders/telegram-keyboards.ts": 1,
     "lib/notifications/senders/telegram.ts": 4,
-    "lib/notifications/senders/web-push.ts": 3,
+    "lib/notifications/senders/web-push.ts": 2,
     "lib/notifications/senders/webhook.ts": 1,
     "lib/notifications/types.ts": 20,
     "lib/nutrients/__tests__/catalog.test.ts": 1,

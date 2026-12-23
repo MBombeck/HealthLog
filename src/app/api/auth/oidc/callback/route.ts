@@ -468,6 +468,7 @@ async function finishReproof(
     const outcome = await recordOidcReproof({
       userId: stored.reproofUserId as string,
       sessionId: stored.reproofSessionId as string,
+      startedAtMs: stored.reproofStartedAt as number,
       issuer: metadata.issuer,
       identity,
       ipAddress: ip,
