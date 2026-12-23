@@ -14098,7 +14098,7 @@
       },
       "labs": {
         "label": "Esami di laboratorio",
-        "detail": "I risultati di laboratorio e l'elenco degli analiti che li compongono."
+        "detail": "I risultati di laboratorio, l'elenco degli analiti che li compongono e gli esami di diagnostica per immagini."
       },
       "profile": {
         "label": "Anamnesi",

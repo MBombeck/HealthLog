@@ -14098,7 +14098,7 @@
       },
       "labs": {
         "label": "Resultados de laboratorio",
-        "detail": "Los resultados de laboratorio y la lista de analitos que hay detrás."
+        "detail": "Los resultados de laboratorio, la lista de analitos que hay detrás y las pruebas de imagen."
       },
       "profile": {
         "label": "Antecedentes de salud",

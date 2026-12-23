@@ -53,7 +53,7 @@ chosen when the invitation is written:
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Readings          | Weight, blood pressure, pulse, glucose, sleep, workouts and custom metrics                                                   |
 | Medications       | The medication list, its schedules, doses taken, side effects and stock                                                      |
-| Lab results       | Lab results and the analytes behind them                                                                                     |
+| Lab results       | Lab results, the analytes behind them, and imaging exams                                                                     |
 | Health background | Allergies, family history, the facts in the health profile, visits and the practices behind them, and the vaccination record |
 | Illness           | Illness episodes and the day logs kept under them                                                                            |
 | Mood and mind     | Mood entries and the mental-health questionnaire history                                                                     |

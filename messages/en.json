@@ -14098,7 +14098,7 @@
       },
       "labs": {
         "label": "Lab results",
-        "detail": "Lab results and the list of analytes behind them."
+        "detail": "Lab results, the list of analytes behind them, and imaging exams."
       },
       "profile": {
         "label": "Health background",

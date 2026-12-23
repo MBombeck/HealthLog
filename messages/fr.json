@@ -14098,7 +14098,7 @@
       },
       "labs": {
         "label": "Résultats de laboratoire",
-        "detail": "Les résultats de laboratoire et la liste des analytes correspondants."
+        "detail": "Les résultats de laboratoire, la liste des analytes correspondants et les examens d'imagerie."
       },
       "profile": {
         "label": "Antécédents de santé",
