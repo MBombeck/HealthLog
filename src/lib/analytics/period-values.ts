@@ -23,7 +23,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
-import { readRollupBuckets } from "@/lib/rollups/measurement-rollups";
+import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
 import { windowWeighting } from "@/lib/measurements/day-statistic";
 import {
   aggregateWmyBuckets,
@@ -33,7 +33,7 @@ import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
-import { dayKeyAsUtcMidnight, dateOnlyKey } from "@/lib/tz/date-only";
+import { dateOnlyInstantKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import type { WindowAggregate } from "@/lib/analytics/range-shared";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -51,7 +51,7 @@ export function periodKindOf(type: string): PeriodKind | null {
 export interface PeriodPoint {
   /** The wake day of a night, the calendar day of a daily total. */
   day: string;
-  /** The night's latest instant, or the day's start. */
+  /** The night's latest instant, or the day as a UTC-midnight label. */
   at: Date;
   value: number;
 }
@@ -82,45 +82,58 @@ export function aggregatePerPeriod(values: readonly number[]): WindowAggregate {
 }
 
 /**
- * The last day a daily total may count for: yesterday on the user's
- * calendar, and never a UTC day bucket that has not ended yet. The DAY
- * rollups are UTC buckets; east of UTC the bucket keyed "yesterday" is still
- * filling until UTC midnight, so the earlier of the two keys wins. Counting
- * today's still-growing total made every delta read "down" in the morning.
+ * The last day a daily total may count for: yesterday on the user's calendar.
+ * Counting today's still-growing total made every delta read "down" in the
+ * morning.
  */
 export function dailyTotalsEndKey(now: number, timezone: string): string {
-  const localYesterday = shiftDateKey(userDayKey(new Date(now), timezone), -1);
-  const utcYesterday = shiftDateKey(
-    // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the DAY rollups are UTC buckets, so the earlier of the local and the UTC yesterday wins (see the doc comment)
-    new Date(now).toISOString().slice(0, 10),
-    -1,
-  );
-  return localYesterday < utcYesterday ? localYesterday : utcYesterday;
+  return shiftDateKey(userDayKey(new Date(now), timezone), -1);
 }
 
 /**
- * The canonical daily totals of a step-like metric over the days `fromKey`
- * to `toKey` (both included), one point per day with a reading.
+ * The daily totals of a step-like metric over the user's local days `fromKey`
+ * to `toKey` (both included), one point per day with a reading: the totals the
+ * per-day chart shows (`readCanonicalCumulativeDayTotals`). They are not read
+ * from the DAY rollups, whose buckets are UTC days: a total stamped at local
+ * midnight, as the iPhone stamps every one, lies in the previous UTC day east
+ * of UTC, so today's running total stood there as yesterday's.
  */
 export async function readDailyTotals(
   userId: string,
   type: MeasurementType,
   fromKey: string,
   toKey: string,
+  known: PeriodReadKnown = {},
 ): Promise<PeriodPoint[]> {
   if (toKey < fromKey) return [];
-  const rows = await readRollupBuckets(
+  const { timeZone, priorityJson } = await periodFrame(userId, known);
+  const totals = await readCanonicalCumulativeDayTotals({
     userId,
     type,
-    "DAY",
-    dayKeyAsUtcMidnight(fromKey),
-    dayKeyAsUtcMidnight(shiftDateKey(toKey, 1)),
-  );
-  return rows.map((r) => ({
-    day: dateOnlyKey(r.bucketStart),
-    at: r.bucketStart,
-    value: r.mean * r.count,
+    timeZone,
+    fromDateKey: fromKey,
+    toDateKey: toKey,
+    priorityJson,
+  });
+  return totals.map((t) => ({
+    day: t.dateKey,
+    at: dayKeyAsUtcMidnight(t.dateKey),
+    value: t.total,
   }));
+}
+
+/** The user's zone and source order, read unless the caller holds them. */
+async function periodFrame(
+  userId: string,
+  known: PeriodReadKnown,
+): Promise<{ timeZone: string; priorityJson: unknown }> {
+  const [timeZone, priorityJson] = await Promise.all([
+    known.timezone ?? resolveUserTimezone(userId),
+    known.priorityJson !== undefined
+      ? known.priorityJson
+      : loadUserSourcePriority(userId),
+  ]);
+  return { timeZone, priorityJson };
 }
 
 /**
@@ -151,13 +164,8 @@ export async function readNightlySleep(
     select: SLEEP_STAGE_ROW_SELECT,
   });
   if (rows.length === 0) return [];
-  const [tz, priorityJson] = await Promise.all([
-    known.timezone ?? resolveUserTimezone(userId),
-    known.priorityJson !== undefined
-      ? known.priorityJson
-      : loadUserSourcePriority(userId),
-  ]);
-  return reconstructSleepNights(rows, tz, priorityJson)
+  const { timeZone, priorityJson } = await periodFrame(userId, known);
+  return reconstructSleepNights(rows, timeZone, priorityJson)
     .filter(
       (n) =>
         n.asleepMinutes > 0 &&
@@ -171,8 +179,10 @@ export async function readNightlySleep(
  * The nights or completed days of `type` in `[fromMs, toMs)`, oldest first;
  * `null` for a metric whose rollup buckets already describe it. Daily totals
  * end at `dailyTotalsEndKey(now)`, so a day still running never counts. A
- * daily total cannot be split, so a span starting inside a UTC day bucket
- * includes that day.
+ * daily total cannot be split, so a span starting inside a local day includes
+ * that day; a bound stated as a bare date (UTC midnight) means that date. A
+ * span ending at `now` counts back in calendar days, so a clock change inside
+ * it neither adds nor drops one.
  */
 export async function readPeriodValues(
   userId: string,
@@ -186,19 +196,22 @@ export async function readPeriodValues(
   if (kind === "night") {
     return { kind, points: await readNightlySleep(userId, fromMs, toMs, opts) };
   }
+  const timezone = opts.timezone ?? (await resolveUserTimezone(userId));
   const now = opts.now ?? Date.now();
-  const endKey = dailyTotalsEndKey(
-    now,
-    opts.timezone ?? (await resolveUserTimezone(userId)),
-  );
-  const lastKey = dateOnlyKey(new Date(toMs - 1));
+  const endKey = dailyTotalsEndKey(now, timezone);
+  const lastKey = dateOnlyInstantKey(new Date(toMs - 1), timezone);
+  const fromKey =
+    toMs === now
+      ? shiftDateKey(endKey, 1 - Math.round((toMs - fromMs) / DAY_MS))
+      : dateOnlyInstantKey(new Date(fromMs), timezone);
   return {
     kind,
     points: await readDailyTotals(
       userId,
       type,
-      dateOnlyKey(new Date(fromMs)),
+      fromKey,
       lastKey < endKey ? lastKey : endKey,
+      { ...opts, timezone },
     ),
   };
 }
