@@ -62,6 +62,7 @@ export async function generateBriefing(args: {
   // is written, so the last good briefing stays.
   const parsed = parseInsightReply(first.result.content, {
     briefingRequired: briefingRequiredFor(prepared.features.signalsOfDay),
+    locale: ctx.locale,
   });
   if (!parsed.ok) {
     // A 502 here triggers Cloudflare's HTML error rewrite, which breaks

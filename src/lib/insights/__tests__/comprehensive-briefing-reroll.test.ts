@@ -219,6 +219,42 @@ describe("daily-briefing re-roll on unchanged data", () => {
     expect(runRawCompletionWithFallback).not.toHaveBeenCalled();
   });
 
+  it("keeps the cached paragraph when the re-roll names a dose", async () => {
+    findUnique.mockResolvedValue({
+      insightsPrivacyMode: "aggregated",
+      insightsCachedAt: new Date(Date.now() - 26 * 60 * 60 * 1000),
+      insightsCachedTextEncrypted: sealInsightsCachedText(CACHED),
+      insightsExcludeMetrics: [],
+      insightsSnapshotHash: FEATURES_HASH,
+      insightsBriefingRerollDate: null,
+    });
+    runRawCompletionWithFallback.mockResolvedValue({
+      result: {
+        content: JSON.stringify({
+          dailyBriefing: {
+            paragraph: "Erhöhe deine Ramipril-Dosis auf 10 mg am Tag.",
+          },
+        }),
+        tokensUsed: 5,
+        model: "m",
+      },
+      workingProvider: { providerType: "openai" },
+      fallbackHops: [],
+      tokensSpent: 0,
+    });
+
+    const outcome = await generateComprehensiveInsight("u1", { locale: "de" });
+
+    expect(outcome).toEqual({ status: "unchanged" });
+    expect(
+      userUpdate.mock.calls.some(
+        (c) =>
+          (c[0] as { data: Record<string, unknown> }).data
+            .insightsCachedTextEncrypted !== undefined,
+      ),
+    ).toBe(false);
+  });
+
   it("falls back to a plain refresh (still stamps the day) when the re-roll JSON is unusable", async () => {
     findUnique.mockResolvedValue({
       insightsPrivacyMode: "aggregated",

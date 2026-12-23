@@ -29,7 +29,7 @@ const BLOCKS = {
   storyboardAnnotations: [],
 };
 
-const OPTIONAL = { briefingRequired: false };
+const OPTIONAL = { briefingRequired: false, locale: "en" as const };
 
 describe("parseInsightReply", () => {
   it("keeps the briefing blocks of a reply that validates", () => {
@@ -69,6 +69,7 @@ describe("parseInsightReply", () => {
     };
     const parsed = parseInsightReply(JSON.stringify({ ...VALID, ...glucose }), {
       briefingRequired: true,
+      locale: "en",
     });
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -116,7 +117,7 @@ describe("parseInsightReply", () => {
     const content = JSON.stringify(VALID);
     expect(parseInsightReply(content, OPTIONAL).ok).toBe(true);
     expect(
-      parseInsightReply(content, { briefingRequired: true }),
+      parseInsightReply(content, { briefingRequired: true, locale: "en" }),
     ).toMatchObject({ ok: false, reason: "invalid-briefing" });
   });
 
@@ -129,5 +130,28 @@ describe("parseInsightReply", () => {
     if (!parsed.ok) return;
     expect(parsed.insights).not.toHaveProperty("trendAnnotations");
     expect(parsed.repairs).toContain("trend-annotations-dropped");
+  });
+
+  it("drops the one trend sentence that names a dose and keeps the briefing", () => {
+    const parsed = parseInsightReply(
+      JSON.stringify({
+        ...VALID,
+        ...BLOCKS,
+        trendAnnotations: {
+          weight: "Down 1.2 kg over the month.",
+          bp: "Increase your ramipril to 10 mg to bring this down.",
+        },
+      }),
+      OPTIONAL,
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const { trendAnnotations, dailyBriefing } = parsed.insights as {
+      trendAnnotations?: unknown;
+      dailyBriefing?: unknown;
+    };
+    expect(trendAnnotations).toEqual({ weight: "Down 1.2 kg over the month." });
+    expect(dailyBriefing).toBeTruthy();
+    expect(parsed.repairs).toContain("trend-annotations-screened");
   });
 });

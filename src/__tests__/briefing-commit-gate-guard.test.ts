@@ -112,6 +112,7 @@ describe("briefing commit gate guard", () => {
         // goes back through the reader before it is stored.
         expect(all - parsed, rel).toBe(1);
         expect(text, rel).toMatch(/\breadDailyBriefing\s*\(/);
+        expect(text, rel).toMatch(/\bscreenInsightPayloadProse\s*\(/);
       } else {
         expect(parsed, `${rel}: a reply read outside parseInsightReply`).toBe(
           all,
@@ -126,6 +127,7 @@ describe("briefing commit gate guard", () => {
     const parser = read("lib/insights/insight-reply.ts", "parseInsightReply");
     const body = parser.slice(parser.indexOf("function parseInsightReply"));
     expect(body).toMatch(/\bgateBriefingBlocks\s*\(/);
+    expect(body).toMatch(/\bwithoutBlockedTrendAnnotations\s*\(/);
     const gate = read("lib/ai/briefing-blocks.ts", "gateBriefingBlocks");
     const gateBody = gate.slice(gate.indexOf("function gateBriefingBlocks"));
     expect(gateBody).toMatch(/\breadDailyBriefing\s*\(/);
