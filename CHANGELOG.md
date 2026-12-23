@@ -17,6 +17,7 @@
 - A backup with a lab number that has no unit restores. A number entered under a marker nobody had given a unit yet made the account's whole copy unusable: the restore, its preview and its download all refused the file, although the app had written it itself. A document confirmation no longer saves a lab value with neither a number nor a text.
 - A cycle day Health Connect wrote is yours once you change it. A corrected flow jumped back with the next sync or export import, and when the cycle app deleted or replaced its entry, your note and symptoms went with it. The guide had always promised the day would stay as it is. An entry the cycle app replaces in one go also keeps its day now.
 - A restore gives a Health Connect cycle day back as Health Connect's. It came back as one of your own, so later changes and deletions in the cycle app never reached it again. Days an earlier restore turned into your own are put right by the update; anything the phone sent about them in the meantime is not fetched again.
+- A restore leaves notifications as they are. It deleted every notification channel, the choices per event and the browser subscriptions, none of which a backup carries, so after a restore medication reminders stopped until each channel was set up again or the app was opened once, without anybody being told.
 
 ### Security
 
