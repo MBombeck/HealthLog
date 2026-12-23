@@ -130,7 +130,43 @@ function deduplicateWinningRows<T extends WorkoutPickerRow>(rows: T[]): T[] {
       bySession.set(key, row);
     }
   }
-  return [...passthrough, ...bySession.values()];
+  return [
+    ...passthrough,
+    ...withoutOverlappingAppCopies([...bySession.values()]),
+  ];
+}
+
+/**
+ * Health Connect holds what every app on the phone wrote, so two apps that
+ * record one run (the watch's own and a running app) arrive as two sessions of
+ * one source, a few seconds apart and with their own ids. Of the sessions of a
+ * duplicate cluster that overlap in time one stays: the longest, then the
+ * earlier. Only fields every read selects decide, so no two surfaces keep
+ * different ones. Decided on the read, so deleting the kept session shows the
+ * other app's again.
+ *
+ * Two sessions that do not overlap are two sessions. A copy filed under
+ * another sport, or started more than the duplicate window later, is in a
+ * cluster of its own and stays.
+ */
+function withoutOverlappingAppCopies<T extends WorkoutPickerRow>(
+  rows: T[],
+): T[] {
+  if (rows.length < 2 || rows[0]!.source !== "HEALTH_CONNECT") return rows;
+  const end = (row: T) => row.startedAt.getTime() + row.durationSec! * 1000;
+  const kept: T[] = [];
+  for (const row of [...rows].sort(
+    (a, b) =>
+      b.durationSec! - a.durationSec! ||
+      a.startedAt.getTime() - b.startedAt.getTime(),
+  )) {
+    const overlaps = kept.some(
+      (k) =>
+        row.startedAt.getTime() < end(k) && k.startedAt.getTime() < end(row),
+    );
+    if (!overlaps) kept.push(row);
+  }
+  return kept;
 }
 
 /**

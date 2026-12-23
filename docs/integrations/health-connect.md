@@ -132,7 +132,10 @@ count a step the phone and the watch both saw twice, so:
   total.
 - Heart rate comes from one app per hour, by the same rule.
 - Of two overlapping sleep sessions or workouts from different apps,
-  the one from the higher-ranked app is kept.
+  the one from the higher-ranked app is kept. The live sync cannot read
+  that ranking and stores both workouts; lists, statistics and reports
+  count two that overlap, name the same sport and start within five
+  minutes as one, the longer recording.
 - Two apps writing the same type at the same instant keep the
   higher-ranked app's value.
 

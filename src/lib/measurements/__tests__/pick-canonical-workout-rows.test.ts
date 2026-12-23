@@ -9,7 +9,13 @@ interface RowFixture {
   endedAt?: Date;
   durationSec?: number;
   sportType: string;
-  source: "APPLE_HEALTH" | "WHOOP" | "WITHINGS" | "MANUAL" | "IMPORT";
+  source:
+    | "APPLE_HEALTH"
+    | "HEALTH_CONNECT"
+    | "WHOOP"
+    | "WITHINGS"
+    | "MANUAL"
+    | "IMPORT";
   avgHeartRate?: number | null;
   maxHeartRate?: number | null;
   metadata?: Record<string, unknown> | null;
@@ -625,5 +631,47 @@ describe("pickCanonicalWorkoutRows", () => {
       metricPriority: { steps: ["IMPORT"] },
     }).map((r) => r.id);
     expect(picked).toHaveLength(1);
+  });
+
+  describe("one session from two Health Connect apps", () => {
+    const session = (
+      id: string,
+      start: string,
+      durationSec: number,
+      source: RowFixture["source"] = "HEALTH_CONNECT",
+    ): RowFixture => ({
+      id,
+      startedAt: new Date(`2026-05-16T${start}Z`),
+      durationSec,
+      sportType: "running",
+      source,
+    });
+    const ids = (rows: RowFixture[]) =>
+      pickCanonicalWorkoutRows(rows).map((r) => r.id);
+
+    it("counts once, the longer recording standing", () => {
+      const watch = session("watch", "08:00:00", 1800);
+      const app = session("app", "08:00:40", 1795);
+      expect(ids([watch, app])).toEqual(["watch"]);
+      // Whatever a reader selected besides the identity, the same row stays.
+      expect(ids([watch, { ...app, avgHeartRate: 140 }])).toEqual(["watch"]);
+      // With the kept one deleted, the other app's shows.
+      expect(ids([app])).toEqual(["app"]);
+    });
+
+    it("keeps two sessions that follow each other", () => {
+      expect(
+        ids([session("a", "08:00:00", 90), session("b", "08:02:00", 1200)]),
+      ).toEqual(["a", "b"]);
+    });
+
+    it("leaves other sources to their own ladder", () => {
+      expect(
+        ids([
+          session("a", "08:00:00", 1800, "APPLE_HEALTH"),
+          session("b", "08:00:40", 1795, "APPLE_HEALTH"),
+        ]),
+      ).toEqual(["a", "b"]);
+    });
   });
 });
