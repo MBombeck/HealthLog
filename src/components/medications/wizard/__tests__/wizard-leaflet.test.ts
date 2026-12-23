@@ -1,8 +1,8 @@
 /**
  * #1430 — the saved leaflet link in the wizard: hydrated from the stored
  * value, sent on create only when typed, on edit only when changed (a blank
- * value then clears it, as `null`), and the last step held while it is not an `https:`
- * address.
+ * value then clears it, as `null`), and the last step held while it is not an
+ * `https:` address.
  */
 import { describe, expect, it } from "vitest";
 

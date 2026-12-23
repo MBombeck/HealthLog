@@ -31,9 +31,6 @@ export function snapshotToWizardPayload(
     autoMarkTaken: med.autoMarkTaken === true,
     note: med.note ?? null,
     leafletUrl: med.leafletUrl ?? null,
-    schedules: med.schedules.map((s) => ({
-      id: s.id,
-      ...scheduleInputFrom(s),
-    })),
+    schedules: med.schedules.map(scheduleInputFrom),
   };
 }

@@ -63,13 +63,6 @@ function scaleForSchedule(s: EditableSchedule): DoseWindowScale {
   return "intraday";
 }
 
-/** Effective dose times for a schedule (timesOfDay, else legacy windowStart). */
-function effectiveTimes(s: EditableSchedule): string[] {
-  return s.timesOfDay && s.timesOfDay.length > 0
-    ? s.timesOfDay
-    : [s.windowStart];
-}
-
 /** One schedule of the PUT body: the stored one with the edited times. */
 export function scheduleBody(
   s: EditableSchedule,
@@ -107,7 +100,7 @@ export function ScheduleTimesEditor({
   const initial = useMemo<ScheduleEdit[]>(
     () =>
       schedules.map((s) => ({
-        timesOfDay: effectiveTimes(s),
+        timesOfDay: scheduleInputFrom(s).timesOfDay ?? [],
         doseWindows: s.doseWindows ?? [],
       })),
     [schedules],

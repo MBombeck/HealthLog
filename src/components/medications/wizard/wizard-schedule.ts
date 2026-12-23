@@ -30,20 +30,11 @@ import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
 import type { ScheduleDraft } from "./wizard-payload";
 import { TIME_RE } from "./wizard-step-gate";
 
-/** One `schedules` entry of the request; `id` names the row it came from. */
-export type ScheduleEntry = ScheduleInput & { id?: string };
-
-/** A stored schedule as the wizard opens it; `null` reads as absent. */
-export type ScheduleSeed = {
-  [K in keyof ScheduleInput]: ScheduleInput[K] | null;
-} & { id?: string; windowStart: string; windowEnd: string };
-
-/** What a draft was opened from, and what it showed then. */
+/** What a draft was opened from, and the rhythm it showed then. */
 export interface StoredDraft {
-  entry: ScheduleInput;
+  entry: ScheduleInput & { timesOfDay: string[] };
   mode: ScheduleDraft["mode"];
   cadence: CadenceValue;
-  times: string[];
 }
 
 const same = (a: unknown, b: unknown) =>
@@ -69,36 +60,25 @@ function addOneHour(hhmm: string): string {
   return `${String(next).padStart(2, "0")}:${m[2]}`;
 }
 
-/** The fields that say when a dose falls due. */
-type PlanFields = Pick<
-  ScheduleInput,
-  | "rrule"
-  | "rollingIntervalDays"
-  | "daysOfWeek"
-  | "intervalWeeks"
-  | "scheduleType"
-  | "cyclicOnWeeks"
-  | "cyclicOffWeeks"
->;
-
-function planOf(entry: ScheduleInput): PlanFields {
-  return {
-    rrule: entry.rrule,
-    rollingIntervalDays: entry.rollingIntervalDays,
-    daysOfWeek: entry.daysOfWeek,
-    intervalWeeks: entry.intervalWeeks,
-    scheduleType: entry.scheduleType,
-    cyclicOnWeeks: entry.cyclicOnWeeks,
-    cyclicOffWeeks: entry.cyclicOffWeeks,
-  };
-}
+/** The fields that say when a dose falls due, all empty. */
+const NO_PLAN = {
+  rrule: undefined,
+  rollingIntervalDays: undefined,
+  daysOfWeek: undefined,
+  intervalWeeks: undefined,
+  scheduleType: undefined,
+  cyclicOnWeeks: undefined,
+  cyclicOffWeeks: undefined,
+} satisfies Partial<ScheduleInput>;
 
 /**
  * The plan a draft stands for. An as-needed slot (#219) carries no cadence;
- * the schedule validator refuses one there. A cyclic schedule whose rhythm changes stays cyclic: the wizard shows no
- * cyclic control, so nobody took the phase off.
+ * the schedule validator refuses one there. The wizard has no control for a
+ * cyclic phase, so a new rhythm keeps it.
  */
-function planFromDraft(draft: ScheduleDraft): PlanFields {
+function planFromDraft(
+  draft: ScheduleDraft,
+): Pick<ScheduleInput, keyof typeof NO_PLAN> {
   if (draft.mode === "asNeeded") return { scheduleType: "PRN" };
   const { rrule, rollingIntervalDays } = draft.cadence;
   const legacy = legacyPairFromCadence(draft.cadence, draft.subControls);
@@ -125,24 +105,24 @@ function planFromDraft(draft: ScheduleDraft): PlanFields {
 export function encodeScheduleDraft(
   draft: ScheduleDraft,
   oneShotMedication: boolean,
-): ScheduleEntry {
+): ScheduleInput {
   const isOneShot = oneShotMedication || draft.mode === "oneShot";
   const stored = draft.stored;
   const times = sortTimes(
     isOneShot ? draft.timesOfDay.slice(0, 1) : draft.timesOfDay,
   );
   const timesKept =
-    stored !== undefined && same(times, sortTimes(stored.times));
+    stored !== undefined && same(times, sortTimes(stored.entry.timesOfDay));
   // A one-shot carries no cadence at all, whatever its row says.
   const planKept =
     stored !== undefined &&
     draft.mode === stored.mode &&
     same(draft.cadence, stored.cadence);
   const plan = isOneShot
-    ? {}
+    ? NO_PLAN
     : planKept
-      ? planOf(stored.entry)
-      : planFromDraft(draft);
+      ? {}
+      : { ...NO_PLAN, ...planFromDraft(draft) };
   const [windowStart, windowEnd] = timesKept
     ? [stored.entry.windowStart, stored.entry.windowEnd]
     : deriveWindow(times);
@@ -158,40 +138,31 @@ export function encodeScheduleDraft(
     timesKept && same(windows, stored.entry.doseWindows ?? []);
 
   // Empty dose and units leave the schedule on the medication's own values.
-  return {
-    ...withoutEmpty({
-      ...plan,
-      windowStart,
-      windowEnd,
-      timesOfDay: timesKept ? stored.times : times,
-      label: stored?.entry.label,
-      reminderGraceMinutes: stored?.entry.reminderGraceMinutes,
-      dose: draft.dose?.trim() || null,
-      unitsPerDose: parseUnitsPerDoseInput(draft.unitsPerDose ?? ""),
-      doseWindows: windowsKept
-        ? stored.entry.doseWindows
-        : explicit.length > 0
-          ? explicit
-          : null,
-    }),
-    ...(draft.id && { id: draft.id }),
-  };
+  return withoutEmpty({
+    ...stored?.entry,
+    ...plan,
+    windowStart,
+    windowEnd,
+    timesOfDay: timesKept ? stored.entry.timesOfDay : times,
+    dose: draft.dose?.trim() || null,
+    unitsPerDose: parseUnitsPerDoseInput(draft.unitsPerDose ?? ""),
+    doseWindows: windowsKept
+      ? stored.entry.doseWindows
+      : explicit.length > 0
+        ? explicit
+        : null,
+  });
 }
 
 export function hydrateScheduleDraft(
-  { id, ...schedule }: ScheduleSeed,
+  schedule: ScheduleInput,
   oneShot: boolean,
 ): ScheduleDraft {
   const { value: cadence, subControls } = deriveCadenceFromSchedule(
     schedule,
     oneShot,
   );
-  const times =
-    schedule.timesOfDay && schedule.timesOfDay.length > 0
-      ? [...schedule.timesOfDay]
-      : schedule.windowStart
-        ? [schedule.windowStart]
-        : ["08:00"];
+  const timesOfDay = schedule.timesOfDay ?? [schedule.windowStart];
   // #219: a PRN schedule round-trips as an as-needed draft; every other type
   // hydrates as recurring (one-shot is driven by the medication flag).
   const isPrn = !oneShot && schedule.scheduleType === "PRN";
@@ -200,10 +171,9 @@ export function hydrateScheduleDraft(
     mode,
     cadence,
     subControls,
-    timesOfDay: times,
-    stored: { entry: withoutEmpty(schedule), mode, cadence, times },
+    timesOfDay,
+    stored: { entry: { ...schedule, timesOfDay }, mode, cadence },
   };
-  if (id) draft.id = id;
   if (schedule.dose?.trim()) draft.dose = schedule.dose;
   if (schedule.unitsPerDose && schedule.unitsPerDose > 0) {
     draft.unitsPerDose = String(schedule.unitsPerDose);
@@ -215,7 +185,7 @@ export function hydrateScheduleDraft(
 }
 
 function deriveCadenceFromSchedule(
-  schedule: ScheduleSeed,
+  schedule: ScheduleInput,
   oneShot: boolean,
 ): { value: CadenceValue; subControls: CadenceSubControls } {
   if (oneShot) {
@@ -291,9 +261,8 @@ function subControlsFromRrule(rrule: string): CadenceSubControls {
       sub.weekdays = tokens as CadenceSubControls["weekdays"];
     }
   }
-  const interval = /INTERVAL=(\d{1,3})/.exec(rrule);
-  if (interval) {
-    const n = Number(interval[1]);
+  if (rrule.includes("INTERVAL=")) {
+    const n = rruleInterval(rrule);
     if (rrule.includes("FREQ=WEEKLY")) sub.intervalWeeks = n;
     else if (rrule.includes("FREQ=MONTHLY")) sub.intervalMonths = n;
   }

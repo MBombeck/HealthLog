@@ -179,7 +179,12 @@ async function planMedicationEdit(input: {
       id,
       existing,
       input: edit,
-      normalisedSchedules: normaliseSchedules(schedules, oneShot),
+      normalisedSchedules: normaliseSchedules(
+        schedules,
+        // A write that does not name it leaves a one-time dose one-time, so
+        // its schedule gets no daily default.
+        oneShot ?? existing.oneShot,
+      ),
       wasTracked,
       willTrack,
       trackingChanged,

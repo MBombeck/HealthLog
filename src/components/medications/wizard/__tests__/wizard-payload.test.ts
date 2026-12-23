@@ -298,7 +298,6 @@ describe("firstInvalidIndex — forward-jump lookahead", () => {
           windowEnd: "22:00",
           timesOfDay: ["08:00"],
           rrule: "FREQ=DAILY",
-          rollingIntervalDays: null,
         },
       ],
     };
@@ -821,7 +820,6 @@ describe("hydrateWizardPayload", () => {
           windowEnd: "09:00",
           timesOfDay: ["08:00"],
           rrule: "FREQ=DAILY",
-          rollingIntervalDays: null,
         },
       ],
       ...overrides,
@@ -866,8 +864,6 @@ describe("hydrateWizardPayload", () => {
             windowStart: "09:00",
             windowEnd: "10:00",
             timesOfDay: ["09:00"],
-            rrule: null,
-            rollingIntervalDays: null,
           },
         ],
       }),
@@ -884,7 +880,6 @@ describe("hydrateWizardPayload", () => {
             windowStart: "08:00",
             windowEnd: "09:00",
             timesOfDay: ["08:00"],
-            rrule: null,
             rollingIntervalDays: 7,
           },
         ],
@@ -904,8 +899,6 @@ describe("hydrateWizardPayload", () => {
             daysOfWeek: [3],
             intervalWeeks: 2,
             timesOfDay: [],
-            rrule: null,
-            rollingIntervalDays: null,
           },
         ],
       }),
@@ -924,7 +917,6 @@ describe("hydrateWizardPayload", () => {
             windowEnd: "09:00",
             timesOfDay: ["08:00"],
             rrule: "FREQ=WEEKLY;INTERVAL=2;BYDAY=WE",
-            rollingIntervalDays: null,
           },
         ],
       }),
@@ -988,28 +980,26 @@ describe("compose-mode — multi-schedule encoder + hydrator", () => {
       oneShot: false,
       schedules: [
         {
-          id: "sch_short",
           windowStart: "08:00",
           windowEnd: "09:00",
           timesOfDay: ["08:00", "12:00", "18:00"],
           rrule: "FREQ=DAILY",
-          rollingIntervalDays: null,
         },
         {
-          id: "sch_long",
           windowStart: "22:00",
           windowEnd: "23:00",
           timesOfDay: ["22:00"],
           rrule: "FREQ=DAILY",
-          rollingIntervalDays: null,
         },
       ],
     };
     const payload = hydrateWizardPayload(initial);
     const body = buildCreateBody(payload);
     expect(body.schedules).toHaveLength(2);
-    expect(body.schedules[0].id).toBe("sch_short");
-    expect(body.schedules[1].id).toBe("sch_long");
+    expect(body.schedules.map((s) => s.windowStart)).toEqual([
+      "08:00",
+      "22:00",
+    ]);
   });
 
   it("hydrateWizardPayload reads N schedules and lands on Step 8 when N > 1", () => {
@@ -1025,28 +1015,26 @@ describe("compose-mode — multi-schedule encoder + hydrator", () => {
       oneShot: false,
       schedules: [
         {
-          id: "sch_a",
           windowStart: "08:00",
           windowEnd: "09:00",
           timesOfDay: ["08:00"],
           rrule: "FREQ=DAILY",
-          rollingIntervalDays: null,
         },
         {
-          id: "sch_b",
           windowStart: "22:00",
           windowEnd: "23:00",
           timesOfDay: ["22:00"],
           rrule: "FREQ=DAILY",
-          rollingIntervalDays: null,
         },
       ],
     };
     const payload = hydrateWizardPayload(initial);
     expect(payload.schedules).toHaveLength(2);
     expect(payload.activeScheduleIndex).toBe(0);
-    expect(payload.schedules[0].id).toBe("sch_a");
-    expect(payload.schedules[1].id).toBe("sch_b");
+    expect(payload.schedules.map((s) => s.timesOfDay)).toEqual([
+      ["08:00"],
+      ["22:00"],
+    ]);
     expect(landingStepForEdit(payload)).toBe(8);
 
     // Single-schedule still lands on Step 1.
@@ -1139,7 +1127,6 @@ describe("v1.15.18 per-dose windows — encode + hydrate round-trip", () => {
       oneShot: false,
       schedules: [
         {
-          id: "sched1",
           windowStart: "08:00",
           windowEnd: "09:00",
           timesOfDay: ["08:00"],
@@ -1170,7 +1157,6 @@ describe("v1.15.18 per-dose windows — encode + hydrate round-trip", () => {
       oneShot: false,
       schedules: [
         {
-          id: "sched1",
           windowStart: "08:00",
           windowEnd: "09:00",
           timesOfDay: ["08:00"],

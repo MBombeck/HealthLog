@@ -56,6 +56,7 @@ import {
   type MedicationDeliveryForm,
 } from "@/lib/validations/medication";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
+import type { ScheduleInput } from "@/lib/medications/schedule-input";
 import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
 
 import { validateStep } from "./wizard-step-gate";
@@ -63,8 +64,6 @@ import {
   encodeScheduleDraft,
   hydrateScheduleDraft,
   rruleInterval,
-  type ScheduleEntry,
-  type ScheduleSeed,
   sortTimes,
   type StoredDraft,
 } from "./wizard-schedule";
@@ -226,12 +225,9 @@ function customCategoryKeyOf(
 /**
  * One schedule under construction inside the wizard. A medication can
  * hold N parallel drafts (e.g. short-acting insulin to meals + a
- * long-acting evening dose on the same medication). The `id` is
- * present on edit hydrate so the round-trip preserves identity for
- * the API layer; create drafts leave it undefined.
+ * long-acting evening dose on the same medication).
  */
 export interface ScheduleDraft {
-  id?: string;
   mode: "oneShot" | "recurring" | "asNeeded" | null;
   cadence: CadenceValue;
   subControls: CadenceSubControls;
@@ -606,7 +602,7 @@ export interface CreateMedicationBody extends ExtrasBody {
    * v1.42.2 — auto-mark-taken. Off for as-needed.
    */
   autoMarkTaken: boolean;
-  schedules: ScheduleEntry[];
+  schedules: ScheduleInput[];
 }
 
 function composeDose(amount: string, unit: string): string {
@@ -632,8 +628,15 @@ function composeDose(amount: string, unit: string): string {
  * For one-shot medications the wizard collapses to a single schedule;
  * recurrence fields are suppressed across the board and the route
  * normalises `endsOn` to equal `startsOn`.
+ *
+ * A draft with no mode picked is not a plan, so it is never an entry.
+ * `asNeededSlots` keeps a plan of as-needed slots alone as slots instead of
+ * reading it as an as-needed medication (`buildEditBody`).
  */
-export function buildCreateBody(payload: WizardPayload): CreateMedicationBody {
+export function buildCreateBody(
+  payload: WizardPayload,
+  asNeededSlots = false,
+): CreateMedicationBody {
   const committed = commitActiveDraft(payload);
   const dose = composeDose(committed.doseAmount, committed.doseUnit);
   const mapping =
@@ -655,7 +658,7 @@ export function buildCreateBody(payload: WizardPayload): CreateMedicationBody {
   const hasScheduledDraft = committed.schedules.some(
     (d) => d.mode !== "asNeeded",
   );
-  const isAsNeeded = !isOneShot && !hasScheduledDraft;
+  const isAsNeeded = !isOneShot && !hasScheduledDraft && !asNeededSlots;
   const draftsToEmit = isAsNeeded
     ? []
     : isOneShot
@@ -663,7 +666,7 @@ export function buildCreateBody(payload: WizardPayload): CreateMedicationBody {
           committed.schedules[committed.activeScheduleIndex] ??
             committed.schedules[0],
         ]
-      : committed.schedules;
+      : committed.schedules.filter((d) => d.mode !== null);
 
   const parsedDosesPerUnit = Number.parseInt(committed.dosesPerUnit, 10);
   // #1034 — the shared reader, not `parseFloat`: "1,5" is 1.5 (parseFloat
@@ -737,20 +740,28 @@ export type EditMedicationBody = ReturnType<
  *  - the category and the treatment class are one choice;
  *  - a plan (schedules, one-time, as needed) names `trackIntake`, or the
  *    server keeps the schedule of a medication kept as a record;
- *  - a one-time dose's schedule says so, or the server reads it as daily,
- *    and `oneShot` needs its start date.
+ *  - `oneShot` needs its start date.
+ *
+ * A medication stored with as-needed slots alone keeps them as slots: read as
+ * an as-needed medication, every edit of a slot would look like no change.
  */
 export function buildEditBody(
   seed: WizardPayload,
   payload: WizardPayload,
 ): EditMedicationBody {
-  const after = buildCreateBody(payload);
-  const body = changedFields(buildCreateBody(seed), after, CLEARABLE);
+  const asNeededSlots = seed.schedules.every(
+    (d) => d.stored?.mode === "asNeeded",
+  );
+  const after = buildCreateBody(payload, asNeededSlots);
+  const body = changedFields(
+    buildCreateBody(seed, asNeededSlots),
+    after,
+    CLEARABLE,
+  );
   if (body.category !== undefined || body.treatmentClass !== undefined) {
     body.category = after.category;
     body.treatmentClass = after.treatmentClass;
   }
-  if (body.schedules && after.oneShot) body.oneShot = true;
   if (body.oneShot && after.startsOn) body.startsOn = after.startsOn;
   if (
     body.schedules !== undefined ||
@@ -832,9 +843,9 @@ type CadenceShape = Pick<ScheduleDraft, "mode" | "cadence" | "subControls">;
 
 /**
  * The interpolation count the cadence summary keys read. `everyNWeeks`
- * surfaces the week interval, `everyNMonths` the month interval; `rolling`
- * the day interval; everything else leaves it at zero. Extracted so the medication-wide and per-schedule
- * summaries can't drift apart.
+ * surfaces the week interval, `everyNMonths` the month interval, `rolling`
+ * the day interval; everything else leaves it at zero. Extracted so the
+ * medication-wide and per-schedule summaries can't drift apart.
  */
 function cadenceInterpolationN(shape: CadenceShape): number {
   if (shape.cadence.kind === "everyNWeeks")
@@ -995,7 +1006,7 @@ export interface MedicationPayload extends ExtrasInitial {
   trackIntake?: boolean;
   /** v1.42.2 — auto-mark-taken; absent = off. */
   autoMarkTaken?: boolean;
-  schedules: ScheduleSeed[];
+  schedules: ScheduleInput[];
 }
 
 /** Coerce a persisted `deliveryForm` string onto the closed enum. */

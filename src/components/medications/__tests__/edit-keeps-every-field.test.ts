@@ -10,8 +10,9 @@
  * until a stored row carries it.
  *
  * Mutation checks, run: dropping `unitsPerDose` from `scheduleInputFrom`
- * (which no longer compiles either), dropping `planOf` in
- * `encodeScheduleDraft`, hydrating `startsOn` or the unit from the empty
+ * (which no longer compiles either), dropping the stored entry or `NO_PLAN` in
+ * `encodeScheduleDraft`, emitting drafts without a mode, reading as-needed
+ * slots as an as-needed medication, hydrating `startsOn` or the unit from the empty
  * wizard, leaving `endsOn` out of `CLEARABLE`, and pinning `endsOn` when
  * "one-time" is picked each turn a case red.
  */
@@ -244,6 +245,29 @@ describe("the wizard on an edit", () => {
     expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
   });
 
+  it("saves a change to a plan of as-needed slots alone, as slots", () => {
+    const prn = ROWS["as needed"];
+    const seed = open({
+      schedules: [prn, { ...prn, id: "b", dose: "1 puff" }],
+    });
+    const body = save(seed, removeSchedule(seed, 1));
+    expect(body).not.toHaveProperty("asNeeded");
+    expect(body.schedules!.map(stored)).toEqual([columns(prn)]);
+  });
+
+  it("saves the first plan of a medication that has none, preset time and all", () => {
+    const seed = open({ schedules: [] });
+    expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
+    const body = save(seed, rowPick("daily", seed));
+    expect(body.schedules).toMatchObject([
+      { rrule: "FREQ=DAILY", timesOfDay: ["08:00"] },
+    ]);
+    expect(save(seed, rowPick("asNeeded", seed))).toEqual({
+      asNeeded: true,
+      trackIntake: true,
+    });
+  });
+
   it.each(CASES)("another time keeps the rest: %s", (_, row) => {
     const seed = open({ schedules: [row, { ...ROWS.rolling, id: "other" }] });
     const body = save(seed, { timesOfDay: ["10:00"] });
@@ -302,7 +326,7 @@ describe("the wizard on an edit", () => {
     expect(save(seed, { timesOfDay: ["10:00"] }).trackIntake).toBe(false);
   });
 
-  it("a one-time dose's new time still says it is one-time", () => {
+  it("a one-time dose's new time sends no rhythm", () => {
     const seed = open({
       oneShot: true,
       endsOn: "2026-01-01T00:00:00.000Z",
@@ -312,7 +336,6 @@ describe("the wizard on an edit", () => {
       ],
     });
     const body = save(seed, { timesOfDay: ["10:00"] });
-    expect(body).toMatchObject({ oneShot: true, startsOn: "2026-01-01" });
     expect(body.schedules![0].rrule).toBeUndefined();
   });
 
