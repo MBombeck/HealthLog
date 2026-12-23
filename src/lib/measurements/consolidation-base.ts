@@ -1,10 +1,9 @@
 /**
- * Shared base for the three per-user-day consolidation drains:
+ * Shared base for the per-user-day consolidation drains:
  *   - `drain-per-sample-cumulative.ts` (SUM, hard-delete)
  *   - `consolidate-daily-mean.ts`      (MEAN, soft-delete)
- *   - `consolidate-legacy-steps.ts`    (SUM, soft-delete, existing-total skip)
  *
- * All three walk the same skeleton: load the user set, resolve each
+ * Both walk the same skeleton: load the user set, resolve each
  * user's timezone, scan live source rows for a type set inside an
  * optional grace window, group the rows into per-day buckets in the
  * user's timezone, reduce each day's values, then mint one canonical

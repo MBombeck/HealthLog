@@ -1,3 +1,4 @@
+import { expireHostCookie, readHostCookie } from "@/lib/auth/host-cookie";
 import { prisma } from "@/lib/db";
 import {
   ALREADY_LINKED_REASON,
@@ -49,9 +50,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
   annotate({ action: { name: "strava.callback" } });
 
   const state = new URL(request.url).searchParams.get("state");
-  const cookieState = request.cookies.get(
+  const cookieState = readHostCookie(
+    request.cookies,
     oauthStateCookieName("strava"),
-  )?.value;
+  );
 
   if (!stateMatchesCookie(state, cookieState)) {
     annotate({ meta: { reason: "csrf1" } });
@@ -178,7 +180,7 @@ async function completeCallback(
         process.env.NEXT_PUBLIC_APP_URL!,
       ),
     );
-    response.cookies.delete(oauthStateCookieName("strava"));
+    expireHostCookie(response.cookies, oauthStateCookieName("strava"));
     return response;
   } catch (err) {
     getEvent()?.setError(err);

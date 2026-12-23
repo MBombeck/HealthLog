@@ -149,7 +149,7 @@ export function MfaLoginStep({
               inputMode={useRecovery ? "text" : "numeric"}
               autoComplete="one-time-code"
               autoFocus
-              placeholder={useRecovery ? "XXXXX-XXXXX" : "123456"}
+              placeholder={useRecovery ? "XXXXX-XXXXX-XXXXX" : "123456"}
               className="font-mono tracking-widest"
               aria-invalid={!!error || undefined}
               aria-describedby={error ? errorId : undefined}
