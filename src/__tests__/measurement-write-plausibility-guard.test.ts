@@ -118,10 +118,6 @@ const WRITERS: Record<string, Disposition> = {
     kind: "derived",
     why: "writes the mean of the day's own stored rows",
   },
-  "lib/measurements/consolidate-legacy-steps.ts": {
-    kind: "derived",
-    why: "folds stored per-sample step rows into the day's canonical row",
-  },
   "lib/measurements/dense-intraday-retention.ts": {
     kind: "derived",
     why: "rebuilds hourly buckets from stored per-sample rows",
