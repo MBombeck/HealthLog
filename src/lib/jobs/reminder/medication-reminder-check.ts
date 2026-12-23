@@ -5,9 +5,9 @@
  * schedules, and boss.work registrations.
  */
 import {
-  doseAnsweredBySnooze,
   SNOOZE_ANCHOR_INCLUDE,
   slotsHeldBySnooze,
+  slotsPutOffBySnooze,
   snoozeAnchor,
 } from "@/lib/medications/snooze-scope";
 import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
@@ -31,6 +31,7 @@ import {
   getPhaseKeyboard,
   getPhaseMessage,
   reminderPhaseAt,
+  slotClock,
 } from "@/lib/jobs/reminder-phases";
 import {
   claimNotificationEvent,
@@ -46,11 +47,6 @@ import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { resolveSnoozeMinutes } from "@/lib/validations/notification-prefs";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { getEvent } from "@/lib/logging/context";
-import {
-  makeFormatters,
-  type DateFormatPreference,
-  type TimeFormatPreference,
-} from "@/lib/format-locale";
 
 export interface ReminderCheckPayload {
   triggeredAt: string;
@@ -117,27 +113,6 @@ async function loadRemindableMedications(
 }
 
 /**
- * The slot's clock time as the person reads it everywhere else in the app:
- * their hour cycle, through the same formatter as the medication card. AUTO
- * follows the message's language, so an `en` reminder reads "08:00 PM" where
- * a `de` one reads "20:00". The slot's instant is formatted in the person's
- * zone; the bare `HH:mm` would be read in the server's.
- */
-export function slotClock(
-  slot: Date,
-  timeZone: string,
-  person: {
-    timeFormat: TimeFormatPreference;
-    dateFormat: DateFormatPreference;
-  },
-): (locale: Locale) => string {
-  return (locale) =>
-    makeFormatters(locale, timeZone, person.timeFormat, person.dateFormat).time(
-      slot,
-    );
-}
-
-/**
  * Check all active medications for each user and determine reminder phases.
  * Uses phase-based logic (GREEN/YELLOW/ORANGE/RED) to send one notification
  * per phase transition rather than every 15 minutes.
@@ -185,11 +160,13 @@ export async function handleReminderCheck(
           doses: open,
           now,
         });
-        // The dose the last snooze put off. Only its own record dates it: the
+        // The doses the last snooze put off. Only its own record dates it: the
         // medication's `updatedAt` moves with every write to the row and
         // would bring the reminder back for no reason.
         const snoozedAt = med.snooze?.snoozedAt ?? null;
-        const putOff = snoozedAt && doseAnsweredBySnooze(open, snoozedAt);
+        const putOff = snoozedAt
+          ? slotsPutOffBySnooze(open, snoozedAt)
+          : new Set<number>();
 
         const phaseConfig = med.phaseConfig ?? DEFAULT_PHASE_CONFIG;
         const sortedSchedules = [...med.schedules].sort((a, b) =>
@@ -216,20 +193,17 @@ export async function handleReminderCheck(
                 (s) => s.scheduleId === schedule.id && s.timeOfDay === slotTime,
               )
               .flatMap((slot) => {
-                const snoozed =
-                  putOff?.open === true &&
-                  putOff.slotInstant.getTime() === slot.slotInstant.getTime();
                 const reminder = reminderPhaseAt(
                   slot,
                   phaseConfig,
                   now,
-                  snoozed,
+                  putOff.has(slot.slotInstant.getTime()) ? snoozedAt : null,
                 );
-                return reminder ? [{ slot, snoozed, ...reminder }] : [];
+                return reminder ? [{ slot, ...reminder }] : [];
               })
               .at(-1);
             if (!due) continue;
-            const { slot, phase: currentPhase, followUp, snoozed } = due;
+            const { slot, phase: currentPhase, followUp, again } = due;
             const slotScheduledFor = slot.slotInstant;
             if (
               !slot.owed ||
@@ -252,7 +226,7 @@ export async function handleReminderCheck(
               localDate: slotScheduledFor.toLocaleDateString("sv-SE", {
                 timeZone: userTz,
               }),
-              snoozedAt: snoozed ? snoozedAt : null,
+              snoozedAt: again ? snoozedAt : null,
             });
 
             if (sendsMedicationReminders(med, { now, timeZone: userTz })) {

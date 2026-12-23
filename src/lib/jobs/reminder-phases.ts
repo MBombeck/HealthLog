@@ -15,7 +15,12 @@ import type {
 } from "@/lib/medications/reminder-phase-config";
 import { coerceLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import { resolveIntlLocale } from "@/lib/format-locale";
+import {
+  makeFormatters,
+  resolveIntlLocale,
+  type DateFormatPreference,
+  type TimeFormatPreference,
+} from "@/lib/format-locale";
 import { getNumberFormat } from "@/lib/intl/formatter-cache";
 import { DEFAULT_SNOOZE_MINUTES } from "@/lib/medications/snooze-length";
 
@@ -133,6 +138,9 @@ export type ReminderPhaseSlot = Pick<
   | "missedFrom"
 >;
 
+/** The reminder tick comes every quarter of an hour. */
+const TICK_MS = 15 * 60_000;
+
 /**
  * Which reminder a dose is due at `now`, if any.
  *
@@ -142,26 +150,29 @@ export type ReminderPhaseSlot = Pick<
  * reminder duration decide when the reminder comes, and can only make it
  * later than the state, not earlier.
  *
- * `snoozeOver` marks a dose the person put off and whose snooze has run out:
- * they asked to be reminded now, so the settings' delays do not apply, and
- * it counts as a follow-up, which a phone that plans the first reminder
- * itself does not have.
+ * `snoozedAt` is when the person put this dose off, given once that snooze
+ * has run out: they asked to be reminded now, so nothing delays it, not the
+ * settings and not a dose time still ahead. `again` says the reminder repeats
+ * what was already said, or comes ahead of it, for the snooze's sake.
+ *
+ * `followUp` is false for the reminder that announces the dose, the one a
+ * phone planning its own reminders has already.
  */
 export function reminderPhaseAt(
   slot: ReminderPhaseSlot,
   config: PhaseConfig,
   now: Date,
-  snoozeOver = false,
-): { phase: ReminderPhase; followUp: boolean } | null {
+  snoozedAt: Date | null = null,
+): { phase: ReminderPhase; followUp: boolean; again: boolean } | null {
   const t = now.getTime();
   const windowMin = minutesBetween(slot.announceFrom, slot.announceUntil);
   const thresholds = resolvePhaseThresholds(config, windowMin);
   const reached = (from: Date, minutesAfterWindow: number) =>
-    snoozeOver ||
+    snoozedAt !== null ||
     (t >= from.getTime() &&
       minutesBetween(slot.overdueSince, now) >= minutesAfterWindow);
+  const again = snoozedAt !== null;
 
-  let phase: ReminderPhase | null = null;
   const state = openDoseStateAt(slot, now);
   if (state === "missed") {
     const lastCall = Math.max(
@@ -169,24 +180,40 @@ export function reminderPhaseAt(
       slot.overdueSince.getTime() + thresholds.redMinAfter * 60_000,
     );
     const stale = t >= lastCall + 24 * 60 * 60_000;
-    if (!stale && reached(slot.missedFrom, thresholds.redMinAfter)) {
-      phase = "RED";
-    }
-  } else if (state === "overdue") {
-    if (reached(slot.overdueFrom, thresholds.orangeMinAfter)) phase = "ORANGE";
-  } else {
-    phase = announcingPhase(
-      minutesBetween(now, slot.announceUntil),
-      minutesBetween(slot.announceFrom, now),
+    return !stale && reached(slot.missedFrom, thresholds.redMinAfter)
+      ? { phase: "RED", followUp: true, again }
+      : null;
+  }
+  if (state === "overdue") {
+    return reached(slot.overdueFrom, thresholds.orangeMinAfter)
+      ? { phase: "ORANGE", followUp: true, again }
+      : null;
+  }
+
+  const announcedAt = (at: Date) =>
+    announcingPhase(
+      minutesBetween(at, slot.announceUntil),
+      minutesBetween(slot.announceFrom, at),
       thresholds,
     );
-  }
-  return phase
-    ? {
+  const phase = announcedAt(now);
+  if (snoozedAt === null) {
+    return (
+      phase && {
         phase,
-        followUp: snoozeOver || phase !== openingPhase(thresholds, windowMin),
+        followUp: phase !== openingPhase(thresholds, windowMin),
+        again,
       }
-    : null;
+    );
+  }
+  if (phase === null) return { phase: "YELLOW", followUp: true, again };
+  return {
+    phase,
+    // The announcement itself only at the tick that reaches it.
+    followUp: announcedAt(new Date(t - TICK_MS)) !== null,
+    // Put off before anything was said: this is still the first time.
+    again: announcedAt(snoozedAt) !== null,
+  };
 }
 
 function minutesBetween(from: Date, to: Date): number {
@@ -207,17 +234,35 @@ const resolveLocale = coerceLocale;
  * before the unit does not break.
  */
 function spanLabel(minutes: number, locale: Locale): string {
-  const [value, unit] =
-    minutes < 120
-      ? [Math.round(minutes), "minute"]
-      : [Math.round(minutes / 60), "hour"];
+  const inHours = minutes >= 120;
   return getNumberFormat(resolveIntlLocale(locale), {
     style: "unit",
-    unit,
+    unit: inHours ? "hour" : "minute",
     unitDisplay: "short",
   })
-    .format(Number(value))
+    .format(Math.round(inHours ? minutes / 60 : minutes))
     .replace(/\s/g, "\u00a0");
+}
+
+/**
+ * The slot's clock time as the person reads it everywhere else in the app:
+ * their hour cycle, through the same formatter as the medication card. AUTO
+ * follows the message's language, so an `en` reminder reads "08:00 PM" where
+ * a `de` one reads "20:00". The slot's instant is formatted in the person's
+ * zone; the bare `HH:mm` would be read in the server's.
+ */
+export function slotClock(
+  slot: Date,
+  timeZone: string,
+  person: {
+    timeFormat: TimeFormatPreference;
+    dateFormat: DateFormatPreference;
+  },
+): (locale: Locale) => string {
+  return (locale) =>
+    makeFormatters(locale, timeZone, person.timeFormat, person.dateFormat).time(
+      slot,
+    );
 }
 
 /**

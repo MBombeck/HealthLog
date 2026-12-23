@@ -59,7 +59,7 @@ export const CONFIG_NOTICE_EVENT_TYPE = "ADMIN_CONFIG_NOTICE";
  * `snoozedAt` is the instant of the snooze that answered this slot's
  * reminder, when one did. "Remind me later" asks for the reminder again, so
  * each snooze opens a claim of its own: the phase the dose is in then goes
- * out once more, and once only. Without a snooze the key is unchanged.
+ * out once more, and once only. Null leaves the key unchanged.
  */
 export function medicationReminderDedupKey(input: {
   medicationId: string;

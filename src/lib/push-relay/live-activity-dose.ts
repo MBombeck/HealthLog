@@ -40,7 +40,7 @@ export async function resolveRows(
   if (rows.length === 0) return [];
   const userTz = await resolveUserTimezone(userId);
   const times = rows.map((r) => r.scheduledFor.getTime());
-  const resolved = await resolveDosesByRow({
+  const { doses, snoozedUntil } = await resolveDosesByRow({
     userId,
     userTz,
     medications: rows.map((r) => r.medicationId),
@@ -50,14 +50,14 @@ export async function resolveRows(
     now,
   });
   return rows.flatMap((row) => {
-    const dose = resolved.get(row.id);
+    const dose = doses.get(row.id);
     if (!dose) return [];
     return [
       {
         medicationId: row.medicationId,
         scheduledFor: row.scheduledFor,
         resolved: dose,
-        snoozedUntil: dose.snoozedUntil,
+        snoozedUntil: snoozedUntil.get(row.id) ?? null,
         liveActivityEnabled: row.medication.liveActivityEnabled,
       },
     ];

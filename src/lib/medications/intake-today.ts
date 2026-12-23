@@ -65,7 +65,7 @@ export async function readTodayIntakes(input: {
   // The resolved dose state of each row, from each medication's ledger
   // (`dose-state/resolve.ts`): one answer for every client. A snooze answers
   // one dose, not the medication: the row it holds carries its end.
-  const resolved = await resolveDosesByRow({
+  const { doses, snoozedUntil } = await resolveDosesByRow({
     userId,
     userTz,
     medications,
@@ -105,11 +105,11 @@ export async function readTodayIntakes(input: {
           // a stale row surfacing in the window reads honestly.)
           e.autoMissed
           ? "missed"
-          : resolved.get(e.id)?.snoozedUntil
+          : snoozedUntil.has(e.id)
             ? "snoozed"
             : "pending",
-    snoozedUntil: resolved.get(e.id)?.snoozedUntil?.toISOString() ?? null,
-    ...todayDoseFields(resolved.get(e.id) ?? null, e.takenAt !== null),
+    snoozedUntil: snoozedUntil.get(e.id)?.toISOString() ?? null,
+    ...todayDoseFields(doses.get(e.id) ?? null, e.takenAt !== null),
   }));
 }
 

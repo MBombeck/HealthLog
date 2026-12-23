@@ -10,6 +10,7 @@ import {
   snoozeAnchor,
 } from "@/lib/medications/snooze-scope";
 import { prisma } from "@/lib/db";
+import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
   loadDoseLedgers,
@@ -21,16 +22,20 @@ import {
   type ResolvedDose,
 } from "./resolve";
 
-/** How far back the ledger reads so a rolling cadence finds its anchor. */
-const LOOKBACK_MS = 2 * 24 * 60 * 60 * 1000;
-
 /** A medication with its ledger relations and its snooze's own instant. */
 type TodayMedication = DoseLedgerMedication & {
   snooze: { snoozedAt: Date } | null;
 };
 
-/** A row's dose, and until when a running snooze holds it (null when none). */
-export type RowDose = ResolvedDose & { snoozedUntil: Date | null };
+export interface RowDoses {
+  /** The resolved dose of each row the ledger places on a slot. */
+  doses: Map<string, ResolvedDose>;
+  /**
+   * Until when a running snooze holds a row's dose. Also for a row the
+   * ledger does not place, the open dose of a rolling cadence.
+   */
+  snoozedUntil: Map<string, Date>;
+}
 
 /** The medications of `ids` with what their ledgers need. */
 export function readLedgerMedications(
@@ -56,8 +61,8 @@ export async function resolveDosesByRow(input: {
   from: Date;
   to: Date;
   now: Date;
-}): Promise<Map<string, RowDose>> {
-  const out = new Map<string, RowDose>();
+}): Promise<RowDoses> {
+  const out: RowDoses = { doses: new Map(), snoozedUntil: new Map() };
   if (input.medications.length === 0) return out;
   const medications =
     typeof input.medications[0] === "string"
@@ -74,32 +79,31 @@ export async function resolveDosesByRow(input: {
     now: input.now,
     ledgers: medications.map((medication) => ({
       medication,
-      from: new Date(input.from.getTime() - LOOKBACK_MS),
+      from: new Date(input.from.getTime() - OVERDUE_LOOKBACK_MS),
       to: input.to,
     })),
   });
   for (const medication of medications) {
-    const rows = ledgers.get(medication.id)?.rows ?? [];
+    const ledger = ledgers.get(medication.id);
+    if (!ledger) continue;
     const held = slotsHeldBySnooze({
       snoozedUntil: medication.snoozedUntil,
       snoozedAt: snoozeAnchor(medication),
-      doses: snoozableDoses(rows),
+      doses: snoozableDoses(ledger),
       now: input.now,
     });
-    for (const row of rows) {
+    for (const row of ledger.rows) {
       const id = row.intake?.id;
       const resolved = resolveLedgerSlot(
         row,
         input.now,
         id ? (input.takenViaByRow.get(id) ?? null) : null,
       );
-      if (id && resolved) {
-        out.set(id, {
-          ...resolved,
-          snoozedUntil: held.has(row.at.getTime())
-            ? medication.snoozedUntil
-            : null,
-        });
+      if (id && resolved) out.doses.set(id, resolved);
+    }
+    for (const { id, scheduledFor } of ledger.intakes) {
+      if (id && medication.snoozedUntil && held.has(scheduledFor.getTime())) {
+        out.snoozedUntil.set(id, medication.snoozedUntil);
       }
     }
   }
@@ -132,7 +136,7 @@ export async function resolveDosesAt(input: {
         medication,
         at,
         from: new Date(
-          Math.min(at.getTime(), input.now.getTime()) - LOOKBACK_MS,
+          Math.min(at.getTime(), input.now.getTime()) - OVERDUE_LOOKBACK_MS,
         ),
         to: new Date(Math.max(at.getTime(), input.now.getTime())),
       },

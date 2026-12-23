@@ -27,6 +27,7 @@ import {
   snoozeAnchor,
   withSnoozeRecords,
 } from "@/lib/medications/snooze-scope";
+import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import { isCheckupDueNow } from "@/lib/measurement-reminders/due-now";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 
@@ -34,9 +35,6 @@ export interface NavCounts {
   dosesDue: number;
   checkupsDue: number;
 }
-
-/** How far back a ledger reads so a rolling cadence finds its anchor. */
-const LOOKBACK_MS = 2 * 24 * 60 * 60 * 1000;
 
 async function countDosesDue(
   userId: string,
@@ -59,14 +57,14 @@ async function countDosesDue(
     now,
     ledgers: medications.map((medication) => ({
       medication,
-      from: new Date(todayStart.getTime() - LOOKBACK_MS),
+      from: new Date(todayStart.getTime() - OVERDUE_LOOKBACK_MS),
       to: todayEndExclusive,
     })),
   });
   let count = 0;
   for (const medication of medications) {
-    const ledgerRows = ledgers.get(medication.id)?.rows ?? [];
-    const rows = ledgerRows.filter(
+    const ledger = ledgers.get(medication.id);
+    const rows = (ledger?.rows ?? []).filter(
       (row) =>
         row.kind === "slot" &&
         row.at.getTime() >= todayStart.getTime() &&
@@ -75,7 +73,7 @@ async function countDosesDue(
     const held = slotsHeldBySnooze({
       snoozedUntil: medication.snoozedUntil,
       snoozedAt: snoozeAnchor(medication),
-      doses: snoozableDoses(ledgerRows),
+      doses: snoozableDoses(ledger),
       now,
     });
     for (const row of rows) {

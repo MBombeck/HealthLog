@@ -4,11 +4,12 @@
  *
  * Each slot carries the three instants of its band (`doseInstantsOfBand`):
  * when the dose is due, since when it is overdue, after when it is missed.
- * A reminder may say "overdue" or "missed" only when the dose is, so the
- * weekly injection a card calls due until Tuesday is not announced as missed
- * on Monday afternoon. The worker used to keep a window of its own, one
- * hour or the reminder duration after the slot whatever the cadence, and
- * fell silent for the days the dose really was overdue.
+ * A reminder may say "overdue" or "missed" only when the dose is.
+ *
+ * The windows are shared, the attribution is not: which slot a take or a
+ * skip answers is decided here a second time ({@link answeredSlots}), beside
+ * the dose ledger (`reconstructDoseHistory`), over the narrow read a tick can
+ * afford. The two follow the same rules; a new reader takes the ledger.
  *
  * What stays the reminder's own is when it speaks: `announceFrom` and
  * `announceUntil` span the reminders that announce the dose, at its time and

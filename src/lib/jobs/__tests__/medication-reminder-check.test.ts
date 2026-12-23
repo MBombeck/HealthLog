@@ -107,10 +107,8 @@ vi.mock("@/lib/notifications/reminder-dedup", () => ({
   medicationReminderDedupKey: vi.fn(() => "dedup-key"),
 }));
 
-import {
-  handleReminderCheck,
-  slotClock,
-} from "@/lib/jobs/reminder/medication-reminder-check";
+import { handleReminderCheck } from "@/lib/jobs/reminder/medication-reminder-check";
+import { slotClock } from "@/lib/jobs/reminder-phases";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { isModuleEnabled } from "@/lib/modules/gate";
 

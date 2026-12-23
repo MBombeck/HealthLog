@@ -2,12 +2,9 @@
  * Which slots a medication-level snooze holds.
  *
  * `snoozedUntil` lives on the medication row, but a snooze answers ONE dose:
- * the slot whose dose window was open when it was set, or, set while none
- * was open, the next slot. The reminder worker has always scoped it
- * that way; the today list did not, and showed every open slot of the
- * medication as snoozed, so after a morning "skip" in Telegram the evening dose
- * read as snoozed on the phone while the worker reminded it. Both now read the
- * rule from here.
+ * the one that was due or overdue when it was set, or, set while none was,
+ * the next one. The reminder worker, the today list, the navigation count,
+ * the asks and the Live Activity all read the rule from here.
  *
  * `snoozedAt` is the instant the snooze was set, kept in its own row
  * (`MedicationSnooze`) that every snooze write stamps with `snoozedUntil`
@@ -22,8 +19,8 @@
  * open.
  */
 import { prisma } from "@/lib/db";
+import type { DoseLedger } from "@/lib/medications/dose-state/ledger";
 import { doseInstantsOfBand } from "@/lib/medications/dose-state/resolve";
-import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 
 /** The instants of a dose the snooze rule reads. */
 export interface SnoozableDose {
@@ -32,32 +29,37 @@ export interface SnoozableDose {
   missedAfter: Date;
 }
 
+/** The doses due or overdue at `at`. */
+function openAt(doses: readonly SnoozableDose[], at: Date): SnoozableDose[] {
+  const t = at.getTime();
+  return doses.filter(
+    (d) => d.dueAt.getTime() <= t && t <= d.missedAfter.getTime(),
+  );
+}
+
 /**
- * The dose a snooze answers: of the doses open when it was set (due or
+ * The slot a snooze answers: of the doses open when it was set (due or
  * overdue), the latest whose time had come, else the first ahead; with none
- * open, the next one. `open` says which of the two it was. Null when no dose
- * was open and none follows.
+ * open, the next one. Null when no dose was open and none follows.
  *
  * One dose, so a snooze on the 08:00 tablet leaves the 09:00 one reminded
  * although its window is open too, and a morning snooze that runs to the end
  * of the day does not silence the evening dose.
  */
-export function doseAnsweredBySnooze(
+export function slotAnsweredBySnooze(
   doses: readonly SnoozableDose[],
   snoozedAt: Date,
-): { slotInstant: Date; open: boolean } | null {
+): Date | null {
   const at = snoozedAt.getTime();
   const byTime = [...doses].sort(
     (a, b) => a.slotInstant.getTime() - b.slotInstant.getTime(),
   );
-  const open = byTime.filter(
-    (d) => d.dueAt.getTime() <= at && at <= d.missedAfter.getTime(),
-  );
+  const open = openAt(byTime, snoozedAt);
   const answered =
-    open.findLast((d) => d.slotInstant.getTime() <= at) ?? open[0];
-  if (answered) return { slotInstant: answered.slotInstant, open: true };
-  const next = byTime.find((d) => d.slotInstant.getTime() > at);
-  return next ? { slotInstant: next.slotInstant, open: false } : null;
+    open.findLast((d) => d.slotInstant.getTime() <= at) ??
+    open[0] ??
+    byTime.find((d) => d.slotInstant.getTime() > at);
+  return answered?.slotInstant ?? null;
 }
 
 /**
@@ -75,8 +77,7 @@ export function slotsHeldBySnooze(input: {
   if (!snoozedUntil || now.getTime() >= snoozedUntil.getTime()) {
     return new Set();
   }
-  const answered = doseAnsweredBySnooze(doses, snoozedAt);
-  const last = answered?.slotInstant.getTime() ?? Infinity;
+  const last = slotAnsweredBySnooze(doses, snoozedAt)?.getTime() ?? Infinity;
   return new Set(
     doses
       .filter(
@@ -90,21 +91,44 @@ export function slotsHeldBySnooze(input: {
 }
 
 /**
- * The doses of a ledger a snooze can answer: the ones nothing is recorded on.
- * A morning dose already taken stays inside its window for hours, and "remind
- * me later" near noon means the next one.
+ * The slot instants to remind again once the snooze has run out: every dose
+ * it held that was open when it was set. With two windows open at once the
+ * snooze silenced both, so both come back.
+ */
+export function slotsPutOffBySnooze(
+  doses: readonly SnoozableDose[],
+  snoozedAt: Date,
+): Set<number> {
+  const last = slotAnsweredBySnooze(doses, snoozedAt)?.getTime() ?? -Infinity;
+  return new Set(
+    openAt(doses, snoozedAt)
+      .map((d) => d.slotInstant.getTime())
+      .filter((slot) => slot <= last),
+  );
+}
+
+/**
+ * The doses of a ledger a snooze can answer: the ones nothing is recorded on,
+ * the open dose of a rolling cadence included. A morning dose already taken
+ * stays inside its window for hours, and "remind me later" near noon means
+ * the next one.
  */
 export function snoozableDoses(
-  rows: readonly DoseHistoryRow[],
+  ledger: Pick<DoseLedger, "rows" | "openRollingBands"> | undefined,
 ): SnoozableDose[] {
-  return rows.flatMap((row) =>
+  if (!ledger) return [];
+  const bands = ledger.rows.flatMap((row) =>
     row.kind === "slot" &&
     row.band &&
     !row.intake?.takenAt &&
     !row.intake?.skipped
-      ? [{ slotInstant: row.band.at, ...doseInstantsOfBand(row.band) }]
+      ? [row.band]
       : [],
   );
+  return [...bands, ...ledger.openRollingBands].map((band) => ({
+    slotInstant: band.at,
+    ...doseInstantsOfBand(band),
+  }));
 }
 
 /**

@@ -27,7 +27,8 @@ export const DEFAULT_PHASE_CONFIG: PhaseConfig = {
   yellowMode: "MINUTES",
   orangeValue: 0,
   orangeMode: "MINUTES",
-  // As soon as a daily dose is missed.
+  // When a daily dose on the default windows is missed. A dose whose window
+  // the next one cuts short is missed before that, and reminded at this point.
   redValue: DOSE_WINDOW_DEFAULTS.dailyOverdueMinutes,
   redMode: "MINUTES",
 };

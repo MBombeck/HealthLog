@@ -39,9 +39,6 @@ import {
   snoozeAnchor,
 } from "@/lib/medications/snooze-scope";
 
-/** Far enough ahead for the next dose a snooze may have been set before. */
-const SNOOZE_LEDGER_AHEAD_MS = 2 * 24 * 60 * 60 * 1000;
-
 /**
  * The admin question the start-page notice names: the unfinished server
  * setup first, else the undecided push relay. Null once the admin set the
@@ -94,31 +91,20 @@ async function readSnoozedDoseKeys(
     ledgers: snoozed.map((medication) => ({
       medication,
       from: new Date(now.getTime() - OVERDUE_LOOKBACK_MS),
-      to: new Date(now.getTime() + SNOOZE_LEDGER_AHEAD_MS),
+      to: new Date(now.getTime() + OVERDUE_LOOKBACK_MS),
     })),
   });
   for (const medication of snoozed) {
-    const doses = snoozableDoses(ledgers.get(medication.id)?.rows ?? []);
+    const held = slotsHeldBySnooze({
+      snoozedUntil: medication.snoozedUntil,
+      snoozedAt: snoozeAnchor(medication),
+      doses: snoozableDoses(ledgers.get(medication.id)),
+      now,
+    });
     for (const candidate of candidates) {
       if (candidate.medicationId !== medication.id) continue;
       const slot = new Date(candidate.dueAt);
       if (Number.isNaN(slot.getTime())) continue;
-      // A rolling cadence's next dose is on no ledger until it is taken.
-      const own = doses.some((d) => d.slotInstant.getTime() === slot.getTime())
-        ? []
-        : [
-            {
-              slotInstant: slot,
-              dueAt: new Date(candidate.availableFrom),
-              missedAfter: slot,
-            },
-          ];
-      const held = slotsHeldBySnooze({
-        snoozedUntil: medication.snoozedUntil,
-        snoozedAt: snoozeAnchor(medication),
-        doses: [...doses, ...own],
-        now,
-      });
       if (held.has(slot.getTime())) {
         keys.add(doseWindowItemKey(candidate.medicationId, candidate.dueAt));
       }

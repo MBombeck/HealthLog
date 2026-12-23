@@ -40,13 +40,13 @@ describe("reminderPhaseAt", () => {
     slot: ReminderPhaseSlot,
     iso: string,
     config: Partial<PhaseConfig> = {},
-    snoozeOver = false,
+    snoozedAt: Date | null = null,
   ) =>
     reminderPhaseAt(
       slot,
       { ...DEFAULT_PHASE_CONFIG, ...config },
       at(iso),
-      snoozeOver,
+      snoozedAt,
     )?.phase ?? null;
 
   it("walks a daily dose along the card's own states", () => {
@@ -87,14 +87,48 @@ describe("reminderPhaseAt", () => {
 
   it("answers a snooze that ran out at once, in the state the dose is in", () => {
     const late = { orangeValue: 60, redValue: 240 };
-    expect(phase(DAILY, "27T09:15", late, true)).toBe("ORANGE");
-    expect(phase(DAILY, "27T12:15", late, true)).toBe("RED");
+    const put = at("27T08:05");
+    expect(phase(DAILY, "27T09:15", late, put)).toBe("ORANGE");
+    expect(phase(DAILY, "27T12:15", late, put)).toBe("RED");
     expect(
-      reminderPhaseAt(DAILY, DEFAULT_PHASE_CONFIG, at("27T08:15"), true),
-    ).toEqual({ phase: "GREEN", followUp: true });
+      reminderPhaseAt(DAILY, DEFAULT_PHASE_CONFIG, at("27T08:15"), put),
+    ).toEqual({ phase: "GREEN", followUp: true, again: true });
     expect(
       reminderPhaseAt(DAILY, DEFAULT_PHASE_CONFIG, at("27T08:15")),
-    ).toEqual({ phase: "GREEN", followUp: false });
+    ).toEqual({ phase: "GREEN", followUp: false, again: false });
+  });
+
+  it("answers a snooze set before the dose time, and still announces the dose once", () => {
+    const after = (slot: ReminderPhaseSlot, iso: string) =>
+      reminderPhaseAt(slot, DEFAULT_PHASE_CONFIG, at(iso), at("27T07:05"));
+    // Due since 07:00, nothing said yet: the snooze brings the first word.
+    expect(after(DAILY, "27T07:15")).toEqual({
+      phase: "YELLOW",
+      followUp: true,
+      again: true,
+    });
+    // The announcement at 08:00 is the one a phone plans itself, and is
+    // claimed as if there had been no snooze, on every later tick too.
+    expect(after(DAILY, "27T08:00")).toEqual({
+      phase: "GREEN",
+      followUp: false,
+      again: false,
+    });
+    // Held past 08:00, it comes as a follow-up: the phone's own one has rung.
+    expect(after(DAILY, "27T08:15")).toEqual({
+      phase: "GREEN",
+      followUp: true,
+      again: false,
+    });
+    // A window of the person's own, 07:00 to 12:00, announced from 11:00.
+    const own = {
+      ...DAILY,
+      overdueSince: at("27T12:00"),
+      missedAfter: at("27T15:00"),
+      announceFrom: at("27T07:00"),
+      announceUntil: at("27T12:00"),
+    };
+    expect(after(own, "27T08:45")?.phase).toBe("YELLOW");
   });
 });
 
@@ -262,7 +296,11 @@ describe("openingPhase", () => {
     const first = (iso: string) =>
       reminderPhaseAt(point, DEFAULT_PHASE_CONFIG, at(iso));
     expect(first("27T07:15")).toBeNull();
-    expect(first("27T07:30")).toEqual({ phase: "YELLOW", followUp: false });
+    expect(first("27T07:30")).toEqual({
+      phase: "YELLOW",
+      followUp: false,
+      again: false,
+    });
   });
 
   it("is YELLOW when the GREEN lead is not longer than the YELLOW lead", () => {
