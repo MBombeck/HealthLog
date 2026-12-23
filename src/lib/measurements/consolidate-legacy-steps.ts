@@ -56,6 +56,7 @@ import { recomputeBucketsForMeasurement } from "@/lib/rollups/measurement-rollup
 import { dailyStatsExternalId } from "./apple-health-mapping";
 import { runConsolidation, type DayWriteOutcome } from "./consolidation-base";
 import { type PerSampleRow } from "./drain-per-sample-cumulative";
+import { tombstoneSamples } from "./fold-sample-writes";
 
 /** HealthLog measurement type that carries step counts. */
 const STEP_TYPE = "ACTIVITY_STEPS" as const;
@@ -228,6 +229,7 @@ export async function consolidateLegacySteps(
   let perUserScanned = false;
 
   const { usersScanned } = await runConsolidation<typeof STEP_TYPE>({
+    pass: "legacy_steps",
     prismaClient,
     options,
     types: [STEP_TYPE],
@@ -341,11 +343,7 @@ export async function consolidateLegacySteps(
           // Tombstone, never hard-delete — they remain as an audit/backup
           // trail. `deletedAt` excludes them from every live read and from
           // this pass's own re-run discovery.
-          const del = await tx.measurement.updateMany({
-            where: { id: { in: sourceRowIds }, deletedAt: null },
-            data: { deletedAt: new Date() },
-          });
-          removed = del.count;
+          removed = await tombstoneSamples(tx, sourceRowIds);
         });
 
         // Re-aggregate the affected (user, type, day) rollup bucket after the
