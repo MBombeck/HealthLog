@@ -129,7 +129,7 @@ export const DELETE = apiHandler(async (request: NextRequest) => {
 
   annotate({
     action: { name: "settings.account.delete" },
-    meta: { username, deletion_scheduled: purgeAt !== null },
+    meta: { deletion_scheduled: purgeAt !== null },
   });
 
   // `deleted` stays true either way: from the person's side the account is

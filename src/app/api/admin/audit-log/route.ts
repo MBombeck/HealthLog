@@ -13,6 +13,10 @@ import {
   AUDIT_ACTION_FAMILY_KEYS,
   FAILED_AUTH_ACTIONS,
 } from "@/lib/auth/audit-families";
+import {
+  auditSubjectId,
+  presentAuditDetails,
+} from "@/lib/auth/audit-details-view";
 
 /**
  * v1.4.16: parse the union of legacy + new query params. Legacy
@@ -225,7 +229,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const actorIds = [
     ...new Set(
       entries
-        .map((entry) => entry.actorUserId)
+        .flatMap((entry) => [entry.actorUserId, auditSubjectId(entry.details)])
         .filter((id): id is string => id !== null),
     ),
   ];
@@ -240,7 +244,11 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
   const redactedEntries = entries.map(({ actorUserId, ...entry }) => ({
     ...entry,
-    details: entry.details ? redactSecrets(entry.details) : entry.details,
+    details: entry.details
+      ? redactSecrets(
+          presentAuditDetails(entry.action, entry.details, usernameById) ?? "",
+        )
+      : entry.details,
     actor:
       actorUserId === null
         ? null

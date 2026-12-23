@@ -306,7 +306,6 @@ async function checkCarriage(
     details: {
       backupId: input.backup.id,
       ownerId,
-      ownerUsername: owner.username,
       snapshotExportedAt: payload.exportedAt,
       restoreInstanceSettings: input.restoreInstanceSettings,
     },
