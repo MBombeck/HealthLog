@@ -7,24 +7,20 @@
  * places, and all but one kept promising that whoever registers first becomes
  * the admin, so an operator following them met a token prompt no guide named.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const ROOT = process.cwd();
+import { readSourceText, walkSourceFiles } from "./helpers/source-files";
 
-function markdownUnder(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return markdownUnder(path);
-    return name.endsWith(".md") ? [path] : [];
-  });
-}
+const ROOT = process.cwd();
+const GUIDES = join(ROOT, "docs/self-hosting");
 
 const FILES = [
   join(ROOT, "README.md"),
   join(ROOT, "docker-compose.yml"),
-  ...markdownUnder(join(ROOT, "docs/self-hosting")),
+  ...walkSourceFiles(GUIDES, { floor: 10, extensions: [".md"] }).map((rel) =>
+    join(GUIDES, rel),
+  ),
 ];
 
 const PROMISE =
@@ -35,7 +31,7 @@ const REACH = 300;
 
 /** The file as prose: comment markers and line breaks folded away. */
 function prose(file: string): string {
-  return readFileSync(file, "utf8")
+  return readSourceText(file)
     .replace(/^[ \t]*#[ \t]?/gm, "")
     .replace(/\s+/g, " ");
 }
