@@ -4,15 +4,16 @@
  * Mirrors `mood-reminder.ts` and the medication-reminder cron: a cron tick
  * fires every 15 minutes, and when it lands inside the user's reminder hour
  * in their local timezone this module loads only the in-window cohort —
- * cycle-tracking-enabled users whose cached `CyclePrediction.nextPeriodStart`
+ * users whose cycle module is on and whose cached `CyclePrediction.nextPeriodStart`
  * falls inside the reminder window — decides who is in-window, and dispatches
  * at most
  * one push per event per local day through the existing
  * APNs → Telegram → ntfy → Web-Push cascade (`dispatchNotification`), which
  * records every attempt in `push_attempts`.
  *
- * Two events, both default-OFF and gated TWICE (per-event default + the
- * `CycleProfile.cycleTrackingEnabled` flag):
+ * Two events, both default-OFF per channel and gated on the resolved cycle
+ * module (`isModuleEnabled`), which reads an unset
+ * `CycleProfile.cycleTrackingEnabled` from the profile's sex:
  *
  *   - CYCLE_PERIOD_SOON   — a couple of days before the predicted next-period
  *                           start (`PERIOD_SOON_LEAD_DAYS`).
@@ -318,9 +319,11 @@ export async function runCycleReminderTick(
   // in-window cohort, not the whole `CyclePrediction` table. Three filters
   // run server-side:
   //
-  //   1. the user's `cycleProfile` must have `cycleTrackingEnabled` (an
-  //      account that never opted in can never receive a cycle push), and
-  //      `predictionEnabled` must not be explicitly off,
+  //   1. the user's `cycleProfile` must not have tracking switched off, and
+  //      `predictionEnabled` must be on. An unset switch stays in: it is the
+  //      normal state of an account whose cycle module follows the profile's
+  //      sex, and the module gate below decides it. Spelled as an `OR`,
+  //      because `NOT (NULL = false)` is not true in SQL and would drop it,
   //   2. either `nextPeriodStart` OR `fertileWindowStart` (both `YYYY-MM-DD`
   //      strings) must fall inside its reminder window [today − grace,
   //      today + lead]. The string range is computed against a tz-generous
@@ -346,7 +349,7 @@ export async function runCycleReminderTick(
       ],
       user: activeAccount({
         cycleProfile: {
-          cycleTrackingEnabled: true,
+          OR: [{ cycleTrackingEnabled: null }, { cycleTrackingEnabled: true }],
           NOT: { predictionEnabled: false },
         },
       }),
