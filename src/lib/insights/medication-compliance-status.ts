@@ -1,3 +1,4 @@
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import type { IsoWeekday } from "@/lib/week-start";
@@ -523,12 +524,11 @@ function medicationPlaceholderLines(
   medicationSnapshots: ReadonlyArray<{ medicationId: string; name: string }>,
   locale: SupportedLocale,
 ): MedicationSummaryItem[] {
+  const { t } = getServerTranslator(locale);
   return medicationSnapshots.map((medication) => ({
     medicationId: medication.medicationId,
     text: normalizeSummaryText(
-      locale === "de"
-        ? `${medication.name}: Es liegen noch nicht genügend konsistente Detaildaten für eine belastbare Kurzbewertung vor.`
-        : `${medication.name}: There is currently not enough consistent detail data for a robust short assessment.`,
+      t("serverText.medicationNotYetRated", { name: medication.name }),
     ),
   }));
 }

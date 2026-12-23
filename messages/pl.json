@@ -11962,6 +11962,10 @@
     },
     "reuse": {
       "caption": "Oto te same wartości z mojej poprzedniej odpowiedzi, bez zmian."
+    },
+    "outbound": {
+      "dose": "Nie mogę zaproponować konkretnej dawki leku ani jej zmiany. Takie decyzje należą do lekarza, który przepisuje Ci lek. Mogę pomóc odczytać, co pokazują Twoje własne dane dotyczące leczenia; zapytaj mnie o to, a będę trzymać się Twoich liczb.",
+      "risk": "Nie mogę podać liczby dla takiego ryzyka klinicznego. Twoje dane nie pozwalają go obliczyć, a wymyślona wartość wprowadzałaby w błąd. Mogę za to omówić, co dzieje się z Twoimi własnymi pomiarami; zapytaj mnie o konkretny wskaźnik."
     }
   },
   "safety": {
@@ -12833,7 +12837,8 @@
       "errorTextImageOnly": "Lokalne OCR odczytuje tylko obrazy, nie ten plik.",
       "errorConsent": "Odczyt dokumentów przez AI wymaga najpierw Twojej zgody.",
       "errorUnavailable": "Odczyt dokumentów przez AI jest tu teraz niedostępny.",
-      "unavailableLocalOcrAction": "Otwórz ustawienia wyników badań"
+      "unavailableLocalOcrAction": "Otwórz ustawienia wyników badań",
+      "summaryWithheld": "Nie mogę bezpiecznie streścić tego dokumentu: mój opis przeszedł w poradę lub wartość kliniczną, a tego ten widok nie może podawać. Możesz otworzyć sam dokument albo przeczytać wyodrębniony tekst."
     },
     "summary": {
       "summarise": "Podsumuj",
@@ -16076,7 +16081,8 @@
       "needAfter": "Brakuje jeszcze wartości od rozpoczęcia, by porównać.",
       "needStart": "Dodaj datę rozpoczęcia, aby porównać przed i po.",
       "needData": "Brakuje jeszcze wartości, by porównać."
-    }
+    },
+    "medicationNotYetRated": "{name}: nie ma jeszcze wystarczająco spójnych danych szczegółowych, by podać wiarygodną krótką ocenę."
   },
   "setup": {
     "finishLater": "Dokończ później",

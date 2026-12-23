@@ -11962,6 +11962,10 @@
     },
     "reuse": {
       "caption": "Hier zijn dezelfde cijfers uit mijn vorige antwoord, ongewijzigd."
+    },
+    "outbound": {
+      "dose": "Ik kan geen specifieke dosis van een medicijn of een wijziging daarvan voorstellen. Zulke beslissingen horen bij de arts die het voorschrijft. Ik kan je wel helpen lezen wat je eigen gegevens rond je medicatie laten zien; vraag me daarnaar, dan blijf ik bij jouw cijfers.",
+      "risk": "Zo'n klinisch risico kan ik niet in een getal uitdrukken. Je gegevens laten die berekening niet toe, en een verzonnen cijfer zou misleidend zijn. Ik kan wel met je doornemen wat je eigen metingen doen; vraag me naar een bepaalde meetwaarde."
     }
   },
   "safety": {
@@ -12833,7 +12837,8 @@
       "errorTextImageOnly": "Lokale OCR leest alleen afbeeldingen, niet dit bestand.",
       "errorConsent": "Voor het lezen van documenten met AI is eerst je toestemming nodig.",
       "errorUnavailable": "Documenten lezen met AI is hier op dit moment niet beschikbaar.",
-      "unavailableLocalOcrAction": "Instellingen voor labuitslagen openen"
+      "unavailableLocalOcrAction": "Instellingen voor labuitslagen openen",
+      "summaryWithheld": "Ik kan dit document niet veilig samenvatten: mijn beschrijving gleed af naar advies of een klinisch cijfer, en dat mag deze weergave niet geven. Je kunt het document zelf openen of de uitgelezen tekst lezen."
     },
     "summary": {
       "summarise": "Samenvatten",
@@ -16076,7 +16081,8 @@
       "needAfter": "Er zijn nog te weinig waarden sinds de start om te vergelijken.",
       "needStart": "Voeg een startdatum toe om voor en na te vergelijken.",
       "needData": "Er zijn nog te weinig waarden om te vergelijken."
-    }
+    },
+    "medicationNotYetRated": "{name}: er zijn nog niet genoeg consistente detailgegevens voor een betrouwbare korte beoordeling."
   },
   "setup": {
     "finishLater": "Later afmaken",

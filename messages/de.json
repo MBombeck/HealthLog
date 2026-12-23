@@ -11962,6 +11962,10 @@
     },
     "reuse": {
       "caption": "Hier sind dieselben Werte aus meiner letzten Antwort, unverändert."
+    },
+    "outbound": {
+      "dose": "Eine konkrete Medikamenten-Dosis oder eine Dosisänderung kann ich nicht vorschlagen. Solche Entscheidungen gehören zu deiner behandelnden Ärztin oder deinem Arzt. Gerne helfe ich dir, das zu lesen, was deine eigenen Daten rund um deine Medikation zeigen; frag mich danach, dann bleibe ich bei deinen Zahlen.",
+      "risk": "Eine solche klinische Risikozahl kann ich nicht angeben. Deine erfassten Daten lassen das nicht berechnen, und ein erfundener Wert wäre irreführend. Stattdessen kann ich dir zeigen, was deine eigenen Messwerte machen; frag mich nach einem bestimmten Messwert."
     }
   },
   "safety": {
@@ -12833,7 +12837,8 @@
       "errorTextImageOnly": "Lokale Texterkennung liest nur Bilder, nicht diese Datei.",
       "errorConsent": "Für das Lesen von Dokumenten mit KI brauchst du zuerst deine Einwilligung.",
       "errorUnavailable": "Das Lesen von Dokumenten mit KI ist hier gerade nicht verfügbar.",
-      "unavailableLocalOcrAction": "Labor-Einstellungen öffnen"
+      "unavailableLocalOcrAction": "Labor-Einstellungen öffnen",
+      "summaryWithheld": "Diese Zusammenfassung kann ich nicht sicher ausgeben: Sie ist in Beratung oder eine klinische Kennzahl abgeglitten, was diese Ansicht nicht darf. Du kannst das Dokument selbst öffnen oder den extrahierten Text lesen."
     },
     "summary": {
       "summarise": "Zusammenfassen",
@@ -16076,7 +16081,8 @@
       "needAfter": "Für einen Vergleich fehlen noch Werte seit dem Start.",
       "needStart": "Hinterlege ein Startdatum, um vorher und nachher zu vergleichen.",
       "needData": "Für einen Vergleich fehlen noch Werte."
-    }
+    },
+    "medicationNotYetRated": "{name}: Es liegen noch nicht genügend konsistente Detaildaten für eine belastbare Kurzbewertung vor."
   },
   "setup": {
     "finishLater": "Später fertig machen",

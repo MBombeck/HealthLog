@@ -206,7 +206,7 @@ vi.mock("@/lib/sse/create-stream", () => ({
 }));
 
 import { POST } from "../route";
-import { COACH_OUTBOUND_RISK_BLOCK_EN } from "@/lib/ai/coach/outbound-guard";
+import { coachOutboundFallback } from "@/lib/ai/coach/outbound-guard";
 
 const post = POST as unknown as (req: Request) => Promise<Response>;
 
@@ -293,7 +293,7 @@ describe("coach chat — Guard I at the route level (G1)", () => {
     const out = await toolTurn(content, [
       { present: true, data: { metric: "bp", aggregate: { avgSys30: 128 } } },
     ]);
-    expect(out).toBe(COACH_OUTBOUND_RISK_BLOCK_EN);
+    expect(out).toBe(coachOutboundFallback("risk_score", "en"));
     expect(out).not.toContain("14%");
   });
 
@@ -301,7 +301,7 @@ describe("coach chat — Guard I at the route level (G1)", () => {
     const out = await noToolTurn(
       "Your ten-year cardiovascular risk is roughly twelve percent.",
     );
-    expect(out).toBe(COACH_OUTBOUND_RISK_BLOCK_EN);
+    expect(out).toBe(coachOutboundFallback("risk_score", "en"));
     expect(out).not.toContain("twelve percent");
   });
 

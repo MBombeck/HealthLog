@@ -11962,6 +11962,10 @@
     },
     "reuse": {
       "caption": "Here are the same figures from my last answer, unchanged."
+    },
+    "outbound": {
+      "dose": "I can't suggest a specific medication dose or a change to one. Dose decisions belong with your prescribing clinician. I can help you read what your own data shows around your medication; ask me about that and I'll stay with your numbers.",
+      "risk": "I can't put a number on a clinical risk like that. It isn't something your tracked data lets me compute, and an invented figure would be misleading. I can walk you through what your own measurements are doing instead; ask me about a specific metric."
     }
   },
   "safety": {
@@ -12833,7 +12837,8 @@
       "errorTextImageOnly": "Local OCR reads images only, not this file.",
       "errorConsent": "Reading documents with AI needs your consent first.",
       "errorUnavailable": "Reading documents with AI is not available here right now.",
-      "unavailableLocalOcrAction": "Open lab settings"
+      "unavailableLocalOcrAction": "Open lab settings",
+      "summaryWithheld": "I can't summarise this document safely: my description drifted into advice or a clinical figure, which this view is not allowed to give. You can open the document itself, or read the extracted text."
     },
     "summary": {
       "summarise": "Summarize",
@@ -16076,7 +16081,8 @@
       "needAfter": "There are not enough readings since the start to compare yet.",
       "needStart": "Add a start date to compare before and after.",
       "needData": "There are not enough readings to compare yet."
-    }
+    },
+    "medicationNotYetRated": "{name}: There is currently not enough consistent detail data for a robust short assessment."
   },
   "setup": {
     "finishLater": "Finish later",

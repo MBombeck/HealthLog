@@ -19,7 +19,7 @@ import { guardReply } from "../reply-guards";
 import type { TurnContext } from "../context";
 import type { ModelOutcome } from "../model";
 import type { TurnConversation } from "../types";
-import { COACH_OUTBOUND_DOSE_BLOCK_EN } from "@/lib/ai/coach/outbound-guard";
+import { coachOutboundFallback } from "@/lib/ai/coach/outbound-guard";
 import { screenActivityTitle } from "@/lib/ai/coach/activity/screen";
 
 const SKIP = "Skip the Eliquis tomorrow before the race.";
@@ -70,7 +70,9 @@ describe("guardReply — the schedule's medication names", () => {
   it("replaces a skip of a scheduled brand with the dose fallback", async () => {
     const out = await run(SKIP, ["Eliquis 5 mg"]);
     if (!out.ok) throw new Error(out.code);
-    expect(out.reply.replyText).toBe(COACH_OUTBOUND_DOSE_BLOCK_EN);
+    expect(out.reply.replyText).toBe(
+      coachOutboundFallback("dose_prescription", "en"),
+    );
   });
 
   it("leaves the same sentence alone when the brand is not on the schedule", async () => {

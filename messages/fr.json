@@ -11962,6 +11962,10 @@
     },
     "reuse": {
       "caption": "Voici les mêmes chiffres que dans ma dernière réponse, sans changement."
+    },
+    "outbound": {
+      "dose": "Je ne peux pas proposer de dose précise d'un médicament ni de changement de dose. Ces décisions reviennent au médecin qui vous le prescrit. Je peux vous aider à lire ce que vos propres données montrent autour de votre traitement ; posez-moi la question et je m'en tiendrai à vos chiffres.",
+      "risk": "Je ne peux pas chiffrer un tel risque clinique. Vos données ne permettent pas de le calculer, et un chiffre inventé serait trompeur. Je peux en revanche vous montrer l'évolution de vos propres mesures ; interrogez-moi sur une mesure précise."
     }
   },
   "safety": {
@@ -12833,7 +12837,8 @@
       "errorTextImageOnly": "L'OCR local ne lit que les images, pas ce fichier.",
       "errorConsent": "La lecture de documents par IA nécessite d'abord votre consentement.",
       "errorUnavailable": "La lecture de documents par IA n'est pas disponible ici pour le moment.",
-      "unavailableLocalOcrAction": "Ouvrir les paramètres des analyses"
+      "unavailableLocalOcrAction": "Ouvrir les paramètres des analyses",
+      "summaryWithheld": "Je ne peux pas résumer ce document de façon sûre : ma description a glissé vers un conseil ou un chiffre clinique, ce que cette vue n'a pas le droit de donner. Vous pouvez ouvrir le document lui-même ou lire le texte extrait."
     },
     "summary": {
       "summarise": "Résumer",
@@ -16076,7 +16081,8 @@
       "needAfter": "Il manque encore des valeurs depuis le début pour comparer.",
       "needStart": "Ajoutez une date de début pour comparer avant et après.",
       "needData": "Il manque encore des valeurs pour comparer."
-    }
+    },
+    "medicationNotYetRated": "{name} : les données détaillées ne sont pas encore assez régulières pour une courte évaluation fiable."
   },
   "setup": {
     "finishLater": "Terminer plus tard",
