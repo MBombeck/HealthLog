@@ -57,7 +57,6 @@ import { plainPushText } from "@/lib/notifications/strip-emoji";
 import { stripHtml } from "@/lib/notifications/strip-html";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
 import {
-  BODY_NAMES_MEDICATION,
   GENERIC_ALERT_TEMPLATE,
   sealedAlertTemplate,
 } from "@/lib/push-relay/alert-templates";
@@ -131,7 +130,10 @@ export function alertMessage(payload: ApnsChannelPayload): EnvelopeMessage {
     data,
     text: {
       title: plainPushText(payload.title, payload.eventType),
-      ...(BODY_NAMES_MEDICATION.has(payload.eventType)
+      // The body names the medication, and the app's switch that hides the
+      // name covers the medication templates only, not the one this event
+      // goes out under. The title says who marked the dose.
+      ...(payload.eventType === "SHARED_RECORD_INTAKE"
         ? {}
         : {
             body: plainPushText(stripHtml(payload.message), payload.eventType),
