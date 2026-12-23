@@ -26,9 +26,15 @@ import {
   type SourceInput,
 } from "./overview";
 
+/**
+ * @param actingForAnother the request serves a record that is not the
+ *   caller's own (a guardian inside a managed profile). The document archive
+ *   routes refuse such a request (`requireSelfAuth`), so its row is neither
+ *   offered nor shown as set up.
+ */
 export async function loadIntegrationOverview(
   userId: string,
-  now: Date = new Date(),
+  { actingForAnother = false, now = new Date() } = {},
 ): Promise<IntegrationOverview> {
   const [
     facts,
@@ -98,12 +104,13 @@ export async function loadIntegrationOverview(
 
   const sources = OVERVIEW_SOURCE_KEYS.map((key) => {
     if (key === "document-sources") {
+      const stored = !actingForAnother && documentConnections > 0;
       return resolveSourceItem({
         key,
-        connected: documentConnections > 0,
-        configured: documentConnections > 0,
+        connected: stored,
+        configured: stored,
         health: null,
-        offered: documentsOn && documentSourcesAvailable(),
+        offered: !actingForAnother && documentsOn && documentSourcesAvailable(),
       });
     }
     const fact = facts.get(key);
