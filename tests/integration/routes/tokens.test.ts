@@ -9,13 +9,21 @@
  *   - the list is not gated on the operator's instance-wide API switch,
  *     because that switch does not stop a token authenticating, which the
  *     Bearer case below proves by authenticating with one while it is off;
- *   - the revoke is gated on the switch, reaches only the caller's own rows,
- *     and a revoked token stops authenticating on the very next request.
+ *   - the revoke reaches only the caller's own rows, and a revoked token
+ *     stops authenticating on the very next request;
+ *   - no revoke hangs on what guards the issuing: neither the operator's
+ *     switch nor a spent limit on creating keeps a credential alive.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { GET } from "@/app/api/tokens/route";
 import { DELETE } from "@/app/api/tokens/[id]/route";
+import { GET as LIST_CONNECTIONS } from "@/app/api/mcp/connections/route";
+import { DELETE as REVOKE_CONNECTION } from "@/app/api/mcp/connections/[id]/route";
+import { GET as LIST_MCP_TOKENS } from "@/app/api/mcp/tokens/route";
+import { DELETE as REVOKE_MCP_TOKEN } from "@/app/api/mcp/tokens/[id]/route";
+import { PUT as PUT_API_ENDPOINT } from "@/app/api/medications/[id]/api-endpoint/route";
+import { DELETE as REVOKE_SHARE_LINK } from "@/app/api/share-links/[id]/route";
 
 import { callRoute } from "../../kit/call-route";
 import { makeSession, makeToken, makeUser } from "../../kit/factories";
@@ -165,23 +173,132 @@ describe("DELETE /api/tokens/{id}", () => {
     });
     expect(row.revoked).toBe(false);
   });
+});
 
-  it("refuses while the operator has the API switched off and revokes nothing", async () => {
+describe("revoking while the operator has the API switched off", () => {
+  it("ends a token, a connector token and a medication's ingest token", async () => {
     const owner = await makeUser();
+    const session = await makeSession(owner);
     const phone = await makeToken(owner);
+    const connector = await makeToken(owner, { permissions: ["health:read"] });
+    const medication = await prisma.medication.create({
+      data: { userId: owner.id, name: "Sample", dose: "1 mg" },
+    });
+    const ingest = await makeToken(owner, {
+      permissions: ["medication:ingest", `medication:${medication.id}:ingest`],
+    });
     await switchApi(false);
 
-    const res = await callRoute(DELETE, {
+    const listed = await callRoute<TokenRow[]>(LIST_MCP_TOKENS, {
+      method: "GET",
+      route: "/api/mcp/tokens",
+      auth: session,
+    });
+    expect(listed.data?.map((row) => row.id)).toEqual([connector.tokenId]);
+
+    const answers = [
+      await callRoute(DELETE, {
+        method: "DELETE",
+        route: "/api/tokens/{id}",
+        params: { id: phone.tokenId },
+        auth: session,
+      }),
+      await callRoute(REVOKE_MCP_TOKEN, {
+        method: "DELETE",
+        route: "/api/mcp/tokens/{id}",
+        params: { id: connector.tokenId },
+        auth: session,
+      }),
+      await callRoute(PUT_API_ENDPOINT, {
+        method: "PUT",
+        route: "/api/medications/{id}/api-endpoint",
+        params: { id: medication.id },
+        body: { enabled: false },
+        auth: session,
+      }),
+    ];
+    expect(answers.map((res) => res.status)).toEqual([200, 200, 200]);
+    const rows = await prisma.apiToken.findMany({
+      where: {
+        id: { in: [phone.tokenId, connector.tokenId, ingest.tokenId] },
+      },
+    });
+    expect(rows.map((row) => row.revoked)).toEqual([true, true, true]);
+
+    // Issuing is what the switch stops.
+    const enable = await callRoute(PUT_API_ENDPOINT, {
+      method: "PUT",
+      route: "/api/medications/{id}/api-endpoint",
+      params: { id: medication.id },
+      body: { enabled: true },
+      auth: session,
+    });
+    expect(enable.status).toBe(403);
+  });
+
+  it("lists a connector connection and ends it with its tokens", async () => {
+    const owner = await makeUser();
+    const session = await makeSession(owner);
+    const connection = await prisma.mcpOAuthConnection.create({
+      data: {
+        userId: owner.id,
+        clientId: "client-1",
+        clientName: "Sample",
+        scope: "health:read",
+        resource: "https://health.example/mcp",
+        currentJti: "jti-1",
+      },
+    });
+    await switchApi(false);
+
+    const listed = await callRoute<Array<{ id: string }>>(LIST_CONNECTIONS, {
+      method: "GET",
+      route: "/api/mcp/connections",
+      auth: session,
+    });
+    expect(listed.data?.map((row) => row.id)).toEqual([connection.id]);
+
+    const res = await callRoute(REVOKE_CONNECTION, {
       method: "DELETE",
-      route: "/api/tokens/{id}",
-      params: { id: phone.tokenId },
-      auth: await makeSession(owner),
+      route: "/api/mcp/connections/{id}",
+      params: { id: connection.id },
+      auth: session,
+    });
+    expect(res.status).toBe(200);
+    const row = await prisma.mcpOAuthConnection.findUniqueOrThrow({
+      where: { id: connection.id },
+    });
+    expect(row.revokedAt).not.toBeNull();
+  });
+});
+
+describe("DELETE /api/share-links/{id}", () => {
+  it("revokes after the hour's links have all been created", async () => {
+    const owner = await makeUser();
+    const link = await prisma.clinicianShareLink.create({
+      data: {
+        userId: owner.id,
+        tokenHash: "hash-1",
+        expiresAt: new Date(Date.now() + 86_400_000),
+        label: "Practice",
+        rangeStart: new Date(Date.now() - 86_400_000),
+        sectionsJson: {},
+      },
+    });
+    await prisma.rateLimit.create({
+      data: {
+        key: `share-link:${owner.id}`,
+        count: 20,
+        resetAt: new Date(Date.now() + 3_600_000),
+      },
     });
 
-    expect(res.status).toBe(403);
-    const row = await prisma.apiToken.findUniqueOrThrow({
-      where: { id: phone.tokenId },
+    const res = await callRoute(REVOKE_SHARE_LINK, {
+      method: "DELETE",
+      route: "/api/share-links/{id}",
+      params: { id: link.id },
+      auth: await makeSession(owner),
     });
-    expect(row.revoked).toBe(false);
+    expect(res.status).toBe(200);
   });
 });
