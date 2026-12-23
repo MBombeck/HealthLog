@@ -24,10 +24,9 @@
  * Defence-in-depth mirrors `keyvalues.ts`: 512-byte cap, one cadence id
  * kept, validated against the catalog, malformed → dropped (no card).
  */
+import { blockField, cutCoachBlock } from "@/lib/ai/coach/sentinel-block";
 import type { MeasurementReminderType } from "@/lib/validations/measurement-reminders";
 
-const OPEN_SENTINEL = "---SUGGEST-REMINDER---";
-const CLOSE_SENTINEL = "---END---";
 /** Hard cap on the sentinel payload before parsing (prompt-injection guard). */
 const SENTINEL_BYTE_CAP = 512;
 
@@ -131,61 +130,19 @@ export interface SuggestReminderParseResult {
 }
 
 /**
- * Parse one body line of the sentinel block. The contract is a single
- * `cadence: <id>` line (extra lines are ignored). We tolerate the model
- * emitting a `reason:` line too — it is informational and dropped.
- */
-function extractCadenceId(body: string): string | null {
-  for (const rawLine of body.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    const colon = line.indexOf(":");
-    if (colon < 1) continue;
-    const key = line.slice(0, colon).trim().toLowerCase();
-    if (key !== "cadence") continue;
-    const value = line
-      .slice(colon + 1)
-      .trim()
-      // Strip surrounding quotes / backticks the model sometimes adds.
-      .replace(/^["'`]|["'`]$/g, "");
-    if (value) return value;
-  }
-  return null;
-}
-
-/**
  * Split a reply into `{ prose, cadence }`, stripping the
- * `---SUGGEST-REMINDER---` block. Run this AFTER `parseKeyValuesSentinel`
- * so the prose it receives is already free of the evidence block.
+ * `---SUGGEST-REMINDER---` block. The contract is a single `cadence: <id>`
+ * line; a `reason:` line the model adds is informational and ignored.
  */
 export function parseSuggestReminder(raw: string): SuggestReminderParseResult {
-  if (!raw) return { prose: "", cadence: null, malformed: false };
+  const { prose, body } = cutCoachBlock(
+    raw,
+    "SUGGEST-REMINDER",
+    SENTINEL_BYTE_CAP,
+  );
+  if (body === null) return { prose, cadence: null, malformed: false };
 
-  const openIdx = raw.indexOf(OPEN_SENTINEL);
-  if (openIdx === -1) {
-    return { prose: raw, cadence: null, malformed: false };
-  }
-
-  const before = raw.slice(0, openIdx);
-  const afterOpen = raw.slice(openIdx + OPEN_SENTINEL.length);
-  const closeRel = afterOpen.indexOf(CLOSE_SENTINEL);
-  // Cap the payload before parsing regardless of whether the close marker
-  // is present (a missing close marker treats the rest as the body).
-  const bodyRaw = closeRel === -1 ? afterOpen : afterOpen.slice(0, closeRel);
-  const body =
-    bodyRaw.length > SENTINEL_BYTE_CAP
-      ? bodyRaw.slice(0, SENTINEL_BYTE_CAP)
-      : bodyRaw;
-
-  // Reconstruct the prose as text-before-open + text-after-close so a model
-  // that writes a sentence AFTER the block (or after a malformed one) keeps
-  // it. Only the sentinel block itself is stripped; when the close marker is
-  // missing there is no trailing text to recover.
-  const after =
-    closeRel === -1 ? "" : afterOpen.slice(closeRel + CLOSE_SENTINEL.length);
-  const prose = `${before}${after}`.replace(/^\s+|\s+$/gu, "");
-
-  const cadenceId = extractCadenceId(body);
+  const cadenceId = blockField(body, "cadence");
   if (cadenceId && isCadenceId(cadenceId)) {
     return { prose, cadence: CADENCE_CATALOG[cadenceId], malformed: false };
   }

@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2749,
-  "total": 8428,
+  "total": 8423,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1634,7 +1634,7 @@
     "lib/ai/coach/turn/pipeline.ts": 8,
     "lib/ai/coach/turn/provenance.ts": 15,
     "lib/ai/coach/turn/reasoning.ts": 1,
-    "lib/ai/coach/turn/reply-guards.ts": 18,
+    "lib/ai/coach/turn/reply-guards.ts": 13,
     "lib/ai/coach/turn/reuse-turn.ts": 1,
     "lib/ai/coach/turn/sse.ts": 10,
     "lib/ai/coach/turn/steps.ts": 1,
