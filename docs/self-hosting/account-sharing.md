@@ -215,6 +215,11 @@ as something to log in as.
   refused, with a message naming the two ways out: add another guardian,
   or delete the profile under a fresh second factor. Deleting the profile
   deletes everything recorded for it.
+- **A guardian's share links leave with them.** A clinician share link a
+  guardian made for the profile rests on their access: it stops working when
+  they are removed, step away, or delete their account or its data. Links the
+  other guardians made keep working. An older link that does not
+  say who made it ends with the first guardian who leaves.
 - **A guardian can do everything the profile's owner could.** Inside the
   profile, every setting, every entry and its correction or deletion, imports,
   exports, share links for a doctor, the profile's AI setup and its activity
@@ -346,6 +351,20 @@ managed marker, and stops fanning reminders out to its guardians.
   invitations the record offered are withdrawn, and the disclaimer,
   onboarding and AI consent are reset so the person gives them themselves.
   After the first sign-in they confirm or change each guardian's access.
+- **What a guardian set up does not come along.** Everything that opens the
+  record, sends something out of it or feeds it from an account outside
+  HealthLog ends in the same transaction, whoever made it and whichever
+  access the guardian keeps. The person sets up again what they want.
+
+  | On the profile                                                                                                                              | At the claim |
+  | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+  | Clinician share links, calendar feeds, the emergency card's link and its Wallet pass                                                        | End          |
+  | Notification channels (Telegram, ntfy, webhook, e-mail)                                                                                     | Removed      |
+  | The AI setup: provider, address, keys, chains, automatic document reading                                                                   | Removed      |
+  | Connected services (Withings, WHOOP, Google Health, Oura, Polar, Strava, Garmin, Nightscout, Dawarich) and the Health Connect export folder | Disconnected |
+  | The scheduled doctor report                                                                                                                 | Switched off |
+  | Everything recorded, imported or filed so far, and settings such as units, targets and modules                                              | Stay         |
+
 - How the person signs in depends on the instance:
 
   | Instance                          | Ways in                    |
@@ -379,7 +398,12 @@ Audit rows: `managed_profile.handover.created` and `.revoked` on the record,
 `managed_profile.claim_sso.started` when a single-sign-on claim starts,
 `managed_profile.claimed` and `auth.claim` (with `method: "password"` or
 `"sso"`) when it lands, and `managed_profile.handed_over` on each guardian's
-own account.
+own account. What ended with the claim is on the record too:
+`share-link.revoke.handover`, `cycle.feed.revoke.handover`,
+`care.feed.revoke.handover` and `emergency-card.link.revoke.handover` with
+their number, and `managed_profile.handover.connections_ended` with the names
+of the channels, connections and settings that were removed, never a value. A
+guardian who leaves without a handover writes `share-link.revoke.guardian_left`.
 
 ## Seeing what happened
 

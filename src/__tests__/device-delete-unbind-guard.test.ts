@@ -40,6 +40,8 @@ const DELEGATES = "lib/data-wipe/wipe-delegates.ts";
 const EXEMPT: Record<string, string> = {
   "app/api/admin/backups/upload/route.ts":
     "discards the empty account the upload itself just created; nobody signed into it",
+  "lib/managed-profiles/handover-standing-access.ts":
+    "deletes a fixed list of models that names no Device; `handover-standing-access-guard.test.ts` holds Device off it",
 };
 
 function code(file: string): string {
@@ -73,7 +75,9 @@ describe("device rows go with their relay unbind", () => {
   it("lists no exemption that no longer deletes", () => {
     expect(
       Object.keys(EXEMPT).filter(
-        (file) => !files.includes(file) || !ACCOUNT_DELETE.test(code(file)),
+        (file) =>
+          !files.includes(file) ||
+          !(ACCOUNT_DELETE.test(code(file)) || WIPE_LOOP.test(code(file))),
       ),
     ).toEqual([]);
   });

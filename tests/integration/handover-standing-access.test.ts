@@ -1,0 +1,734 @@
+/**
+ * What a guardian set up on a managed profile, after the profile changes
+ * hands, over the real routes and a real Postgres.
+ *
+ *   1. A clinician share link a guardian made is dead on every surface once
+ *      the person has claimed the profile, for a browser that had unlocked it
+ *      too, and a link the person makes afterwards works.
+ *   2. The same when that guardian is removed, steps away, or deletes or
+ *      erases their account, without a handover. Another guardian's link
+ *      stays.
+ *   3. The channels, AI providers and connections a guardian stored on the
+ *      profile lie dormant while it is managed. After the claim they are
+ *      gone, instead of starting to send the new owner's data.
+ *   4. The repair in migration 0586 ends exactly the links a past handover
+ *      left open.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+process.env.ENCRYPTION_KEY ??=
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+process.env.API_TOKEN_HMAC_KEY ??=
+  "integration-share-link-hmac-key-at-least-32-chars";
+
+import { cookieJar, headerJar } from "./mock-next-headers";
+import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
+import { hashToken } from "@/lib/auth/hmac";
+import { resolveProviderChain } from "@/lib/ai/provider";
+import { createManagedProfile } from "@/lib/managed-profiles/create";
+import {
+  claimManagedProfile,
+  createHandover,
+} from "@/lib/managed-profiles/handover";
+import { dispatchNotification } from "@/lib/notifications/dispatcher";
+import {
+  acceptGrant,
+  inviteGrant,
+  renounceGrantAndClearSwitch,
+  revokeManagedProfileGuardian,
+} from "@/lib/sharing/grants";
+
+vi.mock("next/headers", async () => {
+  const { cookieJar, headerJar } = await import("./mock-next-headers");
+  return {
+    headers: vi.fn(async () => ({
+      get: (name: string) => headerJar.get(name.toLowerCase()) ?? null,
+    })),
+    cookies: vi.fn(async () => ({
+      get: (name: string) => {
+        const value = cookieJar.get(name);
+        return value ? { name, value } : undefined;
+      },
+      set: (name: string, value: string) => {
+        cookieJar.set(name, value);
+      },
+      delete: (name: string) => {
+        cookieJar.delete(name);
+      },
+    })),
+  };
+});
+
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
+
+/** Where notifications would have gone. */
+const egress = vi.hoisted(() => ({ urls: [] as string[] }));
+vi.mock("@/lib/notifications/senders/webhook", () => ({
+  sendViaWebhook: async (config: { url: string }) => {
+    egress.urls.push(config.url);
+    return { ok: true };
+  },
+}));
+
+const DAY = 86_400_000;
+/** A weight nothing else in these records reads as. */
+const NEW_WEIGHT = 77.7;
+
+let counter = 0;
+
+async function makeUser(label: string) {
+  const suffix = `${label}-${counter++}`;
+  return getPrismaClient().user.create({
+    data: {
+      username: `hsa-${suffix}`,
+      email: `hsa-${suffix}@example.test`,
+      displayName: suffix,
+      timezone: "UTC",
+      locale: "en",
+      onboardingCompletedAt: new Date(),
+    },
+  });
+}
+
+async function signIn(userId: string, insideRecord: string | null = null) {
+  headerJar.clear();
+  cookieJar.clear();
+  const session = await getPrismaClient().session.create({
+    data: { userId, expiresAt: new Date(Date.now() + 600_000) },
+  });
+  cookieJar.set("healthlog_session", session.id);
+  await switchSessionTo(session.id, insideRecord);
+}
+
+/** A visitor without a session. An unlock cookie in the jar stays. */
+function leaveSession() {
+  cookieJar.delete("healthlog_session");
+  headerJar.clear();
+}
+
+/** A profile with two guardians. */
+async function household() {
+  const first = await makeUser("first");
+  const second = await makeUser("second");
+  const { profile } = await createManagedProfile({
+    creatorId: first.id,
+    displayName: "Robin",
+    dateOfBirth: null,
+    locale: "en",
+    timezone: "UTC",
+  });
+  const invited = await inviteGrant({
+    grantorId: profile.id,
+    granteeId: second.id,
+    access: "MANAGE",
+    scope: null,
+  });
+  const secondGrant = await acceptGrant({
+    grantId: invited.id,
+    granteeId: second.id,
+  });
+  return { first, second, secondGrant, profile };
+}
+
+function jsonRequest(path: string, method: string, body?: unknown): Request {
+  return new Request(`http://localhost${path}`, {
+    method,
+    headers: { "content-type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+type Handler = (
+  r: Request,
+  c: { params: Promise<Record<string, string>> },
+) => Promise<Response>;
+
+async function call(
+  handler: unknown,
+  request: Request,
+  params: Record<string, string> = {},
+): Promise<Response> {
+  return (handler as Handler)(request, { params: Promise.resolve(params) });
+}
+
+interface Share {
+  id: string;
+  token: string;
+  passphrase: string;
+}
+
+/** Make a share link through the route, as whoever is signed in. */
+async function makeShare(documentIds: string[] = []): Promise<Share> {
+  const { POST } = await import("@/app/api/share-links/route");
+  const res = await call(
+    POST,
+    jsonRequest("/api/share-links", "POST", {
+      label: "Practice",
+      rangeStart: new Date(Date.now() - 30 * DAY).toISOString(),
+      rangeEnd: null,
+      selection: { v: 2, leaves: ["WEIGHT"] },
+      expiresAt: new Date(Date.now() + 90 * DAY).toISOString(),
+      ...(documentIds.length > 0 ? { documentIds } : {}),
+    }),
+  );
+  expect(res.status, await res.clone().text()).toBe(201);
+  return (await res.json()).data as Share;
+}
+
+async function unlock(share: Share): Promise<number> {
+  const { POST } = await import("@/app/api/c/[token]/unlock/route");
+  const res = await call(
+    POST,
+    jsonRequest(`/api/c/${share.token}/unlock`, "POST", {
+      passphrase: share.passphrase,
+    }),
+    { token: share.token },
+  );
+  return res.status;
+}
+
+async function fhir(share: Share): Promise<Response> {
+  const { GET } = await import("@/app/c/[token]/fhir/route");
+  return call(GET, jsonRequest(`/c/${share.token}/fhir`, "GET"), {
+    token: share.token,
+  });
+}
+
+/** What every surface of a link answers: a status, or whether it rendered. */
+async function surfaces(share: Share, documentId: string) {
+  const { token } = share;
+  const door = await import("@/app/c/[token]/route");
+  const view = await import("@/app/c/[token]/view/page");
+  const pdf = await import("@/app/c/[token]/report.pdf/route");
+  const doc = await import("@/app/c/[token]/d/[id]/route");
+  const status = async (handler: unknown, path: string, id?: string) =>
+    (
+      await call(handler, jsonRequest(path, "GET"), {
+        token,
+        ...(id ? { id } : {}),
+      })
+    ).status;
+  return {
+    unlock: await unlock(share),
+    door: await status(door.GET, `/c/${token}`),
+    view: await view
+      .default({ params: Promise.resolve({ token }) })
+      .then(() => "rendered")
+      .catch((err: Error) => err.message),
+    fhir: (await fhir(share)).status,
+    pdf: await status(pdf.GET, `/c/${token}/report.pdf`),
+    document: await status(doc.GET, `/c/${token}/d/${documentId}`, documentId),
+  };
+}
+
+const DEAD = {
+  unlock: 401,
+  door: 404,
+  view: "NOT_FOUND",
+  fhir: 404,
+  pdf: 404,
+  document: 404,
+};
+
+async function uploadDocument(): Promise<string> {
+  const { POST } = await import("@/app/api/documents/inbound/route");
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob(["%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n"]),
+    "letter.pdf",
+  );
+  const res = await call(
+    POST,
+    new Request("http://localhost/api/documents/inbound", {
+      method: "POST",
+      body: form,
+    }),
+  );
+  expect(res.status, await res.clone().text()).toBe(201);
+  return (await res.json()).data.id as string;
+}
+
+async function recordWeight(userId: string, value: number) {
+  await getPrismaClient().measurement.create({
+    data: {
+      userId,
+      type: "WEIGHT",
+      value,
+      unit: "kg",
+      measuredAt: new Date(),
+      source: "MANUAL",
+    },
+  });
+}
+
+/** Hand the profile over and let its person claim it. */
+async function handOver(profileId: string, guardianId: string) {
+  const { token } = await createHandover({
+    profileId,
+    guardianId,
+    expiresInDays: 7,
+    proposals: [],
+  });
+  const suffix = counter++;
+  await claimManagedProfile({
+    link: { rawToken: token },
+    username: `robin${suffix}`,
+    email: `robin-${suffix}@example.test`,
+    passwordHash: "not-a-real-hash",
+  });
+}
+
+async function auditCount(userId: string, action: string) {
+  return getPrismaClient().auditLog.count({ where: { userId, action } });
+}
+
+beforeEach(async () => {
+  await truncateAllTables(getPrismaClient());
+  cookieJar.clear();
+  headerJar.clear();
+  egress.urls.length = 0;
+});
+
+describe("a guardian's share link after the handover", () => {
+  it("is dead on every surface, and the new owner's own link works", async () => {
+    const { first, profile } = await household();
+    await getPrismaClient().user.update({
+      where: { id: profile.id },
+      data: { modulePreferencesJson: { inboundDocuments: true } },
+    });
+    await signIn(first.id, profile.id);
+    const documentId = await uploadDocument();
+    const share = await makeShare([documentId]);
+
+    // It works while the profile is managed: the browser unlocks and reads.
+    leaveSession();
+    await recordWeight(profile.id, 60.1);
+    expect(await surfaces(share, documentId)).toEqual({
+      unlock: 200,
+      door: 307,
+      view: "rendered",
+      fhir: 200,
+      pdf: 200,
+      document: 200,
+    });
+
+    await handOver(profile.id, first.id);
+    await recordWeight(profile.id, NEW_WEIGHT);
+
+    // The unlock cookie from before the handover is still in the jar.
+    const read = await fhir(share);
+    expect(await read.text()).not.toContain(String(NEW_WEIGHT));
+    expect(await surfaces(share, documentId)).toEqual(DEAD);
+    expect(await auditCount(profile.id, "share-link.revoke.handover")).toBe(1);
+
+    await signIn(profile.id);
+    const own = await makeShare([documentId]);
+    leaveSession();
+    expect(await surfaces(own, documentId)).toMatchObject({
+      unlock: 200,
+      view: "rendered",
+      fhir: 200,
+      document: 200,
+    });
+    expect(await (await fhir(own)).text()).toContain(String(NEW_WEIGHT));
+  });
+
+  it("stays refused even when the row was never revoked", async () => {
+    const { first, profile } = await household();
+    await signIn(first.id, profile.id);
+    const share = await makeShare();
+    leaveSession();
+    expect(await unlock(share)).toBe(200);
+    await handOver(profile.id, first.id);
+    // A link whose write landed a moment after the claim swept the profile.
+    await getPrismaClient().clinicianShareLink.updateMany({
+      where: { userId: profile.id },
+      data: { revokedAt: null },
+    });
+    expect((await fhir(share)).status).toBe(404);
+    expect(await unlock(share)).toBe(401);
+  });
+});
+
+describe("a guardian's share link after they leave the profile", () => {
+  const departures = {
+    "another guardian removes them": async (
+      h: Awaited<ReturnType<typeof household>>,
+    ) => {
+      await revokeManagedProfileGuardian({
+        profileId: h.profile.id,
+        guardianId: h.first.id,
+        grantId: h.secondGrant.id,
+      });
+    },
+    "they step away": async (h: Awaited<ReturnType<typeof household>>) => {
+      await renounceGrantAndClearSwitch({
+        grantId: h.secondGrant.id,
+        granteeId: h.second.id,
+      });
+    },
+    "they delete their account": async (
+      h: Awaited<ReturnType<typeof household>>,
+    ) => {
+      await signIn(h.second.id);
+      const { DELETE } = await import("@/app/api/settings/account/route");
+      const res = await call(
+        DELETE,
+        jsonRequest("/api/settings/account", "DELETE", {
+          confirm: "DELETE_ACCOUNT",
+        }),
+      );
+      expect(res.status, await res.clone().text()).toBe(200);
+    },
+    "they erase their data": async (
+      h: Awaited<ReturnType<typeof household>>,
+    ) => {
+      await signIn(h.second.id);
+      const { DELETE } = await import("@/app/api/settings/data/route");
+      const res = await call(
+        DELETE,
+        jsonRequest("/api/settings/data", "DELETE", { confirm: "DELETE" }),
+      );
+      expect(res.status, await res.clone().text()).toBe(200);
+    },
+  };
+
+  it.each(Object.entries(departures))("ends when %s", async (_name, leave) => {
+    const h = await household();
+    await signIn(h.first.id, h.profile.id);
+    const remaining = await makeShare();
+    await signIn(h.second.id, h.profile.id);
+    const leaving = await makeShare();
+    leaveSession();
+    expect(await unlock(leaving)).toBe(200);
+    expect((await fhir(leaving)).status).toBe(200);
+
+    await leave(h);
+    leaveSession();
+
+    expect((await fhir(leaving)).status).toBe(404);
+    expect(await unlock(leaving)).toBe(401);
+    // The guardian who stays keeps the link they made.
+    expect(await unlock(remaining)).toBe(200);
+    expect((await fhir(remaining)).status).toBe(200);
+  });
+
+  it("takes a link of unknown origin with it, and only on a managed profile", async () => {
+    const prisma = getPrismaClient();
+    const h = await household();
+    const adult = await makeUser("adult");
+    for (const userId of [h.profile.id, adult.id]) {
+      await legacyLink(userId, new Date());
+    }
+    const invited = await inviteGrant({
+      grantorId: adult.id,
+      granteeId: h.second.id,
+      access: "MANAGE",
+      scope: null,
+    });
+    const delegated = await acceptGrant({
+      grantId: invited.id,
+      granteeId: h.second.id,
+    });
+    await renounceGrantAndClearSwitch({
+      grantId: h.secondGrant.id,
+      granteeId: h.second.id,
+    });
+    await renounceGrantAndClearSwitch({
+      grantId: delegated.id,
+      granteeId: h.second.id,
+    });
+    const open = await prisma.clinicianShareLink.findMany({
+      where: { revokedAt: null },
+      select: { userId: true },
+    });
+    expect(open).toEqual([{ userId: adult.id }]);
+  });
+
+  it("stays when an invitation is declined", async () => {
+    const h = await household();
+    await legacyLink(h.profile.id, new Date());
+    const invitee = await makeUser("invitee");
+    const invited = await inviteGrant({
+      grantorId: h.profile.id,
+      granteeId: invitee.id,
+      access: "MANAGE",
+      scope: null,
+    });
+    await renounceGrantAndClearSwitch({
+      grantId: invited.id,
+      granteeId: invitee.id,
+    });
+    expect(
+      await getPrismaClient().clinicianShareLink.count({
+        where: { revokedAt: null },
+      }),
+    ).toBe(1);
+  });
+});
+
+/** A link as an earlier release stored it: no creator. */
+async function legacyLink(
+  userId: string,
+  createdAt: Date,
+  over: { expiresAt?: Date; revokedAt?: Date } = {},
+) {
+  return getPrismaClient().clinicianShareLink.create({
+    data: {
+      userId,
+      tokenHash: hashToken(`legacy-${counter++}`),
+      label: "Earlier",
+      rangeStart: new Date(Date.now() - 30 * DAY),
+      sectionsJson: { v: 2, leaves: ["WEIGHT"] },
+      expiresAt: over.expiresAt ?? new Date(Date.now() + 30 * DAY),
+      revokedAt: over.revokedAt ?? null,
+      createdAt,
+    },
+    select: { id: true, revokedAt: true },
+  });
+}
+
+describe("what a guardian stored on the profile that sends or feeds data", () => {
+  const HOOK = "https://hooks.example.org/guardian";
+
+  async function notify(userId: string) {
+    await dispatchNotification({
+      userId,
+      eventType: "MEDICATION_REMINDER",
+      title: "Reminder",
+      message: "Time for the evening dose",
+    });
+  }
+
+  /** Everything here goes through a route a guardian reaches in the profile. */
+  async function put(path: string, body: unknown): Promise<number> {
+    const modules: Record<string, () => Promise<{ PUT?: unknown }>> = {
+      webhook: () => import("@/app/api/settings/webhook/route"),
+      telegram: () => import("@/app/api/settings/telegram/route"),
+      "report-schedule": () =>
+        import("@/app/api/settings/report-schedule/route"),
+    };
+    const { PUT } = await modules[path]!();
+    const res = await call(
+      PUT,
+      jsonRequest(`/api/settings/${path}`, "PUT", body),
+    );
+    return res.status;
+  }
+
+  it("a notification channel is dormant while managed and gone after the claim", async () => {
+    const { first, profile } = await household();
+    await signIn(first.id, profile.id);
+    expect(await put("webhook", { url: HOOK, enabled: true })).toBe(200);
+
+    // The profile is never notified itself; its reminders go to its guardians.
+    await notify(profile.id);
+    expect(egress.urls).toEqual([]);
+
+    await handOver(profile.id, first.id);
+    await notify(profile.id);
+    expect(egress.urls).toEqual([]);
+  });
+
+  it("an AI provider is dormant while managed and gone after the claim", async () => {
+    const { first, profile } = await household();
+    await signIn(first.id, profile.id);
+    const { PATCH } = await import("@/app/api/user/ai-provider/route");
+    const res = await call(
+      PATCH,
+      jsonRequest("/api/user/ai-provider", "PATCH", {
+        provider: "LOCAL",
+        baseUrl: "https://llm.example.org/v1",
+        model: "guardian-model",
+        localKey: "guardian-key",
+      }),
+    );
+    expect(res.status, await res.clone().text()).toBe(200);
+    const chain = async () =>
+      (await resolveProviderChain(profile.id, "briefing")).map(
+        (entry) => entry.providerType,
+      );
+
+    // The profile's AI runs on the source its guardian picked, not on this.
+    leaveSession();
+    expect(await chain()).toEqual([]);
+
+    await handOver(profile.id, first.id);
+    expect(await chain()).toEqual([]);
+  });
+
+  it("the rest is gone after the claim, and the record says what ended", async () => {
+    const prisma = getPrismaClient();
+    const { first, profile } = await household();
+    await signIn(first.id, profile.id);
+    expect(
+      await put("telegram", {
+        botToken: "123456:guardian-bot",
+        chatId: "4242",
+        enabled: false,
+      }),
+    ).toBe(200);
+    expect(await put("webhook", { url: HOOK, enabled: true })).toBe(200);
+    expect(
+      await put("report-schedule", { cadence: "MONTHLY", window: "PERIOD" }),
+    ).toBe(200);
+    // Connections the profile's integrations page stores.
+    await prisma.user.update({
+      where: { id: profile.id },
+      data: { nightscoutUrlEncrypted: "sealed", ouraUserId: "ring" },
+    });
+    await prisma.withingsConnection.create({
+      data: {
+        userId: profile.id,
+        withingsUserId: "scale",
+        accessToken: "sealed",
+        refreshToken: "sealed",
+        tokenExpiresAt: new Date(Date.now() + DAY),
+      },
+    });
+    // A channel of another account is nobody's business here.
+    await prisma.notificationChannel.create({
+      data: { userId: first.id, type: "NTFY", config: "sealed" },
+    });
+
+    await handOver(profile.id, first.id);
+
+    expect(
+      await prisma.user.findUniqueOrThrow({
+        where: { id: profile.id },
+        select: {
+          telegramBotToken: true,
+          telegramChatId: true,
+          reportScheduleJson: true,
+          nightscoutUrlEncrypted: true,
+          ouraUserId: true,
+        },
+      }),
+    ).toEqual({
+      telegramBotToken: null,
+      telegramChatId: null,
+      reportScheduleJson: null,
+      nightscoutUrlEncrypted: null,
+      ouraUserId: null,
+    });
+    expect(
+      await prisma.notificationChannel.findMany({ select: { userId: true } }),
+    ).toEqual([{ userId: first.id }]);
+    expect(await prisma.withingsConnection.count()).toBe(0);
+
+    // By name, never by value.
+    const [entry] = await prisma.auditLog.findMany({
+      where: {
+        userId: profile.id,
+        action: "managed_profile.handover.connections_ended",
+      },
+    });
+    expect(entry?.details).toContain("NotificationChannel");
+    expect(entry?.details).toContain("telegramChatId");
+    expect(entry?.details).not.toContain("example.org");
+    expect(entry?.details).not.toContain("4242");
+  });
+
+  it("does not follow the guardian's browser into the claimed record", async () => {
+    const { first, profile } = await household();
+    await signIn(first.id, profile.id);
+    const session = cookieJar.get("healthlog_session")!;
+    await handOver(profile.id, first.id);
+    expect(
+      await getPrismaClient().session.findUniqueOrThrow({
+        where: { id: session },
+        select: { userId: true, actingAsUserId: true },
+      }),
+    ).toEqual({ userId: first.id, actingAsUserId: null });
+  });
+});
+
+describe("the repair of links a past handover left open", () => {
+  const sql = readFileSync(
+    join(
+      process.cwd(),
+      "prisma/migrations/0586_share_link_creator/migration.sql",
+    ),
+    "utf8",
+  );
+
+  it("ends the links from before the claim, once, and nothing else", async () => {
+    const prisma = getPrismaClient();
+    const claimedAt = new Date(Date.now() - 10 * DAY);
+    const before = new Date(claimedAt.getTime() - DAY);
+    const after = new Date(claimedAt.getTime() + DAY);
+    const claimed = await makeUser("claimed");
+    const pending = await makeUser("pending");
+    const ordinary = await makeUser("ordinary");
+    const expiresAt = new Date(Date.now() + DAY);
+    await prisma.managedProfileHandover.createMany({
+      data: [
+        {
+          profileId: claimed.id,
+          tokenHash: "claimed",
+          proposalsJson: {},
+          expiresAt,
+          usedAt: claimedAt,
+        },
+        {
+          profileId: pending.id,
+          tokenHash: "pending",
+          proposalsJson: {},
+          expiresAt,
+        },
+      ],
+    });
+    const closedEarlier = new Date(before.getTime() + 1000);
+    const links = {
+      guardian: await legacyLink(claimed.id, before),
+      owner: await legacyLink(claimed.id, after),
+      closed: await legacyLink(claimed.id, before, {
+        revokedAt: closedEarlier,
+      }),
+      lapsed: await legacyLink(claimed.id, before, {
+        expiresAt: new Date(Date.now() - DAY),
+      }),
+      stillManaged: await legacyLink(pending.id, before),
+      ordinary: await legacyLink(ordinary.id, before),
+    };
+    const revokedAt = async (key: keyof typeof links) =>
+      (
+        await prisma.clinicianShareLink.findUniqueOrThrow({
+          where: { id: links[key].id },
+        })
+      ).revokedAt;
+
+    await prisma.$executeRawUnsafe(statementOf(sql));
+    const first = await revokedAt("guardian");
+    expect(first).not.toBeNull();
+    // Stored in UTC, like every timestamp the app writes.
+    expect(Math.abs(first!.getTime() - Date.now())).toBeLessThan(60_000);
+
+    await prisma.$executeRawUnsafe(statementOf(sql));
+    expect(await revokedAt("guardian")).toEqual(first);
+    expect(await revokedAt("closed")).toEqual(closedEarlier);
+    for (const key of [
+      "owner",
+      "lapsed",
+      "stillManaged",
+      "ordinary",
+    ] as const) {
+      expect(await revokedAt(key), key).toBeNull();
+    }
+  });
+});
+
+/** The repair statement of the migration; the schema part is applied already. */
+function statementOf(sql: string): string {
+  const at = sql.indexOf('UPDATE "clinician_share_links"');
+  expect(at).toBeGreaterThan(-1);
+  return sql.slice(at);
+}

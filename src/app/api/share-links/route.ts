@@ -120,7 +120,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // a live session. The shipped app creates links on its token without an
   // elevation, and reads any 401 here as a dead session, so the Bearer arm
   // stays on the token until the app sends one (see the iOS note).
-  const { user } = await requireRecentProof({
+  const { user, actor } = await requireRecentProof({
     bearer: "token",
     record: "owner",
   });
@@ -209,6 +209,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const created = await prisma.clinicianShareLink.create({
     data: {
       userId: user.id,
+      // Who is at the keyboard: the owner, or a managed profile's guardian.
+      createdById: actor.id,
       tokenHash,
       passphraseHash,
       label: input.label,
