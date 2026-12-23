@@ -9,7 +9,10 @@
  */
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
-import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
+import {
+  readNewestRowsPerType,
+  type SourceLadder,
+} from "@/lib/measurements/newest-per-type";
 import { parseCoachPrefs } from "@/lib/validations/coach-prefs";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import { locales, defaultLocale, type Locale } from "@/lib/i18n/config";
@@ -261,16 +264,21 @@ export function resolveSnapshotCutoffs(
  * sparse type's rows out of the read and a single-source build sees exactly
  * the rows the full build gives that source. Oldest first. `glucoseContext`
  * rides along so the glucose block can split fasting / postprandial / random
- * / bedtime without a second query; NULL on every non-glucose row.
+ * / bedtime without a second query; NULL on every non-glucose row. Each day of
+ * a type with a source ladder keeps the rows of the source the person's order
+ * puts first (`ladder`), so the latest reading, the means and the grounding
+ * values are the figures the dashboard shows.
  */
 export async function readSnapshotMeasurementRows(
   userId: string,
   wantedTypes: readonly MeasurementType[],
   cutoff: Date,
+  ladder: SourceLadder,
 ) {
   const { rows } = await readNewestRowsPerType(userId, wantedTypes, {
     perTypeCap: SNAPSHOT_MEASUREMENT_ROW_CAP,
     since: cutoff,
+    ladder,
   });
   return rows.map((row) => ({
     type: row.type,
