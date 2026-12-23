@@ -92,12 +92,10 @@ describe("/insights/medications on entry", () => {
 
     const rows = html.split('data-slot="medication-rate-counts"');
     expect(rows).toHaveLength(2);
-    const text = rows[1]
-      .slice(0, rows[1].indexOf("</div>"))
-      .replace(/<[^>]+>/g, "");
-    expect(text).toContain("20 taken");
-    expect(text).toContain("2 skipped");
-    expect(text).toContain("1 missed");
+    const counts = rows[1].slice(0, rows[1].indexOf("</div>"));
+    expect(counts).toContain(">20</span> taken");
+    expect(counts).toContain(">2</span> skipped");
+    expect(counts).toContain(">1</span> missed");
     expect(html).not.toContain(">7</span> taken");
   });
 });
