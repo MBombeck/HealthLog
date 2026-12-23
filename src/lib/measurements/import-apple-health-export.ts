@@ -32,9 +32,9 @@ import { exportWorkoutTracker } from "@/lib/measurements/apple-health-export-wor
 import { type CycleImportStats } from "@/lib/cycle/import-accumulator";
 import {
   ExportImportWriter,
-  ImportTally,
   type ExportImportPrisma,
 } from "@/lib/measurements/import-apple-health-export-writer";
+import { ImportTally } from "@/lib/measurements/import-apple-health-export-tally";
 import { ExportCycleWriter } from "@/lib/measurements/import-apple-health-export-cycle";
 import {
   SLEEP_STAGE_NAME_TO_CODEPOINT,
