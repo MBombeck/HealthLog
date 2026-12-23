@@ -384,6 +384,25 @@ export async function admitBackupRestore(input: {
 }
 
 /**
+ * How a refused restore counts for the job. A file refused by its checks is
+ * the operator's to fix and fails the same way on every try; the job did what
+ * it was asked. A transaction that could not be written is a fault, and so is
+ * the copy of the present state.
+ */
+function refusalOutcome(
+  code: RestoreFailureCode,
+  cause: RestoreFailureCause | undefined,
+): JobOutcome {
+  if (code === "copy_failed") return jobFailed("restore_copy_failed");
+  if (code === "transaction_failed") {
+    return jobFailed("restore_transaction_failed", undefined, {
+      restore_fail_cause: cause ?? "other",
+    });
+  }
+  return jobDone({ refused: jobFactCode(code) });
+}
+
+/**
  * Run one queued restore job to its end. Exported for the tests, which drive
  * the queue without a pg-boss worker.
  */
@@ -500,6 +519,7 @@ export async function runBackupRestoreJob(
       actorUserId: row.actorUserId,
       ipAddress: null,
       restoreInstanceSettings: row.restoreInstanceSettings,
+      requestedAt: row.createdAt,
       deadline: options.deadline,
       onCommitted: async () => {
         committed = true;
@@ -558,14 +578,7 @@ export async function runBackupRestoreJob(
         ...(cause ? { cause } : {}),
       },
     });
-    // A file refused by its checks is the operator's to fix and fails the
-    // same way on every try; the job did what it was asked. A transaction
-    // that could not be written is a fault, and is reported as one.
-    return outcome.status >= 500 && outcome.code === "transaction_failed"
-      ? jobFailed("restore_transaction_failed", undefined, {
-          restore_fail_cause: cause ?? "other",
-        })
-      : jobDone({ refused: jobFactCode(outcome.code) });
+    return refusalOutcome(outcome.code, cause);
   } catch (err) {
     // After the commit the data is restored and only a step after it
     // failed, which the message has to say.

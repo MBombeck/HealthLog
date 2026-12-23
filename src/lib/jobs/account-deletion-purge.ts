@@ -5,8 +5,8 @@
  * (`User.deletionPurgeAt`) exactly as the immediate deletion did before v1.46
  * (`eraseAccount`): the row goes, everything it owns cascades, and the
  * off-host purge request commits with it and is kicked at once. It also
- * deletes the copies data wipes took (`PRE_WIPE_<ms>`) whose window has
- * ended. The off-host purge a wipe asked for needs nothing from here: its
+ * deletes the copies data wipes and restores took first (`PRE_WIPE_<ms>`,
+ * `PRE_RESTORE_<ms>`) whose window has ended. The off-host purge a wipe asked for needs nothing from here: its
  * request carries the same date (`notBefore`) and the off-host purge job
  * picks it up once that has passed.
  *
@@ -54,11 +54,15 @@ import {
   eraseAccount,
   lockPendingAccount,
 } from "@/lib/account-deletion/lifecycle";
-import { preWipeCopyCutoff } from "@/lib/account-deletion/grace";
+import {
+  preRestoreCopyDays,
+  preWipeCopyCutoff,
+} from "@/lib/account-deletion/grace";
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import { auditLog } from "@/lib/auth/audit";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
 import { PRE_WIPE_BACKUP_TYPE_PREFIX } from "@/lib/account-deletion/pre-wipe-type";
+import { PRE_RESTORE_BACKUP_TYPE_PREFIX } from "@/lib/export/pre-restore-copy-type";
 import { ACCOUNT_DELETION_PURGE_QUEUE } from "./account-deletion-purge-queue";
 
 /**
@@ -81,6 +85,7 @@ interface AccountDeletionPurgeReport {
   firstFailure: unknown;
   /** Due accounts the run left for the next one when its budget ran out. */
   deferred: number;
+  /** Expired copies taken before a wipe or a restore. */
   preWipeCopiesDeleted: number;
 }
 
@@ -143,8 +148,8 @@ async function purgeAccount(
 }
 
 /**
- * Delete the `PRE_WIPE_<ms>` copies whose window has ended, except one an
- * unfinished restore is reading: that restore is the window being used.
+ * Delete the `PRE_WIPE_<ms>` and `PRE_RESTORE_<ms>` copies whose window has
+ * ended, except one an unfinished restore is reading: that restore is the window being used.
  */
 async function deleteExpiredPreWipeCopies(now: Date): Promise<number> {
   // account-deletion: restore jobs, not accounts.
@@ -155,8 +160,16 @@ async function deleteExpiredPreWipeCopies(now: Date): Promise<number> {
   // account-deletion: the purge's own sweep; a copy's window ends whatever its account's state.
   const { count } = await prisma.dataBackup.deleteMany({
     where: {
-      type: { startsWith: PRE_WIPE_BACKUP_TYPE_PREFIX },
-      createdAt: { lt: preWipeCopyCutoff(now) },
+      OR: [
+        {
+          type: { startsWith: PRE_WIPE_BACKUP_TYPE_PREFIX },
+          createdAt: { lt: preWipeCopyCutoff(now) },
+        },
+        {
+          type: { startsWith: PRE_RESTORE_BACKUP_TYPE_PREFIX },
+          createdAt: { lt: preWipeCopyCutoff(now, preRestoreCopyDays()) },
+        },
+      ],
       id: { notIn: active.map((job) => job.backupId) },
     },
   });

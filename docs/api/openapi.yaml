@@ -112827,9 +112827,10 @@ components:
             `incompatible_schema_version`, `owner_mismatch`, `owner_not_found`, `backup.section.missing`,
             `document_ciphertext_missing`, `backup.key.missing`, `backup.foreign_reference`,
             `backup.restore.rows_exist_elsewhere` (a copy put into a chosen account whose records another account
-            already holds, because the same file was restored there before), `time_budget`, `transaction_failed`,
-            `interrupted`, `not_started`, `enqueue_failed`, `failed_after_commit`, `unexpected`. Every code but
-            `failed_after_commit` means the account was not changed."
+            already holds, because the same file was restored there before), `copy_failed` (the account's current data
+            could not be stored first), `time_budget`, `transaction_failed`, `interrupted`, `not_started`,
+            `enqueue_failed`, `failed_after_commit`, `unexpected`. Every code but `failed_after_commit` means the
+            account was not changed."
         message:
           type: string
         sections:

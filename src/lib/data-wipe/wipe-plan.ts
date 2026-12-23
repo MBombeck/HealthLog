@@ -778,6 +778,6 @@ export const WIPE_KEPT_ROWS: Readonly<
   DataBackup: {
     keep: { NOT: { type: { startsWith: PRE_WIPE_BACKUP_TYPE_PREFIX } } },
     reason:
-      "the account copies taken before a wipe (`PRE_WIPE_<ms>`), the current one included: it is written immediately before this transaction so the wipe can be undone during the deletion grace window, and the account-deletion purge job deletes each one when its window ends",
+      "the account copies taken before a wipe (`PRE_WIPE_<ms>`), the current one included: it is written immediately before this transaction so the wipe can be undone during the deletion grace window, and the account-deletion purge job deletes each one when its window ends. Every other copy goes, one taken before a restore (`PRE_RESTORE_<ms>`) included: it holds a state the person has now asked to erase",
   },
 };

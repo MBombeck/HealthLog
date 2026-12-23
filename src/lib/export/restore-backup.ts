@@ -9,7 +9,8 @@
  * and persisted verbatim.
  *
  * Metadata-only portable document exports are rejected before mutation; the
- * importer never fabricates content. Audit rows remain outside the wipe, and
+ * importer never fabricates content. The account's present state is stored as
+ * a copy of its own right before the transaction. Audit rows remain outside the wipe, and
  * cache invalidation runs only after the complete restore transaction.
  *
  * Everything above is scoped to ONE account. The instance-wide settings a
@@ -54,9 +55,11 @@ import {
   RESTORE_FAILURE_CAUSE_MESSAGES,
   isPrimaryKeyConflict,
 } from "@/lib/export/restore-failure-cause";
+import { dropPreRestoreCopy } from "@/lib/export/pre-restore-copy";
 import { takeRestoreLock } from "@/lib/export/restore-lock";
 import {
   checkBackupBeforeRestore,
+  keepPresentState,
   openAndReadBackup,
   RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS,
   refused,
@@ -157,6 +160,7 @@ export type RestoreFailureCode =
   | "backup.key.missing"
   | "backup.foreign_reference"
   | "backup.restore.rows_exist_elsewhere"
+  | "copy_failed"
   | "time_budget"
   | "transaction_failed"
   | "interrupted"
@@ -170,6 +174,11 @@ export interface RestoreBackupInput {
   /** Where the request came from, when there was one. */
   ipAddress: string | null;
   restoreInstanceSettings: boolean;
+  /**
+   * When the restore was asked for; names the copy of the present state it
+   * takes first (`pre-restore-copy.ts`). Now, when absent.
+   */
+  requestedAt?: Date;
   progress?: RestoreProgressSink;
   /**
    * Awaited right after the transaction commits, before the rollup rebuild.
@@ -482,6 +491,7 @@ async function afterCommit(
   read: ReadBackup,
   owner: { id: string; username: string },
   result: TransactionResult,
+  preRestoreCopyId: string,
   tracker: RestoreProgressTracker,
 ): Promise<RestoreResponse> {
   const ownerId = owner.id;
@@ -590,6 +600,8 @@ async function afterCommit(
       // effect of a restore that reaches accounts other than `ownerId`, so
       // the trail has to be able to answer it later.
       restoreInstanceSettings: input.restoreInstanceSettings,
+      // The copy that undoes this restore.
+      preRestoreCopyId,
       cleared,
       // How many of the account's own settings came back. The ones that did
       // not are named in `skipped` under `accountSetting`.
@@ -652,6 +664,9 @@ export async function restoreBackup(
   });
   const retargeted = isRetargetedUploadType(stored?.type ?? "");
 
+  const kept = await keepPresentState(input, owner.id, transactionTimeoutMs);
+  if (!kept.ok) return kept.outcome;
+
   let result: TransactionResult;
   try {
     result = await replaceAccount(
@@ -664,6 +679,7 @@ export async function restoreBackup(
       prepass,
     );
   } catch (err) {
+    await dropPreRestoreCopy(prisma, kept.copyId);
     return transactionRefusal(
       input,
       owner.id,
@@ -673,6 +689,13 @@ export async function restoreBackup(
     );
   }
 
-  const response = await afterCommit(input, read, owner, result, tracker);
+  const response = await afterCommit(
+    input,
+    read,
+    owner,
+    result,
+    kept.copyId,
+    tracker,
+  );
   return { ok: true, response };
 }

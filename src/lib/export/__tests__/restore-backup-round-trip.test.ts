@@ -58,6 +58,10 @@ vi.mock("@/lib/crypto", async (importOriginal) => ({
   decrypt: mocks.decrypt,
 }));
 vi.mock("@/lib/auth/audit", () => ({ auditLog: vi.fn() }));
+// The copy of the present state has its own test (`backup-pre-restore-copy`).
+vi.mock("@/lib/export/account-copy", () => ({
+  writeAccountCopy: vi.fn(async () => ({ id: "kept", bytes: 0, chunks: 0 })),
+}));
 vi.mock("@/lib/logging/context", () => ({
   annotate: vi.fn(),
   getEvent: vi.fn(() => null),

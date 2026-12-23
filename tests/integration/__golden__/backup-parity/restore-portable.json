@@ -323,6 +323,7 @@
         "ownerId": "round-trip-owner",
         "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": false,
+        "preRestoreCopyId": "<id:3>",
         "cleared": {
           "measurements": 0,
           "medications": 0,

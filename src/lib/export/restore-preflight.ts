@@ -14,7 +14,12 @@ import {
   BACKUP_KEY_MISSING_CODE,
   describeBackupKeyProblem,
 } from "@/lib/export/backup-key-ids";
+import { BackupBlobTooLargeError } from "@/lib/export/backup-blob";
 import { findIncompleteDocument } from "@/lib/export/documents-backup";
+import {
+  dropPreRestoreCopy,
+  takePreRestoreCopy,
+} from "@/lib/export/pre-restore-copy";
 import type { MeasurementRestorePrepass } from "@/lib/export/restore-context";
 import type {
   RestoreBackupInput,
@@ -357,6 +362,75 @@ async function checkCarriage(
   return null;
 }
 
+/** Whether the transaction and the work after it still fit the deadline. */
+function fitsDeadline(
+  input: RestoreBackupInput,
+  transactionTimeoutMs: number,
+): boolean {
+  return (
+    input.deadline === undefined ||
+    Date.now() +
+      transactionTimeoutMs +
+      RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS <=
+      input.deadline
+  );
+}
+
+/**
+ * Keep the account's present state before it is replaced, or say why the
+ * restore must not go on.
+ *
+ * A copy that cannot be written stops the restore, as it stops a data wipe: the
+ * operator is told the state is kept, and a restore of the wrong copy would
+ * otherwise be final. Writing it takes time too, so the deadline is asked
+ * again afterwards.
+ */
+export async function keepPresentState(
+  input: RestoreBackupInput,
+  ownerId: string,
+  transactionTimeoutMs: number,
+): Promise<
+  { ok: true; copyId: string } | { ok: false; outcome: RestoreBackupOutcome }
+> {
+  let copyId: string;
+  try {
+    ({ id: copyId } = await takePreRestoreCopy(
+      prisma,
+      ownerId,
+      input.requestedAt ?? new Date(),
+    ));
+  } catch (err) {
+    await auditRefusal(input, {
+      ownerId,
+      reason: "copy_failed",
+      message: err instanceof Error ? err.message : String(err),
+    });
+    return {
+      ok: false,
+      outcome: refused(
+        503,
+        "copy_failed",
+        err instanceof BackupBlobTooLargeError
+          ? `The account's current data could not be kept first, so nothing was changed. ${err.message}`
+          : "The account's current data could not be kept first, so nothing was changed. The audit log names the error.",
+      ),
+    };
+  }
+  if (!fitsDeadline(input, transactionTimeoutMs)) {
+    await dropPreRestoreCopy(prisma, copyId);
+    await auditRefusal(input, { ownerId, reason: "time_budget" });
+    return {
+      ok: false,
+      outcome: refused(
+        503,
+        "time_budget",
+        "Keeping the account's current data first left too little time for the restore itself. Nothing was changed.",
+      ),
+    };
+  }
+  return { ok: true, copyId };
+}
+
 /**
  * The transaction's own limit grows with the measurements. When a caller has
  * a deadline of its own (the background job's time budget) and that limit
@@ -380,11 +454,7 @@ async function checkTimeBudget(
     streamed.measurementCount,
     currentMeasurements,
   );
-  if (
-    input.deadline !== undefined &&
-    Date.now() + transactionTimeoutMs + RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS >
-      input.deadline
-  ) {
+  if (!fitsDeadline(input, transactionTimeoutMs)) {
     await auditRefusal(input, {
       ownerId,
       reason: "time_budget",

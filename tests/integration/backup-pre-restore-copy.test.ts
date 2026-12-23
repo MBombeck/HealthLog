@@ -1,0 +1,239 @@
+/**
+ * The copies around a restore, against a real Postgres.
+ *
+ * An operator who wants last Sunday back presses "Backup now" to be safe and
+ * then restores. Both steps used to destroy something: the first wrote today
+ * over every account's weekly copy, the second replaced the account without
+ * keeping what it held. Pinned here: a manual run has a copy of its own, a
+ * restore stores the present state first and says no when it cannot, that copy
+ * restores like any other, goes away when the restore did not happen, and
+ * outlives a host that erases immediately.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Job } from "pg-boss";
+
+import { processDueAccountDeletions } from "@/lib/jobs/account-deletion-purge";
+import type { DataBackupPayload } from "@/lib/jobs/data-backup-policy";
+import { handleDataBackup } from "@/lib/jobs/reminder/backup-handlers";
+import { restoreBackup } from "@/lib/export/restore-backup";
+import { STORED_BACKUP_SELECT } from "@/lib/export/stored-backup";
+import { readReadinessInputs } from "@/lib/recovery/readiness";
+
+import { makeUser } from "../kit/factories";
+import { getPrismaClient, truncateAllTables } from "./setup";
+
+const writer = vi.hoisted(() => ({ fails: false }));
+vi.mock("@/lib/export/account-copy", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/export/account-copy")>();
+  return {
+    writeAccountCopy: (
+      ...args: Parameters<typeof actual.writeAccountCopy>
+    ): ReturnType<typeof actual.writeAccountCopy> => {
+      if (writer.fails) return Promise.reject(new Error("no space left"));
+      return actual.writeAccountCopy(...args);
+    },
+  };
+});
+
+const DAY = 86_400_000;
+const SUNDAY = 80;
+const TODAY = 75;
+
+beforeEach(async () => {
+  writer.fails = false;
+  vi.unstubAllEnvs();
+  await truncateAllTables(getPrismaClient());
+});
+
+const run = (data: DataBackupPayload | null) =>
+  handleDataBackup([
+    { id: "job", name: "data-backup", data } as Job<DataBackupPayload | null>,
+  ]);
+
+async function weigh(userId: string, value: number, id?: string) {
+  await getPrismaClient().measurement.create({
+    data: {
+      ...(id ? { id } : {}),
+      userId,
+      type: "WEIGHT",
+      value,
+      unit: "kg",
+      measuredAt: new Date(`2026-07-${String(100 - value)}T07:00:00.000Z`),
+      source: "MANUAL",
+    },
+  });
+}
+
+const weights = async (userId: string) =>
+  (
+    await getPrismaClient().measurement.findMany({
+      where: { userId },
+      orderBy: { value: "desc" },
+    })
+  ).map((m) => m.value);
+
+const copies = async (userId: string) =>
+  (
+    await getPrismaClient().dataBackup.findMany({
+      where: { userId },
+      orderBy: { type: "asc" },
+    })
+  ).map((row) => row.type);
+
+const copy = (userId: string, type: string | { startsWith: string }) =>
+  getPrismaClient().dataBackup.findFirstOrThrow({
+    where: { userId, type },
+    select: { ...STORED_BACKUP_SELECT, type: true, createdAt: true },
+  });
+
+async function restoreCopy(userId: string, backupId: string, at?: Date) {
+  const backup = await getPrismaClient().dataBackup.findUniqueOrThrow({
+    where: { id: backupId },
+    select: STORED_BACKUP_SELECT,
+  });
+  return restoreBackup({
+    backup,
+    actorUserId: userId,
+    ipAddress: null,
+    restoreInstanceSettings: false,
+    requestedAt: at,
+  });
+}
+
+/** The account as last Sunday's copy has it, and a reading since. */
+async function sundayAndSince() {
+  const user = await makeUser();
+  await weigh(user.id, SUNDAY);
+  await run(null);
+  const sunday = await copy(user.id, "WEEKLY_AUTO");
+  await getPrismaClient().measurement.deleteMany({
+    where: { userId: user.id },
+  });
+  await weigh(user.id, TODAY);
+  return { user, sunday };
+}
+
+describe("a manual run", () => {
+  it("leaves the weekly copy of every account alone, and is replaced by the next", async () => {
+    const { user, sunday } = await sundayAndSince();
+    const other = await makeUser();
+    await run(null);
+    const before = await copy(other.id, "WEEKLY_AUTO");
+    expect((await run({ manual: true })).ok).toBe(true);
+    expect((await run({ manual: true })).ok).toBe(true);
+
+    expect(await copies(user.id)).toEqual(["MANUAL", "WEEKLY_AUTO"]);
+    expect(await copy(other.id, "WEEKLY_AUTO")).toEqual(before);
+    // The weekly run of this test replaced its own copy, as it should.
+    expect((await copy(user.id, "WEEKLY_AUTO")).id).toBe(sunday.id);
+  });
+
+  it("answers an overdue weekly copy, as it did when it wrote that one", async () => {
+    const user = await makeUser();
+    await run(null);
+    await getPrismaClient().dataBackup.updateMany({
+      data: { createdAt: new Date(Date.now() - 20 * DAY) },
+    });
+    await run({ manual: true });
+    const manual = await copy(user.id, "MANUAL");
+    expect((await readReadinessInputs()).weekly.accounts).toEqual([
+      { createdAt: expect.any(Date), lastCopyAt: manual.createdAt },
+    ]);
+  });
+});
+
+describe("a restore", () => {
+  it("brings Sunday back after a manual run, and keeps today to undo it", async () => {
+    const { user, sunday } = await sundayAndSince();
+    await run({ manual: true });
+    const at = new Date("2026-07-30T10:00:00.000Z");
+    expect(await restoreCopy(user.id, sunday.id, at)).toMatchObject({
+      ok: true,
+    });
+    expect(await weights(user.id)).toEqual([SUNDAY]);
+    expect(await copies(user.id)).toEqual([
+      "MANUAL",
+      `PRE_RESTORE_${at.getTime()}`,
+      "WEEKLY_AUTO",
+    ]);
+    expect(await copy(user.id, "WEEKLY_AUTO")).toEqual(sunday);
+
+    const kept = await copy(user.id, { startsWith: "PRE_RESTORE_" });
+    expect(await restoreCopy(user.id, kept.id)).toMatchObject({ ok: true });
+    expect(await weights(user.id)).toEqual([TODAY]);
+  });
+
+  it("changes nothing when the present state cannot be kept", async () => {
+    const { user, sunday } = await sundayAndSince();
+    writer.fails = true;
+    expect(await restoreCopy(user.id, sunday.id)).toMatchObject({
+      ok: false,
+      code: "copy_failed",
+      status: 503,
+    });
+    expect(await weights(user.id)).toEqual([TODAY]);
+    expect(await copies(user.id)).toEqual(["WEEKLY_AUTO"]);
+  });
+
+  it("keeps no copy when the restore itself was rolled back", async () => {
+    const { user, sunday } = await sundayAndSince();
+    // The file's reading is another account's by now, so writing it back
+    // meets that row's id.
+    const other = await makeUser();
+    const { id } = await getPrismaClient().measurement.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    await getPrismaClient().measurement.delete({ where: { id } });
+    await weigh(user.id, TODAY);
+    const file = await copyReadingId(sunday.id);
+    await weigh(other.id, SUNDAY, file);
+    expect(await restoreCopy(user.id, sunday.id)).toMatchObject({
+      ok: false,
+      code: "transaction_failed",
+    });
+    expect(await weights(user.id)).toEqual([TODAY]);
+    expect(await copies(user.id)).toEqual(["WEEKLY_AUTO"]);
+  });
+
+  /** The id of the one reading a stored copy carries. */
+  async function copyReadingId(backupId: string): Promise<string> {
+    const { openStoredBackup } = await import("@/lib/export/stored-backup");
+    const { readStreamedBackup } = await import("@/lib/export/streamed-backup");
+    const backup = await getPrismaClient().dataBackup.findUniqueOrThrow({
+      where: { id: backupId },
+      select: STORED_BACKUP_SELECT,
+    });
+    let found = "";
+    await readStreamedBackup(
+      await openStoredBackup(getPrismaClient(), backup),
+      {
+        onMeasurementChecked: (_, row) => {
+          found = row.id ?? "";
+        },
+      },
+    );
+    return found;
+  }
+
+  it.each([
+    ["0", 13, 15],
+    ["30", 29, 31],
+  ])(
+    "keeps its copy for the window, or its default when that is %s",
+    async (grace, kept, gone) => {
+      vi.stubEnv("ACCOUNT_DELETION_GRACE_DAYS", grace);
+      const user = await makeUser();
+      await getPrismaClient().dataBackup.createMany({
+        data: [kept, gone].map((age) => ({
+          userId: user.id,
+          type: `PRE_RESTORE_${age}`,
+          data: "sealed",
+          createdAt: new Date(Date.now() - age * DAY),
+        })),
+      });
+      expect((await processDueAccountDeletions()).preWipeCopiesDeleted).toBe(1);
+      expect(await copies(user.id)).toEqual([`PRE_RESTORE_${kept}`]);
+    },
+  );
+});

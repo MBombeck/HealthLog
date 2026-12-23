@@ -12,16 +12,17 @@ and the encryption keys. That procedure is in
 
 | Copy                    | Where                     | When                                                           | Kept                                                                          |
 | ----------------------- | ------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Weekly account rollback | this database             | Sundays 03:00, or **Backup now** in Admin > Backups            | one per account, replaced in place each week                                  |
+| Weekly account rollback | this database             | Sundays 03:00                                                  | one per account, replaced in place each week                                  |
+| Manual copy             | this database             | **Backup now** in Admin > Backups                              | one per account, replaced by the next **Backup now**                          |
 | Copy before a data wipe | this database             | right before "Delete all data" deletes anything                | until `ACCOUNT_DELETION_GRACE_DAYS` has passed, then the purge job deletes it |
+| Copy before a restore   | this database             | right before a restore replaces anything                       | as long as the copy before a data wipe, 14 days when that is `0`              |
 | Uploaded copy           | this database             | when an admin uploads a file in Admin > Backups                | until deleted                                                                 |
 | Off-host copy           | your S3-compatible bucket | nightly at 02:30 Europe/Berlin, one object per account per day | as long as the bucket's lifecycle rule keeps it                               |
 | Personal export         | the person's device       | Settings > Export, "Full backup"                               | wherever they keep it                                                         |
 
-The weekly, pre-wipe and off-host copies carry the whole record, document
-files and ECG traces included, with the database's ciphertext inside them as
-stored. An uploaded copy holds whatever its file held. The personal
-export is portable: readable values, and documents as metadata only. It is
+The first four and the off-host copy carry the whole record, document files and
+ECG traces included, with the database's ciphertext inside them as stored. An
+uploaded copy holds whatever its file held. The personal export is portable: readable values, and documents as metadata only. It is
 meant for the person to keep and read. A restore refuses it when the file
 lists any document, because it carries no document content to put back.
 
@@ -64,8 +65,11 @@ In **Admin > Backups**, every stored copy has **Restore**. The dialog first
 shows what the copy holds, then asks you to type `RESTORE`. The restore runs
 in the background and replaces the account's data tables: every row the copy
 holds comes back under its original id, and every row the account gained
-after the copy was taken is deleted. If the current state is worth keeping,
-press **Backup now** first.
+after the copy was taken is deleted. The account's current state is stored
+first, as a copy of its own (shown as "Before a restore"), so a restore of the
+wrong copy can be undone the same way. If that copy cannot be written, the
+restore stops and nothing is changed. **Backup now** beforehand is not needed;
+it copies every account on the server and leaves the weekly copies alone.
 
 _Also restore instance settings_ writes the registration, MFA, locale, module,
 notification and AI settings from the copy back for the whole server. Leave it

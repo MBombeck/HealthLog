@@ -287,6 +287,7 @@
         "ownerId": "round-trip-owner",
         "ownerUsername": "round-trip-owner",
         "restoreInstanceSettings": false,
+        "preRestoreCopyId": "<id:2>",
         "cleared": {
           "measurements": 5,
           "medications": 2,
