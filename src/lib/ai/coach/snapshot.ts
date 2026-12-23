@@ -15,6 +15,11 @@
  * values with weekday labels and aggregates the older window into
  * weekly buckets so the prompt budget stays tight.
  */
+import {
+  modelExclusionsFor,
+  withoutExcludedData,
+  type ModelExclusions,
+} from "@/lib/ai/model-exclusions";
 import { extractFeatures } from "@/lib/insights/features";
 import type { CoachDataCluster } from "@/lib/validations/coach-prefs";
 import type { UnitPreferences } from "@/lib/measurements/display-transform";
@@ -367,6 +372,7 @@ async function buildCoachSnapshotImpl(
     windows: acc.windows,
     metrics: acc.metrics,
     counts: acc.counts,
+    exclusions: modelExclusionsFor(excluded),
   });
 }
 
@@ -415,6 +421,8 @@ function finaliseSnapshot(input: {
   windows: Set<CoachProvenance["windows"][number]>;
   metrics: Set<CoachProvenance["metrics"][number]>;
   counts: NonNullable<CoachProvenance["counts"]>;
+  /** What the person keeps from models (`model-exclusions.ts`). */
+  exclusions: ModelExclusions;
 }): CoachSnapshotResult {
   const { snapshot, scope, registry, units, counts } = input;
   // v1.4.36 — compactSections drops any zero-row block before
@@ -423,7 +431,22 @@ function finaliseSnapshot(input: {
   // already skipped, but the helper catches future regressions and
   // matches the contract the /insights/generate route applies on its
   // side of the prompt.
-  const compactSnapshot = compactSections(snapshot);
+  //
+  // The blocks that read across sources (change points, trajectory, derived
+  // scores, correlations, signal trust) read without the source narrowing,
+  // so the exclusion rule runs over the whole assembly here, once, before
+  // anything is serialised for a model.
+  const { value: admitted, dropped } = withoutExcludedData(
+    snapshot,
+    input.exclusions,
+  );
+  if (dropped > 0) {
+    annotate({
+      action: { name: "coach.excluded_data.dropped" },
+      meta: { surface: "snapshot", dropped },
+    });
+  }
+  const compactSnapshot = compactSections(admitted ?? {});
 
   // Date the end of every metric series before anything narrates it. Without
   // this each block reads as if its newest number were taken just now, and the
