@@ -175,7 +175,7 @@ describe("load, sleep debt and dampers", () => {
   it("reads the device's debt only for an account with a SLEEP_DEBT reading", async () => {
     const findMany = vi
       .spyOn(prisma.measurement, "findMany")
-      .mockResolvedValue([] as never);
+      .mockResolvedValue([]);
     const now = new Date("2026-11-25T08:00:00.000Z");
     const without = new Map([["SLEEP_DURATION", true]]);
     expect(await readNativeSleepDebt("u1", without, null, now)).toBeNull();
