@@ -5,10 +5,11 @@
  * after means, the reference band and the unit symbol — while an mg/dL,
  * metric account keeps the stored figures.
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { buildMedicationEfficacy } from "@/lib/medications/efficacy/build-efficacy";
+import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -119,7 +120,30 @@ describe("medication efficacy in the account's unit", () => {
     const weight = dto!.targets.find((t) => t.key === "WEIGHT")!;
     expect(weight.unit).toBe("kg");
     expect(weight.series[0].value).toBe(100);
-    // The day of the shift at noon UTC, so a reader west of UTC sees that day.
-    expect(weight.levelShift?.at).toMatch(/T12:00:00\.000Z$/);
+  });
+
+  it("dates a level shift so that every zone prints the same day", async () => {
+    // Half a year on each side: the note reads a year by its months.
+    const later = new Date(PIVOT + 170 * DAY);
+    vi.useFakeTimers({ now: later, toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    const steps = Array.from({ length: 50 }, (_, i) => (i - 25) * 7);
+    await getPrismaClient().measurement.createMany({
+      data: steps
+        .filter((t) => t < -30 || (t >= 30 && t < 170))
+        .map((t) => ({
+          userId: mgdlUser,
+          type: "WEIGHT" as const,
+          value: t < 0 ? 100 : 90,
+          unit: "kg",
+          source: "MANUAL" as const,
+          measuredAt: new Date(PIVOT + t * DAY + 8 * 3_600_000),
+        })),
+    });
+    await recomputeUserRollups(mgdlUser, { types: ["WEIGHT"] });
+    const dto = await buildMedicationEfficacy(mgdlUser, mgdlMed, "UTC", later);
+    const weight = dto!.targets.find((t) => t.key === "WEIGHT")!;
+    // Noon UTC: UTC midnight is the evening before everywhere west of it.
+    expect(weight.levelShift?.at).toBe("2026-03-01T12:00:00.000Z");
   });
 });

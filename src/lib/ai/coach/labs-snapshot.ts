@@ -592,6 +592,7 @@ export async function readLatestLabReading(
   userId: string,
   where: Prisma.LabResultWhereInput,
 ): Promise<{ id: string; reading: CoachLabReading } | null> {
+  if (!(await isModuleEnabled(userId, "labs"))) return null;
   const latest = await prisma.labResult.findFirst({
     where: { userId, deletedAt: null, ...where },
     orderBy: [{ takenAt: "desc" }, { id: "desc" }],

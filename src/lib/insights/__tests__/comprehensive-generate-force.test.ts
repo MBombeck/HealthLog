@@ -91,6 +91,7 @@ vi.mock("@/lib/ai/coach/about-me", () => ({
 
 import { generateComprehensiveInsight } from "../comprehensive-generate";
 import { buildBriefingIllnessCycleContext } from "@/lib/insights/illness-cycle-briefing";
+import { pregnancyContext } from "./pregnancy-context-fixture";
 import { hashInsightSnapshot } from "../snapshot-hash";
 import { buildRerollDateKey } from "../comprehensive-support";
 import { compactSections } from "@/lib/ai/prompts/compact-sections";
@@ -416,10 +417,9 @@ describe("generateComprehensiveInsight — content-hash gate (v1.16.8)", () => {
       fallbackHops: [],
       tokensSpent: 0,
     });
-    vi.mocked(buildBriefingIllnessCycleContext).mockResolvedValue({
-      illness: null,
-      cycle: { pregnancy: { state: "PREGNANT", gestationalWeeks: 17 } },
-    } as never);
+    vi.mocked(buildBriefingIllnessCycleContext).mockResolvedValue(
+      pregnancyContext("PREGNANT"),
+    );
     onTestFinished(() => {
       vi.mocked(buildBriefingIllnessCycleContext).mockResolvedValue(null);
     });

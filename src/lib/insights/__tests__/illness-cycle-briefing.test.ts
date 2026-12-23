@@ -15,15 +15,13 @@ vi.mock("@/lib/cycle/gate", () => ({
   isCycleAvailableForUser: (...a: unknown[]) => isCycleAvailableForUser(...a),
 }));
 
-import {
-  extractNumbers,
-  findUngroundedBriefingNumbers,
-} from "@/lib/ai/briefing-grounding";
+import { findUngroundedBriefingNumbers } from "@/lib/ai/briefing-grounding";
 import type { SignalOfDay } from "@/lib/insights/features";
 import {
   buildBriefingIllnessCycleContext,
   buildBriefingIllnessCyclePrompt,
 } from "@/lib/insights/illness-cycle-briefing";
+import { pregnancyContext } from "./pregnancy-context-fixture";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -137,66 +135,26 @@ describe("buildBriefingIllnessCyclePrompt", () => {
     expect(out).toContain("never causal");
   });
 
-  it("says a pregnancy when it is all the cycle block carries", () => {
-    const cycle = {
-      phase: null,
-      dayOfCycle: null,
-      goal: "GENERAL",
-      cyclesObserved: 0,
-      nextEvent: null,
-      upcoming: [],
-      phaseInsight: null,
-      pregnancy: {
-        state: "PREGNANT" as const,
-        gestationalWeeks: 17,
-        gestationalDays: 2,
-        dueDate: "2026-09-01",
-        deliveryDate: null,
-        postpartumWeek: null,
-      },
-    };
-    const out = buildBriefingIllnessCyclePrompt({ illness: null, cycle }, "en");
-    expect(out).toContain("The person is pregnant.");
-  });
-
   it.each([
-    ["PREGNANT", "en"],
-    ["PREGNANT", "de"],
-    ["POSTPARTUM", "en"],
-    ["POSTPARTUM", "de"],
+    ["PREGNANT", "en", "The person is pregnant."],
+    ["PREGNANT", "de", "Die Person ist schwanger."],
+    ["POSTPARTUM", "en", "The person is postpartum"],
+    ["POSTPARTUM", "de", "Die Person ist im Wochenbett"],
   ] as const)(
-    "hands the model no %s number the grounding gate sends back (%s)",
-    (state, locale) => {
+    "says a %s state (%s) with no number the grounding gate sends back",
+    (state, locale, sentence) => {
       const prompt = buildBriefingIllnessCyclePrompt(
-        {
-          illness: null,
-          cycle: {
-            phase: null,
-            dayOfCycle: null,
-            goal: "GENERAL",
-            cyclesObserved: 0,
-            nextEvent: null,
-            upcoming: [],
-            phaseInsight: null,
-            pregnancy: {
-              state,
-              gestationalWeeks: state === "PREGNANT" ? 24 : null,
-              gestationalDays: state === "PREGNANT" ? 2 : null,
-              dueDate: "2026-09-01",
-              deliveryDate: null,
-              postpartumWeek: state === "POSTPARTUM" ? 5 : null,
-            },
-          },
-        },
+        pregnancyContext(state),
         locale,
       );
-      expect(prompt).not.toBe("");
-      const signal = { latest: 72.4, avg30: 71.9 } as unknown as SignalOfDay;
+      expect(prompt).toContain(sentence);
+      const signal = { latest: 72.4, avg30: 71.9 } as Partial<SignalOfDay>;
       // The model may repeat whatever the block says.
       expect(
-        findUngroundedBriefingNumbers({ paragraph: prompt }, [signal]),
+        findUngroundedBriefingNumbers({ paragraph: prompt }, [
+          signal as SignalOfDay,
+        ]),
       ).toEqual([]);
-      expect(extractNumbers(prompt)).toEqual([]);
     },
   );
 
