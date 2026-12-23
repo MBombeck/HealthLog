@@ -35,7 +35,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ListGroup, ListItem } from "@/components/ui/list-row";
+import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -342,13 +342,8 @@ function EpisodeGroup({
 }) {
   if (parents.length === 0) return null;
   return (
-    <section className="space-y-2" data-slot="illness-group">
-      <h2 className="flex items-baseline gap-2 text-sm font-semibold">
-        {title}
-        <span className="text-muted-foreground font-normal tabular-nums">
-          {parents.length}
-        </span>
-      </h2>
+    <section className="space-y-3" data-slot="illness-group">
+      <ListHeading title={title} count={parents.length} />
       {resolved ? (
         <ListGroup>
           {parents.map((episode) => (

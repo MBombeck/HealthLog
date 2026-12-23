@@ -258,22 +258,105 @@ function ListItem({
 /**
  * The heading row above a group (domain page template, zone 4): the group's
  * name and its count on the left, the one filter control on the right. The
- * count appears here and nowhere else on the page.
+ * count appears here and nowhere else on the page. It stands 12 px above its
+ * group (`space-y-3` on the section the call site wraps both in).
+ *
+ * Every list group on the data pages is headed by this row; a hand-written
+ * `<h2>` beside a list fails `list-furniture-guard.test.ts`.
+ *
+ * - `toggle` makes the name a disclosure button (chevron first) for a group
+ *   that folds; `trailing` then rides inside the button, so a status there is
+ *   part of what the button announces.
+ * - `trailing` is non-interactive (a status, a badge); `action` is the one
+ *   control and stays outside any button.
+ * - Any other prop lands on the heading element (`data-slot`, `data-*`).
  */
 function ListHeading({
   title,
   count,
   action,
+  trailing,
+  toggle,
+  level = "h2",
   className,
-  id,
+  ...headingProps
 }: {
   title: React.ReactNode;
   count?: React.ReactNode;
   /** The one filter control (`MenuSelect`, or a "Filter" button). */
   action?: React.ReactNode;
+  /** Non-interactive content after the count (a status, a badge). */
+  trailing?: React.ReactNode;
+  toggle?: {
+    open: boolean;
+    onToggle: () => void;
+    /** The id of the panel the button opens. */
+    controls?: string;
+    /** `data-slot`, `data-category`, … on the button. */
+    [data: `data-${string}`]: string | undefined;
+  } & Omit<
+    React.ComponentProps<"button">,
+    "onClick" | "type" | "children" | "className"
+  >;
+  /** `h3` under a section that already has an `h2`. */
+  level?: "h2" | "h3";
   className?: string;
-  id?: string;
-}) {
+} & Omit<React.ComponentProps<"h2">, "title" | "children" | "className">) {
+  const Level = level;
+  const countNode =
+    count !== undefined ? (
+      <span
+        data-slot="list-heading-count"
+        className="text-muted-foreground font-normal tabular-nums"
+      >
+        {count}
+      </span>
+    ) : null;
+  const label = (
+    <>
+      <span className="min-w-0 truncate">{title}</span>
+      {countNode}
+    </>
+  );
+  let body: React.ReactNode;
+  if (toggle) {
+    const { open, onToggle, controls, ...buttonProps } = toggle;
+    body = (
+      <button
+        type="button"
+        {...buttonProps}
+        aria-expanded={open}
+        aria-controls={controls || undefined}
+        onClick={onToggle}
+        className="focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-[3px] sm:min-h-9"
+      >
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
+            !open && "-rotate-90",
+          )}
+        />
+        {label}
+        {trailing ? (
+          <span className="ml-auto flex shrink-0 items-center font-normal">
+            {trailing}
+          </span>
+        ) : null}
+      </button>
+    );
+  } else {
+    body = (
+      <>
+        {label}
+        {trailing ? (
+          <span className="flex shrink-0 items-center gap-2 font-normal">
+            {trailing}
+          </span>
+        ) : null}
+      </>
+    );
+  }
   return (
     <div
       data-slot="list-heading"
@@ -282,17 +365,15 @@ function ListHeading({
         className,
       )}
     >
-      <h2 id={id} className="min-w-0 truncate text-base font-semibold">
-        {title}
-        {count !== undefined ? (
-          <span
-            data-slot="list-heading-count"
-            className="text-muted-foreground ml-2 font-normal tabular-nums"
-          >
-            {count}
-          </span>
-        ) : null}
-      </h2>
+      <Level
+        {...headingProps}
+        className={cn(
+          "flex min-w-0 items-center gap-2 text-base font-semibold",
+          toggle && "flex-1",
+        )}
+      >
+        {body}
+      </Level>
       {action ? (
         <div className="flex shrink-0 items-center">{action}</div>
       ) : null}

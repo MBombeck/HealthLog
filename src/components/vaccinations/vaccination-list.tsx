@@ -40,9 +40,9 @@
  * own order, one card. With no heading above it, the row names the vaccine and
  * the date moves into the meta line.
  */
-import { AlarmClock, Syringe } from "lucide-react";
+import { AlarmClock } from "lucide-react";
 
-import { ListGroup, ListItem } from "@/components/ui/list-row";
+import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
 import { Badge } from "@/components/ui/badge";
 import { InfoPopover } from "@/components/ui/info-popover";
 import {
@@ -328,30 +328,35 @@ export function VaccinationList({
       {groups.map((group) => (
         <section
           key={group.key}
-          className="space-y-2"
+          className="space-y-3"
           data-slot="vaccination-group"
           data-antigen={group.antigen ?? "free"}
         >
-          <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            <Syringe className="text-muted-foreground size-4" aria-hidden />
-            {group.antigen
-              ? t(`vaccinations.catalog.${group.antigen}`)
-              : group.freeName}
-            <span className="text-muted-foreground font-normal">
-              {group.rows.length}
-            </span>
-            {group.antigen && catalogInfoAvailable(group.antigen) ? (
-              <InfoPopover
-                label={t("vaccinations.info.affordanceLabel")}
-                content={<CatalogInfo slug={group.antigen} />}
-                iconClassName="h-3 w-3"
-                triggerDataSlot="vaccination-info-trigger"
-              />
-            ) : null}
-            {group.antigen && renewalByAntigen.has(group.antigen) ? (
-              <RenewalBadge renewal={renewalByAntigen.get(group.antigen)!} />
-            ) : null}
-          </h2>
+          <ListHeading
+            title={
+              group.antigen
+                ? t(`vaccinations.catalog.${group.antigen}`)
+                : group.freeName
+            }
+            count={group.rows.length}
+            trailing={
+              <>
+                {group.antigen && catalogInfoAvailable(group.antigen) ? (
+                  <InfoPopover
+                    label={t("vaccinations.info.affordanceLabel")}
+                    content={<CatalogInfo slug={group.antigen} />}
+                    iconClassName="h-3 w-3"
+                    triggerDataSlot="vaccination-info-trigger"
+                  />
+                ) : null}
+                {group.antigen && renewalByAntigen.has(group.antigen) ? (
+                  <RenewalBadge
+                    renewal={renewalByAntigen.get(group.antigen)!}
+                  />
+                ) : null}
+              </>
+            }
+          />
           <ListGroup>
             {group.rows.map((row, index) => (
               <DoseRow
