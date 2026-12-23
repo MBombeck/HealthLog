@@ -205,15 +205,31 @@ export function buildBandsForMedication(
   // cyclic off-week slots. Classify the family by the REALISED inter-slot gap
   // probed over a padded window (so a sparse cadence yields ≥2 slots), NOT the
   // field-shape `doseCadenceFamily` heuristic.
-  const occurrences = occurrencesBetween(schedule, range.from, range.to, ctx);
+  //
+  // Minted past the range's end and cut back afterwards: a slot's late tail
+  // ends where the next slot's window opens, also when that slot lies behind
+  // the end. Without it an every-other-day dose read overdue for days in a
+  // read that stopped at `now`, and missed in one that reached a day further.
   const family = realisedFamily(schedule, ctx, range);
+  const w = resolveWindows(input.windowConfig);
+  const aheadMs =
+    family === "weekly"
+      ? (2 * w.weeklyOnTimeDays + w.weeklyOverdueDays) * DAY_MS
+      : // An own window may run to the end of the slot's day.
+        DAY_MS + (w.dailyOnTimeMinutes + w.dailyOverdueMinutes) * MINUTE_MS;
+  const occurrences = occurrencesBetween(
+    schedule,
+    range.from,
+    new Date(range.to.getTime() + aheadMs),
+    ctx,
+  );
   const bands = mintBands(
     occurrences,
     family,
     input.windowConfig,
     userTz,
     schedule,
-  );
+  ).filter((band) => band.at.getTime() <= range.to.getTime());
   return { bands, hasExpectedSlots: true, family };
 }
 

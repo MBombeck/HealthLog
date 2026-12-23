@@ -184,6 +184,33 @@ describe("fixed weekdays Mon/Thu via legacy daysOfWeek", () => {
 // 3. Rolling / "every N days from last intake" (GLP-1)
 // ────────────────────────────────────────────────────────────────────
 
+describe("a slot's tail does not depend on where the read stops", () => {
+  it.each([
+    ["every other day", { rrule: "FREQ=DAILY;INTERVAL=2" }],
+    ["every third day", { rrule: "FREQ=DAILY;INTERVAL=3" }],
+    ["weekly", { rrule: "FREQ=WEEKLY" }],
+    ["late and early the next day", { timesOfDay: ["00:30", "23:00"] }],
+  ])("%s", (_label, over) => {
+    const m = med({ startsOn: new Date("2026-06-01T00:00:00Z") });
+    const read = (to: string) =>
+      buildBandsForMedication({
+        medication: m,
+        schedule: schedule({ timesOfDay: ["08:00"], ...over }),
+        ctx: ctxFor(m),
+        userTz: TZ,
+        range: { from: new Date("2026-06-01T00:00:00Z"), to: new Date(to) },
+        now: new Date(to),
+      }).bands;
+    const short = read("2026-06-15T21:30:00Z");
+    const long = read("2026-06-30T00:00:00Z");
+    expect(short.length).toBeGreaterThan(1);
+    expect(short.at(-1)!.at.getTime()).toBeLessThanOrEqual(
+      new Date("2026-06-15T21:30:00Z").getTime(),
+    );
+    expect(short).toEqual(long.slice(0, short.length));
+  });
+});
+
 describe("rolling GLP-1 (every 7 days) — retrospective bands", () => {
   const m = med({ startsOn: new Date("2026-05-01T00:00:00Z") });
   const sched = schedule({
