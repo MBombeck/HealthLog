@@ -20,53 +20,30 @@
  *
  * The matching is pure over a {@link MarkerIndex} loaded once per request, so
  * the scan review, the commit and the document import cannot disagree about
- * the same name.
+ * the same name. Steps 1 and 2 and the name likeness need no catalog and live
+ * in `./marker-name-match.ts`, which the scan review also runs on a name the
+ * person retyped.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
+import { catalogKeyForName, catalogNamesForKey } from "./analyte-match";
 import {
-  catalogKeyForName,
-  catalogNamesForKey,
-  foldWithoutDots,
-} from "./analyte-match";
+  BIOMARKER_SUGGESTION_LIMIT,
+  preferred,
+  resolveByOwnNames,
+  similarMarkers,
+  type IndexedAlias,
+  type IndexedMarker,
+  type MarkerIndex,
+  type MarkerMatch,
+} from "./marker-name-match";
 import { convertLabValue } from "./unit-conversion/convert";
 import { sameLabUnit } from "./unit-normalise";
 
-export type BiomarkerMatchKind = "name" | "alias" | "catalog";
+export type { IndexedMarker, MarkerIndex } from "./marker-name-match";
 export type BiomarkerSuggestionKind = "catalog" | "similar";
-
-/** Most suggestions a review row offers. */
-export const BIOMARKER_SUGGESTION_LIMIT = 3;
-
-export interface IndexedMarker {
-  id: string;
-  name: string;
-  unit: string;
-  lowerBound: number | null;
-  upperBound: number | null;
-  panel: string | null;
-  analyteKey: string | null;
-  hidden: boolean;
-  createdAt: Date;
-}
-
-export interface IndexedAlias {
-  biomarkerId: string;
-  name: string;
-  nameFolded: string;
-}
-
-export interface MarkerIndex {
-  markers: readonly IndexedMarker[];
-  aliases: readonly IndexedAlias[];
-}
-
-export interface MarkerMatch {
-  marker: IndexedMarker;
-  matchKind: BiomarkerMatchKind;
-}
 
 export interface MarkerSuggestion {
   biomarkerId: string;
@@ -124,13 +101,6 @@ export function addAliasToIndex(
   const entry = { biomarkerId, name: name.trim(), nameFolded };
   if (at >= 0) list[at] = entry;
   else list.push(entry);
-}
-
-/** Visible before hidden, then the oldest: the order a tie is broken in. */
-function preferred(candidates: IndexedMarker[]): IndexedMarker | null {
-  if (candidates.length === 0) return null;
-  const visible = candidates.filter((m) => !m.hidden);
-  return (visible.length > 0 ? visible : candidates)[0] ?? null;
 }
 
 /** The catalog analytes a marker answers to: through its name and its aliases. */
@@ -194,26 +164,9 @@ export function resolveInIndex(
   const name = rawName.trim();
   if (!name) return null;
 
-  // 1. The marker's own name. An exact spelling wins over one that differs in
-  //    case, which wins over one that differs only in punctuation and spacing,
-  //    and that last one only when it names a single marker.
-  const exact = index.markers.find((m) => m.name === name);
-  if (exact) return { marker: exact, matchKind: "name" };
-  const lower = name.toLowerCase();
-  const caseless = preferred(
-    index.markers.filter((m) => m.name.trim().toLowerCase() === lower),
-  );
-  if (caseless) return { marker: caseless, matchKind: "name" };
-  const folded = foldForMatch(name);
-  const byFold = index.markers.filter((m) => foldForMatch(m.name) === folded);
-  if (byFold.length === 1) return { marker: byFold[0], matchKind: "name" };
-
-  // 2. An alias of the account.
-  const alias = index.aliases.find((a) => a.nameFolded === folded);
-  if (alias) {
-    const marker = index.markers.find((m) => m.id === alias.biomarkerId);
-    if (marker) return { marker, matchKind: "alias" };
-  }
+  // 1. and 2. The marker's own name, then an alias of the account.
+  const own = resolveByOwnNames(index, name);
+  if (own) return own;
 
   // 3. The catalog: a marker of the same analyte that can take the unit.
   const key = options.catalogKey ?? catalogKeyForName(name);
@@ -228,69 +181,6 @@ export function resolveInIndex(
 
   return null;
 }
-
-/** Folded name without dots, commas or parentheses, for the similarity. */
-function loose(raw: string): string {
-  return foldWithoutDots(raw)
-    .replace(/[()[\]]/gu, " ")
-    .replace(/\s+/gu, " ")
-    .trim();
-}
-
-function bigrams(text: string): string[] {
-  const out: string[] = [];
-  for (let i = 0; i < text.length - 1; i++) out.push(text.slice(i, i + 2));
-  return out;
-}
-
-/** Sørensen-Dice over character bigrams, 0..1. */
-export function diceSimilarity(a: string, b: string): number {
-  const x = bigrams(a);
-  const y = bigrams(b);
-  if (x.length === 0 || y.length === 0) return a === b && a !== "" ? 1 : 0;
-  const counts = new Map<string, number>();
-  for (const g of y) counts.set(g, (counts.get(g) ?? 0) + 1);
-  let shared = 0;
-  for (const g of x) {
-    const n = counts.get(g) ?? 0;
-    if (n > 0) {
-      shared += 1;
-      counts.set(g, n - 1);
-    }
-  }
-  return (2 * shared) / (x.length + y.length);
-}
-
-/**
- * Shorthand against the full name: every word of the shorter is the start of
- * a word of the longer, in order ("alk phos" against "alkaline phosphatase").
- */
-function abbreviates(short: string, long: string): boolean {
-  const s = short.split(" ").filter(Boolean);
-  const l = long.split(" ").filter(Boolean);
-  if (s.length === 0 || s.length > l.length) return false;
-  let j = 0;
-  for (const word of s) {
-    while (j < l.length && !l[j].startsWith(word)) j++;
-    if (j === l.length) return false;
-    j++;
-  }
-  return true;
-}
-
-/** How alike two names are, 0..1. */
-export function nameSimilarity(a: string, b: string): number {
-  const x = loose(a);
-  const y = loose(b);
-  if (!x || !y) return 0;
-  if (x === y) return 1;
-  const [shorter, longer] = x.length <= y.length ? [x, y] : [y, x];
-  const prefix = abbreviates(shorter, longer) ? 0.8 : 0;
-  return Math.max(prefix, diceSimilarity(x, y));
-}
-
-/** Below this a marker is not offered as similar. */
-export const SIMILARITY_FLOOR = 0.5;
 
 /**
  * Up to three markers a review row offers for a name nothing resolved:
@@ -319,26 +209,14 @@ export function suggestInIndex(
     }
   }
 
-  const scored: Array<{ marker: IndexedMarker; score: number }> = [];
-  for (const marker of visible) {
-    if (taken.has(marker.id)) continue;
-    const names = [marker.name];
-    for (const alias of index.aliases) {
-      if (alias.biomarkerId === marker.id) names.push(alias.name);
-    }
-    for (const k of markerCatalogKeys(index, marker)) {
-      names.push(...catalogNamesForKey(k));
-    }
-    let score = 0;
-    for (const candidate of names) {
-      score = Math.max(score, nameSimilarity(name, candidate));
-    }
-    if (score >= SIMILARITY_FLOOR) scored.push({ marker, score });
-  }
-  scored.sort(
-    (a, b) => b.score - a.score || a.marker.name.localeCompare(b.marker.name),
-  );
-  for (const { marker } of scored) {
+  const similar = similarMarkers(index, name, {
+    exclude: taken,
+    extraNames: (marker) =>
+      [...markerCatalogKeys(index, marker)].flatMap((k) =>
+        catalogNamesForKey(k),
+      ),
+  });
+  for (const marker of similar) {
     if (out.length >= limit) break;
     out.push(toSuggestion(marker, "similar"));
   }
