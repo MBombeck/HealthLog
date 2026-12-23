@@ -49,10 +49,29 @@ describe("<PushRelayAlerts> and <PushRelayCheckLine>", () => {
     expect(
       render({ state: "degraded", reason: "relay_maintenance" }),
     ).toContain("The relay is in maintenance;");
+    // The pause the relay announces in answer to a push is that maintenance.
+    expect(render({ state: "degraded", reason: "maintenance" })).toContain(
+      "The relay is in maintenance;",
+    );
+    for (const reason of [
+      "apns_unavailable",
+      "overloaded",
+      "storage_unavailable",
+    ]) {
+      expect(render({ state: "degraded", reason }), reason).toContain(
+        "The relay reports a disruption;",
+      );
+    }
     // A reason without words of its own stays with the state badge.
     expect(render({ state: "degraded", reason: "paused" })).toBe("");
     // An ok state shows no reason line.
     expect(render({ state: "ok", reason: "bad_signature" })).toBe("");
+  });
+
+  it("points at the update when this server is too old for the relay", () => {
+    expect(render({ state: "down", reason: "min_server_version" })).toContain(
+      "A new version is available",
+    );
   });
 
   it("shows the relay's notice with its level", () => {
