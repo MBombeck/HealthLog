@@ -1,12 +1,12 @@
 import { NextRequest } from "next/server";
 import { apiHandler, requireAuth, HttpError } from "@/lib/api-handler";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { requestDeviceCode } from "@/lib/ai/codex-oauth";
+import { requestDeviceCode, CODEX_DEVICE_COOKIE } from "@/lib/ai/codex-oauth";
 import { cookies } from "next/headers";
 import { annotate } from "@/lib/logging/context";
 import { encrypt } from "@/lib/crypto";
 import { apiSuccess } from "@/lib/api-response";
-import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
+import { setHostCookie } from "@/lib/auth/host-cookie";
 
 /**
  * v1.4.7.1: Device-code flow for ChatGPT-OAuth.
@@ -33,21 +33,16 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const code = await requestDeviceCode();
 
   const cookieStore = await cookies();
-  cookieStore.set(
-    "codex_device",
+  setHostCookie(
+    cookieStore,
+    CODEX_DEVICE_COOKIE,
     encrypt(
       JSON.stringify({
         deviceAuthId: code.deviceAuthId,
         userCode: code.userCode,
       }),
     ),
-    {
-      httpOnly: true,
-      secure: shouldEmitSecureCookie(),
-      sameSite: "lax",
-      path: "/",
-      maxAge: 15 * 60,
-    },
+    { maxAge: 15 * 60 },
   );
 
   annotate({

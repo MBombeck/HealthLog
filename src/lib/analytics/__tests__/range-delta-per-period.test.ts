@@ -24,9 +24,9 @@ vi.mock("@/lib/tz/resolver", () => ({
 
 import {
   computeRangeDelta,
-  dailyTotalsEndKey,
   splitDailyTotals,
 } from "@/lib/analytics/range-delta";
+import { dailyTotalsEndKey } from "@/lib/analytics/period-values";
 
 const DAY_MS = 86_400_000;
 const NOW = Date.UTC(2026, 5, 30, 12);

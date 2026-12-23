@@ -108,8 +108,6 @@ const WRITE_SITES: Record<string, string> = {
   // change, so re-warming would only re-bill the same text.
   "lib/measurements/consolidate-daily-mean.ts":
     "value-preserving consolidation; refolds the touched days",
-  "lib/measurements/consolidate-legacy-steps.ts":
-    "value-preserving consolidation; refolds the touched days",
   "lib/measurements/drain-per-sample-cumulative.ts":
     "value-preserving consolidation; refolds the touched days",
   "lib/measurements/dense-intraday-hourly-rebuild.ts":

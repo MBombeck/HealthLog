@@ -3,7 +3,7 @@
  * daily-mean consolidation of high-frequency spot HealthKit metrics
  * (walking speed/step length, respiratory rate, audio exposure).
  *
- * Modelled on `step-consolidation.ts`: a discovery query enqueues one
+ * A boot-time converging backfill: a discovery query enqueues one
  * job per user still holding live per-sample mean-type rows, the
  * per-user handler runs `consolidateDailyMean`, and the pass is
  * idempotent across reboots (consolidated rows are deleted, before v1.42

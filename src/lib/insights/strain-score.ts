@@ -64,6 +64,8 @@
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { ProfileSex } from "@/lib/profile/sex";
 import {
   scoreDayKey,
@@ -590,19 +592,17 @@ export async function loadStrainInputs(
     sex: base.sex,
   };
 
-  // Most recent resting-HR reading within a 30-day window — the HRrest input
-  // for the TRIMP reserve fraction. Null when the user has no recent RHR.
+  // The resting-HR tile's headline within a 30-day window (of the latest
+  // day, the reading of the source the person's order puts first) is the
+  // HRrest input for the TRIMP reserve fraction. Null when the user has no
+  // recent RHR.
   const since = new Date(now.getTime() - 30 * MS_PER_DAY);
-  const rhr = await prisma.measurement.findFirst({
-    where: {
-      userId,
-      type: "RESTING_HEART_RATE" as MeasurementType,
-      deletedAt: null,
-      measuredAt: { gte: since },
-    },
-    orderBy: { measuredAt: "desc" },
-    select: { value: true },
-  });
+  const [rhr] = await readLatestCanonical(
+    userId,
+    await loadUserSourcePriority(userId),
+    since,
+    ["RESTING_HEART_RATE"],
+  );
   return { profile, hrRest: rhr?.value ?? null };
 }
 

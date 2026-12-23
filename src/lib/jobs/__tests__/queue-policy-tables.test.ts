@@ -53,7 +53,6 @@ describe("rollup group queue policies", () => {
   it.each([
     ["rollup-full-backfill", "exclusive"],
     ["mood-rollup-full-backfill", "exclusive"],
-    ["step-consolidation", "exclusive"],
     ["step-consolidation-repair", "exclusive"],
     ["cumulative-pr-rederive", "exclusive"],
     ["mean-consolidation", "exclusive"],
