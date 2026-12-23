@@ -42,6 +42,7 @@ import { openApiPaths } from "@/lib/openapi/routes";
 import { readsOwnBody } from "@/lib/openapi/routes/json-body";
 import { requireFloor } from "./helpers/source-files";
 import {
+  pathTo,
   reachedFunctions,
   routeVerbs,
   type ReachedFunction,
@@ -190,16 +191,12 @@ function statusesIn({ node, sourceFile }: ReachedFunction): SentStatus[] {
 
 function statusesOf(
   verb: RouteVerb,
-): Array<SentStatus & { file: string; via: string }> {
+): Array<SentStatus & { reached: ReachedFunction }> {
   return reachedFunctions(
     verb,
     (name, file) => name in NOT_FOLLOWED || NOT_FOLLOWED_FILES.test(file),
   ).flatMap((reached) =>
-    statusesIn(reached).map((sent) => ({
-      ...sent,
-      file: reached.file,
-      via: reached.via,
-    })),
+    statusesIn(reached).map((sent) => ({ ...sent, reached })),
   );
 }
 
@@ -216,20 +213,30 @@ describe("the contract lists every status a handler sends", () => {
     >
   >;
 
+  // Read while the file is collected, not inside a case: the first walk parses
+  // every module the routes reach, and a case is held to a time limit.
+  const verbs = routeVerbs({ fileFloor: 300 }).map((verb) => ({
+    verb,
+    operation: table[verb.path]?.[verb.method.toLowerCase()],
+    statuses: statusesOf(verb),
+  }));
+
   it("each published verb declares the statuses its handler returns", () => {
     const sent: string[] = [];
     const missing: string[] = [];
     const excused = new Set<string>();
 
-    for (const verb of routeVerbs({ fileFloor: 300 })) {
-      const operation = table[verb.path]?.[verb.method.toLowerCase()];
+    for (const { verb, operation, statuses } of verbs) {
       if (!operation) continue;
-      for (const { status, line, file, via } of statusesOf(verb)) {
+      for (const { status, line, reached } of statuses) {
         const answer = `${status} ${verb.method} ${verb.path}`;
         sent.push(answer);
         if (operation.responses?.[String(status)] !== undefined) continue;
         if (answer in NEVER_SENT) excused.add(answer);
-        else missing.push(`${answer} (${via}, ${file}:${line})`);
+        else
+          missing.push(
+            `${answer} (${pathTo(reached)}, ${reached.file}:${line})`,
+          );
       }
     }
 
@@ -252,9 +259,8 @@ describe("the contract lists every status a handler sends", () => {
     const shared: string[] = [];
     const wrong: string[] = [];
 
-    for (const verb of routeVerbs({ fileFloor: 300 })) {
+    for (const { verb, operation } of verbs) {
       const method = verb.method.toLowerCase();
-      const operation = table[verb.path]?.[method];
       if (!operation) continue;
       const usesReader = verb.nodes.some((node) =>
         BODY_READER.test(node.getText(verb.sourceFile)),

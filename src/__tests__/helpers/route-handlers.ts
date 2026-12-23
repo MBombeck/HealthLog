@@ -184,8 +184,8 @@ export interface ReachedFunction {
   /** Repository-relative file. */
   file: string;
   sourceFile: ts.SourceFile;
-  /** The names followed from the route to this function, for a message. */
-  via: string;
+  /** The function that led here, or null for the verb itself. */
+  from: ReachedFunction | null;
 }
 
 interface ModuleIndex {
@@ -327,29 +327,38 @@ export function reachedFunctions(
   const routeFile = moduleIndex(verb.file);
   const start = routeFile.locals.get(verb.method);
   if (!start) return [];
-  const reached = new Map<ts.Node, ReachedFunction>();
-  const queue: Array<{ callee: Callee; via: string }> = [
+  const seen = new Set<ts.Node>([start]);
+  const reached: ReachedFunction[] = [];
+  const queue: Array<{ callee: Callee; from: ReachedFunction | null }> = [
     {
       callee: { name: verb.method, node: start, module: routeFile },
-      via: verb.method,
+      from: null,
     },
   ];
-  while (queue.length > 0) {
-    const { callee, via } = queue.shift()!;
-    if (reached.has(callee.node)) continue;
-    reached.set(callee.node, {
+  // A growing list read by index: some verbs reach four thousand functions.
+  for (const { callee, from } of queue) {
+    const here: ReachedFunction = {
       name: callee.name,
       node: callee.node,
       file: callee.module.file,
       sourceFile: callee.module.sourceFile,
-      via,
-    });
+      from,
+    };
+    reached.push(here);
     for (const next of calleesOf(callee.node, callee.module)) {
-      if (reached.has(next.node) || stopAt(next.name, next.module.file)) {
-        continue;
-      }
-      queue.push({ callee: next, via: `${via} > ${next.name}` });
+      if (seen.has(next.node) || stopAt(next.name, next.module.file)) continue;
+      seen.add(next.node);
+      queue.push({ callee: next, from: here });
     }
   }
-  return [...reached.values()];
+  return reached;
+}
+
+/** The names followed from the route to a function, for a message. */
+export function pathTo(reached: ReachedFunction): string {
+  const names: string[] = [];
+  for (let at: ReachedFunction | null = reached; at; at = at.from) {
+    names.unshift(at.name);
+  }
+  return names.join(" > ");
 }
