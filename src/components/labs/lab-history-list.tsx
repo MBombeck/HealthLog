@@ -36,8 +36,13 @@ import { localizedApiError } from "@/lib/api/localized-error";
 import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
-import { resolveValueForUpdate, valueEditSeed } from "@/lib/labs/value-update";
+import { resolveValueForUpdate } from "@/lib/labs/value-update";
+import { recordedPrecision } from "@/lib/format/recorded-number";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  formatDecimalEntry,
+  parseDecimalEntry,
+} from "@/lib/measurements/entry-units";
 import { invalidateKeys, labDependentKeys, queryKeys } from "@/lib/query-keys";
 
 import { ReferenceRangeBadge } from "./reference-range-badge";
@@ -74,13 +79,6 @@ function toDateTimeLocal(iso: string): string {
   return local.toISOString().slice(0, 16);
 }
 
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
-
 /**
  * v1.18.1 — reverse-chronological reading history for one biomarker, with
  * full edit + delete. Edit opens a sheet that loads the decrypted note
@@ -89,7 +87,7 @@ function parseDecimal(raw: string): number | null {
  * overwrites in place — there is no append-only amendment trail.
  */
 export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const labNumber = useLabNumber();
   const labDate = useLabDate();
   const { canManageDomain } = useRecordCapabilities();
@@ -226,7 +224,14 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
 
   async function openEdit(reading: LabResultDto) {
     const seed = {
-      value: reading.value !== null ? valueEditSeed(reading.value) : "",
+      value:
+        reading.value !== null
+          ? // The digits every lab surface shows for it.
+            formatDecimalEntry(
+              recordedPrecision(reading.value, reading.sourceValue).value,
+              locale,
+            )
+          : "",
       valueText: reading.valueText ?? "",
       takenAt: toDateTimeLocal(reading.takenAt),
       note: "",
@@ -284,7 +289,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       }
       qualitativeValue = trimmed;
     } else {
-      const parsed = parseDecimal(editValue);
+      const parsed = parseDecimalEntry(editValue, locale);
       if (parsed === null) {
         setEditError(t("labs.form.requiredError"));
         return;

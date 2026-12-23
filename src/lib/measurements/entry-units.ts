@@ -27,6 +27,9 @@
  */
 
 import type { DurationFieldUnit } from "./parse-duration";
+import { formatDecimal } from "@/lib/format-locale";
+import type { Locale } from "@/lib/i18n/config";
+import { parseLocaleNumber, type DecimalMark } from "@/lib/import/csv-values";
 import { ownValue } from "@/lib/own-key";
 
 export const MINUTES_PER_HOUR = 60;
@@ -66,18 +69,72 @@ export function entryValueToCanonical(type: string, entered: number): number {
   return Math.round(entered * factor);
 }
 
+/** Types counted in whole things, where one separator can only group. */
+const WHOLE_NUMBER_TYPES: ReadonlySet<string> = new Set([
+  "ACTIVITY_STEPS",
+  "FLIGHTS_CLIMBED",
+]);
+
+/** Whether an entry field of this type takes whole numbers only. */
+export function isWholeNumberEntry(type: string): boolean {
+  return WHOLE_NUMBER_TYPES.has(type);
+}
+
 /**
- * Read a number out of an entry field, accepting the decimal comma.
+ * Read a number out of an entry field, in the reader's own notation.
  *
- * Most of the application's readers are German, and "7,5" is how they write
- * seven and a half. `parseFloat` reads that as 7 and discards the rest without
- * complaint — the worst shape of wrong, since the entry looks accepted.
- * Returns `null` for anything that is not a number, so the caller decides what
- * an empty field means rather than inheriting a `NaN`.
+ * "7,5" and "7.5" both read as seven and a half in every language, and a
+ * number grouped the reader's way ("1.234,5" in German) reads as grouped. A
+ * single group is refused rather than guessed: "250.000" typed in German means
+ * a quarter of a million, and reading it as 250 stores a wrong value that looks
+ * accepted. A `whole` field has no decimals, so there the same shape can only
+ * be a group and reads as one ("10.000" steps).
+ *
+ * Returns `null` for anything that is not a number, an empty field included;
+ * use `readOptionalDecimal` where an empty field clears a stored value.
  */
-export function parseDecimalEntry(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : null;
+export function parseDecimalEntry(
+  raw: string,
+  locale: Locale,
+  { whole = false }: { whole?: boolean } = {},
+): number | null {
+  // A separator still waiting for its decimals ("5,") is the number before it.
+  const text = raw.trim().replace(/(\d)[.,]$/, "$1");
+  const group = /^([+-]?\d{1,3})(?:([.,\s])\d{3})(?:\2\d{3})*$/.exec(text);
+  if (group && (whole || /\s/.test(group[2]))) {
+    return Number(text.replace(/[.,\s]/g, ""));
+  }
+  // A leading zero never opens a group, so this is a decimal in every language.
+  if (/^[+-]?0?[.,]\d+$/.test(text)) return Number(text.replace(",", "."));
+  // Any other space is a typo, not a separator.
+  if (/\s/.test(text)) return null;
+  const read = parseLocaleNumber(text, decimalMark(locale));
+  return read.ok ? read.value : null;
+}
+
+/**
+ * The same reading for a field that may stay empty: `null` for empty and
+ * `undefined` for text that is not a number, so a typo is refused at the
+ * field instead of clearing what is stored.
+ */
+export function readOptionalDecimal(
+  raw: string,
+  locale: Locale,
+  options?: { whole?: boolean },
+): number | null | undefined {
+  if (raw.trim() === "") return null;
+  return parseDecimalEntry(raw, locale, options) ?? undefined;
+}
+
+/**
+ * The text an entry field opens a stored number with: the reader's decimal
+ * mark, no grouping, every stored digit. `parseDecimalEntry` reads it back
+ * unchanged.
+ */
+export function formatDecimalEntry(value: number, locale: Locale): string {
+  return formatDecimal(value, locale, 20);
+}
+
+function decimalMark(locale: Locale): DecimalMark {
+  return formatDecimal(1.5, locale, 1).includes(",") ? "comma" : "dot";
 }

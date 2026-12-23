@@ -6,6 +6,7 @@ import { FieldGroup } from "@/components/ui/field-group";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useTranslations } from "@/lib/i18n/context";
@@ -253,18 +254,17 @@ function CadenceFields({
           htmlFor="vorsorge-custom-interval"
           label={t("measurementReminders.form.customInterval")}
         >
-          <Input
+          <NumberInput
             id="vorsorge-custom-interval"
-            type="number"
+            whole
             min={1}
             max={3650}
             value={form.customIntervalDays}
-            onChange={(e) =>
-              setForm((f) => ({
-                ...f,
-                customIntervalDays: Number(e.target.value),
-              }))
-            }
+            onValue={(days) => {
+              if (days !== null) {
+                setForm((f) => ({ ...f, customIntervalDays: days }));
+              }
+            }}
           />
         </FieldGroup>
       )}

@@ -119,13 +119,14 @@ describe("editing a hand-entered workout (#1162)", () => {
     expect(detail.storedAvgHr).toBe(142);
     const original = manualWorkoutOriginalFromRow(
       detail as unknown as Parameters<typeof manualWorkoutOriginalFromRow>[0],
-      { timezone: "Europe/Berlin", unitPreference: "imperial" },
+      { timezone: "Europe/Berlin", unitPreference: "imperial", locale: "en" },
     );
     const built = buildManualWorkoutEntry(
       { ...original.draft, energyKcal: "455" },
       {
         timezone: "Europe/Berlin",
         unitPreference: "imperial",
+        locale: "en",
         externalId: detail.externalId as string,
         now: new Date("2026-09-16T12:00:00.000Z"),
         original,
@@ -172,11 +173,12 @@ describe("editing a hand-entered workout (#1162)", () => {
     const detail = await readDetail(row.id);
     const original = manualWorkoutOriginalFromRow(
       detail as unknown as Parameters<typeof manualWorkoutOriginalFromRow>[0],
-      { timezone: "Europe/Berlin", unitPreference: "metric" },
+      { timezone: "Europe/Berlin", unitPreference: "metric", locale: "en" },
     );
     const built = buildManualWorkoutEntry(original.draft, {
       timezone: "Europe/Berlin",
       unitPreference: "metric",
+      locale: "en",
       externalId: EXTERNAL_ID,
       now: new Date("2026-09-16T12:00:00.000Z"),
       original,

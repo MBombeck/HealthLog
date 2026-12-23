@@ -143,7 +143,7 @@ export function ManualWorkoutForm({
   onDirtyChange,
   defaultDate,
 }: ManualWorkoutFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { preference } = useUnitDisplay();
@@ -208,6 +208,7 @@ export function ManualWorkoutForm({
     const built = buildManualWorkoutEntry(draft, {
       timezone,
       unitPreference: preference,
+      locale,
       externalId,
       now: new Date(),
       original: edit?.original,

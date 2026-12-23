@@ -28,6 +28,10 @@ import {
   BIOMARKER_PANELS,
 } from "@/lib/labs/biomarker-catalog";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  formatDecimalEntry,
+  readOptionalDecimal,
+} from "@/lib/measurements/entry-units";
 
 import { buildBiomarkerBody, formUnit, unitLocks } from "./biomarker-form-body";
 import { BiomarkerPanelField } from "./biomarker-panel-field";
@@ -35,14 +39,6 @@ import { LabUnitInput } from "./lab-unit-input";
 import type { BiomarkerDto } from "./types";
 
 const CONTEXT_MAX_LENGTH = 2000;
-
-/** Parse a free-text decimal that may use a comma separator. */
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
 
 /**
  * How many numbers would take the unit, when the server asks before giving a
@@ -154,17 +150,21 @@ export function BiomarkerForm({
   onCancel,
   footerSlot,
 }: BiomarkerFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const formId = useId();
   const unitHintId = unitLocks(existing) ? `${formId}-unit-hint` : undefined;
 
   const [name, setName] = useState(existing?.name ?? "");
   const [unit, setUnit] = useState(existing ? formUnit(existing.unit) : "");
   const [lower, setLower] = useState(
-    existing?.lowerBound != null ? String(existing.lowerBound) : "",
+    existing?.lowerBound != null
+      ? formatDecimalEntry(existing.lowerBound, locale)
+      : "",
   );
   const [upper, setUpper] = useState(
-    existing?.upperBound != null ? String(existing.upperBound) : "",
+    existing?.upperBound != null
+      ? formatDecimalEntry(existing.upperBound, locale)
+      : "",
   );
   const [panel, setPanel] = useState(existing?.panel ?? "");
   const [context, setContext] = useState(existing?.context ?? "");
@@ -178,8 +178,16 @@ export function BiomarkerForm({
     if (!seed) return;
     setName(t(`labs.catalog.${seed.slug}`).replace(/\u00a0/g, " "));
     setUnit(seed.unit);
-    setLower(seed.lowerBound != null ? String(seed.lowerBound) : "");
-    setUpper(seed.upperBound != null ? String(seed.upperBound) : "");
+    setLower(
+      seed.lowerBound != null
+        ? formatDecimalEntry(seed.lowerBound, locale)
+        : "",
+    );
+    setUpper(
+      seed.upperBound != null
+        ? formatDecimalEntry(seed.upperBound, locale)
+        : "",
+    );
     setPanel(t(`labs.catalog.panel.${seed.panel}`));
     setError(null);
   }
@@ -193,8 +201,12 @@ export function BiomarkerForm({
       return;
     }
 
-    const low = parseDecimal(lower);
-    const high = parseDecimal(upper);
+    const low = readOptionalDecimal(lower, locale);
+    const high = readOptionalDecimal(upper, locale);
+    if (low === undefined || high === undefined) {
+      setError(t("measurements.invalidValue"));
+      return;
+    }
     if (low !== null && high !== null && low > high) {
       setError(t("labs.biomarker.form.rangeOrderError"));
       return;

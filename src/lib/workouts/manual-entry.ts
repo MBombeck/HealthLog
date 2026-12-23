@@ -24,6 +24,12 @@ import {
   invertDisplayTransform,
   type UnitPreference,
 } from "@/lib/measurements/display-transform";
+import {
+  formatDecimalEntry,
+  parseDecimalEntry,
+  readOptionalDecimal,
+} from "@/lib/measurements/entry-units";
+import type { Locale } from "@/lib/i18n/config";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import {
   workoutSportTypeEnum,
@@ -108,6 +114,8 @@ export interface ManualWorkoutContext {
   /** The profile timezone the start is read in. */
   timezone: string;
   unitPreference: UnitPreference;
+  /** The language the numbers are typed in. */
+  locale: Locale;
   /** The id this form instance sends with every submit. */
   externalId: string;
   now: Date;
@@ -186,18 +194,19 @@ export interface StoredManualWorkout {
  */
 export function manualWorkoutOriginalFromRow(
   row: StoredManualWorkout,
-  opts: { timezone: string; unitPreference: UnitPreference },
+  opts: { timezone: string; unitPreference: UnitPreference; locale: Locale },
 ): ManualWorkoutOriginal {
   const sport = workoutSportTypeEnum.safeParse(row.sportType);
   const totalMinutes = Math.max(0, Math.round(row.durationSec / 60));
   const distance =
     row.distanceM === null
       ? ""
-      : String(
+      : formatDecimalEntry(
           applyDisplayTransform(
             row.distanceM,
             getQuantityTransform("distance", opts.unitPreference),
           ),
+          opts.locale,
         );
   const carried: ManualWorkoutCarried = {};
   if (row.storedAvgHr !== null) carried.avgHeartRate = row.storedAvgHr;
@@ -216,7 +225,9 @@ export function manualWorkoutOriginalFromRow(
       minutes: String(totalMinutes % 60),
       distance,
       energyKcal:
-        row.activeEnergyKcal === null ? "" : String(row.activeEnergyKcal),
+        row.activeEnergyKcal === null
+          ? ""
+          : formatDecimalEntry(row.activeEnergyKcal, opts.locale),
     },
     startedAt: new Date(row.startedAt).toISOString(),
     endedAt: new Date(row.endedAt).toISOString(),
@@ -267,17 +278,6 @@ function startToUtc(start: string, timezone: string): Date | null {
   if (hour > 23 || minute > 59) return null;
   const at = zonedWallClockToUtc({ year, month, day, hour, minute }, timezone);
   return Number.isNaN(at.getTime()) ? null : at;
-}
-
-/**
- * A typed number, or `null` for an empty field, or `NaN` for garbage.
- * Accepts a decimal comma, which is what half the locales type.
- */
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === "") return null;
-  if (!/^\d+([.,]\d+)?$/.test(trimmed)) return Number.NaN;
-  return Number(trimmed.replace(",", "."));
 }
 
 function parseWhole(raw: string): number | null {
@@ -370,10 +370,11 @@ function manualWorkoutSchema(ctx: ManualWorkoutContext) {
         }
       }
 
-      const distance = parseDecimal(d.distance);
+      const distance = readOptionalDecimal(d.distance, ctx.locale);
       if (
         distance !== null &&
-        (Number.isNaN(distance) ||
+        (distance === undefined ||
+          distance < 0 ||
           toMetres(distance, ctx.unitPreference) >
             MANUAL_WORKOUT_MAX_DISTANCE_M)
       ) {
@@ -384,10 +385,12 @@ function manualWorkoutSchema(ctx: ManualWorkoutContext) {
         });
       }
 
-      const energy = parseDecimal(d.energyKcal);
+      const energy = readOptionalDecimal(d.energyKcal, ctx.locale);
       if (
         energy !== null &&
-        (Number.isNaN(energy) || energy > MANUAL_WORKOUT_MAX_ENERGY_KCAL)
+        (energy === undefined ||
+          energy < 0 ||
+          energy > MANUAL_WORKOUT_MAX_ENERGY_KCAL)
       ) {
         issue.addIssue({
           code: "custom",
@@ -445,8 +448,8 @@ export function buildManualWorkoutEntry(
   const endedAt = timesAsShown
     ? new Date(original.endedAt)
     : new Date(startedAt.getTime() + durationSec * 1000);
-  const distance = parseDecimal(draft.distance);
-  const energy = parseDecimal(draft.energyKcal);
+  const distance = parseDecimalEntry(draft.distance, ctx.locale);
+  const energy = parseDecimalEntry(draft.energyKcal, ctx.locale);
 
   const entry: ManualWorkoutEntry = {
     sportType: draft.sportType as WorkoutSportType,

@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { useTranslations } from "@/lib/i18n/context";
 import {
@@ -284,21 +285,11 @@ export function OcrRowEditor({
                     {t("labs.ocr.valueLabel")}
                     <RequiredMark />
                   </Label>
-                  <Input
+                  <NumberInput
                     id={`${fieldId}-val`}
-                    inputMode="decimal"
-                    value={row.value === null ? "" : String(row.value)}
-                    onChange={(e) => {
-                      const raw = e.target.value.trim();
-                      const parsed = raw === "" ? null : Number(raw);
-                      onChange({
-                        ...row,
-                        value:
-                          parsed !== null && Number.isFinite(parsed)
-                            ? parsed
-                            : null,
-                      });
-                    }}
+                    value={row.value}
+                    onValue={(value) => onChange({ ...row, value })}
+                    onUnreadable={() => onChange({ ...row, value: NaN })}
                     {...invalidProps("value")}
                   />
                   {fieldError("value", "labs.ocr.errorValue")}
@@ -370,47 +361,29 @@ export function OcrRowEditor({
                 <Label htmlFor={`${fieldId}-lo`} className="text-xs">
                   {t("labs.ocr.refLowLabel")}
                 </Label>
-                <Input
+                <NumberInput
                   id={`${fieldId}-lo`}
-                  inputMode="decimal"
-                  value={
-                    row.referenceLow === null ? "" : String(row.referenceLow)
-                  }
-                  onChange={(e) => {
-                    const raw = e.target.value.trim();
-                    const parsed = raw === "" ? null : Number(raw);
-                    onChange({
-                      ...row,
-                      referenceLow:
-                        parsed !== null && Number.isFinite(parsed)
-                          ? parsed
-                          : null,
-                    });
-                  }}
+                  value={row.referenceLow}
+                  onValue={(referenceLow) => onChange({ ...row, referenceLow })}
+                  onUnreadable={() => onChange({ ...row, referenceLow: NaN })}
+                  {...invalidProps("referenceLow")}
                 />
+                {fieldError("referenceLow", "measurements.invalidValue")}
               </div>
               <div className="space-y-1">
                 <Label htmlFor={`${fieldId}-hi`} className="text-xs">
                   {t("labs.ocr.refHighLabel")}
                 </Label>
-                <Input
+                <NumberInput
                   id={`${fieldId}-hi`}
-                  inputMode="decimal"
-                  value={
-                    row.referenceHigh === null ? "" : String(row.referenceHigh)
+                  value={row.referenceHigh}
+                  onValue={(referenceHigh) =>
+                    onChange({ ...row, referenceHigh })
                   }
-                  onChange={(e) => {
-                    const raw = e.target.value.trim();
-                    const parsed = raw === "" ? null : Number(raw);
-                    onChange({
-                      ...row,
-                      referenceHigh:
-                        parsed !== null && Number.isFinite(parsed)
-                          ? parsed
-                          : null,
-                    });
-                  }}
+                  onUnreadable={() => onChange({ ...row, referenceHigh: NaN })}
+                  {...invalidProps("referenceHigh")}
                 />
+                {fieldError("referenceHigh", "measurements.invalidValue")}
               </div>
             </div>
           ) : null}

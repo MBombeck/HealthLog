@@ -31,6 +31,8 @@ export type OcrRowField =
   | "unit"
   | "unitTooLong"
   | "unitMismatch"
+  | "referenceLow"
+  | "referenceHigh"
   | "date";
 
 /** The fields of one row that block saving; empty when the row is writable. */
@@ -135,6 +137,9 @@ export function validateReviewRow(row: OcrReviewRow): OcrRowErrors {
   // reading may hold, and one such row would otherwise fail the whole save.
   else if (analyte.length > OCR_ANALYTE_MAX) errors.analyteTooLong = true;
   if (!dayAtNoonUtc(row.takenAt)) errors.date = true;
+  // A bound left empty is no bound; one that is not a number is a typo.
+  if (Number.isNaN(row.referenceLow)) errors.referenceLow = true;
+  if (Number.isNaN(row.referenceHigh)) errors.referenceHigh = true;
 
   if (isQualitativeRow(row)) {
     const valueText = (row.valueText ?? "").trim();

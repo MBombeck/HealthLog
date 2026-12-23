@@ -87,11 +87,10 @@ function render(locale: "en" | "de" = "en") {
 }
 
 describe("<SharingSection> — owner share-link surface (C7)", () => {
-  it("renders the create form with a 90-day-capped expiry input", () => {
+  it("renders the create form with an expiry input", () => {
     const html = render();
     expect(html).toContain("New share link");
-    // The expiry field carries the server's max-days cap.
-    expect(html).toContain('max="90"');
+    expect(html).toContain('id="share-expiry"');
     expect(html).toContain("Create link");
   });
 

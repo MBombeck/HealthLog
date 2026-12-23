@@ -16,6 +16,7 @@
 import { useMemo, useState } from "react";
 import { Activity, CalendarDays, NotebookPen, Thermometer } from "lucide-react";
 
+import { FieldError } from "@/components/forms/field-error";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ import {
   useFormatters,
   useTranslations,
 } from "@/lib/i18n/context";
+import { readOptionalDecimal } from "@/lib/measurements/entry-units";
 import { userDayKey } from "@/lib/tz/format";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 
@@ -172,7 +174,7 @@ export function LogDaySheet({
   date,
   onsetDate,
 }: LogDaySheetProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   // The fever is stored in °C and typed in the reader's temperature unit:
   // seeded through the transform, inverted on save.
@@ -247,12 +249,11 @@ export function LogDaySheet({
   }
 
   const feverValue = useMemo(() => {
-    if (fever.trim() === "") return null;
-    const parsed = Number.parseFloat(fever.replace(",", "."));
-    return Number.isFinite(parsed) ? parsed : null;
-  }, [fever]);
+    return readOptionalDecimal(fever, locale);
+  }, [fever, locale]);
 
   async function handleSave() {
+    if (feverValue === undefined) return;
     const input: IllnessDayLogInput = {
       date: selectedDate,
       functionalImpact,
@@ -392,8 +393,18 @@ export function LogDaySheet({
               placeholder={fmt.number(toDisplay("BODY_TEMPERATURE", 37), 1)}
               value={fever}
               onChange={(e) => setFever(e.target.value)}
+              aria-invalid={feverValue === undefined || undefined}
+              aria-describedby={
+                feverValue === undefined ? "illness-fever-error" : undefined
+              }
               className="max-w-32"
             />
+            {feverValue === undefined ? (
+              <FieldError
+                id="illness-fever-error"
+                message={t("measurements.invalidValue")}
+              />
+            ) : null}
           </div>
         </SheetSection>
 

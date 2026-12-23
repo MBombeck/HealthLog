@@ -32,6 +32,7 @@ import {
 import { formatReferenceRange } from "@/lib/labs/reference-range";
 import { EncounterSuggestionField } from "@/components/encounters/encounter-suggestion-field";
 import { useTranslations } from "@/lib/i18n/context";
+import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
 import { BiomarkerForm } from "./biomarker-form";
@@ -55,14 +56,6 @@ function defaultTakenAtValue() {
   const offset = now.getTimezoneOffset();
   const local = new Date(now.getTime() - offset * 60 * 1000);
   return local.toISOString().slice(0, 16);
-}
-
-/** Parse a free-text decimal that may use a comma separator. */
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
 }
 
 /** The per-reading fields "Save & add another" decides to keep or clear. */
@@ -142,7 +135,7 @@ export function LabForm({
   onSavedKeepOpen,
   footerSlot,
 }: LabFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const labNumber = useLabNumber();
   const recordName = useActiveRecordName();
   const queryClient = useQueryClient();
@@ -254,7 +247,7 @@ export function LabForm({
       }
       qualitativeValue = trimmed;
     } else {
-      numericValue = parseDecimal(value);
+      numericValue = parseDecimalEntry(value, locale);
       if (numericValue === null) {
         setError(t("labs.form.requiredError"));
         return;

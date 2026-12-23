@@ -25,6 +25,7 @@ import { resolveGlucoseUnit } from "@/lib/glucose";
 import {
   durationEntryUnit,
   entryValueToCanonical,
+  isWholeNumberEntry,
   parseDecimalEntry,
 } from "@/lib/measurements/entry-units";
 import { defaultGlucoseContext } from "@/lib/measurements/glucose-context-default";
@@ -109,7 +110,7 @@ export function MeasurementForm({
   chain = false,
   autoFocus = true,
 }: MeasurementFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { canManageDomain } = useRecordCapabilities();
   const recordName = useActiveRecordName();
   const queryClient = useQueryClient();
@@ -273,6 +274,7 @@ export function MeasurementForm({
           glucoseContext,
           measuredAt: timestamp,
           notes,
+          locale,
         });
         if (!batch) {
           setError(t("measurements.saveError"));
@@ -298,7 +300,9 @@ export function MeasurementForm({
           }
           typed = durationRead.value;
         } else {
-          typed = parseDecimalEntry(value);
+          typed = parseDecimalEntry(value, locale, {
+            whole: isWholeNumberEntry(type),
+          });
         }
         if (typed === null) {
           setError(t("measurements.saveError"));

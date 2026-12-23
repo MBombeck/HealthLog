@@ -34,7 +34,7 @@ import { Loader2 } from "lucide-react";
 
 import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { ReminderPlanLine } from "@/components/medications/detail/overview-status-section";
@@ -293,15 +293,15 @@ function PhaseConfigForm({
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <Input
+              <NumberInput
                 id={inputId}
-                type="number"
+                whole
                 min={0}
                 max={1440}
                 value={cfg[key].value}
-                onChange={(e) =>
-                  patch(key, { value: Number(e.target.value) || 0 })
-                }
+                onValue={(value) => {
+                  if (value !== null) patch(key, { value });
+                }}
                 className="text-right"
               />
             </div>

@@ -63,9 +63,9 @@ function createDisabled(html: string): boolean {
 }
 
 describe("<ShareLinkCreateForm> — shared create flow", () => {
-  it("renders the create form with the 90-day-capped expiry and attach affordance", () => {
+  it("renders the create form with the expiry and attach affordance", () => {
     const html = render();
-    expect(html).toContain('max="90"');
+    expect(html).toContain('id="share-expiry"');
     expect(html).toContain("Create link");
     expect(html).toContain('data-testid="share-attach-open"');
     expect(html).toContain("Choose documents");

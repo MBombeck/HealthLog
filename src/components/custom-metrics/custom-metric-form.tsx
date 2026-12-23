@@ -14,20 +14,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApiError, apiPatch } from "@/lib/api/api-fetch";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { localizedApiError } from "@/lib/api/localized-error";
+import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  formatDecimalEntry,
+  readOptionalDecimal,
+} from "@/lib/measurements/entry-units";
 
 import type { CustomMetricDto } from "./types";
 
 const DESCRIPTION_MAX_LENGTH = 2000;
 
 /** Parse a free-text decimal that may use a comma separator. */
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
-
 /** Parse a free-text non-negative integer (display decimals). */
 function parseInteger(raw: string): number | null {
   const trimmed = raw.trim();
@@ -64,8 +62,9 @@ interface CustomMetricFormProps {
 }
 
 /** What the form opens with: the edited metric, or an empty definition. */
-function metricFields(existing: CustomMetricDto | undefined) {
-  const text = (n: number | null | undefined) => (n != null ? String(n) : "");
+function metricFields(existing: CustomMetricDto | undefined, locale: Locale) {
+  const text = (n: number | null | undefined) =>
+    n != null ? formatDecimalEntry(n, locale) : "";
   return {
     name: existing?.name ?? "",
     unit: existing?.unit ?? "",
@@ -102,10 +101,10 @@ export function CustomMetricForm({
   footerSlot,
   onDirtyChange,
 }: CustomMetricFormProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const formId = useId();
 
-  const [seed] = useState(() => metricFields(existing));
+  const [seed] = useState(() => metricFields(existing, locale));
   const [name, setName] = useState(seed.name);
   const [unit, setUnit] = useState(seed.unit);
   const [low, setLow] = useState(seed.low);
@@ -134,8 +133,12 @@ export function CustomMetricForm({
       return;
     }
 
-    const lowVal = parseDecimal(low);
-    const highVal = parseDecimal(high);
+    const lowVal = readOptionalDecimal(low, locale);
+    const highVal = readOptionalDecimal(high, locale);
+    if (lowVal === undefined || highVal === undefined) {
+      setError(t("measurements.invalidValue"));
+      return;
+    }
     if (lowVal !== null && highVal !== null && lowVal > highVal) {
       setError(t("customMetrics.form.rangeOrderError"));
       return;

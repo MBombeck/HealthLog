@@ -1,6 +1,10 @@
 "use client";
 
-import { parseDecimalEntry } from "@/lib/measurements/entry-units";
+import {
+  formatDecimalEntry,
+  isWholeNumberEntry,
+  parseDecimalEntry,
+} from "@/lib/measurements/entry-units";
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -8,6 +12,7 @@ import { useSeededFormDismissal } from "@/components/forms/use-seeded-form-dismi
 import { ApiError, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { toCanonicalMgdl } from "@/lib/glucose";
+import type { Locale } from "@/lib/i18n/config";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { transformRescales } from "@/lib/measurements/display-transform";
 import { getUnitForType } from "@/lib/measurements/unit-map";
@@ -148,9 +153,10 @@ function editDraftFor(
     "unitDisplay" | "editsConvertedGlucose" | "rowDisplay"
   >,
   measurement: Measurement,
+  locale: Locale,
 ): EditDraft {
   return {
-    value: String(editSeedValue(display, measurement)),
+    value: formatDecimalEntry(editSeedValue(display, measurement), locale),
     measuredAt: toDateTimeLocalValue(measurement.measuredAt),
     notes: (measurement.notes ?? "").slice(0, MAX_COMMENT_LENGTH),
     glucoseContext: toGlucoseContextValue(measurement.glucoseContext),
@@ -188,7 +194,7 @@ export function useMeasurementEdit({
   display: MeasurementRowDisplay;
   deleteMutation: MeasurementListData["deleteMutation"];
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Measurement | null>(null);
@@ -270,7 +276,7 @@ export function useMeasurementEdit({
       return;
     }
 
-    const seed = editDraftFor(display, measurement);
+    const seed = editDraftFor(display, measurement, locale);
     setEditing(measurement);
     setEditValue(seed.value);
     setEditMeasuredAt(seed.measuredAt);
@@ -311,7 +317,9 @@ export function useMeasurementEdit({
     setEditError(null);
     setEditValueError(null);
     // The field takes a decimal comma like the add form's.
-    const parsedValue = parseDecimalEntry(editValue);
+    const parsedValue = parseDecimalEntry(editValue, locale, {
+      whole: isWholeNumberEntry(editing.type),
+    });
     if (parsedValue === null) {
       setEditValueError(t("measurements.invalidValue"));
       return;

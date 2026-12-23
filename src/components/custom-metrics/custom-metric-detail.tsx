@@ -316,6 +316,7 @@ export function CustomMetricDetail({
           <CustomMetricEntryForm
             customMetricId={customMetricId}
             unit={metric.unit}
+            decimals={metric.decimals}
             footerSlot={addFooterEl}
             onSuccess={afterAdd}
             onCancel={() => setAddOpen(false)}

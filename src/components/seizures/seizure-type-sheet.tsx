@@ -23,6 +23,10 @@ import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
 import {
+  formatDecimalEntry,
+  readOptionalDecimal,
+} from "@/lib/measurements/entry-units";
+import {
   ILAE_TYPE_INFO,
   SEIZURE_ILAE_CLASSES,
   ilaeClassOf,
@@ -53,7 +57,7 @@ export function SeizureTypeSheet({
   onClose: () => void;
   type: SeizureTypeDTO | null;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { create, update } = useSeizureTypeMutations();
   const meds = useRescueMedications(open);
   const [label, setLabel] = useState(type?.label ?? "");
@@ -75,7 +79,9 @@ export function SeizureTypeSheet({
     type?.rescueMedicationId ?? "",
   );
   const [doseAmount, setDoseAmount] = useState(
-    type?.rescueDoseAmount == null ? "" : String(type.rescueDoseAmount),
+    type?.rescueDoseAmount == null
+      ? ""
+      : formatDecimalEntry(type.rescueDoseAmount, locale),
   );
   const [doseUnit, setDoseUnit] = useState(type?.rescueDoseUnit ?? "");
   const [route, setRoute] = useState<string>(type?.rescueRoute ?? "");
@@ -94,8 +100,14 @@ export function SeizureTypeSheet({
     const sec = usualSec.trim() === "" ? null : Number(usualSec);
     const usualDurationSec =
       min === null && sec === null ? null : (min ?? 0) * 60 + (sec ?? 0);
-    const amount =
-      doseAmount.trim() === "" ? null : Number(doseAmount.replace(",", "."));
+    // The dose only has a field while a medication is chosen.
+    const amount = medicationId
+      ? readOptionalDecimal(doseAmount, locale)
+      : null;
+    if (amount === undefined || (amount !== null && amount <= 0)) {
+      setError(t("measurements.invalidValue"));
+      return;
+    }
     const body: SeizureTypeBody = {
       label: label.trim(),
       ilaeType,
@@ -103,7 +115,7 @@ export function SeizureTypeSheet({
         usualDurationSec && usualDurationSec > 0 ? usualDurationSec : null,
       rescuePlan: plan.trim() ? plan.trim() : null,
       rescueMedicationId: medicationId || null,
-      rescueDoseAmount: amount !== null && amount > 0 ? amount : null,
+      rescueDoseAmount: amount,
       rescueDoseUnit: doseUnit.trim() ? doseUnit.trim() : null,
       rescueRoute: route || null,
     };

@@ -8,7 +8,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { Badge } from "@/components/ui/badge";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -81,17 +81,18 @@ export function RemindersSection() {
               <Label htmlFor="admin-reminder-late">
                 {t("admin.reminderLateMinutes")}
               </Label>
-              <Input
+              <NumberInput
                 id="admin-reminder-late"
-                type="number"
-                inputMode="numeric"
+                whole
                 enterKeyHint="next"
                 min={15}
                 max={480}
                 value={
                   reminderLateDraft ?? settings?.reminderLateMinutes ?? 120
                 }
-                onChange={(e) => setReminderLateDraft(Number(e.target.value))}
+                onValue={(n) => {
+                  if (n !== null) setReminderLateDraft(n);
+                }}
                 autoComplete="off"
                 data-lpignore="true"
                 data-1p-ignore="true"
@@ -103,17 +104,18 @@ export function RemindersSection() {
               <Label htmlFor="admin-reminder-missed">
                 {t("admin.reminderMissedMinutes")}
               </Label>
-              <Input
+              <NumberInput
                 id="admin-reminder-missed"
-                type="number"
-                inputMode="numeric"
+                whole
                 enterKeyHint="done"
                 min={30}
                 max={720}
                 value={
                   reminderMissedDraft ?? settings?.reminderMissedMinutes ?? 240
                 }
-                onChange={(e) => setReminderMissedDraft(Number(e.target.value))}
+                onValue={(n) => {
+                  if (n !== null) setReminderMissedDraft(n);
+                }}
                 autoComplete="off"
                 data-lpignore="true"
                 data-1p-ignore="true"

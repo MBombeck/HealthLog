@@ -118,6 +118,7 @@ function formEntry(externalId: string) {
     {
       timezone: "Europe/Berlin",
       unitPreference: "imperial",
+      locale: "en",
       externalId,
       now: new Date(),
     },

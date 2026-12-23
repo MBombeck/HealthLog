@@ -29,6 +29,10 @@ import { useTableSort } from "@/hooks/use-table-sort";
 import { apiDelete, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  formatDecimalEntry,
+  parseDecimalEntry,
+} from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
 import { formatMetricValue } from "./format-value";
@@ -42,13 +46,6 @@ function toDateTimeLocal(iso: string): string {
   const d = new Date(iso);
   const offset = d.getTimezoneOffset();
   return new Date(d.getTime() - offset * 60 * 1000).toISOString().slice(0, 16);
-}
-
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
 }
 
 /**
@@ -67,7 +64,7 @@ export function CustomMetricHistoryList({
   unit: string;
   decimals: number | null;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const queryClient = useQueryClient();
 
@@ -142,7 +139,8 @@ export function CustomMetricHistoryList({
     onSuccess: () => {
       invalidate();
       toast.success(t("customMetrics.entry.editedToast"));
-      closeEdit();
+      // Not `closeEdit`: the mutation still counts as pending in here.
+      dismissEdit();
     },
     onError: (err) => {
       setEditError(localizedApiError(err, t, "customMetrics.entry.editError"));
@@ -151,22 +149,27 @@ export function CustomMetricHistoryList({
 
   function openEdit(entry: CustomMetricEntryDto) {
     setEditingId(entry.id);
-    setEditValue(String(entry.value));
+    setEditValue(formatDecimalEntry(entry.value, locale));
     setEditMeasuredAt(toDateTimeLocal(entry.measuredAt));
     setEditNote(entry.note ?? "");
     setEditError(null);
   }
 
-  function closeEdit() {
-    if (updateMutation.isPending) return;
+  function dismissEdit() {
     setEditingId(null);
     setEditError(null);
+  }
+
+  function closeEdit() {
+    if (!updateMutation.isPending) dismissEdit();
   }
 
   function submitEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editingId) return;
-    const numeric = parseDecimal(editValue);
+    const numeric = parseDecimalEntry(editValue, locale, {
+      whole: decimals === 0,
+    });
     if (numeric === null) {
       setEditError(t("customMetrics.entry.valueError"));
       return;
