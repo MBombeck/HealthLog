@@ -40,8 +40,11 @@ import { queryKeys } from "@/lib/query-keys";
 import { type AdminUser, PasswordInput } from "./_shared";
 import { PendingDeletionControls } from "./pending-deletion-controls";
 import { DeleteUserControl } from "./delete-user-control";
-import { ApiError, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
-import { localizedApiError } from "@/lib/api/localized-error";
+import { apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
+import {
+  localizedAccountRefusal,
+  localizedApiError,
+} from "@/lib/api/localized-error";
 import {
   recentProofErrorMessage,
   useRecentProof,
@@ -129,15 +132,11 @@ export function UserManagementSection() {
       setResetMsg(t("admin.passwordReset"));
       setResetPassword("");
     },
-    // The server words its password verdict (too weak, found in a breach) in
-    // the account's language; any other refusal reads through the catalogue.
     onError: (err) => {
       setResetMsg(
         recentProofErrorMessage(
           err,
-          err instanceof ApiError && err.status === 422
-            ? err.message
-            : localizedApiError(err, t, "common.error"),
+          localizedAccountRefusal(err, t, "common.error"),
         ),
       );
     },

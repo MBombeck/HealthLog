@@ -1,7 +1,7 @@
 import { hash, verify } from "@node-rs/argon2";
 import zxcvbn from "zxcvbn-typescript";
 import {
-  getZxcvbnTranslations,
+  translatePasswordFeedback,
   PASSWORD_STRENGTH_MAX_LENGTH,
 } from "@/lib/zxcvbn-i18n";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -110,7 +110,7 @@ export async function verifyPasswordOrDummy(
 /**
  * The meter's reading of a password as the user types it: zxcvbn's score and
  * its untranslated feedback, which the client maps to the UI language with
- * `getZxcvbnTranslations`. The estimator runs here rather than in the browser
+ * `translatePasswordFeedback`. The estimator runs here rather than in the browser
  * because its dictionaries are about 375 KB gzip, more than any page of the
  * app; `POST /api/auth/password-strength` serves it to the meter.
  */
@@ -179,7 +179,6 @@ export function checkPasswordStrength(
   locale: Locale = defaultLocale,
 ): PasswordStrength {
   const { t } = getServerTranslator(locale);
-  const { translate } = getZxcvbnTranslations(locale);
 
   if (password.length < MIN_PASSWORD_LENGTH) {
     return {
@@ -195,10 +194,14 @@ export function checkPasswordStrength(
   const feedback: string[] = [];
 
   if (result.feedback.warning) {
-    feedback.push(translate(result.feedback.warning));
+    feedback.push(translatePasswordFeedback(result.feedback.warning, t));
   }
   if (result.feedback.suggestions) {
-    feedback.push(...result.feedback.suggestions.map(translate));
+    feedback.push(
+      ...result.feedback.suggestions.map((s) =>
+        translatePasswordFeedback(s, t),
+      ),
+    );
   }
 
   return {

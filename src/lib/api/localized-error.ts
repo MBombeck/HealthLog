@@ -53,3 +53,19 @@ export function localizedSignInError(
   }
   return localizedApiError(error, t, fallbackKey);
 }
+
+/**
+ * A refused registration, profile claim or new password. Those routes word
+ * their 422 in the reader's language (`src/lib/auth/account-refusal.ts`),
+ * since the reason is one of some thirty and names what to change; any other
+ * refusal is read by its code.
+ */
+export function localizedAccountRefusal(
+  error: unknown,
+  t: Translate,
+  fallbackKey: string,
+): string {
+  return error instanceof ApiError && error.status === 422 && error.message
+    ? error.message
+    : localizedApiError(error, t, fallbackKey);
+}

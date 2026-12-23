@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
-  getZxcvbnTranslations,
+  translatePasswordFeedback,
   PASSWORD_STRENGTH_MAX_LENGTH,
 } from "@/lib/zxcvbn-i18n";
 import { useTranslations } from "@/lib/i18n/context";
@@ -34,8 +34,7 @@ export function PasswordStrength({
   password,
   minLength = 12,
 }: PasswordStrengthProps) {
-  const { t, locale } = useTranslations();
-  const { translate } = useMemo(() => getZxcvbnTranslations(locale), [locale]);
+  const { t } = useTranslations();
   const [result, setResult] = useState<PasswordStrengthEstimate | null>(null);
 
   // The estimator runs on the server (`POST /api/auth/password-strength`):
@@ -95,10 +94,12 @@ export function PasswordStrength({
     feedback.push(t("passwordStrength.minLength", { count: minLength }));
   }
   if (result?.warning) {
-    feedback.push(translate(result.warning));
+    feedback.push(translatePasswordFeedback(result.warning, t));
   }
   if (result?.suggestions) {
-    feedback.push(...result.suggestions.map(translate));
+    feedback.push(
+      ...result.suggestions.map((s) => translatePasswordFeedback(s, t)),
+    );
   }
 
   return (

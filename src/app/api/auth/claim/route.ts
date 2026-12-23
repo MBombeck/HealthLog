@@ -21,6 +21,10 @@
  * A closed registration does not block a claim: no account is created, the
  * link is the door.
  */
+import {
+  accountFieldMessage,
+  refuseUnfitPassword,
+} from "@/lib/auth/account-refusal";
 import { NextRequest } from "next/server";
 
 import { apiHandler } from "@/lib/api-handler";
@@ -28,9 +32,8 @@ import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
 import { recordSignInDevice } from "@/lib/auth/login-alert";
-import { checkPasswordStrength, hashPassword } from "@/lib/auth/password";
+import { hashPassword } from "@/lib/auth/password";
 import { createSession, getSession } from "@/lib/auth/session";
-import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { annotate } from "@/lib/logging/context";
 import { claimGate, claimInvalid } from "@/lib/managed-profiles/claim-gate";
@@ -40,7 +43,6 @@ import {
   previewHandover,
 } from "@/lib/managed-profiles/handover";
 import { notifyGuardiansOfHandover } from "@/lib/managed-profiles/handover-notify";
-import { checkPasswordBreachIfEnabled } from "@/lib/password-breach-check";
 import { normaliseAccountEmail } from "@/lib/validations/auth";
 import { accountNameTaken } from "@/lib/auth/account-name-taken";
 import { claimSchema } from "@/lib/validations/managed-profile-handover";
@@ -57,8 +59,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
   if (gate.refusal) return gate.refusal;
   const ip = gate.ip ?? "unknown";
 
+  const locale = await resolveServerLocale({ request });
   const parsed = await parseJsonBody(request, claimSchema, {
     maxBytes: 16 * 1024,
+    message: accountFieldMessage(locale),
   });
   if (!parsed.ok) return parsed.error;
   const { token, username, password } = parsed.data;
@@ -77,21 +81,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // `managed-…` one, which no chosen name may start with, and it has no email.
   if (await accountNameTaken(email, username)) return taken();
 
-  const locale = await resolveServerLocale({ request });
-  const strength = checkPasswordStrength(password, [username, email], locale);
-  if (!strength.isAcceptable) {
-    return apiError(
-      strength.feedback[0] || "Password too weak (score < 3)",
-      422,
-    );
-  }
-  const breach = await checkPasswordBreachIfEnabled(password);
-  if (breach?.breached) {
-    return apiError(
-      getServerTranslator(locale).t("auth.passwordBreached"),
-      422,
-    );
-  }
+  // Too easy to guess, or known from a breach (HIBP k-anonymity).
+  const unfit = await refuseUnfitPassword(password, [username, email], locale);
+  if (unfit) return unfit;
   const passwordHash = await hashPassword(password);
 
   let claimed;

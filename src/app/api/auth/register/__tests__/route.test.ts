@@ -122,7 +122,9 @@ describe("POST /api/auth/register — 422 multi-issue (v1.4.43 W6)", () => {
       };
     };
     expect(body.data).toBeNull();
-    expect(body.error).toBe("Validation failed");
+    expect(body.error).toBe(
+      "Some of the entries were not accepted, so nothing was changed. Check them and try again.",
+    );
     expect(body.details.issues.length).toBeGreaterThanOrEqual(2);
     for (const issue of body.details.issues) {
       expect(

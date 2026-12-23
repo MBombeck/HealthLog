@@ -12,8 +12,8 @@ import { Input } from "@/components/ui/input";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { useTranslations } from "@/lib/i18n/context";
 import { detectBrowserTimezone } from "@/lib/tz/format";
-import { ApiError, apiPost } from "@/lib/api/api-fetch";
-import { localizedApiError } from "@/lib/api/localized-error";
+import { apiPost } from "@/lib/api/api-fetch";
+import { localizedAccountRefusal } from "@/lib/api/localized-error";
 import { OwnerSetup } from "@/components/auth/owner-setup";
 import { useRegistrationStatus } from "@/hooks/use-registration-status";
 import {
@@ -82,12 +82,7 @@ export default function RegisterPage() {
       queryClient.clear(); // nothing cached before belongs to the new account
       router.replace("/");
     } catch (err) {
-      // A 422 says what to fix (the password feedback comes localized).
-      setError(
-        err instanceof ApiError && err.status === 422 && err.message
-          ? err.message
-          : localizedApiError(err, t, "auth.registerFailed"),
-      );
+      setError(localizedAccountRefusal(err, t, "auth.registerFailed"));
     } finally {
       setLoading(false);
     }

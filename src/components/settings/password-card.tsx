@@ -15,8 +15,8 @@ import {
   type StatusMessage,
 } from "@/components/settings/account-section/account-section-utils";
 import { useTranslations } from "@/lib/i18n/context";
-import { apiFetchRaw } from "@/lib/api/api-fetch";
-import { localizedResponseError } from "@/lib/api/localized-error";
+import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
+import { localizedAccountRefusal } from "@/lib/api/localized-error";
 import {
   recentProofErrorMessage,
   throwIfReproofRequired,
@@ -83,7 +83,11 @@ export function PasswordCard() {
       );
       if (!res.ok) {
         setMsg({
-          text: await localizedResponseError(res, t, "settings.savingError"),
+          text: localizedAccountRefusal(
+            await readApiError(res),
+            t,
+            "settings.savingError",
+          ),
         });
         setMsgType("error");
         return;

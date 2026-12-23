@@ -1,10 +1,11 @@
+import { refuseUnfitPassword } from "@/lib/auth/account-refusal";
 import { prisma } from "@/lib/db";
 import {
   apiHandler,
   requireAdmin,
   assertRecentCookieProof,
 } from "@/lib/api-handler";
-import { hashPassword, checkPasswordStrength } from "@/lib/auth/password";
+import { hashPassword } from "@/lib/auth/password";
 import { auditLog } from "@/lib/auth/audit";
 import {
   apiSuccess,
@@ -18,8 +19,6 @@ import { destroyAllSessions } from "@/lib/auth/session";
 import { revokeStepUpElevations } from "@/lib/auth/step-up";
 import { NextRequest, NextResponse } from "next/server";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
-import { checkPasswordBreachIfEnabled } from "@/lib/password-breach-check";
-import { getServerTranslator } from "@/lib/i18n/server-translator";
 
 export const POST = apiHandler(
   async (
@@ -62,31 +61,22 @@ export const POST = apiHandler(
 
     const target = await prisma.user.findUnique({
       where: { id },
-      select: { locale: true, username: true },
+      select: { username: true },
     });
     if (!target) return apiError("User not found", 404);
 
+    // The admin reads the refusal, so it is in their language.
     const locale = await resolveServerLocale({
       request,
-      userLocale: target.locale ?? null,
+      userLocale: user.locale ?? null,
     });
-    const strength = checkPasswordStrength(password, [target.username], locale);
-    if (!strength.isAcceptable) {
-      return apiError(
-        strength.feedback[0] || "Password too weak (score < 3)",
-        422,
-      );
-    }
-
-    // v1.23 — reject an admin-set password found in a known breach corpus
-    // (HIBP k-anonymity). Fail-open on an unreachable HIBP.
-    const breach = await checkPasswordBreachIfEnabled(password);
-    if (breach?.breached) {
-      return apiError(
-        getServerTranslator(locale).t("auth.passwordBreached"),
-        422,
-      );
-    }
+    // Too easy to guess, or known from a breach (HIBP k-anonymity).
+    const unfit = await refuseUnfitPassword(
+      password,
+      [target.username],
+      locale,
+    );
+    if (unfit) return unfit;
 
     const passwordHash = await hashPassword(password);
     await prisma.user.update({
