@@ -74,7 +74,7 @@ describe("a custom period", () => {
 
   it("starts no earlier than a report reaches back", () => {
     const end = "2026-05-01";
-    const from = earliestStart(customPeriod("", end, TODAY), TODAY);
+    const from = earliestStart(end);
     const request = periodRequest(customPeriod(from, end, TODAY), TZ);
     const range = normaliseDateRange(request, NOW, TZ);
     expect(range.days).toBe(REPORT_MAX_RANGE_DAYS);
@@ -82,5 +82,18 @@ describe("a custom period", () => {
     expect(range.start.toISOString()).toBe(
       (request as { startDate: string }).startDate,
     );
+  });
+
+  it("moves the start along when the end is set too far from it", () => {
+    // 729 days up to the first end; the second end leaves the start 2 years
+    // and 11 months back, which the server used to cut without a word.
+    const first = customPeriod("2023-06-03", "2025-06-01", TODAY);
+    expect(first).toMatchObject({ from: "2023-06-03" });
+    const moved = customPeriod("2023-06-03", TODAY, TODAY);
+    expect(moved).toEqual({
+      kind: "custom",
+      from: earliestStart(TODAY),
+      to: TODAY,
+    });
   });
 });

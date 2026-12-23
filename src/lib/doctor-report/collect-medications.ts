@@ -3,8 +3,15 @@
  * apart from the collector that assembles the report around them.
  */
 import { prisma } from "@/lib/db";
-import { courseStatusOn, dayKeyOfDate } from "@/lib/medications/course-window";
-import { pauseErasInCourse } from "@/lib/medications/medication-active";
+import {
+  courseStatusAt,
+  courseStatusOn,
+  dayKeyOfDate,
+} from "@/lib/medications/course-window";
+import {
+  isMedicationActiveAt,
+  pauseErasInCourse,
+} from "@/lib/medications/medication-active";
 import { userDayKey } from "@/lib/tz/format";
 import type { ReportMedicationState } from "@/lib/doctor-report-types";
 import {
@@ -18,7 +25,8 @@ import {
  * in it. Pausing, archiving and taking a one-time dose all turn the `active`
  * switch off, and the switch says how things stand today, not in the window.
  * So one that is off now still belongs when a dose was taken or skipped
- * inside the window, or when its running pause began after the window did.
+ * inside the window, or when its running pause began after the window did
+ * (`pausedAt` for a pause older than the era table).
  * How it stood at the window's end is `medicationStateAt`.
  */
 export function findReportMedications(
@@ -50,6 +58,7 @@ export function findReportMedications(
                 some: { resumedAt: null, pausedAt: { gte: start } },
               },
             },
+            { pausedAt: { gte: start } },
             {
               intakeEvents: {
                 some: {
@@ -124,7 +133,7 @@ export function findReportMedications(
         where: { deletedAt: null, takenAt: { not: null, lte: end } },
         orderBy: [{ takenAt: "desc" }, { id: "desc" }],
         take: 1,
-        select: { takenAt: true, injectionSite: true },
+        select: { takenAt: true, scheduledFor: true, injectionSite: true },
       },
     },
   });
@@ -159,23 +168,50 @@ type ReportMedication = Awaited<
   ReturnType<typeof findReportMedications>
 >[number];
 
+/** The window's end, and its first and last day as calendar dates. */
+interface ReportMedicationWindow {
+  end: Date;
+  firstDay: Date;
+  lastDay: Date;
+  timeZone: string;
+}
+
 /**
  * The pauses the report reads for one medication, each inside its course.
- * Every pause made in the app leaves an era; a switch that is off without an
- * open one (a restored or older record) says nothing about when, so the
- * medication counts as in use up to its last dose and as paused after it.
- * Expecting doses beyond that would print missed ones nobody was due.
+ * A pause made in the app leaves an open era, one from before the era table
+ * only `pausedAt`. A switch that is off with neither has two readings. Turned
+ * off after the course was over, it is no pause (#1952), and what the course
+ * missed stays missed. Otherwise the record (a restored one) does not say
+ * when, so the medication counts as in use up to its last dose and as paused
+ * after it: expecting doses beyond that would print missed ones nobody was
+ * due.
  */
 export function reportPauseEras(
   m: ReportMedication,
   timeZone: string,
 ): Array<{ pausedAt: Date; resumedAt: Date | null }> {
-  const eras = pauseErasInCourse(m.pauseEras, m, timeZone);
-  if (m.active || m.oneShot || m.pauseEras.some((e) => e.resumedAt === null)) {
-    return eras;
+  const eras: Array<{ pausedAt: Date; resumedAt: Date | null }> = [
+    ...m.pauseEras,
+  ];
+  if (!m.active && !m.oneShot && eras.every((e) => e.resumedAt !== null)) {
+    if (m.pausedAt) {
+      eras.push({ pausedAt: m.pausedAt, resumedAt: null });
+    } else if (
+      isMedicationActiveAt({ ...m, active: true }, new Date(), timeZone)
+    ) {
+      eras.push({ pausedAt: afterLastDose(m), resumedAt: null });
+    }
   }
-  const lastTake = m.intakeEvents[0]?.takenAt ?? m.createdAt;
-  return [...eras, { pausedAt: lastTake, resumedAt: null }];
+  return pauseErasInCourse(eras, m, timeZone);
+}
+
+/** The instant after the last dose and its slot, so an early one stays in. */
+function afterLastDose(m: ReportMedication): Date {
+  const last = m.intakeEvents[0];
+  if (!last?.takenAt) return m.createdAt;
+  return new Date(
+    Math.max(last.takenAt.getTime(), last.scheduledFor.getTime()) + 1,
+  );
 }
 
 /**
@@ -197,13 +233,65 @@ function medicationStateAt(
     (e) => e.pausedAt <= end && (e.resumedAt === null || e.resumedAt > end),
   );
   if (!pause) return null;
-  const recorded = m.pauseEras.some(
-    (e) => e.pausedAt.getTime() === pause.pausedAt.getTime(),
-  );
+  const recorded =
+    m.pausedAt !== null ||
+    m.pauseEras.some((e) => e.pausedAt.getTime() === pause.pausedAt.getTime());
   return {
     kind: "PAUSED",
     since: recorded ? userDayKey(pause.pausedAt, timeZone) : null,
   };
+}
+
+/**
+ * Whether a medication was being taken at the window's end: not paused, not a
+ * one-time dose already taken, and inside a course.
+ */
+function runsAt(
+  m: ReportMedication,
+  state: ReportMedicationState | null,
+  window: ReportMedicationWindow,
+): boolean {
+  if (state) return false;
+  if (m.courses.length === 0) {
+    return courseStatusAt(m, window.end, window.timeZone) === "CURRENT";
+  }
+  const lastDay = dayKeyOfDate(window.lastDay);
+  return m.courses.some((c) => courseStatusOn(c, lastDay) === "CURRENT");
+}
+
+/**
+ * The medications that were no longer taken at the window's end, with what
+ * the report says about each instead of a current dose. By medication id.
+ */
+export function stoppedMedications(
+  medications: readonly ReportMedication[],
+  window: ReportMedicationWindow,
+) {
+  return new Map(
+    medications.flatMap((m) => {
+      const state = medicationStateAt(m, window.end, window.timeZone);
+      if (runsAt(m, state, window)) return [];
+      return [[m.id, { state, courses: coursesInWindow(m, window) }] as const];
+    }),
+  );
+}
+
+/** The courses inside the window, one line each (#1024). */
+function coursesInWindow(
+  m: ReportMedication,
+  { firstDay, lastDay }: ReportMedicationWindow,
+) {
+  return m.courses
+    .filter(
+      (c) =>
+        c.startsOn.getTime() <= lastDay.getTime() &&
+        (c.endsOn === null || c.endsOn.getTime() >= firstDay.getTime()),
+    )
+    .map((c) => ({
+      startsOn: dayKeyOfDate(c.startsOn),
+      endsOn: c.endsOn ? dayKeyOfDate(c.endsOn) : null,
+      status: courseStatusOn(c, dayKeyOfDate(lastDay)),
+    }));
 }
 
 /**
@@ -212,15 +300,14 @@ function medicationStateAt(
  */
 export function toReportMedicationRows(
   medications: readonly ReportMedication[],
-  window: { end: Date; firstDay: Date; lastDay: Date; timeZone: string },
+  window: ReportMedicationWindow,
 ) {
-  const { end, firstDay, lastDay, timeZone } = window;
   return medications.map((m) => ({
     id: m.id,
     name: m.name,
     dose: m.dose,
     asNeeded: m.asNeeded,
-    state: medicationStateAt(m, end, timeZone),
+    state: medicationStateAt(m, window.end, window.timeZone),
     atcCode: m.atcCode,
     rxNormCode: m.rxNormCode,
     schedules: m.schedules.map((s) => ({
@@ -228,17 +315,6 @@ export function toReportMedicationRows(
       windowEnd: s.windowEnd,
       label: s.label,
     })),
-    // The courses inside the window, one line each (#1024).
-    courses: m.courses
-      .filter(
-        (c) =>
-          c.startsOn.getTime() <= lastDay.getTime() &&
-          (c.endsOn === null || c.endsOn.getTime() >= firstDay.getTime()),
-      )
-      .map((c) => ({
-        startsOn: dayKeyOfDate(c.startsOn),
-        endsOn: c.endsOn ? dayKeyOfDate(c.endsOn) : null,
-        status: courseStatusOn(c, dayKeyOfDate(lastDay)),
-      })),
+    courses: coursesInWindow(m, window),
   }));
 }

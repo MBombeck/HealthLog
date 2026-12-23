@@ -13,6 +13,7 @@ import { adherenceRatePercent } from "@/lib/doctor-report-data";
 import {
   injectionSiteText,
   loggedDoseText,
+  medicationPeriodLines,
   recentLoggedDoses,
 } from "@/lib/doctor-report/medication-lines";
 import type { Locale } from "@/lib/i18n/config";
@@ -93,7 +94,7 @@ export function Glp1Section({
                         unit: med.currentDose.unit,
                         since: fmtDate(med.currentDose.since),
                       })
-                    : "—"
+                    : medicationPeriodLines(med, t, fmtDate).join("\n") || "—"
                 }
                 emphasise
               />

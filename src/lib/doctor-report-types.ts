@@ -214,7 +214,7 @@ export interface DoctorReportData {
   mood: DoctorReportMood | null;
   /**
    * v1.4.25 — GLP-1 therapy section. Populated when the user has at
-   * least one active GLP-1 medication. Null/absent when the user has no
+   * least one GLP-1 medication in the period. Null/absent when the user has no
    * GLP-1 prescription (the vast majority of accounts). When set the
    * PDF gains a "GLP-1 Therapy" section listing dose history, weight
    * change over the therapy window, side-effect counts, and compliance.
@@ -225,7 +225,11 @@ export interface DoctorReportData {
   glp1?: {
     medications: Array<{
       name: string;
+      /** Null as well once the drug was no longer taken at the window's end. */
       currentDose: { value: number; unit: string; since: string } | null;
+      /** Set with `courses` only then: why there is no current dose. */
+      state?: ReportMedicationState | null;
+      courses?: DoctorReportData["medications"][number]["courses"];
       doseHistory: Array<{
         value: number;
         unit: string;

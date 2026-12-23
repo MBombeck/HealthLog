@@ -103,7 +103,9 @@ export interface ShareViewData {
 function frozenRange(context: ShareContext): DoctorReportRange {
   const start = context.rangeStart;
   const now = new Date();
-  const end = context.rangeEnd ? pastReportEnd(context.rangeEnd, now) : now;
+  const end = context.rangeEnd
+    ? pastReportEnd({ start, end: context.rangeEnd }, now)
+    : now;
   const spanDays = Math.max(
     1,
     Math.ceil((end.getTime() - start.getTime()) / 86_400_000),

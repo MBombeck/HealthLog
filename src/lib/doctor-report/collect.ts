@@ -18,6 +18,7 @@
 import { loadImagingExams } from "@/lib/doctor-report/imaging";
 import { recoveryLadder } from "@/lib/insights/derived/recovery-resolve";
 import { medicationWindow } from "@/lib/medications/course-window";
+import { lastDayEnd } from "@/lib/doctor-report-range";
 import { prisma } from "@/lib/db";
 import { countLiveReadingsPerType } from "@/lib/measurements/newest-per-type";
 import {
@@ -88,6 +89,7 @@ import {
   findReportIntakeEvents,
   findReportMedications,
   reportPauseEras,
+  stoppedMedications,
   toReportMedicationRows,
 } from "./collect-medications";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
@@ -139,7 +141,7 @@ export async function collectDoctorReportData(
   selection: ReportSelection,
   options: CollectDoctorReportOptions = {},
 ): Promise<DoctorReportData> {
-  const { start, end, days } = range;
+  const { start, days } = range;
 
   // Resolve the per-user module map once. A disabled module wins over a
   // selected leaf; a deselected leaf wins over an enabled module. Injectable
@@ -196,6 +198,7 @@ export async function collectDoctorReportData(
     },
   });
   const reportTz = validTimezoneOr(userProfile?.timezone, DEFAULT_TIMEZONE);
+  const end = lastDayEnd(range.end, new Date(), reportTz);
   // `startsOn` / `endsOn` are calendar dates (stored as UTC midnight), so
   // they compare against the window's first and last day in the report zone,
   // not its instants: west of UTC the window starts hours after UTC midnight,
@@ -496,7 +499,7 @@ export async function collectDoctorReportData(
       ? denseSummary.glucoseClinical
       : computeGlucoseClinicalMetrics(
           glucoseRows.map((r) => ({ measuredAt: r.measuredAt, mgdl: r.value })),
-          { windowDays: days, now: end },
+          { windowDays: days, now: range.end },
         );
 
   const practiceName = sanitisePracticeName(options.practiceName);
@@ -511,6 +514,7 @@ export async function collectDoctorReportData(
         compliance,
         weightSeries: byType.WEIGHT ?? [],
         moodTagRows: moodEntries,
+        stopped: stoppedMedications(medications, reportWindow),
       })
     : null;
 
@@ -630,7 +634,7 @@ export async function collectDoctorReportData(
       // `since` mirrors `start`, preserved for in-flight clients.
       since: start.toISOString(),
       start: start.toISOString(),
-      end: end.toISOString(),
+      end: range.end.toISOString(),
     },
     patient: {
       name: identityOn && userProfile ? patientName(userProfile) : null,

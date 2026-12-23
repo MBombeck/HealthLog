@@ -53,33 +53,26 @@ export function ReportPeriodDates({
   period,
   onChange,
   today,
-  startLabelId,
-  endLabelId,
-}: PeriodFieldProps & {
-  today: string;
-  /** Named by the generate button while the date is missing. */
-  startLabelId: string;
-  endLabelId: string;
-}) {
+}: PeriodFieldProps & { today: string }) {
   const { t } = useTranslations();
   if (period.kind !== "custom") return null;
   const { from, to } = period;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-1.5">
-        <Label id={startLabelId} htmlFor="hr-range-start">
+        <Label htmlFor="hr-range-start">
           {t("settings.healthRecord.rangeCustomStart")}
         </Label>
         <DateField
           id="hr-range-start"
           value={from}
           onChange={(next) => onChange(customPeriod(next, to, today))}
-          min={earliestStart(period, today)}
+          min={earliestStart(to || today)}
           max={to || today}
         />
       </div>
       <div className="space-y-1.5">
-        <Label id={endLabelId} htmlFor="hr-range-end">
+        <Label htmlFor="hr-range-end">
           {t("settings.healthRecord.rangeCustomEnd")}
         </Label>
         <DateField

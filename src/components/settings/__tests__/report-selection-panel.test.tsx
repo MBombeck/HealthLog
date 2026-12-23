@@ -27,11 +27,14 @@
  *     red.
  *   - drop `selected.size === 0` from the Generate `disabled` expression →
  *     "disables Generate while the scope is empty" goes red.
+ *   - drop `range === null` from it → "disables Generate while a custom period
+ *     lacks a date" goes red.
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { AuthUser } from "@/hooks/use-auth";
+import type { ReportPeriod } from "@/lib/report-selection/report-period";
 
 const authSpy = vi.fn<() => { user: AuthUser | null }>();
 vi.mock("@/hooks/use-auth", async () => {
@@ -49,6 +52,18 @@ vi.mock("@tanstack/react-query", () => ({
   // an offer in the markup every assertion below would have to know about.
   useQuery: () => ({ data: undefined, isPending: true, isError: false }),
 }));
+
+const savedPeriod = vi.fn<() => ReportPeriod | null>(() => null);
+vi.mock("@/lib/report-selection/report-period", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/lib/report-selection/report-period")
+  >("@/lib/report-selection/report-period");
+  return {
+    ...actual,
+    periodFromSavedDays: (days: number, today: string) =>
+      savedPeriod() ?? actual.periodFromSavedDays(days, today),
+  };
+});
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { HealthRecordExportPanel } from "../report-selection/selection-panel";
@@ -293,6 +308,21 @@ describe("<HealthRecordExportPanel> — a repeat run", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("disables Generate while a custom period lacks a date", () => {
+    const user = withSavedSelection(buildUser(null), ["WEIGHT"]);
+    for (const [from, to, disabled] of [
+      ["", "2026-05-09", true],
+      ["2026-05-01", "", true],
+      ["2026-05-01", "2026-05-09", false],
+    ] as const) {
+      savedPeriod.mockReturnValue({ kind: "custom", from, to });
+      expect(generateDisabled(renderPanel(user)), `${from} to ${to}`).toBe(
+        disabled,
+      );
+    }
+    savedPeriod.mockReturnValue(null);
   });
 
   it("falls back to an empty scope when the saved blob cannot be read", () => {

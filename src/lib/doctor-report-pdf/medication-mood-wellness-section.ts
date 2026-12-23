@@ -3,6 +3,7 @@ import { PDF_FONT_FAMILY } from "./fonts";
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { adherenceRatePercent } from "../doctor-report-data";
+import { medicationPeriodLines } from "../doctor-report/medication-lines";
 import { formatRecordedNumber } from "../format/recorded-number";
 import {
   pdfCursorState,
@@ -226,6 +227,11 @@ export function buildMedicationMoodWellnessSection(
           margin,
           y,
         );
+        y += 5;
+      }
+      // What stands there for one that was no longer taken at the period's end.
+      for (const line of medicationPeriodLines(med, t, fmtDate)) {
+        doc.text(line, margin, y);
         y += 5;
       }
       const glp1Rate = adherenceRatePercent(

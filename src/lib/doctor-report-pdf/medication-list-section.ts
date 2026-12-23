@@ -11,12 +11,10 @@
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
-import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
-
 import {
   loggedDoseText,
   medicationDoseText,
-  medicationStateText,
+  medicationPeriodLines,
   recentLoggedDoses,
 } from "../doctor-report/medication-lines";
 import { formatRecordedNumber } from "../format/recorded-number";
@@ -84,23 +82,10 @@ export function drawMedicationList(
   const { data, t, locale, fmtDate, ensureSpace } = context;
   if (data.medications.length === 0) return start;
 
-  const day = (key: string) => fmtDate(dateOnlyAtNoonUtc(key).toISOString());
   const rows = data.medications.map((med) => [
     med.name,
     medicationDoseText(med, t, locale) ?? "—",
-    [
-      ...(med.courses ?? []).map((c) =>
-        c.endsOn
-          ? t("doctorReport.courseRange", {
-              start: day(c.startsOn),
-              end: day(c.endsOn),
-            })
-          : t("doctorReport.courseSince", { start: day(c.startsOn) }),
-      ),
-      medicationStateText(med, t, fmtDate),
-    ]
-      .filter(Boolean)
-      .join("\n") || "—",
+    medicationPeriodLines(med, t, fmtDate).join("\n") || "—",
   ]);
 
   const y = drawHeading(

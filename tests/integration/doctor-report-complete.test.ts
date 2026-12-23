@@ -99,6 +99,22 @@ async function take(userId: string, medicationId: string, days: number[]) {
   });
 }
 
+async function course(
+  userId: string,
+  medicationId: string,
+  startsOn: string,
+  endsOn: string,
+) {
+  await getPrismaClient().medicationCourse.create({
+    data: {
+      userId,
+      medicationId,
+      startsOn: new Date(`${startsOn}T00:00:00.000Z`),
+      endsOn: new Date(`${endsOn}T00:00:00.000Z`),
+    },
+  });
+}
+
 const collect = (
   userId: string,
   range = RANGE,
@@ -186,6 +202,8 @@ describe("medications of the period", () => {
         pausedAt: new Date("2026-02-01T00:00:00.000Z"),
       },
     });
+    // A one-time dose is stored with its course of one day.
+    await course(userId, single, "2026-06-14", "2026-06-14");
     await take(userId, running, [0, 1, 2, 3, 4, 5, 6]);
     await take(userId, paused, [4, 5, 6]);
     await take(userId, switchedOff, [5, 6]);
@@ -226,6 +244,9 @@ describe("medications of the period", () => {
     expect(text).toContain("Medication list");
     expect(text).toContain("Paused since");
     expect(text).toContain("Logged doses");
+    // The one-time dose names its day once, not as a course of one day too.
+    expect(text).toContain("One-time dose");
+    expect(text).not.toContain("Course");
     expect(text).not.toContain("Long gone");
   });
 
@@ -249,6 +270,115 @@ describe("medications of the period", () => {
     ]);
   });
 
+  it("keeps what a finished course missed when it was switched off later", async () => {
+    // Switching off a course that is over records no pause: it was not being
+    // taken any more. Reading one into it turned 3 of 5 into 100 %.
+    const userId = await makeUser();
+    const dates = {
+      startsOn: new Date("2026-06-10T00:00:00.000Z"),
+      endsOn: new Date("2026-06-14T00:00:00.000Z"),
+    };
+    const id = await daily(userId, "Antibiotic", { active: false, ...dates });
+    await course(userId, id, "2026-06-10", "2026-06-14");
+    await take(userId, id, [6, 5, 4]);
+
+    const data = await collect(userId);
+    expect(data.medications.map((m) => [m.name, m.state])).toEqual([
+      ["Antibiotic", null],
+    ]);
+    expect(data.compliance[id]).toMatchObject({ taken: 3, missed: 2 });
+    const statuses = buildFhirDocumentBundle(data, { insuranceNumber: null })
+      .entry.map((e) => e.resource)
+      .flatMap((r) =>
+        r.resourceType === "MedicationStatement" ? [r.status] : [],
+      );
+    expect(statuses).toEqual(["completed"]);
+  });
+
+  it("reads a pause older than the pause history from its own date", async () => {
+    const userId = await makeUser();
+    const id = await daily(userId, "Old pause", {
+      active: false,
+      pausedAt: slot(3),
+    });
+    await take(userId, id, [90, 5, 6]);
+    const state = (data: Awaited<ReturnType<typeof collect>>) =>
+      data.medications.map((m) => [m.name, m.state]);
+
+    expect(state(await collect(userId))).toEqual([
+      ["Old pause", { kind: "PAUSED", since: dayKey(3) }],
+    ]);
+    // It ran in March, whatever its last dose of that month was.
+    const march = await collect(userId, {
+      start: new Date("2026-02-28T23:00:00.000Z"),
+      end: new Date("2026-03-28T22:59:59.999Z"),
+      days: 28,
+    });
+    expect(state(march)).toEqual([["Old pause", null]]);
+  });
+
+  it("counts a last dose taken before its slot when no pause is dated", async () => {
+    const userId = await makeUser();
+    const id = await daily(userId, "Restored", { active: false });
+    await take(userId, id, [5]);
+    await getPrismaClient().medicationIntakeEvent.create({
+      data: {
+        userId,
+        medicationId: id,
+        scheduledFor: slot(4),
+        takenAt: new Date(slot(4).getTime() - 10 * 60_000),
+      },
+    });
+    const data = await collect(userId);
+    expect(data.compliance[id]).toMatchObject({ taken: 2 });
+  });
+
+  it("gives no current dose for an injection that was paused or has ended", async () => {
+    const prisma = getPrismaClient();
+    const userId = await makeUser();
+    const glp1 = { treatmentClass: "GLP1" as const };
+    const current = await daily(userId, "Tirzepatide", glp1);
+    const paused = await daily(userId, "Semaglutide", {
+      ...glp1,
+      active: false,
+      pausedAt: slot(3),
+    });
+    await prisma.medicationPauseEra.create({
+      data: { userId, medicationId: paused, pausedAt: slot(3) },
+    });
+    const ended = await daily(userId, "Liraglutide", {
+      ...glp1,
+      startsOn: new Date("2026-05-01T00:00:00.000Z"),
+      endsOn: new Date("2026-06-12T00:00:00.000Z"),
+    });
+    await course(userId, ended, "2026-05-01", "2026-06-12");
+    for (const medicationId of [current, paused, ended]) {
+      await take(userId, medicationId, [5, 6]);
+      await prisma.medicationDoseChange.create({
+        data: {
+          medicationId,
+          effectiveFrom: new Date("2026-05-01T00:00:00.000Z"),
+          doseValue: 2.5,
+          doseUnit: "mg",
+        },
+      });
+    }
+
+    // The block alone: no medication list beside it says who was paused.
+    const data = await collect(userId, RANGE, ["GLP1_THERAPY"]);
+    expect(
+      data.glp1?.medications.map((m) => [m.name, m.currentDose?.value ?? null]),
+    ).toEqual([
+      ["Liraglutide", null],
+      ["Semaglutide", null],
+      ["Tirzepatide", 2.5],
+    ]);
+    const text = await pdfText(data);
+    expect(text.match(/Current dose/g)).toHaveLength(1);
+    expect(text).toContain("Paused since");
+    expect(text).toMatch(/Course\s+\S/);
+  });
+
   it("prints a list on its own, without the adherence table", async () => {
     const userId = await makeUser();
     await daily(userId, "Ibuprofen", { asNeeded: true });
@@ -260,6 +390,66 @@ describe("medications of the period", () => {
   });
 });
 
+describe("a report whose last day is today", () => {
+  it("holds what is recorded for today, though stamped later than now", async () => {
+    const prisma = getPrismaClient();
+    // 09:20 in Berlin: before noon UTC, where a value with a date only
+    // stands, and before the slot of a dose already taken.
+    const morning = new Date("2026-06-16T07:20:00.000Z");
+    vi.setSystemTime(morning);
+    const userId = await makeUser();
+    await prisma.labResult.create({
+      data: {
+        userId,
+        analyte: "Ferritin",
+        value: 42,
+        unit: "ng/mL",
+        takenAt: new Date("2026-06-16T12:00:00.000Z"),
+      },
+    });
+    const id = await daily(userId, "Ramipril", {
+      createdAt: new Date("2026-06-15T22:00:00.000Z"),
+      schedules: {
+        create: {
+          windowStart: "10:00",
+          windowEnd: "11:00",
+          timesOfDay: ["10:00"],
+          scheduleType: "SCHEDULED",
+        },
+      },
+    });
+    await prisma.medicationIntakeEvent.create({
+      data: {
+        userId,
+        medicationId: id,
+        scheduledFor: new Date("2026-06-16T08:00:00.000Z"),
+        takenAt: new Date("2026-06-16T07:15:00.000Z"),
+      },
+    });
+    await daily(userId, "Still due today", {
+      createdAt: new Date("2026-06-15T22:00:00.000Z"),
+      schedules: {
+        create: {
+          windowStart: "20:00",
+          windowEnd: "21:00",
+          timesOfDay: ["20:00"],
+          scheduleType: "SCHEDULED",
+        },
+      },
+    });
+
+    const data = await collect(userId, { ...RANGE, end: morning });
+    expect(data.labResults?.map((l) => l.analyte)).toEqual(["Ferritin"]);
+    expect(data.medicationAdministrations).toHaveLength(1);
+    expect(data.compliance[id]).toMatchObject({ taken: 1, missed: 0 });
+    expect(Object.values(data.compliance).some((c) => c.missed > 0)).toBe(
+      false,
+    );
+    // The period stays the one that was asked for.
+    expect(data.period.end).toBe(morning.toISOString());
+  });
+});
+
 describe("visits", () => {
   it("leaves out what did not happen and names what is only planned", async () => {
     const userId = await makeUser();
@@ -268,6 +458,8 @@ describe("visits", () => {
       ["PLANNED", "Booked visit", 4],
       ["CANCELLED", "Called-off visit", 3],
       ["NO_SHOW", "Missed visit", 2],
+      // Today at 14:00, two hours from now.
+      ["PLANNED", "The coming visit", -0.25],
     ] as const) {
       await getPrismaClient().encounter.create({
         data: {

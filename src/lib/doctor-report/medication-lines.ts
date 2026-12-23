@@ -34,6 +34,11 @@ export function medicationDoseText(
   return med.dose?.trim() ? formatDose(med.dose, t, locale) : null;
 }
 
+/** A calendar day at noon UTC, so no zone shifts it to a neighbour. */
+function calendarDay(key: string, fmtDate: (iso: string) => string): string {
+  return fmtDate(dateOnlyAtNoonUtc(key).toISOString());
+}
+
 /**
  * Why a listed medication was not simply running: paused, a one-time dose, or
  * taken as needed. Null for one that ran on its plan.
@@ -43,17 +48,52 @@ export function medicationStateText(
   t: Translate,
   fmtDate: (iso: string) => string,
 ): string | null {
-  // A calendar day at noon UTC, so no zone shifts it to a neighbour.
-  const day = (key: string) => fmtDate(dateOnlyAtNoonUtc(key).toISOString());
   if (med.state?.kind === "PAUSED") {
     return med.state.since
-      ? `${t("medications.pausedSince")} ${day(med.state.since)}`
+      ? `${t("medications.pausedSince")} ${calendarDay(med.state.since, fmtDate)}`
       : t("medications.inactive");
   }
   if (med.state?.kind === "ONE_TIME_TAKEN") {
-    return `${t("medications.scheduling.cadence.kind.oneShot")} ${day(med.state.on)}`;
+    return `${t("medications.scheduling.cadence.kind.oneShot")} ${calendarDay(med.state.on, fmtDate)}`;
   }
   return med.asNeeded ? t("medications.asNeededMarker") : null;
+}
+
+/**
+ * One line per course inside the window, in the caller's wording. None for a
+ * one-time dose that was taken: its state line names the same day.
+ */
+export function medicationCourseLines(
+  med: Pick<ReportMedicationRow, "courses" | "state">,
+  fmtDate: (iso: string) => string,
+  wording: {
+    range: (days: { start: string; end: string }) => string;
+    since: (days: { start: string }) => string;
+  },
+): string[] {
+  if (med.state?.kind === "ONE_TIME_TAKEN") return [];
+  return (med.courses ?? []).map((c) => {
+    const start = calendarDay(c.startsOn, fmtDate);
+    return c.endsOn
+      ? wording.range({ start, end: calendarDay(c.endsOn, fmtDate) })
+      : wording.since({ start });
+  });
+}
+
+/** When a medication was taken: its courses, then how it stood at the end. */
+export function medicationPeriodLines(
+  med: Pick<ReportMedicationRow, "asNeeded" | "courses" | "state">,
+  t: Translate,
+  fmtDate: (iso: string) => string,
+): string[] {
+  const state = medicationStateText(med, t, fmtDate);
+  return [
+    ...medicationCourseLines(med, fmtDate, {
+      range: (days) => t("doctorReport.courseRange", days),
+      since: (days) => t("doctorReport.courseSince", days),
+    }),
+    ...(state ? [state] : []),
+  ];
 }
 
 /** An injection site in the reader's words; an unknown stored one verbatim. */

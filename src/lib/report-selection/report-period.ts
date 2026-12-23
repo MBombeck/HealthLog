@@ -23,14 +23,21 @@ export type ReportPeriod =
   /** `YYYY-MM-DD`, both inclusive; an end not chosen yet is empty. */
   | { kind: "custom"; from: string; to: string };
 
-/** A custom period that ends today at the latest. */
+/**
+ * A custom period that ends today at the latest and spans no more than a
+ * report covers, whichever of its ends was set last: the server would cut a
+ * longer one to its last {@link REPORT_MAX_RANGE_DAYS} days.
+ */
 export function customPeriod(
   from: string,
   to: string,
   today: string,
 ): ReportPeriod {
   const end = to > today ? today : to;
-  return { kind: "custom", from: end && from > end ? end : from, to: end };
+  if (!from || !end) return { kind: "custom", from, to: end };
+  const earliest = earliestStart(end);
+  const start = from > end ? end : from < earliest ? earliest : from;
+  return { kind: "custom", from: start, to: end };
 }
 
 /**
@@ -46,13 +53,8 @@ export function periodFromSavedDays(days: number, today: string): ReportPeriod {
     : customPeriod(shiftDateKey(today, 1 - days), today, today);
 }
 
-/**
- * The first day a custom period may start on, given its end: a report covers
- * {@link REPORT_MAX_RANGE_DAYS} days, and the server cuts a longer request to
- * the last of them.
- */
-export function earliestStart(period: ReportPeriod, today: string): string {
-  const end = period.kind === "custom" && period.to ? period.to : today;
+/** The first day a custom period ending on `end` may start on. */
+export function earliestStart(end: string): string {
   return shiftDateKey(end, 1 - REPORT_MAX_RANGE_DAYS);
 }
 
@@ -69,7 +71,7 @@ export function periodRequest(
   timeZone: string,
 ): { days: number } | { startDate: string; endDate: string } | null {
   if (period.kind === "preset") return { days: period.days };
-  if (!period.from || !period.to || period.from > period.to) return null;
+  if (!period.from || !period.to) return null;
   return {
     startDate: startOfLocalDayKey(period.from, timeZone).toISOString(),
     endDate: new Date(

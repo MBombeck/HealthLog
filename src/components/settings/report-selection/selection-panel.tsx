@@ -78,12 +78,10 @@ import { ScopeSummary } from "./scope-summary";
 import {
   DEFAULT_TIMEZONE,
   detectBrowserTimezone,
-  shiftDateKey,
   userDayKey,
   validTimezoneOr,
 } from "@/lib/tz/format";
 import { InlineAction } from "@/components/ui/inline-action";
-import { PREPARATION_DEFAULT_DAYS } from "@/lib/encounters/preparation";
 
 type ExportFormat = "pdf" | "fhir" | "package";
 
@@ -151,8 +149,6 @@ export function HealthRecordExportPanel() {
   const [error, setError] = useState<string | null>(null);
   const pickerPanelId = useId();
   const scopeSummaryId = useId();
-  const startLabelId = useId();
-  const endLabelId = useId();
 
   if (isFullAccount(user) && user.id !== seededUserId) {
     setSeededUserId(user.id);
@@ -305,23 +301,11 @@ export function HealthRecordExportPanel() {
             sets both its dates, which stay editable. */}
         <ReportVisitOffer
           onUseVisitWindow={({ from, to }) =>
-            setPeriod(
-              customPeriod(
-                from ?? shiftDateKey(today, -PREPARATION_DEFAULT_DAYS),
-                to,
-                today,
-              ),
-            )
+            setPeriod(customPeriod(from ?? "", to, today))
           }
         />
 
-        <ReportPeriodDates
-          period={period}
-          onChange={setPeriod}
-          today={today}
-          startLabelId={startLabelId}
-          endLabelId={endLabelId}
-        />
+        <ReportPeriodDates period={period} onChange={setPeriod} today={today} />
 
         {/* Practice name — PDF only */}
         {isPdfLike && (
@@ -399,11 +383,7 @@ export function HealthRecordExportPanel() {
             size="sm"
             onClick={handleGenerate}
             disabled={busy || selected.size === 0 || range === null}
-            aria-describedby={
-              range === null
-                ? `${scopeSummaryId} ${startLabelId} ${endLabelId}`
-                : scopeSummaryId
-            }
+            aria-describedby={scopeSummaryId}
             data-testid="health-record-generate"
           >
             {busy ? (

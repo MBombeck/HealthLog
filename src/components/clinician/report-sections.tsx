@@ -16,10 +16,10 @@
 import { lifeReportRows } from "@/lib/profile/life-report-rows";
 import { Fragment } from "react";
 
-import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import {
+  medicationCourseLines,
   medicationDoseText,
   medicationStateText,
 } from "@/lib/doctor-report/medication-lines";
@@ -375,11 +375,6 @@ export function GlucoseSection({
 }
 
 /** The medication list with the adherence rate beside each drug. */
-/** A course day at noon UTC, so no viewer zone shifts it to a neighbour. */
-function courseNoon(dayKey: string): string {
-  return dateOnlyAtNoonUtc(dayKey).toISOString();
-}
-
 export function MedicationsSection({
   t,
   report,
@@ -434,20 +429,14 @@ export function MedicationsSection({
               }
             />
             {/* v1.40 (#1024) — one row per course inside the window. */}
-            {(med.courses ?? []).map((course, index) => (
+            {medicationCourseLines(med, fmtDate, {
+              range: (days) => t("clinicianView.courseRange", days),
+              since: (days) => t("clinicianView.courseSince", days),
+            }).map((line, index) => (
               <StatRow
-                key={`${med.id}-course-${course.startsOn}`}
+                key={line}
                 label={t("clinicianView.course", { n: index + 1 })}
-                value={
-                  course.endsOn
-                    ? t("clinicianView.courseRange", {
-                        start: fmtDate(courseNoon(course.startsOn)),
-                        end: fmtDate(courseNoon(course.endsOn)),
-                      })
-                    : t("clinicianView.courseSince", {
-                        start: fmtDate(courseNoon(course.startsOn)),
-                      })
-                }
+                value={line}
               />
             ))}
           </Fragment>

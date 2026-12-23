@@ -120,6 +120,15 @@ const FULL_RECORD = {
         },
         compliance: { taken: 4, total: 4 },
       },
+      {
+        name: "Liraglutide",
+        currentDose: null,
+        state: { kind: "PAUSED", since: "2026-01-04" },
+        courses: [{ startsOn: "2025-06-01", endsOn: null, status: "CURRENT" }],
+        doseHistory: [],
+        lastInjection: null,
+        compliance: { taken: 0, total: 0 },
+      },
     ],
     weightDeltaKg: -3,
     weightStartKg: 83,
@@ -333,6 +342,14 @@ describe("<ClinicianView> numbers follow the owner's locale", () => {
     // BMI 24.5 in the fixture.
     expect(text("de")).toContain("24,5");
     expect(text("de")).not.toContain("24.5");
+  });
+
+  it("says of a paused injection that it is paused, not a current dose", () => {
+    // The last drug of the block, up to the side effects under it.
+    const row =
+      text("en").match(/Liraglutide([^]*?)Side effects logged/)?.[1] ?? "";
+    expect(row).toMatch(/Course since[^]*Paused since/);
+    expect(row).not.toContain("Current dose");
   });
 
   it("keeps the point for an English reader", () => {

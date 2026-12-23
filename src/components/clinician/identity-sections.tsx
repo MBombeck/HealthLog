@@ -17,9 +17,7 @@
  */
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import { emergencySheet } from "@/lib/doctor-report/emergency-sheet";
-import type { EmergencyCardField } from "@/lib/emergency-card/field-constants";
 import type { Locale } from "@/lib/i18n/config";
-import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import {
   LeafSection,
   StatRow,
@@ -109,19 +107,10 @@ export function PatientIdentitySection({
  * from OTHER leaves: allergies from `ALLERGIES`, the drug list from
  * `MEDICATION_LIST`, chronic conditions from `ILLNESS_EPISODES` and
  * `ANAMNESIS`. The aggregator reads each only when its own leaf is on the
- * link; the scope is asked again here, as every section on this page does. A
- * withheld leaf has no row: "Not recorded" would state an absence in the
- * record where the truth is an absence in the share, and on this card that
- * particular lie is the dangerous one.
+ * link (`loadReportEmergency`), so a withheld leaf has no row: "Not recorded"
+ * would state an absence in the record where the truth is an absence in the
+ * share, and on this card that particular lie is the dangerous one.
  */
-const EMERGENCY_FIELD_LEAVES: Partial<
-  Record<EmergencyCardField, readonly ReportLeafId[]>
-> = {
-  ALLERGIES: ["ALLERGIES"],
-  MEDICATIONS: ["MEDICATION_LIST"],
-  CONDITIONS: ["ILLNESS_EPISODES", "ANAMNESIS"],
-};
-
 export function EmergencySection({
   t,
   report,
@@ -137,21 +126,7 @@ export function EmergencySection({
 
   const emergency = report.emergency ?? null;
   const unavailable = scope.unavailable("EMERGENCY");
-  const sheet = emergency
-    ? emergencySheet(
-        {
-          ...emergency,
-          fields: emergency.fields.filter(
-            (field) =>
-              EMERGENCY_FIELD_LEAVES[field]?.some((leaf) =>
-                scope.admits(leaf),
-              ) ?? true,
-          ),
-        },
-        t,
-        locale,
-      )
-    : null;
+  const sheet = emergency ? emergencySheet(emergency, t, locale) : null;
 
   return (
     <section

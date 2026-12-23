@@ -106,22 +106,18 @@ export interface EmergencyCardView {
   unreadable?: EmergencyCardField[];
 }
 
-/** What a caller other than the card itself may narrow or widen. */
-export interface CardReadOptions {
-  /**
-   * The sources CONDITIONS is read from. A doctor report releases the illness
-   * episodes and the written medical history apart, and one that carries only
-   * the episodes must not show the written text.
-   */
-  conditionSources?: { episodes: boolean; written: boolean };
-  /** The most lines per list, or null for all of them. */
-  listCap?: number | null;
+/**
+ * The sources CONDITIONS is read from: both on the card. A doctor report
+ * releases the illness episodes and the written medical history apart, and
+ * one that carries only the episodes must not show the written text.
+ */
+interface ConditionSources {
+  episodes: boolean;
+  written: boolean;
 }
+const ALL_CONDITION_SOURCES = { episodes: true, written: true };
 
-async function readAllergies(
-  userId: string,
-  take: number | undefined,
-): Promise<EmergencyCardAllergy[]> {
+async function readAllergies(userId: string): Promise<EmergencyCardAllergy[]> {
   const rows = await prisma.allergy.findMany({
     where: {
       userId,
@@ -135,7 +131,7 @@ async function readAllergies(
       { createdAt: "asc" },
       { id: "asc" },
     ],
-    take,
+    take: LIST_CAP,
     select: { substance: true, severity: true, reactionEncrypted: true },
   });
   return rows.map((r) => {
@@ -159,8 +155,7 @@ interface ConditionLine {
 
 async function readConditions(
   userId: string,
-  sources: { episodes: boolean; written: boolean },
-  take: number | undefined,
+  sources: ConditionSources,
 ): Promise<{ lines: ConditionLine[]; unreadable: boolean }> {
   const [episodes, profile] = await Promise.all([
     sources.episodes
@@ -172,7 +167,7 @@ async function readConditions(
             resolvedAt: null,
           },
           orderBy: { onsetAt: "asc" },
-          take,
+          take: LIST_CAP,
           select: { id: true, label: true },
         })
       : [],
@@ -205,7 +200,6 @@ async function readConditions(
 async function readMedications(
   userId: string,
   today: string,
-  take: number | undefined,
 ): Promise<Array<EmergencyCardMedication & { id: string }>> {
   const day = dayKeyAsUtcMidnight(today);
   const rows = await prisma.medication.findMany({
@@ -238,7 +232,7 @@ async function readMedications(
       ],
     },
     orderBy: [{ name: "asc" }, { id: "asc" }],
-    take,
+    take: LIST_CAP,
     select: { id: true, name: true, dose: true },
   });
   return rows.map((m) => ({
@@ -282,9 +276,9 @@ export async function loadEmergencyCard(
   userId: string,
   today: string,
   fields: readonly EmergencyCardField[] = EMERGENCY_CARD_FIELDS,
-  options: CardReadOptions = {},
+  conditionSources: ConditionSources = ALL_CONDITION_SOURCES,
 ): Promise<EmergencyCardView> {
-  return (await readCard(userId, today, fields, options)).view;
+  return (await readCard(userId, today, fields, conditionSources)).view;
 }
 
 /**
@@ -312,14 +306,8 @@ async function readCard(
   userId: string,
   today: string,
   fields: readonly EmergencyCardField[],
-  options: CardReadOptions = {},
+  conditionSources: ConditionSources = ALL_CONDITION_SOURCES,
 ): Promise<{ view: EmergencyCardView; sources: CardSources }> {
-  const take =
-    options.listCap === null ? undefined : (options.listCap ?? LIST_CAP);
-  const conditionSources = options.conditionSources ?? {
-    episodes: true,
-    written: true,
-  };
   const asked = normaliseFields(fields);
   const has = (f: EmergencyCardField) => asked.includes(f);
   const needsProfile =
@@ -333,9 +321,9 @@ async function readCard(
   const [profile, allergies, conditionRead, medications, pregnancy, user] =
     await Promise.all([
       needsProfile ? readEmergencyProfile(userId) : null,
-      has("ALLERGIES") ? readAllergies(userId, take) : null,
-      has("CONDITIONS") ? readConditions(userId, conditionSources, take) : null,
-      has("MEDICATIONS") ? readMedications(userId, today, take) : null,
+      has("ALLERGIES") ? readAllergies(userId) : null,
+      has("CONDITIONS") ? readConditions(userId, conditionSources) : null,
+      has("MEDICATIONS") ? readMedications(userId, today) : null,
       has("PREGNANCY") ? readPregnancy(userId, today) : null,
       has("DATE_OF_BIRTH") || has("NAME")
         ? prisma.user.findUnique({

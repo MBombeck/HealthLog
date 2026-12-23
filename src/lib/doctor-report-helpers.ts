@@ -414,7 +414,7 @@ function localDaysBefore(end: Date, days: number, tz: string): Date {
  *     instead lands an hour off midnight across an odd number of them.
  *     An end that lies ahead is read as `now` first (`pastReportEnd`), so a
  *     range up to a coming appointment ends today; one that also starts
- *     ahead holds no day yet and falls through.
+ *     ahead is kept and holds nothing yet.
  *  2. Neither/invalid range, but a valid `days` integer (1..365) is provided
  *     → fall back to "last `days` days ending now".
  *  3. Otherwise fall back to "last 90 days ending now" (the v1.4.14 default).
@@ -435,7 +435,10 @@ export function normaliseDateRange(
       : {};
   const startCandidate = parseIsoDate(body.startDate);
   const askedEnd = parseIsoDate(body.endDate);
-  const endCandidate = askedEnd && pastReportEnd(askedEnd, now);
+  const endCandidate =
+    startCandidate && askedEnd
+      ? pastReportEnd({ start: startCandidate, end: askedEnd }, now)
+      : askedEnd;
 
   if (startCandidate && endCandidate) {
     const startMs = startCandidate.getTime();

@@ -11,7 +11,7 @@
  *   - the marker is in the rendered text when the payload carries the leaf;
  *   - it is not there when the payload does not, so the marker proves the
  *     leaf and not some label the format always prints;
- *   - a leaf without a marker names its reason, and the reason is checked:
+ *   - a leaf the bundle leaves out names its reason, and that is checked:
  *     its fixture must leave the format unchanged.
  *
  * `Record<StructuredLeafId, …>` makes a new leaf decide here at typecheck.
@@ -34,89 +34,95 @@ const NOW = new Date("2026-01-31T12:00:00.000Z");
 
 type Carried = { marker: string } | { absent: string };
 
-/** What each format prints for the leaf's fixture. */
-const FORMATS: Record<StructuredLeafId, { pdf: Carried; fhir: Carried }> = {
+/**
+ * What each format prints for the leaf's fixture. The PDF has no exception: a
+ * leaf it cannot print must not be offered.
+ */
+const FORMATS: Record<StructuredLeafId, { pdf: string; fhir: Carried }> = {
   PATIENT_IDENTITY: {
-    pdf: { marker: "A. Patient" },
+    pdf: "A. Patient",
     fhir: { marker: "A. Patient" },
   },
   EMERGENCY: {
-    pdf: { marker: "Pacemaker, fitted 2021" },
+    pdf: "Pacemaker, fitted 2021",
     fhir: { absent: "The sheet is for a reader in an acute situation." },
   },
   INSURANCE: {
-    pdf: { marker: "Sample insurer" },
+    pdf: "Sample insurer",
     fhir: { marker: "Sample insurer" },
   },
   GLUCOSE_PANEL: {
-    pdf: { marker: "fasting" },
+    pdf: "fasting",
     fhir: { marker: "Fasting glucose" },
   },
-  LAB_RESULTS: { pdf: { marker: "Ferritin" }, fhir: { marker: "Ferritin" } },
+  LAB_RESULTS: { pdf: "Ferritin", fhir: { marker: "Ferritin" } },
   MEDICATION_LIST: {
-    pdf: { marker: "Ramipril" },
+    pdf: "Ramipril",
     fhir: { marker: "MedicationStatement" },
   },
   MEDICATION_ADMINISTRATIONS: {
-    pdf: { marker: "Logged doses" },
+    pdf: "Logged doses",
     fhir: { marker: "MedicationAdministration" },
   },
   MEDICATION_COMPLIANCE: {
-    pdf: { marker: "Metformin" },
+    pdf: "Metformin",
     fhir: { marker: "71799-1" },
   },
   GLP1_THERAPY: {
-    pdf: { marker: "Semaglutide" },
+    pdf: "Semaglutide",
     fhir: {
       absent: "The drug, its doses and the weight ride their own leaves.",
     },
   },
   MEDICATION_EFFECT: {
-    pdf: { marker: "Effect-marker drug" },
+    pdf: "Effect-marker drug",
     fhir: { absent: "A model over the readings, not a finding." },
   },
   WORKOUTS: {
-    pdf: { marker: "15.0 km" },
+    pdf: "15.0 km",
     fhir: { absent: "A summary of the period; the series face has sessions." },
   },
-  ALLERGIES: { pdf: { marker: "Penicillin" }, fhir: { marker: "Penicillin" } },
+  ALLERGIES: { pdf: "Penicillin", fhir: { marker: "Penicillin" } },
   ILLNESS_EPISODES: {
-    pdf: { marker: "Sinusitis" },
+    pdf: "Sinusitis",
     fhir: { marker: "Sinusitis" },
   },
   SEIZURES: {
-    pdf: { marker: "Evening cluster type" },
+    pdf: "Evening cluster type",
     fhir: { marker: "Seizure diary" },
   },
   VISITS: {
-    pdf: { marker: "Palpitations" },
+    pdf: "Palpitations",
     fhir: {
       absent: "Decided at `buildFhirDocumentBundle`: no visits section.",
     },
   },
   SURGICAL_HISTORY: {
-    pdf: { marker: "Meniscus repair" },
+    pdf: "Meniscus repair",
     fhir: { absent: "Rides the decision on visits: a procedure is a visit." },
   },
   IMMUNIZATIONS: {
-    pdf: { marker: "Seasonal influenza" },
+    pdf: "Seasonal influenza",
     fhir: { absent: "Decided at `buildFhirDocumentBundle`: no Immunization." },
   },
   IMAGING_EXAMS: {
-    pdf: { marker: "Small meniscus tear" },
+    pdf: "Small meniscus tear",
     fhir: { marker: "Small meniscus tear" },
   },
   FAMILY_HISTORY: {
-    pdf: { marker: "Type 2 diabetes" },
+    pdf: "Type 2 diabetes",
     fhir: { marker: "Type 2 diabetes" },
   },
-  MOOD: { pdf: { marker: "Mood trajectory" }, fhir: { marker: "ood" } },
+  MOOD: {
+    pdf: "Mood trajectory",
+    fhir: { marker: "Mood (average over period)" },
+  },
   CYCLE: {
-    pdf: { marker: "Menstrual cycle" },
+    pdf: "Menstrual cycle",
     fhir: { marker: "Menstrual cycle" },
   },
   ANAMNESIS: {
-    pdf: { marker: "Hypothyroidism" },
+    pdf: "Hypothyroidism",
     fhir: { marker: "Hypothyroidism" },
   },
 };
@@ -154,28 +160,19 @@ function fhir(data: DoctorReportData): string {
 }
 
 describe("every structured leaf reaches the PDF and the bundle, or says why", () => {
-  it("reads a plausible catalogue, and prints most of it", () => {
+  it("reads a plausible catalogue", () => {
     expect(STRUCTURED_LEAF_IDS.length).toBeGreaterThanOrEqual(22);
-    const carried = (format: "pdf" | "fhir") =>
-      STRUCTURED_LEAF_IDS.filter((leaf) => "marker" in FORMATS[leaf][format]);
-    // The PDF has no exception; a leaf it cannot print must not be offered.
-    expect(carried("pdf")).toHaveLength(STRUCTURED_LEAF_IDS.length);
-    expect(carried("fhir").length).toBeGreaterThanOrEqual(15);
   });
 
   for (const leaf of STRUCTURED_LEAF_IDS) {
     it(`PDF: ${leaf}`, async () => {
-      const carried = FORMATS[leaf].pdf;
+      const marker = FORMATS[leaf].pdf;
       const [withLeaf, without] = [
         await pdf(payload(leaf)),
         await pdf(emptyReport()),
       ];
-      if ("absent" in carried) {
-        expect(withLeaf, carried.absent).toBe(without);
-        return;
-      }
-      expect(withLeaf).toContain(carried.marker);
-      expect(without).not.toContain(carried.marker);
+      expect(withLeaf).toContain(marker);
+      expect(without).not.toContain(marker);
     });
 
     it(`FHIR: ${leaf}`, () => {

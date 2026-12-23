@@ -61,7 +61,7 @@ export async function loadReportEmergency(
     userId,
     userDayKey(now, timezone),
     fields,
-    { conditionSources: { episodes, written }, listCap: null },
+    { episodes, written },
   );
   const saysSomething = (field: EmergencyCardField, value: unknown) =>
     value !== null || (view.unreadable ?? []).includes(field);

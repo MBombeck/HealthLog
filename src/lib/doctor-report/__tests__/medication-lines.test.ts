@@ -4,6 +4,7 @@ import { getServerTranslator } from "@/lib/i18n/server-translator";
 
 import {
   loggedDoseText,
+  medicationPeriodLines,
   medicationStateText,
   recentLoggedDoses,
 } from "../medication-lines";
@@ -44,6 +45,44 @@ describe("how a listed medication stood", () => {
     ).toBe("One-time dose 2026-04-30");
     expect(medicationStateText({ asNeeded: true }, t, day)).toBe("As needed");
     expect(medicationStateText({}, t, day)).toBeNull();
+  });
+});
+
+describe("when a listed medication was taken", () => {
+  const courses = [
+    {
+      startsOn: "2026-04-01",
+      endsOn: "2026-04-10",
+      status: "ENDED" as const,
+    },
+    { startsOn: "2026-04-20", endsOn: null, status: "CURRENT" as const },
+  ];
+
+  it("names each course, then how it stood", () => {
+    expect(
+      medicationPeriodLines(
+        { courses, state: { kind: "PAUSED", since: "2026-04-30" } },
+        t,
+        day,
+      ),
+    ).toEqual([
+      "Course 2026-04-01 to 2026-04-10",
+      "Course since 2026-04-20",
+      "Paused since 2026-04-30",
+    ]);
+  });
+
+  it("names the day of a one-time dose once", () => {
+    expect(
+      medicationPeriodLines(
+        {
+          courses: [courses[0]],
+          state: { kind: "ONE_TIME_TAKEN", on: "2026-04-01" },
+        },
+        t,
+        day,
+      ),
+    ).toEqual(["One-time dose 2026-04-01"]);
   });
 });
 

@@ -36,6 +36,7 @@ function block(tagRows: string[]) {
     compliance: {},
     weightSeries: [],
     moodTagRows: tagRows.map((tags) => ({ tags })),
+    stopped: new Map(),
   });
 }
 

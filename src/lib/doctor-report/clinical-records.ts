@@ -182,7 +182,8 @@ export async function loadIllnessEpisodes(
  * A visit that was called off or missed did not happen and is not in the
  * report. One still marked as planned is, and both renderers say so: nothing
  * turns a booked visit into an attended one but the person, so leaving it out
- * would drop a visit that took place and was never updated.
+ * would drop a visit that took place and was never updated. An appointment
+ * later than `now` is no visit yet.
  *
  * The condition labels come off the link rows directly rather than through the
  * link service: this is a read of the OWNER's own record for the owner's own
@@ -193,13 +194,14 @@ export async function loadVisits(
   userId: string,
   start: Date,
   end: Date,
+  now: Date = new Date(),
 ): Promise<DoctorReportData["visits"]> {
   const rows = await prisma.encounter.findMany({
     where: {
       userId,
       deletedAt: null,
       status: { in: ["DONE", "PLANNED"] },
-      occurredAt: { gte: start, lte: end },
+      occurredAt: { gte: start, lte: end < now ? end : now },
     },
     orderBy: { occurredAt: "asc" },
     select: {
