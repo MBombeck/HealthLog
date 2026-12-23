@@ -66,9 +66,15 @@ import { resolveUserTimezone } from "@/lib/tz/resolver";
  * half-typed practice name. `null` is a legitimate practice name — the user
  * cleared the line and the next cover should stay cleared. Both fields are
  * named explicitly rather than spread from the parsed body.
+ *
+ * Remembered for the owner of the record, and for a managed profile, whose
+ * guardian stands in for the owner. A delegate's export leaves both columns
+ * alone: the stored selection is the scope the FHIR API, the MCP report and
+ * the scheduled report send without asking, so only the owner sets it.
  */
 async function rememberChoices(
-  userId: string,
+  owner: { id: string; managedProfileAt: Date | null },
+  actorId: string,
   practiceName: string | null,
   profile: {
     v: 2;
@@ -78,8 +84,9 @@ async function rememberChoices(
     includeCharts: boolean;
   },
 ) {
+  if (actorId !== owner.id && owner.managedProfileAt === null) return;
   await prisma.user.update({
-    where: { id: userId },
+    where: { id: owner.id },
     data: {
       lastReportPracticeName: practiceName,
       reportSelectionJson: toJson(profile),
@@ -252,7 +259,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   if (input.format === "fhir") {
     const json = buildBundleJson(artefact);
-    await rememberChoices(user.id, practiceName, profile);
+    await rememberChoices(user, actor.id, practiceName, profile);
     annotate({
       meta: {
         format: "fhir",
@@ -274,7 +281,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const pdfBytes = buildPdfBytes(artefact);
   // Both remaining formats carry the rendered PDF, so the artefact exists from
   // here on.
-  await rememberChoices(user.id, practiceName, profile);
+  await rememberChoices(user, actor.id, practiceName, profile);
 
   if (input.format === "pdf") {
     annotate({
