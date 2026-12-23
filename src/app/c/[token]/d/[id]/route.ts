@@ -170,8 +170,8 @@ export const GET = apiHandler(
     }
 
     // 4. Resolve the full share context (owner id + frozen scope). Revocation
-    //    and expiry are re-enforced here — ALWAYS before any decrypt — and the
-    //    access counters are bumped fire-and-forget.
+    //    and expiry are re-enforced here — ALWAYS before any decrypt. A document
+    //    the page embeds is not another view of the page.
     const context = await resolveShareToken(token);
     if (!context) return notFound();
     // The owner switched the documents module off: no document leaves, the
