@@ -73,6 +73,8 @@ describe("proxy.ts blob preview CSP (#787)", () => {
     const res = proxy(makeRequest("/documents"));
     const csp = res.headers.get("content-security-policy") ?? "";
     expect(directive(csp, "object-src")).toEqual(["'none'"]);
+    // Nothing in the app sets a <base>, so none is allowed (ASVS 3.4.3).
+    expect(directive(csp, "base-uri")).toEqual(["'none'"]);
     // 'self', never 'none': the blob: preview inherits this policy, and
     // WebKit applies the inherited frame-ancestors to the preview's own
     // parent, so 'none' blanks every PDF preview in Safari.
