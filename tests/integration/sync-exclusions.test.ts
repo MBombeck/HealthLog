@@ -147,6 +147,50 @@ describe("sync exclusions", () => {
     expect(again).toMatchObject({ status: "duplicate", tombstoned: true });
   });
 
+  it("takes the intraday profile of every day an ignored range touches", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    const profile = (
+      type: "ACTIVITY_STEPS" | "FLIGHTS_CLIMBED",
+      dateKey: string,
+      timezone: string,
+    ) =>
+      prisma.intradayCumulativeProfile.create({
+        data: {
+          userId: user.id,
+          type,
+          dateKey,
+          timezone,
+          hourlyCumulative: Array.from({ length: 24 }, (_, h) => h * 10),
+          dayTotal: 230,
+          sampleCount: 24,
+        },
+        select: { id: true },
+      });
+    const before = await profile("ACTIVITY_STEPS", "2026-06-09", "UTC");
+    const inside = await profile("ACTIVITY_STEPS", "2026-06-11", "UTC");
+    // Its local day starts at 22:00 UTC on the range's last day.
+    const edge = await profile("ACTIVITY_STEPS", "2026-06-13", "Europe/Berlin");
+    const after = await profile("ACTIVITY_STEPS", "2026-06-14", "UTC");
+    const otherMetric = await profile("FLIGHTS_CLIMBED", "2026-06-11", "UTC");
+
+    const res = await add(
+      { source: "APPLE_HEALTH", type: "ACTIVITY_STEPS", from: FROM, to: TO },
+      session,
+    );
+    expect(res.status).toBe(201);
+
+    const left = await prisma.intradayCumulativeProfile.findMany({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+    expect(left.map((r) => r.id).sort()).toEqual(
+      [before.id, after.id, otherMetric.id].sort(),
+    );
+    expect(left.map((r) => r.id)).not.toContain(inside.id);
+    expect(left.map((r) => r.id)).not.toContain(edge.id);
+  });
+
   it("drops a metric switched off from every write path, keeping what is stored", async () => {
     const user = await makeUser();
     const session = await makeSession(user);
