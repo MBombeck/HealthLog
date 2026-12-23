@@ -4,8 +4,11 @@
  * Opens after three consecutive transport failures: no connection, a
  * timeout, a response without a valid relay signature, or a `502`/`503`/`504`
  * without a retry hint. While open nothing is sent item by item; a signed
- * `GET /v1/status` probes every 60 s for the first 15 minutes, then every
- * 5 minutes. A probe that succeeds closes it. Refusals the relay explains
+ * `GET /v1/status` probes at least every 60 s for the first 15 minutes, then
+ * at least every 5 minutes, each time at a random point in the second half of
+ * that interval: an outage begins for every server at once, and without it
+ * they would all come back at once too. A probe that succeeds closes it.
+ * Refusals the relay explains
  * (`429` with a scope, `503` with `Retry-After`) never count: they pause the
  * instance instead (`pausedUntil`).
  *
@@ -34,9 +37,11 @@ export function probeDue(state: CircuitState, now: Date): boolean {
   );
 }
 
+/** Never later than the interval, so the spread delays no server. */
 function nextProbe(openedAt: Date, now: Date): Date {
   const fast = now.getTime() - openedAt.getTime() < FAST_PHASE_MS;
-  return new Date(now.getTime() + (fast ? PROBE_FAST_MS : PROBE_SLOW_MS));
+  const interval = fast ? PROBE_FAST_MS : PROBE_SLOW_MS;
+  return new Date(now.getTime() + interval * (0.5 + Math.random() / 2));
 }
 
 /** The state after a transport failure. */
@@ -56,7 +61,7 @@ export function afterTransportFailure(
     return {
       circuitFailures: failures,
       circuitOpenedAt: now,
-      nextProbeAt: new Date(now.getTime() + PROBE_FAST_MS),
+      nextProbeAt: nextProbe(now, now),
     };
   }
   return {

@@ -92,7 +92,7 @@ describe("breaker", () => {
     expect(isCircuitOpen(two)).toBe(false);
     const three = afterTransportFailure(two, now);
     expect(isCircuitOpen(three)).toBe(true);
-    expect(three.nextProbeAt?.getTime()).toBe(now.getTime() + 60_000);
+    expect(three.nextProbeAt!.getTime()).toBeGreaterThan(now.getTime());
     expect(probeDue(three, now)).toBe(false);
     expect(probeDue(three, new Date(now.getTime() + 60_000))).toBe(true);
     expect(isCircuitOpen(afterSignedResponse())).toBe(false);
@@ -102,7 +102,38 @@ describe("breaker", () => {
     const open = { circuitFailures: 3, circuitOpenedAt: now, nextProbeAt: now };
     const later = new Date(now.getTime() + 16 * 60_000);
     const next = afterTransportFailure(open, later);
-    expect(next.nextProbeAt?.getTime()).toBe(later.getTime() + 5 * 60_000);
+    expect(next.nextProbeAt!.getTime()).toBeGreaterThan(
+      later.getTime() + 60_000,
+    );
+  });
+
+  it("spreads the probes of many servers, and none waits longer than the interval", () => {
+    // Every server saw the outage begin at the same moment.
+    for (const [openedAt, interval] of [
+      [null, 60_000],
+      [now, 60_000],
+      [new Date(now.getTime() - 16 * 60_000), 5 * 60_000],
+    ] as const) {
+      const waits = Array.from(
+        { length: 500 },
+        () =>
+          afterTransportFailure(
+            {
+              circuitFailures: 2,
+              circuitOpenedAt: openedAt,
+              nextProbeAt: openedAt,
+            },
+            now,
+          ).nextProbeAt!.getTime() - now.getTime(),
+      );
+      expect(Math.max(...waits)).toBeLessThanOrEqual(interval);
+      expect(Math.min(...waits)).toBeGreaterThanOrEqual(interval / 2);
+      // Each fifth of the range is used.
+      const fifth = new Set(
+        waits.map((w) => Math.min(4, Math.floor((w / interval - 0.5) * 10))),
+      );
+      expect(fifth.size).toBe(5);
+    }
   });
 
   it("counts only unexplained gateway failures as transport failures", () => {
