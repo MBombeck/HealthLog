@@ -7,8 +7,8 @@ import { classifyHttpStatus } from "@/lib/notifications/retry-policy";
 import { getEvent } from "@/lib/logging/context";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
 import { safeFetch, SafeFetchError } from "@/lib/safe-fetch";
+import { escapeMarkup } from "@/lib/notifications/escape-markup";
 import { plainPushText } from "@/lib/notifications/strip-emoji";
-import { stripHtml } from "@/lib/notifications/strip-html";
 import {
   annotatePrivateOriginEgress,
   evaluateNotificationTarget,
@@ -66,7 +66,7 @@ export function buildWebhookBody(
   payload: NotificationPayload,
 ): string {
   const title = plainPushText(payload.title, payload.eventType);
-  const message = plainPushText(stripHtml(payload.message), payload.eventType);
+  const message = plainPushText(payload.message, payload.eventType);
   const eventType = payload.discreet ? "reminder" : payload.eventType;
   const band = priorityBand(payload);
   // The tap target as an absolute URL, when the operator configured a public
@@ -97,7 +97,8 @@ export function buildWebhookBody(
   // Slack incoming webhook needs `text`. Both get the same plain text,
   // built from the already masked title and message, so discreet mode
   // holds. `allowed_mentions` with an empty `parse` stops Discord from
-  // resolving `@everyone`, `@here` or `<@id>` that a message might contain.
+  // resolving `@everyone`, `@here` or `<@id>` that a message might contain;
+  // Slack reads `<!channel>` and `<@id>` as mentions, so its field is escaped.
   // Each target ignores the keys meant for the others.
   const text = [title, message].filter((part) => part.length > 0).join("\n");
   return JSON.stringify({
@@ -106,7 +107,7 @@ export function buildWebhookBody(
     eventType,
     priority: band,
     content: truncateCodePoints(text, DISCORD_CONTENT_LIMIT),
-    text,
+    text: escapeMarkup(text),
     allowed_mentions: { parse: [] },
     // Additive: where the notification leads in the app, for a relay rule
     // that wants to attach a link. Absent without a public origin.
@@ -139,8 +140,8 @@ function truncateCodePoints(value: string, limit: number): string {
  * webhook URL also accepts as is), or the body Gotify's
  * `POST /message` binds (see `buildWebhookBody`). Gotify takes its app token
  * as an `X-Gotify-Key` header or a `token` query parameter. The body is plain
- * text (no markdown — hard rule); `title`/`message` are stripped of HTML and
- * decorative emoji on routine reminders exactly like the ntfy sender.
+ * text (no markdown — hard rule); `title`/`message` lose decorative emoji on
+ * routine reminders exactly like the ntfy sender.
  *
  * Outbound goes through `safeFetch` with the connect-time DNS-rebinding pin
  * because the host is user-supplied; the optional shared-secret header would

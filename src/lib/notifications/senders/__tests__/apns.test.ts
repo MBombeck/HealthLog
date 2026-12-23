@@ -619,18 +619,18 @@ describe("sendViaApns — dispatcher fan-out", () => {
     expect(prisma.device.update).not.toHaveBeenCalled();
   });
 
-  it("strips HTML from the alert body before handing to APNs", async () => {
+  it("hands the alert body to APNs unchanged", async () => {
     vi.mocked(prisma.device.findMany).mockResolvedValueOnce([
       { id: "d1", apnsToken: "tok-a", apnsEnvironment: "sandbox" },
     ] as never);
     sendMock.mockResolvedValueOnce({ sent: [{ device: "tok-a" }], failed: [] });
     await sendViaApns("u-1", {
       title: "t",
-      message: "<b>take</b> meds",
+      message: "take <5 mg or >7 mg",
       eventType: "MEDICATION_REMINDER",
     });
     const note = sendMock.mock.calls[0][0];
-    expect(note.alert.body).toBe("take meds");
+    expect(note.alert.body).toBe("take <5 mg or >7 mg");
   });
 
   it("forwards eventType as aps.category so iOS renders action buttons", async () => {

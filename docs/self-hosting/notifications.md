@@ -245,8 +245,9 @@ is:
 }
 ```
 
-- `title` and `message` are plain text. HTML tags are stripped, and routine
-  reminders lose their decorative emoji.
+- `title` and `message` are plain text; routine reminders lose their
+  decorative emoji. `text`, the field Slack reads, holds both with `&`, `<`
+  and `>` escaped, as Slack asks.
 - `eventType` is the event name, for routing rules. With discreet cycle
   notifications on, a cycle event arrives as `reminder`, and its title and
   message are masked as they are on every other channel.

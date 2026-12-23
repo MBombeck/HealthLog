@@ -53,7 +53,6 @@ import { iosMetadataFor } from "@/lib/notifications/senders/ios-metadata";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
 import { CLIENT_MANAGED_APNS_EVENTS } from "@/lib/notifications/client-managed-apns";
 import { plainPushText } from "@/lib/notifications/strip-emoji";
-import { stripHtml } from "@/lib/notifications/strip-html";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
 import type { EnvelopeMessage } from "@/lib/push-relay/envelope";
 import {
@@ -121,7 +120,7 @@ export function alertMessage(payload: ApnsChannelPayload): EnvelopeMessage {
     data,
     text: {
       title: plainPushText(payload.title, payload.eventType),
-      body: plainPushText(stripHtml(payload.message), payload.eventType),
+      body: plainPushText(payload.message, payload.eventType),
     },
     ui: {
       ...(managed || payload.suppressActions ? {} : { category: type }),

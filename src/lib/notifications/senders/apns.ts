@@ -33,7 +33,6 @@ import { apnsTokenGone } from "@/lib/notifications/senders/apns-token-gone";
 import type { SendOutcome } from "@/lib/notifications/retry-policy";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
 import { plainPushText } from "@/lib/notifications/strip-emoji";
-import { stripHtml } from "@/lib/notifications/strip-html";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
 import { NEUTRAL_TAP_PATH } from "@/lib/notifications/tap-target";
 import { iosMetadataFor } from "@/lib/notifications/senders/ios-metadata";
@@ -716,7 +715,7 @@ export async function sendViaApns(
         payload: {
           alert: {
             title: plainPushText(payload.title, payload.eventType),
-            body: plainPushText(stripHtml(payload.message), payload.eventType),
+            body: plainPushText(payload.message, payload.eventType),
           },
           data: {
             eventType: routingEvent,

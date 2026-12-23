@@ -2551,7 +2551,6 @@
     "src/lib/notifications/__tests__/reminder-dedup.test.ts": 0,
     "src/lib/notifications/__tests__/retry-policy.test.ts": 0,
     "src/lib/notifications/__tests__/strip-emoji.test.ts": 0,
-    "src/lib/notifications/__tests__/strip-html.test.ts": 0,
     "src/lib/notifications/__tests__/tap-target.test.ts": 0,
     "src/lib/notifications/__tests__/test-delivery-failure.test.ts": 0,
     "src/lib/notifications/__tests__/upstream-body.test.ts": 0,
