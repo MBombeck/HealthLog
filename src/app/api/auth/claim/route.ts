@@ -28,6 +28,7 @@ import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
 import { recordSignInDevice } from "@/lib/auth/login-alert";
+import { refuseWhenCookieCannotStick } from "@/lib/auth/transport-refusal";
 import { checkPasswordStrength, hashPassword } from "@/lib/auth/password";
 import { createSession, getSession } from "@/lib/auth/session";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -61,6 +62,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
     maxBytes: 16 * 1024,
   });
   if (!parsed.ok) return parsed.error;
+  // Before the one-time link is used up.
+  const transportRefusal = refuseWhenCookieCannotStick(parsed.data);
+  if (transportRefusal) return transportRefusal;
   const { token, username, password } = parsed.data;
   const email = normaliseAccountEmail(parsed.data.email);
 

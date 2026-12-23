@@ -8,6 +8,7 @@ import { parseJsonBody } from "@/lib/api/body";
 import { setupTokenSchema } from "@/lib/validations/auth";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { refuseWhenCookieCannotStick } from "@/lib/auth/transport-refusal";
 import { checkAuthSurfaceRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import {
   isSetupToken,
@@ -47,6 +48,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
     maxBytes: 4 * 1024,
   });
   if (!parsed.ok) return parsed.error;
+  // The proof is a cookie: without it the answer would be a 200 that leads
+  // nowhere.
+  const transportRefusal = refuseWhenCookieCannotStick(parsed.data);
+  if (transportRefusal) return transportRefusal;
 
   const ip = rl.ip ?? "unknown";
   if (!isSetupToken(parsed.data.setupToken)) {

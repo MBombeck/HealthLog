@@ -26,6 +26,7 @@ import {
 import { isOidcOnly } from "@/lib/auth/oidc";
 import * as firstAccount from "@/lib/auth/setup-token";
 import { usesTokenTransport } from "@/lib/auth/token-transport";
+import { refuseWhenCookieCannotStick } from "@/lib/auth/transport-refusal";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 // One code for a taken username and a taken address, like the one message.
@@ -105,6 +106,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
     maxBytes: 64 * 1024,
   });
   if (!parsed.ok) return parsed.error;
+  // Before the account is created and an invitation is used up.
+  const transportRefusal = refuseWhenCookieCannotStick(parsed.data);
+  if (transportRefusal) return transportRefusal;
 
   const {
     username,

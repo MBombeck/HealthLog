@@ -460,3 +460,33 @@ describe("POST /api/auth/register — refuses a live session (v1.38.19)", () => 
     expect(res.status).toBe(201);
   });
 });
+
+describe("POST /api/auth/register on a page that cannot keep the cookie", () => {
+  it("refuses before the invitation is used up or the account exists", async () => {
+    vi.stubEnv("SESSION_COOKIE_SECURE", "true");
+    vi.mocked(consumeInviteToken).mockClear();
+    vi.mocked(prisma.user.create).mockClear();
+    vi.mocked(getSession).mockResolvedValue(null);
+    const { POST } = await import("../route");
+    const res = await POST(
+      new NextRequest("http://192.168.1.20:3000/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: "new@example.com",
+          username: "newuser",
+          password: "a long enough passphrase",
+          inviteToken: `hlv_${"a".repeat(64)}`,
+          clientTransport: { protocol: "http", host: "192.168.1.20:3000" },
+        }),
+      }),
+    );
+    vi.unstubAllEnvs();
+    expect(res.status).toBe(409);
+    expect((await res.json()).meta?.errorCode).toBe(
+      "auth.session.insecure_transport",
+    );
+    expect(consumeInviteToken).not.toHaveBeenCalled();
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+});
