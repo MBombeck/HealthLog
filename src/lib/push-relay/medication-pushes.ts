@@ -134,7 +134,12 @@ export function sendSealedIntakeRecorded(
   const message = intakeRecordedMessage(event, text);
   const collapseKey = recordedCollapseId(event);
   return sendSealed(
-    devices.map((device) => ({ device, message, collapseKey })),
+    devices.map((device) => ({
+      device,
+      message,
+      collapseKey,
+      ledgerEvent: message.type,
+    })),
     ctx,
   );
 }

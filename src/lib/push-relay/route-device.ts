@@ -157,6 +157,8 @@ export interface SealedTarget {
    * the push that activates a relay binding asks for it (`binding-proof.ts`).
    */
   via?: "relay";
+  /** The `push_attempts` event of an alert (`RelayItemInput.ledgerEvent`). */
+  ledgerEvent?: string;
 }
 
 /**
@@ -260,6 +262,8 @@ export async function sendSealed(
         pushClass: sealed.pushClass,
         eventType: target.message.type,
         envelope: sealed.envelope,
+        sealedFor: sealed.sealedFor,
+        ...(target.ledgerEvent ? { ledgerEvent: target.ledgerEvent } : {}),
         collapse,
         expiresAt: new Date(sealed.exp * 1000),
         ...(target.domains ? { domains: target.domains } : {}),
@@ -318,7 +322,9 @@ export async function sendSealed(
         code:
           outcome === "accepted"
             ? null
-            : (answer?.code ?? (outcome === "failed" ? "failed" : "deadline")),
+            : (answer?.code ??
+              summary.unsent[item.ref] ??
+              (outcome === "failed" ? "failed" : "deadline")),
         via: "relay",
       };
     }

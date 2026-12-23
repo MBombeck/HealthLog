@@ -28,7 +28,8 @@
  * alert again to the ones that have it (the outbox retries the waiting push
  * on its own). The ledger row says whether every device took it: `ok` only
  * then, by the one rule of every sealed send (`sealedOutcome`), else the
- * reason it waits on or failed with.
+ * reason it waits on or failed with. A push that waited adds a row of its own
+ * once it went or was dropped (`recordLateOutcome`, `relay-send.ts`).
  *
  * When nothing went anywhere the outcome says why, in the channel's own
  * words, and never borrows the plaintext sender's "not configured":
@@ -199,7 +200,12 @@ export async function sendApnsChannel(
   );
   const targets: SealedTarget[] = devices
     .filter((d) => !notCarried.includes(d))
-    .map((device) => ({ device, message, collapseKey: slotTag }));
+    .map((device) => ({
+      device,
+      message,
+      collapseKey: slotTag,
+      ledgerEvent: payload.eventType,
+    }));
   const sealed = await sendSealed(targets, ctx);
   const legacy =
     all.length > devices.length

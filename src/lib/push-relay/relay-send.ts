@@ -7,7 +7,16 @@
  * that same envelope under the same `ref`, so the relay's idempotency returns
  * the first result instead of sending twice, and nothing is ever sealed
  * again. An item past its deadline is dropped and counted
- * (`push.relay.stale_dropped`), never delivered late.
+ * (`push.relay.stale_dropped`), never delivered late. An item whose device
+ * or sender key changed while it waited is dropped too (`keys_changed`): its
+ * envelope opens only with the keys it was sealed for (`stillOpens`).
+ *
+ * One run sends a row at a time (`claimRows`, `relay-outbox.ts`), so no answer
+ * is applied twice.
+ *
+ * An alert that waited and then went, or did not, writes that outcome to
+ * `push_attempts` (`recordLateOutcome`), where its send had written that it
+ * waits.
  *
  * What an answer does ({@link classifyRelayAnswer}, the one reading of a
  * result code). Only `200 accepted` is a delivery: the relay answers `200`
@@ -52,7 +61,7 @@ import { forgetGoneRegistrations } from "@/lib/notifications/gone-registrations"
 import { getEvent } from "@/lib/logging/context";
 import { relayConfig, type RelayConfig } from "@/lib/push-relay/config";
 import { markBindingUnknown, relayRefusal } from "@/lib/push-relay/relay-state";
-import type { EnvelopeMessage } from "@/lib/push-relay/envelope";
+import { stillOpens, type EnvelopeMessage } from "@/lib/push-relay/envelope";
 import { settleLiveActivityPush } from "@/lib/push-relay/live-activity-settle";
 import {
   oweIntakeSync,
@@ -65,49 +74,23 @@ import {
   relayCall,
   type RegistrationRow,
 } from "@/lib/push-relay/registration";
+import {
+  claimRows,
+  loadPending,
+  queueItems,
+  recordLateOutcome,
+  sealedForOf,
+  trustedSenders,
+  type PendingRow,
+  type RelayItemInput,
+  type RelayPushClass,
+} from "@/lib/push-relay/relay-outbox";
 
-export type RelayPushClass = "alert" | "silent" | "liveactivity";
-
-export interface RelayActivity {
-  /** `start` or `update`; absent for an end (the relay's default). */
-  event?: "start" | "update";
-  /** The closed content state (`live-activity.ts`); start and update only. */
-  state?: Readonly<Record<string, string | number | boolean>>;
-  token: string;
-  bindingKey: string;
-  statement: Record<string, unknown>;
-  signature: string;
-}
-
-export interface RelayItemInput {
-  deviceId: string;
-  ref: string;
-  pushClass: RelayPushClass;
-  eventType: string;
-  envelope?: string;
-  collapse?: string;
-  activity?: RelayActivity;
-  expiresAt: Date;
-  /**
-   * `DATA_CHANGED` only: the domains the wake announces, kept beside the
-   * envelope (never on the wire), so a wake the relay refuses or drops puts
-   * them back for the next one.
-   */
-  domains?: readonly string[];
-  /**
-   * A Live Activity start only: the dose it is for, kept on its outbox row
-   * so the dose starts once (`doseStartHeld`, `live-activity-settle.ts`).
-   */
-  dose?: { medicationId: string; slotInstant: Date };
-  /**
-   * A silent push sent over the relay although the device's own pushes take
-   * this server's key (the binding activation, `SealedTarget.via`): never
-   * owed when the relay refuses or drops it. A debt is paid over the
-   * device's own way, which cannot activate anything; the Live Activity
-   * pass sends the activation again instead.
-   */
-  neverOwed?: boolean;
-}
+export type {
+  RelayActivity,
+  RelayItemInput,
+  RelayPushClass,
+} from "@/lib/push-relay/relay-outbox";
 
 /**
  * What became of one item in this attempt:
@@ -137,6 +120,8 @@ export interface RelaySendSummary {
    * valid relay signature get here; anything else is `transport`.
    */
   answers: RelayItemAnswer[];
+  /** Why an item ended here without going out, by `ref` (`deadline`, `keys_changed`, `not_bound`). */
+  unsent: Record<string, string>;
   /**
    * How many items ended this attempt with each code: the relay's per-item
    * `result` or `error`, the request's refusal, the transport reason, or the
@@ -234,78 +219,25 @@ export async function sendRelayItems(
   items: RelayItemInput[],
   config: RelayConfig = relayConfig(),
 ): Promise<RelaySendSummary> {
-  if (items.length === 0) return emptySummary();
-  const now = new Date();
-  await prisma.pushRelayDelivery.createMany({
-    data: items.map((item) => ({
-      deviceId: item.deviceId,
-      ref: item.ref,
-      pushClass: item.pushClass,
-      eventType: item.eventType,
-      item: {
-        ...(item.envelope ? { envelope: item.envelope } : {}),
-        ...(item.collapse ? { collapse: item.collapse } : {}),
-        ...(item.activity
-          ? {
-              activity: {
-                ...item.activity,
-                statement: item.activity.statement as Prisma.InputJsonObject,
-                ...(item.activity.state
-                  ? { state: { ...item.activity.state } }
-                  : {}),
-              },
-            }
-          : {}),
-        ...(item.domains ? { domains: [...item.domains] } : {}),
-        ...(item.neverOwed ? { neverOwed: true } : {}),
-      },
-      expiresAt: item.expiresAt,
-      nextAttemptAt: now,
-      ...(item.dose
-        ? {
-            medicationId: item.dose.medicationId,
-            slotInstant: item.dose.slotInstant,
-          }
-        : {}),
-    })),
-    skipDuplicates: true,
-  });
-  const rows = await prisma.pushRelayDelivery.findMany({
-    where: {
-      status: "pending",
-      OR: items.map((i) => ({ deviceId: i.deviceId, ref: i.ref })),
-    },
-    select: { id: true },
-  });
-  return attemptDeliveries(
-    rows.map((r) => r.id),
-    config,
-  );
-}
-
-type PendingRow = Awaited<ReturnType<typeof loadPending>>[number];
-
-function loadPending(ids: string[]) {
-  return prisma.pushRelayDelivery.findMany({
-    where: { id: { in: ids }, status: "pending" },
-    select: {
-      id: true,
-      ref: true,
-      pushClass: true,
-      eventType: true,
-      item: true,
-      expiresAt: true,
-      attempts: true,
-      device: {
-        select: {
-          id: true,
-          apnsToken: true,
-          apnsEnvironment: true,
-          relayState: true,
-        },
-      },
-    },
-  });
+  const summary = emptySummary();
+  if (items.length === 0) return summary;
+  const { own, leasedUntil, earlier } = await queueItems(items);
+  try {
+    await attempt(summary, own, config, leasedUntil);
+    await attempt(
+      summary,
+      earlier.map((r) => r.id),
+      config,
+    );
+    for (const row of earlier) {
+      if (summary.byRef[row.ref]) continue;
+      mark(summary, row, "waiting");
+      count(summary, "in_flight");
+    }
+  } finally {
+    noteOutcomes(summary.outcomes);
+  }
+  return summary;
 }
 
 /**
@@ -332,6 +264,7 @@ async function finish(
       ...(status === "accepted" ? { acceptedAt: now } : {}),
     },
   });
+  recordLateOutcome(row, status, reason);
   if (row.pushClass === "liveactivity") {
     await settleLiveActivityPush(
       {
@@ -406,6 +339,7 @@ function emptySummary(): RelaySendSummary {
     byRef: {},
     activityGone: [],
     answers: [],
+    unsent: {},
     outcomes: {},
   };
 }
@@ -441,16 +375,27 @@ async function oweAgain(row: PendingRow, now: Date) {
 
 /**
  * Drop a push whose deadline has passed, or would pass before it could be
- * tried again. A silent one is owed again; anything else failed.
+ * tried again.
  */
 async function dropAtDeadline(
   row: PendingRow,
   now: Date,
   summary: RelaySendSummary,
 ) {
-  await finish(row, "dropped", "deadline");
   getEvent()?.addMeta("push_relay_stale_dropped", true);
-  count(summary, "deadline");
+  await drop(row, "deadline", now, summary);
+}
+
+/** Drop a push unsent. A silent one is owed again; anything else failed. */
+async function drop(
+  row: PendingRow,
+  reason: "deadline" | "keys_changed",
+  now: Date,
+  summary: RelaySendSummary,
+) {
+  await finish(row, "dropped", reason);
+  summary.unsent[row.ref] = reason;
+  count(summary, reason);
   if (row.pushClass === "silent") {
     await oweAgain(row, now);
     mark(summary, row, "owed");
@@ -512,33 +457,59 @@ async function retryLater(
   mark(summary, row, "waiting");
 }
 
-/** Hold everything until the relay can take it again. */
+/**
+ * Hold everything until the relay can take it again. What does not live that
+ * long is dropped now, like a retry past the deadline: it is not waiting.
+ */
 async function holdAll(
   rows: PendingRow[],
   until: Date,
   reason: string,
+  now: Date,
   summary: RelaySendSummary,
 ) {
+  const held: PendingRow[] = [];
+  for (const row of rows) {
+    if (row.expiresAt > until) held.push(row);
+    else await dropAtDeadline(row, now, summary);
+  }
+  if (held.length === 0) return;
   await prisma.pushRelayDelivery.updateMany({
-    where: { id: { in: rows.map((r) => r.id) } },
+    where: { id: { in: held.map((r) => r.id) } },
     data: { nextAttemptAt: until, reason },
   });
-  for (const row of rows) mark(summary, row, "waiting");
-  count(summary, reason, rows.length);
+  for (const row of held) mark(summary, row, "waiting");
+  count(summary, reason, held.length);
 }
 
-/** Try the given pending deliveries now. */
+/** Try those of the given pending deliveries that are due and free now. */
 export async function attemptDeliveries(
   ids: string[],
   config: RelayConfig = relayConfig(),
 ): Promise<RelaySendSummary> {
   const summary = emptySummary();
   try {
-    await attemptInto(summary, ids, config);
+    await attempt(summary, ids, config);
   } finally {
     noteOutcomes(summary.outcomes);
   }
   return summary;
+}
+
+/**
+ * Claim and send in batches, each with the registration as it is by then: a
+ * breaker or a pause the batch before it caused holds the next one.
+ */
+async function attempt(
+  summary: RelaySendSummary,
+  ids: string[],
+  config: RelayConfig,
+  leasedUntil?: Date,
+): Promise<void> {
+  for (let i = 0; i < ids.length; i += BATCH) {
+    const mine = await claimRows(ids.slice(i, i + BATCH), leasedUntil);
+    if (mine.length > 0) await attemptInto(summary, mine, config);
+  }
 }
 
 /**
@@ -580,6 +551,7 @@ async function attemptInto(
   const now = new Date();
   const registration = config.available ? await loadRegistration(config) : null;
   const pending = await loadPending(ids);
+  const senders = await trustedSenders(pending);
   const live: PendingRow[] = [];
   for (const row of pending) {
     if (row.expiresAt <= now) {
@@ -587,7 +559,19 @@ async function attemptInto(
     } else if (!row.device.apnsToken || row.device.relayState !== "bound") {
       await finish(row, "failed", "not_bound");
       mark(summary, row, "failed");
+      summary.unsent[row.ref] = "not_bound";
       count(summary, "not_bound");
+    } else if (
+      !stillOpens(
+        sealedForOf(row),
+        {
+          apnsToken: row.device.apnsToken,
+          pushKeyPublic: row.device.pushKeyPublic,
+        },
+        senders,
+      )
+    ) {
+      await drop(row, "keys_changed", now, summary);
     } else {
       live.push(row);
     }
@@ -595,7 +579,7 @@ async function attemptInto(
   if (live.length === 0) return;
   const refusal = relayRefusal(registration, "push", now);
   if (refusal === "paused" && registration?.pausedUntil) {
-    await holdAll(live, registration.pausedUntil, "relay_paused", summary);
+    await holdAll(live, registration.pausedUntil, "relay_paused", now, summary);
     return;
   }
   if (refusal || !registration) {
@@ -603,13 +587,12 @@ async function attemptInto(
       live,
       registration?.nextProbeAt ?? new Date(now.getTime() + 60 * SECOND),
       "relay_unavailable",
+      now,
       summary,
     );
     return;
   }
-  for (let i = 0; i < live.length; i += BATCH) {
-    await sendBatch(registration, live.slice(i, i + BATCH), summary, config);
-  }
+  await sendBatch(registration, live, summary, config);
 }
 
 function wireItem(row: PendingRow, now: Date) {
@@ -689,9 +672,21 @@ async function sendBatch(
   const results = Array.isArray(result.body?.results)
     ? (result.body.results as Array<Record<string, unknown>>)
     : [];
+  // A device Apple reported gone takes its other pushes of the batch with it:
+  // it counts once, and its rows went with it.
+  const gone = new Set<string>();
   for (const row of rows) {
-    const answer = results.find((r) => r.ref === row.ref);
-    await applyItemResult(registration, row, answer ?? null, now, summary);
+    const answer = gone.has(row.device.id)
+      ? { status: 410, error: "unregistered" }
+      : results.find((r) => r.ref === row.ref);
+    await applyItemResult(
+      registration,
+      row,
+      answer ?? null,
+      now,
+      summary,
+      gone,
+    );
   }
 }
 
@@ -701,6 +696,7 @@ async function applyItemResult(
   answer: Record<string, unknown> | null,
   now: Date,
   summary: RelaySendSummary,
+  gone: Set<string>,
 ) {
   const status = typeof answer?.status === "number" ? answer.status : 0;
   const code = String(answer?.result ?? answer?.error ?? "missing");
@@ -726,7 +722,8 @@ async function applyItemResult(
   }
   if (kind === "rebind") await markBindingUnknown(row.device.id);
   if (kind === "unregistered") {
-    await releaseUnregistered(registration, row.device.id, now);
+    await releaseUnregistered(registration, row.device.id, now, gone);
+    recordLateOutcome(row, "failed", code);
     mark(summary, row, "failed");
     return;
   }
@@ -751,7 +748,11 @@ async function releaseUnregistered(
   registration: RegistrationRow,
   deviceId: string,
   now: Date,
+  /** The devices this batch already released: each counts once. */
+  gone: Set<string>,
 ) {
+  if (gone.has(deviceId)) return;
+  gone.add(deviceId);
   const fresh = await prisma.pushRelayRegistration.findUnique({
     where: { id: registration.id },
     select: {
