@@ -14,7 +14,9 @@
  *     `resolveLabFields`) is called only where the catalog band handed to it
  *     is the marker's, listed below with the reason.
  *
- * Limit: a read without a `select` (whole row) is not seen by rule 1.
+ * Limit: a read without a `select` (whole row) is not seen by rule 1, nor is
+ * a file that selects `LAB_FIELDS_SELECT` and then reads `referenceLow` off
+ * the row directly instead of through `resolveLabFields`.
  */
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

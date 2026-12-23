@@ -78,13 +78,14 @@ export async function loadLabResults(
     const prev = byAnalyte.get(key);
     // The marker's current band, the reading's own report window first: the
     // window the app and the API show for the same reading.
-    const range = resolveLabFields(r, r.biomarker).effectiveRange;
+    const fields = resolveLabFields(r, r.biomarker);
+    const range = fields.effectiveRange;
     byAnalyte.set(key, {
-      panel: r.biomarker?.panel ?? r.panel,
-      analyte: r.biomarker?.name ?? r.analyte,
+      panel: fields.panel,
+      analyte: fields.analyte,
       value: r.value,
       valueText: r.valueText,
-      unit: r.unit,
+      unit: fields.unit,
       sourceValue: r.sourceValue,
       referenceLow: range.low,
       referenceHigh: range.high,
