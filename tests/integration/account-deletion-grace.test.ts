@@ -796,7 +796,7 @@ describe("delete all data with a grace window", () => {
     const { processDueAccountDeletions } =
       await import("@/lib/jobs/account-deletion-purge");
     const report = await processDueAccountDeletions(new Date());
-    expect(report.preWipeCopiesDeleted).toBe(3);
+    expect(report.expiredCopiesDeleted).toBe(3);
     expect(await prisma.dataBackup.count({ where: { userId: user.id } })).toBe(
       0,
     );

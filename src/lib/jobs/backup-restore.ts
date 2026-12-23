@@ -94,8 +94,8 @@ export const BACKUP_RESTORE_ACTIVE_CODE = "backup.restore.active";
 /**
  * Six hours. The expiry is what bounds the size of a restore: `restoreBackup`
  * refuses a file whose transaction limit (`restoreTransactionTimeoutMs`, two
- * minutes plus a second per 1 000 readings in the file and per 10 000 in the
- * account) would run past three quarters of it. At two hours that refused a
+ * minutes plus a second per 1 000 readings in the file, per 10 000 in the
+ * account and per four documents) would run past three quarters of it. At two hours that refused a
  * same-size replacement of about four million readings, which a long-running
  * Apple Health sync reaches; six hours admits ten million over ten million
  * (`backup-restore-budget.test.ts`). The transaction limit is itself about
@@ -521,13 +521,15 @@ export async function runBackupRestoreJob(
       restoreInstanceSettings: row.restoreInstanceSettings,
       requestedAt: row.createdAt,
       deadline: options.deadline,
-      onCommitted: async () => {
-        committed = true;
+      recordCommit: async (tx) => {
         const committedAt = new Date();
-        await prisma.backupRestoreJob.updateMany({
+        await tx.backupRestoreJob.updateMany({
           where: { id: row.id, status: "running" },
           data: { committedAt, phase: "rebuilding", heartbeatAt: committedAt },
         });
+      },
+      onCommitted: async () => {
+        committed = true;
       },
       progress: (nextPhase, nextProgress) => {
         const phaseChanged = nextPhase !== phase;

@@ -10,8 +10,9 @@
  *
  * Metadata-only portable document exports are rejected before mutation; the
  * importer never fabricates content. The account's present state is stored as
- * a copy of its own right before the transaction. Audit rows remain outside the wipe, and
- * cache invalidation runs only after the complete restore transaction.
+ * a copy of its own right before the transaction. Audit rows remain outside the
+ * wipe, and cache invalidation runs only after the complete restore
+ * transaction.
  *
  * Everything above is scoped to ONE account. The instance-wide settings a
  * disaster-recovery payload also carries are not, and they are opt-in for that
@@ -28,6 +29,7 @@
  * still one transaction, so a failure part-way leaves the account exactly as
  * it was.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { auditLog } from "@/lib/auth/audit";
@@ -182,10 +184,14 @@ export interface RestoreBackupInput {
   requestedAt?: Date;
   progress?: RestoreProgressSink;
   /**
-   * Awaited right after the transaction commits, before the rollup rebuild.
-   * The caller records that the account now holds the restored data, so a
-   * restore interrupted after this point is never run a second time.
+   * The transaction's last write: the caller records that the account holds
+   * the restored data. It commits with that data or not at all, so a restore
+   * that stops at any moment afterwards is never run a second time, which
+   * would delete what the account gained since and replace the copy of the
+   * present state with the restored one.
    */
+  recordCommit?: (tx: Prisma.TransactionClient) => Promise<void>;
+  /** Awaited right after the transaction commits, before anything else. */
   onCommitted?: () => Promise<void>;
   /**
    * Epoch milliseconds by which the restore has to be over. When the
@@ -286,6 +292,7 @@ async function replaceAccount(
   transactionTimeoutMs: number,
   tracker: RestoreProgressTracker,
   prepass: MeasurementRestorePrepass,
+  recordCommit: RestoreBackupInput["recordCommit"],
 ): Promise<TransactionResult> {
   tracker.report("clearing");
   return prisma.$transaction(
@@ -341,6 +348,7 @@ async function replaceAccount(
       await stampSyncReset(tx, ownerId);
       tracker.progress.sectionsDone = RESTORE_SECTION_STEPS.length;
       tracker.report("sections", true);
+      await recordCommit?.(tx);
       return {
         cleared,
         skipped: summarizeRestoreSkips(skips),
@@ -517,7 +525,6 @@ async function afterCommit(
     meta: { restore_expired_tombstones_skipped: expiredTombstonesSkipped },
   });
   tracker.report("rebuilding", true);
-  await input.onCommitted?.();
 
   // Pinned shape, not free text: a dashboard can alert on
   // `restoreSkippedLinks > 0` and the key list says which catalogue drifted.
@@ -693,6 +700,7 @@ export async function restoreBackup(
       transactionTimeoutMs,
       tracker,
       prepass,
+      input.recordCommit,
     );
   } catch (err) {
     await dropPreRestoreCopy(prisma, kept.copyId);
@@ -705,6 +713,7 @@ export async function restoreBackup(
     );
   }
 
+  await input.onCommitted?.();
   const response = await afterCommit(
     input,
     read,

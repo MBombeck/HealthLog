@@ -61,12 +61,22 @@ export const RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS = 10 * 60 * 1000;
  * readings restored in 196 s on a fast host and in 19 min on a database held
  * to half a CPU and 40 MB/s of writes, where its transaction ran 16 min of a
  * 37 min budget.
+ *
+ * A document adds a quarter of a second: its stored bytes are read and written
+ * back, and its text is opened, hashed into search tokens and indexed. A guess
+ * on the generous side, not a measurement.
  */
 export function restoreTransactionTimeoutMs(
   fileMeasurements: number,
   currentMeasurements: number,
+  fileDocuments: number,
 ): number {
-  return 120_000 + fileMeasurements + Math.ceil(currentMeasurements / 10);
+  return (
+    120_000 +
+    fileMeasurements +
+    Math.ceil(currentMeasurements / 10) +
+    fileDocuments * 250
+  );
 }
 
 export function refused(
@@ -432,7 +442,7 @@ export async function keepPresentState(
 }
 
 /**
- * The transaction's own limit grows with the measurements. When a caller has
+ * The transaction's own limit grows with what the file carries. When a caller has
  * a deadline of its own (the background job's time budget) and that limit
  * would run past it, the restore is refused here, above the first delete,
  * rather than started and cut off by the queue. Counted here, before the
@@ -441,7 +451,7 @@ export async function keepPresentState(
  */
 async function checkTimeBudget(
   input: RestoreBackupInput,
-  streamed: StreamedBackup,
+  { streamed, payload }: ReadBackup,
   ownerId: string,
 ): Promise<
   | { ok: true; transactionTimeoutMs: number }
@@ -453,6 +463,7 @@ async function checkTimeBudget(
   const transactionTimeoutMs = restoreTransactionTimeoutMs(
     streamed.measurementCount,
     currentMeasurements,
+    payload.documents.length,
   );
   if (!fitsDeadline(input, transactionTimeoutMs)) {
     await auditRefusal(input, {
@@ -493,7 +504,7 @@ export async function checkBackupBeforeRestore(
   const { owner } = ownership;
   const carriage = await checkCarriage(input, read, owner);
   if (carriage) return { ok: false, outcome: carriage };
-  const budget = await checkTimeBudget(input, read.streamed, owner.id);
+  const budget = await checkTimeBudget(input, read, owner.id);
   if (!budget.ok) return budget;
   return {
     ok: true,

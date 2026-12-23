@@ -13,9 +13,8 @@
  * process has (#1239). The first read keeps each document without its stored
  * bytes (`DOCUMENT_CONTENT_LEFT_OUT` in their place) and without the text read
  * out of it, and `forEachDocumentContent` reads both again one document at a
- * time. The ECG
- * strips are kept without their traces the same way, and `forEachEcgTrace`
- * reads those again one strip at a time.
+ * time. The ECG strips are kept without their traces the same way, and
+ * `forEachEcgTrace` reads those again one strip at a time.
  *
  * The other sections that grow with a record (`BACKUP_STREAMED_SECTIONS`) are
  * read an element at a time too and kept as they are, so no section of the
@@ -303,13 +302,15 @@ export async function readStreamedBackup(
         skipKeys: documentSkipKeys,
         onElement: async (_key, element, index) => {
           const { contentEncrypted: content, contentIndex } = (element ??
-            {}) as { contentEncrypted?: unknown; contentIndex?: unknown };
+            {}) as {
+            contentEncrypted?: unknown;
+            // Checked on the first read (`withoutContent`).
+            contentIndex?: DocumentTextBackupEntry | null;
+          };
           await fn(
             typeof content === "string" ? content : undefined,
             index,
-            contentIndex == null
-              ? (contentIndex as null | undefined)
-              : textSchema.parse(contentIndex),
+            contentIndex,
           );
         },
       });

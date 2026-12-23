@@ -26,7 +26,7 @@
  * window states the number the purge job acts on.
  */
 
-const DEFAULT_ACCOUNT_DELETION_GRACE_DAYS = 14;
+export const DEFAULT_ACCOUNT_DELETION_GRACE_DAYS = 14;
 const MAX_ACCOUNT_DELETION_GRACE_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;

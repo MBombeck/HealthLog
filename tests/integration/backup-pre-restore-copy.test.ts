@@ -16,7 +16,11 @@ import { processDueAccountDeletions } from "@/lib/jobs/account-deletion-purge";
 import type { DataBackupPayload } from "@/lib/jobs/data-backup-policy";
 import { handleDataBackup } from "@/lib/jobs/reminder/backup-handlers";
 import { restoreBackup } from "@/lib/export/restore-backup";
-import { STORED_BACKUP_SELECT } from "@/lib/export/stored-backup";
+import {
+  STORED_BACKUP_SELECT,
+  storedBackupIdentity,
+} from "@/lib/export/stored-backup";
+import { backupDigest, runBackupRestoreJob } from "@/lib/jobs/backup-restore";
 import { readReadinessInputs } from "@/lib/recovery/readiness";
 
 import { makeUser } from "../kit/factories";
@@ -32,6 +36,25 @@ vi.mock("@/lib/export/account-copy", async (importOriginal) => {
     ): ReturnType<typeof actual.writeAccountCopy> => {
       if (writer.fails) return Promise.reject(new Error("no space left"));
       return actual.writeAccountCopy(...args);
+    },
+  };
+});
+
+/**
+ * The job's commit mark as another connection reads it at each sync stamp: the
+ * last step but one of the transaction, and the first one after it.
+ */
+const syncStamps = vi.hoisted(() => ({ mark: [] as (Date | null)[] }));
+vi.mock("@/lib/sync/reset", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/sync/reset")>();
+  return {
+    ...actual,
+    stampSyncReset: async (
+      ...args: Parameters<typeof actual.stampSyncReset>
+    ) => {
+      const job = await getPrismaClient().backupRestoreJob.findFirst();
+      syncStamps.mark.push(job?.committedAt ?? null);
+      return actual.stampSyncReset(...args);
     },
   };
 });
@@ -164,6 +187,26 @@ describe("a restore", () => {
     expect(await weights(user.id)).toEqual([TODAY]);
   });
 
+  // A worker that stops between the commit and the mark would run the restore
+  // again, and its second copy would hold the restored state.
+  it("is marked as committed together with its data", async () => {
+    const { user, sunday } = await sundayAndSince();
+    const job = await getPrismaClient().backupRestoreJob.create({
+      data: {
+        userId: user.id,
+        actorUserId: user.id,
+        backupId: sunday.id,
+        backupDigest: backupDigest(storedBackupIdentity(sunday)),
+        restoreInstanceSettings: false,
+        status: "queued",
+      },
+    });
+    syncStamps.mark = [];
+    expect((await runBackupRestoreJob(job.id)).ok).toBe(true);
+    expect(await weights(user.id)).toEqual([SUNDAY]);
+    expect(syncStamps.mark).toEqual([null, expect.any(Date)]);
+  });
+
   it("changes nothing when the present state cannot be kept", async () => {
     const { user, sunday } = await sundayAndSince();
     writer.fails = true;
@@ -232,7 +275,7 @@ describe("a restore", () => {
           createdAt: new Date(Date.now() - age * DAY),
         })),
       });
-      expect((await processDueAccountDeletions()).preWipeCopiesDeleted).toBe(1);
+      expect((await processDueAccountDeletions()).expiredCopiesDeleted).toBe(1);
       expect(await copies(user.id)).toEqual([`PRE_RESTORE_${kept}`]);
     },
   );

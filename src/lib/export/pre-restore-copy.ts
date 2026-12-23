@@ -10,7 +10,9 @@
  *
  * Named after the moment the restore was asked for, not the moment the copy is
  * written: a restore interrupted by a restart runs again under the same name
- * and replaces its own copy instead of leaving a second one.
+ * and replaces its own copy instead of leaving a second one. Only one that never
+ * committed runs again (`recordCommit`), so what it copies is still the state
+ * from before the restore.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { writeAccountCopy } from "@/lib/export/account-copy";
@@ -24,8 +26,7 @@ export async function takePreRestoreCopy(
   requestedAt: Date,
 ): Promise<{ id: string }> {
   const type = `${PRE_RESTORE_BACKUP_TYPE_PREFIX}${requestedAt.getTime()}`;
-  const { id } = await writeAccountCopy(prisma, userId, type);
-  return { id };
+  return writeAccountCopy(prisma, userId, type);
 }
 
 /** The restore did not happen, so the copy kept for undoing it has no use. */

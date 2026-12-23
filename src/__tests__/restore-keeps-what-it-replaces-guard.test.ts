@@ -27,14 +27,22 @@ const source = (file: string) => stripComments(readSourceText(join(SRC, file)));
 const EMPTIES =
   /\bof\s+(?:RESTORE_CLEAR_STEPS|WIPE_MODELS|ADMIN_WIPE_MODELS)\b/;
 
-/** Every file that empties an account: the copy it takes, and what follows. */
-const TAKES_COPY: Record<string, { copy: string; then: string }> = {
+/**
+ * Every file that empties an account: the copy it takes, how it stops when
+ * that copy could not be written, and what follows.
+ */
+const TAKES_COPY: Record<
+  string,
+  { copy: string; stops: string; then: string }
+> = {
   "app/api/settings/data/route.ts": {
     copy: "await takePreWipeCopy(",
+    stops: '{ errorCode: "data_wipe.copy_failed" }',
     then: "prisma.$transaction(",
   },
   "lib/export/restore-backup.ts": {
     copy: "await keepPresentState(",
+    stops: "if (!kept.ok) return kept.outcome;",
     then: "await replaceAccount(",
   },
 };
@@ -65,11 +73,12 @@ describe("what empties an account", () => {
   });
 
   it.each(Object.entries(TAKES_COPY))(
-    "keeps the present state first in %s",
-    (file, { copy, then }) => {
+    "keeps the present state first in %s, or stops",
+    (file, { copy, stops, then }) => {
       const text = source(file);
-      expect(text).toContain(copy);
-      expect(text.indexOf(copy)).toBeLessThan(text.lastIndexOf(then));
+      const at = [copy, stops, then].map((part) => text.lastIndexOf(part));
+      expect(at[0]).toBeGreaterThan(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
     },
   );
 });
