@@ -25,6 +25,8 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import {
@@ -166,19 +168,25 @@ export async function computeBmi(
   const since = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
   // Bounded read of the recent weights — the latest backs the BMI value, the
   // trailing set backs the inline sparkline (a small cap, not a per-day walk).
-  // dense-take: WEIGHT_TYPE is the scale, a few readings a day; the newest few back the sparkline only.
-  const weights = await prisma.measurement.findMany({
-    where: {
-      userId,
-      type: WEIGHT_TYPE,
-      deletedAt: null,
-      measuredAt: { gte: since },
-    },
-    orderBy: { measuredAt: "desc" },
-    take: SPARKLINE_MAX_POINTS,
-    select: { value: true },
-  });
-  const latest = weights[0] ?? null;
+  // The value is the weight tile's headline (`readLatestCanonical`): of the
+  // latest day, the reading of the source the person's order puts first.
+  const [weights, [latest = null]] = await Promise.all([
+    // dense-take: WEIGHT_TYPE is the scale, a few readings a day; the newest few back the sparkline only.
+    prisma.measurement.findMany({
+      where: {
+        userId,
+        type: WEIGHT_TYPE,
+        deletedAt: null,
+        measuredAt: { gte: since },
+      },
+      orderBy: { measuredAt: "desc" },
+      take: SPARKLINE_MAX_POINTS,
+      select: { value: true },
+    }),
+    loadUserSourcePriority(userId).then((priority) =>
+      readLatestCanonical(userId, priority, since, [WEIGHT_TYPE]),
+    ),
+  ]);
 
   if (!latest) {
     // Height present but no recent weight → missing the weight input only.

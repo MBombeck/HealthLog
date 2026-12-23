@@ -48,7 +48,9 @@ describe("GET /api/polar/connect", () => {
   it("redirects to the consent screen and sets the state cookie", async () => {
     const res = await run();
     expect(res.headers.get("location")).toContain("flow.polar.com");
-    expect(res.cookies.get("polar_oauth_state")?.value).toBe("signed-state");
+    expect(res.cookies.get("__Host-polar_oauth_state")?.value).toBe(
+      "signed-state",
+    );
   });
 
   it("redirects to an error when the bucket is exhausted", async () => {

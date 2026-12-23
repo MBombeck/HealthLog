@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 70,
-  "total": 75810,
+  "count": 69,
+  "total": 74870,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1641,
     "components/insights/coach-panel/chat-bubble.tsx": 821,
@@ -45,7 +45,6 @@
     "lib/import/health-connect/import.ts": 1300,
     "lib/import/unzip-export-xml.ts": 823,
     "lib/insights/comprehensive-aggregator.ts": 818,
-    "lib/insights/comprehensive-generate.ts": 940,
     "lib/insights/correlation-channel-series.ts": 1305,
     "lib/insights/correlation-discovery.ts": 1240,
     "lib/insights/correlations.ts": 1026,
@@ -58,7 +57,7 @@
     "lib/jobs/offhost-backup.ts": 1079,
     "lib/managed-profiles/handover.ts": 986,
     "lib/mcp/record-search.ts": 1351,
-    "lib/mcp/rich-reads.ts": 1469,
+    "lib/mcp/rich-reads.ts": 1430,
     "lib/measurements/dense-intraday-retention.ts": 1016,
     "lib/medications/scheduling/cadence.ts": 973,
     "lib/medications/scheduling/recurrence.ts": 1078,
