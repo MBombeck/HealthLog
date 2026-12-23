@@ -16,18 +16,14 @@ import { changedFields } from "@/lib/api/changed-fields";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  isUnreadableEntry,
+  parseDecimalEntry,
+} from "@/lib/measurements/entry-units";
 
 import type { CustomMetricDto } from "./types";
 
 const DESCRIPTION_MAX_LENGTH = 2000;
-
-/** Parse a free-text decimal that may use a comma separator. */
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
 
 /** Parse a free-text non-negative integer (display decimals). */
 function parseInteger(raw: string): number | null {
@@ -82,8 +78,8 @@ type MetricFields = ReturnType<typeof metricFields>;
 
 /** The create body of the fields; an empty optional field is left out. */
 function metricBody(fields: MetricFields) {
-  const targetLow = parseDecimal(fields.low);
-  const targetHigh = parseDecimal(fields.high);
+  const targetLow = parseDecimalEntry(fields.low);
+  const targetHigh = parseDecimalEntry(fields.high);
   const decimals = parseInteger(fields.decimals);
   const description = fields.description.trim();
   return {
@@ -117,14 +113,11 @@ export function metricSaveBody(
     : body;
 }
 
-/** Text that is there and does not read: not the same as an empty field. */
 function hasUnreadableNumber({ low, high, decimals }: MetricFields): boolean {
-  const unread = (text: string, value: number | null) =>
-    text.trim() !== "" && value === null;
   return (
-    unread(low, parseDecimal(low)) ||
-    unread(high, parseDecimal(high)) ||
-    unread(decimals, parseInteger(decimals))
+    isUnreadableEntry(low) ||
+    isUnreadableEntry(high) ||
+    (decimals.trim() !== "" && parseInteger(decimals) === null)
   );
 }
 
@@ -196,8 +189,8 @@ export function CustomMetricForm({
       setError(t("customMetrics.entry.valueError"));
       return;
     }
-    const lowVal = parseDecimal(low);
-    const highVal = parseDecimal(high);
+    const lowVal = parseDecimalEntry(low);
+    const highVal = parseDecimalEntry(high);
     if (lowVal !== null && highVal !== null && lowVal > highVal) {
       setError(t("customMetrics.form.rangeOrderError"));
       return;

@@ -15,19 +15,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { useTranslations } from "@/lib/i18n/context";
+import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
 import type { CustomMetricEntryDto } from "./types";
 import { nowFieldValue } from "@/lib/tz/instant-field";
 
 const NOTE_MAX_LENGTH = 2000;
-
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
 
 interface CustomMetricEntryFormProps {
   customMetricId: string;
@@ -63,7 +57,7 @@ export function CustomMetricEntryForm({
     e.preventDefault();
     setError(null);
 
-    const numeric = parseDecimal(value);
+    const numeric = parseDecimalEntry(value);
     if (numeric === null) {
       setError(t("customMetrics.entry.valueError"));
       return;

@@ -27,6 +27,10 @@ import {
   BIOMARKER_PANELS,
 } from "@/lib/labs/biomarker-catalog";
 import { useTranslations } from "@/lib/i18n/context";
+import {
+  isUnreadableEntry,
+  parseDecimalEntry,
+} from "@/lib/measurements/entry-units";
 
 import { buildBiomarkerBody, formUnit, unitLocks } from "./biomarker-form-body";
 import { BiomarkerPanelField } from "./biomarker-panel-field";
@@ -35,22 +39,14 @@ import type { BiomarkerDto } from "./types";
 
 const CONTEXT_MAX_LENGTH = 2000;
 
-/** Parse a free-text decimal that may use a comma separator. */
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
-
 /**
  * The typed range, or the key of what is wrong with it. Text that does not
  * read is refused: taken as empty it would clear the stored bound.
  */
 function readRange(low: string, high: string) {
-  const lower = parseDecimal(low);
-  const upper = parseDecimal(high);
-  if ((low.trim() && lower === null) || (high.trim() && upper === null)) {
+  const lower = parseDecimalEntry(low);
+  const upper = parseDecimalEntry(high);
+  if (isUnreadableEntry(low) || isUnreadableEntry(high)) {
     return "customMetrics.entry.valueError";
   }
   return lower !== null && upper !== null && lower > upper

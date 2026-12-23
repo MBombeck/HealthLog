@@ -38,6 +38,7 @@ import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
 import { resolveValueForUpdate, valueEditSeed } from "@/lib/labs/value-update";
 import { useTranslations } from "@/lib/i18n/context";
+import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { invalidateKeys, labDependentKeys, queryKeys } from "@/lib/query-keys";
 
 import { ReferenceRangeBadge } from "./reference-range-badge";
@@ -67,13 +68,6 @@ const RANGE_RANK: Record<string, number> = {
   above: 2,
   unknown: 3,
 };
-
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
 
 /**
  * v1.18.1 — reverse-chronological reading history for one biomarker, with
@@ -278,7 +272,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       }
       qualitativeValue = trimmed;
     } else {
-      const parsed = parseDecimal(editValue);
+      const parsed = parseDecimalEntry(editValue);
       if (parsed === null) {
         setEditError(t("labs.form.requiredError"));
         return;

@@ -29,6 +29,7 @@ import { useTableSort } from "@/hooks/use-table-sort";
 import { apiDelete, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
 import { formatMetricValue } from "./format-value";
@@ -38,13 +39,6 @@ import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 const NOTE_MAX_LENGTH = 2000;
 
 const DESC_COLUMNS = new Set(["measuredAt"]);
-
-function parseDecimal(raw: string): number | null {
-  const trimmed = raw.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
 
 /**
  * v1.25.5 — reverse-chronological value history for one custom metric, with
@@ -161,7 +155,7 @@ export function CustomMetricHistoryList({
   function submitEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editingId) return;
-    const numeric = parseDecimal(editValue);
+    const numeric = parseDecimalEntry(editValue);
     if (numeric === null) {
       setEditError(t("customMetrics.entry.valueError"));
       return;
