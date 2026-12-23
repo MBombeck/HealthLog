@@ -12,9 +12,10 @@
  *
  *   identity  - signing in and proving who you are: passkeys, the second
  *               factor, sessions, sign-in devices, password, email, and the
- *               credentials that sign in as an account (API and MCP tokens).
- *               A managed profile has none of its own, and minting one under
- *               a switch would give it one that outlives the guardian's grant.
+ *               credentials that sign in as an account (API and MCP tokens)
+ *               or into a document archive outside HealthLog. A managed
+ *               profile has none of its own, and storing one under a switch
+ *               would give it one that outlives the guardian's grant.
  *               The push registration of a device belongs here too: the
  *               device is the person's holding it, the guardian's.
  *   account   - deleting or erasing an account, and who may open it. A
@@ -126,6 +127,30 @@ const SELF_ROUTES: Record<string, Reason> = {
   "tokens/documents": {
     kind: "identity",
     why: "Minting a documents token, a credential.",
+  },
+  "documents/sources": {
+    kind: "identity",
+    why: "The caller's own document archive connections, each a credential to a system outside HealthLog.",
+  },
+  "documents/sources/[system]": {
+    kind: "identity",
+    why: "Storing or removing the caller's archive token.",
+  },
+  "documents/sources/[system]/test": {
+    kind: "identity",
+    why: "Testing the caller's archive token against the archive.",
+  },
+  "documents/sources/[system]/search": {
+    kind: "identity",
+    why: "Searching an archive with the caller's own token.",
+  },
+  "documents/sources/[system]/tags": {
+    kind: "identity",
+    why: "Reading an archive's tags with the caller's own token.",
+  },
+  "documents/sources/[system]/import": {
+    kind: "identity",
+    why: "Importing from an archive with the caller's own token.",
   },
   "mcp/tokens": { kind: "identity", why: "MCP tokens sign in as the account." },
   "mcp/tokens/[id]": { kind: "identity", why: "Revoking an MCP token." },
