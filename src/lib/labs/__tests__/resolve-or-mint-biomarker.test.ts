@@ -20,6 +20,7 @@ vi.mock("@/lib/db", () => ({ prisma: db }));
 
 import { loadMarkerIndex } from "@/lib/labs/biomarker-resolve";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
+import { BiomarkerNameTakenError } from "@/lib/labs/biomarker-name-taken";
 
 const baseInput = {
   analyte: "LDL",
@@ -51,6 +52,57 @@ beforeEach(() => {
 });
 
 describe("resolveOrMintBiomarker", () => {
+  it("does not reuse a numeric marker for a qualitative catalog name", async () => {
+    db.biomarker.findMany.mockResolvedValue([
+      marker({ id: "bm-blood", name: "Glucose", unit: "mg/dL" }),
+    ]);
+    db.biomarker.create.mockResolvedValue(
+      marker({ id: "bm-text", name: "Blood glucose", unit: "" }),
+    );
+    const out = await resolveOrMintBiomarker("u1", {
+      ...baseInput,
+      analyte: "Blood glucose",
+      unit: "",
+      resultKind: "qualitative",
+    });
+    expect(out.id).toBe("bm-text");
+    expect(out.unit).toBe("");
+  });
+
+  it("reports an occupied numeric name before trying to mint", async () => {
+    const blood = marker({ id: "bm-blood", name: "Glucose", unit: "mg/dL" });
+    db.biomarker.findMany.mockResolvedValue([blood]);
+    db.biomarker.create.mockRejectedValue(new Error("unique constraint"));
+    db.biomarker.findFirst.mockResolvedValue(blood);
+    await expect(
+      resolveOrMintBiomarker("u1", {
+        ...baseInput,
+        analyte: "Glucose",
+        unit: "",
+        resultKind: "qualitative",
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      errorCode: "labs.biomarker.duplicate",
+    });
+    expect(db.biomarker.create).not.toHaveBeenCalled();
+  });
+
+  it("reports a numeric race winner with the dedicated per-row refusal", async () => {
+    db.biomarker.create.mockRejectedValue(new Error("unique constraint"));
+    db.biomarker.findFirst.mockResolvedValue(
+      marker({ name: "Glucose", unit: "mg/dL" }),
+    );
+    await expect(
+      resolveOrMintBiomarker("u1", {
+        ...baseInput,
+        analyte: "Glucose",
+        unit: "",
+        resultKind: "qualitative",
+      }),
+    ).rejects.toBeInstanceOf(BiomarkerNameTakenError);
+  });
+
   it("reuses an existing marker (case-insensitive) without minting", async () => {
     db.biomarker.findMany.mockResolvedValue([
       marker({ id: "bm_existing", name: "LDL", upperBound: 100 }),

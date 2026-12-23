@@ -38,7 +38,14 @@ import {
   type IndexedMarker,
   type MarkerIndex,
 } from "@/lib/labs/biomarker-resolve";
-import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
+import {
+  resolveOrMintBiomarker,
+  type MintedBiomarker,
+} from "@/lib/labs/biomarker-store";
+import {
+  BiomarkerNameTakenError,
+  markerNameTaken,
+} from "@/lib/labs/biomarker-name-taken";
 import { mintedBounds } from "@/lib/labs/minted-bounds";
 import { parseReferenceRange } from "@/lib/labs/parse-reference-range";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
@@ -243,6 +250,59 @@ function displayRow(row: LabCsvRow, marker: string) {
   };
 }
 
+/** Duplicate keys in the live record for one planned CSV chunk. */
+async function existingReadingKeys(
+  userId: string,
+  planned: readonly Planned[],
+  timezone: string,
+): Promise<Set<string>> {
+  // The day is cut in the zone the file is read in. Only a reading with a
+  // wall-clock time depends on it: a date alone is stored at the noon-UTC
+  // anchor and a time with an offset is one instant, and both land on the
+  // same day in every zone. A wall-clock time read in another zone on a
+  // retry is a different instant, and near midnight a different day, so it
+  // can be written twice. Matching on the exact instant would not catch it
+  // (the instant moved with the zone), and widening the match by the zone
+  // difference would also swallow a genuine reading of the same value on
+  // the neighbouring day. The zone the earlier import read the file in is
+  // not stored, so the record cannot tell those two apart; the day in the
+  // current zone is the one rule that never drops a real reading.
+  const days = planned
+    .map((p) => labReadingDay(p.row.takenAt, timezone))
+    .sort();
+  const existingKeys = new Set<string>();
+  if (planned.length > 0) {
+    const from = labReadingDaySearchRange(days[0]).gte;
+    const to = labReadingDaySearchRange(days[days.length - 1]).lt;
+    const ids = [
+      ...new Set(
+        planned
+          .map((p) => p.marker?.id)
+          .filter((id): id is string => !!id && !id.startsWith("pending:")),
+      ),
+    ];
+    const names = [...new Set(planned.map((p) => p.row.analyte))];
+    const existing = await prisma.labResult.findMany({
+      where: {
+        userId,
+        deletedAt: null,
+        takenAt: { gte: from, lt: to },
+        OR: [{ biomarkerId: { in: ids } }, { analyte: { in: names } }],
+      },
+      select: READING_KEY_SELECT,
+    });
+    for (const e of existing) {
+      for (const k of readingKeys(e, timezone)) existingKeys.add(k);
+      // A reading filed under a marker also answers to its printed name.
+      if (e.biomarkerId) {
+        for (const k of readingKeys({ ...e, biomarkerId: null }, timezone))
+          existingKeys.add(k);
+      }
+    }
+  }
+  return existingKeys;
+}
+
 /**
  * Read, check and (unless a dry run) write a lab CSV. Throws
  * `CsvTooLargeError` past the byte cap; everything else is reported per row.
@@ -296,11 +356,9 @@ export async function importLabsCsv(args: {
     // 1. Resolve every row's marker; a dry run pretends to mint.
     const planned: Planned[] = [];
     for (const row of rows) {
-      const hit = resolveInIndex(
-        working,
-        row.analyte,
-        row.valueText === null ? row.unit : null,
-      );
+      const hit = resolveInIndex(working, row.analyte, row.unit, {
+        resultKind: row.valueText === null ? "numeric" : "qualitative",
+      });
       let marker: IndexedMarker | null = hit?.marker ?? null;
       if (hit) {
         // Listed once per spelling, so the person sees which of the file's
@@ -313,7 +371,13 @@ export async function importLabsCsv(args: {
             how: hit.matchKind,
           });
         }
-      } else if (dryRun) {
+      } else if (
+        dryRun &&
+        !markerNameTaken(working, row.analyte, {
+          unit: row.unit,
+          resultKind: row.valueText === null ? "numeric" : "qualitative",
+        })
+      ) {
         const unit = row.unit ?? "";
         marker = {
           id: `pending:${pendingId++}`,
@@ -352,51 +416,7 @@ export async function importLabsCsv(args: {
     }
 
     // 2. Duplicates against the record, one query for the chunk.
-    //
-    // The day is cut in the zone the file is read in. Only a reading with a
-    // wall-clock time depends on it: a date alone is stored at the noon-UTC
-    // anchor and a time with an offset is one instant, and both land on the
-    // same day in every zone. A wall-clock time read in another zone on a
-    // retry is a different instant, and near midnight a different day, so it
-    // can be written twice. Matching on the exact instant would not catch it
-    // (the instant moved with the zone), and widening the match by the zone
-    // difference would also swallow a genuine reading of the same value on
-    // the neighbouring day. The zone the earlier import read the file in is
-    // not stored, so the record cannot tell those two apart; the day in the
-    // current zone is the one rule that never drops a real reading.
-    const days = planned
-      .map((p) => labReadingDay(p.row.takenAt, timezone))
-      .sort();
-    const existingKeys = new Set<string>();
-    if (planned.length > 0) {
-      const from = labReadingDaySearchRange(days[0]).gte;
-      const to = labReadingDaySearchRange(days[days.length - 1]).lt;
-      const ids = [
-        ...new Set(
-          planned
-            .map((p) => p.marker?.id)
-            .filter((id): id is string => !!id && !id.startsWith("pending:")),
-        ),
-      ];
-      const names = [...new Set(planned.map((p) => p.row.analyte))];
-      const existing = await prisma.labResult.findMany({
-        where: {
-          userId,
-          deletedAt: null,
-          takenAt: { gte: from, lt: to },
-          OR: [{ biomarkerId: { in: ids } }, { analyte: { in: names } }],
-        },
-        select: READING_KEY_SELECT,
-      });
-      for (const e of existing) {
-        for (const k of readingKeys(e, timezone)) existingKeys.add(k);
-        // A reading filed under a marker also answers to its printed name.
-        if (e.biomarkerId) {
-          for (const k of readingKeys({ ...e, biomarkerId: null }, timezone))
-            existingKeys.add(k);
-        }
-      }
-    }
+    const existingKeys = await existingReadingKeys(userId, planned, timezone);
 
     // 3. Write (or count) what is new: rows are built here and written in
     // one statement for the chunk.
@@ -425,6 +445,16 @@ export async function importLabsCsv(args: {
       }
 
       if (dryRun) {
+        if (
+          !marker &&
+          markerNameTaken(working, row.analyte, {
+            unit: row.unit,
+            resultKind: row.valueText === null ? "numeric" : "qualitative",
+          })
+        ) {
+          report.fail(row.line, "name_taken", "analyte");
+          continue;
+        }
         for (const k of keys) seen.add(k);
         report.valid += 1;
         report.inserted += 1;
@@ -432,19 +462,27 @@ export async function importLabsCsv(args: {
         continue;
       }
 
-      const biomarker =
-        marker ??
-        (await resolveOrMintBiomarker(
-          userId,
-          {
-            analyte: row.analyte,
-            unit: row.unit ?? "",
-            referenceLow: row.sourceReferenceLow,
-            referenceHigh: row.sourceReferenceHigh,
-            panel: row.panel,
-          },
-          { index: working },
-        ));
+      let biomarker: MintedBiomarker;
+      try {
+        biomarker =
+          marker ??
+          (await resolveOrMintBiomarker(
+            userId,
+            {
+              analyte: row.analyte,
+              resultKind: row.valueText === null ? "numeric" : "qualitative",
+              unit: row.unit ?? "",
+              referenceLow: row.sourceReferenceLow,
+              referenceHigh: row.sourceReferenceHigh,
+              panel: row.panel,
+            },
+            { index: working },
+          ));
+      } catch (error) {
+        if (!(error instanceof BiomarkerNameTakenError)) throw error;
+        report.fail(row.line, "name_taken", "analyte");
+        continue;
+      }
       if (!marker) created.add(row.analyte);
 
       let storedValue = row.value;

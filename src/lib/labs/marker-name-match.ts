@@ -14,6 +14,23 @@ import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
 export type BiomarkerMatchKind = "name" | "alias" | "catalog";
 
+export interface MarkerReading {
+  resultKind?: "numeric" | "qualitative";
+  unit?: string | null;
+}
+
+/** Unitless text is only a suggestion for a marker tracked in a numeric unit. */
+export function canAutoMatchMarker(
+  marker: Pick<IndexedMarker, "unit">,
+  reading: MarkerReading,
+): boolean {
+  return !(
+    reading.resultKind === "qualitative" &&
+    !reading.unit?.trim() &&
+    marker.unit.trim() !== ""
+  );
+}
+
 export interface IndexedMarker {
   id: string;
   name: string;
@@ -54,24 +71,29 @@ export function preferred(candidates: IndexedMarker[]): IndexedMarker | null {
  * Steps 1 and 2 of the resolution: the marker's own name, then an alias.
  * An exact spelling wins over one that differs in case, which wins over one
  * that differs only in punctuation and spacing, and that last one only when
- * it names a single marker.
+ * it names a single marker. Unitless text skips markers with units in the
+ * name step; account aliases remain explicit decisions and still win.
  */
 export function resolveByOwnNames(
   index: MarkerIndex,
   rawName: string,
+  reading: MarkerReading = {},
 ): MarkerMatch | null {
   const name = rawName.trim();
   if (!name) return null;
 
-  const exact = index.markers.find((m) => m.name === name);
+  const candidates = index.markers.filter((m) =>
+    canAutoMatchMarker(m, reading),
+  );
+  const exact = candidates.find((m) => m.name === name);
   if (exact) return { marker: exact, matchKind: "name" };
   const lower = name.toLowerCase();
   const caseless = preferred(
-    index.markers.filter((m) => m.name.trim().toLowerCase() === lower),
+    candidates.filter((m) => m.name.trim().toLowerCase() === lower),
   );
   if (caseless) return { marker: caseless, matchKind: "name" };
   const folded = foldForMatch(name);
-  const byFold = index.markers.filter((m) => foldForMatch(m.name) === folded);
+  const byFold = candidates.filter((m) => foldForMatch(m.name) === folded);
   if (byFold.length === 1) return { marker: byFold[0], matchKind: "name" };
 
   const alias = index.aliases.find((a) => a.nameFolded === folded);

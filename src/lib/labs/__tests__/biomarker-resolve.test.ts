@@ -240,6 +240,71 @@ describe("resolveInIndex", () => {
 });
 
 describe("suggestions", () => {
+  it.each(["Glucose", "Blood glucose", "glucose", "glucose (blood)"])(
+    "offers a numeric marker as a suggestion for a unitless text result named %s",
+    (name) => {
+      const glucose = marker("Glucose", "mg/dL");
+      const idx = index([glucose]);
+      expect(
+        resolveInIndex(idx, name, null, { resultKind: "qualitative" }),
+      ).toBeNull();
+      const review = matchForReview(idx, name, null, {
+        resultKind: "qualitative",
+      });
+      expect(review.match).toBeNull();
+      expect(review.suggestions.map((s) => s.biomarkerId)).toContain(
+        glucose.id,
+      );
+    },
+  );
+
+  it("keeps account aliases winning when a text result's own-name match is guarded", () => {
+    const glucose = marker("Glucose", "mg/dL");
+    const idx = index(
+      [glucose],
+      [{ biomarkerId: glucose.id, name: "Glucose" }],
+    );
+    expect(
+      resolveInIndex(idx, "Glucose", null, { resultKind: "qualitative" }),
+    ).toEqual({
+      marker: glucose,
+      matchKind: "alias",
+    });
+  });
+
+  it("keeps qualitative markers, numeric reads and text results with a unit resolving", () => {
+    const glucose = marker("Glucose", "mg/dL");
+    const text = marker("Blood glucose", "");
+    expect(
+      resolveInIndex(index([glucose, text]), "Glucose", null, {
+        resultKind: "qualitative",
+      })?.marker,
+    ).toBe(text);
+    expect(
+      resolveInIndex(index([glucose]), "Glucose", null, {
+        resultKind: "numeric",
+      })?.marker,
+    ).toBe(glucose);
+    expect(resolveInIndex(index([glucose]), "Glucose", null)?.marker).toBe(
+      glucose,
+    );
+    expect(
+      resolveInIndex(index([glucose]), "Blood glucose", "mg/dL", {
+        resultKind: "qualitative",
+      })?.marker,
+    ).toBe(glucose);
+  });
+
+  it("guards a source's catalog hint for a unitless text result too", () => {
+    const glucose = marker("Glucose", "mg/dL");
+    expect(
+      resolveInIndex(index([glucose]), "An assay", null, {
+        catalogKey: "fasting-glucose",
+        resultKind: "qualitative",
+      }),
+    ).toBeNull();
+  });
+
   it("offers the same analyte first when its unit kept it from matching", () => {
     const alt = marker("ALT", "U/L");
     const { match, suggestions } = matchForReview(

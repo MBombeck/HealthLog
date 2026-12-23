@@ -26,6 +26,19 @@ function render(
 }
 
 describe("<AppleHealthAuxiliaryLines>", () => {
+  it("explains a name collision counted by the export job", () => {
+    const props = {
+      labs: {
+        discovered: 3,
+        imported: 2,
+        failed: 1,
+        reasons: { name_taken: 1 },
+      },
+    };
+    expect(render(props)).toContain("distinct name");
+    expect(render(props, "de")).toContain("eigenen Namen");
+  });
+
   it("renders nothing for an archive with neither", () => {
     expect(render({})).toBe("");
     expect(render({ ecg: { discovered: 0 }, labs: { discovered: 0 } })).toBe(

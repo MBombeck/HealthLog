@@ -17,7 +17,7 @@ vi.mock("@/lib/db", () => ({
       create: vi.fn(),
     },
     // v1.43 — the account's markers and aliases, loaded once per commit.
-    biomarker: { findMany: vi.fn() },
+    biomarker: { findMany: vi.fn(), create: vi.fn(), findFirst: vi.fn() },
     biomarkerAlias: { findMany: vi.fn(), upsert: vi.fn() },
     auditLog: { create: vi.fn() },
   },
@@ -74,6 +74,7 @@ vi.mock("next/headers", () => ({
 
 import { POST } from "../route";
 import { prisma } from "@/lib/db";
+import { biomarkerFixture } from "@/lib/labs/__tests__/fixtures";
 import { getSession } from "@/lib/auth/session";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
@@ -129,6 +130,95 @@ beforeEach(() => {
 });
 
 describe("POST /api/labs/ocr/commit dedup", () => {
+  it.each(["Glucose", "Blood glucose"])(
+    "does not write %s: Negative under a numeric marker",
+    async (analyte) => {
+      const actual = await vi.importActual<
+        typeof import("@/lib/labs/biomarker-store")
+      >("@/lib/labs/biomarker-store");
+      vi.mocked(resolveOrMintBiomarker).mockImplementation(
+        actual.resolveOrMintBiomarker,
+      );
+      const blood = biomarkerFixture();
+      vi.mocked(prisma.biomarker.findMany).mockResolvedValue([blood]);
+      if (analyte === "Glucose") {
+        vi.mocked(prisma.biomarker.create).mockRejectedValue(
+          new Error("unique constraint"),
+        );
+        vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(blood);
+      } else {
+        vi.mocked(prisma.biomarker.create).mockResolvedValue(
+          biomarkerFixture({
+            ...blood,
+            id: "bm-text",
+            name: analyte,
+            unit: "",
+            analyteKey: null,
+          }),
+        );
+      }
+      const res = await POST(
+        postReq({
+          rows: [{ analyte, valueText: "Negative", takenAt: TAKEN_AT }],
+        }),
+      );
+      if (analyte === "Glucose") {
+        expect(res.status).toBe(200);
+        expect((await res.json()).data.skipped).toEqual([
+          { analyte, reason: "name_taken" },
+        ]);
+        expect(prisma.labResult.create).not.toHaveBeenCalled();
+      } else {
+        expect(res.status).toBe(200);
+        expect(prisma.labResult.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              biomarkerId: "bm-text",
+              unit: "",
+              value: null,
+              valueText: "Negative",
+            }),
+          }),
+        );
+      }
+    },
+  );
+
+  it("writes the first and last rows when a middle text row's name is taken", async () => {
+    const actual = await vi.importActual<
+      typeof import("@/lib/labs/biomarker-store")
+    >("@/lib/labs/biomarker-store");
+    vi.mocked(resolveOrMintBiomarker).mockImplementation(
+      actual.resolveOrMintBiomarker,
+    );
+    const blood = biomarkerFixture();
+    vi.mocked(prisma.biomarker.findMany).mockResolvedValue([blood]);
+    vi.mocked(prisma.biomarker.create).mockRejectedValue(
+      new Error("unique constraint"),
+    );
+    vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(blood);
+    const res = await POST(
+      postReq({
+        rows: [
+          numericRow(90),
+          { analyte: "Glucose", valueText: "Negative", takenAt: TAKEN_AT },
+          numericRow(100),
+        ],
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).data).toMatchObject({
+      inserted: [{ id: "lr-1" }, { id: "lr-2" }],
+      skipped: [{ analyte: "Glucose", reason: "name_taken" }],
+      outcome: "partial",
+    });
+    expect(
+      vi
+        .mocked(prisma.labResult.create)
+        .mock.calls.map(([args]) => args.data.value),
+    ).toEqual([90, 100]);
+  });
+
   it("collapses identical in-document rows to a single write", async () => {
     const res = await POST(postReq({ rows: [numericRow(95), numericRow(95)] }));
     expect(res.status).toBe(200);

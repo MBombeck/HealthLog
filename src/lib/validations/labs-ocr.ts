@@ -360,11 +360,12 @@ export type OcrCommitInput = z.infer<ReturnType<typeof ocrCommitSchema>>;
  * A row the commit route did not write. `duplicate`: it matched a live reading
  * at commit time. `unit_mismatch`: it states a unit other than the one its
  * marker is tracked in. `unknown_biomarker`: the chosen `biomarkerId` is not
- * one of the record's markers.
+ * one of the record's markers. `name_taken`: a new qualitative marker needs
+ * a distinct name because a guarded marker already uses it.
  */
 export interface OcrSkippedRowDto {
   analyte: string;
-  reason: "duplicate" | "unit_mismatch" | "unknown_biomarker";
+  reason: "duplicate" | "unit_mismatch" | "unknown_biomarker" | "name_taken";
 }
 
 export interface OcrCommitResponseDto {

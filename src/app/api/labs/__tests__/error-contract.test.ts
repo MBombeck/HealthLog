@@ -60,6 +60,8 @@ import { PUT } from "../[id]/route";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import { getSession } from "@/lib/auth/session";
+import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
+import { BiomarkerNameTakenError } from "@/lib/labs/biomarker-name-taken";
 
 const SESSION = {
   session: { id: "s1", expiresAt: new Date(Date.now() + 60_000) },
@@ -109,6 +111,22 @@ beforeEach(() => {
 });
 
 describe("lab result error contract", () => {
+  it("returns the translated 409 contract when a free-text marker name is taken", async () => {
+    vi.mocked(resolveOrMintBiomarker).mockRejectedValue(
+      new BiomarkerNameTakenError(),
+    );
+    const res = await POST(
+      postReq({
+        analyte: "Glucose",
+        valueText: "Negative",
+        takenAt: "2026-07-01T08:00:00.000Z",
+      }),
+    );
+    expect(res.status).toBe(409);
+    expect((await res.json()).meta?.errorCode).toBe("labs.biomarker.duplicate");
+    expect(prisma.labResult.create).not.toHaveBeenCalled();
+  });
+
   it("pins create validation", async () => {
     const res = await POST(postReq({}));
     expect(res.status).toBe(422);

@@ -19064,8 +19064,10 @@ paths:
         from its first row. A numeric result needs a unit: an empty unit cell is refused with `missing_unit`, and `1`
         (the UCUM unity) states a value without a unit, such as a ratio or INR. A result in another unit is converted
         when the conversion is known and keeps the printed value beside it, otherwise the row is refused with
-        `unit_mismatch`. Any other text in the value column is a qualitative result. A date without a time is stored as
-        that calendar date. At most 20 000 data rows."
+        `unit_mismatch`. A unitless text row whose marker name is already used is refused with `name_taken`; give it a
+        distinct name. Other rows still import, and the preview reports the same refusal. Any other text in the value
+        column is a qualitative result. A date without a time is stored as that calendar date. At most 20 000 data
+        rows."
       parameters:
         - in: query
           name: dryRun
@@ -20849,9 +20851,9 @@ paths:
         - Labs
       summary: Commit confirmed Lab-OCR rows
       description: 'Writes ONLY the rows the human confirmed on the review screen. Each row resolves-or-mints a user-scoped
-        biomarker and creates a `LabResult` with `source: "OCR"`; a row that duplicates a live reading, or states a unit
-        other than that of its marker, is skipped (`skipped[].reason`). Idempotent (Idempotency-Key). Audits as
-        `labs.ocr.commit`. `userId` is narrowed from the session, never a body field.'
+        biomarker and creates a `LabResult` with `source: "OCR"`; a row that duplicates a live reading, states an
+        incompatible unit, or needs a new marker whose name is already used, is skipped (`skipped[].reason`). Idempotent
+        (Idempotency-Key). Audits as `labs.ocr.commit`. `userId` is narrowed from the session, never a body field.'
       parameters:
         - *a6
       requestBody:
@@ -92846,6 +92848,7 @@ components:
                   - future_date
                   - text_too_long
                   - unit_mismatch
+                  - name_taken
                   - invalid_reference_range
                   - invalid_times
                   - missing_times
@@ -94486,6 +94489,7 @@ components:
             - missing_unit
             - unit_mismatch
             - marker_unit_unset
+            - name_taken
             - text_too_long
             - write_failed
       required:
@@ -94503,7 +94507,8 @@ components:
         stored, with `reason` `missing_unit` (a number without a unit; a specific gravity, a pH or an INR, known by its
         LOINC code, is read as the unity `1` instead) | `unit_mismatch` (the account's marker is in a unit this one does
         not convert into) | `marker_unit_unset` (the account's marker has no unit and already holds numbers; set the
-        marker's unit, then send it again) | `text_too_long` | `write_failed` (transient: send it again)."
+        marker's unit, then send it again) | `name_taken` (a unitless text reading needs a distinct marker name; the
+        other records still write) | `text_too_long` | `write_failed` (transient: send it again)."
     LabOverviewEnvelope:
       type: object
       properties:
@@ -94975,10 +94980,13 @@ components:
                   - duplicate
                   - unit_mismatch
                   - unknown_biomarker
+                  - name_taken
                 description: "`duplicate`: the row matched a live reading at commit time. `unit_mismatch`: the row states a unit other
                   than the one its marker is tracked in and the pair cannot be converted, so it was not written. A pair
                   that can be converted is written in the marker's unit and reported with `converted: true`.
-                  `unknown_biomarker` (v1.43): the row named a `biomarkerId` that is not one of the record's markers."
+                  `name_taken`: a unitless text row would need a new marker whose name is already used; give it a
+                  distinct name. The row is skipped and the rest of the batch continues. `unknown_biomarker` (v1.43):
+                  the row named a `biomarkerId` that is not one of the record's markers."
             required:
               - analyte
               - reason
@@ -94998,8 +95006,8 @@ components:
         - skipped
         - outcome
       additionalProperties: false
-      description: 'The rows written (`source: "OCR"`), those skipped (commit-time duplicates, or a unit that differs from
-        that of the marker), and the resolved outcome.'
+      description: 'The rows written (`source: "OCR"`), those skipped (commit-time duplicates, incompatible units, unknown
+        markers or a name already used), and the resolved outcome.'
     OcrCommittedLabResult:
       type: object
       properties:

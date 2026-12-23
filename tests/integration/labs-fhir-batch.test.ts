@@ -127,6 +127,49 @@ beforeEach(async () => {
 });
 
 describe("POST /api/labs/fhir-batch", () => {
+  it("reports a colliding middle text result and saves the surrounding numeric results", async () => {
+    const marker = await prisma.biomarker.create({
+      data: {
+        userId: USER_ID,
+        name: "Glucose",
+        unit: "mg/dL",
+        analyteKey: "fasting-glucose",
+      },
+    });
+    const { POST } = await import("@/app/api/labs/fhir-batch/route");
+    const records = [90, null, 100].map((value, index) =>
+      record(
+        observation(`collision-${index}`, {
+          code: { text: "Glucose" },
+          valueQuantity: value === null ? undefined : { value, unit: "mg/dL" },
+          ...(value === null ? { valueString: "Negative" } : {}),
+        }),
+      ),
+    );
+    const response = await POST(post({ records }));
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as BatchBody).data).toMatchObject({
+      inserted: 2,
+      failed: 1,
+      outcome: "partial",
+      results: [
+        { index: 0, status: "inserted" },
+        { index: 1, status: "failed", reason: "name_taken" },
+        { index: 2, status: "inserted" },
+      ],
+    });
+    expect(
+      await prisma.labResult.findMany({
+        where: { userId: USER_ID },
+        orderBy: { value: "asc" },
+        select: { value: true, valueText: true, biomarkerId: true },
+      }),
+    ).toEqual([
+      { value: 90, valueText: null, biomarkerId: marker.id },
+      { value: 100, valueText: null, biomarkerId: marker.id },
+    ]);
+  });
+
   it("writes a batch with its panel, and a resend writes nothing", async () => {
     const { POST } = await import("@/app/api/labs/fhir-batch/route");
     const body = {
