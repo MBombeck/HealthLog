@@ -142,7 +142,7 @@ export async function recordChannelTransientFailure(
   channel: ChannelRef,
   outcome: Pick<
     SendOutcome,
-    "reason" | "message" | "statusCode" | "relayTransport"
+    "reason" | "message" | "statusCode" | "relayTransport" | "serviceOutage"
   >,
   now: Date = new Date(),
 ): Promise<{ autoDisabled: boolean; nextRetryAt: Date | null }> {
@@ -168,6 +168,21 @@ export async function recordChannelTransientFailure(
       },
     });
     return { autoDisabled: false, nextRetryAt: null };
+  }
+  // An outage of the push service is not the channel's either. It rests for
+  // the first step of the backoff only: nothing retries a Web Push, so every
+  // minute of rest after the service is back is a notification lost.
+  if (outcome.serviceOutage) {
+    const retryAt = nextRetryAt(1, now);
+    await prisma.notificationChannel.update({
+      where: { id: channel.id },
+      data: {
+        lastFailureAt: now,
+        lastFailureReason: outcome.reason ?? "service_outage",
+        nextRetryAt: retryAt,
+      },
+    });
+    return { autoDisabled: false, nextRetryAt: retryAt };
   }
   // Re-read current counter inside an atomic update to avoid races
   // when multiple dispatch attempts collide.

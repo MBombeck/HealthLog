@@ -5,7 +5,10 @@ import {
   type NotificationPayload,
 } from "@/lib/notifications/types";
 import type { SendOutcome } from "@/lib/notifications/retry-policy";
-import { classifyHttpStatus } from "@/lib/notifications/retry-policy";
+import {
+  classifyHttpStatus,
+  isServiceOutage,
+} from "@/lib/notifications/retry-policy";
 import { getVapidConfig } from "@/lib/notifications/vapid-config";
 import { getEvent } from "@/lib/logging/context";
 import { forgetGoneRegistrations } from "@/lib/notifications/gone-registrations";
@@ -47,7 +50,8 @@ function deliveryOptions(payload: NotificationPayload) {
  *    permanent reject (410/404) and the channel can no longer succeed.
  *    The 410 subscriptions themselves are deleted from the DB regardless,
  *    so a hard-channel-reject means the user has zero devices left.
- *  - `hardReject: false` for any 5xx, 429 or fetch failure.
+ *  - `hardReject: false` for any 5xx, 429 or fetch failure, with
+ *    `serviceOutage` when it is the push service's.
  *  - `reason: "web_push_no_subscriptions"` (or `_vapid_not_configured`) when
  *    there is nothing to send to; the dispatcher leaves the channel state
  *    alone for those.
@@ -134,6 +138,7 @@ export async function sendViaWebPush(
     const expiredIds: string[] = [];
     let lastTransientStatus: number | undefined;
     let allPermanentReject = true;
+    let serviceOutage = false;
     const pushStart = performance.now();
 
     for (const sub of subscriptions) {
@@ -197,7 +202,10 @@ export async function sendViaWebPush(
         anySuccess = true;
         allPermanentReject = false;
       } catch (err: unknown) {
-        const status = (err as { statusCode?: number }).statusCode;
+        const { statusCode: status, kind } = err as {
+          statusCode?: number;
+          kind?: string;
+        };
         if (status === 410 || status === 404) {
           // Subscription expired or invalid — mark for cleanup, but
           // don't flip the whole channel hard until we know NO sub
@@ -208,6 +216,7 @@ export async function sendViaWebPush(
           // that we shouldn't auto-disable on this dispatch.
           allPermanentReject = false;
           lastTransientStatus = status;
+          serviceOutage ||= isServiceOutage(status, kind);
         }
       }
     }
@@ -264,6 +273,7 @@ export async function sendViaWebPush(
       hardReject: false,
       statusCode: lastTransientStatus,
       reason: classified.reason,
+      ...(serviceOutage ? { serviceOutage } : {}),
     };
   } catch (err) {
     getEvent()?.setError(

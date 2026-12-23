@@ -402,6 +402,53 @@ describe("dispatchNotification — a notice told again until it arrives", () => 
   );
 });
 
+describe("dispatchNotification — an outage of the push service", () => {
+  it("rests the channel briefly, counts nothing and never switches it off", async () => {
+    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
+      {
+        ...makeChannel({ type: "WEB_PUSH", consecutiveFailures: 4 }),
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+        disabledReason: null,
+        lastSuccessAt: null,
+        lastFailureAt: null,
+        lastFailureReason: null,
+      },
+    ]);
+    sendViaWebPushMock.mockResolvedValueOnce({
+      ok: false,
+      hardReject: false,
+      statusCode: 503,
+      reason: "web-push_503",
+      serviceOutage: true,
+    });
+    (
+      prisma.notificationChannel.update as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValue({ consecutiveFailures: 5 });
+
+    await dispatchNotification({
+      eventType: "SYSTEM_ALERT",
+      userId: "u-1",
+      title: "t",
+      message: "m",
+    });
+
+    expect(prisma.notificationChannel.update).toHaveBeenCalledTimes(1);
+    const { data } = vi.mocked(prisma.notificationChannel.update).mock
+      .calls[0][0] as { data: Record<string, unknown> };
+    expect(data).toEqual({
+      lastFailureAt: expect.any(Date),
+      lastFailureReason: "web-push_503",
+      nextRetryAt: expect.any(Date),
+    });
+    expect(
+      (data.nextRetryAt as Date).getTime() -
+        (data.lastFailureAt as Date).getTime(),
+    ).toBe(30_000);
+    expect(auditLog).not.toHaveBeenCalled();
+  });
+});
+
 describe("dispatchNotification — cooldown skip", () => {
   it("does NOT call the sender when nextRetryAt is in the future", async () => {
     const channel = makeChannel({
