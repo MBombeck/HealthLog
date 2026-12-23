@@ -23,6 +23,7 @@ import type {
   MeasurementSource,
   MeasurementType,
 } from "@/generated/prisma/client";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 
 /**
  * The most rules one account holds, over every source. Every ingest batch
@@ -32,13 +33,16 @@ import type {
 export const MAX_SYNC_EXCLUSIONS = 200;
 
 /**
- * Records stored beside a measurement, by Prisma model, with the measurement
+ * Records stored beside a measurement, by Prisma model, with the metrics
  * they follow: the screen-time day row (its categories and app names) goes
- * with the day's SCREEN_TIME figure.
+ * with the day's SCREEN_TIME figure, and the intraday profile of a summed
+ * Apple Health metric (the hourly shape of a day of steps, energy,
+ * distance) with that metric.
  */
 export const SYNC_EXCLUSION_COMPANIONS = {
-  screenTimeDay: "SCREEN_TIME",
-} as const satisfies Readonly<Record<string, MeasurementType>>;
+  screenTimeDay: ["SCREEN_TIME"],
+  intradayCumulativeProfile: [...CUMULATIVE_HK_TYPES],
+} as const satisfies Readonly<Record<string, readonly MeasurementType[]>>;
 
 /** The per-entry `reason` of a reading the person keeps out of the sync. */
 export const SYNC_EXCLUDED_REASON = "excluded" as const;
