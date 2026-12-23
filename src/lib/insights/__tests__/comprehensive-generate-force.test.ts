@@ -15,7 +15,7 @@
  * timestamp-only refresh, and that a changed snapshot still generates
  * and stores the new fingerprint without the old per-status eviction.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 
 const findUnique = vi.fn();
 const userUpdate = vi.fn();
@@ -90,6 +90,7 @@ vi.mock("@/lib/ai/coach/about-me", () => ({
 }));
 
 import { generateComprehensiveInsight } from "../comprehensive-generate";
+import { buildBriefingIllnessCycleContext } from "@/lib/insights/illness-cycle-briefing";
 import { hashInsightSnapshot } from "../snapshot-hash";
 import { buildRerollDateKey } from "../comprehensive-support";
 import { compactSections } from "@/lib/ai/prompts/compact-sections";
@@ -387,6 +388,51 @@ describe("generateComprehensiveInsight — content-hash gate (v1.16.8)", () => {
         generationLocale: "de",
       }),
     );
+  });
+
+  it("writes the briefing anew once a pregnancy is recorded, and only once", async () => {
+    makeByokChain();
+    const run = (insightsSnapshotHash: string) => {
+      findUnique.mockResolvedValue({
+        insightsPrivacyMode: "aggregated",
+        insightsCachedAt: new Date(Date.now() - 26 * 60 * 60 * 1000),
+        insightsCachedTextEncrypted: sealInsightsCachedText(
+          JSON.stringify({ dailyBriefing: { paragraph: "old" } }),
+        ),
+        insightsExcludeMetrics: [],
+        insightsSnapshotHash,
+        insightsBriefingRerollDate: buildRerollDateKey(),
+      });
+      return generateComprehensiveInsight("u1", { locale: "de", force: true });
+    };
+    runRawCompletionWithFallback.mockResolvedValue({
+      result: {
+        content: JSON.stringify({ dailyBriefing: { paragraph: "new" } }),
+        tokensUsed: 10,
+        providerType: "openai",
+        model: "m",
+      },
+      workingProvider: { providerType: "openai" },
+      fallbackHops: [],
+      tokensSpent: 0,
+    });
+    vi.mocked(buildBriefingIllnessCycleContext).mockResolvedValue({
+      illness: null,
+      cycle: { pregnancy: { state: "PREGNANT", gestationalWeeks: 17 } },
+    } as never);
+    onTestFinished(() => {
+      vi.mocked(buildBriefingIllnessCycleContext).mockResolvedValue(null);
+    });
+
+    expect(await run(FEATURES_HASH)).toMatchObject({ status: "generated" });
+    const written = userUpdate.mock.calls
+      .map((c) => (c[0] as { data: Record<string, unknown> }).data)
+      .find((data) => data.insightsCachedTextEncrypted !== undefined)!;
+    expect(written.insightsSnapshotHash).not.toBe(FEATURES_HASH);
+
+    runRawCompletionWithFallback.mockClear();
+    await run(written.insightsSnapshotHash as string);
+    expect(runRawCompletionWithFallback).not.toHaveBeenCalled();
   });
 
   it("a fresh cache tagged with another language does not short-circuit an unforced run", async () => {

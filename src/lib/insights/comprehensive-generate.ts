@@ -83,6 +83,7 @@ import {
   briefingFormForRecord,
   buildBriefingShortFormBlock,
 } from "@/lib/insights/briefing-short-form";
+import { pregnancyStateFingerprint } from "@/lib/ai/pregnancy-context";
 import { hashInsightSnapshot } from "@/lib/insights/snapshot-hash";
 import { annotate } from "@/lib/logging/context";
 import { AI_BUDGETS } from "@/lib/ai/ai-budgets";
@@ -792,6 +793,13 @@ async function buildGenerationPrompt(
   // fingerprint only when it applies, so every other account keeps its stored
   // hash, and a level change regenerates the briefing once.
   const briefingForm = await briefingFormForRecord(userId);
+  // v1.18.11 — illness + cycle context (same builders as the on-demand
+  // route + the Coach). Module-gated; null for users without either module.
+  const illnessCycleCtx = await buildBriefingIllnessCycleContext(
+    userId,
+    dbUser?.gender ?? null,
+    await resolveUserTimezone(userId),
+  );
   const snapshotHash = hashInsightSnapshot({
     features: compactFeatures,
     aboutMe: aboutMe ?? null,
@@ -804,6 +812,7 @@ async function buildGenerationPrompt(
     ...(planProgressLines.length > 0
       ? { planProgress: planProgressLines }
       : {}),
+    ...pregnancyStateFingerprint(illnessCycleCtx?.cycle?.pregnancy),
   });
   // v1.12.7 — the curated SOURCES block for the metrics present, shared
   // by both the full generation below and the unchanged-data re-roll.
@@ -839,13 +848,6 @@ async function buildGenerationPrompt(
   if (aboutMe) {
     userPrompt += buildAboutMeInsightBlock(aboutMe, locale);
   }
-  // v1.18.11 — illness + cycle context (same builders as the on-demand
-  // route + the Coach). Module-gated; null for users without either module.
-  const illnessCycleCtx = await buildBriefingIllnessCycleContext(
-    userId,
-    dbUser?.gender ?? null,
-    await resolveUserTimezone(userId),
-  );
   if (illnessCycleCtx) {
     userPrompt += buildBriefingIllnessCyclePrompt(illnessCycleCtx, locale);
   }

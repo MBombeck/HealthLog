@@ -98,6 +98,18 @@ export function pregnancySnapshotWeek(block: PregnancySnapshotBlock): {
 }
 
 /**
+ * What a recorded pregnancy adds to the fingerprint of the daily briefing,
+ * whose prompt states it without the week: recording or ending one moves no
+ * measurement, so without it the stored text would stay. Nothing for an
+ * account without one, which keeps its stored fingerprint.
+ */
+export function pregnancyStateFingerprint(
+  block: PregnancySnapshotBlock | null | undefined,
+): { pregnancy?: PregnancySnapshotBlock["state"] } {
+  return block ? { pregnancy: block.state } : {};
+}
+
+/**
  * The instruction that goes with the block, in the prompt's body language
  * (de, else en). `withWeek: false` for a surface whose grounding check
  * refuses any number the context does not carry.

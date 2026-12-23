@@ -16,6 +16,11 @@ vi.mock("@/lib/cycle/gate", () => ({
 }));
 
 import {
+  extractNumbers,
+  findUngroundedBriefingNumbers,
+} from "@/lib/ai/briefing-grounding";
+import type { SignalOfDay } from "@/lib/insights/features";
+import {
   buildBriefingIllnessCycleContext,
   buildBriefingIllnessCyclePrompt,
 } from "@/lib/insights/illness-cycle-briefing";
@@ -151,8 +156,49 @@ describe("buildBriefingIllnessCyclePrompt", () => {
       },
     };
     const out = buildBriefingIllnessCyclePrompt({ illness: null, cycle }, "en");
-    expect(out).toContain("The person is pregnant, in week 17.");
+    expect(out).toContain("The person is pregnant.");
   });
+
+  it.each([
+    ["PREGNANT", "en"],
+    ["PREGNANT", "de"],
+    ["POSTPARTUM", "en"],
+    ["POSTPARTUM", "de"],
+  ] as const)(
+    "hands the model no %s number the grounding gate sends back (%s)",
+    (state, locale) => {
+      const prompt = buildBriefingIllnessCyclePrompt(
+        {
+          illness: null,
+          cycle: {
+            phase: null,
+            dayOfCycle: null,
+            goal: "GENERAL",
+            cyclesObserved: 0,
+            nextEvent: null,
+            upcoming: [],
+            phaseInsight: null,
+            pregnancy: {
+              state,
+              gestationalWeeks: state === "PREGNANT" ? 24 : null,
+              gestationalDays: state === "PREGNANT" ? 2 : null,
+              dueDate: "2026-09-01",
+              deliveryDate: null,
+              postpartumWeek: state === "POSTPARTUM" ? 5 : null,
+            },
+          },
+        },
+        locale,
+      );
+      expect(prompt).not.toBe("");
+      const signal = { latest: 72.4, avg30: 71.9 } as unknown as SignalOfDay;
+      // The model may repeat whatever the block says.
+      expect(
+        findUngroundedBriefingNumbers({ paragraph: prompt }, [signal]),
+      ).toEqual([]);
+      expect(extractNumbers(prompt)).toEqual([]);
+    },
+  );
 
   it("returns the empty string when there is nothing to say", () => {
     const out = buildBriefingIllnessCyclePrompt(
