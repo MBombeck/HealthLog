@@ -471,7 +471,7 @@ export async function syncUserEcg(
       imported++;
     } catch (err) {
       getEvent()?.addWarning(
-        `withings ecg: failed to upsert recording (${classification}, ${measuredAt.toISOString()}): ${err}`,
+        `withings ecg: failed to upsert a recording for ${userId}: ${err}`,
       );
       sourceWriteError ??= { cause: err };
       continue;

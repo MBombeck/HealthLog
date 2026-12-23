@@ -484,7 +484,7 @@ export async function loadAllergies(
     );
     if (reactionUnreadable) {
       getEvent()?.addWarning(
-        `doctor-report: allergy reaction decrypt failed for ${userId} (substance=${r.substance})`,
+        `doctor-report: allergy reaction decrypt failed for ${userId}`,
       );
     }
     return {

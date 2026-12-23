@@ -766,7 +766,6 @@ export async function buildMedicationEfficacy(
     meta: {
       eligible: true,
       tier: resolved.tier,
-      cls: resolved.cls,
       targetCount: targets.length,
       startSource: startSource ?? "none",
       windowDays,

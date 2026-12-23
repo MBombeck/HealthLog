@@ -109,8 +109,6 @@ export const GET = apiHandler(
       },
       meta: payload.applicable
         ? {
-            compliance7: payload.compliance7!.rate,
-            compliance30: payload.compliance30!.rate,
             complianceShortDays: payload.complianceDisplay!.shortDays,
             complianceLongDays: payload.complianceDisplay!.longDays,
           }

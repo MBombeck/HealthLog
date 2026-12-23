@@ -477,7 +477,6 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
           meta: {
             flagged: unverified.length,
             stripped,
-            tokens: unverified.slice(0, 6).map((u) => u.source),
           },
         });
       }

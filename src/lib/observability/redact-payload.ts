@@ -158,6 +158,7 @@ export const HEALTH_CLASSIFICATION_KEY_PATTERNS: readonly RegExp[] = [
   /^diagnos[ie]s$/,
   /^conditions?(?:names?|codes?|types?|kinds?)?$/,
   /^(?:medication|drug)(?:class|category|family)$/,
+  /^cls$/,
   /^atc(?:code)?$/,
   /^(?:lab)?analytes?(?:names?|values?)?$/,
   /^labvalues?$/,
@@ -190,6 +191,11 @@ export const HEALTH_STATE_CODE_KEY_PATTERNS: readonly RegExp[] = [
   /^(?:daily)?morning(?:lead)?rank$/,
   /^leadrank$/,
   /^(?:health|readiness|recovery|sleep|stress|wellness|mood|pain|strain)(?:score|band|rank|zone|grade)$/,
+  // How reliably somebody takes a medicine, and how much they drank. The
+  // window lengths beside them (`complianceShortDays`) stay readable.
+  /^(?:adherence|compliance)(?:rate|pct|percent)?\d*$/,
+  /^amountml$/,
+  /^recoverygapdays$/,
 ];
 
 /** Whether `key` names a health state coded as a number. */
