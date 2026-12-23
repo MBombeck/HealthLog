@@ -316,8 +316,8 @@ as something to log in as.
 
 - **Its reminders go to its guardians.** A record with no login has no
   channels of its own, so medication reminders, measurement reminders,
-  safety-floor alerts and low-stock alerts fan out to every active
-  guardian, in that guardian's own language and over the channels that
+  safety-floor alerts, low-stock alerts and seizure cluster alerts fan out
+  to every active guardian, in that guardian's own language and over the channels that
   guardian already configured. Nothing else fans out; every other event
   stays on the path it was already on. The payloads carry no take or skip
   action, on any channel, so a notification about somebody else's record
