@@ -15,7 +15,15 @@ const state = vi.hoisted(() => ({
   coach: true,
   plans: [] as Array<Record<string, unknown>>,
   hrvMeasure: null as "HRV_RMSSD" | "HEART_RATE_VARIABILITY" | null,
+  excluded: [] as string[],
 }));
+
+vi.mock("@/lib/ai/coach/history-reach-read", async () => {
+  const { modelExclusionsFor } = await import("@/lib/ai/model-exclusions");
+  return {
+    readModelExclusions: async () => modelExclusionsFor(state.excluded),
+  };
+});
 
 vi.mock("@/lib/measurements/day-aggregates", () => ({
   readDayAggregates: vi.fn(async () =>
@@ -72,6 +80,7 @@ beforeEach(() => {
   state.coach = true;
   state.plans = [];
   state.hrvMeasure = null;
+  state.excluded = [];
   vi.clearAllMocks();
 });
 
@@ -200,6 +209,27 @@ describe("buildPlanProgressLines", () => {
     expect(where).toMatchObject({ userId: "u1", status: "active" });
     // No plan names HRV: the HRV measure is not read.
     expect(readPrimaryHrvMeasure).not.toHaveBeenCalled();
+  });
+
+  it("has no line for a plan on a measure kept from models, and reads no series for it", async () => {
+    state.rows = [
+      day("2026-09-20", 79),
+      day("2026-09-25", 79),
+      day("2026-10-04", 78),
+    ];
+    state.plans = ["WEIGHT", "HRV", "glucose"].map((metric, n) => ({
+      metric,
+      targetEncrypted: null,
+      createdAt: START,
+      id: `p${n}`,
+    }));
+    state.hrvMeasure = "HRV_RMSSD";
+    // Glucose as a switched-off module names it.
+    state.excluded = ["weight", "hrv", "glucose"];
+    await expect(buildPlanProgressLines("u1", { now: NOW })).resolves.toEqual(
+      [],
+    );
+    expect(readDayAggregates).not.toHaveBeenCalled();
   });
 
   it("reads the HRV measure once when a plan names HRV", async () => {
