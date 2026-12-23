@@ -503,14 +503,19 @@ describe("PUT /api/medications/[id] — schedule replace migrates open slots", (
 });
 
 describe("PUT /api/medications/[id] — window / timesOfDay consistency", () => {
-  beforeEach(() => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+  function storeMedication(oneShot = false) {
     vi.mocked(prisma.medication.findUnique).mockResolvedValue({
       schedules: [],
       id: "m1",
       userId: "user-1",
       active: true,
+      oneShot,
     } as never);
+  }
+
+  beforeEach(() => {
+    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    storeMedication();
     vi.mocked(prisma.medication.update).mockResolvedValue({
       id: "m1",
       userId: "user-1",
@@ -597,13 +602,7 @@ describe("PUT /api/medications/[id] — window / timesOfDay consistency", () => 
   ])(
     "a new time on a medication stored with oneShot %s gets the rhythm %s",
     async (oneShot, rrule) => {
-      vi.mocked(prisma.medication.findUnique).mockResolvedValue({
-        schedules: [],
-        id: "m1",
-        userId: "user-1",
-        active: true,
-        oneShot,
-      } as never);
+      storeMedication(oneShot);
       const res = await PUT(
         putReq({
           schedules: [
