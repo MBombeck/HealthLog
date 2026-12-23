@@ -4,7 +4,7 @@ A treatment series is a course of several visits: a physiotherapy
 prescription for six sessions, a run of radiation, a course of injections,
 chemotherapy cycles, a dental treatment plan. It answers what a single visit
 cannot: when the course started and ended, on which days each session took
-place, who ordered it, who gave it, and which condition it was for.
+place, who ordered it, who gave it, and which conditions it was for.
 
 ## Starting one
 
@@ -20,7 +20,9 @@ everything else is optional:
 - **Ordered by** and **Given by**: two entries from your address book. A
   practice rather than a person usually fits "given by", since the therapist
   changes from session to session.
-- **Condition**: the illness it treats, when the illness module is on.
+- **Conditions**: the illnesses it treats, as many as a visit can link,
+  when the illness module is on. A course of physiotherapy for the knee and
+  the back is one series filed under both.
 
 ## Sessions
 
@@ -51,7 +53,7 @@ Each visit of a series shows its place in it, such as "Session 3 of 6".
 - **Timeline**: the series is a bar in the visits lane, from its first
   session to its end, with the sessions as points.
 - **Doctor report**: a table of the series in the report's window, with the
-  sessions, the period, who ordered and gave it, and the condition. It comes
+  sessions, the period, who ordered and gave it, and its conditions. It comes
   with **Visits**.
 - **Care calendar**: a booked session is titled "Session 3 of 6" (with
   descriptive titles), and the last valid day of a running series is an
