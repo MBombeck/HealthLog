@@ -8551,7 +8551,6 @@
       "backups": {
         "title": "백업",
         "subtitle": "이 서버의 데이터베이스에 보관된 계정 사본으로, 이 서버에서 계정 하나를 되돌릴 때 써요.",
-        "description": "각 계정에는 매주 일요일마다 교체되는 주간 사본 하나와, 여기서 올린 사본, \"모든 데이터 삭제\" 전에 만든 사본이 있어요.",
         "runNow": "지금 백업",
         "runEnqueued": "백업 작업을 큐에 넣었어요",
         "runFailed": "백업을 큐에 넣지 못했어요",
@@ -8723,8 +8722,8 @@
         "restoreSkippedEnvironmentLocationCiphertext": "이 서버에 없는 키로 암호화된 환경 기간 또는 날짜의 위치(암호화된 채 유지되며 해당 날짜는 새로 가져오지 않음)",
         "typePreWipe": "모든 데이터 삭제 전",
         "typePreRestore": "복원 전",
-        "retentionNote": "주간 사본은 매주 일요일에 교체돼요. \"모든 데이터 삭제\"나 복원 전에 만든 사본은 {days, plural, other {#일}} 뒤에 삭제돼요. 올린 사본은 해당 계정이 지워질 때까지 남아요.",
-        "retentionNoteNoGrace": "주간 사본은 매주 일요일에 교체돼요. 복원 전에 만든 사본은 {days, plural, other {#일}} 뒤에 삭제돼요. 올린 사본은 해당 계정이 지워질 때까지 남아요.",
+        "retentionNote": "주간 사본은 매주 일요일에, 수동 사본은 다음 \"지금 백업\" 때 교체돼요. \"모든 데이터 삭제\"나 복원 전에 만든 사본은 {days, plural, other {#일}} 뒤에 삭제돼요. 올린 사본은 해당 계정이 지워질 때까지 남아요.",
+        "retentionNoteNoGrace": "주간 사본은 매주 일요일에, 수동 사본은 다음 \"지금 백업\" 때 교체돼요. 복원 전에 만든 사본은 {days, plural, other {#일}} 뒤에 삭제돼요. 올린 사본은 해당 계정이 지워질 때까지 남아요.",
         "database": {
           "title": "데이터베이스 덤프",
           "lastGood": "마지막 정상 덤프 {when}, {size}, {where}.",

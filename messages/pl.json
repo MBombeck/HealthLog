@@ -8576,7 +8576,6 @@
       "backups": {
         "title": "Kopie zapasowe",
         "subtitle": "Kopie kont w bazie danych tego serwera, do przywrócenia jednego konta na tym serwerze.",
-        "description": "Każde konto ma jedną cotygodniową kopię, zastępowaną w każdą niedzielę, a do tego kopie przesłane tutaj i kopię wykonaną przed „Usuń wszystkie dane”.",
         "runNow": "Utwórz kopię teraz",
         "runEnqueued": "Zadanie kopii zapasowej dodano do kolejki",
         "runFailed": "Nie udało się dodać kopii do kolejki",
@@ -8748,8 +8747,8 @@
         "restoreSkippedEnvironmentLocationCiphertext": "Lokalizacja okresu lub dnia środowiskowego zaszyfrowana kluczem, którego ten serwer nie ma (zachowana w postaci zaszyfrowanej, te dni nie są odświeżane)",
         "typePreWipe": "Przed usunięciem wszystkich danych",
         "typePreRestore": "Przed przywróceniem",
-        "retentionNote": "Cotygodniowa kopia jest zastępowana w każdą niedzielę. Kopia wykonana przed „Usuń wszystkie dane” lub przed przywróceniem jest usuwana po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}. Przesłane kopie zostają, dopóki ich konto nie zostanie usunięte.",
-        "retentionNoteNoGrace": "Cotygodniowa kopia jest zastępowana w każdą niedzielę. Kopia wykonana przed przywróceniem jest usuwana po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}. Przesłane kopie zostają, dopóki ich konto nie zostanie usunięte.",
+        "retentionNote": "Cotygodniowa kopia jest zastępowana w każdą niedzielę, a ręczna przy następnym „Utwórz kopię teraz”. Kopia wykonana przed „Usuń wszystkie dane” lub przed przywróceniem jest usuwana po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}. Przesłane kopie zostają, dopóki ich konto nie zostanie usunięte.",
+        "retentionNoteNoGrace": "Cotygodniowa kopia jest zastępowana w każdą niedzielę, a ręczna przy następnym „Utwórz kopię teraz”. Kopia wykonana przed przywróceniem jest usuwana po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}. Przesłane kopie zostają, dopóki ich konto nie zostanie usunięte.",
         "database": {
           "title": "Zrzut bazy danych",
           "lastGood": "Ostatni poprawny zrzut {when}, {size}, {where}.",

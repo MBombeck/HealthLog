@@ -8576,7 +8576,6 @@
       "backups": {
         "title": "Backups",
         "subtitle": "Cópias de contas no banco de dados deste servidor, para reverter uma conta aqui.",
-        "description": "Cada conta tem uma cópia semanal, substituída todo domingo, além das cópias enviadas aqui e da cópia feita antes de \"Excluir todos os dados\".",
         "runNow": "Fazer backup agora",
         "runEnqueued": "Tarefa de backup enfileirada",
         "runFailed": "Falha ao enfileirar o backup",
@@ -8748,8 +8747,8 @@
         "restoreSkippedEnvironmentLocationCiphertext": "Local de um período ou dia de ambiente selado com uma chave que este servidor não possui (mantido selado, esses dias não são atualizados)",
         "typePreWipe": "Antes da exclusão de todos os dados",
         "typePreRestore": "Antes de uma restauração",
-        "retentionNote": "A cópia semanal é substituída todo domingo. Uma cópia feita antes de \"Excluir todos os dados\" ou de uma restauração é excluída depois de {days, plural, one {# dia} other {# dias}}. As cópias enviadas ficam até a conta delas ser apagada.",
-        "retentionNoteNoGrace": "A cópia semanal é substituída todo domingo. Uma cópia feita antes de uma restauração é excluída depois de {days, plural, one {# dia} other {# dias}}. As cópias enviadas ficam até a conta delas ser apagada.",
+        "retentionNote": "A cópia semanal é substituída todo domingo, e a manual no próximo \"Fazer backup agora\". Uma cópia feita antes de \"Excluir todos os dados\" ou de uma restauração é excluída depois de {days, plural, one {# dia} other {# dias}}. As cópias enviadas ficam até a conta delas ser apagada.",
+        "retentionNoteNoGrace": "A cópia semanal é substituída todo domingo, e a manual no próximo \"Fazer backup agora\". Uma cópia feita antes de uma restauração é excluída depois de {days, plural, one {# dia} other {# dias}}. As cópias enviadas ficam até a conta delas ser apagada.",
         "database": {
           "title": "Dump do banco de dados",
           "lastGood": "Último dump válido {when}, {size}, {where}.",

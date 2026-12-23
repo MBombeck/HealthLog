@@ -8576,7 +8576,6 @@
       "backups": {
         "title": "Backups",
         "subtitle": "Kontokopien in der Datenbank dieses Servers, um ein Konto hier zurückzusetzen.",
-        "description": "Jedes Konto hat eine wöchentliche Kopie, die jeden Sonntag ersetzt wird, dazu hier hochgeladene Kopien und die Kopie, die vor „Alle Daten löschen“ angelegt wird.",
         "runNow": "Jetzt sichern",
         "runEnqueued": "Backup-Job eingeplant",
         "runFailed": "Backup konnte nicht eingeplant werden",
@@ -8748,8 +8747,8 @@
         "restoreSkippedEnvironmentLocationCiphertext": "Ort eines Umweltzeitraums oder -tags mit einem Schlüssel verschlüsselt, den dieser Server nicht hat (verschlüsselt behalten, diese Tage werden nicht neu abgerufen)",
         "typePreWipe": "Vor dem Löschen aller Daten",
         "typePreRestore": "Vor einer Wiederherstellung",
-        "retentionNote": "Die wöchentliche Kopie wird jeden Sonntag ersetzt. Eine Kopie, die vor „Alle Daten löschen“ oder einer Wiederherstellung angelegt wurde, wird nach {days, plural, one {# Tag} other {# Tagen}} gelöscht. Hochgeladene Kopien bleiben, bis ihr Konto gelöscht wird.",
-        "retentionNoteNoGrace": "Die wöchentliche Kopie wird jeden Sonntag ersetzt. Eine Kopie, die vor einer Wiederherstellung angelegt wurde, wird nach {days, plural, one {# Tag} other {# Tagen}} gelöscht. Hochgeladene Kopien bleiben, bis ihr Konto gelöscht wird.",
+        "retentionNote": "Die wöchentliche Kopie wird jeden Sonntag ersetzt, eine manuelle beim nächsten „Jetzt sichern“. Eine Kopie, die vor „Alle Daten löschen“ oder einer Wiederherstellung angelegt wurde, wird nach {days, plural, one {# Tag} other {# Tagen}} gelöscht. Hochgeladene Kopien bleiben, bis ihr Konto gelöscht wird.",
+        "retentionNoteNoGrace": "Die wöchentliche Kopie wird jeden Sonntag ersetzt, eine manuelle beim nächsten „Jetzt sichern“. Eine Kopie, die vor einer Wiederherstellung angelegt wurde, wird nach {days, plural, one {# Tag} other {# Tagen}} gelöscht. Hochgeladene Kopien bleiben, bis ihr Konto gelöscht wird.",
         "database": {
           "title": "Datenbank-Dump",
           "lastGood": "Letzter gültiger Dump {when}, {size}, {where}.",

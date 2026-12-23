@@ -8576,7 +8576,6 @@
       "backups": {
         "title": "Sauvegardes",
         "subtitle": "Copies de comptes dans la base de données de ce serveur, pour restaurer un compte ici.",
-        "description": "Chaque compte dispose d’une copie hebdomadaire, remplacée chaque dimanche, ainsi que des copies téléversées ici et de la copie prise avant « Supprimer toutes les données ».",
         "runNow": "Sauvegarder maintenant",
         "runEnqueued": "Tâche de sauvegarde mise en file d'attente",
         "runFailed": "Échec de la mise en file d'attente de la sauvegarde",
@@ -8748,8 +8747,8 @@
         "restoreSkippedEnvironmentLocationCiphertext": "Lieu d'une période ou d'un jour environnemental chiffré avec une clé que ce serveur ne possède pas (conservé chiffré, ces jours ne sont pas actualisés)",
         "typePreWipe": "Avant la suppression de toutes les données",
         "typePreRestore": "Avant une restauration",
-        "retentionNote": "La copie hebdomadaire est remplacée chaque dimanche. Une copie prise avant « Supprimer toutes les données » ou une restauration est supprimée au bout de {days, plural, one {# jour} other {# jours}}. Les copies téléversées restent jusqu’à l’effacement de leur compte.",
-        "retentionNoteNoGrace": "La copie hebdomadaire est remplacée chaque dimanche. Une copie prise avant une restauration est supprimée au bout de {days, plural, one {# jour} other {# jours}}. Les copies téléversées restent jusqu’à l’effacement de leur compte.",
+        "retentionNote": "La copie hebdomadaire est remplacée chaque dimanche, une copie manuelle au prochain « Sauvegarder maintenant ». Une copie prise avant « Supprimer toutes les données » ou une restauration est supprimée au bout de {days, plural, one {# jour} other {# jours}}. Les copies téléversées restent jusqu’à l’effacement de leur compte.",
+        "retentionNoteNoGrace": "La copie hebdomadaire est remplacée chaque dimanche, une copie manuelle au prochain « Sauvegarder maintenant ». Une copie prise avant une restauration est supprimée au bout de {days, plural, one {# jour} other {# jours}}. Les copies téléversées restent jusqu’à l’effacement de leur compte.",
         "database": {
           "title": "Dump de la base de données",
           "lastGood": "Dernier dump valide {when}, {size}, {where}.",

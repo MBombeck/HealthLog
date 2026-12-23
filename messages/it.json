@@ -8576,7 +8576,6 @@
       "backups": {
         "title": "Backup",
         "subtitle": "Copie degli account nel database di questo server, per ripristinare un account qui.",
-        "description": "Ogni account ha una copia settimanale, sostituita ogni domenica, più le copie caricate qui e la copia presa prima di «Elimina tutti i dati».",
         "runNow": "Esegui backup ora",
         "runEnqueued": "Processo di backup messo in coda",
         "runFailed": "Impossibile mettere in coda il backup",
@@ -8748,8 +8747,8 @@
         "restoreSkippedEnvironmentLocationCiphertext": "Luogo di un periodo o giorno ambientale cifrato con una chiave che questo server non possiede (mantenuto cifrato, quei giorni non vengono aggiornati)",
         "typePreWipe": "Prima dell’eliminazione di tutti i dati",
         "typePreRestore": "Prima di un ripristino",
-        "retentionNote": "La copia settimanale viene sostituita ogni domenica. Una copia presa prima di «Elimina tutti i dati» o di un ripristino viene eliminata dopo {days, plural, one {# giorno} other {# giorni}}. Le copie caricate restano finché il loro account non viene cancellato.",
-        "retentionNoteNoGrace": "La copia settimanale viene sostituita ogni domenica. Una copia presa prima di un ripristino viene eliminata dopo {days, plural, one {# giorno} other {# giorni}}. Le copie caricate restano finché il loro account non viene cancellato.",
+        "retentionNote": "La copia settimanale viene sostituita ogni domenica, quella manuale al prossimo «Esegui backup ora». Una copia presa prima di «Elimina tutti i dati» o di un ripristino viene eliminata dopo {days, plural, one {# giorno} other {# giorni}}. Le copie caricate restano finché il loro account non viene cancellato.",
+        "retentionNoteNoGrace": "La copia settimanale viene sostituita ogni domenica, quella manuale al prossimo «Esegui backup ora». Una copia presa prima di un ripristino viene eliminata dopo {days, plural, one {# giorno} other {# giorni}}. Le copie caricate restano finché il loro account non viene cancellato.",
         "database": {
           "title": "Dump del database",
           "lastGood": "Ultimo dump valido {when}, {size}, {where}.",

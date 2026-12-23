@@ -21,7 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { preRestoreCopyDays } from "@/lib/account-deletion/grace";
+import { DEFAULT_ACCOUNT_DELETION_GRACE_DAYS } from "@/lib/account-deletion/grace";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
@@ -167,7 +167,7 @@ export function BackupsSection() {
                   days: data!.preWipeCopyDays,
                 })
               : t("admin.section.backups.retentionNoteNoGrace", {
-                  days: preRestoreCopyDays(0),
+                  days: DEFAULT_ACCOUNT_DELETION_GRACE_DAYS,
                 })}
           </p>
         </div>

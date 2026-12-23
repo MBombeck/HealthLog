@@ -8576,7 +8576,6 @@
       "backups": {
         "title": "备份",
         "subtitle": "保存在此服务器数据库中的账户副本，用于在这台服务器上回滚某个账户。",
-        "description": "每个账户有一份每周副本，每周日替换，外加在此上传的任何副本，以及“删除所有数据”之前取的那一份。",
         "runNow": "立即备份",
         "runEnqueued": "备份任务已入队",
         "runFailed": "无法加入备份任务",
@@ -8748,8 +8747,8 @@
         "restoreSkippedEnvironmentLocationCiphertext": "环境时段或当日的位置用本服务器不持有的密钥密封（保持密封，这些日子不会刷新）",
         "typePreWipe": "删除所有数据之前",
         "typePreRestore": "恢复之前",
-        "retentionNote": "每周副本每周日替换。在“删除所有数据”或恢复之前取的副本会在 {days, plural, other {#天}}后删除。上传的副本会保留到其账户被抹除。",
-        "retentionNoteNoGrace": "每周副本每周日替换。在恢复之前取的副本会在 {days, plural, other {#天}}后删除。上传的副本会保留到其账户被抹除。",
+        "retentionNote": "每周副本每周日替换，手动副本在下次“立即备份”时替换。在“删除所有数据”或恢复之前取的副本会在 {days, plural, other {#天}}后删除。上传的副本会保留到其账户被抹除。",
+        "retentionNoteNoGrace": "每周副本每周日替换，手动副本在下次“立即备份”时替换。在恢复之前取的副本会在 {days, plural, other {#天}}后删除。上传的副本会保留到其账户被抹除。",
         "database": {
           "title": "数据库转储",
           "lastGood": "上次成功的转储在 {when}，{size}，{where}。",

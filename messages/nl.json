@@ -8576,7 +8576,6 @@
       "backups": {
         "title": "Back-ups",
         "subtitle": "Accountkopieën in de database van deze server, om één account hier terug te zetten.",
-        "description": "Elk account heeft één wekelijkse kopie, die elke zondag wordt vervangen, plus kopieën die hier zijn geüpload en de kopie die vóór 'Alle gegevens verwijderen' wordt gemaakt.",
         "runNow": "Nu back-up maken",
         "runEnqueued": "Back-uptaak in de wachtrij gezet",
         "runFailed": "Back-up in de wachtrij zetten mislukt",
@@ -8748,8 +8747,8 @@
         "restoreSkippedEnvironmentLocationCiphertext": "Locatie van een omgevingsperiode of -dag versleuteld met een sleutel die deze server niet heeft (versleuteld behouden, die dagen worden niet bijgewerkt)",
         "typePreWipe": "Voor het verwijderen van alle gegevens",
         "typePreRestore": "Voor het terugzetten",
-        "retentionNote": "De wekelijkse kopie wordt elke zondag vervangen. Een kopie die vóór 'Alle gegevens verwijderen' of vóór het terugzetten is gemaakt, wordt na {days, plural, one {# dag} other {# dagen}} verwijderd. Geüploade kopieën blijven tot hun account gewist wordt.",
-        "retentionNoteNoGrace": "De wekelijkse kopie wordt elke zondag vervangen. Een kopie die vóór het terugzetten is gemaakt, wordt na {days, plural, one {# dag} other {# dagen}} verwijderd. Geüploade kopieën blijven tot hun account gewist wordt.",
+        "retentionNote": "De wekelijkse kopie wordt elke zondag vervangen, een handmatige bij de volgende 'Nu back-up maken'. Een kopie die vóór 'Alle gegevens verwijderen' of vóór het terugzetten is gemaakt, wordt na {days, plural, one {# dag} other {# dagen}} verwijderd. Geüploade kopieën blijven tot hun account gewist wordt.",
+        "retentionNoteNoGrace": "De wekelijkse kopie wordt elke zondag vervangen, een handmatige bij de volgende 'Nu back-up maken'. Een kopie die vóór het terugzetten is gemaakt, wordt na {days, plural, one {# dag} other {# dagen}} verwijderd. Geüploade kopieën blijven tot hun account gewist wordt.",
         "database": {
           "title": "Databasedump",
           "lastGood": "Laatste geldige dump {when}, {size}, {where}.",

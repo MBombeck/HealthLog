@@ -8576,7 +8576,6 @@
       "backups": {
         "title": "Copias de seguridad",
         "subtitle": "Copias de cuentas en la base de datos de este servidor, para restaurar una cuenta aquí.",
-        "description": "Cada cuenta tiene una copia semanal, que se reemplaza cada domingo, además de las copias subidas aquí y la copia que se toma antes de «Eliminar todos los datos».",
         "runNow": "Hacer copia ahora",
         "runEnqueued": "Tarea de copia de seguridad en cola",
         "runFailed": "No se pudo poner en cola la copia de seguridad",
@@ -8748,8 +8747,8 @@
         "restoreSkippedEnvironmentLocationCiphertext": "Ubicación de un periodo o día ambiental cifrada con una clave que este servidor no tiene (se conserva cifrada, esos días no se actualizan)",
         "typePreWipe": "Antes de eliminar todos los datos",
         "typePreRestore": "Antes de una restauración",
-        "retentionNote": "La copia semanal se reemplaza cada domingo. Una copia tomada antes de «Eliminar todos los datos» o de una restauración se elimina al cabo de {days, plural, one {# día} other {# días}}. Las copias subidas se quedan hasta que se borra su cuenta.",
-        "retentionNoteNoGrace": "La copia semanal se reemplaza cada domingo. Una copia tomada antes de una restauración se elimina al cabo de {days, plural, one {# día} other {# días}}. Las copias subidas se quedan hasta que se borra su cuenta.",
+        "retentionNote": "La copia semanal se reemplaza cada domingo; la manual, con el siguiente «Hacer copia ahora». Una copia tomada antes de «Eliminar todos los datos» o de una restauración se elimina al cabo de {days, plural, one {# día} other {# días}}. Las copias subidas se quedan hasta que se borra su cuenta.",
+        "retentionNoteNoGrace": "La copia semanal se reemplaza cada domingo; la manual, con el siguiente «Hacer copia ahora». Una copia tomada antes de una restauración se elimina al cabo de {days, plural, one {# día} other {# días}}. Las copias subidas se quedan hasta que se borra su cuenta.",
         "database": {
           "title": "Volcado de la base de datos",
           "lastGood": "Último volcado correcto {when}, {size}, {where}.",

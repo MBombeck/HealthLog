@@ -22,8 +22,8 @@ and the encryption keys. That procedure is in
 
 The first four and the off-host copy carry the whole record, document files and
 ECG traces included, with the database's ciphertext inside them as stored. An
-uploaded copy holds whatever its file held. The personal export is portable: readable values, and documents as metadata only. It is
-meant for the person to keep and read. A restore refuses it when the file
+uploaded copy holds whatever its file held. The personal export is portable:
+readable values, and documents as metadata only. It is meant for the person to keep and read. A restore refuses it when the file
 lists any document, because it carries no document content to put back.
 
 Two kinds of data are not in any account copy: workout GPS routes and sample
@@ -160,8 +160,8 @@ account (or its records) before restoring into the second.
 API tokens, trusted devices, step-up elevations, known devices, clinician share
 links and account grants are not in any copy. Neither are notification channels,
 their per-event choices and push subscriptions. A restore on this server leaves
-all of them as they are, so shared access and reminders carry on. The reasoning per model is in
-`src/lib/export/backup-plan.ts`.
+all of them as they are, so shared access and reminders carry on. The reasoning
+per model is in `src/lib/export/backup-plan.ts`.
 
 ## Off-host copies
 
