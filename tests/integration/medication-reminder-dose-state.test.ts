@@ -1,10 +1,7 @@
 /**
  * The reminder and the card tell one story about a dose.
  *
- * The worker kept a window of its own, an hour after the dose whatever the
- * cadence, so a weekly injection was announced as "missed" five hours after
- * its time while every other surface called it due until the next day, and
- * nothing came on the days it really was overdue. This walks the real tick
+ * This walks the real tick
  * over a real database and asks the dose ledger, at each reminder, what
  * state the dose is in.
  */
@@ -23,8 +20,10 @@ vi.mock("@/lib/notifications/dispatcher", () => ({
 const { dispatchNotification } = await import("@/lib/notifications/dispatcher");
 const { handleReminderCheck } =
   await import("@/lib/jobs/reminder/medication-reminder-check");
+const { runIntakeAutoSkipPass } = await import("@/lib/jobs/intake-auto-skip");
 const { doseStateOfPhase } = await import("@/lib/jobs/reminder-phases");
 const { resolveDosesAt } = await import("@/lib/medications/dose-state/today");
+const { markMedicationTaken } = await import("@/lib/telegram-dose-writes");
 const { snoozeData } = await import("@/lib/medications/snooze-scope");
 
 const USER_ID = "reminder-dose-state";
@@ -55,7 +54,7 @@ async function seed(
   schedule: {
     timesOfDay: string[];
     rrule?: string;
-    rollingIntervalDays?: number;
+    daysOfWeek?: string;
   },
   startsOn = "2026-06-01",
 ) {
@@ -169,5 +168,122 @@ describe("a reminder names the state the card shows", () => {
     expect(
       await walk(id, "2026-07-27T07:30:00Z", "2026-07-27T10:30:00Z"),
     ).toEqual(["27T08:00 ORANGE", "27T10:00 RED"]);
+  });
+
+  it("and at once after a snooze set before the dose time", async () => {
+    const id = await seed({ timesOfDay: ["08:00"], rrule: "FREQ=DAILY" });
+    await getPrismaClient().medication.update({
+      where: { id },
+      data: snoozeData(
+        new Date("2026-07-27T05:15:00Z"),
+        new Date("2026-07-27T05:05:00Z"),
+      ),
+    });
+    // The snooze's own reminder, then the dose's as on any day.
+    expect(
+      await walk(id, "2026-07-27T05:15:00Z", "2026-07-27T07:15:00Z"),
+    ).toEqual([
+      "27T05:15 YELLOW",
+      "27T06:00 GREEN",
+      "27T06:30 YELLOW",
+      "27T07:00 ORANGE",
+    ]);
+  });
+
+  it("for a dose whose weekday the plan names without a rule", async () => {
+    const id = await seed({ timesOfDay: ["08:00"], daysOfWeek: "1" });
+    // The today list has minted the open row; the hourly pass must not close
+    // it while the dose is overdue.
+    await getPrismaClient().medicationIntakeEvent.create({
+      data: {
+        userId: USER_ID,
+        medicationId: id,
+        scheduledFor: new Date("2026-07-27T06:00:00Z"),
+        source: "REMINDER",
+      },
+    });
+    await runIntakeAutoSkipPass(getPrismaClient(), {
+      nowMs: Date.parse("2026-07-28T06:05:00Z"),
+    });
+    expect(
+      await walk(id, "2026-07-28T06:00:00Z", "2026-07-28T08:00:00Z"),
+    ).toEqual(["28T06:00 ORANGE"]);
+  });
+});
+
+describe("the take on a missed reminder counts for the dose it names", () => {
+  it.each([
+    // [plan, times, missed dose, tick that says so, the tap, next dose]
+    [
+      "weekly",
+      { timesOfDay: ["08:00"], rrule: "FREQ=WEEKLY;BYDAY=MO" },
+      "2026-07-27T06:00:00Z",
+      "2026-08-01T06:15:00Z",
+      // A day later the tap lies in the next dose's window.
+      "2026-08-02T06:30:00Z",
+      "2026-08-03T06:00:00Z",
+    ],
+    [
+      "every other day",
+      { timesOfDay: ["08:00"], rrule: "FREQ=DAILY;INTERVAL=2" },
+      "2026-07-27T06:00:00Z",
+      "2026-07-28T09:00:00Z",
+      "2026-07-28T09:20:00Z",
+      "2026-07-29T06:00:00Z",
+    ],
+    [
+      "daily",
+      { timesOfDay: ["08:00"], rrule: "FREQ=DAILY" },
+      "2026-07-27T06:00:00Z",
+      "2026-07-27T10:00:00Z",
+      "2026-07-27T10:20:00Z",
+      "2026-07-28T06:00:00Z",
+    ],
+  ])("%s", async (_plan, schedule, missed, tick, tap, next) => {
+    const id = await seed(schedule, "2026-07-27");
+    expect(await walk(id, tick, tick)).toEqual([
+      expect.stringMatching(/ RED$/),
+    ]);
+    const { scheduleId, date, timeOfDay } = vi.mocked(dispatchNotification).mock
+      .calls[0][0].metadata as Record<
+      "scheduleId" | "date" | "timeOfDay",
+      string
+    >;
+    await getPrismaClient().telegramReminderMessage.create({
+      data: {
+        recipientUserId: USER_ID,
+        medicationId: id,
+        scheduleId,
+        chatId: "1",
+        messageId: 7,
+        phase: "RED",
+        date,
+        timeOfDay,
+      },
+    });
+
+    const now = new Date(tap);
+    vi.setSystemTime(now);
+    const take = await markMedicationTaken(USER_ID, id, "tap-1", "en", TZ, {
+      chatId: "1",
+      messageId: 7,
+    });
+    expect(take.ok).toBe(true);
+
+    const stateAt = async (slot: string, at: Date) =>
+      (
+        await resolveDosesAt({
+          userId: USER_ID,
+          userTz: TZ,
+          at: new Map([[id, new Date(slot)]]),
+          now: at,
+        })
+      ).get(id)?.state;
+    expect(await stateAt(missed, now)).toBe("taken_late");
+    // The next dose is still open, and reminded.
+    expect(await stateAt(next, new Date(next))).toBe("due");
+    expect(await walk(id, next, next)).toEqual([
+      expect.stringMatching(/ GREEN$/),
+    ]);
   });
 });
