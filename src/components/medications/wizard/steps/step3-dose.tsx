@@ -50,6 +50,10 @@ const COUNT_UNITS = new Set([
   "pieces",
 ]);
 
+/** Text after the amount that is none of the offered units. */
+const isOwnUnit = (unit: string): boolean =>
+  unit !== "" && !DOSE_UNIT_KEYS.some((key) => key === unit);
+
 /** The units a counted dose takes from the supply, or null when unreadable. */
 function countedUnits(amount: string, unit: string): string | null {
   if (!COUNT_UNITS.has(unit)) return null;
@@ -135,6 +139,12 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
                   {t(`medications.wizard.steps.step3.unit.${u}`)}
                 </SelectItem>
               ))}
+              {/* A stored dose in its own words shows them as its unit. */}
+              {isOwnUnit(payload.doseUnit) && (
+                <SelectItem value={payload.doseUnit}>
+                  {payload.doseUnit}
+                </SelectItem>
+              )}
             </SelectContent>
           </Select>
         </div>

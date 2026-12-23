@@ -74,13 +74,16 @@ export function Step8Summary({
 
   return (
     <div className="space-y-4" data-slot="wizard-step8">
-      <div
-        className="bg-muted/40 rounded-md border p-3 text-sm"
-        data-slot="wizard-summary"
-      >
-        <p>{topSummary}</p>
-        {payload.schedules.length <= 1 && <DoseWindowPlan draft={payload} />}
-      </div>
+      {/* Without a plan the card below says so; saying it twice adds nothing. */}
+      {payload.mode !== null && (
+        <div
+          className="bg-muted/40 rounded-md border p-3 text-sm"
+          data-slot="wizard-summary"
+        >
+          <p>{topSummary}</p>
+          {payload.schedules.length <= 1 && <DoseWindowPlan draft={payload} />}
+        </div>
+      )}
 
       <div className="space-y-2" data-slot="wizard-schedule-list">
         {payload.schedules.map((draft, index) => {
@@ -132,23 +135,26 @@ export function Step8Summary({
           );
         })}
 
-        {/* As-needed and one-shot carry one schedule: no "add another". */}
-        {payload.mode !== "oneShot" && payload.mode !== "asNeeded" && (
-          <button
-            type="button"
-            onClick={onAddSchedule}
-            data-slot="wizard-schedule-add"
-            className={[
-              "border-border/70 hover:bg-muted/40 focus-visible:ring-ring",
-              "flex w-full items-center justify-center gap-2 rounded-md border border-dashed",
-              "p-3 text-sm font-medium transition-colors",
-              "focus-visible:ring-2 focus-visible:outline-none",
-            ].join(" ")}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t("medications.wizard.compose.list.add")}
-          </button>
-        )}
+        {/* As-needed and one-shot carry one schedule: no "add another". With
+            no plan yet, the card above is where the first one is made. */}
+        {payload.mode !== null &&
+          payload.mode !== "oneShot" &&
+          payload.mode !== "asNeeded" && (
+            <button
+              type="button"
+              onClick={onAddSchedule}
+              data-slot="wizard-schedule-add"
+              className={[
+                "border-border/70 hover:bg-muted/40 focus-visible:ring-ring",
+                "flex w-full items-center justify-center gap-2 rounded-md border border-dashed",
+                "p-3 text-sm font-medium transition-colors",
+                "focus-visible:ring-2 focus-visible:outline-none",
+              ].join(" ")}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t("medications.wizard.compose.list.add")}
+            </button>
+          )}
       </div>
 
       <Step8ExtrasFields payload={payload} applyPartial={applyPartial} />

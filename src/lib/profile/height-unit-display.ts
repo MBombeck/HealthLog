@@ -140,19 +140,24 @@ export function heightPatch(
 }
 
 /**
- * The draft and what it opened with, said in another unit. A height the person
- * edited keeps its opening text in the old unit: 180 and 181 cm are both
- * 5 ft 11 in, and converted together the edit would read as untouched.
+ * The draft and what it opened with, said in another unit. An untouched height
+ * is read from the stored centimetres again, so switching there and back shows
+ * 180, not the 180.34 its inches stand for. A height the person edited keeps
+ * its opening text in the old unit: 180 and 181 cm are both 5 ft 11 in, and
+ * converted together the edit would read as untouched.
  */
 export function heightInUnit(
   from: HeightUnitAdapter,
   to: HeightUnitAdapter,
   draft: HeightDraft,
   opened: HeightDraft,
+  storedCm: number | null | undefined,
 ): { draft: HeightDraft; opened: HeightDraft } {
-  const converted = to.toDraft(from.toCanonicalCm(draft));
-  const edited = "heightCm" in heightPatch(from, draft, opened);
-  return { draft: converted, opened: edited ? opened : converted };
+  if ("heightCm" in heightPatch(from, draft, opened)) {
+    return { draft: to.toDraft(from.toCanonicalCm(draft)), opened };
+  }
+  const untouched = to.toDraft(storedCm);
+  return { draft: untouched, opened: untouched };
 }
 
 function roundTo(value: number, decimals: number): number {

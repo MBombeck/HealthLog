@@ -59,7 +59,11 @@ export function Step5Cadence({ payload, applyPartial }: StepProps) {
       className="space-y-2"
       data-slot="wizard-step5"
     >
-      {STEP5_ROWS.map((row) => {
+      {STEP5_ROWS.filter(
+        // A one-time dose is the whole medication: picked beside another
+        // schedule it would drop that one on save.
+        (row) => row !== "oneShot" || payload.schedules.length === 1,
+      ).map((row) => {
         const selected = current === row;
         const label = t(`medications.wizard.cadence.${row}.label`);
         const description = t(`medications.wizard.cadence.${row}.description`);

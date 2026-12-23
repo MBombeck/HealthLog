@@ -61,6 +61,7 @@ import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
 
 import { validateStep } from "./wizard-step-gate";
 import {
+  draftTimes,
   encodeScheduleDraft,
   hydrateScheduleDraft,
   rruleInterval,
@@ -336,8 +337,11 @@ export interface WizardPayload extends WizardExtras {
    */
   doseWindows: DoseWindowEntry[];
   startsOn: Date | null;
-  /** The stored medication names no start date, so an edit may leave it so. */
-  startOptional?: boolean;
+  /**
+   * What the stored medication does not name (a start date, a plan, an amount
+   * beside a dose in words), so an edit may leave it so.
+   */
+  optional?: { start: boolean; plan: boolean; amount: boolean };
   /**
    * The end the person chose. A one-time dose ends on its start date, which
    * the body says (`buildCreateBody`); this value then waits unused.
@@ -502,6 +506,8 @@ const ONE_SHOT_PATH: readonly number[] = [1, 2, 3, 4, 8];
  */
 const AS_NEEDED_PATH: readonly number[] = [1, 2, 3, 4, 8];
 const DAILY_PATH: readonly number[] = [1, 2, 3, 4, 5, 7, 8];
+/** No plan stored and none picked: Step 5 offers one, nothing has a time. */
+const NO_PLAN_PATH: readonly number[] = [1, 2, 3, 4, 5, 8];
 const RECURRING_PATH: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8];
 /** Cadences Step 6 has nothing to ask about. */
 const WITHOUT_DETAIL: ReadonlySet<CadenceValue["kind"]> = new Set([
@@ -512,9 +518,8 @@ const WITHOUT_DETAIL: ReadonlySet<CadenceValue["kind"]> = new Set([
 ]);
 
 /**
- * The ordered list of raw step numbers for the active mode + cadence.
- * Mirrors v1.5.3's `progressIndices` shape so the visible counter
- * tracks the path the user actually walks.
+ * The ordered list of raw step numbers for the active mode + cadence: the
+ * path the user actually walks.
  *
  * The mode is set in Step 5. Before that, the wizard renders the
  * recurring path so the displayed counter stays monotone.
@@ -522,7 +527,9 @@ const WITHOUT_DETAIL: ReadonlySet<CadenceValue["kind"]> = new Set([
 export function progressIndices(
   mode: WizardPayload["mode"],
   cadenceKind: CadenceValue["kind"],
+  planOptional = false,
 ): readonly number[] {
+  if (mode === null && planOptional) return NO_PLAN_PATH;
   if (mode === "oneShot") return ONE_SHOT_PATH;
   if (mode === "asNeeded") return AS_NEEDED_PATH;
   if (mode === "recurring" && WITHOUT_DETAIL.has(cadenceKind)) {
@@ -629,14 +636,11 @@ function composeDose(amount: string, unit: string): string {
  * recurrence fields are suppressed across the board and the route
  * normalises `endsOn` to equal `startsOn`.
  *
- * A draft with no mode picked is not a plan, so it is never an entry.
- * `asNeededSlots` keeps a plan of as-needed slots alone as slots instead of
- * reading it as an as-needed medication (`buildEditBody`).
+ * A draft with no mode picked is not a plan, so it is never an entry. A stored
+ * as-needed slot stays a slot when nothing scheduled is left beside it: an
+ * as-needed medication has none, and the slot's own dose and label would go.
  */
-export function buildCreateBody(
-  payload: WizardPayload,
-  asNeededSlots = false,
-): CreateMedicationBody {
+export function buildCreateBody(payload: WizardPayload): CreateMedicationBody {
   const committed = commitActiveDraft(payload);
   const dose = composeDose(committed.doseAmount, committed.doseUnit);
   const mapping =
@@ -658,7 +662,10 @@ export function buildCreateBody(
   const hasScheduledDraft = committed.schedules.some(
     (d) => d.mode !== "asNeeded",
   );
-  const isAsNeeded = !isOneShot && !hasScheduledDraft && !asNeededSlots;
+  const keepsStoredSlot = committed.schedules.some(
+    (d) => d.stored?.mode === "asNeeded",
+  );
+  const isAsNeeded = !isOneShot && !hasScheduledDraft && !keepsStoredSlot;
   const draftsToEmit = isAsNeeded
     ? []
     : isOneShot
@@ -741,23 +748,13 @@ export type EditMedicationBody = ReturnType<
  *  - a plan (schedules, one-time, as needed) names `trackIntake`, or the
  *    server keeps the schedule of a medication kept as a record;
  *  - `oneShot` needs its start date.
- *
- * A medication stored with as-needed slots alone keeps them as slots: read as
- * an as-needed medication, every edit of a slot would look like no change.
  */
 export function buildEditBody(
   seed: WizardPayload,
   payload: WizardPayload,
 ): EditMedicationBody {
-  const asNeededSlots = seed.schedules.every(
-    (d) => d.stored?.mode === "asNeeded",
-  );
-  const after = buildCreateBody(payload, asNeededSlots);
-  const body = changedFields(
-    buildCreateBody(seed, asNeededSlots),
-    after,
-    CLEARABLE,
-  );
+  const after = buildCreateBody(payload);
+  const body = changedFields(buildCreateBody(seed), after, CLEARABLE);
   if (body.category !== undefined || body.treatmentClass !== undefined) {
     body.category = after.category;
     body.treatmentClass = after.treatmentClass;
@@ -892,6 +889,7 @@ export function cadenceLineFor(
   t: (key: string, params?: Record<string, string | number>) => string,
 ): string {
   const { cadence } = shape;
+  if (shape.mode === null) return t("medications.detail.cadence.noSchedule");
   if (
     cadence.kind === "custom" &&
     shape.mode !== "oneShot" &&
@@ -906,9 +904,20 @@ export function cadenceLineFor(
   return cadencePhrase + cadenceDetailPhrase(shape, t);
 }
 
+/** The times a recurring plan is due at; nothing for any other. */
+function timesPhraseFor(
+  draft: CadenceShape & Pick<ScheduleDraft, "timesOfDay">,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  wallTime: (hhmm: string) => string,
+): string {
+  if (draft.mode !== "recurring" || draft.timesOfDay.length === 0) return "";
+  return t("medications.wizard.summary.times", {
+    times: draftTimes(draft).map(wallTime).join(", "),
+  });
+}
+
 /**
- * Plain-language summary for Step 8. Mirrors v1.5.3's helper shape so
- * the test surface stays familiar. The `t` callback is passed in so
+ * Plain-language summary for Step 8. The `t` callback is passed in so
  * the helper stays pure (no React hook coupling).
  */
 export function summariseCadence(
@@ -920,14 +929,8 @@ export function summariseCadence(
   wallTime: (hhmm: string) => string = (hhmm) => hhmm,
 ): string {
   const cadenceLine = cadenceLineFor(payload, t);
-  const timesPhrase =
-    payload.mode !== "oneShot" &&
-    payload.mode !== "asNeeded" &&
-    payload.timesOfDay.length > 0
-      ? t("medications.wizard.summary.times", {
-          times: sortTimes(payload.timesOfDay).map(wallTime).join(", "),
-        })
-      : "";
+  if (payload.mode === null) return cadenceLine;
+  const timesPhrase = timesPhraseFor(payload, t, wallTime);
   const startPhrase = payload.startsOn
     ? t("medications.wizard.summary.startsOn", {
         date: formatDate(payload.startsOn),
@@ -956,16 +959,9 @@ export function summariseScheduleDraft(
   t: (key: string, params?: Record<string, string | number>) => string,
   wallTime: (hhmm: string) => string = (hhmm) => hhmm,
 ): string {
-  const cadenceLine = cadenceLineFor(draft, t);
-  const timesPhrase =
-    draft.mode !== "oneShot" &&
-    draft.mode !== "asNeeded" &&
-    draft.timesOfDay.length > 0
-      ? t("medications.wizard.summary.times", {
-          times: sortTimes(draft.timesOfDay).map(wallTime).join(", "),
-        })
-      : "";
-  return [cadenceLine, timesPhrase].filter(Boolean).join(", ");
+  return [cadenceLineFor(draft, t), timesPhraseFor(draft, t, wallTime)]
+    .filter(Boolean)
+    .join(", ");
 }
 
 // ────────────────────────────────────────────────────────────────────
@@ -1090,7 +1086,11 @@ export function hydrateWizardPayload(
     // What is not stored stays empty: a default here would be saved as the
     // person's own answer.
     startsOn: initial.startsOn,
-    startOptional: initial.startsOn === null,
+    optional: {
+      start: initial.startsOn === null,
+      plan: !asNeeded && initial.schedules.length === 0,
+      amount: parsedDose.amount === "",
+    },
     // A one-time dose's stored end is its start date, not a chosen end.
     endsOn: initial.oneShot ? null : initial.endsOn,
     notificationsEnabled: initial.notificationsEnabled ?? true,

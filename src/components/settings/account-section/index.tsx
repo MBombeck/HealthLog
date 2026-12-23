@@ -153,10 +153,9 @@ export function AccountSection() {
     }
   }, [isLoading, isAuthenticated, router]);
 
-  // The unit select sits on this very card, so the preference can flip
-  // while the form is open: the height draft is said in the new unit, every
-  // other slot keeps its in-flight edit. Ahead of the seed below, which
-  // writes in the current unit already and has to win when both run at once.
+  // The unit select sits on this very card, so the preference can flip while
+  // the form is open: the height draft is said in the new unit. Ahead of the
+  // seed below, which has to win when both run at once.
   const [seededPreference, setSeededPreference] = useState(preference);
   if (preference !== seededPreference) {
     const next = heightInUnit(
@@ -164,6 +163,7 @@ export function AccountSection() {
       heightAdapter,
       height,
       profileSeed.height,
+      user?.heightCm,
     );
     setSeededPreference(preference);
     setHeight(next.draft);

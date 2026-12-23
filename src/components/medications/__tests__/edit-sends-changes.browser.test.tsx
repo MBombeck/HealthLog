@@ -50,14 +50,14 @@ const stub = () =>
     .on("GET", "/api/notifications/status", { data: { channels: [] } })
     .on("PUT", PATH, { data: { id: "m1" } });
 
-async function openWizard() {
+async function openWizard(overrides: Partial<MedicationDetailSnapshot> = {}) {
   const api = stub();
   const { screen } = await renderWithApp(
     <MedicationWizardDialog
       open
       onOpenChange={() => {}}
       mode="edit"
-      initial={snapshotToWizardPayload(MEDICATION)}
+      initial={snapshotToWizardPayload({ ...MEDICATION, ...overrides })}
     />,
   );
   return {
@@ -72,6 +72,31 @@ it("a rename in the wizard sends the name and nothing else", async () => {
   await screen.getByRole("button", { name: /Review/ }).click();
   await screen.getByRole("button", { name: "Save changes" }).click();
   await expect.poll(sent).toEqual([{ name: "Ramipril AL" }]);
+});
+
+it("renames a medication with no plan and a dose in words", async () => {
+  const { screen, sent } = await openWizard({
+    schedules: [],
+    dose: "One tablet",
+  });
+  await screen.getByRole("textbox", { name: "Name" }).fill("Ramipril AL");
+  await screen.getByRole("button", { name: /Dose/ }).click();
+  await expect
+    .element(screen.getByRole("combobox", { name: "Unit" }))
+    .toHaveTextContent("One tablet");
+  await screen.getByRole("button", { name: /Review/ }).click();
+  await expect.element(screen.getByText("No schedule set up.")).toBeVisible();
+  await screen.getByRole("button", { name: "Save changes" }).click();
+  await expect.poll(sent).toEqual([{ name: "Ramipril AL" }]);
+});
+
+it("offers no one-time dose beside another schedule", async () => {
+  const { screen } = await openWizard({
+    schedules: [SCHEDULE, { ...SCHEDULE, id: "s2" }],
+  });
+  await screen.getByRole("button", { name: "Edit" }).first().click();
+  await expect.element(screen.getByRole("radiogroup")).toBeVisible();
+  expect(screen.getByRole("radio").elements()).toHaveLength(6);
 });
 
 it("'No end date' in the wizard clears the stored end", async () => {

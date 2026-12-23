@@ -46,6 +46,20 @@ export function sortTimes(times: string[]): string[] {
     .sort((a, b) => a.localeCompare(b));
 }
 
+/**
+ * The dose times a draft stands for. A one-time dose and an interval counted
+ * from the last dose have one; the others the person typed stay on the draft
+ * in case another rhythm is picked again.
+ */
+export function draftTimes(
+  draft: Pick<ScheduleDraft, "mode" | "cadence" | "timesOfDay">,
+): string[] {
+  const times = sortTimes(draft.timesOfDay);
+  return draft.mode === "oneShot" || draft.cadence.kind === "rolling"
+    ? times.slice(0, 1)
+    : times;
+}
+
 function deriveWindow(sortedTimes: string[]): [string, string] {
   if (sortedTimes.length === 0) return ["08:00", "09:00"];
   const start = sortedTimes[0];
@@ -108,9 +122,7 @@ export function encodeScheduleDraft(
 ): ScheduleInput {
   const isOneShot = oneShotMedication || draft.mode === "oneShot";
   const stored = draft.stored;
-  const times = sortTimes(
-    isOneShot ? draft.timesOfDay.slice(0, 1) : draft.timesOfDay,
-  );
+  const times = draftTimes(isOneShot ? { ...draft, mode: "oneShot" } : draft);
   const timesKept =
     stored !== undefined && same(times, sortTimes(stored.entry.timesOfDay));
   // A one-shot carries no cadence at all, whatever its row says.

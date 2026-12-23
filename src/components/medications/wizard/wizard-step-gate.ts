@@ -20,10 +20,11 @@ export const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
  *  - Step 1: name populated.
  *  - Step 2: nothing required; without a choice the medication is filed
  *    under "Other".
- *  - Step 3: doseAmount populated, tablets or units per dose readable.
+ *  - Step 3: doseAmount populated, unless the stored dose is in words;
+ *    tablets or units per dose readable.
  *  - Step 4: startsOn present, unless the stored medication has none and the
  *    dose is not one-time; endsOn, when it applies, on or after it.
- *  - Step 5: mode picked.
+ *  - Step 5: mode picked, unless the stored medication has no plan.
  *  - Step 6: cadence-specific (weekdays >= 1; interval >= 1; monthly
  *    day 1..31; rolling 1..365).
  *  - Step 7: >= 1 valid HH:mm time, a typed per-time unit count readable.
@@ -37,7 +38,7 @@ export function stepBlocker(
   const course = (): string | null => {
     const oneShot = payload.mode === "oneShot";
     if (payload.startsOn === null) {
-      return payload.startOptional && !oneShot
+      return payload.optional?.start && !oneShot
         ? null
         : "medications.wizard.blocked.start";
     }
@@ -54,7 +55,10 @@ export function stepBlocker(
     case 2:
       return null;
     case 3:
-      if (payload.doseAmount.trim().length === 0) {
+      if (
+        payload.doseAmount.trim() === "" &&
+        !(payload.optional?.amount && payload.doseUnit.trim() !== "")
+      ) {
         return "medications.wizard.blocked.amount";
       }
       return parseUnitsPerDoseInput(payload.unitsPerDose) !== null
@@ -63,7 +67,11 @@ export function stepBlocker(
     case 4:
       return course();
     case 5:
-      return payload.mode !== null ? null : "medications.wizard.blocked.mode";
+      // A second schedule somebody adds is a plan and needs its rhythm.
+      return payload.mode !== null ||
+        (payload.optional?.plan && payload.schedules.length === 1)
+        ? null
+        : "medications.wizard.blocked.mode";
     case 6: {
       if (payload.mode !== "recurring") return null;
       const weekdays = "medications.wizard.blocked.weekdays";

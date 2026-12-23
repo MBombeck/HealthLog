@@ -255,6 +255,25 @@ describe("the wizard on an edit", () => {
     expect(body.schedules!.map(stored)).toEqual([columns(prn)]);
   });
 
+  it("keeps an as-needed slot when the scheduled one beside it is removed", () => {
+    const prn = ROWS["as needed"];
+    const seed = open({ schedules: [prn, ROWS.rolling] });
+    const body = save(seed, removeSchedule(seed, 1));
+    expect(body).not.toHaveProperty("asNeeded");
+    expect(body.schedules!.map(stored)).toEqual([columns(prn)]);
+  });
+
+  it("an interval from the last dose takes the first of several times", () => {
+    const seed = open({ schedules: [ROWS["FREQ=DAILY;INTERVAL=2"]] });
+    const picked = { ...seed, ...rowPick("rolling", seed) };
+    expect(save(seed, picked).schedules![0].timesOfDay).toEqual(["08:00"]);
+    // The other time is still there for another rhythm.
+    expect(
+      save(seed, { ...picked, ...rowPick("daily", picked) }).schedules![0]
+        .timesOfDay,
+    ).toEqual(["08:00", "20:00"]);
+  });
+
   it("saves the first plan of a medication that has none, preset time and all", () => {
     const seed = open({ schedules: [] });
     expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
@@ -395,6 +414,24 @@ describe("no invented values", () => {
     expect(firstInvalidIndex(seed, path, 0)).toBe(path.length);
     expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
     expect(save(seed, { doseAmount: "2" })).toEqual({ dose: "2" });
+  });
+
+  it("asks for no plan and no amount the stored medication does not have", () => {
+    const t = (key: string) => key;
+    const seed = open({ schedules: [], dose: "One tablet" });
+    const pathOf = (p: WizardPayload) =>
+      progressIndices(p.mode, p.cadence.kind, p.optional?.plan);
+    // No times step: a time without a plan would not be saved.
+    expect(pathOf(seed)).toEqual([1, 2, 3, 4, 5, 8]);
+    expect(firstInvalidIndex(seed, pathOf(seed), 0)).toBe(6);
+    expect(cadenceLineFor(seed, t)).toBe(
+      "medications.detail.cadence.noSchedule",
+    );
+    expect(save(seed, { name: "Renamed" })).toEqual({ name: "Renamed" });
+    // Emptied, or with a second schedule begun, the steps ask again.
+    expect(stepBlocker({ ...seed, doseUnit: "" }, 3)).not.toBeNull();
+    expect(stepBlocker(addSchedule(seed), 5)).not.toBeNull();
+    expect(stepBlocker({ ...open(), doseAmount: "" }, 3)).not.toBeNull();
   });
 
   it("still asks a one-time dose for its date", () => {

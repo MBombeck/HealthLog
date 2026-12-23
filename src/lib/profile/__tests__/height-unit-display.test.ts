@@ -240,7 +240,7 @@ describe("heightInUnit", () => {
   const cm = (value: string) => ({ cm: value, feet: "", inches: "" });
 
   it("keeps an edit an edit when both heights are the same inch", () => {
-    const flipped = heightInUnit(metric, imperial, cm("181"), cm("180"));
+    const flipped = heightInUnit(metric, imperial, cm("181"), cm("180"), 180);
     expect(flipped.draft).toEqual({ cm: "", feet: "5", inches: "11" });
     expect(heightPatch(imperial, flipped.draft, flipped.opened)).toEqual({
       heightCm: 180.34,
@@ -248,14 +248,21 @@ describe("heightInUnit", () => {
   });
 
   it("keeps an untouched height untouched, there and back", () => {
-    const flipped = heightInUnit(metric, imperial, cm("180"), cm("180"));
+    const flipped = heightInUnit(metric, imperial, cm("180"), cm("180"), 180);
     expect(heightPatch(imperial, flipped.draft, flipped.opened)).toEqual({});
-    const back = heightInUnit(imperial, metric, flipped.draft, flipped.opened);
+    const back = heightInUnit(
+      imperial,
+      metric,
+      flipped.draft,
+      flipped.opened,
+      180,
+    );
+    expect(back.draft).toEqual(cm("180"));
     expect(heightPatch(metric, back.draft, back.opened)).toEqual({});
   });
 
   it("keeps a cleared height cleared", () => {
-    const flipped = heightInUnit(metric, imperial, cm(""), cm("180"));
+    const flipped = heightInUnit(metric, imperial, cm(""), cm("180"), 180);
     expect(heightPatch(imperial, flipped.draft, flipped.opened)).toEqual({
       heightCm: null,
     });
