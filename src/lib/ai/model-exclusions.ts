@@ -25,8 +25,11 @@
  *
  * A derived score leaves with every input it is built from
  * (`derived/registry.ts`), because its number carries what the person kept
- * back. `model-exclusions-guard.test.ts` holds every token, every briefing
- * field and every model-bound exit to this rule.
+ * back. A switched-off module is not such a choice: its own data leaves, and
+ * a score over many measures that could also read it stays. A flag over
+ * several vitals leaves with any of the vitals that set it off.
+ * `model-exclusions-guard.test.ts` holds every token, every briefing field
+ * and every model-bound exit to this rule.
  */
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
 import type { CoachScopeSource } from "@/lib/ai/coach/types";
@@ -112,7 +115,8 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
     keys: ["medications"],
   },
   hrv: {
-    types: ["RECOVERY_SCORE"],
+    // The stress score is the day's HRV against its own baseline.
+    types: ["RECOVERY_SCORE", "STRESS_SCORE"],
     typePrefixes: [],
     names: ["hrv"],
     words: [["hrv"], ["rmssd"], ["sdnn"], ["heart", "rate", "variability"]],
@@ -126,7 +130,8 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
     keys: [],
   },
   resting_hr: {
-    types: ["RECOVERY_SCORE"],
+    // Strain weighs the heart rate against the resting one.
+    types: ["RECOVERY_SCORE", "STRAIN_SCORE"],
     typePrefixes: [],
     names: ["resting_hr", "resting-hr", "restinghr", "resting-heart-rate"],
     words: [
@@ -168,7 +173,14 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
     keys: [],
   },
   anthropometrics: {
-    types: ["HEIGHT"],
+    // The three scores that place a reading against age, sex or height; the
+    // vascular age beside its distance to the person's age gives the age away.
+    types: [
+      "HEIGHT",
+      "FITNESS_AGE",
+      "VASCULAR_AGE_DELTA",
+      "SIX_MINUTE_WALK_BAND",
+    ],
     typePrefixes: [],
     names: [],
     words: [],
@@ -186,9 +198,11 @@ const TOKEN_KINDS: Readonly<Record<CoachExcludeMetric, TokenKinds>> = {
 };
 
 /**
- * Every exclusion takes the health score with it: it is built from all. The
- * device and computed recovery blend resting pulse, HRV, sleep and mood, and
- * strain reads the heart rate (`day-read.ts` holds the same scores per day).
+ * Every deselected measure takes the health score with it: it is built from
+ * all. The device and computed recovery blend resting pulse, HRV, sleep and
+ * mood, and strain reads the heart rate (`day-read.ts` holds the same scores
+ * per day). A switched-off module that is no measure to deselect (glucose,
+ * workouts, environment) leaves the score: its data is not counted in it.
  */
 const HEALTH_SCORE_WORDS: readonly string[] = ["health", "score"];
 
@@ -223,6 +237,8 @@ export const NO_MODEL_EXCLUSIONS: ModelExclusions = modelExclusionsFor([]);
 export function modelExclusionsFor(tokens: Iterable<string>): ModelExclusions {
   const tokenSet = new Set(tokens);
   const types = new Set<string>();
+  // The types of what can be deselected, apart from a module's other sources.
+  const deselected = new Set<string>();
   const typePrefixes: string[] = [];
   const names = new Set<string>();
   const words: (readonly string[])[] = [];
@@ -235,23 +251,32 @@ export function modelExclusionsFor(tokens: Iterable<string>): ModelExclusions {
       token as CoachScopeSource
     ] ?? []) {
       types.add(type);
+      if (kinds) deselected.add(type);
     }
     names.add(token.toLowerCase());
     if (!kinds) continue;
-    for (const type of kinds.types) types.add(type);
+    for (const type of kinds.types) {
+      types.add(type);
+      deselected.add(type);
+    }
     typePrefixes.push(...kinds.typePrefixes);
     for (const name of kinds.names) names.add(name);
     words.push(...kinds.words);
     for (const key of kinds.keys) keys.add(key.toLowerCase());
   }
-  if (tokenSet.size > 0) words.push(HEALTH_SCORE_WORDS);
-  // A derived score leaves with any of its inputs.
-  const covers = (type: string) =>
-    types.has(type) || typePrefixes.some((prefix) => type.startsWith(prefix));
+  if (words.length > 0 || keys.size > 0) words.push(HEALTH_SCORE_WORDS);
+  // A derived score leaves with any input that was deselected, and with a
+  // switched-off module only when nothing else feeds it.
+  const covers = (set: ReadonlySet<string>) => (type: string) =>
+    set.has(type) || typePrefixes.some((prefix) => type.startsWith(prefix));
   for (const id of DERIVED_METRIC_IDS) {
     const inputs = getDerivedMetricMeta(id)?.inputs ?? [];
-    if (inputs.some(covers)) types.add(id);
+    if (inputs.some(covers(deselected)) || inputs.every(covers(types))) {
+      types.add(id);
+    }
   }
+  // The verdict on readiness' own contributors, named only in the snapshot.
+  if (types.has("READINESS")) types.add("TENSION");
   return { tokens: tokenSet, types, typePrefixes, names, words, keys };
 }
 
@@ -260,6 +285,11 @@ function isExcludedType(value: string, ex: ModelExclusions): boolean {
     ex.types.has(value) ||
     ex.typePrefixes.some((prefix) => value.startsWith(prefix))
   );
+}
+
+/** `blood glucose` → `BLOOD_GLUCOSE`; a type stays as it is. */
+function typeName(value: string): string {
+  return value.toUpperCase().replace(/ /g, "_");
 }
 
 /** `winterAvgSys` → `["winter", "avg", "sys"]`. */
@@ -314,7 +344,9 @@ function holdsExcludedKind(
     if (isExcludedType(field, ex)) return true;
     if (
       DISCRIMINATOR_KEYS.has(key.toLowerCase()) &&
-      (ex.names.has(field.toLowerCase()) || isExcludedKey(field, ex))
+      (ex.names.has(field.toLowerCase()) ||
+        isExcludedType(typeName(field), ex) ||
+        isExcludedKey(field, ex))
     ) {
       return true;
     }
@@ -324,13 +356,32 @@ function holdsExcludedKind(
 
 const DROP = Symbol("drop");
 
+/** The lists that say which vitals set a flag over several of them off. */
+const FLAG_VITALS_KEYS = ["contributing", "vitals"] as const;
+
+/** Whether a flag over several vitals lost one of those that set it off. */
+function lostFlagVital(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): boolean {
+  return FLAG_VITALS_KEYS.some((key) => {
+    const had = before[key];
+    const left = after[key];
+    return (
+      Array.isArray(had) && Array.isArray(left) && left.length < had.length
+    );
+  });
+}
+
 function scrub(
   value: unknown,
   ex: ModelExclusions,
   dropped: { count: number },
 ): unknown {
   if (typeof value === "string") {
-    if (isExcludedType(value, ex)) {
+    // The Coach's flag lists its vitals in words: "blood glucose above".
+    const flagged = /^(.+) (?:above|below)$/.exec(value);
+    if (isExcludedType(flagged ? typeName(flagged[1]) : value, ex)) {
       dropped.count += 1;
       return DROP;
     }
@@ -362,6 +413,7 @@ function scrub(
       const next = scrub(field, ex, dropped);
       if (next !== DROP) out[key] = next;
     }
+    if (lostFlagVital(record, out)) return DROP;
     return out;
   }
   return value;
