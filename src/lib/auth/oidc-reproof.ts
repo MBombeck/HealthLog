@@ -42,27 +42,37 @@ export const OIDC_REPROOF_MAX_AGE_SECONDS = RECENT_PROOF_MAX_AGE_MS / 1000;
 export const OIDC_REPROOF_STAGE = "oidc_reproof";
 
 /**
- * How far in the future `auth_time` may sit and still count: the clock
- * tolerance `verifyIdToken` already grants `iat` and `exp`, for an identity
- * provider on another box whose clock runs a little ahead.
+ * How far `auth_time` may sit outside the round trip and still count: the
+ * clock tolerance `verifyIdToken` already grants `iat` and `exp`, for an
+ * identity provider on another box whose clock runs a little off.
  */
-const AUTH_TIME_FUTURE_TOLERANCE_MS = 60_000;
+const AUTH_TIME_CLOCK_TOLERANCE_MS = 60_000;
 
 /**
- * Did the provider authenticate the person inside the gate's window (the five
- * minutes every recent-proof surface uses)? A token
- * without `auth_time` is refused: with `max_age` in the request the provider
- * owes the claim (OpenID Connect Core 2), and without it nothing says the
- * person signed in now rather than an hour ago.
+ * Did the provider authenticate the person during this round trip? The
+ * sign-in must be no earlier than the moment the re-proof started (less the
+ * clock tolerance), so a provider session that was already open, however
+ * recent, never counts. `max_age` alone would let a provider skip the prompt
+ * for a session younger than the window; `prompt=login` asks it not to, and
+ * this is where that is held. It must also sit inside the gate's window (the
+ * five minutes every recent-proof surface uses) and not in the future. A
+ * token without `auth_time` is refused: with `max_age` in the request the
+ * provider owes the claim (OpenID Connect Core 2), and without it nothing
+ * says when the person signed in.
  */
 export function isFreshAuthTime(
   authTime: number | null,
-  nowMs: number,
+  window: { startedAtMs: number; nowMs: number },
   maxAgeMs: number = RECENT_PROOF_MAX_AGE_MS,
 ): boolean {
   if (authTime === null) return false;
   const at = authTime * 1000;
-  return nowMs - at <= maxAgeMs && at - nowMs <= AUTH_TIME_FUTURE_TOLERANCE_MS;
+  const { startedAtMs, nowMs } = window;
+  return (
+    at >= startedAtMs - AUTH_TIME_CLOCK_TOLERANCE_MS &&
+    nowMs - at <= maxAgeMs &&
+    at - nowMs <= AUTH_TIME_CLOCK_TOLERANCE_MS
+  );
 }
 
 /**
@@ -121,9 +131,11 @@ export async function recordOidcReproof(args: {
   issuer: string;
   identity: Pick<OidcIdentity, "sub" | "authTime">;
   ipAddress: string | null;
+  /** When the re-proof started, sealed into the state blob. */
+  startedAtMs: number;
   nowMs?: number;
 }): Promise<OidcReproofOutcome> {
-  const { userId, sessionId, issuer, identity, ipAddress } = args;
+  const { userId, sessionId, issuer, identity, ipAddress, startedAtMs } = args;
   const nowMs = args.nowMs ?? Date.now();
 
   const account = await prisma.user.findUnique({
@@ -133,7 +145,7 @@ export async function recordOidcReproof(args: {
   let refusal: "identity_mismatch" | "stale_auth_time" | null = null;
   if (!account || !isLinkedIdentity(account, issuer, identity.sub)) {
     refusal = "identity_mismatch";
-  } else if (!isFreshAuthTime(identity.authTime, nowMs)) {
+  } else if (!isFreshAuthTime(identity.authTime, { startedAtMs, nowMs })) {
     refusal = "stale_auth_time";
   }
   if (refusal) {

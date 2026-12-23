@@ -278,6 +278,19 @@ describe("confirming at the identity provider", () => {
     ).toBe(1);
   });
 
+  it("refuses a provider session that was open before the re-proof started", async () => {
+    const sessionId = await startSession(HOUR);
+    // Two minutes old: inside the five-minute window, but from before the
+    // round trip began, so the provider did not ask for the password.
+    providerSays(SUB, 120);
+    const { res } = await roundTrip("/settings/api", sessionId);
+    expect(
+      new URL(res.headers.get("location")!).searchParams.get("reproof"),
+    ).toBe("failed");
+    expect((await reproofAtOf(sessionId)).reproofAt).toBeNull();
+    expect((await mintMeasurementToken()).status).toBe(401);
+  });
+
   it("refuses a different subject at the same provider", async () => {
     const sessionId = await startSession(HOUR);
     providerSays("someone-else", 10);

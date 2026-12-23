@@ -108,6 +108,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
         intent: "reproof" as const,
         reproofUserId: user.id,
         reproofSessionId: session.id,
+        reproofStartedAt: Date.now(),
       }),
     ),
     {
