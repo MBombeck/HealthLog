@@ -54,8 +54,8 @@ import {
   CYCLE_GOALS,
   severityOrNull,
   enumOrNull,
-  restoredDaySource,
 } from "@/lib/cycle/restore-values";
+import { restoredDayOwners } from "@/lib/cycle/restored-day-owner";
 import type { BackupPayload } from "@/lib/validations/backup";
 import {
   recordUnknownKeys,
@@ -649,7 +649,8 @@ export async function restoreCycleData(
     return id;
   };
 
-  for (const d of payload.cycleDayLogs) {
+  const owners = restoredDayOwners(payload.cycleDayLogs);
+  for (const [index, d] of payload.cycleDayLogs.entries()) {
     const symptomLinks = dayLogSymptomLinks(d, symptomIdByKey);
     const cycleId =
       d.cycleId !== undefined
@@ -697,8 +698,7 @@ export async function restoreCycleData(
           `cycleDayLogs.${d.date}.notesEncrypted`,
           unopened,
         ),
-        source: restoredDaySource(d),
-        externalId: d.externalId ?? null,
+        ...owners[index]!,
         tz: d.tz ?? null,
         syncVersion: d.syncVersion ?? 0,
         ...restoredDayLogStamps(d),

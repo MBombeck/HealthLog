@@ -4,6 +4,11 @@
  * (`./day-log-write.ts`) and the PATCH route.
  */
 import type { MeasurementSource } from "@/generated/prisma/client";
+import {
+  dayLogSymptomInclude,
+  toCycleDayLogDTO,
+  type DayLogWithLinks,
+} from "@/lib/cycle/dto";
 import { prisma } from "@/lib/db";
 
 /** A symptom selection carrying its catalog key + optional 1-4 severity. */
@@ -51,16 +56,13 @@ export async function resolveSymptomIds(
  *     day's whole set, as the person sees it. A link it keeps unchanged keeps
  *     its source, so the import can still take it away later; one whose
  *     severity it changes becomes the person's own.
- *
- * Resolves to whether any link was added, removed or changed.
  */
 export async function replaceSymptomLinks(
   userId: string,
   dayLogId: string,
   selections: readonly SymptomSelection[],
   source: MeasurementSource = "MANUAL",
-): Promise<boolean> {
-  let changed = false;
+): Promise<void> {
   const resolved = await resolveSymptomIds(
     userId,
     selections.map((s) => s.key),
@@ -91,7 +93,6 @@ export async function replaceSymptomLinks(
     await prisma.cycleSymptomLink.deleteMany({
       where: { dayLogId, symptomId: { in: gone } },
     });
-    changed = true;
   }
   const held = new Map(existing.map((l) => [l.symptomId, l]));
   const fresh: { symptomId: string; severity: number | null }[] = [];
@@ -108,10 +109,8 @@ export async function replaceSymptomLinks(
       where: { dayLogId_symptomId: { dayLogId, symptomId } },
       data: { severity, source },
     });
-    changed = true;
   }
   if (fresh.length > 0) {
-    changed = true;
     await prisma.cycleSymptomLink.createMany({
       data: fresh.map(({ symptomId, severity }) => ({
         dayLogId,
@@ -122,11 +121,30 @@ export async function replaceSymptomLinks(
       skipDuplicates: true,
     });
   }
-  return changed;
+}
+
+/** One day with its symptoms, as the DTO reads it. */
+export const readDayWithLinks = (id: string) =>
+  prisma.cycleDayLog.findUniqueOrThrow({
+    where: { id },
+    include: dayLogSymptomInclude,
+  });
+
+/** What a day tells the person, without the columns the server keeps for itself. */
+function dayContent(row: DayLogWithLinks): string {
+  const { symptoms, ...day } = toCycleDayLogDTO(row);
+  return JSON.stringify({
+    ...day,
+    symptoms: symptoms.map((s) => `${s.key}:${s.severity ?? ""}`).sort(),
+    cycleId: null,
+    syncVersion: null,
+    updatedAt: null,
+  });
 }
 
 /**
- * Hand a day Health Connect wrote to the person who changed it.
+ * Hand a day Health Connect wrote to the person who changed it, and answer
+ * the day as it stands.
  *
  * Who owns a day is its `source`: the sync, the export import and the phone's
  * delete report write and remove `HEALTH_CONNECT` days only. A day the person
@@ -134,19 +152,28 @@ export async function replaceSymptomLinks(
  * `docs/integrations/health-connect.md` promises. The record id goes with it:
  * it means nothing on a manual day, and a manual day that still carries one
  * is how a day restored under the wrong source is told apart
- * (`restoredDaySource`, migration 0586).
+ * (`restoredDayOwners`, migration 0586).
  *
- * Call it after any write by the person that changed the day, and only then:
- * saving the form unchanged takes nothing over. An Apple Health day is left
- * alone, because the app's next send adopts the day either way.
+ * Call it after every write by the person, with the day as it read before:
+ * the forms send every field, so only the comparison says whether anything
+ * changed, and saving a form unchanged takes nothing over. An Apple Health day
+ * is left alone, because the app's next send adopts the day either way.
  */
-export async function claimHealthConnectDay(dayLogId: string): Promise<void> {
+export async function claimChangedDay(before: DayLogWithLinks) {
+  const after = await readDayWithLinks(before.id);
+  if (
+    after.source !== "HEALTH_CONNECT" ||
+    dayContent(before) === dayContent(after)
+  ) {
+    return after;
+  }
   await prisma.cycleDayLog.updateMany({
-    where: { id: dayLogId, source: "HEALTH_CONNECT" },
+    where: { id: after.id, source: "HEALTH_CONNECT" },
     data: {
       source: "MANUAL",
       externalId: null,
       syncVersion: { increment: 1 },
     },
   });
+  return readDayWithLinks(after.id);
 }

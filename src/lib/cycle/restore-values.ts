@@ -105,27 +105,3 @@ export function enumOrNull<T extends string>(
     ? (value as T)
     : null;
 }
-
-/**
- * The source of one restored day.
- *
- * Up to 1.50.2 a restore wrote every Health Connect day back as a manual one,
- * and a copy taken after such a restore says so in the file. Those days are
- * told apart by what no manual day carries: a Health Connect record id (a day
- * the person takes over loses it, `claimHealthConnectDay`), or a deletion the
- * phone reported. Migration 0586 repairs the stored rows by the same two
- * marks.
- */
-export function restoredDaySource(d: {
-  source?: string | null;
-  externalId?: string | null;
-  deletedAt?: string | null;
-  appleHealthDeletedAt?: string | null;
-}): MeasurementSource {
-  const source = enumOrNull(d.source, CYCLE_SOURCES) ?? "MANUAL";
-  if (source !== "MANUAL") return source;
-  const fromHealthConnect =
-    /^hc(cycle)?:/.test(d.externalId ?? "") ||
-    (d.deletedAt != null && d.deletedAt === d.appleHealthDeletedAt);
-  return fromHealthConnect ? "HEALTH_CONNECT" : source;
-}

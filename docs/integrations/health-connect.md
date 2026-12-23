@@ -315,7 +315,7 @@ A flow record writes the cycle day it falls on (in its own zone offset), a
 period record every day it covers, at most 15, as light flow unless a flow
 record names that day. A day you or another source already logged stays as
 it is (`day_logged_elsewhere`), and a day Health Connect wrote becomes yours
-once you change it in HealthLog: neither a later record nor a deletion on the
+once you change or add anything to it in HealthLog: neither a later record nor a deletion on the
 phone touches it again. Of two flow records on one day the heavier
 flow stands (`heavier_flow_same_day`), unless the same batch deletes the
 other one. Sending a record again changes

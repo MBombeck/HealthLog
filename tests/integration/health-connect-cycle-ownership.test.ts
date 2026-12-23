@@ -11,7 +11,8 @@
  *   - an entry the cycle app replaces keeps its day;
  *   - a restore gives every day back under the source that wrote it, so the
  *     sync still reaches it, a file from after the old, wrong restore included;
- *   - migration 0586 repairs the days that restore had written.
+ *   - migration 0586 repairs the days that restore had written, and it and the
+ *     restore leave the person every day they had put something on.
  */
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -233,11 +234,12 @@ describe("an entry the cycle app replaces", () => {
 });
 
 describe("a restore", () => {
+  let copies = 0;
   async function restoreFrom(a: Account, payload: unknown) {
     const row = await getPrismaClient().dataBackup.create({
       data: {
         userId: a.user.id,
-        type: "HC_CYCLE_OWNERSHIP",
+        type: `HC_CYCLE_OWNERSHIP_${(copies += 1)}`,
         data: encrypt(JSON.stringify(payload)),
       },
       select: STORED_BACKUP_SELECT,
@@ -287,15 +289,19 @@ describe("a restore", () => {
     expect(await phone(a, { deletes: [uuid(1)] })).toEqual(["deleted"]);
   }
 
-  it("gives every day back under the source that wrote it", async () => {
-    const a = await seed();
-    const before = await states(a);
+  const throughACopy = async (a: Account) => {
     const { payload } = await buildFullBackupPayload(
       getPrismaClient(),
       a.user.id,
       { purpose: "disaster-recovery" },
     );
     await restoreFrom(a, parseBackupPayload(JSON.stringify(payload)));
+  };
+
+  it("gives every day back under the source that wrote it", async () => {
+    const a = await seed();
+    const before = await states(a);
+    await throughACopy(a);
     expect(await states(a)).toEqual(before);
     await expectSyncReaches(a);
   });
@@ -307,16 +313,97 @@ describe("a restore", () => {
       data: { source: "MANUAL" },
     });
 
+  const migrate = () =>
+    getPrismaClient().$executeRawUnsafe(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "prisma/migrations/0586_health_connect_days_restored_as_manual/migration.sql",
+        ),
+        "utf8",
+      ),
+    );
+
+  /** An edit as it was stored before a changed day changed hands. */
+  async function editBefore(
+    a: Account,
+    source: "MANUAL" | "HEALTH_CONNECT",
+    body: Record<string, unknown>,
+    date = DAY,
+  ) {
+    const { externalId } = await day(a, date);
+    await edit(a, body, date);
+    await getPrismaClient().cycleDayLog.update({
+      where: { userId_date: { userId: a.user.id, date } },
+      data: { source, externalId },
+    });
+  }
+
+  describe.each(["the migration", "a copy"])("repaired by %s", (by) => {
+    const repair = by === "a copy" ? throughACopy : migrate;
+
+    it("keeps a day whose record has moved to another one", async () => {
+      const a = await account("ADMIN");
+      await phone(a, { records: [flow(1, 2)] });
+      await writeAsManual(a);
+      await phone(a, { records: [flow(1, 2, "2026-11-25")] });
+      const repaired = [
+        [DAY, "MANUAL", null, false],
+        ["2026-11-25", "HEALTH_CONNECT", `hc:${uuid(1)}`, false],
+      ];
+      await repair(a);
+      expect(await states(a)).toEqual(repaired);
+      await throughACopy(a);
+      expect(await states(a)).toEqual(repaired);
+    });
+
+    it.each(["MANUAL", "HEALTH_CONNECT"] as const)(
+      "leaves the person the %s days they had put something on",
+      async (source) => {
+        const a = await account("ADMIN");
+        const bodies: Record<string, unknown>[] = [
+          { note: "Bad cramps" },
+          { symptoms: [{ key: await symptomKey() }] },
+          { basalBodyTempC: 36.6 },
+          { sexualActivity: true },
+        ];
+        const dates = bodies.map((_, i) => `2026-11-1${i}`);
+        await phone(a, {
+          records: dates.map((date, i) => flow(i + 10, 2, date)),
+        });
+        for (const [i, body] of bodies.entries()) {
+          await editBefore(a, source, body, dates[i]);
+        }
+        await repair(a);
+        expect(
+          await phone(a, { deletes: dates.map((_, i) => uuid(i + 10)) }),
+        ).toEqual(dates.map(() => "not_found"));
+        expect(await states(a)).toEqual(
+          dates.map((date) => [date, "MANUAL", null, false]),
+        );
+      },
+    );
+  });
+
+  it("is told from a corrected flow by the audit log in migration 0586", async () => {
+    const a = await account();
+    await phone(a, { records: [flow(1, 1), flow(2, 1, "2026-11-22")] });
+    await writeAsManual(a);
+    await editBefore(a, "MANUAL", { flow: "HEAVY" });
+    await migrate();
+    await phone(a, { records: [flow(1, 1)], deletes: [uuid(2)] });
+    expect(await states(a)).toEqual([
+      [DAY, "MANUAL", null, false],
+      ["2026-11-22", "HEALTH_CONNECT", `hc:${uuid(2)}`, true],
+    ]);
+    expect(await day(a)).toMatchObject({ flow: "HEAVY" });
+  });
+
   it("reads the source right from a copy taken after a wrong restore", async () => {
     const a = await seed();
     const before = await states(a);
     await writeAsManual(a);
-    const { payload } = await buildFullBackupPayload(
-      getPrismaClient(),
-      a.user.id,
-      { purpose: "disaster-recovery" },
-    );
-    await restoreFrom(a, parseBackupPayload(JSON.stringify(payload)));
+    await throughACopy(a);
     expect(await states(a)).toEqual(before);
   });
 
@@ -333,21 +420,14 @@ describe("a restore", () => {
         deletedAt: new Date("2026-11-25T10:00:00Z"),
       },
     });
-    const sql = readFileSync(
-      resolve(
-        process.cwd(),
-        "prisma/migrations/0586_health_connect_days_restored_as_manual/migration.sql",
-      ),
-      "utf8",
-    );
-    await getPrismaClient().$executeRawUnsafe(sql);
+    await migrate();
     const repaired = await states(a);
     expect(repaired).toEqual([...before, ["2026-11-24", "MANUAL", null, true]]);
     await expectSyncReaches(a);
     // A day the person takes over carries neither mark, so a second run keeps
     // its hands off it.
     await edit(a, { flow: "HEAVY" }, "2026-11-23");
-    await getPrismaClient().$executeRawUnsafe(sql);
+    await migrate();
     expect(await day(a, "2026-11-23")).toMatchObject({ source: "MANUAL" });
   });
 });

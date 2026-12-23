@@ -28,7 +28,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
 import {
-  claimHealthConnectDay,
+  claimChangedDay,
   replaceSymptomLinks,
 } from "@/lib/cycle/day-log-links";
 import { cycleDayLogPatchSchema } from "@/lib/validations/cycle";
@@ -151,18 +151,7 @@ export const PATCH = apiHandler(
       await replaceSymptomLinks(user.id, id, body.symptoms);
     }
 
-    const readRow = () =>
-      prisma.cycleDayLog.findUniqueOrThrow({
-        where: { id },
-        include: dayLogSymptomInclude,
-      });
-    let row = await readRow();
-    // The form sends every field, so a save that changed nothing must not
-    // take the day over.
-    if (row.source === "HEALTH_CONNECT" && dayContentDiffers(existing, row)) {
-      await claimHealthConnectDay(id);
-      row = await readRow();
-    }
+    const row = await claimChangedDay(existing);
 
     // An edit that turns a day into a first bleeding day opens the cycle it
     // starts, and an edit that takes the bleeding back off it removes the
@@ -362,23 +351,6 @@ function readStoredSensitive(row: {
     progesteroneTest: row.progesteroneTest,
     contraceptive: row.contraceptive,
   };
-}
-
-/** Whether two states of a day read differently to the person. */
-function dayContentDiffers(
-  before: Parameters<typeof toCycleDayLogDTO>[0],
-  after: Parameters<typeof toCycleDayLogDTO>[0],
-): boolean {
-  const content = (row: Parameters<typeof toCycleDayLogDTO>[0]) => {
-    const { symptoms, ...day } = toCycleDayLogDTO(row);
-    return JSON.stringify({
-      ...day,
-      symptoms: symptoms.map((s) => `${s.key}:${s.severity ?? ""}`).sort(),
-      syncVersion: null,
-      updatedAt: null,
-    });
-  };
-  return content(before) !== content(after);
 }
 
 /**

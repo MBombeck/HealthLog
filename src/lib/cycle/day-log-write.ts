@@ -39,7 +39,8 @@ import { encrypt, decrypt } from "@/lib/crypto";
 import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
 import { ensureCycleForBleedingDay } from "@/lib/cycle/cycle-boundaries";
 import {
-  claimHealthConnectDay,
+  claimChangedDay,
+  readDayWithLinks,
   replaceSymptomLinks,
 } from "@/lib/cycle/day-log-links";
 import { deletedInHealthLog } from "@/lib/sync/tombstone-repost";
@@ -52,6 +53,7 @@ import type {
   ContraceptiveKind,
   FlowLevel,
   HomeTestResult,
+  MeasurementSource,
   OvulationTest,
   Prisma,
 } from "@/generated/prisma/client";
@@ -118,6 +120,7 @@ function decryptNoteSoft(notesEncrypted: string | null): string | null {
 
 type ExistingRow = {
   id: string;
+  source: MeasurementSource;
   date: string;
   flow: FlowLevel | null;
   intermenstrualBleeding: boolean;
@@ -141,6 +144,7 @@ type ExistingRow = {
 
 const EXISTING_SELECT = {
   id: true,
+  source: true,
   date: true,
   flow: true,
   intermenstrualBleeding: true,
@@ -256,6 +260,13 @@ export async function upsertCycleDayLog(
   // the day again.
   const revived = existing !== null && existing.deletedAt !== null;
 
+  // The person's own write to a day Health Connect owns: the day as it read
+  // before decides afterwards whether it is theirs now.
+  const before =
+    source === "MANUAL" && existing?.source === "HEALTH_CONNECT"
+      ? await readDayWithLinks(existing.id)
+      : null;
+
   const result = await writeDayLog({
     userId,
     entry,
@@ -276,16 +287,10 @@ export async function upsertCycleDayLog(
       where: { dayLogId: result.id },
     });
   }
-  const linksChanged =
-    entry.symptoms !== undefined &&
-    (await replaceSymptomLinks(userId, result.id, entry.symptoms, source));
-  if (
-    source === "MANUAL" &&
-    result.existed &&
-    (result.changed || linksChanged)
-  ) {
-    await claimHealthConnectDay(result.id);
+  if (entry.symptoms !== undefined) {
+    await replaceSymptomLinks(userId, result.id, entry.symptoms, source);
   }
+  if (before) await claimChangedDay(before);
 
   return result;
 }
