@@ -17,6 +17,7 @@
 - The document chat names why the model did not answer, as the Coach does. A reply with no text, a model that only reasoned, a timeout or an unreachable server all read as "try again in a moment"; they now say what happened, and an empty reply suggests another model.
 - The AI connection test says that the model answered without text in your language. It showed an English sentence in every language.
 - A history page from Apple Health whose daily totals changed since the server stored them is written in a few statements instead of a transaction per reading, and samples at instants the server already holds share a few transactions per page instead of one each. A page of 500 changed totals took about 6 000 statements, so on a slower host or with a long history it outlasted the reverse proxy's timeout: the app saw a gateway timeout, its retry met the first request still running, and "History from Apple Health" paused for days. One reading that cannot be written still fails on its own and the rest of its page lands. (#2174)
+- A dose reminder in the browser and the installed web app is sent as urgent, as on the iPhone, so an Android phone lying idle is meant to show it when the dose is due instead of when it next wakes. A reminder the phone could not receive is dropped after an hour; it used to wait up to four weeks and could announce a dose long past once the phone was back.
 
 ### Security
 

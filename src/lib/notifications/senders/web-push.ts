@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
-import type { NotificationPayload } from "@/lib/notifications/types";
+import {
+  isUrgentPayload,
+  type NotificationPayload,
+} from "@/lib/notifications/types";
 import type { SendOutcome } from "@/lib/notifications/retry-policy";
 import { classifyHttpStatus } from "@/lib/notifications/retry-policy";
 import { getVapidConfig } from "@/lib/notifications/vapid-config";
@@ -13,6 +16,9 @@ import { plainPushText } from "@/lib/notifications/strip-emoji";
 import { stripHtml } from "@/lib/notifications/strip-html";
 import { isManagedGuardianDelivery } from "@/lib/notifications/managed-delivery";
 import { isSafeAppPath } from "@/lib/notifications/tap-target";
+
+/** How long a push service keeps a dose reminder for a phone it cannot reach. */
+const DOSE_REMINDER_TTL_SECONDS = 60 * 60;
 
 /**
  * Send Web Push notification to all subscribed devices of a user.
@@ -117,13 +123,17 @@ export async function sendViaWebPush(
       requireInteraction: payload.urgent === true,
     });
 
-    // v1.18.4 — the Web Push `Urgency` header (RFC 8030) tells the push
-    // service to deliver immediately rather than batching for power. An
-    // urgent event uses `high`; everything else keeps the library default.
-    const sendOptions =
-      payload.urgent === true
-        ? ({ urgency: "high" as const } as const)
-        : undefined;
+    // The Web Push `Urgency` header (RFC 8030) tells the push service to
+    // deliver now rather than when the phone next wakes. Which events that is
+    // comes from the shared rule, so a dose reminder is as urgent here as on
+    // APNs. Its lifetime is short: a phone switched on days later must not
+    // announce a dose long past. Everything else keeps the library default.
+    const sendOptions = {
+      ...(isUrgentPayload(payload) ? { urgency: "high" as const } : {}),
+      ...(payload.eventType === "MEDICATION_REMINDER"
+        ? { TTL: DOSE_REMINDER_TTL_SECONDS }
+        : {}),
+    };
 
     let anySuccess = false;
     const expiredIds: string[] = [];
