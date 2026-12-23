@@ -27,7 +27,7 @@ const SRC = join(process.cwd(), "src");
  * not hide a site.
  */
 const WRITE_RE =
-  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|delete|deleteMany)\s*\(/g;
+  /\.\s*measurement\s*\.\s*(?:create|createMany|createManyAndReturn|upsert|update|updateMany|delete|deleteMany)\s*\(|\b(?:deleteSamples|tombstoneSamples)\s*\(/g;
 
 /** Runs `afterMeasurementMutation` on the rows it wrote. */
 const TAIL = "runs afterMeasurementMutation";
@@ -131,6 +131,10 @@ const WRITE_SITES: Record<string, string> = {
     "hard-deletes compaction tombstones, rows already soft-deleted and read nowhere",
   "lib/jobs/measurement-fold-repair.ts":
     "corrects the value of a folded stats: mean in place, takes the window's live samples into it, and refolds the DAY rollup of a touched daily mean itself; no instant or type changes",
+  // The folds' sample writes (#2224); a call of one counts as a write in the
+  // caller too, so each pass stays listed with its own reason.
+  "lib/measurements/fold-sample-writes.ts":
+    "deletes or tombstones the samples a consolidation pass has just folded, inside its transaction; the pass refolds the touched days",
   "lib/measurements/fold-constituents.ts":
     "soft-deletes the samples a fold or the fold repair has just taken into a recomputed stats: mean, which accounts for them from then on",
 };
