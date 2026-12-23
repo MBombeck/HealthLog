@@ -4,11 +4,10 @@
  *
  * One place, called by every one of those paths, so what rested on the
  * guardian's access ends with it: the provider app they lent the profile, and
- * the clinician share links they made for it. A link whose creator is unknown
- * (made before 0586) may be theirs and ends too; the remaining guardians make
- * a new one for the people who should keep it. The feeds, the emergency card
- * link and the Wallet pass are checked against the creator's grant each time
- * they are served (`sharing/guardian-minted.ts`), as a share link is.
+ * the clinician share links they made for it. Every link a guardian made is
+ * also checked against their grant each time it is served
+ * (`sharing/guardian-minted.ts`); ending the share links here too puts the
+ * reason on the record's own trail and shows them as revoked in its list.
  */
 import type { Prisma } from "@/generated/prisma/client";
 import { auditLog } from "@/lib/auth/audit";
@@ -16,46 +15,29 @@ import { releaseUnbackedClientApps } from "@/lib/integrations/oauth-kit/connect-
 
 type Transaction = Prisma.TransactionClient;
 
-/**
- * End the open share links on `profileId` that `guardianId` made, and those of
- * unknown origin. Does nothing on an account that is not a managed profile:
- * only its owner makes links there, and an unknown creator is the owner.
- */
+/** End the open share links on `profileId` that `guardianId` made. */
 export async function endShareLinksOfGuardian(
   tx: Transaction,
   profileId: string,
   guardianId: string,
-): Promise<number> {
-  const profile = await tx.user.findUnique({
-    where: { id: profileId },
-    select: { managedProfileAt: true },
-  });
-  if (!profile?.managedProfileAt) return 0;
+): Promise<void> {
   const { count } = await tx.clinicianShareLink.updateMany({
-    where: {
-      userId: profileId,
-      OR: [{ createdById: guardianId }, { createdById: null }],
-      revokedAt: null,
-    },
+    where: { userId: profileId, createdById: guardianId, revokedAt: null },
     data: { revokedAt: new Date() },
   });
-  if (count > 0) {
-    await auditLog("share-link.revoke.guardian_left", {
-      userId: profileId,
-      details: { revoked: count, guardianId },
-      client: tx,
-    });
-  }
-  return count;
+  if (count === 0) return;
+  await auditLog("share-link.revoke.guardian_left", {
+    userId: profileId,
+    details: { revoked: count, guardianId },
+    client: tx,
+  });
 }
 
 /** Settle the record after `grant` ended, in the transaction that ended it. */
 export async function settleEndedGrant(
   tx: Transaction,
-  grant: { grantorId: string; granteeId: string; acceptedAt: Date | null },
+  grant: { grantorId: string; granteeId: string },
 ): Promise<void> {
   await releaseUnbackedClientApps(grant.grantorId, tx);
-  // An invitation nobody accepted made no guardian, so nobody left.
-  if (grant.acceptedAt === null) return;
   await endShareLinksOfGuardian(tx, grant.grantorId, grant.granteeId);
 }

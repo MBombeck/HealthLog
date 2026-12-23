@@ -583,7 +583,7 @@ export async function settleHandoverGuardianGrant(
 
   const sessionsCleared = await clearActingSessions(pair, tx);
   // A Guardian who keeps no MANAGE takes back the provider app they lent.
-  await settleEndedGrant(tx, { ...pair, acceptedAt: input.now });
+  await settleEndedGrant(tx, pair);
   return { access: input.target, grantId, changed: true, sessionsCleared };
 }
 

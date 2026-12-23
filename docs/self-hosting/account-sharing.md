@@ -217,9 +217,12 @@ as something to log in as.
   deletes everything recorded for it.
 - **A guardian's share links leave with them.** A clinician share link a
   guardian made for the profile rests on their access: it stops working when
-  they are removed, step away, or delete their account or its data. Links the
-  other guardians made keep working. An older link that does not
-  say who made it ends with the first guardian who leaves.
+  they are removed, step away, or delete their account or its data. It also
+  ends when that guardian changes their password or has their account reset,
+  like every link they made for themselves. Links the other guardians made
+  keep working. The update that introduced this also closed the links of
+  guardians who had left before it, and any link on a managed profile whose
+  maker the audit log no longer names; a guardian makes a new one.
 - **A guardian can do everything the profile's owner could.** Inside the
   profile, every setting, every entry and its correction or deletion, imports,
   exports, share links for a doctor, the profile's AI setup and its activity

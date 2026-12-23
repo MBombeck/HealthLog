@@ -14,25 +14,31 @@
  * (`cycle/feed/serve.ts`).
  */
 import { activeAccount } from "@/lib/account-deletion/active-account";
+import { SharingAccessDeniedError } from "@/lib/api-errors";
 import { prisma } from "@/lib/db";
 import { findActiveGrant, grantAllows } from "@/lib/sharing/grant-access";
 
 /** Null when the link still holds, else why it does not. */
 export async function guardianMintRefusal(link: {
   userId: string;
-  /** Null: made before the creator was stored (`ClinicianShareLink`). */
+  /** Null: an older share link whose creator migration 0586 did not find. */
   createdById: string | null;
 }): Promise<string | null> {
   const { userId, createdById } = link;
-  // An unknown creator cannot be checked here. Such a link ends with the
-  // handover, or as soon as any guardian of its profile leaves
-  // (`managed-profiles/guardian-departure.ts`).
-  if (createdById == null || createdById === userId) return null;
-  const [subject, carrier, grant] = await Promise.all([
+  if (createdById === userId) return null;
+  const readSubject = () =>
     prisma.user.findFirst({
       where: activeAccount({ id: userId }),
       select: { managedProfileAt: true },
-    }),
+    });
+  if (createdById === null) {
+    // On an ordinary account only the owner makes links. On a managed profile
+    // it may be a former guardian's, and nobody can tell: refused.
+    const subject = await readSubject();
+    return subject?.managedProfileAt === null ? null : "creator_unknown";
+  }
+  const [subject, carrier, grant] = await Promise.all([
+    readSubject(),
     prisma.user.findFirst({
       where: activeAccount({ id: createdById }),
       select: { id: true },
@@ -43,4 +49,22 @@ export async function guardianMintRefusal(link: {
   if (!carrier) return "carrier";
   if (!grant || !grantAllows(grant, "manage")) return "grant";
   return null;
+}
+
+/**
+ * Ask again, right before a write, whether the guardian who sent the request
+ * may still act on the profile. For a route that waits on somebody else's
+ * server between the check and the write: a handover that lands in that wait
+ * has already cleared the profile, and the write would put a guardian's
+ * channel or key back. Costs nothing on the caller's own record.
+ */
+export async function assertStillActing(auth: {
+  user: { id: string };
+  actor: { id: string };
+}): Promise<void> {
+  const refusal = await guardianMintRefusal({
+    userId: auth.user.id,
+    createdById: auth.actor.id,
+  });
+  if (refusal !== null) throw new SharingAccessDeniedError();
 }

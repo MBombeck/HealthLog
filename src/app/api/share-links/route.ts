@@ -24,6 +24,7 @@ import { parseJsonBody } from "@/lib/api/body";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/db";
 import { resolveOrigin } from "@/lib/http/origin";
+import { guardianMintRefusal } from "@/lib/sharing/guardian-minted";
 import {
   createShareLinkSchema,
   SHARE_LINK_FORBIDDEN_LEAVES,
@@ -49,6 +50,7 @@ import type { Prisma } from "@/generated/prisma/client";
  */
 const shareLinkSummarySelect = {
   id: true,
+  createdById: true,
   label: true,
   rangeStart: true,
   rangeEnd: true,
@@ -67,21 +69,25 @@ const shareLinkSummarySelect = {
 } as const;
 
 /** Project a stored row to the safe owner-facing shape (never the token). */
-function toSummary(row: {
-  id: string;
-  label: string;
-  rangeStart: Date;
-  rangeEnd: Date | null;
-  documentOnly: boolean;
-  sectionsJson: unknown;
-  passphraseHash: string | null;
-  expiresAt: Date;
-  createdAt: Date;
-  revokedAt: Date | null;
-  lastAccessAt: Date | null;
-  accessCount: number;
-  _count: { documents: number };
-}) {
+function toSummary(
+  row: {
+    id: string;
+    label: string;
+    rangeStart: Date;
+    rangeEnd: Date | null;
+    documentOnly: boolean;
+    sectionsJson: unknown;
+    passphraseHash: string | null;
+    expiresAt: Date;
+    createdAt: Date;
+    revokedAt: Date | null;
+    lastAccessAt: Date | null;
+    accessCount: number;
+    _count: { documents: number };
+  },
+  /** Whether what let the creator make it still holds (`guardianMintRefusal`). */
+  admitted: boolean,
+) {
   return {
     id: row.id,
     label: row.label,
@@ -109,8 +115,13 @@ function toSummary(row: {
     revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
     lastAccessAt: row.lastAccessAt ? row.lastAccessAt.toISOString() : null,
     accessCount: row.accessCount,
-    // Status the UI can render without re-deriving expiry/revocation.
-    active: row.revokedAt === null && row.expiresAt.getTime() > Date.now(),
+    // Status the UI can render without re-deriving expiry/revocation, or
+    // whether the guardian who made it still has access: a link that opens
+    // for nobody is not active.
+    active:
+      admitted &&
+      row.revokedAt === null &&
+      row.expiresAt.getTime() > Date.now(),
   };
 }
 
@@ -246,7 +257,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const qrUrl = `${shareUrl}#${PASSPHRASE_FRAGMENT_KEY}=${rawPassphrase}`;
   return apiSuccess(
     {
-      ...toSummary(created),
+      ...toSummary(created, true),
       token: rawToken,
       passphrase: rawPassphrase,
       shareUrl,
@@ -266,7 +277,24 @@ export const GET = apiHandler(async () => {
     select: shareLinkSummarySelect,
   });
 
+  // The rule the share surface applies on every read, asked once per creator.
+  const creators = [...new Set(rows.map((row) => row.createdById))];
+  const refused = new Set(
+    (
+      await Promise.all(
+        creators.map(async (createdById) => ({
+          createdById,
+          refusal: await guardianMintRefusal({ userId: user.id, createdById }),
+        })),
+      )
+    )
+      .filter(({ refusal }) => refusal !== null)
+      .map(({ createdById }) => createdById),
+  );
+
   return apiSuccess({
-    shareLinks: rows.map((row) => toSummary(row)),
+    shareLinks: rows.map((row) =>
+      toSummary(row, !refused.has(row.createdById)),
+    ),
   });
 });
