@@ -105,6 +105,8 @@ function arrival(overrides: Partial<Runnable> = {}): Runnable {
   } as Runnable;
 }
 
+const run = (job: Runnable) => runDataArrival(fakePrisma as never, job);
+
 beforeEach(() => {
   createMany.mockClear().mockResolvedValue({ count: 1 });
   updateMany.mockClear().mockResolvedValue({ count: 1 });
@@ -137,7 +139,7 @@ describe("data-arrival worker", () => {
 
   it("a lost claim de-duplicates instead of writing a second line", async () => {
     createMany.mockResolvedValue({ count: 0 });
-    const result = await runDataArrival(fakePrisma as never, arrival());
+    const result = await run(arrival());
     expect(result).toMatchObject({ status: "processed", dedup: true });
     if (result.status !== "processed") throw new Error("unreachable");
     expect(result.actions).not.toContain("line_pending");
@@ -325,6 +327,21 @@ describe("data-arrival worker", () => {
     expect(result.actions).not.toContain("line_pending");
     expect(enqueueReactionLine).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { kind: "weight", withheld: "line_unavailable" },
+    { kind: "workout", withheld: "workout_insight_unavailable" },
+  ] as const)(
+    "records a delegate's $kind and asks no model about it",
+    async ({ kind, withheld }) => {
+      const result = await run(arrival({ kind, refId: "w1", delegated: true }));
+      if (result.status !== "processed") throw new Error("unreachable");
+      expect(createMany).toHaveBeenCalledTimes(1);
+      expect(result.actions).toContain(withheld);
+      expect(enqueueReactionLine).not.toHaveBeenCalled();
+      expect(enqueueWorkoutInsight).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not ask the prefilter for a line when the claim was a no-op", async () => {
     createMany.mockResolvedValue({ count: 0 });

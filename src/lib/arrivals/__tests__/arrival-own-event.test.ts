@@ -86,6 +86,37 @@ describe("emitDataArrival", () => {
     expect(request.meta?.source).toBeUndefined();
   });
 
+  it("says when a delegate wrote the rows, and only then", async () => {
+    for (const origin of ["delegate", "guardian"] as const) {
+      const request = new WideEventBuilder();
+      request.setAuth({
+        user_id: "a1",
+        user_role: "USER",
+        auth_method: "session",
+      });
+      request.setProviderWorkAuthority({
+        origin,
+        recordUserId: "u1",
+        actorUserId: "a1",
+        grantId: "g1",
+      });
+      await eventStorage.run(request, () =>
+        emitDataArrival({
+          userId: "u1",
+          kind: "weight",
+          newestSampleAt: new Date(NOW.getTime() - 60_000),
+          insertedCount: 1,
+          source: "manual",
+          now: NOW,
+        }),
+      );
+    }
+    const payloads = sendMock.mock.calls.map(
+      (call) => (call as unknown[])[1] as { delegated?: true },
+    );
+    expect(payloads.map((p) => p.delegated)).toEqual([true, undefined]);
+  });
+
   it("opens no event for a backfill and leaves its reason on the request, by kind", async () => {
     const backfill = (kind: "weight" | "blood_pressure") =>
       emitDataArrival({
