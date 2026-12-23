@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   addSchedule,
   buildCreateBody,
+  buildEditBody,
   commitActiveDraft,
   emptyWizardPayload,
   firstInvalidIndex,
@@ -677,24 +678,22 @@ describe("buildCreateBody", () => {
       startsOn: new Date(Date.UTC(2026, 4, 28)),
     };
     expect(buildCreateBody(p).notificationsEnabled).toBe(false);
-    expect(buildCreateBody(p, "create").notificationsEnabled).toBe(false);
   });
 
-  // v1.5.5 D-3 §10 invariant 16 — the wizard never round-trips the
-  // notifications default back to the API on edit. The detail-page
-  // notifications switch is the single source of truth post-create;
-  // omitting the field on edit keeps the wizard from clobbering it
-  // when the user opens + saves without changing anything else.
-  it("omits notificationsEnabled on edit", () => {
-    const p: WizardPayload = {
+  // The detail page's switch owns the value after the create: an edit names
+  // it only when the person moved the switch in the wizard itself.
+  it("sends notificationsEnabled on edit only when it was switched", () => {
+    const seed: WizardPayload = {
       ...withCadence("daily"),
       notificationsEnabled: false,
-      timesOfDay: ["08:00"],
       startsOn: new Date(Date.UTC(2026, 4, 28)),
     };
-    const body = buildCreateBody(p, "edit");
-    expect(body.notificationsEnabled).toBeUndefined();
-    expect("notificationsEnabled" in body).toBe(false);
+    expect(buildEditBody(seed, { ...seed, name: "Bar" })).toEqual({
+      name: "Bar",
+    });
+    expect(
+      buildEditBody(seed, { ...seed, notificationsEnabled: true }),
+    ).toEqual({ notificationsEnabled: true });
   });
 });
 
@@ -1181,7 +1180,7 @@ describe("v1.15.18 per-dose windows — encode + hydrate round-trip", () => {
       ],
     };
     const payload = hydrateWizardPayload(initial);
-    const body = buildCreateBody(payload, "edit");
+    const body = buildCreateBody(payload);
     expect(body.schedules[0].doseWindows).toEqual([
       { timeOfDay: "08:00", start: "07:00", end: "12:00" },
     ]);
@@ -1246,11 +1245,9 @@ describe("as-needed mode (v1.16.11, #316)", () => {
     expect(hydrated.schedules[0].mode).toBe("asNeeded");
 
     // Full round-trip: hydrate → encode emits the same wire shape.
-    const body = buildCreateBody(hydrated, "edit");
+    const body = buildCreateBody(hydrated);
     expect(body.asNeeded).toBe(true);
     expect(body.schedules).toEqual([]);
-    // Edit bodies never round-trip the reminders default (invariant 16).
-    expect(body.notificationsEnabled).toBeUndefined();
   });
 
   it("summariseCadence reads the asNeeded key with no times phrase", () => {
@@ -1313,10 +1310,8 @@ describe("category on edit (v1.39.4)", () => {
   it.each(["THYROID", "SKIN", "SLEEP_AID", "MENTAL_HEALTH"])(
     "an edit that leaves the row alone keeps %s",
     (category) => {
-      const body = buildCreateBody(
-        { ...hydrate(category), name: "Renamed" },
-        "edit",
-      );
+      const seed = hydrate(category);
+      const body = buildEditBody(seed, { ...seed, name: "Renamed" });
       expect("category" in body).toBe(false);
       expect("treatmentClass" in body).toBe(false);
     },
@@ -1325,27 +1320,28 @@ describe("category on edit (v1.39.4)", () => {
   it("never overwrites a category the wizard has no row for", () => {
     const payload = hydrate("SOMETHING_NEWER");
     expect(payload.treatmentRow).toBe("other");
-    const body = buildCreateBody(payload, "edit");
+    const body = buildEditBody(payload, { ...payload, name: "Renamed" });
     expect("category" in body).toBe(false);
   });
 
   it("keeps a GLP-1 medication's clinical category on an untouched edit", () => {
-    const body = buildCreateBody(hydrate("BLOOD_PRESSURE", "GLP1"), "edit");
+    const seed = hydrate("BLOOD_PRESSURE", "GLP1");
+    const body = buildEditBody(seed, { ...seed, name: "Renamed" });
     expect("category" in body).toBe(false);
     expect("treatmentClass" in body).toBe(false);
   });
 
   it("sends the new category when the row changed", () => {
-    const body = buildCreateBody(
-      { ...hydrate("THYROID"), treatmentRow: "sleepAid" },
-      "edit",
-    );
+    const body = buildEditBody(hydrate("THYROID"), {
+      ...hydrate("THYROID"),
+      treatmentRow: "sleepAid",
+    });
     expect(body.category).toBe("SLEEP_AID");
     expect(body.treatmentClass).toBe("GENERIC");
   });
 
   it("always sends the category on create", () => {
-    const body = buildCreateBody({ ...hydrate("SKIN") }, "create");
+    const body = buildCreateBody({ ...hydrate("SKIN") });
     expect(body.category).toBe("SKIN");
   });
 });
@@ -1383,44 +1379,53 @@ describe("custom categories (v1.40, #1041)", () => {
   });
 
   it("keeps the custom category on an edit that leaves it alone", () => {
-    const body = buildCreateBody({ ...hydrate(KEY), name: "Renamed" }, "edit");
+    const body = buildEditBody(hydrate(KEY), {
+      ...hydrate(KEY),
+      name: "Renamed",
+    });
     expect("category" in body).toBe(false);
   });
 
+  it("sends the category with the class when a GLP-1 row moves to Other", () => {
+    const seed = hydrate("DIABETES", "GLP1");
+    expect(buildEditBody(seed, { ...seed, treatmentRow: "other" })).toEqual({
+      category: "OTHER",
+      treatmentClass: "GENERIC",
+    });
+  });
+
   it("sends the new key when the person picks another custom category", () => {
-    const body = buildCreateBody(
-      { ...hydrate(KEY), customCategoryKey: OTHER_KEY },
-      "edit",
-    );
+    const body = buildEditBody(hydrate(KEY), {
+      ...hydrate(KEY),
+      customCategoryKey: OTHER_KEY,
+    });
     expect(body.category).toBe(OTHER_KEY);
     expect(body.treatmentClass).toBe("GENERIC");
   });
 
   it("sends the built-in value when the person moves it back to a built-in row", () => {
-    const body = buildCreateBody(
-      { ...hydrate(KEY), treatmentRow: "vitamin", customCategoryKey: null },
-      "edit",
-    );
+    const body = buildEditBody(hydrate(KEY), {
+      ...hydrate(KEY),
+      treatmentRow: "vitamin",
+      customCategoryKey: null,
+    });
     expect(body.category).toBe("VITAMIN");
   });
 
   it("sends the built-in Other when the person picks the Other row itself", () => {
-    const body = buildCreateBody(
-      { ...hydrate(KEY), customCategoryKey: null },
-      "edit",
-    );
+    const body = buildEditBody(hydrate(KEY), {
+      ...hydrate(KEY),
+      customCategoryKey: null,
+    });
     expect(body.category).toBe("OTHER");
   });
 
   it("files a new medication under a custom category on create", () => {
-    const body = buildCreateBody(
-      {
-        ...hydrate("VITAMIN"),
-        treatmentRow: "other",
-        customCategoryKey: KEY,
-      },
-      "create",
-    );
+    const body = buildCreateBody({
+      ...hydrate("VITAMIN"),
+      treatmentRow: "other",
+      customCategoryKey: KEY,
+    });
     expect(body.category).toBe(KEY);
     expect(body.treatmentClass).toBe("GENERIC");
   });
@@ -1463,10 +1468,10 @@ describe("the medication's own note (#1371)", () => {
   });
 
   it("sends a typed note on create, trimmed", () => {
-    const body = buildCreateBody(
-      { ...hydrate(), note: "  30 to 60 minutes before food \n" },
-      "create",
-    );
+    const body = buildCreateBody({
+      ...hydrate(),
+      note: "  30 to 60 minutes before food \n",
+    });
     expect(body.note).toBe("30 to 60 minutes before food");
   });
 
@@ -1476,29 +1481,29 @@ describe("the medication's own note (#1371)", () => {
   });
 
   it("leaves the stored note alone on an edit that did not touch it", () => {
-    const body = buildCreateBody(
-      { ...hydrate("Before breakfast"), name: "Renamed" },
-      "edit",
-    );
+    const body = buildEditBody(hydrate("Before breakfast"), {
+      ...hydrate("Before breakfast"),
+      name: "Renamed",
+    });
     expect("note" in body).toBe(false);
   });
 
   it("never clears a note on an edit from a snapshot without the field", () => {
     // A snapshot that predates the field hydrates an empty editor; saving
     // must not send the empty value over the stored note.
-    expect("note" in buildCreateBody(hydrate(), "edit")).toBe(false);
+    expect("note" in buildEditBody(hydrate(), hydrate())).toBe(false);
   });
 
   it("sends a changed note on edit, and a blank one to clear it", () => {
-    const changed = buildCreateBody(
-      { ...hydrate("Before breakfast"), note: "With food" },
-      "edit",
-    );
+    const changed = buildEditBody(hydrate("Before breakfast"), {
+      ...hydrate("Before breakfast"),
+      note: "With food",
+    });
     expect(changed.note).toBe("With food");
-    const cleared = buildCreateBody(
-      { ...hydrate("Before breakfast"), note: "  " },
-      "edit",
-    );
-    expect(cleared.note).toBe("");
+    const cleared = buildEditBody(hydrate("Before breakfast"), {
+      ...hydrate("Before breakfast"),
+      note: "  ",
+    });
+    expect(cleared.note).toBeNull();
   });
 });

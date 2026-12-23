@@ -21,7 +21,8 @@ export const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
  *  - Step 2: nothing required; without a choice the medication is filed
  *    under "Other".
  *  - Step 3: doseAmount populated, tablets or units per dose readable.
- *  - Step 4: startsOn present + (endsOn null OR endsOn >= startsOn).
+ *  - Step 4: startsOn present, unless the stored medication has none and the
+ *    dose is not one-time; endsOn, when it applies, on or after it.
  *  - Step 5: mode picked.
  *  - Step 6: cadence-specific (weekdays >= 1; interval >= 1; monthly
  *    day 1..31; rolling 1..365).
@@ -34,8 +35,13 @@ export function stepBlocker(
   step: number,
 ): string | null {
   const course = (): string | null => {
-    if (payload.startsOn === null) return "medications.wizard.blocked.start";
-    if (payload.endsOn === null) return null;
+    const oneShot = payload.mode === "oneShot";
+    if (payload.startsOn === null) {
+      return payload.startOptional && !oneShot
+        ? null
+        : "medications.wizard.blocked.start";
+    }
+    if (payload.endsOn === null || oneShot) return null;
     return payload.endsOn.getTime() >= payload.startsOn.getTime()
       ? null
       : "medications.wizard.blocked.endBeforeStart";

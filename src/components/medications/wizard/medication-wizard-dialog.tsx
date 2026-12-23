@@ -50,6 +50,7 @@ import { NaturalLanguageExtractor } from "@/components/medications/scheduling/na
 import {
   addSchedule,
   buildCreateBody,
+  buildEditBody,
   commitActiveDraft,
   emptyWizardPayload,
   firstInvalidIndex,
@@ -101,21 +102,25 @@ type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
  */
 const STEPS_WITH_SUBLINE: ReadonlySet<number> = new Set([1, 2, 3, 4, 7]);
 
+/** An edit sends what the person changed, a create the whole medication. */
+function saveBody(
+  seed: WizardPayload,
+  payload: WizardPayload,
+  mode: MedicationWizardDialogProps["mode"],
+) {
+  return mode === "edit"
+    ? buildEditBody(seed, payload)
+    : buildCreateBody(payload);
+}
+
 /**
  * Whether closing would lose input: what a save would send now against what
  * it would have sent on opening. Moving between steps or schedules is not
  * input.
  */
-function wizardHasInput(
-  seed: WizardPayload,
-  payload: WizardPayload,
-  mode: MedicationWizardDialogProps["mode"],
-): boolean {
+function wizardHasInput(seed: WizardPayload, payload: WizardPayload): boolean {
   try {
-    return (
-      JSON.stringify(buildCreateBody(payload, mode)) !==
-      JSON.stringify(buildCreateBody(seed, mode))
-    );
+    return Object.keys(buildEditBody(seed, payload)).length > 0;
   } catch {
     return true;
   }
@@ -330,15 +335,14 @@ function WizardDialogShell({
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const body = buildCreateBody(payload, mode);
+      const body = saveBody(seed, payload, mode);
       const url =
         mode === "edit" && initial
           ? `/api/medications/${initial.id}`
           : "/api/medications";
-      const method = mode === "edit" ? "PUT" : "POST";
 
       const res = await apiFetchRaw(url, {
-        method,
+        method: mode === "edit" ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
@@ -372,6 +376,7 @@ function WizardDialogShell({
     payload,
     queryClient,
     router,
+    seed,
     t,
   ]);
 
@@ -410,7 +415,7 @@ function WizardDialogShell({
       <ResponsiveSheet
         open={open}
         onOpenChange={onOpenChange}
-        dirty={() => wizardHasInput(seed, payload, mode)}
+        dirty={() => wizardHasInput(seed, payload)}
         title={headerTitle}
         showCloseButton
         subheader={

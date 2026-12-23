@@ -4,7 +4,7 @@
  * `./medication-detail-tabs.tsx`, which renders the page.
  */
 import type { MedicationPayload } from "@/components/medications/wizard/wizard-payload";
-import { parseScheduleRecurrence } from "@/lib/medication-schedule";
+import { scheduleInputFrom } from "@/lib/medications/schedule-input";
 
 import type { MedicationDetailSnapshot } from "./medication-detail-tabs";
 
@@ -33,15 +33,7 @@ export function snapshotToWizardPayload(
     leafletUrl: med.leafletUrl ?? null,
     schedules: med.schedules.map((s) => ({
       id: s.id,
-      windowStart: s.windowStart,
-      windowEnd: s.windowEnd,
-      label: s.label ?? null,
-      dose: s.dose ?? null,
-      ...parseScheduleRecurrence(s.daysOfWeek),
-      timesOfDay: s.timesOfDay,
-      rrule: s.rrule ?? null,
-      rollingIntervalDays: s.rollingIntervalDays ?? null,
-      doseWindows: s.doseWindows ?? null,
+      ...scheduleInputFrom(s),
     })),
   };
 }

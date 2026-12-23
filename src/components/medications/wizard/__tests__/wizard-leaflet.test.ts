@@ -1,13 +1,14 @@
 /**
  * #1430 — the saved leaflet link in the wizard: hydrated from the stored
  * value, sent on create only when typed, on edit only when changed (a blank
- * value then clears it), and the last step held while it is not an `https:`
+ * value then clears it, as `null`), and the last step held while it is not an `https:`
  * address.
  */
 import { describe, expect, it } from "vitest";
 
 import {
   buildCreateBody,
+  buildEditBody,
   emptyWizardPayload,
   hydrateWizardPayload,
 } from "@/components/medications/wizard/wizard-payload";
@@ -48,10 +49,7 @@ describe("the leaflet link in the wizard", () => {
   });
 
   it("sends a typed link on create, trimmed", () => {
-    const body = buildCreateBody(
-      { ...hydrate(), leafletUrl: `  ${LINK} ` },
-      "create",
-    );
+    const body = buildCreateBody({ ...hydrate(), leafletUrl: `  ${LINK} ` });
     expect(body.leafletUrl).toBe(LINK);
   });
 
@@ -59,20 +57,21 @@ describe("the leaflet link in the wizard", () => {
     const payload = hydrate(LINK);
     expect(payload.leafletUrl).toBe(LINK);
     expect(
-      "leafletUrl" in buildCreateBody({ ...payload, name: "Renamed" }, "edit"),
+      "leafletUrl" in buildEditBody(payload, { ...payload, name: "Renamed" }),
     ).toBe(false);
-    expect("leafletUrl" in buildCreateBody(hydrate(), "edit")).toBe(false);
+    expect("leafletUrl" in buildEditBody(hydrate(), hydrate())).toBe(false);
   });
 
   it("sends a changed link on edit, and a blank one to clear it", () => {
     const other = "https://example.org/leaflet.pdf";
     expect(
-      buildCreateBody({ ...hydrate(LINK), leafletUrl: other }, "edit")
+      buildEditBody(hydrate(LINK), { ...hydrate(LINK), leafletUrl: other })
         .leafletUrl,
     ).toBe(other);
     expect(
-      buildCreateBody({ ...hydrate(LINK), leafletUrl: "" }, "edit").leafletUrl,
-    ).toBe("");
+      buildEditBody(hydrate(LINK), { ...hydrate(LINK), leafletUrl: "" })
+        .leafletUrl,
+    ).toBeNull();
   });
 
   it("holds the last step on a link that is not https", () => {

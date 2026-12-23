@@ -30,14 +30,15 @@ import type { StepProps } from "./step1-name";
 export function Step6SubCadence({ payload, applyPartial }: StepProps) {
   const { t } = useTranslations();
   const kind = payload.cadence.kind;
+  if (kind === "custom") return null;
 
-  function patchSub(patch: Partial<CadenceSubControls>) {
+  const patchSub = (patch: Partial<CadenceSubControls>) => {
     const nextSub = { ...payload.subControls, ...patch };
     applyPartial({
       subControls: nextSub,
       cadence: encodeCadence(kind, nextSub),
     });
-  }
+  };
 
   if (kind === "weekdays" || kind === "everyNWeeks") {
     return (

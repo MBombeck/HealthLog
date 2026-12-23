@@ -9,8 +9,8 @@
  * concern: the tab links out to "Vollständig bearbeiten" for that.
  *
  * Self-saves via `PUT /api/medications/[id]` with the FULL `schedules`
- * array (the route replaces schedules wholesale, so every cadence field
- * is preserved verbatim from the snapshot and only the times + windows
+ * array (the route replaces schedules wholesale, so each entry starts from
+ * the stored schedule, `scheduleInputFrom`, and only the times + windows
  * change). Reminder grace is a READ-ONLY echo here — its owner is the
  * Erinnerung card directly below on the same tab.
  *
@@ -32,27 +32,16 @@ import {
   type DoseWindowScale,
 } from "@/components/medications/scheduling/dose-window";
 import { useTranslations } from "@/lib/i18n/context";
-import { parseScheduleRecurrence } from "@/lib/medication-schedule";
+import {
+  type ScheduleInput,
+  scheduleInputFrom,
+  type StoredSchedule,
+} from "@/lib/medications/schedule-input";
 import { invalidateKeys, medicationDependentKeys } from "@/lib/query-keys";
 import { apiPut } from "@/lib/api/api-fetch";
 
 /** The schedule fields the inline editor reads + round-trips on save. */
-export interface EditableSchedule {
-  id: string;
-  windowStart: string;
-  windowEnd: string;
-  label: string | null;
-  dose: string | null;
-  daysOfWeek: string | null;
-  timesOfDay?: string[];
-  rrule?: string | null;
-  rollingIntervalDays?: number | null;
-  reminderGraceMinutes?: number | null;
-  scheduleType?: string | null;
-  cyclicOnWeeks?: number | null;
-  cyclicOffWeeks?: number | null;
-  doseWindows?: DoseWindowEntry[] | null;
-}
+export type EditableSchedule = StoredSchedule & { id: string };
 
 /** Per-schedule working state (times + windows are the only mutable parts). */
 interface ScheduleEdit {
@@ -81,45 +70,19 @@ function effectiveTimes(s: EditableSchedule): string[] {
     : [s.windowStart];
 }
 
-/**
- * One schedule of the PUT body: every cadence field from the snapshot,
- * field by field, with only the times and windows taken from the edit.
- */
-function scheduleBody(s: EditableSchedule, edit: ScheduleEdit) {
-  const times = edit.timesOfDay;
-  const recurrence = parseScheduleRecurrence(s.daysOfWeek);
+/** One schedule of the PUT body: the stored one with the edited times. */
+export function scheduleBody(
+  s: EditableSchedule,
+  edit: ScheduleEdit,
+): ScheduleInput {
   // Drop windows whose timeOfDay no longer names a live dose time
   // (so a removed time can't leave an orphaned window the server
   // would 422 on).
-  const liveTimes = new Set(times);
-  const windows = edit.doseWindows.filter((w) => liveTimes.has(w.timeOfDay));
+  const live = new Set(edit.timesOfDay);
   return {
-    windowStart: s.windowStart,
-    windowEnd: s.windowEnd,
-    label: s.label ?? undefined,
-    dose: s.dose ?? undefined,
-    timesOfDay: times,
-    daysOfWeek: recurrence.daysOfWeek,
-    intervalWeeks: recurrence.intervalWeeks,
-    ...(s.rrule ? { rrule: s.rrule } : {}),
-    ...(typeof s.rollingIntervalDays === "number"
-      ? { rollingIntervalDays: s.rollingIntervalDays }
-      : {}),
-    ...(typeof s.reminderGraceMinutes === "number"
-      ? { reminderGraceMinutes: s.reminderGraceMinutes }
-      : {}),
-    ...(s.scheduleType
-      ? {
-          scheduleType: s.scheduleType as "SCHEDULED" | "PRN" | "CYCLIC",
-        }
-      : {}),
-    ...(typeof s.cyclicOnWeeks === "number"
-      ? { cyclicOnWeeks: s.cyclicOnWeeks }
-      : {}),
-    ...(typeof s.cyclicOffWeeks === "number"
-      ? { cyclicOffWeeks: s.cyclicOffWeeks }
-      : {}),
-    doseWindows: windows,
+    ...scheduleInputFrom(s),
+    timesOfDay: edit.timesOfDay,
+    doseWindows: edit.doseWindows.filter((w) => live.has(w.timeOfDay)),
   };
 }
 
@@ -175,8 +138,6 @@ export function ScheduleTimesEditor({
     }
     setBusy(true);
     try {
-      // Replace schedules wholesale — preserve every cadence field from
-      // the snapshot field-by-field, change only the times + windows.
       const body = {
         ...(trackIntake !== undefined && { trackIntake }),
         schedules: schedules.map((s, i) => scheduleBody(s, edits[i])),

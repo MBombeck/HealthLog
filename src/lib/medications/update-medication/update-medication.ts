@@ -293,6 +293,7 @@ async function auditMedicationEdit(
           // Switching automatic recording on or off is a change
           // to how doses are recorded, so the row names it.
           autoMarkTaken: existing.autoMarkTaken,
+          startsOn: existing.startsOn,
           endsOn: existing.endsOn,
         },
         after: {
@@ -302,6 +303,7 @@ async function auditMedicationEdit(
           asNeeded: medication.asNeeded,
           trackIntake: medication.trackIntake,
           autoMarkTaken: medication.autoMarkTaken,
+          startsOn: medication.startsOn,
           endsOn: medication.endsOn,
         },
       }),
