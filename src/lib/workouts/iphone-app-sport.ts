@@ -92,19 +92,43 @@ export function iphoneAppSports(activityType: string): WorkoutSportType[] {
     : [sent];
 }
 
+function metadataValue(metadata: unknown, key: string): unknown {
+  return metadata !== null &&
+    typeof metadata === "object" &&
+    !Array.isArray(metadata)
+    ? (metadata as Record<string, unknown>)[key]
+    : undefined;
+}
+
+/**
+ * The metadata key of an app row that arrived as `other` and holds the sport
+ * another source's copy of the session named (`settleAppSports`). The value
+ * is that sport, so a sport set on the row since no longer matches it.
+ */
+export const GUESSED_SPORT_KEY = "guessedSport";
+
+/** A workout as the sport rules read it. */
+export interface SportRow {
+  sportType: string;
+  metadata?: unknown;
+}
+
+/** Whether the row's sport is one another source's copy named. */
+export function isGuessedSport(row: SportRow): boolean {
+  return metadataValue(row.metadata, GUESSED_SPORT_KEY) === row.sportType;
+}
+
+/** The sport the row was sent with: a guess only ever starts from `other`. */
+export function sentSport(row: SportRow): string {
+  return isGuessedSport(row) ? "other" : row.sportType;
+}
+
 /**
  * The activity a stored or arriving Apple Health workout says it was
  * (`metadata.activityType`, the export's identifier), or null.
  */
 export function hkActivityTypeOf(metadata: unknown): string | null {
-  if (
-    metadata === null ||
-    typeof metadata !== "object" ||
-    Array.isArray(metadata)
-  ) {
-    return null;
-  }
-  const type = (metadata as Record<string, unknown>).activityType;
+  const type = metadataValue(metadata, "activityType");
   return typeof type === "string" &&
     Object.hasOwn(HK_WORKOUT_ACTIVITY_TYPE_MAP, type)
     ? type

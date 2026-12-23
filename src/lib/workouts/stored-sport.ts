@@ -15,9 +15,13 @@
  *   - {@link settleAppSports}: a workout from the iPhone app without its
  *     HealthKit type holds the app's own fold (`iphone-app-sport.ts`), whose
  *     `other` may be climbing or squash. Another copy of the session says
- *     which, and the row takes that sport: the Apple Health export's copy
- *     (same start and duration, its type on it), else one from another
+ *     which. The Apple Health export's copy (same start and duration) names
+ *     the type itself, and the row takes the type with its sport. Without
+ *     one, a row sent as `other` takes the sport of a copy from another
  *     source that starts within the duplicate window and overlaps it by half.
+ *     That sport is a guess and the row says so (`GUESSED_SPORT_KEY`): it is
+ *     still matched as the `other` it was sent as, and the type replaces the
+ *     guess once an export or a later app build names it.
  *
  * Every writer that stores a mapped sport runs inside
  * {@link withSettledSports}, so both rows of a pair move before a sync
@@ -50,7 +54,11 @@ import { mapPolarSportType } from "@/lib/polar/sport-map";
 import { mapStravaSportType } from "@/lib/strava/sport-map";
 import { mapWhoopSportType } from "@/lib/whoop/sport-map";
 
-import { iphoneAppSport, iphoneAppSports } from "./iphone-app-sport";
+import {
+  GUESSED_SPORT_KEY,
+  iphoneAppSport,
+  iphoneAppSports,
+} from "./iphone-app-sport";
 
 type RawDb = Pick<PrismaClient, "$queryRaw">;
 
@@ -136,36 +144,46 @@ export const MOVED_SPORTS: readonly MovedSport[] = [
   ),
 ];
 
-/** HealthKit types the app files elsewhere than the server: type, app, server. */
+/** What the app sends for each HealthKit type and what the server files. */
 const APP_TYPE_RULES = Object.keys(HK_WORKOUT_ACTIVITY_TYPE_MAP).flatMap(
   (type) => {
     const sport = resolveHkWorkoutSportType(type).sportType;
-    return iphoneAppSports(type)
-      .filter((app) => app !== sport)
-      .map((app) => ({ type, app, sport }));
+    return iphoneAppSports(type).map((app) => ({ type, app, sport }));
   },
 );
 
 /**
- * The same as pairs, for a twin from another source that has no HealthKit
- * type to name. Only what today's app table folds away: the few activities
- * builds before 1.2.0 sent as `other` would let any walk or ride that
- * overlaps an `other` workout rename it.
+ * The sports a copy from another source may give a workout the app sent as
+ * `other`. Only `other` says nothing about the activity; a swim or a mixed
+ * cardio session is what the app calls it, though a triathlon and rope
+ * jumping hide among them, and only a HealthKit type tells those apart. Only
+ * what today's app table folds away: the few activities builds before 1.2.0
+ * sent as `other` would let any walk or ride that overlaps an `other` workout
+ * rename it.
  */
-const APP_SPORT_PAIRS = [
-  ...new Map(
-    Object.keys(HK_WORKOUT_ACTIVITY_TYPE_MAP).flatMap((type) => {
-      const sport = resolveHkWorkoutSportType(type).sportType;
-      const app = iphoneAppSport(type);
-      return app === sport ? [] : [[`${app}:${sport}`, { app, sport }]];
-    }),
-  ).values(),
+export const GUESSABLE_SPORTS: readonly string[] = [
+  ...new Set(
+    APP_TYPE_RULES.filter(
+      ({ type, sport }) =>
+        iphoneAppSport(type) === "other" && sport !== "other",
+    ).map((rule) => rule.sport),
+  ),
 ];
 
 /** The sports of the app's table that can stand for more than one bucket. */
 export const AMBIGUOUS_APP_SPORTS: readonly string[] = [
-  ...new Set(APP_TYPE_RULES.map((rule) => rule.app)),
+  ...new Set(
+    APP_TYPE_RULES.filter((rule) => rule.app !== rule.sport).map(
+      (rule) => rule.app,
+    ),
+  ),
 ];
+
+/** Whether row `w` holds a guess; the SQL side of `isGuessedSport`. */
+const GUESSED_W = Prisma.sql`COALESCE(w."metadata" ->> ${GUESSED_SPORT_KEY}::text = w."sport_type", false)`;
+
+/** Row `w`'s metadata without a guess, as an object. */
+const METADATA_W = Prisma.sql`((CASE WHEN jsonb_typeof(w."metadata") = 'object' THEN w."metadata" ELSE '{}'::jsonb END) - ${GUESSED_SPORT_KEY}::text)`;
 
 /** The source's own label of row `w`, folded; null when the row keeps none. */
 const LABEL_W = labelSql(Prisma.raw(`w`));
@@ -242,14 +260,11 @@ function appCandidatesSql(
   const types = APP_TYPE_RULES.map(
     (r) => Prisma.sql`(${r.type}::text, ${r.app}::text, ${r.sport}::text)`,
   );
-  const pairs = APP_SPORT_PAIRS.map(
-    (p) => Prisma.sql`(${p.app}::text, ${p.sport}::text)`,
-  );
   const w = Prisma.raw("w");
   const o = Prisma.raw("o");
+  const sent = Prisma.sql`(CASE WHEN ${GUESSED_W} THEN 'other' ELSE w."sport_type" END)`;
   return {
-    rules: Prisma.sql`"types" ("type", "app", "sport") AS (VALUES ${Prisma.join(types)}),
-      "pairs" ("app", "sport") AS (VALUES ${Prisma.join(pairs)})`,
+    rules: Prisma.sql`"types" ("type", "app", "sport") AS (VALUES ${Prisma.join(types)})`,
     rows: Prisma.sql`
       SELECT w."id", w."sport_type" AS "from", twin."sport" AS "to", twin."type"
       FROM "workouts" w
@@ -260,27 +275,27 @@ function appCandidatesSql(
           FROM "workouts" o
           JOIN "types" r
             ON r."type" = o."metadata" ->> 'activityType'
-           AND r."app" = w."sport_type"
+           AND r."app" = ${sent}
           WHERE o."user_id" = w."user_id"
             AND o."source" = 'APPLE_HEALTH'
             AND o."id" <> w."id"
             AND o."started_at" = w."started_at"
             AND o."duration_sec" = w."duration_sec"
           UNION ALL
-          SELECT p."sport", NULL, 1,
+          SELECT o."sport_type", NULL, 1,
             GREATEST(o."started_at" - w."started_at", w."started_at" - o."started_at"),
             o."id"
           FROM "workouts" o
-          JOIN "pairs" p
-            ON p."app" = w."sport_type" AND p."sport" = o."sport_type"
           WHERE o."user_id" = w."user_id"
             AND o."source" <> 'APPLE_HEALTH'
+            AND w."sport_type" = 'other'
+            AND o."sport_type" IN (${Prisma.join([...GUESSABLE_SPORTS])})
             AND ${sameSessionSql(w, o)}
             AND NOT EXISTS (
               SELECT 1 FROM "workouts" t
               WHERE t."user_id" = w."user_id"
                 AND t."source" <> 'APPLE_HEALTH'
-                AND t."sport_type" = w."sport_type"
+                AND t."sport_type" = 'other'
                 AND ${sameSessionSql(w, Prisma.raw("t"))}
             )
         ) found
@@ -290,7 +305,8 @@ function appCandidatesSql(
       WHERE ${scopeSql(userId)}
         AND ${appRowSql(w)}
         AND (w."metadata" ->> 'activityType') IS NULL
-        AND w."sport_type" IN (${Prisma.join([...AMBIGUOUS_APP_SPORTS])})
+        AND ${sent} IN (${Prisma.join([...AMBIGUOUS_APP_SPORTS])})
+        AND twin."sport" <> w."sport_type"
       ORDER BY w."id"
       LIMIT ${limit}`,
   };
@@ -392,9 +408,9 @@ export function settleAppSports(
       "picked" AS (${rows} FOR UPDATE OF w SKIP LOCKED)
       UPDATE "workouts" w
       SET "sport_type" = p."to",
-          "metadata" = CASE WHEN p."type" IS NULL THEN w."metadata"
-            ELSE (CASE WHEN jsonb_typeof(w."metadata") = 'object' THEN w."metadata" ELSE '{}'::jsonb END)
-              || jsonb_build_object('activityType', p."type") END,
+          "metadata" = ${METADATA_W} || CASE WHEN p."type" IS NULL
+            THEN jsonb_build_object(${GUESSED_SPORT_KEY}::text, p."to")
+            ELSE jsonb_build_object('activityType', p."type") END,
           "updated_at" = ${new Date()}
       FROM "picked" p
       WHERE w."id" = p."id" AND w."sport_type" = p."from"
@@ -444,7 +460,8 @@ export interface TypedAppWorkout {
  * An app build that sends the HealthKit type may send a workout an earlier
  * build stored without it. The stored row keeps everything else (the first
  * write stands), learns its type, and takes the server's bucket while it
- * still holds what the app sent for that type.
+ * still holds what the app sent for that type or a sport another source's
+ * copy named.
  */
 export async function typeStoredAppWorkouts(
   db: RawDb,
@@ -453,12 +470,12 @@ export async function typeStoredAppWorkouts(
 ): Promise<void> {
   if (workouts.length === 0) return;
   const types = workouts.map((w) => w.activityType);
+  const unset = Prisma.sql`(${GUESSED_W} OR w."sport_type" = ANY(string_to_array(u."sent", ',')))`;
   const rows = await db.$queryRaw<unknown[]>`
     UPDATE "workouts" w
-    SET "metadata" = (CASE WHEN jsonb_typeof(w."metadata") = 'object' THEN w."metadata" ELSE '{}'::jsonb END)
-          || jsonb_build_object('activityType', u."type"),
-        "sport_type" = CASE WHEN w."sport_type" = ANY(string_to_array(u."sent", ',')) THEN u."sport" ELSE w."sport_type" END,
-        "updated_at" = CASE WHEN w."sport_type" <> u."sport" AND w."sport_type" = ANY(string_to_array(u."sent", ','))
+    SET "metadata" = ${METADATA_W} || jsonb_build_object('activityType', u."type"),
+        "sport_type" = CASE WHEN ${unset} THEN u."sport" ELSE w."sport_type" END,
+        "updated_at" = CASE WHEN w."sport_type" <> u."sport" AND ${unset}
           THEN ${new Date()} ELSE w."updated_at" END
     FROM unnest(
       ${workouts.map((w) => w.externalId)}::text[],

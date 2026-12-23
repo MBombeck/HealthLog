@@ -37,7 +37,7 @@ import {
   type RecordWriteOrigin,
 } from "@/lib/sync/tombstone-repost";
 
-import { appleHealthSessionSports } from "./iphone-app-sport";
+import { appleHealthSessionSports, sentSport } from "./iphone-app-sport";
 
 /** The per-entry `reason` of a workout dropped because it was deleted. */
 export const WORKOUT_DELETED_IN_HEALTHLOG_REASON = DELETED_IN_HEALTHLOG_REASON;
@@ -158,7 +158,9 @@ export async function withoutDeletedWorkouts<T>(
 
 /**
  * Remember a workout the person deleted, inside the delete's transaction.
- * A second delete of the same key keeps the first instant. Answers whether a
+ * A second delete of the same key keeps the first instant. The session is
+ * remembered under the sport the row was sent with, which every spelling of
+ * the session can be looked up by. Answers whether a
  * tombstone was written (a workout without an external id gets none).
  */
 export async function rememberDeletedWorkout(
@@ -170,13 +172,18 @@ export async function rememberDeletedWorkout(
     sportType: string;
     startedAt: Date;
     durationSec: number;
+    metadata?: unknown;
   },
 ): Promise<boolean> {
   if (row.externalId === null) return false;
   const sessionKey = tombstoneSessionKey({
     source: row.source,
     externalId: row.externalId,
-    session: row,
+    session: {
+      sportType: sentSport(row),
+      startedAt: row.startedAt,
+      durationSec: row.durationSec,
+    },
   });
   await tx.workoutTombstone.createMany({
     data: [

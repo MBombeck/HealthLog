@@ -39,7 +39,14 @@ import {
 import { resolveHkWorkoutSportType } from "@/lib/measurements/hk-workout-activity-type-map";
 import { workoutSessionKey } from "@/lib/measurements/pick-canonical-workout-rows";
 
-import { hkActivityTypeOf, iphoneAppSports } from "./iphone-app-sport";
+import {
+  GUESSED_SPORT_KEY,
+  hkActivityTypeOf,
+  iphoneAppSports,
+  isGuessedSport,
+  sentSport,
+  type SportRow,
+} from "./iphone-app-sport";
 
 /** Whether an Apple Health workout key is one the export importer wrote. */
 export function isAppleHealthExportKey(
@@ -166,7 +173,7 @@ const PROBE_CHUNK = 500;
 type WorkoutReader = Pick<PrismaClient, "workout">;
 
 /** What the sport of an Apple Health row says once its type is read. */
-function sportOf(row: { sportType: string; metadata?: unknown }): string {
+function sportOf(row: SportRow): string {
   const type = hkActivityTypeOf(row.metadata);
   return type ? resolveHkWorkoutSportType(type).sportType : row.sportType;
 }
@@ -174,24 +181,22 @@ function sportOf(row: { sportType: string; metadata?: unknown }): string {
 /**
  * Whether two Apple Health rows of one start and one duration carry one
  * sport: the same bucket, or one names its HealthKit type and the other is an
- * app row without one that holds what the app sends for it.
+ * app row without one that was sent as what the app sends for it. A sport
+ * another source's copy named since does not count against the match.
  */
-function sameSport(
-  a: { sportType: string; metadata?: unknown },
-  b: { sportType: string; metadata?: unknown },
-): boolean {
+function sameSport(a: SportRow, b: SportRow): boolean {
   if (sportOf(a) === sportOf(b)) return true;
   const [typeA, typeB] = [
     hkActivityTypeOf(a.metadata),
     hkActivityTypeOf(b.metadata),
   ];
   if (typeA && !typeB) {
-    return (iphoneAppSports(typeA) as string[]).includes(b.sportType);
+    return (iphoneAppSports(typeA) as string[]).includes(sentSport(b));
   }
   if (typeB && !typeA) {
-    return (iphoneAppSports(typeB) as string[]).includes(a.sportType);
+    return (iphoneAppSports(typeB) as string[]).includes(sentSport(a));
   }
-  return false;
+  return !typeA && !typeB && sentSport(a) === sentSport(b);
 }
 
 /**
@@ -262,10 +267,11 @@ export function exportRowsOf(
 /**
  * The HealthKit type an app row without one takes from its copies, and the
  * sport the server files it under while the row still holds what the app
- * sends for that type. Empty when the row names its own type or no copy does.
+ * sends for that type, or a sport another source's copy named. Empty when the
+ * row names its own type or no copy does.
  */
 function foldedActivityType(
-  kept: { sportType: string; metadata?: unknown },
+  kept: SportRow,
   copies: ReadonlyArray<{ metadata?: unknown }>,
 ): { sportType?: string; metadata?: Prisma.InputJsonObject } {
   if (hkActivityTypeOf(kept.metadata)) return {};
@@ -273,15 +279,17 @@ function foldedActivityType(
     .map((copy) => hkActivityTypeOf(copy.metadata))
     .find((t) => t !== null);
   if (!type) return {};
-  const own =
+  const own: Record<string, Prisma.InputJsonValue | null | undefined> =
     kept.metadata !== null &&
     typeof kept.metadata === "object" &&
     !Array.isArray(kept.metadata)
-      ? (kept.metadata as Prisma.InputJsonObject)
+      ? { ...(kept.metadata as Prisma.InputJsonObject) }
       : {};
+  delete own[GUESSED_SPORT_KEY];
   return {
     metadata: { ...own, activityType: type },
-    ...((iphoneAppSports(type) as string[]).includes(kept.sportType)
+    ...(isGuessedSport(kept) ||
+    (iphoneAppSports(type) as string[]).includes(kept.sportType)
       ? { sportType: resolveHkWorkoutSportType(type).sportType }
       : {}),
   };

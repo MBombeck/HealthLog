@@ -368,6 +368,144 @@ describe("an iPhone build that sends no HealthKit type", () => {
     expect(await sportOf(app.id)).toBe("other");
   });
 
+  it.each([
+    ["swimming", "crossTraining", { garminActivity: "multi_sport" }],
+    ["mixedCardio", "hiit", { garminActivity: "hiit" }],
+  ])(
+    "keeps a sport the app names: %s beside a %s copy",
+    async (sent, copied, metadata) => {
+      await sync({ sportType: sent });
+      await stored("GARMIN", copied, metadata, { at: START });
+      expect(await settleAppSports(prisma, { userId: user.id })).toEqual({
+        updated: 0,
+        done: true,
+      });
+      expect(
+        (await all()).find((row) => row.source === "APPLE_HEALTH"),
+      ).toMatchObject({ sportType: sent, metadata: null });
+    },
+  );
+
+  /** The app's `other`, given cross training by a Strava climb. */
+  async function guessed() {
+    await stored(
+      "STRAVA",
+      "crossTraining",
+      { stravaType: "RockClimbing" },
+      { at: START },
+    );
+    await sync({ sportType: "other" });
+    const row = await appRow();
+    expect(row).toMatchObject({
+      sportType: "crossTraining",
+      metadata: { guessedSport: "crossTraining" },
+    });
+    return row;
+  }
+  async function appRow() {
+    const rows = (await all()).filter((row) => row.source === "APPLE_HEALTH");
+    expect(rows).toHaveLength(1);
+    return rows[0]!;
+  }
+
+  it.each([
+    ["Climbing", "crossTraining"],
+    ["Squash", "tennis"],
+    ["Volleyball", "other"],
+    ["Other", "other"],
+  ])("lets the export replace the guess: %s", async (type, expected) => {
+    const row = await guessed();
+    await importExport(type);
+    for (let again = 0; again < 2; again++) {
+      expect(await appRow()).toMatchObject({
+        id: row.id,
+        externalId: UUID,
+        sportType: expected,
+      });
+      expect((await appRow()).metadata).toEqual({
+        activityType: `${HK}${type}`,
+      });
+      // Neither another sync nor another import guesses again.
+      await sync({ sportType: "other" });
+      await importExport(type);
+    }
+    expect(await hasUnsettledSports(prisma)).toBe(false);
+  });
+
+  it("folds an export whose type this server does not know", async () => {
+    await guessed();
+    await importExport("SomethingNew");
+    expect((await appRow()).sportType).toBe("crossTraining");
+  });
+
+  it.each([
+    // 43 is squash, 51 is volleyball.
+    [43, "Squash", "tennis"],
+    [51, "Volleyball", "other"],
+  ])(
+    "lets a later build's type replace the guess: %i",
+    async (healthKitActivityType, type, expected) => {
+      const row = await guessed();
+      await sync({ sportType: "other", healthKitActivityType });
+      const typed = await appRow();
+      expect(typed).toMatchObject({ id: row.id, sportType: expected });
+      expect(typed.metadata).toEqual({ activityType: `${HK}${type}` });
+      expect(typed.updatedAt.getTime()).toBeGreaterThan(
+        row.updatedAt.getTime(),
+      );
+    },
+  );
+
+  it("takes the type of an export row stored beside the guess", async () => {
+    const row = await guessed();
+    await stored(
+      "APPLE_HEALTH",
+      "other",
+      { activityType: `${HK}Volleyball` },
+      { at: START, externalId: "workout:beside" },
+    );
+    await settleAppSports(prisma);
+    expect(await sportOf(row.id)).toBe("other");
+    expect(await hasUnsettledSports(prisma)).toBe(false);
+  });
+
+  it("does not guess against an export row that agrees with the app", async () => {
+    await stored("STRAVA", "crossTraining", null, { at: START });
+    await stored(
+      "APPLE_HEALTH",
+      "other",
+      { activityType: `${HK}Volleyball` },
+      { at: START, externalId: "workout:beside" },
+    );
+    const app = await stored("APPLE_HEALTH", "other", null, { at: START });
+    expect(await hasUnsettledSports(prisma)).toBe(false);
+    await settleAppSports(prisma);
+    expect(await sportOf(app.id)).toBe("other");
+  });
+
+  it("keeps a sport set on the row since the guess", async () => {
+    const row = await guessed();
+    await prisma.workout.update({
+      where: { id: row.id },
+      data: { sportType: "yoga" },
+    });
+    await sync({ sportType: "other", healthKitActivityType: 43 });
+    expect((await appRow()).sportType).toBe("yoga");
+  });
+
+  it("stays deleted when a guessed workout returns under another id", async () => {
+    const row = await guessed();
+    await prisma.$transaction(async (tx) => {
+      await rememberDeletedWorkout(tx, user.id, row);
+      await tx.workout.delete({ where: { id: row.id } });
+    });
+    const result = await sync(
+      { sportType: "other", healthKitActivityType: 43 },
+      "0A6E3B2D-0D4B-4C2F-9F0A-6E3B2D1C0A9F",
+    );
+    expect(result.entries[0]).toMatchObject({ status: "skipped" });
+  });
+
   it("stays out when the export's copy was deleted in HealthLog", async () => {
     await importExport("Climbing");
     const row = (await all())[0]!;

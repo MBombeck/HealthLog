@@ -42,6 +42,7 @@ import {
 } from "@/lib/workouts/iphone-app-sport";
 import {
   AMBIGUOUS_APP_SPORTS,
+  GUESSABLE_SPORTS,
   MOVED_SPORTS,
 } from "@/lib/workouts/stored-sport";
 import {
@@ -854,6 +855,22 @@ describe("sport-map parity: the iPhone app's own table", () => {
       }
     }
     expect(differs).toEqual(FILED_ELSEWHERE);
+  });
+
+  it("takes another source's word only for what the app sent as `other`", () => {
+    // A swim or a mixed cardio session is what the app calls it: cross
+    // training (a triathlon) and HIIT (rope jumping) reach it by type alone.
+    const fromOther = Object.entries(FILED_ELSEWHERE)
+      .filter(([, sent]) => sent === "other")
+      .map(
+        ([type]) =>
+          resolveHkWorkoutSportType(`HKWorkoutActivityType${type}`).sportType,
+      );
+    expect([...GUESSABLE_SPORTS].sort()).toEqual(
+      [...new Set(fromOther)].sort(),
+    );
+    expect(GUESSABLE_SPORTS).not.toContain("hiit");
+    expect(GUESSABLE_SPORTS).not.toContain("other");
   });
 
   it("names only activities the server's table knows", () => {
