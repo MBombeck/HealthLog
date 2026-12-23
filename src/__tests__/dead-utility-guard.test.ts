@@ -22,6 +22,7 @@
  * never defined under any name. A custom property (`--scroll-fade-start`)
  * and a `data-slot` value are not classes and are skipped.
  */
+import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -112,6 +113,24 @@ describe("own utility classes are defined", () => {
         "scroll-fade-x",
       ]),
     );
+  });
+
+  it("no imported stylesheet defines one of them a second time", () => {
+    // Tailwind keeps both rules of one name, and the other one's mask stayed
+    // on for browsers ours leaves alone.
+    const require = createRequire(join(process.cwd(), "package.json"));
+    const imported = [...css.matchAll(/^@import "([a-z][^"]*)"/gm)]
+      .map((m) => m[1]!)
+      .filter((name) => name !== "tailwindcss");
+    const theirs = imported.flatMap((name) =>
+      [
+        ...readSourceText(require.resolve(name)).matchAll(
+          /@utility\s+([a-z][a-z0-9-]*)/g,
+        ),
+      ].map((m) => m[1]!),
+    );
+    expect(theirs.length).toBeGreaterThan(20);
+    expect(utilityNames(css).filter((n) => theirs.includes(n))).toEqual([]);
   });
 
   it("no source file uses an own utility that is not defined", () => {
