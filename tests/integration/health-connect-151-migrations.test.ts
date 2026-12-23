@@ -1,8 +1,12 @@
 /**
- * Migration 0710, against a real Postgres: the app behind each stored day of
- * Health Connect nutrients is read back from the meals the day was summed
- * from. The seeded rows are written without one, as every release before it
- * did, then the shipped block runs again from the migration file itself.
+ * Migrations 0710 and 0711 over existing rows, against a real Postgres.
+ *
+ * 0710 reads the app behind each stored day of Health Connect nutrients back
+ * from the meals the day was summed from. 0711 hands the account's app switch
+ * to its paired phones and asks them once for their meals again.
+ *
+ * The rows are seeded as the releases before wrote them, then the shipped
+ * blocks run again from the migration files themselves.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,13 +17,12 @@ import { makeUser } from "../kit/factories";
 
 const prisma = getPrismaClient();
 
-const SHIPPED = readFileSync(
-  join(
-    process.cwd(),
-    "prisma/migrations/0710_nutrient_day_counted_app/migration.sql",
-  ),
-  "utf8",
-);
+function shipped(name: string): string {
+  return readFileSync(
+    join(process.cwd(), `prisma/migrations/${name}/migration.sql`),
+    "utf8",
+  );
+}
 
 beforeEach(() => truncateAllTables(prisma));
 
@@ -82,7 +85,7 @@ describe("migration 0710", () => {
     await meal(user.id, "com.many", "2026-12-05T12:00:00.000Z", { energy: 10 });
     await total(user.id, "2026-12-05", "energy", 999);
 
-    await prisma.$executeRawUnsafe(SHIPPED);
+    await prisma.$executeRawUnsafe(shipped("0710_nutrient_day_counted_app"));
 
     const rows = await prisma.nutrientIntakeDay.findMany({
       where: { userId: user.id },
@@ -111,5 +114,50 @@ describe("migration 0710", () => {
       ["2026-12-02", "energy", "HEALTH_CONNECT", 50, "com.late|"],
       ["2026-12-05", "energy", "HEALTH_CONNECT", 999, null],
     ]);
+  });
+});
+
+describe("migration 0711", () => {
+  it("hands the switch to the phones and asks for meals only where there are some", async () => {
+    const withMeals = await makeUser();
+    const without = await makeUser();
+    const noPhone = await makeUser();
+    for (const { id } of [withMeals, without]) {
+      await prisma.user.update({
+        where: { id },
+        data: { screenTimeAppLevel: true },
+      });
+      await prisma.device.create({
+        data: {
+          userId: id,
+          platform: "android",
+          bundleId: "dev.healthlog.sync",
+          token: `android-${id}`,
+        },
+      });
+    }
+    await meal(withMeals.id, "com.big", "2026-11-30T12:00:00.000Z", {
+      energy: 1,
+    });
+    await meal(noPhone.id, "com.big", "2026-11-30T12:00:00.000Z", {
+      energy: 1,
+    });
+
+    const run = () =>
+      prisma.$executeRawUnsafe(shipped("0711_health_connect_phones"));
+    await run();
+    const asked = await prisma.healthConnectReread.findMany();
+    expect(asked).toMatchObject([
+      { userId: withMeals.id, kind: "NutritionRecord", fromAt: null },
+    ]);
+    expect(Math.abs(asked[0]!.askedAt.getTime() - Date.now())).toBeLessThan(
+      60_000,
+    );
+    expect(
+      await prisma.device.count({ where: { screenTimeAppLevel: true } }),
+    ).toBe(2);
+    // A second run asks nothing anew.
+    await run();
+    expect(await prisma.healthConnectReread.findMany()).toEqual(asked);
   });
 });
