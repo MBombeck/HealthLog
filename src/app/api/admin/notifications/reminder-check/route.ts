@@ -15,21 +15,19 @@ import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-loca
 import { getUserTodayBounds, getDayOfWeekInTz } from "@/lib/tz/local-day";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { openDoseStateAt } from "@/lib/medications/dose-state/resolve";
+import {
+  loadReminderSlots,
+  reminderSlotKey,
+} from "@/lib/medications/scheduling/reminder-slots";
+import { LIVE_ERA_REVISION_ARGS } from "@/lib/medications/scheduling/live-era";
+import { DEFAULT_TIMEZONE, formatInUserTz } from "@/lib/tz/format";
 import type { Locale } from "@/lib/i18n/config";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { isoWeekdayOf, weekdayName } from "@/lib/i18n/weekdays";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
 export const dynamic = "force-dynamic";
-
-function parseTimeToMinutes(value: string): number {
-  const [h, m] = value.split(":").map(Number);
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return 0;
-  // Normalize "24:00" → "00:00" (some ICU builds emit that for midnight).
-  const hours = h === 24 ? 0 : h;
-  return hours * 60 + m;
-}
 
 /** A `getDay()` value (0 = Sunday) as a short day name in the reader's language. */
 function dayLabel(locale: Locale, jsDay: number): string {
@@ -60,7 +58,9 @@ interface MedicationResult {
 /**
  * POST: Execute the reminder check — analyses medications AND sends
  * notifications for overdue schedules (late + missed). Returns detailed
- * results for display in the admin panel.
+ * results for display in the admin panel. Whether a dose is overdue or missed
+ * is the dose's own state, read off the slots the worker reminds
+ * (`reminder-slots.ts`); the "missed threshold" setting has no say in it.
  *
  * ## Scope
  *
@@ -121,6 +121,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     },
     include: {
       schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
+      scheduleRevisions: LIVE_ERA_REVISION_ARGS,
       user: { select: { id: true, username: true, timezone: true } },
     },
   });
@@ -151,115 +152,97 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
 
     const scheduleStatuses: ScheduleStatus[] = [];
-    let schedulesProcessed = 0;
-
-    const sortedSchedules = [...med.schedules].sort((a, b) =>
-      a.windowStart.localeCompare(b.windowStart),
+    const { remindable, answered } = await loadReminderSlots(
+      prisma,
+      med,
+      userTz,
+      now,
     );
 
-    for (const schedule of sortedSchedules) {
+    for (const schedule of med.schedules) {
       const recurrence = parseScheduleRecurrence(schedule.daysOfWeek);
-      const endMins = parseTimeToMinutes(schedule.windowEnd);
-      const currentMins = parseTimeToMinutes(currentTime);
-      const minutesPastEnd = currentMins - endMins;
-
-      const dayMatch =
-        recurrence.daysOfWeek.length === 0 ||
-        recurrence.daysOfWeek.includes(todayDow);
-
-      const daysInfo =
+      const days =
         recurrence.daysOfWeek.length > 0
           ? recurrence.daysOfWeek.map((d) => dayLabel(locale, d)).join(", ")
           : "Täglich";
-
-      let status: ScheduleStatus["status"];
-      let label: string;
-      let notificationSent = false;
-
-      if (!dayMatch) {
-        status = "skipped";
-        label = "Heute kein geplanter Tag";
-      } else if (currentMins <= endMins) {
-        status = "open";
-        label = `Fenster noch offen (endet um ${schedule.windowEnd})`;
-      } else if (minutesPastEnd <= missedMinutes) {
-        status = "threshold";
-        label = `Fenster vorbei seit ${minutesPastEnd} Min (Threshold: ${missedMinutes} Min)`;
-      } else {
-        status = "missed";
-        label = `Missed-Threshold erreicht (${minutesPastEnd} Min > ${missedMinutes} Min)`;
+      // Today's doses, and an earlier one still open: a weekly dose stays
+      // takeable for days.
+      const doses = remindable.filter(
+        (s) =>
+          s.scheduleId === schedule.id &&
+          (s.slotInstant >= todayStart || now <= s.missedAfter),
+      );
+      if (doses.length === 0) {
+        scheduleStatuses.push({
+          window: `${schedule.windowStart}–${schedule.windowEnd}`,
+          days,
+          status: "skipped",
+          label: "Heute kein geplanter Tag",
+          minutesPastEnd: null,
+          notificationSent: false,
+        });
+        continue;
       }
 
-      // Send notification for overdue schedules that haven't been taken
-      const isOverdue = dayMatch && minutesPastEnd > 0;
-      const hasEvent = eventCount > schedulesProcessed;
+      for (const dose of doses) {
+        const state = openDoseStateAt(dose, now);
+        const minutesPastEnd = Math.floor(
+          (now.getTime() - dose.overdueSince.getTime()) / 60_000,
+        );
+        const missed = state === "missed";
+        const past = missed || state === "overdue";
+        let notificationSent = false;
 
-      // v1.42.2 — a medication whose doses are recorded automatically
-      // is never reminded, here or in the worker.
-      if (
-        isOverdue &&
-        !hasEvent &&
-        sendsMedicationReminders(med, { now, timeZone: userTz })
-      ) {
-        const doseInfo = schedule.dose ?? med.dose;
-        const timeWindow = `${schedule.windowStart}–${schedule.windowEnd}`;
-
-        try {
-          // v1.4.27 — each notification renders in the affected
-          // user's `User.locale` (the recipient is the user whose dose
-          // is overdue, not the admin running the check).
-          // `dispatchLocalisedNotification` resolves the locale from
-          // the userId inside the helper.
-          if (status === "missed") {
+        // A medication whose doses are recorded automatically is never
+        // reminded, here or in the worker.
+        if (
+          past &&
+          !answered.has(reminderSlotKey(dose)) &&
+          sendsMedicationReminders(med, { now, timeZone: userTz })
+        ) {
+          try {
+            // Each notification renders in the affected user's language (the
+            // recipient is the person whose dose is overdue, not the admin
+            // running the check).
             await dispatchLocalisedNotification({
               userId: med.user.id,
               eventType: "MEDICATION_REMINDER",
-              titleKey: "notifications.admin.reminderCheckMissedTitle",
-              messageKey: "notifications.admin.reminderCheckMissedBody",
+              titleKey: missed
+                ? "notifications.admin.reminderCheckMissedTitle"
+                : "notifications.admin.reminderCheckOverdueTitle",
+              messageKey: missed
+                ? "notifications.admin.reminderCheckMissedBody"
+                : "notifications.admin.reminderCheckOverdueBody",
               params: {
                 medication: med.name,
-                dose: doseInfo,
-                window: timeWindow,
-              },
-              metadata: { medicationId: med.id },
-            });
-          } else {
-            await dispatchLocalisedNotification({
-              userId: med.user.id,
-              eventType: "MEDICATION_REMINDER",
-              titleKey: "notifications.admin.reminderCheckOverdueTitle",
-              messageKey: "notifications.admin.reminderCheckOverdueBody",
-              params: {
-                medication: med.name,
-                dose: doseInfo,
-                window: timeWindow,
+                dose: schedule.dose ?? med.dose,
+                window: dose.timeOfDay,
                 minutes: minutesPastEnd,
               },
               metadata: { medicationId: med.id },
             });
+            notificationSent = true;
+            notificationsSent++;
+          } catch (err) {
+            getEvent()?.addWarning(
+              "Notification failed for " + med.name + ": " + err,
+            );
           }
-          notificationSent = true;
-          notificationsSent++;
-        } catch (err) {
-          getEvent()?.addWarning(
-            "Notification failed for " + med.name + ": " + err,
-          );
         }
-      }
 
-      if (dayMatch && minutesPastEnd > 0) {
-        schedulesProcessed++;
+        scheduleStatuses.push({
+          window: dose.timeOfDay,
+          days,
+          status: missed ? "missed" : past ? "threshold" : "open",
+          label: missed
+            ? "Verpasst"
+            : past
+              ? `Überfällig seit ${minutesPastEnd} Min`
+              : `Fenster noch offen (überfällig ab ${formatInUserTz(dose.overdueSince, userTz, "wall-clock")})`,
+          minutesPastEnd: past ? minutesPastEnd : null,
+          notificationSent,
+        });
       }
-
-      scheduleStatuses.push({
-        window: `${schedule.windowStart}–${schedule.windowEnd}`,
-        days: daysInfo,
-        status,
-        label,
-        minutesPastEnd:
-          dayMatch && currentMins > endMins ? minutesPastEnd : null,
-        notificationSent,
-      });
     }
 
     results.push({

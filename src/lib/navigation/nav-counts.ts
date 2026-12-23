@@ -23,6 +23,7 @@ import { resolveLedgerSlot } from "@/lib/medications/dose-state/resolve";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import {
   slotsHeldBySnooze,
+  snoozableDoses,
   snoozeAnchor,
   withSnoozeRecords,
 } from "@/lib/medications/snooze-scope";
@@ -64,7 +65,8 @@ async function countDosesDue(
   });
   let count = 0;
   for (const medication of medications) {
-    const rows = (ledgers.get(medication.id)?.rows ?? []).filter(
+    const ledgerRows = ledgers.get(medication.id)?.rows ?? [];
+    const rows = ledgerRows.filter(
       (row) =>
         row.kind === "slot" &&
         row.at.getTime() >= todayStart.getTime() &&
@@ -73,9 +75,7 @@ async function countDosesDue(
     const held = slotsHeldBySnooze({
       snoozedUntil: medication.snoozedUntil,
       snoozedAt: snoozeAnchor(medication),
-      schedules: medication.schedules,
-      slotInstants: rows.map((row) => row.at),
-      tz: userTz,
+      doses: snoozableDoses(ledgerRows),
       now,
     });
     for (const row of rows) {

@@ -12,36 +12,15 @@ import {
   loadDoseLedger,
 } from "@/lib/medications/dose-state/ledger";
 import { resolveDosesByRow } from "@/lib/medications/dose-state/today";
-import {
-  SNOOZE_ANCHOR_INCLUDE,
-  slotsHeldBySnooze,
-  snoozeAnchor,
-} from "@/lib/medications/snooze-scope";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { activitySlotWindow } from "@/lib/push-relay/activity-slot";
 import type { ActivityDose } from "@/lib/push-relay/live-activity-content";
-
-const SNOOZE_SCHEDULE_SELECT = {
-  windowStart: true,
-  windowEnd: true,
-  timesOfDay: true,
-  reminderGraceMinutes: true,
-  doseWindows: true,
-} as const;
 
 export const DOSE_ROW_SELECT = {
   id: true,
   medicationId: true,
   scheduledFor: true,
-  medication: {
-    select: {
-      snoozedUntil: true,
-      updatedAt: true,
-      ...SNOOZE_ANCHOR_INCLUDE,
-      liveActivityEnabled: true,
-      schedules: { select: SNOOZE_SCHEDULE_SELECT },
-    },
-  },
+  medication: { select: { liveActivityEnabled: true } },
 } as const;
 
 type DoseRow = Prisma.MedicationIntakeEventGetPayload<{
@@ -70,33 +49,15 @@ export async function resolveRows(
     to: new Date(Math.max(...times) + 1),
     now,
   });
-  const held = new Map<string, Set<number>>();
-  for (const row of rows) {
-    if (held.has(row.medicationId)) continue;
-    held.set(
-      row.medicationId,
-      slotsHeldBySnooze({
-        snoozedUntil: row.medication.snoozedUntil,
-        snoozedAt: snoozeAnchor(row.medication),
-        schedules: row.medication.schedules,
-        slotInstants: rows
-          .filter((r) => r.medicationId === row.medicationId)
-          .map((r) => r.scheduledFor),
-        tz: userTz,
-        now,
-      }),
-    );
-  }
   return rows.flatMap((row) => {
     const dose = resolved.get(row.id);
     if (!dose) return [];
-    const holds = held.get(row.medicationId)?.has(row.scheduledFor.getTime());
     return [
       {
         medicationId: row.medicationId,
         scheduledFor: row.scheduledFor,
         resolved: dose,
-        snoozedUntil: holds ? row.medication.snoozedUntil : null,
+        snoozedUntil: dose.snoozedUntil,
         liveActivityEnabled: row.medication.liveActivityEnabled,
       },
     ];

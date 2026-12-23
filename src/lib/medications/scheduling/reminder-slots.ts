@@ -1,0 +1,291 @@
+/**
+ * The doses the reminders speak about, on the dose windows every other
+ * surface reads.
+ *
+ * Each slot carries the three instants of its band (`doseInstantsOfBand`):
+ * when the dose is due, since when it is overdue, after when it is missed.
+ * A reminder may say "overdue" or "missed" only when the dose is, so the
+ * weekly injection a card calls due until Tuesday is not announced as missed
+ * on Monday afternoon. The worker used to keep a window of its own, one
+ * hour or the reminder duration after the slot whatever the cadence, and
+ * fell silent for the days the dose really was overdue.
+ *
+ * What stays the reminder's own is when it speaks: `announceFrom` and
+ * `announceUntil` span the reminders that announce the dose, at its time and
+ * not when a day-wide window opens the day before.
+ */
+import type { PrismaClient } from "@/generated/prisma/client";
+import {
+  doseInstantsOfBand,
+  openDoseStateAt,
+  type SlotOutcome,
+} from "@/lib/medications/dose-state/resolve";
+import {
+  attributeIntakeToSlot,
+  type SlotBand,
+} from "@/lib/medications/scheduling/attribution";
+import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
+import { buildBandsForMedication } from "@/lib/medications/scheduling/band-minter";
+import { nearestAnchorBand } from "@/lib/medications/scheduling/dose-history";
+import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
+import {
+  liveEraStart,
+  predatesMedication,
+} from "@/lib/medications/scheduling/live-era";
+import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
+import {
+  buildCanonicalSchedule,
+  buildRecurrenceContext,
+  type WorkerMedicationRow,
+  type WorkerScheduleRow,
+} from "@/lib/medications/scheduling/worker-helpers";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
+
+const MINUTE_MS = 60_000;
+export const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/**
+ * How far back a tick looks: the widest band tail, and the day a missed
+ * reminder may still go out after it ({@link ReminderSlot.missedFrom}).
+ */
+export const REMINDER_LOOKBACK_MS = OVERDUE_LOOKBACK_MS + DAY_MS;
+
+export interface ReminderSlot {
+  scheduleId: string;
+  /** The schedule's "HH:mm" this slot stands for. */
+  timeOfDay: string;
+  /** The scheduled time of the dose. */
+  slotInstant: Date;
+  dueAt: Date;
+  overdueSince: Date;
+  missedAfter: Date;
+  /** The reminders announcing the dose start here ... */
+  announceFrom: Date;
+  /** ... and count down to here, never past the on-time window. */
+  announceUntil: Date;
+  /** No overdue reminder before this, the reminder duration's own end. */
+  overdueFrom: Date;
+  /** No missed reminder before this. */
+  missedFrom: Date;
+  /** False for a dose whose time had passed when the medication was added. */
+  owed: boolean;
+}
+
+/** The key one slot of one schedule row is answered under. */
+export function reminderSlotKey(slot: {
+  scheduleId: string;
+  slotInstant: Date;
+}): string {
+  return `${slot.scheduleId}|${slot.slotInstant.getTime()}`;
+}
+
+function reminderSlotOf(
+  band: SlotBand,
+  schedule: WorkerScheduleRow,
+  opts: { ownWindow: boolean; oneShot: boolean; owed: boolean },
+): ReminderSlot {
+  const { dueAt, overdueSince, missedAfter } = doseInstantsOfBand(band);
+  const at = band.at.getTime();
+  // Zero reads as unset, as it always has here.
+  const configured = schedule.reminderGraceMinutes || null;
+  const durationEnd =
+    at +
+    effectiveGraceMinutes({ reminderGraceMinutes: configured }) * MINUTE_MS;
+  return {
+    scheduleId: schedule.id,
+    timeOfDay: band.timeOfDay,
+    slotInstant: band.at,
+    dueAt,
+    overdueSince,
+    missedAfter,
+    // A window the person set for this time of day is the reminder's too.
+    announceFrom: opts.ownWindow ? dueAt : band.at,
+    announceUntil: opts.ownWindow
+      ? overdueSince
+      : new Date(Math.min(durationEnd, overdueSince.getTime())),
+    overdueFrom:
+      opts.ownWindow || configured === null
+        ? overdueSince
+        : new Date(Math.max(durationEnd, overdueSince.getTime())),
+    // A single dose's day ends at midnight; its last word waits for the
+    // dose's time of day.
+    missedFrom: opts.oneShot
+      ? new Date(Math.max(missedAfter.getTime(), at + DAY_MS))
+      : missedAfter,
+    owed: opts.owed,
+  };
+}
+
+/** What the reminder reads of a medication row. */
+export type ReminderMedicationRow = WorkerMedicationRow & {
+  userId: string;
+  schedules: WorkerScheduleRow[];
+  scheduleRevisions?: readonly { validUntil: Date }[] | null;
+};
+
+export interface ReminderSlots {
+  /**
+   * Every slot around `now`, the ones ahead included (a snooze may answer
+   * the next one), in time order.
+   */
+  slots: ReminderSlot[];
+  /** Of those, the slots a tick may speak about today. */
+  remindable: ReminderSlot[];
+  /** The slots a take or a skip already answers ({@link reminderSlotKey}). */
+  answered: Set<string>;
+}
+
+type RecordedDose = SlotOutcome & {
+  scheduledFor: Date;
+  attributionSource: string;
+  updatedAt: Date;
+};
+
+/**
+ * The slots recorded doses answer. A take binds to the slot whose window it
+ * falls in; a skip, and a take the person pinned to a slot, to the slot they
+ * name. A released pin (`scheduledFor` is `takenAt`) answers none. Each binds
+ * to one slot of one schedule row, over all rows of the medication at once.
+ */
+function answeredSlots(
+  bands: ReadonlyArray<{ scheduleId: string; band: SlotBand }>,
+  recorded: readonly RecordedDose[],
+): Set<string> {
+  const pool = bands.map((b) => b.band);
+  const owner = new Map(bands.map((b) => [b.band, b.scheduleId]));
+  const out = new Set<string>();
+  for (const dose of recorded) {
+    const pinned = dose.attributionSource === "USER_PIN";
+    let band: SlotBand | null | undefined = null;
+    if (dose.skipped) band = nearestAnchorBand(dose.scheduledFor, pool);
+    else if (dose.takenAt && !pinned) {
+      band = attributeIntakeToSlot(dose.takenAt, pool)?.band;
+    } else if (
+      dose.takenAt &&
+      dose.scheduledFor.getTime() !== dose.takenAt.getTime()
+    ) {
+      band = nearestAnchorBand(dose.scheduledFor, pool);
+    }
+    const scheduleId = band ? owner.get(band) : undefined;
+    if (band && scheduleId) {
+      out.add(reminderSlotKey({ scheduleId, slotInstant: band.at }));
+    }
+  }
+  return out;
+}
+
+/**
+ * The latest take, which a rolling cadence counts its next dose from; not
+ * read for a calendar one, which ignores it.
+ */
+async function lastTakeOf(
+  prisma: PrismaClient,
+  medication: ReminderMedicationRow,
+): Promise<Date | null> {
+  if (medication.schedules.every((s) => s.rollingIntervalDays === null)) {
+    return null;
+  }
+  const row = await prisma.medicationIntakeEvent.findFirst({
+    where: {
+      userId: medication.userId,
+      medicationId: medication.id,
+      deletedAt: null,
+      takenAt: { not: null },
+    },
+    orderBy: [{ takenAt: "desc" }, { id: "desc" }],
+    select: { takenAt: true },
+  });
+  return row?.takenAt ?? null;
+}
+
+/** The reminder slots of one medication around `now`, and which are answered. */
+export async function loadReminderSlots(
+  prisma: PrismaClient,
+  medication: ReminderMedicationRow,
+  userTz: string,
+  now: Date,
+): Promise<ReminderSlots> {
+  const { start: todayStart, end: todayEnd } = getUserTodayBounds(now, userTz);
+  const from = new Date(now.getTime() - REMINDER_LOOKBACK_MS);
+  // Past today: a snooze may have been set ahead of the next slot.
+  const to = new Date(now.getTime() + OVERDUE_LOOKBACK_MS);
+  // The live rows describe the slots since the last schedule change only; a
+  // dose recorded before it belongs to the plan it replaced.
+  const era = liveEraStart(medication.scheduleRevisions)?.getTime() ?? null;
+
+  const ctx = buildRecurrenceContext({
+    medication,
+    userTz,
+    lastIntakeAt: await lastTakeOf(prisma, medication),
+  });
+  const slots: ReminderSlot[] = [];
+  const remindable: ReminderSlot[] = [];
+  const owned: Array<{ scheduleId: string; band: SlotBand }> = [];
+  for (const schedule of medication.schedules) {
+    const canonical = buildCanonicalSchedule(schedule);
+    const { bands, family } = buildBandsForMedication({
+      medication,
+      schedule: canonical,
+      ctx,
+      userTz,
+      range: { from, to },
+      now,
+      includeOpenRollingOccurrence: true,
+    });
+    for (const band of bands) {
+      if (era !== null && band.at.getTime() < era) continue;
+      owned.push({ scheduleId: schedule.id, band });
+      const slot = reminderSlotOf(band, schedule, {
+        ownWindow: (canonical.doseWindows ?? []).some(
+          (w) => w.timeOfDay === band.timeOfDay,
+        ),
+        oneShot: family === "one_shot",
+        owed: !predatesMedication(
+          band.at,
+          medication,
+          canonical.rollingIntervalDays !== null,
+        ),
+      });
+      slots.push(slot);
+      // A dose of an earlier day is still today's business when it was not
+      // overdue as the day began, or when its windows are counted in days.
+      // Yesterday evening's missed tablet stays quiet overnight.
+      if (
+        band.at.getTime() <= todayEnd.getTime() &&
+        (family !== "daily" ||
+          ["pending", "due"].includes(openDoseStateAt(slot, todayStart)))
+      ) {
+        remindable.push(slot);
+      }
+    }
+  }
+
+  const recorded = await prisma.medicationIntakeEvent.findMany({
+    where: {
+      medicationId: medication.id,
+      userId: medication.userId,
+      deletedAt: null,
+      ...TRACKED_INTAKE_EVENT_WHERE,
+      scheduledFor: { gte: from, lte: todayEnd },
+    },
+    select: {
+      scheduledFor: true,
+      takenAt: true,
+      skipped: true,
+      attributionSource: true,
+      updatedAt: true,
+    },
+  });
+  // A skip and a pin are decisions, dated by the row's last write; an
+  // ordinary take is dated by itself.
+  const ofThisEra = recorded.filter((dose) => {
+    if (era === null) return true;
+    const actionAt =
+      dose.skipped || dose.attributionSource === "USER_PIN"
+        ? dose.updatedAt
+        : dose.takenAt;
+    return actionAt !== null && actionAt.getTime() >= era;
+  });
+  slots.sort((a, b) => a.slotInstant.getTime() - b.slotInstant.getTime());
+  return { slots, remindable, answered: answeredSlots(owned, ofThisEra) };
+}

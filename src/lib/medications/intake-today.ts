@@ -11,10 +11,6 @@ import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { projectTodayIntakesAndRecompute } from "@/lib/medications/scheduling/project-today-intakes";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import {
-  slotsHeldBySnooze,
-  snoozeAnchor,
-} from "@/lib/medications/snooze-scope";
-import {
   readLedgerMedications,
   resolveDosesByRow,
 } from "@/lib/medications/dose-state/today";
@@ -60,38 +56,15 @@ export async function readTodayIntakes(input: {
     },
     orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
   });
-  // The rows' medications, read once: the snooze rule and the dose ledgers
-  // both work from these rows.
   const medications = await readLedgerMedications(
     userId,
     events.map((e) => e.medicationId),
   );
-  const medicationById = new Map(medications.map((m) => [m.id, m]));
-
-  // A snooze answers one dose, not the medication: the slots it holds by the
-  // reminder worker's own rule, per medication.
   const now = new Date();
-  const heldByMedication = new Map<string, Set<number>>();
-  for (const e of events) {
-    const medication = medicationById.get(e.medicationId);
-    if (!medication || heldByMedication.has(e.medicationId)) continue;
-    heldByMedication.set(
-      e.medicationId,
-      slotsHeldBySnooze({
-        snoozedUntil: medication.snoozedUntil,
-        snoozedAt: snoozeAnchor(medication),
-        schedules: medication.schedules,
-        slotInstants: events
-          .filter((x) => x.medicationId === e.medicationId)
-          .map((x) => x.scheduledFor),
-        tz: userTz,
-        now,
-      }),
-    );
-  }
 
   // The resolved dose state of each row, from each medication's ledger
-  // (`dose-state/resolve.ts`): one answer for every client.
+  // (`dose-state/resolve.ts`): one answer for every client. A snooze answers
+  // one dose, not the medication: the row it holds carries its end.
   const resolved = await resolveDosesByRow({
     userId,
     userTz,
@@ -132,15 +105,10 @@ export async function readTodayIntakes(input: {
           // a stale row surfacing in the window reads honestly.)
           e.autoMissed
           ? "missed"
-          : heldByMedication.get(e.medicationId)?.has(e.scheduledFor.getTime())
+          : resolved.get(e.id)?.snoozedUntil
             ? "snoozed"
             : "pending",
-    snoozedUntil: heldByMedication
-      .get(e.medicationId)
-      ?.has(e.scheduledFor.getTime())
-      ? (medicationById.get(e.medicationId)?.snoozedUntil?.toISOString() ??
-        null)
-      : null,
+    snoozedUntil: resolved.get(e.id)?.snoozedUntil?.toISOString() ?? null,
     ...todayDoseFields(resolved.get(e.id) ?? null, e.takenAt !== null),
   }));
 }

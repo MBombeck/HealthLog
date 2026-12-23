@@ -319,11 +319,9 @@ export async function runCycleReminderTick(
   // in-window cohort, not the whole `CyclePrediction` table. Three filters
   // run server-side:
   //
-  //   1. the user's `cycleProfile` must not have tracking switched off, and
-  //      `predictionEnabled` must be on. An unset switch stays in: it is the
-  //      normal state of an account whose cycle module follows the profile's
-  //      sex, and the module gate below decides it. Spelled as an `OR`,
-  //      because `NOT (NULL = false)` is not true in SQL and would drop it,
+  //   1. tracking is not switched off and `predictionEnabled` is on. An unset
+  //      switch follows the profile's sex; the module gate below decides it.
+  //      An `OR`, because SQL drops a NULL from `NOT (NULL = false)`,
   //   2. either `nextPeriodStart` OR `fertileWindowStart` (both `YYYY-MM-DD`
   //      strings) must fall inside its reminder window [today − grace,
   //      today + lead]. The string range is computed against a tz-generous

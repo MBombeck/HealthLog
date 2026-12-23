@@ -3,7 +3,12 @@
  * every affected medication's dose ledger. A row the ledger does not place on
  * a slot (an ad-hoc take, a placeholder outside every band) gets no entry.
  */
-import { SNOOZE_ANCHOR_INCLUDE } from "@/lib/medications/snooze-scope";
+import {
+  SNOOZE_ANCHOR_INCLUDE,
+  slotsHeldBySnooze,
+  snoozableDoses,
+  snoozeAnchor,
+} from "@/lib/medications/snooze-scope";
 import { prisma } from "@/lib/db";
 import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
@@ -19,13 +24,19 @@ import {
 /** How far back the ledger reads so a rolling cadence finds its anchor. */
 const LOOKBACK_MS = 2 * 24 * 60 * 60 * 1000;
 
+/** A medication with its ledger relations and its snooze's own instant. */
+type TodayMedication = DoseLedgerMedication & {
+  snooze: { snoozedAt: Date } | null;
+};
+
+/** A row's dose, and until when a running snooze holds it (null when none). */
+export type RowDose = ResolvedDose & { snoozedUntil: Date | null };
+
 /** The medications of `ids` with what their ledgers need. */
 export function readLedgerMedications(
   userId: string,
   ids: readonly string[],
-): Promise<
-  Array<DoseLedgerMedication & { snooze: { snoozedAt: Date } | null }>
-> {
+): Promise<TodayMedication[]> {
   if (ids.length === 0) return Promise.resolve([]);
   return prisma.medication.findMany({
     where: { id: { in: [...new Set(ids)] }, userId },
@@ -39,14 +50,14 @@ export async function resolveDosesByRow(input: {
   userId: string;
   userTz: string;
   /** The medications, or their ids to read them by. */
-  medications: readonly string[] | readonly DoseLedgerMedication[];
+  medications: readonly string[] | readonly TodayMedication[];
   /** The rows' takes, for `takenVia` on the resolved state. */
   takenViaByRow: ReadonlyMap<string, DoseTakenVia | null>;
   from: Date;
   to: Date;
   now: Date;
-}): Promise<Map<string, ResolvedDose>> {
-  const out = new Map<string, ResolvedDose>();
+}): Promise<Map<string, RowDose>> {
+  const out = new Map<string, RowDose>();
   if (input.medications.length === 0) return out;
   const medications =
     typeof input.medications[0] === "string"
@@ -54,7 +65,7 @@ export async function resolveDosesByRow(input: {
           input.userId,
           input.medications as readonly string[],
         )
-      : (input.medications as readonly DoseLedgerMedication[]);
+      : (input.medications as readonly TodayMedication[]);
   // Every medication's ledger from one batched read: the query count does
   // not grow with the number of medications.
   const ledgers = await loadDoseLedgers({
@@ -67,15 +78,29 @@ export async function resolveDosesByRow(input: {
       to: input.to,
     })),
   });
-  for (const ledger of ledgers.values()) {
-    for (const row of ledger.rows) {
+  for (const medication of medications) {
+    const rows = ledgers.get(medication.id)?.rows ?? [];
+    const held = slotsHeldBySnooze({
+      snoozedUntil: medication.snoozedUntil,
+      snoozedAt: snoozeAnchor(medication),
+      doses: snoozableDoses(rows),
+      now: input.now,
+    });
+    for (const row of rows) {
       const id = row.intake?.id;
       const resolved = resolveLedgerSlot(
         row,
         input.now,
         id ? (input.takenViaByRow.get(id) ?? null) : null,
       );
-      if (id && resolved) out.set(id, resolved);
+      if (id && resolved) {
+        out.set(id, {
+          ...resolved,
+          snoozedUntil: held.has(row.at.getTime())
+            ? medication.snoozedUntil
+            : null,
+        });
+      }
     }
   }
   return out;

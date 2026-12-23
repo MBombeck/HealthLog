@@ -12,7 +12,7 @@
  * Mutation check: drop the `userId` spread from the route's `where` and the
  * second case fails on the filter it no longer carries.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 vi.mock("@/lib/api-handler", async () => {
@@ -38,7 +38,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     appSettings: { findUnique: vi.fn() },
     medication: { findMany: vi.fn() },
-    medicationIntakeEvent: { count: vi.fn() },
+    medicationIntakeEvent: { count: vi.fn(), findMany: vi.fn() },
   },
 }));
 
@@ -49,6 +49,7 @@ vi.mock("@/lib/notifications/dispatch-localised", () => ({
 import { POST } from "../route";
 import { requireAdmin } from "@/lib/api-handler";
 import { prisma } from "@/lib/db";
+import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
 
 const ADMIN_CTX = {
   authMethod: "cookie" as const,
@@ -84,6 +85,105 @@ beforeEach(() => {
   } as never);
   vi.mocked(prisma.medication.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.medicationIntakeEvent.count).mockResolvedValue(0 as never);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/** The columns the sweep reads, as the rows a `findMany` answers with. */
+function rows<Find extends (...args: never[]) => unknown>(
+  partial: object[],
+): Awaited<ReturnType<Find>> {
+  return partial as Awaited<ReturnType<Find>>;
+}
+
+describe("the sweep reads a dose's own state", () => {
+  /** Monday 2026-06-15, 08:00, once a week. */
+  const weekly = {
+    id: "med-1",
+    userId: "u1",
+    name: "Weekly",
+    dose: "1",
+    active: true,
+    trackIntake: true,
+    autoMarkTaken: false,
+    notificationsEnabled: true,
+    startsOn: null,
+    endsOn: null,
+    endedAt: null,
+    oneShot: false,
+    createdAt: new Date("2026-01-01T00:00:00Z"),
+    scheduleRevisions: [],
+    schedules: [
+      {
+        id: "s1",
+        windowStart: "08:00",
+        windowEnd: "09:00",
+        timesOfDay: ["08:00"],
+        daysOfWeek: null,
+        rrule: "FREQ=WEEKLY;BYDAY=MO",
+        rollingIntervalDays: null,
+        reminderGraceMinutes: null,
+        scheduleType: "SCHEDULED",
+        doseWindows: null,
+        dose: null,
+      },
+    ],
+    user: { id: "u1", username: "kim", timezone: "UTC" },
+  };
+
+  async function sweepAt(iso: string) {
+    vi.useFakeTimers({ now: new Date(iso), toFake: ["Date"] });
+    vi.mocked(dispatchLocalisedNotification).mockClear();
+    const res = await POST(bare());
+    const json = (await res.json()) as {
+      data: { medications: { schedules: { status: string }[] }[] };
+    };
+    return {
+      status: json.data.medications[0].schedules.map((s) => s.status),
+      sent: vi
+        .mocked(dispatchLocalisedNotification)
+        .mock.calls.map(([n]) => n.titleKey.split(".").at(-1)),
+    };
+  }
+
+  beforeEach(() => {
+    vi.mocked(prisma.medication.findMany).mockResolvedValue(
+      rows<typeof prisma.medication.findMany>([weekly]),
+    );
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([]);
+  });
+
+  it("calls a weekly dose missed when it is, not five hours after its time", async () => {
+    expect(await sweepAt("2026-06-15T15:00:00Z")).toEqual({
+      status: ["open"],
+      sent: [],
+    });
+    expect(await sweepAt("2026-06-17T15:00:00Z")).toEqual({
+      status: ["threshold"],
+      sent: ["reminderCheckOverdueTitle"],
+    });
+    expect(await sweepAt("2026-06-21T15:00:00Z")).toEqual({
+      status: ["skipped"],
+      sent: [],
+    });
+  });
+
+  it("reminds nobody of a dose already taken", async () => {
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue(
+      rows<typeof prisma.medicationIntakeEvent.findMany>([
+        {
+          scheduledFor: new Date("2026-06-15T08:00:00Z"),
+          takenAt: new Date("2026-06-15T09:00:00Z"),
+          skipped: false,
+          attributionSource: "AUTO",
+          updatedAt: new Date("2026-06-15T09:00:00Z"),
+        },
+      ]),
+    );
+    expect((await sweepAt("2026-06-17T15:00:00Z")).sent).toEqual([]);
+  });
 });
 
 describe("POST /api/admin/notifications/reminder-check", () => {

@@ -1,39 +1,25 @@
 /**
  * Reminder phase resolution logic.
- * Determines which phase a medication schedule is in based on
- * current time relative to the schedule window end.
+ * Determines which reminder a dose is due, from the dose's resolved state
+ * and the person's reminder timing.
  */
 
-import type { DoseState } from "@/lib/medications/dose-state/resolve";
+import {
+  openDoseStateAt,
+  type DoseState,
+} from "@/lib/medications/dose-state/resolve";
+import type { ReminderSlot } from "@/lib/medications/scheduling/reminder-slots";
+import type {
+  PhaseConfig,
+  PhaseMode,
+} from "@/lib/medications/reminder-phase-config";
 import { coerceLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { resolveIntlLocale } from "@/lib/format-locale";
+import { getNumberFormat } from "@/lib/intl/formatter-cache";
 import { DEFAULT_SNOOZE_MINUTES } from "@/lib/medications/snooze-length";
 
 export type ReminderPhase = "GREEN" | "YELLOW" | "ORANGE" | "RED";
-export type PhaseMode = "MINUTES" | "PERCENT";
-
-export interface PhaseConfig {
-  greenValue: number;
-  greenMode: PhaseMode;
-  yellowValue: number;
-  yellowMode: PhaseMode;
-  orangeValue: number;
-  orangeMode: PhaseMode;
-  redValue: number;
-  redMode: PhaseMode;
-}
-
-export const DEFAULT_PHASE_CONFIG: PhaseConfig = {
-  greenValue: 60,
-  greenMode: "MINUTES",
-  yellowValue: 30,
-  yellowMode: "MINUTES",
-  orangeValue: 0,
-  orangeMode: "MINUTES",
-  redValue: 240,
-  redMode: "MINUTES",
-};
-
 /**
  * Convert a phase value to absolute minutes using the window duration.
  */
@@ -112,28 +98,19 @@ export function openingPhase(
 }
 
 /**
- * Determine the current phase for a schedule based on minutes to window end.
+ * The reminder that announces a dose still inside its on-time window: GREEN
+ * from the lead before the window's end, YELLOW from the shorter one, and
+ * YELLOW again once the reminders have counted down while the dose is due
+ * for hours or days yet.
  *
- * @param minutesToEnd - Positive = before window end, negative = after window end
- * @param minutesFromStart - Minutes since window start (negative = before window start)
- * @param thresholds - Resolved absolute-minute thresholds
- * @returns The current phase, or null if no phase applies yet
+ * @param minutesToEnd - Minutes until `announceUntil`, negative after it
+ * @param minutesFromStart - Minutes since `announceFrom`, negative before it
  */
-export function determinePhase(
+function announcingPhase(
   minutesToEnd: number,
   minutesFromStart: number,
   thresholds: ReturnType<typeof resolvePhaseThresholds>,
-): ReminderPhase | null {
-  const minutesPastEnd = -minutesToEnd;
-
-  // After window end
-  if (minutesToEnd < 0) {
-    if (minutesPastEnd >= thresholds.redMinAfter) return "RED";
-    if (minutesPastEnd >= thresholds.orangeMinAfter) return "ORANGE";
-    return "ORANGE";
-  }
-
-  // Before window end
+): "GREEN" | "YELLOW" | null {
   if (minutesToEnd <= thresholds.yellowMinBefore) return "YELLOW";
   if (
     minutesToEnd <= thresholds.greenMinBefore &&
@@ -141,8 +118,79 @@ export function determinePhase(
   ) {
     return "GREEN";
   }
-
   return null; // Not in any phase yet
+}
+
+/** The instants of a slot the phase is read from. */
+export type ReminderPhaseSlot = Pick<
+  ReminderSlot,
+  | "dueAt"
+  | "overdueSince"
+  | "missedAfter"
+  | "announceFrom"
+  | "announceUntil"
+  | "overdueFrom"
+  | "missedFrom"
+>;
+
+/**
+ * Which reminder a dose is due at `now`, if any.
+ *
+ * What the reminder says is the dose's resolved state, never a clock of its
+ * own: GREEN and YELLOW while it is not overdue, ORANGE only while it is,
+ * RED only once it is missed, for a day at most. The phase settings and the
+ * reminder duration decide when the reminder comes, and can only make it
+ * later than the state, not earlier.
+ *
+ * `snoozeOver` marks a dose the person put off and whose snooze has run out:
+ * they asked to be reminded now, so the settings' delays do not apply, and
+ * it counts as a follow-up, which a phone that plans the first reminder
+ * itself does not have.
+ */
+export function reminderPhaseAt(
+  slot: ReminderPhaseSlot,
+  config: PhaseConfig,
+  now: Date,
+  snoozeOver = false,
+): { phase: ReminderPhase; followUp: boolean } | null {
+  const t = now.getTime();
+  const windowMin = minutesBetween(slot.announceFrom, slot.announceUntil);
+  const thresholds = resolvePhaseThresholds(config, windowMin);
+  const reached = (from: Date, minutesAfterWindow: number) =>
+    snoozeOver ||
+    (t >= from.getTime() &&
+      minutesBetween(slot.overdueSince, now) >= minutesAfterWindow);
+
+  let phase: ReminderPhase | null = null;
+  const state = openDoseStateAt(slot, now);
+  if (state === "missed") {
+    const lastCall = Math.max(
+      slot.missedFrom.getTime(),
+      slot.overdueSince.getTime() + thresholds.redMinAfter * 60_000,
+    );
+    const stale = t >= lastCall + 24 * 60 * 60_000;
+    if (!stale && reached(slot.missedFrom, thresholds.redMinAfter)) {
+      phase = "RED";
+    }
+  } else if (state === "overdue") {
+    if (reached(slot.overdueFrom, thresholds.orangeMinAfter)) phase = "ORANGE";
+  } else {
+    phase = announcingPhase(
+      minutesBetween(now, slot.announceUntil),
+      minutesBetween(slot.announceFrom, now),
+      thresholds,
+    );
+  }
+  return phase
+    ? {
+        phase,
+        followUp: snoozeOver || phase !== openingPhase(thresholds, windowMin),
+      }
+    : null;
+}
+
+function minutesBetween(from: Date, to: Date): number {
+  return (to.getTime() - from.getTime()) / 60_000;
 }
 
 /**
@@ -152,6 +200,25 @@ export function determinePhase(
  * Italian or Polish account an English reminder on every channel.
  */
 const resolveLocale = coerceLocale;
+
+/**
+ * A span as the reminder names it: minutes up to two hours, whole hours
+ * beyond, so a weekly dose reads "24 hr" and not "1440 min". The space
+ * before the unit does not break.
+ */
+function spanLabel(minutes: number, locale: Locale): string {
+  const [value, unit] =
+    minutes < 120
+      ? [Math.round(minutes), "minute"]
+      : [Math.round(minutes / 60), "hour"];
+  return getNumberFormat(resolveIntlLocale(locale), {
+    style: "unit",
+    unit,
+    unitDisplay: "short",
+  })
+    .format(Number(value))
+    .replace(/\s/g, "\u00a0");
+}
 
 /**
  * Get the message template for a phase, localised to the recipient
@@ -167,52 +234,42 @@ export function getPhaseMessage(
   medName: string,
   doseInfo: string,
   timeWindow: string,
-  minutesToEnd: number,
+  /** Minutes until the dose turns overdue; negative once it is. */
+  minutesToOverdue: number,
   locale: Locale | string | null | undefined,
 ): { title: string; message: string } {
-  const t = getServerTranslator(resolveLocale(locale)).t;
-  const absMinutes = Math.abs(minutesToEnd);
-  const minutesPastEnd = Math.max(0, -minutesToEnd);
-
-  const params = (extra: Record<string, string | number>) => ({
-    medName,
-    doseInfo,
-    timeWindow,
-    ...extra,
-  });
+  const resolved = resolveLocale(locale);
+  const translate = getServerTranslator(resolved).t;
+  const t = (key: string) =>
+    translate(key, {
+      medName,
+      doseInfo,
+      timeWindow,
+      duration: spanLabel(Math.abs(minutesToOverdue), resolved),
+    })
+      // A unit abbreviated with a period at the end of the sentence.
+      .replace(/\.\.$/, ".");
 
   switch (phase) {
     case "GREEN":
       return {
-        title: t("medicationReminders.phaseGreenTitle", { medName }),
-        message: t(
-          "medicationReminders.phaseGreenMessage",
-          params({ minutes: absMinutes }),
-        ),
+        title: t("medicationReminders.phaseGreenTitle"),
+        message: t("medicationReminders.phaseGreenMessage"),
       };
     case "YELLOW":
       return {
-        title: t("medicationReminders.phaseYellowTitle", { medName }),
-        message: t(
-          "medicationReminders.phaseYellowMessage",
-          params({ minutes: absMinutes }),
-        ),
+        title: t("medicationReminders.phaseYellowTitle"),
+        message: t("medicationReminders.phaseYellowMessage"),
       };
     case "ORANGE":
       return {
-        title: t("medicationReminders.phaseOrangeTitle", { medName }),
-        message: t(
-          "medicationReminders.phaseOrangeMessage",
-          params({ minutes: minutesPastEnd }),
-        ),
+        title: t("medicationReminders.phaseOrangeTitle"),
+        message: t("medicationReminders.phaseOrangeMessage"),
       };
     case "RED":
       return {
-        title: t("medicationReminders.phaseRedTitle", { medName }),
-        message: t(
-          "medicationReminders.phaseRedMessage",
-          params({ minutes: 0 }),
-        ),
+        title: t("medicationReminders.phaseRedTitle"),
+        message: t("medicationReminders.phaseRedMessage"),
       };
   }
 }
