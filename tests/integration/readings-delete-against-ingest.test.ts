@@ -477,6 +477,7 @@ describe("a phone page that confirms the day totals of an export", () => {
     const { outcomes } = await new HealthConnectSink(
       counting,
       OWNER,
+      "sync",
     ).writeDayTotals(
       "ACTIVITY_STEPS",
       days.map((d) => ({ ...d, computedAt })),

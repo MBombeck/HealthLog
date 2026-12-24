@@ -92,11 +92,11 @@ describe("an admin reading other people's medications", () => {
     );
     expect(enabled.status).toBe(201);
     // The owner tells the endpoints apart by the medication.
-    const own = await listOwnTokens(request("/api/tokens", "GET"));
+    const own = await listOwnTokens();
     expect(await own.text()).toContain(`API Endpoint: ${MEDICATION}`);
 
     await signIn("the-admin");
-    const tokens = await listAdminTokens(request("/api/admin/tokens", "GET"));
+    const tokens = await listAdminTokens();
     const tokensText = await tokens.text();
     expect(JSON.parse(tokensText).data).toMatchObject([
       { name: "API Endpoint", user: { username: "the-owner" } },
