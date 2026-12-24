@@ -7,7 +7,7 @@ import type { QueryClient as QueryClientType } from "@tanstack/react-query";
 
 import { toast } from "sonner";
 import { I18nProvider } from "@/lib/i18n/context";
-import { medicationDependentKeys } from "@/lib/query-keys";
+import { dailyReadKeys, medicationDependentKeys } from "@/lib/query-keys";
 import {
   deriveDueMedications,
   runTakeAllDue,
@@ -417,9 +417,9 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
     // The landed take must reach every dependent consumer AND force the two
     // inactive daily reads (dashboard snapshot + Today digest) to refetch —
     // the blessed `invalidateMedicationReads` fans out the bundle (N keys)
-    // then invalidates those two with `refetchType: "inactive"`.
+    // then invalidates the daily reads with `refetchType: "inactive"`.
     expect(queryClient.invalidateQueries).toHaveBeenCalledTimes(
-      medicationDependentKeys.length + 2,
+      medicationDependentKeys.length + dailyReadKeys.length,
     );
     vi.unstubAllGlobals();
   });

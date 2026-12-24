@@ -619,7 +619,7 @@ function readLine(
   }
 
   const rangeText = joinTokens(line, rangeTokens);
-  const range = parseReferenceRange(rangeText, unit?.unit ?? null);
+  const range = parseReferenceRange(rangeText, unit?.unit ?? null, decimal);
   const hasBounds = !!range && (range.low !== null || range.high !== null);
   if (!catalogKey && !(unit && hasBounds)) return null;
   // A text result with no window beside it has no range to keep either.

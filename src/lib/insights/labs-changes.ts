@@ -16,6 +16,7 @@
  * only — a delta is not a diagnosis.
  */
 import { recordedPrecision } from "@/lib/format/recorded-number";
+import { looseLabUnit } from "@/lib/labs/unit-normalise";
 import {
   classifyAgainstEffectiveRange,
   resolveEffectiveReferenceRange,
@@ -115,7 +116,7 @@ function analyteKey(row: LabChangeRow): string {
 }
 
 function sameUnit(a: LabChangeRow, b: LabChangeRow): boolean {
-  return a.unit.trim().toLowerCase() === b.unit.trim().toLowerCase();
+  return looseLabUnit(a.unit) === looseLabUnit(b.unit);
 }
 
 /**

@@ -10,8 +10,8 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import type { Measurement } from "@/generated/prisma/client";
 import { runSafetyFloorCheck } from "@/lib/illness/safety-floor-check";
-import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { satisfyAfterEntry } from "@/lib/measurement-reminders/satisfy-due";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 
 /** The columns the follow-up work reads. */
@@ -51,11 +51,9 @@ export async function afterReadingsCreated(
   // readers don't serve the pre-write body back to the user.
   invalidateUserMeasurements(user.id);
 
-  // Eventful Vorsorge satisfaction. Resolve the user's reminders against the
-  // just-landed readings now. Fire-and-forget.
-  fireAndForget(() => enqueueReminderSatisfy(user.id), {
-    action: "reminder.satisfy.enqueue",
-  });
+  // The reading may answer a check-up: resolved before the answer goes out,
+  // so the due counts the page refetches are already right.
+  await satisfyAfterEntry(user.id);
 
   // Feed the shared arrival seams only the rows the create returned. Both
   // callbacks are best-effort: arrival or morning-refresh infrastructure can

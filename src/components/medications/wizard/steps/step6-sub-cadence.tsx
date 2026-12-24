@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 
 import { encodeCadence } from "@/components/medications/scheduling/cadence-picker";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { type CadenceSubControls } from "@/components/medications/scheduling/types";
 import {
@@ -49,18 +49,14 @@ export function Step6SubCadence({ payload, applyPartial }: StepProps) {
             <Label htmlFor="wizard-interval-weeks" className="text-sm">
               {t("medications.wizard.steps.step6.intervalWeeks.label")}
             </Label>
-            <Input
+            <NumberInput
               id="wizard-interval-weeks"
-              type="number"
-              inputMode="numeric"
+              whole
               min={1}
               max={12}
               value={payload.subControls.intervalWeeks}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (Number.isFinite(n) && n >= 1 && n <= 12) {
-                  patchSub({ intervalWeeks: Math.trunc(n) });
-                }
+              onValue={(n) => {
+                if (n !== null) patchSub({ intervalWeeks: n });
               }}
               className="h-11 w-20"
             />
@@ -83,18 +79,14 @@ export function Step6SubCadence({ payload, applyPartial }: StepProps) {
         <Label htmlFor="wizard-day-of-month" className="text-sm">
           {t("medications.wizard.steps.step6.dayOfMonth.label")}
         </Label>
-        <Input
+        <NumberInput
           id="wizard-day-of-month"
-          type="number"
-          inputMode="numeric"
+          whole
           min={1}
           max={31}
           value={payload.subControls.dayOfMonth}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            if (Number.isFinite(n) && n >= 1 && n <= 31) {
-              patchSub({ dayOfMonth: Math.trunc(n) });
-            }
+          onValue={(n) => {
+            if (n !== null) patchSub({ dayOfMonth: n });
           }}
           className="h-11 w-20"
         />
@@ -111,18 +103,14 @@ export function Step6SubCadence({ payload, applyPartial }: StepProps) {
         <Label htmlFor="wizard-rolling-days" className="text-sm">
           {t("medications.wizard.steps.step6.rollingDays.label")}
         </Label>
-        <Input
+        <NumberInput
           id="wizard-rolling-days"
-          type="number"
-          inputMode="numeric"
+          whole
           min={1}
           max={365}
           value={payload.subControls.rollingDays}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            if (Number.isFinite(n) && n >= 1 && n <= 365) {
-              patchSub({ rollingDays: Math.trunc(n) });
-            }
+          onValue={(n) => {
+            if (n !== null) patchSub({ rollingDays: n });
           }}
           className="h-11 w-20"
         />

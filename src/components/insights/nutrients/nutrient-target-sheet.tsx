@@ -65,7 +65,7 @@ export function NutrientTargetSheet({
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const parsed = parseDecimalEntry(value);
+  const parsed = parseDecimalEntry(value, locale);
   const empty = value.trim() === "";
   const valid = parsed !== null && parsed > 0 && parsed <= max;
   const dirty = value !== seedValue || direction !== seedDirection;

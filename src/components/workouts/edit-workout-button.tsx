@@ -34,7 +34,7 @@ export function EditWorkoutButton({
     externalId: string | null;
   };
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { user } = useAuth();
   const { preference } = useUnitDisplay();
   const capabilities = useRecordCapabilities();
@@ -46,8 +46,9 @@ export function EditWorkoutButton({
       manualWorkoutOriginalFromRow(workout, {
         timezone,
         unitPreference: preference,
+        locale,
       }),
-    [workout, timezone, preference],
+    [workout, timezone, preference, locale],
   );
 
   if (!canEditWorkout(workout, capabilities) || !workout.externalId) {

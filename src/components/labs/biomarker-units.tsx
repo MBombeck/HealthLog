@@ -29,6 +29,7 @@ import { Loader2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, apiGet, apiPut } from "@/lib/api/api-fetch";
+import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
 import { labUnitDisplay, markerHasNoUnit } from "@/lib/labs/dimensionless";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
@@ -43,8 +44,8 @@ import type { BiomarkerDto } from "./types";
 export const MARKER_UNIT_MAX = 32;
 
 /** A factor the server takes: finite, above zero, at most 10^12. */
-export function parseMarkerFactor(raw: string): number | null {
-  const n = parseDecimalEntry(raw);
+export function parseMarkerFactor(raw: string, locale: Locale): number | null {
+  const n = parseDecimalEntry(raw, locale);
   return n !== null && n > 0 && n <= 1e12 ? n : null;
 }
 
@@ -152,7 +153,7 @@ export function BiomarkerUnits({
   marker: Pick<BiomarkerDto, "id" | "name" | "unit" | "units">;
   canEdit: boolean;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   // The set shown is the marker's detail read, so it follows a change made
   // elsewhere; the marker the sheet opened with stands in until it arrives.
   const { data: current } = useQuery({
@@ -175,7 +176,7 @@ export function BiomarkerUnits({
   if (units.length === 0 && !canEdit) return null;
 
   const unit = unitDraft.trim();
-  const factor = parseMarkerFactor(factorDraft);
+  const factor = parseMarkerFactor(factorDraft, locale);
   const clash =
     unit !== "" &&
     (sameLabUnit(unit, marker.unit) ||

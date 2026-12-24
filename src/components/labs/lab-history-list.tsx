@@ -77,7 +77,7 @@ const RANGE_RANK: Record<string, number> = {
  * overwrites in place — there is no append-only amendment trail.
  */
 export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const labNumber = useLabNumber();
   const labDate = useLabDate();
   const { canManageDomain } = useRecordCapabilities();
@@ -214,7 +214,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
 
   async function openEdit(reading: LabResultDto) {
     const seed = {
-      value: reading.value !== null ? valueEditSeed(reading.value) : "",
+      value: valueEditSeed(reading, locale),
       valueText: reading.valueText ?? "",
       takenAt: instantFieldValue(reading.takenAt),
       note: "",
@@ -272,7 +272,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       }
       qualitativeValue = trimmed;
     } else {
-      const parsed = parseDecimalEntry(editValue);
+      const parsed = parseDecimalEntry(editValue, locale);
       if (parsed === null) {
         setEditError(t("labs.form.requiredError"));
         return;

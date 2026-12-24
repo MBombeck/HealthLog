@@ -25,10 +25,10 @@ const FULL = {
 const EMPTY = { low: "", high: "", decimals: "", description: " " };
 
 describe("what saving a custom metric sends", () => {
-  const seed = metricFields(FULL);
+  const seed = metricFields(FULL, "de");
 
   it("clears every nullable field that was emptied", () => {
-    const body = metricSaveBody(seed, { ...seed, ...EMPTY }, true);
+    const body = metricSaveBody(seed, { ...seed, ...EMPTY }, true, "de");
     expect(body).toEqual({
       targetLow: null,
       targetHigh: null,
@@ -43,13 +43,23 @@ describe("what saving a custom metric sends", () => {
   });
 
   it("sends only what changed", () => {
-    expect(metricSaveBody(seed, { ...seed, high: "55,5" }, true)).toEqual({
-      targetHigh: 55.5,
-    });
+    expect(metricSaveBody(seed, { ...seed, high: "55,5" }, true, "de")).toEqual(
+      {
+        targetHigh: 55.5,
+      },
+    );
+  });
+
+  it("keeps a bound with three decimals that nobody touched", () => {
+    const opened = metricFields({ ...FULL, targetLow: 1.234 }, "de");
+    expect(opened.low).toBe("1,234");
+    expect(
+      metricSaveBody(opened, { ...opened, description: "Right" }, true, "de"),
+    ).toEqual({ description: "Right" });
   });
 
   it("leaves empty fields out of a new metric", () => {
-    const body = metricSaveBody(seed, { ...seed, ...EMPTY }, false);
+    const body = metricSaveBody(seed, { ...seed, ...EMPTY }, false, "de");
     expect(body).toEqual({
       name: "Grip",
       unit: "kg",

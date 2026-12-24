@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NumberInput } from "@/components/ui/number-input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useFormatters } from "@/lib/i18n/context";
 
@@ -120,32 +121,18 @@ export function NumberField({
   onChange: (value: number | null) => void;
   disabled: boolean;
 }) {
-  // What the person is typing. A year passes through "1", "19" and "198" on
-  // its way to "1985", so clamping each keystroke turned the first digit into
-  // the minimum and the field could not be typed into. A value is committed
-  // once it is in range, and leaving the field puts the committed one back.
-  const [draft, setDraft] = useState<string | null>(null);
+  // A year passes through "1", "19" and "198" on its way to "1985": the
+  // field holds the text, and only a number in range is committed.
   return (
     <Field id={id} label={label}>
-      <Input
+      <NumberInput
         id={id}
-        type="number"
-        inputMode={step < 1 ? "decimal" : "numeric"}
         min={min}
         max={max}
-        step={step}
-        value={draft ?? (value === null ? "" : String(value))}
+        whole={step >= 1}
+        value={value}
         disabled={disabled}
-        onChange={(event) => {
-          const raw = event.target.value;
-          setDraft(raw);
-          if (raw === "") return onChange(null);
-          const parsed = Number(raw);
-          if (Number.isFinite(parsed) && parsed >= min && parsed <= max) {
-            onChange(parsed);
-          }
-        }}
-        onBlur={() => setDraft(null)}
+        onValue={onChange}
       />
     </Field>
   );

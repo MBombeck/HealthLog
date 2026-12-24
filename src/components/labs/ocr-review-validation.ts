@@ -31,6 +31,8 @@ export type OcrRowField =
   | "unit"
   | "unitTooLong"
   | "unitMismatch"
+  | "referenceLow"
+  | "referenceHigh"
   | "date";
 
 /** The fields of one row that block saving; empty when the row is writable. */
@@ -45,6 +47,14 @@ function dayAtNoonUtc(day: string | null): Date | null {
 
 function isQualitativeRow(row: OcrReviewRow): boolean {
   return row.valueText !== null && row.valueText !== undefined;
+}
+
+/**
+ * Whether the row shows the range fields: always for a number; for a text
+ * result only when a new marker takes the window printed beside it.
+ */
+export function rangeShown(row: OcrReviewRow): boolean {
+  return !isQualitativeRow(row) || row.biomarkerMatch === "new";
 }
 
 /**
@@ -135,6 +145,11 @@ export function validateReviewRow(row: OcrReviewRow): OcrRowErrors {
   // reading may hold, and one such row would otherwise fail the whole save.
   else if (analyte.length > OCR_ANALYTE_MAX) errors.analyteTooLong = true;
   if (!dayAtNoonUtc(row.takenAt)) errors.date = true;
+  // A bound left empty is no bound; one that is not a number is a typo.
+  if (rangeShown(row)) {
+    if (Number.isNaN(row.referenceLow)) errors.referenceLow = true;
+    if (Number.isNaN(row.referenceHigh)) errors.referenceHigh = true;
+  }
 
   if (isQualitativeRow(row)) {
     const valueText = (row.valueText ?? "").trim();
@@ -191,13 +206,18 @@ export function toCommitRow(row: OcrReviewRow): OcrCommitRowInput | null {
   };
 }
 
-/** The reviewed window: the two bounds and the string they were read from. */
+/**
+ * The reviewed window: the two bounds and the string they were read from. A
+ * bound that is not a number is left out; a row that shows its range never
+ * gets here with one.
+ */
 function printedRange(
   row: OcrReviewRow,
 ): Pick<OcrCommitRowInput, "referenceLow" | "referenceHigh" | "referenceText"> {
+  const { referenceLow: low, referenceHigh: high } = row;
   return {
-    ...(row.referenceLow !== null ? { referenceLow: row.referenceLow } : {}),
-    ...(row.referenceHigh !== null ? { referenceHigh: row.referenceHigh } : {}),
+    ...(low !== null && !Number.isNaN(low) ? { referenceLow: low } : {}),
+    ...(high !== null && !Number.isNaN(high) ? { referenceHigh: high } : {}),
     ...(row.referenceText ? { referenceText: row.referenceText } : {}),
   };
 }

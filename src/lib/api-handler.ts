@@ -50,6 +50,7 @@ import {
   StepUpRequiredError,
 } from "./api-errors";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { isP2025 } from "./prisma-errors";
 
 export {
   AccountDeletionPendingError,
@@ -150,6 +151,30 @@ function crossSiteRefusal(request: unknown, pathname: string): Response | null {
   return refused.response;
 }
 
+/**
+ * Run a handler. The second of two deletes finds the row and then has nothing
+ * left to remove; Prisma raises that as an error, and it is "already gone",
+ * not a server fault.
+ */
+async function answerOf<Args extends unknown[]>(
+  handler: (...args: Args) => Promise<NextResponse | Response>,
+  args: Args,
+): Promise<NextResponse | Response> {
+  try {
+    return await handler(...args);
+  } catch (error) {
+    const method = safeRequestProp(
+      args[0] as NextRequest | undefined,
+      (r) => r.method,
+      "GET",
+    );
+    if (method === "DELETE" && isP2025(error)) {
+      throw new HttpError(404, "Not found");
+    }
+    throw error;
+  }
+}
+
 /** @internal — exposed for unit tests of the narrow-catch contract. */
 export const __testables = {
   safeRequestProp,
@@ -230,7 +255,7 @@ export function apiHandler<T extends (...args: any[]) => Promise<Response>>(
           if (refusal) {
             response = refusal;
           } else {
-            response = await handler(...args);
+            response = await answerOf(handler, args);
           }
         } catch (error) {
           if (error instanceof AiUnavailableError) {

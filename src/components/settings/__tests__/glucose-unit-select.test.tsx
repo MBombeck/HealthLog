@@ -141,7 +141,8 @@ describe("Settings — GlucoseUnitSelect", () => {
   // until the server cache turned over (up to ten minutes). Both ends have
   // to let go of the old payload.
   it("refreshes the targets payload on both ends", () => {
-    expect(componentSource).toMatch(/queryKey: queryKeys\.insightsTargets\(\)/);
+    // With every other read of the record: each one words glucose.
+    expect(componentSource).toMatch(/invalidateAfterBulkWrite\(queryClient\)/);
     const route = readFileSync(
       join(process.cwd(), "src/app/api/auth/me/glucose-unit/route.ts"),
       "utf8",

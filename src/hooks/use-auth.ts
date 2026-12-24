@@ -178,6 +178,8 @@ export interface AuthUser extends WeekStartFields {
    * count, no `/api/nav/counts` read). `true` against a stale /me payload.
    */
   showNavCounts: boolean;
+  /** The stored notification choices, as far as a surface reads them here. */
+  notificationPrefs?: { medication?: { clientManaged?: boolean } };
   dismissedHints?: string[]; // closed hints, read via `useDismissedHints`
   /**
    * v1.4.47 — the signed-in person's own stored Coach opt-out. It is

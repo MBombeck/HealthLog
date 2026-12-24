@@ -27,6 +27,7 @@ import {
   intakeWriteOf,
   useIntakeFormState,
 } from "@/components/medications/intake-form/intake-form";
+import { refetchIfInvalidated } from "@/lib/queries/refetch-interval";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 /**
@@ -163,10 +164,10 @@ export function MedicationIntakeQuickAdd({
     // Without a staleTime the sheet-mount triggers a fresh
     // `/api/medications` GET on every open even when the parent cache
     // already has current data. Match the dashboard's 60s window and
-    // skip the refetch-on-mount so opening the sheet inside the TTL
-    // reads straight from the React-Query cache.
+    // refetch on mount only a list a write marked stale, so a medication
+    // paused a moment ago is not offered.
     staleTime: 60_000,
-    refetchOnMount: false,
+    refetchOnMount: refetchIfInvalidated,
     refetchOnWindowFocus: false,
   });
 

@@ -13,7 +13,8 @@
  *   - the micro prefix (`µg/L`, `μg/L` with the Greek mu, `ug/L`, `mcg/L`),
  *   - the case of the litre in the denominator (`mmol/l`, `mg/dl`, `mg/DL`),
  *     also before a bracketed qualifier (`ng/ml (FEU)`),
- *   - an asterisk for the caret in a power of ten (`10*9/L` is `10^9/L`),
+ *   - an asterisk or raised digits for the caret in a power of ten (`10*9/L`
+ *     and `10⁹/L` are `10^9/L`),
  *   - a unit printed entirely in capitals (`MG/DL`, `MMOL/L`), but only for the
  *     short list of units where capitals cannot denote another real unit.
  *
@@ -69,6 +70,7 @@ const SHOUTED_UNITS: ReadonlyMap<string, string> = new Map(
   ].map((unit) => [unit.toLowerCase(), unit]),
 );
 
+const SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 const MICRO_SIGNS = /[µμ]/g;
 /** What may follow a spelled-out micro prefix: g, mol, IU, U, L, kat, Eq. */
 const MICRO_BEFORE = "(?=g|mol|IU|U|L|l|kat|Eq|eq)";
@@ -106,10 +108,17 @@ function foldLitre(text: string): string {
  * A power of ten written with an asterisk, as some lab systems print it
  * (`10*9/L`, UCUM's own spelling), reads with a caret: `10^9/L`. Only a `10`
  * that starts the unit (or follows an `x`) and is followed by digits is
- * touched, so no other unit changes.
+ * touched, so no other unit changes. Raised digits (`10³/µL`) read the same;
+ * `mm³` does not start with a `10` and stays.
  */
 function foldPowerOfTen(text: string): string {
-  return text.replace(/^(x?)10\*(\d+)/i, "$110^$2");
+  return text
+    .replace(/^(x?)10\*(\d+)/i, "$110^$2")
+    .replace(
+      /^(x ?)?10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/i,
+      (_, x: string | undefined, raised: string) =>
+        `${x ?? ""}10^${[...raised].map((c) => (c === "⁻" ? "-" : SUPERSCRIPT_DIGITS.indexOf(c))).join("")}`,
+    );
 }
 
 /**
@@ -128,6 +137,15 @@ export function normaliseLabUnit(raw: string): string {
   }
 
   return foldLitre(foldMicro(foldPowerOfTen(spaced), MICRO_BEFORE));
+}
+
+/**
+ * The comparison form without the case that `normaliseLabUnit` keeps, for a
+ * unit printed beside a value whose unit is already known: a range in "u/l"
+ * belongs to a reading in "U/L". Never enough to file a value under a marker.
+ */
+export function looseLabUnit(raw: string): string {
+  return normaliseLabUnit(raw).replace(/\s+/g, "").toLowerCase();
 }
 
 /** Whether two strings name the same lab unit (see the module comment). */

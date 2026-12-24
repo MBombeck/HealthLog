@@ -74,8 +74,8 @@ export const POST = apiHandler(
 
     const now = new Date();
     // Forward-only: a completion strictly after any prior satisfy advances
-    // the row; a completion at/behind the last satisfy is a no-op. Either
-    // way no notification is emitted — the primitive only stamps + reschedules.
+    // the row; one at/behind the last satisfy, or right after a save that
+    // already resolved the check-up, is a no-op. Either way no notification is emitted — the primitive only stamps + reschedules.
     const result = await satisfyReminder(
       prisma,
       existing,

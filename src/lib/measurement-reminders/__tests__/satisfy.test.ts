@@ -45,6 +45,7 @@ function makePrisma(updateManyCount = 1) {
       ),
     },
     measurementReminderEvent: {
+      findFirst: vi.fn(async () => null),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         events.push(data);
         return { id: "evt", ...data };

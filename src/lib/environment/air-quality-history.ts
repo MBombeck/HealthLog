@@ -81,6 +81,7 @@
  * `User.environmentAqHistoryJson`, which the settings card shows as
  * "Backfilling air quality: x of y days".
  */
+import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma, toJson } from "@/lib/db";
 import {
@@ -591,6 +592,7 @@ export async function runAirQualityHistory(
     }
     if (ops.length > 0) {
       const results = await prisma.$transaction(ops);
+      invalidateUserHealthContext(userId);
       results.forEach((r, i) => {
         if (!fillsAir[i]) return;
         filled +=

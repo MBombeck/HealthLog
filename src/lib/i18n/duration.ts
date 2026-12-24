@@ -15,8 +15,10 @@ export function formatDurationMinutes(
   total: number,
   t: (key: string, params?: Record<string, string | number>) => string,
 ): string {
-  const hours = Math.floor(total / 60);
-  const minutes = Math.round(total - hours * 60);
+  // Rounded before it is split: 479.6 minutes are 8 h 0, not 7 h 60.
+  const whole = Math.round(total);
+  const hours = Math.floor(whole / 60);
+  const minutes = whole % 60;
   return hours > 0
     ? t("common.durationHoursMinutes", { hours, minutes })
     : t("common.durationMinutes", { minutes });

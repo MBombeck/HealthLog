@@ -69,7 +69,7 @@ async function signIn(userId: string) {
 
 /** Exactly what the form's submit path does with what the reader typed. */
 function submitPathValue(type: string, typedInTheField: string): number {
-  const typed = parseDecimalEntry(typedInTheField);
+  const typed = parseDecimalEntry(typedInTheField, "de");
   expect(typed).not.toBeNull();
   return entryValueToCanonical(type, typed!);
 }

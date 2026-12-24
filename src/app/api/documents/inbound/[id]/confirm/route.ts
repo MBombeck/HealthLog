@@ -61,7 +61,12 @@ async function confirmDocument(
   const document = await prisma.inboundDocument.findFirst({
     where: { id, userId: user.id, deletedAt: null },
     // The two dates date a value that states none of its own.
-    select: { id: true, reportDate: true, documentDate: true },
+    select: {
+      id: true,
+      reportDate: true,
+      documentDate: true,
+      providerType: true,
+    },
   });
   if (!document) {
     return apiError("Document not found", 404, {

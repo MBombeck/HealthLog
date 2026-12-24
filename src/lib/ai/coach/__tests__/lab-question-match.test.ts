@@ -13,6 +13,7 @@ function marker(id: string, name: string, hidden = false): IndexedMarker {
     panel: null,
     analyteKey: null,
     hidden,
+    units: [],
     createdAt: new Date("2024-01-01T00:00:00.000Z"),
   };
 }

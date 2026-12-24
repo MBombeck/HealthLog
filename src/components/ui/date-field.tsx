@@ -399,7 +399,11 @@ function splitTypedDate(
     }
     return [input.slice(0, 2), input.slice(2, 4), input.slice(4)];
   }
-  const parts = input.split(/[./-]/).map((p) => p.trim());
+  // Some engines print Korean dates with a closing dot ("2026. 11. 30.").
+  const parts = input
+    .replace(/\.$/, "")
+    .split(/[./-]/)
+    .map((p) => p.trim());
   if (parts.length !== 3 || parts.some((p) => p === "" || !/^\d+$/.test(p))) {
     return null;
   }
@@ -416,15 +420,18 @@ function expandTwoDigitYear(twoDigit: number, now: Date): number {
   return year;
 }
 
+/**
+ * The order to read typed parts in: the one the field itself prints for this
+ * reader. Korean and Chinese put the year first under AUTO.
+ */
 function resolveOrder(
   dateFormat: ReturnType<typeof useDateFormatPreference>,
   locale: ReturnType<typeof useTranslations>["locale"],
 ): "DMY" | "MDY" | "YMD" {
-  if (dateFormat === "DMY") return "DMY";
-  if (dateFormat === "MDY") return "MDY";
-  if (dateFormat === "YMD") return "YMD";
-  // AUTO: en → MDY, every other shipped locale → DMY.
-  return locale === "en" ? "MDY" : "DMY";
+  const sample = formatDate("2001-02-03", dateFormat, locale);
+  const month = sample.indexOf("02");
+  if (sample.indexOf("2001") < month) return "YMD";
+  return month < sample.indexOf("03") ? "MDY" : "DMY";
 }
 
 /**
