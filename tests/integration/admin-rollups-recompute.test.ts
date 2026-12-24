@@ -19,6 +19,7 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 
 const folds = vi.hoisted(() => ({
   calls: [] as Array<{ userId: string; statementTimeoutMs?: number }>,
+  fail: false,
 }));
 
 vi.mock("next/headers", async () => {
@@ -54,6 +55,7 @@ vi.mock("@/lib/rollups/full-backfill", async (importOriginal) => {
         userId: args[0],
         statementTimeoutMs: args[1]?.statementTimeoutMs,
       });
+      if (folds.fail) throw new Error("canceling statement on relation secret");
       return actual.foldUserRollupHistory(...args);
     },
   };
@@ -67,6 +69,7 @@ beforeEach(async () => {
   await truncateAllTables(prisma);
   cookieJar.clear();
   folds.calls.length = 0;
+  folds.fail = false;
   await prisma.user.createMany({
     data: [
       {
@@ -121,5 +124,19 @@ describe("POST /api/admin/rollups/recompute for one account", () => {
         statementTimeoutMs: ROLLUP_FULL_BACKFILL_STATEMENT_BUDGET_MS,
       },
     ]);
+  });
+
+  it("answers a fold that fails without the database's text", async () => {
+    folds.fail = true;
+    const { POST } = await import("@/app/api/admin/rollups/recompute/route");
+    const res = await POST(
+      new NextRequest("http://localhost/api/admin/rollups/recompute", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: TARGET }),
+      }),
+    );
+    expect(res.status).toBe(500);
+    expect(await res.text()).not.toContain("relation secret");
   });
 });
