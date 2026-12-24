@@ -1,5 +1,5 @@
 /** What a person does when they take over: the scroll no longer pulls back. */
-const TAKES_OVER = ["wheel", "touchstart", "pointerdown"] as const;
+const TAKES_OVER = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
 
 /** The element id a URL hash names, or "" for none (or a malformed one). */
 export function anchorOf(hash: string): string {
@@ -19,7 +19,7 @@ export function anchorOf(hash: string): string {
  * that can run after the card has already appeared; the scroll therefore
  * waits two frames, and looks once more a moment later and scrolls again if
  * the card is no longer near the top. It gives up after `timeoutMs`, or as
- * soon as the person scrolls or taps themselves, and returns a cancel
+ * soon as the person scrolls, taps or presses a key, and returns a cancel
  * function.
  *
  * With `pathname`, an element only counts once the URL is on that page, so a

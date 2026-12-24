@@ -141,6 +141,28 @@ describe("AuthShell scroll position", () => {
     expect(top).toBeLessThan(window.innerHeight * 0.4);
   });
 
+  it("leaves the page where it is once the person uses the keyboard", async () => {
+    stubFetch();
+    window.history.replaceState(null, "", "/labs");
+    await renderWithApp(
+      <AuthShell>
+        <Page />
+      </AuthShell>,
+      { user: { id: "signed-in" } },
+    );
+    await expect
+      .poll(() => document.querySelector("[data-loaded]"))
+      .toBeTruthy();
+
+    await openPage("/settings/access#sharing");
+    // Paging down while the card is still loading.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown" }));
+    await expect.poll(() => document.getElementById("sharing")).toBeTruthy();
+    await nextFrames();
+    await nextFrames();
+    expect(main().scrollTop).toBe(0);
+  });
+
   it("stops pulling back once the person scrolls on a list that is still loading", async () => {
     stubFetch();
     window.history.replaceState(null, "", "/labs");
