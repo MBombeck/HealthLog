@@ -187,6 +187,33 @@ describe("a reminder names the state the card shows", () => {
     ).toEqual(["27T08:00 ORANGE", "27T10:00 RED"]);
   });
 
+  it("and once after a snooze that runs past midnight", async () => {
+    // 22:00 in Berlin is 20:00Z, midnight 22:00Z.
+    const id = await seed({ timesOfDay: ["22:00"], rrule: "FREQ=DAILY" });
+    expect(
+      await walk(id, "2026-07-27T20:00:00Z", "2026-07-27T21:30:00Z"),
+    ).toEqual(["27T20:00 GREEN", "27T20:30 YELLOW", "27T21:00 ORANGE"]);
+    await getPrismaClient().medication.update({
+      where: { id },
+      data: snoozeData(
+        new Date("2026-07-27T22:05:00Z"),
+        new Date("2026-07-27T21:35:00Z"),
+      ),
+    });
+    // The reminder asked for; the missed one stays quiet, as on any night.
+    expect(
+      await walk(id, "2026-07-27T21:45:00Z", "2026-07-28T06:00:00Z"),
+    ).toEqual(["27T22:15 ORANGE"]);
+  });
+
+  it("and stays quiet overnight without one", async () => {
+    const id = await seed({ timesOfDay: ["22:00"], rrule: "FREQ=DAILY" });
+    await walk(id, "2026-07-27T20:00:00Z", "2026-07-27T21:45:00Z");
+    expect(
+      await walk(id, "2026-07-27T22:00:00Z", "2026-07-28T06:00:00Z"),
+    ).toEqual([]);
+  });
+
   it("and at once after a snooze set before the dose time", async () => {
     const id = await seed({ timesOfDay: ["08:00"], rrule: "FREQ=DAILY" });
     await getPrismaClient().medication.update({
