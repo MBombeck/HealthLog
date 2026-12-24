@@ -294,7 +294,7 @@
         "autoMissed": false,
         "autoRecorded": false,
         "attributionSource": "AUTO",
-        "takenVia": null,
+        "takenVia": "WEB",
         "source": "WEB",
         "idempotencyKey": null,
         "createdAt": "<createdAt>",

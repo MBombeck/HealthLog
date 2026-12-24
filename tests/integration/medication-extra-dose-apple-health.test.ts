@@ -401,43 +401,76 @@ async function postAppTap(medicationId: string, slot: Date, takenAt: Date) {
 }
 
 describe("the same dose recorded twice is one dose", () => {
-  it("(d) a tap in HealthLog at 08:00 and the dose in Health at 08:20 the same day", async () => {
+  // Health sends it as the slot's scheduled dose, or as an unscheduled one:
+  // either way it is the tapped dose.
+  it.each([
+    ["scheduled", true],
+    ["unscheduled", false],
+  ])(
+    "(d) a tap in HealthLog at 08:00 and the %s dose in Health at 08:20 the same day",
+    async (_name, scheduled) => {
+      const userId = await signedInUser();
+      const medicationId = await seedMedication(userId, {
+        timesOfDay: ["08:00"],
+        daysOfWeek: null,
+      });
+      await stock(userId, medicationId);
+      const day = pastLocalDay(4);
+      const slot = localHmAsUtc(day, TZ, 8, 0);
+      const tapAt = slot;
+      const appleAt = new Date(slot.getTime() + 20 * MIN);
+
+      await postAppTap(medicationId, slot, tapAt);
+      expect(await unitsRemaining(medicationId)).toBe(99);
+      const results = await postBulk([
+        appleDose(medicationId, appleAt, "hk-d-1", scheduled ? slot : appleAt),
+      ]);
+      expect(results.map((r) => r.status)).toEqual(["updated"]);
+
+      const rows = await rowsOf(medicationId);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.scheduledFor.getTime()).toBe(slot.getTime());
+      // One dose, one unit off the bottle.
+      expect(await unitsRemaining(medicationId)).toBe(99);
+      const ledger = await readLedger(
+        medicationId,
+        new Date(slot.getTime() - 6 * 3_600_000),
+        new Date(slot.getTime() + 6 * 3_600_000),
+      );
+      expect(ledger.filter((row) => row.kind === "ad_hoc")).toHaveLength(0);
+    },
+  );
+
+  it("(d2) a second unscheduled dose in Health, after the tapped one, is not lost", async () => {
     const userId = await signedInUser();
     const medicationId = await seedMedication(userId, {
       timesOfDay: ["08:00"],
       daysOfWeek: null,
     });
     await stock(userId, medicationId);
-    const day = pastLocalDay(4);
-    const slot = localHmAsUtc(day, TZ, 8, 0);
-    const tapAt = slot;
-    const appleAt = new Date(slot.getTime() + 20 * MIN);
+    const slot = localHmAsUtc(pastLocalDay(4), TZ, 8, 0);
+    const extraAt = new Date(slot.getTime() + 50 * MIN);
 
-    await postAppTap(medicationId, slot, tapAt);
-    expect(await unitsRemaining(medicationId)).toBe(99);
-    // Health sends it as the slot's scheduled dose, and once more as an
-    // unscheduled one: either way it is the tapped dose.
-    for (const [externalId, scheduledFor] of [
-      ["hk-d-1", slot],
-      ["hk-d-2", appleAt],
-    ] as const) {
-      const results = await postBulk([
-        appleDose(medicationId, appleAt, externalId, scheduledFor),
-      ]);
-      expect(results.map((r) => r.status)).toEqual(["updated"]);
-    }
+    await postAppTap(medicationId, slot, slot);
+    await postBulk([
+      appleDose(
+        medicationId,
+        new Date(slot.getTime() + 20 * MIN),
+        "hk-d2-1",
+        slot,
+      ),
+    ]);
+    const results = await postBulk([
+      appleDose(medicationId, extraAt, "hk-d2-2"),
+    ]);
+    expect(results.map((r) => r.status)).toEqual(["inserted"]);
 
     const rows = await rowsOf(medicationId);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.scheduledFor.getTime()).toBe(slot.getTime());
-    // One dose, one unit off the bottle.
-    expect(await unitsRemaining(medicationId)).toBe(99);
-    const ledger = await readLedger(
-      medicationId,
-      new Date(slot.getTime() - 6 * 3_600_000),
-      new Date(slot.getTime() + 6 * 3_600_000),
-    );
-    expect(ledger.filter((row) => row.kind === "ad_hoc")).toHaveLength(0);
+    expect(rows.map((row) => row.takenAt?.getTime())).toEqual([
+      slot.getTime(),
+      extraAt.getTime(),
+    ]);
+    expect(await unitsRemaining(medicationId)).toBe(98);
   });
 
   it("(e) a dose edited in Health: a new record, moved by 30 minutes, inside the same slot", async () => {
