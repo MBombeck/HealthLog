@@ -16,6 +16,7 @@ import { TargetStatusPill } from "@/components/targets/target-status-pill";
 import { TileHeader } from "@/components/insights/tile-header";
 import { useTargetAdjust } from "@/lib/insights/target-adjust-context";
 import { apiGet } from "@/lib/api/api-fetch";
+import { bpOrangeWings } from "@/lib/analytics/bp-targets";
 import { resolveGlucoseUnit, type GlucoseUnit } from "@/lib/glucose";
 
 /**
@@ -228,6 +229,24 @@ function pairMean(
 }
 
 /**
+ * Where the bar's amber ends, for the metrics that have a rule of their own:
+ * adherence, and the age-based blood pressure band, whose bar turns red where
+ * the dashboard does. Every other band keeps the bar's default.
+ */
+function barWings(
+  target: TargetItem,
+  component: "sys" | "dia",
+  band: TargetRange,
+): { orangeMin?: number; orangeMax?: number } {
+  if (target.type === "MEDICATION_COMPLIANCE") {
+    return { orangeMin: 70, orangeMax: 100 };
+  }
+  return target.type === "BLOOD_PRESSURE" && target.source !== "Custom"
+    ? bpOrangeWings(component, band)
+    : {};
+}
+
+/**
  * One compact reference panel: range + status pill + source, a range
  * bar (plus a diastolic bar for BP), the in-target share + 30-day
  * average, the 7-day consistency strip, and the guideline source.
@@ -314,7 +333,6 @@ function TargetReferencePanel({
   if (!range) return null;
 
   const isBp = target.type === "BLOOD_PRESSURE";
-  const isMedicationCompliance = target.type === "MEDICATION_COMPLIANCE";
 
   // v1.12.0 — the in-target share (% of logged days in band) and the
   // 30-day average moved UP to `<MetricPrimaryTile>`, the canonical home
@@ -398,8 +416,7 @@ function TargetReferencePanel({
               min={range.min}
               max={range.max}
               unit={unit}
-              orangeMin={isMedicationCompliance ? 70 : undefined}
-              orangeMax={isMedicationCompliance ? 100 : undefined}
+              {...barWings(target, "sys", range)}
             />
           </div>
         ) : null}
@@ -416,6 +433,7 @@ function TargetReferencePanel({
               min={bpDiastolic.range.min}
               max={bpDiastolic.range.max}
               unit="mmHg"
+              {...barWings(target, "dia", bpDiastolic.range)}
             />
           </div>
         ) : null}

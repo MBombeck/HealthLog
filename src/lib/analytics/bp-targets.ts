@@ -79,6 +79,31 @@ export const BP_TARGET_BANDS: readonly {
 ];
 
 /**
+ * The amber wings of an age-based blood pressure band: 10 below, and above
+ * it 20 for systolic, 10 for diastolic. The one place the dashboard's tile
+ * and chart and the target card's bar read them.
+ *
+ * The lower diastolic wing never reaches 60 mmHg: sustained diastolic at or
+ * under 60 is a hypotension and perfusion-risk threshold, not "mildly low":
+ * - General-adult hypotension: <90/60 (AHA, NIH).
+ * - J-curve evidence in older / treated hypertensives: DBP <70 raises
+ *   events. Boehm M et al. (Lancet 2017) ONTARGET / TRANSCEND.
+ *   https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(17)32478-7/fulltext
+ * - ESH 2023 caution: "treatment should not lower DBP below 70 in the
+ *   elderly and below 80 in those with significant CAD".
+ *   https://journals.lww.com/jhypertension/fulltext/2023/12000/2023_esh_guidelines_for_the_management_of_arterial.2.aspx
+ * It is floored at 65 across ages, so a reading of 60 mmHg lands in red.
+ */
+export function bpOrangeWings(
+  component: "sys" | "dia",
+  band: { min: number; max: number },
+): { orangeMin: number; orangeMax: number } {
+  return component === "sys"
+    ? { orangeMin: band.min - 10, orangeMax: band.max + 20 }
+    : { orangeMin: Math.max(band.min - 10, 65), orangeMax: band.max + 10 };
+}
+
+/**
  * The band of an age, for a caller that already holds the age from
  * `ageInYears`. Every surface reads this one ladder.
  */

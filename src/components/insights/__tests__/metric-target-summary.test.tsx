@@ -232,6 +232,24 @@ describe("<MetricTargetSummary>", () => {
     expect(html).not.toContain("99 mmHg");
   });
 
+  it("turns the blood pressure bar red where the dashboard does", () => {
+    // A mean of 133/83 over a target of 129/79 is amber, 152/92 is red.
+    const marker = (sys: number, dia: number) =>
+      renderWith("blood-pressure", {
+        ...BP_DATA,
+        targets: [{ ...BP_DATA.targets[0], average30: sys }],
+        bpDiastolic: { ...BP_DATA.bpDiastolic, average30: dia },
+      }).match(/background-color:var\(--(\w+)\)/g);
+    expect(marker(133, 83)).toEqual([
+      "background-color:var(--warning)",
+      "background-color:var(--warning)",
+    ]);
+    expect(marker(152, 92)).toEqual([
+      "background-color:var(--destructive)",
+      "background-color:var(--destructive)",
+    ]);
+  });
+
   it("falls back to the last reading when there is no 30-day mean", () => {
     const html = renderWith("blood-pressure", {
       ...BP_DATA,
