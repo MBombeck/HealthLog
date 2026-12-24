@@ -12,10 +12,12 @@
  * legacy unlinked row case-insensitively by its analyte name.
  */
 import { prisma } from "@/lib/db";
+import { unitsByMarker, withMarkerUnits } from "@/lib/labs/biomarker-units";
 import {
   labValueOnMarkerScale,
   serialiseLabResult,
 } from "@/lib/labs/serialise";
+import { sameLabUnit } from "@/lib/labs/unit-normalise";
 
 /**
  * Readings per marker that feed the trend sparkline, newest kept. The
@@ -85,6 +87,19 @@ export async function loadLabOverview(
     WHERE r."rn" <= ${LAB_OVERVIEW_TREND_POINTS}
   `;
   if (ranked.length === 0) return [];
+  // Only a reading stored in another unit than its marker's needs the factors
+  // the person gave that marker.
+  const factors = await unitsByMarker(prisma, userId, [
+    ...new Set(
+      ranked.flatMap((row) =>
+        row.value !== null &&
+        row.marker_unit !== null &&
+        !sameLabUnit(row.unit, row.marker_unit)
+          ? [row.grp.slice("bm:".length)]
+          : [],
+      ),
+    ),
+  ]);
 
   const groups = new Map<
     string,
@@ -108,6 +123,7 @@ export async function loadLabOverview(
         : labValueOnMarkerScale(row.value, row.unit, {
             unit: row.marker_unit,
             analyteKey: row.analyte_key,
+            units: factors.get(row.grp.slice("bm:".length)),
           });
     if (row.value !== null && value === null) continue;
     group.points.push([row.rn, value]);
@@ -132,7 +148,9 @@ export async function loadLabOverview(
       },
     },
   });
-  const byId = new Map(rows.map((row) => [row.id, row]));
+  const byId = new Map(
+    (await withMarkerUnits(prisma, userId, rows)).map((row) => [row.id, row]),
+  );
 
   const markers: LabOverviewMarker[] = [];
   for (const [key, group] of groups) {

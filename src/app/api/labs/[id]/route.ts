@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { valueRangeRefusal } from "@/lib/labs/value-range-refusal";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
@@ -85,13 +86,14 @@ export const GET = apiHandler(
     }
 
     annotate({ action: { name: "labs.get" }, meta: { labResultId: id } });
+    const [linked] = await withMarkerUnits(prisma, user.id, [row]);
 
     return apiSuccess(
       await withRelated(
         prisma,
         serialiseLabResultDetail(
           row,
-          toResolved(row.biomarker),
+          toResolved(linked.biomarker),
           row.noteEncrypted ? decryptNoteFromBytes(row.noteEncrypted) : null,
         ),
         { userId: user.id, grantId, kind: "labResult", id },
@@ -423,7 +425,10 @@ async function writeAsShown<
     select: biomarkerSelect,
   });
   if (!marker) return existing;
-  const reading = resolveLabReading(existing, marker);
+  const [linked] = await withMarkerUnits(prisma, userId, [
+    { unit: existing.unit, value: existing.value, biomarker: marker },
+  ]);
+  const reading = resolveLabReading(existing, linked.biomarker);
   if (!reading.onMarkerScale || sameLabUnit(existing.unit, reading.unit)) {
     return existing;
   }

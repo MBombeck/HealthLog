@@ -50,6 +50,7 @@ import {
   MOVEMENT_DISTANCE_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
 } from "@/lib/insights/correlation-channels";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import {
   ENVIRONMENT_FIELDS,
@@ -953,11 +954,10 @@ export async function fetchLabDraws(
   });
 
   const draws: LabDrawPoint[] = [];
-  for (const row of rows) {
+  for (const row of await withMarkerUnits(prisma, userId, rows)) {
     // Exclude retired markers (hidden flag); unlinked rows cannot be hidden.
     if (row.biomarker?.hidden) continue;
-    // One series per marker, on its scale: a unit that does not convert into
-    // it stays out (`resolveLabReading`).
+    // One series per marker, on its scale; other units stay out.
     const reading = resolveLabReading(row, row.biomarker);
     if (!reading.onMarkerScale || reading.value === null) continue;
     if (!Number.isFinite(reading.value)) continue;

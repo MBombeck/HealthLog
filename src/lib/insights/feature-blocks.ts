@@ -33,6 +33,7 @@ import {
   resolveLabReading,
   type ResolvedLabReading,
 } from "@/lib/labs/serialise";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
@@ -478,7 +479,7 @@ export async function readLabsBriefingBlock(
     string,
     Array<{ row: (typeof rows)[number]; reading: ResolvedLabReading }>
   >();
-  for (const row of rows) {
+  for (const row of await withMarkerUnits(prisma, userId, rows)) {
     if (row.biomarker?.hidden) continue;
     const reading = resolveLabReading(row, row.biomarker);
     const key = row.biomarkerId ?? `analyte:${reading.analyte.toLowerCase()}`;
