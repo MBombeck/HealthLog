@@ -30,6 +30,7 @@ import {
 } from "@/lib/queries/use-account-grants";
 import { revokeBody } from "@/components/settings/access/grants-given-card";
 import { accountLabel } from "@/lib/sharing/account-access-view";
+import { restoreWebPush } from "@/lib/notifications/web-push-subscription";
 import { cn } from "@/lib/utils";
 
 /** An accepted grant sign-out-everywhere left standing (`grantsKept`). */
@@ -115,6 +116,7 @@ export function SecuritySessionsCard({
           : "/api/auth/me/sessions?keepShareLinks=1",
       ),
     onSuccess: (res) => {
+      void restoreWebPush();
       const invites = res?.pendingInvitesRevoked ?? 0;
       setStatus(
         [

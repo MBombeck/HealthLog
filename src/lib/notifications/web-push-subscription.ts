@@ -1,4 +1,4 @@
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { apiFetchRaw, throwApiError } from "@/lib/api/api-fetch";
 
 /** This browser's push subscription, or null when it has none. */
 async function browserSubscription(): Promise<PushSubscription | null> {
@@ -45,13 +45,29 @@ export function saveWebPushSubscription(
 }
 
 /**
+ * Store this browser's subscription again after an action that signed out
+ * every other browser: the server cannot tell which row is this one, so it
+ * removed them all. Best effort; opening Browser Push does the same.
+ */
+export async function restoreWebPush(): Promise<void> {
+  try {
+    const subscription = await browserSubscription();
+    if (subscription) await saveWebPushSubscription(subscription);
+  } catch {
+    // See above.
+  }
+}
+
+/**
  * "Disable push": remove the server row, then the browser's own
  * subscription. Does nothing when the browser has none.
  */
 export async function unsubscribeWebPush(): Promise<void> {
   const subscription = await browserSubscription();
   if (!subscription) return;
-  await deleteServerRow(subscription);
+  // A row that stays would send on until the push service reports it gone.
+  const res = await deleteServerRow(subscription);
+  if (!res.ok) await throwApiError(res);
   await subscription.unsubscribe();
 }
 
