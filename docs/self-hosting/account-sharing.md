@@ -220,7 +220,7 @@ as something to log in as.
   they are removed, step away, or delete their account or its data. It also
   ends when that guardian changes their password or has their account reset,
   like every link they made for themselves. Links the other guardians made
-  keep working. The update that introduced this also closed the links of
+  keep working. The update that introduced this also revoked the links of
   guardians who had left before it, and any link on a managed profile whose
   maker the audit log no longer names; a guardian makes a new one.
 - **A guardian can do everything the profile's owner could.** Inside the
@@ -379,8 +379,21 @@ managed marker, and stops fanning reminders out to its guardians.
 
   Restoring a copy of the record from before the claim does not undo this. No
   copy carries links, channels or keys, and the restore leaves out the AI
-  setup, the report schedule and the AI consent the copy holds from before,
-  and names the settings in its report.
+  setup, the report schedule, the AI consent and the disclaimer and setup a
+  guardian confirmed, and names the settings in its report. A copy says
+  whether the record was a managed profile when it was written, so this also
+  holds after everything was deleted in between, and in another account.
+
+  Copies written before v1.50.3 do not say it and are recognised by the date
+  of the claim. That date is missing once an admin has deleted all data on
+  the server, when the person deleted all their data before the update, and
+  in any other account. In those cases an older copy brings a guardian's
+  settings back, so after such a restore look through the AI settings and
+  consent, the scheduled report and automatic document reading.
+
+  That the account began as a managed profile, and when it was claimed, stays
+  with the account when its person deletes all their data, like the day it was
+  created. Who took part and what access they were given does not.
 
 - How the person signs in depends on the instance:
 

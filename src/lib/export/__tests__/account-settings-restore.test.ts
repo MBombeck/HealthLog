@@ -44,7 +44,7 @@ describe("restoring an admin account's settings", () => {
     const { tx, update } = adminTx();
     const result = await restoreAccountSettings(tx, "admin-1", payload, {
       retargeted: false,
-      claimedSince: false,
+      guardianSetupEnded: false,
     });
     expect(result.refused).toEqual([]);
     expect(update).toHaveBeenCalledWith({
@@ -59,7 +59,7 @@ describe("restoring an admin account's settings", () => {
     const { tx, update } = adminTx();
     const result = await restoreAccountSettings(tx, "admin-1", payload, {
       retargeted: true,
-      claimedSince: false,
+      guardianSetupEnded: false,
     });
     expect(result.refused).toEqual(["aiBaseUrl"]);
     expect(update).toHaveBeenCalledWith({
@@ -84,15 +84,21 @@ describe("restoring an admin account's settings", () => {
           aiProviderChain: null,
           reportScheduleJson: { cadence: "MONTHLY" },
           documentsAutoAiRead: true,
+          onboardingCompletedAt: "2026-12-01T08:00:00.000Z",
+          disclaimerAcknowledgedAt: "2026-12-01T08:00:00.000Z",
+          disclaimerAcknowledgedVersion: "1",
           timezone: "Europe/Berlin",
         },
       },
-      { retargeted: false, claimedSince: true },
+      { retargeted: false, guardianSetupEnded: true },
     );
     expect(result.refused.sort()).toEqual([
       "aiLocalBaseUrl",
       "aiProvider",
+      "disclaimerAcknowledgedAt",
+      "disclaimerAcknowledgedVersion",
       "documentsAutoAiRead",
+      "onboardingCompletedAt",
       "reportScheduleJson",
     ]);
     expect(update).toHaveBeenCalledWith({

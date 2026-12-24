@@ -87,6 +87,16 @@ export const HANDOVER_RESET_COLUMNS = [
   "reportScheduleJson",
 ] as const satisfies readonly (keyof typeof USER_RESET)[];
 
+/**
+ * What a guardian acknowledged and went through on the person's behalf. The
+ * claim takes it back, and the person gives both themselves.
+ */
+export const HANDOVER_REGIVEN_RESET = {
+  disclaimerAcknowledgedAt: null,
+  disclaimerAcknowledgedVersion: null,
+  onboardingCompletedAt: null,
+} as const satisfies Prisma.UserUpdateInput;
+
 type Transaction = Prisma.TransactionClient;
 
 /** The links that open the record without signing in, each with its audit. */
@@ -150,25 +160,53 @@ async function resetColumns(
 }
 
 /**
- * When the record's person claimed it after a copy of it was written, else
- * null. Such a copy still holds what the guardians set up, so the restore
- * leaves that part of it out: the columns above, and the consent they gave.
+ * Whether a copy being restored holds a former guardian's setup, and since
+ * when that has ended: the restore then leaves it out, that is the columns
+ * above, the ones the person gives themselves, the consent and every model in
+ * `HANDOVER_DELETED_MODELS` a copy carries. Null when the copy may bring back
+ * everything it holds.
+ *
+ * A copy says itself whether the record was a managed profile when it was
+ * written (`managedProfile` in the payload). Nothing has to be remembered
+ * about the claim then: it holds after the person or an admin erased
+ * everything, in another account, and whatever the clocks said. A copy from
+ * before 1.50.3 does not say it and is dated against the claim instead.
  *
  * The row lock comes first. A claim that is committing finishes before the
  * question is asked, and one that starts later waits for the restore and then
- * clears what it wrote. A copy read while the claim was committing is stamped
- * just after it, hence the minute; nobody has set up anything of their own by
- * then. The claim is on the profile's own trail as well, because a guardian
- * who erases their data takes the handover row they made with them.
+ * clears what it wrote.
  */
-export async function claimedSinceCopy(
+export async function guardianSetupEndedAt(
   tx: Transaction,
   ownerId: string,
-  exportedAt: string,
+  copy: { exportedAt: string; managedProfile?: boolean },
 ): Promise<Date | null> {
   await tx.$queryRaw`
     SELECT 1 AS locked FROM "users" WHERE "id" = ${ownerId} FOR NO KEY UPDATE
   `;
+  if (copy.managedProfile === undefined) {
+    return claimedSince(tx, ownerId, copy.exportedAt);
+  }
+  if (!copy.managedProfile) return null;
+  const owner = await tx.user.findUniqueOrThrow({
+    where: { id: ownerId },
+    select: { managedProfileAt: true },
+  });
+  return owner.managedProfileAt === null ? new Date() : null;
+}
+
+/**
+ * When the record's person claimed it after a copy of it was written, else
+ * null. A copy read while the claim was committing is stamped just after it,
+ * hence the minute; nobody has set up anything of their own by then. The
+ * claim is on the profile's own trail as well: before 1.50.3 a guardian who
+ * erased their data took the handover row they made with them.
+ */
+async function claimedSince(
+  tx: Transaction,
+  ownerId: string,
+  exportedAt: string,
+): Promise<Date | null> {
   const since = { gte: new Date(new Date(exportedAt).getTime() - 60_000) };
   const handover = await tx.managedProfileHandover.findFirst({
     where: { profileId: ownerId, usedAt: since },

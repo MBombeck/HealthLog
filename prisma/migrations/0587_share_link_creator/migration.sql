@@ -12,19 +12,22 @@
 --
 -- 1. The creator is read from the audit log. Making a link writes
 --    `share-link.create` under the record, with the link's id, and names the
---    guardian as the actor when one made it. Every read then checks a
---    guardian's link against their access, so a link of somebody who was
---    removed before this update is refused from here on, and the link of a
---    guardian who stays keeps working.
+--    guardian as the actor when one made it.
 -- 2. A profile that its own person has taken over: links from before that
---    moment end, whoever made them. Links the person made since stay.
--- 3. A link on a profile that is still managed whose creator is not in the
---    audit log ends. Nobody can say it is not a former guardian's: a grant
---    that ended would show it, but the grant of a deleted account is gone
---    with the account. The row is missing only when the retention is set
---    shorter than the link's age or when the request failed before anybody
---    got to see the link, and a guardian makes a new one in a minute. The
---    app refuses such a link as well.
+--    moment end, whoever made them. Links the person made since stay. The
+--    moment is the handover's, or the one in the audit log where the handover
+--    left with a guardian who erased their data.
+-- 3. The links the app refuses from here on (`guardian-minted.ts`) are
+--    revoked in the row as well, so that they show as revoked and an older
+--    image refuses them too:
+--    - made by somebody other than the account itself, unless the record is a
+--      managed profile and they are still one of its guardians;
+--    - on a managed profile, with a creator the audit log does not name.
+--      Nobody can say it is not a former guardian's. The row is missing only
+--      when the retention is set shorter than the link's age or when the
+--      request failed before anybody got to see the link, and a guardian
+--      makes a new one in a minute.
+--    The link of a guardian who stays keeps working.
 --
 -- An ordinary account loses nothing: a link of unknown origin there is the
 -- owner's own and stays open. Running this again changes nothing.
@@ -59,22 +62,46 @@ WHERE link."created_by_id" IS NULL
 
 UPDATE "clinician_share_links" AS link
 SET "revoked_at" = (now() AT TIME ZONE 'UTC')
-FROM (
-    SELECT "profile_id", max("used_at") AS "claimed_at"
-    FROM "managed_profile_handovers"
-    WHERE "used_at" IS NOT NULL
-    GROUP BY "profile_id"
-) AS handover
-WHERE link."user_id" = handover."profile_id"
-  AND link."created_at" <= handover."claimed_at"
-  AND link."revoked_at" IS NULL
-  AND link."expires_at" > (now() AT TIME ZONE 'UTC');
+WHERE link."revoked_at" IS NULL
+  AND link."expires_at" > (now() AT TIME ZONE 'UTC')
+  AND (
+    EXISTS (
+        SELECT 1
+        FROM "managed_profile_handovers" AS handover
+        WHERE handover."profile_id" = link."user_id"
+          AND handover."used_at" >= link."created_at"
+    )
+    OR EXISTS (
+        SELECT 1
+        FROM "audit_logs" AS entry
+        WHERE entry."user_id" = link."user_id"
+          AND entry."action" = 'managed_profile.claimed'
+          AND entry."created_at" >= link."created_at"
+    )
+  );
 
 UPDATE "clinician_share_links" AS link
 SET "revoked_at" = (now() AT TIME ZONE 'UTC')
-FROM "users" AS profile
-WHERE profile."id" = link."user_id"
-  AND profile."managed_profile_at" IS NOT NULL
-  AND link."created_by_id" IS NULL
+FROM "users" AS record
+WHERE record."id" = link."user_id"
   AND link."revoked_at" IS NULL
-  AND link."expires_at" > (now() AT TIME ZONE 'UTC');
+  AND link."expires_at" > (now() AT TIME ZONE 'UTC')
+  AND CASE
+    WHEN link."created_by_id" IS NULL
+        THEN record."managed_profile_at" IS NOT NULL
+    WHEN link."created_by_id" = link."user_id"
+        THEN FALSE
+    ELSE record."managed_profile_at" IS NULL
+        OR NOT EXISTS (
+            SELECT 1
+            FROM "account_grants" AS held
+            JOIN "users" AS guardian ON guardian."id" = held."grantee_id"
+            WHERE held."grantor_id" = link."user_id"
+              AND held."grantee_id" = link."created_by_id"
+              AND held."access" = 'MANAGE'
+              AND held."accepted_at" IS NOT NULL
+              AND held."revoked_at" IS NULL
+              AND (held."expires_at" IS NULL OR held."expires_at" > now())
+              AND guardian."deletion_requested_at" IS NULL
+        )
+  END;

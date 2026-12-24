@@ -538,7 +538,9 @@ async function seedMaximalAccount(prisma: PrismaClient) {
       "User",
       { id: OWNER_ID },
       USER_FILL_OVERRIDES,
-      new Set(["username", "role", "email"]),
+      // Not a managed profile: a copy of one leaves its guardian's settings
+      // out of an ordinary account (`handover-standing-access.test.ts`).
+      new Set(["username", "role", "email", "managedProfileAt"]),
     )),
   );
   await prisma.appSettings.upsert({

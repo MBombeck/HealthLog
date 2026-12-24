@@ -13,7 +13,8 @@
  *      starting to send the new owner's data. The device connections, which
  *      only bring readings in, stay.
  *   4. A copy of the record from before the claim, restored after it, brings
- *      none of that back.
+ *      none of that back, also when the person or an admin erased everything in
+ *      between, or when the copy goes into another account.
  *   5. The repair in migration 0587, against rows as 1.50.2 wrote them, for a
  *      guardian removed earlier, one who stays, a claimed profile and an
  *      ordinary account.
@@ -31,7 +32,11 @@ import { topLevelStatements } from "../../scripts/migrate-deploy.mjs";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
 import { takePreWipeCopy } from "@/lib/account-deletion/pre-wipe-copy";
+import { PRE_WIPE_BACKUP_TYPE_PREFIX } from "@/lib/account-deletion/pre-wipe-type";
+import { uploadedBackupType } from "@/lib/export/backup-upload-type";
+import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
 import { restoreBackup } from "@/lib/export/restore-backup";
+import { storeBackupBlob } from "@/lib/export/store-backup-blob";
 import { STORED_BACKUP_SELECT } from "@/lib/export/stored-backup";
 import { destroyAllSessions } from "@/lib/auth/end-all-sessions";
 import { hashToken } from "@/lib/auth/hmac";
@@ -40,6 +45,7 @@ import { createManagedProfile } from "@/lib/managed-profiles/create";
 import {
   claimManagedProfile,
   createHandover,
+  readPendingHandoverDecision,
 } from "@/lib/managed-profiles/handover";
 import { resolveShareToken } from "@/lib/clinician-share/resolve-share-token";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
@@ -197,7 +203,7 @@ async function makeShare(documentIds: string[] = []): Promise<Share> {
       rangeStart: new Date(Date.now() - 30 * DAY).toISOString(),
       rangeEnd: null,
       selection: { v: 2, leaves: ["WEIGHT"] },
-      expiresAt: new Date(Date.now() + 90 * DAY).toISOString(),
+      expiresAt: new Date(Date.now() + 89 * DAY).toISOString(),
       ...(documentIds.length > 0 ? { documentIds } : {}),
     }),
   );
@@ -279,14 +285,14 @@ async function uploadDocument(): Promise<string> {
   return (await res.json()).data.id as string;
 }
 
-async function recordWeight(userId: string, value: number) {
+async function recordWeight(userId: string, value: number, hoursAgo = 1) {
   await getPrismaClient().measurement.create({
     data: {
       userId,
       type: "WEIGHT",
       value,
       unit: "kg",
-      measuredAt: new Date(),
+      measuredAt: new Date(Date.now() - hoursAgo * 3_600_000),
       source: "MANUAL",
     },
   });
@@ -307,6 +313,33 @@ async function handOver(profileId: string, guardianId: string) {
     email: `robin-${suffix}@example.test`,
     passwordHash: "not-a-real-hash",
   });
+}
+
+/** "Delete all my data", through the route, as the account itself. */
+async function eraseOwnData(userId: string) {
+  await signIn(userId);
+  const { DELETE } = await import("@/app/api/settings/data/route");
+  const res = await call(
+    DELETE,
+    jsonRequest("/api/settings/data", "DELETE", { confirm: "DELETE" }),
+  );
+  expect(res.status, await res.clone().text()).toBe(200);
+  leaveSession();
+}
+
+/** Change the append-only audit log the way only its owner can. */
+async function onAuditLog(change: () => Promise<unknown>) {
+  const prisma = getPrismaClient();
+  await prisma.$executeRawUnsafe(
+    `ALTER TABLE "audit_logs" DISABLE TRIGGER USER`,
+  );
+  try {
+    await change();
+  } finally {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "audit_logs" ENABLE TRIGGER USER`,
+    );
+  }
 }
 
 async function auditCount(userId: string, action: string) {
@@ -333,7 +366,7 @@ describe("a guardian's share link after the handover", () => {
 
     // It works while the profile is managed: the browser unlocks and reads.
     leaveSession();
-    await recordWeight(profile.id, 60.1);
+    await recordWeight(profile.id, 60.1, 2);
     expect(await surfaces(share, documentId)).toEqual({
       unlock: 200,
       door: 307,
@@ -414,13 +447,7 @@ describe("a guardian's share link after they leave the profile", () => {
     "they erase their data": async (
       h: Awaited<ReturnType<typeof household>>,
     ) => {
-      await signIn(h.second.id);
-      const { DELETE } = await import("@/app/api/settings/data/route");
-      const res = await call(
-        DELETE,
-        jsonRequest("/api/settings/data", "DELETE", { confirm: "DELETE" }),
-      );
-      expect(res.status, await res.clone().text()).toBe(200);
+      await eraseOwnData(h.second.id);
     },
   };
 
@@ -750,77 +777,276 @@ describe("a copy of the record restored after the claim", () => {
         aiProvider: true,
         aiLocalBaseUrl: true,
         reportScheduleJson: true,
+        documentsAutoAiRead: true,
       },
     });
 
-  it.each([
-    ["the handover row is there", false],
-    ["the guardian erased their data and took the row along", true],
-  ])("brings nothing of the guardian back when %s", async (_name, erased) => {
+  const givenPersonally = (id: string) =>
+    getPrismaClient().user.findUniqueOrThrow({
+      where: { id },
+      select: {
+        disclaimerAcknowledgedAt: true,
+        disclaimerAcknowledgedVersion: true,
+        onboardingCompletedAt: true,
+      },
+    });
+
+  const activeConsents = (userId: string) =>
+    getPrismaClient().consentReceipt.count({
+      where: { userId, revokedAt: null },
+    });
+
+  /** A managed profile with everything a copy can carry of its guardian. */
+  async function setUpByGuardian() {
     const prisma = getPrismaClient();
-    const { first, second, profile } = await household();
-    await signIn(first.id, profile.id);
+    const h = await household();
+    await signIn(h.first.id, h.profile.id);
     await setAiAndReport("https://llm.example.org/v1");
+    leaveSession();
+    await prisma.user.update({
+      where: { id: h.profile.id },
+      data: {
+        documentsAutoAiRead: true,
+        disclaimerAcknowledgedAt: new Date(),
+        disclaimerAcknowledgedVersion: "guardian",
+        onboardingCompletedAt: new Date(),
+      },
+    });
     await prisma.consentReceipt.create({
       data: {
-        userId: profile.id,
+        userId: h.profile.id,
         kind: "ai_full",
         artefact: "{}",
         signedAt: new Date(),
       },
     });
-    const share = await makeShare();
-    await recordWeight(profile.id, NEW_WEIGHT);
-    leaveSession();
-    const before = await takePreWipeCopy(prisma, profile.id);
+    await recordWeight(h.profile.id, NEW_WEIGHT);
+    return h;
+  }
 
-    await handOver(profile.id, second.id);
-    if (erased) await prisma.managedProfileHandover.deleteMany({});
-    await prisma.measurement.deleteMany({ where: { userId: profile.id } });
-
-    const leftOut = await restore(before.id);
-
-    expect(await prisma.measurement.count()).toBe(1);
-    expect(await settings(profile.id)).toEqual({
+  async function expectNothingOfTheGuardian(userId: string) {
+    expect(await settings(userId)).toEqual({
       aiProvider: null,
       aiLocalBaseUrl: null,
       reportScheduleJson: null,
+      documentsAutoAiRead: false,
     });
-    expect(await resolveProviderChain(profile.id, "briefing")).toEqual([]);
-    expect(leftOut).toEqual(
-      expect.arrayContaining(["aiLocalBaseUrl", "reportScheduleJson"]),
+    expect(await resolveProviderChain(userId, "briefing")).toEqual([]);
+    expect(await activeConsents(userId)).toBe(0);
+  }
+
+  /** Store a payload as a copy that a wipe of the account leaves in place. */
+  async function storeCopy(
+    userId: string,
+    type: string,
+    payload: Record<string, unknown>,
+  ) {
+    return storeBackupBlob(
+      getPrismaClient(),
+      { userId, type, preview: () => null },
+      async (write) => write(JSON.stringify(payload)),
     );
+  }
+
+  /** The copy an earlier release wrote: nothing in it says "managed". */
+  async function earlierCopy(userId: string) {
+    const { payload } = await buildFullBackupPayload(
+      getPrismaClient(),
+      userId,
+      { purpose: "disaster-recovery" },
+    );
+    return storeCopy(userId, `${PRE_WIPE_BACKUP_TYPE_PREFIX}1`, {
+      ...payload,
+      managedProfile: undefined,
+    });
+  }
+
+  /** The claim's two records, moved to `at` or removed. */
+  async function rewriteClaim(at: Date | null) {
+    const prisma = getPrismaClient();
+    if (at === null) await prisma.managedProfileHandover.deleteMany({});
+    else {
+      await prisma.managedProfileHandover.updateMany({ data: { usedAt: at } });
+    }
+    await onAuditLog(() =>
+      at === null
+        ? prisma.auditLog.deleteMany({})
+        : prisma.auditLog.updateMany({ data: { createdAt: at } }),
+    );
+  }
+
+  it.each([
+    ["the handover row is there", false],
+    ["an earlier release let the guardian's erasure take the row along", true],
+  ])(
+    "an earlier copy brings nothing of the guardian back when %s",
+    async (_name, erased) => {
+      const prisma = getPrismaClient();
+      const { first, second, profile } = await setUpByGuardian();
+      await signIn(first.id, profile.id);
+      const share = await makeShare();
+      leaveSession();
+      const before = await earlierCopy(profile.id);
+
+      await handOver(profile.id, second.id);
+      if (erased) await prisma.managedProfileHandover.deleteMany({});
+      await prisma.measurement.deleteMany({ where: { userId: profile.id } });
+
+      const leftOut = await restore(before.id);
+
+      expect(await prisma.measurement.count()).toBe(1);
+      await expectNothingOfTheGuardian(profile.id);
+      expect(leftOut).toEqual(
+        expect.arrayContaining(["aiLocalBaseUrl", "reportScheduleJson"]),
+      );
+      expect(await unlock(share)).toBe(401);
+      expect(await prisma.notificationChannel.count()).toBe(0);
+    },
+  );
+
+  it.each([
+    ["nothing else happened", async () => undefined],
+    ["the person erased all their data", eraseOwnData],
+    // What the admin's "Delete all data" leaves of the claim: nothing.
+    ["an admin erased all data", async () => rewriteClaim(null)],
+    // Or a copy that took longer to read than the claim was away.
+    [
+      "the copy is stamped later than the claim",
+      async () => rewriteClaim(new Date(Date.now() - 2 * DAY)),
+    ],
+  ])(
+    "a copy of a managed profile brings nothing back when %s",
+    async (_name, meanwhile: (userId: string) => Promise<unknown>) => {
+      const prisma = getPrismaClient();
+      const { first, profile } = await setUpByGuardian();
+      const before = await takePreWipeCopy(prisma, profile.id);
+      await handOver(profile.id, first.id);
+      await meanwhile(profile.id);
+
+      await restore(before.id);
+
+      expect(await prisma.measurement.count()).toBe(1);
+      await expectNothingOfTheGuardian(profile.id);
+      // The person gives both themselves, as the claim asked of them.
+      expect(await givenPersonally(profile.id)).toEqual({
+        disclaimerAcknowledgedAt: null,
+        disclaimerAcknowledgedVersion: null,
+        onboardingCompletedAt: null,
+      });
+    },
+  );
+
+  it("an earlier copy brings nothing back after the person erased all their data", async () => {
+    const prisma = getPrismaClient();
+    const { first, second, profile } = await setUpByGuardian();
+    const before = await earlierCopy(profile.id);
+    await handOver(profile.id, first.id);
+    await eraseOwnData(profile.id);
+
+    // What stays of the handover says when, and nothing about anybody.
+    const kept = await prisma.managedProfileHandover.findMany();
+    expect(kept).toMatchObject([
+      { profileId: profile.id, createdById: null, proposalsJson: {} },
+    ]);
+    expect(kept[0]!.usedAt).not.toBeNull();
+    expect(JSON.stringify(kept)).not.toContain(first.id);
+    expect(JSON.stringify(kept)).not.toContain(second.id);
+    expect(await readPendingHandoverDecision(profile.id)).toBeNull();
+
+    await restore(before.id);
+
+    expect(await prisma.measurement.count()).toBe(1);
+    await expectNothingOfTheGuardian(profile.id);
+  });
+
+  it("a guardian who erases their data leaves the claim on the record, without themselves", async () => {
+    const prisma = getPrismaClient();
+    const { first, second, profile } = await household();
+    await handOver(profile.id, second.id);
+    // A link nobody used goes with whoever made it.
+    const { profile: other } = await createManagedProfile({
+      creatorId: first.id,
+      displayName: "Kim",
+      dateOfBirth: null,
+      locale: "en",
+      timezone: "UTC",
+    });
+    const invited = await inviteGrant({
+      grantorId: other.id,
+      granteeId: second.id,
+      access: "MANAGE",
+      scope: null,
+    });
+    await acceptGrant({ grantId: invited.id, granteeId: second.id });
+    await createHandover({
+      profileId: other.id,
+      guardianId: second.id,
+      expiresInDays: 7,
+      proposals: [],
+    });
+
+    await eraseOwnData(second.id);
+
+    const kept = await prisma.managedProfileHandover.findMany();
+    expect(kept).toMatchObject([{ profileId: profile.id, createdById: null }]);
+    expect(JSON.stringify(kept)).not.toContain(second.id);
+    // The new owner's decision about the other guardian is still theirs.
+    const pending = await readPendingHandoverDecision(profile.id);
+    expect(pending?.guardians.map((g) => g.displayName)).toEqual([
+      first.displayName,
+    ]);
+  });
+
+  it("brings nothing of the guardian into another account", async () => {
+    const prisma = getPrismaClient();
+    const { profile } = await setUpByGuardian();
+    const { payload } = await buildFullBackupPayload(prisma, profile.id, {
+      purpose: "disaster-recovery",
+    });
+    await prisma.user.delete({ where: { id: profile.id } });
+    const target = await makeUser("target");
+    const before = await givenPersonally(target.id);
+    const copy = await storeCopy(target.id, uploadedBackupType(true, 1), {
+      ...payload,
+      userId: target.id,
+    });
+
+    await restore(copy.id);
+
     expect(
-      await prisma.consentReceipt.count({
-        where: { userId: profile.id, revokedAt: null },
-      }),
-    ).toBe(0);
-    expect(await unlock(share)).toBe(401);
-    expect(await prisma.notificationChannel.count()).toBe(0);
+      await prisma.measurement.count({ where: { userId: target.id } }),
+    ).toBe(1);
+    await expectNothingOfTheGuardian(target.id);
+    expect(await givenPersonally(target.id)).toEqual(before);
+  });
+
+  it("brings everything back while the profile is still managed", async () => {
+    const prisma = getPrismaClient();
+    const { profile } = await setUpByGuardian();
+    const before = await takePreWipeCopy(prisma, profile.id);
+    await prisma.user.update({
+      where: { id: profile.id },
+      data: { aiProvider: null, aiLocalBaseUrl: null },
+    });
+
+    expect(await restore(before.id)).toEqual([]);
+
+    expect(await settings(profile.id)).toMatchObject({
+      aiProvider: "LOCAL",
+      aiLocalBaseUrl: "https://llm.example.org/v1",
+      documentsAutoAiRead: true,
+    });
+    expect(await activeConsents(profile.id)).toBe(1);
   });
 
   it("brings back what the new owner set up themselves", async () => {
     const prisma = getPrismaClient();
     const { first, profile } = await household();
     await handOver(profile.id, first.id);
-    // Two days ago, so the copy below is the owner's by any reading.
-    const claimed = new Date(Date.now() - 2 * DAY);
-    await prisma.managedProfileHandover.updateMany({
-      data: { usedAt: claimed },
-    });
-    await prisma.$executeRawUnsafe(
-      `ALTER TABLE "audit_logs" DISABLE TRIGGER USER`,
-    );
-    try {
-      await prisma.auditLog.updateMany({ data: { createdAt: claimed } });
-    } finally {
-      await prisma.$executeRawUnsafe(
-        `ALTER TABLE "audit_logs" ENABLE TRIGGER USER`,
-      );
-    }
     await signIn(profile.id);
     await setAiAndReport("https://own-llm.example.org/v1");
     leaveSession();
+    // Written within a minute of the claim, and theirs all the same.
     const own = await takePreWipeCopy(prisma, profile.id);
     await prisma.user.update({
       where: { id: profile.id },
@@ -880,7 +1106,7 @@ describe("the repair in migration 0587", () => {
     expect(statements).toHaveLength(3);
   });
 
-  it("a guardian removed before the update: refused by their audit row, and the one who stays keeps theirs", async () => {
+  it("a guardian removed before the update: their link is closed, and the one who stays keeps theirs", async () => {
     const h = await household();
     await signIn(h.second.id, h.profile.id);
     const removed = await makeShare();
@@ -892,7 +1118,10 @@ describe("the repair in migration 0587", () => {
 
     await migrate();
 
-    expect((await row(removed.id)).createdById).toBe(h.second.id);
+    const closed = await row(removed.id);
+    expect(closed.createdById).toBe(h.second.id);
+    // Revoked in the row, so an older image refuses it as well.
+    expect(closed.revokedAt).not.toBeNull();
     expect(await unlock(removed)).toBe(401);
     expect((await fhir(removed)).status).toBe(404);
     expect(await row(stays.id)).toMatchObject({
@@ -910,18 +1139,11 @@ describe("the repair in migration 0587", () => {
     leaveSession();
     await asWrittenBefore();
     await removedBefore(h.secondGrant.id);
-    await getPrismaClient().$executeRawUnsafe(
-      `ALTER TABLE "audit_logs" DISABLE TRIGGER USER`,
-    );
-    try {
-      await getPrismaClient().auditLog.deleteMany({
+    await onAuditLog(() =>
+      getPrismaClient().auditLog.deleteMany({
         where: { action: "share-link.create" },
-      });
-    } finally {
-      await getPrismaClient().$executeRawUnsafe(
-        `ALTER TABLE "audit_logs" ENABLE TRIGGER USER`,
-      );
-    }
+      }),
+    );
     // Refused by the app even before the repair ran.
     expect(await unlock(removed)).toBe(401);
 
@@ -935,6 +1157,71 @@ describe("the repair in migration 0587", () => {
 
     await migrate();
     expect((await row(removed.id)).revokedAt).toEqual(closed.revokedAt);
+  });
+
+  it.each([
+    [
+      "deleted their account",
+      (id: string) => getPrismaClient().user.delete({ where: { id } }),
+    ],
+    [
+      "asked for it to be deleted",
+      (id: string) =>
+        getPrismaClient().user.update({
+          where: { id },
+          data: { deletionRequestedAt: new Date() },
+        }),
+    ],
+  ])("a guardian who %s: their link is closed", async (_name, leave) => {
+    const h = await household();
+    await signIn(h.second.id, h.profile.id);
+    const theirs = await makeShare();
+    leaveSession();
+    await asWrittenBefore();
+    await leave(h.second.id);
+
+    await migrate();
+
+    expect(await row(theirs.id)).toMatchObject({
+      createdById: h.second.id,
+      revokedAt: expect.any(Date),
+    });
+  });
+
+  it("a claimed profile whose handover row is gone: the audit log still dates the claim", async () => {
+    const prisma = getPrismaClient();
+    const h = await household();
+    const guardians = await legacyLink(
+      h.profile.id,
+      new Date(Date.now() - DAY),
+    );
+    await handOver(h.profile.id, h.first.id);
+    await prisma.managedProfileHandover.deleteMany({});
+    // The claim closed it; an earlier release left it open.
+    await prisma.clinicianShareLink.updateMany({ data: { revokedAt: null } });
+    const owners = await legacyLink(h.profile.id, new Date(Date.now() + 1000));
+
+    await migrate();
+
+    expect((await row(guardians.id)).revokedAt).not.toBeNull();
+    expect((await row(owners.id)).revokedAt).toBeNull();
+  });
+
+  it("a link somebody else made on an account nobody manages is closed", async () => {
+    const h = await household();
+    await signIn(h.first.id, h.profile.id);
+    const theirs = await makeShare();
+    leaveSession();
+    await asWrittenBefore();
+    // Nothing is left that dates the claim.
+    await getPrismaClient().user.update({
+      where: { id: h.profile.id },
+      data: { managedProfileAt: null },
+    });
+
+    await migrate();
+
+    expect((await row(theirs.id)).revokedAt).not.toBeNull();
   });
 
   it("an ordinary account keeps its links, with an audit row or without", async () => {

@@ -18403,9 +18403,10 @@ paths:
         history, mood, labs, documents, cycle, workouts, nutrients, notification channels, Coach conversations, consent
         receipts, audit history — with no `deletedAt` filter, so soft-deleted tombstones go too. The account row
         survives with its personal columns reset: body and identity fields, home location, cached AI output. What is
-        deliberately kept is the credential set (password hash, SSO binding, second-factor secret and enrolment,
-        trusted-device state) and the interface preferences (timezone, locale, units, time and date format, glucose
-        unit), because those are about the account rather than the record.
+        deliberately kept is that the account began as a managed profile and when it was claimed, if it did (never who
+        took part), the credential set (password hash, SSO binding, second-factor secret and enrolment, trusted-device
+        state) and the interface preferences (timezone, locale, units, time and date format, glucose unit), because
+        those are about the account rather than the record.
 
 
         The model list is not written at the route. It is declared once in the wipe plan and held against the Prisma
@@ -52679,6 +52680,8 @@ components:
         userId:
           type: string
           minLength: 1
+        managedProfile:
+          type: boolean
         appSettings:
           default: null
           anyOf:

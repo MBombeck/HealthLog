@@ -21,6 +21,11 @@
 import { describe, expect, it } from "vitest";
 
 import { USER_COLUMNS_OUTSIDE_SETTINGS } from "@/lib/export/account-settings-classes";
+import { BACKED_UP_MODELS } from "@/lib/export/backup-plan";
+import {
+  emptyRestoreLinks,
+  type RestoreContext,
+} from "@/lib/export/restore-context";
 import type { Prisma } from "@/generated/prisma/client";
 import { credentialRevocations } from "@/lib/auth/credential-revocations";
 import {
@@ -278,6 +283,56 @@ describe("the handover answers for every standing access", () => {
     // no audit row, so every call selects.
     for (const { model, args } of calls) {
       expect(JSON.stringify(args.where) ?? "", model).toContain(PROFILE);
+    }
+  });
+});
+
+/**
+ * The models above that a backup carries, each with the step that restores it
+ * and a file section holding one row. Such a step leaves the account as the
+ * claim left it when the copy holds a former guardian's setup
+ * (`ctx.links.guardianSetupEndedAt`).
+ */
+const RESTORED_MODELS: Readonly<
+  Record<
+    string,
+    { restore: (ctx: RestoreContext) => Promise<void>; section: object }
+  >
+> = {};
+
+describe("what ends at the claim does not come back with a copy", () => {
+  it("knows the restore of every ended model a backup carries", () => {
+    const carried = HANDOVER_DELETED_MODELS.filter((model) =>
+      (BACKED_UP_MODELS as readonly string[]).includes(model),
+    );
+    expect(
+      Object.keys(RESTORED_MODELS).sort(),
+      "Leave the model out of the restore when `ctx.links.guardianSetupEndedAt` is set, and list its step in RESTORED_MODELS",
+    ).toEqual([...carried].sort());
+  });
+
+  it("none of them touches the account when the copy is a former guardian's", async () => {
+    for (const [model, { restore, section }] of Object.entries(
+      RESTORED_MODELS,
+    )) {
+      const run = async (guardianSetupEndedAt: Date | null) => {
+        const { db: tx, calls } = recorder();
+        const ctx = {
+          tx,
+          ownerId: PROFILE,
+          payload: section,
+          skips: [],
+          cleared: {},
+          links: { ...emptyRestoreLinks(), guardianSetupEndedAt },
+        } as unknown as RestoreContext;
+        await restore(ctx);
+        const writes = calls.filter((c) => !c.method.startsWith("find"));
+        return { writes, skips: ctx.skips };
+      };
+      expect((await run(null)).writes.length, model).toBeGreaterThan(0);
+      const left = await run(new Date());
+      expect(left.writes, model).toEqual([]);
+      expect(left.skips.length, `${model} is not reported`).toBeGreaterThan(0);
     }
   });
 });

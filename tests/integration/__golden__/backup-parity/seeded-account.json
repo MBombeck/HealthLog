@@ -2629,7 +2629,7 @@
       "oidcSub": "rt-User-oidcSub",
       "createdAt": "2026-06-30T12:34:56.789Z",
       "updatedAt": "2026-05-07T17:28:00.000Z",
-      "managedProfileAt": "2026-06-30T12:34:56.789Z",
+      "managedProfileAt": null,
       "deletionRequestedAt": "2026-06-30T12:34:56.789Z",
       "deletionPurgeAt": "2026-06-30T12:34:56.789Z",
       "deletionRequestedById": "rt-User-deletionRequestedById",

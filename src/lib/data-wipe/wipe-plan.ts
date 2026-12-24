@@ -36,6 +36,7 @@
  */
 import { Prisma } from "@/generated/prisma/client";
 import { PRE_WIPE_BACKUP_TYPE_PREFIX } from "@/lib/account-deletion/pre-wipe-type";
+import { CLAIMED_HANDOVERS } from "./claimed-handovers";
 
 /**
  * Every user-scoped model this action deletes, children before parents.
@@ -234,10 +235,8 @@ export const WIPE_MODELS = [
   // v1.42 (#1173) — when each HealthKit type last arrived. Diagnostic, but a
   // record of what the account's phone sent and when.
   "HealthKitTypeSync",
-  // v1.42 (#959) — handover links, on both sides: the ones minted for this
-  // profile, and the ones this account minted for a profile it looks after.
-  // The second is the AccountGrant argument: an account that asked for
-  // everything of its own to be deleted must not leave a live link behind.
+  // v1.42 (#959) — the open handover links on this profile, and the ones this
+  // account minted for a profile it looks after: the AccountGrant argument.
   "ManagedProfileHandover",
 
   // ── AI ──────────────────────────────────────────────────────────────────
@@ -797,4 +796,5 @@ export const WIPE_KEPT_ROWS: Readonly<
     reason:
       "the account copies taken before a wipe (`PRE_WIPE_<ms>`), the current one included: it is written immediately before this transaction so the wipe can be undone during the deletion grace window, and the account-deletion purge job deletes each one when its window ends",
   },
+  ManagedProfileHandover: CLAIMED_HANDOVERS,
 };
