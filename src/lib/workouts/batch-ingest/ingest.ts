@@ -147,6 +147,21 @@ async function settleHealthKitTypes(
   );
 }
 
+/** The workout is settled as ever; its answer says what it was stored without. */
+function nameOmittedParts(
+  results: readonly EntryResult[],
+  omittedParts: OmittedParts | undefined,
+): void {
+  if (!omittedParts || omittedParts.size === 0) return;
+  for (const [index, parts] of omittedParts) {
+    const result = results[index];
+    if (result && result.status !== "skipped") {
+      Object.assign(result, omittedAnswer(parts));
+    }
+  }
+  annotate({ meta: { parts_omitted: omittedParts.size } });
+}
+
 async function ingestBatch(
   input: WorkoutBatchInput,
 ): Promise<WorkoutBatchResult> {
@@ -242,16 +257,7 @@ async function ingestBatch(
   }
   const { insertedCount, enrichedCount, updatedCount } = written;
 
-  // The workout is settled as ever; the answer says what it was stored without.
-  if (input.omittedParts && input.omittedParts.size > 0) {
-    for (const [index, parts] of input.omittedParts) {
-      const result = results[index];
-      if (result && result.status !== "skipped") {
-        Object.assign(result, omittedAnswer(parts));
-      }
-    }
-    annotate({ meta: { parts_omitted: input.omittedParts.size } });
-  }
+  nameOmittedParts(results, input.omittedParts);
 
   const skipped = results
     .filter((r) => r.status === "skipped")

@@ -298,9 +298,8 @@ describe("POST /api/workouts/batch — validation", () => {
     expect(body.meta?.errorCode).toBe("workout.batch.invalid");
   });
 
-  it("returns 400 when a route exceeds the 20 000-point cap", async () => {
-    // 20 001 points — schema must reject before the handler reaches
-    // its DB layer. We assert no Prisma query fires.
+  it("leaves out a route over the 20 000-point cap and settles the workout", async () => {
+    // 20 001 points: the schema refuses the track, not the workout.
     const coordinates: [number, number][] = [];
     for (let i = 0; i < 20_001; i++) {
       coordinates.push([11 + i * 1e-7, 49 + i * 1e-7]);
@@ -321,8 +320,12 @@ describe("POST /api/workouts/batch — validation", () => {
         { contentLength: null },
       ),
     );
-    expect(res.status).toBe(400);
-    expect(prisma.workout.createMany).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { data: { entries: unknown[] } };
+    expect(body.data.entries[0]).toMatchObject({
+      reason: "invalid_route",
+      omitted: ["route"],
+    });
   });
 });
 
