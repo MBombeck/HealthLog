@@ -17,6 +17,7 @@ import {
   customLookupOf,
   resolveVaccineEntry,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { getEvent } from "@/lib/logging/context";
 import { decryptAllergyReaction } from "@/lib/doctor-report-helpers";
@@ -55,17 +56,13 @@ export async function loadLabResults(
   const rows = await prisma.labResult.findMany({
     where: { userId, takenAt: { gte: start, lte: end }, deletedAt: null },
     orderBy: { takenAt: "asc" },
-    select: {
-      ...LAB_READING_SELECT,
-      valueText: true,
-      takenAt: true,
-    },
+    select: { ...LAB_READING_SELECT, valueText: true, takenAt: true },
   });
   const byAnalyte = new Map<
     string,
     NonNullable<DoctorReportData["labResults"]>[number]
   >();
-  for (const r of rows) {
+  for (const r of await withMarkerUnits(prisma, userId, rows)) {
     // One line per marker: readings filed under one biomarker are one series
     // whatever each report printed (a merge keeps the printed `analyte` on
     // every reading), and the marker's own name heads it. A legacy unlinked
@@ -74,7 +71,9 @@ export async function loadLabResults(
       ? `bm:${r.biomarkerId}`
       : `analyte:${r.analyte.toLowerCase()}`;
     const prev = byAnalyte.get(key);
-    // The number, unit and window the app and the API show for the reading.
+    // The marker's current band, the reading's own report window first: the
+    // window the app and the API show for the same reading, with the number
+    // in that window's unit.
     const reading = resolveLabReading(r, r.biomarker);
     const range = reading.effectiveRange;
     byAnalyte.set(key, {

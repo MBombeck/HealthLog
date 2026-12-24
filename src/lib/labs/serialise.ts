@@ -72,9 +72,8 @@ export interface ResolvedBiomarker {
   /** Which analyte the marker is (catalog slug or registry-only key), if known. */
   analyteKey: string | null;
   /**
-   * The further units the person gave the marker, with their factors. A reader
-   * that has them at hand passes them; the others lose nothing, because
-   * setting a factor rewrites the stored readings (`marker-unit-reconvert.ts`).
+   * The further units the person gave the marker, each with its factor
+   * (`withMarkerUnits`).
    */
   units?: readonly MarkerUnitFactor[];
 }
@@ -215,7 +214,9 @@ export type LabReadingRow = LabFieldRow & Pick<LabRow, "value" | "sourceValue">;
 /**
  * The columns `resolveLabReading` reads off a row and its marker, as a Prisma
  * `select`, so a reader cannot leave out the one that makes a conversion
- * possible (`analyteKey`).
+ * possible (`analyteKey`). The person's own units of a marker are not in it:
+ * they matter only to a row in another unit, and `withMarkerUnits` reads them
+ * when there is one.
  */
 export const LAB_READING_SELECT = {
   analyte: true,
@@ -264,9 +265,9 @@ export interface ResolvedLabReading extends ResolvedLabFields {
 
 /**
  * `value`, stored in `unit`, on the marker's scale: converted when the units
- * differ and the registry or the marker's own factors have the pair, null when
- * they do not. The one rule
- * for a bare number; `resolveLabReading` applies it to a whole row.
+ * differ and the marker's own units or the registry have the pair, null when
+ * neither does. The one rule for a bare number; `resolveLabReading` applies it
+ * to a whole row.
  */
 export function labValueOnMarkerScale(
   value: number,
@@ -291,12 +292,13 @@ export function labValueOnMarkerScale(
  *
  * Every write stores a reading in its marker's unit, but an older one may
  * still carry another (the backfill linked a group under the unit of its
- * newest reading). Such a row is converted into the marker's unit through the
- * unit-conversion registry, its printed window with it, and reports the
- * stored figure as what was printed. When the pair does not convert, the row
- * keeps its own number and unit and is judged only against the window its
- * report printed: the marker's band is in another unit and would give a
- * verdict about a number nobody measured.
+ * newest reading). Such a row is converted into the marker's unit by the
+ * factor the person gave that unit or through the unit-conversion registry,
+ * its printed window with it, and reports the stored figure as what was
+ * printed. When the pair does not convert, the row keeps its own number and
+ * unit and is judged only against the window its report printed: the marker's
+ * band is in another unit and would give a verdict about a number nobody
+ * measured.
  */
 export function resolveLabReading(
   row: LabReadingRow,
