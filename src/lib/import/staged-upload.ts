@@ -296,7 +296,10 @@ async function receiveUpload(
     }
     const name = err instanceof Error ? err.name : "unknown";
     await actor.denied("stream_to_disk_failed", { error: name });
-    return apiError("Multipart upload failed", 422);
+    // A full or unwritable disk is this server's fault, not the file's.
+    const code = (err as { code?: unknown } | null)?.code;
+    const ours = /^(?:ENOSPC|EDQUOT|EROFS|EACCES|EIO)$/.test(String(code));
+    return apiError("Multipart upload failed", ours ? 500 : 422);
   }
 }
 

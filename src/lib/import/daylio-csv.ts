@@ -354,18 +354,19 @@ export async function importDaylioCsv(args: {
     if (touched.size > 0) {
       invalidateUserMood(userId);
       invalidateUserCorrelationPatterns(userId);
-      try {
-        for (const label of touched) {
+      for (const label of touched) {
+        try {
           await recomputeMoodBucketsForEntry(userId, label);
+        } catch (err) {
+          // One day that fails leaves the others their averages.
+          annotate({
+            meta: {
+              mood_rollup_write_failed: true,
+              mood_rollup_write_error:
+                err instanceof Error ? err.message : String(err),
+            },
+          });
         }
-      } catch (err) {
-        annotate({
-          meta: {
-            mood_rollup_write_failed: true,
-            mood_rollup_write_error:
-              err instanceof Error ? err.message : String(err),
-          },
-        });
       }
     }
   }
