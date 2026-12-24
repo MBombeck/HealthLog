@@ -4,7 +4,7 @@
  * why, and two sources side by side over a range.
  *
  * Read-only and computed by the SAME SQL the canonical readers use. The pick
- * is made by `ORDER BY (rank), "source"::text` over one UTC day of one type,
+ * is made in the order of `canonicalSourceOrderSql` over one UTC day of one type,
  * with the rank CASE from `buildSourceRankCase`: exactly the ordering inside
  * `canonicalMeasurementsCte`'s `DISTINCT ON`, which the charts, the rollups
  * and the summaries read through. The explanation is derived from the rank
@@ -23,6 +23,7 @@ import {
   RANKED_TYPES,
   buildSourceRankCase,
   oneExternalWriterPerHourText,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
@@ -195,7 +196,11 @@ async function readSourceDays(
         types: [type],
       })}
     GROUP BY date_trunc('day', "measured_at"), "type", "source"
-    ORDER BY date_trunc('day', "measured_at"), (${rank}), "source"::text
+    ORDER BY date_trunc('day', "measured_at"), ${canonicalSourceOrderSql({
+      rank,
+      value: 'SUM("value")',
+      onlyType: type,
+    })}
     `,
     userId,
     from,
@@ -226,10 +231,15 @@ function toSourceRow(type: MeasurementType, row: RawSourceRow): SourceRow {
 /**
  * Explain a day's pick from rows already in pick order (rank, then name).
  * Pure, so the reasoning is tested without a database.
+ *
+ * On a summed type a source whose day is 0 stands last while another counted
+ * something (`canonicalSourceOrderSql`), whatever its place on the ladder. The
+ * reasons are then about the sources that counted; the empty one carries none.
  */
 export function explainPick(
   ranked: boolean,
   rows: readonly SourceRow[],
+  aggregation: "sum" | "mean" = "mean",
 ): {
   picked: string | null;
   pickReason: PickReason | null;
@@ -246,14 +256,16 @@ export function explainPick(
     };
   }
   const winner = rows[0];
+  const passedOver = (row: SourceRow) =>
+    aggregation === "sum" && row.value === 0 && winner.value !== 0;
   const pickReason: PickReason =
-    rows.length === 1
+    rows.filter((row) => !passedOver(row)).length === 1
       ? "only_source"
       : winner.rank === OFF_LADDER_RANK
         ? "name_tiebreak"
         : "highest_on_ladder";
   const passes = rows.map((row, i): PassReason | null => {
-    if (i === 0) return null;
+    if (i === 0 || passedOver(row)) return null;
     if (row.rank === winner.rank) return "name_tiebreak";
     return row.rank === OFF_LADDER_RANK ? "not_on_ladder" : "lower_on_ladder";
   });
@@ -271,7 +283,11 @@ export async function readDayProvenance(args: {
   const { from, to } = utcDayBounds(date);
   const raw = await readSourceDays(userId, priorityJson, type, from, to);
   const rows = raw.map((r) => toSourceRow(type, r));
-  const { picked, pickReason, passes } = explainPick(ladder.ranked, rows);
+  const { picked, pickReason, passes } = explainPick(
+    ladder.ranked,
+    rows,
+    dayAggregation(type),
+  );
   return {
     type,
     date,

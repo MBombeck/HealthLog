@@ -141,4 +141,22 @@ describe("collapseRollupRowsBySource", () => {
   it("returns empty input untouched", () => {
     expect(collapseRollupRowsBySource([], "WEIGHT", null)).toEqual([]);
   });
+
+  it("passes over a source whose summed day is 0 while another counted", () => {
+    const pick = (rows: Row[], type: "ACTIVITY_STEPS" | "WEIGHT") =>
+      collapseRollupRowsBySource(rows, type, null).map((r) => r.source);
+    const day = [row(DAY1, "APPLE_HEALTH", 0), row(DAY1, "GARMIN", 8_000)];
+    expect(pick(day, "ACTIVITY_STEPS")).toEqual(["GARMIN"]);
+    // All of them 0: the ladder decides, and the day is 0.
+    expect(
+      pick(
+        [row(DAY1, "GARMIN", 0), row(DAY1, "APPLE_HEALTH", 0)],
+        "ACTIVITY_STEPS",
+      ),
+    ).toEqual(["APPLE_HEALTH"]);
+    // No rule for a type that is not summed.
+    expect(
+      pick([row(DAY1, "WITHINGS", 0), row(DAY1, "MANUAL", 80)], "WEIGHT"),
+    ).toEqual(["WITHINGS"]);
+  });
 });

@@ -19,7 +19,10 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import {
+  buildSourceRankCase,
+  canonicalSourceOrderSql,
+} from "@/lib/analytics/source-rank-sql";
 
 /** v1.4.38 — the single most recent reading per measurement
  *  type, irrespective of age. One row per metric the user has ever
@@ -211,7 +214,7 @@ function readLatestWithCanonical(
  * and a new measurement type stays included by construction.
  *
  * A day two sources reported is one point: the bucket of the source the
- * person's order puts first (`buildSourceRankCase`, ties by source name, as
+ * person's order puts first (`canonicalSourceOrderSql`, as
  * `collapseRollupRowsBySource` picks), so a sparkline ends on its card's
  * headline source instead of alternating between devices.
  */
@@ -222,8 +225,12 @@ export function readSparkBuckets(
   sparkDays: number,
   priorityJson: unknown,
 ): Promise<SparklineRow[]> {
-  const rank = Prisma.raw(
-    buildSourceRankCase(priorityJson, 'r."type"', 'r."source"'),
+  const pickOrder = Prisma.raw(
+    canonicalSourceOrderSql({
+      priorityJson,
+      alias: "r",
+      value: 'r."mean"',
+    }),
   );
   return db.$queryRaw<SparklineRow[]>`
     SELECT type, bucket_start, mean, count, sum_value
@@ -242,7 +249,7 @@ export function readSparkBuckets(
           r."sum_value"::double precision         AS sum_value,
           ROW_NUMBER() OVER (
             PARTITION BY r."type", r."bucket_start"
-            ORDER BY (${rank}), r."source"::text
+            ORDER BY ${pickOrder}
           ) AS source_rn
         FROM measurement_rollups r
         WHERE r."user_id" = ${userId}

@@ -5,7 +5,7 @@
  * The pick is the one the "per day" chart makes (`readLiveBuckets` in
  * `daily-series-read.ts`): each source's readings are summed per local day of
  * the reader's zone, and each day keeps the source the person's source order
- * ranks first (`buildSourceRankCase`), ties broken by the source name. An
+ * ranks first, one that counted nothing last (`canonicalSourceOrderSql`). An
  * account with an iPhone and a Garmin watch therefore reads one of the two per
  * day, never their sum, and the total here is the number the chart shows for
  * that day.
@@ -27,8 +27,8 @@ import type {
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
-  buildSourceRankCase,
   oneExternalWriterPerHourSql,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 import { isValidTimezone } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -69,9 +69,14 @@ export function canonicalCumulativeDayTotalsSql(opts: {
   // reading's own wall clock below, as `readLocalDayMinuteBuckets` does.
   const wideStart = new Date(dayStart.getTime() - READING_ZONE_SLACK_MS);
   const wideEnd = new Date(dayEnd.getTime() + READING_ZONE_SLACK_MS);
-  // Code-built CASE over closed enum literals (`assertEnumLiteral` inside).
-  const rank = Prisma.raw(
-    buildSourceRankCase(opts.priorityJson, 'p."type"', 'p."source"'),
+  // Code-built SQL over closed enum literals (`assertEnumLiteral` inside).
+  const pickOrder = Prisma.raw(
+    canonicalSourceOrderSql({
+      priorityJson: opts.priorityJson,
+      alias: "p",
+      value: "p.total",
+      onlyType: opts.type,
+    }),
   );
   const wall = readingWallSql("m", timeZone);
   return Prisma.sql`
@@ -109,7 +114,7 @@ export function canonicalCumulativeDayTotalsSql(opts: {
       p.last_updated_at
     FROM per_source p
     WHERE p.day >= ${opts.fromDateKey} AND p.day <= ${opts.toDateKey}
-    ORDER BY p.day, (${rank}), p."source"::text
+    ORDER BY p.day, ${pickOrder}
   `;
 }
 

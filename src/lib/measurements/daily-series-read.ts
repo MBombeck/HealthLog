@@ -26,8 +26,8 @@ import {
 import { HOURLY_MEAN_DAY_TYPES } from "@/lib/measurements/day-statistic";
 import { readTieredRollupSeries } from "@/lib/rollups/measurement-read-wmy";
 import {
-  buildSourceRankCase,
   oneExternalWriterPerHourSql,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 import { annotate } from "@/lib/logging/context";
 import { isValidTimezone } from "@/lib/tz/format";
@@ -408,8 +408,12 @@ export async function readLiveBuckets(opts: {
   const hourlyMeanList = Prisma.raw(
     [...HOURLY_MEAN_DAY_TYPES].map((t) => `'${t}'::measurement_type`).join(","),
   );
-  const rankRaw = Prisma.raw(
-    buildSourceRankCase(priorityJson, 'p."type"', 'p."source"'),
+  const pickOrder = Prisma.raw(
+    canonicalSourceOrderSql({
+      priorityJson,
+      alias: "p",
+      value: "p.total",
+    }),
   );
   // The day of an hourly-mean type: its hours' means, each hour weighed by the
   // active pulse day-mean method (`day-mean.ts`). Code-built SQL, no input.
@@ -506,7 +510,7 @@ export async function readLiveBuckets(opts: {
       SELECT DISTINCT ON (p."type", p.day)
         p."type", p.day, p.total, p.cnt, p.min_value, p.max_value, p.day_mean
       FROM per_source p
-      ORDER BY p."type", p.day, (${rankRaw}), p."source"::text
+      ORDER BY p."type", p.day, ${pickOrder}
     ),
     folded AS (
       SELECT

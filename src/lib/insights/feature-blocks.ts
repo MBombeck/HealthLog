@@ -14,6 +14,7 @@ import { Prisma } from "@/generated/prisma/client";
 import {
   buildSourceRankCase,
   oneExternalWriterPerHourSql,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 import { dayWeightedRowsSql, foldMeanSql } from "@/lib/measurements/day-mean";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
@@ -197,10 +198,8 @@ export async function readAllTimeExtremes(
              NULL::double precision AS "value"
       WHERE false`);
   }
-  const rank = (alias: string) =>
-    Prisma.raw(
-      buildSourceRankCase(priorityJson, `${alias}."type"`, `${alias}."source"`),
-    );
+  const pickOrder = (alias: string, value: string) =>
+    Prisma.raw(canonicalSourceOrderSql({ priorityJson, alias, value }));
   // The tier's canonical days, in the shape of the raw fold's: the day's
   // reading-weighted sum and count, its reading extremes, and its day value
   // with a weight of one (a DAY row's `mean` is the day value for an
@@ -225,7 +224,7 @@ export async function readAllTimeExtremes(
         AND r."granularity" = 'DAY'
         AND r."type" IN (${typeList(fromTier)})
         AND r."bucket_start" >= ${tierFrom}
-      ORDER BY r."type", r."bucket_start", (${rank("r")}), r."source"::text
+      ORDER BY r."type", r."bucket_start", ${pickOrder("r", 'r."mean"')}
     ) tier`;
   // A day of pulse is the mean of its hours' means and the full history the
   // mean of its days (`day-mean.ts`). `per_source` carries, per source and
@@ -286,7 +285,7 @@ export async function readAllTimeExtremes(
         SELECT DISTINCT ON (p."type", p.day)
           p."type", p.cnt, p.total, p.min_value, p.max_value, p.wsum, p.wdays
         FROM per_source p
-        ORDER BY p."type", p.day, (${rank("p")}), p."source"::text
+        ORDER BY p."type", p.day, ${pickOrder("p", "p.total")}
       ) raw
       ${tierCanon}
     ) c

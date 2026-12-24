@@ -54,6 +54,7 @@ interface DaySourceCell {
   bucketStart: Date;
   source: MeasurementSource;
   count: number;
+  mean: number;
   value: number;
 }
 
@@ -175,20 +176,22 @@ export function foldDailyCells(
       for (const [source, hours] of sources) {
         const count = hours.reduce((n, h) => n + h.count, 0);
         if (count === 0) continue;
+        const total = hours.reduce((s, h) => s + h.total, 0);
         let value: number;
         if (cumulative) {
-          value = hours.reduce((s, h) => s + h.total, 0);
+          value = total;
         } else if (hourly) {
           value = combineHourCells(
             hours.map((h) => ({ sum: h.total, n: h.count })),
           ) as number;
         } else {
-          value = hours.reduce((s, h) => s + h.total, 0) / count;
+          value = total / count;
         }
         cells.push({
           bucketStart: dateOnlyAtNoonUtc(day),
           source,
           count,
+          mean: total / count,
           value,
         });
       }

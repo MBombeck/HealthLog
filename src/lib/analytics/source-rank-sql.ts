@@ -118,6 +118,54 @@ export function buildSourceRankCase(
 }
 
 /**
+ * The order one day's sources are picked in, first one wins: the ladder rank,
+ * then the source name. For a summed type (steps, energy, distance) a source
+ * whose day adds up to nothing comes after every source that counted
+ * something: a phone reporting 0 for a day it lay in a drawer must not hide
+ * the 8,000 steps the watch counted. With no source above 0 the ladder decides
+ * as ever, and the day is 0.
+ *
+ * Every SQL reader of a summed type picks through here, so the per-day chart,
+ * the day totals, the tiles and the rollup tier name the same source;
+ * `pickCanonicalSourceRows` and `collapseRollupRowsBySource` are the
+ * in-memory twins. `value` is the caller's own SQL for what the row counted:
+ * the day's total, the mean of a rollup day, or a single reading. Day sums are
+ * never negative, so a day is empty exactly when each of its readings is 0,
+ * and a pick over raw rows needs no second fold.
+ *
+ * The ladder comes as the person's `priorityJson`, or as a `rank` CASE already
+ * built over the columns of `alias`.
+ */
+export function canonicalSourceOrderSql(
+  opts: ({ rank: string } | { priorityJson: unknown }) & {
+    /** Alias of the rows ordered; none for unqualified columns. */
+    alias?: string;
+    value: string;
+    /** Set when every row is of this type; the check on `type` then goes. */
+    onlyType?: MeasurementType;
+  },
+): string {
+  const { alias, onlyType } = opts;
+  if (alias !== undefined && !ALIAS.test(alias)) {
+    throw new Error(`invalid alias: ${alias}`);
+  }
+  const col = (name: string) => (alias ? `${alias}."${name}"` : `"${name}"`);
+  const rank =
+    "rank" in opts
+      ? opts.rank
+      : buildSourceRankCase(opts.priorityJson, col("type"), col("source"));
+  const ladder = `(${rank}), ${col("source")}::text`;
+  if (onlyType !== undefined && !CUMULATIVE_HK_TYPES.has(onlyType)) {
+    return ladder;
+  }
+  const summed =
+    onlyType === undefined
+      ? `${col("type")} IN (${SUMMED_TYPE_LIST}) AND `
+      : "";
+  return `(CASE WHEN ${summed}${opts.value} = 0 THEN 1 ELSE 0 END), ${ladder}`;
+}
+
+/**
  * The source ladder a day read of `type` picks by, best first, from the
  * user's `sourcePriorityJson` (`null` for the default ladders). Empty for a
  * type without a ladder: its days have one producer and nothing to pick.
@@ -195,11 +243,11 @@ export interface CanonicalWindow {
  * clock and never on the database's. `onlyType`, when given, scopes the scan
  * to that one metric.
  *
- * The pick is the first source of the day in ladder order (rank, then source
- * name), the same order the `DISTINCT ON` pick it replaced used, over the
- * same rows, so every (type, day) keeps the same source;
- * `tests/integration/canonical-source-pick-parity.test.ts` holds the
- * `DISTINCT ON` statement as its reference.
+ * The pick is the first source of the day in `canonicalSourceOrderSql`'s order
+ * (rank, then source name, an empty summed day last), the same order the
+ * `DISTINCT ON` readers use, over the same rows, so every (type, day) keeps
+ * the same source; `tests/integration/canonical-source-pick-parity.test.ts`
+ * holds the `DISTINCT ON` statement as its reference.
  *
  * Why no join: the earlier shape grouped the window to `(type, day, source)`,
  * picked per day with `DISTINCT ON`, and joined the picks back to the rows.
@@ -234,7 +282,12 @@ export function canonicalMeasurementsCte(
           SELECT mm.*,
             FIRST_VALUE(mm."source") OVER (
               PARTITION BY mm."type", date_trunc('day', mm."measured_at")
-              ORDER BY (${rankUnqualified}), mm."source"::text
+              ORDER BY ${canonicalSourceOrderSql({
+                rank: rankUnqualified,
+                alias: "mm",
+                value: 'mm."value"',
+                onlyType,
+              })}
             ) AS canonical_source
           FROM measurements mm
           WHERE mm."user_id" = $1

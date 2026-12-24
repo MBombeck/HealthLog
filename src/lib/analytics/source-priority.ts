@@ -153,13 +153,21 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
     {
       rows: T[];
       sources: Set<MeasurementSource>;
+      /** Of a summed metric: the sources that counted more than nothing. */
+      counted: Set<MeasurementSource>;
     }
   >();
+  const summed = SUMMED_METRIC_KEYS.has(metricKey);
   for (const row of rows) {
     const key = dayKey(row.measuredAt);
-    const slot = buckets.get(key) ?? { rows: [], sources: new Set() };
+    const slot = buckets.get(key) ?? {
+      rows: [],
+      sources: new Set(),
+      counted: new Set(),
+    };
     slot.rows.push(row);
     slot.sources.add(row.source);
+    if (summed && row.value !== 0) slot.counted.add(row.source);
     buckets.set(key, slot);
   }
 
@@ -184,9 +192,12 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
   const pickedByDay = new Map<string, MeasurementSource>();
   for (const [key, slot] of buckets) {
     // ── Axis 1: walk the source priority list — first match wins. ──
+    // A summed day passes over a source whose day is 0 while another
+    // counted something (`canonicalSourceOrderSql` holds the rule).
+    const inPlay = slot.counted.size > 0 ? slot.counted : slot.sources;
     let picked: MeasurementSource | undefined;
     for (const source of sourceLadder) {
-      if (slot.sources.has(source)) {
+      if (inPlay.has(source)) {
         picked = source;
         break;
       }

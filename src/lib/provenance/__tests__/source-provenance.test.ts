@@ -27,6 +27,7 @@ import {
   RANKED_TYPES,
   buildSourceRankCase,
   canonicalMeasurementsCte,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 import { measurementSourceEnum } from "@/lib/validations/measurement";
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -119,7 +120,7 @@ describe("the provenance query orders like the canonical pick", () => {
     // rows by the same keys.
     expect(squash(canonicalMeasurementsCte(rank))).toContain(
       squash(
-        `PARTITION BY mm."type", date_trunc('day', mm."measured_at") ORDER BY (${rank}), mm."source"::text`,
+        `PARTITION BY mm."type", date_trunc('day', mm."measured_at") ORDER BY ${canonicalSourceOrderSql({ rank, alias: "mm", value: 'mm."value"' })}`,
       ),
     );
     // Values are bound, never spliced.
@@ -171,6 +172,32 @@ describe("explainPick", () => {
     expect(unranked.picked).toBeNull();
     expect(unranked.pickReason).toBe("not_ranked");
     expect(explainPick(true, []).picked).toBeNull();
+  });
+});
+
+describe("explainPick on a summed day", () => {
+  it("passes over a source that counted nothing, without a ladder reason", () => {
+    const out = explainPick(
+      true,
+      [row("GARMIN", 1, 8000), row("FITBIT", 90, 500), row("PHONE", 0, 0)],
+      "sum",
+    );
+    expect(out.picked).toBe("GARMIN");
+    expect(out.pickReason).toBe("highest_on_ladder");
+    expect(out.passes).toEqual([null, "not_on_ladder", null]);
+    expect(
+      explainPick(true, [row("GARMIN", 1, 8000), row("PHONE", 0, 0)], "sum")
+        .pickReason,
+    ).toBe("only_source");
+  });
+
+  it("explains a day of nothing but zeros by the ladder", () => {
+    const zeros = [row("PHONE", 0, 0), row("GARMIN", 1, 0)];
+    expect(explainPick(true, zeros, "sum")).toEqual({
+      picked: "PHONE",
+      pickReason: "highest_on_ladder",
+      passes: [null, "lower_on_ladder"],
+    });
   });
 });
 

@@ -99,6 +99,7 @@ import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import {
   buildSourceRankCase,
   canonicalMeasurementsCte,
+  canonicalSourceOrderSql,
 } from "@/lib/analytics/source-rank-sql";
 import { readCanonicalWindow } from "@/lib/analytics/canonical-window";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
@@ -413,9 +414,8 @@ async function computeFromRollups(
       // round-trip.
       //
       // v1.11.1 — rows are now per source. Collapse each (type, day) to the
-      // ladder-canonical source via DISTINCT ON before the all-time aggregate,
-      // so a dual-source vital is counted once. Still one server-side pass —
-      // the DISTINCT ON + GROUP BY runs in Postgres and returns one row/type.
+      // canonical source via DISTINCT ON before the all-time aggregate, so a
+      // dual-source vital is counted once, still in one server-side pass.
       prisma.$queryRawUnsafe<RollupAggregateRow[]>(
         `
       WITH collapsed AS (
@@ -429,7 +429,7 @@ async function computeFromRollups(
         WHERE "user_id" = $1
           AND "granularity" = 'DAY'
           AND "bucket_start" >= $2
-        ORDER BY "type", "bucket_start", (${rankUnqualified}), "source"::text
+        ORDER BY "type", "bucket_start", ${canonicalSourceOrderSql({ rank: rankUnqualified, value: '"mean"' })}
       )
       SELECT
         "type"::text                                       AS type,
