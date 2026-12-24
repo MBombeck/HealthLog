@@ -583,6 +583,24 @@ describe("collapseMeasurementsToCanonical (doctor-report ↔ dashboard parity)",
     expect(collapsed.map((m) => m.value).sort()).toEqual([120, 130]);
   });
 
+  it("files a reading on its own zone's day before picking the source", () => {
+    // A Berlin profile; the WHOOP reading was taken in New York on the
+    // evening of 1 June (00:30 on 2 June in Berlin). The day view files it
+    // under 1 June, so it must not compete with the Apple reading of 2 June.
+    const abroad = {
+      ...r("RESTING_HEART_RATE", 48, "2026-06-01T22:30:00Z", "WHOOP"),
+      timeZone: "America/New_York",
+    };
+    const home = r(
+      "RESTING_HEART_RATE",
+      60,
+      "2026-06-02T06:00:00Z",
+      "APPLE_HEALTH",
+    );
+    const collapsed = collapseMeasurementsToCanonical([abroad, home], TZ, null);
+    expect(collapsed.map((m) => m.value).sort()).toEqual([48, 60]);
+  });
+
   it("leaves SLEEP_DURATION rows untouched for the night reconstruction downstream", () => {
     const rows = [
       r("SLEEP_DURATION", 40, "2026-06-01T01:00:00Z", "WHOOP"),
