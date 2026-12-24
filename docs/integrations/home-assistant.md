@@ -303,13 +303,13 @@ rather than a duplicated data point.
 
 ## When it stops working
 
-| Response | What it means                                                                                                                                                   |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `401`    | The token is wrong, revoked, or expired. Mint a new one.                                                                                                        |
-| `403`    | The endpoint is outside the token's scope — check you are calling one of the two above and not a read — or the operator has switched the API off instance-wide. |
-| `409`    | A reading with this type, timestamp and source already exists.                                                                                                  |
-| `422`    | The payload is wrong: an unknown `type`, a non-numeric `value`, an `unavailable` sensor state, or an entry naming `APPLE_HEALTH`.                               |
-| `429`    | Too many requests. The batch route allows 60 calls per minute.                                                                                                  |
+| Response | What it means                                                                                                                     |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `401`    | The token is wrong, revoked, or expired. Mint a new one.                                                                          |
+| `403`    | The endpoint is outside the token's scope — check you are calling one of the two above and not a read.                            |
+| `409`    | A reading with this type, timestamp and source already exists.                                                                    |
+| `422`    | The payload is wrong: an unknown `type`, a non-numeric `value`, an `unavailable` sensor state, or an entry naming `APPLE_HEALTH`. |
+| `429`    | Too many requests. The batch route allows 60 calls per minute.                                                                    |
 
 The response envelope is `{ "data": ..., "error": null }` on success and
 `{ "data": null, "error": "<message>" }` on failure, so logging `error` from

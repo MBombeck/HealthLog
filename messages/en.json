@@ -1119,7 +1119,6 @@
     "actions": "Actions",
     "deleteConfirmTitle": "Delete measurement?",
     "deleteConfirmDescription": "This measurement will be deleted. You can undo this for a short moment afterwards.",
-    "deleteConfirmDescriptionSynced": "This measurement will be deleted. It came from a connected service, so the next sync brings it back unless it is deleted there too. You can undo this for a short moment afterwards.",
     "dailyTotalCaption": "({count, plural, one {# sample} other {# samples}})",
     "openMetricInsights": "Open {type} insights",
     "sleepNapCaption": "incl. {count, plural, one {# nap} other {# naps}}",

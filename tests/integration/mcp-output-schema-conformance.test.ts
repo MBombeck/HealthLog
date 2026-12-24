@@ -290,7 +290,14 @@ async function seedRecord(): Promise<string> {
   // get_seizures answers with the full shape rather than its miss.
   await prisma.user.update({
     where: { id },
-    data: { modulePreferencesJson: { timeline: true, seizures: true } },
+    data: {
+      gender: "FEMALE",
+      modulePreferencesJson: {
+        timeline: true,
+        seizures: true,
+        nutrients: true,
+      },
+    },
   });
   const seizureType = await prisma.seizureTypeProfile.create({
     data: {
@@ -308,6 +315,67 @@ async function seedRecord(): Promise<string> {
       durationSec: 90,
       durationSource: "TIMED",
       loggedByUserId: id,
+    },
+  });
+  // Nutrients from two sources, one of them with an upper intake level, a
+  // visit, a due check-up, a recording, an episode and a sync state: each
+  // read below answers with data, not only its miss.
+  for (let i = 0; i < 9; i += 1) {
+    const day = isoDay(daysAgo(i));
+    await prisma.nutrientIntakeDay.createMany({
+      data: [
+        ["water", 1500, "mL", "MANUAL"],
+        ["water", 700, "mL", "APPLE_HEALTH"],
+        ["magnesium", 320, "mg", "APPLE_HEALTH"],
+      ].map(([nutrient, amount, unit, source]) => ({
+        userId: id,
+        day,
+        nutrient: nutrient as string,
+        amount: amount as number,
+        unit: unit as string,
+        source: source as string,
+      })),
+    });
+  }
+  await prisma.encounter.create({
+    data: {
+      userId: id,
+      occurredAt: daysAgo(20),
+      kind: "PREVENTIVE",
+      reasonEncrypted: encryptToBytes("Yearly check"),
+    },
+  });
+  await prisma.measurementReminder.create({
+    data: { userId: id, label: "Eye exam", intervalDays: 365 },
+  });
+  await prisma.ecgRecording.create({
+    data: {
+      userId: id,
+      externalRecordingId: "ecg-1",
+      recordedAt: daysAgo(4),
+      waveformEncrypted: encryptToBytes("[]"),
+      samplingFrequency: 300,
+      sampleCount: 9000,
+      durationSeconds: 30,
+      averageHeartRate: 62,
+      rhythmClassification: "NOT_DETECTED",
+    },
+  });
+  await prisma.illnessEpisode.create({
+    data: {
+      userId: id,
+      label: "Cold",
+      type: "INFECTION",
+      onsetAt: daysAgo(12),
+      resolvedAt: daysAgo(6),
+    },
+  });
+  await prisma.integrationStatus.create({
+    data: {
+      userId: id,
+      integration: "withings",
+      lastSuccessAt: daysAgo(0, 1),
+      lastAttemptAt: daysAgo(0, 1),
     },
   });
   await prisma.lifeEvent.create({
@@ -385,7 +453,14 @@ const CASES: Record<string, Array<Record<string, unknown>>> = {
   get_medication_schedule: [{}],
   get_integration_status: [{}],
   get_preventive_care: [{}],
-  get_nutrients: [{}, { nutrient: "water", days: 7 }],
+  get_nutrients: [
+    {},
+    { nutrient: "water", days: 7 },
+    { nutrient: "magnesium" },
+    // Placed, and nothing recorded: the same shape as one with data.
+    { nutrient: "caffeine" },
+    { nutrient: "no such nutrient" },
+  ],
   get_seizures: [{}, { days: 30 }],
   get_intraday_pulse: [{ date: isoDay(daysAgo(1)) }, {}],
   get_ecg_recordings: [{}],
@@ -420,6 +495,20 @@ const CASES: Record<string, Array<Record<string, unknown>>> = {
       confirm: true,
     },
   ],
+};
+
+/** Tools without a `present` of their own, or that the seed leaves empty. */
+const NO_PRESENT: Record<string, string> = {
+  list_metrics: "answers per metric",
+  search: "answers a list of hits",
+  fetch: "answers one record",
+  log_measurement: "answers `written`",
+  log_mood: "answers `written`",
+  log_blood_pressure: "answers `written`",
+  detect_changepoints: "needs a series with a lasting shift",
+  get_correlations: "needs a pair of series that move together",
+  get_correlation: "needs a pair of series that move together",
+  get_cycle: "needs a tracked cycle, which the cycle tests seed",
 };
 
 beforeAll(async () => {
@@ -523,7 +612,12 @@ describe("MCP tool outputs against their advertised schemas", () => {
 
       expect(failures).toEqual([]);
       expect(validated).toBeGreaterThan(Object.keys(CASES).length);
-      expect(presentReads.size).toBeGreaterThanOrEqual(12);
+      expect(
+        tools
+          .map((t) => t.name)
+          .filter((name) => !(name in NO_PRESENT) && !presentReads.has(name)),
+        "seed data for every read, or its schema is checked on the miss alone",
+      ).toEqual([]);
     } finally {
       await close();
     }

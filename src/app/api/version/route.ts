@@ -1,7 +1,7 @@
 import { apiHandler } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { offlineGeoReady, resolveGeoProviderHost } from "@/lib/geo";
-import packageJson from "../../../../package.json";
+import { appVersion } from "@/lib/app-version";
 import { resolveUpdateChannel } from "@/lib/admin/update-channel";
 import { SERVER_FEATURES } from "@/lib/server-features";
 
@@ -44,18 +44,7 @@ export const dynamic = "force-dynamic";
  * `/api/admin/status`, so it adds nothing to tell instances apart by.
  */
 export const GET = apiHandler(async () => {
-  // v1.4.43 — prefer the build-arg-injected env var so the runtime
-  // version cannot drift from the CI release tag. The Dockerfile takes
-  // `NEXT_PUBLIC_APP_VERSION` as a build arg from the docker-publish
-  // workflow (`build-args: NEXT_PUBLIC_APP_VERSION=${{ github.ref_name
-  // }}`); when present it wins over the package.json fallback so a
-  // BuildKit-layer cache hit on `pnpm build` can never re-ship the
-  // prior release's version string. Local `pnpm dev` (env unset) falls
-  // through to package.json as before.
-  const version =
-    process.env.NEXT_PUBLIC_APP_VERSION?.trim() || packageJson.version;
-  const buildSha = process.env.NEXT_PUBLIC_APP_BUILD_SHA?.trim() || null;
-  const builtAt = process.env.NEXT_PUBLIC_APP_BUILT_AT?.trim() || null;
+  const { version, buildSha, builtAt } = appVersion();
   // release, edge, nightly or development: the image line the build came
   // from, resolved here so no client reads it off the version string.
   const channel = resolveUpdateChannel(

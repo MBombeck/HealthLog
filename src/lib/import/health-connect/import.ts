@@ -35,10 +35,10 @@
  *   HealthLog already receives through a connected integration
  *   (`skip-packages.ts`).
  *
- * Re-importing the same export, or a later one that overlaps it, writes
- * nothing twice: spot rows and stages are keyed by the record's UUID, day
- * totals and hourly means by their `stats:` id. A record whose value changed
- * since the last import is updated; a reading the person deleted comes back.
+ * Importing again writes nothing twice: spot rows and stages are keyed by the
+ * record's UUID, day totals and hourly means by their `stats:` id. A changed
+ * value is updated. What the person deleted comes back with a file they
+ * upload, not with one a folder read fetched (`origin`).
  *
  * Privacy: the result carries counts only, per type and per app. No value,
  * no timestamp and nothing a person typed (notes, titles) leaves this module.
@@ -89,10 +89,11 @@ import {
   isKnownSleepStage,
   mapHealthConnectSleepStage,
 } from "./sleep-stage-map";
-import { packagesToSkip, type DirectIntegration } from "./skip-packages";
+import { leavesOut, type DirectIntegration } from "./skip-packages";
 import { HcDeviceLookup } from "./devices";
 import { HcCycleWriter } from "./cycle-days";
 import { ownRecord } from "@/lib/own-key";
+import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import { importHealthConnectMeals } from "./meals";
 import {
   refreshHealthConnectDayTotals,
@@ -170,6 +171,7 @@ export interface ImportHealthConnectOptions {
   userTimezone: string;
   /** Integrations the account has connected; their apps are left out. */
   connectedIntegrations: readonly DirectIntegration[];
+  origin: RecordWriteOrigin;
   /** Injectable clock for the 90-day raw heart-rate window. */
   now?: Date;
   onProgress?: (snapshot: HealthConnectImportProgress) => Promise<void>;
@@ -178,8 +180,7 @@ export interface ImportHealthConnectOptions {
 /**
  * Read `dbPath` and write it for `userId`. Throws `HealthConnectImportError`
  * for a file it refuses; any other throw is a database failure part-way, and
- * what was written before it stays (every write is idempotent, so the same
- * upload can simply be imported again).
+ * what was written stays (the same upload can be imported again).
  */
 export async function importHealthConnectExport(
   options: ImportHealthConnectOptions,
@@ -203,7 +204,7 @@ class ImportRun {
   /** The shared write path, which also holds the account's fold zone. */
   private readonly sink: HealthConnectSink;
   private readonly apps = new Map<number, string>();
-  private readonly leftOutApps = new Set<number>();
+  private readonly leavesOut: ReturnType<typeof leavesOut>;
   private readonly devices = new HcDeviceLookup();
   private ranking = new AppRanking([]);
   private readonly perType = ownRecord<HealthConnectTypeStat>();
@@ -246,7 +247,8 @@ class ImportRun {
     this.userId = options.userId;
     this.tz = options.userTimezone;
     this.now = options.now ?? new Date();
-    this.sink = new HealthConnectSink(this.prisma, this.userId, "file-import");
+    this.leavesOut = leavesOut(options.connectedIntegrations);
+    this.sink = new HealthConnectSink(this.prisma, this.userId, options.origin);
   }
 
   async execute(): Promise<void> {
@@ -316,10 +318,7 @@ class ImportRun {
     };
   }
 
-  // ── Lookups ─────────────────────────────────────────────────────────────
-
   private async loadApps(): Promise<void> {
-    const skip = packagesToSkip(this.options.connectedIntegrations);
     for (const row of await this.hc.all(
       "SELECT row_id, package_name FROM application_info_table",
     )) {
@@ -327,7 +326,6 @@ class ImportRun {
       const pkg = typeof row.package_name === "string" ? row.package_name : "";
       if (id === null || pkg === "") continue;
       this.apps.set(id, pkg);
-      if (skip.has(pkg)) this.leftOutApps.add(id);
     }
   }
 
@@ -354,10 +352,10 @@ class ImportRun {
    * out; a record without a known app is imported (Health Connect keeps the
    * app row as long as any record points at it, so this is a damaged file).
    */
-  private admit(appId: number | null, records = 1): boolean {
+  private admit(appId: number | null, records = 1, workout = false): boolean {
     const pkg =
       appId === null ? "unknown" : (this.apps.get(appId) ?? "unknown");
-    const leftOut = appId !== null && this.leftOutApps.has(appId);
+    const leftOut = this.leavesOut(pkg, workout);
     const entry = (this.perApp[pkg] ??= { records: 0, leftOut });
     entry.records += records;
     this.recordsRead += records;
@@ -580,7 +578,8 @@ class ImportRun {
     )) {
       const lh = hcInt(row.lh);
       const app = hcInt(row.app);
-      if (lh === null || app === null || this.leftOutApps.has(app)) continue;
+      if (lh === null || app === null) continue;
+      if (this.leavesOut(this.apps.get(app) ?? "", false)) continue;
       const current = chosen.get(lh);
       chosen.set(
         lh,
@@ -822,7 +821,7 @@ class ImportRun {
     )) {
       for (const row of batch) {
         const app = hcInt(row.app_info_id);
-        if (!this.admit(app)) continue;
+        if (!this.admit(app, 1, true)) continue;
         this.workouts.read += 1;
         const uuid = hcUuid(row.uuid);
         const start = hcInt(row.start_time);

@@ -46,6 +46,7 @@ import { getNutrients, NUTRIENT_LABELS } from "@/lib/mcp/nutrients-read";
 import { metricStatusDiscoveryRows } from "@/lib/mcp/rich-reads";
 import { summariseForVisit } from "./doctor-visit-summary";
 import type { McpAuthContext } from "./auth";
+import { McpRefusal } from "./tool-failure";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { readMedicationNote } from "@/lib/medications/medication-note";
 import { ownValue } from "@/lib/own-key";
@@ -332,7 +333,7 @@ async function readDoctorVisit(
       action: { name: "mcp.resource.read" },
       meta: { resource: "doctor-visit-report", refused: "module_disabled" },
     });
-    throw new Error(
+    throw new McpRefusal(
       'The "doctorReport" module is turned off for this account, so the ' +
         "doctor-visit summary is not available.",
     );

@@ -162,6 +162,13 @@ const PINS: ReadonlyArray<{
     covered:
       "Check-up, appointment, treatment-series and cycle reminders travel over the relay; only the mood reminder stays off it, because it is the only one of them the app plans itself. No new class, lifetime, sender file or occasion: each is an alert to the person's own device, which `seesWhen` names (an alert, when and of which kind), sealed, so neither the relay nor Apple can tell a cycle reminder from a check-up. They go out at an hour the person or the server set, so their timing says less than the medication reminder's, which `seesTiming` describes. The docs named these reminders as staying on the phone and say now that they travel.",
   },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "bec1260d07f7af68c33d063b561f80454859126a376d31b7a38f4aca978cb0b9",
+    covered:
+      "The silent wake after a server-side sync also goes out for a workout history from Oura or Garmin, which reached the phone only with the next hourly workout (`noteDataChanged` in `oura/sync-workouts.ts` and `garmin/sync-workouts.ts`). Same kind, class and lifetime, coalesced and budgeted like every other: the wake the texts already name (`seesWhen`, a silent sync) and the docs list (a server-side sync stored new readings), to the person's own device at the moment something was stored.",
+  },
 ];
 
 /**

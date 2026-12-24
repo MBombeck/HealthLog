@@ -100,6 +100,8 @@ Notes:
   and is listed under **Details for a bug report** on the card.
 - When the same data also arrives through Apple Health or Health Connect, the
   source order in **Settings > Source priority** decides which one a chart shows.
+  Workouts are the exception on Android: while Garmin is connected here, the
+  ones Garmin Connect writes to Health Connect are left out.
   Garmin ranks with the other watches, under pulse, SpO₂ and HRV alike.
 
 ## The original FIT file of an activity

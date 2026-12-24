@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 286,
-  "total": 87656,
+  "total": 87629,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -51,7 +51,7 @@
     "components/admin/login-overview-section.tsx :: LoginOverviewSection": 346,
     "components/admin/pulse-day-mean-card.tsx :: PulseDayMeanCard": 241,
     "components/admin/reminders-section.tsx :: RemindersSection": 225,
-    "components/admin/user-management-section.tsx :: UserManagementSection": 614,
+    "components/admin/user-management-section.tsx :: UserManagementSection": 587,
     "components/admin/web-push-vapid-section.tsx :: WebPushVapidSection": 216,
     "components/auth/claim-profile.tsx :: ClaimProfile": 423,
     "components/auth/mfa-login-step.tsx :: MfaLoginStep": 212,

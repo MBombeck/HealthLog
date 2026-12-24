@@ -29,7 +29,7 @@ import {
 } from "./sync-core";
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 
 /**
  * Stable externalId the retired profile-weight ingestion wrote under —
@@ -85,9 +85,10 @@ export async function syncUserBody(
         where: legacyWhere,
         data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
       });
-      await afterMeasurementMutation(userId, legacy, {
-        source: "sync",
-        label: "whoop-body",
+      await afterProviderWrite({
+        userId,
+        provider: "whoop-body",
+        touched: legacy,
       });
     }
   } catch (err) {

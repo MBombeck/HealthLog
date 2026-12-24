@@ -28,7 +28,10 @@ There are two: `USER` and `ADMIN`.
 - The first account on an instance is `ADMIN`
   ([first account](authentication.md#first-account)); after that only an admin
   changes a role, through `PUT /api/admin/users/[id]`. An instance always keeps
-  one admin who can sign in: demoting or deleting the last one is refused.
+  one admin who can sign in: demoting or deleting the last one is refused, and
+  a managed profile, which has no sign-in, does not count as one. An admin
+  cannot give a managed profile a role, a password, a name or an address; its
+  Guardians run it.
 - `requireAdmin()` resolves the caller from the session cookie only. A Bearer
   token, a wildcard one included, never reaches an admin route, and opening
   another account's record never confers that account's role

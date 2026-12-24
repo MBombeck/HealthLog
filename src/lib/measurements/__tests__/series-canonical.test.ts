@@ -38,7 +38,11 @@ describe("seriesRowsFrom", () => {
     );
     expect(first).not.toEqual(second);
     expect(first).toMatch(/WHEN 'FITBIT' THEN 0 WHEN 'APPLE_HEALTH' THEN 1/);
-    expect(second).toMatch(/WHEN 'APPLE_HEALTH' THEN 0 WHEN 'FITBIT' THEN 1/);
+    // Health Connect, unranked here, fits in between: Apple Health outranks it
+    // by default and it outranks Fitbit.
+    expect(second).toMatch(
+      /WHEN 'APPLE_HEALTH' THEN 0 WHEN 'HEALTH_CONNECT' THEN 1 WHEN 'FITBIT' THEN 2/,
+    );
   });
 
   it.each(["BLOOD_GLUCOSE", "TOTAL_BODY_WATER", "BONE_MASS"] as const)(

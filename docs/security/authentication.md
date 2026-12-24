@@ -83,10 +83,12 @@ environment is already the operator; whoever merely reaches a fresh instance
 first is not.
 
 The first account becomes the administrator. From then on the token has no
-use; every later registration creates a regular account while open
-registration is on (the default). An admin closes it under Admin, General
-once everyone has an account; invitations work while it is closed, and the
-admin settings show a reminder while it is open.
+use. Creating the first account with a password or passkey closes open
+registration in the same step; an admin opens it in the server setup or under
+Admin, General, and every later registration creates a regular account.
+Invitations work while it is closed, and the admin settings show a reminder
+while it is open. An instance claimed through single sign-on keeps
+registration as it was, since the identity provider decides who may sign in.
 
 ## Second factors
 
@@ -196,8 +198,8 @@ device, coarse place and masked address; each can be ended, or all others at
 once. A sign-in from a device the account has not used before writes
 `auth.login.new_device` and sends a notification. A password change, adding or
 removing a second factor, and a password reset end the other sessions. An
-admin's force sign-out (`/api/admin/users/[id]/force-logout`) ends the
-account's web sessions; an admin password reset ends every sign-in, the app's
+admin's force sign-out (`/api/admin/users/[id]/force-logout`) ends every
+sign-in too, web and app; an admin password reset ends every sign-in, the app's
 refresh tokens, API tokens and trusted devices included.
 
 **Identity provider sessions.** A HealthLog session is independent of the

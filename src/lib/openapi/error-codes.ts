@@ -74,6 +74,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "admin.serverSetup.rateLimited",
       "admin.users.delete.managed_profile",
       "admin.users.delete.self",
+      "admin.users.managed_profile",
     ],
     ai: [
       "ai.budget.exceeded",

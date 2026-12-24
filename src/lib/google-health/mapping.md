@@ -233,9 +233,9 @@ the fact, so the incremental overlap is 24 h) overwrites in place.
 The measurements unique index is **FULL** — it covers soft-deleted rows too, so
 exactly one row can ever exist per key, live or tombstoned. The upsert probe
 therefore matches tombstoned rows as well, and a re-import **RESURRECTS** them
-(the update branch clears `deletedAt`; v1.28.24) — Google is the source of
-truth for its own rows, and treating a tombstone as absent would plan an insert
-that `skipDuplicates` drops silently, wedging the key forever. An unchanged
+(the update branch clears `deletedAt`; v1.28.24), since treating a tombstone as
+absent would plan an insert that `skipDuplicates` drops silently, wedging the
+key forever. A row the person deleted is the exception: it stays deleted. An unchanged
 LIVE row is skipped entirely (no write, no `syncVersion` bump) so the 24 h
 overlap re-fetch doesn't churn the DB or the iOS delta pull.
 

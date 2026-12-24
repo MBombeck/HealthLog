@@ -90,9 +90,9 @@ export class HealthConnectSink {
     private readonly prisma: PrismaClient,
     private readonly userId: string,
     /**
-     * `file-import` for the person's own Health Connect export: it lifts the
-     * deletions of what it holds (`personDeletionHolds`); `sync` for the
-     * phone's. No default, so every writer says which it is.
+     * `file-import` for a Health Connect export the person uploaded: it lifts
+     * the deletions of what it holds (`personDeletionHolds`); `sync` for the
+     * phone's, and for an export a folder read fetched. No default, so every writer says which it is.
      */
     private readonly origin: RecordWriteOrigin,
   ) {}
@@ -498,6 +498,11 @@ export class HealthConnectSink {
    * Write day totals as `stats:<id>:<day>` rows, overwriting a stored total
    * of another value. `tz` anchors the day's instant. A total carrying
    * `computedAt` is refused (`stale`) when the stored one was computed later.
+   *
+   * An export's total carries none: it is one app's sum as of the moment the
+   * file was written, while the phone's is Health Connect's own over every
+   * app. So a total the phone computed is only ever raised by an export, never
+   * lowered to the part of the day the file knew.
    */
   async writeDayTotals(
     type: MeasurementType,
@@ -517,7 +522,13 @@ export class HealthConnectSink {
             source: HC_SOURCE,
             externalId: { in: ids },
           },
-          select: { externalId: true, value: true, deletedAt: true },
+          select: {
+            id: true,
+            externalId: true,
+            value: true,
+            deletedAt: true,
+            statsComputedAt: true,
+          },
         })
       ).map((row) => [row.externalId, row]),
     );
@@ -535,13 +546,22 @@ export class HealthConnectSink {
         continue;
       }
       const prior = existing.get(ids[i]);
-      if (
-        prior &&
-        prior.deletedAt === null &&
-        valuesMatch(prior.value, value)
-      ) {
-        outcomes[i] = { status: "unchanged" };
-        continue;
+      if (prior && prior.deletedAt === null) {
+        const same = valuesMatch(prior.value, value);
+        if (same && computedAt && prior.statsComputedAt === null) {
+          // The phone confirms a total an export wrote: from now on it is
+          // the phone's, and an older export may not lower it.
+          await this.prisma.measurement.updateMany({
+            where: { id: prior.id, statsComputedAt: null },
+            data: { statsComputedAt: computedAt },
+          });
+        }
+        const lowers =
+          !computedAt && prior.statsComputedAt !== null && value < prior.value;
+        if (same || lowers) {
+          outcomes[i] = { status: "unchanged" };
+          continue;
+        }
       }
       writes.push({
         userId: this.userId,

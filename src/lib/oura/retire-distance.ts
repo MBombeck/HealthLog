@@ -18,9 +18,8 @@
  * after its Oura connection was removed.
  */
 import { prisma } from "@/lib/db";
-import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { annotate } from "@/lib/logging/context";
-import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
 import type { Prisma } from "@/generated/prisma/client";
 
 /** Rows per batch: one bounded read, one update, one refold. */
@@ -57,16 +56,12 @@ export async function retireOuraEquivalentDistance(
       data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
     });
     retired += res.count;
-    await afterMeasurementMutation(userId, rows, {
-      source: "sync",
-      label: "oura",
-    });
+    await afterProviderWrite({ userId, provider: "oura", touched: rows });
     // A batch the update found already retired (a concurrent run) still
     // leaves the read empty next time round, so the loop ends.
     if (rows.length < OURA_DISTANCE_RETIRE_BATCH) break;
   }
   if (retired > 0) {
-    invalidateUserMeasurements(userId);
     annotate({ meta: { oura_equivalent_distance_retired: retired } });
   }
   return retired;

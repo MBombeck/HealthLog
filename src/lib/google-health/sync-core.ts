@@ -10,7 +10,7 @@
  *     expiry, or a user-revoked grant) surfaces `invalid_grant`/401 →
  *     `reauth_required`, which parks the connection at `error_reauth` so the
  *     card prompts a reconnect.
- *   - `recordGoogleHealthSyncFailure` / `classificationToFailureKind` map a
+ *   - `recordGoogleHealthSyncFailure` maps a
  *     classified API error onto the shared integration-status ledger.
  *   - `syncUserGoogleHealth` drives the hourly poll, the manual trigger, and the
  *     boot-time backfill across every resource.
@@ -19,7 +19,7 @@ import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { prisma } from "@/lib/db";
-import type { MeasurementType } from "@/generated/prisma/client";
+import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 import { annotate, getEvent } from "@/lib/logging/context";
 import type { GoogleHealthCollectionKey } from "./collection-keys";
 import {
@@ -40,10 +40,13 @@ import { dropImplausibleMeasurements } from "@/lib/measurements/plausibility-gat
 import { withoutFoldedSamples } from "@/lib/measurements/folded-window";
 import { probeKey, probeStoredRows } from "./row-probe";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
-import { recordSyncFailure, type FailureKind } from "@/lib/integrations/status";
+import { recordSyncFailure, toFailureKind } from "@/lib/integrations/status";
 import { noteBackfillFailure } from "@/lib/integrations/page-walk";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
-import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
+import {
+  afterProviderWrite,
+  type TouchedReading,
+} from "@/lib/integrations/sync-kit/after-write";
 import { type GoogleHealthResumePoint } from "./data-points";
 import { type GoogleHealthTokenSource } from "./request";
 import {
@@ -64,7 +67,6 @@ import {
   GoogleHealthApiError,
   classifyGoogleHealthError,
   isGoogleHealthReauthRequired,
-  type GoogleHealthClassification,
 } from "./response-classifier";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -1054,30 +1056,55 @@ export interface GoogleHealthSleepReplaceWindow {
 export async function replaceStaleGoogleHealthSleep(
   userId: string,
   sessions: GoogleHealthSleepReplaceWindow[],
+  opts: { deferRollup?: boolean } = {},
 ): Promise<number> {
-  let removed = 0;
+  const removed: TouchedReading[] = [];
   for (const s of sessions) {
     if (!s.windowStart || !s.windowEnd || s.keepIds.length === 0) continue;
     try {
-      const res = await prisma.measurement.updateMany({
-        where: {
-          userId,
-          source: "GOOGLE_HEALTH",
-          type: "SLEEP_DURATION",
-          deletedAt: null,
-          measuredAt: { gte: s.windowStart, lte: s.windowEnd },
-          externalId: { notIn: s.keepIds },
-        },
-        data: { deletedAt: new Date() },
+      const where = {
+        userId,
+        source: "GOOGLE_HEALTH",
+        type: "SLEEP_DURATION",
+        deletedAt: null,
+        measuredAt: { gte: s.windowStart, lte: s.windowEnd },
+        externalId: { notIn: s.keepIds },
+      } satisfies Prisma.MeasurementWhereInput;
+      const stale = await prisma.measurement.findMany({
+        where,
+        select: { type: true, measuredAt: true },
       });
-      removed += res.count;
+      if (stale.length === 0) continue;
+      await prisma.measurement.updateMany({
+        where,
+        data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+      });
+      removed.push(...stale);
     } catch (err) {
       getEvent()?.addWarning(
         `google-health: sleep replace-by-window failed: ${err}`,
       );
     }
   }
-  return removed;
+  // A night that only lost a segment writes nothing after this.
+  if (opts.deferRollup) deferTouchedDays(removed);
+  else if (removed.length > 0) {
+    const provider = "google-health";
+    await afterProviderWrite({ userId, provider, touched: removed });
+  }
+  return removed.length;
+}
+
+/**
+ * Leave the touched days to the one refold at the end of a full backfill,
+ * as type-days: one entry per reading would grow with the whole stream.
+ */
+function deferTouchedDays(touched: TouchedReading[]): void {
+  const tracker = rollupDeferStorage.getStore();
+  if (!tracker) return;
+  for (const k of collapseToTypeDayKeys(touched)) {
+    tracker.keys.set(`${k.type}|${k.measuredAt.getTime()}`, k);
+  }
 }
 
 /**
@@ -1093,11 +1120,10 @@ export async function replaceStaleGoogleHealthSleep(
  * rows in the probe, expecting a fresh insert; in reality `createMany` with
  * `skipDuplicates` then hit the tombstoned row's key and dropped the insert
  * SILENTLY — once a Google row was soft-deleted, that key could never import
- * again (live: a self-hoster's step days were stuck this way). The probe now
- * matches tombstoned rows as well and the update branch clears `deletedAt`:
- * Google remains the source of truth for its own rows, so a re-import
- * deliberately revives a deleted one. An operator who wants Google data gone
- * permanently disconnects the integration rather than deleting rows.
+ * again. The probe now matches tombstoned rows as well and the update branch clears `deletedAt`,
+ * so a row the sync itself retired (a re-scored night) comes back when Google
+ * sends it again. A row the person deleted does not: it stays deleted
+ * (`deletedByPerson`).
  *
  * OVERWRITE CONTRACT preserved: a re-fetched daily summary (`stats:`-keyed and
  * every other stable per-point anchor) maps to the SAME live `externalId`, so
@@ -1507,17 +1533,7 @@ export async function upsertGoogleHealthMeasurements(
   // every resource's touched type-days into a SINGLE range-recompute at the end
   // of the cycle. The incremental path keeps the inline per-day hook here.
   if (opts.deferRollup) {
-    const tracker = rollupDeferStorage.getStore();
-    // Collapsed to type-days on the way in: `touched` carries ONE entry PER
-    // READING, and the tracker lives for the whole cycle, so keeping the raw
-    // entries made the ledger grow with the stream (a million-reading
-    // heart-rate backfill held a million of them to describe a few hundred
-    // days).
-    if (tracker) {
-      for (const k of collapseToTypeDayKeys(touched)) {
-        tracker.keys.set(`${k.type}|${k.measuredAt.getTime()}`, k);
-      }
-    }
+    deferTouchedDays(touched);
     noteGoogleHealthWritten(imported);
     return { imported, touched, inserted: insertedRows };
   }
@@ -1566,28 +1582,11 @@ export async function recordGoogleHealthSyncFailure(
   await recordSyncFailure({
     userId,
     integration: GOOGLE_HEALTH_INTEGRATION_KEY,
-    kind: classificationToFailureKind(classifyGoogleHealthError(err)),
+    kind: toFailureKind(classifyGoogleHealthError(err)),
     message,
     errorCode:
       err instanceof GoogleHealthApiError
         ? err.httpStatus?.toString()
         : undefined,
   });
-}
-
-export function classificationToFailureKind(
-  classification: GoogleHealthClassification,
-): FailureKind {
-  switch (classification) {
-    case "reauth_required":
-      return "reauth_required";
-    case "persistent":
-      return "persistent";
-    case "transient":
-      return "transient";
-    case "success":
-      // A caller asking for the FailureKind of a success is a contract bug;
-      // surface it as transient so the audit log still records the anomaly.
-      return "transient";
-  }
 }

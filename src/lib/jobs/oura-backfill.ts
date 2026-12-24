@@ -29,6 +29,7 @@
  * of every chain asks again for the refused ones.
  */
 import { ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
+import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { prisma } from "@/lib/db";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
@@ -244,6 +245,8 @@ async function runWindow(
     emitArrivals: false,
   });
   await refoldOuraTouchedDays(userId, ctx.heartRateTouched);
+  // The measurement tails clear their own cells; a workout has none here.
+  if (ctx.sideImported > 0) invalidateUserMeasurements(userId);
   let oldestDay: string | undefined;
   if (HISTORY_PROBES.includes(name)) {
     for (const r of readings) {

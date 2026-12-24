@@ -28,6 +28,12 @@ function fromEnv(): VapidConfig | null {
   return { publicKey, privateKey, subject };
 }
 
+/**
+ * The key pair pushes are signed with, or null when there is none. The one
+ * answer to "is Web Push set up": the admin pages, the overwrite guard and the
+ * support report ask it too, since each reading the stored columns alone said
+ * "not set up" of an install that sends with keys from the environment.
+ */
 export async function getVapidConfig(): Promise<VapidConfig | null> {
   try {
     const settings = await prisma.appSettings.findUnique({

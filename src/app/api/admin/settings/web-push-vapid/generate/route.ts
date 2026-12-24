@@ -5,6 +5,7 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
 import { encrypt } from "@/lib/crypto";
+import { getVapidConfig } from "@/lib/notifications/vapid-config";
 import { z } from "zod/v4";
 import { NextRequest } from "next/server";
 
@@ -39,7 +40,8 @@ const generateSchema = z
  *
  * Cookie-only via `requireAdmin()` — a Bearer token can never reach it.
  *
- * Overwrite guard: if a keypair already exists, the call refuses with 409
+ * Overwrite guard: if a keypair already exists, stored here or set in the
+ * environment (`VAPID_*`), the call refuses with 409
  * unless `force: true` is supplied. Regenerating invalidates existing
  * browser subscriptions, so the operator must opt in.
  */
@@ -63,10 +65,15 @@ export const POST = apiHandler(async (request: NextRequest) => {
     },
   });
 
-  const alreadyConfigured = Boolean(
-    existing?.webPushVapidPublicKey &&
-    existing?.webPushVapidPrivateKeyEncrypted,
-  );
+  // Keys from the environment count: the browsers subscribed against them, and
+  // a stored pair takes their place the moment it exists.
+  const inUse = await getVapidConfig();
+  const alreadyConfigured =
+    inUse !== null ||
+    Boolean(
+      existing?.webPushVapidPublicKey &&
+      existing?.webPushVapidPrivateKeyEncrypted,
+    );
 
   if (alreadyConfigured && parsed.data.force !== true) {
     // Overwrite guard — surface the existing public key so the UI can warn
@@ -89,7 +96,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const subject =
     (subjectOverride && subjectOverride.length > 0
       ? subjectOverride
-      : existing?.webPushVapidSubject) || "mailto:admin@example.com";
+      : (existing?.webPushVapidSubject ?? inUse?.subject)) ||
+    "mailto:admin@example.com";
 
   await prisma.appSettings.upsert({
     where: { id: "singleton" },

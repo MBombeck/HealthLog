@@ -42023,7 +42023,8 @@ components:
         installId:
           type: string
           pattern: ^[A-Za-z0-9_-]{16,128}$
-          description: A random id the app generates once per install. It names the device in every later `X-Device-Id` header.
+          description: A random id the app generates once per install. Pairing again with the same id renews that phone's
+            connection instead of adding a second one; no later request sends it.
         deviceModel:
           type: string
           minLength: 1
@@ -51065,19 +51066,20 @@ components:
                 admin.pushRelay.decisionNotOpen, admin.pushRelay.noSenderKey, admin.pushRelay.notRegistered,
                 admin.pushRelay.rateLimited, admin.pushRelay.unavailable, admin.serverSetup.invalid,
                 admin.serverSetup.notOffered, admin.serverSetup.rateLimited, admin.users.delete.managed_profile,
-                admin.users.delete.self; ai — ai.budget.exceeded, ai.provider.none, ai.record.notPermitted,
-                ai.unavailable, ai.usage.aboveCeiling, ai.usage.defaultAboveCeiling, ai.usage.invalid,
-                ai.usage.levelTooLow, ai.usage.rateLimited; ai_provider — ai_provider.invalid, ai_provider.no_fields,
-                ai_provider.private_host; aiRuns — aiRuns.failed, aiRuns.notFound, aiRuns.readerBusy, aiRuns.timedOut,
-                aiRuns.workerUnavailable; allergy — allergy.invalid; analytics — analytics.invalid_query; anamnesis —
-                anamnesis.auditC.deleted_in_healthlog, anamnesis.auditC.invalid, anamnesis.auditC.notFound,
-                anamnesis.auditC.rateLimited, anamnesis.fact.conflict, anamnesis.fact.currentExists,
-                anamnesis.fact.invalidValue, anamnesis.lifeConfirm.invalid, anamnesis.lifeSections.invalid; auth —
-                auth.account.deletion_pending, auth.admin.required, auth.already_authenticated, auth.mfa.already_active,
-                auth.mfa.code_invalid, auth.mfa.enrollment_required, auth.missing, auth.passkey.last_method,
-                auth.refresh.invalid, auth.refresh.reuse, auth.refresh.revoked, auth.refresh.superseded,
-                auth.register.invite_invalid, auth.register.setup_required, auth.register.taken, auth.reproof.failed,
-                auth.reproof.required, auth.reproof.too_weak, auth.scope.insufficient, auth.session.insecure_transport,
+                admin.users.delete.self, admin.users.managed_profile; ai — ai.budget.exceeded, ai.provider.none,
+                ai.record.notPermitted, ai.unavailable, ai.usage.aboveCeiling, ai.usage.defaultAboveCeiling,
+                ai.usage.invalid, ai.usage.levelTooLow, ai.usage.rateLimited; ai_provider — ai_provider.invalid,
+                ai_provider.no_fields, ai_provider.private_host; aiRuns — aiRuns.failed, aiRuns.notFound,
+                aiRuns.readerBusy, aiRuns.timedOut, aiRuns.workerUnavailable; allergy — allergy.invalid; analytics —
+                analytics.invalid_query; anamnesis — anamnesis.auditC.deleted_in_healthlog, anamnesis.auditC.invalid,
+                anamnesis.auditC.notFound, anamnesis.auditC.rateLimited, anamnesis.fact.conflict,
+                anamnesis.fact.currentExists, anamnesis.fact.invalidValue, anamnesis.lifeConfirm.invalid,
+                anamnesis.lifeSections.invalid; auth — auth.account.deletion_pending, auth.admin.required,
+                auth.already_authenticated, auth.mfa.already_active, auth.mfa.code_invalid,
+                auth.mfa.enrollment_required, auth.missing, auth.passkey.last_method, auth.refresh.invalid,
+                auth.refresh.reuse, auth.refresh.revoked, auth.refresh.superseded, auth.register.invite_invalid,
+                auth.register.setup_required, auth.register.taken, auth.reproof.failed, auth.reproof.required,
+                auth.reproof.too_weak, auth.scope.insufficient, auth.session.insecure_transport,
                 auth.session.unavailable, auth.sso_factor.unavailable, auth.setup.already_claimed,
                 auth.setup.token_invalid, auth.stepup.required, auth.token.expired, auth.token.invalid; backup —
                 backup.foreign_reference, backup.key.missing, backup.owner.exists, backup.owner.missing,
@@ -54991,7 +54993,8 @@ components:
             every id a live condition of the caller or a 404), and every series read carries conditions[] in link order.
             The single episodeId on writes and condition on reads remain for one minor, deprecated, and go in 1.52.
             `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice, location,
-            phone, decrypted) and specialties the caller's own address book holds, newest first, at most 50 each, folded
+            phone, decrypted) and specialties the caller's own address book holds and, on the caller's own record, those
+            of the address books shared with them for reading, own first, then newest first, at most 50 each, folded
             across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and
             phone into the fields still empty. `sleep.night-rating`: The person's own rating of a night, 1 very poor to
             5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake

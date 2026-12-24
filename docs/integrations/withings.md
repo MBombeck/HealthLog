@@ -170,6 +170,12 @@ Subsequent syncs run automatically on every webhook delivery plus an
 hourly safety-net cron pull (measurements at :00, sleep at :15, ECG
 at :41).
 
+The curve of an ECG recording is fetched once. If Withings does not hand
+it over, HealthLog asks again every hour for two days after the recording
+first arrived, and then keeps the recording without its curve. To fetch
+missing curves of the last 30 days later, for example after a plan
+upgrade, disconnect Withings and connect it again.
+
 ## Source-priority interaction
 
 HealthLog's source ladder ranks **WITHINGS ≻ APPLE_HEALTH ≻ MANUAL**

@@ -15,6 +15,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cookieJar } from "./mock-next-headers";
+import { SCREEN_TIME_FIGURES } from "@/lib/screen-time/day-rule";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import {
   APPLE_HEALTH_TYPE_MAP,
@@ -112,9 +113,13 @@ const cumulative = Object.values(APPLE_HEALTH_TYPE_MAP).filter((m) =>
 
 describe("a day total of 0", () => {
   it("covers every cumulative type", () => {
-    expect(new Set(cumulative.map((m) => m.measurementType))).toEqual(
-      CUMULATIVE_HK_TYPES,
-    );
+    // The Android day figures arrive through Health Connect only.
+    expect(
+      new Set([
+        ...cumulative.map((m) => m.measurementType),
+        ...SCREEN_TIME_FIGURES,
+      ]),
+    ).toEqual(CUMULATIVE_HK_TYPES);
   });
 
   it.each(cumulative.map((m) => [m.hkIdentifier, m.hkUnit] as const))(

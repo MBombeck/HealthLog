@@ -19,6 +19,19 @@ vi.mock("@/lib/rollups/after-measurement-mutation", () => ({
   afterMeasurementMutation: vi.fn().mockResolvedValue(undefined),
 }));
 
+const runSafetyFloorCheck = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/lib/illness/safety-floor-check", () => ({
+  runSafetyFloorCheck: (...args: unknown[]) => runSafetyFloorCheck(...args),
+}));
+const enqueueReminderSatisfy = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/lib/jobs/reminder-satisfy", () => ({
+  enqueueReminderSatisfy: (...args: unknown[]) =>
+    enqueueReminderSatisfy(...args),
+}));
+vi.mock("@/lib/arrivals/measurement-emit", () => ({
+  emitInsertedMeasurementArrivals: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("@/lib/logging/context", () => ({
   getEvent: () => ({ addMeta: vi.fn() }),
 }));
@@ -34,7 +47,10 @@ import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutati
 beforeEach(() => {
   vi.clearAllMocks();
   measurement.findUnique.mockResolvedValue(null);
-  measurement.create.mockResolvedValue({ id: "m-1" });
+  measurement.create.mockImplementation(async ({ data }) => ({
+    id: "m-1",
+    ...data,
+  }));
 });
 
 describe("parseTelegramNumber", () => {
@@ -96,6 +112,8 @@ describe("logTelegramMeasurement", () => {
       [expect.objectContaining({ type: "WEIGHT" })],
       { source: "manual", label: "telegram-measurement" },
     );
+    expect(runSafetyFloorCheck).toHaveBeenCalledTimes(1);
+    expect(enqueueReminderSatisfy).toHaveBeenCalledWith("user-1");
   });
 
   it("rejects a non-numeric reply without writing", async () => {

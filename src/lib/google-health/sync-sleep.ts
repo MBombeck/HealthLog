@@ -179,6 +179,7 @@ async function syncSleepSessions(
   await replaceStaleGoogleHealthSleep(
     userId,
     protectFreshRowsInWindows(replaceWindows, readings),
+    { deferRollup: opts.deferRollup },
   );
 
   const { imported, inserted } = await upsertGoogleHealthMeasurements(

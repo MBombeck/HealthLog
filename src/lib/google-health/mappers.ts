@@ -331,8 +331,7 @@ const OFFSET_LESS_LOCAL_ISO =
  * `new Date(iso)` parses an offset-less string in the host zone, which shifts a
  * non-UTC user by their offset and can flip a near-midnight wake-day). When `tz`
  * is omitted the host-local fallback preserves the prior behaviour. Strings that
- * DO carry an offset/`Z` are absolute and parsed as-is. Mirrors the Fitbit
- * `parseLocalInstant`. Returns null on a miss.
+ * DO carry an offset/`Z` are absolute and parsed as-is. Returns null on a miss.
  */
 function parseLocalInstant(iso: string, tz?: string): Date | null {
   const m = OFFSET_LESS_LOCAL_ISO.exec(iso.trim());

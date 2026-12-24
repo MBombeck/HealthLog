@@ -343,7 +343,7 @@ export function parseAutoExportCsv(
     return { ...EMPTY_OUTCOME, fatal: { reason: "empty_file" } };
   }
 
-  const header = rows[0];
+  const header = rows[0].cells;
   const index = new Map<string, number>();
   const unknownColumns: string[] = [];
   header.forEach((cell, position) => {
@@ -382,8 +382,7 @@ export function parseAutoExportCsv(
   let fromArchivedMedications = 0;
 
   for (let i = 1; i < rows.length; i += 1) {
-    const row = rows[i];
-    const line = i + 1;
+    const { cells: row, line } = rows[i];
     // A row shorter than the header has lost cells to a malformed quote or a
     // hand edit, so the alignment is no longer trustworthy and no cell of it
     // can be read at face value.
