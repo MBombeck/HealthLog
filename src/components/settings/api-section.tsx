@@ -34,7 +34,7 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { RowMenu } from "@/components/ui/row-menu";
 import {
   AccessTable,
-  ScopeChip,
+  ScopeChips,
   accessMeta,
   tokenColumns,
   type AccessRow,
@@ -46,6 +46,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
+import { useInstant } from "@/hooks/use-instant";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -85,6 +86,7 @@ export function ApiSection() {
 function TokensCard() {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   const { isAuthenticated } = useAuth();
 
   const {
@@ -102,9 +104,9 @@ function TokensCard() {
   const rows: AccessRow[] = (tokens ?? []).map((tok) => ({
     id: tok.id,
     name: tok.name,
-    access: <ScopeChip permissions={tok.permissions} />,
+    access: <ScopeChips permissions={tok.permissions} />,
     date: fmt.date(tok.createdAt),
-    meta: accessMeta(tok.state, tok.lastUsedAt, t, fmt),
+    meta: accessMeta(tok.state, tok.lastUsedAt, t, instant),
     closed: tok.state === "revoked",
     menu: tok.state === "revoked" ? undefined : <TokenMenu token={tok} />,
   }));

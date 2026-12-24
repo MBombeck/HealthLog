@@ -10,11 +10,12 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import {
   AccessTable,
-  ScopeChip,
+  ScopeChips,
   accessMeta,
   tokenColumns,
   type AccessRow,
 } from "@/components/settings/access-table";
+import { useInstant } from "@/hooks/use-instant";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { type ApiTokenInfo } from "./_shared";
@@ -65,6 +66,7 @@ function formatTokenName(name: string, fmt: Formatters): string {
 export function ApiTokenOverviewSection() {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   const {
     data: tokens,
     isError,
@@ -80,9 +82,9 @@ export function ApiTokenOverviewSection() {
     id: token.id,
     name: formatTokenName(token.name, fmt),
     owner: token.user.username,
-    access: <ScopeChip permissions={token.permissions} />,
+    access: <ScopeChips permissions={token.permissions} />,
     date: fmt.date(token.createdAt),
-    meta: accessMeta(token.state, token.lastUsedAt, t, fmt),
+    meta: accessMeta(token.state, token.lastUsedAt, t, instant),
     closed: token.state === "revoked",
   }));
 

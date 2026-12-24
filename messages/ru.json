@@ -7299,6 +7299,7 @@
       "reselectAction": "Создать замену",
       "createDetail": "Токен показывается только один раз.",
       "revokedToast": "Ссылка отозвана.",
+      "accessCount": "Просмотры",
       "revokeFailed": "Не удалось отозвать ссылку."
     },
     "genderOther": "Другой",

@@ -34,13 +34,14 @@ import { ModuleStateCard } from "@/components/settings/module-state-card";
 import { RowMenu } from "@/components/ui/row-menu";
 import {
   AccessTable,
-  ScopeChip,
+  ScopeChips,
   accessMeta,
   tokenColumns,
   type AccessRow,
 } from "@/components/settings/access-table";
 import type { TokenState } from "@/lib/auth/token-state";
 import { useAuth } from "@/hooks/use-auth";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
@@ -83,6 +84,7 @@ export function McpSection() {
 function McpConnectionsCard() {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
@@ -124,9 +126,9 @@ function McpConnectionsCard() {
   const rows: AccessRow[] = list.map((conn) => ({
     id: conn.id,
     name: conn.clientName,
-    access: <ScopeChip permissions={conn.scope.split(" ")} />,
+    access: <ScopeChips permissions={conn.scope.split(" ")} />,
     date: fmt.date(conn.createdAt),
-    meta: accessMeta("active", conn.lastUsedAt, t, fmt),
+    meta: accessMeta("active", conn.lastUsedAt, t, instant),
     closed: false,
     menu: (
       <RowMenu
@@ -212,6 +214,7 @@ function McpEnableCard() {
 
 function McpTokensCard() {
   const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const instant = useInstant();
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const [newName, setNewName] = useState("");
@@ -302,9 +305,9 @@ function McpTokensCard() {
   const rows: AccessRow[] = (tokens ?? []).map((tok) => ({
     id: tok.id,
     name: tok.name,
-    access: <ScopeChip permissions={tok.permissions} />,
+    access: <ScopeChips permissions={tok.permissions} />,
     date: fmt.date(tok.createdAt),
-    meta: accessMeta(tok.state, tok.lastUsedAt, t, fmt),
+    meta: accessMeta(tok.state, tok.lastUsedAt, t, instant),
     closed: tok.state === "revoked",
     menu:
       tok.state === "revoked" ? undefined : (
