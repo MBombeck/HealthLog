@@ -86,13 +86,15 @@ export function ExportSection() {
         aria-labelledby="settings-section-import-title"
         className="space-y-3"
       >
-        <ListHeading
-          id="settings-section-import-title"
-          title={t("settings.sections.export.import.heading")}
-        />
-        <Hint reason="safety">
-          {t("settings.sections.export.import.description")}
-        </Hint>
+        <div className="space-y-1">
+          <ListHeading
+            id="settings-section-import-title"
+            title={t("settings.sections.export.import.heading")}
+          />
+          <Hint reason="safety">
+            {t("settings.sections.export.import.description")}
+          </Hint>
+        </div>
         <ListGroup data-testid="import-sources">
           <ImportSources />
         </ListGroup>
