@@ -4,6 +4,7 @@ import {
   DEFAULT_DEVICE_TYPE_PRIORITY,
   DEFAULT_SOURCE_PRIORITY,
   SOURCE_PRIORITY_METRIC_KEYS,
+  changedSourcePriority,
   deviceTypeEnum,
   getDeviceTypeLadder,
   getSourceLadder,
@@ -480,31 +481,88 @@ describe("parseSourcePriority — stored-ladder reconciliation (v1.16.11)", () =
   // A ladder saved before a source existed used to hide that source
   // forever: the stored array replaced the default wholesale, the
   // settings UI offers reorder but not add, and the picker ranked the
-  // invisible source last. The resolver now appends default-ladder
-  // sources missing from the stored ladder AFTER the user's explicit
-  // order — visible, reorderable, same effective rank as before.
-  it("appends sources the default ladder gained after the user saved", () => {
+  // invisible source last. The resolver now fits default-ladder sources
+  // missing from the stored ladder in, behind every source that outranks
+  // them by default, and leaves the user's own order as it is.
+  it("fits in sources the default ladder gained after the user saved", () => {
     // A pre-v1.11 sleep ladder: no WHOOP, no FITBIT.
     const resolved = parseSourcePriority({
       metricPriority: {
         sleep: ["APPLE_HEALTH", "MANUAL", "WITHINGS", "IMPORT"],
       },
     });
-    expect(resolved.metricPriority.sleep.slice(0, 4)).toEqual([
-      "APPLE_HEALTH",
-      "MANUAL",
-      "WITHINGS",
-      "IMPORT",
-    ]);
-    // Appended in default-ladder order, after the stored entries.
-    expect(resolved.metricPriority.sleep).toContain("WHOOP");
-    expect(resolved.metricPriority.sleep).toContain("FITBIT");
-    expect(resolved.metricPriority.sleep.indexOf("WHOOP")).toBeGreaterThan(3);
-    expect(resolved.metricPriority.sleep.indexOf("WHOOP")).toBeLessThan(
-      resolved.metricPriority.sleep.indexOf("FITBIT"),
+    const sleep = resolved.metricPriority.sleep;
+    const own = ["APPLE_HEALTH", "MANUAL", "WITHINGS", "IMPORT"];
+    expect(sleep.filter((s) => own.includes(s))).toEqual(own);
+    expect([...sleep].sort()).toEqual(
+      [...new Set([...DEFAULT_SOURCE_PRIORITY.sleep, ...own])].sort(),
     );
+    // Nothing goes above the source the user put first.
+    expect(sleep[0]).toBe("APPLE_HEALTH");
   });
 
+  it("puts a new device before the hand entries it outranks by default", () => {
+    const old = DEFAULT_SOURCE_PRIORITY.pulse.filter((s) => s !== "GARMIN");
+    const pulse = parseSourcePriority({ metricPriority: { pulse: old } })
+      .metricPriority.pulse;
+    expect(pulse).toEqual(DEFAULT_SOURCE_PRIORITY.pulse);
+    // An app that resets to the order it shipped with gets today's back.
+    expect(
+      parseSourcePriority({ recovery: ["WHOOP", "COMPUTED"] }).metricPriority
+        .recovery,
+    ).toEqual(["WHOOP", "OURA", "POLAR", "COMPUTED"]);
+  });
+});
+
+describe("changedSourcePriority", () => {
+  it("keeps nothing of the filled-in shape a client sends back unchanged", () => {
+    const { metricPriority, deviceTypePriority, ...flat } =
+      parseSourcePriority(null);
+    expect(
+      changedSourcePriority(
+        sourcePrioritySchema.parse({
+          ...flat,
+          metricPriority,
+          deviceTypePriority,
+        }),
+      ),
+    ).toEqual({});
+  });
+
+  it("keeps the one ladder that was moved, and a device order", () => {
+    const weight = [...DEFAULT_SOURCE_PRIORITY.weight].reverse();
+    const sent = sourcePrioritySchema.parse({
+      metricPriority: { ...DEFAULT_SOURCE_PRIORITY, weight },
+      deviceTypePriority: { default: ["phone", "watch"] },
+    });
+    expect(changedSourcePriority(sent)).toEqual({
+      metricPriority: { weight },
+      deviceTypePriority: { default: ["phone", "watch"] },
+    });
+  });
+
+  it("a nested order set back to the default wins over an older flat one", () => {
+    const sent = sourcePrioritySchema.parse({
+      weight: [...DEFAULT_SOURCE_PRIORITY.weight].reverse(),
+      metricPriority: { weight: DEFAULT_SOURCE_PRIORITY.weight },
+    });
+    expect(changedSourcePriority(sent)).toEqual({});
+  });
+
+  it("keeps a moved order in the shape it was sent in", () => {
+    const weight = [...DEFAULT_SOURCE_PRIORITY.weight].reverse();
+    expect(
+      changedSourcePriority(
+        sourcePrioritySchema.parse({
+          weight,
+          pulse: DEFAULT_SOURCE_PRIORITY.pulse,
+        }),
+      ),
+    ).toEqual({ weight });
+  });
+});
+
+describe("parseSourcePriority — complete ladders", () => {
   it("leaves a complete stored ladder byte-identical", () => {
     const full = [...DEFAULT_SOURCE_PRIORITY.sleep].reverse();
     const resolved = parseSourcePriority({
