@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { InlineAction } from "@/components/ui/inline-action";
 import { TagChip } from "@/components/ui/tag-chip";
-import { formatHealthInstant } from "@/components/settings/integrations/integration-health-copy";
+import { formatInstant } from "@/lib/i18n/relative-time";
 import type { TokenState } from "@/lib/auth/token-state";
 import { useTranslations, type useFormatters } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -84,7 +84,7 @@ export function accessMeta(
   if (state === "revoked") return t("settings.tokenList.revoked");
   if (state === "expired") return t("settings.tokenExpired");
   return lastUsedAt
-    ? formatHealthInstant(lastUsedAt, t, fmt)
+    ? formatInstant(lastUsedAt, t, fmt)
     : t("settings.tokenNeverUsed");
 }
 

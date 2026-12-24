@@ -24,7 +24,8 @@ import {
 } from "@/hooks/use-coach-plans";
 import { useAiCapabilityAnswer } from "@/hooks/use-ai-capability";
 import { planMetricLabel } from "@/lib/ai/coach/plan-metric";
-import { formatDateOrRelative } from "@/lib/i18n/relative-time";
+import { formatInstant } from "@/lib/i18n/relative-time";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -65,10 +66,10 @@ function groupOf(status: string): GroupId {
 }
 
 function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const { t } = useTranslations();
+  const [fmt, instant] = [useFormatters(), useInstant()];
   const query = useCoachPlans({ filter: { scope: "all" } });
   const { setStatus, remove } = useCoachPlanMutations();
-
   const plans = useMemo(() => query.data ?? [], [query.data]);
   const groups = useMemo(() => {
     const buckets: Record<GroupId, CoachPlanDTO[]> = {
@@ -112,11 +113,11 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span>{planMetricLabel(plan.metric, t)}</span>
           <span>{t(`coach.plans.status.${plan.status}`)}</span>
-          <span>{formatDateOrRelative(plan.updatedAt, t, fmt)}</span>
+          <span>{instant(plan.updatedAt)}</span>
           {plan.reviewDate ? (
             <span>
               {t("coach.plans.reviewPrefix", {
-                when: formatDateOrRelative(plan.reviewDate, t, fmt),
+                when: formatInstant(plan.reviewDate, t, fmt),
               })}
             </span>
           ) : null}

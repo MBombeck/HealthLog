@@ -61,6 +61,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
@@ -695,6 +696,7 @@ function RedemptionsCell({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   if (invite.redemptions.length === 0) {
     return <span className="text-muted-foreground text-sm">—</span>;
   }
@@ -706,7 +708,7 @@ function RedemptionsCell({
           {entry.user?.username ?? t("admin.invites.redeemerDeleted")}
         </div>
         <div className="text-muted-foreground text-xs tabular-nums">
-          {fmt.dateTime(entry.redeemedAt)}
+          {instant(entry.redeemedAt)}
         </div>
       </div>
     );
@@ -746,7 +748,7 @@ function RedemptionsCell({
                 )}
               </div>
               <div className="text-muted-foreground text-xs tabular-nums">
-                {fmt.dateTime(entry.redeemedAt)}
+                {instant(entry.redeemedAt)}
               </div>
             </li>
           ))}
