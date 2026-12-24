@@ -74,6 +74,8 @@ import {
 import { ageInYears } from "@/lib/tz/date-only";
 import { computeZones, parseWhoopZoneDurations } from "@/lib/workouts/zones";
 import { userHrMax } from "@/lib/workouts/measured-hr-max";
+import { isExcludedFromModels } from "@/lib/ai/model-exclusions";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 
 import {
   WORKOUT_INSIGHT_GENERATE_CONCURRENCY,
@@ -254,6 +256,43 @@ export type WorkoutInsightOutcome =
   | { status: "generated"; providerType: string; length: number };
 
 /**
+ * The session's heart rate for the evidence. With pulse kept from models
+ * (`model-exclusions.ts`) there is no pulse-window curve and no HRmax; the
+ * session's own stored series stays, it is part of the workout. The age
+ * behind a predicted HRmax follows `anthropometrics`.
+ */
+async function workoutHrEvidence(
+  userId: string,
+  row: {
+    startedAt: Date;
+    endedAt: Date;
+    durationSec: number;
+    samples: { samples: unknown } | null;
+  },
+  now: Date,
+  age: () => number | null,
+) {
+  const exclusions = await readModelExclusions(userId);
+  const pulseKept = !isExcludedFromModels("pulse", exclusions);
+  const hrSeries = await buildWorkoutHrSeries({
+    userId,
+    startedAt: row.startedAt,
+    endedAt: row.endedAt,
+    durationSec: row.durationSec,
+    storedSamples: row.samples?.samples ?? null,
+    now,
+    pulseWindow: pulseKept,
+  });
+  const hrMax = pulseKept
+    ? await userHrMax(
+        userId,
+        exclusions.tokens.has("anthropometrics") ? null : age(),
+      )
+    : null;
+  return { hrSeries, hrMax };
+}
+
+/**
  * Generate one workout's paragraph. Owner-scoped throughout: `userId` comes
  * from the queue payload the spine wrote from an authenticated ingest, and it
  * is in the `where` of every read and every write below. There is no path here
@@ -367,17 +406,11 @@ export async function runWorkoutInsightGenerate(
       select: PROFILE_SELECT,
     });
 
-    const hrSeries = await buildWorkoutHrSeries({
-      userId,
-      startedAt: row.startedAt,
-      endedAt: row.endedAt,
-      durationSec: row.durationSec,
-      storedSamples: row.samples?.samples ?? null,
-      now,
-    });
-
+    const { hrSeries, hrMax } = await workoutHrEvidence(userId, row, now, () =>
+      ageInYears(profile?.dateOfBirth, tz),
+    );
     const zones = computeZones({
-      hrMax: await userHrMax(userId, ageInYears(profile?.dateOfBirth, tz)),
+      hrMax,
       series: hrSeries?.points ?? [],
       bucketSec: hrSeries?.bucketSec ?? 0,
       whoopZoneDurations: parseWhoopZoneDurations(row.metadata),

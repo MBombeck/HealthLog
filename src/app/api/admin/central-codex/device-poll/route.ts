@@ -1,7 +1,12 @@
 import { NextRequest } from "next/server";
 import { apiHandler, requireAdmin, HttpError } from "@/lib/api-handler";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { pollDeviceCode, encryptAdminCodexCreds } from "@/lib/ai/codex-oauth";
+import {
+  CENTRAL_CODEX_DEVICE_COOKIE,
+  pollDeviceCode,
+  encryptAdminCodexCreds,
+} from "@/lib/ai/codex-oauth";
+import { expireHostCookie, readHostCookie } from "@/lib/auth/host-cookie";
 import { cookies } from "next/headers";
 import { decrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
@@ -35,7 +40,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   if (!rl.allowed) throw new HttpError(429, "Too many requests");
 
   const cookieStore = await cookies();
-  const cookie = cookieStore.get("central_codex_device")?.value;
+  const cookie = readHostCookie(cookieStore, CENTRAL_CODEX_DEVICE_COOKIE);
   if (!cookie) {
     return apiError("No device-auth attempt in progress", 400);
   }
@@ -50,7 +55,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     deviceAuthId = decoded.deviceAuthId;
     userCode = decoded.userCode;
   } catch {
-    cookieStore.delete("central_codex_device");
+    expireHostCookie(cookieStore, CENTRAL_CODEX_DEVICE_COOKIE);
     return apiError("Invalid device-auth state. Restart the flow", 400);
   }
 
@@ -96,7 +101,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     },
   });
 
-  cookieStore.delete("central_codex_device");
+  expireHostCookie(cookieStore, CENTRAL_CODEX_DEVICE_COOKIE);
   // What this process learned about the old sign-in's models no longer
   // describes a different account (`codex-slug-cache.ts`).
   startCodexSignIn({

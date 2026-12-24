@@ -30,7 +30,9 @@ import {
   stateAfterBind,
 } from "@/lib/push-relay/binding";
 import { alertMessage, relayCarries } from "@/lib/push-relay/apns-channel";
+import { APP_ALERT_TEMPLATES } from "@/lib/push-relay/alert-templates";
 import { relayConfig } from "@/lib/push-relay/config";
+import { EVENT_TYPES, isSentEventType } from "@/lib/notifications/types";
 
 const vectors = JSON.parse(
   readFileSync(
@@ -260,16 +262,19 @@ describe("what travels over the relay", () => {
     metadata: { url: "/x", medicationId: "m1" },
   };
 
-  it("keeps locally planned reminders off the relay", () => {
+  it("keeps only the reminder the app plans itself off the relay", () => {
+    // The released app plans the mood reminder and leaves check-ups,
+    // appointments, a series running out and the cycle to the server.
+    const carried = (eventType: string) =>
+      relayCarries({ ...base, eventType }, { id: "d1" }, undefined);
+    expect(carried("MOOD_REMINDER")).toBe(false);
     for (const eventType of [
-      "MOOD_REMINDER",
       "MEASUREMENT_REMINDER",
       "CYCLE_PERIOD_SOON",
+      "CYCLE_PERIOD_CONFIRM",
       "CYCLE_FERTILE_SOON",
     ]) {
-      expect(
-        relayCarries({ ...base, eventType }, { id: "d1" }, new Set(["d1"])),
-      ).toBe(false);
+      expect(carried(eventType), eventType).toBe(true);
     }
   });
 
@@ -324,6 +329,55 @@ describe("what travels over the relay", () => {
         undefined,
       ),
     ).toBe(true);
+  });
+});
+
+describe("the template a sealed alert names", () => {
+  const base = { title: "T", message: "M" };
+  const alerts = EVENT_TYPES.filter(isSentEventType).filter(
+    (type) => type !== "MEDICATION_INTAKE_SYNC",
+  );
+
+  it("is one the released app shows with its text, for every event type", () => {
+    expect(alerts.length).toBeGreaterThan(15);
+    for (const eventType of alerts) {
+      for (const discreet of [false, true]) {
+        const m = alertMessage({ ...base, eventType, discreet });
+        expect(APP_ALERT_TEMPLATES, `${eventType} ${discreet}`).toContain(
+          m.type,
+        );
+        expect(m.text?.title).toBe("T");
+      }
+    }
+  });
+
+  it("keeps the event's own name for the stack and the category", () => {
+    const m = alertMessage({ ...base, eventType: "SEIZURE_CLUSTER" });
+    expect(m).toMatchObject({
+      type: "REMINDER",
+      text: { title: "T", body: "M" },
+      ui: { thread: "SEIZURE_CLUSTER", category: "SEIZURE_CLUSTER" },
+    });
+    // Discreet: neither names the cycle.
+    expect(
+      alertMessage({
+        ...base,
+        eventType: "CYCLE_PERIOD_SOON",
+        discreet: true,
+      }).ui,
+    ).toMatchObject({ thread: "REMINDER", category: "REMINDER" });
+  });
+
+  it("names no medication where the phone's own switch cannot hide it", () => {
+    const m = alertMessage({
+      title: "Kim marked a dose",
+      message: "Ibuprofen: marked as taken by Kim.",
+      eventType: "SHARED_RECORD_INTAKE",
+      metadata: { medicationId: "m1" },
+    });
+    expect(m.text).toEqual({ title: "Kim marked a dose" });
+    // `REMINDER` with a medication and a slot reads as a dose to answer.
+    expect(m.data).toEqual({ medicationId: "m1" });
   });
 });
 

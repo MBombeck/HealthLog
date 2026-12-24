@@ -6,6 +6,7 @@ import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 
 import {
   chooseMarker,
+  markerIndexFromList,
   seedReviewRows,
   type OcrReviewRow,
 } from "../ocr-review-types";
@@ -42,17 +43,34 @@ const dto: OcrExtractedRowDto = {
   ],
 };
 
+const markerIndex = markerIndexFromList(
+  (
+    [
+      ["bm-bili", "Bilirubin (Total)", "µmol/L", "bilirubin-total"],
+      ["bm-alp", "Alkaline Phosphatase", "U/L", null],
+    ] as const
+  ).map(([id, name, unit, analyteKey]) => ({
+    id,
+    name,
+    unit,
+    lowerBound: null,
+    upperBound: null,
+    panel: null,
+    analyteKey,
+    hasContext: false,
+    context: null,
+    hidden: false,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  })),
+);
 const lookup = (id: string) =>
-  id === "bm-bili"
-    ? { name: "Bilirubin (Total)", analyteKey: "bilirubin-total", units: [] }
-    : id === "bm-alp"
-      ? { name: "Alkaline Phosphatase", analyteKey: null, units: [] }
-      : null;
+  markerIndex.markers.find((m) => m.id === id) ?? null;
 
 function render(row: OcrReviewRow, locale: "en" | "de" = "en") {
   return renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
-      <OcrRowEditor row={row} onChange={() => {}} markerLookup={lookup} />
+      <OcrRowEditor row={row} onChange={() => {}} markerIndex={markerIndex} />
     </I18nProvider>,
   );
 }

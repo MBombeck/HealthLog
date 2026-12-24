@@ -648,6 +648,19 @@ export async function clearManagedProfileMarker(
           client,
         });
       }
+      // A document archive connection on the profile holds a Guardian's token
+      // to a system outside HealthLog, stored before a switched session was
+      // refused at those routes. The grown-up does not inherit it.
+      const sources = await client.documentSourceConnection.deleteMany({
+        where: { userId: profile.id },
+      });
+      if (sources.count > 0) {
+        await auditLog("documents.sources.disconnect.handover", {
+          userId: profile.id,
+          details: { removed: sources.count },
+          client,
+        });
+      }
     });
   if (tx) {
     await clear(tx);

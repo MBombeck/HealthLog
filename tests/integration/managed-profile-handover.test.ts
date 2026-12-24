@@ -716,6 +716,30 @@ describe("claiming the profile", () => {
     );
   });
 
+  it("drops the document archive connections a Guardian stored on the profile", async () => {
+    const { creator, profile } = await household();
+    const prisma = getPrismaClient();
+    // Stored before switched sessions were refused: a Guardian's own token
+    // for an archive outside HealthLog, which the person must not inherit.
+    await prisma.documentSourceConnection.create({
+      data: {
+        userId: profile.id,
+        system: "PAPERLESS",
+        baseUrl: "http://paperless.lan:8000",
+        tokenEncrypted: "v1:stored",
+      },
+    });
+    signIn(creator);
+    const token = await mintToken(profile.id);
+    signOut();
+    expect((await claim(token)).status).toBe(201);
+    expect(
+      await prisma.documentSourceConnection.count({
+        where: { userId: profile.id },
+      }),
+    ).toBe(0);
+  });
+
   it("cuts a Guardian proposed view-only to a new READ row", async () => {
     const { creator, second, profile, secondGrant } = await household();
     signIn(creator);
