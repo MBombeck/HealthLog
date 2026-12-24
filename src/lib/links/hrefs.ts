@@ -56,6 +56,9 @@ export const CYCLE_SETTINGS_HREF = `${PAGES.cycle}?tab=settings`;
 export const NOTIFICATIONS_PER_CHANNEL_HREF =
   "/settings/notifications#per-channel";
 
+/** The ECG recordings' own page. */
+export const ECG_HREF = `${PAGES.insights}/ecg`;
+
 /**
  * A connection's own card on the integrations page, by its key (`oura`,
  * `apple-health`). The anchors on the page are held to it by

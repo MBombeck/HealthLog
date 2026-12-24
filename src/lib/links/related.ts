@@ -21,6 +21,7 @@
  * section. A derived relation through a visit also needs the visit's section,
  * because the relation itself says the visit exists.
  */
+import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
 import type { Prisma } from "@/generated/prisma/client";
 
 import { decryptField } from "@/lib/encounters/dto";
@@ -158,11 +159,17 @@ async function hydrate(
     case "labResult": {
       const rows = await tx.labResult.findMany({
         where: { ...scope, deletedAt: null },
-        select: { id: true, analyte: true, takenAt: true, biomarkerId: true },
+        select: {
+          id: true,
+          analyte: true,
+          biomarker: LAB_MARKER_NAME_SELECT,
+          takenAt: true,
+          biomarkerId: true,
+        },
       });
       for (const row of rows) {
         out.set(row.id, {
-          label: row.analyte,
+          label: labMarkerName(row),
           date: iso(row.takenAt),
           href: row.biomarkerId
             ? `/labs/${encodeURIComponent(row.biomarkerId)}`
