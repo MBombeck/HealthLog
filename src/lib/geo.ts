@@ -241,7 +241,17 @@ function setCachedGeo(ip: string, value: GeoResolved): void {
 interface MmdbCache {
   city?: MmdbReader<CityResponse> | null;
   asn?: MmdbReader<AsnResponse> | null;
+  ip2locationCity?: MmdbReader<CityResponse> | null;
+  ip2locationAsn?: MmdbReader<AsnResponse> | null;
 }
+
+// IP2Location LITE DB11 and ASN LITE ship in the GeoLite2-City and
+// GeoLite2-ASN MMDB layouts, so the same readers work on them. They are a
+// keyless alternative to GeoLite2 (scripts/fetch-geolite2.sh with
+// GEO_DB_PROVIDER=ip2location) and are only consulted when the matching
+// GeoLite2 file is absent, so an existing GeoLite2 setup behaves as before.
+const IP2LOCATION_CITY_MMDB = "IP2LOCATION-LITE-DB11.MMDB";
+const IP2LOCATION_ASN_MMDB = "IP2LOCATION-LITE-ASN.MMDB";
 
 const cache: MmdbCache = {};
 
@@ -266,14 +276,32 @@ function getCityReader(): MmdbReader<CityResponse> | null {
   if (cache.city === undefined) {
     cache.city = loadMmdbReader<CityResponse>("GeoLite2-City.mmdb");
   }
-  return cache.city;
+  if (cache.city) return cache.city;
+  if (cache.ip2locationCity === undefined) {
+    cache.ip2locationCity = loadMmdbReader<CityResponse>(IP2LOCATION_CITY_MMDB);
+  }
+  return cache.ip2locationCity;
 }
 
 function getAsnReader(): MmdbReader<AsnResponse> | null {
   if (cache.asn === undefined) {
     cache.asn = loadMmdbReader<AsnResponse>("GeoLite2-ASN.mmdb");
   }
-  return cache.asn;
+  if (cache.asn) return cache.asn;
+  if (cache.ip2locationAsn === undefined) {
+    cache.ip2locationAsn = loadMmdbReader<AsnResponse>(IP2LOCATION_ASN_MMDB);
+  }
+  return cache.ip2locationAsn;
+}
+
+/**
+ * Whether a GeoLite2-City database is in place and not hidden by the
+ * `.empty` marker a keyless build drops next to it.
+ */
+function geoLite2CityPresent(): boolean {
+  const dir = geoLiteDir();
+  if (fs.existsSync(path.join(dir, ".empty"))) return false;
+  return fs.existsSync(path.join(dir, "GeoLite2-City.mmdb"));
 }
 
 /**
@@ -291,6 +319,8 @@ function getAsnReader(): MmdbReader<AsnResponse> | null {
 export function resetGeoLite2ReaderCache(): void {
   cache.city = undefined;
   cache.asn = undefined;
+  cache.ip2locationCity = undefined;
+  cache.ip2locationAsn = undefined;
   noticeEvaluatedThisProcess = false;
 }
 
@@ -337,9 +367,11 @@ export function setOfflineGeoNotice(notice: () => Promise<void>): void {
 
 export function offlineGeoReady(): boolean {
   try {
-    const dir = geoLiteDir();
-    if (fs.existsSync(path.join(dir, ".empty"))) return false;
-    return fs.existsSync(path.join(dir, "GeoLite2-City.mmdb"));
+    if (geoLite2CityPresent()) return true;
+    // The `.empty` marker only records that no MaxMind key was set at
+    // build time, so it does not hide an IP2Location LITE DB11 file that
+    // was fetched or mounted afterwards.
+    return fs.existsSync(path.join(geoLiteDir(), IP2LOCATION_CITY_MMDB));
   } catch {
     return false;
   }

@@ -203,6 +203,41 @@ export default async function AboutPage() {
             by reference and controls wherever the two disagree. The attribution
             above is what that licence asks for.
           </p>
+
+          <h3 className="text-foreground text-base font-semibold md:text-lg">
+            IP2Location LITE
+          </h3>
+          <p>
+            This site or product includes IP2Location LITE data available from{" "}
+            <a
+              href="https://www.ip2location.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-2"
+            >
+              www.ip2location.com
+            </a>
+            . An operator can use the IP2Location LITE DB11 and ASN LITE
+            databases (
+            <code className="bg-muted rounded px-1 py-0.5 text-xs">
+              IP2LOCATION-LITE-DB11.MMDB
+            </code>{" "}
+            and{" "}
+            <code className="bg-muted rounded px-1 py-0.5 text-xs">
+              IP2LOCATION-LITE-ASN.MMDB
+            </code>
+            ) for the same offline IP-to-location and IP-to-carrier lookups when
+            no GeoLite2 database is present. They are licensed under the{" "}
+            <a
+              href="https://creativecommons.org/licenses/by-sa/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-2"
+            >
+              Creative Commons Attribution-ShareAlike 4.0 International License
+            </a>
+            .
+          </p>
         </Section>
 
         <footer
