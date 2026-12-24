@@ -16065,6 +16065,12 @@
       "systolicBloodPressure": "Tension artérielle systolique",
       "diastolicBloodPressure": "Tension artérielle diastolique"
     },
+    "bmiStatus": {
+      "noHeight": "Il manque la taille dans le profil pour évaluer l’IMC.",
+      "pregnancy": "Il n’y a pas d’évaluation de l’IMC pendant une grossesse ni dans les semaines qui suivent.",
+      "notAdult": "L’évaluation de l’IMC selon l’OMS ne s’applique qu’aux adultes.",
+      "noDateOfBirth": "Il manque la date de naissance dans le profil pour évaluer l’IMC."
+    },
     "efficacyResult": {
       "lower": "Depuis le début, la moyenne est inférieure de {amount}.",
       "higher": "Depuis le début, la moyenne est supérieure de {amount}.",

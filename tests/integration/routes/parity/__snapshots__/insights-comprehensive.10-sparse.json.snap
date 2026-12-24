@@ -308,46 +308,6 @@
       "bpMedicationCorrelation": null,
       "bpMedicationScatterData": [
         {
-          "continuityPct": 0,
-          "sysBP": 135
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 132
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 140
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 137
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 156
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 131
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 139
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 136
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 133
-        },
-        {
-          "continuityPct": 0,
-          "sysBP": 163
-        },
-        {
           "continuityPct": 100,
           "sysBP": 138
         },

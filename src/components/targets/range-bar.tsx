@@ -27,6 +27,8 @@ export interface RangeBarProps {
   tone?: "target" | "lab";
   minLabel?: string | null;
   maxLabel?: string | null;
+  /** What `value` is, when it is not the current reading ("30-day average"). */
+  valueLabel?: string;
   /**
    * How a value or bound is printed. Defaults to the reader's locale number
    * format; a surface with its own precision rule (lab values trim to two
@@ -63,6 +65,7 @@ export function RangeBar({
   tone = "target",
   minLabel,
   maxLabel,
+  valueLabel,
   formatValue,
 }: RangeBarProps) {
   const { t } = useTranslations();
@@ -127,7 +130,6 @@ export function RangeBar({
     ((effectiveOrangeMax - visualMin) / visualSpan) * 100,
   );
 
-  // Determine marker color
   const inGreen = value >= min && value <= max;
   const inYellow =
     !inGreen && value >= effectiveOrangeMin && value <= effectiveOrangeMax;
@@ -146,7 +148,6 @@ export function RangeBar({
   const minLabelPosition = Math.max(5, Math.min(95, greenStart));
   const maxLabelPosition = Math.max(5, Math.min(95, greenEnd));
 
-  // Delta to target range
   const delta = value < min ? min - value : value > max ? value - max : 0;
   const deltaText =
     delta > 0
@@ -155,9 +156,12 @@ export function RangeBar({
         : t("targets.aboveTarget", { delta: fmt.number(delta, 1), unit })
       : t("targets.inTarget");
 
+  const valueText = valueLabel
+    ? `${valueLabel} ${show(value)}\u00a0${unit}`
+    : t("targets.currentValue", { value: show(value), unit });
   // The same three strings the popover shows, as the marker's name.
   const markerAriaLabel = [
-    t("targets.currentValue", { value: show(value), unit }),
+    valueText,
     t("targets.targetRangeValue", { min: show(min), max: show(max), unit }),
     deltaText,
   ].join(". ");
@@ -231,9 +235,7 @@ export function RangeBar({
               />
             </PopoverTrigger>
             <PopoverContent>
-              <p className="text-xs font-medium">
-                {t("targets.currentValue", { value: show(value), unit })}
-              </p>
+              <p className="text-xs font-medium">{valueText}</p>
               <p className="text-xs">
                 {t("targets.targetRangeValue", {
                   min: show(min),

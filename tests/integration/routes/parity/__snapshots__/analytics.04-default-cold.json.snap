@@ -355,7 +355,7 @@
         "bpCompliance": {
           "kind": "bp-compliance",
           "status": "insufficient",
-          "n": 28,
+          "n": 27,
           "reason": "not_significant",
           "points": [
             {
@@ -465,10 +465,6 @@
             {
               "x": 50,
               "y": 130
-            },
-            {
-              "x": 0,
-              "y": 123
             }
           ]
         },

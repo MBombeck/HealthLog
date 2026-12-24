@@ -16065,6 +16065,12 @@
       "systolicBloodPressure": "收缩压",
       "diastolicBloodPressure": "舒张压"
     },
+    "bmiStatus": {
+      "noHeight": "个人资料中缺少身高，无法评估 BMI。",
+      "pregnancy": "孕期及之后几周不评估 BMI。",
+      "notAdult": "世界卫生组织的 BMI 评估仅适用于成年人。",
+      "noDateOfBirth": "个人资料中缺少出生日期，无法评估 BMI。"
+    },
     "efficacyResult": {
       "lower": "自开始以来，平均值降低了 {amount}。",
       "higher": "自开始以来，平均值升高了 {amount}。",

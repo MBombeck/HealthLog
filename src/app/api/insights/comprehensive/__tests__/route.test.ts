@@ -1026,16 +1026,17 @@ describe("GET /api/insights/comprehensive — mood × metric local-day pairing (
       scheduleRevisions: [],
       pauseEras: [],
     };
-    // Intake taken on the first fifteen days and not recorded on the last
-    // ten, so the continuity series is not flat: a due dose nobody recorded
-    // is missed, as on the medication card.
+    // Intake taken on the first fifteen days and on two of the last ten, so
+    // the continuity series is not flat: a due dose nobody recorded between
+    // two recorded days is missed, as on the medication card.
     const intakeEvents = days
       .map((d, i) => ({
         medicationId: "med-bp",
         userId: "user-comp-1",
         deletedAt: null,
         scheduledFor: new Date(`${d}T07:00:00Z`),
-        takenAt: i < 15 ? new Date(`${d}T07:05:00Z`) : null,
+        takenAt:
+          i < 15 || i === 19 || i === 24 ? new Date(`${d}T07:05:00Z`) : null,
         skipped: false,
       }))
       .filter((e) => e.takenAt !== null);
@@ -1173,16 +1174,11 @@ describe("GET /api/insights/comprehensive — no adherence without an expectatio
   });
 });
 
-// The medication-continuity correlation joined every day that had a systolic
-// reading against `takenByDay.get(day) ?? 0`. A day the reader simply never
-// logged an intake for therefore entered the scatter and the coefficient as a
-// measured 0 % continuity. Absence is not zero anywhere else in this project
-// and it is not zero here: a day with a logged skip is a real zero and stays,
-// a day with no record at all drops out.
 // BP-medication continuity is the medication card's rule per day: the doses
 // due under the cadence, taken over taken plus missed. A due dose nobody
 // recorded is missed (0 %), a deliberate skip is not counted, and a day with
-// nothing due has no point.
+// nothing due has no point. A stretch without any record has none either: a
+// week away from the app is not a week off the medication.
 describe("GET /api/insights/comprehensive — BP-medication continuity from the ledger", () => {
   function sessionWithTz(tz: string) {
     vi.mocked(getSession).mockResolvedValue({
@@ -1280,7 +1276,27 @@ describe("GET /api/insights/comprehensive — BP-medication continuity from the 
 
   it("counts a due dose nobody recorded as missed", async () => {
     sessionWithTz("UTC");
-    // Three days taken; the last two were never touched.
+    primeBp(
+      [0, 1, 2, 4].map((i) => ({
+        day: DAYS[i],
+        takenAt: new Date(`${DAYS[i]}T07:05:00Z`),
+        skipped: false,
+      })),
+    );
+
+    const body = (await (await callGet(makeReq())).json()) as BpBody;
+
+    expect(body.data.bpMedicationScatterData).toEqual([
+      { continuityPct: 100, sysBP: 120 },
+      { continuityPct: 100, sysBP: 122 },
+      { continuityPct: 100, sysBP: 124 },
+      { continuityPct: 0, sysBP: 126 },
+      { continuityPct: 100, sysBP: 128 },
+    ]);
+  });
+
+  it("has no point for the days after the last record", async () => {
+    sessionWithTz("UTC");
     primeBp(
       DAYS.slice(0, 3).map((day) => ({
         day,
@@ -1295,8 +1311,6 @@ describe("GET /api/insights/comprehensive — BP-medication continuity from the 
       { continuityPct: 100, sysBP: 120 },
       { continuityPct: 100, sysBP: 122 },
       { continuityPct: 100, sysBP: 124 },
-      { continuityPct: 0, sysBP: 126 },
-      { continuityPct: 0, sysBP: 128 },
     ]);
   });
 

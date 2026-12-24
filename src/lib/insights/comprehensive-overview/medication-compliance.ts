@@ -89,7 +89,8 @@ export async function readMedicationCompliance(args: {
  * round-trip. Continuity per day is `bpContinuityByDay`, the one rule the
  * blood-pressure status text reads too: the doses due that day under each
  * medication's cadence, taken over taken plus missed. A day with nothing due
- * has no point; a due dose nobody recorded is missed, as on the card.
+ * has no point, nor has a stretch nobody recorded; a due dose left out between
+ * two records is missed, as on the card.
  */
 export function bpMedicationContinuity(args: {
   bpMedications: ContinuityMedication[];

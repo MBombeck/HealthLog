@@ -278,8 +278,8 @@ export async function computeCorrelationHypothesesFastPath(
   ]);
 
   // ── Hypothesis 1: BP × medication compliance ────────────────
-  // Each day's doses from the card's ledger: a skip counts for neither
-  // side, a due dose with no row is missed, nothing due is no point.
+  // Each day's doses from the card's ledger, without the days nothing was
+  // due and the stretches nobody recorded (`bpContinuityByDay`).
   const dailyCompliance = bpContinuityByDay({
     medications: scheduledMedications,
     events: intakeRows,

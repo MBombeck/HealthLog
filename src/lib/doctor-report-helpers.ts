@@ -247,17 +247,16 @@ export function summariseRecoveryBySource(
  * one name. BODY_MASS_INDEX, the BMI a scale stored with its own height, is
  * not the report's BMI: that is the latest weight over the profile height
  * (`DoctorReportData.bmi`), and a second BMI row beside it read as two
- * values for one figure. Every renderer (PDF, clinician view, FHIR) reads
- * the maps this filters. The stored rows stay in the list, export and backup.
+ * values for one figure. It stays where the report has no BMI of its own to
+ * state (`reportBmi`). Every renderer (PDF, clinician view, FHIR) reads the
+ * maps this filters. The stored rows stay in the list, export and backup.
  */
 export function withoutRestatedRows<T>(
   map: Record<string, T>,
+  keepStoredBmi: boolean,
 ): Record<string, T> {
-  const {
-    RECOVERY_SCORE: _recovery,
-    BODY_MASS_INDEX: _storedBmi,
-    ...rest
-  } = map;
+  const { RECOVERY_SCORE: _recovery, ...rest } = map;
+  if (!keepStoredBmi) delete rest.BODY_MASS_INDEX;
   return rest;
 }
 
