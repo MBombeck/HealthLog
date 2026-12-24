@@ -121,6 +121,47 @@ describe("the keys stored backups still need", () => {
   });
 });
 
+describe("the state of the last rotation", () => {
+  it("does not call a pass that ran out of time completed", async () => {
+    const prisma = getPrismaClient();
+    const admin = await prisma.user.create({
+      data: {
+        username: "rotate-admin",
+        email: "r@example.test",
+        role: "ADMIN",
+      },
+    });
+    const session = await prisma.session.create({
+      data: { userId: admin.id, expiresAt: new Date(Date.now() + 60_000) },
+    });
+    cookieJar.set("healthlog_session", session.id);
+    const { GET } = await import("@/app/api/admin/encryption/status/route");
+    const finish = async (stoppedEarly: boolean) => {
+      await prisma.auditLog.create({
+        data: {
+          userId: admin.id,
+          action: "admin.encryption.rotate.completed",
+          details: JSON.stringify({
+            scanned: 9,
+            rotated: 4,
+            errors: 0,
+            stoppedEarly,
+          }),
+        },
+      });
+      return (await (await GET()).json()).data.rotation as {
+        state: string;
+        lastResult: unknown;
+      };
+    };
+    expect(await finish(true)).toMatchObject({
+      state: "idle",
+      lastResult: { scanned: 9, rotated: 4, errors: 0 },
+    });
+    expect((await finish(false)).state).toBe("completed");
+  });
+});
+
 describe("the keys the database dumps still need", () => {
   // Every row rotated and no stored copy on the old key: the view called the
   // old key safe to drop while the dumps from before the rotation, the
