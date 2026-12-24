@@ -78,7 +78,11 @@ export const BP_TARGET_BANDS: readonly {
   },
 ];
 
-export function getBpTargetsByAge(age: number): BpTargets {
+/**
+ * The band of an age, for a caller that already holds the age from
+ * `ageInYears`. Every surface reads this one ladder.
+ */
+export function bpTargetsForAge(age: number): BpTargets {
   let band = BP_TARGET_BANDS[0];
   for (const entry of BP_TARGET_BANDS) if (age >= entry.fromAge) band = entry;
   return { ...band.targets };
@@ -90,5 +94,5 @@ export function getBpTargets(
   now: Date = new Date(),
 ): BpTargets | null {
   const age = ageInYears(dateOfBirth, timezone, now);
-  return age === null ? null : getBpTargetsByAge(age);
+  return age === null ? null : bpTargetsForAge(age);
 }
