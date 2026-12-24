@@ -45,6 +45,7 @@ import { annotate } from "@/lib/logging/context";
 import { logCaught } from "@/lib/logging/signal";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { surfaceModule } from "@/lib/modules/surface";
+import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { claimNotificationEvent } from "@/lib/notifications/reminder-dedup";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -381,8 +382,8 @@ async function noticeUser(
     }
     // Nothing went out, so the day is not used up.
     await releaseDay();
-    if (outcome.channelsAttempted > 0) {
-      // Every channel tried and failed: the next hour tries again.
+    if (wentUndelivered(outcome)) {
+      // A channel failed or rests after a failure: the next hour tries again.
       await stampStall(prisma, stall, null);
       return { result: "undelivered", settled };
     }

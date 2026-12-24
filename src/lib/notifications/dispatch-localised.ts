@@ -38,7 +38,10 @@ import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import { dispatchNotification } from "@/lib/notifications/dispatcher";
+import {
+  dispatchNotification,
+  type DispatchOutcome,
+} from "@/lib/notifications/dispatcher";
 import type { EventType, NotificationPayload } from "@/lib/notifications/types";
 
 interface DispatchLocalisedOptions {
@@ -132,7 +135,7 @@ async function resolveRecipientLocale(userId: string): Promise<Locale> {
 
 export async function dispatchLocalisedNotification(
   opts: DispatchLocalisedOptions,
-): Promise<void> {
+): Promise<DispatchOutcome> {
   const locale = await resolveRecipientLocale(
     opts.recipientUserId ?? opts.userId,
   );
@@ -155,7 +158,7 @@ export async function dispatchLocalisedNotification(
     );
   }
 
-  await dispatchNotification({
+  return dispatchNotification({
     eventType: opts.eventType ?? "SYSTEM_ALERT",
     userId: opts.userId,
     recordUserId: opts.recordUserId,

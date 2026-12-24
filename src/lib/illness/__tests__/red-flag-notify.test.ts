@@ -12,6 +12,13 @@ const createMock = vi.fn();
 const dispatchMock = vi.fn();
 const userFindUniqueMock = vi.fn();
 const claimMock = vi.fn();
+const releaseMock = vi.fn();
+
+const DELIVERED = {
+  dispatched: true,
+  channelsAttempted: 1,
+  channelsSucceeded: 1,
+};
 
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -35,6 +42,7 @@ vi.mock("@/lib/notifications/dispatch-localised", () => ({
 
 vi.mock("@/lib/notifications/reminder-dedup", () => ({
   claimNotificationEvent: (...a: unknown[]) => claimMock(...a),
+  releaseNotificationEvent: (...a: unknown[]) => releaseMock(...a),
 }));
 
 import { notifyIllnessRedFlag } from "../red-flag-notify";
@@ -57,7 +65,8 @@ beforeEach(() => {
   userFindUniqueMock.mockReset().mockResolvedValue({ managedProfileAt: null });
   findFirstMock.mockReset().mockResolvedValue(null);
   createMock.mockReset().mockResolvedValue({});
-  dispatchMock.mockReset().mockResolvedValue(undefined);
+  dispatchMock.mockReset().mockResolvedValue(DELIVERED);
+  releaseMock.mockReset().mockResolvedValue(undefined);
   claimMock.mockReset().mockResolvedValue(true);
 });
 
@@ -147,5 +156,46 @@ describe("notifyIllnessRedFlag", () => {
         redFlags: [feverFlag],
       }),
     ).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["a channel failed", { channelsAttempted: 1, channelsResting: 0 }],
+    ["every channel rests", { channelsAttempted: 0, channelsResting: 1 }],
+  ])("gives its claim back when %s", async (_, counts) => {
+    dispatchMock.mockResolvedValueOnce({
+      dispatched: false,
+      channelsSucceeded: 0,
+      ...counts,
+    });
+    await notifyIllnessRedFlag({
+      userId: "u1",
+      episodeId: "e1",
+      redFlags: [spo2Flag],
+    });
+    expect(releaseMock).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      recordUserId: "u1",
+      eventType: "SYSTEM_ALERT",
+      dedupKey: "illness_red_flag:e1",
+    });
+  });
+
+  it("keeps its claim when delivered, and when no channel wants it", async () => {
+    await notifyIllnessRedFlag({
+      userId: "u1",
+      episodeId: "e1",
+      redFlags: [spo2Flag],
+    });
+    dispatchMock.mockResolvedValueOnce({
+      dispatched: false,
+      channelsAttempted: 0,
+      channelsSucceeded: 0,
+      channelsResting: 0,
+    });
+    await notifyIllnessRedFlag({
+      userId: "u1",
+      episodeId: "e1",
+      redFlags: [spo2Flag],
+    });
+    expect(releaseMock).not.toHaveBeenCalled();
   });
 });

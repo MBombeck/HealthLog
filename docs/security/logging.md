@@ -75,8 +75,9 @@ Redaction happens once, where an event leaves the process, not at call sites
   names a condition, a medication class, an adherence rate and the like is
   replaced by the event builder whatever wrote it, and
   `src/__tests__/health-classification-log-guard.test.ts` reads the call sites
-  of `annotate`, `addMeta` and `addWarning` for them. For a value under a
-  neutral name it stays a convention held by review.
+  of `annotate`, `addMeta` and `addWarning` for them, and for a line that
+  quotes the name, label or substance of a record. For a value under a neutral
+  name it stays a convention held by review.
 
 GlitchTip receives the message, the error type, the URL without its query
 string and fragment and the request id, after the same redaction

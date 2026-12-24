@@ -78,6 +78,15 @@ describe("worker registry", () => {
     expect(retired.filter((q) => declared.has(q))).toEqual([]);
   });
 
+  it("schedules nothing in the hour a spring night leaves out", () => {
+    // Every cron runs in Europe/Berlin, where 02:00 to 02:59 does not exist
+    // on the last Sunday in March: a daily job there skips that day.
+    const inHourTwo = definitions
+      .flatMap((d) => (d.cron ? [[d.queue, d.cron]] : []))
+      .filter(([, cron]) => cron.trim().split(/\s+/)[1] === "2");
+    expect(inHourTwo).toEqual([]);
+  });
+
   it("gives every cron five fields and every policy a known kind and a reason", () => {
     const crons = definitions.filter((d) => d.cron);
     expect(crons.length).toBeGreaterThan(60);

@@ -79,6 +79,9 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+const ONE_SHOT_API_RE =
+  /^\/api\/(?:auth\/|.+\/(?:connect|callback|authorize)$)/;
+
 self.addEventListener("fetch", (event) => {
   if (foreignOrigin) return;
 
@@ -86,11 +89,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // The OIDC login and callback are navigations the browser has already sent
-  // as a preload. Declining here would make it send them a second time, and
-  // the single-use code fails on the second. Answer with the preload (or one
-  // fetch) and store nothing.
-  if (url.pathname.startsWith("/api/auth/")) {
+  // A sign-in or a provider's connect and callback are navigations the browser
+  // has already sent as a preload. Declining here would make it send them a
+  // second time, and the single-use code or ticket fails on the second. Answer
+  // with the preload (or one fetch) and store nothing.
+  if (ONE_SHOT_API_RE.test(url.pathname)) {
     event.respondWith(
       (async () => (await event.preloadResponse) || fetch(request))(),
     );

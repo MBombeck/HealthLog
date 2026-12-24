@@ -67,9 +67,10 @@ text, expires after 24 hours and is skipped entirely while a shared record is
 open. `clearCachesForSessionEnd` (`src/hooks/use-auth.ts`) clears it, the
 in-memory cache and the service worker's page and data caches on sign-out and
 on any 401. The service worker never caches `/api/*` and keeps a page only
-when the server marked it anonymous (`public/sw.js`). Two small items survive a
-sign-out today: the recently used mood tags and a running seizure timer in
-`localStorage`.
+when the server marked it anonymous (`public/sw.js`). Three small items survive a
+sign-out today, in `localStorage`: the recently used mood tags, a running
+seizure timer and the id of the account that switched browser push on here, so
+that no other account signing in on this browser is subscribed.
 
 ### Backups and dumps
 

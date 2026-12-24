@@ -376,8 +376,12 @@ describe("health classifications in wide events", () => {
 describe("health classifications in warnings and single meta values", () => {
   const CLASSIFIED_EXPRESSION =
     /\b(?:classification|substance|analyte|severity|decision\.reason|adherenceRate|(?:med|medication)\.name)\b/;
-  /** Still names the medicine; goes with the reminder job's own change. */
-  const TO_DROP = "lib/jobs/reminder/medication-reminder-check.ts";
+  /**
+   * A record's own words set into a log text. An error's, a function's and a
+   * browser event's `name` is code, not a record.
+   */
+  const QUOTED_NAME =
+    /\$\{\s*(?!(?:err|error|e|cause|fn|event)\??\.)[\w.?[\]]+\.(?:name|label|title|substance|analyte|medicationName|displayName)\b/;
 
   const files = walkSourceFiles(SRC, { floor: 3000 })
     .filter((p) => !p.startsWith("generated/") && !p.includes("__tests__"))
@@ -406,14 +410,30 @@ describe("health classifications in warnings and single meta values", () => {
     requireFloor(`${callee} calls`, calls, floor);
     expect(
       calls
-        .filter(({ file, args }) => {
-          return file !== TO_DROP && CLASSIFIED_EXPRESSION.test(args);
-        })
+        .filter(({ args }) => CLASSIFIED_EXPRESSION.test(args))
+        .map(({ file, args }) => `${file}: ${args.trim()}`),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["addWarning", 250],
+    ["addMeta", 200],
+    ["annotate", 1000],
+  ])("%s quotes no record's name", (callee, floor) => {
+    const calls = lines(callee);
+    requireFloor(`${callee} calls`, calls, floor);
+    expect(
+      calls
+        // The boot steps are the server's own, not a record's.
+        .filter(({ file }) => file !== "lib/boot/boot-steps.ts")
+        .filter(({ args }) => QUOTED_NAME.test(args))
         .map(({ file, args }) => `${file}: ${args.trim()}`),
     ).toEqual([]);
   });
 
   it("would catch a planted one", () => {
+    expect(QUOTED_NAME.test("`due ${med.name}:${slot}`")).toBe(true);
+    expect(QUOTED_NAME.test("`failed: ${err.name}`")).toBe(false);
     const planted = annotateArguments(
       "getEvent()?.addWarning(`failed (${r.substance}): ${err}`)",
       "addWarning",

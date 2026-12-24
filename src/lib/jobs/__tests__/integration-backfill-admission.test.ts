@@ -183,6 +183,8 @@ describe("shared full-history backfill admission", () => {
         singletonKey: "sleep-timeline-backfill|WHOOP|u1",
         group: INTEGRATION_BACKFILL_ADMISSION_GROUP,
         expireInSeconds: INTEGRATION_BACKFILL_EXPIRE_SECONDS,
+        // A killed process holds the lane an hour, not the sixteen.
+        heartbeatSeconds: 60 * 60,
       }),
     );
     expect(first).toBe("job-1");

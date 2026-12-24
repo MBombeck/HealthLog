@@ -266,17 +266,14 @@ describe("handleRestoreDrill", () => {
     expect(recordRestoreDrillOutcome).not.toHaveBeenCalled();
   });
 
-  it("pages via reportWorkerError when the drill fails", async () => {
+  it("fails the run when the drill fails, for runJob to report once", async () => {
     stubConfigEnv();
     // Bucket is configured but the AWS SDK client would be constructed
     // against the fake endpoint; force the failure earlier by pointing
     // the loader at an invalid encryption key instead.
     vi.stubEnv("BACKUP_ENCRYPTION_KEY", "not-a-key");
-    await handleRestoreDrill([]);
-    expect(reportWorkerError).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(reportWorkerError).mock.calls[0][0]).toBe(
-      RESTORE_DRILL_QUEUE,
-    );
+    expect((await handleRestoreDrill([])).ok).toBe(false);
+    expect(reportWorkerError).not.toHaveBeenCalled();
     // The failure is kept for the readiness tile, past pg-boss's retention.
     expect(recordRestoreDrillOutcome).toHaveBeenCalledTimes(1);
     expect(vi.mocked(recordRestoreDrillOutcome).mock.calls[0][0]).toMatchObject(
@@ -320,6 +317,5 @@ describe("handleRestoreDrill", () => {
     const outcome = await handleRestoreDrill([]);
     // The drill's own failure is still what the run reports.
     expect(outcome.ok).toBe(false);
-    expect(reportWorkerError).toHaveBeenCalledTimes(1);
   });
 });

@@ -30,6 +30,7 @@ import {
 } from "@/lib/queries/use-account-grants";
 import { revokeBody } from "@/components/settings/access/grants-given-card";
 import { accountLabel } from "@/lib/sharing/account-access-view";
+import { restoreWebPush } from "@/lib/notifications/web-push-subscription";
 import { cn } from "@/lib/utils";
 
 /** An accepted grant sign-out-everywhere left standing (`grantsKept`). */
@@ -87,16 +88,17 @@ export function SecuritySessionsCard({
     enabled: isAuthenticated,
   });
 
+  const refresh = () => {
+    for (const queryKey of [queryKeys.sessions(), queryKeys.securityActivity()])
+      void queryClient.invalidateQueries({ queryKey });
+  };
   const revokeOne = useMutation({
     // Confirms in place: the session leaves the list.
     meta: CONFIRMS_INLINE,
     mutationFn: (id: string) => apiDelete(`/api/auth/me/sessions/${id}`),
     onSuccess: () => {
       setStatus(null);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sessions() });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.securityActivity(),
-      });
+      refresh();
     },
     onError: () => setStatus(t("settings.security.revokeError")),
   });
@@ -115,6 +117,7 @@ export function SecuritySessionsCard({
           : "/api/auth/me/sessions?keepShareLinks=1",
       ),
     onSuccess: (res) => {
+      void restoreWebPush();
       const invites = res?.pendingInvitesRevoked ?? 0;
       setStatus(
         [
@@ -131,10 +134,7 @@ export function SecuritySessionsCard({
           .join(" "),
       );
       setKeptGrants(res?.grantsKept ?? []);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sessions() });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.securityActivity(),
-      });
+      refresh();
     },
     onError: () => setStatus(t("settings.security.revokeError")),
   });

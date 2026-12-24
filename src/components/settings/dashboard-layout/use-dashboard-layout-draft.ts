@@ -1,5 +1,6 @@
 "use client";
 
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DragEndEvent } from "@dnd-kit/core";
@@ -173,6 +174,7 @@ export function useDashboardLayoutDraft() {
   });
 
   const resetMutation = useMutation({
+    meta: TOASTS_ERROR,
     scope: { id: DASHBOARD_WIDGETS_MUTATION_SCOPE },
     mutationFn: async () => {
       return apiDelete<DashboardLayoutWithToken>("/api/dashboard/widgets");

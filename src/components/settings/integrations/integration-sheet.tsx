@@ -37,7 +37,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useAuth } from "@/hooks/use-auth";
 import { apiGet, apiPost } from "@/lib/api/api-fetch";
-import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
+import { CONFIRMS_INLINE, TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { translateCode } from "@/lib/i18n/translate-code";
@@ -295,7 +295,7 @@ function ChannelSheetActions({
 
   const reEnable = useMutation({
     // Confirms in place: the chip turns back to "Active".
-    meta: CONFIRMS_INLINE,
+    meta: { ...CONFIRMS_INLINE, ...TOASTS_ERROR },
     mutationFn: (channelId: string) =>
       apiPost("/api/notifications/status", { channelId }),
     onSuccess: () => {

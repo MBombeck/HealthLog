@@ -81,7 +81,7 @@ const notificationPreferencesResponse = z
     eventDefaults: z
       .record(eventTypeEnum, z.boolean())
       .describe(
-        "What each event does on a channel with no stored row, resolved for this account by the function delivery uses. Most are constant per category; the mood reminder follows the account's mood-reminder setting (`moodReminderEnabled` on `/api/user/profile`). Render a switch without a row from this map rather than from a copy of the defaults. Since v1.43.11.",
+        "What each event does on a channel with no stored row, resolved for this account by the function delivery uses. Most are constant per category; the mood reminder follows the account's mood-reminder setting (`moodReminderEnabled` on `/api/user/profile`), and `MEDICATION_INTAKE_RECORDED` is on when a phone of the account keeps its own medication reminders. That event, `MEDICATION_INTAKE_SYNC` and `EMERGENCY_CARD_WALLET_READY` reach the APNS channel only. Render a switch without a row from this map rather than from a copy of the defaults. Since v1.43.11.",
       ),
   })
   .meta({

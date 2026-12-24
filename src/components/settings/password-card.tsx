@@ -14,6 +14,7 @@ import {
   statusText,
   type StatusMessage,
 } from "@/components/settings/account-section/account-section-utils";
+import { restoreWebPush } from "@/lib/notifications/web-push-subscription";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiFetchRaw, readApiError } from "@/lib/api/api-fetch";
 import { localizedAccountRefusal } from "@/lib/api/localized-error";
@@ -93,6 +94,7 @@ export function PasswordCard() {
         return;
       }
 
+      void restoreWebPush();
       setMsg({ key: "settings.passwordUpdated" });
       setMsgType("success");
       setCurrentPassword("");

@@ -566,7 +566,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "document-ai-run-reaper",
@@ -1646,7 +1646,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "push-data-changed",
@@ -1661,7 +1661,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "push-live-activity",
@@ -1676,7 +1676,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "push-relay-maintenance",
@@ -1691,7 +1691,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "rate-limit-cleanup",
@@ -2021,7 +2021,7 @@
     },
     {
       "dead_letter": null,
-      "deletion_seconds": 604800,
+      "deletion_seconds": 345600,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
       "name": "wallet-pass-void-push",
@@ -2428,7 +2428,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "30 2 * * *",
+      "cron": "10 3 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2539,7 +2539,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "40 2 * * *",
+      "cron": "40 1 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2550,7 +2550,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "10 2 * * *",
+      "cron": "10 1 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2702,7 +2702,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "0 2 * * *",
+      "cron": "0 1 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -2818,6 +2818,7 @@
       "name": "measurement-maintenance",
       "options": {
         "expireInSeconds": 21600,
+        "heartbeatSeconds": 300,
         "retryLimit": 0,
         "singletonKey": "measurement-maintenance",
         "tz": "Europe/Berlin"

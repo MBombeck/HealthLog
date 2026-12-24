@@ -70,6 +70,7 @@ vi.mock("@/lib/notifications/dispatch-localised", () => ({
   dispatchLocalisedNotification: vi.fn(
     async (opts: { userId: string; eventType?: string; params?: unknown }) => {
       dispatched.push(opts);
+      return { dispatched: true, channelsAttempted: 1, channelsSucceeded: 1 };
     },
   ),
 }));

@@ -84,6 +84,7 @@ export const CREDENTIAL_REVOCATION_STATEMENTS = Object.freeze([
     set: { revoked_at: NOW },
   },
   { table: "step_up_elevations", owners: ["user_id"] },
+  { table: "push_subscriptions", owners: ["user_id"] },
 ]);
 
 /**

@@ -49,6 +49,7 @@ import {
   eventDescriptionTranslationKey,
   eventTranslationKey,
 } from "@/lib/notifications/event-labels";
+import { channelCarriesEvent } from "@/lib/notifications/types";
 
 /** Kinds that remind of something the person set up or keeps. */
 const REMINDER_EVENTS = new Set([
@@ -60,7 +61,6 @@ const REMINDER_EVENTS = new Set([
   "CYCLE_PERIOD_SOON",
   "CYCLE_PERIOD_CONFIRM",
   "CYCLE_FERTILE_SOON",
-  "TRYING_TO_CONCEIVE",
   "DAILY_BRIEFING",
 ]);
 
@@ -124,7 +124,13 @@ export function NotificationMatrix({
 
   const channels = data?.channels ?? [];
   const active = shownChannels(data);
-  const groups = groupMatrixKinds(data?.eventTypes ?? [], active.length === 1);
+  // A kind none of the person's channels can carry has nothing to switch.
+  const groups = groupMatrixKinds(
+    (data?.eventTypes ?? []).filter((eventType) =>
+      active.some((ch) => channelCarriesEvent(ch.type, eventType)),
+    ),
+    active.length === 1,
+  );
 
   // A failed read is said once at the head of the page.
   if (!isAuthenticated || isError) return null;
@@ -297,15 +303,17 @@ function MatrixTable({
                           key={ch.id}
                           className="pl-2 text-right align-middle leading-none last:pr-6"
                         >
-                          <Switch
-                            className="align-middle"
-                            aria-label={`${name} - ${ch.label}`}
-                            checked={isEnabled(ch.id, eventType) && !disabled}
-                            disabled={disabled || pending}
-                            onCheckedChange={(checked: boolean) =>
-                              onToggle(ch.id, eventType, checked)
-                            }
-                          />
+                          {channelCarriesEvent(ch.type, eventType) && (
+                            <Switch
+                              className="align-middle"
+                              aria-label={`${name} - ${ch.label}`}
+                              checked={isEnabled(ch.id, eventType) && !disabled}
+                              disabled={disabled || pending}
+                              onCheckedChange={(checked: boolean) =>
+                                onToggle(ch.id, eventType, checked)
+                              }
+                            />
+                          )}
                         </td>
                       );
                     })}
@@ -341,7 +349,10 @@ function PhoneKinds({
           <ListGroup data-slot="notifications-kinds" data-group={group.key}>
             {group.eventTypes.map((eventType) => {
               const on = channels.filter(
-                (ch) => ch.enabled && isEnabled(ch.id, eventType),
+                (ch) =>
+                  ch.enabled &&
+                  channelCarriesEvent(ch.type, eventType) &&
+                  isEnabled(ch.id, eventType),
               );
               return (
                 <ListItem
@@ -373,7 +384,9 @@ function PhoneKinds({
         {openEvent ? (
           <ChannelSwitchRows
             eventType={openEvent}
-            channels={channels}
+            channels={channels.filter((ch) =>
+              channelCarriesEvent(ch.type, openEvent),
+            )}
             isEnabled={isEnabled}
             pending={pending}
             onToggle={onToggle}

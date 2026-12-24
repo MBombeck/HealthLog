@@ -96,6 +96,13 @@ function makeChannel(over: Partial<MockChannel> = {}): MockChannel {
   };
 }
 
+/** The channel rows as the dispatcher's query returns them. */
+function channelRows(...rows: Array<MockChannel & Record<string, unknown>>) {
+  return rows as unknown as Awaited<
+    ReturnType<typeof prisma.notificationChannel.findMany>
+  >;
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(prisma.user.findUnique).mockResolvedValue({
@@ -183,7 +190,7 @@ describe("dispatchNotification — soft reject (web-push 429)", () => {
       .mockResolvedValue({});
 
     await dispatchNotification({
-      eventType: "SYSTEM_ALERT",
+      eventType: "MEDICATION_REMINDER",
       userId: "u-1",
       title: "t",
       message: "m",
@@ -255,6 +262,7 @@ describe("dispatchNotification — nobody to send to", () => {
         dispatched: false,
         channelsAttempted: 0,
         channelsSucceeded: 0,
+        channelsResting: 0,
       });
       expect(prisma.notificationChannel.update).toHaveBeenCalledTimes(1);
       const { data } = vi.mocked(prisma.notificationChannel.update).mock
@@ -305,25 +313,29 @@ describe("dispatchNotification — bounded APNs fallback", () => {
   });
 });
 
+/** An ntfy channel after four failures in a row, whose next send fails too. */
+function fifthFailureAhead(): void {
+  vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
+    makeChannel({ type: "NTFY", consecutiveFailures: 4 }),
+  ] as never);
+  sendViaNtfyMock.mockResolvedValueOnce({
+    ok: false,
+    hardReject: false,
+    statusCode: 503,
+    reason: "ntfy_503",
+  });
+}
+
 describe("dispatchNotification — give-up after 5 transient failures", () => {
   it("auto-disables on the 5th in-a-row failure", async () => {
-    const channel = makeChannel({ type: "NTFY", consecutiveFailures: 4 });
-    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce([
-      channel,
-    ] as never);
-    sendViaNtfyMock.mockResolvedValueOnce({
-      ok: false,
-      hardReject: false,
-      statusCode: 503,
-      reason: "ntfy_503",
-    });
+    fifthFailureAhead();
     // Counter post-increment is 5 → trips MAX_CONSECUTIVE_FAILURES.
     (prisma.notificationChannel.update as unknown as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ consecutiveFailures: 5 })
       .mockResolvedValue({});
 
     await dispatchNotification({
-      eventType: "SYSTEM_ALERT",
+      eventType: "MEDICATION_REMINDER",
       userId: "u-1",
       title: "t",
       message: "m",
@@ -355,6 +367,33 @@ describe("dispatchNotification — give-up after 5 transient failures", () => {
       }),
     );
   });
+});
+
+describe("dispatchNotification — a notice told again until it arrives", () => {
+  it.each(["SYSTEM_ALERT", "BACKUP_HEALTH"] as const)(
+    "keeps a failed %s out of the count that switches the channel off",
+    async (eventType) => {
+      fifthFailureAhead();
+
+      const result = await dispatchNotification({
+        eventType,
+        userId: "u-1",
+        title: "t",
+        message: "m",
+      });
+
+      expect(result).toMatchObject({
+        channelsAttempted: 1,
+        channelsSucceeded: 0,
+      });
+      const writes = vi
+        .mocked(prisma.notificationChannel.update)
+        .mock.calls.map(([args]) => args.data);
+      expect(writes).toEqual([
+        { lastFailureAt: expect.any(Date), lastFailureReason: "ntfy_503" },
+      ]);
+    },
+  );
 });
 
 describe("dispatchNotification — cooldown skip", () => {
@@ -623,6 +662,57 @@ describe("dispatchNotification — MOOD_REMINDER single source of truth (v1.7.0)
   });
 });
 
+describe("dispatchNotification — an event only the iPhone can take", () => {
+  it("goes to APNs and to no other channel", async () => {
+    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce(
+      channelRows(
+        makeChannel({ id: "apns", type: "APNS" }),
+        makeChannel({ id: "ntfy", type: "NTFY" }),
+        makeChannel({ id: "web", type: "WEB_PUSH" }),
+      ),
+    );
+    sendViaApnsMock.mockResolvedValueOnce({ ok: true });
+    const outcome = await dispatchNotification({
+      eventType: "EMERGENCY_CARD_WALLET_READY",
+      userId: "u-1",
+      title: "t",
+      message: "Add it to Apple Wallet on this iPhone.",
+    });
+    expect(outcome).toMatchObject({ dispatched: true, channelsAttempted: 1 });
+    expect(sendViaNtfyMock).not.toHaveBeenCalled();
+    expect(sendViaWebPushMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("dispatchNotification — a resting channel", () => {
+  it.each([
+    ["after a failure, as a delivery still owed", "ntfy_503", 1],
+    ["for want of a recipient, as nobody to tell", "apns_no_devices", 0],
+  ])("is counted %s", async (_, lastFailureReason, channelsResting) => {
+    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValueOnce(
+      channelRows({
+        ...makeChannel({
+          type: "NTFY",
+          nextRetryAt: new Date(Date.now() + 60_000),
+        }),
+        lastFailureReason,
+      }),
+    );
+    const outcome = await dispatchNotification({
+      eventType: "SYSTEM_ALERT",
+      userId: "u-1",
+      title: "t",
+      message: "m",
+    });
+    expect(outcome).toEqual({
+      dispatched: false,
+      channelsAttempted: 0,
+      channelsSucceeded: 0,
+      channelsResting,
+    });
+  });
+});
+
 describe("dispatchNotification — Telegram hard reject", () => {
   it("auto-disables on 'chat not found'", async () => {
     const channel = makeChannel({
@@ -725,7 +815,7 @@ describe("dispatchNotification — config parse/decrypt failure is a hard reject
       .mockResolvedValue({});
 
     await dispatchNotification({
-      eventType: "SYSTEM_ALERT",
+      eventType: "MEDICATION_REMINDER",
       userId: "u-1",
       title: "t",
       message: "m",

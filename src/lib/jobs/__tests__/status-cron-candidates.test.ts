@@ -202,7 +202,7 @@ describe("the nightly status batch is the one status cron", () => {
   it("registers and schedules the 02:00 batch with the nightly pass options", async () => {
     expect(groupOf(GENERAL_STATUS_QUEUE).name).toBe("status");
     const job = jobOf(GENERAL_STATUS_QUEUE);
-    expect(job.cron).toBe("0 2 * * *");
+    expect(job.cron).toBe("0 1 * * *");
     expect(job.scheduleOptions).toBe(nightlyInsightPassOptions);
     expect(await loadedHandler(GENERAL_STATUS_QUEUE)).toBe(
       handleGeneralStatusGenerate,

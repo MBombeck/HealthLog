@@ -9,6 +9,7 @@
  * tile repaint in lockstep. The DTO is the server-authoritative shape —
  * the client renders `nextDueAt` as-is, never recomputing.
  */
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import {
   useMutation,
   useQuery,
@@ -143,6 +144,7 @@ export function useMeasurementReminderMutations() {
   };
 
   const create = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderCreate(),
     mutationFn: (body: CreateMeasurementReminderBody) =>
       post<MeasurementReminder>(BASE, body),
@@ -150,6 +152,7 @@ export function useMeasurementReminderMutations() {
   });
 
   const update = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderUpdate(),
     mutationFn: ({
       id,
@@ -162,6 +165,7 @@ export function useMeasurementReminderMutations() {
   });
 
   const remove = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderDelete(),
     mutationFn: (id: string) =>
       apiDelete<{ deleted: boolean }>(`${BASE}/${id}`),
@@ -169,6 +173,7 @@ export function useMeasurementReminderMutations() {
   });
 
   const satisfy = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderSatisfy(),
     mutationFn: (id: string) =>
       apiPost<MeasurementReminder>(`${BASE}/${id}/satisfy`),
@@ -178,6 +183,7 @@ export function useMeasurementReminderMutations() {
   // v1.37.20 (#223) — honest skip: the interval restarts from the skip
   // instant server-side; lastSatisfiedAt is never touched.
   const skip = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderSkip(),
     mutationFn: (id: string) =>
       apiPost<{ skipped: boolean; reminder: MeasurementReminder }>(
@@ -189,6 +195,7 @@ export function useMeasurementReminderMutations() {
   // v1.37.20 (#223) — snooze to a calendar day; the server resolves it to
   // the notifyHour in the profile timezone and moves nextDueAt with it.
   const snooze = useMutation({
+    meta: TOASTS_ERROR,
     mutationKey: queryKeys.measurementReminderSnooze(),
     mutationFn: ({ id, until }: { id: string; until: string }) =>
       apiPost<{ reminder: MeasurementReminder }>(`${BASE}/${id}/snooze`, {

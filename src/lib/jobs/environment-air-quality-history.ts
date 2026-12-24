@@ -54,8 +54,8 @@ import { workerLog } from "./reminder/shared";
 
 export const ENVIRONMENT_AQ_HISTORY_QUEUE = "environment-aq-history";
 
-/** Daily 02:40 Europe/Berlin, after the nightly environment fetch. */
-export const ENVIRONMENT_AQ_HISTORY_CRON = "40 2 * * *";
+/** Daily 01:40 Europe/Berlin, after the nightly environment fetch. */
+export const ENVIRONMENT_AQ_HISTORY_CRON = "40 1 * * *";
 
 /** Delay before a run's follow-up, in seconds. */
 export const AQ_HISTORY_CONTINUATION_DELAY_SECONDS = 30;

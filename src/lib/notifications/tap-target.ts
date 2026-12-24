@@ -9,13 +9,14 @@
  *  - Telegram → an inline URL button (absolute `https` URL only, see
  *               `telegramLinkMode`)
  *  - Web Push → `url` in the service-worker payload (same-origin path)
- *  - APNs     → `url` in the custom payload (same-origin path)
+ *  - APNs     → `url` in the custom payload (same-origin path); a sealed push
+ *               carries none, the app picks the page from `t` and `d`
  *  - Webhook  → `url` in the body (absolute URL)
  *  - Email    → a link line under the body (absolute URL)
  *
  * The map is typed `Record<SentEventType, …>`, so a new event type without a
- * target does not compile, and `tap-target.test.ts` walks the sent event
- * types so a target that stops resolving fails there too. An event type
+ * target does not compile, and `tap-target.test.ts` checks that each one is a
+ * safe in-app path (not that the page exists). An event type
  * nothing sends (`UNSENT_EVENT_TYPES`) has no entry and resolves to no target.
  *
  * A producer may name a more precise path in `metadata.url` (the low-stock

@@ -20,6 +20,7 @@ type CredentialStore = Pick<
   | "emergencyCardLink"
   | "walletPass"
   | "stepUpElevation"
+  | "pushSubscription"
 >;
 
 /**
@@ -90,5 +91,10 @@ export function credentialRevocations(
       data: { revokedAt: now },
     }),
     db.stepUpElevation.deleteMany({ where: { userId } }),
+    // A browser that is signed out takes no more reminders, like a phone
+    // (`signed-out-push.ts`). A subscription names no session, so all of them
+    // go; the browser that stays signed in stores its own again
+    // (`restoreWebPush`).
+    db.pushSubscription.deleteMany({ where: { userId } }),
   ];
 }

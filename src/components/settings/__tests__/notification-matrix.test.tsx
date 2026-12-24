@@ -101,6 +101,38 @@ describe("<NotificationMatrix>", () => {
     expect(html).toContain('data-slot="notifications-kinds"');
   });
 
+  it("shows a switch only where the channel can carry the kind", () => {
+    const channel = (type: string, label: string) => ({
+      id: type,
+      type,
+      label,
+      enabled: true,
+      globallyEnabled: true,
+    });
+    const labels = () =>
+      [...render().matchAll(/aria-label="(Confirm doses[^"]*)"/g)].map(
+        ([, label]) => label,
+      );
+    queryState.data = {
+      channels: [channel("APNS", "Apple Push"), channel("NTFY", "ntfy")],
+      preferences: [],
+      eventTypes: ["MEDICATION_INTAKE_RECORDED", "MEDICATION_REMINDER"],
+    };
+    expect(labels()).toHaveLength(1);
+    expect(labels()[0]).toContain("Apple Push");
+
+    // Without an iPhone there is nothing to switch, so the row goes.
+    queryState.data = {
+      channels: [channel("NTFY", "ntfy")],
+      preferences: [],
+      eventTypes: ["MEDICATION_INTAKE_RECORDED", "MEDICATION_REMINDER"],
+    };
+    expect(render()).not.toContain(
+      'data-event-type="MEDICATION_INTAKE_RECORDED"',
+    );
+    expect(render()).toContain('data-event-type="MEDICATION_REMINDER"');
+  });
+
   it("the globally-disabled hint is a full sentence, not the bare tag", () => {
     queryState.data = {
       channels: [

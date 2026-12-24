@@ -211,8 +211,12 @@ import {
 
 /** Weekly, Sunday 03:00. The send options carry the backup's long expiry. */
 const DATA_BACKUP_CRON = "0 3 * * 0";
-/** 02:30: after the audit and idempotency cleanups, before the weekly backup. */
-const OFFHOST_BACKUP_CRON = "30 2 * * *";
+/**
+ * 03:10: an hour every night has, and the same UTC day all year. The object
+ * key is the run's UTC date, so before 02:00 a summer copy would carry the
+ * day before. On Sundays the heavy lane runs it after the weekly backup.
+ */
+const OFFHOST_BACKUP_CRON = "10 3 * * *";
 const RATE_LIMIT_CLEANUP_QUEUE = "rate-limit-cleanup";
 const RATE_LIMIT_CLEANUP_CRON = "*/5 * * * *";
 const IDEMPOTENCY_CLEANUP_QUEUE = "idempotency-cleanup";

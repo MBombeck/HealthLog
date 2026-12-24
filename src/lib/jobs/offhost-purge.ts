@@ -337,7 +337,6 @@ export async function handleOffhostPurge(
       });
     } catch (err) {
       evt.addWarning(`offhost-purge failed: ${err}`);
-      await reportWorkerError(OFFHOST_PURGE_QUEUE, err);
       return jobFailed("offhost purge failed", err);
     }
   });

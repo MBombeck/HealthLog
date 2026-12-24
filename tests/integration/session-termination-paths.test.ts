@@ -55,6 +55,14 @@ interface SignedIn {
  */
 async function signedInEverywhere(user: User): Promise<SignedIn> {
   const suffix = uniqueSuffix();
+  await prisma.pushSubscription.create({
+    data: {
+      userId: user.id,
+      endpoint: `https://push.example.test/${suffix}`,
+      p256dh: "k",
+      auth: "a",
+    },
+  });
   const device = await prisma.device.create({
     data: {
       userId: user.id,
@@ -112,6 +120,10 @@ async function refreshStatus(refreshToken: string): Promise<number> {
 
 /** Nothing the account was signed in with still works, and the phone is quiet. */
 async function expectSignedOutEverywhere(s: SignedIn): Promise<void> {
+  // The browser on a lost phone keeps showing nothing either.
+  expect(
+    await prisma.pushSubscription.count({ where: { userId: s.user.id } }),
+  ).toBe(0);
   expect(await me(s.web), "web session").toBe(401);
   expect(await me(s.app.access), "app access token").toBe(401);
   expect(await me(s.script), "API token").toBe(401);

@@ -9,6 +9,7 @@
  * mutation invalidates the matching list. The `status` arg keys the tile read
  * (`due,surfaced`) separately from the full ledger so they never share a slot.
  */
+import { TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/lib/query-keys";
@@ -57,6 +58,7 @@ export function useCoachReminderMutations() {
     });
 
   const setStatus = useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: async (args: { id: string; status: string }) => {
       await apiPatch(`/api/coach/reminders/${encodeURIComponent(args.id)}`, {
         status: args.status,
@@ -67,6 +69,7 @@ export function useCoachReminderMutations() {
   });
 
   const remove = useMutation({
+    meta: TOASTS_ERROR,
     mutationFn: async (id: string) => {
       await apiDelete(`/api/coach/reminders/${encodeURIComponent(id)}`);
       return id;
