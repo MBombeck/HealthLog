@@ -177,6 +177,22 @@ function isUnsafeName(name: string): boolean {
   return segments.some((segment) => segment === "." || segment === "..");
 }
 
+/**
+ * The name the passes know a member by: under `apple_health_export/`, the
+ * folder Apple writes. A person who unpacked the export and packed it again
+ * has another folder there or none. `export.xml` is found in any folder
+ * (`selectExportXmlEntry`), so its readings came in and its ECGs, routes and
+ * Health Records were left out without a word.
+ */
+function memberName(name: string): string {
+  if (name.startsWith("__MACOSX/")) return name;
+  const own =
+    /(?:^|\/)((?:electrocardiograms|workout-routes|clinical-records)\/[^/]+)$/.exec(
+      name,
+    );
+  return own ? `apple_health_export/${own[1]}` : name;
+}
+
 function isDirectChild(name: string, prefix: string, extension: string) {
   return (
     name.startsWith(prefix) &&
@@ -353,7 +369,7 @@ async function readCentralDirectory(
     names.add(name);
 
     let refused: AppleHealthMemberRefusal | undefined;
-    if (kind.matches(name) && wanted(name)) {
+    if (kind.matches(memberName(name)) && wanted(memberName(name))) {
       kindCount += 1;
       if (kindCount > kind.maxMembers) {
         throw archiveError(`${kind.label} member count limit exceeded`);
@@ -550,9 +566,10 @@ async function* streamMembers(
     );
     const total = { bytes: 0 };
     for (const entry of entries) {
-      if (!kind.matches(entry.name) || !wanted(entry.name)) continue;
+      const name = memberName(entry.name);
+      if (!kind.matches(name) || !wanted(name)) continue;
       if (entry.refused) {
-        yield refusedMember(entry.name, entry.refused, kind.label);
+        yield refusedMember(name, entry.refused, kind.label);
         continue;
       }
       let chunks: Buffer[];
@@ -567,10 +584,10 @@ async function* streamMembers(
         );
       } catch (err) {
         if (!(err instanceof MemberRefused)) throw err;
-        yield refusedMember(entry.name, err.reason, kind.label);
+        yield refusedMember(name, err.reason, kind.label);
         continue;
       }
-      yield { name: entry.name, stream: Readable.from(chunks) };
+      yield { name, stream: Readable.from(chunks) };
     }
   } finally {
     await handle.close();
