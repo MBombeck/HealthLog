@@ -59,18 +59,15 @@ function stagedSummary(
 }
 
 export function DocumentFactsReadActions({
-  documentId,
+  doc,
   canExtract,
-  reading,
   withoutAi = true,
   onStaged,
   openReview,
 }: {
-  documentId: string;
+  doc: InboundDocumentDetailDto;
   /** AI is available for this record: the provider read is offered too. */
   canExtract: boolean;
-  /** A read of this document is running: a second one waits for it. */
-  reading: boolean;
   /** Offer the read by rule. Off where its values are already staged. */
   withoutAi?: boolean;
   /** A read staged new facts: the review's local choices start over. */
@@ -81,6 +78,7 @@ export function DocumentFactsReadActions({
   const storedExtract = useStoredExtract();
   const localValues = useLocalLabValues();
   const onError = useDocumentAiErrorToast();
+  const documentId = doc.id;
 
   return (
     <div className="space-y-3">
@@ -104,7 +102,8 @@ export function DocumentFactsReadActions({
                 },
               )
             }
-            disabled={storedExtract.isPending || reading}
+            // A read of this document is running: a second one waits for it.
+            disabled={storedExtract.isPending || doc.aiRun !== null}
           >
             <ScanSearch
               className={cn(
