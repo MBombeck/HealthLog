@@ -34,10 +34,8 @@ import {
   pickRollupGranularityForWindow,
   readBestGranularityRollups,
 } from "@/lib/rollups/measurement-read-wmy";
-import {
-  loadUserSourcePriority,
-  readCanonicalRollupBuckets,
-} from "@/lib/rollups/measurement-read";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
+import { readCanonicalDays } from "@/lib/rollups/measurement-rollup-reads";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -326,9 +324,9 @@ function foldKeyOf(
  * name, and one that starts before the range was left out whole.
  *
  * Sleep counts the nights that woke on one of the days (at most the last
- * `NIGHT_SPAN_MAX_DAYS` of them), a step-like total the completed days, any
- * other metric the DAY rollups. Those are UTC days, as for every reader of
- * the tier. Only the POINTS of a range longer than a year are folded into
+ * `NIGHT_SPAN_MAX_DAYS` of them), a step-like total the completed local days,
+ * any other metric its UTC days, the cut of the DAY rollups
+ * (`readCanonicalDays`). Only the POINTS of a range longer than a year are folded into
  * weeks or months (`pickRollupGranularityForWindow`), each from its days
  * inside the range and dated by the first of them.
  */
@@ -368,13 +366,7 @@ export async function readDayRange(
       aggregate: aggregatePerPeriod(points.map((p) => p.value)),
     };
   }
-  const days = await readCanonicalRollupBuckets({
-    userId,
-    type,
-    granularity: "DAY",
-    from,
-    to,
-  });
+  const days = await readCanonicalDays({ userId, type, from, to, now });
   if (days.length === 0) return null;
   const weighting = windowWeighting(type);
   const granularity = pickRollupGranularityForWindow(

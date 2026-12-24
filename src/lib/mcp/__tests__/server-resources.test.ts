@@ -67,13 +67,15 @@ describe("server instructions", () => {
     );
   });
 
-  it("names the reads whose days are UTC days", () => {
-    // Their days come from the UTC rollup tier: an evening reading in Los
-    // Angeles is the next day's there, so the calendar claim must leave them out.
+  it("names the reads whose days are UTC days, and what counts locally there", () => {
+    // A reading's days come from the UTC rollup tier: an evening reading in Los
+    // Angeles is the next day's there. A daily total and a night are not.
     expect(MCP_SERVER_INSTRUCTIONS).toMatch(
-      /own calendar, except in compare_metric and detect_changepoints: their days are UTC days/,
+      /own calendar, except in compare_metric and detect_changepoints: a reading there counts on its UTC day, a daily total \(steps, energy, distance\) on the day on the user's calendar/,
     );
-    expect(dateRangeShape.description).toContain("A day is a UTC day");
+    expect(dateRangeShape.description).toContain(
+      "A day is a UTC day, for a daily total (steps, energy, distance) the day on the user's calendar",
+    );
   });
 
   it("is passed to the underlying server instance", () => {

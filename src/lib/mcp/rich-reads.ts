@@ -1073,7 +1073,7 @@ export async function getMetricBaseline(
 // ── 4. detect_changepoints ───────────────────────────────────────────
 
 export interface Changepoint {
-  /** The first day of the new regime: a UTC day, for sleep the wake day. */
+  /** The first day of the new regime: a UTC day, for a daily total the local day, for sleep the wake day. */
   at: string;
   direction: "increase" | "decrease";
   beforeMean: number;

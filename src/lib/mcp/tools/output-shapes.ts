@@ -65,7 +65,7 @@ export const dateRangeShape = z
     to: isoDateTime(),
   })
   .describe(
-    "An explicit inclusive date range. Use INSTEAD OF `window` for an arbitrary span (e.g. before vs after a date). Both bounds are ISO-8601 instants and stand for the date they state: the range is the whole days from the first to the last, both included, and nothing outside them. A day is a UTC day, for sleep the day a night woke on.",
+    "An explicit inclusive date range. Use INSTEAD OF `window` for an arbitrary span (e.g. before vs after a date). Both bounds are ISO-8601 instants and stand for the date they state: the range is the whole days from the first to the last, both included, and nothing outside them. A day is a UTC day, for a daily total (steps, energy, distance) the day on the user's calendar, for sleep the day a night woke on.",
   );
 
 /**

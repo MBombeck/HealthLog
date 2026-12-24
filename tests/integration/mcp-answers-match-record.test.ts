@@ -20,6 +20,9 @@ import type { McpAuthContext } from "@/lib/mcp/auth";
 import type { RecordLink } from "@/lib/mcp/record-links";
 import { MCP_TOOLS } from "@/lib/mcp/tools";
 import { MCP_WRITE_TOOLS } from "@/lib/mcp/write-tools";
+import { readCanonicalRollupBuckets } from "@/lib/rollups/measurement-read";
+import { readCanonicalDays } from "@/lib/rollups/measurement-rollup-reads";
+import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -397,4 +400,126 @@ describe("a recorded pregnancy is named", () => {
     expect(hit.text).toContain(`a pregnancy is recorded`);
     expect(hit.text).toContain(due);
   });
+});
+
+describe("a stated range older than the daily summaries", () => {
+  // Five years back from this moment the summaries start, on 2021-06-29.
+  const NOW = new Date("2026-06-28T10:00:00Z");
+  type Side = { count: number; mean: number; min: number; max: number } | null;
+
+  async function seedDays(
+    userId: string,
+    type: "WEIGHT" | "ACTIVITY_STEPS" | "PULSE",
+    from: string,
+    values: number[],
+    source: "MANUAL" | "WITHINGS" = "MANUAL",
+  ) {
+    await db().measurement.createMany({
+      data: values.map((value, i) => ({
+        userId,
+        type,
+        value,
+        unit: type === "WEIGHT" ? "kg" : type === "PULSE" ? "bpm" : "steps",
+        source,
+        measuredAt: new Date(Date.parse(`${from}T09:00:00Z`) + i * 86_400_000),
+      })),
+    });
+  }
+  const compare = async (
+    userId: string,
+    metric: string,
+    a: [string, string],
+    b: [string, string],
+  ) => {
+    const range = ([from, to]: [string, string]) => ({
+      from: `${from}T00:00:00Z`,
+      to: `${to}T23:59:59Z`,
+    });
+    return call<{ present: boolean; a: Side; b: Side }>(
+      userId,
+      "compare_metric",
+      { metric, range: range(a), rangeB: range(b) },
+    );
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  });
+
+  it("is read from its readings, on both sides of the edge and across it", async () => {
+    const user = await makeUser("Europe/Berlin");
+    await seedDays(user.id, "WEIGHT", "2019-03-01", [90, 91, 92, 93]);
+    await seedDays(user.id, "WEIGHT", "2021-06-26", [80, 81, 82, 83, 84, 85]);
+    await recomputeUserRollups(user.id, { granularities: ["DAY"] });
+    // Six years back nothing is summarised.
+    expect(
+      await db().measurementRollup.count({
+        where: { userId: user.id, bucketStart: { lt: new Date("2021-06-29") } },
+      }),
+    ).toBe(0);
+    // Buckets the moving window has passed stay behind; they count once.
+    await recomputeUserRollups(user.id, {
+      granularities: ["DAY"],
+      from: new Date("2021-06-27"),
+      to: new Date("2021-06-29"),
+    });
+
+    const answer = await compare(
+      user.id,
+      "weight",
+      ["2019-03-02", "2019-03-03"],
+      ["2021-06-27", "2021-06-30"],
+    );
+    expect(answer.present).toBe(true);
+    expect(answer.a).toMatchObject({ count: 2, mean: 91.5, min: 91, max: 92 });
+    expect(answer.b).toMatchObject({ count: 4, mean: 82.5, min: 81, max: 84 });
+  });
+
+  it("counts a daily total that old as well", async () => {
+    const user = await makeUser("Europe/Berlin");
+    await seedDays(user.id, "ACTIVITY_STEPS", "2019-03-01", [4000, 6000]);
+    const answer = await compare(
+      user.id,
+      "steps",
+      ["2019-03-01", "2019-03-02"],
+      ["2019-04-01", "2019-04-02"],
+    );
+    expect(answer.a).toMatchObject({ count: 2, mean: 5000 });
+  });
+
+  it.each(["WEIGHT", "PULSE"] as const)(
+    "gives a %s day the figures the summaries would",
+    async (type) => {
+      const user = await makeUser("Europe/Berlin");
+      await seedDays(user.id, type, "2019-03-01", [70, 71, 72]);
+      await seedDays(user.id, type, "2019-03-02", [60, 61], "WITHINGS");
+      const span = {
+        userId: user.id,
+        type,
+        from: new Date("2019-03-01"),
+        to: new Date("2019-03-04"),
+      };
+      const live = await readCanonicalDays(span);
+      await recomputeUserRollups(user.id, {
+        granularities: ["DAY"],
+        from: span.from,
+        to: span.to,
+      });
+      const summarised = await readCanonicalRollupBuckets({
+        ...span,
+        granularity: "DAY",
+      });
+      expect(live).toHaveLength(3);
+      expect(summarised).toHaveLength(3);
+      for (const [i, day] of live.entries()) {
+        expect(summarised[i]).toMatchObject({
+          bucketStart: day.bucketStart,
+          count: day.count,
+          mean: day.mean,
+          minValue: day.minValue,
+          maxValue: day.maxValue,
+        });
+      }
+    },
+  );
 });
