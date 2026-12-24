@@ -334,10 +334,8 @@ export async function computeCorrelationHypothesesFastPath(
   // ── Hypothesis 3: Weight × weekday ──────────────────────────
   const weightWeekdayPairs: Array<{ weekday: number; weight: number }> = [];
   for (const { day, value } of dailyWeight) {
-    weightWeekdayPairs.push({
-      weekday: isoWeekdayOf(dateFromDayKey(day).getUTCDay()) - 1,
-      weight: value,
-    });
+    const weekday = isoWeekdayOf(dateFromDayKey(day).getUTCDay()) - 1;
+    weightWeekdayPairs.push({ weekday, weight: value });
   }
   const weightWeekday = correlateWeightWeekday(
     { daily: weightWeekdayPairs },
