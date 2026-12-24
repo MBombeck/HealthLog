@@ -175,11 +175,16 @@ docker compose exec db dropdb -U healthlog healthlog_old
 ```
 
 The medication is as it was in the dump, so usually active, with its reminders
-running: pause it in the web if it should stay archived. Three things do not
-come back this way: its API tokens stay revoked, a seizure type that named it as
-its rescue medication has to be given it again, and when a visit, condition or
-document it was linked to has been deleted since, the links of that kind are left
-out (the output says so).
+running: pause it in the web if it should stay archived. A few things do not come
+back this way: its API tokens stay revoked, a seizure type that named it as its
+rescue medication has to be given it again, rescue doses in the seizure diary no
+longer point at it, and when a visit, condition or document it was linked to has
+been deleted since, the links of that kind are left out (the output says so).
+
+A medication that comes from Apple Health may be back in the list already: the
+iPhone adds it again on its next sync, under a new id and without the old doses.
+The block above then stops at a unique constraint and changes nothing. Delete the
+new entry on the web first and run the block before the phone syncs again.
 
 ### From an off-host object
 

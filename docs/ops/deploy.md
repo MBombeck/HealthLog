@@ -327,6 +327,8 @@ ask for this schema:
   removes for good the ones v1.50.3 was still holding past that. Importing
   the same file again later does not bring a folded day back: the importer
   takes the deleted row for one you deleted and counts it as a duplicate.
+  And archiving a medication in the iPhone app up to 1.7.3 deletes it again,
+  with every dose; pause it on the web instead.
 
 ### v1.50.0 notes
 
