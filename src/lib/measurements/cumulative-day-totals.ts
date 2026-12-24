@@ -45,6 +45,12 @@ export interface CumulativeDayTotal {
   source: MeasurementSource;
   /** Newest `updated_at` among the picked source's rows of the day. */
   lastUpdatedAt: Date;
+  /**
+   * The day is not over where one of its readings was taken, so the total may
+   * still grow. Read off the readings' own zones: after a flight west the
+   * profile's zone is already on the next day while this one still runs.
+   */
+  running: boolean;
 }
 
 /**
@@ -57,9 +63,11 @@ export function canonicalCumulativeDayTotalsSql(opts: {
   timeZone: string;
   /** Oldest local day, inclusive. */
   fromDateKey: string;
-  /** Newest local day, inclusive. */
+  /** Newest local day, inclusive; a day still to come gives nothing. */
   toDateKey: string;
   priorityJson: unknown;
+  /** The instant a day is running at; now when left out. */
+  now?: Date;
 }): Prisma.Sql {
   const timeZone = isValidTimezone(opts.timeZone) ? opts.timeZone : "UTC";
   const { dayStart } = localDayWindow(opts.fromDateKey, timeZone);
@@ -79,6 +87,8 @@ export function canonicalCumulativeDayTotalsSql(opts: {
     }),
   );
   const wall = readingWallSql("m", timeZone);
+  // The same clock at `now`: its day is today where the reading was taken.
+  const wallNow = Prisma.sql`((${opts.now ?? new Date()}::timestamp AT TIME ZONE 'UTC') AT TIME ZONE COALESCE(m."time_zone", ${timeZone}))`;
   return Prisma.sql`
     WITH per_source AS (
       SELECT
@@ -86,13 +96,16 @@ export function canonicalCumulativeDayTotalsSql(opts: {
         m."source",
         to_char(${wall}, 'YYYY-MM-DD') AS day,
         SUM(m."value")::double precision AS total,
-        MAX(m."updated_at") AS last_updated_at
+        MAX(m."updated_at") AS last_updated_at,
+        BOOL_OR(${wall}::date = ${wallNow}::date) AS running
       FROM measurements m
       WHERE m."user_id" = ${opts.userId}
         AND m."type" = ${opts.type}::measurement_type
         AND m."deleted_at" IS NULL
         AND m."measured_at" >= ${wideStart}
         AND m."measured_at" < ${wideEnd}
+        -- No day that has not begun where the reading was taken.
+        AND ${wall}::date <= ${wallNow}::date
         AND (
           m."time_zone" IS NOT NULL
           OR (m."measured_at" >= ${dayStart} AND m."measured_at" < ${dayEnd})
@@ -111,7 +124,8 @@ export function canonicalCumulativeDayTotalsSql(opts: {
       p.day,
       p."source"::text AS source,
       p.total,
-      p.last_updated_at
+      p.last_updated_at,
+      p.running
     FROM per_source p
     WHERE p.day >= ${opts.fromDateKey} AND p.day <= ${opts.toDateKey}
     ORDER BY p.day, ${pickOrder}
@@ -129,6 +143,7 @@ export async function readCanonicalCumulativeDayTotals(opts: {
   fromDateKey: string;
   toDateKey: string;
   priorityJson: unknown;
+  now?: Date;
   db?: PrismaClient;
 }): Promise<CumulativeDayTotal[]> {
   const rows = await (opts.db ?? prisma).$queryRaw<
@@ -137,6 +152,7 @@ export async function readCanonicalCumulativeDayTotals(opts: {
       source: string;
       total: number;
       last_updated_at: Date;
+      running: boolean;
     }>
   >(canonicalCumulativeDayTotalsSql(opts));
   return rows.map((r) => ({
@@ -144,5 +160,6 @@ export async function readCanonicalCumulativeDayTotals(opts: {
     total: Number(r.total),
     source: r.source as MeasurementSource,
     lastUpdatedAt: new Date(r.last_updated_at),
+    running: r.running,
   }));
 }

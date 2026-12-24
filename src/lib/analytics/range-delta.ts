@@ -227,7 +227,7 @@ export async function computeRangeDelta(
       type,
       shiftDateKey(endKey, -(2 * windowDays - 1)),
       endKey,
-      { ...known, timezone },
+      { ...known, timezone, now },
     );
     const { current, previous } = splitDailyTotals(points, windowDays, endKey);
     const { delta, deltaPct } = composeDelta(current, previous);

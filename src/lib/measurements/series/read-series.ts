@@ -8,7 +8,6 @@ import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import { summarize, type DataPoint } from "@/lib/analytics/trends";
-import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { resolveGlucoseUnit } from "@/lib/glucose";
 import {
@@ -91,7 +90,8 @@ export async function readSeriesBatch(args: {
   days: number;
 }) {
   const { userId, locale, kinds, days } = args;
-  const since = new Date(Date.now() - days * 86_400_000);
+  const now = new Date();
+  const since = new Date(now.getTime() - days * 86_400_000);
 
   // Inside the raw window a dense kind is bucketed only past the row cap;
   // beyond it, always, so only the first case needs the count.
@@ -135,7 +135,6 @@ export async function readSeriesBatch(args: {
     glucoseUnit: record?.glucoseUnit ?? null,
   };
 
-  const today = userDayKey(new Date(), seriesTz);
   const [reads, pregnancy, totals] = await Promise.all([
     Promise.all(
       kinds.map((kind) =>
@@ -149,7 +148,7 @@ export async function readSeriesBatch(args: {
     Promise.all(
       kinds.map((kind) =>
         isCumulativeDaySumType(KIND_TO_TYPE[kind])
-          ? readSeriesDayTotals(userId, kind, days, today, shared)
+          ? readSeriesDayTotals(userId, kind, days, now, shared)
           : undefined,
       ),
     ),
@@ -180,10 +179,12 @@ export async function readSeriesBatch(args: {
 
     const verdictType = KIND_TO_TYPE[kind];
     const dayTotals = totals[i];
-    // A summed type is compared over its finished days: today's total still
-    // grows, and set against a whole day it reads as a drop until the evening.
+    // A summed type is compared over its finished days: a total that still
+    // grows, set against a whole day, reads as a drop until the evening.
     const dayValues =
-      dayTotals?.filter((d) => d.day < today) ??
+      dayTotals
+        ?.filter((d) => !d.running)
+        .map((d) => ({ day: d.dateKey, value: Math.round(d.total) })) ??
       seriesDayValues(verdictType, points, seriesTz);
     const reference = seriesReferenceValue(dayValues);
     const direction = resolveTrendVerdict(verdictType, {
@@ -206,7 +207,13 @@ export async function readSeriesBatch(args: {
       kind,
       unit,
       points,
-      ...(dayTotals && { dayTotals }),
+      ...(dayTotals && {
+        dayTotals: dayTotals.map((d) => ({
+          day: d.dateKey,
+          value: Math.round(d.total),
+          source: d.source,
+        })),
+      }),
       direction,
       change: computeSeriesChange(dayValues, direction),
       referenceLines,

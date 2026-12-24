@@ -19,6 +19,7 @@ import type {
   MeasurementType,
   User,
 } from "@/generated/prisma/client";
+import { readPeriodValues } from "@/lib/analytics/period-values";
 import { readDailySeries } from "@/lib/measurements/daily-series-read";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -169,6 +170,56 @@ describe("GET /api/measurements/series?kind=steps dayTotals", () => {
     expect(await chartDays(4, phoneFirst)).toEqual(
       data.dayTotals?.map(({ day, value }) => ({ day, value })),
     );
+  });
+
+  it("shows the day the person is already on after a flight east", async () => {
+    // Sunday 21:00 in New York, the profile's zone; Monday 10:00 in Tokyo.
+    await prisma.user.update({
+      where: { id: owner.id },
+      data: { timezone: "America/New_York" },
+    });
+    vi.setSystemTime(new Date("2026-10-26T01:00:00.000Z"));
+    const tokyo = { timeZone: "Asia/Tokyo" };
+    await add("2026-10-23T18:00:00.000Z", 2_000, "APPLE_HEALTH");
+    await add("2026-10-24T18:00:00.000Z", 4_000, "APPLE_HEALTH");
+    await add("2026-10-26T00:30:00.000Z", 900, "APPLE_HEALTH", tokyo);
+    // Dated on a day that has not begun anywhere near the reading.
+    await add("2026-10-27T00:30:00.000Z", 77, "APPLE_HEALTH", tokyo);
+    const { data } = await read<Series>({ kind: "steps", days: 3 });
+    expect(data.dayTotals).toEqual([
+      { day: "2026-10-24", value: 4_000, source: "APPLE_HEALTH" },
+      { day: "2026-10-26", value: 900, source: "APPLE_HEALTH" },
+    ]);
+    // Still three days, and Monday in Tokyo is not over.
+    expect(data.change).toBeNull();
+    expect(
+      (await read<Series>({ kind: "steps", days: 4 })).data.dayTotals,
+    ).toHaveLength(3);
+  });
+
+  it("does not call a day finished that still runs where the person is", async () => {
+    // Monday 00:30 in Berlin, the profile's zone; Sunday 19:30 in New York.
+    vi.setSystemTime(new Date("2026-10-25T23:30:00.000Z"));
+    const newYork = { timeZone: "America/New_York" };
+    await add("2026-10-23T16:00:00.000Z", 8_000, "GARMIN", newYork);
+    await add("2026-10-24T16:00:00.000Z", 9_000, "GARMIN", newYork);
+    await add("2026-10-25T16:00:00.000Z", 900, "GARMIN", newYork);
+    const { data } = await read<Series>({ kind: "steps", days: 4 });
+    expect(data.dayTotals?.at(-1)).toMatchObject({
+      day: "2026-10-25",
+      value: 900,
+    });
+    expect(data.change).toMatchObject({ from: 8_000, to: 9_000, delta: 1_000 });
+    // The averages over finished days read the same rule.
+    const now = Date.now();
+    const finished = await readPeriodValues(
+      owner.id,
+      "ACTIVITY_STEPS",
+      now - 7 * 86_400_000,
+      now,
+      { now },
+    );
+    expect(finished?.points.map((p) => p.value)).toEqual([8_000, 9_000]);
   });
 
   it("equals the per-day chart", async () => {

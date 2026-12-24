@@ -6,41 +6,42 @@
  * first day and pick a day's source on the UTC day, so the sum differs from
  * the number the per-day chart shows.
  */
-import type { MeasurementSource } from "@/generated/prisma/client";
-import { readCanonicalCumulativeDayTotals } from "@/lib/measurements/cumulative-day-totals";
-import { shiftDateKey } from "@/lib/tz/format";
+import {
+  readCanonicalCumulativeDayTotals,
+  type CumulativeDayTotal,
+} from "@/lib/measurements/cumulative-day-totals";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { KIND_TO_TYPE, type SeriesKind, type SeriesShared } from "./kinds";
 
-interface SeriesDayTotal {
-  /** Local calendar day, `YYYY-MM-DD`. */
-  day: string;
-  value: number;
-  source: MeasurementSource;
-}
+/** Calendar days a reading's own zone can be ahead of the profile's by. */
+const ZONE_LEAD_DAYS = 2;
 
 /**
- * The last `days` local days up to `today` (the account's day key), oldest
- * first; a day without a reading is absent.
+ * The last `days` local days up to the person's today, oldest first; a day
+ * without a reading is absent. Today is the profile's, or a later day a
+ * reading was already taken on: after a flight east the profile's zone is
+ * still on the day before, and the chart shows the new day.
  */
 export async function readSeriesDayTotals(
   userId: string,
   kind: SeriesKind,
   days: number,
-  today: string,
+  now: Date,
   shared: SeriesShared,
-): Promise<SeriesDayTotal[]> {
+): Promise<CumulativeDayTotal[]> {
+  const profileToday = userDayKey(now, shared.tz);
   const totals = await readCanonicalCumulativeDayTotals({
     userId,
     type: KIND_TO_TYPE[kind],
     timeZone: shared.tz,
-    fromDateKey: shiftDateKey(today, 1 - days),
-    toDateKey: today,
+    fromDateKey: shiftDateKey(profileToday, 1 - days),
+    toDateKey: shiftDateKey(profileToday, ZONE_LEAD_DAYS),
     priorityJson: shared.priorityJson,
+    now,
   });
-  return totals.map((t) => ({
-    day: t.dateKey,
-    value: Math.round(t.total),
-    source: t.source,
-  }));
+  const newest = totals.at(-1)?.dateKey ?? profileToday;
+  const today = newest > profileToday ? newest : profileToday;
+  const first = shiftDateKey(today, 1 - days);
+  return totals.filter((t) => t.dateKey >= first);
 }
