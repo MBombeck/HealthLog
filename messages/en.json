@@ -897,7 +897,7 @@
       "substitutions": "Predictable substitutions like '@' instead of 'a' don't help very much"
     },
     "passwordUnchanged": "Choose a password that differs from the current one.",
-    "usernameFormat": "A username has 3 to 30 letters without accents, numbers, _ or -."
+    "usernameFormat": "A username has 3 to 30 characters: letters without accents, numbers, _ or -."
   },
   "dashboard": {
     "title": "Dashboard",

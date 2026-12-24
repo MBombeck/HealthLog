@@ -1,3 +1,5 @@
+import { globSync, readFileSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -5,12 +7,16 @@ import {
   refuseUnfitPassword,
 } from "@/lib/auth/account-refusal";
 import { locales, type Locale } from "@/lib/i18n/config";
-import { registerSchema } from "@/lib/validations/auth";
+import * as accountSchemas from "@/lib/validations/auth";
+import * as claimSsoSchemas from "@/lib/validations/claim-sso";
+import * as handoverSchemas from "@/lib/validations/managed-profile-handover";
 import { checkPasswordBreachIfEnabled } from "@/lib/password-breach-check";
 
 vi.mock("@/lib/password-breach-check", () => ({
   checkPasswordBreachIfEnabled: vi.fn(async () => null),
 }));
+
+const { accountUsernameSchema, registerSchema } = accountSchemas;
 
 const VALID = {
   email: "person@example.com",
@@ -70,5 +76,35 @@ describe("a refused account entry", () => {
 
   it("lets a strong password through when the breach lookup is unreachable", async () => {
     expect(await refuseUnfitPassword(VALID.password, [], "en")).toBeNull();
+  });
+
+  it("is worded this way on every route that takes a new username", () => {
+    const takesUsername = Object.entries({
+      ...accountSchemas,
+      ...claimSsoSchemas,
+      ...handoverSchemas,
+    })
+      .filter(
+        ([, schema]) =>
+          (schema as { shape?: { username?: unknown } }).shape?.username ===
+          accountUsernameSchema,
+      )
+      .map(([name]) => name);
+    expect(takesUsername).toEqual(
+      expect.arrayContaining(["registerSchema", "claimSsoSchema"]),
+    );
+    const routes = globSync("src/app/api/**/route.ts")
+      .map((file) => [file, readFileSync(file, "utf8")] as const)
+      .filter(([, source]) =>
+        takesUsername.some((name) =>
+          new RegExp(`parseJsonBody\\([^)]*\\b${name}\\b`).test(source),
+        ),
+      );
+    expect(routes.length).toBeGreaterThanOrEqual(3);
+    expect(
+      routes
+        .filter(([, source]) => !source.includes("accountFieldMessage("))
+        .map(([file]) => file),
+    ).toEqual([]);
   });
 });
