@@ -183,6 +183,100 @@ export function ParagraphText({
 /** `- ` / `– ` / `• ` list-item marker (leading whitespace tolerated). */
 const BULLET_LINE_RE = /^\s*[-–•]\s+/;
 
+type TableAlignment = "left" | "center" | "right";
+type ProseTable = {
+  header: string[];
+  alignments: TableAlignment[];
+  rows: string[][];
+};
+const MAX_TABLE_COLUMNS = 20;
+const MAX_TABLE_ROWS = 100;
+// Count the header as well as data cells.
+const MAX_TABLE_CELLS = 1000;
+const TABLE_ALIGNMENT_CLASSES: Record<TableAlignment, string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right tabular-nums",
+};
+
+// Split only on unescaped pipes, preserving escaped pipes inside a cell.
+function tableCells(line: string): string[] | null {
+  if (!line.includes("|")) return null;
+  const cells: string[] = [];
+  let cell = "";
+  let delimiters = 0;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === "\\" && line[i + 1] === "|") {
+      cell += "|";
+      i++;
+    } else if (line[i] === "\\" && line[i + 1] === "\\") {
+      cell += "\\";
+      i++;
+    } else if (line[i] === "|") {
+      cells.push(cell.trim());
+      // Allow one extra empty cell for a leading pipe, but stop before a
+      // wide line can allocate an unbounded array of cells.
+      if (cells.length > MAX_TABLE_COLUMNS + 1) return null;
+      cell = "";
+      delimiters++;
+    } else {
+      cell += line[i];
+    }
+  }
+  if (!delimiters) return null;
+  cells.push(cell.trim());
+  if (line.trimStart().startsWith("|")) cells.shift();
+  if (line.trimEnd().endsWith("|") && cells[cells.length - 1] === "")
+    cells.pop();
+  return cells.length <= MAX_TABLE_COLUMNS ? cells : null;
+}
+
+function tableHeader(
+  lines: string[],
+  index: number,
+): Omit<ProseTable, "rows"> | null {
+  const header = tableCells(lines[index] ?? "");
+  if (!header || header.length === 0) return null;
+  const separator = tableCells(lines[index + 1] ?? "");
+  if (
+    !separator ||
+    header.length !== separator.length ||
+    !separator.every((cell) => /^:?-{3,}:?$/.test(cell))
+  )
+    return null;
+  const alignments: TableAlignment[] = separator.map((cell) =>
+    cell.startsWith(":") && cell.endsWith(":")
+      ? "center"
+      : cell.endsWith(":")
+        ? "right"
+        : "left",
+  );
+  return { header, alignments };
+}
+
+/**
+ * Whether a final streaming line is a still-growing table row. Only a line
+ * that starts with an explicit `|` is hidden: unprefixed prose after a table
+ * (for example "Beta" growing into "Beta | 2", or "After | note") may look
+ * like a row fragment once a pipe arrives, but it may also be ordinary text,
+ * so it stays visible until the line ends or streaming settles. Completed
+ * rows still accept optional outer pipes through `tableCells`.
+ */
+function isIncompleteTableRow(line: string, columns: number): boolean {
+  if (!line.trimStart().startsWith("|")) return false;
+  const cells = tableCells(line);
+  return cells !== null && cells.length <= columns;
+}
+
+/** Recognize a completed header and separator in a streaming paragraph. */
+export function hasTableBlock(text: string): boolean {
+  const lines = text.split("\n");
+  return lines.some(
+    (_, index) =>
+      index + 2 < lines.length && tableHeader(lines, index) !== null,
+  );
+}
+
 /**
  * Render ONE blank-line-delimited block: consecutive `- ` lines group into a
  * real `<ul>` (marker stripped, one `<li>` per line), the remaining line runs
@@ -196,25 +290,138 @@ export function ProseBlock({
   strip = false,
   linkify = true,
   paragraphClassName,
+  tables = false,
+  streaming = false,
 }: {
   text: string;
   strip?: boolean;
   linkify?: boolean;
   paragraphClassName?: string;
+  tables?: boolean;
+  streaming?: boolean;
 }) {
   const blockClass = cn(paragraphClassName ?? PROSE_PARAGRAPH_CLASS);
   const lines = text.split("\n");
-  const runs: Array<{ bullets: boolean; lines: string[] }> = [];
-  for (const line of lines) {
+  const runs: Array<
+    | { kind: "paragraph" | "list"; lines: string[] }
+    | { kind: "table"; table: ProseTable }
+  > = [];
+  for (let index = 0; index < lines.length; index++) {
+    const header =
+      tables && (!streaming || index + 2 < lines.length)
+        ? tableHeader(lines, index)
+        : null;
+    if (header) {
+      const table: ProseTable = { ...header, rows: [] };
+      index++;
+      while (index + 1 < lines.length) {
+        const nextIndex = index + 1;
+        if (streaming && nextIndex === lines.length - 1) {
+          // A trailing line without a newline may still be arriving. Hide it
+          // only when it parses as a row fragment of this table; text after
+          // the table (and malformed lines) fall through to the paragraph
+          // renderer below.
+          if (isIncompleteTableRow(lines[nextIndex], header.header.length))
+            index++;
+          break;
+        }
+        const cells = tableCells(lines[nextIndex]);
+        if (!cells || cells.length > header.header.length) break;
+        if (
+          table.rows.length >= MAX_TABLE_ROWS ||
+          (table.rows.length + 2) * header.header.length > MAX_TABLE_CELLS
+        ) {
+          // Keep the entire block visible when its table exceeds a limit.
+          return (
+            <p className={blockClass}>
+              <ParagraphText text={text} strip={strip} linkify={linkify} />
+            </p>
+          );
+        }
+        while (cells.length < header.header.length) cells.push("");
+        table.rows.push(cells);
+        index++;
+      }
+      runs.push({ kind: "table", table });
+      continue;
+    }
+    const line = lines[index];
+    if (streaming && index === lines.length - 1 && line === "") continue;
     const bullets = BULLET_LINE_RE.test(line);
+    const kind = bullets ? "list" : "paragraph";
     const last = runs[runs.length - 1];
-    if (last && last.bullets === bullets) last.lines.push(line);
-    else runs.push({ bullets, lines: [line] });
+    if (last && last.kind === kind) last.lines.push(line);
+    else runs.push({ kind, lines: [line] });
   }
   return (
     <>
       {runs.map((run, i) =>
-        run.bullets ? (
+        run.kind === "table" ? (
+          <div
+            key={i}
+            tabIndex={0}
+            className={cn(
+              blockClass,
+              "focus-visible:ring-input-focus relative overflow-x-auto rounded-b-lg outline-none focus-visible:ring-2",
+            )}
+          >
+            <table className="w-full text-sm">
+              <thead data-slot="table-header" className="[&_tr]:border-b">
+                <tr
+                  data-slot="table-row"
+                  className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors"
+                >
+                  {run.table.header.map((cell, j) => (
+                    <th
+                      key={j}
+                      data-slot="table-head"
+                      scope="col"
+                      className={cn(
+                        "text-foreground h-9 px-3 align-middle font-medium break-words whitespace-normal",
+                        TABLE_ALIGNMENT_CLASSES[run.table.alignments[j]],
+                      )}
+                    >
+                      <ParagraphText
+                        text={cell}
+                        strip={strip}
+                        linkify={linkify}
+                      />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody
+                data-slot="table-body"
+                className="[&_tr:last-child]:border-0"
+              >
+                {run.table.rows.map((row, j) => (
+                  <tr
+                    key={j}
+                    data-slot="table-row"
+                    className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors"
+                  >
+                    {row.map((cell, k) => (
+                      <td
+                        key={k}
+                        data-slot="table-cell"
+                        className={cn(
+                          "px-3 py-1.5 align-middle break-words whitespace-normal",
+                          TABLE_ALIGNMENT_CLASSES[run.table.alignments[k]],
+                        )}
+                      >
+                        <ParagraphText
+                          text={cell}
+                          strip={strip}
+                          linkify={linkify}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : run.kind === "list" ? (
           <ul key={i} className={cn(blockClass, "list-disc space-y-1 pl-5")}>
             {run.lines.map((line, j) => (
               <li key={j}>
@@ -253,6 +460,8 @@ export interface ProseBlocksProps {
   linkify?: boolean;
   /** Per-paragraph class override (defaults to `PROSE_PARAGRAPH_CLASS`). */
   paragraphClassName?: string;
+  /** Enable simple Markdown tables for Coach answers. */
+  tables?: boolean;
 }
 
 export function ProseBlocks({
@@ -260,6 +469,7 @@ export function ProseBlocks({
   strip = true,
   linkify = true,
   paragraphClassName,
+  tables = false,
 }: ProseBlocksProps) {
   // Split on blank lines FIRST (raw text), then strip per line inside
   // `ParagraphText` — a whole-string strip would collapse the breaks.
@@ -277,6 +487,7 @@ export function ProseBlocks({
           strip={strip}
           linkify={linkify}
           paragraphClassName={paragraphClassName}
+          tables={tables}
         />
       ))}
     </>
