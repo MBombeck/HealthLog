@@ -52,7 +52,7 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "the default band of a dose the ledger has not minted, resolved by the resolver",
   // Write and job paths: they decide what to record, not what to show.
   "lib/medications/auto-take.ts": "which slots the auto-take records",
-  "lib/medications/intake-slot-dedup.ts": "which duplicate rows merge",
+  "lib/medications/intake-slot-dedup.ts": "which open rows a take serves",
   "lib/jobs/intake-auto-skip.ts": "when the auto-miss pass closes a slot",
   "lib/medications/scheduling/next-due.ts":
     "which slot is the next due one (the resolver then states it)",

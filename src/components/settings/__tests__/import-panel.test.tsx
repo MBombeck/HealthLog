@@ -47,6 +47,8 @@ import {
 
 import { parseCsvMeasurements } from "@/lib/import/csv-measurements";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
+import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
+import { classifyWrittenOutcome } from "@/lib/outcome/written-outcome";
 
 primeLocales("de");
 
@@ -83,6 +85,7 @@ describe("<ImportSources> — SSR smoke", () => {
       "import-card-dose-history",
       "import-card-labs-csv",
       "import-card-medications-csv",
+      "import-card-daylio-csv",
     ])
       expect(html).toContain(`data-testid="${id}"`);
     // Raw i18n keys never leak past the provider.
@@ -183,6 +186,23 @@ describe("summarizeAppleHealthSkips", () => {
       "HKQuantityTypeIdentifierBodyMass::unparseable",
       "WEIGHT::upsert_failed",
     ]);
+  });
+
+  it("lists a sync exclusion without counting it as a refusal", () => {
+    const key = `WEIGHT::${SYNC_EXCLUDED_REASON}`;
+    const summary = summarizeAppleHealthSkips({ unknown: { [key]: 4200 } });
+    expect(summary.refused).toBe(0);
+    expect(summary.unsupported).toBe(0);
+    expect(summary.breakdown).toEqual([{ key, count: 4200 }]);
+    expect(
+      classifyWrittenOutcome({ written: 10, skipped: summary.refused }),
+    ).toBe("success");
+    const html = render(
+      <AppleHealthSkipLines skips={summary} cycle={undefined} />,
+    );
+    expect(html).not.toContain('data-testid="apple-health-skip-refused"');
+    expect(html).toContain('data-testid="apple-health-skip-breakdown"');
+    expect(html).toContain(key);
   });
 
   it("returns zeros for an empty / missing result", () => {

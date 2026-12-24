@@ -67,6 +67,8 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   // import waiting and sent nothing (`integration-backfill-claim.ts`).
   "already_waiting",
   "appointment_addresses_cleared",
+  // The nightly ledger retention: the asks' day rows (`ledger-retention-cleanup`).
+  "ask_day_rows_deleted",
   "assessments_warmed",
   "auto_resolved",
   "backed",
@@ -334,7 +336,6 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "reports_stored",
   "reports_too_large",
   "rows_deleted",
-  "rows_normalised",
   "rows_reinserted",
   "rows_resurrected",
   "rows_soft_deleted",
@@ -356,7 +357,6 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "skipped_no_channel",
   "skipped_not_due",
   "skipped_outside_window",
-  "slots_collapsed",
   // The stall notice after the watchdog: iPhones newly flagged as quiet,
   // and the owner notices sent and failed.
   "stall_devices_flagged",

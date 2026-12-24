@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
 import { readRecentReadings } from "@/lib/insights/recent-readings";
 import {
@@ -6,13 +7,13 @@ import {
   getPulseUserPrompt,
 } from "@/lib/ai/prompts/pulse";
 import { computeSteadyRun } from "@/lib/insights/assessment-context";
-import { getPersonalizedPulseTarget } from "@/lib/analytics/pulse-targets";
-import {
-  getEffectiveRange,
-  resolveThresholdOverride,
-} from "@/lib/analytics/effective-range";
+import { isRestingPulseInTarget } from "@/lib/analytics/pulse-targets";
+import { resolveRestingPulseTarget } from "@/lib/analytics/effective-range";
 import { mergeRestingWithProxy } from "@/lib/analytics/resting-pulse";
-import { readRestingPulseProxy } from "@/lib/analytics/resting-pulse-read";
+import {
+  readRestingPulseProxy,
+  readRestingRows,
+} from "@/lib/analytics/resting-pulse-read";
 import { getNoKeyPulseStatusText } from "@/lib/insights/no-key-fallbacks";
 import { applyPayloadBudget } from "@/lib/insights/bucket-series";
 import {
@@ -35,12 +36,7 @@ import {
   type StatusCardPlugin,
   type StatusTextResult,
 } from "@/lib/insights/status-pipeline";
-import { binaryReferenceSex } from "@/lib/profile/sex";
-import { ageInYears } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/resolver";
-import { readingDayKeyIn } from "@/lib/tz/reading-zone";
-import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
-import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 
 /**
  * Public entry — unchanged signature. Prepares the card (cache-read,
@@ -102,7 +98,11 @@ async function buildPulseSnapshot(
   // not the raw PULSE stream (Apple fills PULSE with workout HR). Pull
   // RESTING_HEART_RATE rows; the resolver falls back to a low-percentile
   // PULSE proxy when the user has none.
-  const restingMeasurements = await readRestingRows(userId, userTz);
+  const restingMeasurements = await readRestingRows({
+    userId,
+    timeZone: userTz,
+    take: 365,
+  });
 
   const now = new Date();
 
@@ -142,7 +142,12 @@ async function buildPulseSnapshot(
     value: entry.score,
   }));
   const moodSeries = applyPayloadBudget(moodPoints, { now, tz: userTz });
-  const moodGraded = buildGradedSeriesFromPoints(moodPoints, now, userTz);
+  const moodGraded = buildGradedSeriesFromPoints(
+    moodPoints,
+    now,
+    userTz,
+    await loadUserWeekStart(userId),
+  );
   const moodSummary = summarizeSeries(
     moodSeries.daily.map((bucket) => ({ value: bucket.value })),
   );
@@ -150,15 +155,15 @@ async function buildPulseSnapshot(
 
   // The person's own resting-pulse target where one is set, the age and sex
   // default otherwise.
-  const ownPulse = resolveThresholdOverride(user?.thresholdsJson, "PULSE");
-  const pulseTarget =
-    (user && ownPulse
-      ? getEffectiveRange("PULSE", user, { PULSE: ownPulse }).range
-      : null) ??
-    getPersonalizedPulseTarget(
-      ageInYears(user?.dateOfBirth, userTz),
-      binaryReferenceSex(user?.gender),
-    );
+  const pulseTarget = resolveRestingPulseTarget(
+    {
+      heightCm: user?.heightCm ?? null,
+      dateOfBirth: user?.dateOfBirth ?? null,
+      gender: user?.gender ?? null,
+      timezone: userTz,
+    },
+    user?.thresholdsJson,
+  );
 
   const inTargetPctLast30DailyPoints = await restingInTargetPct({
     userId,
@@ -298,9 +303,8 @@ async function restingInTargetPct(args: {
   return recentResting.length === 0
     ? null
     : round(
-        (recentResting.filter(
-          (entry) =>
-            entry.value >= target.greenMin && entry.value <= target.greenMax,
+        (recentResting.filter((entry) =>
+          isRestingPulseInTarget(entry.value, target),
         ).length /
           recentResting.length) *
           100,
@@ -315,30 +319,3 @@ const PULSE_STATUS_CARD: StatusCardPlugin<StatusTextResult, undefined> = {
   emptyMessage: "Pulse-status summary was empty after normalization",
   build: buildPulseSnapshot,
 };
-
-/**
- * The newest 365 resting-pulse rows, oldest first. A day with resting rows
- * from two sources keeps the one the person's ladder puts first, as the
- * resting-pulse chart does.
- */
-async function readRestingRows(userId: string, userTz: string) {
-  const rows = await prisma.measurement.findMany({
-    where: { userId, type: "RESTING_HEART_RATE", deletedAt: null },
-    orderBy: [{ measuredAt: "desc" }, { id: "desc" }],
-    take: 365,
-    select: {
-      value: true,
-      measuredAt: true,
-      timeZone: true,
-      source: true,
-      deviceType: true,
-      type: true,
-    },
-  });
-  return pickCanonicalSourceRows(
-    rows.reverse(),
-    "restingHeartRate",
-    await loadUserSourcePriority(userId),
-    readingDayKeyIn(userTz),
-  ).canonicalRows;
-}

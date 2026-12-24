@@ -17,8 +17,11 @@ import type {
 } from "@/generated/prisma/client";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
-import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
-import { readingDayKeyIn } from "@/lib/tz/reading-zone";
+import {
+  keepOneExternalWriterPerHour,
+  metricKeyForType,
+} from "@/lib/measurements/cumulative-day-sum";
+import { userDayKey } from "@/lib/tz/resolver";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import {
   recoveryRank,
@@ -98,9 +101,8 @@ interface RecoveryMeasurementRow {
  * day would average two readings), while the dashboard / insights aggregator
  * already collapse to the ladder-canonical source per day. This routes the rows
  * through the SAME picker (`pickCanonicalSourceRows`, keyed by
- * `metricKeyForType` + the reading's local day + source-priority ladder), so the
- * two surfaces report identical numbers. The day is read in the reading's own
- * zone when it has one, as the day view reads it (`reading-zone.ts`).
+ * `metricKeyForType` + the user's day key + source-priority ladder), so the two
+ * surfaces report identical numbers.
  *
  * SLEEP_DURATION is passed through untouched: it carries per-stage rows that
  * `reconstructSleepNights` resolves with its own source de-dup downstream, so a
@@ -113,7 +115,7 @@ export function collapseMeasurementsToCanonical<T extends CanonicalCollapseRow>(
   timezone: string,
   sourcePriorityJson: unknown,
 ): T[] {
-  const dayKey = readingDayKeyIn(timezone);
+  const dayKey = (d: Date) => userDayKey(d, timezone);
   const byType = new Map<string, T[]>();
   for (const m of measurements) {
     const slot = byType.get(m.type);
@@ -127,9 +129,18 @@ export function collapseMeasurementsToCanonical<T extends CanonicalCollapseRow>(
         ? null
         : metricKeyForType(type as MeasurementType);
     if (!metricKey) {
+      // A summed type without a ladder (daylight, mindful minutes) still keeps
+      // one EXTERNAL token per hour (#1940); sleep keeps its stages.
+      const kept =
+        type === "SLEEP_DURATION"
+          ? rows
+          : keepOneExternalWriterPerHour(
+              rows.map((m) => ({ ...m, type: m.type as MeasurementType })),
+              dayKey,
+            );
       // Loop, not `push(...rows)` — a sample-dense type's window rows run to
       // six figures and a spread call overflows the stack (v1.28.22 class).
-      for (const r of rows) out.push(r);
+      for (const r of kept as unknown as T[]) out.push(r);
       continue;
     }
     const { canonicalRows } = pickCanonicalSourceRows(

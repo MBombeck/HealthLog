@@ -17,8 +17,8 @@ import { welchTTest } from "@/lib/insights/correlations";
 import { round } from "@/lib/insights/status-shared";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import { MS_PER_DAY } from "@/lib/time-constants";
-import { shiftDateKey } from "@/lib/tz/format";
-import { readingDayKeyIn } from "@/lib/tz/reading-zone";
+import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { buildMeasurementDailySeries } from "@/lib/measurements/day-series";
 import type {
   CrossMetricMeasurement,
   MoodAggregateEntry,
@@ -179,17 +179,16 @@ export interface TagMetricCrosstabRow {
 
 const CROSSTAB_SUM_TYPES = new Set<string>([
   "ACTIVE_ENERGY_BURNED",
-  "SLEEP_DURATION",
   "ACTIVITY_STEPS",
 ]);
 
 /**
  * Build a metric map keyed by the user's local day, the calendar mood
- * entries are dated on, with the right aggregation. Energy
- * and step totals are SUMMED per day (HealthKit `stats:` rows are already
- * one daily-total row, so the sum is the total either way); sleep duration
- * is SUMMED across per-stage rows to get the night total; everything else
- * (a once-daily score) is MEANED. Returns minutes/kcal/raw — the display
+ * entries are dated on. Raw readings take the one day definition
+ * (`day-series.ts`): sleep the night's time asleep, a cumulative type the
+ * canonical day total, pulse the mean of its hours' means, anything else the
+ * day's mean. Rows already folded to a day in SQL are summed for energy and
+ * steps and meaned otherwise. Returns minutes/kcal/raw — the display
  * conversion happens at row-build time.
  *
  * Cross-source de-dup: before bucketing, the rows for this metric run
@@ -211,17 +210,36 @@ export function metricDayMap(
   /** The user's zone: days are the user's own calendar days. */
   timeZone: string,
 ): Map<string, number> {
-  // A folded row keeps the day the SQL fold gave it; a raw reading lands on
-  // its own local day (`reading-zone.ts`), as the day view files it.
-  const readingDay = readingDayKeyIn(timeZone);
-  const dayKeyOf = (
-    d: Date,
-    row: { day?: string; timeZone?: string | null },
-  ): string => row.day ?? readingDay(d, row);
+  const dayKeyOf = (d: Date) => userDayKey(d, timeZone);
   const summed = CROSSTAB_SUM_TYPES.has(type);
 
   const typeRows = measurements.filter((m) => m.type === type);
   if (typeRows.length === 0) return new Map();
+
+  // Raw readings take the one day definition every surface reads
+  // (`day-series.ts`): sleep the night's time asleep from its stage rows, a
+  // cumulative type the canonical source's day total, pulse the mean of its
+  // hours' means; a synthetic channel (mood) the day's mean. Only rows
+  // already folded to a day in SQL (`count` set) take the path below.
+  const folded = typeRows.some((m) => m.count !== undefined);
+  if (!folded) {
+    return new Map(
+      buildMeasurementDailySeries(
+        type as MeasurementType,
+        typeRows.map((m) => ({
+          value: m.value,
+          at: m.measuredAt,
+          source: (m.source ?? "MANUAL") as MeasurementSource,
+          deviceType: m.deviceType ?? null,
+          ingestTokenId: m.ingestTokenId ?? null,
+          sleepStage: m.sleepStage ?? null,
+          externalId: m.externalId ?? null,
+        })),
+        timeZone,
+        userPriorityJson,
+      ).map((point) => [point.day, point.value]),
+    );
+  }
 
   // Resolve the canonical source per day. `metricKeyForType` maps the
   // crosstab's MeasurementType to its priority ladder; a metric with no
@@ -235,11 +253,11 @@ export function metricDayMap(
           measuredAt: m.measuredAt,
           source: (m.source ?? "MANUAL") as MeasurementSource,
           deviceType: m.deviceType ?? null,
+          ingestTokenId: m.ingestTokenId ?? null,
+          externalId: m.externalId ?? null,
           type: type as MeasurementType,
           value: m.value,
           count: m.count,
-          day: m.day,
-          timeZone: m.timeZone,
         })),
         metricKey,
         userPriorityJson,
@@ -249,7 +267,7 @@ export function metricDayMap(
 
   const byDay = new Map<string, { sum: number; count: number }>();
   for (const m of canonicalRows) {
-    const key = dayKeyOf(m.measuredAt, m);
+    const key = dayKeyOf(m.measuredAt);
     const cur = byDay.get(key) ?? { sum: 0, count: 0 };
     cur.sum += m.value;
     cur.count += m.count ?? 1;
@@ -260,6 +278,28 @@ export function metricDayMap(
     out.set(key, summed ? agg.sum : agg.sum / agg.count);
   }
   return out;
+}
+
+/**
+ * A metric's day values as the mood series' day points (0 = today), the
+ * same day value `metricDayMap` gives the crosstabs, so the mood page's
+ * correlations pair mood with the number every other surface shows.
+ */
+export function metricDailyPoints(
+  measurements: CrossMetricMeasurement[],
+  type: string,
+  userPriorityJson: unknown,
+  timeZone: string,
+  now: Date,
+): Array<{ dayOffset: number; value: number }> {
+  const todayKey = userDayKey(now, timeZone);
+  return [...metricDayMap(measurements, type, userPriorityJson, timeZone)]
+    .map(([day, value]) => ({
+      dayOffset: daysBetweenDateKeys(day, todayKey),
+      value,
+    }))
+    .filter((point) => point.dayOffset >= 0)
+    .sort((a, b) => a.dayOffset - b.dayOffset);
 }
 
 /** Convert a raw metric value to the row's display unit. */

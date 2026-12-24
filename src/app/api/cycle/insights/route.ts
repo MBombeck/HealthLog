@@ -44,7 +44,7 @@ import {
   type SymptomDay,
 } from "@/lib/cycle/symptom-phase";
 import { addDays } from "@/lib/cycle/day-math";
-import { readSourceDayAggregates } from "@/lib/measurements/day-aggregates";
+import { readPhaseCrosstabMeasurements } from "@/lib/cycle/phase-crosstab-read";
 import { moodDateKey } from "@/lib/mood/date-key";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -141,7 +141,7 @@ export const GET = apiHandler(async () => {
     // device, the read the coach's cycle snapshot already makes. Skipped
     // whole for a caller outside `measurements`.
     seesMeasurements
-      ? readSourceDayAggregates({
+      ? readPhaseCrosstabMeasurements({
           userId: user.id,
           types: PHASE_CROSSTAB_METRIC_TYPES,
           since: startOfLocalDayKey(from, tz),
@@ -194,16 +194,7 @@ export const GET = apiHandler(async () => {
     today,
   );
 
-  // Each row is a day's readings: `value` their sum, `count` their number.
-  const measurements: CrossMetricMeasurement[] = measurementRows.map((m) => ({
-    type: m.type,
-    value: m.sum,
-    count: m.n,
-    measuredAt: m.firstAt,
-    day: m.day,
-    source: m.source,
-    deviceType: m.deviceType,
-  }));
+  const measurements: CrossMetricMeasurement[] = [...measurementRows];
   // Inject mood as a synthetic MOOD_CHANNEL_KEY series (no source ladder — the
   // metricDayMap pass-through keeps every row, averaging multiple same-day
   // entries like every other channel).

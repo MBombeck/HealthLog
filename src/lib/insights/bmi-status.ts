@@ -34,7 +34,7 @@ import {
 import { heightSquaredM2 } from "@/lib/analytics/classifications";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
-import { readingDayKeyIn } from "@/lib/tz/reading-zone";
+import { userDayKey } from "@/lib/tz/resolver";
 
 /**
  * Public entry — unchanged signature. Prepares the card (cache-read,
@@ -272,6 +272,8 @@ async function readWeightRows(userId: string, userTz: string) {
       timeZone: true,
       source: true,
       deviceType: true,
+      ingestTokenId: true,
+      externalId: true,
       type: true,
     },
   });
@@ -279,6 +281,6 @@ async function readWeightRows(userId: string, userTz: string) {
     rows.reverse(),
     "weight",
     await loadUserSourcePriority(userId),
-    readingDayKeyIn(userTz),
+    (d) => userDayKey(d, userTz),
   ).canonicalRows;
 }

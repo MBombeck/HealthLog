@@ -12,6 +12,7 @@ import {
 import { OPTIONAL_ASK_KINDS } from "@/lib/daily/ask-intents";
 import { NATIVE_ONLY_WIDGET_LABEL_KEYS } from "@/lib/dashboard/widget-modules";
 import { isChartCapableWidget } from "@/components/dashboard/dashboard-gates";
+import { TILE_CAPABLE_WIDGET_IDS } from "@/lib/dashboard/tile-widgets";
 
 // v1.11.2 — the web Settings list renders one row per WRITABLE id
 // (`DASHBOARD_WIDGET_IDS`) MINUS the `IOS_PIN_ONLY_WIDGET_IDS` (writable so
@@ -23,8 +24,12 @@ const WEB_RENDERABLE_ROW_COUNT =
 // Mutable holder so individual tests can inject a layout (e.g. one that
 // carries iOS-only ids) into the mocked `useQuery` without re-mocking
 // the module. Defaults to the 16-tile web default layout.
-const queryState: { layout: DashboardLayout } = {
+const queryState: {
+  layout: DashboardLayout;
+  morning: { heroRings?: Record<string, string[]> } | undefined;
+} = {
   layout: DEFAULT_DASHBOARD_LAYOUT,
+  morning: undefined,
 };
 
 /**
@@ -43,7 +48,10 @@ const queryState: { layout: DashboardLayout } = {
  */
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({ data: queryState.layout, isLoading: false }),
+  useQuery: ({ queryKey }: { queryKey: readonly string[] }) => ({
+    data: queryKey[0] === "daily" ? queryState.morning : queryState.layout,
+    isLoading: false,
+  }),
   useQueryClient: () => ({ setQueryData: vi.fn() }),
   useMutation: () => ({
     mutate: vi.fn(),
@@ -102,17 +110,20 @@ beforeEach(() => {
 });
 
 describe("<DashboardLayoutSection> — tile + chart split", () => {
-  it("renders both Tile and Chart column headers in English", () => {
+  it("names each switch beside it, with no column header (en)", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
-    // Column headers — the v1.4.15 split.
-    expect(html).toContain("Tile");
-    expect(html).toContain("Chart");
+    expect(html).toContain(">Tile</label>");
+    expect(html).toContain(">Chart</label>");
+    // No "Fixed" column and no pin switch any more.
+    expect(html).not.toContain("Always in the row");
+    expect(html).not.toContain('data-slot="widget-pin-switch"');
   });
 
-  it("renders both column headers in German", () => {
+  it("names each switch beside it in German", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />, "de");
-    expect(html).toContain("Kachel");
-    expect(html).toContain("Diagramm");
+    expect(html).toContain(">Kachel</label>");
+    expect(html).toContain(">Diagramm</label>");
+    expect(html).not.toContain(">Fest<");
   });
 
   it("paints both switch slots per widget", () => {
@@ -123,30 +134,41 @@ describe("<DashboardLayoutSection> — tile + chart split", () => {
     expect(html).toContain('data-slot="widget-chart-switch"');
   });
 
-  it("each row paints one tile switch and a chart switch only when chart-capable", () => {
+  it("each row paints a tile switch only when tile-capable, a chart switch only when chart-capable", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     const tileSwitches = html.match(/data-slot="widget-tile-switch"/g) ?? [];
     const chartSwitches = html.match(/data-slot="widget-chart-switch"/g) ?? [];
+    const emptyTileCells =
+      html.match(/data-slot="widget-tile-switch-empty"/g) ?? [];
     const emptyChartCells =
       html.match(/data-slot="widget-chart-switch-empty"/g) ?? [];
-    // One tile switch per row: the WEB-renderable widgets in the sortable
-    // list, plus the native-only rows below it (issue #581 — the
-    // iOS-pin-only ids the default layout carries).
+    // The native-only rows below the list (issue #581 — the iOS-pin-only
+    // ids the default layout carries) each hold a tile switch.
     const nativeRows = (html.match(/data-slot="native-widget-row"/g) ?? [])
       .length;
     expect(nativeRows).toBe(IOS_PIN_ONLY_WIDGET_IDS.length);
     const rowCount = WEB_RENDERABLE_ROW_COUNT + nativeRows;
-    expect(tileSwitches).toHaveLength(rowCount);
-    // Issue #1830 — the chart column holds a switch only for a widget with
-    // a chart-row card, and an empty cell of the same width otherwise.
-    const chartCapableRows = DEFAULT_DASHBOARD_LAYOUT.widgets.filter(
-      (w) =>
-        isChartCapableWidget(w.id) &&
-        !(IOS_PIN_ONLY_WIDGET_IDS as readonly string[]).includes(w.id),
+    const webIds = DEFAULT_DASHBOARD_LAYOUT.widgets.filter(
+      (w) => !(IOS_PIN_ONLY_WIDGET_IDS as readonly string[]).includes(w.id),
+    );
+    const tileCapableRows = webIds.filter((w) =>
+      (TILE_CAPABLE_WIDGET_IDS as readonly string[]).includes(w.id),
+    ).length;
+    expect(tileSwitches).toHaveLength(tileCapableRows + nativeRows);
+    expect(emptyTileCells).toHaveLength(
+      WEB_RENDERABLE_ROW_COUNT - tileCapableRows,
+    );
+    // Issue #1830 — a chart switch only for a widget with a chart-row card.
+    const chartCapableRows = webIds.filter((w) =>
+      isChartCapableWidget(w.id),
     ).length;
     expect(chartCapableRows).toBeGreaterThan(0);
     expect(chartSwitches).toHaveLength(chartCapableRows);
-    expect(emptyChartCells).toHaveLength(rowCount - chartCapableRows);
+    // The native group holds no chart, so it keeps no empty chart column.
+    expect(emptyChartCells).toHaveLength(
+      WEB_RENDERABLE_ROW_COUNT - chartCapableRows,
+    );
+    expect(rowCount).toBeGreaterThan(WEB_RENDERABLE_ROW_COUNT);
   });
 
   it("offers no chart switch for a widget without a chart-row card (#1830)", () => {
@@ -210,8 +232,10 @@ describe("<DashboardLayoutSection> — drag-and-drop reorder", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     // Move up + Move down translation keys resolve once per widget row.
     const expected = WEB_RENDERABLE_ROW_COUNT;
-    const moveUpCount = (html.match(/aria-label="Move up"/g) ?? []).length;
-    const moveDownCount = (html.match(/aria-label="Move down"/g) ?? []).length;
+    const moveUpCount = (html.match(/aria-label="[^"]+: Move up"/g) ?? [])
+      .length;
+    const moveDownCount = (html.match(/aria-label="[^"]+: Move down"/g) ?? [])
+      .length;
     expect(moveUpCount).toBe(expected);
     expect(moveDownCount).toBe(expected);
   });
@@ -379,13 +403,12 @@ describe("<DashboardLayoutSection> — native-only widget group (issue #581)", (
     )![0];
     expect(row).toContain('data-slot="widget-tile-switch"');
     expect(row).not.toContain('data-slot="widget-chart-switch"');
-    expect(row).toContain('data-slot="widget-chart-switch-empty"');
     // ...and it is NOT in the sortable web list (no drag handle for it).
     const handles = html.match(/data-slot="widget-drag-handle"/g) ?? [];
     expect(handles).toHaveLength(WEB_RENDERABLE_ROW_COUNT);
   });
 
-  it("labels the group and says which client draws these widgets", () => {
+  it("labels the group, with no description line", () => {
     queryState.layout = {
       ...DEFAULT_DASHBOARD_LAYOUT,
       widgets: [
@@ -396,7 +419,8 @@ describe("<DashboardLayoutSection> — native-only widget group (issue #581)", (
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     expect(html).toContain('data-slot="native-only-widgets"');
     expect(html).toContain("Shown in the mobile app");
-    expect(html).toContain("The mobile app draws these");
+    // A label and nothing else: no description line under it.
+    expect(html).not.toContain("The mobile app draws these");
   });
 
   it("shows nothing when the layout holds no native-only id", () => {
@@ -555,9 +579,9 @@ describe("<DashboardLayoutSection> — hero content", () => {
     expect(html).toContain('data-slot="hero-content-settings"');
     const switches = html.match(/data-slot="hero-item-switch"/g) ?? [];
     expect(switches).toHaveLength(OPTIONAL_ASK_KINDS.length);
-    // A dose past its time and the server questions cannot be switched off;
-    // the note says so.
-    expect(html).toContain(
+    // A dose past its time and the server questions cannot be switched off:
+    // they have no switch, and no sentence explains the absence.
+    expect(html).not.toContain(
       "Overdue doses and questions about the server always show.",
     );
 
@@ -601,7 +625,6 @@ describe("<DashboardLayoutSection> — hero content", () => {
       expect(control).toContain('data-state="unchecked"');
       expect(control).not.toContain('disabled=""');
     }
-    expect(html).toContain("Custom layout active");
   });
 
   it("switches off the last enabled kind and persists an explicit empty array", () => {
@@ -621,20 +644,14 @@ describe("<DashboardLayoutSection> — hero content", () => {
     expect(serialized.enabledHeroItemKinds).toEqual([]);
   });
 
-  it("labels the switch collection and associates its note", () => {
+  it("labels the switch collection with its legend", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     const fieldset = html.match(
       /<fieldset[^>]*data-slot="hero-content-settings"[^>]*>/,
     );
     expect(fieldset).not.toBeNull();
     expect(fieldset![0]).not.toContain("rounded-lg");
-    const describedBy = fieldset![0].match(/aria-describedby="([^"]+)"/);
-    expect(describedBy).not.toBeNull();
-    const descriptionIds = describedBy![1].split(" ");
-    expect(descriptionIds).toHaveLength(1);
-    for (const descriptionId of descriptionIds) {
-      expect(html).toContain(`id="${descriptionId}"`);
-    }
+    expect(fieldset![0]).not.toContain("aria-describedby");
     expect(html).toContain("<legend");
     // The rows the switches choose now sit in the morning's "To do today".
     expect(html).toContain("To do today");
@@ -680,7 +697,6 @@ describe("<DashboardLayoutSection> — the top card switch", () => {
     const id = control(html).match(/id="([^"]+)"/)![1];
     expect(html).toContain(`for="${id}"`);
     expect(html).toContain("Show the scores");
-    expect(html).toContain("Using default layout");
   });
 
   it("reads a layout that predates the field as shown", () => {
@@ -691,18 +707,58 @@ describe("<DashboardLayoutSection> — the top card switch", () => {
     expect(control(html)).toContain('data-state="checked"');
   });
 
-  it("shows a hidden top card as off, and as a customised layout", () => {
+  it("shows a hidden top card as off", () => {
     queryState.layout = {
       ...DEFAULT_DASHBOARD_LAYOUT,
       todayCardVisible: false,
     };
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     expect(control(html)).toContain('data-state="unchecked"');
-    expect(html).toContain("Custom layout active");
   });
 
   it("labels it in German", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />, "de");
     expect(html).toContain("Scores anzeigen");
+  });
+});
+
+describe("<DashboardLayoutSection> — score rings", () => {
+  beforeEach(() => {
+    queryState.layout = DEFAULT_DASHBOARD_LAYOUT;
+    queryState.morning = {
+      heroRings: {
+        chosen: ["HEALTH_SCORE", "SLEEP_SCORE", "READINESS"],
+        shown: ["HEALTH_SCORE", "READINESS"],
+        choices: ["HEALTH_SCORE", "SLEEP_SCORE", "READINESS", "MED_COMPLIANCE"],
+      },
+    };
+  });
+
+  it("lists the offered rings, a check each, three checked and nothing else", () => {
+    const html = render(<DashboardLayoutSection id="dashboard-layout" />);
+    const from = html.indexOf('data-slot="hero-ring-picker"');
+    const picker = html.slice(from, html.indexOf("</fieldset>", from));
+    const rings = [...picker.matchAll(/data-ring="([A-Z_]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(rings).toEqual([
+      "HEALTH_SCORE",
+      "SLEEP_SCORE",
+      "READINESS",
+      "MED_COMPLIANCE",
+    ]);
+    expect(picker.match(/role="checkbox"/g)).toHaveLength(4);
+    expect(picker.match(/aria-checked="true"/g)).toHaveLength(3);
+    // With three chosen, the fourth waits.
+    const fourth = picker.slice(picker.indexOf('data-ring="MED_COMPLIANCE"'));
+    expect(fourth).toMatch(/role="checkbox"[^>]*disabled/);
+    // No description line under any ring.
+    expect(picker).not.toContain('data-slot="setting-row-meta"');
+  });
+
+  it("shows no picker until the server has resolved the rings", () => {
+    queryState.morning = undefined;
+    const html = render(<DashboardLayoutSection id="dashboard-layout" />);
+    expect(html).not.toContain('data-slot="hero-ring-picker"');
   });
 });

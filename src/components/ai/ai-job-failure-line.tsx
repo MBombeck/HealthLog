@@ -49,14 +49,16 @@ export function AiJobFailureLine({
             })
           : reason}
       </p>
-      <p className="text-muted-foreground text-xs">
-        {failure.failCount > 1
-          ? t("aiRuns.jobFailure.repeated", {
-              count: failure.failCount,
-              when,
-            })
-          : t("aiRuns.jobFailure.lastAt", { when })}
-      </p>
+      {/* A single failure says only what failed; a repeated one says how
+          often, which is the part worth acting on. */}
+      {failure.failCount > 1 ? (
+        <p className="text-muted-foreground text-xs">
+          {t("aiRuns.jobFailure.repeated", {
+            count: failure.failCount,
+            when,
+          })}
+        </p>
+      ) : null}
     </div>
   );
 }

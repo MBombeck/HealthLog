@@ -1608,19 +1608,21 @@ describe("buildDashboardSnapshot — ambient narrative (A4/A5/A6)", () => {
  * rejection degrades to an empty row (never a sunk snapshot).
  */
 describe("buildDashboardSnapshot — scoreRings wire", () => {
-  it("threads the default selection (MED_COMPLIANCE) for a layout-less user", async () => {
+  it("threads the default selection (sleep and readiness) for a layout-less user", async () => {
     probeRollupCoverage.mockResolvedValue(new Map());
     buildScoreRingsBlock.mockResolvedValue([
       { id: "MED_COMPLIANCE", score: 92, band: "green" },
     ]);
 
-    const snap = await buildDashboardSnapshot(fakePrisma, baseUser());
+    const snap = await buildDashboardSnapshot(fakePrisma, baseUser(), {
+      withScoreRings: true,
+    });
 
     expect(buildScoreRingsBlock).toHaveBeenCalledTimes(1);
     const [, userId, selected, modules, , medsToday] =
       buildScoreRingsBlock.mock.calls[0];
     expect(userId).toBe("user-1");
-    expect(selected).toEqual(["MED_COMPLIANCE"]);
+    expect(selected).toEqual(["SLEEP_SCORE", "READINESS"]);
     expect(modules).toEqual(moduleMap());
     // The dose ring reads the SAME medsToday block the snapshot ships —
     // one builder call, no second tally.
@@ -1643,17 +1645,28 @@ describe("buildDashboardSnapshot — scoreRings wire", () => {
           selectedScoreRings: ["READINESS", "SLEEP_SCORE"],
         },
       }),
+      { withScoreRings: true },
     );
 
     const [, , selected] = buildScoreRingsBlock.mock.calls[0];
     expect(selected).toEqual(["READINESS", "SLEEP_SCORE"]);
   });
 
+  it("resolves no derived ring for a read that does not ask (the web's)", async () => {
+    probeRollupCoverage.mockResolvedValue(new Map());
+    buildScoreRingsBlock.mockResolvedValue([]);
+    await buildDashboardSnapshot(fakePrisma, baseUser());
+    const [, , selected] = buildScoreRingsBlock.mock.calls[0];
+    expect(selected).toEqual([]);
+  });
+
   it("degrades a rejecting resolver to an empty ring row (fail-soft)", async () => {
     probeRollupCoverage.mockResolvedValue(new Map());
     buildScoreRingsBlock.mockRejectedValue(new Error("engine down"));
 
-    const snap = await buildDashboardSnapshot(fakePrisma, baseUser());
+    const snap = await buildDashboardSnapshot(fakePrisma, baseUser(), {
+      withScoreRings: true,
+    });
 
     expect(snap.scoreRings).toEqual([]);
     // The rest of the envelope is untouched by the failure.

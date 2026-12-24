@@ -53,6 +53,8 @@ import {
 import type { Locale } from "@/lib/i18n/config";
 import { annotate } from "@/lib/logging/context";
 import { aiCapabilityForJob } from "@/lib/ai/capabilities/gate";
+import { isExcludedFromModels } from "@/lib/ai/model-exclusions";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 
 /** The seven specialised prepares, in the warm order the cron used. */
 const PREPARES: ReadonlyArray<
@@ -124,6 +126,33 @@ function parsePerMetric(content: string): Record<string, string> | null {
 }
 
 /**
+ * The prepared cards the batch still has to ask about. A served card counts
+ * as served. A card about a metric the person keeps from models leaves the
+ * batch and takes its own path, where the provider wrapper serves its
+ * deterministic line (`model-exclusions.ts`).
+ */
+async function pendingForBatch(
+  userId: string,
+  prepared: ReadonlyArray<PreparedStatusCard | null>,
+  result: StatusBatchResult,
+): Promise<PendingStatusCard[]> {
+  const exclusions = await readModelExclusions(userId);
+  const pending: PendingStatusCard[] = [];
+  for (const card of prepared) {
+    if (card === null) continue;
+    if (card.phase === "served") {
+      result.served++;
+    } else if (isExcludedFromModels(card.metric, exclusions)) {
+      await runPreparedStatusCard(card);
+      result.fellBack++;
+    } else {
+      pending.push(card);
+    }
+  }
+  return pending;
+}
+
+/**
  * Generate the seven specialised status assessments for one user with a
  * SINGLE batched provider call. The public per-card generators stay the
  * single-card entry; this is what the warm passes (nightly cron + forced
@@ -169,15 +198,7 @@ export async function generateStatusBatchForUser(
     }),
   );
 
-  const pending: PendingStatusCard[] = [];
-  for (const card of prepared) {
-    if (card === null) continue;
-    if (card.phase === "served") {
-      result.served++;
-    } else {
-      pending.push(card);
-    }
-  }
+  const pending = await pendingForBatch(userId, prepared, result);
 
   if (pending.length === 0) {
     annotate({

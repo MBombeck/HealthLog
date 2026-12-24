@@ -91,7 +91,7 @@ const ALLOWED: Record<string, string> = {
     "STRESS_SCORE or STRAIN_SCORE (the `type` argument), the COMPUTED rows the nightly jobs write, one a day, over the history window.",
   "lib/analytics/summaries-slice-passes.ts::(shorthand)":
     "one hourly-mean type (pulse) over one local day, the latest: the same rows the day view reads for that day, bounded by a day, not by the sampling history",
-  "lib/insights/comprehensive-generate.ts::(shorthand)":
+  "lib/insights/comparison-snapshot.ts::(shorthand)":
     'Only reached for SLEEP_DURATION (guarded by `type === "SLEEP_DURATION"`); a few stage rows per night.',
   "lib/insights/derived/vascular-age.ts::VASCULAR_AGE_TYPE":
     "A constant for a type written at most a few times a day.",
@@ -119,6 +119,8 @@ const ALLOWED: Record<string, string> = {
     "Thirty days of weight, blood pressure, resting heart rate, body fat and steps (drained to one row per day). PULSE is filtered out of `recentTypes` and folds in SQL.",
   "lib/import/health-connect/sink.ts::{ in: spotTypes":
     "The Health Connect import's same-reading check: the spot types of one 500-row batch (weight, blood pressure, vitals) in that batch's time window, ±2 s. Heart rate and sleep never take the check.",
+  "lib/analytics/intraday-vital-io.ts::(shorthand)":
+    "One local day of one source's hourly `stats:` rows of SpO2 or HRV: at most 24. The day's raw readings fold in SQL (`readLocalDayMinuteBuckets`); the source probe is a groupBy, one row per source.",
   'lib/analytics/intraday-pulse-io.ts::"PULSE"':
     "One local day of PULSE `stats:` rows only (`externalId` starts with `stats:`): uploaded ten-minute buckets and folded hours, at most 144 + 24 a day per source. The day's raw readings fold in SQL (`readLocalDayMinuteBuckets`).",
   "lib/insights/recent-readings.ts::(shorthand)":
@@ -133,6 +135,8 @@ const ALLOWED: Record<string, string> = {
  * stays bounded.
  */
 const ALLOWED_SQL: Record<string, string> = {
+  "lib/analytics/score/activity-read.ts::1":
+    "The activity pillar's 42 days of steps (drained to one row per day nightly) and of the device's daily exercise, moderate and vigorous minutes, one row per day and source, read in one statement with the account's workouts.",
   "lib/setup/resolve.ts::1":
     "One `EXISTS` probe per setup row: whether the account holds any reading at all, answered by the first index hit.",
   "lib/analytics/bp-in-target-fast-path.ts::1":

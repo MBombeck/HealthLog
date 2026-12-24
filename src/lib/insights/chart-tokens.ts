@@ -110,7 +110,11 @@ export const ALLOWED_CHART_TOKENS = [
   "metric:SLEEP_EFFICIENCY",
   "metric:SLEEP_CONSISTENCY",
   "metric:SLEEP_NEED",
+  "metric:SLEEP_QUALITY_SELF",
   "metric:SLEEP_DEBT",
+  "metric:SCREEN_TIME",
+  "metric:SCREEN_TIME_EVENING",
+  "metric:PHONE_UNLOCKS",
   "metric:ENERGY_EXPENDITURE_KJ",
   // v1.12.8 — WHOOP cycle + sleep coverage completion. Continuous daily
   // series, so each carries a `metric:<TYPE>` token and renders through the
@@ -179,6 +183,16 @@ export const ALLOWED_CHART_TOKENS = [
   // Apple sport quantities (#1415). One series per type.
   "metric:CYCLING_DISTANCE",
   "metric:ROWING_DISTANCE",
+  // Wheelchair activity. One series per type.
+  "metric:WHEELCHAIR_PUSHES",
+  "metric:WHEELCHAIR_DISTANCE",
+  // Garmin and Withings: the body-water split, the Body Scan nerve reading and
+  // the intensity minutes. Continuous series through the generic renderer.
+  "metric:EXTRACELLULAR_WATER",
+  "metric:INTRACELLULAR_WATER",
+  "metric:NERVE_RESPONSE_SCORE",
+  "metric:MODERATE_ACTIVITY_MINUTES",
+  "metric:VIGOROUS_ACTIVITY_MINUTES",
   "metric:ROWING_SPEED",
   "metric:RUNNING_SPEED",
   "metric:RUNNING_POWER",

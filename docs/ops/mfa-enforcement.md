@@ -40,15 +40,13 @@ ended.
 - **iPhone app and other native clients.** A sign-in (password, the native
   web hand-off, or the single sign-on token exchange) is refused with `403`
   `auth.mfa.enrollment_required` and no token is issued. The person adds a
-  factor in a browser (Settings > Security) and signs in again. In 1.50 a
-  sign-in token issued earlier keeps working, refresh included: the iPhone
-  builds already in use are not built for a refusal there, and one of them
-  signs its person out on a refused refresh. The account payload carries the
-  state and the date (`mfaEnrollment`). From 1.51 such a token is held like a
-  browser session: it reaches only the account payload, sign-out (removing
-  the device included), the enrolment routes and the public probes
-  (`mfaEnrollment.openPaths`), and its refresh is refused until a factor
-  exists.
+  factor in a browser (Settings > Security) and signs in again. A sign-in
+  token issued earlier keeps working, refresh included: the iPhone builds
+  already in use are not built for a refusal there, and one of them signs its
+  person out on a refused refresh. The account payload carries the state and
+  the date (`mfaEnrollment`). Holding such a token to the enrolment routes
+  waits for an iPhone app build that handles the refusal; it will be
+  announced one minor release ahead.
 - **Personal API tokens** (Settings > API tokens) are not sign-ins and are not
   affected; revoke them if an account must lose access now.
 

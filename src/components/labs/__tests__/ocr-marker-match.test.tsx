@@ -6,6 +6,7 @@ import type { OcrExtractedRowDto } from "@/lib/validations/labs-ocr";
 
 import {
   chooseMarker,
+  markerIndexFromList,
   seedReviewRows,
   type OcrReviewRow,
 } from "../ocr-review-types";
@@ -28,6 +29,7 @@ const dto: OcrExtractedRowDto = {
   biomarkerMatch: "new",
   markerUnit: null,
   markerAnalyteKey: null,
+  markerUnits: [],
   duplicateOf: null,
   biomarkerId: null,
   matchKind: null,
@@ -41,17 +43,34 @@ const dto: OcrExtractedRowDto = {
   ],
 };
 
+const markerIndex = markerIndexFromList(
+  (
+    [
+      ["bm-bili", "Bilirubin (Total)", "µmol/L", "bilirubin-total"],
+      ["bm-alp", "Alkaline Phosphatase", "U/L", null],
+    ] as const
+  ).map(([id, name, unit, analyteKey]) => ({
+    id,
+    name,
+    unit,
+    lowerBound: null,
+    upperBound: null,
+    panel: null,
+    analyteKey,
+    hasContext: false,
+    context: null,
+    hidden: false,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  })),
+);
 const lookup = (id: string) =>
-  id === "bm-bili"
-    ? { name: "Bilirubin (Total)", analyteKey: "bilirubin-total" }
-    : id === "bm-alp"
-      ? { name: "Alkaline Phosphatase", analyteKey: null }
-      : null;
+  markerIndex.markers.find((m) => m.id === id) ?? null;
 
 function render(row: OcrReviewRow, locale: "en" | "de" = "en") {
   return renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
-      <OcrRowEditor row={row} onChange={() => {}} markerLookup={lookup} />
+      <OcrRowEditor row={row} onChange={() => {}} markerIndex={markerIndex} />
     </I18nProvider>,
   );
 }
@@ -86,7 +105,7 @@ describe("the scan review's marker choice (D1223)", () => {
     expect(html).toMatch(/<option value="" selected="">/);
   });
 
-  it("names the matched marker and how it was found", () => {
+  it("names the matched marker when the report prints another name", () => {
     const [row] = seedReviewRows(
       [
         {
@@ -103,23 +122,37 @@ describe("the scan review's marker choice (D1223)", () => {
     );
     const html = render(row);
     expect(html).toContain("Links to existing Alkaline Phosphatase");
-    expect(html).toContain("recognized as a common abbreviation");
+    expect(html).not.toContain("recognized as a common abbreviation");
     expect(html).not.toContain('data-slot="ocr-row-marker-choice"');
-    expect(render(row, "de")).toContain("als übliche Abkürzung erkannt");
+  });
+
+  it("says nothing when the marker carries the printed name", () => {
+    const [row] = seedReviewRows(
+      [
+        {
+          ...dto,
+          analyte: "Alkaline phosphatase",
+          biomarkerId: "bm-alp",
+          matchKind: "name",
+          suggestions: [],
+          biomarkerMatch: "existing",
+          markerUnit: "U/L",
+        },
+      ],
+      null,
+    );
+    expect(render(row)).not.toContain('data-slot="ocr-row-marker-matched"');
   });
 
   it("files a chosen row under the marker, judged in its unit", () => {
     const [row] = seedReviewRows([dto], null);
-    const chosen = chooseMarker(
-      row,
-      dto.suggestions[0],
-      (id) => lookup(id)?.analyteKey ?? null,
-    );
+    const chosen = chooseMarker(row, dto.suggestions[0], (id) => lookup(id));
     expect(chosen).toMatchObject({
       chosenBiomarkerId: "bm-bili",
       biomarkerMatch: "existing",
       markerUnit: "µmol/L",
       markerAnalyteKey: "bilirubin-total",
+      markerUnits: [],
     });
     expect(toCommitRow(chosen)).toMatchObject({ biomarkerId: "bm-bili" });
 

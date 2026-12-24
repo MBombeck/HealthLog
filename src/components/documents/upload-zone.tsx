@@ -38,7 +38,8 @@ export function storageUsedLine(
   t: ReturnType<typeof useTranslations>["t"],
   locale: string,
 ): string | null {
-  if (!usage) return null;
+  // Nothing stored: no "0 B" line (`src/lib/data/shown.ts`).
+  if (!usage || usage.usedBytes === 0) return null;
   const usedFraction =
     usage.quotaBytes > 0 ? usage.usedBytes / usage.quotaBytes : 0;
   if (usedFraction >= QUOTA_BAR_THRESHOLD) return null;

@@ -19,6 +19,12 @@ import { loadImagingExams } from "@/lib/doctor-report/imaging";
 import { recoveryLadder } from "@/lib/insights/derived/recovery-resolve";
 import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma } from "@/lib/db";
+import { CUMULATIVE_HK_TYPES } from "@/lib/measurements/apple-health-mapping";
+import {
+  dayValueReadings,
+  type DayValueSourceRow,
+} from "@/lib/measurements/day-series";
+import { foldMoodEntriesToDays } from "@/lib/rollups/mood-day-fold";
 import { countLiveReadingsPerType } from "@/lib/measurements/newest-per-type";
 import {
   getEffectiveRange,
@@ -249,14 +255,11 @@ export async function collectDoctorReportData(
           ...(rawExcluded.length > 0 ? { type: { notIn: rawExcluded } } : {}),
         },
         orderBy: { measuredAt: "asc" },
-        // Narrow select: the full-width read pulled every column, encrypted
-        // notes included, across up to 730 days of rows.
+        // Narrow: a full-width read pulled every column, notes included.
         select: {
           ...SLEEP_STAGE_ROW_SELECT,
           type: true,
           glucoseContext: true,
-          // The source pick files each reading on its own local day.
-          timeZone: true,
         },
       }),
       wantsMedications
@@ -275,9 +278,8 @@ export async function collectDoctorReportData(
               moodLoggedAt: { gte: start, lte: end },
             },
             orderBy: { moodLoggedAt: "asc" },
-            // Two fields: the score (summary + distribution) and the tags
-            // (GLP-1 side-effect tallies). Never the note columns.
-            select: { score: true, tags: true },
+            // Score, mood day and tags (GLP-1 tallies); never the notes.
+            select: { score: true, date: true, tags: true },
           })
         : Promise.resolve([]),
       loadDenseMeasurementBuckets({
@@ -343,6 +345,7 @@ export async function collectDoctorReportData(
     }
   }
 
+  foldCumulativeDays(byType, measurements, reportTz, userProfile);
   const stats: Record<string, DoctorReportStats> = {};
   for (const [type, entries] of Object.entries(byType)) {
     const values = entries.map((e) => e.value);
@@ -405,7 +408,7 @@ export async function collectDoctorReportData(
   const mood: DoctorReportMood | null =
     moodScores.length > 0
       ? {
-          avg: moodScores.reduce((a, b) => a + b, 0) / moodScores.length,
+          avg: meanOfMoodDays(moodEntries),
           min: minMaxOf(moodScores).min,
           max: minMaxOf(moodScores).max,
           count: moodScores.length,
@@ -683,4 +686,45 @@ export async function collectDoctorReportData(
     workouts,
     medicationEffects,
   };
+}
+
+/**
+ * The report's mood average: the mean of each mood day's mean
+ * (`foldMoodEntriesToDays`), as the mood page and the series read it, so a
+ * day with five entries counts once.
+ */
+function meanOfMoodDays(
+  entries: ReadonlyArray<{ date: string; score: number }>,
+): number {
+  const days = foldMoodEntriesToDays(entries);
+  return days.reduce((sum, day) => sum + day.mean, 0) / days.length;
+}
+
+/**
+ * A cumulative type (steps, energy, distance, flights) is a day total on
+ * every other surface: its rows become one per day, the canonical day value
+ * (`day-series.ts`), so the report's average is the mean day and its latest
+ * the last day's total, not the mean and the last of the chunks. A dense
+ * type's rows came from its own summary and are left alone.
+ */
+function foldCumulativeDays(
+  byType: Record<string, Array<{ value: number; measuredAt: string }>>,
+  measurements: ReadonlyArray<DayValueSourceRow & { type: string }>,
+  tz: string,
+  profile: { sourcePriorityJson?: unknown } | null | undefined,
+): void {
+  for (const type of Object.keys(byType)) {
+    if (!CUMULATIVE_HK_TYPES.has(type as MeasurementType)) continue;
+    const rows = measurements.filter((m) => m.type === type);
+    if (rows.length === 0) continue;
+    byType[type] = dayValueReadings(
+      type as MeasurementType,
+      rows,
+      tz,
+      profile?.sourcePriorityJson ?? null,
+    ).map((day) => ({
+      value: day.value,
+      measuredAt: day.measuredAt.toISOString(),
+    }));
+  }
 }

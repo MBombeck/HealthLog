@@ -64,6 +64,7 @@ import {
   computeTagMetricCrosstab,
   CROSSTAB_METRIC_TYPES,
   FACTOR_CROSSTAB_METRIC_TYPES,
+  metricDailyPoints,
   type FactorMetricCrosstabRow,
   type TagMetricCrosstabRow,
 } from "@/lib/insights/mood-crosstab";
@@ -92,7 +93,7 @@ import {
   syncAcceptedPatterns,
 } from "@/lib/insights/correlation-patterns";
 import type { MeasurementType } from "@/generated/prisma/enums";
-import type { MeasurementSource } from "@/generated/prisma/client";
+import type { MeasurementSource, SleepStage } from "@/generated/prisma/client";
 
 // Per-domain mood-analytics modules, re-exported so every existing call
 // site keeps importing from this hub.
@@ -260,16 +261,12 @@ export interface CrossMetricMeasurement {
   measuredAt: Date;
   source?: MeasurementSource | null;
   deviceType?: string | null;
-  /**
-   * Readings this row stands for. Absent on a raw reading (one). A row
-   * pre-aggregated per day, source and device carries its readings' sum in
-   * `value` and their number here, so the day's mean stays exact.
-   */
+  /** A raw `EXTERNAL` row's token (#1940); SQL day rows already kept one. */
+  ingestTokenId?: string | null;
+  externalId?: string | null;
+  sleepStage?: SleepStage | null;
+  /** Readings this row stands for (one when absent); a day row's sum is `value`. */
   count?: number;
-  /** Local day of a pre-aggregated row, as its SQL fold filed it. */
-  day?: string;
-  /** The reading's own zone, when it has one (`reading-zone.ts`). */
-  timeZone?: string | null;
 }
 
 /**
@@ -632,12 +629,7 @@ export function computeMoodAggregates(args: {
     : null;
 
   const metricDaily = (type: string) =>
-    applyPayloadBudget(
-      measurements
-        .filter((m) => m.type === type)
-        .map((m) => ({ measuredAt: m.measuredAt, value: m.value })),
-      { now, tz },
-    ).daily;
+    metricDailyPoints(measurements, type, userPriorityJson, tz, now);
 
   const windowDays = selectHeatmapWindow(totalSpanDays);
 
@@ -891,12 +883,17 @@ export async function fetchMoodAggregates(
       }));
     });
 
-  // The read is raw: the DAY rollup buckets on UTC midnight while the
-  // crosstab and correlations key on the reading's own calendar day. The cap
-  // keeps a data-rich year; each channel keeps at least its share (#1398), so
-  // a dense pulse stream cannot crowd the sparse ones out of the pairing, and
-  // a hit is annotated. `source` + `deviceType` drive the crosstab's per-day
-  // pick so a cumulative metric from two sources is summed once.
+  // v1.12.1 — the read is raw because the DAY rollup buckets on UTC midnight
+  // while the crosstab / correlations key on the user's calendar day, and
+  // feeding a UTC-bucketed metric series against a locally bucketed mood
+  // series would skew the day pairing at the boundary. The cap keeps a full
+  // data-rich year intact; when it is hit, the drop is annotated rather than
+  // silently recency-biased. #1398: the cap is shared fairly across the
+  // channels (each keeps at least its share, a sparse one all of its year),
+  // because newest-first across all of them a dense pulse stream filled it
+  // within days and every sparse channel fell out of the pairing.
+  // `source` + `deviceType` drive the crosstab's canonical per-day pick so a
+  // cumulative metric reported by two sources on the same day is summed once.
   const crossMetricRead = await readNewestRowsPerType(
     userId,
     // v1.8.5 — single-sourced from CORRELATION_METRICS so the fetched
@@ -913,14 +910,7 @@ export async function fetchMoodAggregates(
       since: windowCutoff,
     },
   );
-  const measurements = crossMetricRead.rows.map((row) => ({
-    type: row.type,
-    value: row.value,
-    measuredAt: row.measuredAt,
-    timeZone: row.timeZone,
-    source: row.source,
-    deviceType: row.deviceType,
-  }));
+  const measurements: CrossMetricMeasurement[] = crossMetricRead.rows;
 
   if (crossMetricRead.cappedTypes.length > 0) {
     // The oldest rows of a channel in the 365-day window were dropped.

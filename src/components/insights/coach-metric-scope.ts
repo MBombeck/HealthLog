@@ -289,6 +289,9 @@ const SCOPE_SOURCE_METRIC_LABEL_KEY: Partial<Record<CoachScopeSource, string>> =
     lean_body_mass: "measurements.typeLeanBodyMass",
     bone_mass: "measurements.typeBoneMass",
     total_body_water: "measurements.typeTotalBodyWater",
+    extracellular_water: "measurements.typeExtracellularWater",
+    intracellular_water: "measurements.typeIntracellularWater",
+    nerve_response_score: "measurements.typeNerveResponseScore",
     visceral_fat: "measurements.typeVisceralFat",
     active_energy: "measurements.typeActiveEnergyBurned",
     flights: "measurements.typeFlightsClimbed",
@@ -305,6 +308,8 @@ const SCOPE_SOURCE_METRIC_LABEL_KEY: Partial<Record<CoachScopeSource, string>> =
     audio_event: "measurements.typeAudioExposureEvent",
     daylight: "measurements.typeTimeInDaylight",
     skin_temp: "measurements.typeSkinTemperature",
+    screen_time: "measurements.typeScreenTime",
+    screen_time_evening: "measurements.typeScreenTimeEvening",
   };
 
 export function scopeSourceMetricLabelKey(

@@ -40,7 +40,8 @@ import { INBOUND_DOCUMENT_KINDS } from "@/lib/validations/inbound-documents";
 
 import { SelectionBar } from "../selection-bar";
 import type { SeriesValueFormat } from "../series-format";
-import { PointMark, SpanMark, TimelineChart } from "../timeline-chart";
+import { TimelineChart } from "../timeline-chart";
+import { PointMark, SpanMark } from "../timeline-marks";
 import { TimelineChronicle } from "../timeline-chronicle";
 import { layoutTimeline } from "../timeline-geometry";
 import { useSeriesValueFormat } from "../use-series-value-format";
@@ -169,6 +170,7 @@ function everyKind(): TimelineResponse {
     zoom: "quarter",
     range: { from: "2026-08-01", to: "2026-10-31", dataFrom: "2026-08-01" },
     bucket: "month",
+    weekStart: 1,
     lanes: [
       { key: "life", items: life },
       {

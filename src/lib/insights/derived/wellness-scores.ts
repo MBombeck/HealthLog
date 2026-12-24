@@ -29,6 +29,7 @@ import { resolveUserTimezone } from "@/lib/measurements/consolidation-base";
 import { userDayKey } from "@/lib/tz/format";
 import {
   bandForScoreKind,
+  deviceRecoveryBand,
   legacyVendorWireBand,
   type HealthLogScoreKind,
 } from "@/lib/analytics/score/shared";
@@ -333,12 +334,14 @@ export async function computeWellnessScore(
   return buildOk<WellnessScoreValue>({
     value: {
       score,
-      // A vendor's recovery keeps the ring colour it has always had until
-      // the ring is rebuilt on the vendor's thresholds (1.51).
+      // A vendor's recovery takes the vendor's own zones where it publishes
+      // them (`deviceRecoveryBand`); another device keeps the ring colour
+      // shipped apps have always drawn, since they skip a ring without one.
       band:
         latest.source === "COMPUTED"
           ? bandWellnessScore(type, score)
-          : legacyVendorWireBand(score, "higher-better"),
+          : (deviceRecoveryBand(latest.source, score) ??
+            legacyVendorWireBand(score, "higher-better")),
       trendDelta,
       daysInWindow: rows.length,
       asOf: latest.measuredAt.toISOString(),

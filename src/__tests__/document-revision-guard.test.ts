@@ -104,7 +104,7 @@ describe("settings-document lock tokens", () => {
         "src/lib/profile/life-circumstances.ts",
         // Verdicts only: never carried by a backup, never reset by a wipe.
         "src/lib/export/account-settings-classes.ts",
-        "src/lib/data-wipe/wipe-plan.ts",
+        "src/lib/data-wipe/user-kept-fields.ts",
       ].sort(),
     );
   });

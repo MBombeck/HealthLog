@@ -36,6 +36,7 @@ import {
   snapshotPrototypes,
 } from "../property/prototype-keys";
 import { importHealthConnectExport } from "@/lib/import/health-connect/import";
+import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { runDenseIntradayRetention } from "@/lib/measurements/dense-intraday-retention";
 import {
   HEALTH_CONNECT_IMPORT_KIND,
@@ -292,7 +293,7 @@ describe("Health Connect import, mapping", () => {
     expect(first.totals.rowsUpserted).toBeGreaterThan(0);
   });
 
-  it("updates a record whose value changed and leaves a deleted one deleted", async () => {
+  it("updates a record whose value changed and brings a deleted one back", async () => {
     const prisma = getPrismaClient();
     const user = await createUser("hc-change");
     const { path } = fixtureDb("change", { days: 2, endUtc: today });
@@ -314,15 +315,18 @@ describe("Health Connect import, mapping", () => {
     });
     await prisma.measurement.update({
       where: { id: weights[1].id },
-      data: { deletedAt: new Date() },
+      data: personDeletion(),
     });
+    // The export is the person's own: it lifts their deletion
+    // (`personDeletionHolds`), where the phone's sync would not.
     const again = await importHealthConnectExport(args);
-    expect(again.perType.WEIGHT.updated).toBe(1);
-    expect(again.skipped["WEIGHT::deleted_in_healthlog"]).toBe(1);
+    expect(again.perType.WEIGHT.updated).toBe(2);
+    expect(again.skipped["WEIGHT::deleted_in_healthlog"]).toBeUndefined();
     const after = await prisma.measurement.findUniqueOrThrow({
       where: { id: weights[1].id },
     });
-    expect(after.deletedAt).not.toBeNull();
+    expect(after.deletedAt).toBeNull();
+    expect(after.deletedByPersonAt).toBeNull();
   });
 });
 

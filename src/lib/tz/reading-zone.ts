@@ -61,14 +61,3 @@ export function readingDayKey(
 ): string {
   return userDayKey(at, readingZone(rowZone, profileZone));
 }
-
-/**
- * {@link readingDayKey} as a day-key callback for readers that bucket raw
- * rows (`pickCanonicalSourceRows`, `metricDayMap`): each row lands on its own
- * local day, a row without a zone on the profile zone's.
- */
-export function readingDayKeyIn(
-  profileZone: string,
-): (at: Date, row: { timeZone?: string | null }) => string {
-  return (at, row) => readingDayKey(at, row.timeZone, profileZone);
-}

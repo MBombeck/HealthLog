@@ -149,6 +149,7 @@ const METRIC_STATUS_MODULE_OWNERS: Partial<Record<MeasurementType, ModuleKey>> =
     SLEEP_NEED: "sleep",
     SLEEP_DEBT: "sleep",
     SLEEP_DISTURBANCE_COUNT: "sleep",
+    SLEEP_QUALITY_SELF: "sleep",
     BREATHING_DISTURBANCE_EVENT: "sleep",
     RECOVERY_SCORE: "recovery",
     STRESS_SCORE: "recovery",
@@ -208,6 +209,8 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     "MUSCLE_MASS",
     "BONE_MASS",
     "TOTAL_BODY_WATER",
+    "EXTRACELLULAR_WATER",
+    "INTRACELLULAR_WATER",
     "VISCERAL_FAT",
     // Ambient activity volume (not workout sessions).
     "ACTIVITY_STEPS",
@@ -215,6 +218,9 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     "FLIGHTS_CLIMBED",
     "ACTIVE_ENERGY_BURNED",
     "BASAL_ENERGY_BURNED",
+    // Wheelchair pushes and distance: ambient movement, as steps are.
+    "WHEELCHAIR_PUSHES",
+    "WHEELCHAIR_DISTANCE",
     "ENERGY_EXPENDITURE_KJ",
     // Intensity during activity (kcal/(hr·kg)), not a workout session and
     // not a kilocalorie total. The workouts module does not claim it.
@@ -222,6 +228,8 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     // v1.44 — the exercise and stand rings are ambient movement like steps,
     // not workout sessions.
     "EXERCISE_MINUTES",
+    "MODERATE_ACTIVITY_MINUTES",
+    "VIGOROUS_ACTIVITY_MINUTES",
     "STAND_MINUTES",
     "STAND_HOURS",
     // Gait / mobility.
@@ -240,6 +248,8 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     "WALKING_HEART_RATE_AVERAGE",
     "PULSE_WAVE_VELOCITY",
     "VASCULAR_AGE",
+    // The Body Scan's feet reading: a nerve measure with no module home.
+    "NERVE_RESPONSE_SCORE",
     "AVERAGE_HEART_RATE",
     "MAX_HEART_RATE",
     // Cardiac notifications and the atrial-fibrillation burden.
@@ -249,6 +259,10 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     "HYPERTENSION_EVENT",
     "LOW_CARDIO_FITNESS_EVENT",
     "AFIB_BURDEN",
+    // Phone usage: its own page, no module claims it.
+    "SCREEN_TIME",
+    "SCREEN_TIME_EVENING",
+    "PHONE_UNLOCKS",
     // Lung function and inhaler use.
     "FEV1",
     "FVC",

@@ -230,6 +230,11 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     pattern: "A",
     textBudget: TEXT_NOT_MEASURED,
   },
+  "/health-card": {
+    pattern: "A",
+    textBudget: TEXT_NOT_MEASURED,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
   "/enroll-mfa": {
     pattern: "G",
     textBudget: TEXT_NOT_MEASURED,
@@ -289,6 +294,16 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     heightBudget: HEIGHT_NOT_MEASURED,
   },
   "/insights/body-water": {
+    pattern: "I",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
+  "/insights/extracellular-water": {
+    pattern: "I",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
+  "/insights/intracellular-water": {
     pattern: "I",
     textBudget: INSIGHTS_WORDS,
     heightBudget: HEIGHT_NOT_MEASURED,
@@ -387,6 +402,11 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     textBudget: INSIGHTS_WORDS,
     heightBudget: HEIGHT_NOT_MEASURED,
   },
+  "/insights/screen-time": {
+    pattern: "I",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
   "/insights/lean-body-mass": {
     pattern: "I",
     textBudget: INSIGHTS_WORDS,
@@ -412,6 +432,11 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     textBudget: INSIGHTS_WORDS,
     heightBudget: HEIGHT_NOT_MEASURED,
   },
+  "/insights/nutrients/[code]": {
+    pattern: "B",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: DYNAMIC,
+  },
   "/insights/oxygen": {
     pattern: "I",
     textBudget: INSIGHTS_WORDS,
@@ -423,6 +448,11 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     heightBudget: HEIGHT_NOT_MEASURED,
   },
   "/insights/pulse": {
+    pattern: "I",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
+  "/insights/nerve-response": {
     pattern: "I",
     textBudget: INSIGHTS_WORDS,
     heightBudget: HEIGHT_NOT_MEASURED,

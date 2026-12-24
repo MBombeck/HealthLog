@@ -87,6 +87,14 @@ vi.mock("@/lib/db", () => ({
         },
       ]),
     },
+    notificationChannel: {
+      groupBy: vi.fn(async () => [
+        {
+          webhookUnreachableReason: "telegram.webhook.tls",
+          _count: { _all: 1 },
+        },
+      ]),
+    },
     pushAttempt: {
       groupBy: vi.fn(async (args: { by: string[] }) =>
         args.by.includes("result")
@@ -265,6 +273,9 @@ describe("GET /api/admin/support-report", () => {
       "LOCAL: ok 0, failing 1, credential refused 0, paused 1",
     );
     expect(text).toContain("- NTFY: ok 9, failed 2, skipped 0; http_500 2");
+    expect(text).toContain(
+      "- Telegram send only (webhook unreachable): telegram.webhook.tls 1",
+    );
     expect(text).toContain(
       "Last restore drill: failed at 2026-10-01T04:11:00.000Z (ECONNREFUSED)",
     );

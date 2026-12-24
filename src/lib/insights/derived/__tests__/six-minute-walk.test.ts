@@ -11,6 +11,14 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+const readLatestCanonical = vi.fn();
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: (...a: unknown[]) => readLatestCanonical(...a),
+}));
+vi.mock("@/lib/rollups/measurement-read", () => ({
+  loadUserSourcePriority: vi.fn(async () => null),
+}));
+
 import {
   computeSixMinuteWalkBand,
   placeSixMinuteWalkBand,
@@ -51,7 +59,7 @@ describe("computeSixMinuteWalkBand", () => {
       expect(r.reason).toBe("no_readings_in_window");
     }
     // No reading → never reach the weight read.
-    expect(findFirst).not.toHaveBeenCalled();
+    expect(readLatestCanonical).not.toHaveBeenCalled();
   });
 
   it("ok with a band + percent-of-predicted when full demographics + weight exist", async () => {
@@ -61,7 +69,9 @@ describe("computeSixMinuteWalkBand", () => {
       { value: 700 },
       { value: 690 },
     ]);
-    findFirst.mockResolvedValueOnce({ value: 80 });
+    readLatestCanonical.mockResolvedValueOnce([
+      { type: "WEIGHT", value: 80, measured_at: NOW },
+    ]);
     const r = await computeSixMinuteWalkBand("u1", MALE_40, { now: NOW });
     expect(r.status).toBe("ok");
     if (r.status === "ok") {
@@ -78,7 +88,9 @@ describe("computeSixMinuteWalkBand", () => {
   it("bands red on a low percent of predicted", async () => {
     // 400 / 712 = 56% → red.
     findMany.mockResolvedValueOnce([{ value: 400 }]);
-    findFirst.mockResolvedValueOnce({ value: 80 });
+    readLatestCanonical.mockResolvedValueOnce([
+      { type: "WEIGHT", value: 80, measured_at: NOW },
+    ]);
     const r = await computeSixMinuteWalkBand("u1", MALE_40, { now: NOW });
     expect(r.status).toBe("ok");
     if (r.status === "ok") {
@@ -89,7 +101,9 @@ describe("computeSixMinuteWalkBand", () => {
 
   it("ok but band/percent null without demographics", async () => {
     findMany.mockResolvedValueOnce([{ value: 500 }]);
-    findFirst.mockResolvedValueOnce({ value: 80 });
+    readLatestCanonical.mockResolvedValueOnce([
+      { type: "WEIGHT", value: 80, measured_at: NOW },
+    ]);
     const r = await computeSixMinuteWalkBand("u1", NO_DEMO, { now: NOW });
     expect(r.status).toBe("ok");
     if (r.status === "ok") {
@@ -104,7 +118,7 @@ describe("computeSixMinuteWalkBand", () => {
 
   it("ok but band null when weight is absent (no fabricated placement)", async () => {
     findMany.mockResolvedValueOnce([{ value: 600 }]);
-    findFirst.mockResolvedValueOnce(null); // no recent weight
+    readLatestCanonical.mockResolvedValueOnce([]); // no recent weight
     const r = await computeSixMinuteWalkBand("u1", NO_WEIGHT_PROFILE, {
       now: NOW,
     });

@@ -3,6 +3,7 @@ import { readingWallSql } from "@/lib/tz/reading-zone-sql";
 import { annotate } from "@/lib/logging/context";
 import { apiSuccess } from "@/lib/api-response";
 import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
+import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { canonicalDailyTimestamp } from "@/lib/measurements/drain-per-sample-cumulative";
 import { localDayWindow } from "@/lib/tz/local-day";
@@ -14,6 +15,7 @@ import {
   type MeasurementType,
 } from "@/generated/prisma/client";
 import { pageWithWindowTotal } from "./paging";
+import { userDayKey } from "@/lib/tz/format";
 
 /**
  * The day-grouped list for a cumulative type, paged over local days.
@@ -130,6 +132,13 @@ export async function dayGroupedListResponse(
       WHERE ${filters}
         AND m."measured_at" >= ${spanStart}
         AND m."measured_at" < ${spanEnd}
+        AND ${oneExternalWriterPerHourSql({
+          alias: "m",
+          scope: Prisma.sql`${filters}
+            AND m."measured_at" >= ${spanStart}
+            AND m."measured_at" < ${spanEnd}`,
+          types: [type],
+        })}
       GROUP BY 1, 2, 3, 4
       ORDER BY 1, MAX(m."measured_at") DESC, 2, 3, 4
     `;
@@ -146,21 +155,22 @@ export async function dayGroupedListResponse(
   // this list and the tile agree on which source wins. A type with no
   // ladder (e.g. TIME_IN_DAYLIGHT, FALL_COUNT) has nothing to collapse
   // against — every group passes through unchanged. Each group stands at
-  // its day's local noon; the picker files it under the day SQL cut.
+  // its day's local noon, so the picker files it under the day SQL cut.
+  // The SQL already kept one EXTERNAL token per hour (#1940).
   const groupRows = groups.map((g) => ({
     ...g,
     type,
     deviceType: g.device_type,
+    ingestTokenId: null,
+    externalId: null,
+    value: g.total,
     measuredAt: canonicalDailyTimestamp(g.day_key, tz),
   }));
   const metricKey = metricKeyForType(type);
   const priorityJson = metricKey ? await loadUserSourcePriority(user.id) : null;
   const canonicalGroups = metricKey
-    ? pickCanonicalSourceRows(
-        groupRows,
-        metricKey,
-        priorityJson,
-        (_at, g) => g.day_key,
+    ? pickCanonicalSourceRows(groupRows, metricKey, priorityJson, (d) =>
+        userDayKey(d, tz),
       ).canonicalRows
     : groupRows;
 

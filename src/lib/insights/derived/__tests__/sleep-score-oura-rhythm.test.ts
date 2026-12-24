@@ -184,10 +184,11 @@ describe("Sleep Score rhythm on an Oura month", () => {
     // Bedtimes wander within 50 minutes: a regular rhythm.
     expect(sub("consistency")).toBeGreaterThanOrEqual(70);
     expect(sub("timing")).toBeGreaterThanOrEqual(60);
-    // The Apple Health rows from 2024 never enter the window.
+    // The Apple Health rows from 2024 are never read: the request's shared
+    // read reaches back its own span (`sleep-rows.ts`), the window less.
     for (const call of findMany.mock.calls) {
       expect(call[0].where.measuredAt.gte.getTime()).toBeGreaterThan(
-        Date.UTC(2026, 7, 31),
+        Date.UTC(2026, 0, 1),
       );
     }
   });

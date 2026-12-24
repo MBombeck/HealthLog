@@ -34,6 +34,11 @@ import type {
 } from "@/generated/prisma/client";
 
 import {
+  CUMULATIVE_DAY_SUM_TYPES,
+  cumulativeMetricKey,
+  keepOneExternalWriterPerHour,
+} from "@/lib/measurements/cumulative-day-sum";
+import {
   type DeviceType,
   getDeviceTypeLadder,
   getSourceLadder,
@@ -64,7 +69,26 @@ export interface SourcePickerRow {
   source: MeasurementSource;
   deviceType?: string | null;
   type?: MeasurementType | null;
+  /**
+   * The access token an `EXTERNAL` row arrived with. Required, so every
+   * reader selects it: a summed hour keeps one token (#1940).
+   */
+  ingestTokenId: string | null;
+  /**
+   * The row's external id, required too: a whole-day total
+   * (`stats:<type>:<day>`) competes per day, not per hour (#1940).
+   */
+  externalId: string | null;
+  /** The reading; the one-token pick weighs a token's day by it. */
+  value?: number | null;
 }
+
+/** The ladders of the summed day types, for rows that carry no `type`. */
+const SUMMED_METRIC_KEYS: ReadonlySet<SourcePriorityMetricKey> = new Set(
+  CUMULATIVE_DAY_SUM_TYPES.map(cumulativeMetricKey).filter(
+    (k): k is SourcePriorityMetricKey => k !== null,
+  ),
+);
 
 /**
  * Pick the canonical-source rows for a per-day cumulative metric.
@@ -88,9 +112,7 @@ export interface SourcePickerRow {
  *
  * Day-key strategy: the caller supplies the function so the analytics
  * paths (timezone-aware) and tests (deterministic ISO date) can share
- * code without dragging a TZ runtime into the helper. It also receives the
- * row, so a reader of raw readings files each one on its own local day
- * (`readingDayKeyIn` in `@/lib/tz/reading-zone`).
+ * code without dragging a TZ runtime into the helper.
  *
  * Determinism precondition: input rows MUST be in a deterministic
  * order (typically `ORDER BY measuredAt ASC, id ASC` from the caller's
@@ -106,7 +128,7 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
   rows: readonly T[],
   metricKey: SourcePriorityMetricKey,
   userPriorityJson: unknown,
-  dayKey: (d: Date, row: T) => string,
+  dayKey: (d: Date) => string,
 ): {
   canonicalRows: T[];
   pickedByDay: Map<string, MeasurementSource>;
@@ -114,6 +136,13 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
   if (rows.length === 0) {
     return { canonicalRows: [], pickedByDay: new Map() };
   }
+  // A summed day from two EXTERNAL tokens keeps one of them before the
+  // source pick (#1940), as the SQL readers and the rollup tier do.
+  rows = keepOneExternalWriterPerHour(
+    rows,
+    dayKey,
+    SUMMED_METRIC_KEYS.has(metricKey),
+  );
 
   const resolved = parseSourcePriority(userPriorityJson);
   const sourceLadder = getSourceLadder(resolved, metricKey);
@@ -127,7 +156,7 @@ export function pickCanonicalSourceRows<T extends SourcePickerRow>(
     }
   >();
   for (const row of rows) {
-    const key = dayKey(row.measuredAt, row);
+    const key = dayKey(row.measuredAt);
     const slot = buckets.get(key) ?? { rows: [], sources: new Set() };
     slot.rows.push(row);
     slot.sources.add(row.source);

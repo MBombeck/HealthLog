@@ -11,9 +11,10 @@ ate against what your body used, day by day:
 - **Balance** is eaten minus used. A negative number is a deficit, a positive
   one a surplus. The card shows the number and leaves the judgement to you.
 
-The headline is the average balance of the last seven days, once four of
-them have one. Below it are the window's averages and the last seven days
-that have a balance.
+The headline is the average balance per day that holds one, over the
+nutrients page's range; on **All** the card keeps its own 7, 30 or 90 days,
+because a daily balance over years says little. The bars show each day's
+balance, and touching one shows what was eaten and used that day.
 
 ## When a number is missing
 
@@ -26,8 +27,8 @@ import changes it with nothing to recalculate.
   make a deficit look larger than it was.
 - A day without a resting reading takes an estimate, the Mifflin-St Jeor
   equation, from your latest weight, your height, your age that day and your
-  sex. The card says on how many days it did. Without one of them in your
-  profile there is no estimate, and the card says what is missing.
+  sex. Without one of them in your profile there is no estimate, and the
+  card says what is missing.
 - Today is still running and stays out of the averages.
 
 The read is `GET /api/nutrients/energy-balance?days=30` (7 to 90 days), behind

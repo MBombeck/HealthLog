@@ -81,7 +81,7 @@ export const externalIdDeletePaths: ZodOpenApiObject["paths"] = {
     tag: "Measurements",
     summary: "Delete Apple Health workouts by external ID",
     description:
-      "Removes the workouts whose externalId is listed, with the personal records they set; the records are re-derived afterwards. The rows go outright. Since v1.49.0 nothing remembers the ids: a person cannot delete an Apple Health workout in HealthLog, so every deletion is the phone's, and a later re-post of the same externalId to `POST /api/workouts/batch` writes the workout again (it is back in Apple Health). From v1.48.2 to v1.48.x such a re-post answered `duplicate`.",
+      'Removes the workouts whose externalId is listed, with the personal records they set; the records are re-derived afterwards. The rows go outright. A deletion here is the phone\'s and is not remembered: a later re-post of the same externalId to `POST /api/workouts/batch` writes the workout again (it is back in Apple Health). Since v1.51.0 a workout the person deleted in HealthLog (`DELETE /api/workouts/{id}`) is remembered instead, and its re-post answers `skipped` with `reason: "deleted_in_healthlog"`. From v1.48.2 to v1.48.x a re-post after this delete answered `duplicate`.',
     responseId: "WorkoutsDeleteByExternalIdsResponse",
   }),
   "/api/insights/ecg/by-external-ids": operation({
