@@ -693,7 +693,7 @@ export const hcPairRequestSchema = z
       .regex(/^[A-Za-z0-9_-]{16,128}$/)
       .meta({
         description:
-          "A random id the app generates once per install. It names the device in every later `X-Device-Id` header.",
+          "A random id the app generates once per install. Pairing again with the same id renews that phone's connection instead of adding a second one; no later request sends it.",
       }),
     deviceModel: z.string().trim().min(1).max(128).optional(),
     appVersion: z.string().trim().min(1).max(32).optional(),
