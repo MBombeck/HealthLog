@@ -85,7 +85,8 @@ describe("notifySafetyFloor", () => {
     expect(opts.titleKey).toBe("safety.floor.bpHighTitle");
     expect(opts.messageKey).toBe("safety.floor.bpHighDoctor");
     expect(opts.params).toEqual({ systolic: 188, diastolic: 122 });
-    expect(opts.metadata.url).toBe("/measurements?type=BLOOD_PRESSURE_SYS");
+    // Both rows of the reading: the diastolic value alone can raise it.
+    expect(opts.metadata.url).toBe("/measurements");
   });
 
   it("uses the Emergency copy variant when symptom-coupled", async () => {

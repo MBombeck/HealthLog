@@ -134,13 +134,14 @@ export async function notifySafetyFloor(input: {
       eventType: "SYSTEM_ALERT",
       managedFanoutEvent: "SAFETY_FLOOR_ALERT",
       urgent: true,
-      // Tap target: the readings the alert is about.
+      // Tap target: the readings the alert is about. The list filters on one
+      // type, and a blood pressure is two (either can raise the alert), so
+      // that one opens unfiltered.
       metadata: {
-        url: `${PAGES.measurements}?type=${
+        url:
           decision.kind === "BLOOD_PRESSURE"
-            ? "BLOOD_PRESSURE_SYS"
-            : "BLOOD_GLUCOSE"
-        }`,
+            ? PAGES.measurements
+            : `${PAGES.measurements}?type=BLOOD_GLUCOSE`,
       },
     });
 
