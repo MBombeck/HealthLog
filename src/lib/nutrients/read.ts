@@ -31,6 +31,7 @@ import {
   effectiveNutrientTarget,
   energySharesOf,
   isNutrientDayLogged,
+  loggedEnergyDays,
   summariseNutrientPeriod,
   type EffectiveNutrientTarget,
   type NutrientEnergyShares,
@@ -106,15 +107,6 @@ async function readTargetsAndWeight(userId: string) {
     targets: parseNutrientTargets(person?.nutrientTargetsJson ?? null),
     weightKg: latest?.value ?? null,
   };
-}
-
-/** Days with energy logged: the nutrition days coverage counts against. */
-function loggedEnergyDays(folds: ReadonlyMap<string, DayFold>): Set<string> {
-  const days = new Set<string>();
-  for (const [day, fold] of folds) {
-    if (isNutrientDayLogged(fold, false)) days.add(day);
-  }
-  return days;
 }
 
 export interface NutrientOverviewRow {

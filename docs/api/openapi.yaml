@@ -37862,6 +37862,12 @@ components:
                   - crossTraining
                   - mixedCardio
                   - other
+              healthKitActivityType:
+                description: "`HKWorkoutActivityType.rawValue` of a workout read from HealthKit. When the server knows the value it
+                  derives the stored sport from it and `sportType` is not used."
+                type: integer
+                minimum: 0
+                maximum: 100000
               startedAt:
                 type: string
                 format: date-time
@@ -88975,7 +88981,22 @@ components:
                 type: integer
                 minimum: -9007199254740991
                 maximum: 9007199254740991
-                description: "Since v1.49.0: the doses the 30-day rate counts (taken plus missed)."
+                description: "Since v1.49.0: the doses the 30-day rate counts, `taken30` + `missed30`."
+              taken30:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: "Since v1.51.0: doses taken in the 30-day window."
+              skipped30:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: "Since v1.51.0: doses skipped in the 30-day window, outside the rate."
+              missed30:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: "Since v1.51.0: doses missed in the 30-day window."
             required:
               - id
               - name
@@ -88989,6 +89010,9 @@ components:
               - skipped7
               - missed7
               - expected30
+              - taken30
+              - skipped30
+              - missed30
             additionalProperties: false
           description: Cadence-aware compliance per active medication.
         alerts:

@@ -7319,9 +7319,11 @@ model LabResult {
   unit          String
   /// Reference-range bounds stamped onto the row at write time. Despite the
   /// name these are NOT the lab's printed range: since v1.18.1 every write
-  /// path copies the linked `Biomarker`'s `lowerBound` / `upperBound` here as
-  /// historical truth, so a later catalog edit does not silently rewrite a
-  /// past reading. The range the LAB printed lives in `sourceReference*`.
+  /// path copies the linked `Biomarker`'s `lowerBound` / `upperBound` here.
+  /// The copy is not what a reading is judged against: every read resolves
+  /// the range through `resolveLabFields` (the lab's printed range in
+  /// `sourceReference*`, else the marker's current bounds), and this copy
+  /// only stands in for a row with no linked marker.
   referenceLow  Float?  @map("reference_low")
   referenceHigh Float?  @map("reference_high")
 

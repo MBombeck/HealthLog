@@ -17,6 +17,7 @@ import {
   WORKOUT_DELETED_IN_HEALTHLOG_REASON,
   withoutDeletedWorkouts,
 } from "@/lib/workouts/tombstones";
+import { withSettledSports } from "@/lib/workouts/stored-sport";
 import {
   SYNC_EXCLUDED_REASON,
   withoutExcludedReadings,
@@ -643,7 +644,11 @@ export class HealthConnectSink {
     );
     const refused = new Set(deleted);
     const sessions = all.filter((s) => !refused.has(s));
-    const written = await this.writeLiveWorkouts(sessions, scheme);
+    const written = await withSettledSports(
+      this.userId,
+      () => this.writeLiveWorkouts(sessions, scheme),
+      this.prisma,
+    );
     const outcomeOf = new Map(sessions.map((s, i) => [s, written[i]!]));
     return all.map(
       (s) =>
