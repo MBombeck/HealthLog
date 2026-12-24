@@ -14,6 +14,7 @@ import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
+import { replacedKeys } from "@/lib/medications/scheduling/replaced-outcome";
 import { applyCanonicalSlotWrite } from "@/lib/medications/scheduling/slot-upsert";
 
 interface LandedDose {
@@ -26,6 +27,20 @@ interface LandedDose {
 
 const slotOf = (row: { medicationId: string; scheduledFor: Date }) =>
   `${row.medicationId}|${row.scheduledFor.toISOString()}`;
+
+/** Without the doses imported before and corrected since: those stay so. */
+export async function notReplaced(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  entries: readonly MedicationImportEntry[],
+): Promise<MedicationImportEntry[]> {
+  const replaced = await replacedKeys(
+    tx,
+    userId,
+    entries.map((entry) => entry.idempotencyKey),
+  );
+  return entries.filter((entry) => !replaced.has(entry.idempotencyKey));
+}
 
 /**
  * Write the entries the insert dropped onto their slots where the rule lets

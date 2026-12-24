@@ -14,6 +14,7 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationIntakeEvent: {
       findMany: vi.fn(),
       findUnique: vi.fn(),

@@ -14,6 +14,7 @@ vi.mock("@/lib/db", () => ({
       // A landed non-skipped dose clears the medication's snooze.
       updateMany: vi.fn(),
     },
+    medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationIntakeEvent: {
       create: vi.fn(),
       findUnique: vi.fn(),
@@ -723,6 +724,7 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
     // entry keeps its historical `duplicate` status.
     vi.mocked(prisma.medicationIntakeEvent.findUnique).mockResolvedValueOnce({
       id: "row-existing",
+      medicationId: "med-1",
     } as never);
 
     const res = await POST(
@@ -1185,6 +1187,7 @@ describe("POST /api/medications/intake/bulk — v1.16.10 inventory consumption",
     vi.setSystemTime(new Date("2026-06-15T00:30:00.000Z"));
     vi.mocked(prisma.medicationIntakeEvent.findUnique).mockResolvedValueOnce({
       id: "row-existing",
+      medicationId: "med-1",
     } as never);
 
     const res = await POST(

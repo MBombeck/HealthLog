@@ -457,6 +457,31 @@ describe("what a tap may still change", () => {
     expect(await unitsLeft()).toBe(STOCK - 1);
   });
 
+  it("a late injection site neither moves a corrected time nor takes a skipped dose", async () => {
+    await taken(5, "tap-key-1");
+    const site = () => mark({ status: "taken", injectionSite: "ABDOMEN_LEFT" });
+    await queued<unknown>(() => correctTime(25), site);
+    expect(await liveRows()).toMatchObject([
+      { takenAt: at(25), injectionSite: "ABDOMEN_LEFT" },
+    ]);
+    const { PUT } =
+      await import("@/app/api/medications/[id]/intake/[eventId]/route");
+    const [, late] = await queued<unknown>(
+      () =>
+        PUT(
+          request(`/api/medications/${medicationId}/intake/${rowId}`, "PUT", {
+            takenAt: null,
+            skipped: true,
+          }),
+          { params: Promise.resolve({ id: medicationId, eventId: rowId }) },
+        ),
+      site,
+    );
+    expect(late).toMatchObject({ status: 409 });
+    expect(await liveRows()).toMatchObject([{ takenAt: null, skipped: true }]);
+    expect(await unitsLeft()).toBe(STOCK);
+  });
+
   it("a pinned dose moves to its slot", async () => {
     await prisma().medicationIntakeEvent.update({
       where: { id: rowId },

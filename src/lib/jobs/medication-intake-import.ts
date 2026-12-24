@@ -6,8 +6,10 @@ import { prisma, toJson } from "@/lib/db";
 import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { jobBudget } from "@/lib/jobs/job-budget";
 import { enqueueSupplementNutrientRecompute } from "@/lib/medications/ingredients/recompute-job";
-import { answerHeldSlots } from "@/lib/medications/intake-import-converge";
-import { replacedKeys } from "@/lib/medications/scheduling/replaced-outcome";
+import {
+  answerHeldSlots,
+  notReplaced,
+} from "@/lib/medications/intake-import-converge";
 import { consumeImportedIntakesBatch } from "@/lib/medications/inventory/consumption";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 export const MEDICATION_INTAKE_IMPORT_CHUNK_SIZE = 100;
@@ -599,15 +601,7 @@ async function processNextChunk(
         return medicationId;
       };
 
-      // A dose imported before and corrected since stays as it was corrected.
-      const replaced = await replacedKeys(
-        tx,
-        row.recordUserId,
-        uniqueEntries.map((entry) => entry.idempotencyKey),
-      );
-      const newEntries = uniqueEntries.filter(
-        (entry) => !replaced.has(entry.idempotencyKey),
-      );
+      const newEntries = await notReplaced(tx, row.recordUserId, uniqueEntries);
       const created = await tx.medicationIntakeEvent.createManyAndReturn({
         data: newEntries.map((entry) => {
           const scheduledFor = new Date(entry.scheduledFor);
@@ -680,12 +674,10 @@ async function processNextChunk(
         });
       }
 
-      // Two different facts, counted apart. The Map collapse above is entries
-      // of this submission that resolve to the same instant; `skipDuplicates`
-      // then drops whatever the ledger already holds for that instant, from an
-      // earlier import or any other intake surface. Reporting both as one
-      // "duplicates" number is what let a whole month of distinct doses read
-      // as duplicates of each other.
+      // Two different facts, counted apart: entries of this submission that
+      // resolve to the same instant, and doses the ledger already holds.
+      // Reporting both as one "duplicates" number is what let a whole month of
+      // distinct doses read as duplicates of each other.
       const nextProgress = advanceMedicationImportProgress(progress, {
         from: progress.processed,
         processed: entries.length,

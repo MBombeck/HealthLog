@@ -70,8 +70,8 @@ export async function findKeyedIntake(
     select: { intakeEvent: true },
   });
   if (replaced) return replaced.intakeEvent;
-  return client.medicationIntakeEvent.findFirst({
-    where: { userId, idempotencyKey },
+  return client.medicationIntakeEvent.findUnique({
+    where: { userId_idempotencyKey: { userId, idempotencyKey } },
   });
 }
 

@@ -44,7 +44,9 @@ vi.mock("@/lib/db", () => ({
       update: vi.fn(),
       updateMany: vi.fn(),
     },
+    medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationIntakeEvent: {
+      findUnique: vi.fn(),
       findMany: vi.fn(),
       findFirst: vi.fn(),
       count: vi.fn(),

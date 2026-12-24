@@ -150,7 +150,7 @@ async function takeInPlace(
 ): Promise<IntakeStatusRefusal | StatusWrite> {
   const { userId, intakeId, existing, resolvedInjectionSite, takenVia } = input;
   const { idempotencyKey } = input;
-  let verdict = "updated" as StatusWrite["kind"] | "occupied";
+  let verdict = "updated" as StatusWrite["kind"] | RowWriteRefusal;
   const row = await updateLiveRow(
     {
       userId,
@@ -184,8 +184,13 @@ async function takeInPlace(
         verdict = "edit";
         return null;
       }
+      // The take the site belongs to was undone meanwhile.
+      if (take.documents && decision === "apply") {
+        verdict = "changedSinceSeen";
+        return null;
+      }
       return {
-        takenAt: take.takenAt,
+        takenAt: take.documents ? held.takenAt : take.takenAt,
         skipped: false,
         // The person confirmed it; no longer automatic, and no longer a miss.
         autoRecorded: false,
@@ -223,7 +228,9 @@ async function takeInPlace(
     },
   );
   if (isRowWriteRefusal(row)) return rowWriteRefused(row);
-  return verdict === "occupied" ? OCCUPIED : { kind: verdict, row };
+  return isRowWriteRefusal(verdict)
+    ? rowWriteRefused(verdict)
+    : { kind: verdict, row };
 }
 
 /**

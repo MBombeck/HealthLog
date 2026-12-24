@@ -397,8 +397,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     takenAt: effectiveTakenAt,
   });
 
-  // Outside every band the nearest open slot still answers the take, and a
-  // repeat writes nothing (`nearest-open-slot.ts`).
+  // The nearest open slot, or the dose this repeats (`nearest-open-slot.ts`).
   const resolution = await resolveNewTake({
     userId: apiToken.userId,
     medicationId: medication.id,
