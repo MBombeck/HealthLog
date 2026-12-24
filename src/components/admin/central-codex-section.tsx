@@ -244,7 +244,7 @@ export function CentralCodexSection() {
                 }}
                 className="text-muted-foreground hover:text-foreground underline"
               >
-                {t("settings.ai.deviceCodeCancel")}
+                {t("common.cancel")}
               </button>
             </div>
           </div>

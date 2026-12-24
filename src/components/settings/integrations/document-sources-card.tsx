@@ -19,17 +19,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Archive, Check, Loader2, Unlink } from "lucide-react";
 import { useState } from "react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { StatusChip } from "@/components/ui/status-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -362,37 +352,21 @@ function SourceForm({
 
       <SettingsCardActions>
         {connection ? (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                disabled={busy}
-              >
-                <Unlink className="size-4" aria-hidden />
-                {t("settings.documentSources.disconnect")}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {t("settings.documentSources.disconnectTitle", {
-                    name: systemName(system),
-                  })}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t("settings.documentSources.disconnectDescription")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                <AlertDialogAction onClick={() => disconnect.mutate()}>
-                  {t("settings.documentSources.disconnect")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <ConfirmButton
+            label={t("settings.documentSources.disconnect")}
+            title={t("settings.documentSources.disconnectTitle", {
+              name: systemName(system),
+            })}
+            body={t("settings.documentSources.disconnectDescription")}
+            confirmLabel={t("settings.documentSources.disconnect")}
+            onConfirm={() => disconnect.mutate()}
+            disabled={busy}
+            size="sm"
+            variant="destructive"
+            icon={<Unlink className="size-4" aria-hidden />}
+            slot="document-sources-disconnect"
+            destructive
+          />
         ) : null}
         {connection && editable ? (
           <Button

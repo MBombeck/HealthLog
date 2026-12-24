@@ -251,7 +251,7 @@ export function NaturalLanguageExtractor({
             disabled={busy}
             className="min-h-11 sm:min-h-9"
           >
-            {t("medications.scheduling.naturalLanguage.cancel")}
+            {t("common.cancel")}
           </Button>
           <Button
             type="button"

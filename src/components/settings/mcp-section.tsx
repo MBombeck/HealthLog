@@ -18,13 +18,10 @@
  */
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, Key, Link2, Loader2, Plug, Trash2 } from "lucide-react";
+import { Check, Copy, Key, Link2, Loader2, Plug } from "lucide-react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
-import { ConfirmButton } from "@/components/ui/confirm-button";
-import { Badge } from "@/components/ui/badge";
-import { StatusChip } from "@/components/ui/status-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -34,6 +31,15 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { ModuleStateCard } from "@/components/settings/module-state-card";
+import { RowMenu } from "@/components/ui/row-menu";
+import {
+  AccessTable,
+  ScopeChip,
+  accessMeta,
+  tokenColumns,
+  type AccessRow,
+} from "@/components/settings/access-table";
+import type { TokenState } from "@/lib/auth/token-state";
 import { useAuth } from "@/hooks/use-auth";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
@@ -53,6 +59,7 @@ interface McpTokenInfo {
   expiresAt: string | null;
   createdAt: string;
   revoked: boolean;
+  state: TokenState;
 }
 
 interface McpConnectionInfo {
@@ -114,56 +121,52 @@ function McpConnectionsCard() {
   // No connected client: no card (`src/lib/data/shown.ts`).
   if (!isError && !isLoading && list.length === 0) return null;
 
+  const rows: AccessRow[] = list.map((conn) => ({
+    id: conn.id,
+    name: conn.clientName,
+    access: <ScopeChip permissions={conn.scope.split(" ")} />,
+    date: fmt.date(conn.createdAt),
+    meta: accessMeta("active", conn.lastUsedAt, t, fmt),
+    closed: false,
+    menu: (
+      <RowMenu
+        label={t("settings.tokenList.menuLabel", { name: conn.clientName })}
+        remove={{
+          label: t("settings.mcp.connectionRevoke"),
+          title: t("settings.mcp.connectionRevoke"),
+          body: t("settings.mcp.connectionRevokeDescription"),
+          onConfirm: () => void handleRevoke(conn.id),
+        }}
+        slot="mcp-connection"
+      />
+    ),
+  }));
+
   return (
-    <SettingsCard>
+    <SettingsCard flush>
       <SettingsCardHeader
         anchor="mcp-connections"
         icon={Link2}
         title={t("settings.mcp.connectionsTitle")}
+        rows
       />
-      <div className="space-y-4">
-        {isError ? (
-          <QueryErrorCard error={error} onRetry={() => refetch()} />
-        ) : isLoading ? (
-          <Skeleton className="h-24 w-full rounded-lg" />
-        ) : (
-          <ul className="divide-border/70 divide-y">
-            {list.map((conn) => (
-              <li key={conn.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="min-w-0 flex-1 text-sm font-medium break-words">
-                    {conn.clientName}
-                  </p>
-                  <StatusChip tone="active" />
-                </div>
-                <p className="text-muted-foreground text-xs">
-                  <span className="font-medium">
-                    {t("settings.tokenTablePermissions")}:
-                  </span>{" "}
-                  {conn.scope}
-                </p>
-                <p className="text-muted-foreground text-xs">
-                  <span className="font-medium">
-                    {t("settings.mcp.connectionLastUsed")}:
-                  </span>{" "}
-                  {conn.lastUsedAt ? fmt.dateTime(conn.lastUsedAt) : "—"}
-                </p>
-                <ConfirmButton
-                  label={t("settings.mcp.connectionRevoke")}
-                  size="sm"
-                  title={t("settings.mcp.connectionRevoke")}
-                  body={t("settings.mcp.connectionRevokeDescription")}
-                  confirmLabel={t("settings.mcp.connectionRevoke")}
-                  onConfirm={() => void handleRevoke(conn.id)}
-                  slot="mcp-connection-revoke"
-                  icon={<Trash2 className="h-3.5 w-3.5" />}
-                  destructive
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {isError ? (
+        <div className="border-t px-4 py-4 md:px-6">
+          <QueryErrorCard error={error} onRetry={() => void refetch()} />
+        </div>
+      ) : isLoading ? (
+        <div className="border-t px-4 py-4 md:px-6">
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ) : (
+        <AccessTable
+          rows={rows}
+          caption={t("settings.mcp.connectionsTitle")}
+          columns={tokenColumns(t)}
+          testId="mcp-connections-table"
+          rowTestId="mcp-connection-row"
+        />
+      )}
     </SettingsCard>
   );
 }
@@ -296,27 +299,47 @@ function McpTokensCard() {
     }
   }
 
-  const activeTokens = (tokens ?? []).filter((tok) => !tok.revoked);
+  const rows: AccessRow[] = (tokens ?? []).map((tok) => ({
+    id: tok.id,
+    name: tok.name,
+    access: <ScopeChip permissions={tok.permissions} />,
+    date: fmt.date(tok.createdAt),
+    meta: accessMeta(tok.state, tok.lastUsedAt, t, fmt),
+    closed: tok.state === "revoked",
+    menu:
+      tok.state === "revoked" ? undefined : (
+        <RowMenu
+          label={t("settings.tokenList.menuLabel", { name: tok.name })}
+          remove={{
+            label: t("settings.tokenRevokeAction"),
+            title: t("settings.tokenRevoke"),
+            body: t("settings.tokenRevokeDescription"),
+            onConfirm: () => void handleRevoke(tok.id),
+          }}
+          slot="mcp-token"
+        />
+      ),
+  }));
 
   return (
-    <SettingsCard>
+    <SettingsCard flush>
       {recentProof.dialog}
       <SettingsCardHeader
         anchor="mcp-tokens"
         icon={Key}
         title={t("settings.mcp.tokensTitle")}
+        rows
       />
-      <div className="space-y-4">
-        <SettingRows>
-          <SwitchRow
-            label={t("settings.mcp.writeScopeToggleLabel")}
-            description={t("settings.mcp.writeScopeNote")}
-            checked={allowWrite}
-            onCheckedChange={setAllowWrite}
-            aria-label={t("settings.mcp.writeScopeToggleLabel")}
-          />
-        </SettingRows>
-
+      <SettingRows>
+        <SwitchRow
+          label={t("settings.mcp.writeScopeToggleLabel")}
+          description={t("settings.mcp.writeScopeNote")}
+          checked={allowWrite}
+          onCheckedChange={setAllowWrite}
+          aria-label={t("settings.mcp.writeScopeToggleLabel")}
+        />
+      </SettingRows>
+      <div className="space-y-4 border-t px-4 py-4 md:px-6">
         <form onSubmit={handleCreate} className="flex items-center gap-2">
           <Input
             value={newName}
@@ -338,107 +361,85 @@ function McpTokensCard() {
           </Button>
         </form>
 
-        {newToken && (
-          <div
-            className="bg-success/10 rounded-lg p-3 text-sm"
-            data-slot="settings-mcp-token-created"
-          >
-            <p className="text-success mb-1 font-medium">
-              {t("settings.tokenCreated")}
-            </p>
-            <div className="flex items-start gap-2">
-              <code className="bg-muted block flex-1 rounded p-2 font-mono text-xs break-all">
-                {newToken}
-              </code>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="shrink-0"
-                onClick={() => void handleCopyToken()}
-                aria-label={t("settings.tokenCopy")}
-              >
-                {tokenCopied ? (
-                  <Check className="text-success h-3.5 w-3.5" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </Button>
-            </div>
-          </div>
-        )}
+        {newToken ? (
+          <NewTokenReveal
+            token={newToken}
+            copied={tokenCopied}
+            onCopy={() => void handleCopyToken()}
+          />
+        ) : null}
 
         {tokenMsg && (
           <p role="alert" className="text-destructive text-sm">
             {tokenMsg}
           </p>
         )}
-
-        <div>
-          {isError ? (
-            <QueryErrorCard error={error} onRetry={() => refetch()} />
-          ) : isLoading ? (
-            <Skeleton className="h-24 w-full rounded-lg" />
-          ) : activeTokens.length === 0 ? null : (
-            <ul className="divide-border/70 divide-y">
-              {activeTokens.map((tok) => {
-                const isExpired =
-                  tok.expiresAt && new Date(tok.expiresAt) < new Date();
-                return (
-                  <li
-                    key={tok.id}
-                    className="space-y-2 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <p className="min-w-0 flex-1 text-sm font-medium break-words">
-                        {tok.name}
-                      </p>
-                      {isExpired ? (
-                        <Badge variant="destructive" className="text-xs">
-                          {t("settings.tokenExpired")}
-                        </Badge>
-                      ) : (
-                        <Badge className="bg-success/15 text-success text-xs">
-                          {t("settings.tokenActive")}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-muted-foreground text-xs">
-                      <span className="font-medium">
-                        {t("settings.tokenTablePermissions")}:
-                      </span>{" "}
-                      {tok.permissions.join(", ")}
-                    </p>
-                    <p className="text-muted-foreground text-xs">
-                      <span className="font-medium">
-                        {t("settings.tokenTableCreated")}:
-                      </span>{" "}
-                      {fmt.date(tok.createdAt)}
-                    </p>
-                    <p className="text-muted-foreground text-xs">
-                      <span className="font-medium">
-                        {t("settings.tokenTableLastUsed")}:
-                      </span>{" "}
-                      {tok.lastUsedAt ? fmt.dateTime(tok.lastUsedAt) : "—"}
-                    </p>
-                    <ConfirmButton
-                      label={t("settings.tokenRevokeAction")}
-                      size="sm"
-                      title={t("settings.tokenRevoke")}
-                      body={t("settings.tokenRevokeDescription")}
-                      confirmLabel={t("settings.tokenRevokeAction")}
-                      onConfirm={() => void handleRevoke(tok.id)}
-                      slot="mcp-token-revoke"
-                      icon={<Trash2 className="h-3.5 w-3.5" />}
-                      destructive
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
       </div>
+
+      {isError ? (
+        <div className="border-t px-4 py-4 md:px-6">
+          <QueryErrorCard error={error} onRetry={() => void refetch()} />
+        </div>
+      ) : isLoading ? (
+        <div className="border-t px-4 py-4 md:px-6">
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ) : rows.length === 0 ? null : (
+        <AccessTable
+          rows={rows}
+          caption={t("settings.mcp.tokensTitle")}
+          columns={tokenColumns(t)}
+          showClosedLabel={(count) =>
+            t("settings.revokedTokensTitle", { count })
+          }
+          hideClosedLabel={t("settings.tokenList.hideRevoked")}
+          testId="mcp-tokens-table"
+          rowTestId="mcp-token-row"
+          toggleTestId="mcp-tokens-show-revoked"
+        />
+      )}
     </SettingsCard>
+  );
+}
+
+/** The minted token, shown once with its copy button. */
+function NewTokenReveal({
+  token,
+  copied,
+  onCopy,
+}: {
+  token: string;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div
+      className="bg-success/10 rounded-lg p-3 text-sm"
+      data-slot="settings-mcp-token-created"
+    >
+      <p className="text-success mb-1 font-medium">
+        {t("settings.tokenCreated")}
+      </p>
+      <div className="flex items-start gap-2">
+        <code className="bg-muted block flex-1 rounded p-2 font-mono text-xs break-all">
+          {token}
+        </code>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="shrink-0"
+          onClick={onCopy}
+          aria-label={t("settings.tokenCopy")}
+        >
+          {copied ? (
+            <Check className="text-success h-3.5 w-3.5" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" />
+          )}
+        </Button>
+      </div>
+    </div>
   );
 }

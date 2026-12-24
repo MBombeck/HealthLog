@@ -6,8 +6,10 @@ import { MessagesSquare, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
+import { RowMenu } from "@/components/ui/row-menu";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -17,7 +19,8 @@ import {
   useDeleteCoachConversationWithUndo,
 } from "@/components/insights/coach-panel/use-coach";
 import { undoAction } from "@/lib/undo-toast";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useInstant } from "@/hooks/use-instant";
+import { useTranslations } from "@/lib/i18n/context";
 
 /**
  * The Coach's stored conversations, readable and deletable from Settings.
@@ -33,7 +36,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
  * read-only with the Coach off, so the full list and its search are one step
  * away even when no navigation entry leads there.
  *
- * `hideWhenEmpty`: the card renders nothing when there is nothing stored.
+ * `hideWhenEmpty`: no skeleton while the list loads.
  * Settings → AI mounts it that way while the Coach is off, so it appears only
  * when there is something to see.
  */
@@ -45,7 +48,7 @@ export function CoachConversationsMemoryCard({
   hideWhenEmpty?: boolean;
 }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
+  const instant = useInstant();
   const [openId, setOpenId] = useState<string | null>(null);
   const history = useCoachConversationHistory({ enabled: isAuthenticated });
   const { pendingDeleteIds, requestDelete, undoDelete } =
@@ -56,8 +59,8 @@ export function CoachConversationsMemoryCard({
     [history.conversations, pendingDeleteIds],
   );
 
-  if (hideWhenEmpty && (history.isLoading || history.isError)) return null;
-  if (hideWhenEmpty && visible.length === 0) return null;
+  // A failed read is not an empty one: it shows its error (UI standards §6).
+  if (hideWhenEmpty && history.isLoading) return null;
 
   function remove(id: string) {
     requestDelete(id);
@@ -110,20 +113,24 @@ export function CoachConversationsMemoryCard({
                     {c.title}
                   </span>
                   <span className="text-muted-foreground text-xs">
-                    {fmt.dateTime(c.updatedAt)}
+                    {instant(c.updatedAt)}
                   </span>
                 </button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-lg"
-                  onClick={() => remove(c.id)}
-                  aria-label={t("insights.coach.historyDeleteAria")}
-                  data-slot="settings-coach-conversation-delete"
-                  className="shrink-0"
+                <RowMenu
+                  label={t("settings.tokenList.menuLabel", { name: c.title })}
+                  slot="settings-coach-conversation"
                 >
-                  <Trash2 className="size-4" aria-hidden="true" />
-                </Button>
+                  {/* No question first: the list, the rail and this card share
+                      one delete with an undo. */}
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => remove(c.id)}
+                    data-slot="settings-coach-conversation-delete"
+                  >
+                    <Trash2 aria-hidden="true" />
+                    {t("insights.coach.historyDeleteAria")}
+                  </DropdownMenuItem>
+                </RowMenu>
               </div>
               {openId === c.id ? <ConversationTranscript id={c.id} /> : null}
             </li>

@@ -84,6 +84,7 @@ describe("imaging list grouped by year", () => {
         heading: /<h2[^>]*>(.*?)<\/h2>/
           .exec(chunk)?.[1]
           .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
           .trim(),
         rows: [...chunk.matchAll(/data-exam-id="([^"]+)"/g)].map((m) => m[1]),
       }));

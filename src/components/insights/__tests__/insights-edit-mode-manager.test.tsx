@@ -24,7 +24,7 @@ function render(node: React.ReactNode) {
   );
 }
 
-describe("<InsightsEditMode> — detail-page manager retired (v1.15.20)", () => {
+describe("<InsightsEditMode> — the overview arrangement card", () => {
   const noneGated: ReadonlySet<InsightsSectionId> = new Set();
 
   function renderEditMode(): string {
@@ -32,54 +32,36 @@ describe("<InsightsEditMode> — detail-page manager retired (v1.15.20)", () => 
       <InsightsEditMode
         layout={DEFAULT_INSIGHTS_LAYOUT}
         gatedOffSectionIds={noneGated}
-        onClose={() => {}}
       />,
     );
   }
 
-  it("no longer renders the per-detail-page manager disclosure", () => {
-    // Pill sorting + visibility moved to Settings → Insights; the in-card
-    // disclosure under the Vitals row duplicated that surface.
+  it("renders no per-detail-page manager and no link to the page it is on", () => {
+    // Pill sorting + visibility live in the card beside this one.
     const html = renderEditMode();
     expect(html).not.toContain('data-slot="insights-edit-tiles-disclosure"');
     expect(html).not.toContain('data-slot="insights-edit-tile-row"');
-    expect(html).not.toContain('data-slot="insights-edit-tiles-nav-hint"');
-  });
-
-  it("links to the settings pill section instead", () => {
-    const html = renderEditMode();
-    expect(html).toContain('data-slot="insights-edit-manage-link"');
-    expect(html).toContain(
-      'href="/settings/layout/insights#insights-pill-order"',
-    );
-    expect(html).toContain("Manage chips &amp; detail pages in Settings");
-  });
-
-  it("still renders the section rows with their eye toggles", () => {
-    const html = renderEditMode();
-    expect(html).toContain('data-slot="insights-edit-section-row"');
-    expect(html).toContain('data-slot="insights-edit-section-eye"');
-  });
-
-  it("as a Settings card: settings header, one action row last, no self-link", () => {
-    // On /settings/layout/insights the editor is a standing card. The
-    // pointer "Manage chips in Settings" would link to the page it is on,
-    // and Reset + Done beside the title broke the one-action-row rule.
-    const html = render(
-      <InsightsEditMode
-        variant="settings"
-        layout={DEFAULT_INSIGHTS_LAYOUT}
-        gatedOffSectionIds={noneGated}
-        onClose={() => {}}
-      />,
-    );
     expect(html).not.toContain('data-slot="insights-edit-manage-link"');
+  });
+
+  it("renders the section rows with a switch each, no eye", () => {
+    const html = renderEditMode();
+    const rows = html.match(/data-slot="insights-edit-section-row"/g) ?? [];
+    const switches =
+      html.match(/data-slot="insights-edit-section-switch"/g) ?? [];
+    expect(rows.length).toBe(DEFAULT_INSIGHTS_LAYOUT.sections.length);
+    expect(switches.length).toBe(rows.length);
+    expect(html).not.toContain("aria-pressed");
+  });
+
+  it("puts one action row last: Reset, and no Save before a change", () => {
+    const html = renderEditMode();
     expect(html).toContain('id="insights-overview-arrange-title"');
     const row = html.indexOf('data-slot="settings-card-actions"');
     expect(row).toBeGreaterThan(
       html.lastIndexOf('data-slot="insights-edit-section-row"'),
     );
-    expect(html.slice(row)).toContain('data-slot="insights-edit-done"');
-    expect(html.slice(row)).toContain(">Save</button>");
+    expect(html.slice(row)).toContain('data-slot="insights-edit-reset"');
+    expect(html).not.toContain('data-slot="insights-edit-done"');
   });
 });

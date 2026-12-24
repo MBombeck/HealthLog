@@ -1,11 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
 
-import { TagChip } from "@/components/ui/tag-chip";
+import { ListHeading } from "@/components/ui/list-row";
 import { useMounted } from "@/hooks/use-mounted";
-import { cn } from "@/lib/utils";
 import {
   sortMedicationCategoriesByDefault,
   type MedicationGroupsOpen,
@@ -340,30 +338,19 @@ export function MedicationGroupHeader({
   /** h3 under a section heading (the inactive block), h2 otherwise. */
   headingLevel?: "h2" | "h3";
 }) {
-  const Heading = headingLevel;
   return (
-    <Heading className={cn("min-w-0", className)}>
-      <button
-        type="button"
-        data-slot="medication-list-group"
-        data-category={category.key}
-        aria-expanded={open}
-        aria-controls={panelId || undefined}
-        onClick={onToggle}
-        className="focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-[3px] sm:min-h-9"
-      >
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
-            !open && "-rotate-90",
-          )}
-        />
-        <span className="text-muted-foreground min-w-0 truncate text-xs font-medium">
-          {category.label}
-        </span>
-        <TagChip className="shrink-0 tabular-nums">{count}</TagChip>
-      </button>
-    </Heading>
+    <ListHeading
+      level={headingLevel}
+      className={className}
+      title={category.label}
+      count={count}
+      toggle={{
+        open,
+        onToggle,
+        controls: panelId,
+        "data-slot": "medication-list-group",
+        "data-category": category.key,
+      }}
+    />
   );
 }

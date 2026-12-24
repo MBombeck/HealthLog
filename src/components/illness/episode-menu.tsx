@@ -20,16 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { useTranslations } from "@/lib/i18n/context";
 
 import { useDeleteEpisode, useRestoreEpisode } from "./use-illness";
@@ -117,27 +108,17 @@ export function EpisodeMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("illness.deleteConfirm.title")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("illness.deleteConfirm.body", { label: episode.label })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              disabled={del.isPending}
-            >
-              {t("common.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={t("illness.deleteConfirm.title")}
+        body={t("illness.deleteConfirm.body", { label: episode.label })}
+        confirmLabel={t("common.delete")}
+        onConfirm={handleConfirmDelete}
+        pending={del.isPending}
+        slot="illness-episode-delete"
+        destructive
+      />
     </>
   );
 }

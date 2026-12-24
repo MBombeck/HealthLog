@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DayLink, DayLinkAt } from "@/components/day/day-link";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
-import { formatDateOrRelative } from "@/lib/i18n/relative-time";
+import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { rawDisplayFractionDigits } from "@/lib/measurements/display-transform";
 import { SortableHead } from "@/components/data-list";
@@ -139,6 +139,7 @@ function MeasurementTableRow({
   const { isGrouped, isSelected, isExpanded } = rowState(m, rows);
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const instant = useInstant();
   const { rowDisplay, rowIdentityAttrs } = display;
   // A sleep night is grouped (its chevron opens the stage segments) but
   // reads as a duration with a nap caption, not as a daily total.
@@ -220,18 +221,14 @@ function MeasurementTableRow({
             </>
           )}
         </TableCell>
-        {/* Relative inside the last 24 hours ("3 min ago"), so the list and
-            the dashboard never phrase "when" differently. The date opens its
-            day; the row keeps opening the reading. */}
+        {/* The date opens its day; the row keeps opening the reading. */}
         <TableCell className="text-muted-foreground text-sm">
           {m.dayKey !== undefined ? (
             <DayLink date={m.dayKey}>
-              {formatDateOrRelative(m.measuredAt, t, fmt)}
+              {instant(m.measuredAt, { dayOnly: true })}
             </DayLink>
           ) : (
-            <DayLinkAt at={m.measuredAt}>
-              {formatDateOrRelative(m.measuredAt, t, fmt)}
-            </DayLinkAt>
+            <DayLinkAt at={m.measuredAt}>{instant(m.measuredAt)}</DayLinkAt>
           )}
         </TableCell>
         <TableCell className="text-sm">

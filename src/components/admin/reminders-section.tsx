@@ -153,7 +153,7 @@ export function RemindersSection() {
                       </Badge>
                     </div>
                     <p className="text-muted-foreground text-xs">
-                      {med.user} — {med.dayOfWeek} {med.localTime} —{" "}
+                      {med.user}, {med.dayOfWeek} {med.localTime},{" "}
                       {t("admin.reminderCheckEventsToday")}: {med.eventsToday}
                     </p>
                     {med.schedules.map((sched, j) => {

@@ -13,7 +13,8 @@ import { Gauge, ListOrdered, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
-import { DeleteButton } from "@/components/data-list";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { RowMenu } from "@/components/ui/row-menu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -170,16 +171,18 @@ export function CustomMetricDetail({
       showErrorToast(t("customMetrics.deleteError"), { cause: failure }),
   });
 
-  // The person's own description of the metric is record data, so it is
-  // the header's meta line; there is no generic sentence in its place.
-  const description = metric?.description?.trim() || undefined;
+  // The unit and the person's own description are record data, so they are
+  // the header's meta line; there is no generic sentence in their place.
+  const meta =
+    [metric?.unit, metric?.description?.trim()].filter(Boolean).join(", ") ||
+    undefined;
 
   if (metricError || listError) {
     return (
       <div className="space-y-6">
         <PageHeader
           title={metric?.name ?? t("customMetrics.detail.title")}
-          meta={description}
+          meta={meta}
         />
         <QueryErrorCard
           error={metricError ? metricFailure : listFailure}
@@ -197,48 +200,17 @@ export function CustomMetricDetail({
     <div className="space-y-6">
       <PageHeader
         title={metric?.name ?? <Skeleton className="h-7 w-32" />}
-        meta={description}
+        meta={meta}
         actions={
           <>
-            {/* Controls, left → right: Delete · Edit · Show-all-values · Add. */}
-            <DeleteButton
-              domain={null}
-              onConfirm={() => deleteMetric.mutate()}
-              title={t("customMetrics.deleteConfirmTitle")}
-              description={t("customMetrics.deleteConfirmDescription")}
-              confirmLabel={t("customMetrics.delete")}
-              triggerTitle={t("customMetrics.delete")}
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              iconClassName="h-4 w-4"
+            <CustomMetricMenu
+              customMetricId={customMetricId}
+              hasValues={entries.length > 0}
+              canEdit={!!metric}
+              deleting={deleteMetric.isPending}
+              onEdit={() => setEditOpen(true)}
+              onDelete={() => deleteMetric.mutate()}
             />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              onClick={() => setEditOpen(true)}
-              disabled={!metric}
-              aria-label={t("customMetrics.edit")}
-              title={t("customMetrics.edit")}
-            >
-              <Pencil className="h-4 w-4" />
-            </Button>
-            {entries.length > 0 ? (
-              <Button
-                asChild
-                variant="ghost"
-                size="icon"
-                data-slot="custom-metric-show-all-values"
-                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              >
-                <Link
-                  href={`/custom-metrics/${customMetricId}/values`}
-                  aria-label={t("customMetrics.showAllValues")}
-                  title={t("customMetrics.showAllValues")}
-                >
-                  <ListOrdered className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-            ) : null}
             <Button
               onClick={() => setAddOpen(true)}
               className="min-h-11 min-w-11 shrink-0 sm:min-h-9 sm:min-w-0"
@@ -252,13 +224,6 @@ export function CustomMetricDetail({
           </>
         }
       />
-
-      {/* The unit is meta about the metric, not its explainer, so it reads
-          below the header rather than competing for the one description line
-          every page header carries. */}
-      {metric?.unit ? (
-        <p className="text-muted-foreground text-sm">{metric.unit}</p>
-      ) : null}
 
       {isLoading ? (
         <Card>
@@ -347,5 +312,54 @@ export function CustomMetricDetail({
         ) : null}
       </ResponsiveSheet>
     </div>
+  );
+}
+
+/** Edit, all values, and delete, as in the lab marker's head. */
+function CustomMetricMenu({
+  customMetricId,
+  hasValues,
+  canEdit,
+  deleting,
+  onEdit,
+  onDelete,
+}: {
+  customMetricId: string;
+  hasValues: boolean;
+  /** False until the metric has loaded. */
+  canEdit: boolean;
+  deleting: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <RowMenu
+      label={t("common.moreOptions")}
+      slot="custom-metric-more-actions"
+      remove={{
+        label: t("customMetrics.delete"),
+        title: t("customMetrics.deleteConfirmTitle"),
+        body: t("customMetrics.deleteConfirmDescription"),
+        pending: deleting,
+        onConfirm: onDelete,
+      }}
+    >
+      <DropdownMenuItem onSelect={onEdit} disabled={!canEdit}>
+        <Pencil aria-hidden="true" />
+        {t("customMetrics.edit")}
+      </DropdownMenuItem>
+      {hasValues ? (
+        <DropdownMenuItem asChild>
+          <Link
+            href={`/custom-metrics/${customMetricId}/values`}
+            data-slot="custom-metric-show-all-values"
+          >
+            <ListOrdered aria-hidden="true" />
+            {t("customMetrics.showAllValues")}
+          </Link>
+        </DropdownMenuItem>
+      ) : null}
+    </RowMenu>
   );
 }

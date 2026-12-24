@@ -90,7 +90,7 @@ export function VorsorgeSettings() {
               ))}
             </div>
           ) : (
-            <ModuleOrderEditor items={reorderItems} onChange={setOrder} />
+            <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
           )}
         </div>
       </SettingsCard>

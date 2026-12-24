@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { ArrowLeft, Plus, Wrench } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -26,24 +27,34 @@ import { cn } from "@/lib/utils";
 export type PageCustomizeGroupKey =
   "display" | "capture" | "reminders" | "data";
 
-/** The wrench in a domain page's header. */
-export function PageCustomizeButton({ onClick }: { onClick: () => void }) {
+/**
+ * The wrench in a page's header. It opens the page's sheet (`onClick`) or,
+ * where the page's settings still live in Settings, leads there (`href`).
+ * Glyph, colour, place and name are the same either way.
+ */
+export function PageCustomizeButton(
+  target: { onClick: () => void } | { href: string },
+) {
   const { t } = useTranslations();
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      data-slot="page-customize"
-      aria-label={t("pageCustomize.title")}
-      title={t("pageCustomize.title")}
-      onClick={onClick}
-      className={cn(
-        "text-muted-foreground hover:text-foreground relative",
-        "before:absolute before:-inset-1.5 before:content-['']",
-      )}
-    >
-      <Wrench className="size-4.5" aria-hidden="true" />
+  const shared = {
+    variant: "ghost",
+    size: "icon",
+    "data-slot": "page-customize",
+    "aria-label": t("pageCustomize.title"),
+    title: t("pageCustomize.title"),
+    className: cn(
+      "text-muted-foreground hover:text-foreground relative",
+      "before:absolute before:-inset-1.5 before:content-['']",
+    ),
+  } as const;
+  const glyph = <Wrench className="size-4.5" aria-hidden="true" />;
+  return "href" in target ? (
+    <Button asChild {...shared}>
+      <Link href={target.href}>{glyph}</Link>
+    </Button>
+  ) : (
+    <Button type="button" onClick={target.onClick} {...shared}>
+      {glyph}
     </Button>
   );
 }

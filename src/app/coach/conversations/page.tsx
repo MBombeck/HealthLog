@@ -7,14 +7,14 @@ import {
   Loader2,
   MessagesSquare,
   Paperclip,
-  Search,
   Target,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FilterBarSearch } from "@/components/ui/filter-bar";
+import { ListHeading } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { ConversationRename } from "@/components/insights/coach-panel/conversation-rename";
@@ -145,20 +145,13 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
             </Button>
           }
         />
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-          />
-          <Input
-            type="search"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder={t("insights.coach.historySearchPlaceholder")}
-            data-slot="coach-conversations-search"
-            className="h-11 pl-9"
-          />
-        </div>
+        <FilterBarSearch
+          value={filter}
+          onChange={setFilter}
+          placeholder={t("insights.coach.historySearchPlaceholder")}
+          label={t("insights.coach.historySearchPlaceholder")}
+          slot="coach-conversations-search"
+        />
       </header>
 
       <div
@@ -200,11 +193,9 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
               key={group.id}
               data-slot="coach-conversations-group"
               data-group={group.id}
-              className="flex flex-col gap-1.5"
+              className="flex flex-col gap-3"
             >
-              <h2 className="text-muted-foreground px-1 text-xs font-medium">
-                {t(group.labelKey)}
-              </h2>
+              <ListHeading title={t(group.labelKey)} className="px-1" />
               <ul className="flex flex-col gap-1">
                 {group.conversations.map((c) => {
                   return (

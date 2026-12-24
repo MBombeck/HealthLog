@@ -133,7 +133,7 @@ describe("/medications — view renders from the persisted preference", () => {
     // subpage `/settings/layout/medications`.
     const html = renderPage({ version: 1, view: "cards", order: [] });
     expect(html).toContain('href="/settings/layout/medications"');
-    expect(html).toContain('aria-label="Customize medications"');
+    expect(html).toContain('data-slot="page-customize"');
     // The in-page order dialog is gone — no dialog trigger remains.
     expect(html).not.toContain('aria-label="Adjust order"');
   });
