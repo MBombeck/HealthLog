@@ -13,8 +13,9 @@
  * carries that one fact, which the day keeps sealed; its name beside the
  * sealed value would say it in plain text, in the database and in every dump.
  * All five fields are tagged alike, so none stands out by being hidden. The
- * tag is an HMAC over the account and the field: the same field reads
- * differently on two accounts, and nobody learns it from their own.
+ * tag is an HMAC over the field and the record: two marks for the same field
+ * never read alike, so nobody learns a field from marks they know, and a
+ * backup restored into another account keeps marks that can be read.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { hashToken } from "@/lib/auth/hmac";
@@ -34,45 +35,42 @@ export const HC_CYCLE_DETAIL_FIELDS = Object.keys(
 /** Length of a tag: 64 bits tell five fields apart many times over. */
 const TAG_CHARS = 16;
 
-function fieldTag(userId: string, field: HcCycleDetailField): string {
-  return hashToken(`cycle-detail:${userId}:${field}`).slice(0, TAG_CHARS);
-}
-
 /** `<tag>:<uuid>`, the mark a day keeps for the record behind a field. */
 export function hcCycleDetailRef(
-  userId: string,
   field: HcCycleDetailField,
   uuid: string,
 ): string {
-  return `${fieldTag(userId, field)}:${uuid}`;
+  const tag = hashToken(`cycle-detail:${field}:${uuid}`).slice(0, TAG_CHARS);
+  return `${tag}:${uuid}`;
 }
 
 /**
- * What a mark's first part stands for on this account. The field's own name is
- * read too: nightly builds before 1.51.0 wrote it, and such a mark goes when
- * its field is claimed or taken back.
+ * Every mark that can stand for `uuid`, with its field. The field's own name
+ * is read too: nightly builds before 1.51.0 wrote it, and such a mark goes
+ * when its field is claimed or taken back.
  */
-function fieldsByTag(userId: string): Map<string, HcCycleDetailField> {
+function marksOf(uuid: string): Map<string, HcCycleDetailField> {
   return new Map(
     HC_CYCLE_DETAIL_FIELDS.flatMap((field) => [
-      [fieldTag(userId, field), field] as const,
-      [field, field] as const,
+      [hcCycleDetailRef(field, uuid), field] as const,
+      [`${field}:${uuid}`, field] as const,
     ]),
   );
 }
 
 function parseRef(
   ref: string,
-  byTag: ReadonlyMap<string, HcCycleDetailField>,
 ): { field: HcCycleDetailField; uuid: string } | null {
-  const at = ref.indexOf(":");
-  const field = at < 0 ? undefined : byTag.get(ref.slice(0, at));
-  return field ? { field, uuid: ref.slice(at + 1) } : null;
+  const uuid = ref.slice(ref.indexOf(":") + 1);
+  const field = marksOf(uuid).get(ref);
+  return field ? { field, uuid } : null;
 }
 
 /**
  * Mark day `id` as holding `field` from record `uuid`. A field holds one
- * record's value, so an earlier record's mark for the same field goes.
+ * record's value, so an earlier record's mark for the same field goes. So
+ * does any other mark of this record: one written under a replaced HMAC key
+ * reads as nothing, and would otherwise stay on the day for good.
  */
 export async function claimHcCycleDetail(
   prisma: PrismaClient,
@@ -81,13 +79,20 @@ export async function claimHcCycleDetail(
   field: HcCycleDetailField,
   uuid: string,
 ): Promise<void> {
-  const earlier = [`${fieldTag(userId, field)}:%`, `${field}:%`];
-  const ref = hcCycleDetailRef(userId, field, uuid);
+  const day = await prisma.cycleDayLog.findFirst({
+    where: { id, userId },
+    select: { hcRecordRefs: true },
+  });
+  if (!day) return;
+  const ref = hcCycleDetailRef(field, uuid);
+  const earlier = day.hcRecordRefs.filter(
+    (r) => r.endsWith(`:${uuid}`) || parseRef(r)?.field === field,
+  );
   await prisma.$executeRaw`
     UPDATE cycle_day_logs
        SET hc_record_refs = ARRAY(
              SELECT r FROM unnest(hc_record_refs) AS r
-              WHERE r NOT LIKE ALL(${earlier}::text[])
+              WHERE r <> ALL(${[...earlier, ref]}::text[])
            ) || ${ref}::text
      WHERE id = ${id} AND user_id = ${userId}`;
 }
@@ -111,10 +116,7 @@ export async function releaseHcCycleDetails(
   const hit = new Set<string>();
   if (uuids.length === 0) return hit;
   const wanted = new Set(uuids);
-  const byTag = fieldsByTag(userId);
-  const candidates = uuids.flatMap((uuid) =>
-    [...byTag.keys()].map((tag) => `${tag}:${uuid}`),
-  );
+  const candidates = uuids.flatMap((uuid) => [...marksOf(uuid).keys()]);
   const rows = await prisma.cycleDayLog.findMany({
     where: { userId, hcRecordRefs: { hasSome: candidates } },
     select: {
@@ -132,7 +134,7 @@ export async function releaseHcCycleDetails(
   const emptied: Array<{ id: string; date: string }> = [];
   for (const row of rows) {
     const released = row.hcRecordRefs
-      .map((ref) => ({ ref, parsed: parseRef(ref, byTag) }))
+      .map((ref) => ({ ref, parsed: parseRef(ref) }))
       .filter(
         ({ parsed }) =>
           parsed !== null &&
