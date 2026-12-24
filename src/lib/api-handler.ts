@@ -51,6 +51,7 @@ import {
   StepUpRequiredError,
 } from "./api-errors";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { isP2025 } from "./prisma-errors";
 
 export {
   AccountDeletionPendingError,
@@ -303,6 +304,17 @@ export function apiHandler<T extends (...args: any[]) => Promise<Response>>(
                   : {}),
               },
               { status: error.statusCode },
+            );
+          } else if (
+            isP2025(error) &&
+            safeRequestProp(request, (r) => r.method, "GET") === "DELETE"
+          ) {
+            // Two deletes of one row: both found it, the second had nothing
+            // left to remove. That is "already gone", not a server fault.
+            evt.setError(error);
+            response = NextResponse.json(
+              { data: null, error: "Not found" },
+              { status: 404 },
             );
           } else if (error instanceof SyntaxError) {
             evt.setError(error);

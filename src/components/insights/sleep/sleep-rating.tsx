@@ -48,6 +48,8 @@ const FACE_BY_LEVEL: Record<number, LucideIcon> = {
 export function useSaveSleepRating(onSaved?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
+    // One after the other, so the last face tapped is the one that stays.
+    scope: { id: "sleep-rating" },
     mutationFn: (vars: { date: string; rating: number }) =>
       apiPut("/api/sleep/rating", vars),
     onSuccess: (_data, vars) => {

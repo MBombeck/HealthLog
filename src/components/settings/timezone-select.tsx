@@ -9,10 +9,11 @@ import { TimezonePicker } from "@/components/settings/timezone-picker";
 import { InlineAction } from "@/components/ui/inline-action";
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
-import { apiFetchRaw } from "@/lib/api/api-fetch";
+import { ApiError, apiFetchRaw, throwApiError } from "@/lib/api/api-fetch";
+import { localizedApiError } from "@/lib/api/localized-error";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
-import { queryKeys } from "@/lib/query-keys";
+import { invalidateAfterBulkWrite, queryKeys } from "@/lib/query-keys";
 import { storeTimezone } from "@/lib/timezone-mirror";
 import { DEFAULT_TIMEZONE, detectBrowserTimezone } from "@/lib/tz/format";
 
@@ -52,18 +53,28 @@ export function TimezoneSelect({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ timezone: next }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) await throwApiError(res);
       return next;
     },
-    onSuccess: (next) => {
+    onSuccess: async (next) => {
       storeTimezone(next);
       toastWrittenOutcome("success", t("settings.timezoneSaved"));
-      void queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
+      // The server words units and days into the answers it caches, so every
+      // read is stale. The choice stays on screen until the account is back.
+      void invalidateAfterBulkWrite(queryClient);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
       setOptimistic(null);
     },
     onError: (err) => {
       setOptimistic(null);
-      showErrorToast(t("settings.timezoneInvalid"), { cause: err });
+      // Only a refused value is an unknown zone; a lost connection is not.
+      const refused = err instanceof ApiError && err.status === 422;
+      showErrorToast(
+        refused
+          ? t("settings.timezoneInvalid")
+          : localizedApiError(err, t, "common.networkError"),
+        { cause: err },
+      );
     },
   });
 
