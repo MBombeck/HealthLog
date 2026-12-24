@@ -322,7 +322,9 @@ ask for this schema:
   database. It also runs its old cleanups again. The step cleanup on its
   first start folds each imported step day (Gadgetbridge, CSV, JSON) into a
   typed-in total and deletes the original, and the nightly dose cleanup can
-  delete one of two real doses. Importing the same file again later does not
+  delete one of two real doses. The nightly tombstone cleanup also goes back
+  to 75 days for a deleted dose that was taken or skipped, so its first run
+  removes for good the ones v1.50.3 was still holding past that. Importing the same file again later does not
   bring a folded day back: the importer takes the deleted row for one you
   deleted and counts it as a duplicate.
 
