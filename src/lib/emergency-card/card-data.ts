@@ -107,21 +107,20 @@ async function readAllergies(userId: string): Promise<EmergencyCardAllergy[]> {
       status: "ACTIVE",
     },
     orderBy: { createdAt: "asc" },
+    take: LIST_CAP,
     select: { substance: true, severity: true, reactionEncrypted: true },
   });
-  // Sorted before the cap, so the cap never drops a severe one.
   return rows
-    .sort(
-      (a, b) =>
-        (a.severity ? SEVERITY_ORDER[a.severity] : 3) -
-        (b.severity ? SEVERITY_ORDER[b.severity] : 3),
-    )
-    .slice(0, LIST_CAP)
     .map((r) => ({
       substance: r.substance,
       severity: r.severity,
       reaction: decryptAllergyReaction(r.reactionEncrypted).reaction,
-    }));
+    }))
+    .sort(
+      (a, b) =>
+        (a.severity ? SEVERITY_ORDER[a.severity] : 3) -
+        (b.severity ? SEVERITY_ORDER[b.severity] : 3),
+    );
 }
 
 /** A condition line and the episode it comes from (null: the written note). */
