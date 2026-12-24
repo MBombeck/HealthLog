@@ -7,7 +7,7 @@
  * marker's band. The marker's bounds are editable, so a surface that reads the
  * copy shows a different window than the labs page for the same reading. The
  * health card, the doctor report, the lab-change card, the MCP lab trajectory
- * and the lipid score each did. Three rules close the class:
+ * and the lipid score each did. Four rules close the class:
  *
  *  1. A file that selects `referenceLow` off a lab row also calls
  *     `resolveLabReading` or `resolveLabFields`, or is a write path listed
@@ -18,6 +18,9 @@
  *  3. `resolveLabFields` names the marker's unit, and an older row's number can
  *     be stored in another, so no further file calls it. A new reader takes the
  *     number and its unit from `resolveLabReading`.
+ *  4. A caller of `resolveLabReading` loads the person's own units through
+ *     `withMarkerUnits`. `LAB_READING_SELECT` leaves them out, and without them
+ *     a reading the factor would convert keeps its own unit on that surface.
  *
  * Limit: a read without a `select` (whole row) is not seen by rule 1.
  */
@@ -64,6 +67,8 @@ const FIELD_RESOLVER_CALLERS = [
 const SELECTS_STAMPED_BAND = /\breferenceLow\s*:\s*true\b/;
 const CALLS_RESOLVER = /\bresolveLab(?:Fields|Reading)\s*\(/;
 const CALLS_FIELD_RESOLVER = /\bresolveLabFields\s*\(/;
+const CALLS_READING_RESOLVER = /\bresolveLabReading\s*\(/;
+const LOADS_MARKER_UNITS = /\bwithMarkerUnits\s*\(/;
 const CALLS_PRECEDENCE = /\bresolveEffectiveReferenceRange\s*\(/;
 
 function productionFiles(): string[] {
@@ -124,6 +129,26 @@ describe("one lab reference window", () => {
     expect(callers).toContain("lib/labs/serialise.ts");
     expect(
       callers.filter((file) => !FIELD_RESOLVER_CALLERS.includes(file)),
+    ).toEqual([]);
+  });
+
+  it("every file that resolves readings loads the marker's own units", () => {
+    const callers = productionFiles().filter(
+      (file) =>
+        file !== "lib/labs/serialise.ts" &&
+        CALLS_READING_RESOLVER.test(
+          stripComments(readSourceText(join(SRC, file))),
+        ),
+    );
+    expect(callers).toContain("lib/health-cards/issue.ts");
+    expect(callers.length).toBeGreaterThanOrEqual(5);
+    expect(
+      callers.filter(
+        (file) =>
+          !LOADS_MARKER_UNITS.test(
+            stripComments(readSourceText(join(SRC, file))),
+          ),
+      ),
     ).toEqual([]);
   });
 });

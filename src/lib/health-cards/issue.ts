@@ -8,6 +8,7 @@
  * instance's own JWKS cannot verify is never handed out.
  */
 import { prisma } from "@/lib/db";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 
@@ -83,7 +84,8 @@ export async function issueHealthCard(input: {
   const name = named(user?.fullName) ?? named(user?.displayName);
   if (!name) return { ok: false, reason: "name_missing" };
 
-  const labResults: CardLabResult[] = labs.map((r) => {
+  const readings = await withMarkerUnits(prisma, input.userId, labs);
+  const labResults: CardLabResult[] = readings.map((r) => {
     // The number, its unit and its window come from one place, so the card
     // never signs a stored figure beside a unit it is not in.
     const reading = resolveLabReading(r, r.biomarker);

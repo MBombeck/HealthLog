@@ -17,6 +17,7 @@ import {
   customLookupOf,
   resolveVaccineEntry,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { getEvent } from "@/lib/logging/context";
 import { decryptAllergyReaction } from "@/lib/doctor-report-helpers";
@@ -61,7 +62,7 @@ export async function loadLabResults(
     string,
     NonNullable<DoctorReportData["labResults"]>[number]
   >();
-  for (const r of rows) {
+  for (const r of await withMarkerUnits(prisma, userId, rows)) {
     // One line per marker: readings filed under one biomarker are one series
     // whatever each report printed (a merge keeps the printed `analyte` on
     // every reading), and the marker's own name heads it. A legacy unlinked

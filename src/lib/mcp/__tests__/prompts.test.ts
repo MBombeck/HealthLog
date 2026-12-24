@@ -18,6 +18,7 @@ vi.mock("@/lib/doctor-report-data", () => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { findMany: vi.fn() },
+    biomarkerUnit: { findMany: vi.fn(async () => []) },
     user: { findUnique: vi.fn() },
   },
 }));

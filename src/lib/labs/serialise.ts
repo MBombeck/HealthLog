@@ -71,7 +71,10 @@ export interface ResolvedBiomarker {
   panel: string | null;
   /** Which analyte the marker is (catalog slug or registry-only key), if known. */
   analyteKey?: string | null;
-  /** The further units the person gave the marker, each with its factor. */
+  /**
+   * The further units the person gave the marker, each with its factor
+   * (`withMarkerUnits`).
+   */
   units?: readonly MarkerUnitFactor[];
 }
 
@@ -211,7 +214,9 @@ export type LabReadingRow = LabFieldRow & Pick<LabRow, "value" | "sourceValue">;
 /**
  * The columns `resolveLabReading` reads off a row and its marker, as a Prisma
  * `select`, so a reader cannot leave out the one that makes a conversion
- * possible (`analyteKey`, and the marker's own `units`).
+ * possible (`analyteKey`). The person's own units of a marker are not in it:
+ * they matter only to a row in another unit, and `withMarkerUnits` reads them
+ * when there is one.
  */
 export const LAB_READING_SELECT = {
   analyte: true,
@@ -235,7 +240,6 @@ export const LAB_READING_SELECT = {
       upperBound: true,
       panel: true,
       analyteKey: true,
-      units: { select: { unit: true, factor: true } },
     },
   },
 } as const;

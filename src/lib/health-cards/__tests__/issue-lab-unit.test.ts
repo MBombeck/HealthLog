@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   labResult: { findMany: vi.fn() },
   vaccinationRecord: { findMany: vi.fn() },
+  biomarkerUnit: { findMany: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ prisma: db }));
 vi.mock("../signing-key", () => ({
@@ -33,7 +34,6 @@ const GLUCOSE = {
   upperBound: 5.6,
   panel: null,
   analyteKey: "fasting-glucose",
-  units: [] as { unit: string; factor: number }[],
 };
 
 function reading(overrides: Record<string, unknown> = {}) {
@@ -95,6 +95,7 @@ beforeEach(() => {
     displayName: null,
     dateOfBirth: null,
   });
+  db.biomarkerUnit.findMany.mockReset().mockResolvedValue([]);
 });
 
 describe("a lab reading on a signed health card", () => {
@@ -109,15 +110,11 @@ describe("a lab reading on a signed health card", () => {
   });
 
   it("is converted by the factor the person gave the marker's own unit", async () => {
+    db.biomarkerUnit.findMany.mockResolvedValue([
+      { biomarkerId: GLUCOSE.id, unit: "house units", factor: 0.1 },
+    ]);
     const observation = await signedReading(
-      reading({
-        value: 50,
-        unit: "house units",
-        biomarker: {
-          ...GLUCOSE,
-          units: [{ unit: "house units", factor: 0.1 }],
-        },
-      }),
+      reading({ value: 50, unit: "house units" }),
     );
     expect(observation.valueQuantity).toMatchObject({
       value: 5,
@@ -140,5 +137,7 @@ describe("a lab reading on a signed health card", () => {
     );
     expect(observation.valueQuantity.value).toBe(5.2);
     expect(observation.referenceRange?.[0].high?.value).toBe(5.6);
+    // Nothing to convert, so the person's own units are not read.
+    expect(db.biomarkerUnit.findMany).not.toHaveBeenCalled();
   });
 });
