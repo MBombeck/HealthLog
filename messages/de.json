@@ -16120,8 +16120,8 @@
       },
       "carriedBy": "Getragen vor allem von: {part}.",
       "heldBackBy": "Am stärksten gedämpft durch: {parts}.",
-      "higher": "Das {points, plural, one {ist # Punkt} other {sind # Punkte}} höher als zuletzt.",
-      "lower": "Das {points, plural, one {ist # Punkt} other {sind # Punkte}} niedriger als zuletzt.",
+      "higher": "Das {points, plural, one {ist # Punkt} other {sind # Punkte}} mehr als dein Durchschnitt der letzten Zeit.",
+      "lower": "Das {points, plural, one {ist # Punkt} other {sind # Punkte}} weniger als dein Durchschnitt der letzten Zeit.",
       "usual": "Das entspricht deinem üblichen Niveau.",
       "step": {
         "sleep": "Eine etwas frühere Nacht würde das am ehesten anheben.",

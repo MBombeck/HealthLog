@@ -906,7 +906,7 @@
     "weight": "Poids",
     "bloodPressure": "Tension artérielle",
     "pulse": "Pouls",
-    "bodyFat": "Masse grasse",
+    "bodyFat": "Graisse corporelle",
     "sleep": "Sommeil",
     "steps": "Pas",
     "vo2Max": "VO₂ max",
@@ -914,7 +914,7 @@
     "bpInTarget": "TA dans la cible",
     "weightShort": "Poids",
     "pulseShort": "Pouls",
-    "bodyFatShort": "TG",
+    "bodyFatShort": "GC",
     "moodShort": "Humeur",
     "sleepShort": "Sommeil",
     "stepsShort": "Pas",
@@ -995,7 +995,7 @@
         "weight": "Poids",
         "bloodPressure": "Tension artérielle",
         "pulse": "Pouls",
-        "bodyFat": "Masse grasse",
+        "bodyFat": "Graisse corporelle",
         "glucose": "Glycémie",
         "sleep": "Sommeil",
         "steps": "Pas",
@@ -2976,7 +2976,7 @@
     "weight": "Poids",
     "bloodPressure": "Tension artérielle",
     "pulse": "Pouls",
-    "bodyFat": "Masse grasse",
+    "bodyFat": "Graisse corporelle",
     "sleep": "Sommeil",
     "steps": "Pas",
     "hrv": "VFC",
@@ -3527,7 +3527,7 @@
         },
         "body": {
           "label": "Composition corporelle",
-          "hint": "Poids, masse grasse, muscle et IMC"
+          "hint": "Poids, graisse corporelle, muscle et IMC"
         },
         "activity": {
           "label": "Activité",
@@ -4467,16 +4467,16 @@
       }
     },
     "bodyFat": {
-      "title": "Taux de masse grasse",
-      "description": "Votre taux de masse grasse au fil du temps.",
-      "chartTitle": "Taux de masse grasse",
+      "title": "Graisse corporelle",
+      "description": "Votre taux de graisse corporelle au fil du temps.",
+      "chartTitle": "Graisse corporelle",
       "emptyState": {
-        "title": "Aucune donnée de taux de masse grasse",
-        "cta": "Enregistrer le taux de masse grasse"
+        "title": "Aucune donnée de graisse corporelle",
+        "cta": "Enregistrer la graisse corporelle"
       }
     },
     "navFatMass": "Masse grasse",
-    "navBodyFat": "Taux de masse grasse",
+    "navBodyFat": "Graisse corporelle",
     "muscleMass": {
       "title": "Masse musculaire",
       "description": "Votre masse musculaire au fil du temps, en kilogrammes.",
@@ -5429,7 +5429,7 @@
     "metricBpSys": "Tension artérielle (systolique)",
     "metricBpDia": "Tension artérielle (diastolique)",
     "metricPulse": "Pouls au repos",
-    "metricBodyFat": "Masse grasse",
+    "metricBodyFat": "Graisse corporelle",
     "metricSleep": "Durée du sommeil",
     "metricSteps": "Pas/jour",
     "metricGlucoseFasting": "Glycémie (à jeun)",
@@ -5792,7 +5792,7 @@
           "weight": "Poids",
           "bloodPressure": "Tension artérielle",
           "pulse": "Pouls",
-          "bodyFat": "Masse grasse",
+          "bodyFat": "Graisse corporelle",
           "bodyTemperature": "Température corporelle",
           "spo2": "Saturation en oxygène",
           "restingHeartRate": "Fréquence cardiaque au repos",
@@ -16085,7 +16085,7 @@
       "bloodPressureOnTarget": "Tension dans la cible",
       "restingPulse": "Pouls au repos",
       "bmi": "IMC",
-      "bodyFat": "Masse grasse",
+      "bodyFat": "Graisse corporelle",
       "stepsPerDay": "Pas/jour",
       "sleepDuration": "Durée du sommeil",
       "medicationCompliance": "Observance du traitement",

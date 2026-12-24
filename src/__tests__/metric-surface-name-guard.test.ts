@@ -2,8 +2,8 @@
  * No surface calls one metric by another metric's name.
  *
  * `measurements.type*` holds each metric's name (glossary guard, rule 9). The
- * metric pages, their tabs, the Coach and the reminder form carry label keys
- * of their own, and in Italian and Korean the page of the fat-free mass was
+ * metric pages, their tabs, the start page, the charts, the targets, the source
+ * priority, the Coach and the reminder form carry label keys of their own, and in Italian and Korean the page of the fat-free mass was
  * headed with the name of the lean body mass: the reader was on the wrong
  * page by its title, and a connected assistant asked by that title resolved
  * the other metric. A surface may shorten a name; it may not borrow one.
@@ -39,6 +39,14 @@ function surfaceKeys(type: string): string[] {
     `insights.coach.metric.${type.toLowerCase()}`,
     `measurementReminders.types.${type}`,
     `settings.integrations.withings.plan.items.${slug}`,
+    `dashboard.${slug}`,
+    `dashboard.metric.title.${slug}`,
+    `charts.${slug}`,
+    // The pulse has one target, the band for the pulse at rest, and in every
+    // language it says so.
+    ...(type === "PULSE" ? [] : [`thresholds.metric${pascal}`]),
+    `settings.sections.sources.metrics.${slug}`,
+    `serverText.targetLabels.${slug}`,
   ];
 }
 
