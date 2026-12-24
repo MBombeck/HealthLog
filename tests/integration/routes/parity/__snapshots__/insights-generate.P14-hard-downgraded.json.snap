@@ -86,8 +86,8 @@
               "summaries": false
             }
           },
-          "promptChars": 34348,
-          "promptSha256": "bcc5461b2a3bb74527da089a27c6df1e09434bbc5bb78dadfea6f136870f4414"
+          "promptChars": 34489,
+          "promptSha256": "37e9a9fca696232592e8d475d33dd181fb22da38a7ad688026f24bd5e821db1b"
         }
       ]
     },
@@ -251,7 +251,7 @@
       },
       "briefingGeneratedAt": "anchor+0d+12:00:00"
     },
-    "snapshotHash": "ea623b7280f94af5dababbdc60fe66f027b28da5a879eb1868accd7168fb5444",
+    "snapshotHash": "c31ad8702cbb0cd3fdfbec6226256bcabdef593ce21cd5401a8ada569118e0c6",
     "audit": [
       {
         "action": "insights.generate",

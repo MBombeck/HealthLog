@@ -817,7 +817,7 @@
           "- Leitlinien-Anker (ESH 2023), zur Einordnung, nicht zur Diagnose; eingestuft wird ein Mittelwert, nie eine Einzelmessung:",
           "  * Optimal < 120/80, normal 120-129/80-84, hochnormal 130-139/85-89.",
           "  * Hypertonie Grad 1 ab 140/90, Grad 2 ab 160/100, Grad 3 ab 180/110.",
-          "  * Vorgabe-Zielband nach Alter: unter 65: 120-129/70-79, ab 65: 130-139/70-79.",
+          "  * Vorgabe-Zielband nach Alter: unter 65: 120-129/70-79, 65-79: 130-139/70-79, ab 80: 130-150/70-79.",
           "- targets: Falls bloodPressure.targets vorhanden, ordne gegen dieses persönliche Zielband ein, es geht der Vorgabe vor; inTargetPctLast30DailyPoints ist der Anteil der letzten Tage im Ziel.",
           "- Medikamenten-Bezug: bpMedications trägt compliance7/compliance30. bpMedicationContinuityVsSystolic.correlation und weightVsSystolic.correlation nur erwähnen, wenn vorhanden und |r| > 0.4 — als Zusammenhang, nie als Ursache.",
           "- Stimmung: moodContext.moodVsSystolicCorrelation nur erwähnen, wenn vorhanden und |r| > 0.4.",
