@@ -40,6 +40,11 @@ import {
   type WorkerMedicationRow,
   type WorkerScheduleRow,
 } from "@/lib/medications/scheduling/worker-helpers";
+import {
+  slotsHeldBySnooze,
+  slotsPutOffBySnooze,
+  snoozeAnchor,
+} from "@/lib/medications/snooze-scope";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 
 const MINUTE_MS = 60_000;
@@ -122,18 +127,26 @@ export type ReminderMedicationRow = WorkerMedicationRow & {
   userId: string;
   schedules: WorkerScheduleRow[];
   scheduleRevisions?: readonly { validUntil: Date }[] | null;
+  updatedAt: Date;
+  snoozedUntil: Date | null;
+  snooze?: { snoozedAt: Date } | null;
 };
 
 export interface ReminderSlots {
-  /**
-   * Every slot around `now`, the ones ahead included (a snooze may answer
-   * the next one), in time order.
-   */
-  slots: ReminderSlot[];
-  /** Of those, the slots a tick may speak about today. */
+  /** The slots a tick may speak about now, in time order. */
   remindable: ReminderSlot[];
   /** The slots a take or a skip already answers ({@link reminderSlotKey}). */
   answered: Set<string>;
+  /** The slot instants a running snooze keeps quiet. */
+  held: Set<number>;
+  /** The slot instants the last snooze put off, to remind again. */
+  putOff: Set<number>;
+  /**
+   * When that snooze was set. Only its own record dates it: the medication's
+   * `updatedAt` moves with every write to the row and would bring the
+   * reminder back for no reason.
+   */
+  snoozedAt: Date | null;
 }
 
 type RecordedDose = SlotOutcome & {
@@ -219,8 +232,10 @@ export async function loadReminderSlots(
     userTz,
     lastIntakeAt: await lastTakeOf(prisma, medication),
   });
+  // Every slot around `now`, the ones ahead included: a snooze may answer
+  // the next one.
   const slots: ReminderSlot[] = [];
-  const remindable: ReminderSlot[] = [];
+  const ofToday = new Set<ReminderSlot>();
   const owned: Array<{ scheduleId: string; band: SlotBand }> = [];
   for (const schedule of medication.schedules) {
     const canonical = buildCanonicalSchedule(schedule);
@@ -256,7 +271,7 @@ export async function loadReminderSlots(
         (family !== "daily" ||
           ["pending", "due"].includes(openDoseStateAt(slot, todayStart)))
       ) {
-        remindable.push(slot);
+        ofToday.add(slot);
       }
     }
   }
@@ -288,5 +303,28 @@ export async function loadReminderSlots(
     return actionAt !== null && actionAt.getTime() >= era;
   });
   slots.sort((a, b) => a.slotInstant.getTime() - b.slotInstant.getTime());
-  return { slots, remindable, answered: answeredSlots(owned, ofThisEra) };
+  const answered = answeredSlots(owned, ofThisEra);
+
+  // The doses a snooze can hold, by the today list's own rule.
+  const open = slots.filter((s) => !answered.has(reminderSlotKey(s)));
+  const { snoozedUntil } = medication;
+  const held = slotsHeldBySnooze({
+    snoozedUntil,
+    snoozedAt: snoozeAnchor(medication),
+    doses: open,
+    now,
+  });
+  const snoozedAt = medication.snooze?.snoozedAt ?? null;
+  const putOff = snoozedAt
+    ? slotsPutOffBySnooze(open, snoozedAt)
+    : new Set<number>();
+  // A snooze that has just run out brings its doses back whatever day they
+  // are of: "remind me later" at 23:35 asks for a reminder after midnight.
+  // Once, at the tick that finds it over (and clears it); after that
+  // yesterday's dose is quiet again.
+  const justOver = snoozedUntil !== null && snoozedUntil <= now;
+  const remindable = slots.filter(
+    (s) => ofToday.has(s) || (justOver && putOff.has(s.slotInstant.getTime())),
+  );
+  return { remindable, answered, held, putOff, snoozedAt };
 }

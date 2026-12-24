@@ -195,7 +195,7 @@ describe("medication intake tracking — schedule readers honour the switch", ()
     // the readers whose silence would matter most.
     expect(readers.length).toBeGreaterThanOrEqual(30);
     for (const known of [
-      "lib/jobs/reminder/medication-reminder-check.ts",
+      "lib/medications/scheduling/remindable-medications.ts",
       "lib/medications/scheduling/project-today-intakes.ts",
       // The dashboard tile and the today list read their schedules here.
       "lib/medications/dose-state/ledger.ts",
