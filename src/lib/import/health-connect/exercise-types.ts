@@ -39,40 +39,75 @@ export type HcExerciseTypeScheme = "androidx" | "platform";
 export const HC_EXERCISE_TYPE_SCHEME_KEY = "healthConnectExerciseTypeScheme";
 
 /**
- * `ExerciseSessionRecord.EXERCISE_TYPE_*` onto the canonical sport set. A
- * constant with no counterpart (sailing, fencing, skiing, ...) is left out and
- * resolves to `other`.
+ * `ExerciseSessionRecord.EXERCISE_TYPE_*` onto the canonical sport set, every
+ * constant the client defines. The buckets are the ones every other source
+ * uses for the same activity (`src/lib/workouts/__tests__/sport-map-parity.test.ts`),
+ * because the cross-source duplicate cluster is keyed on the sport. A
+ * constant with no canonical counterpart (sailing, fencing, skiing, ...) is
+ * listed as `other`, so a missing row is a mistake the parity test catches,
+ * not a decision.
  */
-const ANDROIDX_SPORT: Readonly<Record<number, string>> = {
+export const ANDROIDX_SPORT: Readonly<Record<number, string>> = {
   0: "other", // OTHER_WORKOUT
   2: "badminton", // BADMINTON
+  4: "other", // BASEBALL
   5: "basketball", // BASKETBALL
   8: "cycling", // BIKING
   9: "cycling", // BIKING_STATIONARY
   10: "crossTraining", // BOOT_CAMP
+  11: "other", // BOXING
   13: "strength", // CALISTHENICS
+  14: "other", // CRICKET
   16: "dance", // DANCING
   25: "elliptical", // ELLIPTICAL
   26: "mixedCardio", // EXERCISE_CLASS
+  27: "other", // FENCING
+  28: "other", // FOOTBALL_AMERICAN
+  29: "other", // FOOTBALL_AUSTRALIAN
+  31: "other", // FRISBEE_DISC
   32: "golf", // GOLF
   33: "mindAndBody", // GUIDED_BREATHING
+  34: "other", // GYMNASTICS
+  35: "other", // HANDBALL
   36: "hiit", // HIGH_INTENSITY_INTERVAL_TRAINING
   37: "hiking", // HIKING
+  38: "other", // ICE_HOCKEY
+  39: "other", // ICE_SKATING
+  44: "other", // MARTIAL_ARTS
+  46: "rowing", // PADDLING
+  47: "other", // PARAGLIDING
   48: "mindAndBody", // PILATES
+  50: "tennis", // RACQUETBALL
+  51: "crossTraining", // ROCK_CLIMBING
+  52: "other", // ROLLER_HOCKEY
   53: "rowing", // ROWING
   54: "rowing", // ROWING_MACHINE
+  55: "other", // RUGBY
   56: "running", // RUNNING
   57: "running", // RUNNING_TREADMILL
+  58: "other", // SAILING
+  59: "other", // SCUBA_DIVING
+  60: "other", // SKATING
+  61: "other", // SKIING
+  62: "other", // SNOWBOARDING
+  63: "hiking", // SNOWSHOEING
   64: "soccer", // SOCCER
+  65: "other", // SOFTBALL
+  66: "tennis", // SQUASH
   68: "stairClimber", // STAIR_CLIMBING
   69: "stairClimber", // STAIR_CLIMBING_MACHINE
   70: "strength", // STRENGTH_TRAINING
   71: "mindAndBody", // STRETCHING
+  72: "other", // SURFING
   73: "swimming", // SWIMMING_OPEN_WATER
   74: "swimming", // SWIMMING_POOL
+  75: "tennis", // TABLE_TENNIS
   76: "tennis", // TENNIS
+  78: "other", // VOLLEYBALL
   79: "walking", // WALKING
+  80: "swimming", // WATER_POLO
   81: "strength", // WEIGHTLIFTING
+  82: "other", // WHEELCHAIR
   83: "yoga", // YOGA
 };
 
@@ -81,7 +116,7 @@ const ANDROIDX_SPORT: Readonly<Record<number, string>> = {
  * every value the platform defines. `UNKNOWN` (0) has no Jetpack twin and,
  * like any code missing here, becomes `OTHER_WORKOUT`.
  */
-const PLATFORM_TO_ANDROIDX: Readonly<Record<number, number>> = {
+export const PLATFORM_TO_ANDROIDX: Readonly<Record<number, number>> = {
   1: 2, // BADMINTON
   2: 4, // BASEBALL
   3: 5, // BASKETBALL
@@ -164,6 +199,56 @@ export function mapHealthConnectSportType(
       ? (PLATFORM_TO_ANDROIDX[exerciseType] ?? 0)
       : exerciseType;
   return ANDROIDX_SPORT[code] ?? "other";
+}
+
+/**
+ * The sport the table before the numbering was recorded wrote for a code. It
+ * read every code as a platform one, whichever numbering it came in, and it is
+ * frozen here as it was: a stored row without
+ * {@link HC_EXERCISE_TYPE_SCHEME_KEY} holds this value, not what
+ * {@link mapHealthConnectSportType} answers today, because the buckets of the
+ * current table move when a source's sport is filed differently. A repair that
+ * re-sports a row only while it still holds "what the old table wrote"
+ * compares against {@link legacyWrittenHealthConnectSport}; reading the
+ * current table there would miss every code whose platform bucket has moved
+ * since (Jetpack elliptical 25 is platform paddling, written as `other`).
+ */
+const LEGACY_WRITTEN_SPORT: Readonly<Record<number, string>> = {
+  1: "badminton",
+  3: "basketball",
+  4: "cycling",
+  5: "cycling",
+  6: "crossTraining",
+  8: "strength",
+  10: "dance",
+  11: "mixedCardio",
+  16: "golf",
+  17: "mindAndBody",
+  20: "hiit",
+  21: "hiking",
+  27: "mindAndBody",
+  31: "rowing",
+  33: "running",
+  34: "running",
+  41: "soccer",
+  44: "stairClimber",
+  45: "strength",
+  46: "mindAndBody",
+  48: "swimming",
+  49: "swimming",
+  51: "tennis",
+  53: "walking",
+  55: "strength",
+  57: "yoga",
+  58: "other",
+  59: "stairClimber",
+  60: "elliptical",
+  61: "rowing",
+};
+
+/** What the old table wrote for a stored code; `other` for any it did not list. */
+export function legacyWrittenHealthConnectSport(code: number): string {
+  return LEGACY_WRITTEN_SPORT[code] ?? "other";
 }
 
 /** Every code the platform defines, `UNKNOWN` (0) included. */
