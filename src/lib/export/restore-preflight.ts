@@ -7,6 +7,7 @@
  * part of the contract: a file that fails two of them is refused for the
  * first.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import {
@@ -18,6 +19,7 @@ import { BackupBlobTooLargeError } from "@/lib/export/backup-blob";
 import { findIncompleteDocument } from "@/lib/export/documents-backup";
 import {
   dropPreRestoreCopy,
+  readingsMark,
   takePreRestoreCopy,
 } from "@/lib/export/pre-restore-copy";
 import type { MeasurementRestorePrepass } from "@/lib/export/restore-context";
@@ -38,6 +40,7 @@ import {
   type BackupSource,
   type StreamedBackup,
 } from "@/lib/export/streamed-backup";
+import { annotate } from "@/lib/logging/context";
 import type { BackupPayload } from "@/lib/validations/backup";
 import { isCompatibleSchemaVersion } from "@/lib/validations/backup-summary";
 
@@ -386,6 +389,13 @@ function fitsDeadline(
   );
 }
 
+/** The copy that undoes this restore, and the readings it was taken of. */
+export interface KeptState {
+  copyId: string;
+  requestedAt: Date;
+  readings: string;
+}
+
 /**
  * Keep the account's present state before it is replaced, or say why the
  * restore must not go on.
@@ -400,15 +410,14 @@ export async function keepPresentState(
   ownerId: string,
   transactionTimeoutMs: number,
 ): Promise<
-  { ok: true; copyId: string } | { ok: false; outcome: RestoreBackupOutcome }
+  { ok: true; kept: KeptState } | { ok: false; outcome: RestoreBackupOutcome }
 > {
+  const requestedAt = input.requestedAt ?? new Date();
   let copyId: string;
+  let readings: string;
   try {
-    ({ id: copyId } = await takePreRestoreCopy(
-      prisma,
-      ownerId,
-      input.requestedAt ?? new Date(),
-    ));
+    readings = await readingsMark(prisma, ownerId);
+    ({ id: copyId } = await takePreRestoreCopy(prisma, ownerId, requestedAt));
   } catch (err) {
     await auditRefusal(input, {
       ownerId,
@@ -438,7 +447,24 @@ export async function keepPresentState(
       ),
     };
   }
-  return { ok: true, copyId };
+  return { ok: true, kept: { copyId, requestedAt, readings } };
+}
+
+/**
+ * Take the copy again when a reading arrived after it was started. Called
+ * inside the restore's transaction, under its account lock and before its first
+ * delete: whatever a phone sent while the copy was being written would
+ * otherwise be deleted and stand in neither copy. The writer goes over a
+ * connection of its own and replaces the copy under the same name.
+ */
+export async function keepLateReadings(
+  tx: Pick<Prisma.TransactionClient, "$queryRaw">,
+  ownerId: string,
+  kept: KeptState,
+): Promise<void> {
+  if ((await readingsMark(tx, ownerId)) === kept.readings) return;
+  annotate({ meta: { restore_copy_taken_again: true } });
+  await takePreRestoreCopy(prisma, ownerId, kept.requestedAt);
 }
 
 /**

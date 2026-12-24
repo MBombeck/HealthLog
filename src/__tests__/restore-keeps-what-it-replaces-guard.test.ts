@@ -42,7 +42,7 @@ const TAKES_COPY: Record<
   },
   "lib/export/restore-backup.ts": {
     copy: "await keepPresentState(",
-    stops: "if (!kept.ok) return kept.outcome;",
+    stops: "if (!present.ok) return present.outcome;",
     then: "await replaceAccount(",
   },
 };

@@ -26,16 +26,26 @@ import { readReadinessInputs } from "@/lib/recovery/readiness";
 import { makeUser } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
-const writer = vi.hoisted(() => ({ fails: false }));
+const writer = vi.hoisted(() => ({
+  fails: false,
+  copies: 0,
+  /** Runs once, right after a copy was written. */
+  after: null as (() => Promise<void>) | null,
+}));
 vi.mock("@/lib/export/account-copy", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/export/account-copy")>();
   return {
-    writeAccountCopy: (
+    writeAccountCopy: async (
       ...args: Parameters<typeof actual.writeAccountCopy>
     ): ReturnType<typeof actual.writeAccountCopy> => {
-      if (writer.fails) return Promise.reject(new Error("no space left"));
-      return actual.writeAccountCopy(...args);
+      if (writer.fails) throw new Error("no space left");
+      const written = await actual.writeAccountCopy(...args);
+      writer.copies += 1;
+      const { after } = writer;
+      writer.after = null;
+      await after?.();
+      return written;
     },
   };
 });
@@ -62,9 +72,11 @@ vi.mock("@/lib/sync/reset", async (importOriginal) => {
 const DAY = 86_400_000;
 const SUNDAY = 80;
 const TODAY = 75;
+const LATE = 72;
 
 beforeEach(async () => {
   writer.fails = false;
+  writer.after = null;
   vi.unstubAllEnvs();
   await truncateAllTables(getPrismaClient());
 });
@@ -185,6 +197,23 @@ describe("a restore", () => {
     const kept = await copy(user.id, { startsWith: "PRE_RESTORE_" });
     expect(await restoreCopy(user.id, kept.id)).toMatchObject({ ok: true });
     expect(await weights(user.id)).toEqual([TODAY]);
+  });
+
+  it("keeps a reading that arrived while the present state was copied", async () => {
+    const { user, sunday } = await sundayAndSince();
+    writer.after = () => weigh(user.id, LATE);
+    writer.copies = 0;
+    expect(await restoreCopy(user.id, sunday.id)).toMatchObject({ ok: true });
+    expect(writer.copies).toBe(2);
+    expect(await weights(user.id)).toEqual([SUNDAY]);
+    expect(await copies(user.id)).toHaveLength(2);
+
+    const kept = await copy(user.id, { startsWith: "PRE_RESTORE_" });
+    writer.copies = 0;
+    expect(await restoreCopy(user.id, kept.id)).toMatchObject({ ok: true });
+    // Nothing arrived this time, so the one copy stands.
+    expect(writer.copies).toBe(1);
+    expect(await weights(user.id)).toEqual([TODAY, LATE]);
   });
 
   // A worker that stops between the commit and the mark would run the restore

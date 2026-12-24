@@ -29,6 +29,21 @@ export async function takePreRestoreCopy(
   return writeAccountCopy(prisma, userId, type);
 }
 
+/**
+ * What an account's readings look like right now, deleted ones included: any
+ * reading written, changed or removed since gives another mark.
+ */
+export async function readingsMark(
+  db: Pick<PrismaClient, "$queryRaw">,
+  userId: string,
+): Promise<string> {
+  const [row] = await db.$queryRaw<Array<{ mark: string }>>`
+    SELECT concat_ws(' ', COUNT(*), MAX(updated_at), SUM(EXTRACT(EPOCH FROM updated_at))) AS mark
+    FROM measurements WHERE user_id = ${userId}
+  `;
+  return row!.mark;
+}
+
 /** The restore did not happen, so the copy kept for undoing it has no use. */
 export async function dropPreRestoreCopy(
   prisma: PrismaClient,

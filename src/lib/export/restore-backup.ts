@@ -61,7 +61,9 @@ import { dropPreRestoreCopy } from "@/lib/export/pre-restore-copy";
 import { takeRestoreLock } from "@/lib/export/restore-lock";
 import {
   checkBackupBeforeRestore,
+  keepLateReadings,
   keepPresentState,
+  type KeptState,
   openAndReadBackup,
   RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS,
   refused,
@@ -293,6 +295,7 @@ async function replaceAccount(
   tracker: RestoreProgressTracker,
   prepass: MeasurementRestorePrepass,
   recordCommit: RestoreBackupInput["recordCommit"],
+  kept: KeptState,
 ): Promise<TransactionResult> {
   tracker.report("clearing");
   return prisma.$transaction(
@@ -333,6 +336,7 @@ async function replaceAccount(
           tracker.report("measurements");
         },
       };
+      await keepLateReadings(tx, ownerId, kept);
       for (const step of RESTORE_CLEAR_STEPS) await step.run(ctx);
       for (const step of RESTORE_STEPS) await step.run(ctx);
 
@@ -688,8 +692,9 @@ export async function restoreBackup(
   });
   const retargeted = isRetargetedUploadType(stored?.type ?? "");
 
-  const kept = await keepPresentState(input, owner.id, transactionTimeoutMs);
-  if (!kept.ok) return kept.outcome;
+  const present = await keepPresentState(input, owner.id, transactionTimeoutMs);
+  if (!present.ok) return present.outcome;
+  const { kept } = present;
 
   let result: TransactionResult;
   try {
@@ -702,6 +707,7 @@ export async function restoreBackup(
       tracker,
       prepass,
       input.recordCommit,
+      kept,
     );
   } catch (err) {
     await dropPreRestoreCopy(prisma, kept.copyId);
