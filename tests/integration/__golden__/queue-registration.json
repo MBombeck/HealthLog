@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 143,
+  "registeredQueueCount": 142,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
@@ -115,7 +115,6 @@
     "rollup-recompute",
     "sleep-timeline-backfill",
     "soft-delete-purge",
-    "step-consolidation",
     "step-consolidation-repair",
     "step-up-elevation-cleanup",
     "strain-score-compute",
@@ -1850,21 +1849,6 @@
       "notify": true,
       "partition": false,
       "policy": "standard",
-      "retention_seconds": 1209600,
-      "retry_backoff": false,
-      "retry_delay": 0,
-      "retry_delay_max": null,
-      "retry_limit": 2
-    },
-    {
-      "dead_letter": null,
-      "deletion_seconds": 604800,
-      "expire_seconds": 900,
-      "heartbeat_seconds": null,
-      "name": "step-consolidation",
-      "notify": true,
-      "partition": false,
-      "policy": "exclusive",
       "retention_seconds": 1209600,
       "retry_backoff": false,
       "retry_delay": 0,
@@ -4113,12 +4097,6 @@
       "options": {
         "localConcurrency": 1,
         "pollingIntervalSeconds": 30
-      }
-    },
-    {
-      "queue": "step-consolidation",
-      "options": {
-        "localConcurrency": 1
       }
     },
     {

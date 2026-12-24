@@ -36,8 +36,9 @@ metadata (`medication_schedules`):
 - Compliance counts DISTINCT slots since v1.15.19, so the percentages are
   right even without running this script. Running it additionally clears
   the phantom rows from the history view.
-- The `intake-slot-dedup` worker already collapses canonical-slot
-  duplicates at boot and on a daily cron; this script is the manual,
+- The `intake-slot-dedup` worker already removes an open row beside a dose
+  that was taken or skipped, at boot and on a daily cron, and never touches
+  the recorded dose itself; this script is the manual,
   immediately-observable fallback and the only path that surfaces the
   implausible-`taken_at` rows.
 

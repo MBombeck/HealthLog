@@ -281,6 +281,32 @@ worker container that start together wait for each other on an advisory lock
 and derive the same password. Going back to 1.46 runs as the owner, as 1.46
 always did, and finds nothing in the queue schema it did not create.
 
+### A Postgres minor update
+
+A new Postgres minor (18.6 to 18.7, say) needs no dump and restore: the data
+files stay as they are and only the `image:` line changes. Its release notes
+can still ask for a step after the update, most often a rebuild of indexes
+that a fixed bug may have damaged. Before you change the line, read the notes
+of every minor you move past, and once the new container is up, do what they
+ask for this schema:
+
+- **GIN indexes.** The schema has one, `document_content_index_search_tokens_gin`
+  behind the document search. It is small and rebuilds online:
+
+  ```sh
+  docker compose exec db psql -U healthlog -c \
+    'REINDEX INDEX CONCURRENTLY "document_content_index_search_tokens_gin";'
+  ```
+
+- **GiST indexes with `gist_trgm_ops`, B-tree indexes on `char(n)`
+  (`bpchar`), partitioned tables.** The schema has none of them.
+- **`REINDEX TABLE` after a `missing chunk number` error.** Run it on the
+  table the error names, if the log shows one.
+- **A new full base backup.** The app's backups are `pg_dump` files, each a
+  complete copy, so this applies only to a physical backup chain
+  (`pg_basebackup`, incremental backups) that you run yourself beside them:
+  start a new full one after the update.
+
 ### v1.50.0 notes
 
 - `0566` names each Live Activity start by its own row. It adds

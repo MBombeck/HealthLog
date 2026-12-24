@@ -268,9 +268,6 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
   "mood-rollup-full-backfill": short(
     "One account's mood entries, a few a day.",
   ),
-  "step-consolidation": short(
-    "One account's legacy step rows, one transaction per day.",
-  ),
   "step-consolidation-repair": short(
     "One account's tombstoned step rows inside the retention window.",
   ),
