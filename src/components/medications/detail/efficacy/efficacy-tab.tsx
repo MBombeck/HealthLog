@@ -195,8 +195,8 @@ export function EfficacyTab({
           />
           {/* v1.28.21 — weight-plateau note (association only). Self-gating:
               renders nothing unless the server-side detector reports a
-              plateau on the current dose. */}
-          <Glp1PlateauNote />
+              plateau of this medication on the current dose. */}
+          <Glp1PlateauNote medicationId={medicationId} />
         </div>
       ) : null}
 
