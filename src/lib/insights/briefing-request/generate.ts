@@ -4,7 +4,10 @@
  * the body, the hourly quota and the status of every refusal.
  */
 import type { ProviderChainResolved } from "@/lib/ai/provider-runner";
-import { assertConsentForChain } from "@/lib/ai/consent-guard";
+import {
+  assertConsentForChain,
+  ConsentRequiredError,
+} from "@/lib/ai/consent-guard";
 import { resolveProviderChain } from "@/lib/ai/provider";
 import { recordBriefingFailure } from "@/lib/insights/briefing-failure-marker";
 import {
@@ -110,6 +113,13 @@ export async function generateBriefing(args: {
       : null,
   };
 
+  // A withdrawal while the calls ran already purged the stored briefing; this
+  // write would bring it back.
+  await assertConsentForChain({
+    userId: ctx.userId,
+    chain,
+    surface: "insights",
+  });
   return commitBriefing(call, prepared, reply, {
     ipAddress: args.ipAddress,
     fallbackHopCount: first.fallbackHopCount,
@@ -121,6 +131,9 @@ function replyRefusal(
   ctx: GenerationContext,
   miss: Extract<RepairedReply, { ok: false }>,
 ): BriefingRefusal {
+  // Consent was withdrawn while the first call ran. The same 403 the chain
+  // resolution answers with.
+  if (miss.retryError instanceof ConsentRequiredError) throw miss.retryError;
   // The day's ceiling refused the correction pass: no provider was asked, so
   // it is no failed generation either.
   if (miss.retryError instanceof BriefingBudgetExceededError) {

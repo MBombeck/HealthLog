@@ -15,6 +15,7 @@ import {
 } from "@/lib/insights/briefing-gate";
 import { screenInsightPayloadProse } from "@/lib/ai/safety/insight-payload-screen";
 import { computeCitationCoverage } from "@/lib/ai/citation-coverage";
+import { ConsentRequiredError } from "@/lib/ai/consent-guard";
 import { AllProvidersFailedError } from "@/lib/ai/provider-runner";
 import { chainFailureFacts } from "@/lib/insights/chain-failure-facts";
 import {
@@ -358,6 +359,11 @@ export async function parseOrRepairReply(
         },
       });
       return { stop: { status: "skipped", reason: "budget" } };
+    }
+    // Consent was withdrawn while the first pass ran: nothing was sent again
+    // and no provider failed.
+    if (retryError instanceof ConsentRequiredError) {
+      return { stop: { status: "skipped", reason: "no-consent" } };
     }
     return failReply(
       ctx,
