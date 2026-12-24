@@ -13,7 +13,8 @@
  * after how long:
  *
  * - `sync-feed`: the three dense sync domains, purged by the nightly
- *   `measurement-tombstone-cleanup` job after `TOMBSTONE_RETENTION_DAYS`.
+ *   `measurement-tombstone-cleanup` job after `TOMBSTONE_RETENTION_DAYS`
+ *   (a taken or skipped dose after `LOGGED_DOSE_TOMBSTONE_DAYS`).
  * - `document-grace`: the document vault, purged by `document-tombstone-purge`
  *   after its 30-day undo grace (it also carries the import keys over).
  * - `purge`: everything else, purged here by `soft-delete-purge`. The horizon
