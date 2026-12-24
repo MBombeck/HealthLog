@@ -19,7 +19,11 @@
  *   weeks; a row goes two days after the longest of those. A dismissal for
  *   good names no day and stays.
  *
- * None of these rows holds anything a person entered, and none is in the
+ * - `medication_intake_import_jobs`: one row per dose import, for the page
+ *   that watches it. A finished job drops the doses it carried; the row, with
+ *   its counts, goes 30 days after the import was started.
+ *
+ * None of these rows is the record a person keeps, and none is in the
  * backup. The measurement-reminder event ledger is deliberately not here: it
  * is the history of completed and skipped check-ups, shown on the day view
  * and kept in the backup like any other record.
@@ -47,6 +51,8 @@ const DAY_MS = 86_400_000;
 
 /** Days a Telegram reminder message is kept after it was sent. */
 export const TELEGRAM_REMINDER_MESSAGE_RETENTION_DAYS = 30;
+/** Days a dose import's job row is kept after it was started. */
+export const INTAKE_IMPORT_JOB_RETENTION_DAYS = 30;
 /** Days a Coach usage day is kept after its last write. */
 export const COACH_USAGE_RETENTION_DAYS = 180;
 /** Days an ask's day row is kept: past the longest window that reads one. */
@@ -68,7 +74,11 @@ export interface LedgerRetentionCleanupPayload {
  * parameter.
  */
 const LEDGERS: ReadonlyArray<{
-  key: "telegram_reminder_messages" | "coach_usage" | "ask_day_rows";
+  key:
+    | "telegram_reminder_messages"
+    | "coach_usage"
+    | "ask_day_rows"
+    | "intake_import_jobs";
   table: string;
   column: string;
   retentionDays: number;
@@ -92,6 +102,12 @@ const LEDGERS: ReadonlyArray<{
     column: "dismissed_at",
     retentionDays: ASK_DAY_ROW_RETENTION_DAYS,
     itemKeyPrefixes: [`${ASK_LATER_KEY_PREFIX}:`, sleepAskShownKey("")],
+  },
+  {
+    key: "intake_import_jobs",
+    table: "medication_intake_import_jobs",
+    column: "created_at",
+    retentionDays: INTAKE_IMPORT_JOB_RETENTION_DAYS,
   },
 ];
 
@@ -167,6 +183,7 @@ export async function handleLedgerRetentionCleanup(
         telegram_reminder_messages_deleted: deleted.telegram_reminder_messages,
         coach_usage_days_deleted: deleted.coach_usage,
         ask_day_rows_deleted: deleted.ask_day_rows,
+        intake_import_jobs_deleted: deleted.intake_import_jobs,
         drained,
       });
     } catch (err) {
