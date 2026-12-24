@@ -32,6 +32,13 @@ const DAY = 86_400_000;
 /** Longer than the 30-day window, so a day too many shows as a day too many. */
 const HISTORY_DAYS = 40;
 const RUNNING = 300;
+/** A sum of samples, and two kinds a source rewrites as one row a day. */
+const TYPES = [
+  "ACTIVITY_STEPS",
+  "TIME_IN_DAYLIGHT",
+  "SCREEN_TIME",
+  "MODERATE_ACTIVITY_MINUTES",
+] as const;
 
 const STAMPS = {
   "local midnight": startOfLocalDayKey,
@@ -80,7 +87,7 @@ async function seed(tz: string, stamp: Stamp, now: Date) {
     byDay.set(userDayKey(measuredAt, tz), value);
     return { day, measuredAt, value };
   }).flatMap(({ day, measuredAt, value }) =>
-    (["ACTIVITY_STEPS", "TIME_IN_DAYLIGHT"] as const).map((type) => ({
+    TYPES.map((type) => ({
       userId: id,
       type,
       value,
@@ -124,7 +131,7 @@ describe("the last completed day of a daily total", () => {
     for (const p of points) expect(p.value, p.day).toBe(byDay.get(p.day));
     expect(points.map((p) => p.value)).not.toContain(RUNNING);
 
-    for (const type of ["TIME_IN_DAYLIGHT", "ACTIVITY_STEPS"] as const) {
+    for (const type of TYPES) {
       const strip = await buildCoachReadStrip(id, type, "en", { tz, now });
       expect(strip.baseline, type).toMatchObject({
         latest: last,
