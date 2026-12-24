@@ -37865,6 +37865,12 @@ components:
                   - crossTraining
                   - mixedCardio
                   - other
+              healthKitActivityType:
+                description: "`HKWorkoutActivityType.rawValue` of a workout read from HealthKit. When the server knows the value it
+                  derives the stored sport from it and `sportType` is not used."
+                type: integer
+                minimum: 0
+                maximum: 100000
               startedAt:
                 type: string
                 format: date-time
@@ -99175,6 +99181,11 @@ components:
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
           description: How far back to read; null is the whole history.
+        storesRoutes:
+          type: boolean
+          description: "v1.51: whether this account keeps GPS routes (`storeWorkoutRoutes`). While it is false the batch drops a
+            session's `route`, so an app sends one only when this is true; on a server that does not send the field, an
+            app sends none."
         capabilities:
           type: array
           items:
@@ -99246,6 +99257,7 @@ components:
         - rawHeartRateFrom
         - rawDenseFrom
         - historyFrom
+        - storesRoutes
         - capabilities
         - types
         - limits

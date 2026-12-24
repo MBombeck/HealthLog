@@ -31,9 +31,8 @@ export function pastReportEnd(
 /**
  * How far a report reads when its last day is today: to the end of that day.
  * The report names the day, and part of what is recorded for it is stamped
- * later than now: a lab value entered with a date only stands at noon UTC, a
- * dose taken early at its slot. A window that ends on any other day ends
- * where it was asked to.
+ * later than now, like a dose taken early, which stands at its slot. A window
+ * that ends on any other day ends where it was asked to.
  */
 export function lastDayEnd(end: Date, now: Date, timeZone: string): Date {
   const today = getUserTodayBounds(now, timeZone);

@@ -195,6 +195,7 @@ describe("a printed reference range, end to end", () => {
       USER_ID,
       new Date("2026-01-01T00:00:00.000Z"),
       new Date("2026-12-31T23:59:59.000Z"),
+      "UTC",
     );
     expect(labs?.[0]).toMatchObject({
       referenceLow: 3.9,
@@ -274,6 +275,7 @@ describe("a printed reference range, end to end", () => {
       USER_ID,
       new Date("2026-01-01T00:00:00.000Z"),
       new Date("2026-12-31T23:59:59.000Z"),
+      "UTC",
     );
     expect(labs?.[0].sourceReferenceText).toBeNull();
     expect(labs?.[0].referenceLow).toBeCloseTo(3.9 * 18.0182, 6);
@@ -364,6 +366,7 @@ describe("a printed reference range, end to end", () => {
       USER_ID,
       new Date("2026-01-01T00:00:00.000Z"),
       new Date("2026-12-31T23:59:59.000Z"),
+      "UTC",
     );
     expect(labs?.[0].sourceReferenceText).toBeNull();
     // An edited value is no longer a conversion, and prints as typed.
@@ -525,5 +528,74 @@ describe("a printed reference range, end to end", () => {
     });
     expect(minted.lowerBound).toBeNull();
     expect(minted.upperBound).toBeNull();
+  });
+
+  it("reads an older row stored in another unit on its marker's scale", async () => {
+    const prisma = getPrismaClient();
+    const marker = await prisma.biomarker.create({
+      data: {
+        userId: USER_ID,
+        name: "Fasting glucose",
+        unit: "mmol/L",
+        lowerBound: 3.9,
+        upperBound: 5.6,
+        analyteKey: "fasting-glucose",
+        // A unit no table knows, with the factor the person gave it.
+        units: {
+          create: {
+            userId: USER_ID,
+            unit: "house units",
+            unitNormalised: "house units",
+            factor: 0.1,
+          },
+        },
+      },
+    });
+    const day = 24 * 3_600_000;
+    const older = new Date(Date.now() - 60 * day);
+    const newer = new Date(Date.now() - 10 * day);
+    // Written straight to the table: today's write path converts on the way in.
+    await prisma.labResult.createMany({
+      data: [
+        { value: 50, unit: "house units", takenAt: older },
+        { value: 95, unit: "mg/dL", takenAt: newer },
+      ].map((r) => ({
+        ...r,
+        userId: USER_ID,
+        biomarkerId: marker.id,
+        analyte: "Glucose",
+        referenceLow: 70,
+        referenceHigh: 100,
+      })),
+    });
+
+    const { loadLabResults } =
+      await import("@/lib/doctor-report/clinical-records");
+    const [line] = (await loadLabResults(
+      USER_ID,
+      new Date(Date.now() - 90 * day),
+      new Date(),
+      "UTC",
+    ))!;
+    expect(line).toMatchObject({
+      unit: "mmol/L",
+      sourceValue: 95,
+      referenceLow: 3.9,
+      referenceHigh: 5.6,
+      count: 2,
+    });
+    expect(line.value).toBeCloseTo(5.27, 2);
+
+    const { GET } = await import("@/app/api/insights/labs-changes/route");
+    const res = await GET();
+    expect(res.status).toBe(200);
+    const [change] = (await res.json()).data.changes;
+    // 95 against 3.9 to 5.6 would read as "above".
+    expect(change).toMatchObject({
+      unit: "mmol/L",
+      previous: 5,
+      status: "in-range",
+    });
+    expect(change.latest).toBeCloseTo(5.27, 1);
   });
 });

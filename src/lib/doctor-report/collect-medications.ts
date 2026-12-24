@@ -10,10 +10,11 @@ import {
 } from "@/lib/medications/course-window";
 import {
   isMedicationActiveAt,
+  medicationCourseOverWhere,
   pauseErasInCourse,
 } from "@/lib/medications/medication-active";
 import { lastDayEnd } from "@/lib/doctor-report-range";
-import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { dateOnlyAtNoonUtc, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import type { ReportMedicationState } from "@/lib/doctor-report-types";
 import {
@@ -27,16 +28,19 @@ import {
  * in it. Pausing, archiving and taking a one-time dose all turn the `active`
  * switch off, and the switch says how things stand today, not in the window.
  * So one that is off now still belongs when a dose was taken or skipped
- * inside the window, or when its running pause began after the window did
- * (`pausedAt` for a pause older than the era table).
+ * inside the window, when its running pause began after the window did
+ * (`pausedAt` for a pause older than the era table), or when it was switched
+ * off with its course already over: that is no pause (#1952), so it was in
+ * use for as long as its courses ran, whatever was logged.
  * How it stood at the window's end is `medicationStateAt`.
  */
-export function findReportMedications(
+export async function findReportMedications(
   userId: string,
-  window: { start: Date; end: Date; firstDay: Date; lastDay: Date },
+  window: ReportMedicationWindow & { start: Date },
 ) {
-  const { start, end, firstDay, lastDay } = window;
-  return prisma.medication.findMany({
+  const { start, end, firstDay, lastDay, timeZone } = window;
+  const now = new Date();
+  const medications = await prisma.medication.findMany({
     // The report describes its window, and a link can pin that window
     // in the past: a medication whose course had not begun by the
     // window's end, or had ended before it began, is not part of it.
@@ -61,6 +65,11 @@ export function findReportMedications(
               },
             },
             { pausedAt: { gte: start } },
+            {
+              pausedAt: null,
+              pauseEras: { none: { resumedAt: null } },
+              ...medicationCourseOverWhere(now, userDayKey(now, timeZone)),
+            },
             {
               intakeEvents: {
                 some: {
@@ -126,7 +135,14 @@ export function findReportMedications(
       // #1024 — the courses, so a gap between two expects nothing.
       courses: COURSES_COMPLIANCE_SELECT,
       doseChanges: {
-        where: { effectiveFrom: { lte: end } },
+        // A change stated by its date stands at noon UTC of it, which is past
+        // the last day's end from UTC+12 on.
+        where: {
+          OR: [
+            { effectiveFrom: { lte: end } },
+            { effectiveFrom: dateOnlyAtNoonUtc(dayKeyOfDate(lastDay)) },
+          ],
+        },
         orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }],
       },
       // The last take that stands: a deleted dose (undone, or merged as a
@@ -139,6 +155,63 @@ export function findReportMedications(
       },
     },
   });
+  // Where no pause is dated the last dose stands in for it, and that is the
+  // last one on record, not the last one before the window's end.
+  const undated = medications.filter((m) => stoppedWithoutDate(m, timeZone));
+  const lastDoses =
+    undated.length === 0
+      ? []
+      : await prisma.medicationIntakeEvent.groupBy({
+          by: ["medicationId"],
+          where: {
+            userId,
+            medicationId: { in: undated.map((m) => m.id) },
+            deletedAt: null,
+            takenAt: { not: null },
+          },
+          _max: { takenAt: true, scheduledFor: true },
+        });
+  const lastDoseOf = new Map(
+    lastDoses.map(({ medicationId, _max }) => [
+      medicationId,
+      // The slot too, so a last dose taken early stays in.
+      new Date(
+        Math.max(
+          _max.takenAt?.getTime() ?? 0,
+          _max.scheduledFor?.getTime() ?? 0,
+        ),
+      ),
+    ]),
+  );
+  return medications.map((m) => ({
+    ...m,
+    lastDoseAt: lastDoseOf.get(m.id) ?? null,
+  }));
+}
+
+/**
+ * Switched off while its course ran, with no date for it: neither an open
+ * pause era nor a `pausedAt`.
+ */
+function stoppedWithoutDate(
+  m: {
+    active: boolean;
+    oneShot: boolean;
+    pausedAt: Date | null;
+    pauseEras: Array<{ resumedAt: Date | null }>;
+    startsOn: Date | null;
+    endsOn: Date | null;
+    endedAt: Date | null;
+  },
+  timeZone: string,
+): boolean {
+  return (
+    !m.active &&
+    !m.oneShot &&
+    m.pausedAt === null &&
+    m.pauseEras.every((e) => e.resumedAt !== null) &&
+    isMedicationActiveAt({ ...m, active: true }, new Date(), timeZone)
+  );
 }
 
 /** The window's scheduled doses with the medication fields the report prints. */
@@ -216,25 +289,21 @@ export function reportPauseEras(
   const eras: Array<{ pausedAt: Date; resumedAt: Date | null }> = [
     ...m.pauseEras,
   ];
-  if (!m.active && !m.oneShot && eras.every((e) => e.resumedAt !== null)) {
-    if (m.pausedAt) {
-      eras.push({ pausedAt: m.pausedAt, resumedAt: null });
-    } else if (
-      isMedicationActiveAt({ ...m, active: true }, new Date(), timeZone)
-    ) {
-      eras.push({ pausedAt: afterLastDose(m), resumedAt: null });
-    }
+  if (stoppedWithoutDate(m, timeZone)) {
+    // The instant after the last dose, so the dose itself stays in.
+    const pausedAt = m.lastDoseAt
+      ? new Date(m.lastDoseAt.getTime() + 1)
+      : m.createdAt;
+    eras.push({ pausedAt, resumedAt: null });
+  } else if (
+    !m.active &&
+    !m.oneShot &&
+    m.pausedAt &&
+    eras.every((e) => e.resumedAt !== null)
+  ) {
+    eras.push({ pausedAt: m.pausedAt, resumedAt: null });
   }
   return pauseErasInCourse(eras, m, timeZone);
-}
-
-/** The instant after the last dose and its slot, so an early one stays in. */
-function afterLastDose(m: ReportMedication): Date {
-  const last = m.intakeEvents[0];
-  if (!last?.takenAt) return m.createdAt;
-  return new Date(
-    Math.max(last.takenAt.getTime(), last.scheduledFor.getTime()) + 1,
-  );
 }
 
 /**

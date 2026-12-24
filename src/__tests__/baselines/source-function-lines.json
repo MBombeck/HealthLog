@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 286,
-  "total": 87648,
+  "total": 87627,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -209,7 +209,7 @@
     "lib/analytics/bp-in-target-fast-path.ts :: computeFromRollups": 203,
     "lib/analytics/correlations-fast-path.ts :: computeCorrelationHypothesesFastPath": 252,
     "lib/analytics/intraday-pulse-io.ts :: loadIntradayPulse": 204,
-    "lib/analytics/score/reader.ts :: computeUserHealthScore": 291,
+    "lib/analytics/score/reader.ts :: computeUserHealthScore": 271,
     "lib/analytics/summaries-slice.ts :: computeFromRollups": 355,
     "lib/api-handler.ts :: apiHandler": 205,
     "lib/auth/profile-update.ts :: applyProfileUpdate": 323,
@@ -282,7 +282,7 @@
     "lib/strava/sync.ts :: runStravaSync": 219,
     "lib/support/report.ts :: collectSupportReportFacts": 286,
     "lib/targets/build-response.ts :: buildTargetsResponse": 304,
-    "lib/targets/vitals-builder.ts :: buildVitalTargets": 319,
+    "lib/targets/vitals-builder.ts :: buildVitalTargets": 318,
     "lib/telegram-webhook-handlers.ts :: handleCallback": 443,
     "lib/telegram-webhook-handlers.ts :: handleTextMessage": 321,
     "lib/withings/sync-activity.ts :: syncUserActivity": 331,

@@ -57,7 +57,9 @@ This installs the app and its database together, exactly as the project's
 
 5. **Compose Up**. The app waits for PostgreSQL, runs database migrations on
    first boot, then starts serving.
-6. Open `http://tower:3000`. The first account you register becomes the admin.
+6. Open `http://tower:3000`. The app's log prints the setup token it asks for
+   (the line starting `[setup]`), and the first account you register with it
+   becomes the admin.
 
 Verify the running version:
 
@@ -114,8 +116,8 @@ Replace `<password>` and `<postgres-host>` with the values from Step 1. The
 dumps folder must be writable by the app's user, uid `1001`; create it once
 from the terminal with
 `mkdir -p /mnt/user/appdata/healthlog/backups && chown 1001:1001 /mnt/user/appdata/healthlog/backups`.
-Apply, then open `http://tower:3000` — the first registered user becomes the
-admin.
+Apply, then open `http://tower:3000` and paste the setup token from the app's
+log (the line starting `[setup]`): the first account becomes the admin.
 
 All account data is in the PostgreSQL container you installed in Step 1, and
 the nightly dumps of it land in the dumps folder. Without that path the dumps

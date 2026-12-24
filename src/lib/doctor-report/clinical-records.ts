@@ -17,7 +17,12 @@ import {
   customLookupOf,
   resolveVaccineEntry,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
-import { resolveEffectiveReferenceRange } from "@/lib/labs/reference-range";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
+import {
+  isLabDateOnly,
+  labReadingDaySearchRange,
+} from "@/lib/labs/reading-day";
+import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { getEvent } from "@/lib/logging/context";
 import { decryptAllergyReaction } from "@/lib/doctor-report-helpers";
 import type { DoctorReportData } from "@/lib/doctor-report-types";
@@ -42,38 +47,40 @@ import {
  * marker with a count, so the report is a concise panel rather than a raw
  * dump. Readings group by their biomarker and carry its name; a legacy
  * unlinked reading groups by its own name, case-insensitively.
+ *
+ * A reading stated by its date belongs to the window by that date: it stands
+ * at noon UTC, which from UTC+12 on is outside the day it names.
  */
 export async function loadLabResults(
   userId: string,
   start: Date,
   end: Date,
+  timeZone: string,
 ): Promise<DoctorReportData["labResults"]> {
-  const rows = await prisma.labResult.findMany({
-    where: { userId, takenAt: { gte: start, lte: end }, deletedAt: null },
-    orderBy: { takenAt: "asc" },
-    select: {
-      panel: true,
-      analyte: true,
-      value: true,
-      valueText: true,
-      unit: true,
-      referenceLow: true,
-      referenceHigh: true,
-      sourceReferenceLow: true,
-      sourceReferenceHigh: true,
-      sourceReferenceText: true,
-      sourceUnit: true,
-      sourceValue: true,
-      takenAt: true,
-      biomarkerId: true,
-      biomarker: { select: { name: true, panel: true } },
+  const firstDay = userDayKey(start, timeZone);
+  const lastDay = userDayKey(end, timeZone);
+  const found = await prisma.labResult.findMany({
+    where: {
+      userId,
+      takenAt: {
+        gte: labReadingDaySearchRange(firstDay).gte,
+        lt: labReadingDaySearchRange(lastDay).lt,
+      },
+      deletedAt: null,
     },
+    orderBy: { takenAt: "asc" },
+    select: { ...LAB_READING_SELECT, valueText: true, takenAt: true },
+  });
+  const rows = found.filter(({ takenAt }) => {
+    if (!isLabDateOnly(takenAt)) return takenAt >= start && takenAt <= end;
+    const day = dateOnlyKey(takenAt);
+    return day >= firstDay && day <= lastDay;
   });
   const byAnalyte = new Map<
     string,
     NonNullable<DoctorReportData["labResults"]>[number]
   >();
-  for (const r of rows) {
+  for (const r of await withMarkerUnits(prisma, userId, rows)) {
     // One line per marker: readings filed under one biomarker are one series
     // whatever each report printed (a merge keeps the printed `analyte` on
     // every reading), and the marker's own name heads it. A legacy unlinked
@@ -82,22 +89,18 @@ export async function loadLabResults(
       ? `bm:${r.biomarkerId}`
       : `analyte:${r.analyte.toLowerCase()}`;
     const prev = byAnalyte.get(key);
-    // The row already stamps the catalog band it was written under; the
-    // reading's own report window, when present, is what the physician read
-    // the value against, so it wins here exactly as it does on every other
-    // lab surface.
-    const range = resolveEffectiveReferenceRange(
-      r.referenceLow,
-      r.referenceHigh,
-      r,
-    );
+    // The marker's current band, the reading's own report window first: the
+    // window the app and the API show for the same reading, with the number
+    // in that window's unit.
+    const reading = resolveLabReading(r, r.biomarker);
+    const range = reading.effectiveRange;
     byAnalyte.set(key, {
       panel: r.biomarker?.panel ?? r.panel,
       analyte: r.biomarker?.name ?? r.analyte,
-      value: r.value,
+      value: reading.value,
       valueText: r.valueText,
-      unit: r.unit,
-      sourceValue: r.sourceValue,
+      unit: reading.unit,
+      sourceValue: reading.sourceValue,
       referenceLow: range.low,
       referenceHigh: range.high,
       catalogReferenceLow: range.catalogLow,

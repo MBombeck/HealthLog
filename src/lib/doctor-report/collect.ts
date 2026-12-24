@@ -580,7 +580,7 @@ export async function collectDoctorReportData(
       ? buildCycleReportSummary(userId, start, end, reportTz)
       : Promise.resolve(null),
     gate.admits("LAB_RESULTS")
-      ? loadLabResults(userId, start, end)
+      ? loadLabResults(userId, start, end, reportTz)
       : Promise.resolve(null),
     gate.admits("ILLNESS_EPISODES")
       ? loadIllnessEpisodes(userId, start, end)
