@@ -38,9 +38,7 @@ npx @redocly/cli build-docs docs/api/openapi.yaml --output docs/api/index.html
 npx @redocly/cli lint docs/api/openapi.yaml
 ```
 
-The spec is expected to be lint-clean (errors = 0). Warnings such as
-`no-server-example.com` for the localhost dev server are tolerated;
-re-run the lint to see what it produces against the current file
+CI does not run this lint; read its output against the current file
 before treating a warning as a regression.
 
 ## Layout
@@ -49,12 +47,8 @@ before treating a warning as a regression.
   from `package.json` at generation time. Never bump it by hand.
 - **`servers`** — `https://healthlog.example.com` as the self-hosted
   placeholder plus `http://localhost:3000` for local development.
-- **`tags`** — domain groupings; the current set lives at the top of
-  the generated file (`Auth`, `Measurements`, `Medications`, `Mood`,
-  `Analytics`, `Insights`, `Consent`, `Dashboard`, `Notifications`,
-  `Devices`, `Export`, `Sync`, `Cycle`, `MeasurementReminders`,
-  `Labs`, `Illness`, `Documents`, `Records`, `Admin`, `Meta`,
-  `Retired`).
+- **`tags`** — domain groupings; the declared set lives at the top of
+  the generated file.
 - **`securitySchemes`**:
   - `bearerAuth` — `hlk_*` API tokens. A scope grants what it names and
     nothing adjacent, so where a token comes from decides what it reaches:
@@ -82,22 +76,26 @@ before treating a warning as a regression.
       only;
     - `POST /api/tokens/environment-home` mints `environment:home:activate`,
       accepted by `PUT /api/environment/homes/active` only, on the holder's
-      own account; it cannot read a home.
+      own account; it cannot read a home;
+    - `POST /api/health-connect/pair` exchanges a pairing code for
+      `health-connect:write`, the token of one paired Android device, accepted
+      by `GET /api/health-connect/state` and `POST /api/health-connect/batch`
+      only. Those two refuse a cookie session and a `["*"]` token with 403
+      `health-connect.device_token_required`.
 
     `POST /api/tokens` is **not** among them — that generic mint was removed in
     v1.30.17. The path still lists (`GET`) and revokes (`DELETE /api/tokens/{id}`)
     every token above, whichever surface issued it.
 
-  - `sessionCookie` — HttpOnly session cookie set by the password and
+  - `cookieAuth` — HttpOnly session cookie set by the password and
     passkey login flows. Used by the web app and any iOS client running
     inside a web view. It is named `__Host-healthlog_session` wherever it is
     `Secure` (every HTTPS install), so no other host under the same domain
     can set it; a plain-HTTP install keeps `healthlog_session`. A cookie
     under the old name is still read and is re-issued under the new one.
-- **`components.schemas`** — DTOs for the documented routes plus the
-  underlying Prisma models (e.g. `Measurement`, `Medication`,
-  `MedicationIntakeEvent`, `MoodEntry`, `User`, `DashboardLayout`,
-  `ApiEnvelope`, `ApiError`).
+- **`components.schemas`** — the request and response DTOs of the
+  documented routes (e.g. `Medication`, `MedicationIntakeEvent`,
+  `DashboardLayout`, `ErrorEnvelope`, `ListCapMeta`).
 - **`paths`** — the client-facing REST surface. Not every
   `src/app/api/**/route.ts` is in the contract: most `/api/admin/*`
   routes, the OAuth connect/callback legs, and the webhook surfaces
@@ -107,9 +105,13 @@ before treating a warning as a regression.
 ## Conventions
 
 - Successful responses use the envelope `{ data, error: null }`.
-- Error responses use the envelope `{ data: null, error: '<message>' }`.
-- Pagination uses `limit` + `offset` query parameters and a
-  `meta: { total, limit, offset }` block on the response.
+- Error responses use `ErrorEnvelope`: `{ data: null, error: '<message>' }`
+  plus an optional `meta` with `requestId` and a stable `errorCode` to
+  branch on; a 422 adds `details.issues`.
+- Lists come in three forms, each stated on its operation: `limit` +
+  `offset` pages, opaque `cursor` pages (`/api/sync/changes`,
+  `/api/documents/inbound`, the two chat histories), and capped lists whose
+  response carries `meta: { truncated, limit }` (`ListCapMeta`).
 - All timestamps are ISO 8601 / RFC 3339 (`format: date-time`) in UTC.
 - IDs are CUIDs (opaque strings).
 
