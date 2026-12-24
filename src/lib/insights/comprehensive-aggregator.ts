@@ -6,7 +6,8 @@
  * ----------
  * The route previously pulled every measurement of every type from the
  * trailing 90 days into JS, then ran `summarize()` per type plus a
- * pile of in-JS correlation pairings. Post Apple-Health import the
+ * pile of in-JS correlation pairings. Post Apple-Health import { roundStable2 } from "@/lib/stats/central";
+import the
  * unbounded `findMany` on line 49 of the old route routinely returned
  * 100 000+ rows and dominated request time (29 s in the v1.4.34 prod
  * HAR capture, with sibling endpoints cascading into 503s on pool
@@ -201,11 +202,6 @@ export interface ComprehensiveAggregate {
   /** Total row count across all types in the 90-day window — feeds the
    *  wide-event meta + the response's `totalMeasurements` field. */
   totalMeasurements: number;
-}
-
-function round2(value: number | null): number | null {
-  if (value === null || !Number.isFinite(value)) return null;
-  return Math.round(value * 100) / 100;
 }
 
 /**
@@ -490,20 +486,20 @@ async function buildFromRollups(
     summaries[type] = {
       count: composed.count,
       latest: latest?.value ?? null,
-      min: round2(composed.min),
-      max: round2(composed.max),
-      mean: round2(composed.mean),
+      min: roundStable2(composed.min),
+      max: roundStable2(composed.max),
+      mean: roundStable2(composed.mean),
       // v1.8.5 — the comprehensive aggregator feeds the AI snapshot, not
       // the category-page stat strip, and does not compute a percentile.
       // Left null so the shared `DataSummary` contract holds without
       // paying a per-type percentile sort on the AI read path.
       median: null,
-      avg7: round2(narrow?.avg7 ?? null),
-      avg30: round2(narrow?.avg30 ?? null),
+      avg7: roundStable2(narrow?.avg7 ?? null),
+      avg30: roundStable2(narrow?.avg30 ?? null),
       slope7: composeWindowedTrend(accBuckets, since7, 7),
       slope30: composeWindowedTrend(accBuckets, since30, 30),
       anomalyCount: narrow?.anomalies ?? 0,
-      avg30LastMonth: round2(narrow?.avg30_last_month ?? null),
+      avg30LastMonth: roundStable2(narrow?.avg30_last_month ?? null),
       // Legacy semantics: the 90-day window guarantees no rows from a
       // year ago. Always null.
       avg30LastYear: null,
@@ -660,18 +656,18 @@ async function buildFromLiveAggregate(
     summaries[row.type] = {
       count,
       latest: latest?.value ?? null,
-      min: round2(row.min_value),
-      max: round2(row.max_value),
-      mean: round2(row.mean_value),
+      min: roundStable2(row.min_value),
+      max: roundStable2(row.max_value),
+      mean: roundStable2(row.mean_value),
       // v1.8.5 — see the parallel block above: the AI snapshot path
       // omits the percentile.
       median: null,
-      avg7: round2(row.avg7),
-      avg30: round2(row.avg30),
+      avg7: roundStable2(row.avg7),
+      avg30: roundStable2(row.avg30),
       slope7: liveTrend(row, 7),
       slope30: liveTrend(row, 30),
       anomalyCount: Number(row.anomaly_count),
-      avg30LastMonth: round2(row.avg30_last_month),
+      avg30LastMonth: roundStable2(row.avg30_last_month),
       avg30LastYear: null,
     };
   }
@@ -810,7 +806,7 @@ function buildDailyByType(
       // Match the legacy `ROUND(AVG, 2)::double precision` semantics
       // so correlation thresholds tuned against the v1.4.34 output
       // don't drift on the third decimal.
-      value: round2(b.mean) ?? 0,
+      value: roundStable2(b.mean) ?? 0,
     }));
   }
   return dailyByType;
