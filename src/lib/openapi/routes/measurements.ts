@@ -26,6 +26,7 @@ import {
   idempotencyKeyParameter,
   idempotentWrite,
   listMeasurementsSchema,
+  newerNamesHeader,
   measurementSourceEnum,
   measurementTypeEnum,
   recordRefusal,
@@ -1248,6 +1249,10 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "With `groupBy=day` on a cumulative type the rows are one sum per local day, and `limit` / `offset` page over those days; every returned day is complete, which is why `valueMin` / `valueMax` (a filter on single readings) are refused with 422 beside `groupBy=day`. `type=SLEEP_DURATION` returns one row per night, paged the same way over nights; every night of the page has a row, and `value` is the day's time asleep, the main night plus its naps (the same total `/api/measurements/series?kind=sleep` and the sleep score read), with the main night alone in `mainAsleepMinutes` and the naps in `napCount` / `napAsleepMinutes`; a day whose only sleep is daytime naps carries the naps' minutes and `mainAsleepMinutes: null`. Its `dayKey` is the same day `/api/sleep/night?date=` answers for. On both, `meta.total` counts the days or nights in the filtered window. A day-sum page takes `limit` as asked (up to the list's 5000); a sleep page holds at most 1000 nights, and `meta.limit` echoes the value applied.",
       requestParams: {
         query: listMeasurementsSchema,
+        header: newerNamesHeader(
+          "health-connect.screen-time",
+          "the types `SCREEN_TIME`, `SCREEN_TIME_EVENING` and `PHONE_UNLOCKS` when no `type` is given (from the rows and `meta.total`)",
+        ),
       },
       responses: {
         ...recordRefusal(),

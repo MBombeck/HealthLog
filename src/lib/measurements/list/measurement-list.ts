@@ -87,9 +87,14 @@ function wireRow<
 type ListQuery = z.output<typeof listMeasurementsSchema>;
 type ListUser = { id: string; timezone: string | null };
 
+/**
+ * `heldTypes`: types the calling app cannot name. They stay out of the page
+ * over every type, and out of its total; a list of one type is that type's.
+ */
 export async function measurementListResponse(
   user: ListUser,
   query: ListQuery,
+  heldTypes: readonly MeasurementType[] = [],
 ): Promise<Response> {
   const { type, from, to, limit, offset, sortDir, groupBy, dayKey } = query;
   const { aggregate, source, sourceEq, partOfDay } = query;
@@ -181,7 +186,7 @@ export async function measurementListResponse(
     return liveAggregateResponse(user.id, query, aggregate, { from, to });
   }
 
-  return plainPageResponse(user.id, query);
+  return plainPageResponse(user.id, query, heldTypes);
 }
 
 async function drillDownResponse(
@@ -319,6 +324,7 @@ async function liveAggregateResponse(
 async function plainPageResponse(
   userId: string,
   query: ListQuery,
+  heldTypes: readonly MeasurementType[],
 ): Promise<Response> {
   const { type, from, to, limit, offset, sortBy, sortDir } = query;
   const { sourceEq, valueMin, valueMax, appleHealthMirror } = query;
@@ -331,6 +337,7 @@ async function plainPageResponse(
       valueMin,
       valueMax,
     }),
+    ...(!type && heldTypes.length > 0 && { type: { notIn: [...heldTypes] } }),
     // The rows the app mirrors into Apple Health, by the same rule the
     // field is resolved with (`apple-health-mirror.ts`).
     ...(appleHealthMirror === "true" && { AND: [APPLE_HEALTH_MIRROR_WHERE] }),
