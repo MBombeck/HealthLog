@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Jeton renouvelé",
     "authTokenRevoke": "Jeton révoqué",
     "medicationReminders": "Rappels de médicaments",
-    "medicationRemindersDescription": "Seuils des transitions de couleur des badges de rappel sur les fiches de médicaments.",
     "notificationHealth": {
       "title": "État de distribution",
       "description": "Résultats de distribution de tous les utilisateurs sur les dernières 24 heures.",
@@ -8466,6 +8465,8 @@
       "autoDisabled": "Canaux désactivés automatiquement",
       "loadError": "L'état de la diffusion n'a pas pu être chargé."
     },
+    "reminderLateMinutes": "Seuil de retard, app iPhone (minutes)",
+    "reminderMissedMinutes": "Seuil d'oubli, app iPhone (minutes)",
     "notificationTestSend": "Envoyer un test",
     "notificationTestSuccess": "Notification de test envoyée",
     "notificationTestFailed": "Échec de l'envoi de la notification de test",
@@ -13958,6 +13959,7 @@
       "medicationEfficacyTargetSet": "{name} a choisi ce qui mesure l'effet d'un médicament",
       "medicationEfficacyTargetClear": "{name} a réinitialisé ce qui mesure l'effet d'un médicament",
       "medicationDelete": "{name} a supprimé un médicament",
+      "medicationArchive": "{name} a archivé un médicament",
       "medicationGlp1Update": "{name} a modifié un traitement GLP-1",
       "medicationGlp1DoseChangeDelete": "{name} a supprimé un palier de dose GLP-1",
       "medicationScheduleCreate": "{name} a ajouté un schéma de prise",

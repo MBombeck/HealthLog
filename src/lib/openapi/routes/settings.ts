@@ -111,13 +111,13 @@ const reminderThresholdsResponse = z
       .number()
       .int()
       .describe(
-        "Operator-level singleton, default 120. No server rule reads it: whether a dose is late comes from the dose's own window and is served with the dose.",
+        "Operator-level singleton, default 120. No server rule reads it: whether a dose is late comes from the dose's own window and is served with the dose. The iPhone app up to 1.7 still grades its medication card, widget and Live Activity by it.",
       ),
     missedMinutes: z
       .number()
       .int()
       .describe(
-        "Operator-level singleton, default 240. No server rule reads it: whether a dose is missed comes from the dose's own window and is served with the dose.",
+        "Operator-level singleton, default 240. No server rule reads it: whether a dose is missed comes from the dose's own window and is served with the dose. The iPhone app up to 1.7 still grades its medication card, widget and Live Activity by it.",
       ),
     lowStockRunwayDays: z
       .number()

@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Token erneuert",
     "authTokenRevoke": "Token widerrufen",
     "medicationReminders": "Medikamentenerinnerungen",
-    "medicationRemindersDescription": "Schwellenwerte für die Farbübergänge der Erinnerungs-Badges auf den Medikamentenkarten.",
     "notificationHealth": {
       "title": "Zustellungsstatus",
       "description": "Zustellungsergebnisse aller Nutzer der letzten 24 Stunden.",
@@ -8466,6 +8465,8 @@
       "autoDisabled": "Automatisch deaktivierte Kanäle",
       "loadError": "Die Zustellung konnte nicht geladen werden."
     },
+    "reminderLateMinutes": "Spät-Schwellenwert, iPhone-App (Minuten)",
+    "reminderMissedMinutes": "Verpasst-Schwellenwert, iPhone-App (Minuten)",
     "notificationTestSend": "Test senden",
     "notificationTestSuccess": "Test-Notification wurde gesendet",
     "notificationTestFailed": "Test-Notification konnte nicht gesendet werden",
@@ -13958,6 +13959,7 @@
       "medicationEfficacyTargetSet": "{name} hat festgelegt, woran die Wirkung eines Medikaments gemessen wird",
       "medicationEfficacyTargetClear": "{name} hat zurückgesetzt, woran die Wirkung eines Medikaments gemessen wird",
       "medicationDelete": "{name} hat ein Medikament gelöscht",
+      "medicationArchive": "{name} hat ein Medikament archiviert",
       "medicationGlp1Update": "{name} hat eine GLP-1-Therapie geändert",
       "medicationGlp1DoseChangeDelete": "{name} hat eine GLP-1-Dosisstufe gelöscht",
       "medicationScheduleCreate": "{name} hat einen Einnahmeplan angelegt",

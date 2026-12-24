@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Token vernieuwd",
     "authTokenRevoke": "Token ingetrokken",
     "medicationReminders": "Medicatieherinneringen",
-    "medicationRemindersDescription": "Drempelwaarden voor de kleurovergangen van het herinneringslabel op medicatiekaarten.",
     "notificationHealth": {
       "title": "Status van meldingen",
       "description": "Afleverresultaten van alle gebruikers over de afgelopen 24 uur.",
@@ -8466,6 +8465,8 @@
       "autoDisabled": "Automatisch uitgeschakelde kanalen",
       "loadError": "De bezorgstatus kon niet worden geladen."
     },
+    "reminderLateMinutes": "Drempelwaarde te laat, iPhone-app (minuten)",
+    "reminderMissedMinutes": "Drempelwaarde gemist, iPhone-app (minuten)",
     "notificationTestSend": "Test versturen",
     "notificationTestSuccess": "Testmelding verstuurd",
     "notificationTestFailed": "Testmelding versturen mislukt",
@@ -13958,6 +13959,7 @@
       "medicationEfficacyTargetSet": "{name} heeft gekozen waaraan het effect van een medicijn wordt gemeten",
       "medicationEfficacyTargetClear": "{name} heeft teruggezet waaraan het effect van een medicijn wordt gemeten",
       "medicationDelete": "{name} heeft een medicijn verwijderd",
+      "medicationArchive": "{name} heeft een medicijn gearchiveerd",
       "medicationGlp1Update": "{name} heeft een GLP-1-kuur gewijzigd",
       "medicationGlp1DoseChangeDelete": "{name} heeft een GLP-1-dosisstap verwijderd",
       "medicationScheduleCreate": "{name} heeft een doseerschema toegevoegd",

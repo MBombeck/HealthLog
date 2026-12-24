@@ -100,7 +100,7 @@ import {
 export * from "@/lib/insights/status-invalidation";
 export {
   buildComparisonSnapshotForUser,
-  hourlyMeanWindowAverage,
+  canonicalWindowAverage,
 } from "@/lib/insights/comparison-snapshot";
 import { buildComparisonSnapshotForUser } from "@/lib/insights/comparison-snapshot";
 

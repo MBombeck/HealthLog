@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Token atualizado",
     "authTokenRevoke": "Token revogado",
     "medicationReminders": "Lembretes de medicamentos",
-    "medicationRemindersDescription": "Limites para as transições de cor do selo de lembrete nos cartões de medicamentos.",
     "notificationHealth": {
       "title": "Saúde das notificações",
       "description": "Resultados de entrega em todos os usuários nas últimas 24 horas.",
@@ -8466,6 +8465,8 @@
       "autoDisabled": "Canais desativados automaticamente",
       "loadError": "Não foi possível carregar o estado das entregas."
     },
+    "reminderLateMinutes": "Limite de atraso, app do iPhone (minutos)",
+    "reminderMissedMinutes": "Limite de perda, app do iPhone (minutos)",
     "notificationTestSend": "Enviar teste",
     "notificationTestSuccess": "Notificação de teste enviada",
     "notificationTestFailed": "Falha ao enviar a notificação de teste",
@@ -13958,6 +13959,7 @@
       "medicationEfficacyTargetSet": "{name} escolheu como medir o efeito de um medicamento",
       "medicationEfficacyTargetClear": "{name} redefiniu como medir o efeito de um medicamento",
       "medicationDelete": "{name} removeu um medicamento",
+      "medicationArchive": "{name} arquivou um medicamento",
       "medicationGlp1Update": "{name} alterou um curso de GLP-1",
       "medicationGlp1DoseChangeDelete": "{name} removeu uma etapa de dose de GLP-1",
       "medicationScheduleCreate": "{name} adicionou um cronograma de doses",

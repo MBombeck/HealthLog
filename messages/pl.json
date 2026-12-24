@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Token odświeżony",
     "authTokenRevoke": "Token unieważniony",
     "medicationReminders": "Przypomnienia o lekach",
-    "medicationRemindersDescription": "Progi zmian koloru oznaczeń przypomnień na kartach leków.",
     "notificationHealth": {
       "title": "Stan dostarczania",
       "description": "Wyniki dostarczania wszystkich użytkowników z ostatnich 24 godzin.",
@@ -8466,6 +8465,8 @@
       "autoDisabled": "Automatycznie wyłączone kanały",
       "loadError": "Nie udało się wczytać stanu dostarczania."
     },
+    "reminderLateMinutes": "Próg opóźnienia, aplikacja na iPhone’a (minuty)",
+    "reminderMissedMinutes": "Próg nieprzyjęcia, aplikacja na iPhone’a (minuty)",
     "notificationTestSend": "Wyślij test",
     "notificationTestSuccess": "Wysłano powiadomienie testowe",
     "notificationTestFailed": "Nie udało się wysłać powiadomienia testowego",
@@ -13958,6 +13959,7 @@
       "medicationEfficacyTargetSet": "{name} wybrał, czym mierzyć działanie leku",
       "medicationEfficacyTargetClear": "{name} przywrócił domyślny pomiar działania leku",
       "medicationDelete": "{name} usunął lek",
+      "medicationArchive": "{name} zarchiwizował lek",
       "medicationGlp1Update": "{name} zmienił terapię GLP-1",
       "medicationGlp1DoseChangeDelete": "{name} usunął etap dawki GLP-1",
       "medicationScheduleCreate": "{name} dodał schemat dawkowania",

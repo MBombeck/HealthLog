@@ -178,6 +178,40 @@ describe("the sweep reads a dose's own state", () => {
     });
   });
 
+  it("words the result in the admin's language", async () => {
+    vi.useFakeTimers({
+      now: new Date("2026-06-17T15:00:00Z"),
+      toFake: ["Date"],
+    });
+    const read = async (language: string) => {
+      const res = await POST(
+        new NextRequest(URL_, {
+          method: "POST",
+          headers: { cookie: `healthlog-locale=${language}` },
+        }),
+      );
+      const { data } = (await res.json()) as {
+        data: {
+          message: string;
+          medications: { schedules: { days: string; label: string }[] }[];
+        };
+      };
+      const [{ days, label }] = data.medications[0].schedules;
+      return [data.message, days, label];
+    };
+    expect(await read("en")).toEqual([
+      "Reminder check completed",
+      // A weekly plan is not every day.
+      "",
+      "Overdue, 31\u00a0hr",
+    ]);
+    expect(await read("fr")).toEqual([
+      "Vérification des rappels terminée",
+      "",
+      "En retard, 31\u00a0h",
+    ]);
+  });
+
   it("reminds nobody of a dose already taken", async () => {
     vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue(
       rows<typeof prisma.medicationIntakeEvent.findMany>([
@@ -190,7 +224,11 @@ describe("the sweep reads a dose's own state", () => {
         },
       ]),
     );
-    expect((await sweepAt("2026-06-17T15:00:00Z")).sent).toEqual([]);
+    // Answered: neither reminded nor listed as overdue.
+    expect(await sweepAt("2026-06-17T15:00:00Z")).toEqual({
+      status: ["skipped"],
+      sent: [],
+    });
   });
 });
 

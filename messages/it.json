@@ -8455,7 +8455,6 @@
     "authTokenRefresh": "Token rinnovato",
     "authTokenRevoke": "Token revocato",
     "medicationReminders": "Promemoria dei farmaci",
-    "medicationRemindersDescription": "Soglie per i cambi di colore dei badge di promemoria sulle schede dei farmaci.",
     "notificationHealth": {
       "title": "Stato di consegna",
       "description": "Risultati di consegna di tutti gli utenti nelle ultime 24 ore.",
@@ -8466,6 +8465,8 @@
       "autoDisabled": "Canali disattivati automaticamente",
       "loadError": "Non è stato possibile caricare lo stato dei recapiti."
     },
+    "reminderLateMinutes": "Soglia di ritardo, app per iPhone (minuti)",
+    "reminderMissedMinutes": "Soglia di mancata assunzione, app per iPhone (minuti)",
     "notificationTestSend": "Invia test",
     "notificationTestSuccess": "Notifica di prova inviata",
     "notificationTestFailed": "Impossibile inviare la notifica di prova",
@@ -13958,6 +13959,7 @@
       "medicationEfficacyTargetSet": "{name} ha scelto come misurare l'effetto di un farmaco",
       "medicationEfficacyTargetClear": "{name} ha ripristinato come misurare l'effetto di un farmaco",
       "medicationDelete": "{name} ha eliminato un farmaco",
+      "medicationArchive": "{name} ha archiviato un farmaco",
       "medicationGlp1Update": "{name} ha modificato una terapia GLP-1",
       "medicationGlp1DoseChangeDelete": "{name} ha eliminato un gradino di dose GLP-1",
       "medicationScheduleCreate": "{name} ha aggiunto uno schema di assunzione",
