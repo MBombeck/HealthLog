@@ -9,7 +9,12 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { encrypt } from "@/lib/crypto";
 import { satisfyDueReminders } from "@/lib/measurement-reminders/satisfy-due";
+import {
+  handleCallback,
+  handleTextMessage,
+} from "@/lib/telegram-webhook-handlers";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -34,6 +39,14 @@ vi.mock("next/headers", async () => {
     })),
   };
 });
+
+const PROMPT_ID = 77;
+vi.mock("@/lib/telegram", async (original) => ({
+  ...(await original<typeof import("@/lib/telegram")>()),
+  answerTelegramCallbackQuery: vi.fn(async () => {}),
+  deleteMessage: vi.fn(async () => {}),
+  sendTelegramMessage: vi.fn(async () => ({ ok: true, messageId: PROMPT_ID })),
+}));
 
 const DAY_MS = 86_400_000;
 let userId: string;
@@ -191,5 +204,98 @@ describe("a check-up answered by hand", () => {
     );
     expect(status).toBe(201);
     expect((await nextDue(reminder.id))!.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  // The other order: the bot marks the check-up done and then asks for the
+  // value, so the reading is newer than the completion it belongs to.
+  describe("answered in Telegram", () => {
+    const chat = { id: 4711 };
+
+    async function tapDoneAndAnswer(answeredAfterMs = 0) {
+      const prisma = getPrismaClient();
+      await prisma.user.update({
+        where: { id: userId },
+        data: {
+          telegramEnabled: true,
+          telegramChatId: String(chat.id),
+          telegramBotToken: encrypt("1:test"),
+        },
+      });
+      const reminder = await dueReminder("WEIGHT");
+      await handleCallback({
+        update_id: 1,
+        callback_query: {
+          id: "tap",
+          data: `measure_done:${reminder.id}`,
+          message: { message_id: 5, chat },
+        },
+      });
+      // The answer comes later than the tap: move the tap back instead.
+      const tapped = new Date(Date.now() - answeredAfterMs);
+      await prisma.measurementReminder.update({
+        where: { id: reminder.id },
+        data: { lastSatisfiedAt: tapped },
+      });
+      await prisma.measurementReminderEvent.updateMany({
+        where: { reminderId: reminder.id },
+        data: { createdAt: tapped, occurredAt: tapped },
+      });
+      await handleTextMessage({
+        update_id: 2,
+        message: {
+          message_id: 78,
+          text: "80",
+          chat,
+          reply_to_message: { message_id: PROMPT_ID },
+        },
+      });
+      // The worker behind the entry finds nothing more to do.
+      await satisfyDueReminders(prisma, userId);
+      return reminder.id;
+    }
+
+    const eventsOf = (reminderId: string) =>
+      getPrismaClient().measurementReminderEvent.findMany({
+        where: { reminderId },
+        select: { source: true, onTime: true },
+      });
+
+    it.each([0, 29 * 60_000])(
+      "is one completion when the value follows the tap after %i ms",
+      async (answeredAfterMs) => {
+        const id = await tapDoneAndAnswer(answeredAfterMs);
+        const stored = await getPrismaClient().measurement.findFirstOrThrow({
+          where: { userId, type: "WEIGHT", source: "TELEGRAM" },
+        });
+        expect(await eventsOf(id)).toEqual([
+          { source: "telegram", onTime: false },
+        ]);
+        const reminder =
+          await getPrismaClient().measurementReminder.findUniqueOrThrow({
+            where: { id },
+          });
+        expect(reminder.lastSatisfiedAt).toEqual(stored.measuredAt);
+        expect(reminder.nextDueAt!.getTime()).toBeGreaterThan(Date.now());
+      },
+    );
+
+    it("counts a reading of the next hours as one more", async () => {
+      const id = await tapDoneAndAnswer();
+      await getPrismaClient().measurement.create({
+        data: {
+          userId,
+          type: "WEIGHT",
+          value: 81,
+          unit: "kg",
+          source: "WITHINGS",
+          measuredAt: new Date(Date.now() + 3 * 3_600_000),
+        },
+      });
+      await satisfyDueReminders(getPrismaClient(), userId);
+      expect((await eventsOf(id)).map((e) => e.source)).toEqual([
+        "telegram",
+        "auto_measurement",
+      ]);
+    });
   });
 });
