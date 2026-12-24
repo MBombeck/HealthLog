@@ -32,7 +32,7 @@ import {
   type SectionPart,
 } from "@/lib/day/records";
 import { DAY_SCORE_MEASUREMENT_TYPES, readDayScores } from "@/lib/day/scores";
-import { measurementTypeVisible, type DayAccess } from "@/lib/day/sections";
+import { dayReadingVisible, type DayAccess } from "@/lib/day/sections";
 import { withDoseOffsets } from "@/lib/day/dose-offsets";
 import { readDayBands, shapeDayValues } from "@/lib/day/values";
 import { readGlucoseKetoneIndex } from "@/lib/measurements/read-glucose-ketone-index";
@@ -96,7 +96,7 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
   const scoresReadable = access.readable.has("scores");
 
   const typeVisible = (type: MeasurementType): boolean => {
-    if (!measurementTypeVisible(type, access.modules)) return false;
+    if (!dayReadingVisible(type, access)) return false;
     // A stored score is shown with the scores, on the day it describes.
     if (scoresReadable && DAY_SCORE_MEASUREMENT_TYPES.has(type)) return false;
     return type === "SLEEP_DURATION" ? sleepReadable : valuesReadable;
@@ -109,6 +109,7 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
     dayStart,
     dayEnd,
     documentsReadable: access.readable.has("documents"),
+    hiddenTypes: access.hiddenTypes,
   };
 
   const priority =

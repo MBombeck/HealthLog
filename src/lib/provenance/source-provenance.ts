@@ -264,12 +264,16 @@ export async function readDayProvenance(args: {
   userId: string;
   type: MeasurementType;
   date: string;
+  /** The caller's grant does not open this kind: answered without a source. */
+  withheld?: boolean;
 }): Promise<DayProvenance> {
   const { userId, type, date } = args;
   const priorityJson = await loadUserSourcePriority(userId);
   const ladder = ladderFor(priorityJson, type);
   const { from, to } = utcDayBounds(date);
-  const raw = await readSourceDays(userId, priorityJson, type, from, to);
+  const raw = args.withheld
+    ? []
+    : await readSourceDays(userId, priorityJson, type, from, to);
   const rows = raw.map((r) => toSourceRow(type, r));
   const { picked, pickReason, passes } = explainPick(ladder.ranked, rows);
   return {
@@ -396,17 +400,21 @@ export async function readSourceComparison(args: {
   to: string;
   a?: string | null;
   b?: string | null;
+  /** The caller's grant does not open this kind: answered without a source. */
+  withheld?: boolean;
 }): Promise<SourceComparison> {
   const { userId, type, from, to } = args;
   const priorityJson = await loadUserSourcePriority(userId);
   const ladder = ladderFor(priorityJson, type);
-  const raw = await readSourceDays(
-    userId,
-    priorityJson,
-    type,
-    utcDayBounds(from).from,
-    utcDayBounds(to).to,
-  );
+  const raw = args.withheld
+    ? []
+    : await readSourceDays(
+        userId,
+        priorityJson,
+        type,
+        utcDayBounds(from).from,
+        utcDayBounds(to).to,
+      );
   return buildComparison({
     type,
     from,

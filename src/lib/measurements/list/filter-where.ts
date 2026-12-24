@@ -11,6 +11,12 @@ import type {
 
 export interface MeasurementListFilter {
   type?: MeasurementType;
+  /**
+   * Kinds the caller's grant does not open (`actingHiddenMeasurementTypes`),
+   * left out when no `type` is named; a query for one of them is answered
+   * before it gets here.
+   */
+  hiddenTypes?: readonly MeasurementType[];
   sourceEq?: MeasurementSource;
   from?: Date;
   to?: Date;
@@ -23,6 +29,7 @@ export function measurementFilterWhere(
   filter: MeasurementListFilter,
 ) {
   const { type, sourceEq, from, to, valueMin, valueMax } = filter;
+  const hiddenTypes = filter.hiddenTypes ?? [];
   return {
     userId,
     // Soft-deleted readings are invisible to every list / count / aggregate
@@ -30,7 +37,9 @@ export function measurementFilterWhere(
     // own filter so iOS can reconcile tombstones; every other consumer (list
     // view, analytics fan-out, dashboard read paths) must never include them.
     deletedAt: null,
-    ...(type && { type }),
+    ...(type
+      ? { type }
+      : hiddenTypes.length > 0 && { type: { notIn: [...hiddenTypes] } }),
     // Management-list source filter. Distinct from the `source=rollup`
     // opt-in (which selects the rollup read tier); `sourceEq` narrows the
     // plain list to one ingest source.

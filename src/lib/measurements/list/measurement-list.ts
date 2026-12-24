@@ -87,12 +87,21 @@ function wireRow<
 type ListQuery = z.output<typeof listMeasurementsSchema>;
 type ListUser = { id: string; timezone: string | null };
 
+/**
+ * `hiddenTypes` are the kinds the caller's grant does not open
+ * (`actingHiddenMeasurementTypes`); empty for the owner. A query for one of
+ * them is answered here, before any mode runs, and the two modes that read
+ * without a type leave them out.
+ */
 export async function measurementListResponse(
   user: ListUser,
   query: ListQuery,
+  hiddenTypes: readonly MeasurementType[],
 ): Promise<Response> {
   const { type, from, to, limit, offset, sortDir, groupBy, dayKey } = query;
   const { aggregate, source, sourceEq, partOfDay } = query;
+
+  if (type && hiddenTypes.includes(type)) return emptyListResponse(query);
 
   // Sleep is read row-per-STAGE (≈5 rows/night × source-count), not a spot
   // sample and not a cumulative day-sum. A plain list query for
@@ -178,10 +187,31 @@ export async function measurementListResponse(
   }
 
   if (aggregate && aggregate !== "raw" && from && to) {
-    return liveAggregateResponse(user.id, query, aggregate, { from, to });
+    return liveAggregateResponse(user.id, query, aggregate, {
+      from,
+      to,
+      hiddenTypes,
+    });
   }
 
-  return plainPageResponse(user.id, query);
+  return plainPageResponse(user.id, query, hiddenTypes);
+}
+
+/** The answer for a kind with no rows, whatever mode the query asked for. */
+function emptyListResponse(query: ListQuery): Response {
+  const { limit, offset, aggregate, groupBy, dayKey } = query;
+  annotate({ action: { name: "measurement.list" }, meta: { total: 0 } });
+  return apiSuccess({
+    measurements: [],
+    meta: {
+      total: 0,
+      limit,
+      offset,
+      ...(aggregate && aggregate !== "raw" && { aggregate }),
+      ...(groupBy && { groupBy }),
+      ...(dayKey && { dayKey }),
+    },
+  });
 }
 
 async function drillDownResponse(
@@ -281,7 +311,7 @@ async function liveAggregateResponse(
   userId: string,
   query: ListQuery,
   aggregate: Exclude<AggregateGrain, "raw">,
-  window: { from: Date; to: Date },
+  window: { from: Date; to: Date; hiddenTypes: readonly MeasurementType[] },
 ): Promise<Response> {
   const { type, limit } = query;
   const grain: Exclude<AggregateGrain, "raw"> = aggregate;
@@ -294,6 +324,7 @@ async function liveAggregateResponse(
   const measurements = await readLiveBuckets({
     userId,
     type: (type as MeasurementType | undefined) ?? null,
+    excludeTypes: window.hiddenTypes,
     from: window.from,
     to: window.to,
     cap,
@@ -319,12 +350,14 @@ async function liveAggregateResponse(
 async function plainPageResponse(
   userId: string,
   query: ListQuery,
+  hiddenTypes: readonly MeasurementType[],
 ): Promise<Response> {
   const { type, from, to, limit, offset, sortBy, sortDir } = query;
   const { sourceEq, valueMin, valueMax, appleHealthMirror } = query;
   const where = {
     ...measurementFilterWhere(userId, {
       type: type as MeasurementType | undefined,
+      hiddenTypes,
       sourceEq,
       from,
       to,
