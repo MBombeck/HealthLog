@@ -19,9 +19,10 @@
  * not meals, and both paths write it through the same day-total write
  * ({@link writeHealthConnectDayTotals}).
  */
-import type {
-  DayTotalRefusal,
-  ReplacedTotal,
+import {
+  storedReplaces,
+  type DayTotalRefusal,
+  type ReplacedTotal,
 } from "@/lib/measurements/day-total-replaces";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import {
@@ -260,7 +261,7 @@ export async function writeHealthConnectDayTotals(
         unit: def.unit,
         externalSourceVersion: null,
         computedAt: t.computedAt,
-        replaces: t.replaces == null ? t.replaces : importValue(t.replaces, 3),
+        replaces: storedReplaces(t.replaces, (total) => importValue(total, 3)),
         removes: amount === 0 && options.zeroRemoves === true,
       });
     }

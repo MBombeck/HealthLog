@@ -112,6 +112,7 @@ export const RESTORE_CLEARED_KEYS = [
   "seizureEvents",
   "imagingExams",
   "mealEntries",
+  "mealImportKeys",
   "syncExclusions",
   "screenTimeDays",
   "documentFolderSources",

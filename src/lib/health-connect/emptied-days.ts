@@ -9,11 +9,11 @@
  * again.
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import {
   dayTotalRefusal,
   type ReplacedTotal,
 } from "@/lib/measurements/day-total-replaces";
-import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
 
 import type { RowOutcome } from "@/lib/import/health-connect/pending";
 
@@ -22,10 +22,9 @@ export async function takeBackDayTotal(
   row: { userId: string; type: MeasurementType; externalId: string },
   sent: { computedAt?: Date; replaces: ReplacedTotal },
 ): Promise<RowOutcome> {
-  return prisma.$transaction(async (tx) => {
-    // The lock every measurement writer takes first, so no total lands
-    // between the comparison and the write.
-    await lockMeasurementUser(tx, row.userId);
+  // Every measurement writer takes this lock first, so no total lands between
+  // the comparison and the write.
+  return underMeasurementLock(prisma, row.userId, async (tx) => {
     const stored = await tx.measurement.findFirst({
       where: { ...row, source: "HEALTH_CONNECT", deletedAt: null },
       select: { id: true, value: true, statsComputedAt: true },

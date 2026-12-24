@@ -16,6 +16,7 @@ import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
+import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
 
 /** Items per batch, over records, aggregates and deletes together. */
@@ -500,10 +501,8 @@ export const hcDailyAggregateSchema = z
       description:
         "When the phone computed the total. A total computed earlier than the stored one is answered `skipped`, reason `stale`.",
     }),
-    replaces: z.number().min(0).nullable().optional().meta({
-      description:
-        "The total this phone last sent for the day, in the metric's unit, or null when it never sent one. A total lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this phone does, so the phone neither sends the total again nor remembers it as sent. Without the field the last total stands, as before. Sent only when `state` lists the `day-total-replaces` capability.",
-    }),
+    // Sent only when `state` lists the `day-total-replaces` capability.
+    replaces: dayTotalReplacesSchema.optional(),
   })
   .strict()
   .meta({ id: "HealthConnectDailyAggregate" });

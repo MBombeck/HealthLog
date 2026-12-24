@@ -8,7 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/measurements/batch/route";
-import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
+import { lockMeasurementUser } from "@/lib/export/restore-lock";
 
 import { callRoute, type RouteAuth } from "../kit/call-route";
 import { makeSession, makeUser } from "../kit/factories";
@@ -29,7 +29,7 @@ const T2 = "2026-12-20T09:00:00.000Z";
 const T3 = "2026-12-20T10:00:00.000Z";
 
 interface Extra {
-  replaces?: number | null;
+  replaces?: number | number[] | null;
   computedAt?: string;
   day?: string;
 }
@@ -117,6 +117,18 @@ describe("replaces on a stats: day total", () => {
     expect(
       await send(session, [distance(50, { replaces: 6123.456789 })]),
     ).toEqual([LOWER]);
+  });
+
+  it("takes a short list, each figure in the stored unit", async () => {
+    const { user, session } = await person();
+    await send(session, [
+      total(DISTANCE, "m", 6123.456789, { replaces: null }),
+    ]);
+    const lower = (replaces: number[]) =>
+      send(session, [total(DISTANCE, "m", 100, { replaces })]);
+    expect(await lower([5000, 7000])).toEqual([LOWER]);
+    expect(await lower([5000, 6123.456789])).toEqual(["updated"]);
+    expect(await live(user.id)).toEqual([100]);
   });
 
   it("an app that does not send the field overwrites as before", async () => {

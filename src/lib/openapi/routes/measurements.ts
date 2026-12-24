@@ -36,6 +36,7 @@ import {
   stdResponses,
 } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
 import { NIGHT_OVERLAY_KINDS } from "@/lib/sleep/night-overlay-kinds";
 
 const batchEntrySchema = z
@@ -119,13 +120,9 @@ const batchEntrySchema = z
       .describe(
         "Since v1.49.0, on a `stats:` entry: when the client computed this day total. A write of the same row carrying an earlier `computedAt` than the stored row's is refused, `skipped` with reason `stale`, so an out-of-order replay never replaces a newer total; an equal or later one writes. Without it the entry overwrites as before and the stored row forgets its time, so the next entry that states one writes. Ignored on every other entry.",
       ),
-    replaces: z
-      .number()
-      .nullable()
-      .optional()
-      .describe(
-        "Since v1.51.0, on a `stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD>` day total: the total this device last sent for the day, in `unit`, or null when it never sent one. A total lower than the stored one, 0 included, is taken only when this equals the stored one; otherwise it is `skipped` with reason `lower_than_stored`: the server knows more of the day than this device does, so the device neither sends the entry again nor remembers it as sent. Without the field the entry overwrites as before and the reason never comes. Ignored on every other entry, hourly sums and heart-rate windows included. Server feature `measurements.stats-replaces`.",
-      ),
+    // On a day total only; ignored on hourly sums, heart-rate windows and
+    // samples. Server feature `measurements.stats-replaces`.
+    replaces: dayTotalReplacesSchema.optional(),
     // v1.8.6 — optional per-entry source tag. Defaults to
     // `APPLE_HEALTH` server-side when omitted, so legacy clients are
     // unchanged. Restricted to the `{APPLE_HEALTH, MANUAL}` subset of

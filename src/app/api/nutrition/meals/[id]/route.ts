@@ -2,7 +2,8 @@
  * `DELETE /api/nutrition/meals/{id}` — delete one meal (#1116).
  *
  * A tombstone, not a row removal: the source re-posts its meals on every
- * sync, and a meal deleted here must not come back. Owner-scoped by
+ * sync, and a meal deleted here must not come back, also once the tombstone
+ * is purged (`@/lib/nutrition/meals/import-keys`). Owner-scoped by
  * fetch-then-guard, so another account's id is a 404. The owner's own
  * session or wildcard token only: the meals come from the owner's tracker,
  * and a shared record's delegate reads them but does not remove them. The
@@ -19,6 +20,7 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
+import { mealDeletionByPerson } from "@/lib/nutrition/meals/import-keys";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
@@ -46,7 +48,7 @@ export const DELETE = apiHandler(
     const changed = await prisma.$transaction(async (tx) => {
       await tx.mealEntry.updateMany({
         where: { id, userId: user.id, deletedAt: null },
-        data: { deletedAt: new Date() },
+        data: mealDeletionByPerson(),
       });
       if (existing.source !== MEAL_SOURCE.HEALTH_CONNECT) return 0;
       const tz = user.timezone || DEFAULT_TIMEZONE;

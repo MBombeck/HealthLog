@@ -30,7 +30,8 @@ of this needs the Nutrients module.
 ## Deleting a meal
 
 Delete a meal from its sheet. It stays deleted even when your tracker sends
-it again. A meal your tracker deleted disappears too, and comes back when the
+it again, however much later; only a file you import yourself (a Health Connect
+export) brings it back. A meal your tracker deleted disappears too, and comes back when the
 tracker sends it again. Day totals your tracker reported do not change; a day total
 HealthLog added up from Health Connect meals is added up again without it. Meal names are encrypted at rest and
 travel with your backups, deleted meals included, so a restore keeps them

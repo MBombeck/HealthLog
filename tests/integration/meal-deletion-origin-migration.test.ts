@@ -4,6 +4,9 @@
  * `nutrition.meals.batch` of its source, and that window holds exactly as many
  * unstamped tombstones as the batch deleted, leaving out every meal a
  * `nutrition.meals.delete` row names. All else stays refused.
+ *
+ * Migration 0728 stamps the ones that row names as the person's, the only
+ * deletions the purge may keep a key of.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -15,17 +18,21 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 const prisma = getPrismaClient();
 beforeEach(() => truncateAllTables(prisma));
 
-const MIGRATION = readFileSync(
-  resolve(
-    process.cwd(),
-    "prisma/migrations/0727_source_deletions_and_computed_totals/migration.sql",
+const MIGRATIONS = [
+  "0727_source_deletions_and_computed_totals",
+  "0728_meal_deletions_outlive_the_purge",
+].map((name) =>
+  readFileSync(
+    resolve(process.cwd(), "prisma/migrations", name, "migration.sql"),
+    "utf8",
   ),
-  "utf8",
 );
 
 async function runMigration(): Promise<void> {
-  const block = /DO \$migration\$[\s\S]*?\$migration\$;/.exec(MIGRATION);
-  await prisma.$executeRawUnsafe(block![0]);
+  for (const sql of MIGRATIONS) {
+    const block = /DO \$migration\$[\s\S]*?\$migration\$;/.exec(sql);
+    await prisma.$executeRawUnsafe(block![0]);
+  }
 }
 
 const T = new Date("2026-12-10T10:00:00.000Z");
@@ -87,7 +94,12 @@ const stamped = async (id: string) => {
   return m.sourceDeletedAt?.getTime() === m.deletedAt!.getTime();
 };
 
-describe("migration 0727: who deleted a meal", () => {
+const byPersonStamp = async (id: string) => {
+  const m = await prisma.mealEntry.findUniqueOrThrow({ where: { id } });
+  return m.deletedByPersonAt?.getTime() === m.deletedAt!.getTime();
+};
+
+describe("migrations 0727 and 0728: who deleted a meal", () => {
   it("stamps what one batch deleted, beside a meal the person deleted", async () => {
     const user = await makeUser({ timezone: "UTC" });
     const a = await tombstone(user.id, at(-40));
@@ -102,6 +114,9 @@ describe("migration 0727: who deleted a meal", () => {
       true,
       false,
     ]);
+    expect(
+      await Promise.all([a, b, own].map((m) => byPersonStamp(m.id))),
+    ).toEqual([false, false, true]);
     const row = await prisma.mealEntry.findUniqueOrThrow({
       where: { id: a.id },
     });
@@ -128,6 +143,7 @@ describe("migration 0727: who deleted a meal", () => {
     await runMigration();
     for (const m of [a, b, hc, bridge, foreign]) {
       expect(await stamped(m.id)).toBe(false);
+      expect(await byPersonStamp(m.id)).toBe(false);
     }
   });
 });

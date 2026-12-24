@@ -17,7 +17,7 @@ import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { DELETE as deleteMeasurement } from "@/app/api/measurements/[id]/route";
 import { POST as postNutrients } from "@/app/api/nutrients/batch/route";
-import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
+import { lockMeasurementUser } from "@/lib/export/restore-lock";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { anonymous, callRoute, type RouteAuth } from "../kit/call-route";
@@ -34,7 +34,7 @@ const DAY = shiftDateKey(userDayKey(new Date(), TZ), -2);
 beforeEach(() => truncateAllTables(prisma));
 
 const LOWER = "lower_than_stored";
-type Replaces = number | null | undefined;
+type Replaces = number | readonly number[] | null | undefined;
 
 const field = (replaces: Replaces) =>
   replaces === undefined ? {} : { replaces };
@@ -211,6 +211,39 @@ describe("nutrient day totals", () => {
     expect(await storedProtein(user.id)).toEqual([20]);
   });
 
+  it("takes a short list: the last confirmed total and one whose answer never came", async () => {
+    const { user, session } = await person();
+    await sendNutrients(session, [protein(80, null)]);
+    // Sent after 80, and the answer was lost: the device cannot know which
+    // of the two is stored.
+    expect(await sendNutrients(session, [protein(20, [95, 80])])).toEqual([
+      "updated",
+    ]);
+    await sendNutrients(session, [protein(95, null)]);
+    expect(await sendNutrients(session, [protein(20, [95, 80])])).toEqual([
+      "updated",
+    ]);
+    await sendNutrients(session, [protein(60, null)]);
+    expect(await sendNutrients(session, [protein(10, [95, 80])])).toEqual([
+      LOWER,
+    ]);
+    expect(await storedProtein(user.id)).toEqual([60]);
+  });
+
+  it.each([[[]], [[1, 2, 3, 4, 5]], [[1, null]]])(
+    "refuses a list that names nothing, or too much: %j",
+    async (replaces) => {
+      const { session } = await person();
+      const res = await callRoute(postNutrients, {
+        method: "POST",
+        route: "/api/nutrients/batch",
+        auth: session,
+        body: { entries: [{ ...protein(10), replaces }] },
+      });
+      expect(res.status).toBe(422);
+    },
+  );
+
   it("compares and writes in one step, on a stored day and on a new one", async () => {
     const { user, session } = await person();
     await sendNutrients(session, [protein(10, null)]);
@@ -283,6 +316,32 @@ describe("Health Connect day totals", () => {
     expect(await sendPhone(phone, [hc(ENERGY, 90_000, 412_345.678)])).toEqual([
       LOWER,
     ]);
+  });
+
+  it("takes a short list too, each figure in the stored unit", async () => {
+    const p = await person();
+    const phone = await pairPhone(p, "Pixel-8");
+    const ENERGY = "ACTIVE_CALORIES_TOTAL";
+    await sendPhone(phone, [
+      steps(9123, null),
+      hc(ENERGY, 412_345.678, null),
+      hc("HYDRATION_VOLUME_TOTAL", 1.7503, null),
+    ]);
+    expect(
+      await sendPhone(phone, [
+        steps(0, [9000, 9123]),
+        hc(ENERGY, 90_000, [100, 412_345.678]),
+        hc("HYDRATION_VOLUME_TOTAL", 0.5, [2, 1.7503]),
+      ]),
+    ).toEqual(["updated", "updated", "updated"]);
+    expect(await live(p.user.id, "ACTIVITY_STEPS")).toEqual([]);
+    expect(await live(p.user.id, "ACTIVE_ENERGY_BURNED")).toEqual([90]);
+    expect(await sendPhone(phone, [hc(ENERGY, 10, [100, 200])])).toEqual([
+      LOWER,
+    ]);
+    expect(
+      await sendPhone(phone, [steps(5, [1, 2, 3, 4, 5]), steps(5, [])]),
+    ).toEqual(["malformed", "malformed"]);
   });
 
   it("a day the phone emptied has no figure afterwards, not a figure of 0", async () => {

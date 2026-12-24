@@ -38,7 +38,7 @@ export interface BatchIngestEntry {
    * The total the device last sent for a `stats:` day total, null when it
    * never sent one; ignored on every other entry.
    */
-  replaces?: number | null;
+  replaces?: ReplacedTotal;
   source?: "APPLE_HEALTH" | "MANUAL";
   deviceType?: DeviceType | null;
   /**
