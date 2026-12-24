@@ -238,12 +238,19 @@ async function planPlainRows(
           type,
           measuredAt: { in: chunk },
         },
-        select: { id: true, measuredAt: true, deletedAt: true },
+        select: {
+          id: true,
+          measuredAt: true,
+          deletedAt: true,
+          sleepStage: true,
+        },
       });
       for (const row of found) {
         const key = `${type}::${row.measuredAt.getTime()}`;
-        if (importRevives(row, "file-import")) deleted.set(key, row.id);
-        else existing.add(key);
+        // A line carries no sleep stage, so it never stands for a stored one.
+        if (row.sleepStage === null && importRevives(row, "file-import")) {
+          deleted.set(key, row.id);
+        } else existing.add(key);
       }
     }
   }
@@ -350,6 +357,7 @@ async function writeRows(
             // memory of who deleted it: the person's own file
             // (`personDeletionHolds`), as on every import path.
             ...revivalColumns("file-import"),
+            syncVersion: { increment: 1 },
           },
         }),
       ),

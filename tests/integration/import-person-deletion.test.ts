@@ -343,11 +343,54 @@ describe("a file import brings back what the person deleted", () => {
         });
       await run();
       await deleteByPerson({ userId: user.id, type: "WEIGHT" });
+      const version = () =>
+        prisma.measurement
+          .findFirstOrThrow({ where: { userId: user.id } })
+          .then((row) => row.syncVersion);
+      const deletedVersion = await version();
 
       await run();
       expect(await tombstones(user.id)).toEqual([
         { type: "WEIGHT", ...revived(78.4) },
       ]);
+      // The phone compares versions: at the same one it keeps the deletion.
+      expect(await version()).toBe(deletedVersion + 1);
     },
   );
+
+  it("measurement CSV: a line leaves a deleted sleep stage at its instant deleted", async () => {
+    const user = await makeUser();
+    await prisma.measurement.create({
+      data: {
+        userId: user.id,
+        type: "SLEEP_DURATION",
+        source: "IMPORT",
+        value: 60,
+        unit: "minutes",
+        measuredAt: AT,
+        sleepStage: "REM",
+        ...personDeletion(),
+      },
+    });
+    const ok: CsvOkRow = {
+      line: 2,
+      status: "ok",
+      row: {
+        type: "SLEEP_DURATION",
+        value: 420,
+        unit: "minutes",
+        measuredAt: AT,
+      },
+    };
+    const result = await runCsvImport({
+      userId: user.id,
+      rows: [ok],
+      okRows: [ok],
+      dryRun: false,
+      ipAddress: null,
+    });
+    expect(result).toMatchObject({ inserted: 0, updated: 0, skipped: 1 });
+    expect((await tombstones(user.id))[0]).toMatchObject({ value: 60 });
+    expect((await tombstones(user.id))[0]!.deletedAt).not.toBeNull();
+  });
 });
