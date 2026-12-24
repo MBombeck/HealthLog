@@ -4,7 +4,7 @@
  * The taxonomy is a contract the API validator, the picker UI, and
  * the Coach snapshot all depend on. These tests pin the shape:
  *   - every entry maps to exactly one category
- *   - exactly 22 entries across 5 categories
+ *   - exactly 24 entries across 6 categories
  *   - every category has at least one entry
  *   - severity labels are deterministic and ordered
  */
@@ -49,6 +49,8 @@ const ALL_ENTRIES: MedicationSideEffectEntry[] = [
   "DYSGEUSIA",
   "GALLBLADDER_DISCOMFORT",
   "HEADACHE",
+  "SKIN_REACTION",
+  "OTHER",
 ];
 
 const ALL_CATEGORIES: MedicationSideEffectCategory[] = [
@@ -57,11 +59,12 @@ const ALL_CATEGORIES: MedicationSideEffectCategory[] = [
   "INJECTION_SITE",
   "COGNITIVE",
   "GLP1_SPECIFIC",
+  "GENERAL",
 ];
 
 describe("SIDE_EFFECT_CATEGORIES — entry → category mapping", () => {
-  it("declares exactly 22 entries", () => {
-    expect(Object.keys(SIDE_EFFECT_CATEGORIES)).toHaveLength(22);
+  it("declares exactly 24 entries", () => {
+    expect(Object.keys(SIDE_EFFECT_CATEGORIES)).toHaveLength(24);
   });
 
   it("files a headache under its own code, next to dizziness", () => {
@@ -73,6 +76,11 @@ describe("SIDE_EFFECT_CATEGORIES — entry → category mapping", () => {
       "LOW_MOOD",
       "LOW_ENERGY",
     ]);
+  });
+
+  it("files a skin reaction and Other under GENERAL", () => {
+    expect(SIDE_EFFECT_CATEGORIES.SKIN_REACTION).toBe("GENERAL");
+    expect(SIDE_EFFECT_CATEGORIES.OTHER).toBe("GENERAL");
   });
 
   it("maps every entry to a known category", () => {
@@ -90,7 +98,7 @@ describe("SIDE_EFFECT_CATEGORIES — entry → category mapping", () => {
 });
 
 describe("SIDE_EFFECT_ENTRIES_BY_CATEGORY — category → entries reverse index", () => {
-  it("covers all five categories", () => {
+  it("covers all six categories", () => {
     expect(Object.keys(SIDE_EFFECT_ENTRIES_BY_CATEGORY).sort()).toEqual(
       [...ALL_CATEGORIES].sort(),
     );
@@ -104,12 +112,16 @@ describe("SIDE_EFFECT_ENTRIES_BY_CATEGORY — category → entries reverse index
     }
   });
 
-  it("matches the EMA-derived counts (GI 5, METABOLIC 4, INJECTION_SITE 4, COGNITIVE 5, GLP1_SPECIFIC 4)", () => {
+  it("matches the EMA-derived counts (GI 5, METABOLIC 4, INJECTION_SITE 4, COGNITIVE 5, GLP1_SPECIFIC 4) plus GENERAL 2", () => {
     expect(SIDE_EFFECT_ENTRIES_BY_CATEGORY.GI).toHaveLength(5);
     expect(SIDE_EFFECT_ENTRIES_BY_CATEGORY.METABOLIC).toHaveLength(4);
     expect(SIDE_EFFECT_ENTRIES_BY_CATEGORY.INJECTION_SITE).toHaveLength(4);
     expect(SIDE_EFFECT_ENTRIES_BY_CATEGORY.COGNITIVE).toHaveLength(5);
     expect(SIDE_EFFECT_ENTRIES_BY_CATEGORY.GLP1_SPECIFIC).toHaveLength(4);
+    expect(SIDE_EFFECT_ENTRIES_BY_CATEGORY.GENERAL).toEqual([
+      "SKIN_REACTION",
+      "OTHER",
+    ]);
   });
 
   it("reverse index is consistent with the forward mapping", () => {
@@ -128,7 +140,7 @@ describe("SIDE_EFFECT_ENTRIES_BY_CATEGORY — category → entries reverse index
         seen.add(entry);
       }
     }
-    expect(seen.size).toBe(22);
+    expect(seen.size).toBe(24);
   });
 
   it("entriesByCategory helper is a thin wrapper", () => {

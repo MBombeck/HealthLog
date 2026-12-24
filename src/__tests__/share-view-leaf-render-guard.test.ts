@@ -265,6 +265,30 @@ const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
     },
     marker: "Metformin",
   },
+  MEDICATION_SIDE_EFFECTS: {
+    kind: "rendered",
+    data: {
+      medicationSideEffects: {
+        medications: [
+          {
+            id: "med-noted",
+            name: "Side-effect-marker drug",
+            entries: [
+              {
+                occurredAt: "2026-01-20T18:30:00.000Z",
+                entry: "OTHER",
+                severity: 2,
+                note: "Dry mouth",
+                noteUnreadable: false,
+              },
+            ],
+          },
+        ],
+        truncation: null,
+      },
+    },
+    marker: "Side-effect-marker drug",
+  },
   GLP1_THERAPY: {
     kind: "rendered",
     data: {
@@ -572,7 +596,7 @@ describe("clinician view — every catalogue leaf has a renderer or a reason", (
   it("reads a plausible catalogue", () => {
     // Sanity floor: a degraded import would satisfy every loop below
     // vacuously, which is the failure mode a pair guard dies of.
-    expect(STRUCTURED_LEAF_IDS).toHaveLength(22);
+    expect(STRUCTURED_LEAF_IDS).toHaveLength(23);
     expect(Object.keys(DISPOSITIONS).sort()).toEqual(
       [...STRUCTURED_LEAF_IDS].sort(),
     );

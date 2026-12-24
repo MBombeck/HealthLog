@@ -72,7 +72,7 @@ describe("report scope gating — structural guard", () => {
     // vacuously.
     expect(ALL_LEAF_IDS.length).toBe(146);
     expect(Object.keys(MEASUREMENT_LEAF_GROUP)).toHaveLength(124);
-    expect(Object.keys(STRUCTURED_LEAF_GROUP)).toHaveLength(22);
+    expect(Object.keys(STRUCTURED_LEAF_GROUP)).toHaveLength(23);
   });
 
   it("places every leaf in exactly one group", () => {
