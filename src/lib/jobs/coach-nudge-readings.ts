@@ -4,17 +4,17 @@ import {
   type ThresholdOverridesJson,
 } from "@/lib/analytics/effective-range";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
-import type { weightFramingPaused } from "@/lib/cycle/pregnancy-context";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 
-export type TriggerUser = Parameters<typeof weightFramingPaused>[1] & {
+export type TriggerUser = {
   id: string;
   heightCm: number | null;
   dateOfBirth: Date | null;
   gender: string | null;
   thresholdsJson: unknown;
   timezone?: string | null;
+  managedProfileAt: Date | null;
 };
 
 /** The person's own range for the metric, or the default one. */

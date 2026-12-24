@@ -229,6 +229,7 @@ describe("findTriggerForUser and the modules", () => {
     gender: null,
     thresholdsJson: null,
     timezone: "UTC",
+    managedProfileAt: null,
   };
   const DAY = 24 * 60 * 60 * 1000;
   const back = (days: number) => new Date(NOW.getTime() - days * DAY);

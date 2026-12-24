@@ -330,6 +330,7 @@ describe("computeCorrelationHypothesesFastPath", () => {
         userId: "user-ny",
         userTz: "America/New_York",
         now,
+        unitSystem: "metric",
       });
       expect(result.path).toBe("live");
       expect(result.weightWeekday.n).toBe(24);
