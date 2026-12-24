@@ -54620,6 +54620,7 @@ components:
               - medication.intake-recorded-push
               - medication.already-taken
               - medication.bulk-already-taken
+              - medication.status-already-taken
               - medication.undo-precondition
               - sync.medications-last-updated
               - medication.live-activity-tokens
@@ -54705,29 +54706,31 @@ components:
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
             v1.49.0 so does its undo (outcome reopened), and every one carries asOf. `medication.already-taken`: POST
             /api/medications/{id}/intake and POST /api/ingest/medication carry data.alreadyTaken; a take of a taken slot
-            writes nothing. Since v1.51.0 so does POST /api/medications/intake, for a take of a taken row.
-            `medication.bulk-already-taken`: POST /api/medications/intake/bulk answers status alreadyTaken per entry
-            with intake, takenAt and takenVia. `medication.undo-precondition`: DELETE
-            /api/medications/{id}/intake/{eventId} honours expectedSyncVersion and expectedIdempotencyKey, 409
-            medications.intake.changedSinceSeen. `sync.medications-last-updated`: GET /api/sync/state carries
-            medications.lastUpdatedAt. `medication.live-activity-tokens`: POST /api/devices takes liveActivityTokens;
-            each Activity is ended by its own push once its dose is answered. `push.relay`: The server seals push
-            envelopes and can use the push relay; /api/auth/me push.relay and push.device carry the state, POST
-            /api/devices takes pushKey, relayConsent and relayBinding. `medication.dose-state`: Today rows carry the
-            resolved state, takenLate, dueAt, overdueSince and slotInstant; complianceDisplay.currentDose carries the
-            same state, takenLate, dueAt and overdueSince, with its slot as targetAt. `measurement.reading-timezone`:
-            POST /api/measurements/batch accepts an optional IANA timeZone per entry; the reading's own zone sets its
-            day for sleep, the day view, list day groups and daily charts. `apple-health.types-2026-11`: The batch
-            ingest accepts the Apple Health cycling distance, rowing distance and speed, and running speed, power,
-            ground contact time, vertical oscillation and stride length types. `medication.snooze-setting`: GET/PATCH
-            /api/auth/me/notification-prefs carry medication.snoozeMinutes (5–240, default 30); a snooze without
-            snoozedUntil and Telegram's Remind me later button defer by it. `apple-health.effort-scores`: The batch
-            ingest accepts HealthKit workoutEffortScore, estimatedWorkoutEffortScore and physicalEffort as
-            WORKOUT_EFFORT_SCORE, ESTIMATED_WORKOUT_EFFORT_SCORE and PHYSICAL_EFFORT. `medication.intake-sync-version`:
-            Today rows, the single take answers and every landed bulk entry carry the row's syncVersion, the value
-            expectedSyncVersion compares. `medication.current-dose-open-slot`: complianceDisplay.currentDose names the
-            earliest slot still due or overdue, so a dose whose time has passed stays current until it is recorded or
-            missed. `cycle.pregnancy-state`: CycleProfileDTO and the cycle calendar carry pregnancy (CyclePregnancyDTO):
+            writes nothing. `medication.bulk-already-taken`: POST /api/medications/intake/bulk answers status
+            alreadyTaken per entry with intake, takenAt and takenVia. `medication.status-already-taken`: POST
+            /api/medications/intake leaves a recorded take alone and answers it with data.alreadyTaken, and keeps the
+            Idempotency-Key of a take or skip on the row, so expectedIdempotencyKey names it.
+            `medication.undo-precondition`: DELETE /api/medications/{id}/intake/{eventId} honours expectedSyncVersion
+            and expectedIdempotencyKey, 409 medications.intake.changedSinceSeen. `sync.medications-last-updated`: GET
+            /api/sync/state carries medications.lastUpdatedAt. `medication.live-activity-tokens`: POST /api/devices
+            takes liveActivityTokens; each Activity is ended by its own push once its dose is answered. `push.relay`:
+            The server seals push envelopes and can use the push relay; /api/auth/me push.relay and push.device carry
+            the state, POST /api/devices takes pushKey, relayConsent and relayBinding. `medication.dose-state`: Today
+            rows carry the resolved state, takenLate, dueAt, overdueSince and slotInstant; complianceDisplay.currentDose
+            carries the same state, takenLate, dueAt and overdueSince, with its slot as targetAt.
+            `measurement.reading-timezone`: POST /api/measurements/batch accepts an optional IANA timeZone per entry;
+            the reading's own zone sets its day for sleep, the day view, list day groups and daily charts.
+            `apple-health.types-2026-11`: The batch ingest accepts the Apple Health cycling distance, rowing distance
+            and speed, and running speed, power, ground contact time, vertical oscillation and stride length types.
+            `medication.snooze-setting`: GET/PATCH /api/auth/me/notification-prefs carry medication.snoozeMinutes
+            (5–240, default 30); a snooze without snoozedUntil and Telegram's Remind me later button defer by it.
+            `apple-health.effort-scores`: The batch ingest accepts HealthKit workoutEffortScore,
+            estimatedWorkoutEffortScore and physicalEffort as WORKOUT_EFFORT_SCORE, ESTIMATED_WORKOUT_EFFORT_SCORE and
+            PHYSICAL_EFFORT. `medication.intake-sync-version`: Today rows, the single take answers and every landed bulk
+            entry carry the row's syncVersion, the value expectedSyncVersion compares.
+            `medication.current-dose-open-slot`: complianceDisplay.currentDose names the earliest slot still due or
+            overdue, so a dose whose time has passed stays current until it is recorded or missed.
+            `cycle.pregnancy-state`: CycleProfileDTO and the cycle calendar carry pregnancy (CyclePregnancyDTO):
             PREGNANT or POSTPARTUM with its dates, the resolved week and predictionsPaused; PATCH
             /api/auth/me/cycle-prefs takes pregnancy. While paused the forecast is empty and the verdict is
             INSUFFICIENT_DATA. `profile.emergency-card`: GET /api/emergency-card returns the emergency card;

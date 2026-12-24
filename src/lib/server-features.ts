@@ -10,6 +10,7 @@ export const SERVER_FEATURES = [
   "medication.intake-recorded-push",
   "medication.already-taken",
   "medication.bulk-already-taken",
+  "medication.status-already-taken",
   "medication.undo-precondition",
   "sync.medications-last-updated",
   "medication.live-activity-tokens",
@@ -103,9 +104,11 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "medication.intake-recorded-push":
     "A take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since v1.49.0 so does its undo (outcome reopened), and every one carries asOf.",
   "medication.already-taken":
-    "POST /api/medications/{id}/intake and POST /api/ingest/medication carry data.alreadyTaken; a take of a taken slot writes nothing. Since v1.51.0 so does POST /api/medications/intake, for a take of a taken row.",
+    "POST /api/medications/{id}/intake and POST /api/ingest/medication carry data.alreadyTaken; a take of a taken slot writes nothing.",
   "medication.bulk-already-taken":
     "POST /api/medications/intake/bulk answers status alreadyTaken per entry with intake, takenAt and takenVia.",
+  "medication.status-already-taken":
+    "POST /api/medications/intake leaves a recorded take alone and answers it with data.alreadyTaken, and keeps the Idempotency-Key of a take or skip on the row, so expectedIdempotencyKey names it.",
   "medication.undo-precondition":
     "DELETE /api/medications/{id}/intake/{eventId} honours expectedSyncVersion and expectedIdempotencyKey, 409 medications.intake.changedSinceSeen.",
   "sync.medications-last-updated":
