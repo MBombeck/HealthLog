@@ -11,7 +11,7 @@
  * The confirmation says so in one sentence, because a person deleting a doctor
  * has every reason to fear their history goes with it.
  */
-import { ContactRound, Pencil, Plus, Trash2 } from "lucide-react";
+import { ContactRound, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -27,10 +27,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterBarSearch } from "@/components/ui/filter-bar";
-import { ListHeading } from "@/components/ui/list-row";
+import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -71,70 +70,6 @@ export function deleteWithUndo(
       }),
     (failure) =>
       showErrorToast(t("practitioners.deleteFailed"), { cause: failure }),
-  );
-}
-
-/** One practitioner: name, practice, location, and edit and delete. */
-function PractitionerRow({
-  row,
-  grouped,
-  onEdit,
-  onDelete,
-}: {
-  row: Practitioner;
-  /** Under a specialty heading, which then names the specialty. */
-  grouped: boolean;
-  onEdit?: (row: Practitioner) => void;
-  onDelete?: (row: Practitioner) => void;
-}) {
-  const { t } = useTranslations();
-  return (
-    <Card density="compact">
-      <CardContent className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-foreground truncate text-sm font-medium">
-            {row.name}
-          </p>
-          {/* Under its group's heading the specialty is not said twice. */}
-          {row.practice || (row.specialty && !grouped) ? (
-            <p className="text-foreground truncate text-sm">
-              {[row.practice, grouped ? null : row.specialty]
-                .filter(Boolean)
-                .join(", ")}
-            </p>
-          ) : null}
-          {row.location ? (
-            <p className="text-muted-foreground truncate text-xs">
-              {row.location}
-            </p>
-          ) : null}
-        </div>
-        {onEdit && onDelete ? (
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-11"
-              aria-label={t("common.edit")}
-              onClick={() => onEdit(row)}
-            >
-              <Pencil className="size-4" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-11"
-              aria-label={t("common.delete")}
-              onClick={() => onDelete(row)}
-            >
-              <Trash2 className="size-4" aria-hidden />
-            </Button>
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
   );
 }
 
@@ -249,18 +184,28 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
                   data-specialty={specialty ?? ""}
                 />
               ) : null}
-              <ul className="space-y-2">
+              <ListGroup>
                 {groupRows.map((row) => (
-                  <li key={row.id}>
-                    <PractitionerRow
-                      row={row}
-                      grouped={showGroupHeadings}
-                      onEdit={canManageProfile ? openSheet : undefined}
-                      onDelete={canManageProfile ? setDeleting : undefined}
-                    />
-                  </li>
+                  <ListItem
+                    key={row.id}
+                    data-slot="practitioner-row"
+                    title={row.name}
+                    // Under its group's heading the specialty is not said twice.
+                    meta={
+                      [
+                        row.practice,
+                        showGroupHeadings ? null : row.specialty,
+                        row.location,
+                      ]
+                        .filter(Boolean)
+                        .join(", ") || undefined
+                    }
+                    onSelect={
+                      canManageProfile ? () => openSheet(row) : undefined
+                    }
+                  />
                 ))}
-              </ul>
+              </ListGroup>
             </div>
           ))}
         </div>
@@ -273,6 +218,10 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
           if (!open) setEditing(null);
         }}
         practitioner={editing === "new" ? null : editing}
+        onDelete={(row) => {
+          setEditing(null);
+          setDeleting(row);
+        }}
       />
 
       <AlertDialog
