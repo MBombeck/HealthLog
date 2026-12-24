@@ -26,6 +26,7 @@ import type {
 function render(
   medicationSideEffects: DoctorReportData["medicationSideEffects"],
   locale: "en" | "de" = "en",
+  glp1?: DoctorReportData["glp1"],
 ): string[] {
   const lines: string[] = [];
   const doc = {
@@ -39,7 +40,7 @@ function render(
   };
   const context = {
     doc,
-    data: { compliance: {}, medicationSideEffects },
+    data: { compliance: {}, medicationSideEffects, glp1 },
     t: getServerTranslator(locale).t,
     num: String,
     fmtDate: (iso: string) => iso.slice(0, 10),
@@ -129,6 +130,32 @@ describe("side effects in the PDF", () => {
       render({ ...SECTION, truncation: { total: 203, included: 200 } }),
     ).toContain("The newest 200 of 203.");
   });
+
+  it.each([
+    [
+      "en",
+      "Side effects per medication",
+      "Side effects tagged in mood entries",
+    ],
+    [
+      "de",
+      "Nebenwirkungen je Medikament",
+      "Nebenwirkungen in Stimmungseinträgen",
+    ],
+  ] as const)(
+    "names the mood entries over the GLP-1 tally, which does not read this log (%s)",
+    (locale, log, tally) => {
+      const lines = render(SECTION, locale, {
+        medications: [],
+        weightDeltaKg: null,
+        weightStartKg: null,
+        weightEndKg: null,
+        sideEffects: [{ tag: "nausea", count: 1 }],
+      });
+      expect(lines).toContain(log);
+      expect(lines).toContain(tally);
+    },
+  );
 
   it("draws nothing without an entry", () => {
     expect(render(null)).toEqual([]);

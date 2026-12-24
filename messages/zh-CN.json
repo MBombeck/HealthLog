@@ -442,7 +442,7 @@
     "glp1WeightSummary": "报告期内体重：从 {start} kg 至 {end} kg（{delta} kg）",
     "glp1CurrentDose": "当前剂量：{value} {unit}（自 {since} 起）",
     "glp1Compliance": "依从性：{taken} / {total}（{rate}%）",
-    "glp1SideEffectsTitle": "已记录的副作用",
+    "glp1SideEffectsTitle": "心情记录中标记的副作用",
     "sideEffectsShowing": "共 {total}条，显示最近 {shown}条。",
     "colGlp1Date": "日期",
     "colGlp1Dose": "剂量",

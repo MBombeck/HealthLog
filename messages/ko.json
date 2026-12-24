@@ -442,7 +442,7 @@
     "glp1WeightSummary": "리포트 기간 체중: {start} kg에서 {end} kg로 ({delta} kg)",
     "glp1CurrentDose": "현재 용량: {value} {unit} ({since}부터)",
     "glp1Compliance": "순응도: {taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "기록된 부작용",
+    "glp1SideEffectsTitle": "기분 기록에 표시된 부작용",
     "sideEffectsShowing": "총 {total}건 중 최근 {shown}건.",
     "colGlp1Date": "날짜",
     "colGlp1Dose": "용량",

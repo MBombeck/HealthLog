@@ -442,7 +442,7 @@
     "glp1WeightSummary": "Gewicht in de rapportageperiode: van {start} kg naar {end} kg ({delta} kg)",
     "glp1CurrentDose": "Huidige dosis: {value} {unit} (sinds {since})",
     "glp1Compliance": "Therapietrouw: {taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "Vastgelegde bijwerkingen",
+    "glp1SideEffectsTitle": "Bijwerkingen in stemmingsregistraties",
     "sideEffectsShowing": "De nieuwste {shown} van {total}.",
     "colGlp1Date": "Datum",
     "colGlp1Dose": "Dosis",

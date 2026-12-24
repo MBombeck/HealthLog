@@ -15,8 +15,8 @@ and a note.
   Older ones are kept, and a report over a longer period shows them.
 - **A wrong entry** is deleted and logged again; there is no editing.
 
-The log records what you noted and when. HealthLog does not count it, rate it or
-say that a medication caused it.
+The log records what you noted and when. HealthLog does not rate it or say that
+a medication caused it.
 
 Notes are encrypted at rest. Backups and exports carry the log. Somebody you
 share your record with sees it with read access to medications, adds to it with
@@ -28,7 +28,11 @@ write access, and removes an entry only when they may manage them.
 It lists each entry with date and time, name, severity and note, for every
 medication with an entry in the period, also one you have stopped since. It is in
 the PDF, on the shared page and in the FHIR document. A report carries the 200
-newest entries and says so when there are more.
+newest entries and says so when there are more. There is no tally per symptom.
+
+The GLP-1 section of the report has a list called **Side effects tagged in mood
+entries**. It counts the side-effect tags on your mood entries and does not read
+this log, so the two can differ.
 
 The section belongs to the standard selection. A selection you saved before, a
 scheduled report and a share link that already exists do not gain it by

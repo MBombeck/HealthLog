@@ -442,7 +442,7 @@
     "glp1WeightSummary": "Weight over report period: from {start} kg to {end} kg ({delta} kg)",
     "glp1CurrentDose": "Current dose: {value} {unit} (since {since})",
     "glp1Compliance": "Adherence: {taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "Side effects logged",
+    "glp1SideEffectsTitle": "Side effects tagged in mood entries",
     "sideEffectsShowing": "The newest {shown} of {total}.",
     "colGlp1Date": "Date",
     "colGlp1Dose": "Dose",

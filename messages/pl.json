@@ -406,7 +406,7 @@
     "glp1WeightSummary": "Waga w okresie raportu: z {start} kg do {end} kg ({delta} kg)",
     "glp1CurrentDose": "Aktualna dawka:{value} {unit} (since {since})",
     "glp1Compliance": "Przestrzeganie zaleceń:{taken} / {total} ({rate}%)",
-    "glp1SideEffectsTitle": "Zarejestrowane działania niepożądane",
+    "glp1SideEffectsTitle": "Skutki uboczne we wpisach nastroju",
     "sideEffectsShowing": "Najnowsze: {shown} z {total}.",
     "colGlp1Date": "Data",
     "colGlp1Dose": "Dawka",

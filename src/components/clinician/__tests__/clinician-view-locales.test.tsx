@@ -253,6 +253,34 @@ describe("<ClinicianView> resolves every label in every locale", () => {
   }
 });
 
+/**
+ * The GLP-1 section counts tags on mood entries; the side-effect log has a
+ * section of its own. The tally's heading says where its numbers come from, or
+ * the two read as one log with two different answers.
+ */
+const TALLY_SOURCE: Record<(typeof locales)[number], string> = {
+  de: "Stimmungseinträgen",
+  en: "mood entries",
+  fr: "entrées d’humeur",
+  es: "entradas de ánimo",
+  it: "voci dell'umore",
+  pl: "wpisach nastroju",
+  nl: "stemmingsregistraties",
+  "pt-BR": "registros de humor",
+  ru: "записях настроения",
+  ko: "기분 기록",
+  "zh-CN": "心情记录",
+};
+
+describe("the GLP-1 side-effect tally names the mood entries it counts", () => {
+  it.each(locales)("in %s", (locale) => {
+    const title = getServerTranslator(locale).t(
+      "doctorReport.glp1SideEffectsTitle",
+    );
+    expect(title).toContain(TALLY_SOURCE[locale]);
+  });
+});
+
 describe("<ClinicianView> numbers follow the owner's locale", () => {
   function text(locale: "de" | "en") {
     const { t } = getServerTranslator(locale);

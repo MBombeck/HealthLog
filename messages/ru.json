@@ -442,7 +442,7 @@
     "glp1WeightSummary": "Вес за отчётный период: с {start} кг до {end} кг ({delta} кг)",
     "glp1CurrentDose": "Текущая доза: {value} {unit} (с {since})",
     "glp1Compliance": "Приверженность: {taken} / {total} ({rate} %)",
-    "glp1SideEffectsTitle": "Отмеченные побочные эффекты",
+    "glp1SideEffectsTitle": "Побочные эффекты в записях настроения",
     "sideEffectsShowing": "Последние {shown} из {total}.",
     "colGlp1Date": "Дата",
     "colGlp1Dose": "Доза",

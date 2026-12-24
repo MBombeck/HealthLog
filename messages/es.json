@@ -406,7 +406,7 @@
     "glp1WeightSummary": "Peso en el periodo del informe: de {start} kg a {end} kg ({delta} kg)",
     "glp1CurrentDose": "Dosis actual:{value} {unit} (since {since})",
     "glp1Compliance": "Cumplimiento:{taken} / {total} ({rate} %)",
-    "glp1SideEffectsTitle": "Efectos secundarios registrados",
+    "glp1SideEffectsTitle": "Efectos secundarios en las entradas de ánimo",
     "sideEffectsShowing": "Los {shown} más recientes de {total}.",
     "colGlp1Date": "Fecha",
     "colGlp1Dose": "Dosis",
