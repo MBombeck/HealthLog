@@ -19,7 +19,6 @@ import type {
   MeasurementType,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import { tombstoneMatching } from "@/lib/measurements/delete-matching";
