@@ -192,6 +192,26 @@ function isFailedMigrationOnRecord(output) {
 }
 
 /**
+ * Two files from before the marker rule that are harmless to repeat and run in
+ * well under a second: 0595 adds three enum members with `IF NOT EXISTS`, 0610
+ * clears one timestamp column. Merged migrations are never edited, so they
+ * cannot carry the marker. Closed: a new file carries it.
+ */
+export const RERUNNABLE_UNMARKED = new Set([
+  "0595_screen_time",
+  "0610_garmin_intraday_backfill",
+]);
+
+/** Whether a migration may be run again after a start that cut it off. */
+export function isRerunnable(name, sql) {
+  return (
+    RERUNNABLE_UNMARKED.has(name) ||
+    RETRY_MARKER.test(sql) ||
+    isLoneConcurrentBuild(sql)
+  );
+}
+
+/**
  * Decide whether a failed `migrate deploy` is the one failure retried here.
  *
  * @param {object} input
@@ -223,7 +243,7 @@ export function decideLockRetry({ output, failedRows, readMigration }) {
   if (sql === null) {
     return { retry: false, reason: `${migration} is not in this image` };
   }
-  if (!RETRY_MARKER.test(sql) && !isLoneConcurrentBuild(sql)) {
+  if (!isRerunnable(migration, sql)) {
     return {
       retry: false,
       reason: `${migration} timed out on a lock but is not marked safe to re-run`,
