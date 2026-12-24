@@ -127,8 +127,36 @@ describe("GET /api/admin/audit-log — extended filters", () => {
     await GET(req("target=measurement-42"));
     const call = vi.mocked(prisma.auditLog.findMany).mock.calls[0][0]!;
     const where = call.where as Record<string, unknown>;
-    expect(where.details).toBeDefined();
-    expect(JSON.stringify(where.details)).toContain("measurement-42");
+    expect(JSON.stringify(where.OR)).toContain("measurement-42");
+  });
+
+  it("shows an admin no value of another account's record", async () => {
+    vi.mocked(prisma.auditLog.findMany).mockResolvedValue([
+      {
+        id: "a1",
+        action: "labResult.update",
+        details: JSON.stringify({
+          labResultId: "l1",
+          fields: ["value"],
+          previous: { analyte: "Ferritin", value: 12 },
+        }),
+        userId: "member-1",
+        actorUserId: null,
+        ipAddress: null,
+        location: null,
+        asn: null,
+        carrier: null,
+        geoAttemptedAt: null,
+        createdAt: new Date(),
+      },
+    ]);
+    const body = (await (await GET(req())).json()) as {
+      data: { entries: Array<{ details: string }> };
+    };
+    expect(JSON.parse(body.data.entries[0].details)).toEqual({
+      labResultId: "l1",
+      fields: ["value"],
+    });
   });
 
   it("filters by `since` and `until` window", async () => {

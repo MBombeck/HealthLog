@@ -17,6 +17,7 @@
  * `audit-details-view-guard.test.ts` holds every key a writer files today
  * against these lists.
  */
+import { likeLiteral } from "@/lib/db-like";
 import {
   isHealthClassificationKey,
   isHealthStateCodeKey,
@@ -58,6 +59,9 @@ const OPERATOR_ACTIONS: readonly string[] = [
   "user.data.",
   "user.export.",
 ];
+
+/** Families whose field names alone would say something about the person. */
+const FIELD_NAMES_WITHHELD = ["cycle.", "mental-health."] as const;
 
 /** Keys of a row about a record that say how it came about, not what it says. */
 const PLAIN_KEYS: ReadonlySet<string> = new Set([
@@ -204,10 +208,22 @@ export function auditDetailKind(
       ? "withheld"
       : "plain";
   }
+  // How many seizures an entry stands for is the entry, not a tally of rows.
+  if (action.startsWith("seizures.") && /(?:^c|C)ount$/.test(key)) {
+    return "withheld";
+  }
+  if (
+    /^fields?$/.test(key) &&
+    FIELD_NAMES_WITHHELD.some((prefix) => action.startsWith(prefix))
+  ) {
+    return "withheld";
+  }
+  // Paths and codes of a refused request, stored with their values stripped.
+  if (key === "issues" && !action.endsWith(".validation-failed")) {
+    return "withheld";
+  }
   if (PLAIN_KEYS.has(key)) return "plain";
   if (/(?:^id|Ids?)$/.test(key)) return "id";
-  // How many seizures an entry stands for is the entry, not a tally of rows.
-  if (key === "count" && action.startsWith("seizures.")) return "withheld";
   return COUNT_KEYS.has(key) || key.endsWith("Count") ? "count" : "withheld";
 }
 
@@ -261,4 +277,26 @@ export function presentAuditDetails(
   const username = usernameById.get(auditSubjectId(details) ?? "");
   if (username) out.username = username;
   return JSON.stringify(out);
+}
+
+/**
+ * The admin log's `target` filter. A substring of the text the log shows for
+ * the operator's own rows; elsewhere a whole id only, because "how many rows
+ * contain this word" answers what the view above withholds.
+ */
+export function auditTargetWhere(target: string) {
+  const literal = likeLiteral(target);
+  const quoted = likeLiteral(JSON.stringify(target));
+  return {
+    OR: [
+      {
+        details: { contains: literal },
+        OR: OPERATOR_ACTIONS.map((prefix) => ({
+          action: { startsWith: prefix },
+        })),
+      },
+      { details: { contains: `Id":${quoted}` } },
+      { details: { contains: `"id":${quoted}` } },
+    ],
+  };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useOpenHref } from "@/hooks/use-open-href";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { Activity, Plus } from "lucide-react";
@@ -184,6 +185,7 @@ function TileStrip({
   entries: StripEntry[];
   user: AuthUser | null;
 }) {
+  const openHref = useOpenHref();
   return (
     <div className="@container">
       <div
@@ -204,7 +206,7 @@ function TileStrip({
           );
           // A tile links to its Insights page (gated on that page's
           // module); the link fills the cell and rings on hover and focus.
-          const href = dashboardTileHref(entry.id, user?.modules);
+          const href = openHref(dashboardTileHref(entry.id, user?.modules));
           return href ? (
             <Link
               key={entry.id}

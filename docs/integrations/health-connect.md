@@ -185,7 +185,7 @@ holds those minutes leaves them out, so an hour is never counted twice.
 - Split web and worker containers need a shared staging directory,
   exactly as for the Apple Health import.
 - The status of a running job shows up under **Settings > Export &
-  Import**; a job interrupted by a restart is marked failed by the
+  import**; a job interrupted by a restart is marked failed by the
   same reconcile pass that watches Apple Health imports.
 
 ## Fetching the scheduled export from a folder

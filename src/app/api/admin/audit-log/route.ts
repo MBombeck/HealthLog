@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth/audit-families";
 import {
   auditSubjectId,
+  auditTargetWhere,
   presentAuditDetails,
 } from "@/lib/auth/audit-details-view";
 
@@ -55,7 +56,8 @@ export const dynamic = "force-dynamic";
  *   - actor    — substring match against `userId` OR `user.username`, and
  *                the same against the acting account (`actorUserId`)
  *   - action   — exact match (e.g. `auth.login.failed`)
- *   - target   — substring match against the JSON-encoded `details` field
+ *   - target   — substring match against the `details` of administrative
+ *                rows, a whole id everywhere else (`auditTargetWhere`)
  *   - since    — ISO-8601 lower bound on `createdAt`. Absent, the scan
  *                floors at the audit-log retention horizon so an
  *                open-ended sweep can't seqscan the table unbounded.
@@ -160,9 +162,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   }
 
   if (parsed.target) {
-    // `details` is a JSON-encoded string column, so a substring match on
-    // the raw text is the cheapest cross-field "target" filter.
-    ands.push({ details: { contains: parsed.target } });
+    ands.push(auditTargetWhere(parsed.target));
   }
 
   // Bound the lower edge of the scan. `actor`/`target` are substring

@@ -146,7 +146,13 @@ export async function writeCycleDetailRecords(
         });
         continue;
       }
-      await claimHcCycleDetail(prisma, written.id, detail.field, uuid);
+      await claimHcCycleDetail(
+        prisma,
+        input.userId,
+        written.id,
+        detail.field,
+        uuid,
+      );
       const status = !written.existed
         ? "inserted"
         : written.changed

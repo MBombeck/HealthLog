@@ -288,6 +288,9 @@ export function sanitiseMedicationImportFailure(error: unknown): string {
   return "Medication intake import failed";
 }
 
+/** A finished job keeps its counts, not the list of doses it carried. */
+export const WORKED_OFF = { entries: [] };
+
 function parsePayload(value: Prisma.JsonValue): MedicationImportPayload {
   if (
     typeof value !== "object" ||
@@ -495,21 +498,12 @@ async function processNextChunk(
 ): Promise<ProcessChunkOutcome> {
   return client.$transaction(
     async (tx) => {
-      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+      await tx.$queryRaw`
         SELECT "id"
         FROM "medication_intake_import_jobs"
         WHERE "id" = ${jobId}
         FOR UPDATE
       `;
-      if (locked.length === 0) {
-        return {
-          terminal: true,
-          finalized: false,
-          result: null,
-          userId: null,
-        };
-      }
-
       const row = await tx.medicationIntakeImportJob.findUnique({
         where: { id: jobId },
       });
@@ -559,6 +553,7 @@ async function processNextChunk(
             failureReason: null,
             heartbeatAt: completedAt,
             completedAt,
+            payload: WORKED_OFF,
           },
         });
         return {
@@ -774,6 +769,7 @@ async function recordWorkerFailure(
           failureReason: sanitiseMedicationImportFailure(error),
           heartbeatAt: now,
           completedAt: now,
+          payload: WORKED_OFF,
         }
       : {
           status: "queued",

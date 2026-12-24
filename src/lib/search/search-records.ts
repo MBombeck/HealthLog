@@ -37,6 +37,8 @@
  * Nothing here logs the query or any record text. The route annotates the
  * query's length and the counts only.
  */
+import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
+import { labMarkerCandidate, readLabMarkers } from "./lab-source";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import { readNote } from "@/lib/crypto/note-cipher";
@@ -293,35 +295,11 @@ function noteCandidate(args: {
 async function labAnalyteCandidates(
   ctx: SearchContext,
 ): Promise<SearchCandidate[]> {
-  const rows = await prisma.labResult.groupBy({
-    by: ["analyte"],
-    where: { userId: ctx.recordId, deletedAt: null },
-    _max: { takenAt: true },
-    orderBy: { _max: { takenAt: "desc" } },
-    take: MAX_NAME_ROWS,
-  });
-  ctx.budget.rows += rows.length;
-  return rows.flatMap((row) => {
-    const latest = row._max.takenAt;
-    const path = recordHref("analyte", row.analyte);
-    const candidate = keepIfHit(ctx, {
-      id: `labAnalyte:${row.analyte}`,
-      title: row.analyte,
-      url: path,
-      kindOrder: 0,
-      date: latest?.getTime() ?? null,
-      fields: [{ text: row.analyte, weight: WEIGHT.primary }],
-      hit: {
-        kind: "lab",
-        recordId: row.analyte,
-        title: row.analyte,
-        context: [],
-        day: latest ? userDayKey(latest, ctx.timezone) : null,
-        path,
-      },
-    });
-    return candidate ? [candidate] : [];
-  });
+  const markers = await readLabMarkers(ctx.recordId, MAX_NAME_ROWS);
+  ctx.budget.rows += markers.length;
+  return markers.flatMap(
+    (marker) => keepIfHit(ctx, labMarkerCandidate(marker, ctx.timezone)) ?? [],
+  );
 }
 
 function labNoteCandidates(ctx: SearchContext): Promise<SearchCandidate[]> {
@@ -339,6 +317,7 @@ function labNoteCandidates(ctx: SearchContext): Promise<SearchCandidate[]> {
           id: true,
           analyte: true,
           biomarkerId: true,
+          biomarker: LAB_MARKER_NAME_SELECT,
           takenAt: true,
           noteEncrypted: true,
         },
@@ -355,7 +334,7 @@ function labNoteCandidates(ctx: SearchContext): Promise<SearchCandidate[]> {
           id: `labNote:${row.id}`,
           source: "labNote",
           recordId: row.id,
-          title: row.analyte,
+          title: labMarkerName(row),
           note,
           date: row.takenAt,
           day: userDayKey(row.takenAt, ctx.timezone),

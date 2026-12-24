@@ -1,5 +1,6 @@
 "use client";
 
+import { useOpenHref } from "@/hooks/use-open-href";
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -159,6 +160,7 @@ export function SinceLastVisit({
   const { labelFor, formatTile } = useDayValueFormat();
   const notableText = useNotableText();
   const [showAll, setShowAll] = useState(false);
+  const openHref = useOpenHref();
 
   // From the server's start day (the matched visit's own day: a dose changed
   // at that visit belongs to what the next one should know) to today. The
@@ -250,6 +252,9 @@ export function SinceLastVisit({
 
   const visible = showAll ? rows : rows.slice(0, VISIBLE_ROWS);
   const nextDay = dateKeyOfInstant(next.occurredAt, timeZone);
+  const reportHref = openHref(
+    `/settings/health-record?reportFrom=${fromDay}&reportTo=${nextDay < today ? nextDay : today}`,
+  );
 
   return (
     <Card density="compact">
@@ -311,20 +316,19 @@ export function SinceLastVisit({
                 : tCount("day.sinceLastVisit.all", rows.length)}
             </button>
           ) : null}
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="min-h-11 sm:min-h-9"
-          >
-            <Link
-              href={`/settings/health-record?reportFrom=${fromDay}&reportTo=${nextDay < today ? nextDay : today}`}
-              data-slot="since-last-visit-report"
+          {reportHref ? (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="min-h-11 sm:min-h-9"
             >
-              <FileText className="size-4" aria-hidden="true" />
-              {t("day.sinceLastVisit.report", { date: fromLabel })}
-            </Link>
-          </Button>
+              <Link href={reportHref} data-slot="since-last-visit-report">
+                <FileText className="size-4" aria-hidden="true" />
+                {t("day.sinceLastVisit.report", { date: fromLabel })}
+              </Link>
+            </Button>
+          ) : null}
         </section>
       </CardContent>
     </Card>

@@ -2,16 +2,14 @@
  * The record side of a day: what ran through it and what happened on it,
  * section by section (v1.42, #613).
  *
- * Every read is bounded to the day and indexed on `(userId, time field)`.
- * A day is stored three ways in this schema, and each reader below uses the
- * one its table speaks:
+ * Every read is bounded to the day and indexed on `(userId, time field)`. A
+ * day is stored three ways, and each reader uses the one its table speaks:
  *
  *   - **an instant** (`takenAt`, `occurredAt`, `onsetAt`, `startedAt`): the
  *     half-open local window `[dayStart, dayEnd)` in the record's zone, 23,
  *     24 or 25 hours long;
  *   - **a date string with its own zone** (mood, illness day logs, cycle):
- *     equality on the string, because the row already decided which day it
- *     belongs to and a second derivation could disagree with it; a
+ *     equality on the string, because the row already decided its day; a
  *     screener's `takenAt` is cut in its own `tz` the same way;
  *   - **a calendar date** (`@db.Date` medication and course bounds, a
  *     document's noon-UTC date): compared as a date key, never through a zone.
@@ -20,6 +18,7 @@
  * nowhere else; a value that cannot be decrypted is `null` with a warning on
  * the request's event, never the ciphertext. Seizures: `./seizures-part.ts`.
  */
+import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
 import { seizuresPart } from "@/lib/day/seizures-part";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import type {
@@ -681,6 +680,7 @@ async function labsPart(frame: DayFrame): Promise<SectionPart> {
     select: {
       id: true,
       analyte: true,
+      biomarker: LAB_MARKER_NAME_SELECT,
       value: true,
       valueText: true,
       unit: true,
@@ -699,7 +699,7 @@ async function labsPart(frame: DayFrame): Promise<SectionPart> {
         kind: "labResult",
         section: "labs",
         id: row.id,
-        title: row.analyte,
+        title: labMarkerName(row),
         meta:
           row.value !== null
             ? // Every recorded digit, minus a converted reading's float noise.

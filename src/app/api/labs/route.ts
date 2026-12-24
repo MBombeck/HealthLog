@@ -98,11 +98,28 @@ export const GET = apiHandler(async (request: NextRequest) => {
     userId: user.id,
     deletedAt: null,
     ...(biomarkerId && { biomarkerId }),
-    ...(analyte && { analyte }),
     ...(panel && { panel }),
-    ...(q && {
-      OR: [{ analyte: textContains(q) }, { panel: textContains(q) }],
-    }),
+    // By the marker's name as well as the printed one: the answer names a
+    // reading by its marker, and a link or a search asks for that name.
+    AND: [
+      ...(analyte
+        ? [{ OR: [{ analyte }, { biomarker: { name: analyte } }] }]
+        : []),
+      ...(q
+        ? [
+            {
+              OR: [
+                { analyte: textContains(q) },
+                { panel: textContains(q) },
+                { biomarker: { name: textContains(q) } },
+                {
+                  biomarker: { aliases: { some: { name: textContains(q) } } },
+                },
+              ],
+            },
+          ]
+        : []),
+    ],
     ...(from || to
       ? {
           takenAt: {

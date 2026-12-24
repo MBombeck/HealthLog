@@ -70,9 +70,18 @@ describe("resolveShareToken", () => {
     );
   });
 
-  it("bumps access counters fire-and-forget on a successful resolve", async () => {
+  it("counts no view for an embedded document or a download", async () => {
     findUnique.mockResolvedValue(liveRow());
     await resolveShareToken(VALID_TOKEN);
+    expect(update).toHaveBeenCalledWith({
+      where: { id: "link-1" },
+      data: { lastAccessAt: expect.any(Date) },
+    });
+  });
+
+  it("counts the page render as one view, fire-and-forget", async () => {
+    findUnique.mockResolvedValue(liveRow());
+    await resolveShareToken(VALID_TOKEN, { countView: true });
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "link-1" },

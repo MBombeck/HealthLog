@@ -1,12 +1,13 @@
 "use client";
 
+import { RecordLink } from "@/components/layout/record-link";
+import { useOpenHref } from "@/hooks/use-open-href";
 import Link from "next/link";
 import { Activity } from "lucide-react";
 
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useWorkouts, type WorkoutListEntry } from "@/hooks/use-workouts";
-import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,6 +60,7 @@ export function RecentWorkoutsTile() {
   // dashboard is discarded. Gate on what both sides can see instead: whether
   // the cell holds an answer yet.
   const showLoading = !data && !isError;
+  const allHref = useOpenHref()("/insights/workouts");
   const workouts = data?.workouts ?? [];
 
   // No workout: no card (`src/lib/data/shown.ts`).
@@ -77,12 +79,14 @@ export function RecentWorkoutsTile() {
           title={t("dashboard.recentWorkouts.title")}
           titleAs="h2"
           right={
-            <Link
-              href="/insights/workouts"
-              className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-xs"
-            >
-              {t("dashboard.recentWorkouts.viewAll")}
-            </Link>
+            allHref ? (
+              <Link
+                href={allHref}
+                className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-xs"
+              >
+                {t("dashboard.recentWorkouts.viewAll")}
+              </Link>
+            ) : undefined
           }
         />
       </CardHeader>
@@ -119,13 +123,11 @@ export function RecentWorkoutsTile() {
                 translateOrNull(t, sportLabelKey) ?? workout.sportType;
               return (
                 <li key={workout.id}>
-                  <Link
+                  <RecordLink
                     href={`/insights/workouts/${encodeURIComponent(workout.id)}`}
                     data-slot="recent-workouts-link"
-                    className={cn(
-                      "flex items-center gap-2 rounded-md px-1 py-1 transition-colors",
-                      "hover:bg-accent focus-visible:ring-ring/50 focus-visible:ring-2 focus-visible:outline-none",
-                    )}
+                    className="flex items-center gap-2 rounded-md px-1 py-1"
+                    linkClassName="hover:bg-accent focus-visible:ring-ring/50 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {renderRow(workout, sportName)}
                     <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
@@ -137,7 +139,7 @@ export function RecentWorkoutsTile() {
                         t,
                       )}
                     </span>
-                  </Link>
+                  </RecordLink>
                 </li>
               );
             })}

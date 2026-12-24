@@ -17,7 +17,10 @@ the highest stakes.
   does not have.
 - **A stolen disk or a leaked backup, while the key is held separately.**
   The intent-revealing fields are AES-256-GCM encrypted at rest; a disk
-  image without the `ENCRYPTION_KEYS` value does not yield them.
+  image without the `ENCRYPTION_KEYS` value does not yield them. A day that
+  a phone filled through Health Connect also keeps which record filled which
+  field, under a keyed hash instead of the field's name. A day of that kind
+  with nothing else on it still lets a reader of the database guess.
 - **Casual lock-screen disclosure.** Discreet notifications collapse
   every cycle reminder to a generic "HealthLog reminder" so the event is
   never named on a lock screen.

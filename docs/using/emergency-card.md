@@ -22,7 +22,7 @@ The card is assembled from what you already keep in HealthLog:
 Open **Emergency card** from the account menu (your avatar, at the bottom of
 the sidebar or at the top right on a phone), or use the button on **Emergency
 information** in **Settings > Medical history**, the row in **Settings >
-Health record**, or search for "emergency card". The address is
+Doctor report**, or search for "emergency card". The address is
 `/emergency-card`.
 
 It is the card of the record on screen. In your own record that is yours. The

@@ -220,9 +220,11 @@ export async function runDataArrival(
         // future seam that forgets it visible.
         actions.push("workout_no_ref");
       } else if (
+        arrival.delegated ||
         !(await aiWorkNotRuledOut(arrival.userId, "workoutInsights"))
       ) {
-        // Nothing is enqueued that a switch or a module already rules out.
+        // Nothing is enqueued that a switch or a module already rules out, or
+        // that a delegate's write would have asked for.
         // The workout itself is data and already stored; only the paragraph
         // about it is withheld. The job resolves the full capability itself.
         actions.push("workout_insight_unavailable");
@@ -248,11 +250,12 @@ export async function runDataArrival(
 
   if (
     reactionClaim !== "unchanged" &&
-    !(await aiWorkNotRuledOut(arrival.userId, "reactionLines"))
+    (arrival.delegated ||
+      !(await aiWorkNotRuledOut(arrival.userId, "reactionLines")))
   ) {
     // The marker is the feature and is written above; the line is garnish a
-    // model writes, and a switch or a module already rules it out. The job
-    // resolves the full capability itself.
+    // model writes, and a delegate's write, a switch or a module already rules
+    // it out. The job resolves the full capability itself.
     actions.push("line_unavailable");
   } else if (reactionClaim !== "unchanged") {
     // A fresh marker and a strictly newer replacement both need a line. The

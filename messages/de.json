@@ -14095,7 +14095,7 @@
       },
       "labs": {
         "label": "Laborwerte",
-        "detail": "Laborwerte und die Liste der Kennwerte dahinter."
+        "detail": "Laborwerte, die Liste der Kennwerte dahinter und die Bildgebung."
       },
       "profile": {
         "label": "Gesundheitliche Vorgeschichte",

@@ -19,6 +19,7 @@
  * provisional→final refresh (sleep-arrival debounce) is S4's work; it will
  * populate the same two fields the DTO already carries, so no consumer changes.
  */
+import { ECG_HREF, integrationHref } from "@/lib/links/hrefs";
 import type { EncounterKind } from "@/generated/prisma/client";
 import type { DailyBriefing, DailyBriefingSignal } from "@/lib/ai/schema";
 import type { AiCapabilityState } from "@/lib/ai/capabilities/types";
@@ -604,7 +605,7 @@ function buildSyncIssueItems(
       {
         labelKey: "daily.action.reconnect",
         intent: "sync.reconnect",
-        href: "/settings/integrations",
+        href: integrationHref(issue.integration),
       },
     ],
   }));
@@ -614,9 +615,8 @@ function buildSyncIssueItems(
 const PREVENTIVE_NAMED_MAX = 3;
 
 /**
- * A single preventive-care item summarising the check-ups that are due today
- * or overdue. One names itself; several are named up to three, with the rest
- * counted as "+N" so the line needs no plural form in any language.
+ * One preventive-care item for the check-ups due today or overdue: up to
+ * three by name, the rest as "+N", which needs no plural form.
  */
 function buildPreventiveCareItem(
   { preventiveDue: due, todayLocalDate }: DailyDigestInput,
@@ -934,7 +934,7 @@ function buildEcgNewRecordingItem(
       {
         labelKey: "daily.action.viewEcg",
         intent: "ecg.view",
-        href: "/insights#ecg",
+        href: ECG_HREF,
       },
     ],
   };

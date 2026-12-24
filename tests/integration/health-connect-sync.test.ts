@@ -49,6 +49,8 @@ import {
   rememberDeletedWorkout,
   WORKOUT_DELETED_IN_HEALTHLOG_REASON,
 } from "@/lib/workouts/tombstones";
+import { buildCycleBackupSection, restoreCycleData } from "@/lib/cycle/backup";
+import { parseBackupPayload } from "@/lib/validations/backup";
 import { eventStorage } from "@/lib/logging/context";
 import { WideEventBuilder } from "@/lib/logging/event-builder";
 import { RANGE_REJECTED_META_KEY } from "@/lib/measurements/plausibility-gate";
@@ -2697,6 +2699,120 @@ describe("batch: cycle details", () => {
     // The only record behind a day goes: the day goes.
     await send(p, { phase: "live", deletes: [uuid(25)] });
     expect((await day(p.userId, "2026-11-22"))?.deletedAt).not.toBeNull();
+  });
+
+  it("names no sealed field in the day's plaintext, and still takes it back", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    // Encryption is on by default, so the day keeps the activity sealed.
+    await send(p, {
+      phase: "live",
+      records: [
+        detail(40, "SexualActivityRecord", "2026-11-20", { protectionUsed: 1 }),
+      ],
+    });
+    const where = { userId_date: { userId: p.userId, date: "2026-11-20" } };
+    const stored = await prisma.cycleDayLog.findUniqueOrThrow({ where });
+    expect(stored.sensitiveEncrypted).not.toBeNull();
+    expect(stored.sexualActivity).toBe(false);
+    expect(stored.hcRecordRefs).toEqual([
+      expect.stringMatching(new RegExp(`^[0-9a-f]{16}:${uuid(40)}$`)),
+    ]);
+
+    // A day an earlier nightly build marked by name loses that mark too.
+    await prisma.cycleDayLog.update({
+      where,
+      data: { hcRecordRefs: [`sexualActivity:${uuid(40)}`] },
+    });
+    await send(p, {
+      phase: "live",
+      records: [
+        detail(41, "SexualActivityRecord", "2026-11-20", { protectionUsed: 1 }),
+      ],
+    });
+    const again = await prisma.cycleDayLog.findUniqueOrThrow({ where });
+    expect(again.hcRecordRefs.join()).toMatch(/^[0-9a-f]{16}:/);
+
+    await send(p, { phase: "live", deletes: [uuid(41)] });
+    const gone = await prisma.cycleDayLog.findUniqueOrThrow({ where });
+    expect(gone.deletedAt).not.toBeNull();
+    expect(gone.hcRecordRefs).toEqual([]);
+  });
+
+  it("still takes a field back after a recovery into another account", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    await send(p, {
+      phase: "live",
+      records: [
+        detail(50, "SexualActivityRecord", "2026-11-20", { protectionUsed: 1 }),
+        detail(51, "BasalBodyTemperatureRecord", "2026-11-21", {
+          temperature: 36.5,
+        }),
+        detail(52, "BasalBodyTemperatureRecord", "2026-11-22", {
+          temperature: 36.6,
+        }),
+      ],
+    });
+    const section = await buildCycleBackupSection(prisma, p.userId, {
+      purpose: "disaster-recovery",
+    });
+    await prisma.user.delete({ where: { id: p.userId } });
+    const q = await pairDevice("install-after-recovery-001");
+    expect(q.userId).not.toBe(p.userId);
+    const payload = parseBackupPayload(
+      JSON.parse(
+        JSON.stringify({
+          schemaVersion: "1",
+          exportedAt: new Date().toISOString(),
+          userId: q.userId,
+          ...section,
+        }),
+      ),
+    );
+    await prisma.$transaction((tx) =>
+      restoreCycleData(tx, q.userId, payload, []),
+    );
+    // Only the marks are the subject: whether a restored day keeps its source
+    // is the restore's own case.
+    await prisma.cycleDayLog.updateMany({
+      where: { userId: q.userId },
+      data: { source: "HEALTH_CONNECT" },
+    });
+    expect(await day(q.userId, "2026-11-21")).toMatchObject({
+      basalBodyTempC: 36.5,
+      deletedAt: null,
+    });
+
+    // Deleted on the phone: the restored days go with their only field.
+    const gone = await send(q, {
+      phase: "live",
+      deletes: [uuid(50), uuid(51)],
+    });
+    expect(gone.data.results.map((r) => r.status)).toEqual([
+      "deleted",
+      "deleted",
+    ]);
+    for (const date of ["2026-11-20", "2026-11-21"]) {
+      expect((await day(q.userId, date))?.deletedAt).not.toBeNull();
+    }
+
+    // Another record for a restored field takes the old one's place.
+    await send(q, {
+      phase: "live",
+      records: [
+        detail(53, "BasalBodyTemperatureRecord", "2026-11-22", {
+          temperature: 36.7,
+        }),
+      ],
+    });
+    const refs = await prisma.cycleDayLog.findFirstOrThrow({
+      where: { userId: q.userId, date: "2026-11-22" },
+      select: { hcRecordRefs: true },
+    });
+    expect(refs.hcRecordRefs).toEqual([
+      expect.stringMatching(new RegExp(`^[0-9a-f]{16}:${uuid(53)}$`)),
+    ]);
   });
 
   it("moves a field with its record and never writes over a day logged by hand", async () => {

@@ -12,7 +12,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { I18nProvider } from "@/lib/i18n/context";
-import { NotificationsSection } from "@/components/medications/sections/notifications-section";
+import {
+  NotificationsBody,
+  NotificationsSection,
+} from "@/components/medications/sections/notifications-section";
+import { queryKeys } from "@/lib/query-keys";
+
+const record = vi.hoisted(() => ({ inSharedRecord: false }));
+vi.mock("@/hooks/use-record-capabilities", () => ({
+  useRecordCapabilities: () => record,
+  holdsOwnerRights: () => true,
+}));
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
@@ -58,5 +68,35 @@ describe("<NotificationsSection> — the switch's name", () => {
     const switchTag = html.match(/<button[^>]*role="switch"[^>]*>/)?.[0];
     expect(switchTag).toBeDefined();
     expect(switchTag).not.toContain("aria-labelledby");
+  });
+});
+
+describe("<NotificationsBody compact> — whose iPhone manages the reminders", () => {
+  function row(inSharedRecord: boolean) {
+    record.inSharedRecord = inSharedRecord;
+    const client = makeClient();
+    client.setQueryData(queryKeys.authMe(), {
+      notificationPrefs: { medication: { clientManaged: true } },
+    });
+    return render(
+      <NotificationsBody
+        medicationId="med-1"
+        notificationsEnabled={true}
+        compact
+      />,
+      client,
+    );
+  }
+
+  it("shows the chip on the caller's own medication", () => {
+    const html = row(false);
+    expect(html).toContain('data-slot="notifications-client-managed-chip"');
+    expect(html).not.toContain('role="switch"');
+  });
+
+  it("keeps the switch on a managed profile's medication", () => {
+    const html = row(true);
+    expect(html).toContain('role="switch"');
+    expect(html).not.toContain("notifications-client-managed-chip");
   });
 });

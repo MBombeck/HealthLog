@@ -27,7 +27,7 @@ The rest of this page covers the workflow and the import script.
 
 1. In HealthLog, turn on **Documents** under **Settings > Modules** if you
    have not already. Uploads are refused while the vault is off.
-2. Open **Settings > API & Tokens > Document tokens**, give the token a name (for
+2. Open **Settings > API & tokens > Document tokens**, give the token a name (for
    example "Paperless workflow"), and select **Create**.
 3. Copy the token (it starts with `hlk_`). It is shown once.
 
@@ -35,7 +35,7 @@ A document token can add documents to your own vault and do nothing else. It
 cannot list, open, download, change or delete a document, cannot use the AI
 features, and cannot create another token. When it uploads a file it gets
 back only whether the file was stored, not the title or anything else about
-your vault. You can revoke it at any time under **Settings > API & Tokens >
+your vault. You can revoke it at any time under **Settings > API & tokens >
 API Tokens**. It expires after a year unless you revoke it sooner.
 
 ## 2. New documents from Paperless-ngx (workflow)

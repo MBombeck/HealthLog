@@ -1,5 +1,6 @@
 "use client";
 
+import { useOpenHref } from "@/hooks/use-open-href";
 import Link from "next/link";
 
 import { InlineAction } from "@/components/ui/inline-action";
@@ -53,6 +54,7 @@ export function DayNutrientsSection({
 }) {
   const { t, tCount } = useTranslations();
   const fmt = useFormatters();
+  const openHref = useOpenHref()("/insights/nutrients");
   const known = nutrients.filter((n) => isNutrientCode(n.code));
   const entry = (code: string) =>
     NUTRIENT_CATALOG[code as keyof typeof NUTRIENT_CATALOG];
@@ -88,11 +90,13 @@ export function DayNutrientsSection({
             })}
           </span>
         ) : null}
-        <InlineAction asChild tone="primary" size="xs">
-          <Link href="/insights/nutrients" data-slot="day-nutrients-open">
-            {t("day.nutrients.open")}
-          </Link>
-        </InlineAction>
+        {openHref ? (
+          <InlineAction asChild tone="primary" size="xs">
+            <Link href={openHref} data-slot="day-nutrients-open">
+              {t("day.nutrients.open")}
+            </Link>
+          </InlineAction>
+        ) : null}
       </p>
     </section>
   );

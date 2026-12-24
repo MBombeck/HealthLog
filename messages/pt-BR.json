@@ -14095,7 +14095,7 @@
       },
       "labs": {
         "label": "Resultados laboratoriais",
-        "detail": "Resultados laboratoriais e a lista de analitos por trás deles."
+        "detail": "Resultados laboratoriais, a lista de analitos por trás deles e os exames de imagem."
       },
       "profile": {
         "label": "Histórico de saúde",

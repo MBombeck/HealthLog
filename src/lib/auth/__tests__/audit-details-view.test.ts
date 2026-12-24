@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { auditSubjectId, presentAuditDetails } from "../audit-details-view";
+import {
+  auditSubjectId,
+  auditTargetWhere,
+  presentAuditDetails,
+} from "../audit-details-view";
 
 const show = (
   action: string,
@@ -48,6 +52,9 @@ describe("the admin's view of an audit row about a record", () => {
     ["cycle.profile.goal-nudged", { from: "GENERAL", to: "AVOID_PREGNANCY" }],
     ["user.diabetes.update", { next: true }],
     ["seizures.event.create", { count: 3 }],
+    ["seizures.settings.update", { clusterCount: 3 }],
+    ["cycle.day-log.update", { fields: ["sexualActivity"] }],
+    ["labResult.update", { issues: [{ path: ["value"] }] }],
     ["a.writer.of.tomorrow", { finding: "anything" }],
   ])("shows nothing %s says", (action, details) => {
     expect(new Set(Object.values(show(action, details)))).toEqual(
@@ -97,5 +104,20 @@ describe("the admin's view of an audit row about the server", () => {
       username: "robin",
     });
     expect(show(action, row)).toEqual({ ownerId: "u1", backupId: "b1" });
+  });
+});
+
+describe("the target filter of the admin's audit log", () => {
+  it("matches outside the operator's rows on a whole id only", () => {
+    const { OR } = auditTargetWhere("100%");
+    expect(OR[0]).toMatchObject({ details: { contains: "100\\%" } });
+    expect(OR[0].OR).toContainEqual({ action: { startsWith: "auth." } });
+    expect(OR[0].OR).not.toContainEqual({
+      action: { startsWith: "medication." },
+    });
+    expect(OR.slice(1)).toEqual([
+      { details: { contains: 'Id":"100\\%"' } },
+      { details: { contains: '"id":"100\\%"' } },
+    ]);
   });
 });

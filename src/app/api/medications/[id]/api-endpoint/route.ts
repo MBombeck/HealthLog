@@ -19,9 +19,6 @@ function medicationScope(medicationId: string): string {
 export const GET = apiHandler(
   async (_request: NextRequest, { params }: RouteParams) => {
     const { user } = await requireSelfAuth();
-    if (!(await isApiGloballyEnabled())) {
-      return apiError("API is globally disabled", 403);
-    }
 
     const { id } = await params;
     // v1.4.25 — privacy gate hoisted to the shared helper.
@@ -59,9 +56,6 @@ export const GET = apiHandler(
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     const { user } = await requireSelfAuth();
-    if (!(await isApiGloballyEnabled())) {
-      return apiError("API is globally disabled", 403);
-    }
 
     const { id } = await params;
     // v1.4.25 — privacy gate hoisted to the shared helper.
@@ -87,6 +81,11 @@ export const PUT = apiHandler(
     }
 
     const scope = medicationScope(id);
+
+    // Turning it off revokes tokens, which the operator's switch never stops.
+    if (enabled && !(await isApiGloballyEnabled())) {
+      return apiError("API is globally disabled", 403);
+    }
 
     if (enabled) {
       const existing = await prisma.apiToken.count({

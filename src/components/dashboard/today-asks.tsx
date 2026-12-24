@@ -32,6 +32,7 @@
  * saves and closes; any other "Later", the server setup's included, sets the
  * ask aside until tomorrow.
  */
+import { useOpenHref } from "@/hooks/use-open-href";
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -133,6 +134,7 @@ function AskRow({
   const titleId = useId();
   const caps = useRecordCapabilities();
   const { canWriteDomain } = caps;
+  const openHref = useOpenHref();
   // #1615 — or a managed profile's guardian, who holds the owner's rights.
   const ownRecord = holdsOwnerRights(caps);
   const refreshAsks = () =>
@@ -177,7 +179,10 @@ function AskRow({
         onClick: () => onLogDose?.(doseMedicationId(ask.itemKey)),
       };
     }
-    if (action.href) return { key, label, href: action.href };
+    if (action.href) {
+      const href = openHref(action.href);
+      return href ? { key, label, href } : null;
+    }
     // Everything below writes the caller's own record or the server.
     if (!ownRecord) return null;
     if (action.intent.startsWith(`${ASK_INTENT.later}:`)) {

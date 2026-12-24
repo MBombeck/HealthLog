@@ -315,6 +315,7 @@ describe("POST /api/medications/[id]/intake/import — durable kickoff", () => {
         data: expect.objectContaining({
           status: "failed",
           failureReason: "Medication intake import abandoned",
+          payload: { entries: [] },
           completedAt: now,
         }),
       });
@@ -364,6 +365,7 @@ describe("POST /api/medications/[id]/intake/import — durable kickoff", () => {
       data: expect.objectContaining({
         status: "failed",
         failureReason: "Background worker enqueue failed",
+        payload: { entries: [] },
         completedAt: expect.any(Date),
       }),
     });

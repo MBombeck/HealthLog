@@ -27,6 +27,7 @@ import {
   MEDICATION_INTAKE_IMPORT_STALE_AFTER_MS,
   type MedicationImportPayload,
   type MedicationImportProgress,
+  WORKED_OFF,
 } from "@/lib/jobs/medication-intake-import";
 import { MEDICATION_INTAKE_IMPORT_QUEUE } from "@/lib/jobs/medication-intake-import-queue";
 import { auditLog } from "@/lib/auth/audit";
@@ -114,6 +115,7 @@ export async function admitIntakeImportJob({
         failureReason: "Medication intake import abandoned",
         heartbeatAt: now,
         completedAt: now,
+        payload: WORKED_OFF,
       },
     });
 
@@ -169,6 +171,7 @@ export async function admitIntakeImportJob({
         failureReason: "Background worker enqueue failed",
         heartbeatAt: completedAt,
         completedAt,
+        payload: WORKED_OFF,
       },
     });
     // An audit row, unlike the upload refusals of the export imports, which

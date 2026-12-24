@@ -15,6 +15,7 @@ import {
   ASK_DAY_ROW_RETENTION_DAYS,
   cleanupRetainedLedgers,
   COACH_USAGE_RETENTION_DAYS,
+  INTAKE_IMPORT_JOB_RETENTION_DAYS,
   TELEGRAM_REMINDER_MESSAGE_RETENTION_DAYS,
 } from "@/lib/jobs/ledger-retention-cleanup";
 
@@ -140,6 +141,32 @@ describe("ledger retention", () => {
         "sleepXrating.shown:2026-10-01",
       ].sort(),
     );
+  });
+
+  it("removes a dose import's job row 30 days after it was started", async () => {
+    const user = await prisma.user.create({ data: { username: "imports" } });
+    const job = (id: string, days: number) => ({
+      id,
+      recordUserId: user.id,
+      actorUserId: user.id,
+      status: "done",
+      payload: { entries: [] },
+      createdAt: daysAgo(days),
+    });
+    await prisma.medicationIntakeImportJob.createMany({
+      data: [
+        job("old", INTAKE_IMPORT_JOB_RETENTION_DAYS + 1),
+        job("recent", INTAKE_IMPORT_JOB_RETENTION_DAYS - 1),
+      ],
+    });
+
+    const result = await cleanupRetainedLedgers(prisma, NOW);
+
+    expect(result.deleted.intake_import_jobs).toBe(1);
+    const left = await prisma.medicationIntakeImportJob.findMany({
+      select: { id: true },
+    });
+    expect(left).toEqual([{ id: "recent" }]);
   });
 
   it("drains a backlog larger than one batch and says when it stopped at the cap", async () => {

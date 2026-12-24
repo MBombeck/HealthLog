@@ -42,6 +42,10 @@ import {
   type SnapshotUserInput,
 } from "@/lib/dashboard/snapshot";
 import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
+import {
+  mayEnqueueProviderWork,
+  providerWorkAuthorityForRecord,
+} from "@/lib/sharing/provider-work-authority";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import type { Locale } from "@/lib/i18n/config";
 import { briefingForToday } from "@/lib/daily/briefing-today";
@@ -231,8 +235,13 @@ export async function readDashboardSnapshotCached(
   // The day's first read with no briefing written today, or the first read
   // after a signal metric's first reading of the day, asks for a briefing
   // for today (`briefing-today-warm.ts`). Never awaited by the read beyond
-  // its claim, never thrown.
-  if (briefingAi.available) {
+  // its claim, never thrown. Showing the stored briefing and asking for a new
+  // one are two questions: a delegate's read shows it and asks for nothing,
+  // and is refused before the claim so the owner's own first read still asks.
+  if (
+    briefingAi.available &&
+    mayEnqueueProviderWork(providerWorkAuthorityForRecord(user.id))
+  ) {
     const lastSeen = cached.tiles?.lastSeenByType ?? {};
     trackBackgroundTask(
       runDetached(() =>

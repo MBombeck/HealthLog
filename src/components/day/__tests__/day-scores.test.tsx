@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import enMessages from "../../../../messages/en.json";
 import deMessages from "../../../../messages/de.json";
@@ -10,6 +10,11 @@ import {
 } from "@/lib/day/contract";
 
 import { cycleRunningLine } from "../day-cycle-line";
+
+// The links' own rule has its tests; these render without a query client.
+vi.mock("@/hooks/use-open-href", () => ({
+  useOpenHref: () => (href: string | null | undefined) => href ?? null,
+}));
 
 /**
  * The day's scores: a tile for each score the day holds and nothing for the

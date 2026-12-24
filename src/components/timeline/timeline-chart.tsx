@@ -22,6 +22,7 @@
  * the card re-runs the layout: labels that no longer fit are left out, never
  * overlapped.
  */
+import { useOpenHref } from "@/hooks/use-open-href";
 import type { IsoWeekday } from "@/lib/week-start";
 import { metricHref } from "@/lib/links/metric-hrefs";
 import Link from "next/link";
@@ -326,12 +327,10 @@ export function TimelineChart({
 }
 
 /**
- * A value line's name leads to its metric's page, as a value tile in the day
- * view does (`metricHref`, one map for both). The names are drawn in the
- * SVG; the links lie over them as plain HTML, so they take focus, a hover
- * and a 44 px target over the line's height. A kind without a page keeps a
- * plain name. Enter on a link follows it and never reaches the chart's own
- * Enter, which opens the day.
+ * A value line's name leads to its metric's page, as a day-view tile does
+ * (`metricHref`). The names are drawn in the SVG; the links lie over them as
+ * HTML, so they take focus, a hover and a 44 px target. A kind without a page
+ * keeps a plain name. Enter on a link never reaches the chart's own.
  */
 export function SeriesNameLinks({
   layout,
@@ -340,6 +339,7 @@ export function SeriesNameLinks({
   layout: NonNullable<ReturnType<typeof layoutTimeline>>;
   seriesLabel: (key: string) => string;
 }) {
+  const openHref = useOpenHref();
   // A lab line's name leads to its marker's page on the labs list.
   const rows = [
     ...layout.series.map((s) => ({
@@ -358,7 +358,7 @@ export function SeriesNameLinks({
   return (
     <>
       {rows.map((series) => {
-        const href = series.href;
+        const href = openHref(series.href);
         if (!href) return null;
         return (
           <Link

@@ -174,6 +174,13 @@ const nextConfig: NextConfig = {
         destination: "/settings/notifications",
         permanent: true,
       },
+      // The iPhone app opens this address when deleting the data needs a proof
+      // the app cannot give; the page that deletes it is Advanced.
+      {
+        source: "/settings/data",
+        destination: "/settings/advanced#danger-zone",
+        permanent: true,
+      },
       // v1.25.7 — delivery channels live under Settings → Integrationen (they
       // are delivery providers, the same family as the connected services).
       // The channels content sits under the `#channels` anchor there, so the

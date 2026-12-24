@@ -23,7 +23,7 @@
  * and a tap opens that kind's switches in a sheet. The group is absent while
  * no channel exists: the note under the alerts card says where one is added.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AlertCircle, Grid3x3 } from "lucide-react";
 
 import {
@@ -125,15 +125,6 @@ export function NotificationMatrix({
   const channels = data?.channels ?? [];
   const active = shownChannels(data);
   const groups = groupMatrixKinds(data?.eventTypes ?? [], active.length === 1);
-  const ready = !isLoading && !isError && active.length > 0;
-
-  // The group renders after its data, so the browser's own jump to
-  // `#per-channel` (the old address forwards here) finds nothing yet.
-  useEffect(() => {
-    if (ready && window.location.hash === "#per-channel") {
-      document.getElementById("per-channel")?.scrollIntoView();
-    }
-  }, [ready]);
 
   // A failed read is said once at the head of the page.
   if (!isAuthenticated || isError) return null;

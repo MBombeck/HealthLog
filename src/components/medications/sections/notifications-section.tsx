@@ -29,10 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { MedicationDetailSection } from "@/components/medications/medication-detail-section";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  useRecordCapabilities,
-  holdsOwnerRights,
-} from "@/hooks/use-record-capabilities";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   invalidateKeys,
@@ -109,12 +106,11 @@ export function NotificationsBody({
   // #1408 — a managed profile's guardian reaches this switch (it writes the
   // record's medication), but both reads below describe the CALLER: their
   // delivery channels and their own iPhone opt-in. Inside somebody else's
-  // record they are not this medication's facts, and the status route refuses
-  // a switched session, so neither is asked there.
-  // #1615 — the profile's guardian holds the owner's rights, so the two
-  // reads answer for the profile there.
-  const ownerRights = holdsOwnerRights(useRecordCapabilities());
-  const readsCallerPrefs = isAuthenticated && ownerRights;
+  // record they are not this medication's facts, so neither is asked there.
+  // That includes a managed profile: its reminders go to the guardians and
+  // ignore each guardian's own iPhone opt-in, so the switch is what counts.
+  const { inSharedRecord } = useRecordCapabilities();
+  const readsCallerPrefs = isAuthenticated && !inSharedRecord;
   const queryClient = useQueryClient();
   const [localEnabled, setLocalEnabled] = useState(notificationsEnabled);
   const [submitting, setSubmitting] = useState(false);

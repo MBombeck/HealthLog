@@ -141,6 +141,8 @@ describe("medication intake import job — concurrent retry", () => {
     ).toBe(true);
     expect(Number(refreshedInventory.unitsRemaining)).toBe(7);
     expect(refreshedJob.status).toBe("done");
+    // The doses are in the record now; the job keeps its counts only.
+    expect(refreshedJob.payload).toEqual({ entries: [] });
     // The two entries sharing an instant collapse inside the submission; that
     // is `duplicate_in_file`, and it is reported under its own name rather
     // than as an undifferentiated "duplicate".
