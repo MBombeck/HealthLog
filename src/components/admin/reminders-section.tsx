@@ -42,6 +42,40 @@ type ReminderCheckResult =
     }
   | undefined;
 
+/** One minute count of the reminder timing; password managers leave it alone. */
+function MinutesField({
+  id,
+  label,
+  onChange,
+  ...input
+}: {
+  id: string;
+  label: string;
+  enterKeyHint: "next" | "done";
+  min: number;
+  max: number;
+  value: number;
+  onChange: (minutes: number) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        onChange={(e) => onChange(Number(e.target.value))}
+        autoComplete="off"
+        data-lpignore="true"
+        data-1p-ignore="true"
+        className="w-32"
+        {...input}
+      />
+    </div>
+  );
+}
+
 export function RemindersSection() {
   const { t } = useTranslations();
   const settingsQuery = useAdminSettings();
@@ -84,48 +118,30 @@ export function RemindersSection() {
         <CardQueryBody query={settingsQuery} slot="admin-reminders">
           <div className="space-y-3">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="admin-reminder-late">
-                  {t("admin.reminderLateMinutes")}
-                </Label>
-                <Input
-                  id="admin-reminder-late"
-                  type="number"
-                  inputMode="numeric"
-                  enterKeyHint="next"
-                  min={15}
-                  max={480}
-                  value={
-                    reminderLateDraft ?? settings?.reminderLateMinutes ?? 120
-                  }
-                  onChange={(e) => setReminderLateDraft(Number(e.target.value))}
-                  disabled={updateSettings.isPending}
-                  className="w-32"
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="admin-reminder-missed">
-                  {t("admin.reminderMissedMinutes")}
-                </Label>
-                <Input
-                  id="admin-reminder-missed"
-                  type="number"
-                  inputMode="numeric"
-                  enterKeyHint="done"
-                  min={30}
-                  max={720}
-                  value={
-                    reminderMissedDraft ??
-                    settings?.reminderMissedMinutes ??
-                    240
-                  }
-                  onChange={(e) =>
-                    setReminderMissedDraft(Number(e.target.value))
-                  }
-                  disabled={updateSettings.isPending}
-                  className="w-32"
-                />
-              </div>
+              <MinutesField
+                id="admin-reminder-late"
+                label={t("admin.reminderLateMinutes")}
+                enterKeyHint="next"
+                min={15}
+                max={480}
+                value={
+                  reminderLateDraft ?? settings?.reminderLateMinutes ?? 120
+                }
+                onChange={setReminderLateDraft}
+                disabled={updateSettings.isPending}
+              />
+              <MinutesField
+                id="admin-reminder-missed"
+                label={t("admin.reminderMissedMinutes")}
+                enterKeyHint="done"
+                min={30}
+                max={720}
+                value={
+                  reminderMissedDraft ?? settings?.reminderMissedMinutes ?? 240
+                }
+                onChange={setReminderMissedDraft}
+                disabled={updateSettings.isPending}
+              />
             </div>
           </div>
 
