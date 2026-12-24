@@ -2,10 +2,8 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { I18nProvider } from "@/lib/i18n/context";
-import {
-  ProseBlocks,
-  splitParagraphs,
-} from "@/components/insights/prose-blocks";
+import { ProseBlocks } from "@/components/insights/prose-blocks";
+import { splitParagraphs } from "@/components/insights/prose-runs";
 import {
   StreamedProse,
   splitProseSegments,
@@ -207,18 +205,52 @@ describe("StreamedProse", () => {
   });
 
   it("only recognizes valid table headers and preserves malformed lines", () => {
-    for (const text of ["a | b", "a | b\n--- | --", "a | b\n--- | --- | ---"]) {
+    for (const text of ["a | b", "a | b\n--- | :", "a | b\n--- | --- | ---"]) {
       const html = render(<StreamedProse content={text} streaming={false} />);
       expect(html).not.toContain("<table");
       expect(html).toContain("<p");
     }
+  });
+
+  it("reads a separator of one or two dashes", () => {
+    for (const separator of ["|--|--|", "|:-:|-:|", "- | -"]) {
+      const html = render(
+        <StreamedProse
+          content={`| A | B |\n${separator}\n| 1 | 2 |`}
+          streaming={false}
+        />,
+      );
+      expect(html).toContain("<table");
+      expect(html).toContain(">2</td>");
+    }
+  });
+
+  it("keeps a row with too many cells, and the rows after it, in the table", () => {
     const html = render(
       <StreamedProse
-        content={"a | b\n--- | ---\none | two | three"}
+        content={"| A | B |\n| --- | --- |\n| 1 | 2 | 3 |\n| 4 | 5 |"}
         streaming={false}
       />,
     );
-    expect(html).toContain("one | two | three");
+    expect(
+      [...html.matchAll(/<td\b[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]),
+    ).toEqual(["1", "2, 3", "4", "5"]);
+    expect(html).not.toContain("<p");
+  });
+
+  it("wraps a sentence in a right-aligned column, and keeps a number on one line", () => {
+    const sentence = "Shorter than usual because of the late flight home";
+    const html = render(
+      <StreamedProse
+        content={`| A | B |\n| --- | ---: |\n| 1 | 7.5 h |\n| 2 | ${sentence} |`}
+        streaming={false}
+      />,
+    );
+    const classOf = (cell: string) =>
+      new RegExp(`<td[^>]*class="([^"]*)"[^>]*>${cell}<`).exec(html)?.[1];
+    expect(classOf("7.5 h")).toContain("whitespace-nowrap");
+    expect(classOf(sentence)).toContain("text-right");
+    expect(classOf(sentence)).toContain("whitespace-normal");
   });
 
   it("handles escaped pipes, lists, and opt-in settings", () => {
@@ -352,7 +384,7 @@ describe("StreamedProse", () => {
     const html = render(<StreamedProse content={text} streaming={false} />);
     expect(html).toContain(String.raw`three\|pipes`);
     expect(html).toContain(String.raw`four\\`);
-    const incomplete = "| A | B |\n| --- | --\n| trailing\\";
+    const incomplete = "| A | B |\n| --- |\n| trailing\\";
     expect(
       render(<StreamedProse content={incomplete} streaming={false} />),
     ).not.toContain("<table");
@@ -507,14 +539,14 @@ describe("StreamedProse", () => {
     }
   });
 
-  it("keeps oversized rows and escaped pipes as visible streaming text", () => {
+  it("holds back a growing row with too many cells, and shows escaped pipes", () => {
     const table = "| A | B |\n| --- | --- |\n| one | two |";
     const oversized = render(
       <StreamedProse content={`${table}\n| Beta | 2 | extra`} streaming />,
     );
     expect(oversized).toContain("<table");
     expect(oversized).toContain(">one</td>");
-    expect(oversized).toContain(">| Beta | 2 | extra</p>");
+    expect(oversized).not.toContain("Beta");
     expect((oversized.match(/<td\b/g) ?? []).length).toBe(2);
 
     const escaped = render(

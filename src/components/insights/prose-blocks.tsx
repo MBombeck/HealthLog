@@ -8,6 +8,14 @@ import { stripChartTokens } from "@/lib/insights/chart-tokens";
 import { learnUrl } from "@/lib/learn-links";
 import { InlineLearnLink } from "@/components/ui/learn-more-link";
 
+import {
+  BOLD_SPAN_RE,
+  BULLET_LINE_RE,
+  proseRuns,
+  splitParagraphs,
+  type ProseTable,
+} from "./prose-runs";
+
 /**
  * v1.22 — shared paragraph renderer for every trusted-as-text AI
  * narrative surface (the Coach, the daily briefing, the per-metric /
@@ -30,11 +38,8 @@ import { InlineLearnLink } from "@/components/ui/learn-more-link";
  * Everything is `String.prototype.split` + React children — no markdown
  * dependency, no injected markup. The one parser reads a bounded pipe table
  * for the Coach (`tables`), and its cells are React text like the rest. The
- * chart-token strip (`stripChartTokens`) runs PER LINE (not on the whole string): it
- * normalises intra-line whitespace, so running it on the full text would
- * collapse the `\n\n` paragraph breaks before they can be split on. Splitting
- * paragraphs first, then stripping each line, keeps the structure intact
- * while still ensuring a stray `metric:<TYPE>` token never surfaces.
+ * chart-token strip (`stripChartTokens`) runs per rendered line and cell, so a
+ * stray `metric:<TYPE>` token never surfaces.
  */
 
 /** Default paragraph styling shared by every prose surface + the Coach
@@ -44,18 +49,6 @@ export const PROSE_PARAGRAPH_CLASS =
   // 12px paragraph step made short assessments look like separate cards on
   // mobile, especially directly below a status pill or tile heading.
   "leading-relaxed break-words [&:not(:first-child)]:mt-2";
-
-/**
- * Split a trusted-as-text string into real paragraphs on blank lines.
- * Whitespace-only fragments are dropped. Exported for the streaming
- * paragraph-aware renderer + unit tests.
- */
-export function splitParagraphs(text: string): string[] {
-  return text
-    .split(/\n{2,}/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
 
 /**
  * Catalog-whitelisted `/learn/<slug>` matcher. Mirrors the post-filter's
@@ -108,14 +101,6 @@ function linkifyLearnLinks(line: string): ReactNode {
 }
 
 /**
- * `**bold**` span matcher. The ONLY inline emphasis the formatting contract
- * allows the models; anything else (headings, underscores, backticks) stays
- * literal text. No `*` or `\n` inside the span, so an unclosed `**` or a
- * stray asterisk falls through verbatim — fail-closed, never swallowed.
- */
-const BOLD_SPAN_RE = /\*\*([^*\n]+)\*\*/g;
-
-/**
  * Render one line's inline content: closed-set `**bold**` spans become
  * `<strong>`, and each plain/bold fragment runs through the catalog-
  * whitelisted Learn linkifier. Pure `matchAll` + slicing over the trusted
@@ -153,8 +138,7 @@ function renderInline(line: string, linkify: boolean): ReactNode {
  * Render one paragraph's inner text: each single `\n` becomes a `<br/>`, each
  * line is (optionally) chart-token-stripped, then run through the closed-set
  * inline renderer (`**bold**` + the catalog-whitelisted Learn linkifier).
- * Stripping per LINE preserves the `\n` breaks that a whole-string strip
- * would collapse. Exported so the Coach streaming renderer can settle
+ * Exported so the Coach streaming renderer can settle
  * completed paragraphs with the same markup the non-streaming path produces.
  */
 export function ParagraphText({
@@ -182,101 +166,22 @@ export function ParagraphText({
   );
 }
 
-/** `- ` / `– ` / `• ` list-item marker (leading whitespace tolerated). */
-const BULLET_LINE_RE = /^\s*[-–•]\s+/;
-
-type TableAlignment = "left" | "center" | "right";
-type ProseTable = {
-  header: string[];
-  alignments: TableAlignment[];
-  rows: string[][];
-};
-const MAX_TABLE_COLUMNS = 20;
-const MAX_TABLE_ROWS = 100;
-// Count the header as well as data cells.
-const MAX_TABLE_CELLS = 1000;
-const TABLE_ALIGNMENT_CLASSES: Record<TableAlignment, string> = {
-  left: "text-left",
-  center: "text-center",
-  // A number stays on one line with its unit; the table scrolls instead.
-  right: "text-right whitespace-nowrap tabular-nums",
-};
-
-// Split only on unescaped pipes, preserving escaped pipes inside a cell.
-function tableCells(line: string): string[] | null {
-  if (!line.includes("|")) return null;
-  const cells: string[] = [];
-  let cell = "";
-  let delimiters = 0;
-  for (let i = 0; i < line.length; i++) {
-    if (line[i] === "\\" && line[i + 1] === "|") {
-      cell += "|";
-      i++;
-    } else if (line[i] === "\\" && line[i + 1] === "\\") {
-      cell += "\\";
-      i++;
-    } else if (line[i] === "|") {
-      cells.push(cell.trim());
-      // Allow one extra empty cell for a leading pipe, but stop before a
-      // wide line can allocate an unbounded array of cells.
-      if (cells.length > MAX_TABLE_COLUMNS + 1) return null;
-      cell = "";
-      delimiters++;
-    } else {
-      cell += line[i];
-    }
-  }
-  if (!delimiters) return null;
-  cells.push(cell.trim());
-  if (line.trimStart().startsWith("|")) cells.shift();
-  if (line.trimEnd().endsWith("|") && cells[cells.length - 1] === "")
-    cells.pop();
-  return cells.length <= MAX_TABLE_COLUMNS ? cells : null;
-}
-
-function tableHeader(
-  lines: string[],
-  index: number,
-): Omit<ProseTable, "rows"> | null {
-  const header = tableCells(lines[index] ?? "");
-  if (!header || header.length === 0) return null;
-  const separator = tableCells(lines[index + 1] ?? "");
-  if (
-    !separator ||
-    header.length !== separator.length ||
-    !separator.every((cell) => /^:?-{3,}:?$/.test(cell))
-  )
-    return null;
-  const alignments: TableAlignment[] = separator.map((cell) =>
-    cell.startsWith(":") && cell.endsWith(":")
-      ? "center"
-      : cell.endsWith(":")
-        ? "right"
-        : "left",
-  );
-  return { header, alignments };
-}
+/** Longest right-aligned cell that is kept on one line. */
+const ONE_LINE_CELL = 24;
 
 /**
- * Whether a final streaming line is a still-growing table row. Only a line
- * that starts with an explicit `|` is hidden: unprefixed prose after a table
- * (for example "Beta" growing into "Beta | 2", or "After | note") may look
- * like a row fragment once a pipe arrives, but it may also be ordinary text,
- * so it stays visible until the line ends or streaming settles. Completed
- * rows still accept optional outer pipes through `tableCells`.
+ * Text alignment of a column. In a right-aligned one a number stays on one
+ * line with its unit and the table scrolls instead; a sentence wraps.
  */
-function isIncompleteTableRow(line: string, columns: number): boolean {
-  if (!line.trimStart().startsWith("|")) return false;
-  const cells = tableCells(line);
-  return cells !== null && cells.length <= columns;
-}
-
-/** Recognize a completed header and separator in a streaming paragraph. */
-export function hasTableBlock(text: string): boolean {
-  const lines = text.split("\n");
-  return lines.some(
-    (_, index) =>
-      index + 2 < lines.length && tableHeader(lines, index) !== null,
+function alignmentClass(
+  alignment: ProseTable["alignments"][number],
+  cell: string,
+): string {
+  if (alignment === "center") return "text-center";
+  if (alignment === "left") return "text-left";
+  return cn(
+    "text-right tabular-nums",
+    cell.length <= ONE_LINE_CELL && "whitespace-nowrap",
   );
 }
 
@@ -313,7 +218,7 @@ function ProseTableView({
                 scope="col"
                 className={cn(
                   "text-foreground h-9 px-3 align-middle font-medium break-words whitespace-normal",
-                  TABLE_ALIGNMENT_CLASSES[table.alignments[j]],
+                  alignmentClass(table.alignments[j], cell),
                 )}
               >
                 <ParagraphText text={cell} strip={strip} linkify={linkify} />
@@ -334,7 +239,7 @@ function ProseTableView({
                   data-slot="table-cell"
                   className={cn(
                     "px-3 py-1.5 align-middle break-words whitespace-normal",
-                    TABLE_ALIGNMENT_CLASSES[table.alignments[k]],
+                    alignmentClass(table.alignments[k], cell),
                   )}
                 >
                   <ParagraphText text={cell} strip={strip} linkify={linkify} />
@@ -372,57 +277,14 @@ export function ProseBlock({
   streaming?: boolean;
 }) {
   const blockClass = cn(paragraphClassName ?? PROSE_PARAGRAPH_CLASS);
-  const lines = text.split("\n");
-  const runs: Array<
-    | { kind: "paragraph" | "list"; lines: string[] }
-    | { kind: "table"; table: ProseTable }
-  > = [];
-  for (let index = 0; index < lines.length; index++) {
-    const header =
-      tables && (!streaming || index + 2 < lines.length)
-        ? tableHeader(lines, index)
-        : null;
-    if (header) {
-      const table: ProseTable = { ...header, rows: [] };
-      index++;
-      while (index + 1 < lines.length) {
-        const nextIndex = index + 1;
-        if (streaming && nextIndex === lines.length - 1) {
-          // A trailing line without a newline may still be arriving. Hide it
-          // only when it parses as a row fragment of this table; text after
-          // the table (and malformed lines) fall through to the paragraph
-          // renderer below.
-          if (isIncompleteTableRow(lines[nextIndex], header.header.length))
-            index++;
-          break;
-        }
-        const cells = tableCells(lines[nextIndex]);
-        if (!cells || cells.length > header.header.length) break;
-        if (
-          table.rows.length >= MAX_TABLE_ROWS ||
-          (table.rows.length + 2) * header.header.length > MAX_TABLE_CELLS
-        ) {
-          // Keep the entire block visible when its table exceeds a limit.
-          return (
-            <p className={blockClass}>
-              <ParagraphText text={text} strip={strip} linkify={linkify} />
-            </p>
-          );
-        }
-        while (cells.length < header.header.length) cells.push("");
-        table.rows.push(cells);
-        index++;
-      }
-      runs.push({ kind: "table", table });
-      continue;
-    }
-    const line = lines[index];
-    if (streaming && index === lines.length - 1 && line === "") continue;
-    const bullets = BULLET_LINE_RE.test(line);
-    const kind = bullets ? "list" : "paragraph";
-    const last = runs[runs.length - 1];
-    if (last && last.kind === kind) last.lines.push(line);
-    else runs.push({ kind, lines: [line] });
+  const runs = proseRuns(text, { tables, streaming });
+  if (!runs) {
+    // Keep the entire block visible when its table exceeds a limit.
+    return (
+      <p className={blockClass}>
+        <ParagraphText text={text} strip={strip} linkify={linkify} />
+      </p>
+    );
   }
   return (
     <>
@@ -485,8 +347,6 @@ export function ProseBlocks({
   paragraphClassName,
   tables = false,
 }: ProseBlocksProps) {
-  // Split on blank lines FIRST (raw text), then strip per line inside
-  // `ParagraphText` — a whole-string strip would collapse the breaks.
   // Drop a paragraph that is empty once its tokens are stripped (a rare
   // token-only line), so no hollow `<p>` renders.
   const paras = splitParagraphs(text).filter(

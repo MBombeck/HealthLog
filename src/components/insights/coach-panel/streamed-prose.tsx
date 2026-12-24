@@ -7,10 +7,12 @@ import { stripChartTokens } from "@/lib/insights/chart-tokens";
 import {
   ProseBlocks,
   ProseBlock,
-  splitParagraphs,
   PROSE_PARAGRAPH_CLASS,
-  hasTableBlock,
 } from "@/components/insights/prose-blocks";
+import {
+  hasTableBlock,
+  splitParagraphs,
+} from "@/components/insights/prose-runs";
 
 /**
  * v1.18.9 — Claude-style word-by-word fade-in for the LIVE Coach turn.
@@ -73,9 +75,6 @@ export function splitProseSegments(text: string): string[] {
 }
 
 export function StreamedProse({ content, streaming }: StreamedProseProps) {
-  // Split paragraphs on the RAW text — `stripChartTokens` normalises
-  // whitespace (collapsing the `\n\n` breaks), so it must run per line
-  // inside the renderers, never on the whole string before the split.
   const paras = useMemo(
     () => (streaming ? splitParagraphs(content) : []),
     [streaming, content],
