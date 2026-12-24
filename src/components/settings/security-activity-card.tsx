@@ -21,7 +21,7 @@ import {
 } from "@/components/settings/security-sessions-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { useTranslations, useFormatters } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGetList } from "@/lib/api/api-fetch";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";

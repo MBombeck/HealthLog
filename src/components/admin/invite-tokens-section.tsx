@@ -695,7 +695,6 @@ function RedemptionsCell({
   summary: string;
 }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
   const instant = useInstant();
   if (invite.redemptions.length === 0) {
     return <span className="text-muted-foreground text-sm">—</span>;
