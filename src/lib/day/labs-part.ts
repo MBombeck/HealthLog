@@ -4,6 +4,7 @@
  */
 import { prisma } from "@/lib/db";
 import { formatRecordedNumber } from "@/lib/format/recorded-number";
+import { withUnit } from "@/lib/format/unit-join";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import { labHref } from "@/lib/links/hrefs";
@@ -54,8 +55,15 @@ export async function labsPart(frame: DayFrame): Promise<SectionPart> {
         meta:
           reading.value !== null
             ? // Every recorded digit, minus a converted reading's float noise.
-              // eslint-disable-next-line healthlog/no-unlocalised-decimal -- the day contract's meta is wire text; the lab figure keeps the notation it was stored in
-              `${formatRecordedNumber(reading.value, (v, digits) => v.toFixed(digits), reading.sourceValue)} ${labUnitDisplay(reading.unit)}`.trim()
+              withUnit(
+                formatRecordedNumber(
+                  reading.value,
+                  // eslint-disable-next-line healthlog/no-unlocalised-decimal -- the day contract's meta is wire text; the lab figure keeps the notation it was stored in
+                  (v, digits) => v.toFixed(digits),
+                  reading.sourceValue,
+                ),
+                labUnitDisplay(reading.unit),
+              )
             : (row.valueText ?? null),
         note: openText(row.noteEncrypted, "lab note"),
         docs: [],
