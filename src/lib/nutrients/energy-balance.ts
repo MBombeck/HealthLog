@@ -28,6 +28,7 @@
  */
 import { prisma } from "@/lib/db";
 import { readLocalDailyStats } from "@/lib/day/daily-stats";
+import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { binaryReferenceSex } from "@/lib/profile/sex";
 import { dateOfBirthKey } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -219,16 +220,15 @@ export async function readEnergyBalance(args: {
       tz: args.tz,
       priorityJson: args.sourcePriorityJson,
     }),
-    prisma.measurement.findFirst({
-      where: {
-        userId: args.userId,
-        type: "WEIGHT",
-        deletedAt: null,
-        measuredAt: { lt: from },
-      },
-      orderBy: { measuredAt: "desc" },
-      select: { value: true },
-    }),
+    // The weight before the window, read as the weight tile's headline: of
+    // that day, the reading of the source the person's order puts first.
+    readLatestCanonical(
+      args.userId,
+      args.sourcePriorityJson,
+      null,
+      ["WEIGHT"],
+      from,
+    ),
   ]);
 
   const intake =
@@ -241,7 +241,7 @@ export async function readEnergyBalance(args: {
     resting: stats.get("BASAL_ENERGY_BURNED") ?? new Map(),
     active: stats.get("ACTIVE_ENERGY_BURNED") ?? new Map(),
     weight: stats.get("WEIGHT") ?? new Map(),
-    seedWeightKg: seed?.value ?? null,
+    seedWeightKg: seed[0]?.value ?? null,
     profile: {
       sex: binaryReferenceSex(args.gender),
       heightCm: args.heightCm,

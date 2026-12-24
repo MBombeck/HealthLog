@@ -30,7 +30,7 @@ const getMetricBaselineOutput: z.ZodRawShape = {
     .literal("sameHours")
     .optional()
     .describe(
-      "Present when today is still in progress for a metric whose day mean moves with the hour (blood glucose): `latest` is today's mean so far and `baseline` the usual range for the same hours of earlier days, not the whole-day range.",
+      "Present when today is still in progress for a metric whose day mean moves with the hour (blood glucose) or a step-like total (steps, active energy, distance, flights): `latest` is today's mean or running total so far and `baseline` the usual range for the same hours of earlier days, not the whole-day range.",
     ),
   referenceBand: bandShape,
   driver: z

@@ -24,6 +24,8 @@
  * (user, period, locale) row in place (delete/regenerate-clean by
  * construction — the unique index forbids duplicates).
  */
+import { withoutExcludedData } from "@/lib/ai/model-exclusions";
+import { readModelExclusions } from "@/lib/ai/coach/history-reach-read";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { encrypt, decrypt } from "@/lib/crypto";
@@ -300,6 +302,25 @@ export function buildNarrativeUserPrompt(
  * outcome the caller can log + branch on. Never throws on a provider failure
  * (a cron batch loop must continue to the next user).
  */
+/** Whether a recently generated row may be served as it is. */
+async function freshRowServable(
+  prisma: NonNullable<GenerateOptions["prisma"]>,
+  userId: string,
+  period: GenerateOptions["period"],
+  locale: GenerateOptions["locale"],
+  now: Date,
+): Promise<boolean> {
+  const existing = await prisma.insightNarrative.findUnique({
+    where: { userId_period_locale: { userId, period, locale } },
+    select: { updatedAt: true, providerType: true },
+  });
+  return (
+    !!existing &&
+    now.getTime() - existing.updatedAt.getTime() < NARRATIVE_FRESH_MS &&
+    (await narrativeServable(userId, existing.providerType))
+  );
+}
+
 /**
  * A pregnancy or the weeks after a birth during the period: the frame the
  * week's weight and vitals read in. Without the week number, because the
@@ -350,18 +371,8 @@ export async function generatePeriodNarrative(
   // long as a reader may serve it. A model-written row whose capability has
   // since become unavailable is hidden on read, so it counts as missing here
   // and the deterministic narrative below takes its place.
-  if (!force) {
-    const existing = await prisma.insightNarrative.findUnique({
-      where: { userId_period_locale: { userId, period, locale } },
-      select: { updatedAt: true, providerType: true },
-    });
-    if (
-      existing &&
-      now.getTime() - existing.updatedAt.getTime() < NARRATIVE_FRESH_MS &&
-      (await narrativeServable(userId, existing.providerType))
-    ) {
-      return { status: "cached" };
-    }
+  if (!force && (await freshRowServable(prisma, userId, period, locale, now))) {
+    return { status: "cached" };
   }
 
   const context = await buildContext(userId, { period, now, locale });
@@ -379,13 +390,21 @@ export async function generatePeriodNarrative(
   });
   const tz = profile?.timezone ?? DEFAULT_TIMEZONE;
   const pregnancyBlock = await narrativePregnancyBlock(userId, options, tz);
+  // Without what the person keeps from models (`model-exclusions.ts`); the
+  // deterministic narrative and the grounding check keep the whole context.
+  const modelContext = withoutExcludedData(
+    context,
+    await readModelExclusions(userId),
+  ).value;
+  if (modelContext === undefined) return { status: "insufficient" };
 
   const completion = await runCompletion({
     userId,
     cacheAction: `insights.narrative.${period}.${locale}`,
     capability: "periodNarrative",
     systemPrompt: buildNarrativeSystemPrompt(locale),
-    userPrompt: buildNarrativeUserPrompt(context, bodyLocale) + pregnancyBlock,
+    userPrompt:
+      buildNarrativeUserPrompt(modelContext, bodyLocale) + pregnancyBlock,
     temperature: AI_BUDGETS.narrative.temperature,
     maxTokens: AI_BUDGETS.narrative.maxTokens,
     // v1.18.7 / v1.22 — the reference/diff path pins the deterministic
@@ -500,7 +519,7 @@ export async function generatePeriodNarrative(
       capability: "periodNarrative",
       systemPrompt: buildNarrativeSystemPrompt(locale),
       userPrompt:
-        buildNarrativeUserPrompt(context, bodyLocale) +
+        buildNarrativeUserPrompt(modelContext, bodyLocale) +
         pregnancyBlock +
         buildNarrativeCorrection(findings, bodyLocale),
       temperature: AI_BUDGETS.narrative.temperature,

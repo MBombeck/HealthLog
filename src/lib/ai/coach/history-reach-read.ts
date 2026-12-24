@@ -4,6 +4,10 @@
  * and can be imported by client code (the settings picker).
  */
 import { prisma } from "@/lib/db";
+import {
+  modelExclusionsFor,
+  type ModelExclusions,
+} from "@/lib/ai/model-exclusions";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import {
   parseCoachPrefs,
@@ -38,4 +42,15 @@ export async function readCoachExclusions(
     resolveModuleMap(userId),
   ]);
   return coachExclusions(parseCoachPrefs(row?.coachPrefsJson), moduleMap);
+}
+
+/**
+ * The same exclusions as the kinds every model-bound exit removes
+ * (`model-exclusions.ts`): for the surfaces outside the Coach that hand the
+ * record to a model (the period narrative, the score and status texts).
+ */
+export async function readModelExclusions(
+  userId: string,
+): Promise<ModelExclusions> {
+  return modelExclusionsFor(await readCoachExclusions(userId));
 }
