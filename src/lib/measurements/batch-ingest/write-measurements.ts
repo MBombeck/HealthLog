@@ -51,7 +51,14 @@ import {
   type EntryResult,
   type PreparedEntry,
 } from "./entries";
+import { completeDuplicates } from "./complete-duplicates";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
+import { directSourceOfBundle } from "@/lib/integrations/direct-integrations";
+import {
+  findSameReadings,
+  SAME_READING_REASON,
+  sameShownValue,
+} from "@/lib/measurements/same-reading";
 
 /**
  * Rows per set-based insert statement. 500 entries fit two statements; each
@@ -96,6 +103,8 @@ interface StoredState {
   existingByExternalKey: Awaited<ReturnType<typeof readStoredSampleIdentities>>;
   storedStats: Awaited<ReturnType<typeof readStoredStatsRows>>;
   foldedPrepared: Set<PreparedEntry>;
+  /** Samples whose reading a direct integration already stored. */
+  directTwins: Set<PreparedEntry>;
 }
 
 /** The reconciler's input for one prepared row. */
@@ -123,6 +132,9 @@ function desiredFor(userId: string, p: PreparedEntry) {
     aggregationProvenance: statsRow ? ("HEALTHKIT_STATISTICS" as const) : null,
     ...(statsRow
       ? { statsComputedAt: (p.row.statsComputedAt as Date | null) ?? null }
+      : {}),
+    ...(p.row.recordingMethod
+      ? { recordingMethod: p.row.recordingMethod }
       : {}),
     // Only a bridge row names its token (#1272); a phone row leaves the
     // column as it is.
@@ -266,7 +278,51 @@ async function readStoredState(
     existingByExternalKey,
     storedStats,
     foldedPrepared,
+    directTwins: await readDirectTwins(userId, prepared),
   };
+}
+
+/**
+ * The samples an app of a directly connected maker wrote whose reading that
+ * integration already delivered (`WITHINGS` beside the Withings app's copy).
+ * The entry names its app; one that does not is judged as before. Only what
+ * is really stored counts: the app's id alone never keeps a sample out. A
+ * night's stages are no spot readings, and the read-time ranking picks one
+ * source for them anyway.
+ */
+async function readDirectTwins(
+  userId: string,
+  prepared: PreparedEntry[],
+): Promise<Set<PreparedEntry>> {
+  const bySource = new Map<MeasurementSource, PreparedEntry[]>();
+  for (const p of prepared) {
+    const direct = directSourceOfBundle(p.entry.sourceBundleId);
+    if (
+      !direct ||
+      p.row.source !== "APPLE_HEALTH" ||
+      p.row.type === "SLEEP_DURATION" ||
+      isStatsExternalId(p.row.externalId)
+    ) {
+      continue;
+    }
+    bySource.set(direct, [...(bySource.get(direct) ?? []), p]);
+  }
+  const twins = new Set<PreparedEntry>();
+  for (const [source, entries] of bySource) {
+    const found = await findSameReadings(
+      prisma,
+      userId,
+      source,
+      entries.map((p) => ({
+        type: p.row.type as MeasurementType,
+        value: p.row.value as number,
+        measuredAt: p.row.measuredAt as Date,
+      })),
+      sameShownValue,
+    );
+    for (const at of found) twins.add(entries[at]!);
+  }
+  return twins;
 }
 
 /** The measurement half of one batch: its verdicts and what they started. */
@@ -293,6 +349,8 @@ export class MeasurementBatchWriter {
   crossSourceMergedCount = 0;
   /** Subset of `duplicateCount` refused by the `folded_window` guard. */
   foldedWindowCount = 0;
+  /** Stored glucose readings this batch gave their meal context. */
+  contextsFilled = 0;
   /** Only rows the reconciler actually inserted drive arrival side effects. */
   readonly insertedPrepared: PreparedEntry[] = [];
   readonly writtenIdentities: Array<{
@@ -354,6 +412,12 @@ export class MeasurementBatchWriter {
     }
     await this.flushPendingInserts();
     await this.flushPendingReconciles();
+    ({ contextsFilled: this.contextsFilled } = await completeDuplicates(
+      prisma,
+      prepared,
+      this.results,
+      this.stored.existingByExternalKey,
+    ));
   }
 
   private writeRow(
@@ -400,6 +464,18 @@ export class MeasurementBatchWriter {
       return;
     }
 
+    // Before the stored sample is looked at: a copy the provider's reading
+    // replaced (`relayed-copies.ts`) is stored as a tombstone.
+    if (this.stored.directTwins.has(p) && !this.holdsLiveSample(p)) {
+      this.results[p.index] = {
+        index: p.index,
+        status: "duplicate",
+        reason: SAME_READING_REASON,
+      };
+      this.duplicateCount++;
+      return;
+    }
+
     // Both verdicts below are the reconciler's `duplicate`, reached without
     // its transaction; like every duplicate they fall through to the
     // in-batch merge candidates.
@@ -438,6 +514,14 @@ export class MeasurementBatchWriter {
     return (
       this.stored.existingByExternalKey.has(key) ||
       this.stored.storedStats.has(key)
+    );
+  }
+
+  private holdsLiveSample(p: PreparedEntry): boolean {
+    return (
+      this.stored.existingByExternalKey.get(
+        externalKeyOf(p.row.type, p.row.source, p.row.externalId),
+      )?.deleted === false
     );
   }
 

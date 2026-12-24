@@ -3,7 +3,9 @@
  * the import is committed. The per-row write hooks are skipped while the
  * export streams in (a 100k-row import would otherwise pay 100k DAY
  * recomputes), so the three legs every other measurement write runs through
- * `afterMeasurementMutation` run here once, over what the import wrote:
+ * `afterMeasurementMutation` run here once, over what the import wrote, after
+ * the copies a directly connected provider had replaced are retired again
+ * (`relayed-copies.ts`):
  *
  *   1. the rollup table, refolded over the span of the rows written and never
  *      further back than the fold window every other path keeps to (buckets
@@ -24,6 +26,7 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { invalidateStatusInsightsForTypes } from "@/lib/insights/status-invalidation";
+import { retireRelayedCopiesOfAll } from "@/lib/measurements/relayed-copies";
 import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { runDetached } from "@/lib/logging/detached";
 import {
@@ -46,6 +49,10 @@ export async function afterBulkImport(
       const windowStart = new Date(Date.now() - ROLLUP_FOLD_WINDOW_MS);
       const spanFrom = new Date(span.from);
       const from = spanFrom > windowStart ? spanFrom : windowStart;
+      await retireRelayedCopiesOfAll(userId, {
+        from: spanFrom,
+        to: new Date(span.to),
+      });
       // `to` is exclusive in the aggregator: one millisecond past the newest.
       const to = new Date(new Date(span.to).getTime() + 1);
       if (to > from) await recomputeUserRollups(userId, { from, to });

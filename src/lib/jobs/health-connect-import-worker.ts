@@ -26,7 +26,7 @@ import {
   type HealthConnectImportProgress,
 } from "@/lib/import/health-connect/import";
 import { HealthConnectImportError } from "@/lib/import/health-connect/reader";
-import { connectedDirectIntegrations } from "@/lib/import/health-connect/skip-packages";
+import { connectedDirectIntegrations } from "@/lib/integrations/direct-integrations";
 import { jobDone, jobFailed, type JobOutcome } from "@/lib/jobs/job-outcome";
 import { afterBulkImport } from "@/lib/jobs/import-tail";
 import { annotate } from "@/lib/logging/context";

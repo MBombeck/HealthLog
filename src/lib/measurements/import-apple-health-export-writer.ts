@@ -43,8 +43,9 @@ import {
 } from "@/lib/measurements/apple-health-export-workouts";
 import {
   adoptNaturalKeyTwin,
-  storedUnchangedKeys,
+  readStoredImportRows,
 } from "@/lib/measurements/import-unchanged-rows";
+import { keptAppleHealthOrigin } from "@/lib/measurements/reading-origin";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
@@ -444,7 +445,7 @@ export class ExportImportWriter {
     }
 
     // Rows already stored as they are: counted, not written (see module).
-    const unchanged = await storedUnchangedKeys(
+    const { unchanged, origins } = await readStoredImportRows(
       prisma,
       userId,
       chunk,
@@ -477,7 +478,7 @@ export class ExportImportWriter {
         continue;
       }
 
-      await this.updateSpotRow(row, stat);
+      await this.updateSpotRow(row, stat, origins.get(key) ?? null);
       stat.durationMs += insertDurationShare + (Date.now() - rowStart);
     }
     if (insertedArrivals.length > 0) {
@@ -502,6 +503,7 @@ export class ExportImportWriter {
   private async updateSpotRow(
     row: PreparedMeasurement,
     stat: MutableTypeStat,
+    storedOrigin: string | null,
   ): Promise<void> {
     const { prisma, userId, tally } = this;
     try {
@@ -517,7 +519,12 @@ export class ExportImportWriter {
         data: {
           value: row.value,
           measuredAt: row.measuredAt,
-          externalSourceVersion: row.externalSourceVersion,
+          // The export names the writing app's version only, which would
+          // erase an origin the phone's sync stored.
+          externalSourceVersion: keptAppleHealthOrigin(
+            storedOrigin,
+            row.externalSourceVersion,
+          ),
           sleepStage: row.sleepStage ?? null,
           deviceType: row.deviceType,
           // The person's own export brings a reading they deleted back

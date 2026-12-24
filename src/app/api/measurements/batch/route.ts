@@ -152,6 +152,25 @@ const batchEntrySchema = z.object({
   // the server cannot read is stored as null rather than refusing the entry,
   // so the shape is only bounded here and checked per entry.
   timeZone: z.string().min(1).max(64).optional(),
+  // The app and device behind the sample (feature `apple-health.record-origin`):
+  // the writing app's bundle id, `HKDevice`'s maker and model, and how the
+  // sample came about. Stored beside `externalSourceVersion` in the shape a
+  // Health Connect record's origin has, on per-sample Apple Health rows only.
+  // These describe the sample and are other apps' text: a value the server
+  // cannot read is dropped, and the reading is stored without it.
+  sourceBundleId: z.string().max(120).optional().catch(undefined),
+  deviceManufacturer: z.string().max(120).optional().catch(undefined),
+  deviceModel: z.string().max(120).optional().catch(undefined),
+  recordingMethod: z
+    .enum(["ACTIVE", "AUTOMATIC", "MANUAL"])
+    .optional()
+    .catch(undefined),
+  // `HKMetadataKeyBloodGlucoseMealTime` (feature
+  // `apple-health.glucose-meal-time`). Read for blood glucose only.
+  glucoseMealTime: z
+    .enum(["preprandial", "postprandial"])
+    .optional()
+    .catch(undefined),
 });
 
 // v1.32.8 (iOS #66) — optional per-REQUEST diagnostic tag naming what woke the
