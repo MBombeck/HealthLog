@@ -338,6 +338,11 @@ export const healthConnectRemotePaths: NonNullable<ZodOpenApiObject["paths"]> =
             content: { "application/json": { schema: errorEnvelope } },
           },
           ...stdResponses,
+          "503": {
+            description:
+              "The background worker is not running, so nothing was queued. Retry later.",
+            content: { "application/json": { schema: errorEnvelope } },
+          },
         },
       },
     },
