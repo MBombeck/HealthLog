@@ -35,6 +35,10 @@ import {
   MEASURED_AT_TOLERANCE_MS,
   valuesMatch,
 } from "@/lib/measurements/cross-source-merge";
+import {
+  confirmComputedAt,
+  type ConfirmedTotal,
+} from "@/lib/measurements/confirm-computed-at";
 import type { ExternalMeasurementWrite } from "@/lib/measurements/reconcile-contract";
 import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-in-chunks";
 import {
@@ -530,10 +534,17 @@ export class HealthConnectSink {
             source: HC_SOURCE,
             externalId: { in: ids },
           },
-          select: { externalId: true, value: true, deletedAt: true },
+          select: {
+            id: true,
+            externalId: true,
+            value: true,
+            deletedAt: true,
+            statsComputedAt: true,
+          },
         })
       ).map((row) => [row.externalId, row]),
     );
+    const confirmed: ConfirmedTotal[] = [];
     const writes: ExternalMeasurementWrite[] = [];
     const writeIndex: number[] = [];
     const refused: MeasurementRangeRejection[] = [];
@@ -560,6 +571,8 @@ export class HealthConnectSink {
         valuesMatch(prior.value, value)
       ) {
         outcomes[i] = { status: "unchanged" };
+        const { id, statsComputedAt: stored } = prior;
+        confirmed.push({ id, value: prior.value, stored, sent: computedAt });
         continue;
       }
       writes.push({
@@ -579,6 +592,11 @@ export class HealthConnectSink {
     }
     recordRangeRejections(HC_SOURCE, refused);
     noteRefusedValues(refusedValues);
+    if (confirmed.some((c) => c.sent)) {
+      await underMeasurementLock(this.prisma, this.userId, (tx) =>
+        confirmComputedAt(tx, this.userId, confirmed),
+      );
+    }
     const replaces = new Map(
       writes.map((write, at) => [write, days[writeIndex[at]!]!.replaces]),
     );

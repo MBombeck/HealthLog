@@ -23,6 +23,7 @@ import {
   mapLiveRecord,
 } from "@/lib/import/health-connect/records";
 import { importValue } from "@/lib/integrations/import-value";
+import { sentComputedAt } from "@/lib/measurements/computed-at";
 import {
   storedReplaces,
   type ReplacedTotal,
@@ -139,7 +140,7 @@ function sentTotal(
   stored: (total: number) => number,
 ): SentTotal {
   return {
-    ...(agg.computedAt && { computedAt: new Date(agg.computedAt) }),
+    ...(agg.computedAt && { computedAt: sentComputedAt(agg.computedAt) }),
     replaces: storedReplaces(agg.replaces, stored),
   };
 }

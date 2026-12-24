@@ -36351,8 +36351,9 @@ components:
         computedAt:
           description: When the phone found the `stats:` rows of the list (day totals, heart-rate windows) empty. A total sent
             afterwards with an earlier `computedAt` is answered `skipped`, reason `stale`, instead of bringing the row
-            back, and a row computed later than this is not deleted. Samples in the list ignore it. Send it only to a
-            server that lists `measurements.stats-deletion-computed-at`; an older one refuses the field with 422.
+            back, and a row computed later than this is not deleted. A time more than five minutes ahead of the server's
+            clock counts as the moment it arrives. Samples in the list ignore it. Send it only to a server that lists
+            `measurements.stats-deletion-computed-at`; an older one refuses the field with 422.
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -43375,7 +43376,8 @@ components:
                 `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
-                reason `stale`.
+                reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead
+                of the server's clock counts as the moment it arrives.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -43404,7 +43406,8 @@ components:
                 `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
-                reason `stale`.
+                reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead
+                of the server's clock counts as the moment it arrives.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -43433,7 +43436,8 @@ components:
                 `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
-                reason `stale`.
+                reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead
+                of the server's clock counts as the moment it arrives.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -43462,7 +43466,8 @@ components:
                 `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
-                reason `stale`.
+                reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead
+                of the server's clock counts as the moment it arrives.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -43491,7 +43496,8 @@ components:
                 `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
-                reason `stale`.
+                reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead
+                of the server's clock counts as the moment it arrives.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -43520,7 +43526,8 @@ components:
                 `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
-                reason `stale`.
+                reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead
+                of the server's clock counts as the moment it arrives.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -43549,7 +43556,8 @@ components:
                 `replaces`, while without it a 0 is stored as a total of 0.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
-                reason `stale`.
+                reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead
+                of the server's clock counts as the moment it arrives.
               type: string
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
@@ -43670,7 +43678,8 @@ components:
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
           description: When the phone computed the day. A day computed earlier than the stored one is answered `skipped`, reason
-            `stale`.
+            `stale`. A time more than five minutes ahead of the server's clock counts as the moment it arrives. More
+            than a day ahead is refused, reason `out_of_range`.
         totalMinutes:
           type: integer
           minimum: 0
@@ -46570,8 +46579,9 @@ components:
           maxLength: 120
         computedAt:
           description: When the client computed the total. An entry computed earlier than the stored total is answered `skipped`,
-            reason `stale`, and the later total stays; without it the last write wins. Server feature
-            `nutrients.computed-at`; an older server ignores the field.
+            reason `stale`, and the later total stays; without it the last write wins. A time more than five minutes
+            ahead of the server's clock counts as the moment it arrives. Server feature `nutrients.computed-at`; an
+            older server ignores the field.
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$

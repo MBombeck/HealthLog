@@ -144,6 +144,8 @@ export const NOT_IN_BACKUP_MODELS: Readonly<Record<string, string>> = {
     "A per-day record of whether this host already sent today's prompt. The next day writes its own, and a restored one would suppress a send.",
   TelegramScheduledDeletion:
     "A pending delete addressed at message ids in one chat on one bot. Those ids mean something else, or nothing, anywhere the messages do not exist.",
+  NutrientDayRemoval:
+    "When the phone last found a day without a water record, kept against a total still under way from before that. After a restore no such total is under way, and the phone counts the day anew.",
   TelegramReminderMessage:
     "Message ids in one chat on one bot, used to edit or clean up a sent reminder. They address messages that a restored instance never sent.",
   RecommendationFeedback:

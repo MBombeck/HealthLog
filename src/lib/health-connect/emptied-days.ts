@@ -10,6 +10,7 @@
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
+import { confirmComputedAt } from "@/lib/measurements/confirm-computed-at";
 import {
   dayTotalRefusal,
   type ReplacedTotal,
@@ -29,7 +30,20 @@ export async function takeBackDayTotal(
       where: { ...row, source: "HEALTH_CONNECT", deletedAt: null },
       select: { id: true, value: true, statsComputedAt: true },
     });
-    if (!stored) return { status: "unchanged" };
+    if (!stored) {
+      // Found empty again: the later time counts from now on.
+      const emptied = await tx.measurement.findFirst({
+        where: { ...row, source: "HEALTH_CONNECT", deletedAt: { not: null } },
+        select: { id: true, value: true, statsComputedAt: true },
+      });
+      if (emptied) {
+        const { id, value, statsComputedAt } = emptied;
+        await confirmComputedAt(tx, row.userId, [
+          { id, value, stored: statsComputedAt, sent: sent.computedAt },
+        ]);
+      }
+      return { status: "unchanged" };
+    }
     const reason = dayTotalRefusal(
       { total: stored.value, computedAt: stored.statsComputedAt },
       { total: 0, ...sent },

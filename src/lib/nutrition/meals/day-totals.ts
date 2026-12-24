@@ -31,7 +31,9 @@ import {
   type NutrientCode,
 } from "@/lib/nutrients/catalog";
 import {
+  confirmTotals,
   writeNutrientDayTotals,
+  type ConfirmedNutrientTotal,
   type ValidNutrientEntry,
 } from "@/lib/nutrients/day-total-write";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
@@ -207,7 +209,7 @@ export type HcDayTotalOutcome =
  *
  * The amount is rounded to three places and compared with the stored row:
  * nothing is written where it already holds the amount, or where a day with
- * no row is still 0. A 0 over a stored total writes 0 for a meal total; with
+ * no row is still 0, but for the later time of a confirmed one. A 0 over a stored total writes 0 for a meal total; with
  * `zeroRemoves` (hydration) it removes the row instead, since Health Connect
  * sends 0 only when no record is left for the day, and a day with no record
  * has no figure rather than a figure of 0: the read then falls back to the
@@ -242,6 +244,7 @@ export async function writeHealthConnectDayTotals(
   const last = new Map<string, number>();
   totals.forEach((t, i) => last.set(`${t.day}|${t.code}`, i));
   const entries: ValidNutrientEntry[] = [];
+  const confirmed: ConfirmedNutrientTotal[] = [];
   for (const [key, i] of last) {
     const t = totals[i]!;
     const def = NUTRIENT_CATALOG[t.code];
@@ -252,6 +255,8 @@ export async function writeHealthConnectDayTotals(
       outcomes[i] = { status: "skipped", reason: "out_of_range" };
     } else if (amount === (stored.get(key) ?? 0)) {
       outcomes[i] = { status: "unchanged" };
+      const { day, code: nutrient, computedAt } = t;
+      if (computedAt) confirmed.push({ day, nutrient, amount, computedAt });
     } else {
       entries.push({
         index: i,
@@ -266,6 +271,7 @@ export async function writeHealthConnectDayTotals(
       });
     }
   }
+  await confirmTotals(db, userId, NUTRIENT_SOURCE.HEALTH_CONNECT, confirmed);
   const written = await writeNutrientDayTotals(
     userId,
     NUTRIENT_SOURCE.HEALTH_CONNECT,

@@ -53,7 +53,7 @@ export const nutrientEntrySchema = z
     externalSourceVersion: z.string().min(1).max(120).optional(),
     computedAt: isoDateTime().optional().meta({
       description:
-        "When the client computed the total. An entry computed earlier than the stored total is answered `skipped`, reason `stale`, and the later total stays; without it the last write wins. Server feature `nutrients.computed-at`; an older server ignores the field.",
+        "When the client computed the total. An entry computed earlier than the stored total is answered `skipped`, reason `stale`, and the later total stays; without it the last write wins. A time more than five minutes ahead of the server's clock counts as the moment it arrives. Server feature `nutrients.computed-at`; an older server ignores the field.",
     }),
     // Server feature `nutrients.replaces`; an older server ignores the field.
     replaces: dayTotalReplacesSchema.optional(),

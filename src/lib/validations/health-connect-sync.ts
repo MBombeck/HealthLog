@@ -499,7 +499,7 @@ export const hcDailyAggregateSchema = z
     }),
     computedAt: isoDateTime().optional().meta({
       description:
-        "When the phone computed the total. A total computed earlier than the stored one is answered `skipped`, reason `stale`.",
+        "When the phone computed the total. A total computed earlier than the stored one is answered `skipped`, reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead of the server's clock counts as the moment it arrives.",
     }),
     // Sent only when `state` lists the `day-total-replaces` capability.
     replaces: dayTotalReplacesSchema.optional(),

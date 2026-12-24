@@ -592,6 +592,13 @@ no figure, not a figure of 0. A total sent for the day afterwards is stored
 again, unless it was computed before that. Without the field the last total
 stands, and a 0 is stored as 0.
 
+`computedAt` decides which of two totals is the newer one, whatever the value:
+one sent again unchanged takes the later time, and a day taken back keeps the
+time it was found empty, so nothing computed before that and delivered late
+gets in. A time more than five minutes ahead of the server's clock counts as
+the moment it arrives, so a phone with a wrong clock does not hold a day
+against the totals after it.
+
 The remembered totals belong to the phone that sent them. The app keeps them
 out of every backup and device transfer; on a new or restored phone there are
 none, and it sends `null`.

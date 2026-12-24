@@ -13,6 +13,10 @@ import {
   classifyRangeRejection,
   recordRangeRejections,
 } from "@/lib/measurements/plausibility-gate";
+import {
+  confirmComputedAt,
+  type ConfirmedTotal,
+} from "@/lib/measurements/confirm-computed-at";
 import { isLowerThanStored } from "@/lib/measurements/day-total-replaces";
 import {
   aggregationAuthority,
@@ -255,19 +259,20 @@ async function reconcileOne(
           : externalHit
         : undefined;
     const exactExternalMatch = externalHit?.id === naturalHit?.id;
+    // A refused entry clears the second row away only beside a live one: next
+    // to a tombstone that row is the day's one figure.
+    const cleared = canonical.deletedAt === null ? redundant : undefined;
     if (
       desired.aggregationProvenance != null &&
       aggregationAuthority(desired.aggregationProvenance) <
         aggregationAuthority(canonical.aggregationProvenance)
     ) {
-      if (redundant) {
-        await retireCollision(tx, redundant, true);
-      }
+      if (cleared) await retireCollision(tx, cleared, true);
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       return {
         status: "duplicate",
         row: reconciledRow(canonical),
-        ...(redundant ? { retiredCollisionId: redundant.id } : {}),
+        ...(cleared ? { retiredCollisionId: cleared.id } : {}),
       };
     }
 
@@ -294,15 +299,13 @@ async function reconcileOne(
     // not name; an entry that states neither time nor total overwrites.
     const refused = refusedTotal(canonical, desired, options);
     if (refused) {
-      if (redundant) {
-        await retireCollision(tx, redundant, true);
-      }
+      if (cleared) await retireCollision(tx, cleared, true);
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       return {
         status: "duplicate",
         row: reconciledRow(canonical),
         ...refused,
-        ...(redundant ? { retiredCollisionId: redundant.id } : {}),
+        ...(cleared ? { retiredCollisionId: cleared.id } : {}),
       };
     }
 
@@ -314,8 +317,13 @@ async function reconcileOne(
         ? canonical.deletedAt === null
         : measurementWriteUnchanged(canonical, desired))
     ) {
-      await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       const unchanged = exactMatch !== "duplicate";
+      if (unchanged) {
+        await confirmComputedAt(tx, desired.userId, [
+          confirmation(canonical, desired),
+        ]);
+      }
+      await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       const kept = reconciledRow(canonical);
       return {
         status: "duplicate",
@@ -387,6 +395,17 @@ function naturalKey(desired: ExternalMeasurementWrite): string {
 }
 
 type Entry = { desired: ExternalMeasurementWrite; index: number };
+
+/** An entry its row already holds, for `confirmComputedAt`. */
+const confirmation = (
+  row: Pick<Measurement, "id" | "value" | "statsComputedAt">,
+  desired: ExternalMeasurementWrite,
+): ConfirmedTotal => ({
+  id: row.id,
+  value: row.value,
+  stored: row.statsComputedAt,
+  sent: desired.statsComputedAt,
+});
 
 /**
  * Why the stored total stays, as the verdict says it: it was computed later
@@ -538,6 +557,7 @@ async function settleExactMatches(
         })
       ).map((row) => [externalKey(row), row]),
     );
+    const confirmed: ConfirmedTotal[] = [];
     for (const { desired, index } of list) {
       const row = held.get(externalKey(desired));
       if (!row || !sameNaturalIdentity(row, desired)) continue;
@@ -562,6 +582,7 @@ async function settleExactMatches(
         !refused &&
         !keeps &&
         measurementWriteUnchanged(row, desired);
+      if (unchanged) confirmed.push(confirmation(row, desired));
       if (weaker || refused || keeps || unchanged) {
         settled.push([
           index,
@@ -598,6 +619,7 @@ async function settleExactMatches(
         row.id,
       ]);
     }
+    await confirmComputedAt(tx, userId, confirmed);
   }
   // A statement per hundred rows, not per row (#2174).
   const written = await overwriteMeasurementRows(tx, overwrites);

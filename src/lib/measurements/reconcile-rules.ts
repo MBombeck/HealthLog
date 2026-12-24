@@ -6,6 +6,7 @@
  */
 import { hasOwnKey, ownValue } from "@/lib/own-key";
 import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
+import { computedLater } from "@/lib/measurements/computed-at";
 import { annotate } from "@/lib/logging/context";
 import { isStatsExternalId } from "@/lib/measurements/batch-ingest/entries";
 import type {
@@ -207,9 +208,7 @@ export function isStaleStatsWrite(
 ): boolean {
   const incoming = desired.statsComputedAt;
   return (
-    stored.statsComputedAt != null &&
-    incoming instanceof Date &&
-    stored.statsComputedAt.getTime() > incoming.getTime()
+    incoming instanceof Date && computedLater(stored.statsComputedAt, incoming)
   );
 }
 
@@ -241,7 +240,8 @@ export const WRITTEN_COLUMNS = {
  *
  * A column the entry leaves undefined is not written, so it is not compared.
  * `statsComputedAt` is bookkeeping and not compared either, as in the batch
- * route's own check (`statsWriteUnchanged`). A field `stored` does not carry
+ * route's own check (`statsWriteUnchanged`); a later one is stored by itself
+ * (`confirm-computed-at.ts`). A field `stored` does not carry
  * counts as changed, so a write column added later fails towards writing.
  */
 export function measurementWriteUnchanged(
