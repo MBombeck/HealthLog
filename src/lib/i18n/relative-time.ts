@@ -24,7 +24,7 @@ import {
   previousDayLabel,
   shiftDateKey,
 } from "@/lib/tz/format";
-import { resolveIntlLocale, type Formatters } from "@/lib/format-locale";
+import type { Formatters } from "@/lib/format-locale";
 import { pluralKey } from "./plural";
 import { defaultLocale, type Locale } from "./config";
 
@@ -152,69 +152,6 @@ export function formatUpdatedLabel(
 }
 
 /**
- * Render a timestamp as a relative phrase when it
- * happened within the last 24 hours, otherwise fall back to the
- * absolute locale-aware date+time. Closes the visual inconsistency
- * the measurement-list surfaced: the same screen could show "vor 3
- * min" (briefing) alongside "21.05.2026, 14:32" (list rows) for
- * adjacent events.
- *
- * Buckets:
- *   - < 1 m  → "just now"
- *   - < 1 h  → "vor N min" / "N min ago"
- *   - < 24 h → "vor N Std." / "N h ago"
- *   - ≥ 24 h → absolute `fmt.dateTime`
- *
- * The relative branch reuses the `insights.relative*` i18n keys (same
- * keys `formatRelativeTime()` above reads).
- * Caller supplies a `t()` translator and the formatter set so this
- * helper stays usable server-side; clients pass `useTranslations().t`
- * and `useFormatters()`. The buckets
- * mirror the briefing's existing copy so users never see two
- * different relative phrasings in the same view.
- */
-export function formatDateOrRelative(
-  iso: Date | string,
-  t: (key: string, params?: Record<string, string | number>) => string,
-  /** Formatter set the absolute branch renders through (`useFormatters()`). */
-  fmt: Pick<Formatters, "dateTime">,
-  /**
-   * Optional "now" for deterministic tests. Defaults to `Date.now()`.
-   */
-  nowMs: number = Date.now(),
-): string {
-  const target = iso instanceof Date ? iso.getTime() : new Date(iso).getTime();
-  if (Number.isNaN(target)) return "";
-  const diffMs = nowMs - target;
-  // Future timestamps fall back to absolute — relative copy doesn't
-  // model them and "in 3 min" would mislead in a health-log context.
-  if (diffMs < 0) return fmt.dateTime(iso);
-  if (diffMs < 60_000) return t("insights.relativeJustNow");
-  // One/Other pluralisation, as in `formatRelativeTime` above: the bundle
-  // carries only the `*One` / `*Other` variants, so a bare key would print
-  // itself.
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 60) {
-    return t(
-      minutes === 1
-        ? "insights.relativeMinutesAgoOne"
-        : "insights.relativeMinutesAgoOther",
-      { count: minutes },
-    );
-  }
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) {
-    return t(
-      hours === 1
-        ? "insights.relativeHoursAgoOne"
-        : "insights.relativeHoursAgoOther",
-      { count: hours },
-    );
-  }
-  return fmt.dateTime(iso);
-}
-
-/**
  * A past instant as a person reads it: "today, 07:12", "yesterday, 18:40", or
  * the date with its time. The one form for every past instant the interface
  * shows (UI standards §7: never "20 days ago" beside a date). Lower-case, for
@@ -228,11 +165,19 @@ export function formatInstant(
   t: (key: string, params?: Record<string, string | number>) => string,
   fmt: Pick<Formatters, "dateShortSmart" | "time">,
   now: Date = new Date(),
+  options: { dayOnly?: boolean } = {},
 ): string {
   const at = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
   const day = fmt.dateShortSmart(at);
   const time = fmt.time(at);
+  if (options.dayOnly) {
+    if (day === fmt.dateShortSmart(now)) return t("medications.today");
+    if (day === previousDayLabel(now, fmt.dateShortSmart)) {
+      return t("medications.yesterday");
+    }
+    return day;
+  }
   if (day === fmt.dateShortSmart(now)) {
     return t("settings.integrationCard.when.today", { time });
   }
@@ -240,36 +185,4 @@ export function formatInstant(
     return t("settings.integrationCard.when.yesterday", { time });
   }
   return t("settings.integrationCard.when.date", { date: day, time });
-}
-
-/**
- * The compact relative label of a list row's meta line: "vor 7 Std.",
- * "3 days ago", "il y a 2 j". The short style comes from
- * `Intl.RelativeTimeFormat`, so it needs no strings of its own; a week or
- * more back it is the date. Under a minute it says "just now" through the
- * same key as the long form.
- */
-export function formatRelativeShort(
-  iso: Date | string,
-  t: (key: string) => string,
-  locale: Locale,
-  fmt: Pick<Formatters, "date">,
-  nowMs: number = Date.now(),
-): string {
-  const target = iso instanceof Date ? iso.getTime() : new Date(iso).getTime();
-  if (Number.isNaN(target)) return "";
-  const diffMs = nowMs - target;
-  if (diffMs < 0) return fmt.date(iso);
-  if (diffMs < 60_000) return t("insights.relativeJustNow");
-  const rtf = new Intl.RelativeTimeFormat(resolveIntlLocale(locale), {
-    style: "short",
-    numeric: "always",
-  });
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 60) return rtf.format(-minutes, "minute");
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return rtf.format(-hours, "hour");
-  const days = Math.floor(hours / 24);
-  if (days < 7) return rtf.format(-days, "day");
-  return fmt.date(iso);
 }
