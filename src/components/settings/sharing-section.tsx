@@ -55,7 +55,7 @@ export function SharingSection() {
   // v1.18.7 — the visible heading + subtitle come from the shared settings
   // shell chrome in the route; this body is the share-links card only.
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <ShareLinksCard />
     </div>
   );

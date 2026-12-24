@@ -56,7 +56,7 @@ export function DashboardLayoutSection({ id }: { id: string }) {
           {t("common.loading")}
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <WebWidgetList layout={layout} draft={draft} />
           <NativeWidgetList layout={layout} draft={draft} />
         </div>

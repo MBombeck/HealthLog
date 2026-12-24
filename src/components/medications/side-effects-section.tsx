@@ -598,7 +598,7 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
                   variant="outline"
                   onClick={() => setOpen(false)}
                 >
-                  {t("medications.sideEffects.cancelCta")}
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"

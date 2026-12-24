@@ -517,7 +517,7 @@ function EraDialog({
             variant="ghost"
             onClick={() => onOpenChange(false)}
           >
-            {t("medications.detail.zeitplan.history.cancel")}
+            {t("common.cancel")}
           </Button>
           <Button
             type="submit"
