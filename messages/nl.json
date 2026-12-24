@@ -16163,8 +16163,8 @@
       }
     },
     "periodNarrative": {
-      "weekMoving": "Een week met echte beweging.",
-      "monthMoving": "Een maand met echte beweging.",
+      "weekMoving": "Een week met duidelijke veranderingen.",
+      "monthMoving": "Een maand met duidelijke veranderingen.",
       "weekCalm": "Een rustige week.",
       "monthCalm": "Een rustige maand.",
       "weekChanges": "De duidelijkste veranderingen van de afgelopen week, vergeleken met de week ervoor: {list}.",

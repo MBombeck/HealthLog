@@ -305,6 +305,22 @@ describe("band → meaning enrichment (deterministic fallback)", () => {
 });
 
 describe("the reader's language", () => {
+  it.each([
+    ["es", "Es 1 punto menos", "Son 8 puntos menos"],
+    ["pt-BR", "É 1 ponto abaixo", "São 8 pontos abaixo"],
+    ["it", "È 1 punto in meno", "Sono 8 punti in meno"],
+  ] as const)("%s: bends the verb with the points", (locale, one, many) => {
+    const text = (trendDelta: number) =>
+      resolveDeterministicAssessment(
+        "RECOVERY_SCORE",
+        okDerived({ ...recovery, trendDelta }),
+        locale,
+        NOW,
+      )!.text;
+    expect(text(-1)).toContain(one);
+    expect(text(-8)).toContain(many);
+  });
+
   const cases = [
     ["READINESS", readiness],
     ["READINESS", { ...readiness, band: "green" }],

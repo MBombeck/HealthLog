@@ -16124,8 +16124,8 @@
       },
       "carriedBy": "Lo sostiene sobre todo: {part}.",
       "heldBackBy": "Lo frena sobre todo: {parts}.",
-      "higher": "Son {points, plural, one {# punto} other {# puntos}} más que tu media reciente.",
-      "lower": "Son {points, plural, one {# punto} other {# puntos}} menos que tu media reciente.",
+      "higher": "{points, plural, one {Es # punto} other {Son # puntos}} más que tu media reciente.",
+      "lower": "{points, plural, one {Es # punto} other {Son # puntos}} menos que tu media reciente.",
       "usual": "Es tu nivel habitual.",
       "step": {
         "sleep": "Acostarte un poco antes es lo que más ayudaría.",
@@ -16163,8 +16163,8 @@
       }
     },
     "periodNarrative": {
-      "weekMoving": "Una semana con movimiento de verdad.",
-      "monthMoving": "Un mes con movimiento de verdad.",
+      "weekMoving": "Una semana de cambios claros.",
+      "monthMoving": "Un mes de cambios claros.",
       "weekCalm": "Una semana tranquila.",
       "monthCalm": "Un mes tranquilo.",
       "weekChanges": "Los cambios más claros de la última semana, comparada con la anterior: {list}.",

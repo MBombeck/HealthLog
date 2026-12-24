@@ -16124,8 +16124,8 @@
       },
       "carriedBy": "Sustentado principalmente por: {part}.",
       "heldBackBy": "Puxado para baixo principalmente por: {parts}.",
-      "higher": "São {points, plural, one {# ponto} other {# pontos}} acima da sua média recente.",
-      "lower": "São {points, plural, one {# ponto} other {# pontos}} abaixo da sua média recente.",
+      "higher": "{points, plural, one {É # ponto} other {São # pontos}} acima da sua média recente.",
+      "lower": "{points, plural, one {É # ponto} other {São # pontos}} abaixo da sua média recente.",
       "usual": "Está no seu nível habitual.",
       "step": {
         "sleep": "Dormir um pouco mais cedo é o que mais ajudaria.",
