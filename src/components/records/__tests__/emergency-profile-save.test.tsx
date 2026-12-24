@@ -92,6 +92,18 @@ describe("emergency selects can be taken back to not recorded", () => {
     expect(body).not.toHaveProperty("advanceDirective");
   });
 
+  it("leaves a text it could not read out of an unrelated save", () => {
+    // Shown empty, and sent back empty it would erase what is stored.
+    const body = emergencyPatchBody(
+      { ...draft, bloodType: "B_POS" },
+      { ...stored, implants: null, implantsUnreadable: true },
+    );
+    expect(body).toEqual({ bloodType: "B_POS" });
+    expect(emergencyPatchBody({ ...draft, contacts: "" }, stored)).toEqual({
+      contacts: null,
+    });
+  });
+
   it("sends a changed select's new value", () => {
     expect(
       emergencyPatchBody({ ...draft, advanceDirective: "YES" }, stored),
