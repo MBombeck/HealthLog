@@ -47,7 +47,7 @@ const facetKey = (facet: BodySiteFacetDTO) =>
   `${facet.bodySite}|${facet.laterality ?? ""}`;
 
 export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
-  const { t } = useTranslations();
+  const { t, tCount } = useTranslations();
   const { canWriteDomain, canManageDomain } = useRecordCapabilities();
   // Same grant questions as the visits tab: a procedure is a visit.
   const canAdd = canWriteDomain("profile");
@@ -155,6 +155,7 @@ export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
                     label:
                       bodySiteText(t, facet.bodySite, facet.laterality) ??
                       facet.bodySite,
+                    detail: tCount("day.countEntries", facet.count),
                   }))}
                   allValue={ALL_SITES}
                   allLabel={t("encounters.procedures.allSites")}
