@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildWorkoutHrChartData,
   workoutHrAxisDomain,
+  zoneBandInDomain,
   type WorkoutHrCurvePoint,
 } from "@/components/charts/workout-hr-chart-data";
 
@@ -110,5 +111,25 @@ describe("workoutHrAxisDomain", () => {
 
   it("leaves the axis alone when there is nothing plotted", () => {
     expect(workoutHrAxisDomain([], [140])).toBeNull();
+  });
+});
+
+describe("zoneBandInDomain", () => {
+  const band = (lowBpm: number | null, highBpm: number | null) =>
+    zoneBandInDomain({ lowBpm, highBpm }, [124, 168]);
+
+  it("runs an open end to its own edge of the axis", () => {
+    expect(band(158, null)).toEqual([158, 168]);
+    expect(band(null, 137)).toEqual([124, 137]);
+  });
+
+  it("clips to the plotted range and drops what lies outside", () => {
+    expect(band(110, 130)).toEqual([124, 130]);
+    expect(band(169, null)).toBeNull();
+    expect(band(null, 120)).toBeNull();
+  });
+
+  it("draws nothing for a zone without bounds", () => {
+    expect(band(null, null)).toBeNull();
   });
 });

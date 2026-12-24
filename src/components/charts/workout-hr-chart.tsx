@@ -18,6 +18,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import {
   buildWorkoutHrChartData,
   workoutHrAxisDomain,
+  zoneBandInDomain,
   type WorkoutHrCurvePoint,
 } from "./workout-hr-chart-data";
 import { richTooltipContent } from "./chart-tooltip";
@@ -96,18 +97,18 @@ export function WorkoutHrChart({
             stroke="var(--border)"
             opacity={0.5}
           />
-          {zones?.map((z) =>
-            z.lowBpm != null ? (
+          {zones?.map((z) => {
+            const band = yDomain && zoneBandInDomain(z, yDomain);
+            return band ? (
               <ReferenceArea
                 key={z.zone}
-                y1={z.lowBpm}
-                y2={z.highBpm ?? undefined}
+                y1={band[0]}
+                y2={band[1]}
                 fill={zoneColour(z.zone)}
                 fillOpacity={0.06}
-                ifOverflow="hidden"
               />
-            ) : null,
-          )}
+            ) : null;
+          })}
           <XAxis
             dataKey="tSec"
             type="number"
