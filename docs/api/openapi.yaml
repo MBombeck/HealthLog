@@ -38840,21 +38840,13 @@ components:
             carrying an earlier `computedAt` than the stored row's is refused, `skipped` with reason `stale`, so an
             out-of-order replay never replaces a newer total; an equal or later one writes. Without it the entry
             overwrites as before and the stored row forgets its time, so the next entry that states one writes. Ignored
-            on every other entry."
+            on every other entry. A time more than five minutes ahead of the server's clock counts as the moment it
+            arrives, and an entry sent again unchanged takes the later time."
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         replaces:
-          description: "Since v1.51.0, on a `stats:<HKQuantityTypeIdentifier>:<YYYY-MM-DD>` day total: the total this device last
-            sent for the day, in `unit`, or null when it never sent one. A total lower than the stored one, 0 included,
-            is taken only when this equals the stored one; otherwise it is `skipped` with reason `lower_than_stored`:
-            the server knows more of the day than this device does, so the device neither sends the entry again nor
-            remembers it as sent. Without the field the entry overwrites as before and the reason never comes. Ignored
-            on every other entry, hourly sums and heart-rate windows included. Server feature
-            `measurements.stats-replaces`."
-          type:
-            - number
-            - "null"
+          $ref: "#/components/schemas/DayTotalReplaces"
         source:
           description: Source attribution for the row. Defaults to `APPLE_HEALTH` when omitted. Send `MANUAL` to tag rows the user
             entered by hand on-device (e.g. the standalone adopt-on-pair backfill). Part of the `(userId, type, source,
@@ -38942,6 +38934,24 @@ components:
         - startDate
         - endDate
         - externalId
+    DayTotalReplaces:
+      anyOf:
+        - anyOf:
+            - type: number
+              minimum: 0
+            - minItems: 1
+              maxItems: 4
+              type: array
+              items:
+                type: number
+                minimum: 0
+        - type: "null"
+      description: "The total this device last sent for the day, in the entry's unit, or null when it never sent one. A device
+        that sent a total whose answer never came sends a list: the last confirmed total and the unconfirmed ones, at
+        most 4. An entry lower than the stored total, 0 included, is taken only when the stored one equals one of these;
+        otherwise it is answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this
+        device does, so the device neither sends the entry again nor remembers it as sent. Without the field the last
+        write wins, as before, and the reason never comes."
     MeasurementsDeleteByExternalIdsRequest:
       type: object
       properties:
@@ -46352,24 +46362,6 @@ components:
         - $ref: "#/components/schemas/HealthConnectHourlyRespiratoryRate"
         - $ref: "#/components/schemas/HealthConnectScreenTimeDay"
       type: object
-    DayTotalReplaces:
-      anyOf:
-        - anyOf:
-            - type: number
-              minimum: 0
-            - minItems: 1
-              maxItems: 4
-              type: array
-              items:
-                type: number
-                minimum: 0
-        - type: "null"
-      description: "The total this device last sent for the day, in the entry's unit, or null when it never sent one. A device
-        that sent a total whose answer never came sends a list: the last confirmed total and the unconfirmed ones, at
-        most 4. An entry lower than the stored total, 0 included, is taken only when the stored one equals one of these;
-        otherwise it is answered `skipped`, reason `lower_than_stored`: the server knows more of the day than this
-        device does, so the device neither sends the entry again nor remembers it as sent. Without the field the last
-        write wins, as before, and the reason never comes."
     HealthConnectHourlyHeartRate:
       type: object
       properties:

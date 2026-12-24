@@ -8,7 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/measurements/batch/route";
-import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
+import { lockMeasurementUser } from "@/lib/export/restore-lock";
 
 import { callRoute, type RouteAuth } from "../kit/call-route";
 import { makeSession, makeUser } from "../kit/factories";
@@ -29,7 +29,7 @@ const T2 = "2026-12-20T09:00:00.000Z";
 const T3 = "2026-12-20T10:00:00.000Z";
 
 interface Extra {
-  replaces?: number | null;
+  replaces?: number | number[] | null;
   computedAt?: string;
   day?: string;
 }
@@ -119,6 +119,18 @@ describe("replaces on a stats: day total", () => {
     ).toEqual([LOWER]);
   });
 
+  it("takes a short list, each figure in the stored unit", async () => {
+    const { user, session } = await person();
+    await send(session, [
+      total(DISTANCE, "m", 6123.456789, { replaces: null }),
+    ]);
+    const lower = (replaces: number[]) =>
+      send(session, [total(DISTANCE, "m", 100, { replaces })]);
+    expect(await lower([5000, 7000])).toEqual([LOWER]);
+    expect(await lower([5000, 6123.456789])).toEqual(["updated"]);
+    expect(await live(user.id)).toEqual([100]);
+  });
+
   it("an app that does not send the field overwrites as before", async () => {
     const { user, session } = await person();
     await send(session, [steps(9123)]);
@@ -140,6 +152,44 @@ describe("replaces on a stats: day total", () => {
       await send(session, [steps(300, { replaces: 9123, computedAt: T3 })]),
     ).toEqual(["updated"]);
     expect(await live(user.id)).toEqual([300]);
+  });
+
+  it("a total sent again unchanged keeps out what was computed before that", async () => {
+    const { user, session } = await person();
+    const row = () =>
+      prisma.measurement.findMany({
+        where: { userId: user.id },
+        select: { value: true, syncVersion: true, updatedAt: true },
+      });
+    await send(session, [steps(1000, { computedAt: T1 })]);
+    const before = await row();
+    expect(await send(session, [steps(1000, { computedAt: T3 })])).toEqual([
+      "updated",
+    ]);
+    // Only the time moved, nothing a device would fetch.
+    expect(await row()).toEqual(before);
+    expect(await send(session, [steps(500, { computedAt: T2 })])).toEqual([
+      "stale",
+    ]);
+  });
+
+  it("a time from a clock that runs ahead holds no later total", async () => {
+    const { user, session } = await person();
+    const ahead = "2031-01-01T00:00:00.000Z";
+    const now = () => new Date(Date.now() + 1000).toISOString();
+    await send(session, [steps(500, { computedAt: ahead })]);
+    expect(await send(session, [steps(700, { computedAt: now() })])).toEqual([
+      "updated",
+    ]);
+    // One stored before the rule says nothing either.
+    await prisma.measurement.updateMany({
+      where: { userId: user.id },
+      data: { statsComputedAt: new Date(ahead) },
+    });
+    expect(await send(session, [steps(900, { computedAt: T1 })])).toEqual([
+      "updated",
+    ]);
+    expect(await live(user.id)).toEqual([900]);
   });
 
   it("compares and writes in one step", async () => {
