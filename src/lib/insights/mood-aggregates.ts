@@ -40,7 +40,7 @@ import { round, summarizeSeries } from "@/lib/insights/status-shared";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   CORRELATION_FETCH_TYPES,
-  CORRELATION_METRICS,
+  CORRELATION_KEYS,
   correlationDailySeries,
   type CorrelationKey,
 } from "@/lib/insights/mood-correlation-channels";
@@ -60,6 +60,8 @@ import {
   computeContextMoodComparison,
   type ContextComparisonRow,
 } from "@/lib/insights/mood-context-crosstab";
+import type { DailyValue } from "@/lib/insights/comprehensive-overview/daily-series";
+import { readRestingPulseDaily } from "@/lib/insights/comprehensive-overview/resting-pulse-daily";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import {
   computeBetterDays,
@@ -97,7 +99,7 @@ import {
   PATTERN_FAMILIES,
   syncAcceptedPatterns,
 } from "@/lib/insights/correlation-patterns";
-import type { MeasurementSource } from "@/generated/prisma/client";
+import type { MeasurementSource, SleepStage } from "@/generated/prisma/client";
 
 // Per-domain mood-analytics modules, re-exported so every existing call
 // site keeps importing from this hub.
@@ -265,11 +267,11 @@ export interface CrossMetricMeasurement {
   measuredAt: Date;
   source?: MeasurementSource | null;
   deviceType?: string | null;
-  /**
-   * Readings this row stands for. Absent on a raw reading (one). A row
-   * pre-aggregated per day, source and device carries its readings' sum in
-   * `value` and their number here, so the day's mean stays exact.
-   */
+  /** A raw `EXTERNAL` row's token (#1940); SQL day rows already kept one. */
+  ingestTokenId?: string | null;
+  externalId?: string | null;
+  sleepStage?: SleepStage | null;
+  /** Readings this row stands for (one when absent); a day row's sum is `value`. */
   count?: number;
 }
 
@@ -566,6 +568,8 @@ export interface MoodAggregates {
 export function computeMoodAggregates(args: {
   entries: MoodAggregateEntry[];
   measurements: CrossMetricMeasurement[];
+  /** The resting pulse by day, the `pulse` correlation's partner. */
+  restingDaily?: readonly DailyValue[];
   now: Date;
   /**
    * The user's source-priority blob, threaded into the crosstab's
@@ -615,8 +619,13 @@ export function computeMoodAggregates(args: {
     ? Math.round((now.getTime() - newestEntry.getTime()) / MS_PER_DAY)
     : null;
 
-  const metricDaily = (key: CorrelationKey) =>
-    correlationDailySeries(measurements, key, now, tz).daily;
+  const correlationInput = {
+    measurements,
+    restingDaily: args.restingDaily ?? [],
+    userPriorityJson,
+    now,
+    tz,
+  };
 
   const windowDays = selectHeatmapWindow(totalSpanDays);
 
@@ -651,9 +660,14 @@ export function computeMoodAggregates(args: {
   const inTargetPct = computeInTargetPct(moodDaily);
 
   const correlations = Object.fromEntries(
-    (Object.keys(CORRELATION_METRICS) as CorrelationKey[]).map((key) => [
+    CORRELATION_KEYS.map((key) => [
       key,
-      computeMoodMetricCorrelation(moodDaily, metricDaily(key), now, tz),
+      computeMoodMetricCorrelation(
+        moodDaily,
+        correlationDailySeries(key, correlationInput),
+        now,
+        tz,
+      ),
     ]),
   ) as MoodAggregates["correlations"];
 
@@ -882,7 +896,7 @@ export async function fetchMoodAggregates(
   // cumulative metric reported by two sources on the same day is summed once.
   const crossMetricRead = await readNewestRowsPerType(
     userId,
-    // v1.8.5 — single-sourced from CORRELATION_METRICS so the fetched and
+    // v1.8.5 — single-sourced from the correlation channels so the fetched and
     // the computed channels never drift apart; the crosstabs ride along.
     [
       ...CORRELATION_FETCH_TYPES,
@@ -895,13 +909,7 @@ export async function fetchMoodAggregates(
       since: windowCutoff,
     },
   );
-  const measurements = crossMetricRead.rows.map((row) => ({
-    type: row.type,
-    value: row.value,
-    measuredAt: row.measuredAt,
-    source: row.source,
-    deviceType: row.deviceType,
-  }));
+  const measurements: CrossMetricMeasurement[] = crossMetricRead.rows;
 
   if (crossMetricRead.cappedTypes.length > 0) {
     // The oldest rows of a channel in the 365-day window were dropped.
@@ -935,6 +943,7 @@ export async function fetchMoodAggregates(
     now,
     userPriorityJson,
     tz,
+    restingDaily: await readRestingPulseDaily(userId, windowCutoff, tz),
     noteDays: new Set(noteRows.map((row) => row.date)),
   });
 

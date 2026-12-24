@@ -50,7 +50,9 @@ alone. Importing the same Bundle again, or a newer export from the same
 portal, writes nothing twice. In 1.49.0 a `urn:uuid:` entry was matched by
 the Bundle's own `id`; a record imported that way is still recognised in
 its next export and adopted under the new match. A record you
-deleted in HealthLog is not brought back by a later import.
+deleted in HealthLog is not brought back by a later import. Vital signs
+are readings, and a reading you deleted comes back when a file you
+import holds it, as with every file import.
 
 The list of what was already imported travels in both kinds of backup
 (the portable export and the disaster-recovery copy), so importing the same

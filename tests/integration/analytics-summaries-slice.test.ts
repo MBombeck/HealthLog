@@ -105,7 +105,7 @@ async function seedSession(username: string) {
 }
 
 describe("GET /api/analytics?slice=summaries (C1)", () => {
-  it("returns the empty-summary skeleton for a brand-new user", async () => {
+  it("carries no type for a brand-new user", async () => {
     await seedSession("slim-empty-user");
 
     const { GET } = await import("@/app/api/analytics/route");
@@ -115,14 +115,9 @@ describe("GET /api/analytics?slice=summaries (C1)", () => {
 
     expect(response.status).toBe(200);
     const envelope = (await response.json()) as SlimEnvelope;
-    // Every enum option is present with the deterministic empty
-    // shape so consumers can read `summaries.WEIGHT.count > 0`
-    // without an undefined guard.
-    expect(envelope.data.summaries.WEIGHT.count).toBe(0);
-    expect(envelope.data.summaries.WEIGHT.latest).toBeNull();
-    expect(envelope.data.summaries.WEIGHT.slope30).toBeNull();
-    expect(envelope.data.summaries.BLOOD_PRESSURE_SYS.count).toBe(0);
-    expect(envelope.data.summaries.PULSE.count).toBe(0);
+    // A type without a reading is left off the wire: a missing type
+    // reads as count 0 for every client.
+    expect(envelope.data.summaries).toEqual({});
     // The slim slice never carries BMI — consumers re-derive from
     // `summaries.WEIGHT.latest` + `user.heightCm` client-side or
     // fetch the default slice.
@@ -178,8 +173,11 @@ describe("GET /api/analytics?slice=summaries (C1)", () => {
     expect(weight.slope30!.confidence).toBeGreaterThanOrEqual(0);
     expect(weight.slope30!.confidence).toBeLessThanOrEqual(1);
 
-    // Sanity-check: PULSE is empty on this fixture.
-    expect(envelope.data.summaries.PULSE.count).toBe(0);
+    // PULSE has no reading on this fixture, so it is not on the wire.
+    expect(envelope.data.summaries.PULSE).toBeUndefined();
+    expect(
+      Object.values(envelope.data.summaries).every((x) => x.count > 0),
+    ).toBe(true);
   });
 
   it("reports no trend for readings taken minutes apart in one sitting", async () => {

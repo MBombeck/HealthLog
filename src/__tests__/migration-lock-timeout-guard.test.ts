@@ -365,9 +365,23 @@ describe("table locks since 0475", () => {
  */
 const RERUNNABLE_FROM = 585;
 
+/**
+ * Files of the 1.51 line written before the rule reached it. Merged
+ * migrations are immutable on a release branch, because `:nightly` hosts have
+ * applied them, so the marker cannot be added after the fact. Both are
+ * harmless to repeat and run in well under a second: 0595 adds three enum
+ * members with `IF NOT EXISTS`, 0610 clears one timestamp column. The list is
+ * closed; a new file carries the marker.
+ */
+const RERUNNABLE_UNMARKED = new Set([
+  "0595_screen_time",
+  "0610_garmin_intraday_backfill",
+]);
+
 function notRerunnable(name: string, sql: string): string[] {
   const number = Number.parseInt(name.slice(0, 4), 10);
   if (!(number >= RERUNNABLE_FROM)) return [];
+  if (RERUNNABLE_UNMARKED.has(name)) return [];
   if (RETRY_MARKER.test(sql) || isLoneConcurrentBuild(sql)) return [];
   return [
     `${name}: lacks -- @retry-on-lock-timeout, so a start cut off while it runs needs the operator`,

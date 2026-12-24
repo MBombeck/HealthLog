@@ -65,6 +65,31 @@ const ASLEEP_STAGE_SQL = Prisma.raw(
   }).join(", "),
 );
 
+/** The columns every sleep reader selects: a {@link SleepRow}. */
+export const SLEEP_ROW_SELECT = {
+  id: true,
+  value: true,
+  measuredAt: true,
+  sleepStage: true,
+  externalId: true,
+  source: true,
+  // Writer-level collapse: two HealthKit apps behind one source (watch
+  // stages vs phone in-bed), or two bridges behind EXTERNAL, must not
+  // blend into one night.
+  deviceType: true,
+  ingestTokenId: true,
+  // A night slept abroad files under its own zone's wake day.
+  timeZone: true,
+  // The app and device that recorded the night, for its origin.
+  externalSourceVersion: true,
+} as const satisfies Prisma.MeasurementSelect;
+
+/** Oldest first, the id breaking ties: the order the reconstruction expects. */
+export const SLEEP_ROW_ORDER: Prisma.MeasurementOrderByWithRelationInput[] = [
+  { measuredAt: "asc" },
+  { id: "asc" },
+];
+
 /**
  * Stage rows between two instants (inclusive), oldest first, narrowed by the
  * request's own bounds.
@@ -86,24 +111,8 @@ export async function readSleepRows(
         ...(bounds.to ? [{ measuredAt: { lte: bounds.to } }] : []),
       ],
     },
-    orderBy: [{ measuredAt: "asc" }, { id: "asc" }],
-    select: {
-      id: true,
-      value: true,
-      measuredAt: true,
-      sleepStage: true,
-      externalId: true,
-      source: true,
-      // Writer-level collapse: two HealthKit apps behind one source (watch
-      // stages vs phone in-bed), or two bridges behind EXTERNAL, must not
-      // blend into one night.
-      deviceType: true,
-      ingestTokenId: true,
-      // A night slept abroad files under its own zone's wake day.
-      timeZone: true,
-      // The app and device that recorded the night, for its origin.
-      externalSourceVersion: true,
-    },
+    orderBy: SLEEP_ROW_ORDER,
+    select: SLEEP_ROW_SELECT,
   });
 }
 

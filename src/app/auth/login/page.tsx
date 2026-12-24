@@ -20,7 +20,8 @@ import {
   apiGet,
   apiPost,
 } from "@/lib/api/api-fetch";
-import { MfaLoginStep, type MfaMethod } from "@/components/auth/mfa-login-step";
+import { type MfaMethod } from "@/components/auth/mfa-login-step";
+import { MfaSignInStep } from "@/components/auth/sso-factor-choice-step";
 import { OIDC_MFA_COOKIE, OIDC_MFA_COOKIE_PATH } from "@/lib/auth/oidc-cookie";
 import { prefetchDashboardSnapshot } from "@/lib/queries/use-dashboard-snapshot";
 import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/query-persister";
@@ -422,7 +423,7 @@ export default function LoginPage() {
 
         {mfaChallenge ? (
           <div className="mt-8">
-            <MfaLoginStep
+            <MfaSignInStep
               mfaTicket={mfaChallenge.ticket}
               methods={mfaChallenge.methods}
               onSuccess={() => {

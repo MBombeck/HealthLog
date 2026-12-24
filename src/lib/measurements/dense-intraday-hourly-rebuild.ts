@@ -70,6 +70,7 @@ import {
   type PerSampleRow,
 } from "./consolidation-tz";
 import { localDayWindow } from "@/lib/tz/local-day";
+import { isCalendarDateKey } from "@/lib/tz/date-only";
 import { meanBucketValue } from "./consolidate-daily-mean";
 import {
   DENSE_INTRADAY_RETENTION_DAYS,
@@ -77,7 +78,7 @@ import {
   bucketRowsByLocalHour,
   hourlyStatsExternalId,
 } from "./dense-intraday-retention";
-import { DENSE_INTRADAY_RETENTION_TYPES } from "./dense-intraday-sources";
+import { HEALTH_STORE_DENSE_TYPES } from "./dense-intraday-sources";
 import {
   bucketSpan,
   enqueueRollupRecompute,
@@ -173,7 +174,7 @@ export async function runDenseIntradayHourlyRebuild(
   walk: for (const user of users) {
     const tz = resolveUserTimezone(user.timezone);
 
-    for (const type of DENSE_INTRADAY_RETENTION_TYPES) {
+    for (const type of HEALTH_STORE_DENSE_TYPES) {
       const hkIdentifier = hkIdentifierForType(type);
       if (!hkIdentifier) continue;
 
@@ -198,7 +199,7 @@ export async function runDenseIntradayHourlyRebuild(
       const candidates: Array<{ id: string; dateKey: string }> = [];
       for (const row of dailyRows) {
         const suffix = row.externalId?.slice(statsPrefix.length) ?? "";
-        if (DAILY_SUFFIX_RE.test(suffix)) {
+        if (DAILY_SUFFIX_RE.test(suffix) && isCalendarDateKey(suffix)) {
           candidates.push({ id: row.id, dateKey: suffix });
         }
       }

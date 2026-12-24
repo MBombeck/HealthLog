@@ -12,6 +12,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 import { readActivityDays } from "@/lib/activity/calendar-read";
+import { readActivityDays as readScoreActivityDays } from "@/lib/analytics/score/activity-read";
+import { exerciseMinutesOfDay } from "@/lib/analytics/score/device-exercise-minutes";
 import { invalidateUserTimezone } from "@/lib/tz/resolver";
 import { userDayKey } from "@/lib/tz/format";
 
@@ -163,5 +165,54 @@ describe("readActivityDays", () => {
     expect(by.get(userDayKey(daysAgo(5, 21), TZ))?.steps).toBe(1200);
     expect(days.every((d) => d.date >= fromKey && d.date <= toKey)).toBe(true);
     expect(days.some((d) => d.steps === 777)).toBe(false);
+  });
+
+  it("counts a Garmin day's moderate and vigorous minutes, as the activity score does", async () => {
+    const garmin = "activity-reader-garmin";
+    await prisma.user.create({
+      data: { id: garmin, username: garmin, timezone: TZ },
+    });
+    invalidateUserTimezone(garmin);
+    await prisma.measurement.createMany({
+      data: [
+        {
+          userId: garmin,
+          type: "MODERATE_ACTIVITY_MINUTES",
+          value: 30,
+          unit: "minutes",
+          source: "GARMIN",
+          measuredAt: daysAgo(2),
+        },
+        {
+          userId: garmin,
+          type: "VIGOROUS_ACTIVITY_MINUTES",
+          value: 20,
+          unit: "minutes",
+          source: "GARMIN",
+          measuredAt: daysAgo(2),
+        },
+      ],
+    });
+    const day = userDayKey(daysAgo(2), TZ);
+    const { days } = await readActivityDays({
+      userId: garmin,
+      tz: TZ,
+      fromKey: userDayKey(daysAgo(10), TZ),
+      toKey: userDayKey(NOW, TZ),
+      includeWorkouts: false,
+    });
+    const calendar = days.find((d) => d.date === day)?.exerciseMinutes;
+    expect(calendar).toBe(50);
+
+    const score = await readScoreActivityDays({
+      db: prisma,
+      userId: garmin,
+      priority: null,
+      timezone: TZ,
+      asOf: NOW,
+      workouts: false,
+    });
+    const scored = score.exercise?.devices.find((d) => d.day === day);
+    expect(scored && exerciseMinutesOfDay(scored)).toBe(calendar);
   });
 });

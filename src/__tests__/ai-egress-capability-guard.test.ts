@@ -346,6 +346,8 @@ describe("workout route geometry never reaches an AI path", () => {
       "The workout detail read: serves the track to the person's own map.",
     "lib/workouts/batch-ingest/write.ts":
       "The workout batch ingest's write: stores a kept track (opt-in), sealed.",
+    "lib/import/health-connect/workout-detail.ts":
+      "Writes a kept track from the Android sync (opt-in), sealed.",
     "lib/apple-health/route-import.ts":
       "Writes a kept track from the Apple Health export (opt-in).",
     "lib/crypto/encrypted-columns.ts":

@@ -117,10 +117,15 @@ async function deleteExistingReminders(
  *  3. Track the message in TelegramReminderMessage table
  *
  * For non-reminder events, sends as before without tracking.
+ *
+ * `sendOnly`: Telegram cannot reach this server (`telegram-webhook-state.ts`),
+ * so a button press or reply would go nowhere. The message carries no
+ * keyboard at all and its link rides as text.
  */
 export async function sendViaTelegram(
   config: TelegramChannelConfig,
   payload: NotificationPayload,
+  { sendOnly = false }: { sendOnly?: boolean } = {},
 ): Promise<TelegramSendResult> {
   const userId = payload.recipientUserId ?? payload.userId;
   const medicationId = payload.metadata?.medicationId as string | undefined;
@@ -159,7 +164,7 @@ export async function sendViaTelegram(
     | { inline_keyboard: { text: string; callback_data: string }[][] }
     | undefined;
   const selfDelivery = payload.recordUserId === payload.recipientUserId;
-  if (selfDelivery && !replyMarkup) {
+  if (selfDelivery && !replyMarkup && !sendOnly) {
     if (payload.eventType === "MOOD_REMINDER") {
       interactiveKeyboard = buildMoodKeyboard(
         await resolveSenderLocale(userId),
@@ -185,6 +190,7 @@ export async function sendViaTelegram(
   // person's snooze length, never a second hand-written copy.
   const doseKeyboard =
     selfDelivery &&
+    !sendOnly &&
     !replyMarkup &&
     !interactiveKeyboard &&
     payload.eventType === "MEDICATION_REMINDER" &&
@@ -203,17 +209,17 @@ export async function sendViaTelegram(
           ),
         )
       : undefined;
-  const keyboard =
-    (selfDelivery ? replyMarkup : undefined) ??
-    interactiveKeyboard ??
-    doseKeyboard;
+  const keyboard = sendOnly
+    ? undefined
+    : ((selfDelivery ? replyMarkup : undefined) ??
+      interactiveKeyboard ??
+      doseKeyboard);
 
   // Tap target. Telegram has no "tap opens a URL" for a message, so the
   // target rides an inline URL button under it (below any action row), or a
   // text link where Telegram would refuse the button (see `telegramLinkMode`).
-  const linkMode = payload.tap?.url
-    ? telegramLinkMode(payload.tap.url)
-    : "none";
+  const urlMode = payload.tap?.url ? telegramLinkMode(payload.tap.url) : "none";
+  const linkMode = sendOnly && urlMode === "button" ? "text" : urlMode;
   const linkedKeyboard =
     linkMode === "button" && payload.tap?.url
       ? {

@@ -9,6 +9,7 @@ import {
   expectNoHorizontalOverflow,
   settleForOverflowMeasurement,
 } from "./utils/horizontal-overflow";
+import { mockPopulatedInsights } from "./utils/mock-populated-insights";
 import { settleBeforeMeasure } from "./utils/settle";
 import {
   clickNext,
@@ -179,6 +180,8 @@ test.describe("layout at 390 px", () => {
   test("a score name stays inside its tile and the pill row fades at its edge", async ({
     page,
   }) => {
+    // A score has a tile only with a value, so the scores are served.
+    await mockPopulatedInsights(page);
     await page.goto("/insights");
     await settle(page);
 

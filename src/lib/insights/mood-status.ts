@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { getMoodSystemPrompt, getMoodUserPrompt } from "@/lib/ai/prompts/mood";
 import { getNoKeyMoodStatusText } from "@/lib/insights/no-key-fallbacks";
 import { computeSteadyRun } from "@/lib/insights/assessment-context";
@@ -26,7 +27,11 @@ import {
   pairDailyBuckets,
 } from "@/lib/insights/mood-aggregates";
 import { computeMoodNarratives } from "@/lib/insights/mood-narratives";
-import { correlationDailySeries } from "@/lib/insights/mood-correlation-channels";
+import {
+  correlationDailySeries,
+  type CorrelationKey,
+} from "@/lib/insights/mood-correlation-channels";
+import { readRestingPulseDaily } from "@/lib/insights/comprehensive-overview/resting-pulse-daily";
 import { buildGradedSeriesFromPoints } from "@/lib/insights/graded-series";
 import { buildMetricSignal } from "@/lib/insights/metric-signal";
 import { round, summarizeSeries } from "@/lib/insights/status-shared";
@@ -51,6 +56,9 @@ import { readHourCells } from "@/lib/measurements/dense-bucket-read";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
 import { createCustomLabelResolver } from "@/lib/mood/custom-tags";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
+
+/** How far back the correlations and the factor crosstab pair. */
+const CROSS_METRIC_WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
 
 /**
  * Drop the ranking-only `pooledSd` before a tag-influence row enters the
@@ -78,30 +86,6 @@ function stripFactorCrosstab(
   const { icon: _icon, ...rest } = row;
   void _icon;
   return rest;
-}
-
-/**
- * One cross metric's daily buckets for the mood correlations. The type is
- * passed through, so a pulse day is the mean of its hours' means (see
- * `day-mean.ts`) and a workout hour does not decide the day the mood is
- * paired with; every other type keeps its plain daily mean.
- */
-export function crossMetricDailySeries(
-  measurements: ReadonlyArray<{
-    type: string;
-    measuredAt: Date;
-    value: number;
-  }>,
-  type: string,
-  now: Date,
-  tz: string,
-): ReturnType<typeof applyPayloadBudget> {
-  return applyPayloadBudget(
-    measurements
-      .filter((m) => m.type === type)
-      .map((m) => ({ measuredAt: m.measuredAt, value: m.value })),
-    { now, tz, type },
-  );
 }
 
 /**
@@ -160,7 +144,12 @@ async function buildMoodSnapshot(
   // `applyPayloadBudget` daily buckets drive the in-target %, latest,
   // and correlations; the compact graded series reaches the prompt.
   const moodSeries = applyPayloadBudget(moodPoints, { now, tz: userTz });
-  const moodGraded = buildGradedSeriesFromPoints(moodPoints, now, userTz);
+  const moodGraded = buildGradedSeriesFromPoints(
+    moodPoints,
+    now,
+    userTz,
+    await loadUserWeekStart(userId),
+  );
   const moodSummary = summarizeSeries(
     moodSeries.daily.map((bucket) => ({ value: bucket.value })),
   );
@@ -427,7 +416,7 @@ async function readCrossMetricMeasurements(
   // on HRV/RHR/steps re-sync) out of the FDR-gated factor deltas the model
   // cites as fact — matching the visible `/api/mood/insights` board exactly.
   const crossMetricWindowStart = new Date(
-    now.getTime() - 365 * 24 * 60 * 60 * 1000,
+    now.getTime() - CROSS_METRIC_WINDOW_MS,
   );
   // #1398: capped per type, the total kept. Shared newest-first across the
   // channels, a dense pulse stream filled the cap within days and weight and
@@ -439,7 +428,6 @@ async function readCrossMetricMeasurements(
     [
       "WEIGHT",
       "BLOOD_PRESSURE_SYS",
-      "PULSE",
       "RESTING_HEART_RATE",
       "HEART_RATE_VARIABILITY",
       "ACTIVITY_STEPS",
@@ -453,10 +441,10 @@ async function readCrossMetricMeasurements(
   );
   // A channel that reached the cap is read again over the whole window as one
   // cell per local hour, source and device type (`readHourCells`): its year
-  // pairs with the mood days instead of its newest days only. A pulse day is
-  // the mean of its hours' means, so the cells give the day value the rows
-  // would; a summed channel's day total is their sum. Sleep is stored one row
-  // per stage and never folds; it cannot reach the cap (a few rows a night).
+  // pairs with the mood days instead of its newest days only; a summed
+  // channel's day total is the sum of its cells. Sleep is stored one row per
+  // stage and never folds; it cannot reach the cap (a few rows a night). Pulse
+  // is not among them: the resting pulse has a day read of its own.
   const refolded: MeasurementType[] = cappedTypes.filter(
     (type) => type !== "SLEEP_DURATION",
   );
@@ -489,6 +477,9 @@ async function readCrossMetricMeasurements(
       measuredAt: row.measuredAt,
       source: row.source,
       deviceType: row.deviceType,
+      ingestTokenId: row.ingestTokenId,
+      externalId: row.externalId,
+      sleepStage: row.sleepStage,
     }));
   for (const [type, cells] of cellsByType) {
     for (const cell of cells) {
@@ -499,6 +490,9 @@ async function readCrossMetricMeasurements(
         // `bySource` sets the source on every cell.
         source: cell.source!,
         deviceType: cell.deviceType,
+        ingestTokenId: null,
+        externalId: null,
+        sleepStage: null,
       });
     }
   }
@@ -531,31 +525,29 @@ async function computeMoodRelations(args: {
     userTz,
   } = args;
   const moodSeries = { daily: args.moodDaily };
-  const weightSeries = crossMetricDailySeries(
-    measurements,
-    "WEIGHT",
-    now,
-    userTz,
-  );
-  const sysSeries = crossMetricDailySeries(
-    measurements,
-    "BLOOD_PRESSURE_SYS",
-    now,
-    userTz,
-  );
-  // The resting pulse, as the mood page scores mood against it.
-  const pulseSeries = correlationDailySeries(
-    measurements,
-    "pulse",
-    now,
-    userTz,
-  );
+  const windowStart = new Date(now.getTime() - CROSS_METRIC_WINDOW_MS);
+  const [userPriorityJson, restingDaily] = await Promise.all([
+    loadUserSourcePriority(userId),
+    readRestingPulseDaily(userId, windowStart, userTz),
+  ]);
+  // Each channel's day values as the mood page pairs them.
+  const series = (key: CorrelationKey) =>
+    correlationDailySeries(key, {
+      measurements,
+      restingDaily,
+      userPriorityJson,
+      now,
+      tz: userTz,
+    });
+  const weightDaily = series("weight");
+  const sysDaily = series("bloodPressureSystolic");
+  const pulseDaily = series("pulse");
 
   // Correlations between mood and other metrics — pair on dayOffset so
   // the bucketed daily window aligns across metrics.
   const moodVsWeightPairs = pairDailyBuckets(
     moodSeries.daily,
-    weightSeries.daily,
+    weightDaily,
     now,
     userTz,
   );
@@ -564,7 +556,7 @@ async function computeMoodRelations(args: {
 
   const moodVsSysPairs = pairDailyBuckets(
     moodSeries.daily,
-    sysSeries.daily,
+    sysDaily,
     now,
     userTz,
   );
@@ -572,7 +564,7 @@ async function computeMoodRelations(args: {
 
   const moodVsPulsePairs = pairDailyBuckets(
     moodSeries.daily,
-    pulseSeries.daily,
+    pulseDaily,
     now,
     userTz,
   );
@@ -598,19 +590,19 @@ async function computeMoodRelations(args: {
     steps: emptyCorrelation,
     pulse: computeMoodMetricCorrelation(
       moodSeries.daily,
-      pulseSeries.daily,
+      pulseDaily,
       now,
       userTz,
     ),
     weight: computeMoodMetricCorrelation(
       moodSeries.daily,
-      weightSeries.daily,
+      weightDaily,
       now,
       userTz,
     ),
     bloodPressureSystolic: computeMoodMetricCorrelation(
       moodSeries.daily,
-      sysSeries.daily,
+      sysDaily,
       now,
       userTz,
     ),
@@ -624,7 +616,6 @@ async function computeMoodRelations(args: {
   // Thread the user's real source priority so the snapshot's per-day canonical
   // pick matches the visible factor board (a user who prefers WHOOP over Apple
   // for sleep collapses a SUM channel to the same source on screen + in prose).
-  const userPriorityJson = await loadUserSourcePriority(userId);
   const factorCrosstab = computeFactorMetricCrosstab({
     entries,
     measurements,
@@ -656,9 +647,9 @@ async function computeMoodRelations(args: {
   });
 
   return {
-    weightSeries,
-    sysSeries,
-    pulseSeries,
+    weightDaily,
+    sysDaily,
+    pulseDaily,
     moodVsWeightCorrelation,
     moodVsSysCorrelation,
     moodVsPulseCorrelation,
@@ -679,15 +670,15 @@ async function computeMoodRelations(args: {
 function moodCrossMetricContext(
   r: Awaited<ReturnType<typeof computeMoodRelations>>,
 ) {
-  return r.weightSeries.daily.length >= 3 ||
-    r.sysSeries.daily.length >= 3 ||
-    r.pulseSeries.daily.length >= 3
+  return r.weightDaily.length >= 3 ||
+    r.sysDaily.length >= 3 ||
+    r.pulseDaily.length >= 3
     ? {
         weight:
-          r.weightSeries.daily.length >= 3
+          r.weightDaily.length >= 3
             ? {
                 summary: summarizeSeries(
-                  r.weightSeries.daily.map((bucket) => ({
+                  r.weightDaily.map((bucket) => ({
                     value: bucket.value,
                   })),
                 ),
@@ -695,10 +686,10 @@ function moodCrossMetricContext(
               }
             : null,
         bloodPressureSystolic:
-          r.sysSeries.daily.length >= 3
+          r.sysDaily.length >= 3
             ? {
                 summary: summarizeSeries(
-                  r.sysSeries.daily.map((bucket) => ({
+                  r.sysDaily.map((bucket) => ({
                     value: bucket.value,
                   })),
                 ),
@@ -706,10 +697,10 @@ function moodCrossMetricContext(
               }
             : null,
         pulse:
-          r.pulseSeries.daily.length >= 3
+          r.pulseDaily.length >= 3
             ? {
                 summary: summarizeSeries(
-                  r.pulseSeries.daily.map((bucket) => ({
+                  r.pulseDaily.map((bucket) => ({
                     value: bucket.value,
                   })),
                 ),

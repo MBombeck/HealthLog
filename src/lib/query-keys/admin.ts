@@ -59,6 +59,8 @@ export const adminKeys = {
   adminEncryptionStatus: () => ["admin", "encryption", "status"] as const,
   adminMeasurementMaintenance: () =>
     ["admin", "maintenance", "measurements"] as const,
+  /** 1.51 — the dense intraday fold setting and its per-year estimate. */
+  adminDenseIntradayFold: () => ["admin", "dense-intraday-fold"] as const,
   /** v1.43 — the pulse day-mean method, its dry run and apply step. */
   adminPulseDayMean: () => ["admin", "maintenance", "pulse-day-mean"] as const,
   /** The recovery kit (admin Encryption section + dashboard banner). */
@@ -67,6 +69,8 @@ export const adminKeys = {
   adminRecoveryReadiness: () => ["admin", "recovery-readiness"] as const,
   /** The push relay switch, its state and the one-time notice. */
   adminPushRelay: () => ["admin", "push-relay"] as const,
+  /** The calling admin's last relay test push and its device receipts. */
+  adminPushRelayTest: () => ["admin", "push-relay", "test"] as const,
   /** The calling admin's own notification diagnostic (devices, channels). */
   adminNotificationDiagnostic: () =>
     ["admin", "notifications", "diagnostic"] as const,

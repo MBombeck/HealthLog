@@ -12,6 +12,7 @@
 import { prisma } from "@/lib/db";
 import { unavailableWidgetIds } from "@/lib/dashboard/widget-modules";
 import { isModuleEnabled } from "@/lib/modules/gate";
+import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 
 export async function resolveUnavailableWidgetIds(
   userId: string,
@@ -26,8 +27,8 @@ export async function resolveUnavailableWidgetIds(
   let hasSdnn = true;
   let hasRmssd = true;
   if (!recoveryEnabled) {
-    const [sdnnRow, rmssdRow] = await Promise.all(
-      (["HEART_RATE_VARIABILITY", "HRV_RMSSD"] as const).map((type) =>
+    const [rmssdRow, sdnnRow] = await Promise.all(
+      HRV_MEASURES.map((type) =>
         prisma.measurement.findFirst({
           where: { userId, type, deletedAt: null },
           select: { id: true },

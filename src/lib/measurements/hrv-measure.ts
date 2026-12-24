@@ -57,3 +57,26 @@ export function primaryHrvMeasure(
 ): HrvMeasure | null {
   return HRV_MEASURES.find((measure) => hasReadings(measure)) ?? null;
 }
+
+/**
+ * The measure one day's intraday chart draws: the one with more samples that
+ * day, so a watch's SDNN samples beside a single nightly RMSSD value draw a
+ * course and not an empty card. The two are never drawn together, and the
+ * chart names the one it drew (`HRV_MEASURE_LABEL_KEY`). A tie goes to the
+ * account's measure (`primary`), then to the rule's order; `null` with no
+ * sample of either. The headline keeps the account's measure.
+ */
+export function dayChartHrvMeasure(
+  samples: (measure: HrvMeasure) => number,
+  primary: HrvMeasure | null,
+): HrvMeasure | null {
+  const order = primary
+    ? [primary, ...HRV_MEASURES.filter((m) => m !== primary)]
+    : HRV_MEASURES;
+  let best: HrvMeasure | null = null;
+  for (const measure of order) {
+    const n = samples(measure);
+    if (n > 0 && (best === null || n > samples(best))) best = measure;
+  }
+  return best;
+}

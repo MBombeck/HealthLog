@@ -343,32 +343,30 @@ describe("computeMoodMetricCorrelation", () => {
 
 describe("computeMoodAggregates", () => {
   it("scores mood against the resting pulse, as the pulse page does", () => {
-    // Resting pulse rises with mood; the day-mean of all pulse readings
-    // falls with it (a workout on the low days). The pulse page scores the
-    // resting series; the mood page read the day-mean and said the opposite.
+    // The resting pulse rises with mood; the pulse readings of the day fall
+    // with it (a workout on the low days). Only the resting series counts.
     const entries: MoodAggregateEntry[] = [];
     const measurements: CrossMetricMeasurement[] = [];
+    const restingDaily: Array<{ day: string; value: number }> = [];
     for (let day = 0; day < 30; day++) {
       const score = (day % 5) + 1;
+      const at = new Date(NOW.getTime() - day * dayMs);
       entries.push(entry(day, score, []));
-      const at = (h: number) =>
-        new Date(NOW.getTime() - day * dayMs - h * 3_600_000);
+      restingDaily.push({ day: dayKey(day), value: 50 + score * 2 });
       measurements.push({
-        type: "RESTING_HEART_RATE",
-        value: 50 + score * 2,
-        measuredAt: at(1),
+        type: "PULSE",
+        value: 120 - score * 10,
+        measuredAt: at,
       });
-      for (let k = 0; k < 3; k++) {
-        measurements.push({
-          type: "PULSE",
-          value: 120 - score * 10 + k,
-          measuredAt: at(2 + k),
-        });
-      }
     }
     entries.reverse();
 
-    const agg = computeMoodAggregates({ entries, measurements, now: NOW });
+    const agg = computeMoodAggregates({
+      entries,
+      measurements,
+      restingDaily,
+      now: NOW,
+    });
     expect(agg.correlations.pulse.n).toBe(30);
     expect(agg.correlations.pulse.result?.r).toBeGreaterThan(0.9);
   });
@@ -381,19 +379,15 @@ describe("computeMoodAggregates", () => {
     // oldest-first ordering (matches the DB read .reverse()).
     entries.reverse();
 
-    // Three pulse samples a day: enough for the resting proxy's daily floor.
-    const measurements: CrossMetricMeasurement[] = [];
-    for (let day = 0; day < 10; day++) {
-      for (let k = 0; k < 3; k++) {
-        measurements.push({
-          type: "PULSE",
-          value: 60 + day + k,
-          measuredAt: new Date(NOW.getTime() - day * dayMs - k * 3_600_000),
-        });
-      }
-    }
-
-    const agg = computeMoodAggregates({ entries, measurements, now: NOW });
+    const agg = computeMoodAggregates({
+      entries,
+      measurements: [],
+      restingDaily: Array.from({ length: 10 }, (_, day) => ({
+        day: dayKey(day),
+        value: 60 + day,
+      })),
+      now: NOW,
+    });
 
     // 200 days of history → 365-day heatmap window.
     expect(agg.heatmap.windowDays).toBe(365);
@@ -1441,7 +1435,7 @@ describe("computeTagMetricCrosstab", () => {
     expect(row!.withoutAvg).toBeCloseTo(6, 1);
   });
 
-  it("sums per-stage rows from the SAME source into the night total (no over-collapse)", () => {
+  it("reads sleep as the night's time asleep: the stages summed, in-bed and awake left out", () => {
     const SLEEP: StructuredTagRef = {
       key: "slept_well",
       categoryKey: "health",
@@ -1450,23 +1444,40 @@ describe("computeTagMetricCrosstab", () => {
     };
     const entries: MoodAggregateEntry[] = [];
     const measurements: CrossMetricMeasurement[] = [];
-    // Present nights: WHOOP reports the night as 3 stage rows (160 each =
-    // 480 min = 8 h). The canonical pick must keep ALL three same-source
-    // stage rows so the sum is the night total — it only drops cross-source
-    // duplicates, never same-source stages.
+    // One night as a watch writes it: an in-bed span, then core, deep and
+    // REM stages of `stage` minutes each and an awake stretch. The night's
+    // time asleep is the three stages, the number the sleep tile shows; a
+    // raw sum of the rows would add the in-bed and awake minutes on top.
+    const night = (offset: number, stage: number) => {
+      const wake = new Date(NOW.getTime() - offset * dayMs - 5 * 3_600_000);
+      const at = (minutesBeforeWake: number) =>
+        new Date(wake.getTime() - minutesBeforeWake * 60_000);
+      const row = (
+        minutesBeforeWake: number,
+        value: number,
+        sleepStage: CrossMetricMeasurement["sleepStage"],
+      ): CrossMetricMeasurement => ({
+        type: "SLEEP_DURATION",
+        value,
+        measuredAt: at(minutesBeforeWake),
+        source: "WHOOP",
+        sleepStage,
+      });
+      measurements.push(
+        row(0, 3 * stage + 20, "IN_BED"),
+        row(2 * stage + 20, stage, "CORE"),
+        row(stage + 20, stage, "DEEP"),
+        row(20, stage, "REM"),
+        row(0, 20, "AWAKE"),
+      );
+    };
     for (let i = 0; i < 12; i++) {
       entries.push(structuredEntry(i, 4, [SLEEP]));
-      const j = i % 2 === 0 ? 2 : -2;
-      measurements.push(sourcedMeas(i, "SLEEP_DURATION", 160 + j, "WHOOP"));
-      measurements.push(sourcedMeas(i, "SLEEP_DURATION", 160 + j, "WHOOP"));
-      measurements.push(sourcedMeas(i, "SLEEP_DURATION", 160 + j, "WHOOP"));
+      night(i, 160 + (i % 2 === 0 ? 2 : -2));
     }
     for (let i = 12; i < 24; i++) {
       entries.push(structuredEntry(i, 3, []));
-      const j = i % 2 === 0 ? 2 : -2;
-      measurements.push(sourcedMeas(i, "SLEEP_DURATION", 120 + j, "WHOOP"));
-      measurements.push(sourcedMeas(i, "SLEEP_DURATION", 120 + j, "WHOOP"));
-      measurements.push(sourcedMeas(i, "SLEEP_DURATION", 120 + j, "WHOOP"));
+      night(i, 120 + (i % 2 === 0 ? 2 : -2));
     }
     const rows = computeTagMetricCrosstab({
       timeZone: "Europe/Berlin",

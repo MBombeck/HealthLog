@@ -6726,6 +6726,78 @@
       }
     },
     {
+      "id": "metric.sleepQualitySelf",
+      "description": "The person's own rating of a night (SLEEP_QUALITY_SELF), the Consensus Sleep Diary quality item.",
+      "decision": "The full name says it is the person's own rating, apart from every measured sleep figure; the short form names it for one-line headings.",
+      "terms": {
+        "de": {
+          "name": "Schlafqualität (eigene Bewertung)",
+          "short": "Schlafbewertung"
+        },
+        "en": {
+          "name": "Sleep quality (own rating)",
+          "short": "Sleep rating"
+        },
+        "fr": {
+          "name": "Qualité du sommeil (note personnelle)",
+          "short": "Note du sommeil"
+        },
+        "es": {
+          "name": "Calidad del sueño (valoración propia)",
+          "short": "Valoración del sueño"
+        },
+        "it": {
+          "name": "Qualità del sonno (valutazione personale)",
+          "short": "Valutazione del sonno"
+        },
+        "pl": {
+          "name": "Jakość snu (własna ocena)",
+          "short": "Ocena snu"
+        },
+        "ko": {
+          "name": "수면의 질 (직접 평가)",
+          "short": "수면 평가"
+        },
+        "nl": {
+          "name": "Slaapkwaliteit (eigen beoordeling)",
+          "short": "Slaapbeoordeling"
+        },
+        "pt-BR": {
+          "name": "Qualidade do sono (avaliação própria)",
+          "short": "Avaliação do sono"
+        },
+        "ru": {
+          "name": "Качество сна (своя оценка)",
+          "short": "Оценка сна"
+        },
+        "zh-CN": {
+          "name": "睡眠质量（自评）",
+          "short": "睡眠自评"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeSleepQualitySelf",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "shortKey": "measurements.shortTypeSleepQualitySelf",
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
       "id": "metric.sleepDebt",
       "description": "The Sleep debt metric (SLEEP_DEBT): the sleep debt a device reports for the night.",
       "decision": "One name for the debt, whichever source it comes from: the card on the sleep page and the metric carry the same words.",
@@ -6772,6 +6844,206 @@
         },
         {
           "key": "insights.sleep.debt.title",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.screenTime",
+      "description": "The Screen time metric (SCREEN_TIME): a day's foreground minutes on the phone, from Android's usage data.",
+      "decision": "Android's usage data, named as the phone's own settings name it, one name on the page, the measurement list and the Coach.",
+      "terms": {
+        "de": {
+          "name": "Bildschirmzeit"
+        },
+        "en": {
+          "name": "Screen time"
+        },
+        "fr": {
+          "name": "Temps d'écran"
+        },
+        "es": {
+          "name": "Tiempo de pantalla"
+        },
+        "it": {
+          "name": "Tempo schermo"
+        },
+        "pl": {
+          "name": "Czas przed ekranem"
+        },
+        "ko": {
+          "name": "스크린 타임"
+        },
+        "nl": {
+          "name": "Schermtijd"
+        },
+        "pt-BR": {
+          "name": "Tempo de tela"
+        },
+        "ru": {
+          "name": "Экранное время"
+        },
+        "zh-CN": {
+          "name": "屏幕使用时间"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeScreenTime",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "insights.coach.metric.screen_time",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "insights.screenTime.title",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "insights.navScreenTime",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.screenTimeEvening",
+      "description": "The evening screen time metric (SCREEN_TIME_EVENING): the same from 21:00 to midnight.",
+      "decision": "Android's usage data, named as the phone's own settings name it, one name on the page, the measurement list and the Coach.",
+      "terms": {
+        "de": {
+          "name": "Bildschirmzeit nach 21 Uhr"
+        },
+        "en": {
+          "name": "Screen time after 21:00"
+        },
+        "fr": {
+          "name": "Temps d'écran après 21 h"
+        },
+        "es": {
+          "name": "Tiempo de pantalla después de las 21:00"
+        },
+        "it": {
+          "name": "Tempo schermo dopo le 21:00"
+        },
+        "pl": {
+          "name": "Czas przed ekranem po 21:00"
+        },
+        "ko": {
+          "name": "21시 이후 스크린 타임"
+        },
+        "nl": {
+          "name": "Schermtijd na 21:00"
+        },
+        "pt-BR": {
+          "name": "Tempo de tela após as 21h"
+        },
+        "ru": {
+          "name": "Экранное время после 21:00"
+        },
+        "zh-CN": {
+          "name": "21:00 后的屏幕使用时间"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeScreenTimeEvening",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "insights.coach.metric.screen_time_evening",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.phoneUnlocks",
+      "description": "The Phone unlocks metric (PHONE_UNLOCKS): keyguard dismissals in a day.",
+      "decision": "Android's usage data, named as the phone's own settings name it, one name on the page, the measurement list and the Coach.",
+      "terms": {
+        "de": {
+          "name": "Entsperrungen"
+        },
+        "en": {
+          "name": "Phone unlocks"
+        },
+        "fr": {
+          "name": "Déverrouillages du téléphone"
+        },
+        "es": {
+          "name": "Desbloqueos del móvil"
+        },
+        "it": {
+          "name": "Sblocchi del telefono"
+        },
+        "pl": {
+          "name": "Odblokowania telefonu"
+        },
+        "ko": {
+          "name": "휴대폰 잠금 해제"
+        },
+        "nl": {
+          "name": "Telefoon ontgrendeld"
+        },
+        "pt-BR": {
+          "name": "Desbloqueios do celular"
+        },
+        "ru": {
+          "name": "Разблокировки телефона"
+        },
+        "zh-CN": {
+          "name": "手机解锁次数"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typePhoneUnlocks",
           "form": "name",
           "match": "exact"
         }
@@ -8641,6 +8913,419 @@
       "anchors": [
         {
           "key": "measurements.typeRowingDistance",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.wheelchairPushes",
+      "description": "The Wheelchair pushes metric (WHEELCHAIR_PUSHES).",
+      "terms": {
+        "de": {
+          "name": "Rollstuhlschübe"
+        },
+        "en": {
+          "name": "Wheelchair pushes"
+        },
+        "fr": {
+          "name": "Poussées en fauteuil roulant"
+        },
+        "es": {
+          "name": "Impulsos en silla de ruedas"
+        },
+        "it": {
+          "name": "Spinte in sedia a rotelle"
+        },
+        "pl": {
+          "name": "Pchnięcia wózka"
+        },
+        "ko": {
+          "name": "휠체어 밀기 횟수"
+        },
+        "nl": {
+          "name": "Rolstoelduwbewegingen"
+        },
+        "pt-BR": {
+          "name": "Impulsos na cadeira de rodas"
+        },
+        "ru": {
+          "name": "Толчки коляски"
+        },
+        "zh-CN": {
+          "name": "轮椅推动次数"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeWheelchairPushes",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.wheelchairDistance",
+      "description": "The Wheelchair distance metric (WHEELCHAIR_DISTANCE).",
+      "terms": {
+        "de": {
+          "name": "Rollstuhlstrecke"
+        },
+        "en": {
+          "name": "Wheelchair distance"
+        },
+        "fr": {
+          "name": "Distance en fauteuil roulant"
+        },
+        "es": {
+          "name": "Distancia en silla de ruedas"
+        },
+        "it": {
+          "name": "Distanza in sedia a rotelle"
+        },
+        "pl": {
+          "name": "Dystans na wózku"
+        },
+        "ko": {
+          "name": "휠체어 이동 거리"
+        },
+        "nl": {
+          "name": "Rolstoelafstand"
+        },
+        "pt-BR": {
+          "name": "Distância em cadeira de rodas"
+        },
+        "ru": {
+          "name": "Расстояние на коляске"
+        },
+        "zh-CN": {
+          "name": "轮椅距离"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeWheelchairDistance",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.extracellularWater",
+      "description": "The Extracellular water metric (EXTRACELLULAR_WATER).",
+      "terms": {
+        "de": {
+          "name": "Extrazelluläres Wasser"
+        },
+        "en": {
+          "name": "Extracellular water"
+        },
+        "fr": {
+          "name": "Eau extracellulaire"
+        },
+        "es": {
+          "name": "Agua extracelular"
+        },
+        "it": {
+          "name": "Acqua extracellulare"
+        },
+        "pl": {
+          "name": "Woda zewnątrzkomórkowa"
+        },
+        "ko": {
+          "name": "세포외 수분"
+        },
+        "nl": {
+          "name": "Extracellulair water"
+        },
+        "pt-BR": {
+          "name": "Água extracelular"
+        },
+        "ru": {
+          "name": "Внеклеточная вода"
+        },
+        "zh-CN": {
+          "name": "细胞外水分"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeExtracellularWater",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.intracellularWater",
+      "description": "The Intracellular water metric (INTRACELLULAR_WATER).",
+      "terms": {
+        "de": {
+          "name": "Intrazelluläres Wasser"
+        },
+        "en": {
+          "name": "Intracellular water"
+        },
+        "fr": {
+          "name": "Eau intracellulaire"
+        },
+        "es": {
+          "name": "Agua intracelular"
+        },
+        "it": {
+          "name": "Acqua intracellulare"
+        },
+        "pl": {
+          "name": "Woda wewnątrzkomórkowa"
+        },
+        "ko": {
+          "name": "세포내 수분"
+        },
+        "nl": {
+          "name": "Intracellulair water"
+        },
+        "pt-BR": {
+          "name": "Água intracelular"
+        },
+        "ru": {
+          "name": "Внутриклеточная вода"
+        },
+        "zh-CN": {
+          "name": "细胞内水分"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeIntracellularWater",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.nerveResponseScore",
+      "description": "The Nerve response score metric (NERVE_RESPONSE_SCORE).",
+      "terms": {
+        "de": {
+          "name": "Nervenreaktion"
+        },
+        "en": {
+          "name": "Nerve response score"
+        },
+        "fr": {
+          "name": "Score de réponse nerveuse"
+        },
+        "es": {
+          "name": "Puntuación de respuesta nerviosa"
+        },
+        "it": {
+          "name": "Punteggio di risposta nervosa"
+        },
+        "pl": {
+          "name": "Ocena reakcji nerwowej"
+        },
+        "ko": {
+          "name": "신경 반응 점수"
+        },
+        "nl": {
+          "name": "Zenuwresponsscore"
+        },
+        "pt-BR": {
+          "name": "Pontuação de resposta nervosa"
+        },
+        "ru": {
+          "name": "Нервный отклик"
+        },
+        "zh-CN": {
+          "name": "神经反应评分"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeNerveResponseScore",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.moderateActivityMinutes",
+      "description": "The Moderate activity metric (MODERATE_ACTIVITY_MINUTES).",
+      "terms": {
+        "de": {
+          "name": "Mäßige Aktivität"
+        },
+        "en": {
+          "name": "Moderate activity"
+        },
+        "fr": {
+          "name": "Activité modérée"
+        },
+        "es": {
+          "name": "Actividad moderada"
+        },
+        "it": {
+          "name": "Attività moderata"
+        },
+        "pl": {
+          "name": "Aktywność umiarkowana"
+        },
+        "ko": {
+          "name": "보통 활동"
+        },
+        "nl": {
+          "name": "Matige activiteit"
+        },
+        "pt-BR": {
+          "name": "Atividade moderada"
+        },
+        "ru": {
+          "name": "Умеренная активность"
+        },
+        "zh-CN": {
+          "name": "中度活动"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeModerateActivityMinutes",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.vigorousActivityMinutes",
+      "description": "The Vigorous activity metric (VIGOROUS_ACTIVITY_MINUTES).",
+      "terms": {
+        "de": {
+          "name": "Intensive Aktivität"
+        },
+        "en": {
+          "name": "Vigorous activity"
+        },
+        "fr": {
+          "name": "Activité intense"
+        },
+        "es": {
+          "name": "Actividad intensa"
+        },
+        "it": {
+          "name": "Attività intensa"
+        },
+        "pl": {
+          "name": "Aktywność intensywna"
+        },
+        "ko": {
+          "name": "격렬한 활동"
+        },
+        "nl": {
+          "name": "Intensieve activiteit"
+        },
+        "pt-BR": {
+          "name": "Atividade intensa"
+        },
+        "ru": {
+          "name": "Интенсивная активность"
+        },
+        "zh-CN": {
+          "name": "剧烈活动"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeVigorousActivityMinutes",
           "form": "name",
           "match": "exact"
         }
@@ -12646,12 +13331,6 @@
       "key": "day.movement.places",
       "text": "Besuch",
       "reason": "\"Besuchte Orte\" are places visited on a walk, not doctor's visits."
-    },
-    {
-      "locale": "de",
-      "key": "labs.aliases.empty",
-      "text": "Labore",
-      "reason": "Laboratories that print a result, not the lab results area."
     },
     {
       "locale": "de",

@@ -76,6 +76,7 @@ import {
   mealEntryBackupSchema,
   nutrientDaySchema,
 } from "@/lib/export/nutrients-backup-schema";
+import { syncExclusionBackupSchema } from "@/lib/export/sync-exclusions-backup-schema";
 import { onboardingRecordBackupSchema } from "@/lib/export/onboarding-backup-schema";
 import { relationLinkBackupSchema } from "@/lib/export/relation-links-backup-schema";
 import {
@@ -725,6 +726,17 @@ describe("measurements and nutrients", () => {
     nonEmpty: ["day", "nutrient", "unit", "source"],
   });
 
+  describeSlice("a sync exclusion", {
+    schema: syncExclusionBackupSchema,
+    valid: {
+      source: "GARMIN",
+      type: "SLEEP_DURATION",
+      fromAt: "2026-06-10T00:00:00.000Z",
+      toAt: "2026-06-12T23:59:59.999Z",
+    },
+    required: ["source", "type", "fromAt", "toAt"],
+  });
+
   describeSlice("a meal entry", {
     schema: mealEntryBackupSchema,
     valid: {
@@ -777,36 +789,16 @@ describe("labs", () => {
   describe("the unit of a lab reading", () => {
     const unitless = { ...reading, unit: "" };
 
-    it("may be empty on a qualitative reading", () => {
-      expect(
-        issuePaths(labResultBackupSchema, {
-          ...unitless,
-          value: null,
-          valueText: "negative",
-        }),
-      ).toEqual([]);
-      expect(
-        issuePaths(labResultBackupSchema, {
-          ...unitless,
-          value: undefined,
-          valueText: "negative",
-        }),
-      ).toEqual([]);
-    });
-
     it.each([
+      ["a text", { value: null, valueText: "negative" }],
+      ["a text and no value key", { value: undefined, valueText: "negative" }],
       ["a number", { value: 5, valueText: null }],
       ["a number beside a text", { value: 5, valueText: "high" }],
-      ["no value and an empty text", { value: null, valueText: "" }],
-      ["no value and no text", { value: null, valueText: null }],
-    ])("is needed on a reading with %s", (_, shape) => {
-      const result = labResultBackupSchema.safeParse({
-        ...unitless,
-        ...shape,
-      });
+      ["neither", { value: null, valueText: null }],
+    ])("may be empty on a reading with %s", (_, shape) => {
       expect(
-        result.error?.issues.map((i) => [i.path.join("."), i.message]),
-      ).toEqual([["unit", "A numeric lab reading needs its unit"]]);
+        issuePaths(labResultBackupSchema, { ...unitless, ...shape }),
+      ).toEqual([]);
     });
   });
 

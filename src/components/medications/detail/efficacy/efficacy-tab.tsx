@@ -9,7 +9,6 @@
  * "working / not working" language, no dose advice: the copy is numbers +
  * neutral connective phrasing only, mirroring the adherence-storyline posture.
  */
-import { MedicalDisclaimer } from "@/components/common/medical-disclaimer";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -200,8 +199,6 @@ export function EfficacyTab({
           <Glp1PlateauNote />
         </div>
       ) : null}
-
-      <MedicalDisclaimer variant="notCause" />
 
       {mayRetarget && (
         <RetargetSheet

@@ -43,11 +43,16 @@ import {
 import { cn } from "@/lib/utils";
 
 import { RescueDoses } from "./rescue-doses";
-import { nowLocalValue, toLocalValue, typeName } from "./seizure-format";
+import { typeName } from "./seizure-format";
 import {
   useSeizureEventMutations,
   type SeizureEventBody,
 } from "./use-seizures";
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 type Draft = {
   typeProfileId: string;
@@ -86,7 +91,7 @@ function draftOf(
   return {
     typeProfileId: event ? (event.typeProfileId ?? "") : (defaultType ?? ""),
     ilaeType: event?.ilaeType ?? "",
-    onsetAt: event ? toLocalValue(event.onsetAt) : nowLocalValue(),
+    onsetAt: event ? instantFieldValue(event.onsetAt) : nowFieldValue(),
     onsetPrecision: event?.onsetPrecision ?? "APPROX",
     minutes: d === null ? "" : String(Math.floor(d / 60)),
     seconds: d === null ? "" : String(d % 60),
@@ -121,8 +126,14 @@ function toggle(list: string[], value: string): string[] {
     : [...list, value];
 }
 
-/** The body the draft stands for; text that was emptied clears its field. */
-export function bodyOf(draft: Draft): SeizureEventBody {
+/**
+ * The body the draft stands for; text that was emptied clears its field. An
+ * edit passes the onset the seizure is stored with. Throws on an onset that
+ * does not read, which the save shows as its error.
+ */
+export function bodyOf(draft: Draft, storedOnsetAt?: string): SeizureEventBody {
+  const onsetAt = instantFromField(draft.onsetAt, storedOnsetAt);
+  if (onsetAt === null) throw new RangeError("Invalid onset");
   const min = draft.minutes.trim() === "" ? null : Number(draft.minutes);
   const sec = draft.seconds.trim() === "" ? null : Number(draft.seconds);
   const durationSec =
@@ -131,7 +142,7 @@ export function bodyOf(draft: Draft): SeizureEventBody {
   return {
     typeProfileId: draft.typeProfileId || null,
     ilaeType: draft.ilaeType || null,
-    onsetAt: new Date(draft.onsetAt).toISOString(),
+    onsetAt,
     onsetPrecision: draft.onsetPrecision,
     durationSec,
     durationSource: durationSec === null ? "UNKNOWN" : draft.durationSource,
@@ -197,7 +208,10 @@ export function SeizureSheet({
     setError(null);
     try {
       if (editing) {
-        await update.mutateAsync({ id: event.id, body: bodyOf(draft) });
+        await update.mutateAsync({
+          id: event.id,
+          body: bodyOf(draft, event.onsetAt),
+        });
       } else {
         await create.mutateAsync(bodyOf(draft));
       }
@@ -352,7 +366,7 @@ function CoreFields({
           id="seizure-onset"
           value={draft.onsetAt}
           onChange={(v) => set("onsetAt", v)}
-          max={nowLocalValue()}
+          max={nowFieldValue()}
           required
           disabled={readOnly}
         />

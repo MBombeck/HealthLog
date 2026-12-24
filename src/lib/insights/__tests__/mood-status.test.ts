@@ -1,5 +1,18 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
+// Nothing is kept from models on this record (`model-exclusions.ts`); the
+// exclusion rule has its own guard.
+vi.mock("@/lib/ai/coach/history-reach-read", async (importOriginal) => {
+  const { NO_MODEL_EXCLUSIONS } = await import("@/lib/ai/model-exclusions");
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/ai/coach/history-reach-read")
+    >()),
+    readCoachExclusions: async () => new Set(),
+    readModelExclusions: async () => NO_MODEL_EXCLUSIONS,
+  };
+});
+
 // The per-type measurement read is raw SQL; serve it from the findMany mock.
 vi.mock("@/lib/measurements/newest-per-type", async () =>
   (
@@ -17,6 +30,8 @@ vi.mock("@/lib/db", () => ({
     moodEntry: { findMany: vi.fn() },
     measurement: { findMany: vi.fn() },
     user: { findUnique: vi.fn() },
+    // The resting-pulse proxy's fold: no raw pulse in these fixtures.
+    $queryRaw: vi.fn(async () => []),
   },
 }));
 
@@ -56,6 +71,7 @@ import {
   computeMoodAggregates,
   type CrossMetricMeasurement,
 } from "../mood-aggregates";
+import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 import { noteRow, upsertedNotes, writtenNotes } from "./status-note-fixtures";
 
 const dayMs = 24 * 60 * 60 * 1000;
@@ -72,9 +88,14 @@ function serveRows(
   measurements: CrossMetricMeasurement[] = [],
 ) {
   vi.mocked(prisma.moodEntry.findMany).mockResolvedValue(entries as never);
-  vi.mocked(prisma.measurement.findMany).mockResolvedValue(
-    measurements as never,
-  );
+  // A read of one type gets that type's rows, as the database answers it.
+  vi.mocked(prisma.measurement.findMany).mockImplementation((async (args: {
+    where: { type?: unknown };
+  }) =>
+    measurements.filter(
+      (row) =>
+        typeof args.where.type !== "string" || row.type === args.where.type,
+    )) as never);
 }
 
 function stubCompletion(
@@ -287,6 +308,12 @@ describe("generateMoodStatusForUser — mood and pulse", () => {
     const page = computeMoodAggregates({
       entries,
       measurements: rows,
+      restingDaily: rows
+        .filter((row) => row.type === "RESTING_HEART_RATE")
+        .map((row) => ({
+          day: userDayKey(row.measuredAt, DEFAULT_TIMEZONE),
+          value: row.value,
+        })),
       now,
     }).correlations.pulse.result?.r;
     expect(sent).toBeGreaterThan(0.9);

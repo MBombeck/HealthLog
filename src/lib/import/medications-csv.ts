@@ -19,6 +19,7 @@
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import { prisma } from "@/lib/db";
+import { importZone } from "@/lib/import/import-zone";
 import {
   readCsvRecords,
   type CsvDelimiter,
@@ -191,7 +192,7 @@ export async function importMedicationsCsv(args: {
 }): Promise<RecordImportResult> {
   const { userId, tz, query } = args;
   const dryRun = query.dryRun;
-  const timezone = query.timezone ?? tz;
+  const timezone = importZone(query.timezone, tz);
   const report = new RecordImportReport("medications", dryRun);
   const todayKey = userDayKey(args.now ?? new Date(), tz);
 

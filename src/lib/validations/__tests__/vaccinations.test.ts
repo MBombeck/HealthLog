@@ -203,6 +203,18 @@ describe("an edit names what it changes", () => {
     ).toBe(true);
   });
 
+  it("takes a batch expiry date ahead of today and clears it with null", () => {
+    const update = vaccinationUpdateSchema("Europe/Berlin");
+    expect(update.safeParse({ lotExpiresOn: "2099-12-31" }).success).toBe(true);
+    expect(update.safeParse({ lotExpiresOn: null }).success).toBe(true);
+    expect(update.safeParse({ lotExpiresOn: "2027-02-30" }).success).toBe(
+      false,
+    );
+    expect(
+      update.safeParse({ lotExpiresOn: "2027-02-01T00:00:00.000Z" }).success,
+    ).toBe(false);
+  });
+
   it("allows the date to be corrected", () => {
     expect(
       vaccinationUpdateSchema("Europe/Berlin").safeParse({

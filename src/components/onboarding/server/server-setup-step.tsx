@@ -3,6 +3,7 @@
 import type { ServerSetupStepId } from "@/lib/admin/server-setup";
 
 import { AiStep } from "./ai-step";
+import { DataStep } from "./data-step";
 import { FactorStep } from "./factor-step";
 import { RecoveryStep } from "./recovery-step";
 import { RelayStep } from "./relay-step";
@@ -24,6 +25,8 @@ export function ServerSetupStep({ step }: { step: ServerSetupStepId }) {
       return <RelayStep />;
     case "ai":
       return <AiStep />;
+    case "data":
+      return <DataStep />;
     case "recovery":
       return <RecoveryStep />;
   }

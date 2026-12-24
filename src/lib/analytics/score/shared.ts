@@ -11,6 +11,7 @@ import type {
 } from "@/lib/insights/derived/types";
 
 import type { PillarValue, ScoreBand, ScorePillarId } from "./types";
+import type { MeasurementSource } from "@/generated/prisma/client";
 import { READING_SPREAD, standardDeviation } from "@/lib/stats/spread";
 
 export const DAY_MS = 86_400_000;
@@ -101,19 +102,19 @@ export function bandForScoreKind(
 }
 
 /**
- * Yellow floor of the band a vendor's number still carries on the wire
- * until 1.51. See {@link legacyVendorWireBand}.
+ * Yellow floor of the band a vendor's number without zones of its own still
+ * carries on the wire. See {@link legacyVendorWireBand}.
  */
 const LEGACY_VENDOR_YELLOW_FLOOR = 40;
 
 /**
- * The `band` a vendor's own number (a WHOOP recovery, a WHOOP day strain)
- * keeps on the wire in 1.50, so the iOS ring that shows it does not change
- * colour before it is rebuilt on the vendor's own thresholds in 1.51. It is
- * the ladder those rings have always shown (green from 70, yellow from 40,
- * direction honoured). No web surface paints it: there a vendor's number is
- * shown neutral (`bandForScoreKind("vendor")` is null). Retire it with the
- * ring rebuild.
+ * The `band` a vendor's own number without published zones (an Oura or
+ * Polar recovery, a WHOOP day strain) keeps on the wire, so the shipped iOS
+ * ring that shows it keeps its colour: an app built before 1.51 skips a ring
+ * without a band. It is the ladder those rings have always shown (green from
+ * 70, yellow from 40, direction honoured). A WHOOP recovery takes WHOOP's
+ * own zones instead (`deviceRecoveryBand`). No web surface paints this
+ * ladder. Retire it with the ring rebuild.
  */
 export function legacyVendorWireBand(
   score: number,
@@ -122,6 +123,32 @@ export function legacyVendorWireBand(
   const good = direction === "higher-better" ? score : 100 - score;
   if (good >= SCORE_GREEN_FLOOR) return "green";
   if (good >= LEGACY_VENDOR_YELLOW_FLOOR) return "yellow";
+  return "red";
+}
+
+/**
+ * WHOOP's own published recovery zones: green from 67, yellow from 34, red
+ * up to 33.
+ */
+const WHOOP_RECOVERY_GREEN_FLOOR = 67;
+const WHOOP_RECOVERY_YELLOW_FLOOR = 34;
+/** The one source whose recovery zones are published. */
+const WHOOP: MeasurementSource = "WHOOP";
+
+/**
+ * The band a device's own recovery carries: the vendor's published zones,
+ * read on the whole number the ring shows. Only WHOOP publishes zones for
+ * its recovery; every other source returns `null`, since HealthLog does not
+ * invent a verdict for a vendor's number.
+ */
+export function deviceRecoveryBand(
+  source: string,
+  score: number,
+): ScoreBand | null {
+  if (source !== WHOOP) return null;
+  const shown = Math.round(score);
+  if (shown >= WHOOP_RECOVERY_GREEN_FLOOR) return "green";
+  if (shown >= WHOOP_RECOVERY_YELLOW_FLOOR) return "yellow";
   return "red";
 }
 

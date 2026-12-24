@@ -1,6 +1,5 @@
 "use client";
 
-import { MedicalDisclaimer } from "@/components/common/medical-disclaimer";
 import { ShieldAlert, Users } from "lucide-react";
 
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -76,8 +75,6 @@ export function RecordAnamnesisSection() {
         </p>
         <FamilyHistoryManager />
       </SettingsCard>
-
-      <MedicalDisclaimer variant="notDiagnosis" />
     </div>
   );
 }

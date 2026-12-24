@@ -5,6 +5,14 @@ vi.mock("@/lib/db", () => ({
   prisma: { measurement: { findMany: (...a: unknown[]) => findMany(...a) } },
 }));
 
+const readLatestCanonical = vi.fn();
+vi.mock("@/lib/measurements/latest-canonical", () => ({
+  readLatestCanonical: (...a: unknown[]) => readLatestCanonical(...a),
+}));
+vi.mock("@/lib/rollups/measurement-read", () => ({
+  loadUserSourcePriority: vi.fn(async () => null),
+}));
+
 import { computeBmi, classifyBmi } from "../bmi";
 
 const NOW = new Date("2026-06-02T07:00:00Z");
@@ -50,6 +58,7 @@ describe("computeBmi", () => {
 
   it("insufficient when height present but no recent weight", async () => {
     findMany.mockResolvedValueOnce([]);
+    readLatestCanonical.mockResolvedValueOnce([]);
     const r = await computeBmi(
       "u1",
       { ageYears: 40, sex: "MALE", heightCm: 180 },
@@ -62,6 +71,9 @@ describe("computeBmi", () => {
 
   it("ok exact BMI from weight + height", async () => {
     findMany.mockResolvedValueOnce([{ value: 80 }]);
+    readLatestCanonical.mockResolvedValueOnce([
+      { type: "WEIGHT", value: 80, measured_at: NOW },
+    ]);
     const r = await computeBmi(
       "u1",
       { ageYears: 40, sex: "MALE", heightCm: 180 },
@@ -86,6 +98,9 @@ describe("computeBmi", () => {
       { value: 81 },
       { value: 82 },
     ]);
+    readLatestCanonical.mockResolvedValueOnce([
+      { type: "WEIGHT", value: 80, measured_at: NOW },
+    ]);
     const r = await computeBmi(
       "u1",
       { ageYears: 40, sex: "MALE", heightCm: 180 },
@@ -96,5 +111,29 @@ describe("computeBmi", () => {
       // 82,81,80 kg / 1.8² → 25.3, 25.0, 24.7, reversed to oldest → newest.
       expect(r.value.series).toEqual([25.3, 25, 24.7]);
     }
+  });
+
+  it("takes the value from the weight tile's headline, not the newest row of any source", async () => {
+    // The newest row is a second device's; the ladder's source read 80 kg.
+    findMany.mockResolvedValueOnce([{ value: 90 }, { value: 80 }]);
+    readLatestCanonical.mockResolvedValueOnce([
+      { type: "WEIGHT", value: 80, measured_at: NOW },
+    ]);
+    const r = await computeBmi(
+      "u1",
+      { ageYears: 40, sex: "MALE", heightCm: 180 },
+      { now: NOW },
+    );
+    expect(r.status).toBe("ok");
+    if (r.status === "ok") {
+      expect(r.value.weightKg).toBe(80);
+      expect(r.value.bmi).toBe(24.7);
+    }
+    expect(readLatestCanonical).toHaveBeenCalledWith(
+      "u1",
+      null,
+      expect.any(Date),
+      ["WEIGHT"],
+    );
   });
 });

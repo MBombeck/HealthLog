@@ -41,14 +41,12 @@ export function NutrientTargetSheet({
   code,
   name,
   unit,
-  windowDays,
   current,
   onOpenChange,
 }: {
   code: NutrientCode;
   name: string;
   unit: string;
-  windowDays: number;
   current: NutrientPersonalTargetDto | null;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -76,9 +74,10 @@ export function NutrientTargetSheet({
     mutationFn: (next: NutrientPersonalTargetDto | null) =>
       apiPatch("/api/nutrients/targets", { targets: { [code]: next } }),
     onSuccess: async () => {
-      // The daily series carries the target; it is the one read to refresh.
+      // Every series and every summary of every range measures against
+      // the target, so every nutrient read refreshes.
       await queryClient.invalidateQueries({
-        queryKey: queryKeys.nutrientDaily(code, windowDays),
+        queryKey: queryKeys.nutrientsRoot(),
       });
       onOpenChange(false);
     },
@@ -149,29 +148,26 @@ export function NutrientTargetSheet({
             value={value}
             onChange={(event) => setValue(event.target.value)}
             aria-invalid={!empty && !valid}
-            aria-describedby={hintId}
+            aria-describedby={!empty && !valid ? hintId : undefined}
             disabled={busy}
             data-slot="nutrients-target-input"
           />
-          {/* The bounds are the hint and, once the entry breaks them, the
-              error: in the slot under the field, not under the toggle below
-              it. */}
+          {/* No standing hint: the bounds show only once the entry breaks
+              them, as the error in the slot under the field. */}
           <p
             id={hintId}
             aria-live="polite"
             data-slot={
               !empty && !valid ? "nutrients-target-validation" : undefined
             }
-            className={
-              !empty && !valid
-                ? "text-destructive text-xs"
-                : "text-muted-foreground text-xs"
-            }
+            className="text-destructive text-xs empty:hidden"
           >
-            {t("nutrients.macros.boundsHint", {
-              max: fmt.integer(max),
-              unit,
-            })}
+            {!empty && !valid
+              ? t("nutrients.macros.boundsHint", {
+                  max: fmt.integer(max),
+                  unit,
+                })
+              : null}
           </p>
         </div>
         <div className="space-y-1.5">

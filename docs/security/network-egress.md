@@ -66,19 +66,20 @@ connect, test and disconnect routes. The OAuth authorize step runs in the
 browser; the token exchange and refresh run on the server against the
 provider's own token endpoint.
 
-| Destination                                                    | Address entered by             | Off                                                                                |
-| -------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
-| Withings (`wbsapi.withings.net`, `account.withings.com`)       | fixed                          | not connected                                                                      |
-| Polar (`www.polaraccesslink.com`)                              | fixed                          | `POLAR_CLIENT_ID` / `POLAR_CLIENT_SECRET` unset                                    |
-| Oura (`api.ouraring.com`, `moi.ouraring.com`)                  | fixed                          | `OURA_CLIENT_ID` / `OURA_CLIENT_SECRET` unset                                      |
-| WHOOP (`api.prod.whoop.com`)                                   | fixed                          | not connected                                                                      |
-| Strava (`www.strava.com`)                                      | fixed                          | `STRAVA_CLIENT_ID` / `STRAVA_CLIENT_SECRET` unset                                  |
-| Google Health (`health.googleapis.com`, `accounts.google.com`) | fixed                          | not connected                                                                      |
-| Garmin (`personal.connectapi.garmin.com` or `.cn`)             | fixed; the user picks a region | not connected                                                                      |
-| Nightscout                                                     | user, instance URL             | not connected; private hosts only through `NIGHTSCOUT_PRIVATE_ORIGINS`             |
-| Dawarich                                                       | user, instance URL             | not connected; private hosts only through `DAWARICH_PRIVATE_ORIGINS`               |
-| Health Connect export folder (WebDAV, Nextcloud)               | user, folder URL               | not configured; private hosts only through `HEALTH_CONNECT_WEBDAV_PRIVATE_ORIGINS` |
-| Paperless-ngx, Papra (document picker)                         | user, base address             | `DOCUMENT_SOURCE_ORIGINS` unset; when set, it is an exact allowlist                |
+| Destination                                                         | Address entered by             | Off                                                                                |
+| ------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
+| Withings (`wbsapi.withings.net`, `account.withings.com`)            | fixed                          | not connected                                                                      |
+| Polar (`www.polaraccesslink.com`)                                   | fixed                          | `POLAR_CLIENT_ID` / `POLAR_CLIENT_SECRET` unset                                    |
+| Oura (`api.ouraring.com`, `moi.ouraring.com`)                       | fixed                          | `OURA_CLIENT_ID` / `OURA_CLIENT_SECRET` unset                                      |
+| WHOOP (`api.prod.whoop.com`)                                        | fixed                          | not connected                                                                      |
+| Strava (`www.strava.com`)                                           | fixed                          | `STRAVA_CLIENT_ID` / `STRAVA_CLIENT_SECRET` unset                                  |
+| Google Health (`health.googleapis.com`, `accounts.google.com`)      | fixed                          | not connected                                                                      |
+| Garmin (`personal.connectapi.garmin.com` or `.cn`)                  | fixed; the user picks a region | not connected                                                                      |
+| Nightscout                                                          | user, instance URL             | not connected; private hosts only through `NIGHTSCOUT_PRIVATE_ORIGINS`             |
+| Dawarich                                                            | user, instance URL             | not connected; private hosts only through `DAWARICH_PRIVATE_ORIGINS`               |
+| Health Connect export folder (WebDAV, Nextcloud)                    | user, folder URL               | not configured; private hosts only through `HEALTH_CONNECT_WEBDAV_PRIVATE_ORIGINS` |
+| Paperless-ngx, Papra (document picker)                              | user, base address             | `DOCUMENT_SOURCE_ORIGINS` unset; when set, it is an exact allowlist                |
+| Google Drive folder (`oauth2.googleapis.com`, `www.googleapis.com`) | fixed; the user names a folder | not configured                                                                     |
 
 ### Notifications
 

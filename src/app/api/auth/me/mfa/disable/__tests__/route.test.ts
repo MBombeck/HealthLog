@@ -38,6 +38,9 @@ vi.mock("@/lib/auth/mfa/verify-factor", () => ({
 }));
 
 vi.mock("@/lib/logging/transports", () => ({ emitIfSampled: vi.fn() }));
+vi.mock("@/lib/auth/sso-second-factor", () => ({
+  resetSsoFactorChoice: vi.fn(async () => {}),
+}));
 
 import { POST } from "../route";
 import { requireMfaManagementAuth } from "@/lib/api-handler";

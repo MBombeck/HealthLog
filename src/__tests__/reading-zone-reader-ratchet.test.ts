@@ -53,7 +53,6 @@ const BASELINE_CODE = [
   "lib/gamification/expansion-metrics.ts",
   "lib/illness/correlation-read.ts",
   "lib/insights/comprehensive-overview/daily-series.ts",
-  "lib/insights/correlation-channel-series.ts",
   "lib/insights/derived/coach-read.ts",
   "lib/insights/derived/wellness-scores.ts",
   "lib/insights/signals-of-day.ts",

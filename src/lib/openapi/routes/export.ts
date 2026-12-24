@@ -1,7 +1,8 @@
 /**
  * OpenAPI route table — the whole export surface: the mixed plaintext
  * download, the three per-type CSV downloads, the restore-compatible full
- * backup, and the passphrase-encrypted archive.
+ * backup, the passphrase-encrypted archive, and a Garmin workout's original
+ * FIT file.
  *
  * All of it predated the registry, and none of it was caught, because
  * `pnpm openapi:check` compares the registry against the YAML and never the
@@ -312,6 +313,49 @@ export const exportPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           description:
             "The Bearer token carries a narrow scope. The encrypted archive needs a cookie session or a full-access token; the refusal happens before any second-factor proof is looked at.\n\n" +
             SHARING_NOT_PERMITTED_DESCRIPTION,
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/export/workouts/{id}/fit": {
+    get: {
+      tags: ["Export"],
+      summary: "Download a Garmin workout's original FIT file",
+      description:
+        "The device's own activity file for a workout synced from Garmin, fetched from Garmin on demand and never stored. Garmin hands out a one-member ZIP; the route unwraps it and answers the bare `.fit`, the same file the FIT import takes. Own record only: the id is narrowed by the account, so another account's id answers 404. A workout from any other source, or one without a numeric Garmin activity id, answers 422 `workout.no_garmin_file`; an account whose Garmin connection is gone answers 409 `garmin.not_connected`, and one whose stored key Garmin refuses answers 422 `garmin.key_refused`. The download is capped at the FIT import's upload limit. Gated on the `workouts` module. `Content-Disposition: attachment` with `garmin-<activityId>.fit`. Shares the `export:<userId>` bucket (10 per hour). Audits as `user.export.workout_fit`. Cookie or full-access Bearer auth.",
+      requestParams: {
+        path: z.object({
+          id: z.string().min(1).max(64).describe("The workout id."),
+        }),
+      },
+      responses: {
+        "200": {
+          description:
+            "The FIT file. `application/vnd.ant.fit`, served as an attachment, `Cache-Control: private, no-store`.",
+          content: {
+            "application/vnd.ant.fit": {
+              schema: z.string().meta({ format: "binary" }),
+            },
+          },
+        },
+        "404": {
+          description:
+            "No workout with this id in the account. An unknown id and another account's id are indistinguishable.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "409": {
+          description: "Garmin is not connected (`garmin.not_connected`).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "502": {
+          description:
+            "Garmin did not hand out a file, or the file it handed out holds no FIT file.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "503": {
+          description: "Garmin asked to slow down; try again later.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,

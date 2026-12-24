@@ -151,24 +151,6 @@ export function resolveRestingPulseSeries(input: {
 }
 
 /**
- * The resting series a correlation pairs against: the resting rows, and the
- * proxy over raw PULSE only for an account with no resting row at all, as
- * the pulse page and the overview read it. Pure, for a caller that already
- * holds both sets of rows.
- */
-export function restingPulseSeriesOf(input: {
-  restingSamples: ReadonlyArray<PulseSample>;
-  pulseSamples: ReadonlyArray<PulseSample>;
-  dayKeyOf: (d: Date) => string;
-}): PulseSample[] {
-  return resolveRestingPulseSeries({
-    restingSamples: input.restingSamples,
-    pulseSamples: input.restingSamples.length === 0 ? input.pulseSamples : [],
-    dayKeyOf: input.dayKeyOf,
-  }).series;
-}
-
-/**
  * {@link resolveRestingPulseSeries} for a caller that already holds the
  * proxy, one point per day, as `readRestingPulseProxy` folds it in Postgres.
  * The per-day merge and the label are the same.

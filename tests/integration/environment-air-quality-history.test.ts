@@ -132,6 +132,16 @@ beforeEach(async () => {
       modulePreferencesJson: { environment: true },
     },
   });
+  // The home has counted since that day, as the activation records it.
+  await prisma.environmentHomeDay.create({
+    data: {
+      userId: OWNER,
+      date: "2025-01-01",
+      locationEncrypted: sealLocation(BOCHUM),
+      timezone: "Europe/Berlin",
+      activatedAt: new Date("2025-01-01T00:00:00Z"),
+    },
+  });
   await prisma.environmentTravelLocation.create({
     data: {
       userId: OWNER,
@@ -401,10 +411,9 @@ describe("air-quality history backfill", () => {
 });
 
 describe("air-quality history: placing, failing and stopping", () => {
-  it("places no day at a home stored without an effective date, as the nightly fetch does", async () => {
-    await getPrismaClient().user.update({
-      where: { id: OWNER },
-      data: { homeSince: null },
+  it("places no day at a home that never counted for a day, as the nightly fetch does", async () => {
+    await getPrismaClient().environmentHomeDay.deleteMany({
+      where: { userId: OWNER },
     });
     const result = await runAirQualityHistory(OWNER, { now: NOW });
     // The two 2020 trip days, the 2024 trip day, the day with a row and the

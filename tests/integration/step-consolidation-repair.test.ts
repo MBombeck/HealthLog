@@ -1,7 +1,6 @@
 /**
  * v1.28.37 — real-Postgres integration coverage for the step-consolidation
- * repair (`runStepConsolidationRepairForUser`). Mirrors the
- * `consolidate-legacy-steps` fixture: the testcontainer is hot before this
+ * repair (`runStepConsolidationRepairForUser`). The testcontainer is hot before this
  * file loads, so each case truncates + seeds + repairs.
  *
  * Pins the contracts the unit mocks can't:

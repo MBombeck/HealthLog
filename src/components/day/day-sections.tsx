@@ -44,7 +44,8 @@ import {
 } from "@/components/timeline/label-keys";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { metricHref, webHref } from "@/lib/links/hrefs";
+import { webHref } from "@/lib/links/hrefs";
+import { metricHref } from "@/lib/links/metric-hrefs";
 import { formatDose } from "@/lib/medications/format-dose";
 import { MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import { cn } from "@/lib/utils";

@@ -92,7 +92,7 @@ const SQL_READERS: Record<string, Entry> = {
   "lib/analytics/summaries-slice.ts": HELPER,
   "lib/doctor-report/dense-buckets.ts": HELPER,
   "lib/insights/comprehensive-aggregator.ts": HELPER,
-  "lib/insights/comprehensive-generate.ts": HELPER,
+  "lib/insights/comparison-snapshot.ts": HELPER,
   // The dry run's hour means, weighed by both methods through the helper.
   "lib/jobs/pulse-day-mean.ts": HELPER,
   "lib/measurements/daily-series-read.ts": HELPER,
@@ -110,12 +110,8 @@ const SQL_READERS: Record<string, Entry> = {
 const TS_READERS: Record<string, Entry> = {
   "lib/measurements/series/read-raw.ts": HELPER,
   "lib/doctor-report/collect.ts": HELPER,
-  "lib/insights/comprehensive-generate.ts": HELPER,
+  "lib/insights/comparison-snapshot.ts": HELPER,
   "lib/insights/features.ts": HELPER,
-  "lib/insights/mood-status.ts": {
-    via: "lib/insights/bucket-series.ts",
-    passes: /\{\s*now\s*,\s*tz\s*,\s*type\s*\}/,
-  },
   "lib/insights/pulse-status.ts": {
     via: "lib/insights/bucket-series.ts",
     passes:
@@ -148,19 +144,11 @@ const TS_READERS: Record<string, Entry> = {
     exempt: "means of mood day means; pulse is only counted",
   },
   "lib/illness/correlation.ts": { exempt: "mean of episode durations" },
-  "lib/insights/mood-correlation-channels.ts": {
-    exempt:
-      "folds the resting series, already one value a day (resting rows, or the proxy's day percentile); raw pulse is never averaged",
-  },
   "lib/insights/narrative/period-narrative.ts": {
     exempt: "means of day-keyed series, already one value per day",
   },
   "lib/medications/efficacy/build-efficacy.ts": {
     exempt: "means of the day-mean series (readDayMeanSeries)",
-  },
-  "lib/targets/build-response.ts": {
-    exempt:
-      "pulse is excluded from the 30-day averages; the resting proxy stands in",
   },
   "lib/targets/vitals-builder.ts": {
     exempt:
@@ -238,7 +226,7 @@ describe("pulse day-mean reader guard", () => {
   });
 
   it("finds the in-memory pulse means it is meant to find", () => {
-    expect(ts.size).toBeGreaterThanOrEqual(20);
+    expect(ts.size).toBeGreaterThanOrEqual(18);
   });
 
   it("every SQL mean over values is listed, and every listed pulse reader uses the helper", () => {

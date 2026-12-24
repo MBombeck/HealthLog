@@ -20,6 +20,8 @@
  * gate (`laneVisible("illness", ...)`). Labels are decrypted here and never
  * logged.
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import type { IsoWeekday } from "@/lib/week-start";
 import {
   TIMELINE_SYMPTOM_SCALE,
   timelineSymptomKey,
@@ -70,13 +72,15 @@ export function foldSymptomSeries(
   rows: readonly SymptomOccurrence[],
   window: { from: string; to: string; tz: string },
   bucket: TimelineBucket,
+  /** The account's first day of the week (`loadUserWeekStart`). */
+  weekStart: IsoWeekday,
 ): TimelineSymptomPoint[] {
   const days = new Map<string, DayCell>();
   for (const [day, peak] of symptomDayPeaks(rows, window)) {
     // Each logged day weighs one, so `count` sums to the logged days.
     days.set(day, { value: peak, count: 1 });
   }
-  return foldDays(days, bucket);
+  return foldDays(days, bucket, weekStart);
 }
 
 const DEFINITION_SELECT = {
@@ -128,6 +132,7 @@ export async function loadSymptomSeries(args: {
     byDefinition.set(row.definitionId, list);
   }
   const found = new Map(definitions.map((d) => [d.id, d]));
+  const weekStart = await loadUserWeekStart(recordId);
   return ids.flatMap((id) => {
     const definition = found.get(id);
     if (!definition) return [];
@@ -143,6 +148,7 @@ export async function loadSymptomSeries(args: {
           byDefinition.get(id) ?? [],
           { from, to, tz },
           bucket,
+          weekStart,
         ),
       },
     ];

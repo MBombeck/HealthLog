@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo } from "react";
 
+import { useWeekBucketStart } from "@/hooks/use-week-start";
+import type { IsoWeekday } from "@/lib/i18n/weekdays";
+
 import { bucketCaptionKey } from "@/lib/charts/bucket-caption";
 import type { makeBucketLabelFormatters } from "@/lib/charts/bucket-label";
 import {
@@ -44,6 +47,8 @@ interface VisibleSlice {
   bucketType: ChartBucketType;
   /** The window's first and last day, for clipping a week or month. */
   period: { firstDay: number | null; lastDay: number };
+  /** First day of a week bucket (`useWeekBucketStart`, #1809). */
+  weekStart: IsoWeekday;
 }
 
 /**
@@ -59,7 +64,7 @@ interface VisibleSlice {
  * "7-day" label, and over monthly means a seven-month one.
  */
 function bucketVisibleSeries(
-  { sliced, bucketType, period }: VisibleSlice,
+  { sliced, bucketType, period, weekStart }: VisibleSlice,
   {
     types,
     userTimezone,
@@ -97,7 +102,7 @@ function bucketVisibleSeries(
               }),
             ),
           })),
-          { bucket: bucketType, timeZone: userTimezone },
+          { bucket: bucketType, timeZone: userTimezone, weekStart },
         ).points.flatMap<ChartDataPoint>((point) => {
           const date = new Date(point.timestamp);
           const covered = bucketPeriod(point.timestamp, bucketType, period);
@@ -199,12 +204,14 @@ function mergePriorPeriod(
     baseline,
     bucketType,
     userTimezone,
+    weekStart,
   }: {
     types: string[];
     tzFmt: ReturnType<typeof makeBucketLabelFormatters>;
     baseline: Exclude<ComparisonBaseline, "none">;
     bucketType: ChartBucketType;
     userTimezone: string;
+    weekStart: IsoWeekday;
   },
 ): ChartDataPoint[] {
   const shifted = shiftDailySeriesForward(
@@ -229,6 +236,7 @@ function mergePriorPeriod(
       : bucketTimeSeries(shifted, {
           bucket: bucketType,
           timeZone: userTimezone,
+          weekStart,
         }).points.map((point) => ({
           key: point.timestamp as string | number,
           values: point.values as Record<string, number | undefined>,
@@ -257,6 +265,30 @@ function mergePriorPeriod(
     }
     return merged;
   });
+}
+
+/**
+ * Min / max / median / mean of the days under the active range tab, for the
+ * stat strip a sub-page lifts the callback into. Read from the daily slice,
+ * not from the drawn points, so the strip does not change meaning with the
+ * grain: on the 90-day tab "Min" is still the lowest day, not the lowest
+ * weekly mean. A type with no reading under the tab is reported with a zero
+ * count, not left out: left out, the strip fell back to the all-time summary
+ * and printed all-time figures over an empty chart.
+ */
+function windowStatsByType(
+  types: string[],
+  slice: VisibleSlice | null,
+): Record<string, MetricWindowStats> {
+  const sliced = slice?.sliced ?? [];
+  return Object.fromEntries(
+    types.map((type) => [
+      type,
+      computeWindowStats(
+        sliced.map((point) => point[type] as number | undefined),
+      ),
+    ]),
+  );
 }
 
 /**
@@ -300,6 +332,7 @@ export function useHealthChartView({
   // all read it. The slice
   // is a calendar-day window, as the range tabs promise and the fetch
   // requests, on the self-fetched and the batched path alike.
+  const weekStart = useWeekBucketStart();
   const visibleSlice = useMemo<VisibleSlice | null>(() => {
     if (!data?.length) return null;
     const now = new Date().getTime();
@@ -322,8 +355,9 @@ export function useHealthChartView({
           userDayKey(new Date(now), userTimezone),
         ).getTime(),
       },
+      weekStart,
     };
-  }, [data, rangePoints, userTimezone]);
+  }, [data, rangePoints, userTimezone, weekStart]);
 
   const chartData = useMemo(() => {
     if (!data?.length || !visibleSlice) return data;
@@ -336,30 +370,13 @@ export function useHealthChartView({
     });
   }, [data, visibleSlice, showMA, showTrend, types, tzFmt, userTimezone]);
 
-  // Min / max / median / mean of the days under the active range tab, for
-  // the stat strip a sub-page lifts the callback into. Read from the daily
-  // slice, not from the drawn points, so the strip does not change meaning
-  // with the grain: on the 90-day tab "Min" is still the lowest day, not the
-  // lowest weekly mean. Mini mode has no stat strip. A type with no reading
-  // under the tab is reported with a zero count, not left out: left out, the
-  // strip fell back to the all-time summary and printed all-time figures
-  // over an empty chart.
-  const visibleStatsByType = useMemo<Record<
-    string,
-    MetricWindowStats
-  > | null>(() => {
-    // An empty read is an empty window too: the fetch only asks for the
-    // range under the tab, so a range with no reading arrives as [].
-    if (mini || !data) return null;
-    const sliced = visibleSlice?.sliced ?? [];
-    const out: Record<string, MetricWindowStats> = {};
-    for (const type of types) {
-      out[type] = computeWindowStats(
-        sliced.map((point) => point[type] as number | undefined),
-      );
-    }
-    return out;
-  }, [mini, data, visibleSlice, types]);
+  // Mini mode has no stat strip. An empty read is an empty window too: the
+  // fetch only asks for the range under the tab, so a range with no reading
+  // arrives as [].
+  const visibleStatsByType = useMemo(
+    () => (mini || !data ? null : windowStatsByType(types, visibleSlice)),
+    [mini, data, visibleSlice, types],
+  );
 
   // An effect, so the parent's state update never runs during this render,
   // and only once the read settled: a report during the first fetch would
@@ -382,6 +399,7 @@ export function useHealthChartView({
       baseline: effectiveCompareBaseline,
       bucketType: visibleSlice?.bucketType ?? "day",
       userTimezone,
+      weekStart,
     });
   }, [
     chartData,
@@ -391,6 +409,7 @@ export function useHealthChartView({
     tzFmt,
     visibleSlice,
     userTimezone,
+    weekStart,
   ]);
 
   // True when at least one visible day has a prior value. A partial overlay

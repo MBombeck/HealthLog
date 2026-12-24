@@ -39,12 +39,13 @@ import {
   formatDayMonthYearLong,
   formatMonthLong,
   formatMonthYear,
+  timelineWeekStart,
 } from "./timeline-dates";
 import { useItemWords } from "./item-words";
 import { LabReadingsLine, labReadingsIn, useLabValueText } from "./lab-lines";
 import { itemsInPeriod } from "./timeline-interaction";
 import { useSeriesCountText } from "./use-series-value-format";
-import { MEAN_PARTS_ROW, MeanPartsLine, laneDotStyle } from "./timeline-chart";
+import { MEAN_PARTS_ROW, MeanPartsLine, laneDotStyle } from "./mean-parts-line";
 import {
   bucketValues,
   labelledMeanParts,
@@ -84,10 +85,11 @@ export function SelectionBar({
   const words = useItemWords();
   const intl = resolveIntlLocale(locale);
   const bucket = timeline.bucket;
-  const periodFrom = bucketStart(selected, bucket);
+  const weekStart = timelineWeekStart(timeline);
+  const periodFrom = bucketStart(selected, bucket, weekStart);
   const periodTo = dayKey(dayNumber(bucketAfter(periodFrom, bucket)) - 1);
   const entries = itemsInPeriod(timeline.lanes, periodFrom, periodTo, today);
-  const means = bucketValues(timeline.series, timeline.bucket, selected);
+  const means = bucketValues(timeline.series, bucket, selected, weekStart);
   const labReadings = labReadingsIn(timeline.labSeries, periodFrom, periodTo);
   const labValueText = useLabValueText();
   // A bucket with a value but no entry is not empty: the means below say

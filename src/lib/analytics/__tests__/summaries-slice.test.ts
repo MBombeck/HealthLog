@@ -62,6 +62,11 @@ vi.mock("@/lib/analytics/source-rank-sql", () => {
   return {
     buildSourceRankCase: vi.fn(() => "90"),
     canonicalMeasurementsCte: vi.fn(cte),
+    // The one-token pick (#1940) has its own suites; here it keeps every row.
+    oneExternalWriterPerHourSql: vi.fn(() => ({
+      strings: ["TRUE"],
+      values: [],
+    })),
   };
 });
 

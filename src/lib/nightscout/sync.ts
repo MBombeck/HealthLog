@@ -19,6 +19,8 @@
  * records a classified `recordSyncFailure` and rethrows so the cohort runner
  * can warn-and-continue.
  */
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { getEvent } from "@/lib/logging/context";
@@ -228,10 +230,20 @@ export async function upsertNightscoutEntries(
   // reporting a sensor fault or a unit slip, not a reading. Drop it: the row
   // would otherwise be immutable (first-write-wins), so an impossible sample
   // that lands here never corrects itself on a later pass.
-  const mapped = dropImplausibleMeasurements(
-    "nightscout",
-    entries.map((entry) => mapSgvEntryToMeasurement(entry)),
-    (m) => ({ type, value: m.value }),
+  // A reading the person keeps out of the sync is not written either.
+  const { kept: mapped } = await withoutExcludedReadings(
+    prisma,
+    dropImplausibleMeasurements(
+      "nightscout",
+      entries.map((entry) => mapSgvEntryToMeasurement(entry)),
+      (m) => ({ type, value: m.value }),
+    ),
+    (m) => ({
+      userId,
+      source: "NIGHTSCOUT",
+      type,
+      measuredAt: m.measuredAt,
+    }),
   );
   if (mapped.length === 0) return { inserted: 0, failedRows: 0 };
 
@@ -242,6 +254,8 @@ export async function upsertNightscoutEntries(
   // to "treat every row as fresh" — the rollup fold + count self-correct on
   // the next tick.
   const existingKeys = new Set<string>();
+  // Readings the person deleted: the upsert below would bring them back.
+  const personDeleted = new Set<string>();
   try {
     const existing = await prisma.measurement.findMany({
       where: {
@@ -250,10 +264,13 @@ export async function upsertNightscoutEntries(
         source: "NIGHTSCOUT",
         externalId: { in: mapped.map((m) => m.externalId) },
       },
-      select: { externalId: true },
+      select: { externalId: true, deletedAt: true, deletedByPersonAt: true },
     });
     for (const row of existing) {
       if (row.externalId) existingKeys.add(row.externalId);
+      if (row.externalId && deletedByPerson(row)) {
+        personDeleted.add(row.externalId);
+      }
     }
   } catch (err) {
     getEvent()?.addWarning(
@@ -266,6 +283,7 @@ export async function upsertNightscoutEntries(
   const touched: Array<{ type: MeasurementType; measuredAt: Date }> = [];
 
   for (const m of mapped) {
+    if (personDeleted.has(m.externalId)) continue;
     try {
       const row = await prisma.measurement.upsert({
         where: {
@@ -290,7 +308,8 @@ export async function upsertNightscoutEntries(
         // `deletedAt: null` is a no-op on a live row, a deliberate
         // RESURRECTION on a tombstoned one — Nightscout is the source of
         // truth for its own rows, so a re-synced reading brings the row
-        // back (mirrors Google / Fitbit).
+        // back (mirrors Google / Fitbit). One the person deleted is skipped
+        // above and stays deleted.
         update: { deletedAt: null },
         select: { id: true },
       });

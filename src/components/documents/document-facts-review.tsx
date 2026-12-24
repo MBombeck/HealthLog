@@ -63,6 +63,8 @@ import { useConfirmFacts, useEditFact } from "./use-document-facts";
 /** Map a per-fact commit refusal to its translated sentence. */
 function commitFailureKey(reason: string): string {
   switch (reason) {
+    case "observation.valueRequired":
+      return "labs.form.requiredError";
     case "observation.unitRequired":
       return "documents.review.failUnitRequired";
     case "observation.unitMismatch":
@@ -289,7 +291,7 @@ export function FactRow({
                     (fact.data as ObservationFactData).label)
                   : null
               }
-              matchKind={fact.matchKind ?? null}
+              analyte={(fact.data as ObservationFactData).label}
               suggestions={fact.suggestions ?? []}
               chosenId={chosenBiomarkerId}
               onChoose={(suggestion) =>

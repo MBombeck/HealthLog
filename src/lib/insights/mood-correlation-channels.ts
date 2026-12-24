@@ -1,76 +1,80 @@
 /**
- * The channels the mood page correlates mood against, and the rows each one
- * reads from the mood page's cross-metric read.
+ * The channels the mood page correlates mood against, and the day value each
+ * one brings. The Coach's mood card pairs through this too, so the model and
+ * the page score one pair on one series.
  */
 import type { MeasurementType } from "@/generated/prisma/enums";
-import { restingPulseSeriesOf } from "@/lib/analytics/resting-pulse";
-import { applyPayloadBudget } from "@/lib/insights/bucket-series";
-import type { CrossMetricMeasurement } from "@/lib/insights/mood-aggregates";
-import { userDayKey } from "@/lib/tz/format";
+import type { DailyValue } from "@/lib/insights/comprehensive-overview/daily-series";
+import type {
+  CrossMetricMeasurement,
+  DailyPoint,
+} from "@/lib/insights/mood-aggregates";
+import { metricDailyPoints } from "@/lib/insights/mood-crosstab";
+import { daysBetweenDateKeys, userDayKey } from "@/lib/tz/format";
 
 /**
- * The cross-metric channels the mood page correlates against,
- * mapping the correlation key the UI reads to its measurement type. This
- * is the single source for both the `correlations` object below and the
- * `fetchMoodAggregates` measurement `in:[...]` filter, so the two can
- * never drift out of sync.
- *
- * `pulse` is scored against the RESTING pulse built from these PULSE rows and
- * the RESTING_HEART_RATE rows ({@link correlationRows}).
+ * The channels read from the cross-metric rows, by the key the UI reads. The
+ * single source for the computed correlations and for the types the reads
+ * fetch, so the two never drift.
  */
-export const CORRELATION_METRICS = {
+const ROW_CHANNELS = {
   sleep: "SLEEP_DURATION",
   steps: "ACTIVITY_STEPS",
-  pulse: "PULSE",
   weight: "WEIGHT",
   bloodPressureSystolic: "BLOOD_PRESSURE_SYS",
-} as const;
+} as const satisfies Record<string, MeasurementType>;
 
-export type CorrelationKey = keyof typeof CORRELATION_METRICS;
+/** `pulse` is the resting pulse, a day series of its own (see below). */
+export type CorrelationKey = keyof typeof ROW_CHANNELS | "pulse";
 
-/** Every type the correlations read: the channels plus the resting rows. */
-export const CORRELATION_FETCH_TYPES: MeasurementType[] = [
-  ...Object.values(CORRELATION_METRICS),
-  "RESTING_HEART_RATE",
+export const CORRELATION_KEYS: readonly CorrelationKey[] = [
+  "sleep",
+  "steps",
+  "pulse",
+  "weight",
+  "bloodPressureSystolic",
 ];
 
-/**
- * One channel's rows. `pulse` reads the resting pulse, as the pulse page's
- * "Mood × resting pulse" and the overview score the same pair
- * (`restingPulseSeriesOf`): a raw PULSE day-mean folds in workout heart
- * rate, so the two pages scored one pair on two series and could disagree
- * in sign.
- */
-export function correlationRows(
-  measurements: CrossMetricMeasurement[],
-  key: CorrelationKey,
-  tz: string,
-): Array<{ measuredAt: Date; value: number }> {
-  const rowsOf = (type: string) =>
-    measurements
-      .filter((m) => m.type === type)
-      .map((m) => ({ measuredAt: m.measuredAt, value: m.value }));
-  if (key !== "pulse") return rowsOf(CORRELATION_METRICS[key]);
-  return restingPulseSeriesOf({
-    restingSamples: rowsOf("RESTING_HEART_RATE"),
-    pulseSamples: rowsOf(CORRELATION_METRICS.pulse),
-    dayKeyOf: (d) => userDayKey(d, tz),
-  });
+/** The types the correlations need from the cross-metric rows. */
+export const CORRELATION_FETCH_TYPES: MeasurementType[] =
+  Object.values(ROW_CHANNELS);
+
+/** What the channels are built from, read once for all of them. */
+export interface CorrelationInput {
+  measurements: CrossMetricMeasurement[];
+  /**
+   * The resting pulse by day (`readRestingPulseDaily`), as the pulse page's
+   * "Mood × resting pulse" and the overview score the same pair. The mean of
+   * a day's pulse readings folds in workouts, so two pages scoring one pair
+   * on the two series could disagree in sign.
+   */
+  restingDaily: readonly DailyValue[];
+  userPriorityJson: unknown;
+  now: Date;
+  tz: string;
 }
 
-/**
- * One channel's daily series, as the mood page pairs it with mood. The Coach
- * mood card pairs through this too, so the model and the page score one
- * pair on one series.
- */
+/** One channel's day values as day points (0 = today). */
 export function correlationDailySeries(
-  measurements: CrossMetricMeasurement[],
   key: CorrelationKey,
-  now: Date,
-  tz: string,
-) {
-  return applyPayloadBudget(correlationRows(measurements, key, tz), {
-    now,
-    tz,
-  });
+  input: CorrelationInput,
+): DailyPoint[] {
+  const { measurements, restingDaily, userPriorityJson, now, tz } = input;
+  if (key !== "pulse") {
+    return metricDailyPoints(
+      measurements,
+      ROW_CHANNELS[key],
+      userPriorityJson,
+      tz,
+      now,
+    );
+  }
+  const todayKey = userDayKey(now, tz);
+  return restingDaily
+    .map(({ day, value }) => ({
+      dayOffset: daysBetweenDateKeys(day, todayKey),
+      value,
+    }))
+    .filter((point) => point.dayOffset >= 0)
+    .sort((a, b) => a.dayOffset - b.dayOffset);
 }

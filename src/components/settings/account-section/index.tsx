@@ -23,6 +23,8 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import {
   EMPTY_HEIGHT_DRAFT,
+  heightInUnit,
+  heightPatch,
   resolveHeightUnitAdapter,
   type HeightDraft,
 } from "@/lib/profile/height-unit-display";
@@ -34,6 +36,7 @@ import { ThemeSegmented } from "@/components/layout/theme-choice";
 import { TimezoneSelect } from "@/components/settings/timezone-select";
 import { TimeFormatSelect } from "@/components/settings/time-format-select";
 import { DateFormatSelect } from "@/components/settings/date-format-select";
+import { WeekStartSelect } from "@/components/settings/week-start-select";
 import { UnitPreferenceSelect } from "@/components/settings/unit-preference-select";
 import { GlucoseUnitSelect } from "@/components/settings/glucose-unit-select";
 import { NavCountsSwitch } from "@/components/settings/nav-counts-switch";
@@ -151,6 +154,23 @@ export function AccountSection() {
     }
   }, [isLoading, isAuthenticated, router]);
 
+  // The unit select sits on this very card, so the preference can flip while
+  // the form is open: the height draft is said in the new unit. Ahead of the
+  // seed below, which has to win when both run at once.
+  const [seededPreference, setSeededPreference] = useState(preference);
+  if (preference !== seededPreference) {
+    const next = heightInUnit(
+      resolveHeightUnitAdapter(seededPreference),
+      heightAdapter,
+      height,
+      profileSeed.height,
+      user?.heightCm,
+    );
+    setSeededPreference(preference);
+    setHeight(next.draft);
+    setProfileSeed((prev) => ({ ...prev, height: next.opened }));
+  }
+
   // Hydrate the form draft once the auth payload arrives. Using the
   // React-recommended "store-the-prop-id alongside the state" pattern (no
   // setState-in-effect); never from the server-rendered seed, whose withheld
@@ -181,23 +201,6 @@ export function AccountSection() {
     setInsuranceCountry(seed.insuranceCountry);
     setInsuranceGroupNumber(seed.insuranceGroupNumber);
     setProfileSeed(seed);
-  }
-
-  // The unit select sits on this very card, so the preference can flip
-  // while the form is open. Re-express the height draft through the new
-  // branch (round-tripped via canonical centimetres) instead of
-  // stranding an empty field; every other slot keeps its in-flight edit.
-  // Functional updaters so this composes with the seed block above when
-  // both run in the same render.
-  const [seededPreference, setSeededPreference] = useState(preference);
-  if (preference !== seededPreference) {
-    const previous = resolveHeightUnitAdapter(seededPreference);
-    setSeededPreference(preference);
-    setHeight((prev) => heightAdapter.toDraft(previous.toCanonicalCm(prev)));
-    setProfileSeed((prev) => ({
-      ...prev,
-      height: heightAdapter.toDraft(previous.toCanonicalCm(prev.height)),
-    }));
   }
 
   const profileDismissal = useSeededFormDismissal({
@@ -296,7 +299,7 @@ export function AccountSection() {
           ...(emailChanged && emailPassword
             ? { currentPassword: emailPassword }
             : {}),
-          heightCm: heightAdapter.toCanonicalCm(savedProfile.height),
+          ...heightPatch(heightAdapter, height, profileSeed.height),
           dateOfBirth: savedProfile.dateOfBirth || null,
           gender: savedProfile.gender || null,
           fullName: savedProfile.fullName || null,
@@ -746,6 +749,7 @@ export function DisplayPreferencesCard({
         <GlucoseUnitSelect isAuthenticated={isAuthenticated} />
         <TimeFormatSelect isAuthenticated={isAuthenticated} />
         <DateFormatSelect isAuthenticated={isAuthenticated} />
+        <WeekStartSelect isAuthenticated={isAuthenticated} />
         {/* #1113: the counts on Medications and Checkups in the navigation. */}
         <NavCountsSwitch isAuthenticated={isAuthenticated} />
       </SettingRows>
