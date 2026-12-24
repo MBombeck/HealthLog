@@ -5,6 +5,7 @@
  * normative comparison ("below the 140/90 target"), so a figure the prompt
  * itself states is never an invented one.
  */
+import type { NumKind } from "@/lib/ai/prose-numbers";
 
 export const GUIDELINE_TARGETS = {
   /** ESH/ESC 2024 generic adult resting blood pressure ceiling, mmHg. */
@@ -25,9 +26,25 @@ export const GUIDELINE_TARGETS = {
   activityMinutesWeekMax: 300,
 } as const;
 
-/** Every value the guideline section states. */
-export const GUIDELINE_TARGET_VALUES: readonly number[] =
-  Object.values(GUIDELINE_TARGETS);
+/**
+ * Every value the guideline section states, with the kind of figure it is a
+ * target for: 100 is a pulse, never a weight. BMI has no unit, so no kind.
+ */
+export const GUIDELINE_TARGET_VALUES: readonly {
+  value: number;
+  kind: NumKind | null;
+}[] = [
+  { value: GUIDELINE_TARGETS.bpSystolicMax, kind: "pressure" },
+  { value: GUIDELINE_TARGETS.bpDiastolicMax, kind: "pressure" },
+  { value: GUIDELINE_TARGETS.pulseMin, kind: "pulse" },
+  { value: GUIDELINE_TARGETS.pulseMax, kind: "pulse" },
+  { value: GUIDELINE_TARGETS.bmiMin, kind: null },
+  { value: GUIDELINE_TARGETS.bmiMax, kind: null },
+  { value: GUIDELINE_TARGETS.sleepHoursMin, kind: "duration" },
+  { value: GUIDELINE_TARGETS.stepsMin, kind: "count" },
+  { value: GUIDELINE_TARGETS.activityMinutesWeekMin, kind: "duration" },
+  { value: GUIDELINE_TARGETS.activityMinutesWeekMax, kind: "duration" },
+];
 
 /** The years the section cites its sources by; not targets. */
 export const GUIDELINE_SOURCE_YEARS: readonly number[] = [2020, 2024];

@@ -44,6 +44,58 @@ export type NumKind =
  * three, so a unit added here is understood in every position it can appear.
  * ────────────────────────────────────────────────────────────────────────── */
 
+const HOUR_WORDS: readonly string[] = [
+  "h",
+  "hr",
+  "hrs",
+  "std",
+  "hour",
+  "hours",
+  "stunde",
+  "stunden",
+  "heure",
+  "heures",
+  "hora",
+  "horas",
+  "ora",
+  "ore",
+  "godz",
+  "godzina",
+  "godziny",
+  "godzin",
+  "uur",
+  "ч",
+  "час",
+  "часа",
+  "часов",
+  "시간",
+  "小时",
+  "个小时",
+];
+
+const MINUTE_WORDS: readonly string[] = [
+  "m",
+  "min",
+  "mins",
+  "minute",
+  "minutes",
+  "minuten",
+  "minuut",
+  "minuto",
+  "minutos",
+  "minuti",
+  "minut",
+  "minuta",
+  "minuty",
+  "мин",
+  "минута",
+  "минуты",
+  "минуту",
+  "минут",
+  "분",
+  "分钟",
+];
+
 /** Every unit token the tokenizer recognises, grouped by the kind it implies. */
 const UNIT_WORDS: Readonly<Record<NumKind, readonly string[]>> = {
   mass: [
@@ -93,36 +145,7 @@ const UNIT_WORDS: Readonly<Record<NumKind, readonly string[]>> = {
     "per cento",
     "procent",
   ],
-  duration: [
-    "min",
-    "mins",
-    "minute",
-    "minutes",
-    "minuten",
-    "minuto",
-    "minutos",
-    "minuti",
-    "minut",
-    "minuty",
-    "m",
-    "h",
-    "hr",
-    "hrs",
-    "std",
-    "hour",
-    "hours",
-    "stunde",
-    "stunden",
-    "heure",
-    "heures",
-    "hora",
-    "horas",
-    "ora",
-    "ore",
-    "godzina",
-    "godziny",
-    "godzin",
-  ],
+  duration: [...HOUR_WORDS, ...MINUTE_WORDS],
   count: [
     "step",
     "steps",
@@ -167,7 +190,27 @@ function alternation(words: readonly string[]): string {
     .join("|");
 }
 
-const UNIT_ALTERNATION: string = alternation(Object.values(UNIT_WORDS).flat());
+/** Korean and Chinese write the next word straight after a unit. */
+const UNSPACED_SCRIPT = /[\p{sc=Hangul}\p{sc=Han}]/u;
+
+/**
+ * An alternation that ends where the unit does: no letter or digit may follow,
+ * except after a Korean or Chinese one. `\b` cannot say this, it knows ASCII
+ * letters only. "kg/m²" is not a mass, so no unit ends before "/m²". For
+ * patterns with the `u` flag.
+ */
+function unitPattern(words: readonly string[]): string {
+  const unspaced = words.filter((word) => UNSPACED_SCRIPT.test(word));
+  const spaced = words.filter((word) => !UNSPACED_SCRIPT.test(word));
+  const ended = String.raw`(?:${alternation(spaced)})(?![\p{L}\p{N}_]|\s?/\s?m[²2])`;
+  return unspaced.length > 0
+    ? `(?:${ended}|${alternation(unspaced)})`
+    : `(?:${ended})`;
+}
+
+const UNIT = unitPattern(Object.values(UNIT_WORDS).flat());
+const HOURS = unitPattern(HOUR_WORDS);
+const MINUTES = unitPattern(MINUTE_WORDS);
 
 /** The percent words alone, for the pass that types a percent before a unit. */
 const PERCENT_ALTERNATION: string = alternation(UNIT_WORDS.percent);
@@ -194,21 +237,22 @@ const FURTHER_UNITS: string = [
   String.raw`kcals?|cals?|k?calorie[sën]*|calor[ií]as?|kalorien|kalori[iea]|kj|kilojoules?`,
   String.raw`ml|dl|µg|μg|mcg|ug|mg|g|iu|ie|ui|ms|met(?:er|re)s?|mètres?|metros?|metri|metr(?:ów|y)`,
   String.raw`schritten|stap(?:pen)?|kroków`,
-  String.raw`ккал|кдж|калори[йяи]|шаг(?:а|ов|и)?|мин(?:ут[аы]?)?|мк?г|мл|метр(?:а|ов)?`,
+  String.raw`ккал|кдж|калори[йяи]|шаг(?:а|ов|и)?|мк?г|мл|метр(?:а|ов)?`,
 ].join("|");
 
 /** The same for the languages that write no space or boundary after a unit. */
 const UNSPACED_UNITS =
-  "걸음|킬로칼로리|칼로리|밀리리터|步|千卡|大卡|卡路里|毫升|毫克|分钟";
+  "걸음|킬로칼로리|칼로리|밀리리터|步|千卡|大卡|卡路里|毫升|毫克";
 
 /**
  * A year standing alone: 19xx / 20xx, not part of a larger number or a decimal
  * (a trailing sentence comma or period is fine), and with no unit behind it or
  * behind the other end of its range. "1987 steps" and "2050 to 2100 kcal" are
- * figures, "in 2026" is a year.
+ * figures, "in 2026" is a year. The other end has four digits or more: in
+ * "83.6 kg in 2025 to 82.4 kg" the year ends no range.
  */
 const BARE_YEAR = new RegExp(
-  String.raw`(?<![\d.,])(?:19|20)\d{2}(?!\d|[.,]\d)(?!(?:\s*(?:-|–|—|to|and|bis|und|à|et|a|y|e|do|tot|en|до|и|到|至)\s*\d[\d.,]*)?[\s-]*(?:(?:${UNIT_ALTERNATION}|${FURTHER_UNITS})(?![\p{L}\p{N}])|${UNSPACED_UNITS}))`,
+  String.raw`(?<![\d.,])(?:19|20)\d{2}(?!\d|[.,]\d)(?!(?:\s*(?:-|–|—|to|and|bis|und|à|et|a|y|e|do|tot|en|до|и|到|至)\s*(?:\d{4,}|\d{1,3}(?:[.,\s]\d{3})+)(?!\d))?[\s-]*(?:${UNIT}|(?:${FURTHER_UNITS})(?![\p{L}\p{N}])|${UNSPACED_UNITS}))`,
   "giu",
 );
 
@@ -245,6 +289,39 @@ export interface ProseMagnitude {
   kind: NumKind | null;
   /** Character index of the token's match, so the caller can locate its sentence. */
   index: number;
+  /**
+   * The two figures of a duration written in two ("7 h 47 min", "7:47 hours",
+   * "45:30 minutes"). `value` is the whole of it in minutes.
+   */
+  parts?: readonly [number, number];
+}
+
+/**
+ * True for a bare integer a text uses as structure rather than as a reading: a
+ * small count or ordinal ("3 signals", "2 days") or one of `windows`, the
+ * window lengths the surface names ("the last 7 days").
+ */
+export function isStructuralInteger(
+  token: Pick<ProseMagnitude, "value" | "raw" | "parts">,
+  windows: ReadonlySet<number>,
+): boolean {
+  if (token.parts || /[.,]/.test(token.raw)) return false;
+  if (!Number.isInteger(token.value)) return false;
+  const abs = Math.abs(token.value);
+  return abs <= 3 || windows.has(abs);
+}
+
+/** The sentence around `index`. "18.5" and "ca. 140" do not end one. */
+export function sentenceAt(text: string, index: number): string {
+  let start = 0;
+  for (const end of text.matchAll(
+    /[.?!]+(?=\s+[^\p{Ll}\d\s]|\s*$)|[。？！]|\n/gu,
+  )) {
+    const next = end.index + end[0].length;
+    if (index < next) return text.slice(start, next);
+    start = next;
+  }
+  return text.slice(start);
 }
 
 /**
@@ -284,10 +361,16 @@ const MONTHS = [
   "января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря",
 ].join("|");
 
-/** Parse a raw number token honouring the reply language's separators. */
+/**
+ * Parse a raw number token honouring the reply language's separators. The
+ * other language's separator with one or two digits behind it groups nothing,
+ * so it is the decimal point: a model writes "7.1" in German too.
+ */
 export function parseLocaleNumber(raw: string, locale: Locale): number | null {
   let normalised: string;
-  if (locale === "ru") {
+  if (/^[+-]?\d+[.,]\d{1,2}$/.test(raw)) {
+    normalised = raw.replace(",", ".");
+  } else if (locale === "ru") {
     // RU: a space (usually a no-break one) groups thousands, "," is the
     // decimal point.
     normalised = raw.replace(/[\s\u00A0]/g, "").replace(/,/g, ".");
@@ -330,13 +413,16 @@ export function tokenizeMagnitudes(
   // count from a value.
   const spaced = String.raw`[+-]?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?!\d|[^\W\d_]|\s*(?:${SMALL_VALUE_UNIT_ALTERNATION})(?![a-z]))`;
   const decimalPoint = DECIMAL_POINT_LOCALES.has(locale);
+  // Each reading also takes the other language's decimal point, one or two
+  // digits long, as part of the number. Split at it, "3.2" is a 3 and a 2,
+  // which both count as structure, and an invented figure passes.
   const numFrag = decimalPoint
-    ? String.raw`[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|${spaced}(?:\.\d+)?|[+-]?\d+(?:\.\d+)?`
+    ? String.raw`[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|${spaced}(?:\.\d+)?|[+-]?\d+(?:\.\d+|,\d{1,2}(?!\d))?`
     : locale === "ru"
       ? // ru groups thousands with a space (usually a no-break one) and
         // writes the decimal point as a comma: "1 200,5".
-        String.raw`[+-]?\d{1,3}(?:[\s\u00A0]\d{3})+(?:,\d+)?|[+-]?\d+(?:,\d+)?`
-      : String.raw`[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|${spaced}(?:,\d+)?|[+-]?\d+(?:,\d+)?`;
+        String.raw`[+-]?\d{1,3}(?:[\s\u00A0]\d{3})+(?:,\d+)?|[+-]?\d+(?:,\d+|\.\d{1,2}(?!\d))?`
+      : String.raw`[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|${spaced}(?:,\d+)?|[+-]?\d+(?:,\d+|\.\d{1,2}(?!\d))?`;
 
   const runPass = (re: RegExp, handle: (m: RegExpExecArray) => void): void => {
     re.lastIndex = 0;
@@ -358,8 +444,7 @@ export function tokenizeMagnitudes(
   // (1b) Numeric day-month dates — "3.5.2026", "am 21.12." — where "." is not
   //      the decimal point. A pair without a year reads as a date only after a
   //      word that introduces one: "6.1." closing a sentence is a decimal
-  //      written the English way ("Dein HbA1c lag bei 6.1."), which the
-  //      English reading in `refusedProseNumbers` must still grade.
+  //      written the English way ("Dein HbA1c lag bei 6.1.").
   if (!decimalPoint) {
     const dayMonth = String.raw`(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.`;
     runPass(
@@ -373,7 +458,72 @@ export function tokenizeMagnitudes(
     );
   }
 
-  // (2) Clock times — "22:45", "7:30:00".
+  // (1c) Korean and Chinese dates: "12월 21일", "12月21日", a month alone.
+  runPass(
+    /(?<![\d.,])(?:0?[1-9]|1[0-2])[월月](?:\s*(?:[12]\d|3[01]|0?[1-9])[일日号])?/gu,
+    (m) => {
+      claim(m.index, m.index + m[0].length);
+    },
+  );
+
+  // (2) Clock times a unit follows or a word names: "um 22:45 h", "a las
+  //     22:45 horas", "7.45 Uhr", "7시 45분", "7点45分". Before the durations,
+  //     which share the shape.
+  runPass(
+    new RegExp(
+      String.raw`(?<=(?<![\p{L}\p{N}_])(?:las|às|alle|ore|om|vers|в)\s+)\d{1,2}:\d{2}(?!\d)|(?<=(?<![\p{L}\p{N}_])(?:um|gegen|ab)\s+)\d{1,2}:\d{2}(?=\s*h(?![\p{L}\p{N}_]))|(?<![\d.,:])\d{1,2}[.:]\d{2}(?=\s*Uhr(?!\p{L}))|(?<![\d.,])(?:[01]?\d|2[0-4])(?:시(?!간)(?:\s*[0-5]?\d분)?|点(?:[0-5]?\d分)?)`,
+      "giu",
+    ),
+    (m) => {
+      claim(m.index, m.index + m[0].length);
+    },
+  );
+
+  // (2a) Durations in two figures: "7 h 47 min", "7 hours and 47 minutes",
+  //      "7시간 47분", the French "7 h 47", and "7:47 hours", "45:30 minutes".
+  //      One magnitude in minutes. A running pace ("5:12 min/km") is none.
+  const pushDuration = (
+    m: RegExpExecArray,
+    first: string,
+    second: string,
+    minutes: number,
+  ): void => {
+    if (!claim(m.index, m.index + m[0].length)) return;
+    out.push({
+      value: minutes,
+      raw: m[0],
+      kind: "duration",
+      index: m.index,
+      parts: [Number(first), Number(second)],
+    });
+  };
+  runPass(
+    new RegExp(
+      String.raw`(?<!\d|\d[.,])(\d{1,3})(?:[\s-]*(?:${alternation(HOUR_WORDS)})\.?[\s,]*(?:(?:and|und|et|y|e|i|en|и)\s+)?([0-5]?\d)[\s-]*(?:${MINUTES}|分)|\s*h\s*([0-5]\d)(?![\d%]|[.,:]\d|\s*${UNIT}))`,
+      "giu",
+    ),
+    (m) => {
+      const minutes = m[2] ?? m[3];
+      pushDuration(m, m[1], minutes, Number(m[1]) * 60 + Number(minutes));
+    },
+  );
+  runPass(
+    new RegExp(
+      String.raw`(?<![\d.,:])(\d{1,3}):([0-5]\d)(?=[\s-]*(?:(${HOURS})|${MINUTES}(?!\s*/)))`,
+      "giu",
+    ),
+    (m) =>
+      pushDuration(
+        m,
+        m[1],
+        m[2],
+        m[3]
+          ? Number(m[1]) * 60 + Number(m[2])
+          : Number(m[1]) + Number(m[2]) / 60,
+      ),
+  );
+
+  // (2b) Every other clock time: "22:45", "7:30:00".
   runPass(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, (m) => {
     claim(m.index, m.index + m[0].length);
   });
@@ -382,16 +532,23 @@ export function tokenizeMagnitudes(
   //     "21 juillet", "21 de julio", "21 lipca". Spanish and Italian put a
   //     particle between the day and the month; without it the day fell
   //     through to the plain-magnitude pass and got stripped out of a
-  //     perfectly correct sentence.
+  //     perfectly correct sentence. A day is 1 to 31 and no part of a decimal,
+  //     and a number after the month that a unit follows is a value ("In May
+  //     12 kg"). The English "may" and "march" are verbs unless capitalised or
+  //     followed by a year: "a pulse of 20 may reflect stress".
+  const day = String.raw`(?:0?[1-9]|[12]\d|3[01])`;
   runPass(
     new RegExp(
       // Cyrillic-safe edges: `\b` is ASCII-only, so «21 июля» has no
       // boundary after the month name.
-      String.raw`(?<![\w\u0400-\u04FF])(?:(?:${MONTHS})\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}))(?![\w\u0400-\u04FF])`,
-      "gi",
+      String.raw`(?<![\w\u0400-\u04FF]|\d[.,])(?:(?:${MONTHS})\s+${day}(?:st|nd|rd|th)?(?!\d|[.,]\d|\s*${UNIT})|${day}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}))(?![\w\u0400-\u04FF])`,
+      "giu",
     ),
     (m) => {
-      claim(m.index, m.index + m[0].length);
+      const end = m.index + m[0].length;
+      const verb = /(?<![\p{L}])(?:may|march)(?!\p{L})/u.test(m[0]);
+      if (verb && !/^,?\s*(?:19|20)\d{2}(?!\d)/.test(prose.slice(end))) return;
+      claim(m.index, end);
     },
   );
 
@@ -420,10 +577,10 @@ export function tokenizeMagnitudes(
   // (7) Range pairs — "60-100", "between 120 and 135", "from 120 to 135". Both
   //     endpoints are decomposed into magnitudes graded independently. The unit
   //     that trails the pair kinds both endpoints.
-  const rangeUnit = String.raw`(?:\s*(${UNIT_ALTERNATION}))?`;
+  const rangeUnit = String.raw`(?:\s*(${UNIT}))?`;
   const dashRange = new RegExp(
     String.raw`\b(\d+(?:[.,]\d+)?)\s*(?:-|–|—|to|bis)\s*(\d+(?:[.,]\d+)?)${rangeUnit}`,
-    "gi",
+    "giu",
   );
   runPass(dashRange, (m) => {
     if (!claim(m.index, m.index + m[0].length)) return;
@@ -436,7 +593,7 @@ export function tokenizeMagnitudes(
   });
   const wordRange = new RegExp(
     String.raw`\b(?:between|from|zwischen|von)\s+(\d+(?:[.,]\d+)?)\s+(?:and|to|und|bis)\s+(\d+(?:[.,]\d+)?)${rangeUnit}`,
-    "gi",
+    "giu",
   );
   runPass(wordRange, (m) => {
     if (!claim(m.index, m.index + m[0].length)) return;
@@ -461,15 +618,12 @@ export function tokenizeMagnitudes(
 
   // (9) Unit-suffixed measurements — "72.4 kg", "128 mmHg", "10,000 steps",
   //     "7,4 Stunden", "10 000 pas".
-  runPass(
-    new RegExp(String.raw`(${numFrag})\s*(${UNIT_ALTERNATION})\b`, "gi"),
-    (m) => {
-      if (!claim(m.index, m.index + m[0].length)) return;
-      const value = parseLocaleNumber(m[1], locale);
-      if (value !== null)
-        out.push({ value, raw: m[1], kind: unitToKind(m[2]), index: m.index });
-    },
-  );
+  runPass(new RegExp(String.raw`(${numFrag})\s*(${UNIT})`, "giu"), (m) => {
+    if (!claim(m.index, m.index + m[0].length)) return;
+    const value = parseLocaleNumber(m[1], locale);
+    if (value !== null)
+      out.push({ value, raw: m[1], kind: unitToKind(m[2]), index: m.index });
+  });
 
   // (10) Everything left — plain magnitudes (no benign type, no unit). "i"
   //      for the unit lookahead inside `numFrag`.
@@ -499,12 +653,10 @@ export function tokenizeMagnitudes(
 export function refusedProseNumbers(
   text: string,
   locale: Locale,
-  admitted: (value: number, raw: string, kind: NumKind | null) => boolean,
+  admitted: (token: ProseMagnitude) => boolean,
 ): ProseMagnitude[] {
   const refused = (reading: Locale) =>
-    tokenizeMagnitudes(text, reading).filter(
-      (token) => !admitted(token.value, token.raw, token.kind),
-    );
+    tokenizeMagnitudes(text, reading).filter((token) => !admitted(token));
   const own = refused(locale);
   if (own.length === 0 || locale === "en") return own;
   const english = refused("en");

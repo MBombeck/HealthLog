@@ -65,7 +65,12 @@
  */
 import { extractNumbers } from "@/lib/ai/briefing-grounding";
 import type { Locale } from "@/lib/i18n/config";
-import { tokenizeMagnitudes, type NumKind } from "@/lib/ai/prose-numbers";
+import {
+  isStructuralInteger,
+  tokenizeMagnitudes,
+  type NumKind,
+  type ProseMagnitude,
+} from "@/lib/ai/prose-numbers";
 import { POPULATION_NORM_PATTERNS } from "./population-norms";
 
 export { unitWordBank, type NumKind } from "@/lib/ai/prose-numbers";
@@ -80,14 +85,6 @@ const REL_TOLERANCE = 0.02;
  * honest framing. Mirrors the briefing verifier's exemption set.
  */
 const STRUCTURAL_INTEGERS = new Set([7, 14, 30, 31, 90, 180, 365]);
-
-function isStructural(value: number, raw: string): boolean {
-  if (raw.includes(".") || raw.includes(",")) return false;
-  if (!Number.isInteger(value)) return false;
-  const abs = Math.abs(value);
-  if (abs <= 3) return true;
-  return STRUCTURAL_INTEGERS.has(abs);
-}
 
 /** One prose number that matched no figure any tool returned this turn. */
 export interface UnverifiedCoachNumber {
@@ -402,6 +399,30 @@ function reconciles(
   return false;
 }
 
+/**
+ * A duration written in two figures ("7 h 47 min"): one magnitude in minutes,
+ * which a tool may have returned in minutes, hours or seconds. Its two figures
+ * also reconcile one by one, for a duration the model was shown as text.
+ */
+function durationReconciles(
+  token: ProseMagnitude,
+  entries: readonly AuthEntry[],
+): boolean {
+  const { kind, value, parts = [] } = token;
+  return (
+    [value, value / 60, value * 60].some((v) =>
+      reconciles({ value: v, kind }, entries),
+    ) ||
+    parts.every(
+      (part) =>
+        isStructuralInteger(
+          { value: part, raw: String(part) },
+          STRUCTURAL_INTEGERS,
+        ) || reconciles({ value: part, kind }, entries),
+    )
+  );
+}
+
 /* ──────────────────────────────────────────────────────────────────────────
  * Rung 2 — the reference-sentence exemption. A sentence framed as population
  * guidance ("adults generally need 7 to 9 hours", "die normale Ruheherzfrequenz
@@ -492,8 +513,13 @@ export function findUnverifiedCoachNumbersInLedger(
 
   const findings: UnverifiedCoachNumber[] = [];
   for (const token of tokenizeMagnitudes(prose, locale)) {
-    if (isStructural(token.value, token.raw)) continue;
-    if (reconciles(token, ledger)) continue;
+    if (isStructuralInteger(token, STRUCTURAL_INTEGERS)) continue;
+    if (
+      token.parts
+        ? durationReconciles(token, ledger)
+        : reconciles(token, ledger)
+    )
+      continue;
     // Rung 2 — a reference-framed sentence cites a population norm, not a
     // claim about the user's data. Exempt, never stripped.
     if (hasPopulationNormFraming(sentenceAt(token.index), locale)) continue;

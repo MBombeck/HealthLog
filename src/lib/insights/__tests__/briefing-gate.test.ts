@@ -171,6 +171,26 @@ describe("groundBriefingReply", () => {
     ).toBeNull();
   });
 
+  it("reads the numbers in the reader's language", async () => {
+    const steps: BriefingGateInputs = {
+      ...inputs,
+      features: {
+        signalsOfDay: [SIGNAL],
+        activity: { avg7: 8512 },
+      } as unknown as AggregatedFeatures,
+      locale: "de",
+    };
+    const retry = retryAnswering();
+    const out = await groundBriefingReply({
+      reply: await reply("Im Schnitt waren es 8.512 Schritte am Tag."),
+      inputs: steps,
+      cachedText: null,
+      retry,
+    });
+    expect(retry).not.toHaveBeenCalled();
+    expect(out.briefingStrippedHard).toBe(false);
+  });
+
   it("spends no call when the caller has none left", async () => {
     const out = await groundBriefingReply({
       reply: await reply("Your weight dropped 6.4 kg."),

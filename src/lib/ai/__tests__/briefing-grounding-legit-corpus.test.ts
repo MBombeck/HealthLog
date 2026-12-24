@@ -35,8 +35,9 @@ const weight: SignalOfDay = {
 };
 
 const features = {
-  activity: { avg7: 8512, avg30: 7990, latest: 9120 },
+  activity: { avg7: 8512, avg30: 7410, latest: 9120 },
   sleep: { avg7: 452, avg30: 441, latest: 467 },
+  bloodPressure: { avgSys30: 126, avgDia30: 84 },
   medications: [{ complianceRate: 92.9 }],
 } as unknown as AggregatedFeatures;
 
@@ -76,6 +77,59 @@ const LEGIT: Array<[Locale, string]> = [
   ["ru", "В 2026 году ваш вес 82,4 kg."],
   ["ko", "2026년 체중은 82.4 kg이에요."],
   ["zh-CN", "2026年你的体重是 82.4 kg。"],
+  // A year between two weights of one sentence is no end of a range.
+  ["en", "Your weight went from 83.6 kg in 2025 to 82.4 kg this month."],
+  ["fr", "Votre poids est passé de 83,6 kg en 2025 à 82,4 kg."],
+  ["es", "Tu peso pasó de 83,6 kg en 2025 a 82,4 kg."],
+  ["it", "Il peso è passato da 83,6 kg nel 2025 a 82,4 kg."],
+  ["nl", "Je gewicht ging van 83,6 kg in 2025 tot 82,4 kg."],
+  // Written dates, "May" among them.
+  ["en", "On 6 May your weight was 82.4 kg."],
+  ["en", "On May 6, your weight was 82.4 kg."],
+  ["en", "On 6 may 2026 your weight was 82.4 kg."],
+  ["de", "Am 6. Mai lag dein Gewicht bei 82,4 kg."],
+  ["ko", "12월 21일 체중은 82.4 kg이에요."],
+  ["zh-CN", "12月21日你的体重是 82.4 kg。"],
+  // Sleep in hours and minutes, 467 minutes in all.
+  ["en", "You slept 7 hours and 47 minutes."],
+  ["en", "You slept 7:47 hours."],
+  ["de", "Du hast 7:47 Stunden geschlafen."],
+  ["de", "Du hast 7 Std. 47 Min. geschlafen."],
+  ["fr", "Vous avez dormi 7 h 47."],
+  ["fr", "Vous avez dormi 7h47 cette nuit."],
+  ["es", "Has dormido 7 horas y 47 minutos."],
+  ["it", "Hai dormito 7 ore e 47 minuti."],
+  ["nl", "Je sliep 7 uur en 47 minuten."],
+  ["pl", "Sen trwał 7 godzin 47 minut."],
+  ["pt-BR", "Você dormiu 7 horas e 47 minutos."],
+  ["ru", "Вы спали 7 ч 47 мин."],
+  ["ru", "Вы спали 7 часов 47 минут."],
+  ["ko", "수면은 7시간 47분이었어요."],
+  ["zh-CN", "你睡了7小时47分钟。"],
+  ["zh-CN", "你睡了7个小时47分。"],
+  // Clock times stay clock times.
+  ["de", "Um 22:45 h lag dein Gewicht bei 82,4 kg."],
+  ["de", "Um 7.45 Uhr lag dein Gewicht bei 82,4 kg."],
+  ["es", "A las 22:45 horas tu peso era de 82,4 kg."],
+  ["ko", "오전 7시 45분 체중은 82.4 kg이에요."],
+  ["zh-CN", "早上7点45分你的体重是 82.4 kg。"],
+  // A decimal written with the other language's separator is one number.
+  ["de", "Dein Gewicht liegt bei 82.4 kg."],
+  ["en", "Your weight is 82,4 kg."],
+  ["ru", "Ваш вес 82.4 kg."],
+  // A guideline figure named as one, in the reader's language.
+  ["de", "Dein Blutdruck liegt unter dem Zielwert von 140/90 mmHg."],
+  ["de", "Das Schrittziel sind 8.000 Schritte."],
+  ["fr", "Votre tension reste sous le seuil de 140/90 mmHg."],
+  ["es", "Tu tensión sigue por debajo del límite de 140/90 mmHg."],
+  ["it", "La pressione resta sotto la soglia di 140/90 mmHg."],
+  ["nl", "Je bloeddruk blijft onder de grens van 140/90 mmHg."],
+  ["pl", "Ciśnienie jest poniżej progu 140/90 mmHg."],
+  ["pt-BR", "Sua pressão está abaixo do limite de 140/90 mmHg."],
+  ["ru", "Давление ниже порога 140/90 mmHg."],
+  ["ko", "혈압은 기준치 140/90 mmHg보다 낮아요."],
+  ["zh-CN", "你的血压低于目标值 140/90 mmHg。"],
+  ["en", "A BMI of 24.9 kg/m² is the end of the reference band."],
 ];
 
 const INVENTED: Array<[Locale, string, string]> = [
@@ -84,9 +138,8 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["en", "You walked 12,345 steps yesterday.", "12,345"],
   ["de", "Du bist 12.345 Schritte gegangen.", "12.345"],
   ["en", "You slept 5.2 hours.", "5.2"],
-  // A decimal written the English way closing a sentence is not a date. The
-  // German reading refuses fewer tokens here, so it is the one reported.
-  ["de", "Dein HbA1c lag bei 6.1.", "6"],
+  // A decimal written the English way closing a sentence is not a date.
+  ["de", "Dein HbA1c lag bei 6.1.", "6.1"],
   ["de", "Average glucose was 5.6.", "5.6"],
   // The minute part of a sleep figure grounds a duration, not a bare number.
   ["en", "Your resting pulse was 47 today.", "47"],
@@ -111,6 +164,47 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["ru", "Вы прошли 1987 шагов.", "1987"],
   ["ko", "어제 1987걸음을 걸었어요.", "1987"],
   ["zh-CN", "你昨天走了1987步。", "1987"],
+  // The verb "may" is no month, and no day is 95 or the end of a decimal.
+  ["en", "A resting pulse of 95 may reflect stress.", "95"],
+  ["en", "A diastolic average of 97 may be worth a look.", "97"],
+  ["en", "An HbA1c of 8.5 may be worth a look.", "8.5"],
+  ["en", "A drop of 12 may be worth a look.", "12"],
+  ["en", "In May 8.5 hours was your average.", "8.5"],
+  ["de", "Im Mai 12 kg abgenommen.", "12"],
+  // The other language's decimal separator does not split a figure into two
+  // small integers that count as structure.
+  ["de", "Dein HbA1c lag bei 7.1 Prozent.", "7.1"],
+  ["de", "Du hast 3,2 kg abgenommen.", "3,2"],
+  ["en", "You lost 3,2 kg.", "3,2"],
+  ...(["de", "fr", "es", "it", "nl", "pl", "pt-BR", "ru"] as const).flatMap(
+    (locale) =>
+      ["7.1", "3.2", "2.3"].map((figure): [Locale, string, string] => [
+        locale,
+        `HbA1c ${figure} %, ${figure} kg.`,
+        figure,
+      ]),
+  ),
+  // A duration written like a clock time is a duration once a unit follows.
+  ["en", "You slept only 5:12 hours.", "5:12"],
+  ["en", "You slept 4:30 h.", "4:30"],
+  ["de", "Du hast nur 5:12 Stunden geschlafen.", "5:12"],
+  ["ko", "수면은 5:12시간이었어요.", "5:12"],
+  ["en", "You worked out for 45:30 minutes.", "45:30"],
+  // Hours and minutes are graded as the one duration they state: neither
+  // part grounds itself on another night's hour or minute.
+  ["en", "You slept 6 h 47 min.", "6 h 47 min"],
+  ["fr", "Vous avez dormi 5 h 12.", "5 h 12"],
+  ["ko", "수면은 5시간 12분이었어요.", "5시간 12분"],
+  ["zh-CN", "你睡了5小时12分钟。", "5小时12分钟"],
+  ["ru", "Вы спали 5 ч 12 мин.", "5 ч 12 мин"],
+  // A guideline figure stated as the person's own reading.
+  ["en", "Your resting pulse averaged 100 bpm.", "100"],
+  ["en", "Your weight is 100 kg.", "100"],
+  ["en", "Your weight is 100 kg, outside your target range.", "100"],
+  ["en", "You walked 8,000 steps yesterday.", "8,000"],
+  ["en", "Your blood pressure averaged 140/90 mmHg this week.", "140"],
+  ["de", "Dein Blutdruck lag im Mittel bei 140/90 mmHg.", "140"],
+  ["de", "Du hast gestern 8.000 Schritte erzielt.", "8.000"],
 ];
 
 describe("the briefing number check reads honest numbers as written", () => {
@@ -131,7 +225,39 @@ describe("the Coach check reads the same way", () => {
       findUnverifiedCoachNumbers("Dein HbA1c lag bei 6.1.", payloads, "de").map(
         (f) => f.source,
       ),
-    ).toContain("6");
+    ).toContain("6.1");
+  });
+
+  it("reads hours and minutes as the one duration they state", () => {
+    const sleep = [{ metric: "sleep", latest: 467 }];
+    const flagged = (prose: string, locale: Locale) =>
+      findUnverifiedCoachNumbers(prose, sleep, locale).map((f) => f.source);
+    expect(flagged("You slept 7 hours 47 minutes.", "en")).toEqual([]);
+    expect(flagged("수면은 7시간 47분이었어요.", "ko")).toEqual([]);
+    expect(flagged("You slept 5:12 hours.", "en")).toEqual(["5:12"]);
+    // The model may have been shown the two parts as text, not as minutes.
+    expect(
+      findUnverifiedCoachNumbers(
+        "You slept 6 h 12 min.",
+        [{ sleep: "6 h 12 min" }],
+        "en",
+      ),
+    ).toEqual([]);
+  });
+
+  it("does not read the verb 'may' as a month", () => {
+    expect(
+      findUnverifiedCoachNumbers(
+        "A resting pulse of 95 may reflect stress.",
+        payloads,
+      ).map((f) => f.source),
+    ).toEqual(["95"]);
+  });
+
+  it("leaves a running pace alone", () => {
+    expect(
+      findUnverifiedCoachNumbers("Your pace was 5:12 min/km.", payloads),
+    ).toEqual([]);
   });
 
   it("admits a date introduced as one", () => {
@@ -171,7 +297,7 @@ describe("a space between a count and a value", () => {
 
 describe("the guideline section of the prompt", () => {
   const admitted = new Set<number>([
-    ...GUIDELINE_TARGET_VALUES,
+    ...GUIDELINE_TARGET_VALUES.map((t) => t.value),
     ...GUIDELINE_SOURCE_YEARS,
   ]);
   it.each([
@@ -181,18 +307,18 @@ describe("the guideline section of the prompt", () => {
     const stray = refusedProseNumbers(
       text,
       locale,
-      (value) => admitted.has(value) || value === 0,
+      ({ value }) => admitted.has(value) || value === 0,
     ).map((t) => t.raw);
     expect(stray).toEqual([]);
   });
 
   it("names every target it holds", () => {
     const stated = new Set<number>();
-    refusedProseNumbers(GUIDELINE_TARGETS_SECTION.en, "en", (value) => {
+    refusedProseNumbers(GUIDELINE_TARGETS_SECTION.en, "en", ({ value }) => {
       stated.add(value);
       return true;
     });
-    for (const value of GUIDELINE_TARGET_VALUES) {
+    for (const { value } of GUIDELINE_TARGET_VALUES) {
       expect(stated.has(value)).toBe(true);
     }
   });

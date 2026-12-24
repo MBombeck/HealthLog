@@ -34,7 +34,12 @@
  */
 import type { AggregatedFeatures, SignalOfDay } from "@/lib/insights/features";
 import type { Locale } from "@/lib/i18n/config";
-import { refusedProseNumbers } from "@/lib/ai/prose-numbers";
+import {
+  isStructuralInteger,
+  refusedProseNumbers,
+  sentenceAt,
+  type ProseMagnitude,
+} from "@/lib/ai/prose-numbers";
 import { GUIDELINE_TARGET_VALUES } from "@/lib/ai/prompts/guideline-targets";
 
 /**
@@ -198,15 +203,12 @@ function sleepMinutes(features?: AggregatedFeatures | null): number[] {
 }
 
 /**
- * The hour and minute parts of the sleep figures, "7 h 47 min" for 467. They
- * are small numbers, so they ground only a number written with a duration
- * unit, not any bare 7 or 47 in the prose.
+ * The full hours of the sleep figures, for "over 6 hours". Small numbers, so
+ * they ground only a number written with a duration unit. "7 h 47 min" is one
+ * number to the tokenizer, 467 minutes, and grounds on the figure itself.
  */
-function sleepDurationParts(features?: AggregatedFeatures | null): number[] {
-  return sleepMinutes(features).flatMap((minutes) => [
-    Math.floor(minutes / 60),
-    Math.round(minutes % 60),
-  ]);
+function sleepFullHours(features?: AggregatedFeatures | null): number[] {
+  return sleepMinutes(features).map((minutes) => Math.floor(minutes / 60));
 }
 
 /** True when `value` matches any authoritative figure within tolerance. */
@@ -219,15 +221,56 @@ function isGrounded(value: number, authoritative: readonly number[]): boolean {
 }
 
 /**
- * True when `value` is a guideline target the system prompt states, which it
- * asks the model to compare against ("below the 140/90 target"), as written
- * or rounded to a whole number (24.9 as 25). No tolerance: around a clinical
- * threshold a figure two percent off is a different statement. Trade-off: an
- * invented figure that equals a target (140, 90, 60, 100, ...) passes.
+ * Words that name a figure as a target, a limit or a reference, in every
+ * language the app ships. One bank for all of them: a fallback provider
+ * answers a French reader in English.
  */
-function isGuidelineTarget(value: number): boolean {
-  return GUIDELINE_TARGET_VALUES.some(
-    (target) => value === target || value === Math.round(target),
+const TARGET_FRAMING = new RegExp(
+  [
+    // en
+    String.raw`target|goal|limit|threshold|ceiling|cut-?off|reference|guideline|recommend|benchmark|(?<!\p{L})(?:range|window|band)(?!\p{L})`,
+    // de, without "erzielt"
+    String.raw`(?<!er)ziel|richtwert|grenz|schwelle|referenz|leitlinie|empfohlen|empfehl|bereich|fenster|(?<!\p{L})norm(?!\p{L})`,
+    // fr
+    String.raw`objectif|cible|seuil|référence|repère|recommand|plage|fourchette`,
+    // es, pt-BR
+    String.raw`objetivo|(?<!\p{L})(?:metas?|alvo|faixa|rango)(?!\p{L})|umbral|límite|limiar|referencia|referência|recomend|intervalo`,
+    // it
+    String.raw`obiettivo|soglia|riferimento|raccomand|consigliat|intervallo|(?<!\p{L})fascia`,
+    // pl
+    String.raw`(?<!\p{L})(?:cel(?:u|em|ów)?|pr(?:óg|og(?:u|iem|i|ów)?)|zakres\p{L}*|norm[aąęy]?)(?!\p{L})|granic|zalec|referenc`,
+    // nl, without "bereikt"
+    String.raw`doel|streef|(?<!\p{L})grens|drempel|limiet|referentie|richtlijn|aanbevol|bereik(?!t)`,
+    // ru
+    String.raw`(?<!\p{L})цел(?:ь|и|ей|ью|ев)|порог|границ|предел|(?<!\p{L})норм(?:а|ы|е|у|ой)(?!\p{L})|рекоменд|ориентир|диапазон|референс`,
+    // ko
+    "목표|기준|한계|상한|권장|참고|범위|지침",
+    // zh-CN
+    "目标|标准|上限|阈值|推荐|建议|参考|范围|界限|指南",
+  ].join("|"),
+  "iu",
+);
+
+/**
+ * True when the number is a guideline target the system prompt states, which
+ * it asks the model to compare against ("below the 140/90 target"), as written
+ * or rounded to a whole number (24.9 as 25). It must be of the target's kind,
+ * or carry no unit, and its sentence must name a target, limit or reference:
+ * "your blood pressure averaged 140/90" is a reading. No tolerance: around a
+ * clinical threshold a figure two percent off is a different statement.
+ * Trade-off: a reading invented at exactly a target passes in a sentence that
+ * also names the target.
+ */
+function isGuidelineTarget(token: ProseMagnitude, text: string): boolean {
+  return (
+    !token.parts &&
+    GUIDELINE_TARGET_VALUES.some(
+      (target) =>
+        (token.kind === null || token.kind === target.kind) &&
+        (token.value === target.value ||
+          token.value === Math.round(target.value)),
+    ) &&
+    TARGET_FRAMING.test(sentenceAt(text, token.index))
   );
 }
 
@@ -249,14 +292,6 @@ function isGuidelineTarget(value: number): boolean {
  */
 const STRUCTURAL_INTEGERS = new Set([7, 14, 30, 31, 90, 365]);
 
-function isStructural(value: number, raw: string): boolean {
-  if (raw.includes(".") || raw.includes(",")) return false;
-  if (!Number.isInteger(value)) return false;
-  const abs = Math.abs(value);
-  if (abs <= 3) return true; // "3 signals", "2 days", ordinals
-  return STRUCTURAL_INTEGERS.has(abs);
-}
-
 /**
  * Find every number the briefing block asserts that does not trace to a
  * figure the prompt handed the model. Numbers are read by the shared prose
@@ -268,18 +303,19 @@ function isStructural(value: number, raw: string): boolean {
 export function findUngroundedBriefingNumbers(
   briefing: BriefingForGrounding | null | undefined,
   signals: readonly SignalOfDay[] | null | undefined,
-  features?: AggregatedFeatures | null,
+  features: AggregatedFeatures | null | undefined,
   /**
    * Any further server-computed payload the prompt hands the model alongside
    * the features — today the comparison snapshot. Walked for numbers exactly
    * like `features`; pass nothing when the prompt carried no extra section.
    */
-  extraPromptPayload?: unknown,
+  extraPromptPayload: unknown,
   /**
    * The reader's language, which decides how a number is read ("8.512
-   * Schritte" is 8512). The English reading runs as well.
+   * Schritte" is 8512). The English reading runs as well. Required, so that no
+   * caller falls back to English in silence.
    */
-  locale: Locale = "en",
+  locale: Locale,
 ): UngroundedBriefingNumber[] {
   if (!briefing) return [];
   if (!signals || signals.length === 0) return [];
@@ -291,7 +327,7 @@ export function findUngroundedBriefingNumbers(
   );
   // No usable authoritative figures (every field null) — nothing to grade.
   if (authoritative.length === 0) return [];
-  const durationParts = sleepDurationParts(features);
+  const sleepHours = sleepFullHours(features);
 
   const findings: UngroundedBriefingNumber[] = [];
 
@@ -303,11 +339,11 @@ export function findUngroundedBriefingNumbers(
     const refused = refusedProseNumbers(
       text,
       locale,
-      (value, raw, kind) =>
-        isStructural(value, raw) ||
-        isGuidelineTarget(value) ||
-        isGrounded(value, authoritative) ||
-        (kind === "duration" && isGrounded(value, durationParts)),
+      (token) =>
+        isStructuralInteger(token, STRUCTURAL_INTEGERS) ||
+        isGuidelineTarget(token, text) ||
+        isGrounded(token.value, authoritative) ||
+        (token.kind === "duration" && sleepHours.includes(token.value)),
     );
     for (const { value, raw } of refused) {
       findings.push({ field, value, source: raw.slice(0, 32) });
@@ -358,6 +394,6 @@ export function buildBriefingGroundingCorrection(
   return `
 Your daily-briefing block stated numbers that do NOT appear in the snapshot or in the guideline targets: ${list}.
 
-Re-write the dailyBriefing (paragraph, signalsOfDay, keyFindings) so EVERY number you state matches a value the snapshot already gives you — the latest reading, the 7-day or 30-day average, or the signed delta against one of those — or a guideline target from the system prompt. Do NOT invent or re-derive a figure. If you cannot ground a number, drop the number and keep only the qualitative framing. Return the full JSON object again.
+Re-write the dailyBriefing (paragraph, signalsOfDay, keyFindings) so EVERY number you state matches a value the snapshot already gives you — the latest reading, the 7-day or 30-day average, or the signed delta against one of those — or a guideline target from the system prompt, named as the target or reference in the same sentence. Do NOT invent or re-derive a figure. If you cannot ground a number, drop the number and keep only the qualitative framing. Return the full JSON object again.
 `;
 }
