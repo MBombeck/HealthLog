@@ -63,6 +63,7 @@ function stored(
     elevationM: null,
     pauseDurationSec: null,
     externalSourceVersion: null,
+    metadata: null,
     route: null,
     samples: null,
     insight: null,
@@ -155,6 +156,37 @@ describe("the reads and the writes agree on a pair", () => {
     expect(
       groups.get(workoutSessionKey(healthKit)!)?.map((row) => row.id),
     ).toEqual(["hk"]);
+  });
+
+  it.each([
+    // The app sent `other`; a Strava climb named cross training since.
+    [
+      "finds a guessed row under the sport it was sent with",
+      "crossTraining",
+      1,
+    ],
+    // Someone set the sport after the guess: the row is what it says.
+    ["leaves out a row whose sport was set since", "yoga", 0],
+  ])("the write probe %s", async (_, sportType, found) => {
+    const guessed = stored({
+      id: "hk",
+      externalId: "HK-1",
+      sportType,
+      metadata: { guessedSport: "crossTraining" },
+    });
+    const session = {
+      source: "APPLE_HEALTH" as MeasurementSource,
+      sportType: "other",
+      startedAt: START,
+      durationSec: 3316,
+      metadata: { activityType: "HKWorkoutActivityTypeVolleyball" },
+    };
+    const groups = await readAppleHealthSessionRows(
+      reader(async () => [guessed]),
+      "u1",
+      [session],
+    );
+    expect(groups.get(workoutSessionKey(session)!) ?? []).toHaveLength(found);
   });
 
   it("asks only about Apple Health sessions", async () => {
@@ -286,6 +318,33 @@ describe("foldExportCopiesInto", () => {
       totalDistanceM: 4100,
       avgHeartRate: 118,
       route: { id: "r-ex" },
+    });
+  });
+
+  it("replaces a guessed sport with the copy's type and keeps the rest", async () => {
+    const tx = fakeTx();
+    const kept = stored({
+      id: "hk",
+      externalId: "HK-1",
+      sportType: "crossTraining",
+      metadata: { guessedSport: "crossTraining", device: "Watch" },
+    });
+    await foldExportCopiesInto(
+      tx as unknown as FoldTx,
+      "u1",
+      kept,
+      [],
+      [{ metadata: { activityType: "HKWorkoutActivityTypeVolleyball" } }],
+    );
+    expect(tx.workout.update).toHaveBeenCalledWith({
+      where: { id: "hk" },
+      data: {
+        sportType: "other",
+        metadata: {
+          activityType: "HKWorkoutActivityTypeVolleyball",
+          device: "Watch",
+        },
+      },
     });
   });
 
