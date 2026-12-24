@@ -42,8 +42,8 @@ describe("<OfflineBanner>", () => {
     const html = render(<OfflineBanner />);
     expect(html).toContain('role="status"');
     expect(html).not.toContain('data-slot="offline-banner"');
-    // One element with nothing in it.
-    expect(html).toMatch(/^<(\w+)[^<>]*><\/\1>$/);
+    // The region and the empty line it speaks from, with no text.
+    expect(html).toMatch(/^<div[^<>]*><span[^<>]*><\/span><\/div>$/);
   });
 
   it("ships the EN copy for `offlineBanner.message`", () => {
