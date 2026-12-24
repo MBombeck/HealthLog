@@ -13907,6 +13907,7 @@
       "medicationEfficacyTargetSet": "{name} 选择了如何衡量该药物的效果",
       "medicationEfficacyTargetClear": "{name} 重置了该药物效果的衡量方式",
       "medicationDelete": "{name} 删除了一种药物",
+      "medicationArchive": "{name} 归档了一种药物",
       "medicationGlp1Update": "{name} 修改了一个 GLP-1 疗程",
       "medicationGlp1DoseChangeDelete": "{name} 删除了一个 GLP-1 剂量台阶",
       "medicationScheduleCreate": "{name} 添加了一个给药方案",
