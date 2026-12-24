@@ -20,6 +20,10 @@ import { useRecordSessionTransition } from "@/hooks/use-record-session-transitio
 import { signInHref } from "@/lib/api/read-failure";
 import { useTranslations } from "@/lib/i18n/context";
 import { CoachLaunchProvider } from "@/lib/insights/coach-launch-context";
+import {
+  noteWebPushAccount,
+  noteWebPushSignedOut,
+} from "@/lib/notifications/web-push-subscription";
 import { clearOfflineCachesForSessionEnd } from "@/lib/pwa/query-persister";
 // The leaf module, not the `@/lib/record-settings` barrel. This shell wraps
 // every authenticated route, and the barrel also re-exports the managed
@@ -162,9 +166,12 @@ function useShellScrollMemory(pathname: string): void {
  * device. Clear them on every `/auth/*` page once the server has said there is
  * no session, before anyone signs in. Once per signed-out stretch, and never
  * on an answer that is not a verdict (offline, 5xx).
+ *
+ * The other half is who is signed in: the first account after that stretch
+ * gets its browser push back (`noteWebPushAccount`).
  */
-function useSignInPageOfflineWipe(pathname: string): void {
-  const { isAuthenticated, isAuthUnknown, isLoading } = useAuth();
+function useSessionHandover(pathname: string): void {
+  const { user, isAuthenticated, isAuthUnknown, isLoading } = useAuth();
   const cleared = useRef(false);
   useEffect(() => {
     if (isAuthenticated) {
@@ -177,8 +184,13 @@ function useSignInPageOfflineWipe(pathname: string): void {
     ) {
       cleared.current = true;
       void clearOfflineCachesForSessionEnd();
+      noteWebPushSignedOut();
     }
   }, [isLoading, isAuthenticated, isAuthUnknown, pathname]);
+  const accountId = user?.id;
+  useEffect(() => {
+    if (accountId) void noteWebPushAccount(accountId);
+  }, [accountId]);
 }
 
 export function AuthShell({
@@ -316,7 +328,7 @@ export function AuthShell({
     router,
     queryClient,
   ]);
-  useSignInPageOfflineWipe(pathname);
+  useSessionHandover(pathname);
 
   // Redirect non-admins away from /admin
   useEffect(() => {
