@@ -186,7 +186,7 @@ export const healthConnectPaths: ZodOpenApiObject["paths"] = {
         },
         "500": {
           description:
-            "The meals, the nutrient day totals added up from them, or a water total could not be written for the moment (a timeout, a lock held by a restore). The batch is not settled: send it again under the same `Idempotency-Key`. What it wrote before the failure answers `unchanged` then.",
+            "A day total (steps, energy, distance, water, screen time and the like) or a meal could not be written for the moment (a timeout, a lock held by a restore). The batch is not settled: send it again under the same `Idempotency-Key`. What it wrote before the failure answers `unchanged` then.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },
