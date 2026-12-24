@@ -14,6 +14,7 @@ import {
   buildComplianceMedicationContext,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance/types";
+import { asIntakes } from "./ledger-questions";
 
 const TZ = "Europe/Berlin";
 const DAY = 86_400_000;
@@ -43,6 +44,7 @@ function events(withLastEvening: boolean) {
     takenAt: Date;
     skipped: boolean;
     autoMissed: boolean;
+    attributionSource: "AUTO";
   }> = [];
   for (let d = 19; d >= 0; d -= 1) {
     const key = new Date(Date.UTC(2026, 9, 24 - d)).toISOString().slice(0, 10);
@@ -85,13 +87,13 @@ function context(endedAt: Date | null) {
 describe("a course ended at an instant", () => {
   it("does not break the streak on the slot after the end", () => {
     const ended = buildMedicationComplianceBundle(
-      events(false),
+      asIntakes(events(false)),
       schedules,
       context(ENDED_AT),
       NOW,
     );
     const whole = buildMedicationComplianceBundle(
-      events(true),
+      asIntakes(events(true)),
       schedules,
       context(null),
       NOW,

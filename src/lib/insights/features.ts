@@ -3,6 +3,7 @@
  * Extracts aggregated health metrics from the database.
  * No raw timestamps or exact values are sent in aggregated mode.
  */
+import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import { weightTargetFor } from "@/lib/cycle/pregnancy-context";
 import { ageInYears } from "@/lib/tz/date-only";
 import { prisma } from "@/lib/db";
@@ -1274,10 +1275,9 @@ export async function extractFeatures(
         // One-sided ceiling with a hypotension floor (`bp-in-target.ts`).
         if (isBpReadingInTarget(sysVal, dia.value, bpTargets)) inTargetCount++;
       }
-      pctInTarget =
-        pairedCount > 0
-          ? Math.round((inTargetCount / pairedCount) * 100)
-          : null;
+      pctInTarget = isWindowSufficient(pairedCount)
+        ? Math.round((inTargetCount / pairedCount) * 100)
+        : null;
     }
 
     features.bloodPressure = {
@@ -1481,7 +1481,7 @@ export async function extractFeatures(
   const activity = await readActivityFeature(
     userId,
     byType("ACTIVITY_STEPS"),
-    now,
+    new Date(now),
     historyFloor,
   );
   if (activity) {

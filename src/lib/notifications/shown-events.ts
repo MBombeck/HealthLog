@@ -12,6 +12,7 @@ import { resolveModuleMap } from "@/lib/modules/gate";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import {
   eventTypesForRole,
+  isSentEventType,
   MANAGED_GUARDIAN_FANOUT_EVENTS,
   type SentEventType,
 } from "@/lib/notifications/types";
@@ -28,8 +29,8 @@ export async function shownEventTypes(user: {
       isSurfaceVisible(`notification:${type}`, modules);
   };
   const shown = new Set(listed.filter(await shownBy(user.id)));
-  const guarded = MANAGED_GUARDIAN_FANOUT_EVENTS.filter(
-    (type) => !shown.has(type),
+  const guarded = MANAGED_GUARDIAN_FANOUT_EVENTS.flatMap((type) =>
+    isSentEventType(type) && !shown.has(type) ? [type] : [],
   );
   if (guarded.length > 0) {
     const profiles = await prisma.accountGrant.findMany({

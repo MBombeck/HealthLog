@@ -10,6 +10,7 @@ function result(taken: number, missed: number, skipped = 0, streak = 0) {
     missed,
     rate:
       taken + missed > 0 ? Math.round((100 * taken) / (taken + missed)) : 100,
+    scored: taken + missed > 0,
     streak,
   };
 }

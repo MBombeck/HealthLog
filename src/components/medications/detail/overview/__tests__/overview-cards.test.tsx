@@ -78,7 +78,7 @@ const compliance: OverviewCompliance = {
       scored: true,
       streak: 7,
     },
-    long: { rate: 98, taken: 59, expected: 60, missed: 1 },
+    long: { rate: 98, taken: 59, expected: 60, missed: 1, scored: true },
     currentCycle: {
       state: "on_track",
       nextDueAt: null,

@@ -20,7 +20,7 @@ export async function answerMoodTap({
   t,
 }: {
   data: string;
-  user: { id: string; timezone: string | null };
+  user: { id: string; timezone: string };
   chatId: string;
   messageId: number | undefined;
   botToken: string;

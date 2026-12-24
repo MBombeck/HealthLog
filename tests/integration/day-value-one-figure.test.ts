@@ -72,7 +72,10 @@ describe("pulse", () => {
     const tile = slice.summaries.PULSE.latest!;
     expect(tile).toBeLessThan(80);
 
-    const summary = await buildDashboardSummary(USER, "UTC", CTX);
+    const summary = await buildDashboardSummary(USER, "UTC", {
+      greetingName: "Test",
+      locale: "en",
+    });
     const card = summary.metrics.find((m) => m.kind === "pulse")!;
     expect(card.latestValue).toBeCloseTo(tile, 1);
 

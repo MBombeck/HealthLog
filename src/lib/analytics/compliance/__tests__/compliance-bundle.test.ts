@@ -21,7 +21,7 @@ import {
   tallyLedgerRows,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance";
-import { complianceOver } from "./ledger-questions";
+import { asIntakes, complianceOver } from "./ledger-questions";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
 import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
@@ -90,6 +90,7 @@ interface FixtureEvent {
   skipped: boolean;
   scheduledFor: Date;
   autoMissed?: boolean;
+  attributionSource?: "AUTO";
 }
 
 function dailyFixtureEvents(): FixtureEvent[] {
@@ -155,7 +156,12 @@ describe("buildMedicationComplianceBundle — one ledger for every window", () =
       TZ,
     );
 
-    const bundle = buildMedicationComplianceBundle(events, schedules, ctx, NOW);
+    const bundle = buildMedicationComplianceBundle(
+      asIntakes(events),
+      schedules,
+      ctx,
+      NOW,
+    );
 
     expect(bundle.compliance7).toEqual(
       complianceOver(events, schedules, 7, createdAt, {
@@ -214,7 +220,12 @@ describe("buildMedicationComplianceBundle — one ledger for every window", () =
       TZ,
     );
 
-    const bundle = buildMedicationComplianceBundle(events, schedules, ctx, NOW);
+    const bundle = buildMedicationComplianceBundle(
+      asIntakes(events),
+      schedules,
+      ctx,
+      NOW,
+    );
 
     expect(bundle.compliance7).toEqual(
       complianceOver(events, schedules, 7, createdAt, {
@@ -290,7 +301,12 @@ describe("dailyComplianceRatesFromLedger — cadence-aware per-day series", () =
     }
     ctx.lastIntakeAt = lastNonSkippedTakenAt(events);
 
-    const bundle = buildMedicationComplianceBundle(events, schedules, ctx, NOW);
+    const bundle = buildMedicationComplianceBundle(
+      asIntakes(events),
+      schedules,
+      ctx,
+      NOW,
+    );
 
     // Took every expected Monday → 100% over 30 days.
     expect(bundle.compliance30.rate).toBe(100);
@@ -350,7 +366,12 @@ describe("dailyComplianceRatesFromLedger — cadence-aware per-day series", () =
     }
     ctx.lastIntakeAt = lastNonSkippedTakenAt(events);
 
-    const bundle = buildMedicationComplianceBundle(events, schedules, ctx, NOW);
+    const bundle = buildMedicationComplianceBundle(
+      asIntakes(events),
+      schedules,
+      ctx,
+      NOW,
+    );
 
     const from = new Date(NOW.getTime() - 30 * DAY_MS);
     const windowRows = bundle.ledgerRows.filter(
@@ -428,7 +449,7 @@ describe("tallyLedgerRows — windowed tallies over one shared ledger", () => {
     const from = new Date(NOW.getTime() - 30 * DAY_MS);
 
     const rows = buildComplianceLedgerRows(
-      events,
+      asIntakes(events),
       schedules,
       ctx,
       from,
@@ -436,7 +457,14 @@ describe("tallyLedgerRows — windowed tallies over one shared ledger", () => {
       NOW,
     );
     expect(tallyLedgerRows(rows)).toEqual(
-      tallyComplianceFromLedger(events, schedules, ctx, from, NOW, NOW),
+      tallyComplianceFromLedger(
+        asIntakes(events),
+        schedules,
+        ctx,
+        from,
+        NOW,
+        NOW,
+      ),
     );
   });
 
@@ -457,7 +485,7 @@ describe("tallyLedgerRows — windowed tallies over one shared ledger", () => {
     );
 
     const rows = buildComplianceLedgerRows(
-      events,
+      asIntakes(events),
       schedules,
       ctx,
       createdAt,

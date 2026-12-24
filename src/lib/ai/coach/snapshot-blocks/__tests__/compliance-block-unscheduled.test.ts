@@ -17,7 +17,13 @@ const daysAgo = (n: number, hour = 8) =>
   new Date(Date.UTC(2026, 11, 3 - n, hour));
 
 function take(at: Date) {
-  return { scheduledFor: at, takenAt: at, skipped: false, autoMissed: false };
+  return {
+    scheduledFor: at,
+    takenAt: at,
+    skipped: false,
+    autoMissed: false,
+    attributionSource: "AUTO" as const,
+  };
 }
 
 function asNeeded(

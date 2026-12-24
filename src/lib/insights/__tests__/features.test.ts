@@ -431,9 +431,9 @@ describe("extractFeatures — weight target direction (#1006)", () => {
 });
 
 describe("extractFeatures: blood pressure against the person's own target", () => {
-  // 135/85 on three days: above the age default's ceiling, inside a target
+  // 135/85 on five days: above the age default's ceiling, inside a target
   // the person's doctor agreed (up to 140/90).
-  const bpRows = [1, 2, 3].flatMap((daysAgo) => {
+  const bpRows = [1, 2, 3, 4, 5].flatMap((daysAgo) => {
     const measuredAt = new Date(Date.now() - daysAgo * DAY_MS);
     return [
       { ...measurementRow("BLOOD_PRESSURE_SYS", 135, daysAgo), measuredAt },
@@ -460,6 +460,12 @@ describe("extractFeatures: blood pressure against the person's own target", () =
     prismaMock.measurement.findMany.mockResolvedValue(bpRows);
     const f = await extractFeatures("user-1", false);
     expect(f.bloodPressure?.pctInTarget).toBe(0);
+  });
+
+  it("states no share from fewer than five readings", async () => {
+    prismaMock.measurement.findMany.mockResolvedValue(bpRows.slice(0, 2));
+    const f = await extractFeatures("user-1", false);
+    expect(f.bloodPressure?.pctInTarget).toBeNull();
   });
 });
 

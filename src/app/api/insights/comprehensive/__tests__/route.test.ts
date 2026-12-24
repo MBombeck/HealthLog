@@ -1234,8 +1234,6 @@ describe("GET /api/insights/comprehensive — BP-medication continuity from the 
         doseWindows: [],
       },
     ],
-    scheduleRevisions: [],
-    pauseEras: [],
   };
 
   function primeBp(

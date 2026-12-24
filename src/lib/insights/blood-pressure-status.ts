@@ -1,3 +1,4 @@
+import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
@@ -417,7 +418,7 @@ function pairBloodPressure(
   }));
 
   const bpInTargetPctLast30DailyPoints =
-    bpTargets == null || pairedBloodPressure.length === 0
+    bpTargets == null || !isWindowSufficient(pairedBloodPressure.length)
       ? null
       : round(
           (pairedBloodPressure.filter((entry) => entry.inTarget === true)

@@ -38,6 +38,7 @@ import {
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance";
 import {
+  asIntakes,
   complianceOver,
   displayOf,
   slotsBetween,
@@ -2403,8 +2404,6 @@ describe("fieldShapeFamily", () => {
   it("rolling ≥ 2 days → weekly", () => {
     expect(
       fieldShapeFamily({
-        windowStart: "08:00",
-        windowEnd: "09:00",
         rollingIntervalDays: 7,
       }),
     ).toBe("weekly");
@@ -2412,8 +2411,6 @@ describe("fieldShapeFamily", () => {
   it("WEEKLY rrule → weekly", () => {
     expect(
       fieldShapeFamily({
-        windowStart: "08:00",
-        windowEnd: "09:00",
         rrule: "FREQ=WEEKLY;BYDAY=MO",
       }),
     ).toBe("weekly");
@@ -2421,8 +2418,6 @@ describe("fieldShapeFamily", () => {
   it("daily rrule → daily", () => {
     expect(
       fieldShapeFamily({
-        windowStart: "08:00",
-        windowEnd: "09:00",
         rrule: "FREQ=DAILY",
       }),
     ).toBe("daily");
@@ -2430,8 +2425,6 @@ describe("fieldShapeFamily", () => {
   it("plain legacy daily → daily", () => {
     expect(
       fieldShapeFamily({
-        windowStart: "08:00",
-        windowEnd: "09:00",
         daysOfWeek: null,
       }),
     ).toBe("daily");
@@ -2503,7 +2496,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       { scheduledFor: at(19, 0), takenAt: at(20, 30), skipped: false },
     ];
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2523,7 +2516,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       { scheduledFor: at(19, 0), takenAt: null, skipped: true },
     ];
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2553,7 +2546,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       { scheduledFor: at(19, 0), takenAt: at(19, 0), skipped: false },
     ];
     const tally = tallyComplianceFromLedger(
-      pinned,
+      asIntakes(pinned),
       twiceDaily,
       ctxFor(),
       from,
@@ -2575,7 +2568,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       skipped: e.skipped,
     }));
     const auto = tallyComplianceFromLedger(
-      unpinned,
+      asIntakes(unpinned),
       twiceDaily,
       ctxFor(),
       from,
@@ -2603,7 +2596,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       { scheduledFor: at(19, 0), takenAt: null, skipped: false },
     ];
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2623,7 +2616,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       { scheduledFor: at(19, 0), takenAt: null, skipped: false },
     ];
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2645,7 +2638,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
     ];
     const nowAfternoon = at(14, 0);
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2669,7 +2662,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       },
     ];
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2689,7 +2682,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       { scheduledFor: at(7, 0), takenAt: at(11, 29), skipped: false },
     ];
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2737,7 +2730,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       { scheduledFor: at(14, 0), takenAt: at(14, 0), skipped: false },
     ];
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       prn,
       ctxFor(),
       from,
@@ -2761,7 +2754,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       { scheduledFor: at(13, 0), takenAt: at(13, 0), skipped: false }, // extra
     ];
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2785,7 +2778,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       { scheduledFor: at(7, 0), takenAt: at(11, 29), skipped: false }, // ad-hoc
     ];
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2881,7 +2874,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       skipped: false,
     }));
     const tally = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       rolling,
       ctxFor({
         startsOn: new Date("2026-05-01T00:00:00Z"),
@@ -2909,7 +2902,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
     // DEFAULT (no doseWindows): 11:29 is past the 11:00 cutoff → ad-hoc,
     // morning slot missed.
     const dflt = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       twiceDaily,
       ctxFor(),
       from,
@@ -2931,7 +2924,7 @@ describe("tallyComplianceFromLedger — the unified % keystone", () => {
       },
     ];
     const wt = tallyComplianceFromLedger(
-      events,
+      asIntakes(events),
       windowed,
       ctxFor(),
       from,

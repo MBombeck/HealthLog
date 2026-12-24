@@ -283,7 +283,7 @@ export interface DailyComplianceRate {
  * two buckets and skewing every per-day rate for non-Berlin users.
  */
 export function dailyComplianceRatesFromLedger(
-  ledgerRows: DoseHistoryRow[],
+  ledgerRows: readonly DoseHistoryRow[],
   tz: string,
 ): DailyComplianceRate[] {
   const byDay = new Map<

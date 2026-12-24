@@ -1,3 +1,4 @@
+import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
@@ -384,7 +385,7 @@ function bpInTargetLast30DailyPoints(
     // paired daily buckets (dayOffset 0..29).
     .filter((point) => point.dayOffset < 30);
 
-  if (paired.length === 0) return null;
+  if (!isWindowSufficient(paired.length)) return null;
   const inTargetCount = paired.filter((point) =>
     // v1.4.16 — one-sided ceiling semantics with hypotension
     // floor. See lib/analytics/bp-in-target.ts.

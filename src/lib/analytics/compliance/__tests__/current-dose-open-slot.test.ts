@@ -15,7 +15,10 @@ import {
   buildMedicationComplianceBundle,
   type ComplianceSchedule,
 } from "@/lib/analytics/compliance";
-import { displayOf } from "@/lib/analytics/compliance/__tests__/ledger-questions";
+import {
+  asIntakes,
+  displayOf,
+} from "@/lib/analytics/compliance/__tests__/ledger-questions";
 import { zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
 const TZ = "Europe/Berlin";
@@ -160,7 +163,7 @@ describe("currentDose is the earliest open slot", () => {
         },
       ];
       const current = buildMedicationComplianceBundle(
-        events,
+        asIntakes(events),
         schedules,
         ctx,
         now,

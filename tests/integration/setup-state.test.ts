@@ -416,6 +416,7 @@ describe("what the rows of the card count", () => {
       data: {
         userId: user.id,
         platform: "android",
+        token: "android-setup-row",
         bundleId: "dev.healthlog.sync",
         apiTokenId: token.id,
       },

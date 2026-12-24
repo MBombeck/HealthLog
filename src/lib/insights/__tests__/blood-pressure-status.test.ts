@@ -367,7 +367,7 @@ describe("generateBloodPressureStatusForUser — no rate without an expectation"
 });
 
 describe("generateBloodPressureStatusForUser and the person's own target", () => {
-  const readings = [1, 2, 3].flatMap((daysAgo) => {
+  const readings = [1, 2, 3, 4, 5].flatMap((daysAgo) => {
     const measuredAt = new Date(Date.now() - daysAgo * dayMs);
     return [
       { type: "BLOOD_PRESSURE_SYS", value: 135, measuredAt },

@@ -1,3 +1,4 @@
+import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import {
   classifyBMI,
   classifyBodyFat,
@@ -321,10 +322,9 @@ export function buildVitalTargets({
     const inTargetCount = pairs.filter((pair) =>
       isBpReadingInTarget(pair.a, pair.b, bpRange),
     ).length;
-    const rate =
-      pairs.length > 0
-        ? Math.round((inTargetCount / pairs.length) * 100 * 10) / 10
-        : null;
+    const rate = isWindowSufficient(pairs.length)
+      ? Math.round((inTargetCount / pairs.length) * 100 * 10) / 10
+      : null;
     targets.push({
       type: "BLOOD_PRESSURE_IN_TARGET",
       label: "serverText.targetLabels.bloodPressureOnTarget",

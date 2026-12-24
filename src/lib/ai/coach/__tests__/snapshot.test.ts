@@ -716,6 +716,7 @@ describe("buildCoachSnapshot", () => {
         takenAt: missed ? null : scheduledFor,
         skipped: false,
         autoMissed: missed,
+        attributionSource: "AUTO" as const,
       });
     }
     const medication = {

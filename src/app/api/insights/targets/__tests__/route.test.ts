@@ -632,16 +632,14 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
           },
           {
             type: "BLOOD_PRESSURE_IN_TARGET",
+            // Four readings are no share of anything yet.
             label: "Blood pressure on target",
-            current: 100,
-            average30: 100,
+            current: null,
+            average30: null,
             trend: null,
             unit: "%",
             range: { min: 70, max: 100 },
-            classification: {
-              category: "Good",
-              color: "var(--success)",
-            },
+            classification: null,
             source: "ESH 2023",
             direction: {
               direction: "up-good",
