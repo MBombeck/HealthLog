@@ -174,7 +174,8 @@ async function readSummaryInputs(
     // type" has to be driven FROM the type list or it degrades to a full
     // pass over the account.
     // Every card reads its type as the web tile's headline, in the same
-    // statement (`readLatestEver`'s canonical arm).
+    // statement (`readLatestEver`'s canonical arm). Pulse is the exception:
+    // its tile then shows the latest day's value, the card the reading.
     time("latestEver", () =>
       readLatestEver(prisma, userId, measurementTypes, null, { priorityJson }),
     ),

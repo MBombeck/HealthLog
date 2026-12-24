@@ -699,7 +699,6 @@ async function writeDeletes(
   run: BatchRun,
   prisma: PrismaClient,
 ): Promise<void> {
-  // ── Deletes ───────────────────────────────────────────────────────────
   const ids: Array<{ index: number; id: string }> = [];
   run.input.deletes.forEach((raw, index) => {
     const parsed = hcRecordId.safeParse(raw);

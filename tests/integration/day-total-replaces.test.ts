@@ -17,7 +17,7 @@ import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { DELETE as deleteMeasurement } from "@/app/api/measurements/[id]/route";
 import { POST as postNutrients } from "@/app/api/nutrients/batch/route";
-import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
+import { lockMeasurementUser } from "@/lib/export/restore-lock";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { anonymous, callRoute, type RouteAuth } from "../kit/call-route";
