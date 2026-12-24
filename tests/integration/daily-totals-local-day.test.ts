@@ -16,7 +16,11 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 import { computeRangeDelta } from "@/lib/analytics/range-delta";
 import { readPeriodValues } from "@/lib/analytics/period-values";
 import { buildCoachReadStrip } from "@/lib/insights/derived/coach-read";
-import { compareMetric, getMetricBaseline } from "@/lib/mcp/rich-reads";
+import {
+  compareMetric,
+  detectChangepoints,
+  getMetricBaseline,
+} from "@/lib/mcp/rich-reads";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
@@ -25,7 +29,8 @@ import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 const prisma = getPrismaClient();
 const DAY = 86_400_000;
-const HISTORY_DAYS = 20;
+/** Longer than the 30-day window, so a day too many shows as a day too many. */
+const HISTORY_DAYS = 40;
 const RUNNING = 300;
 
 const STAMPS = {
@@ -61,7 +66,7 @@ const CASES = MOMENTS.flatMap(([when, tz, iso]) =>
 
 let users = 0;
 
-/** An account with twenty whole days and today's running total. */
+/** An account with forty whole days and today's running total. */
 async function seed(tz: string, stamp: Stamp, now: Date) {
   const id = `daily-totals-${(users += 1)}`;
   await prisma.user.create({ data: { id, username: id, timezone: tz } });
@@ -114,6 +119,8 @@ describe("the last completed day of a daily total", () => {
     );
     const points = read!.points;
     expect(points.at(-1)).toMatchObject({ day: yesterday, value: last });
+    // Calendar days: the clock change inside the window adds and drops none.
+    expect(points).toHaveLength(30);
     for (const p of points) expect(p.value, p.day).toBe(byDay.get(p.day));
     expect(points.map((p) => p.value)).not.toContain(RUNNING);
 
@@ -153,7 +160,7 @@ describe("the assistant's window reads", () => {
       windowB: "last30days",
     });
     expect(week.a).toMatchObject({ count: 7, min: 8010, mean: 8040 });
-    expect(week.b).toMatchObject({ count: 20, min: 8010 });
+    expect(week.b).toMatchObject({ count: 30, min: 8010 });
 
     const baseline = await getMetricBaseline(id, { metric: "steps" });
     expect(baseline).toMatchObject({
@@ -183,6 +190,95 @@ describe("the assistant's window reads", () => {
         max: byDay.get("2026-12-10"),
         min: byDay.get("2026-12-14"),
       });
+    },
+  );
+
+  // A client that writes an inclusive end writes the day's last second, in
+  // UTC or with the person's own offset. Both mean the date they state.
+  it.each([
+    ["Europe/Berlin", "a UTC day", "10T00:00:00Z", "10T23:59:59Z", 10, 10],
+    ["Europe/Berlin", "UTC days", "01T00:00:00Z", "14T23:59:59.999Z", 1, 14],
+    ["Europe/Berlin", "to the minute", "01T00:00Z", "14T23:59Z", 1, 14],
+    [
+      "Europe/Berlin",
+      "local days",
+      "10T00:00:00+01:00",
+      "14T23:59:59+01:00",
+      10,
+      14,
+    ],
+    ["America/Los_Angeles", "UTC days", "10T00:00:00Z", "14T23:59:59Z", 10, 14],
+    ["Pacific/Auckland", "UTC days", "10T00:00:00Z", "14T23:59:59Z", 10, 14],
+    [
+      "Pacific/Auckland",
+      "local days",
+      "10T00:00:00+13:00",
+      "14T23:59:59+13:00",
+      10,
+      14,
+    ],
+  ])(
+    "end a range on its last day: %s, %s, %s to %s",
+    async (tz, _what, from, to, firstDay, lastDay) => {
+      const now = new Date("2026-12-23T20:57:00Z");
+      const { id, byDay } = await seed(tz, "local noon", now);
+      vi.useFakeTimers({ toFake: ["Date"], now });
+      const range = { from: `2026-12-${from}`, to: `2026-12-${to}` };
+      const { a } = await compareMetric(id, {
+        metric: "steps",
+        range,
+        rangeB: range,
+      });
+      const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
+      expect(a).toMatchObject({
+        count: lastDay - firstDay + 1,
+        max: byDay.get(day(firstDay)),
+        min: byDay.get(day(lastDay)),
+      });
+    },
+  );
+
+  it("search the days a range states for shifts, and no day after them", async () => {
+    const now = new Date("2026-12-23T20:57:00Z");
+    const { id } = await seed("Europe/Berlin", "local noon", now);
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    const read = await detectChangepoints(id, {
+      metric: "steps",
+      range: { from: "2026-11-21T00:00:00Z", to: "2026-12-10T23:59:59Z" },
+    });
+    expect(read.bucketsAnalysed).toBe(20);
+  });
+
+  it("start a range at midnight in a zone twelve hours ahead on that day", async () => {
+    // Local midnight in a New Zealand winter is noon UTC the day before.
+    const now = new Date("2026-06-20T20:57:00Z");
+    const { id, byDay } = await seed("Pacific/Auckland", "local noon", now);
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    const range = {
+      from: "2026-06-10T00:00:00+12:00",
+      to: "2026-06-14T23:59:59+12:00",
+    };
+    const { a } = await compareMetric(id, {
+      metric: "steps",
+      range,
+      rangeB: range,
+    });
+    expect(a).toMatchObject({ count: 5, max: byDay.get("2026-06-10") });
+  });
+
+  it.each(["9999-12-31T23:59:59Z", "9999-12-31T00:00:00Z"])(
+    "read a range left open with %s up to yesterday",
+    async (to) => {
+      const now = new Date("2026-12-23T20:57:00Z");
+      const { id } = await seed("Europe/Berlin", "local noon", now);
+      vi.useFakeTimers({ toFake: ["Date"], now });
+      const range = { from: "2026-12-01T00:00:00Z", to };
+      const { a } = await compareMetric(id, {
+        metric: "steps",
+        range,
+        rangeB: range,
+      });
+      expect(a).toMatchObject({ count: 22, min: 8010 });
     },
   );
 });

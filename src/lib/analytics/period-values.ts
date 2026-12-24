@@ -33,10 +33,11 @@ import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
-import { dateOnlyInstantKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import type { WindowAggregate } from "@/lib/analytics/range-shared";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
 /** `night` for sleep, `day` for a daily total, `null` for a reading. */
 export type PeriodKind = "night" | "day";
@@ -176,13 +177,27 @@ export async function readNightlySleep(
 }
 
 /**
+ * The day a span's bound names. UTC midnight is a bare date, and so is the
+ * last minute of a UTC day at the span's end: that is how an inclusive end is
+ * written (`T23:59:59Z`), and read by its local day it named the next one
+ * east of UTC. Every other bound names the local day it falls on.
+ */
+function spanDayKey(ms: number, timezone: string, end = false): string {
+  const intoUtcDay = ms % DAY_MS;
+  const stated = intoUtcDay === 0 || (end && intoUtcDay >= DAY_MS - MINUTE_MS);
+  return stated
+    ? dateOnlyKey(new Date(ms))
+    : userDayKey(new Date(ms), timezone);
+}
+
+/**
  * The nights or completed days of `type` in `[fromMs, toMs)`, oldest first;
  * `null` for a metric whose rollup buckets already describe it. Daily totals
  * end at `dailyTotalsEndKey(now)`, so a day still running never counts. A
  * daily total cannot be split, so a span starting inside a local day includes
- * that day; a bound stated as a bare date (UTC midnight) means that date. A
- * span ending at `now` counts back in calendar days, so a clock change inside
- * it neither adds nor drops one.
+ * that day; `spanDayKey` says which day a bound names. A span ending at `now`
+ * counts back in calendar days, so a clock change inside it neither adds nor
+ * drops one.
  */
 export async function readPeriodValues(
   userId: string,
@@ -199,11 +214,12 @@ export async function readPeriodValues(
   const timezone = opts.timezone ?? (await resolveUserTimezone(userId));
   const now = opts.now ?? Date.now();
   const endKey = dailyTotalsEndKey(now, timezone);
-  const lastKey = dateOnlyInstantKey(new Date(toMs - 1), timezone);
+  // An end in the future is yesterday, however far off it is stated.
+  const lastKey = toMs >= now ? endKey : spanDayKey(toMs - 1, timezone, true);
   const fromKey =
     toMs === now
       ? shiftDateKey(endKey, 1 - Math.round((toMs - fromMs) / DAY_MS))
-      : dateOnlyInstantKey(new Date(fromMs), timezone);
+      : spanDayKey(fromMs, timezone);
   return {
     kind,
     points: await readDailyTotals(

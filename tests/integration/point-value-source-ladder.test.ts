@@ -20,7 +20,10 @@ import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
 import { readWindowMeans } from "@/lib/analytics/window-means";
-import { buildComparisonSnapshotForUser } from "@/lib/insights/comparison-snapshot";
+import {
+  buildComparisonSnapshotForUser,
+  canonicalWindowAverage,
+} from "@/lib/insights/comparison-snapshot";
 import { computeBmi } from "@/lib/insights/derived/bmi";
 
 const prisma = getPrismaClient();
@@ -196,6 +199,31 @@ describe("a second scale that joined this month", () => {
     expect(metric("weight")!.currentAvg).toBe(means.WEIGHT.avg30);
     expect(metric("pulse")).toMatchObject({ baselineAvg: 60, delta: 0 });
     expect(metric("pulse")!.currentAvg).toBe(means.PULSE.avg30);
+  });
+
+  it("cuts the readings at the window's own instants, not at whole days", async () => {
+    const own = "point-value-window-edges";
+    await prisma.user.create({
+      data: { id: own, username: own, sourcePriorityJson: PRIORITY },
+    });
+    await prisma.measurement.createMany({
+      data: [
+        ["2026-05-01T06:00:00Z", 70],
+        ["2026-05-01T18:00:00Z", 80],
+        ["2026-05-03T06:00:00Z", 82],
+        ["2026-05-03T18:00:00Z", 95],
+      ].map(([at, value]) => ({
+        userId: own,
+        type: "WEIGHT" as const,
+        value: Number(value),
+        unit: "kg",
+        source: "WITHINGS" as const,
+        measuredAt: new Date(at),
+      })),
+    });
+    const gt = new Date("2026-05-01T12:00:00Z");
+    const lte = new Date("2026-05-03T12:00:00Z");
+    expect(await canonicalWindowAverage(own, "WEIGHT", { gt, lte })).toBe(81);
   });
 
   it("leaves the BMI series on the tile's scale", async () => {
