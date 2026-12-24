@@ -148,6 +148,8 @@ access log) to a path segment, which keeps it out of the
 (`src/app/api/withings/webhook/[token]/route.ts:13-23`).
 A subscription still on the query form moves to the path form within
 the hour after its next delivery, and disconnecting revokes both forms.
+If Withings refuses to revoke the old one, later deliveries try again at
+growing intervals, at most once a day; readings keep arriving meanwhile.
 
 You do not need to register the webhook URL anywhere in the
 developer portal — HealthLog subscribes per-user during the OAuth

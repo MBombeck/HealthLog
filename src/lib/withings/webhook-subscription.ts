@@ -333,7 +333,8 @@ async function reconcileWithingsWebhookSubscriptions(
       await subscribeWebhook(tokenInfo.accessToken, callbackUrl, appli);
       // The path form is live first, so no delivery falls between the two.
       // A failed revoke leaves the path form standing; the next delivery on
-      // the query form marks the category again.
+      // the query form marks the category again, later each time
+      // (`legacyMoveDueAt`).
       if (previous.status === "legacy" && legacyUrl) {
         try {
           await unsubscribeWebhook(tokenInfo.accessToken, legacyUrl, appli);
@@ -360,6 +361,25 @@ async function reconcileWithingsWebhookSubscriptions(
     }
     await persistWithingsWebhookSubscriptionState(connection.id, state);
   }
+}
+
+/**
+ * When a category that still delivers to the query form may be moved again.
+ * The first move is due at once; one whose revoke failed waits the
+ * subscription backoff from its last attempt, up to a day. Without the wait a
+ * revoke that can never succeed (the app's address changed since) would be
+ * tried every hour for good.
+ */
+function legacyMoveDueAt(
+  previous: WithingsWebhookSubscriptionOutcome,
+  now: Date,
+): string {
+  const waitedUntil =
+    previous.lastAttemptAt === null
+      ? 0
+      : Date.parse(previous.lastAttemptAt) +
+        subscriptionBackoffMs(previous.attemptCount);
+  return new Date(Math.max(now.getTime(), waitedUntil)).toISOString();
 }
 
 /**
@@ -391,7 +411,7 @@ export async function markWithingsLegacySubscription(
   state.outcomes[key] = {
     ...previous,
     status: "legacy",
-    nextRetryAt: previous.nextRetryAt ?? now.toISOString(),
+    nextRetryAt: previous.nextRetryAt ?? legacyMoveDueAt(previous, now),
   };
   // Only onto the row as read: a repair that wrote in between keeps its
   // result, and the next query-form delivery marks the category again.

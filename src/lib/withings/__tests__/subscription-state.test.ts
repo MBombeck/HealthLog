@@ -328,8 +328,13 @@ describe("Withings webhook subscription durability", () => {
     });
     afterEach(() => vi.unstubAllEnvs());
 
+    const LAST_ATTEMPT = new Date("2026-07-01T10:00:00.000Z").toISOString();
+
     function settled() {
-      return stateWithTransientCategory(NOW.toISOString()).outcomes["1"];
+      return {
+        ...stateWithTransientCategory(NOW.toISOString()).outcomes["1"],
+        lastAttemptAt: LAST_ATTEMPT,
+      };
     }
 
     it("is queued by its delivery and moved by the hourly repair", async () => {
@@ -432,6 +437,35 @@ describe("Withings webhook subscription durability", () => {
       );
       expect(state.outcomes["1"].status).toBe("success");
       expect(persistedState().webhookSubscriptionRetryAt).toBeNull();
+    });
+
+    it("moves later each time while the revoke keeps failing", async () => {
+      vi.mocked(unsubscribeWebhook).mockRejectedValue(new Error("not found"));
+      storeState({
+        version: 1,
+        outcomes: Object.fromEntries(
+          WITHINGS_NOTIFY_APPLIS.map((appli) => [String(appli), settled()]),
+        ),
+      });
+
+      const waits: number[] = [];
+      let now = NOW;
+      for (let round = 0; round < 12; round += 1) {
+        await markWithingsLegacySubscription("user-1", 1, now);
+        const marked = persistedState("updateMany");
+        const due = marked.webhookSubscriptionRetryAt as Date;
+        waits.push(due.getTime() - now.getTime());
+        listDue("user-1");
+        storeState(marked.webhookSubscriptionState);
+        now = due;
+        await retryDueWithingsWebhookSubscriptions(now);
+        storeState(persistedState().webhookSubscriptionState);
+      }
+
+      const minutes = waits.map((ms) => ms / 60_000);
+      expect(minutes.slice(0, 4)).toEqual([0, 10, 20, 40]);
+      expect(minutes.at(-1)).toBe(24 * 60);
+      expect(subscribeWebhook).toHaveBeenCalledTimes(12);
     });
   });
 });
