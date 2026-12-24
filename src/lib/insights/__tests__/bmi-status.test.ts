@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 // Nothing is kept from models on this record (`model-exclusions.ts`); the
 // exclusion rule has its own guard.
@@ -165,8 +165,13 @@ describe("generateBmiStatusForUser — graded payload", () => {
   it("dates the latest day the way the weight snapshot does", async () => {
     // Without the day the assessment could only say "the latest value", and
     // read next to a headline dated by its reading that looked like a third
-    // BMI.
-    const now = new Date();
+    // BMI. The clock is fixed: in the first minute after midnight a reading
+    // one minute old is yesterday's.
+    const now = new Date("2026-06-20T12:00:00.000Z");
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     mockBmiInputs(180, [
       { value: 81, measuredAt: new Date(now.getTime() - 60_000) },
       { value: 82, measuredAt: new Date(now.getTime() - dayMs) },

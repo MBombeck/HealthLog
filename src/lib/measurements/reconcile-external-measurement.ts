@@ -8,6 +8,7 @@ import {
   overwriteMeasurementRows,
   type MeasurementOverwrite,
 } from "@/lib/export/measurement-bulk-insert";
+import { lockMeasurementUser } from "@/lib/export/restore-lock";
 import {
   classifyRangeRejection,
   recordRangeRejections,
@@ -68,27 +69,6 @@ export function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
     return { status: "failed", error: { message, code: err.code } };
   }
   return { status: "failed", error: { message } };
-}
-
-/**
- * The per-account advisory lock every cooperative measurement writer takes
- * first. Exported for the batch route's set-based insert, which takes it
- * around its `INSERT … ON CONFLICT DO NOTHING` so it serialises with the
- * reconciler exactly as a second reconciler would.
- */
-export async function lockMeasurementUser(
-  tx: PrismaTypes.TransactionClient,
-  userId: string,
-): Promise<void> {
-  const key = JSON.stringify(["measurement-reconcile-user", userId]);
-  await tx.$queryRaw(
-    Prisma.sql`
-      SELECT 1::int AS "locked"
-      FROM (
-        SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))
-      ) AS user_lock
-    `,
-  );
 }
 
 async function lockAndReloadCandidates(
