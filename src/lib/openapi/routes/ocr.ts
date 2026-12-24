@@ -26,6 +26,7 @@ import {
   idempotencyKeyParameter,
   idempotentWrite,
   stdResponses,
+  errorEnvelope,
 } from "./shared";
 
 // `.meta()` CLONES in Zod 4 rather than annotating in place, so the returned
@@ -285,6 +286,21 @@ export const ocrPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         ...aiRunAccepted,
         ...aiExtractionRefusals("labsOcr"),
         ...stdResponses,
+        "400": {
+          description:
+            "The multipart body or the file in it could not be read.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "413": {
+          description:
+            "The file is larger than 12 MB. `meta.errorCode` = `labs.ocr.fileTooLarge`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "415": {
+          description:
+            "The file is not a JPEG, PNG, WebP or PDF. `meta.errorCode` = `labs.ocr.fileType`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
