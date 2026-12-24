@@ -16,7 +16,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PrismaClient } from "@/generated/prisma/client";
 import {
-  COACH_NUDGE_COMPLIANCE_MIN_DOSES,
   COACH_NUDGE_SCORE_DROP,
   COACH_NUDGE_SLEEP_MIN_NIGHTS,
   COACH_NUDGE_TRIGGER_GROUPS,
@@ -72,86 +71,40 @@ const restModeMock = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/illness/rest-mode", () => restModeMock);
 
-function dose(taken: boolean, skipped = false, autoMissed?: boolean) {
-  return {
-    takenAt: taken ? new Date() : null,
-    skipped,
-    // An untaken, unskipped row in these fixtures models a RESOLVED miss
-    // (the hourly auto-miss cron has flipped it). A still-open pending is
-    // modelled explicitly with `autoMissed: false`.
-    autoMissed: autoMissed ?? (!taken && !skipped),
-  };
-}
+// The doses come from the ledger the medication card reads, the readings from
+// the source ladder: both read on their own client, so they are stood in for.
+const reads = vi.hoisted(() => ({
+  doses: vi.fn(async (_input: unknown) => ({ taken: 0, missed: 0 })),
+  rows: vi.fn(async (_user: string, _types: string[], _options: unknown) => ({
+    rows: [] as unknown[],
+    cappedTypes: [],
+  })),
+  modules: vi.fn(async () => ({})),
+}));
+vi.mock("@/lib/medications/adherence", () => ({
+  countRecentDoses: reads.doses,
+}));
+vi.mock("@/lib/measurements/newest-per-type", () => ({
+  readNewestRowsPerType: reads.rows,
+}));
+vi.mock("@/lib/modules/gate", () => ({ resolveModuleMap: reads.modules }));
+
+beforeEach(() => {
+  reads.doses.mockResolvedValue({ taken: 0, missed: 0 });
+  reads.modules.mockResolvedValue({});
+});
 
 describe("evaluateComplianceTrigger", () => {
-  it("fires below 60 % with enough due doses", () => {
-    // 2 of 6 taken → 33 %.
-    const rows = [
-      dose(true),
-      dose(true),
-      dose(false),
-      dose(false),
-      dose(false),
-      dose(false),
-    ];
-    expect(evaluateComplianceTrigger(rows)).toBe(true);
+  it("fires below 60 % of enough decided doses", () => {
+    expect(evaluateComplianceTrigger({ taken: 2, missed: 4 })).toBe(true);
   });
 
   it("stays silent at or above 60 %", () => {
-    // 4 of 6 taken → 67 %.
-    const rows = [
-      dose(true),
-      dose(true),
-      dose(true),
-      dose(true),
-      dose(false),
-      dose(false),
-    ];
-    expect(evaluateComplianceTrigger(rows)).toBe(false);
+    expect(evaluateComplianceTrigger({ taken: 3, missed: 2 })).toBe(false);
   });
 
-  it("requires the minimum due-dose floor", () => {
-    const rows = Array.from(
-      { length: COACH_NUDGE_COMPLIANCE_MIN_DOSES - 1 },
-      () => dose(false),
-    );
-    expect(evaluateComplianceTrigger(rows)).toBe(false);
-  });
-
-  it("excludes deliberate skips from the ratio", () => {
-    // 3 taken + 2 missed = 60 % (no fire); 4 skips must not drag the
-    // denominator down into trigger territory.
-    const rows = [
-      dose(true),
-      dose(true),
-      dose(true),
-      dose(false),
-      dose(false),
-      dose(false, true),
-      dose(false, true),
-      dose(false, true),
-      dose(false, true),
-    ];
-    expect(evaluateComplianceTrigger(rows)).toBe(false);
-  });
-
-  it("excludes still-open pendings from the denominator (v1.16.1)", () => {
-    // 3 taken + 2 auto-missed = 60 % (no fire). Four open pendings —
-    // today's not-yet-due slots, or slots whose grace window is still
-    // running (autoMissed false) — must not count as misses: with them
-    // the rate would read 33 % and nudge an adherent user at 05:15.
-    const rows = [
-      dose(true),
-      dose(true),
-      dose(true),
-      dose(false), // resolved miss (auto-missed)
-      dose(false), // resolved miss (auto-missed)
-      dose(false, false, false), // open pending
-      dose(false, false, false), // open pending
-      dose(false, false, false), // open pending
-      dose(false, false, false), // open pending
-    ];
-    expect(evaluateComplianceTrigger(rows)).toBe(false);
+  it("requires the minimum of decided doses", () => {
+    expect(evaluateComplianceTrigger({ taken: 0, missed: 4 })).toBe(false);
   });
 });
 
@@ -263,6 +216,78 @@ describe("findTriggerForUser RECOVERY_SCORE canonical resolution", () => {
       VITALS_ONLY,
     );
     expect(trigger).toBe("score");
+  });
+});
+
+describe("findTriggerForUser and the modules", () => {
+  const NOW = new Date("2026-06-15T08:00:00Z");
+  const user = {
+    id: "u-modules",
+    heightCm: 180,
+    dateOfBirth: new Date("1970-01-01"),
+    gender: null,
+    thresholdsJson: null,
+    timezone: "UTC",
+  };
+  const DAY = 24 * 60 * 60 * 1000;
+  const back = (days: number) => new Date(NOW.getTime() - days * DAY);
+  /** Every vital trigger has its reason: the score falls and sleep is short. */
+  const prisma = {
+    measurement: {
+      findMany: async (args: { where: { type?: string } }) =>
+        args.where.type === "RECOVERY_SCORE"
+          ? [1, 2, 3, 8, 9, 10].map((d) => ({
+              value: d < 7 ? 40 : 80,
+              measuredAt: back(d),
+              source: "WHOOP",
+            }))
+          : [1, 2, 3, 4, 5].map((d) => ({
+              id: `s-${d}`,
+              value: 240,
+              measuredAt: back(d),
+              source: "WITHINGS",
+              deviceType: null,
+              sleepStage: "CORE",
+              externalId: null,
+              ingestTokenId: null,
+              timeZone: null,
+            })),
+    },
+  } as unknown as PrismaClient;
+  const ask = (modules: Record<string, boolean>) =>
+    findTriggerForUser(
+      prisma,
+      user,
+      NOW,
+      { medication: true, vitals: true, routine: false },
+      undefined,
+      modules,
+    );
+
+  it("passes over a switched-off module and asks the next trigger", async () => {
+    reads.doses.mockResolvedValue({ taken: 1, missed: 5 });
+    expect(await ask({})).toBe("compliance");
+    reads.doses.mockClear();
+    expect(await ask({ medications: false })).toBe("score");
+    expect(reads.doses).not.toHaveBeenCalled();
+    expect(await ask({ medications: false, recovery: false })).toBe(
+      "sleepDebt",
+    );
+    expect(
+      await ask({ medications: false, recovery: false, sleep: false }),
+    ).toBeNull();
+  });
+
+  it("reads weight and blood pressure through the source ladder", async () => {
+    reads.rows.mockClear();
+    await ask({ medications: false, recovery: false, sleep: false });
+    expect(reads.rows.mock.calls.map(([, types]) => types)).toEqual([
+      ["BLOOD_PRESSURE_SYS"],
+      ["WEIGHT"],
+    ]);
+    for (const [, , options] of reads.rows.mock.calls) {
+      expect(options).toMatchObject({ ladder: { timeZone: "UTC" } });
+    }
   });
 });
 
@@ -595,7 +620,6 @@ describe("runCoachNudgeTick — gates and prefs", () => {
 
   function prismaMock(overrides: {
     users?: unknown[];
-    intakeRows?: unknown[];
     recentNudge?: unknown;
     recentPersistedNudge?: unknown;
     recentEngagement?: unknown;
@@ -617,9 +641,6 @@ describe("runCoachNudgeTick — gates and prefs", () => {
           void args;
           return overrides.recentPersistedNudge ?? null;
         }),
-      },
-      medicationIntakeEvent: {
-        findMany: vi.fn(async () => overrides.intakeRows ?? []),
       },
       measurement: {
         findMany: vi.fn(async () => []),
@@ -648,15 +669,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
     };
   }
 
-  /** Six resolved doses, one taken → 17 %, well under the 60 % gate. */
-  const failingIntakes = [
-    { takenAt: new Date(), skipped: false, autoMissed: false },
-    ...Array.from({ length: 5 }, () => ({
-      takenAt: null,
-      skipped: false,
-      autoMissed: true,
-    })),
-  ];
+  /** Six decided doses, one taken: 17 %, well under the 60 % gate. */
+  const forgetful = () =>
+    reads.doses.mockResolvedValue({ taken: 1, missed: 5 });
 
   beforeEach(() => {
     vi.mocked(getAssistantFlags).mockResolvedValue({
@@ -724,6 +739,7 @@ describe("runCoachNudgeTick — gates and prefs", () => {
   });
 
   it("treats every group disabled as opted out, not as no-trigger", async () => {
+    forgetful();
     const prisma = prismaMock({
       users: [
         userRow({
@@ -735,7 +751,6 @@ describe("runCoachNudgeTick — gates and prefs", () => {
           },
         }),
       ],
-      intakeRows: failingIntakes,
     });
     const summary = await runCoachNudgeTick(
       prisma as unknown as PrismaClient,
@@ -743,7 +758,7 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       { dispatch: vi.fn() },
     );
     expect(summary.skippedOptedOut).toBe(1);
-    expect(prisma.medicationIntakeEvent.findMany).not.toHaveBeenCalled();
+    expect(reads.doses).not.toHaveBeenCalled();
   });
 
   it("checks the provider gate before the frequency cap", async () => {
@@ -779,9 +794,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
         reason,
         onDeviceAllowed: false,
       });
+      forgetful();
       const prisma = prismaMock({
         users: [userRow(null)],
-        intakeRows: failingIntakes,
       });
       const dispatch = vi.fn();
       const summary = await runCoachNudgeTick(
@@ -792,7 +807,7 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       expect(summary.skippedUnavailable).toBe(1);
       expect(summary.skippedNoProvider).toBe(0);
       expect(prisma.pushAttempt.findFirst).not.toHaveBeenCalled();
-      expect(prisma.medicationIntakeEvent.findMany).not.toHaveBeenCalled();
+      expect(reads.doses).not.toHaveBeenCalled();
       expect(dispatch).not.toHaveBeenCalled();
     },
   );
@@ -803,9 +818,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       reason: "consent_required",
       onDeviceAllowed: true,
     });
+    forgetful();
     const prisma = prismaMock({
       users: [userRow(null)],
-      intakeRows: failingIntakes,
     });
     const dispatch = vi.fn(async () => ({ dispatched: true }));
     const summary = await runCoachNudgeTick(
@@ -842,9 +857,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
     // brand-new nudge conversation every cron run.
     const dispatch = vi.fn();
     const recordNudge = vi.fn();
+    forgetful();
     const prisma = prismaMock({
       users: [userRow(null)],
-      intakeRows: failingIntakes,
       recentNudge: null,
       recentPersistedNudge: { id: "msg_recent" },
     });
@@ -874,13 +889,13 @@ describe("runCoachNudgeTick — gates and prefs", () => {
   });
 
   it("skips a disabled group's trigger queries entirely", async () => {
+    forgetful();
     const prisma = prismaMock({
       users: [
         userRow({
           coach: { nudgeMedication: false },
         }),
       ],
-      intakeRows: failingIntakes,
     });
     const summary = await runCoachNudgeTick(
       prisma as unknown as PrismaClient,
@@ -889,7 +904,7 @@ describe("runCoachNudgeTick — gates and prefs", () => {
     );
     // The would-be compliance hit is never even queried; the remaining
     // groups find nothing in the empty fixtures.
-    expect(prisma.medicationIntakeEvent.findMany).not.toHaveBeenCalled();
+    expect(reads.doses).not.toHaveBeenCalled();
     expect(summary.skippedNoTrigger).toBe(1);
   });
 
@@ -902,9 +917,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       episodeCount: 1,
       episodes: [],
     });
+    forgetful();
     const prisma = prismaMock({
       users: [userRow(null)],
-      intakeRows: failingIntakes,
     });
     const summary = await runCoachNudgeTick(
       prisma as unknown as PrismaClient,
@@ -914,7 +929,7 @@ describe("runCoachNudgeTick — gates and prefs", () => {
     // The nudge is paused, not penalised: no dispatch, no trigger search even
     // ran (the Rest Mode gate sits before the trigger query).
     expect(dispatch).not.toHaveBeenCalled();
-    expect(prisma.medicationIntakeEvent.findMany).not.toHaveBeenCalled();
+    expect(reads.doses).not.toHaveBeenCalled();
     expect(summary.skippedDuringIllness).toBe(1);
     expect(summary.dispatched).toBe(0);
   });
@@ -924,9 +939,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       void input;
       return { dispatched: true };
     });
+    forgetful();
     const prisma = prismaMock({
       users: [userRow(null)],
-      intakeRows: failingIntakes,
       // Presence of the encrypted focus drives the abstract note; the bytes
       // are never decrypted by the nudge path now.
       coachFocusEncrypted: new Uint8Array([1, 2, 3]),
@@ -955,9 +970,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       void input;
       return { dispatched: true };
     });
+    forgetful();
     const prisma = prismaMock({
       users: [userRow(null)],
-      intakeRows: failingIntakes,
       coachFocusEncrypted: new Uint8Array([1, 2, 3]),
       aiIncludedSections: ["ABOUT_ME"],
     });
@@ -1002,9 +1017,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       order.push("dispatch");
       return { dispatched: true };
     });
+    forgetful();
     const prisma = prismaMock({
       users: [userRow(null)],
-      intakeRows: failingIntakes,
     });
     const summary = await runCoachNudgeTick(
       prisma as unknown as PrismaClient,
@@ -1033,9 +1048,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       throw new Error("db down");
     });
     const dispatch = vi.fn(async () => ({ dispatched: true }));
+    forgetful();
     const prisma = prismaMock({
       users: [userRow(null)],
-      intakeRows: failingIntakes,
     });
     const summary = await runCoachNudgeTick(
       prisma as unknown as PrismaClient,
@@ -1050,9 +1065,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
 
   it("suppresses the nudge when the user engaged the Coach in the last ~24 h", async () => {
     const dispatch = vi.fn();
+    forgetful();
     const prisma = prismaMock({
       users: [userRow(null)],
-      intakeRows: failingIntakes,
       recentEngagement: { userId: "user-1" },
     });
     const summary = await runCoachNudgeTick(
@@ -1063,7 +1078,7 @@ describe("runCoachNudgeTick — gates and prefs", () => {
     expect(summary.skippedRecentEngagement).toBe(1);
     expect(dispatch).not.toHaveBeenCalled();
     // The engagement gate sits ahead of the trigger search.
-    expect(prisma.medicationIntakeEvent.findMany).not.toHaveBeenCalled();
+    expect(reads.doses).not.toHaveBeenCalled();
   });
 
   it("composes the body through the model when AI enrichment is opted in", async () => {
@@ -1075,9 +1090,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       title: "Guten Morgen",
       body: "AI-composed warm nudge body.",
     }));
+    forgetful();
     const prisma = prismaMock({
       users: [userRow({ coach: { nudgeAiComposed: true } })],
-      intakeRows: failingIntakes,
     });
     const summary = await runCoachNudgeTick(
       prisma as unknown as PrismaClient,
@@ -1098,9 +1113,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
       return { dispatched: true };
     });
     const composeAi = vi.fn(async () => null);
+    forgetful();
     const prisma = prismaMock({
       users: [userRow({ coach: { nudgeAiComposed: true } })],
-      intakeRows: failingIntakes,
     });
     const summary = await runCoachNudgeTick(
       prisma as unknown as PrismaClient,
@@ -1118,9 +1133,9 @@ describe("runCoachNudgeTick — gates and prefs", () => {
   it("never calls the AI composer when enrichment is not opted in", async () => {
     const dispatch = vi.fn(async () => ({ dispatched: true }));
     const composeAi = vi.fn(async () => ({ title: "x", body: "y" }));
+    forgetful();
     const prisma = prismaMock({
       users: [userRow(null)],
-      intakeRows: failingIntakes,
     });
     await runCoachNudgeTick(prisma as unknown as PrismaClient, now, {
       dispatch: dispatch as never,

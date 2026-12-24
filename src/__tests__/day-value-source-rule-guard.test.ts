@@ -21,7 +21,7 @@
  *      into one day. The one call listed folds the worst reading of any
  *      source on purpose.
  *
- *   2. Every file under `lib/{insights,daily,analytics,dashboard,targets,mcp}`
+ *   2. Every file under `lib/{insights,daily,analytics,dashboard,targets,mcp,jobs}`
  *      and `lib/ai/coach` that reads measurement rows itself (Prisma
  *      `measurement.findMany` / `findFirst` / `aggregate` / `groupBy` /
  *      `count`, or SQL `FROM measurements`) applies the rule somewhere in its
@@ -68,7 +68,8 @@ type Reason =
   | "per-source"
   | "latest-reading"
   | "window"
-  | "worst-of-any-source";
+  | "worst-of-any-source"
+  | "maintenance";
 
 /** Arm 1: `readDayAggregates` calls that fold every source, by file. */
 const POOLED_DAY_AGGREGATES: Record<
@@ -87,6 +88,62 @@ const READERS_WITHOUT_RULE: Record<
   string,
   { reason: Reason; why: string; types?: readonly string[] }
 > = {
+  "lib/jobs/compaction-tombstone-purge.ts": {
+    reason: "maintenance",
+    why: "erases tombstones the folds left; no value is read",
+  },
+  "lib/jobs/dense-intraday-hourly-rebuild.ts": {
+    reason: "probe",
+    why: "which accounts still hold dense samples to rebuild",
+  },
+  "lib/jobs/dense-intraday-retention.ts": {
+    reason: "maintenance",
+    why: "folds each source's samples into that source's own hours",
+  },
+  "lib/jobs/insight-pregenerate.ts": {
+    reason: "probe",
+    why: "which types have any row, to skip the cards of the others",
+  },
+  "lib/jobs/mean-consolidation.ts": {
+    reason: "probe",
+    why: "which accounts hold rows to consolidate",
+  },
+  "lib/jobs/measurement-fold-repair.ts": {
+    reason: "maintenance",
+    why: "rewrites the stored hour of one source from that source's rows",
+  },
+  "lib/jobs/measurement-tombstone-cleanup.ts": {
+    reason: "maintenance",
+    why: "erases expired tombstones; no value is read",
+  },
+  "lib/jobs/note-encryption-backfill.ts": {
+    reason: "maintenance",
+    why: "encrypts note columns in place; no value is read",
+  },
+  "lib/jobs/pr-detection.ts": {
+    reason: "probe",
+    why: "which accounts and types have rows to scan for records",
+  },
+  "lib/jobs/reaction-line.ts": {
+    reason: "per-source",
+    why: "the reading that has just arrived, by its own instant, and the arriving night's stage rows, which the session rebuild picks per source",
+  },
+  "lib/jobs/recovery-score.ts": {
+    reason: "probe",
+    why: "which accounts have the inputs of a score",
+  },
+  "lib/jobs/removed-record-repair.ts": {
+    reason: "maintenance",
+    why: "matches a stored day total with the imported rows it was folded from",
+  },
+  "lib/jobs/strain-score.ts": {
+    reason: "probe",
+    why: "which accounts have the inputs of a score",
+  },
+  "lib/jobs/stress-score.ts": {
+    reason: "probe",
+    why: "which accounts have the inputs of a score",
+  },
   "lib/insights/derived/sleep-rows.ts": {
     reason: "per-source",
     why: "reads each stage row with its source, device and token; every reader rebuilds the night through the writer dedup (`reconstructSleepNights`)",
@@ -231,9 +288,9 @@ describe("readDayAggregates calls pass the ladder", () => {
   });
 });
 
-describe("day readers in insights, daily, analytics, dashboard, targets, MCP and the Coach apply the rule", () => {
+describe("day readers in insights, daily, analytics, dashboard, targets, MCP, the jobs and the Coach apply the rule", () => {
   const scoped = files.filter((rel) =>
-    /^lib\/(?:insights|daily|analytics|dashboard|targets|mcp|ai\/coach)\//.test(
+    /^lib\/(?:insights|daily|analytics|dashboard|targets|mcp|jobs|ai\/coach)\//.test(
       rel,
     ),
   );
