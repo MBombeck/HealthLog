@@ -26,7 +26,7 @@ import {
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useInstant } from "@/hooks/use-instant";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { toCSV } from "@/lib/csv";
 import { formatInUserTz, DEFAULT_TIMEZONE } from "@/lib/tz/format";
