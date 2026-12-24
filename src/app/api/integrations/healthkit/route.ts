@@ -34,6 +34,7 @@ import {
   getEnteredHereAt,
   getSourceFreshness,
 } from "@/lib/integrations/metric-freshness";
+import { loadHealthKitSkipBundles } from "@/lib/integrations/healthkit-skip-periods";
 import { loadQuietDevices } from "@/lib/sync-stall/devices";
 import { loadOneConnectionHealth } from "@/lib/integrations/connection-health-load";
 import {
@@ -201,6 +202,7 @@ export const GET = apiHandler(async () => {
     health,
     enteredHere,
     quietDevices,
+    skipBundles,
   ] = await Promise.all([
     getSourceFreshness(user.id, "APPLE_HEALTH").catch(() => []),
     getAppleHealthDoseFreshness(user.id).catch(() => null),
@@ -213,6 +215,9 @@ export const GET = apiHandler(async () => {
     // The iPhones whose upload has stalled (`src/lib/sync-stall/devices.ts`),
     // the same rule the stall notice tells. Fail-soft to an empty list.
     loadQuietDevices(prisma, user.id).catch(() => []),
+    // The one read here that does not fail soft: an empty list would tell the
+    // phone to leave nothing out. On an error it keeps the list it has.
+    loadHealthKitSkipBundles(user.id),
   ]);
   const samples = doseSample
     ? [...measurementSamples, doseSample].sort((a, b) =>
@@ -252,6 +257,9 @@ export const GET = apiHandler(async () => {
     quietDevices,
     // #1340 — what the batch route maps, so the app asks only for those.
     acceptedTypes: acceptedHealthKitTypes(),
+    // Which app's samples to leave out for which span, because a direct
+    // integration delivered them (feature `apple-health.skip-bundles`).
+    skipBundles,
   });
 });
 

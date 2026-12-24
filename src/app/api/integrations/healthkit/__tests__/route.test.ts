@@ -33,6 +33,12 @@ vi.mock("@/lib/measurements/live-types", () => ({
   listLiveMeasurementTypes: vi.fn(),
 }));
 
+// Its own read, covered against Postgres in
+// `tests/integration/healthkit-skip-bundles.test.ts`.
+vi.mock("@/lib/integrations/healthkit-skip-periods", () => ({
+  loadHealthKitSkipBundles: vi.fn(),
+}));
+
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 
 vi.mock("@/lib/auth/audit", () => ({
@@ -53,6 +59,7 @@ vi.mock("next/headers", () => ({
 import { GET, PATCH } from "../route";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { loadHealthKitSkipBundles } from "@/lib/integrations/healthkit-skip-periods";
 import { listLiveMeasurementTypes } from "@/lib/measurements/live-types";
 import { APPLE_HEALTH_DATA_STALE_AFTER_MS } from "@/lib/integrations/sync-verdict";
 import { auditLog } from "@/lib/auth/audit";
@@ -76,6 +83,7 @@ beforeEach(() => {
   vi.mocked(prisma.user.update).mockResolvedValue({} as never);
   vi.mocked(prisma.auditLog.create).mockResolvedValue({} as never);
   vi.mocked(listLiveMeasurementTypes).mockResolvedValue([]);
+  vi.mocked(loadHealthKitSkipBundles).mockResolvedValue([]);
   vi.mocked(prisma.$queryRaw).mockResolvedValue([] as never);
   vi.mocked(prisma.healthKitTypeSync.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.workout.groupBy).mockResolvedValue([] as never);
@@ -124,6 +132,18 @@ describe("GET /api/integrations/healthkit", () => {
     expect(body.data.entries.length).toBeGreaterThan(0);
     const bodyMass = body.data.entries.find((e) => e.id === "bodyMass");
     expect(bodyMass?.direction).toBe("bidirectional");
+  });
+
+  it("answers an error, not an empty list, when the skip spans cannot be read", async () => {
+    vi.mocked(getSession).mockResolvedValue(
+      SESSION_OK as Awaited<ReturnType<typeof getSession>>,
+    );
+    const ok = (await (await callGet(makeGetReq())).json()) as {
+      data: { skipBundles: unknown };
+    };
+    expect(ok.data.skipBundles).toEqual([]);
+    vi.mocked(loadHealthKitSkipBundles).mockRejectedValue(new Error("down"));
+    expect((await callGet(makeGetReq())).status).toBe(500);
   });
 
   it("lists the sample types the batch route maps, never a deferred one", async () => {
