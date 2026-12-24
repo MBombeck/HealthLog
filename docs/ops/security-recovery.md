@@ -1,10 +1,12 @@
 # Security recovery and credential revocation
 
 A password reset is an account-recovery event, not just a password-hash
-change. The operator reset CLI revokes every access path for the target
-account so nothing the old password let someone set up survives the new one:
-not a session, a native sign-in, an API token, a connected assistant, or a
-link that opens the record without signing in.
+change. The operator reset CLI ends the sign-ins, tokens, connections and
+shared links of the target account: a session, a native sign-in, an API
+token, a connected assistant, or a link that opens the record without signing
+in does not outlive the old password. What the account signs in with besides
+the password stays: passkeys, second factors and a linked single sign-on
+identity.
 
 Use the operator procedure in [Password reset](password-reset.md) and prefer
 its hidden stdin prompt:
@@ -40,6 +42,11 @@ Devices left without a sign-in stop receiving pushes at the next nightly
 sweep, and a withdrawn Wallet pass reaches its devices on the five-minute
 void-push run; the in-app paths do both at once.
 
+A passkey needs a separate look. On an account without a second factor the
+password alone is enough to add one, it keeps signing in after the reset, and
+it counts as two factors. The person reviews them under
+[After recovery](#after-recovery).
+
 The safe completion message reports only the username and affected row counts.
 It never prints the password, password hash, tokens, cookies, or health data.
 Unrelated users are not changed.
@@ -63,6 +70,11 @@ the SQL statements.
 
 - Have the user sign in with the new password and enroll replacement trusted
   devices intentionally.
+- Have them review the passkeys and security keys under Settings > Security
+  and remove any they do not recognise. The reset leaves these in place. If
+  the account is linked to a single sign-on identity that is not theirs, clear
+  it in the database ([single sign-on](../self-hosting/sso.md), "Linking is
+  once").
 - Expect every browser and native client to require a fresh login.
 - Reissue only the minimum API or MCP scopes each integration needs; a
   connected assistant asks for consent again.

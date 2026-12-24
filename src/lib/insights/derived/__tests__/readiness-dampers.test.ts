@@ -28,7 +28,8 @@ vi.mock("../coincident-deviation", () => ({
 }));
 
 import { readLatestDayMean } from "../coincident-deviation";
-import { readDampers } from "../readiness-factors";
+import { readDampers, TEMPERATURE_DAMPER_LADDER } from "../readiness-factors";
+import { getDerivedMetricMeta } from "../registry";
 import type { NightVital } from "../readiness-night";
 import type { BaselineProfile } from "../baseline";
 
@@ -131,5 +132,19 @@ describe("readDampers", () => {
     expect(spo2.value).toBeNull();
     const askedTypes = vi.mocked(readLatestDayMean).mock.calls.map((c) => c[1]);
     expect(askedTypes).not.toContain("OXYGEN_SATURATION");
+  });
+});
+
+describe("what readiness is built from", () => {
+  it("names the load and every damper in the registry", () => {
+    // The registry's inputs decide which deselected measure takes readiness
+    // out of every model's payload (`model-exclusions.ts`).
+    expect(getDerivedMetricMeta("READINESS")?.inputs).toEqual(
+      expect.arrayContaining([
+        "STRAIN_SCORE",
+        ...TEMPERATURE_DAMPER_LADDER,
+        "OXYGEN_SATURATION",
+      ]),
+    );
   });
 });

@@ -44,6 +44,7 @@ import {
   sanitiseZodIssues,
 } from "@/lib/api-response";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
+import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";
 
@@ -138,21 +139,23 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
     select: { type: true, measuredAt: true },
   });
 
-  const result = await prisma.measurement.updateMany({
-    where: {
-      userId: user.id,
-      source: APP_MINTED_SOURCE,
-      externalId: { in: externalIds },
-      deletedAt: null,
-    },
-    // Stamped as Apple Health's deletion: a re-post of the sample (it came
-    // back in HealthKit) may write it again, unlike one deleted in HealthLog
-    // (`tombstone-repost.ts`).
-    data: {
-      ...appleHealthDeletion(),
-      syncVersion: { increment: 1 },
-    },
-  });
+  const result = await underMeasurementLock(prisma, user.id, (tx) =>
+    tx.measurement.updateMany({
+      where: {
+        userId: user.id,
+        source: APP_MINTED_SOURCE,
+        externalId: { in: externalIds },
+        deletedAt: null,
+      },
+      // Stamped as Apple Health's deletion: a re-post of the sample (it came
+      // back in HealthKit) may write it again, unlike one deleted in HealthLog
+      // (`tombstone-repost.ts`).
+      data: {
+        ...appleHealthDeletion(),
+        syncVersion: { increment: 1 },
+      },
+    }),
+  );
 
   await auditLog("measurement.delete.by_external_ids", {
     userId: user.id,
