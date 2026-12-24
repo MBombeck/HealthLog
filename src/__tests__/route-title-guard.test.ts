@@ -254,11 +254,49 @@ describe("every Insights page has a name of its own", () => {
   });
 });
 
+/** Record pages that keep their list's name: no word for one of them exists. */
+const NAMED_LIKE_THEIR_LIST = new Set([
+  "/insights/ecg/[id]",
+  "/insights/nutrients/[code]",
+]);
+
+describe("a record's page is not titled like the list it opens from", () => {
+  const titleKey = (path: string) =>
+    insightsPageTitleKey(path) ?? navRouteTitleKey(path);
+  const recordRoutes = PAGE_FILES.map(routeOf).filter(
+    (route) =>
+      /\/\[[^\]]+\]$/.test(route) &&
+      PAGE_FILES.some((f) => routeOf(f) === route.replace(/\/[^/]+$/, "")) &&
+      titleKey(samplePath(route)) !== null,
+  );
+
+  it("finds the pages", () => {
+    expect(recordRoutes).toEqual(
+      expect.arrayContaining([
+        "/labs/[biomarkerId]",
+        "/medications/[id]",
+        "/illness/[id]",
+        "/insights/workouts/[id]",
+      ]),
+    );
+  });
+
+  it.each(recordRoutes)("%s", (route) => {
+    const own = titleKey(samplePath(route));
+    const list = titleKey(route.replace(/\/[^/]+$/, ""));
+    if (NAMED_LIKE_THEIR_LIST.has(route)) expect(own).toBe(list);
+    else expect(own).not.toBe(list);
+    expect(lookup(own ?? ""), `${route}: ${own}`).toBeDefined();
+  });
+});
+
 describe("navRouteTitleKey", () => {
   it.each([
     ["/", "nav.dashboard"],
     ["/labs", "nav.labs"],
-    ["/labs/abc/values", "nav.labs"],
+    ["/labs/abc", "palette.records.kind.lab"],
+    ["/labs/abc/values", "insights.scorePage.allValues"],
+    ["/medications/new", "medications.wizard.header.createTitle"],
     ["/insights/workouts/abc", "nav.insights"],
     ["/emergency-card", "nav.emergencyCard"],
     ["/labsx", null],

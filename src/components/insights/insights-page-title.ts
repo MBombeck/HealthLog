@@ -29,14 +29,16 @@ const SUB_PAGE_SLUG_SET: ReadonlySet<string> = new Set(SUB_PAGE_SLUGS);
 
 /**
  * The name of the Insights page at `pathname`, as its pill or catalog entry
- * reads: a metric page and an ECG recording take their page's name.
+ * reads. One workout is named by its kind, so opening it from the list is
+ * announced; an ECG recording and a nutrient keep their list's name.
  * Null for the overview and for a page that is neither (the shell's
  * "Insights" stands).
  */
 export function insightsPageTitleKey(pathname: string): string | null {
   const prefix = INSIGHTS_OVERVIEW_PATH + "/";
   if (!pathname.startsWith(prefix)) return null;
-  const slug = pathname.slice(prefix.length).split("/")[0];
+  const [slug, id] = pathname.slice(prefix.length).split("/");
+  if (slug === "workouts" && id) return "palette.records.kind.workout";
   if (SUB_PAGE_SLUG_SET.has(slug)) {
     return SUB_PAGE_TABS[slug as SubPageSlug].labelKey;
   }

@@ -16,7 +16,8 @@ import { formatDocumentTitle } from "./document-title";
  * Two layers, deepest wins:
  *
  *  - The app shell names the page after the navigation destination it sits
- *    under (`navRouteTitleKey` in `nav-model.ts`): `/labs/<id>` is "Labs".
+ *    under, a record's page after its kind (`navRouteTitleKey` in
+ *    `nav-model.ts`): `/labs` is "Labs", `/labs/<id>` "Lab result".
  *  - A surface below it that knows a more precise name (the Settings and
  *    Admin shells' section heading, an Insights sub-page) claims it with
  *    `useDocumentTitle`. One claim per page; the newest one wins.
