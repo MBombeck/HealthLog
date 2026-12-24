@@ -78,6 +78,7 @@ import {
 } from "@/lib/api-response";
 import { withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
+import { decodeGzipBody } from "@/lib/ingest/gzip-body";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { MAX_WORKOUTS_PER_BATCH } from "@/lib/validations/workout";
 import { parseWorkoutBatch } from "@/lib/workouts/batch-ingest-parse";
@@ -198,9 +199,21 @@ async function postBatch(request: NextRequest): Promise<Response> {
   // cost. Reuses the same 5 MB ceiling — a typical iOS batch sits under
   // it; an extreme GPS-heavy backlog that exceeds it falls back to
   // smaller batches client-side.
-  const { data: rawBody, error: jsonError } = await safeJson<unknown>(request, {
-    maxBytes: MAX_BODY_BYTES,
-  });
+  // `Content-Encoding: gzip` (feature `measurements.batch-gzip`) is
+  // decompressed first, and the ceiling holds for what it inflates to.
+  const decoded = await decodeGzipBody(
+    request,
+    MAX_BODY_BYTES,
+    "workout.batch",
+  );
+  if (!decoded.ok) return decoded.error;
+  const { data: rawBody, error: jsonError } = await safeJson<unknown>(
+    decoded.request,
+    {
+      maxBytes: MAX_BODY_BYTES,
+      tooLargeErrorCode: "workout.batch.payload_too_large",
+    },
+  );
   if (jsonError) return jsonError;
 
   // Distinguish "too many entries" from "validation failed" so the

@@ -51,6 +51,7 @@ import {
 } from "@/lib/api-response";
 import { markNotReplayable, withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
+import { decodeGzipBody } from "@/lib/ingest/gzip-body";
 import type { BatchIngestEntry } from "@/lib/measurements/batch-ingest/entries";
 import { ingestMeasurementBatch } from "@/lib/measurements/batch-ingest/ingest";
 import { HEALTHKIT_REQUEST_SYNC_TRIGGERS } from "@/lib/integrations/healthkit-type-sync";
@@ -215,9 +216,21 @@ async function postBatch(request: NextRequest): Promise<Response> {
     return apiError("Too many batch submissions, try again later", 429);
   }
 
-  const { data: rawBody, error: jsonError } = await safeJson<unknown>(request, {
-    maxBytes: MAX_BODY_BYTES,
-  });
+  // `Content-Encoding: gzip` (feature `measurements.batch-gzip`) is
+  // decompressed first, under the same cap on what it inflates to.
+  const decoded = await decodeGzipBody(
+    request,
+    MAX_BODY_BYTES,
+    "measurement.batch",
+  );
+  if (!decoded.ok) return decoded.error;
+  const { data: rawBody, error: jsonError } = await safeJson<unknown>(
+    decoded.request,
+    {
+      maxBytes: MAX_BODY_BYTES,
+      tooLargeErrorCode: "measurement.batch.payload_too_large",
+    },
+  );
   if (jsonError) return jsonError;
 
   // Distinguish "too many entries" from "validation failed" so the
