@@ -4123,8 +4123,7 @@
     "workouts": {
       "title": "Entraînements",
       "emptyState": {
-        "title": "Aucun entraînement",
-        "description": "Les entraînements apparaîtront ici dès qu'Apple Santé, Health Connect ou un appareil d'activité synchronise une séance."
+        "title": "Aucun entraînement"
       },
       "detail": {
         "backToList": "Retour aux entraînements",

@@ -4123,8 +4123,7 @@
     "workouts": {
       "title": "Workouts",
       "emptyState": {
-        "title": "No workouts yet",
-        "description": "Workouts appear here once Apple Health, Health Connect or an activity device syncs a session."
+        "title": "No workouts yet"
       },
       "detail": {
         "backToList": "Back to workouts",

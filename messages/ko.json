@@ -4123,8 +4123,7 @@
     "workouts": {
       "title": "운동",
       "emptyState": {
-        "title": "아직 운동 기록이 없어요",
-        "description": "Apple Health, Health Connect 또는 활동 기기가 운동을 동기화하면 여기에 운동 기록이 나타나요."
+        "title": "아직 운동 기록이 없어요"
       },
       "detail": {
         "backToList": "운동으로 돌아가기",

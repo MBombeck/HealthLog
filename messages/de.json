@@ -4123,8 +4123,7 @@
     "workouts": {
       "title": "Trainings",
       "emptyState": {
-        "title": "Noch keine Trainings",
-        "description": "Trainings erscheinen hier, sobald Apple Health, Health Connect oder ein Aktivitätsgerät eine Einheit synchronisiert."
+        "title": "Noch keine Trainings"
       },
       "detail": {
         "backToList": "Zurück zu Trainings",

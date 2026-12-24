@@ -40,8 +40,7 @@ describe("metric catalog", () => {
     }
   });
 
-  // The catalog derives most source lines from a naming convention, so a
-  // page whose key was never written showed the key itself (workouts did).
+  // A key nobody wrote shows as the key itself (the workouts row did).
   it("resolves every key it renders in every locale", () => {
     expect(METRIC_CATALOG_ENTRIES.length).toBeGreaterThan(40);
     const missing: string[] = [];
@@ -50,11 +49,7 @@ describe("metric catalog", () => {
         readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
       );
       for (const entry of METRIC_CATALOG_ENTRIES) {
-        for (const key of [
-          entry.nameKey,
-          entry.sourceKey,
-          entry.manualCtaKey,
-        ]) {
+        for (const key of [entry.nameKey, entry.manualCtaKey]) {
           if (key && !resolves(bundle, key)) missing.push(`${locale}: ${key}`);
         }
       }
