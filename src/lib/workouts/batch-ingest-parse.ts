@@ -3,107 +3,64 @@
  *
  * The wire contract is `createBatchWorkoutSchema` and stays exactly that:
  * this module never widens what the endpoint accepts. What it changes is
- * WHERE one specific failure lands.
+ * WHERE one kind of failure lands.
  *
  * A malformed field anywhere in the batch fails the whole call with a 400,
- * which is right for a client that got the shape wrong. The `samples`
- * array is the exception, because of how it arrives: the native client
- * re-posts workouts the server already stores purely to hand over their
- * heart-rate curve, sweeping years of history in batches of up to a
- * hundred. One session whose series came out of HealthKit malformed would
- * otherwise stall the entire sweep at a 400 the client cannot repair by
- * retrying — every other workout in that batch is fine and has nothing to
- * do with the bad one.
- *
- * So an entry whose `samples` array fails validation is refused on its
- * own, exactly the way an entry with an unusable `externalId` already is
- * (see `classifyExternalId` in the route), and the rest of the batch
- * lands. The refused entry is NOT stripped down and stored without its
- * series: the caller asked for the curve to be saved, so a half-write
- * would be a silent loss. It is reported back with its index so the
- * client knows which session to fix.
+ * which is right for a client that got the shape wrong. The heart-rate series
+ * and the GPS track are the exception. They are read point by point from a
+ * sensor, one odd point fails them, and the client cannot repair that by
+ * retrying. A phone also settles a batch only when every entry of it is
+ * settled, so refusing the entry would hold back that workout and every one
+ * after it. Such a part is left out, the workout is stored without it, and
+ * the entry says so (`omitInvalidParts`). Sent again with a part that can be
+ * read, the workout takes it like any stored workout that has none.
  *
  * Every other validation failure keeps failing the batch.
  */
 import {
   createBatchWorkoutSchema,
+  createWorkoutSchema,
   type CreateBatchWorkoutInput,
 } from "@/lib/validations/workout";
+import {
+  isRecord,
+  omitInvalidParts,
+  type WorkoutPart,
+} from "@/lib/workouts/omit-invalid-parts";
 
-/** Per-entry `reason` code for a `samples` array that failed validation. */
-export const INVALID_SAMPLES_REASON = "invalid_samples";
+/** The parts of a batch entry that may be left out, in answer order. */
+const BATCH_PARTS = [
+  "samples",
+  "route",
+] as const satisfies readonly WorkoutPart[];
+
+/** The parts left out of a batch, by the index of their entry. */
+export type OmittedParts = ReadonlyMap<number, readonly WorkoutPart[]>;
 
 export type WorkoutBatchParseResult =
-  | {
-      ok: true;
-      data: CreateBatchWorkoutInput;
-      /** Batch indices whose `samples` array was refused. */
-      refusedSampleIndices: number[];
-    }
+  | { ok: true; data: CreateBatchWorkoutInput; omittedParts: OmittedParts }
   | { ok: false; message: string };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * Indices of entries whose ONLY problem is the `samples` array. An issue
- * path of `["workouts", 3, "samples", ...]` names entry 3; anything else
- * means the batch is broken in a way this path does not forgive.
- */
-function collectSampleFailureIndices(
-  issues: ReadonlyArray<{ path: PropertyKey[] }>,
-): number[] | null {
-  const indices = new Set<number>();
-  for (const issue of issues) {
-    const [root, index, field] = issue.path;
-    if (root !== "workouts" || typeof index !== "number" || field !== "samples")
-      return null;
-    indices.add(index);
-  }
-  return indices.size > 0 ? [...indices].sort((a, b) => a - b) : null;
-}
-
-/**
- * Parses a batch body, refusing per entry when the only failures are
- * `samples` arrays. On that path the offending entries are re-parsed
- * without their series so the surviving entries keep their fully typed
- * shape; the caller drops the refused indices before any write.
- */
 export function parseWorkoutBatch(rawBody: unknown): WorkoutBatchParseResult {
-  const strict = createBatchWorkoutSchema.safeParse(rawBody);
-  if (strict.success) {
-    return { ok: true, data: strict.data, refusedSampleIndices: [] };
+  const omittedParts = new Map<number, readonly WorkoutPart[]>();
+  let parsed = createBatchWorkoutSchema.safeParse(rawBody);
+  if (!parsed.success && isRecord(rawBody) && Array.isArray(rawBody.workouts)) {
+    const workouts = rawBody.workouts.map((entry: unknown, index) => {
+      const { value, omitted } = omitInvalidParts(
+        createWorkoutSchema,
+        entry,
+        BATCH_PARTS,
+      );
+      if (omitted.length > 0) omittedParts.set(index, omitted);
+      return value;
+    });
+    parsed = createBatchWorkoutSchema.safeParse({ ...rawBody, workouts });
   }
-
-  const refusedSampleIndices = collectSampleFailureIndices(strict.error.issues);
-  if (
-    refusedSampleIndices === null ||
-    !isRecord(rawBody) ||
-    !Array.isArray(rawBody.workouts)
-  ) {
+  if (!parsed.success) {
     return {
       ok: false,
-      message: strict.error.issues[0]?.message ?? "Invalid batch",
+      message: parsed.error.issues[0]?.message ?? "Invalid batch",
     };
   }
-
-  const refused = new Set(refusedSampleIndices);
-  const stripped = {
-    ...rawBody,
-    workouts: rawBody.workouts.map((entry, index) => {
-      if (!refused.has(index) || !isRecord(entry)) return entry;
-      const { samples: _samples, ...rest } = entry;
-      return rest;
-    }),
-  };
-
-  const relaxed = createBatchWorkoutSchema.safeParse(stripped);
-  if (!relaxed.success) {
-    return {
-      ok: false,
-      message: relaxed.error.issues[0]?.message ?? "Invalid batch",
-    };
-  }
-  return { ok: true, data: relaxed.data, refusedSampleIndices };
+  return { ok: true, data: parsed.data, omittedParts };
 }

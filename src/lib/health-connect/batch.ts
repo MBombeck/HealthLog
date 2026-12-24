@@ -34,6 +34,11 @@ import {
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
 import { StageTimer, type HcBatchStats } from "./batch-timings";
+import { parseHcRecord } from "./parse-record";
+import {
+  omittedAnswer,
+  type WorkoutPart,
+} from "@/lib/workouts/omit-invalid-parts";
 import {
   invalidateUserHealthContext,
   invalidateUserMeasurements,
@@ -47,7 +52,6 @@ import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
   hcRecordId,
-  hcRecordSchema,
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
 import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
@@ -86,6 +90,8 @@ export interface HcItemResult {
   index: number;
   status: HcItemStatus;
   reason?: string;
+  /** The parts of a stored exercise session that could not be read. */
+  omitted?: WorkoutPart[];
 }
 
 export interface HcBatchInput {
@@ -203,6 +209,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
   const workouts: Array<{
     index: number;
     workout: Parameters<HealthConnectSink["writeWorkouts"]>[0][number];
+    omitted: readonly WorkoutPart[];
   }> = [];
   const meals: Array<{ index: number; meal: MealWriteEntry }> = [];
   const cycle: Array<{ index: number; uuid: string; days: HcCycleDay[] }> = [];
@@ -227,8 +234,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
       });
       return;
     }
-    const parsed = hcRecordSchema.safeParse(raw);
-    if (!parsed.success) {
+    const parsed = parseHcRecord(raw);
+    if (!parsed) {
       run.results.push({
         kind: "record",
         index,
@@ -237,7 +244,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
       });
       return;
     }
-    const record = parsed.data;
+    const { record } = parsed;
     if (record.package && run.input.skipPackages.has(record.package)) {
       run.results.push({
         kind: "record",
@@ -295,7 +302,11 @@ async function writeRecords(run: BatchRun): Promise<void> {
         });
         return;
       }
-      workouts.push({ index, workout: mapped.workout });
+      workouts.push({
+        index,
+        workout: mapped.workout,
+        omitted: parsed.omitted,
+      });
       return;
     }
     pendingRecords.set(index, mapped.skipped);
@@ -360,7 +371,9 @@ async function writeRecords(run: BatchRun): Promise<void> {
         kind: "record",
         index: w.index,
         status: o.status as HcItemStatus,
-        ...(o.status === "skipped" ? { reason: o.reason } : {}),
+        ...(o.status === "skipped"
+          ? { reason: o.reason }
+          : omittedAnswer(w.omitted)),
       });
       if (o.status !== "skipped") run.delivered = true;
     });

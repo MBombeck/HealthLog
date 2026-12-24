@@ -15,6 +15,8 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { unstableExternalIdMeta } from "@/lib/validations/external-id";
 import { prisma } from "@/lib/db";
+import type { OmittedParts } from "@/lib/workouts/batch-ingest-parse";
+import { omittedAnswer } from "@/lib/workouts/omit-invalid-parts";
 import { batchWorkoutIndicesToKeep } from "@/lib/workouts/batch-dedup";
 import {
   adoptExportTypes,
@@ -62,7 +64,8 @@ export interface WorkoutBatchInput {
   /** `User.sourcePriorityJson`, the ladder the write-time picker walks. */
   sourcePriorityJson: unknown;
   workouts: WorkoutEntry[];
-  refusedSampleIndices: ReadonlySet<number>;
+  /** The parts the parse left out of an entry, for its answer to name. */
+  omittedParts?: OmittedParts;
   ipAddress: string | null;
   /**
    * Server-side importers only. The source every entry is written under;
@@ -238,6 +241,17 @@ async function ingestBatch(
     duplicateCount += written.duplicates;
   }
   const { insertedCount, enrichedCount, updatedCount } = written;
+
+  // The workout is settled as ever; the answer says what it was stored without.
+  if (input.omittedParts && input.omittedParts.size > 0) {
+    for (const [index, parts] of input.omittedParts) {
+      const result = results[index];
+      if (result && result.status !== "skipped") {
+        Object.assign(result, omittedAnswer(parts));
+      }
+    }
+    annotate({ meta: { parts_omitted: input.omittedParts.size } });
+  }
 
   const skipped = results
     .filter((r) => r.status === "skipped")

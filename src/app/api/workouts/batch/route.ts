@@ -55,6 +55,10 @@
  * repeatable as often as it likes. See
  * `src/lib/workouts/batch-ingest/plan.ts`.
  *
+ * A `samples` array or a `route` that fails validation is left out of its
+ * workout, which is stored and settled as usual; the entry names it in
+ * `omitted` and `reason`, and the part can be sent again.
+ *
  * Race reconciliation uses PostgreSQL's `INSERT ... RETURNING` through
  * Prisma's `createManyAndReturn`. The returned composite keys identify the
  * exact rows this request inserted, so per-entry statuses, child rows, and
@@ -222,9 +226,8 @@ async function postBatch(request: NextRequest): Promise<Response> {
     );
   }
 
-  // Strict on every field, per-entry on `samples` alone — see
-  // `parseWorkoutBatch` for why the series is the one field whose
-  // failure must not take the rest of a history sweep down with it.
+  // Strict on every field but the heart-rate series and the track: one that
+  // cannot be read is left out and its workout stored (`parseWorkoutBatch`).
   const parsed = parseWorkoutBatch(rawBody);
   if (!parsed.ok) {
     return apiError(parsed.message, 400, {
@@ -260,7 +263,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
     keepRoutes,
     sourcePriorityJson: userPriority?.sourcePriorityJson ?? null,
     workouts,
-    refusedSampleIndices: new Set(parsed.refusedSampleIndices),
+    omittedParts: parsed.omittedParts,
     ipAddress: getClientIp(request),
   });
 

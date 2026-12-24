@@ -16,7 +16,11 @@ import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
-import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
+import {
+  HC_SESSION_PARTS,
+  hcWorkoutDetailFields,
+} from "@/lib/validations/health-connect-workout-detail";
+import { INVALID_PART_REASONS } from "@/lib/workouts/omit-invalid-parts";
 
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
@@ -611,7 +615,8 @@ export const HC_ITEM_STATUSES = [
 export type HcItemStatus = (typeof HC_ITEM_STATUSES)[number];
 
 /**
- * Every reason a batch result can carry on `skipped` or `rejected`. The phone
+ * Every reason a batch result can carry on `skipped` or `rejected`, and the
+ * ones beside a stored exercise session (`invalid_…`). The phone
  * counts per type what the server did not store and shows the reason, so the
  * list is the contract it maps from; `hc-skip-reasons.test.ts` holds it
  * against every reason the write path emits, in both directions.
@@ -638,6 +643,8 @@ export const HC_SKIP_REASONS = [
   // Not usable as sent.
   "out_of_range",
   "malformed",
+  // The part of a stored exercise session that was left out.
+  ...HC_SESSION_PARTS.map((part) => INVALID_PART_REASONS[part]),
   "no_value",
   "unknown_stage",
   "out_of_bed",
@@ -673,8 +680,12 @@ export const hcBatchResultSchema = z
               description:
                 "Why an item was skipped or rejected: " +
                 HC_SKIP_REASONS.map((r) => `\`${r}\``).join(", ") +
-                ".",
+                ". `invalid_samples`, `invalid_route` and `invalid_totals` (v1.51) stand beside `inserted`, `updated` or `unchanged`: the exercise session is stored without the part named in `omitted`.",
             }),
+          omitted: z.array(z.enum(HC_SESSION_PARTS)).optional().meta({
+            description:
+              "v1.51: the parts of an exercise session that failed validation and were left out whole; what is stored of them stays. The session itself is settled as `status` says. Sent again with a part that can be read, the session takes it.",
+          }),
         })
         .strict(),
     ),

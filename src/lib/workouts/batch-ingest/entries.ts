@@ -16,7 +16,7 @@ import {
   type UnstableExternalIdShape,
 } from "@/lib/validations/external-id";
 import { routeClimbM } from "@/lib/workouts/route-climb";
-import { INVALID_SAMPLES_REASON } from "@/lib/workouts/batch-ingest-parse";
+import type { WorkoutPart } from "@/lib/workouts/omit-invalid-parts";
 
 export type WorkoutEntry = CreateBatchWorkoutInput["workouts"][number];
 
@@ -26,8 +26,8 @@ export type WorkoutEntry = CreateBatchWorkoutInput["workouts"][number];
  * was already present); the client can checkpoint past them identically.
  * `enriched` additionally says the entry's heart-rate series or GPS track
  * (or both) was attached to a stored workout that had none, which is what
- * lets a history sweep count its own progress. `skipped` covers entries the server refused: an
- * unusable external id, or a `samples` array that failed validation.
+ * lets a history sweep count its own progress. `skipped` covers entries the server refused:
+ * an unusable external id, or a workout the person deleted in HealthLog.
  * `updated` says a hand-entered workout (`manual:` id, source MANUAL) was
  * sent again with different values and the stored row now carries them.
  */
@@ -37,7 +37,12 @@ export type EntryStatus =
 export interface EntryResult {
   index: number;
   status: EntryStatus;
+  /**
+   * Why a `skipped` entry was refused. Beside any other status, why a part of
+   * a settled workout was left out; `omitted` then names every such part.
+   */
   reason?: string;
+  omitted?: WorkoutPart[];
 }
 
 /** An accepted entry, ready for the duplicate probe and the write. */
@@ -73,7 +78,6 @@ export function prepareWorkouts(args: {
   scoped: boolean;
   keepRoutes: boolean;
   workouts: WorkoutEntry[];
-  refusedSampleIndices: ReadonlySet<number>;
   /**
    * The source a server-side importer writes under (the FIT import's
    * `IMPORT`, the Garmin activity file's `GARMIN`). Never set from a request
@@ -86,24 +90,12 @@ export function prepareWorkouts(args: {
   results: EntryResult[];
   unstableShapes: UnstableExternalIdShape[];
 } {
-  const { userId, scoped, keepRoutes, workouts, refusedSampleIndices } = args;
+  const { userId, scoped, keepRoutes, workouts } = args;
   const sourceOf = (w: WorkoutEntry): MeasurementSource =>
     args.sourceOverride ?? (scoped ? EXTERNAL_SOURCE : w.source);
   const results: EntryResult[] = new Array(workouts.length);
   const unstableShapes: UnstableExternalIdShape[] = [];
   const prepared: PreparedWorkout[] = workouts.flatMap((w, index) => {
-    // An entry whose series failed validation is refused whole. Storing
-    // the workout without the curve the caller asked us to keep would be
-    // a silent loss, and the row may well already exist anyway.
-    if (refusedSampleIndices.has(index)) {
-      results[index] = {
-        index,
-        status: "skipped",
-        reason: INVALID_SAMPLES_REASON,
-      };
-      return [];
-    }
-
     // The `(userId, source, externalId)` dedup key is only idempotent
     // while the id is STABLE across client launches. An id that rotates
     // per process (an object description carrying a memory address)

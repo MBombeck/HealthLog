@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { parseWorkoutBatch } from "@/lib/workouts/batch-ingest-parse";
 import {
-  INVALID_SAMPLES_REASON,
-  parseWorkoutBatch,
-} from "@/lib/workouts/batch-ingest-parse";
+  INVALID_PART_REASONS,
+  omittedAnswer,
+} from "@/lib/workouts/omit-invalid-parts";
 
 function entry(overrides: Record<string, unknown> = {}) {
   return {
@@ -17,7 +18,7 @@ function entry(overrides: Record<string, unknown> = {}) {
 }
 
 describe("parseWorkoutBatch", () => {
-  it("parses a clean batch and refuses nothing", () => {
+  it("parses a clean batch and leaves nothing out", () => {
     const result = parseWorkoutBatch({
       workouts: [
         entry({ samples: [{ t: "2026-05-14T06:30:00.000Z", hr: 120 }] }),
@@ -25,11 +26,11 @@ describe("parseWorkoutBatch", () => {
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.refusedSampleIndices).toEqual([]);
+    expect(result.omittedParts.size).toBe(0);
     expect(result.data.workouts[0]?.samples).toHaveLength(1);
   });
 
-  it("refuses only the entries whose samples array is malformed", () => {
+  it("leaves out only the samples arrays that are malformed", () => {
     const result = parseWorkoutBatch({
       workouts: [
         entry({ externalId: "hk-a", samples: [{ t: "nope", hr: 4000 }] }),
@@ -39,8 +40,11 @@ describe("parseWorkoutBatch", () => {
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.refusedSampleIndices).toEqual([0, 2]);
-    // The survivors keep their full typed shape.
+    expect([...result.omittedParts]).toEqual([
+      [0, ["samples"]],
+      [2, ["samples"]],
+    ]);
+    // Every entry keeps its full typed shape.
     expect(result.data.workouts).toHaveLength(3);
     expect(result.data.workouts[1]?.externalId).toBe("hk-b");
     expect(result.data.workouts[0]?.samples).toBeUndefined();
@@ -64,7 +68,48 @@ describe("parseWorkoutBatch", () => {
     expect(parseWorkoutBatch({ workouts: "nope" }).ok).toBe(false);
   });
 
-  it("names the per-entry reason code the route reports", () => {
-    expect(INVALID_SAMPLES_REASON).toBe("invalid_samples");
+  it("leaves out a track, also one whose fault shows only without the series", () => {
+    const coordinates = [
+      [7.21, 51.48],
+      [7.22, 51.49],
+    ];
+    const route = { geometry: { type: "LineString", coordinates } };
+    const short = {
+      ...route,
+      sampleTimestamps: [{ t: "2026-05-14T06:30:00.000Z" }],
+    };
+    const result = parseWorkoutBatch({
+      workouts: [
+        entry({ route: { geometry: { type: "Point" } }, stepCount: 9 }),
+        entry({ samples: [], route: short }),
+        entry({ samples: [], route }),
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect([...result.omittedParts]).toEqual([
+      [0, ["route"]],
+      [1, ["samples", "route"]],
+      [2, ["samples"]],
+    ]);
+    expect(result.data.workouts[0]).toMatchObject({ stepCount: 9 });
+    expect(result.data.workouts[1]?.route).toBeUndefined();
+    expect(result.data.workouts[2]?.route?.geometry.coordinates).toHaveLength(
+      2,
+    );
+  });
+
+  it("names the reason codes the answer carries", () => {
+    expect(INVALID_PART_REASONS).toEqual({
+      samples: "invalid_samples",
+      route: "invalid_route",
+      totals: "invalid_totals",
+    });
+    expect(omittedAnswer(undefined)).toEqual({});
+    expect(omittedAnswer([])).toEqual({});
+    expect(omittedAnswer(["samples", "route"])).toEqual({
+      reason: "invalid_samples",
+      omitted: ["samples", "route"],
+    });
   });
 });
