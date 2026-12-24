@@ -28,6 +28,7 @@
  * say to wait (`retryAfterSeconds`), which the backfill waits out before its
  * next run. It used to throw out of the walk and discard everything read.
  */
+import { withSettledSports } from "@/lib/workouts/stored-sport";
 import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -401,8 +402,11 @@ export async function upsertStravaWorkouts(
   userId: string,
   rows: readonly StravaWorkoutRow[],
 ): Promise<number> {
+  if (rows.length === 0) return 0;
   // One DATA_CHANGED note for the batch, not one per row.
-  return batchDataChanges(() => writeStravaWorkouts(userId, rows));
+  return batchDataChanges(() =>
+    withSettledSports(userId, () => writeStravaWorkouts(userId, rows)),
+  );
 }
 
 async function writeStravaWorkouts(

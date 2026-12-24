@@ -26,6 +26,7 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
+import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
@@ -166,26 +167,20 @@ export async function computeBmi(
   }
 
   const since = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
-  // Bounded read of the recent weights — the latest backs the BMI value, the
+  // Bounded read of the recent weights: the latest backs the BMI value, the
   // trailing set backs the inline sparkline (a small cap, not a per-day walk).
   // The value is the weight tile's headline (`readLatestCanonical`): of the
-  // latest day, the reading of the source the person's order puts first.
+  // latest day, the reading of the source the person's order puts first. The
+  // sparkline keeps that source on every day, so two scales do not zigzag; the
+  // read reaches past the points shown because the other scale's rows drop.
+  const priorityJson = await loadUserSourcePriority(userId);
   const [weights, [latest = null]] = await Promise.all([
-    // dense-take: WEIGHT_TYPE is the scale, a few readings a day; the newest few back the sparkline only.
-    prisma.measurement.findMany({
-      where: {
-        userId,
-        type: WEIGHT_TYPE,
-        deletedAt: null,
-        measuredAt: { gte: since },
-      },
-      orderBy: { measuredAt: "desc" },
-      take: SPARKLINE_MAX_POINTS,
-      select: { value: true },
+    readNewestRowsPerType(userId, [WEIGHT_TYPE], {
+      perTypeCap: SPARKLINE_MAX_POINTS * 4,
+      since,
+      ladder: { priorityJson, timeZone: profile.timezone ?? DEFAULT_TIMEZONE },
     }),
-    loadUserSourcePriority(userId).then((priority) =>
-      readLatestCanonical(userId, priority, since, [WEIGHT_TYPE]),
-    ),
+    readLatestCanonical(userId, priorityJson, since, [WEIGHT_TYPE]),
   ]);
 
   if (!latest) {
@@ -213,11 +208,10 @@ export async function computeBmi(
   const bmi = bmiOf(weightKg, heightCm);
   const { category, band } = classifyBmi(bmi);
 
-  // BMI series from the recent weights at the fixed height; rows are
-  // newest-first, the sparkline wants oldest → newest.
-  const series = weights
-    .map((w) => roundTo(bmiOf(w.value, heightCm), 1))
-    .reverse();
+  // BMI series from the recent weights at the fixed height, oldest first.
+  const series = weights.rows
+    .slice(-SPARKLINE_MAX_POINTS)
+    .map((w) => roundTo(bmiOf(w.value, heightCm), 1));
 
   const { coverage, confidence } = deriveCoverage({
     requiredInputs: 2,
