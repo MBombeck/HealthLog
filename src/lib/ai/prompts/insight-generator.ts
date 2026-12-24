@@ -20,7 +20,7 @@
  *     attribute response quality to a specific prompt revision.
  */
 
-import { promptExcerpt } from "./prompt-excerpt";
+import { insightRulesBeyondTheMatrix } from "./prompt-excerpt";
 import type { Locale } from "@/lib/i18n/config";
 import {
   openerArchetypeHint,
@@ -976,35 +976,11 @@ const SYSTEM_PROMPT_EN = composeInsightPrompt("en");
 const SYSTEM_PROMPT_DE = composeInsightPrompt("de");
 
 /**
- * The English rules the French, Spanish, Italian and Polish matrices lack:
- * what the signals of the day are, and that an ECG is quoted, never read.
- * They ride along in English like the shared contracts in the native body.
- */
-function insightRulesBeyondTheMatrix(): string {
-  return [
-    "FURTHER RULES — these bind like the ground rules above",
-    promptExcerpt(
-      SYSTEM_PROMPT_EN,
-      "- signalsOfDay: 0-3 present-focused signals",
-      "- keyFindings:",
-    ),
-    promptExcerpt(
-      SYSTEM_PROMPT_EN,
-      "14. ECG recordings are DEVICE-VERDICT ONLY.",
-      "GUIDELINE TARGETS",
-    ),
-  ].join("\n\n");
-}
-
-/**
- * v1.4.25 — native locale-specific Insights system prompts.
- *
- * Replaces the W9e REPLY-LANGUAGE-footer plumbing. For FR / ES / IT /
- * PL the prompt body is assembled from the safety-contract matrix in
- * the user's language; severity / sourceWindow / sourceMetric / topic
- * enum values stay in lowercase EN per the matrix's contract_enums
- * pin. DE keeps the hand-curated body (two-year calibration
- * reference). On any matrix-load failure the dispatcher falls back to
+ * v1.4.25 — native locale-specific Insights system prompts. For FR / ES /
+ * IT / PL the body is assembled from the safety-contract matrix in the
+ * user's language plus the English rules it lacks; enum values stay in
+ * lowercase EN per the matrix's contract_enums pin. DE keeps the
+ * hand-curated body (two-year calibration reference). On any matrix-load failure the dispatcher falls back to
  * the W9e EN-body-plus-footer path so the surface stays functional. The
  * footers live in `insights-reply-footers.ts`.
  *
@@ -1026,7 +1002,7 @@ export function getStrictInsightsSystemPrompt(locale: Locale): string {
     return SYSTEM_PROMPT_EN + INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK[locale];
   }
   try {
-    return `${buildNativeInsightsPrompt(locale, PROMPT_VERSION)}\n\n${insightRulesBeyondTheMatrix()}`;
+    return `${buildNativeInsightsPrompt(locale, PROMPT_VERSION)}\n\n${insightRulesBeyondTheMatrix(SYSTEM_PROMPT_EN)}`;
   } catch {
     return SYSTEM_PROMPT_EN + INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK[locale];
   }

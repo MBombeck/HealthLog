@@ -17,3 +17,24 @@ export function promptExcerpt(
   }
   return prompt.slice(start, end).trim();
 }
+
+/**
+ * The English rules the French, Spanish, Italian and Polish matrices lack:
+ * what the signals of the day are, and that an ECG is quoted, never read.
+ * They ride along in English like the shared contracts in the native body.
+ */
+export function insightRulesBeyondTheMatrix(englishPrompt: string): string {
+  return [
+    "FURTHER RULES — these bind like the ground rules above",
+    promptExcerpt(
+      englishPrompt,
+      "- signalsOfDay: 0-3 present-focused signals",
+      "- keyFindings:",
+    ),
+    promptExcerpt(
+      englishPrompt,
+      "14. ECG recordings are DEVICE-VERDICT ONLY.",
+      "GUIDELINE TARGETS",
+    ),
+  ].join("\n\n");
+}
