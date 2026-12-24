@@ -27,6 +27,7 @@
  * No grounding floor is touched — these blocks add context, they never relax
  * the own-baseline rule, the computed-stats rule, or the filler-phrase ban.
  */
+import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -80,7 +81,7 @@ export function pickVarietyLead(
  * the data makes a different lead the honest one.
  */
 export function formatVarietyHint(lead: VarietyLead, locale: Locale): string {
-  if (locale === "en") {
+  if (instructionLocale(locale) === "en") {
     const angle =
       lead === "trend"
         ? "the recent direction of travel (rising / falling / flat vs the baseline)"
@@ -114,7 +115,7 @@ export function formatDataStrength(
   const { points, newestDaysAgo } = args;
   const thin = points < 7;
   const stale = newestDaysAgo != null && newestDaysAgo > 7;
-  if (locale === "en") {
+  if (instructionLocale(locale) === "en") {
     const recency =
       newestDaysAgo == null
         ? "no dated reading"
@@ -163,7 +164,7 @@ export function formatRepetitionSignal(
     // No run to call out — stay silent so the block adds no noise.
     return "";
   }
-  if (locale === "en") {
+  if (instructionLocale(locale) === "en") {
     return `REPETITION: you have already given a similar "no material change" assessment for this metric ${repeatCount} time(s) in a row. Do NOT restate the same level again. Acknowledge the continuity in one short clause ("still holding steady, ${repeatCount + 1} checks running") and then pivot to a DIFFERENT facet — consistency, time-of-day pattern, or a correlated metric — or, if nothing is genuinely actionable, say so plainly and skip the manufactured step.`;
   }
   return `WIEDERHOLUNG: du hast für diese Metrik bereits ${repeatCount}-mal in Folge eine ähnliche "keine wesentliche Änderung"-Einschätzung gegeben. Wiederhole NICHT erneut dasselbe Niveau. Benenne die Kontinuität in einem kurzen Nebensatz ("weiterhin stabil, ${repeatCount + 1} Checks in Folge") und wende dich dann einem ANDEREN Aspekt zu — Konstanz, Tageszeit-Muster oder einer korrelierten Metrik — oder sage, falls nichts wirklich umsetzbar ist, dies klar und lass den erzwungenen Schritt weg.`;
@@ -249,7 +250,7 @@ export function formatRelationsBlock(
     // eslint-disable-next-line healthlog/no-unlocalised-decimal -- text for the model, never shown to a person
     (c) => `- ${c.interpretation} (n=${c.n}, r=${c.r.toFixed(2)})`,
   );
-  if (locale === "en") {
+  if (instructionLocale(locale) === "en") {
     return [
       "RELATIONS (statistically-screened associations in YOUR data involving this metric — descriptive, NEVER causal):",
       ...lines,

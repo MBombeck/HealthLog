@@ -1,3 +1,4 @@
+import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
@@ -486,7 +487,7 @@ function medicationSnapshot(args: {
   // trend signal. Adherence reads higher-better; the band is 0–100%.
   const signal = buildMetricSignal({
     metric:
-      locale === "en"
+      instructionLocale(locale) === "en"
         ? `adherence for ${sanitizeForPrompt(medication.name)}`
         : `Therapietreue für ${sanitizeForPrompt(medication.name)}`,
     unit: "%",

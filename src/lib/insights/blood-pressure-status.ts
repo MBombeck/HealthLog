@@ -1,3 +1,4 @@
+import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
@@ -198,7 +199,8 @@ async function buildBloodPressureSnapshot(
   // derive them. BP needs two signals; the user's own targets are the coarse
   // band anchor when present.
   const sysSignal = buildMetricSignal({
-    metric: locale === "en" ? "your systolic" : "deine Systole",
+    metric:
+      instructionLocale(locale) === "en" ? "your systolic" : "deine Systole",
     unit: "mmHg",
     direction: "lower-better",
     graded: sysGraded,
@@ -208,7 +210,8 @@ async function buildBloodPressureSnapshot(
     newestDaysAgo: newestMeasurementDaysAgo,
   });
   const diaSignal = buildMetricSignal({
-    metric: locale === "en" ? "your diastolic" : "deine Diastole",
+    metric:
+      instructionLocale(locale) === "en" ? "your diastolic" : "deine Diastole",
     unit: "mmHg",
     direction: "lower-better",
     graded: diaGraded,

@@ -1,3 +1,4 @@
+import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
@@ -415,7 +416,7 @@ function weightTargetAndSignal(args: {
     units.system,
   );
   const weightSignal = buildMetricSignal({
-    metric: locale === "en" ? "your weight" : "dein Gewicht",
+    metric: instructionLocale(locale) === "en" ? "your weight" : "dein Gewicht",
     unit: mass.displayUnit,
     direction:
       weightTargetFeature?.position === "below"
