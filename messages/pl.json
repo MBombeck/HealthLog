@@ -246,6 +246,11 @@
         "notFound": "Ten wpis już nie istnieje."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Dodaj notatkę do tego wpisu."
+      }
+    },
     "medications": {
       "notFound": "Ten lek nie jest już dostępny.",
       "ingredients": {
@@ -402,6 +407,7 @@
     "glp1CurrentDose": "Aktualna dawka:{value} {unit} (since {since})",
     "glp1Compliance": "Przestrzeganie zaleceń:{taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "Zarejestrowane działania niepożądane",
+    "sideEffectsShowing": "Najnowsze: {shown} z {total}.",
     "colGlp1Date": "Data",
     "colGlp1Dose": "Dawka",
     "colGlp1Note": "Notatka",
@@ -1762,10 +1768,11 @@
         "verySevere": "Bardzo silne"
       },
       "notesLabel": "Notatka (opcjonalnie)",
+      "notesLabelRequired": "Notatka",
       "notesPlaceholder": "Cokolwiek warto zapamiętać, maks. 280 znaków",
       "submitCta": "Zapisz",
       "cancelCta": "Anuluj",
-      "emptyState": "Nie zarejestrowano jeszcze skutków ubocznych. Śledzenie może pomóc lekarzowi i ujawnić wzorce w czasie.",
+      "emptyState": "Brak wpisów z ostatnich 30 dni",
       "recentTitle": "Ostatnie 30 dni",
       "loading": "Ładowanie…",
       "loadMore": "Załaduj więcej",
@@ -1778,7 +1785,8 @@
         "metabolic": "Metaboliczne",
         "injectionSite": "Miejsce wstrzyknięcia",
         "cognitive": "Poznawcze",
-        "glp1Specific": "Specyficzne dla GLP-1"
+        "glp1Specific": "Specyficzne dla GLP-1",
+        "general": "Ogólne"
       },
       "entries": {
         "nausea": "Nudności",
@@ -1802,7 +1810,9 @@
         "earlySatiety": "Wczesne uczucie sytości",
         "gastroparesisLike": "Spowolnione opróżnianie żołądka",
         "dysgeusia": "Zmiana smaku",
-        "gallbladderDiscomfort": "Dolegliwości pęcherzyka żółciowego"
+        "gallbladderDiscomfort": "Dolegliwości pęcherzyka żółciowego",
+        "skinReaction": "Reakcja skórna",
+        "other": "Inne"
       },
       "deleteConfirmTitle": "Usunąć ten wpis?",
       "deleteConfirmBody": "Ten wpis o skutku ubocznym zostanie trwale usunięty.",
@@ -13661,6 +13671,7 @@
     "leafImmunizations": "Szczepienia",
     "leafEmergency": "Informacje na wypadek nagły (grupa krwi, kontakty, oświadczenia)",
     "leafMedicationEffect": "Zmiana wokół rozpoczęcia każdego leku (wymaga listy leków)",
+    "leafMedicationSideEffects": "Skutki uboczne według leku",
     "leafWorkouts": "Treningi (podsumowanie według dyscypliny)",
     "leafSeizures": "Dzienniczek napadów",
     "leafImagingExams": "Badania obrazowe"

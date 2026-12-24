@@ -246,6 +246,11 @@
         "notFound": "Este registro não existe mais."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Escreva uma nota para este registro."
+      }
+    },
     "medications": {
       "notFound": "Este medicamento não está mais disponível.",
       "ingredients": {
@@ -438,6 +443,7 @@
     "glp1CurrentDose": "Dose atual: {value} {unit} (desde {since})",
     "glp1Compliance": "Adesão: {taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "Efeitos colaterais registrados",
+    "sideEffectsShowing": "Os {shown} mais recentes de {total}.",
     "colGlp1Date": "Data",
     "colGlp1Dose": "Dose",
     "colGlp1Note": "Observação",
@@ -1762,10 +1768,11 @@
         "verySevere": "Muito grave"
       },
       "notesLabel": "Notas (opcional)",
+      "notesLabelRequired": "Notas",
       "notesPlaceholder": "Qualquer coisa que valha lembrar, máx. 280 caracteres",
       "submitCta": "Salvar",
       "cancelCta": "Cancelar",
-      "emptyState": "Nenhum efeito colateral registrado ainda. Acompanhar pode ajudar seu médico e revelar padrões ao longo do tempo.",
+      "emptyState": "Nada registrado nos últimos 30 dias",
       "recentTitle": "Últimos 30 dias",
       "loading": "Carregando…",
       "loadMore": "Carregar mais",
@@ -1778,7 +1785,8 @@
         "metabolic": "Metabólicos",
         "injectionSite": "Local de injeção",
         "cognitive": "Cognitivos",
-        "glp1Specific": "Específicos de GLP-1"
+        "glp1Specific": "Específicos de GLP-1",
+        "general": "Geral"
       },
       "entries": {
         "nausea": "Náusea",
@@ -1802,7 +1810,9 @@
         "earlySatiety": "Saciedade precoce",
         "gastroparesisLike": "Esvaziamento gástrico lento",
         "dysgeusia": "Alteração do paladar",
-        "gallbladderDiscomfort": "Desconforto na vesícula"
+        "gallbladderDiscomfort": "Desconforto na vesícula",
+        "skinReaction": "Reação na pele",
+        "other": "Outro"
       },
       "deleteConfirmTitle": "Excluir esta entrada?",
       "deleteConfirmBody": "Esta entrada de efeito colateral será removida permanentemente.",
@@ -13661,6 +13671,7 @@
     "leafImmunizations": "Imunizações",
     "leafEmergency": "Informações de emergência (tipo sanguíneo, contatos, diretivas)",
     "leafMedicationEffect": "Mudança em torno do início de cada medicamento (requer a lista de medicamentos)",
+    "leafMedicationSideEffects": "Efeitos colaterais por medicamento",
     "leafWorkouts": "Treinos (resumo por esporte)",
     "leafSeizures": "Diário de crises",
     "leafImagingExams": "Exames de imagem"

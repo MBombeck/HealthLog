@@ -246,6 +246,11 @@
         "notFound": "이 기록은 더 이상 없습니다."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "이 항목에는 메모를 적어 주세요."
+      }
+    },
     "medications": {
       "notFound": "이 약은 더 이상 없어요.",
       "ingredients": {
@@ -438,6 +443,7 @@
     "glp1CurrentDose": "현재 용량: {value} {unit} ({since}부터)",
     "glp1Compliance": "순응도: {taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "기록된 부작용",
+    "sideEffectsShowing": "총 {total}건 중 최근 {shown}건.",
     "colGlp1Date": "날짜",
     "colGlp1Dose": "용량",
     "colGlp1Note": "메모",
@@ -1762,10 +1768,11 @@
         "verySevere": "매우 심함"
       },
       "notesLabel": "메모 (선택)",
+      "notesLabelRequired": "메모",
       "notesPlaceholder": "기억해 둘 내용, 최대 280자",
       "submitCta": "저장",
       "cancelCta": "취소",
-      "emptyState": "아직 기록한 부작용이 없어요. 기록해 두면 진료에 도움이 되고 패턴도 드러나요.",
+      "emptyState": "최근 30일 동안 기록이 없어요",
       "recentTitle": "최근 30일",
       "loading": "불러오는 중…",
       "loadMore": "더 불러오기",
@@ -1778,7 +1785,8 @@
         "metabolic": "대사",
         "injectionSite": "주사 부위",
         "cognitive": "인지",
-        "glp1Specific": "GLP-1 특이"
+        "glp1Specific": "GLP-1 특이",
+        "general": "일반"
       },
       "entries": {
         "nausea": "메스꺼움",
@@ -1802,7 +1810,9 @@
         "earlySatiety": "조기 포만감",
         "gastroparesisLike": "위 배출 지연",
         "dysgeusia": "미각 변화",
-        "gallbladderDiscomfort": "담낭 불편감"
+        "gallbladderDiscomfort": "담낭 불편감",
+        "skinReaction": "피부 반응",
+        "other": "기타"
       },
       "deleteConfirmTitle": "이 기록을 삭제할까요?",
       "deleteConfirmBody": "이 부작용 기록이 영구히 삭제돼요.",
@@ -13661,6 +13671,7 @@
     "leafImmunizations": "예방접종",
     "leafEmergency": "응급 정보 (혈액형, 연락처, 사전지시)",
     "leafMedicationEffect": "각 약 시작 전후의 변화 (약 목록 필요)",
+    "leafMedicationSideEffects": "약별 부작용",
     "leafWorkouts": "운동(종목별 요약)",
     "leafSeizures": "발작 일지",
     "leafImagingExams": "영상 검사"

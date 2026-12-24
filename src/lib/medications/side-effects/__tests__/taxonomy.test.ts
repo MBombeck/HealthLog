@@ -23,7 +23,6 @@ import {
   categoryForEntry,
   entriesByCategory,
   isSideEffectSeverity,
-  severityLikertLabel,
 } from "../taxonomy";
 
 const ALL_ENTRIES: MedicationSideEffectEntry[] = [
@@ -164,29 +163,15 @@ describe("SIDE_EFFECT_CATEGORY_ORDER — UI category sequence", () => {
   });
 });
 
-describe("severityLikertLabel — 1-5 Likert → semantic label", () => {
-  it("returns mild / moderate / significant / severe / verySevere", () => {
-    expect(severityLikertLabel(1)).toBe("mild");
-    expect(severityLikertLabel(2)).toBe("moderate");
-    expect(severityLikertLabel(3)).toBe("significant");
-    expect(severityLikertLabel(4)).toBe("severe");
-    expect(severityLikertLabel(5)).toBe("verySevere");
-  });
-
-  it("is deterministic — same input twice yields the same output", () => {
-    expect(severityLikertLabel(3)).toBe(severityLikertLabel(3));
-  });
-
-  it("ladder is monotonic — index matches severity - 1", () => {
-    for (let s = 1; s <= 5; s++) {
-      expect(SIDE_EFFECT_SEVERITY_LADDER[s - 1]).toBe(
-        severityLikertLabel(s as 1 | 2 | 3 | 4 | 5),
-      );
-    }
-  });
-
-  it("ladder length is 5", () => {
-    expect(SIDE_EFFECT_SEVERITY_LADDER).toHaveLength(5);
+describe("SIDE_EFFECT_SEVERITY_LADDER", () => {
+  it("runs mild to very severe in five steps", () => {
+    expect(SIDE_EFFECT_SEVERITY_LADDER).toEqual([
+      "mild",
+      "moderate",
+      "significant",
+      "severe",
+      "verySevere",
+    ]);
   });
 });
 

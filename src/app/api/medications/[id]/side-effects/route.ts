@@ -1,14 +1,15 @@
 /**
- * v1.4.25 — GLP-1 side-effect log CRUD (collection).
+ * Side-effect log CRUD (collection), for every medication.
  *
  *   GET  /api/medications/[id]/side-effects?from=ISO&to=ISO&limit=50
  *     - returns the user's logs for this medication, newest first,
- *       optionally bounded by an [from, to) window.
+ *       optionally bounded by an [from, to) window, and the entries the
+ *       medication offers (`taxonomy`), in the reader's language.
  *
  *   POST /api/medications/[id]/side-effects
- *     - creates a new entry. Body: { category, entry, severity,
- *       occurredAt?, notes? }. Category is verified against the
- *       authoritative entry → category mapping; mismatch → 422.
+ *     - creates a new entry. Body: { entry, severity, occurredAt?,
+ *       notes? }. The category is derived from the entry. Every entry is
+ *       taken for every medication, offered or not; OTHER needs a note.
  *
  * Auth: a session via requireRecordAuth(); the medication is verified to
  * belong to the RECORD before any read/write, so a delegate reaches the
@@ -26,6 +27,7 @@ import { annotate } from "@/lib/logging/context";
 import {
   apiError,
   apiSuccess,
+  apiValidationError,
   getClientIp,
   returnAllZodIssues,
 } from "@/lib/api-response";
@@ -35,7 +37,17 @@ import {
   createSideEffectSchema,
   listSideEffectsSchema,
 } from "@/lib/medications/side-effects/validators";
-import { categoryForEntry } from "@/lib/medications/side-effects/taxonomy";
+import {
+  categoryForEntry,
+  sideEffectNoteRequired,
+} from "@/lib/medications/side-effects/taxonomy";
+import {
+  resolveSideEffectTaxonomy,
+  sideEffectEntryLabel,
+} from "@/lib/medications/side-effects/resolve-taxonomy";
+import type { MedicationSideEffect } from "@/generated/prisma/client";
+import { resolveServerLocale } from "@/lib/i18n/server-locale";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { encryptNote, shapeSideEffectNotes } from "@/lib/crypto/note-cipher";
 import { withIdempotency } from "@/lib/idempotency";
@@ -47,9 +59,34 @@ type RouteParams = { params: Promise<{ id: string }> };
 const POST_RATE_LIMIT = 30;
 const POST_WINDOW_MS = 60_000;
 
+const NOTE_REQUIRED = "A note is required for this entry";
+
+/** The words of an answer, in the language the reader asked for. */
+async function readerTranslator(
+  request: NextRequest,
+  reader: { locale?: string | null },
+) {
+  const locale = await resolveServerLocale({
+    request,
+    userLocale: reader.locale ?? null,
+  });
+  return getServerTranslator(locale).t;
+}
+
+/**
+ * A row as it leaves the server: the note decrypted, the raw ciphertext
+ * stripped, the entry named in the reader's language.
+ */
+function toWire(row: MedicationSideEffect, t: (key: string) => string) {
+  return {
+    ...shapeSideEffectNotes(row),
+    entryLabel: sideEffectEntryLabel(row.entry, t),
+  };
+}
+
 export const GET = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const { user } = await requireRecordAuth("read", "medications");
+    const { user, actor } = await requireRecordAuth("read", "medications");
     const { id } = await params;
 
     const guard = await assertMedicationOwnership(id, user.id);
@@ -92,12 +129,17 @@ export const GET = apiHandler(
       meta: { medication_id: id, total: items.length },
     });
 
-    // Decrypt each note and strip the raw `notesEncrypted` ciphertext so it
-    // never leaves the server.
+    const medication = await prisma.medication.findUniqueOrThrow({
+      where: { id },
+      select: { treatmentClass: true, deliveryForm: true },
+    });
+    const t = await readerTranslator(request, actor);
+
     return apiListSuccess(
       {
-        items: items.map(shapeSideEffectNotes),
+        items: items.map((row) => toWire(row, t)),
         meta: { total: items.length },
+        taxonomy: resolveSideEffectTaxonomy(medication, t),
       },
       cap,
     );
@@ -156,6 +198,17 @@ async function postSideEffect(
 
   const { entry, severity, occurredAt, notes } = parsed.data;
 
+  // Its own error code: an app that queues the write offline has to tell this
+  // refusal from a malformed body, because the person can still answer it.
+  if (sideEffectNoteRequired(entry) && !notes?.trim()) {
+    return apiValidationError(
+      NOTE_REQUIRED,
+      [{ path: "notes", code: "custom", message: NOTE_REQUIRED }],
+      422,
+      { errorCode: "medication.sideEffect.noteRequired" },
+    );
+  }
+
   // v1.4.25 (code-M6) — category is derived server-side
   // from the entry via the authoritative taxonomy mapping. The wire
   // schema no longer accepts `category`; older clients that still
@@ -197,5 +250,8 @@ async function postSideEffect(
     meta: { medication_id: id },
   });
 
-  return apiSuccess(shapeSideEffectNotes(created), 201);
+  return apiSuccess(
+    toWire(created, await readerTranslator(request, actor)),
+    201,
+  );
 }

@@ -29,6 +29,7 @@ function report(
     glucoseStats: {},
     glucoseRanges: {},
     glucoseClinical: computeGlucoseClinicalMetrics([], { now: NOW }),
+    glucoseUnit: "mg/dL",
     bmi: null,
     compliance: {},
     medications: [],

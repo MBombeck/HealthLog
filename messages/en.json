@@ -246,6 +246,11 @@
         "notFound": "This entry no longer exists."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Write a note for this entry."
+      }
+    },
     "medications": {
       "notFound": "This medication is no longer available.",
       "ingredients": {
@@ -438,6 +443,7 @@
     "glp1CurrentDose": "Current dose: {value} {unit} (since {since})",
     "glp1Compliance": "Adherence: {taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "Side effects logged",
+    "sideEffectsShowing": "The newest {shown} of {total}.",
     "colGlp1Date": "Date",
     "colGlp1Dose": "Dose",
     "colGlp1Note": "Note",
@@ -1762,10 +1768,11 @@
         "verySevere": "Very severe"
       },
       "notesLabel": "Notes (optional)",
+      "notesLabelRequired": "Notes",
       "notesPlaceholder": "Anything worth remembering, max 280 characters",
       "submitCta": "Save",
       "cancelCta": "Cancel",
-      "emptyState": "No side effects logged yet. Tracking can help your doctor and surface patterns over time.",
+      "emptyState": "Nothing logged in the last 30 days",
       "recentTitle": "Last 30 days",
       "loading": "Loading…",
       "loadMore": "Load more",
@@ -1778,7 +1785,8 @@
         "metabolic": "Metabolic",
         "injectionSite": "Injection site",
         "cognitive": "Cognitive",
-        "glp1Specific": "GLP-1 specific"
+        "glp1Specific": "GLP-1 specific",
+        "general": "General"
       },
       "entries": {
         "nausea": "Nausea",
@@ -1802,7 +1810,9 @@
         "earlySatiety": "Early satiety",
         "gastroparesisLike": "Slow stomach emptying",
         "dysgeusia": "Taste change",
-        "gallbladderDiscomfort": "Gallbladder discomfort"
+        "gallbladderDiscomfort": "Gallbladder discomfort",
+        "skinReaction": "Skin reaction",
+        "other": "Other"
       },
       "deleteConfirmTitle": "Delete this entry?",
       "deleteConfirmBody": "This side-effect entry will be permanently removed.",
@@ -13661,6 +13671,7 @@
     "leafImmunizations": "Immunizations",
     "leafEmergency": "Emergency information (blood type, contacts, directives)",
     "leafMedicationEffect": "Change around each medication start (needs the medication list)",
+    "leafMedicationSideEffects": "Side effects per medication",
     "leafWorkouts": "Workouts (summary per sport)",
     "leafSeizures": "Seizure diary",
     "leafImagingExams": "Imaging exams"

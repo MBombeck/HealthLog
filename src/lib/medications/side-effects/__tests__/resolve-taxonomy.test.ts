@@ -5,7 +5,6 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { primeLocales } from "@/__tests__/helpers/prime-locales";
 import {
   MedicationSideEffectCategory,
   MedicationSideEffectEntry,
@@ -23,8 +22,6 @@ import {
   SIDE_EFFECT_CATEGORY_ORDER,
   SIDE_EFFECT_ENTRIES_BY_CATEGORY,
 } from "../taxonomy";
-
-primeLocales(...locales.filter((l) => l !== "en"));
 
 const en = () => getServerTranslator("en").t;
 

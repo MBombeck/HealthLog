@@ -2197,9 +2197,19 @@ export const medicationSideEffect = z
     category: z
       .string()
       .describe(
-        "Derived SERVER-side from `entry` through the authoritative taxonomy. Never accepted from a client — a category sent on the wire is dropped, so a row cannot be stamped with one that contradicts its entry.",
+        "Where the entry is filed (`GI`, `METABOLIC`, `INJECTION_SITE`, `COGNITIVE`, `GLP1_SPECIFIC`, `GENERAL`); an open string. Derived SERVER-side from `entry` through the authoritative taxonomy. Never accepted from a client — a category sent on the wire is dropped, so a row cannot be stamped with one that contradicts its entry.",
       ),
-    entry: z.string().describe("The catalogue entry. Closed Prisma enum."),
+    entry: z
+      .string()
+      .describe(
+        "The entry's code. Read it as an open string: the server adds codes, and `entryLabel` names one a client does not know yet.",
+      ),
+    entryLabel: z
+      .string()
+      .min(1)
+      .describe(
+        "The entry in words, in the reader's language: an app's `Accept-Language`, else the account's language. Announced by the `medication.side-effect-taxonomy` feature key.",
+      ),
     severity: z.number().int().min(1).max(5),
     notes: z
       .string()
@@ -2213,6 +2223,63 @@ export const medicationSideEffect = z
     id: "MedicationSideEffect",
     description:
       "One logged side effect. Not a clinical record — the account owns it, and it stays deletable at any time rather than locking after a retraction window.",
+  });
+
+export const sideEffectTaxonomy = z
+  .object({
+    set: z
+      .enum(["general", "glp1"])
+      .describe(
+        "`glp1` exactly when the medication's `treatmentClass` is `GLP1`, tablet or injection.",
+      ),
+    groups: z
+      .array(
+        z.object({
+          key: z
+            .string()
+            .describe(
+              "A stable id for the UI, an open string. NOT the category of its entries: `NAUSEA` sits in `COMMON` and is stored as `GI`.",
+            ),
+          label: z.string().nullable().describe("Null: draw no group header."),
+          entries: z
+            .array(
+              z.object({
+                entry: z
+                  .string()
+                  .describe(
+                    "Send it back as it is, also when the client does not know it.",
+                  ),
+                label: z.string().min(1),
+                noteRequired: z
+                  .boolean()
+                  .describe(
+                    "True: the POST refuses the entry without a note (`medication.sideEffect.noteRequired`).",
+                  ),
+              }),
+            )
+            .min(1),
+        }),
+      )
+      .min(1)
+      .describe("In display order; no entry appears twice."),
+    severity: z
+      .array(
+        z.object({
+          value: z.number().int().min(1).max(5),
+          label: z.string().min(1),
+        }),
+      )
+      .length(5)
+      .describe("The five steps in ascending order."),
+    noteMaxLength: z
+      .number()
+      .int()
+      .describe("The longest note the POST takes, in UTF-16 code units."),
+  })
+  .meta({
+    id: "MedicationSideEffectTaxonomy",
+    description:
+      "The side effects one medication offers, with their words in the reader's language. The general list has six entries, plus the injection-site group for an injection; a GLP-1 medication offers its own 22 in five groups. It names what a picker shows, not what the POST accepts: every entry is taken for every medication.",
   });
 
 /**

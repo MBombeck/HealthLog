@@ -246,6 +246,11 @@
         "notFound": "这条记录已不存在。"
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "请为这条记录填写备注。"
+      }
+    },
     "medications": {
       "notFound": "这种药物已不存在。",
       "ingredients": {
@@ -438,6 +443,7 @@
     "glp1CurrentDose": "当前剂量：{value} {unit}（自 {since} 起）",
     "glp1Compliance": "依从性：{taken} / {total}（{rate}%）",
     "glp1SideEffectsTitle": "已记录的副作用",
+    "sideEffectsShowing": "共 {total}条，显示最近 {shown}条。",
     "colGlp1Date": "日期",
     "colGlp1Dose": "剂量",
     "colGlp1Note": "备注",
@@ -1762,10 +1768,11 @@
         "verySevere": "极重"
       },
       "notesLabel": "备注（可选）",
+      "notesLabelRequired": "备注",
       "notesPlaceholder": "值得记住的内容，最多 280字",
       "submitCta": "保存",
       "cancelCta": "取消",
-      "emptyState": "还没有记录副作用。持续记录能帮助医生，也能看出规律。",
+      "emptyState": "最近 30天没有记录",
       "recentTitle": "最近 30天",
       "loading": "正在加载……",
       "loadMore": "加载更多",
@@ -1778,7 +1785,8 @@
         "metabolic": "代谢",
         "injectionSite": "注射部位",
         "cognitive": "认知",
-        "glp1Specific": "GLP-1 相关"
+        "glp1Specific": "GLP-1 相关",
+        "general": "一般"
       },
       "entries": {
         "nausea": "恶心",
@@ -1802,7 +1810,9 @@
         "earlySatiety": "早饱",
         "gastroparesisLike": "胃排空延迟",
         "dysgeusia": "味觉改变",
-        "gallbladderDiscomfort": "胆囊不适"
+        "gallbladderDiscomfort": "胆囊不适",
+        "skinReaction": "皮肤反应",
+        "other": "其他"
       },
       "deleteConfirmTitle": "删除这条记录？",
       "deleteConfirmBody": "该副作用记录将被永久删除。",
@@ -13661,6 +13671,7 @@
     "leafImmunizations": "疫苗接种",
     "leafEmergency": "急救信息（血型、联系人、预立指示）",
     "leafMedicationEffect": "每次用药开始前后的变化（需要用药清单）",
+    "leafMedicationSideEffects": "各药物的副作用",
     "leafWorkouts": "运动（按运动类型汇总）",
     "leafSeizures": "癫痫日记",
     "leafImagingExams": "影像检查"

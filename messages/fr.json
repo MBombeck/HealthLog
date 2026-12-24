@@ -246,6 +246,11 @@
         "notFound": "Cette entrée n'existe plus."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Ajoutez une note à cette entrée."
+      }
+    },
     "medications": {
       "notFound": "Ce médicament n’est plus disponible.",
       "ingredients": {
@@ -402,6 +407,7 @@
     "glp1CurrentDose": "Dose actuelle:{value} {unit} (since {since})",
     "glp1Compliance": "Observance:{taken} / {total} ({rate} %)",
     "glp1SideEffectsTitle": "Effets secondaires consignés",
+    "sideEffectsShowing": "Les {shown} plus récents sur {total}.",
     "colGlp1Date": "Date",
     "colGlp1Dose": "Dose",
     "colGlp1Note": "Note",
@@ -1762,10 +1768,11 @@
         "verySevere": "Très sévère"
       },
       "notesLabel": "Notes (facultatif)",
+      "notesLabelRequired": "Notes",
       "notesPlaceholder": "Ce qui vaut la peine d'être noté, 280 caractères max.",
       "submitCta": "Enregistrer",
       "cancelCta": "Annuler",
-      "emptyState": "Aucun effet secondaire consigné. Le suivi peut aider votre médecin et révéler des tendances dans le temps.",
+      "emptyState": "Rien de consigné ces 30 derniers jours",
       "recentTitle": "30 derniers jours",
       "loading": "Chargement…",
       "loadMore": "Charger plus",
@@ -1778,7 +1785,8 @@
         "metabolic": "Métabolique",
         "injectionSite": "Site d'injection",
         "cognitive": "Cognitif",
-        "glp1Specific": "Spécifique GLP-1"
+        "glp1Specific": "Spécifique GLP-1",
+        "general": "Général"
       },
       "entries": {
         "nausea": "Nausées",
@@ -1802,7 +1810,9 @@
         "earlySatiety": "Satiété précoce",
         "gastroparesisLike": "Vidange gastrique lente",
         "dysgeusia": "Altération du goût",
-        "gallbladderDiscomfort": "Inconfort de la vésicule biliaire"
+        "gallbladderDiscomfort": "Inconfort de la vésicule biliaire",
+        "skinReaction": "Réaction cutanée",
+        "other": "Autre"
       },
       "deleteConfirmTitle": "Supprimer cette entrée ?",
       "deleteConfirmBody": "Cette entrée d’effet secondaire sera définitivement supprimée.",
@@ -13661,6 +13671,7 @@
     "leafImmunizations": "Vaccinations",
     "leafEmergency": "Informations d'urgence (groupe sanguin, contacts, directives)",
     "leafMedicationEffect": "Changement autour du démarrage de chaque médicament (nécessite la liste des médicaments)",
+    "leafMedicationSideEffects": "Effets secondaires par médicament",
     "leafWorkouts": "Entraînements (résumé par sport)",
     "leafSeizures": "Journal des crises",
     "leafImagingExams": "Examens d'imagerie"

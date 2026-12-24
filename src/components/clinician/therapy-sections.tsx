@@ -1,9 +1,7 @@
 /**
- * The two `medications`-group leaves the clinician view never rendered: GLP-1
- * therapy and the logged-dose ledger.
- *
- * `MedicationsSection` in `./report-sections` covers the other two leaves of
- * the group (the drug list and the adherence rate); these sit beneath it.
+ * The `medications`-group leaves beneath the drug list and the adherence rate
+ * (`MedicationsSection` in `./report-sections`): GLP-1 therapy, and the two
+ * logs, the side effects noted per medication and the logged doses.
  *
  * A pure server component: no client hooks, no session, no markdown — every
  * value renders as escaped React text.
@@ -11,6 +9,10 @@
 import type { DoctorReportData } from "@/lib/doctor-report-data";
 import { adherenceRatePercent } from "@/lib/doctor-report-data";
 import { GLP1_SIDE_EFFECT_TAG_LABEL_KEYS } from "@/lib/medications/glp1-side-effect-tags";
+import {
+  sideEffectEntryLabel,
+  sideEffectSeverityLabel,
+} from "@/lib/medications/side-effects/resolve-taxonomy";
 import {
   LeafSection,
   StatRow,
@@ -153,6 +155,76 @@ export function Glp1Section({
   );
 }
 
+/** The two logs a person keeps on a medication. */
+export function MedicationLogSections(
+  props: React.ComponentProps<typeof DoseLogSection>,
+) {
+  return (
+    <>
+      <SideEffectLogSection {...props} />
+      <DoseLogSection {...props} />
+    </>
+  );
+}
+
+/**
+ * The side effects noted in the window, per medication and newest first: when,
+ * what, how strong it felt, and the note. Nothing is counted, and no sentence
+ * ties an entry to the medication it was filed under.
+ */
+function SideEffectLogSection({
+  t,
+  report,
+  scope,
+  fmtDateTime,
+}: {
+  t: Translate;
+  report: DoctorReportData;
+  scope: LeafScope;
+  fmtDateTime: (iso: string) => string;
+}) {
+  const section = report.medicationSideEffects ?? null;
+  return (
+    <LeafSection
+      t={t}
+      scope={scope}
+      leaves={["MEDICATION_SIDE_EFFECTS"]}
+      title={t("reportSelection.leafMedicationSideEffects")}
+      empty={section === null}
+    >
+      {section?.truncation ? (
+        <p className="text-muted-foreground mb-3 text-xs">
+          {t("doctorReport.sideEffectsShowing", {
+            shown: section.truncation.included,
+            total: section.truncation.total,
+          })}
+        </p>
+      ) : null}
+      <div className="space-y-4">
+        {section?.medications.map((medication) => (
+          <div key={medication.id}>
+            <h3 className="mb-2 text-sm font-semibold">{medication.name}</h3>
+            {medication.entries.map((entry, index) => (
+              <StatRow
+                key={`${entry.occurredAt}-${index}`}
+                label={fmtDateTime(entry.occurredAt)}
+                value={[
+                  `${sideEffectEntryLabel(entry.entry, t)}, ${sideEffectSeverityLabel(entry.severity, t)}`,
+                  entry.noteUnreadable
+                    ? t("doctorReport.anamnesisUnreadable")
+                    : entry.note,
+                ]
+                  .filter(Boolean)
+                  .join("\n")}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </LeafSection>
+  );
+}
+
 /**
  * The logged-dose ledger — every intake the person actually actioned over the
  * window, taken or deliberately skipped. Pending and missed rows are excluded
@@ -165,7 +237,7 @@ export function Glp1Section({
  * cut left out; a five-thousand-row table is not a thing anyone reads, and a
  * silent top-20 is the kind of half-answer this whole surface exists to stop.
  */
-export function DoseLogSection({
+function DoseLogSection({
   t,
   report,
   scope,

@@ -127,7 +127,7 @@ describe("side effects in the PDF", () => {
   it("names a cut", () => {
     expect(
       render({ ...SECTION, truncation: { total: 203, included: 200 } }),
-    ).toContain("The 200 most recent of 203 entries.");
+    ).toContain("The newest 200 of 203.");
   });
 
   it("draws nothing without an entry", () => {

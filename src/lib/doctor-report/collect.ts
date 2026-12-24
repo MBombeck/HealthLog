@@ -70,6 +70,7 @@ import { readReportGki } from "./glucose-ketone-index";
 import { buildAdministrationLedger, buildGlp1Block } from "./medications";
 import { loadReportWorkouts } from "./workouts";
 import { loadReportMedicationEffects } from "./medication-effects";
+import { loadReportSideEffects } from "./side-effects";
 import { userDayKey, validTimezoneOr, DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   loadAllergies,
@@ -501,8 +502,6 @@ export async function collectDoctorReportData(
           { windowDays: days, now: end },
         );
 
-  const practiceName = sanitisePracticeName(options.practiceName);
-
   // The output half of the query gate, reading the same gate object.
   const filteredByType = withoutRecovery(filterMeasurementKeys(byType, gate));
   const filteredStats = withoutRecovery(filterMeasurementKeys(stats, gate));
@@ -538,6 +537,7 @@ export async function collectDoctorReportData(
   const [
     workouts,
     medicationEffects,
+    medicationSideEffects,
     cycle,
     labResults,
     illnessEpisodes,
@@ -575,6 +575,9 @@ export async function collectDoctorReportData(
           timezone: reportTz,
           end,
         })
+      : Promise.resolve(null),
+    gate.admits("MEDICATION_SIDE_EFFECTS")
+      ? loadReportSideEffects(userId, start, end)
       : Promise.resolve(null),
     gate.admits("CYCLE")
       ? buildCycleReportSummary(userId, start, end, reportTz)
@@ -621,9 +624,6 @@ export async function collectDoctorReportData(
     gate.admits("EMERGENCY") ? loadEmergency(userId) : Promise.resolve(null),
   ]);
 
-  const identityOn = gate.admits("PATIENT_IDENTITY");
-  const insuranceOn = gate.admits("INSURANCE");
-
   return {
     period: {
       days,
@@ -632,20 +632,8 @@ export async function collectDoctorReportData(
       start: start.toISOString(),
       end: end.toISOString(),
     },
-    patient: {
-      name: identityOn && userProfile ? patientName(userProfile) : null,
-      dateOfBirth:
-        identityOn && userProfile?.dateOfBirth
-          ? dateOfBirthKey(userProfile.dateOfBirth, reportTz)
-          : null,
-      gender: identityOn ? (userProfile?.gender ?? null) : null,
-      heightCm: identityOn ? (userProfile?.heightCm ?? null) : null,
-      insurerName: insuranceOn ? (userProfile?.insurerName ?? null) : null,
-      insurerIkNumber: insuranceOn
-        ? (userProfile?.insurerIkNumber ?? null)
-        : null,
-    },
-    practiceName,
+    patient: reportPatient(userProfile, gate, reportTz),
+    practiceName: sanitisePracticeName(options.practiceName),
     measurements: filteredByType,
     stats: filteredStats,
     glucoseStats,
@@ -685,6 +673,35 @@ export async function collectDoctorReportData(
     emergency,
     workouts,
     medicationEffects,
+    medicationSideEffects,
+  };
+}
+
+/** Who the report is about, each half only when its own leaf admits it. */
+function reportPatient(
+  profile:
+    | (Parameters<typeof patientName>[0] & {
+        dateOfBirth: Date | null;
+        gender: DoctorReportData["patient"]["gender"];
+        heightCm: number | null;
+        insurerName: string | null;
+        insurerIkNumber: string | null;
+      })
+    | null,
+  gate: ReturnType<typeof resolveReportGate>,
+  tz: string,
+): DoctorReportData["patient"] {
+  const identity = gate.admits("PATIENT_IDENTITY") ? profile : null;
+  const insurance = gate.admits("INSURANCE") ? profile : null;
+  return {
+    name: identity ? patientName(identity) : null,
+    dateOfBirth: identity?.dateOfBirth
+      ? dateOfBirthKey(identity.dateOfBirth, tz)
+      : null,
+    gender: identity?.gender ?? null,
+    heightCm: identity?.heightCm ?? null,
+    insurerName: insurance?.insurerName ?? null,
+    insurerIkNumber: insurance?.insurerIkNumber ?? null,
   };
 }
 

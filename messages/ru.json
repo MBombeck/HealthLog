@@ -246,6 +246,11 @@
         "notFound": "Эта запись больше не существует."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Добавьте заметку к этой записи."
+      }
+    },
     "medications": {
       "notFound": "Это лекарство больше недоступно.",
       "ingredients": {
@@ -438,6 +443,7 @@
     "glp1CurrentDose": "Текущая доза: {value} {unit} (с {since})",
     "glp1Compliance": "Приверженность: {taken} / {total} ({rate} %)",
     "glp1SideEffectsTitle": "Отмеченные побочные эффекты",
+    "sideEffectsShowing": "Последние {shown} из {total}.",
     "colGlp1Date": "Дата",
     "colGlp1Dose": "Доза",
     "colGlp1Note": "Заметка",
@@ -1762,10 +1768,11 @@
         "verySevere": "Очень тяжёлая"
       },
       "notesLabel": "Заметки (необязательно)",
+      "notesLabelRequired": "Заметки",
       "notesPlaceholder": "Всё, что стоит запомнить, не более 280 символов",
       "submitCta": "Сохранить",
       "cancelCta": "Отмена",
-      "emptyState": "Побочные эффекты пока не записаны. Отслеживание может помочь врачу и выявить закономерности со временем.",
+      "emptyState": "За последние 30 дней записей нет",
       "recentTitle": "Последние 30 дней",
       "loading": "Загрузка…",
       "loadMore": "Показать ещё",
@@ -1778,7 +1785,8 @@
         "metabolic": "Метаболические",
         "injectionSite": "Место инъекции",
         "cognitive": "Когнитивные",
-        "glp1Specific": "Специфичные для GLP-1"
+        "glp1Specific": "Специфичные для GLP-1",
+        "general": "Общее"
       },
       "entries": {
         "nausea": "Тошнота",
@@ -1802,7 +1810,9 @@
         "earlySatiety": "Быстрое насыщение",
         "gastroparesisLike": "Замедленное опорожнение желудка",
         "dysgeusia": "Изменение вкуса",
-        "gallbladderDiscomfort": "Дискомфорт в желчном пузыре"
+        "gallbladderDiscomfort": "Дискомфорт в желчном пузыре",
+        "skinReaction": "Кожная реакция",
+        "other": "Другое"
       },
       "deleteConfirmTitle": "Удалить эту запись?",
       "deleteConfirmBody": "Эта запись о побочном эффекте будет удалена навсегда.",
@@ -13661,6 +13671,7 @@
     "leafImmunizations": "Вакцинации",
     "leafEmergency": "Экстренная информация (группа крови, контакты, распоряжения)",
     "leafMedicationEffect": "Изменение вокруг начала каждого лекарства (нужен список лекарств)",
+    "leafMedicationSideEffects": "Побочные эффекты по лекарствам",
     "leafWorkouts": "Тренировки (сводка по видам спорта)",
     "leafSeizures": "Дневник приступов",
     "leafImagingExams": "Визуализирующие исследования"

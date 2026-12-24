@@ -109,12 +109,64 @@ function fulfil(route: Route, data: unknown) {
   });
 }
 
-async function stubMedication(page: Page) {
+/** Two noted side effects and the list a tablet offers, all invented. */
+const sideEffects = {
+  items: [
+    {
+      id: "se_e2e_other",
+      userId: "usr_e2e",
+      medicationId: ID,
+      occurredAt: `${dayKey(1)}T18:30:00.000Z`,
+      createdAt: `${dayKey(1)}T18:31:00.000Z`,
+      category: "GENERAL",
+      entry: "OTHER",
+      entryLabel: "Other",
+      severity: 2,
+      notes: "Dry mouth",
+    },
+    {
+      id: "se_e2e_nausea",
+      userId: "usr_e2e",
+      medicationId: ID,
+      occurredAt: `${dayKey(3)}T08:00:00.000Z`,
+      createdAt: `${dayKey(3)}T08:00:00.000Z`,
+      category: "GI",
+      entry: "NAUSEA",
+      entryLabel: "Nausea",
+      severity: 1,
+      notes: null,
+    },
+  ],
+  meta: { total: 2 },
+  taxonomy: {
+    set: "general",
+    groups: [
+      {
+        key: "COMMON",
+        label: null,
+        entries: [
+          { entry: "NAUSEA", label: "Nausea", noteRequired: false },
+          { entry: "OTHER", label: "Other", noteRequired: true },
+        ],
+      },
+    ],
+    severity: ["Mild", "Moderate", "Significant", "Severe", "Very severe"].map(
+      (label, i) => ({ value: i + 1, label }),
+    ),
+    noteMaxLength: 280,
+  },
+};
+
+async function stubMedication(
+  page: Page,
+  overrides: Partial<typeof snapshot> = {},
+) {
   await page.route(`**/api/medications/${ID}**`, async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
     const path = new URL(route.request().url()).pathname;
     const rest = path.slice(`/api/medications/${ID}`.length);
-    if (rest === "") return fulfil(route, snapshot);
+    if (rest === "") return fulfil(route, { ...snapshot, ...overrides });
+    if (rest === "/side-effects") return fulfil(route, sideEffects);
     if (rest === "/dose-history") {
       return fulfil(route, {
         from: new Date(Date.now() - 90 * DAY_MS).toISOString(),
@@ -236,6 +288,39 @@ test.describe("medication detail page", () => {
       sheet.locator('[data-slot="ledger-mark-taken"]'),
     ).toBeVisible();
     await expect(sheet.locator('[data-slot="ledger-open-day"]')).toBeVisible();
+  });
+
+  test("every medication has its side-effect log under the history", async ({
+    page,
+  }) => {
+    await page.goto(`/medications/${ID}?tab=history`);
+    const log = page.locator('[data-slot="medication-side-effects"]');
+    await expect(log).toHaveCount(1);
+    await expect(log.locator("li")).toHaveCount(2);
+    await log.locator("header button").click();
+    const form = page.getByRole("dialog").locator("form");
+    await expect(form.locator('[role="radio"]')).toHaveCount(2 + 5);
+    // One flat list: no category to pick first.
+    await expect(
+      form.locator('[data-slot="side-effect-category-trigger"]'),
+    ).toHaveCount(0);
+  });
+
+  test("an injectable GLP-1 medication keeps the log in its injection tab", async ({
+    page,
+  }) => {
+    await stubMedication(page, {
+      treatmentClass: "GLP1",
+      deliveryForm: "INJECTION",
+    });
+    const log = page.locator('[data-slot="medication-side-effects"]');
+    await page.goto(`/medications/${ID}?tab=injection`);
+    await expect(log).toHaveCount(1);
+    await page.goto(`/medications/${ID}?tab=history`);
+    await expect(
+      page.locator('[data-slot="ledger-week"]').first(),
+    ).toBeVisible();
+    await expect(log).toHaveCount(0);
   });
 
   test("the settings: four groups, one line per setting", async ({ page }) => {

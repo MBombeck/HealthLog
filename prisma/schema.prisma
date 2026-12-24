@@ -4390,7 +4390,7 @@ model MedicationSideEffect {
   @@map("medication_side_effects")
 }
 
-/// Five rolled-up surface categories. The pure-mapping helper at
+/// Six rolled-up surface categories. The pure-mapping helper at
 /// src/lib/medications/side-effects/taxonomy.ts is the single source
 /// of truth for which `MedicationSideEffectEntry` belongs to which
 /// `MedicationSideEffectCategory`; the DB stores the category
@@ -4401,13 +4401,16 @@ enum MedicationSideEffectCategory {
   INJECTION_SITE
   COGNITIVE
   GLP1_SPECIFIC
+  // Appended in v1.51: what belongs to no organ system.
+  GENERAL
 
   @@map("medication_side_effect_category")
 }
 
-/// 22 entries grouped by surface category: 21 derived from EMA EPAR §4.8,
-/// plus HEADACHE (v1.50, under COGNITIVE). The picker order lives in the
-/// taxonomy module; rename / reorder here is a breaking change for
+/// 24 entries grouped by surface category: 21 derived from EMA EPAR §4.8,
+/// plus HEADACHE (v1.50, under COGNITIVE), SKIN_REACTION and OTHER (v1.51,
+/// under GENERAL). Which medication offers which entry, and the picker order,
+/// live in the taxonomy module; rename / reorder here is a breaking change for
 /// serialised rows. New entries append.
 enum MedicationSideEffectEntry {
   // GI (5)
@@ -4438,6 +4441,9 @@ enum MedicationSideEffectEntry {
   GALLBLADDER_DISCOMFORT
   // Appended in v1.50 (category COGNITIVE)
   HEADACHE
+  // Appended in v1.51 (category GENERAL); OTHER carries its text in the note.
+  SKIN_REACTION
+  OTHER
 
   @@map("medication_side_effect_entry")
 }

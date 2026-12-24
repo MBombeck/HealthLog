@@ -246,6 +246,11 @@
         "notFound": "Deze registratie bestaat niet meer."
       }
     },
+    "medication": {
+      "sideEffect": {
+        "noteRequired": "Schrijf een notitie bij deze invoer."
+      }
+    },
     "medications": {
       "notFound": "Dit medicijn is niet meer beschikbaar.",
       "ingredients": {
@@ -438,6 +443,7 @@
     "glp1CurrentDose": "Huidige dosis: {value} {unit} (sinds {since})",
     "glp1Compliance": "Therapietrouw: {taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "Vastgelegde bijwerkingen",
+    "sideEffectsShowing": "De nieuwste {shown} van {total}.",
     "colGlp1Date": "Datum",
     "colGlp1Dose": "Dosis",
     "colGlp1Note": "Notitie",
@@ -1762,10 +1768,11 @@
         "verySevere": "Zeer ernstig"
       },
       "notesLabel": "Notities (optioneel)",
+      "notesLabelRequired": "Notities",
       "notesPlaceholder": "Alles wat het onthouden waard is, max. 280 tekens",
       "submitCta": "Opslaan",
       "cancelCta": "Annuleren",
-      "emptyState": "Nog geen bijwerkingen vastgelegd. Bijhouden kan je arts helpen en na verloop van tijd patronen zichtbaar maken.",
+      "emptyState": "Niets vastgelegd in de afgelopen 30 dagen",
       "recentTitle": "Afgelopen 30 dagen",
       "loading": "Laden…",
       "loadMore": "Meer laden",
@@ -1778,7 +1785,8 @@
         "metabolic": "Stofwisseling",
         "injectionSite": "Injectieplaats",
         "cognitive": "Cognitief",
-        "glp1Specific": "Specifiek voor GLP-1"
+        "glp1Specific": "Specifiek voor GLP-1",
+        "general": "Algemeen"
       },
       "entries": {
         "nausea": "Misselijkheid",
@@ -1802,7 +1810,9 @@
         "earlySatiety": "Snel vol zitten",
         "gastroparesisLike": "Vertraagde maaglediging",
         "dysgeusia": "Smaakverandering",
-        "gallbladderDiscomfort": "Galblaasklachten"
+        "gallbladderDiscomfort": "Galblaasklachten",
+        "skinReaction": "Huidreactie",
+        "other": "Overig"
       },
       "deleteConfirmTitle": "Deze registratie verwijderen?",
       "deleteConfirmBody": "Deze bijwerkingregistratie wordt definitief verwijderd.",
@@ -13661,6 +13671,7 @@
     "leafImmunizations": "Vaccinaties",
     "leafEmergency": "Noodinformatie (bloedgroep, contactpersonen, wilsverklaringen)",
     "leafMedicationEffect": "Verandering rond de start van elk medicijn (vereist de medicatielijst)",
+    "leafMedicationSideEffects": "Bijwerkingen per medicijn",
     "leafWorkouts": "Trainingen (overzicht per sport)",
     "leafSeizures": "Aanvalsdagboek",
     "leafImagingExams": "Beeldvormingsonderzoeken"
