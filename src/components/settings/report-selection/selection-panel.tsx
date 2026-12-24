@@ -131,6 +131,7 @@ export function HealthRecordExportPanel() {
       ? customPeriod(linkedRange.from, linkedRange.to, today)
       : periodFromSavedDays(SAVED_PROFILE_FALLBACK.rangeDays, today),
   );
+  const periodField = { period, onChange: setPeriod, today };
   const range = periodRequest(period, reportTz);
   const [practiceName, setPracticeName] = useState("");
   const [includeCharts, setIncludeCharts] = useState<boolean>(
@@ -283,11 +284,7 @@ export function HealthRecordExportPanel() {
           </fieldset>
 
           <div className="space-y-1.5">
-            <ReportPeriodSelect
-              period={period}
-              onChange={setPeriod}
-              today={today}
-            />
+            <ReportPeriodSelect {...periodField} />
             {/* Entry point into the document vault for the report period
                 (navigation only). Only rendered when the module is enabled. */}
             {user?.modules?.inboundDocuments ? (
@@ -309,7 +306,7 @@ export function HealthRecordExportPanel() {
           }
         />
 
-        <ReportPeriodDates period={period} onChange={setPeriod} today={today} />
+        <ReportPeriodDates {...periodField} />
 
         {/* Practice name — PDF only */}
         {isPdfLike && (
@@ -376,11 +373,10 @@ export function HealthRecordExportPanel() {
           </p>
         )}
 
-        {/* An empty scope cannot be generated: there is no document to make.
-            The scope line above the button carries the reason and the way
-            out of it, and describes the button so the disabled state is not
-            silent for a screen reader. A custom period whose date was cleared
-            cannot either; its empty field above is the reason. */}
+        {/* An empty scope makes no document: the scope line above says so and
+            describes the button, so the disabled state is not silent for a
+            screen reader. Nor does a custom period with a cleared date; its
+            empty field is the reason. */}
         <SettingsCardActions>
           <Button
             type="button"
