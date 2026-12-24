@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 284,
-  "total": 87224,
+  "total": 87219,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -183,7 +183,7 @@
     "components/settings/thresholds-editor-section.tsx :: MetricRow": 229,
     "components/symptoms/symptom-entry-form.tsx :: SymptomEntryForm": 229,
     "components/symptoms/symptoms-section.tsx :: SymptomsSection": 204,
-    "components/targets/range-bar.tsx :: RangeBar": 215,
+    "components/targets/range-bar.tsx :: RangeBar": 210,
     "components/targets/target-edit-sheet.tsx :: TargetEditSheetBody": 476,
     "components/timeline/life-event-form.tsx :: LifeEventForm": 279,
     "components/timeline/timeline-chart.tsx :: ChartBody": 214,
