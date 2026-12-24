@@ -6,10 +6,9 @@
  * guardian switching a managed record's modules by hand; the setup flow's
  * confirm screen derives a map from the answers. Both write the same two
  * places — the record's `modulePreferencesJson` blob and, for the delegated
- * cycle key, the record's own `CycleProfile` column — and both have to
- * invalidate the same cache, because a module toggle adds or removes a Health
- * Score pillar and the cached composite was computed from a composition that
- * no longer holds. That is what lives here, keyed on the RECORD, which is the
+ * cycle key, the record's own `CycleProfile` column — and both have to drop
+ * the record's cached bodies, because nearly all of them follow the module
+ * map. That is what lives here, keyed on the RECORD, which is the
  * carrier issue #939 point 2 needs.
  *
  * What deliberately does NOT live here is who may call it. The two callers
@@ -34,7 +33,7 @@
  * stored blob instead; it runs under the record's row lock, so a write that
  * overlaps (the profile's own session, a second guardian) cannot be dropped.
  */
-import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
+import { invalidateUserData } from "@/lib/cache/invalidate";
 import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
 import { prisma, toJson } from "@/lib/db";
 import { withUserRowLock } from "@/lib/user-row-lock";
@@ -109,9 +108,8 @@ export async function writeRecordModulePreferences(
     select: { cycleTrackingEnabled: true },
   });
 
-  // A module toggle adds or removes a Health Score pillar, so the cached
-  // composite was computed from a composition that no longer holds.
-  invalidateUserHealthScore(input.recordId);
+  // Nearly every cached body follows the module map, so none outlives it.
+  invalidateUserData(input.recordId);
 
   return {
     cycleTrackingEnabled: profile?.cycleTrackingEnabled ?? null,

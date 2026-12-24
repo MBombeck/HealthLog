@@ -91,8 +91,12 @@ export function useModuleToggle(options?: {
       return result;
     },
     onSuccess: (_data, vars) => {
-      // The module map is also an input of the AI capability answer.
-      void invalidateKeys(queryClient, aiInputDependentKeys);
+      // The module map is also an input of the AI capability answer, and the
+      // badges list only those of a module that is on.
+      void invalidateKeys(queryClient, [
+        ...aiInputDependentKeys,
+        queryKeys.gamificationAchievements(),
+      ]);
       // The matrix lists the events of the modules that are on.
       void queryClient.invalidateQueries({
         queryKey: queryKeys.notificationsPreferences(),
