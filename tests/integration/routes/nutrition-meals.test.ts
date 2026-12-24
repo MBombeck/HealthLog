@@ -201,6 +201,7 @@ describe("POST /api/nutrition/meals/batch", () => {
       index: 0,
       status: "updated",
       id: first.data.meals[0]!.id,
+      state: expect.any(String),
     });
     const rows = await prisma.mealEntry.findMany({
       where: { userId: user.id },
