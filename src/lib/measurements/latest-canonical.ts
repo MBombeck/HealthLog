@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import { canonicalSourceOrderSql } from "@/lib/analytics/source-rank-sql";
 import { measurementTypeEnum } from "@/lib/validations/measurement";
 
 export interface LatestCanonicalRow {
@@ -11,7 +11,9 @@ export interface LatestCanonicalRow {
 /**
  * The latest canonical reading per measurement type: the latest UTC day
  * first, then the source ladder (the canonical source wins), then the latest
- * reading of that source, so a tile's headline matches its chart. `since`
+ * reading of that source, so a tile's headline matches its chart. A source
+ * whose summed day is 0 stands behind one that counted something, as on the
+ * chart (`canonicalSourceOrderSql`). `since`
  * drops a type whose latest reading is older than it; `types` narrows the read
  * to the types a caller needs (every type by default); `before` reads the
  * headline as it stood before that instant (no reading at or after it counts).
@@ -53,11 +55,13 @@ export function readLatestCanonical(
   before: Date | null = null,
 ): Promise<LatestCanonicalRow[]> {
   const beforeParam = since ? "$4" : "$3";
-  const rank = buildSourceRankCase(
+  const pickOrder = canonicalSourceOrderSql({
     priorityJson,
-    'day_rows."type"',
-    'day_rows."source"',
-  );
+    alias: "day_rows",
+    // 0 exactly when the source's whole day is: no reading is negative.
+    value: 'MAX(day_rows."value") OVER (PARTITION BY day_rows."source")',
+    oneReading: true,
+  });
   return prisma.$queryRawUnsafe<LatestCanonicalRow[]>(
     `
     SELECT
@@ -96,7 +100,7 @@ export function readLatestCanonical(
           ${before ? `AND m."measured_at" < ${beforeParam}` : ""}
         ORDER BY m."type" ASC, m."measured_at" DESC
       ) day_rows
-      ORDER BY (${rank}), day_rows.measured_at DESC, day_rows.id DESC
+      ORDER BY ${pickOrder}, day_rows.measured_at DESC, day_rows.id DESC
       LIMIT 1
     ) l
     ORDER BY mt."type"

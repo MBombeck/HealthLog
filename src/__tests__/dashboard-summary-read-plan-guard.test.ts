@@ -69,9 +69,13 @@ describe("dashboard summary reads — sparkline rollup buckets", () => {
   it("keeps one bucket per day, the source the person's order puts first", () => {
     const sql = code(READS);
     const spark = sql.slice(sql.indexOf("export function readSparkBuckets"));
-    expect(spark).toMatch(/buildSourceRankCase\(\s*priorityJson,/);
+    // The one order a day's source is picked in, over the bucket's own value,
+    // so a source whose summed day is 0 stands last here too.
     expect(spark).toMatch(
-      /PARTITION\s+BY\s+r\."type",\s*r\."bucket_start"\s+ORDER\s+BY\s+\(\$\{rank\}\)/,
+      /pickOrder\s*=\s*Prisma\.raw\(\s*canonicalSourceOrderSql\(\{\s*priorityJson,\s*alias:\s*"r",\s*value:\s*'r\."mean"',?\s*\}\)/,
+    );
+    expect(spark).toMatch(
+      /PARTITION\s+BY\s+r\."type",\s*r\."bucket_start"\s+ORDER\s+BY\s+\$\{pickOrder\}/,
     );
     expect(spark).toMatch(/WHERE\s+day\.source_rn\s*=\s*1/);
   });

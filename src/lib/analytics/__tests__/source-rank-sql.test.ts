@@ -255,6 +255,21 @@ describe("canonicalSourceOrderSql", () => {
     ).toBe('(R), "source"::text');
   });
 
+  it("lets the newest reading decide a tie on a headline, but not of a summed type", () => {
+    const order = canonicalSourceOrderSql({
+      rank: "R",
+      alias: "d",
+      value: "V",
+      oneReading: true,
+    });
+    const summed = `d\\."type" IN \\((?:'[A-Z0-9_]+'::"measurement_type",?)+\\)`;
+    expect(order).toMatch(
+      new RegExp(
+        `^\\(CASE WHEN ${summed} AND V = 0 THEN 1 ELSE 0 END\\), \\(R\\), \\(CASE WHEN ${summed} THEN d\\."source"::text END\\)$`,
+      ),
+    );
+  });
+
   it("builds the ladder itself from the person's priority", () => {
     const rank = buildSourceRankCase(MANUAL_FIRST, 'r."type"', 'r."source"');
     const rows = { alias: "r", value: 'r."mean"' };

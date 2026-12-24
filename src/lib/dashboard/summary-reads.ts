@@ -19,10 +19,7 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
-import {
-  buildSourceRankCase,
-  canonicalSourceOrderSql,
-} from "@/lib/analytics/source-rank-sql";
+import { canonicalSourceOrderSql } from "@/lib/analytics/source-rank-sql";
 
 /** v1.4.38 — the single most recent reading per measurement
  *  type, irrespective of age. One row per metric the user has ever
@@ -134,12 +131,13 @@ export function readLatestEver(
  * `readLatestEver` in the same one statement, every type read as a tile's
  * headline (`readLatestCanonical`): of the day of the type's newest
  * reading (its UTC day), the reading of the source the person's ladder puts
- * first, then the latest. The dashboard summary's cards read their values
- * so, the figures the web tiles show, without a second statement.
+ * first (one whose summed day is 0 last), then the latest. The dashboard
+ * summary's cards read their values so, the figures the web tiles show,
+ * without a second statement.
  *
- * The rank expression is spliced: `buildSourceRankCase` builds it from closed
- * enum literals, each checked against an enum-shaped pattern before it is
- * written, and binds no input. Every value stays a bound parameter.
+ * The order is spliced: `canonicalSourceOrderSql` builds it from closed enum
+ * literals, each checked against an enum-shaped pattern before it is written,
+ * and binds no input. Every value stays a bound parameter.
  */
 function readLatestWithCanonical(
   db: PrismaClient,
@@ -148,12 +146,14 @@ function readLatestWithCanonical(
   since: Date | null,
   canonical: { priorityJson: unknown },
 ): Promise<LatestEverRow[]> {
-  const rank = Prisma.raw(
-    buildSourceRankCase(
-      canonical.priorityJson,
-      'day_rows."type"',
-      'day_rows."source"',
-    ),
+  const pickOrder = Prisma.raw(
+    canonicalSourceOrderSql({
+      priorityJson: canonical.priorityJson,
+      alias: "day_rows",
+      // 0 exactly when the source's whole day is: no reading is negative.
+      value: 'MAX(day_rows."value") OVER (PARTITION BY day_rows."source")',
+      oneReading: true,
+    }),
   );
   return db.$queryRaw<LatestEverRow[]>`
     SELECT
@@ -188,7 +188,7 @@ function readLatestWithCanonical(
           AND m."measured_at" < date_trunc('day', l."measured_at") + INTERVAL '1 day'
         ORDER BY m."type" ASC, m."measured_at" DESC
       ) day_rows
-      ORDER BY (${rank}), day_rows."measured_at" DESC, day_rows."id" DESC
+      ORDER BY ${pickOrder}, day_rows."measured_at" DESC, day_rows."id" DESC
       LIMIT 1
     ) c ON true
     ORDER BY mt."type"

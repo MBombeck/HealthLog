@@ -135,6 +135,11 @@ export function buildSourceRankCase(
  *
  * The ladder comes as the person's `priorityJson`, or as a `rank` CASE already
  * built over the columns of `alias`.
+ *
+ * `oneReading` is for a tile's headline, which shows one reading of the day
+ * and not its total: sources the ladder does not tell apart then tie, and the
+ * caller's own order (the newest reading) decides. A summed type keeps the
+ * name even there, so its headline is from the source its chart shows.
  */
 export function canonicalSourceOrderSql(
   opts: ({ rank: string } | { priorityJson: unknown }) & {
@@ -143,9 +148,11 @@ export function canonicalSourceOrderSql(
     value: string;
     /** Set when every row is of this type; the check on `type` then goes. */
     onlyType?: MeasurementType;
+    /** The pick is of one reading, not of a day's rows. */
+    oneReading?: boolean;
   },
 ): string {
-  const { alias, onlyType } = opts;
+  const { alias, onlyType, oneReading } = opts;
   if (alias !== undefined && !ALIAS.test(alias)) {
     throw new Error(`invalid alias: ${alias}`);
   }
@@ -154,14 +161,16 @@ export function canonicalSourceOrderSql(
     "rank" in opts
       ? opts.rank
       : buildSourceRankCase(opts.priorityJson, col("type"), col("source"));
-  const ladder = `(${rank}), ${col("source")}::text`;
+  const name = `${col("source")}::text`;
+  const isSummed = `${col("type")} IN (${SUMMED_TYPE_LIST})`;
+  if (oneReading) {
+    return `(CASE WHEN ${isSummed} AND ${opts.value} = 0 THEN 1 ELSE 0 END), (${rank}), (CASE WHEN ${isSummed} THEN ${name} END)`;
+  }
+  const ladder = `(${rank}), ${name}`;
   if (onlyType !== undefined && !CUMULATIVE_HK_TYPES.has(onlyType)) {
     return ladder;
   }
-  const summed =
-    onlyType === undefined
-      ? `${col("type")} IN (${SUMMED_TYPE_LIST}) AND `
-      : "";
+  const summed = onlyType === undefined ? `${isSummed} AND ` : "";
   return `(CASE WHEN ${summed}${opts.value} = 0 THEN 1 ELSE 0 END), ${ladder}`;
 }
 

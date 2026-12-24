@@ -63,6 +63,7 @@ vi.mock("@/lib/analytics/source-rank-sql", () => {
               : ""
           }`;
   return {
+    canonicalSourceOrderSql: () => '90, "source"::text',
     buildSourceRankCase: vi.fn(() => "90"),
     // v1.18.11 perf#3a — the aggregator now folds the canonical-source
     // self-join into a single `WITH cm AS (…)` CTE referenced twice, so the

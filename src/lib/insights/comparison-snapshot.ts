@@ -10,7 +10,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import { Prisma as PrismaSql } from "@/generated/prisma/client";
 import type { ComparisonSnapshot } from "@/lib/ai/prompts/insight-system-prompt";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
-import { buildSourceRankCase } from "@/lib/analytics/source-rank-sql";
+import { canonicalSourceOrderSql } from "@/lib/analytics/source-rank-sql";
 import { summarize, type DataPoint } from "@/lib/analytics/trends";
 import { type ComparisonBaseline } from "@/lib/dashboard/chart-overlay-prefs";
 import { resolveDashboardLayout } from "@/lib/dashboard-layout";
@@ -53,16 +53,21 @@ export async function canonicalWindowAverage(
   const upper = lte
     ? PrismaSql.sql`AND p."measured_at" <= ${lte}`
     : PrismaSql.empty;
-  // Code-built CASE over closed enum literals (`assertEnumLiteral` inside).
-  const rank = PrismaSql.raw(
-    buildSourceRankCase(priorityJson, 'mm."type"', 'mm."source"'),
+  // Code-built SQL over closed enum literals (`assertEnumLiteral` inside).
+  const pickOrder = PrismaSql.raw(
+    canonicalSourceOrderSql({
+      priorityJson,
+      alias: "mm",
+      value: 'mm."value"',
+      onlyType: type,
+    }),
   );
   const [row] = await prisma.$queryRaw<Array<{ mean: number | null }>>`
     WITH picked AS (
       SELECT mm."type", mm."source", mm."measured_at", mm."value",
         FIRST_VALUE(mm."source") OVER (
           PARTITION BY date_trunc('day', mm."measured_at")
-          ORDER BY (${rank}), mm."source"::text
+          ORDER BY ${pickOrder}
         ) AS canonical_source
       FROM measurements mm
       WHERE mm."user_id" = ${userId}
