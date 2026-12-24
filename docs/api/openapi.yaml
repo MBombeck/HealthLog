@@ -26244,9 +26244,11 @@ paths:
         correlation's UUID, or `hkg:<sha256 hex>` for a group of loose dietary samples, grouped on the device by source,
         start, end and food type), unique per account and source. A re-post of the same id with any field different
         answers `updated` and replaces the meal whole (a nutrient left out is removed); the same content answers
-        `unchanged`. A meal deleted through `deletes` comes back when the same source sends it again and answers
-        `updated` under its old id (server feature `nutrition.meal-source-deletions`; before it, any deletion was
-        final). A meal deleted in HealthLog stays deleted: the id answers `skipped deleted` from then on.
+        `unchanged`. An entry with `replaces` takes nutrients out of a stored meal only when it names the meal's `state`
+        (server feature `nutrition.meal-replaces`). A meal deleted through `deletes` comes back when the same source
+        sends it again and answers `updated` under its old id (server feature `nutrition.meal-source-deletions`; before
+        it, any deletion was final). A meal deleted in HealthLog stays deleted: the id answers `skipped deleted` from
+        then on.
 
 
         Nutrients are keyed by syncable catalog code, each `{ amount, unit }` in the catalog's canonical unit (the same
@@ -42682,6 +42684,8 @@ components:
             `sodium`, `potassium`, `caffeine`, `trans_fat`, `unsaturated_fat`, `chloride`, `folic_acid`, the vitamins
             and minerals by their snake_case names) and `energy_from_fat` in small calories. Unknown fields are
             ignored."
+        replaces:
+          $ref: "#/components/schemas/MealReplaces"
       required:
         - id
         - type
@@ -42689,6 +42693,27 @@ components:
         - end
         - fields
       additionalProperties: false
+    MealReplaces:
+      anyOf:
+        - anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 64
+            - minItems: 1
+              maxItems: 4
+              type: array
+              items:
+                type: string
+                minLength: 1
+                maxLength: 64
+        - type: "null"
+      description: "The `state` the server last answered this device for the meal, null when the device holds none, or, after
+        an answer got lost, a list of the few it may be, at most 4. An entry that would take a nutrient or part of one
+        out of the stored meal is taken only when one of these is the stored state; otherwise it is answered `skipped`,
+        reason `would_lose_nutrients`, and nothing of the entry is stored, a new name or time included: the server knows
+        more of the meal than this device does. That answer carries no `state`. An entry whose amounts are all equal or
+        higher is taken whatever this says. Without the field the entry replaces the meal whole, as before, and the
+        reason never comes."
     HealthConnectMenstruationFlowRecord:
       type: object
       properties:
@@ -47614,6 +47639,8 @@ components:
             maxLength: 40
           additionalProperties:
             $ref: "#/components/schemas/MealNutrientAmount"
+        replaces:
+          $ref: "#/components/schemas/MealReplaces"
       required:
         - externalId
         - occurredAt
@@ -54743,6 +54770,7 @@ components:
               - dashboard.saved-tile-order
               - care.treatment-series-conditions
               - nutrition.meal-source-deletions
+              - nutrition.meal-replaces
               - measurements.stats-deletion-computed-at
               - nutrients.computed-at
               - nutrients.replaces
@@ -55071,14 +55099,20 @@ components:
             back when the same source sends it again: it answers updated with its old id, instead of skipped deleted. A
             meal deleted in HealthLog (DELETE /api/nutrition/meals/{id}) still answers skipped deleted for good. Meals
             deleted through deletes before the server kept the origin come back too where its audit log proves who
-            deleted them. `measurements.stats-deletion-computed-at`: DELETE /api/measurements/by-external-ids takes an
-            optional computedAt (ISO 8601): when the phone found the stats: rows of the list empty. A stats: total or
-            heart-rate window sent later with an earlier computedAt answers skipped with reason stale instead of
-            bringing the row back, and a row computed after it is not deleted. Without the key the field is refused with
-            422. `nutrients.computed-at`: POST /api/nutrients/batch accepts an optional computedAt (ISO 8601) per entry;
-            a day total computed earlier than the stored one answers skipped with reason stale, and without computedAt
-            the last write wins. `nutrients.replaces`: POST /api/nutrients/batch accepts an optional replaces per entry:
-            the total this device last sent for the day, a list of up to four when an answer got lost and either may be
+            deleted them. `nutrition.meal-replaces`: Every result of POST /api/nutrition/meals/batch but skipped carries
+            state, an opaque name for what the meal now holds, and an entry takes an optional replaces: the state this
+            device last got for the meal, a list of up to four when an answer got lost, or null when it holds none. An
+            entry that would take a nutrient or part of one out of the stored meal answers skipped with reason
+            would_lose_nutrients unless it names the stored state; settled for the device, which neither sends it again
+            nor remembers it as sent. Without the field an entry replaces the meal whole and the reason never comes.
+            `measurements.stats-deletion-computed-at`: DELETE /api/measurements/by-external-ids takes an optional
+            computedAt (ISO 8601): when the phone found the stats: rows of the list empty. A stats: total or heart-rate
+            window sent later with an earlier computedAt answers skipped with reason stale instead of bringing the row
+            back, and a row computed after it is not deleted. Without the key the field is refused with 422.
+            `nutrients.computed-at`: POST /api/nutrients/batch accepts an optional computedAt (ISO 8601) per entry; a
+            day total computed earlier than the stored one answers skipped with reason stale, and without computedAt the
+            last write wins. `nutrients.replaces`: POST /api/nutrients/batch accepts an optional replaces per entry: the
+            total this device last sent for the day, a list of up to four when an answer got lost and either may be
             stored, or null when it never sent one. An entry lower than the stored total answers skipped with reason
             lower_than_stored unless the stored one equals one of them; settled for the device, which neither sends it
             again nor remembers it as sent. Without the field the last write wins and the reason never comes.
@@ -98005,7 +98039,8 @@ components:
             `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an
             exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with
             `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`. `day-total-replaces`: a day total may
-            carry `replaces`."
+            carry `replaces`. `meal-replaces`: a `NutritionRecord` may carry `replaces`, and its result then carries the
+            meal's `state`."
         types:
           type: object
           propertyNames:
@@ -98125,11 +98160,15 @@ components:
               reason:
                 description: "Why an item was skipped or rejected: `same_reading_other_source`, `same_instant_exists`,
                   `profile_height_set`, `hour_already_raw`, `folded_window`, `stale`, `lower_than_stored`,
-                  `day_logged_elsewhere`, `heavier_flow_same_day`, `deleted_in_healthlog`, `excluded`, `deleted`,
-                  `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`, `skipped_package`, `out_of_range`,
-                  `malformed`, `no_value`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `meal_record`,
-                  `unit_mismatch`, `unknown_nutrient`, `value_out_of_range`, `time_invalid`, `empty`, `write_failed`,
-                  `upsert_failed`."
+                  `would_lose_nutrients`, `day_logged_elsewhere`, `heavier_flow_same_day`, `deleted_in_healthlog`,
+                  `excluded`, `deleted`, `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`,
+                  `skipped_package`, `out_of_range`, `malformed`, `no_value`, `unknown_stage`, `out_of_bed`,
+                  `unmapped_stage`, `meal_record`, `unit_mismatch`, `unknown_nutrient`, `value_out_of_range`,
+                  `time_invalid`, `empty`, `write_failed`, `upsert_failed`."
+                type: string
+              state:
+                description: "On a stored `NutritionRecord` that carried `replaces`: names what the meal holds now, for `replaces` of
+                  its next send. Opaque."
                 type: string
             required:
               - kind
@@ -107428,7 +107467,12 @@ components:
                   - time_invalid
                   - empty
                   - deleted
+                  - would_lose_nutrients
                   - upsert_failed
+              state:
+                description: "Names what the meal holds after this batch, for `replaces` of the next entry. Opaque: keep it as given,
+                  never build or compare it. On every result but `skipped`."
+                type: string
             required:
               - index
               - status
@@ -107462,8 +107506,9 @@ components:
       additionalProperties: false
       description: "One result per meal and per delete, index-aligned with the request. `skipped` never fails the request.
         Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name),
-        deleted (deleted in HealthLog; do not retry), upsert_failed (transient; send again, the answer is not cached
-        under the Idempotency-Key)."
+        deleted (deleted in HealthLog; do not retry), would_lose_nutrients (the entry carries `replaces` and would take
+        nutrients out of a stored meal whose state it does not name; do not retry and do not remember it as sent),
+        upsert_failed (transient; send again, the answer is not cached under the Idempotency-Key)."
     MealListEnvelope:
       type: object
       properties:

@@ -58,7 +58,14 @@ export async function writeMealRecords(
       });
       return;
     }
-    run.results.push({ kind: "record", index, status: o.status });
+    // An app from before the field parses the answer strictly.
+    const named = meals[i]!.meal.replaces !== undefined;
+    run.results.push({
+      kind: "record",
+      index,
+      status: o.status,
+      ...(named && { state: o.state }),
+    });
     if (o.status === "updated" && o.previousOccurredAt) {
       run.mealDays.add(userDayKey(o.previousOccurredAt, run.input.timezone));
     }

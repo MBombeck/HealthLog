@@ -12,9 +12,11 @@ import { z } from "zod/v4";
 
 import { NUTRIENT_CODES } from "@/lib/nutrients/catalog";
 import {
+  MAX_NAMED_STATES,
   MEAL_AFTER_HOURS,
   MEAL_NAME_MAX,
   MEAL_TYPES,
+  WOULD_LOSE_NUTRIENTS,
 } from "@/lib/nutrition/meals/shared";
 import { isoDateTime } from "@/lib/validations/datetime";
 
@@ -26,6 +28,17 @@ export const MEAL_BATCH_MAX_BYTES = 2 * 1024 * 1024;
 export const MEAL_LIST_MAX_DAYS = 93;
 
 const externalId = z.string().trim().min(1).max(200);
+
+const namedState = z.string().min(1).max(64);
+
+/** `replaces` on a meal, the same on both routes that take meals. */
+export const mealReplacesSchema = z
+  .union([namedState, z.array(namedState).min(1).max(MAX_NAMED_STATES)])
+  .nullable()
+  .meta({
+    id: "MealReplaces",
+    description: `The \`state\` the server last answered this device for the meal, null when the device holds none, or, after an answer got lost, a list of the few it may be, at most ${MAX_NAMED_STATES}. An entry that would take a nutrient or part of one out of the stored meal is taken only when one of these is the stored state; otherwise it is answered \`skipped\`, reason \`${WOULD_LOSE_NUTRIENTS}\`, and nothing of the entry is stored, a new name or time included: the server knows more of the meal than this device does. That answer carries no \`state\`. An entry whose amounts are all equal or higher is taken whatever this says. Without the field the entry replaces the meal whole, as before, and the reason never comes.`,
+  });
 
 export const mealTypeEnum = z.enum(MEAL_TYPES).meta({
   id: "MealType",
@@ -78,6 +91,8 @@ export const mealEntryInputSchema = z
         description:
           "Keyed by syncable catalog code (`GET /api/nutrients/catalog`). The sum of the meal's member samples per code.",
       }),
+    // Server feature `nutrition.meal-replaces`.
+    replaces: mealReplacesSchema.optional(),
   })
   .strict()
   .meta({ id: "MealEntryInput" });
@@ -112,6 +127,7 @@ export const MEAL_SKIP_REASONS = [
   "time_invalid",
   "empty",
   "deleted",
+  WOULD_LOSE_NUTRIENTS,
   "upsert_failed",
 ] as const;
 
@@ -130,6 +146,10 @@ export const mealBatchResponseSchema = z
         status: z.enum(MEAL_ENTRY_STATUSES),
         id: z.string().optional(),
         reason: z.enum(MEAL_SKIP_REASONS).optional(),
+        state: z.string().optional().meta({
+          description:
+            "Names what the meal holds after this batch, for `replaces` of the next entry. Opaque: keep it as given, never build or compare it. On every result but `skipped`.",
+        }),
       }),
     ),
     deletes: z.array(
@@ -142,7 +162,7 @@ export const mealBatchResponseSchema = z
   .meta({
     id: "MealBatchResponse",
     description:
-      "One result per meal and per delete, index-aligned with the request. `skipped` never fails the request. Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name), deleted (deleted in HealthLog; do not retry), upsert_failed (transient; send again, the answer is not cached under the Idempotency-Key).",
+      "One result per meal and per delete, index-aligned with the request. `skipped` never fails the request. Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name), deleted (deleted in HealthLog; do not retry), would_lose_nutrients (the entry carries `replaces` and would take nutrients out of a stored meal whose state it does not name; do not retry and do not remember it as sent), upsert_failed (transient; send again, the answer is not cached under the Idempotency-Key).",
   });
 
 export const mealEntrySchema = z

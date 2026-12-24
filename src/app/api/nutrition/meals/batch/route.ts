@@ -105,6 +105,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
       name: m.name ?? null,
       mealType: m.mealType ?? "unknown",
       nutrients: m.nutrients,
+      replaces: m.replaces,
     })),
   );
   const hits = await deleteMealsByExternalId(prisma, user.id, source, deletes);
@@ -117,7 +118,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
       skippedByReason[r.reason] = (skippedByReason[r.reason] ?? 0) + 1;
       return { index, status: r.status, reason: r.reason };
     }
-    return { index, status: r.status, id: r.id };
+    return { index, status: r.status, id: r.id, state: r.state };
   });
   const deleteResults = deletes.map((externalId, index) => ({
     index,
@@ -127,7 +128,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
   }));
   const deleted = deleteResults.filter((d) => d.status === "deleted").length;
 
-  // Counts only: never a name, a time or an amount.
+  // Counts only: never a name, a time, an amount or a state.
   const details = {
     source,
     processed: meals.length,

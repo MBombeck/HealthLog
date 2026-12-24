@@ -596,6 +596,14 @@ The remembered totals belong to the phone that sent them. The app keeps them
 out of every backup and device transfer; on a new or restored phone there are
 none, and it sends `null`.
 
+A meal follows the same thought. When `state` lists `meal-replaces`, every
+`NutritionRecord` carries `replaces`, and the result of a stored one then
+carries the meal's `state`, an opaque name for what it holds. `replaces` is the
+`state` this phone last got for the record, a list of at most four after a lost
+answer, or `null`. A record that would take a nutrient or part of one out of
+the stored meal without naming its state is answered `skipped`, reason
+`would_lose_nutrients`, and the meal and the day's total stay as they are.
+
 When `state` lists `gzip` under `capabilities`, the app may send a batch with
 `Content-Encoding: gzip`. The 4 MiB cap then holds for the decompressed body,
 and a body that inflates past it is refused 413 as soon as it does. A

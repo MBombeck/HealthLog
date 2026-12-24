@@ -17,6 +17,7 @@ import { z } from "zod/v4";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
 import { dayTotalReplacesSchema } from "@/lib/validations/day-total-replaces";
+import { mealReplacesSchema } from "@/lib/validations/nutrition-meals";
 import { hcWorkoutDetailFields } from "@/lib/validations/health-connect-workout-detail";
 
 /** Items per batch, over records, aggregates and deletes together. */
@@ -288,6 +289,8 @@ export const hcNutritionRecordSchema = z
         description:
           "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, `trans_fat`, `unsaturated_fat`, `chloride`, `folic_acid`, the vitamins and minerals by their snake_case names) and `energy_from_fat` in small calories. Unknown fields are ignored.",
       }),
+    // Sent only when `state` lists the `meal-replaces` capability.
+    replaces: mealReplacesSchema.optional(),
   })
   .strict()
   .meta({ id: "HealthConnectNutritionRecord" });
@@ -628,6 +631,7 @@ export const HC_SKIP_REASONS = [
   "folded_window",
   "stale",
   "lower_than_stored",
+  "would_lose_nutrients",
   "day_logged_elsewhere",
   "heavier_flow_same_day",
   // Removed in HealthLog; a sync does not bring it back.
@@ -679,6 +683,10 @@ export const hcBatchResultSchema = z
                 HC_SKIP_REASONS.map((r) => `\`${r}\``).join(", ") +
                 ".",
             }),
+          state: z.string().optional().meta({
+            description:
+              "On a stored `NutritionRecord` that carried `replaces`: names what the meal holds now, for `replaces` of its next send. Opaque.",
+          }),
         })
         .strict(),
     ),
@@ -758,7 +766,7 @@ export const hcStateResultSchema = z
     }),
     capabilities: z.array(z.string()).meta({
       description:
-        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`. `day-total-replaces`: a day total may carry `replaces`.",
+        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`. `workout-detail`: an exercise session may carry `totals`, `samples` and `route`. `gzip`: a batch may be sent with `Content-Encoding: gzip`; the decompressed body is held to `maxBytes`. `day-total-replaces`: a day total may carry `replaces`. `meal-replaces`: a `NutritionRecord` may carry `replaces`, and its result then carries the meal's `state`.",
     }),
     types: z
       .record(

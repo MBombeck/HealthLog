@@ -81,6 +81,8 @@ export interface HcItemResult {
   index: number;
   status: HcItemStatus;
   reason?: string;
+  /** A stored meal's state, for a phone that sent `replaces` with it. */
+  state?: string;
 }
 
 export interface HcBatchInput {
@@ -276,6 +278,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
           name: record.name ?? null,
           mealType: hcMealType(record.mealType ?? null),
           sourceApp: record.package ?? null,
+          replaces: record.replaces,
           nutrients: hcMealNutrients((column) => {
             const v = ownValue(record.fields, column);
             if (typeof v === "number") return v;

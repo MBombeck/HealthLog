@@ -53,7 +53,12 @@ describe("a meal its source deleted", () => {
 
   async function sendMeals(auth: RouteAuth, body: Record<string, unknown>) {
     const res = await callRoute<{
-      meals: Array<{ status: string; id?: string; reason?: string }>;
+      meals: Array<{
+        status: string;
+        id?: string;
+        reason?: string;
+        state?: string;
+      }>;
       deletes: Array<{ status: string }>;
     }>(postMeals, {
       method: "POST",
@@ -84,7 +89,13 @@ describe("a meal its source deleted", () => {
 
     const again = await sendMeals(session, { meals: [MEAL] });
     expect(again.meals).toEqual([
-      { index: 0, status: "updated", id: first.meals[0]!.id },
+      {
+        index: 0,
+        status: "updated",
+        id: first.meals[0]!.id,
+        // What it holds is what it held before the deletion.
+        state: first.meals[0]!.state,
+      },
     ]);
     expect(await live(user.id)).toBe(1);
     // An ordinary live meal from here on.
