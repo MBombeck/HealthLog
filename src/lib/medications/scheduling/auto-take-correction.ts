@@ -22,9 +22,6 @@ export type SlotWriteClient = Pick<
 > &
   Partial<Pick<PrismaClient, "medicationInventoryItem">>;
 
-// One rule for "this row holds a take": `./holds-take`.
-export { holdsTake } from "./holds-take";
-
 /**
  * Give back the stock of an automatic take a skip corrects. The refund is
  * keyed on the take's stamp and claims it, so a caller that refunds a skip

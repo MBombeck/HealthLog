@@ -59,6 +59,8 @@ interface EditContext {
   medicationId: string;
   eventId: string;
   event: MedicationIntakeEvent;
+  /** The transport of the edit: the origin of a dose it turns into a take. */
+  takenVia: "WEB" | "APP";
 }
 
 /**
@@ -345,6 +347,11 @@ async function editIntakeInPlace(
       ...((data.takenAt !== undefined || data.skipped !== undefined) && {
         autoRecorded: false,
       }),
+      // A dose that was not taken before is a take the person records here
+      // (`dose-rule.ts` reads its origin); a corrected time keeps the origin.
+      ...(!wasTaken &&
+        nextTakenAt !== null &&
+        !nextSkipped && { takenVia: ctx.takenVia }),
       // A recorded outcome is no longer an auto-miss.
       ...((nextSkipped || nextTakenAt !== null) && { autoMissed: false }),
       // Sync — bump the reconciliation counter on every server-side mutation
@@ -440,6 +447,7 @@ async function moveIntakeToSlot(
             ? move.injectionSite
             : (event.injectionSite as InjectionSiteKey | null),
         doseTaken: event.doseTaken,
+        ...(!wasTaken && { takenVia: ctx.takenVia }),
       }),
     async (tx, applied) => {
       await restoreForIntake({ client: tx, userId: user.id, eventId });
@@ -482,8 +490,14 @@ export async function updateIntakeEvent(
     originDeviceToken: string | null;
   },
 ) {
-  const { user, medicationId: id, eventId, event, data } = input;
-  const ctx: EditContext = { user, medicationId: id, eventId, event };
+  const { user, medicationId: id, eventId, event, takenVia, data } = input;
+  const ctx: EditContext = {
+    user,
+    medicationId: id,
+    eventId,
+    event,
+    takenVia,
+  };
 
   const beforeStart = await refuseTakeBeforeStart(ctx, data);
   if (beforeStart) return beforeStart;

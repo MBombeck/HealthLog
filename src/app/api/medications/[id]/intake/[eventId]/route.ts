@@ -29,7 +29,10 @@ export const PUT = apiHandler(
     // v1.37.0 — MANAGE. Correcting a dose tombstones the original and
     // re-creates it on the corrected slot, so the write is reconstructable by
     // the rows; what it must not do is restamp where the dose came from.
-    const { user } = await requireRecordAuth("manage", "medications");
+    const { user, authMethod } = await requireRecordAuth(
+      "manage",
+      "medications",
+    );
 
     const { id, eventId } = await params;
 
@@ -85,6 +88,7 @@ export const PUT = apiHandler(
       medicationId: id,
       eventId,
       event,
+      takenVia: authMethod === "bearer" ? "APP" : "WEB",
       data: parsed.data,
       ipAddress: getClientIp(request),
       originDeviceToken: request.headers.get("x-device-id"),

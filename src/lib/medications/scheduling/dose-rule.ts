@@ -1,0 +1,79 @@
+/**
+ * What one more record of a dose does to the row that already stands for it.
+ *
+ * The one rule for a single dose, read by every writer: the web, the app and
+ * its bulk sync, Telegram and the ingest hook through the slot write
+ * (`slot-upsert.ts`), the file import (`intake-import-converge.ts`) and the
+ * delete the phone reports from Apple Health
+ * (`delete-intakes-by-external-ids.ts`). It asks two things: does a take hold
+ * the row (`holds-take.ts`), and who recorded that take.
+ *
+ * | On the row                     | Arrives                  | Result |
+ * | ------------------------------ | ------------------------ | ------ |
+ * | taken in HealthLog             | taken, Apple Health      | one dose: own time stays, the Health id joins (`attach`) |
+ * | taken in HealthLog             | skipped, anywhere        | stays taken (`alreadyTaken`) |
+ * | taken, whoever recorded it     | taken or skipped, not Apple Health | stays (`alreadyTaken`) |
+ * | taken in Apple Health only     | taken or skipped, Apple Health | the newer Health record (`apply`): an edit in Health is a new record |
+ * | open, missed or skipped        | taken                    | taken (`apply`) |
+ * | recorded automatically         | taken or skipped         | the record (`apply`): a person made it |
+ * | skipped in HealthLog           | skipped, Apple Health    | stays, no Health id (`keep`) |
+ * | taken in HealthLog             | deleted in Apple Health  | stays, only the Health id goes |
+ * | taken in Apple Health only     | deleted in Apple Health  | deleted |
+ *
+ * A dose is never lost in doubt: a take whose origin is not on record counts
+ * as recorded in HealthLog.
+ */
+import { holdsTake } from "./holds-take";
+
+/** The columns of an intake row the rule reads. */
+export interface RecordedDose {
+  takenAt: Date | null;
+  skipped: boolean;
+  autoMissed: boolean;
+  autoRecorded: boolean;
+  takenVia?: string | null;
+  externalId?: string | null;
+}
+
+export interface IncomingDose {
+  /** `echo`: a synced projection of the slot that carries no decision. */
+  outcome: "taken" | "skipped" | "echo";
+  /** A dose event of Apple Health (the entry carries its id). */
+  fromAppleHealth: boolean;
+}
+
+/**
+ * - `apply`: the incoming outcome becomes the row's.
+ * - `attach`: the same dose; only its Apple Health id joins the row.
+ * - `alreadyTaken`: a take holds the row; nothing is written.
+ * - `keep`: the row says it already, or says more; nothing is written.
+ */
+export type DoseDecision = "apply" | "attach" | "alreadyTaken" | "keep";
+
+/**
+ * A take a person recorded in HealthLog, or one whose origin is unknown.
+ * `takenVia` is `APPLE_HEALTH` only on a take Apple Health recorded: a Health
+ * record never restamps a take that was there first, and migration 0726
+ * cleared it on the older rows that cannot say.
+ */
+export function takenInHealthLog(row: RecordedDose): boolean {
+  return holdsTake(row) && row.takenVia !== "APPLE_HEALTH";
+}
+
+export function decideDose(
+  held: RecordedDose,
+  incoming: IncomingDose,
+): DoseDecision {
+  if (incoming.outcome === "echo") {
+    return held.takenAt !== null || held.skipped ? "keep" : "apply";
+  }
+  if (!incoming.fromAppleHealth) {
+    return holdsTake(held) ? "alreadyTaken" : "apply";
+  }
+  if (takenInHealthLog(held)) {
+    return incoming.outcome === "taken" ? "attach" : "alreadyTaken";
+  }
+  const ownSkip =
+    held.skipped && !held.autoRecorded && (held.externalId ?? null) === null;
+  return incoming.outcome === "skipped" && ownSkip ? "keep" : "apply";
+}

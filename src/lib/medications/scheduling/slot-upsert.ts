@@ -26,6 +26,7 @@ import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-helpers";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import * as autoTake from "./auto-take-correction";
+import { decideDose } from "./dose-rule";
 
 type PrismaLike = autoTake.SlotWriteClient;
 
@@ -248,8 +249,8 @@ export async function findSlotRows(
  *
  *   - H1 deterministic row selection (actioned > pending; createdAt/id);
  *   - C2 no-downgrade — a pending projection echo onto an already-actioned
- *     slot is a no-op (never clears a recorded `takenAt`); explicit user
- *     taken / skip writes still apply (last-write-wins);
+ *     slot is a no-op (never clears a recorded `takenAt`); an explicit take
+ *     or skip follows the one rule for a dose (`dose-rule.ts`);
  *   - C1 race-safe create — a concurrent insert that wins the P2002 race
  *     is re-found and updated rather than 500-ing or duplicating;
  *   - M2 inventory gating — `consumedTransition` is true only on an actual
@@ -368,15 +369,17 @@ async function applyToExisting(
 
   const existingActioned = existing.takenAt !== null || existing.skipped;
   const incomingIsPendingEcho = !isExplicitTaken && !isExplicitSkip;
-  const existingTaken = autoTake.holdsTake(existing);
+  // The one rule for a dose recorded twice; its table is in `dose-rule.ts`.
+  const decision = decideDose(existing, {
+    outcome: isExplicitTaken ? "taken" : isExplicitSkip ? "skipped" : "echo",
+    fromAppleHealth: externalId !== null,
+  });
 
   // A take onto a slot that already holds a take writes nothing and answers
   // `alreadyTaken` (the same key again: a replay). Checked before the
   // delegate branch, so a guardian's take on a taken slot answers
-  // `alreadyTaken` too. An Apple Health record keeps last-write-wins: bulk
-  // told it apart from another dose, and an edit in Health moves it.
-  const keepsTake = externalId === null && existingTaken;
-  if (isExplicitTaken && keepsTake) {
+  // `alreadyTaken` too.
+  if (isExplicitTaken && decision === "alreadyTaken") {
     const replay =
       idempotencyKey !== null && idempotencyKey === existing.idempotencyKey;
     return { ...NO_OP, row: existing, alreadyTaken: !replay };
@@ -386,7 +389,7 @@ async function applyToExisting(
   // they may not overturn one the owner already made. Re-posting the same
   // decision is a replay (double tap, offline catch-up, a retry after a
   // partial batch) and stays a no-op. An echo carries no decision, so it
-  // falls through to the C2 branch and the sync cursor advances as before.
+  // falls through and the sync cursor advances as before.
   if (refuseOutcomeChange && existingActioned && !incomingIsPendingEcho) {
     // Taken to skipped and back rewrites the owner's compliance history and
     // refunds the inventory the take consumed; that stays with the owner.
@@ -403,29 +406,24 @@ async function applyToExisting(
   }
 
   // A skip onto a taken slot is stale (an old Telegram button, a queued web
-  // or bulk entry): it must not erase a dose recorded elsewhere or refund
-  // its stock. Changing a recorded take on purpose goes through the row id
-  // (the status and edit routes), which never comes here.
-  if (isExplicitSkip && keepsTake) {
+  // or bulk entry, the second reminder waved off in Apple Health): it must
+  // not erase a dose recorded elsewhere or refund its stock. Changing a
+  // recorded take on purpose goes through the row id (the status and edit
+  // routes), which never comes here.
+  if (decision === "alreadyTaken") {
     return { ...NO_OP, row: existing, alreadyTaken: true };
   }
+  // A pending echo onto an answered slot (an iOS offline re-sync), or a
+  // Health skip of a dose already skipped here: nothing to write.
+  if (decision === "keep") return { ...NO_OP, row: existing };
 
-  // Never clear a recorded dose with a pending projection echo. An
-  // iOS offline re-sync replays a PENDING projection (no takenAt,
-  // skipped=false) for a slot the user already actioned; applying it
-  // would overwrite `takenAt` to null and convert a recorded dose into a
-  // missed one. A taken dose is an immutable fact. Treat the echo as a
-  // no-op and return the existing row unchanged so the sync cursor
-  // advances. Explicit taken / skip writes still apply (last-write-wins,
-  // matching the status-toggle route).
-  if (incomingIsPendingEcho && existingActioned) {
-    return {
-      row: existing,
-      outcome: "updated",
-      consumedTransition: false,
-      noDowngradeNoOp: true,
-      outcomeChangeRefused: false,
-    };
+  // The dose is recorded here already; Apple Health only adds its id.
+  if (decision === "attach") {
+    const row = (await client.medicationIntakeEvent.update({
+      where: { id: existing.id },
+      data: { externalId, syncVersion: { increment: 1 } },
+    })) as SlotIntakeRow;
+    return { ...NO_OP, row, noDowngradeNoOp: false };
   }
 
   // Only a genuine pending→taken move consumes inventory. Re-posting

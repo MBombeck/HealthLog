@@ -1,0 +1,330 @@
+/**
+ * The rule for one dose recorded in HealthLog and in Apple Health, through
+ * the shipped routes and real Postgres (`scheduling/dose-rule.ts`).
+ *
+ *   - A skip from Apple Health never replaces a take recorded in HealthLog,
+ *     and answers `duplicate`: the app builds in use re-send an entry
+ *     answered with any status they do not know here.
+ *   - A take from Apple Health joins the take recorded in HealthLog: its id is
+ *     attached, the recorded time and origin stay.
+ *   - Deleting the dose in Apple Health takes the id off a take recorded in
+ *     HealthLog and leaves the dose and its stock; a dose only Apple Health
+ *     recorded is deleted and refunded.
+ *   - A row whose origin is not on record counts as recorded in HealthLog.
+ */
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { cookieJar, headerJar } from "./mock-next-headers";
+import { getPrismaClient, truncateAllTables } from "./setup";
+
+vi.mock("next/headers", async () => {
+  const { cookieJar, headerJar } = await import("./mock-next-headers");
+  return {
+    headers: vi.fn(async () => ({
+      get: (name: string) => headerJar.get(name.toLowerCase()) ?? null,
+    })),
+    cookies: vi.fn(async () => ({
+      get: (name: string) => {
+        const value = cookieJar.get(name);
+        return value ? { name, value } : undefined;
+      },
+      set: (name: string, value: string) => cookieJar.set(name, value),
+      delete: (name: string) => cookieJar.delete(name),
+    })),
+  };
+});
+
+const USER = "user-dose-rule";
+const STOCK = 30;
+const DAY_MS = 86_400_000;
+const MIN = 60_000;
+/** Yesterday, 08:00 UTC: the slot of the 08:00 schedule. */
+const SLOT = new Date(
+  Math.floor(Date.now() / DAY_MS) * DAY_MS - DAY_MS + 8 * 3_600_000,
+);
+const OWN_TIME = new Date(SLOT.getTime() + 5 * MIN);
+const HEALTH_TIME = new Date(SLOT.getTime() + 20 * MIN);
+const prisma = () => getPrismaClient();
+
+beforeEach(async () => {
+  await truncateAllTables(prisma());
+  cookieJar.clear();
+  headerJar.clear();
+  await prisma().user.create({
+    data: {
+      id: USER,
+      username: USER,
+      email: `${USER}@example.test`,
+      timezone: "UTC",
+    },
+  });
+  const session = await prisma().session.create({
+    data: { userId: USER, expiresAt: new Date(Date.now() + 3_600_000) },
+  });
+  cookieJar.set("healthlog_session", session.id);
+});
+
+/** A mirrored medication and its pack, both there for a month. */
+async function medication(): Promise<string> {
+  const createdAt = new Date(SLOT.getTime() - 30 * DAY_MS);
+  const med = await prisma().medication.create({
+    data: {
+      userId: USER,
+      name: "Ramipril",
+      dose: "5 mg",
+      externalSource: "APPLE_HEALTH",
+      externalId: "hk-concept",
+      createdAt,
+      schedules: {
+        create: [
+          { windowStart: "08:00", windowEnd: "10:00", timesOfDay: ["08:00"] },
+        ],
+      },
+      inventoryItems: {
+        create: [
+          { userId: USER, unitsTotal: STOCK, unitsRemaining: STOCK, createdAt },
+        ],
+      },
+    },
+    select: { id: true },
+  });
+  return med.id;
+}
+
+function request(url: string, method: string, body: unknown): NextRequest {
+  return new NextRequest(`http://localhost${url}`, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/** The person's own entry on the web. */
+async function recordInHealthLog(
+  medicationId: string,
+  dose: { takenAt?: Date; skipped?: boolean },
+) {
+  const { POST } = await import("@/app/api/medications/[id]/intake/route");
+  const res = await POST(
+    request(`/api/medications/${medicationId}/intake`, "POST", {
+      scheduledFor: SLOT.toISOString(),
+      ...(dose.skipped
+        ? { skipped: true }
+        : { takenAt: dose.takenAt!.toISOString() }),
+    }),
+    { params: Promise.resolve({ id: medicationId }) },
+  );
+  expect(res.status).toBe(201);
+}
+
+/** What the iPhone posts for one Apple Health dose event. */
+async function sendFromHealth(
+  medicationId: string,
+  externalId: string,
+  dose: { takenAt: Date } | "skipped",
+): Promise<string> {
+  const { POST } = await import("@/app/api/medications/intake/bulk/route");
+  const res = await POST(
+    request("/api/medications/intake/bulk", "POST", {
+      entries: [
+        {
+          medicationId,
+          scheduledFor: SLOT.toISOString(),
+          source: "APPLE_HEALTH",
+          externalId,
+          ...(dose === "skipped"
+            ? { skipped: true }
+            : { takenAt: dose.takenAt.toISOString() }),
+        },
+      ],
+    }),
+  );
+  expect(res.status).toBe(200);
+  const body = (await res.json()) as {
+    data: { entries: Array<{ status: string }> };
+  };
+  return body.data.entries[0].status;
+}
+
+async function deleteInHealth(externalIds: string[]): Promise<number> {
+  const { DELETE } =
+    await import("@/app/api/medications/intake/by-external-ids/route");
+  const res = await DELETE(
+    request("/api/medications/intake/by-external-ids", "DELETE", {
+      externalIds,
+    }),
+  );
+  expect(res.status).toBe(200);
+  const body = (await res.json()) as { data: { deletedCount: number } };
+  return body.data.deletedCount;
+}
+
+async function liveRows(medicationId: string) {
+  return prisma().medicationIntakeEvent.findMany({
+    where: { medicationId, deletedAt: null },
+    select: {
+      takenAt: true,
+      skipped: true,
+      takenVia: true,
+      externalId: true,
+      syncVersion: true,
+    },
+  });
+}
+
+async function unitsLeft(medicationId: string): Promise<number> {
+  const item = await prisma().medicationInventoryItem.findFirstOrThrow({
+    where: { medicationId },
+  });
+  return Number(item.unitsRemaining);
+}
+
+describe("a skip from Apple Health", () => {
+  it("leaves a take recorded in HealthLog and answers duplicate", async () => {
+    const med = await medication();
+    await recordInHealthLog(med, { takenAt: OWN_TIME });
+    expect(await unitsLeft(med)).toBe(STOCK - 1);
+
+    expect(await sendFromHealth(med, "hk-skip", "skipped")).toBe("duplicate");
+    // The app may send it again; the answer stays the same.
+    expect(await sendFromHealth(med, "hk-skip", "skipped")).toBe("duplicate");
+
+    expect(await liveRows(med)).toMatchObject([
+      { takenAt: OWN_TIME, skipped: false, takenVia: "WEB", externalId: null },
+    ]);
+    expect(await unitsLeft(med)).toBe(STOCK - 1);
+
+    // Nothing of the skip is on the dose, so its deletion changes nothing.
+    expect(await deleteInHealth(["hk-skip"])).toBe(0);
+    expect(await liveRows(med)).toHaveLength(1);
+  });
+
+  it("corrects a take only Apple Health recorded", async () => {
+    const med = await medication();
+    await sendFromHealth(med, "hk-1", { takenAt: HEALTH_TIME });
+    expect(await unitsLeft(med)).toBe(STOCK - 1);
+
+    // An edit in Health is a new record for the same scheduled dose.
+    expect(await sendFromHealth(med, "hk-2", "skipped")).toBe("updated");
+    expect(await liveRows(med)).toMatchObject([
+      { takenAt: null, skipped: true, externalId: "hk-2" },
+    ]);
+    expect(await unitsLeft(med)).toBe(STOCK);
+  });
+
+  it("leaves a skip recorded in HealthLog without its id", async () => {
+    const med = await medication();
+    await recordInHealthLog(med, { skipped: true });
+
+    expect(await sendFromHealth(med, "hk-skip", "skipped")).toBe("duplicate");
+    expect(await deleteInHealth(["hk-skip"])).toBe(0);
+    expect(await liveRows(med)).toMatchObject([
+      { skipped: true, externalId: null },
+    ]);
+  });
+});
+
+describe("a take from Apple Health", () => {
+  it("joins the take recorded in HealthLog and keeps its time and origin", async () => {
+    const med = await medication();
+    await recordInHealthLog(med, { takenAt: OWN_TIME });
+
+    expect(await sendFromHealth(med, "hk-1", { takenAt: HEALTH_TIME })).toBe(
+      "updated",
+    );
+    expect(await liveRows(med)).toMatchObject([
+      { takenAt: OWN_TIME, takenVia: "WEB", externalId: "hk-1" },
+    ]);
+    expect(await unitsLeft(med)).toBe(STOCK - 1);
+    expect(await sendFromHealth(med, "hk-1", { takenAt: HEALTH_TIME })).toBe(
+      "duplicate",
+    );
+  });
+
+  it("answers a dose skipped in HealthLog", async () => {
+    const med = await medication();
+    await recordInHealthLog(med, { skipped: true });
+
+    expect(await sendFromHealth(med, "hk-1", { takenAt: HEALTH_TIME })).toBe(
+      "updated",
+    );
+    expect(await liveRows(med)).toMatchObject([
+      { takenAt: HEALTH_TIME, skipped: false, takenVia: "APPLE_HEALTH" },
+    ]);
+  });
+});
+
+describe("a dose deleted in Apple Health", () => {
+  it("stays when it was recorded in HealthLog, without the Health id", async () => {
+    const med = await medication();
+    await recordInHealthLog(med, { takenAt: OWN_TIME });
+    await sendFromHealth(med, "hk-1", { takenAt: HEALTH_TIME });
+    const [before] = await liveRows(med);
+
+    expect(await deleteInHealth(["hk-1"])).toBe(0);
+    expect(await liveRows(med)).toMatchObject([
+      {
+        takenAt: OWN_TIME,
+        takenVia: "WEB",
+        externalId: null,
+        // Paired devices see the change on the sync feed.
+        syncVersion: before.syncVersion + 1,
+      },
+    ]);
+    expect(await unitsLeft(med)).toBe(STOCK - 1);
+  });
+
+  it("goes, with its stock back, when only Apple Health recorded it", async () => {
+    const med = await medication();
+    await sendFromHealth(med, "hk-1", { takenAt: HEALTH_TIME });
+    expect(await unitsLeft(med)).toBe(STOCK - 1);
+
+    expect(await deleteInHealth(["hk-1"])).toBe(1);
+    expect(await liveRows(med)).toEqual([]);
+    expect(await unitsLeft(med)).toBe(STOCK);
+  });
+
+  it("stays when the person turned a Health skip into a take", async () => {
+    const med = await medication();
+    await sendFromHealth(med, "hk-1", "skipped");
+    const row = await prisma().medicationIntakeEvent.findFirstOrThrow({
+      where: { medicationId: med },
+    });
+    const { PUT } =
+      await import("@/app/api/medications/[id]/intake/[eventId]/route");
+    const res = await PUT(
+      request(`/api/medications/${med}/intake/${row.id}`, "PUT", {
+        takenAt: OWN_TIME.toISOString(),
+        skipped: false,
+      }),
+      { params: Promise.resolve({ id: med, eventId: row.id }) },
+    );
+    expect(res.status).toBe(200);
+
+    expect(await deleteInHealth(["hk-1"])).toBe(0);
+    expect(await liveRows(med)).toMatchObject([
+      { takenAt: OWN_TIME, externalId: null },
+    ]);
+  });
+
+  it("stays when the origin of the take is not on record", async () => {
+    const med = await medication();
+    await prisma().medicationIntakeEvent.create({
+      data: {
+        userId: USER,
+        medicationId: med,
+        scheduledFor: SLOT,
+        takenAt: OWN_TIME,
+        source: "REMINDER",
+        takenVia: null,
+        externalId: "hk-old",
+      },
+    });
+
+    expect(await deleteInHealth(["hk-old"])).toBe(0);
+    expect(await liveRows(med)).toMatchObject([
+      { takenAt: OWN_TIME, externalId: null },
+    ]);
+  });
+});

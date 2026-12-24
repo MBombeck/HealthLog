@@ -3,7 +3,12 @@
  * (`DELETE /api/medications/intake/by-external-ids`), matched on the
  * HealthKit dose-event UUID the bulk intake route stored as `externalId`.
  *
- * Each event goes the way `DELETE /api/medications/{id}/intake/{eventId}`
+ * Only a dose Apple Health recorded goes. One the person recorded in
+ * HealthLog, which the Health record merely joined, keeps its row, its time
+ * and its stock and loses the dose-event id (`takenInHealthLog`,
+ * `scheduling/dose-rule.ts`). So does a take whose origin is not on record.
+ *
+ * Each deleted event goes the way `DELETE /api/medications/{id}/intake/{eventId}`
  * (`deleteIntakeEvent`) takes one: its inventory stamp is refunded, the row
  * is soft-deleted (`deletedAt` + `syncVersion`, so the sync feed carries the
  * tombstone), the derived rows of its day are refreshed, and a one-shot
@@ -26,6 +31,11 @@ import { restoreForIntake } from "@/lib/medications/inventory/consumption";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
+import { takenInHealthLog } from "@/lib/medications/scheduling/dose-rule";
+import {
+  slotLockKey,
+  withSlotLock,
+} from "@/lib/medications/scheduling/slot-lock";
 import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";
 
 export async function deleteAppleHealthIntakes(
@@ -47,24 +57,49 @@ export async function deleteAppleHealthIntakes(
       externalId: { in: [...externalIds] },
       deletedAt: null,
     },
-    select: { id: true, medicationId: true, scheduledFor: true },
+    select: {
+      id: true,
+      medicationId: true,
+      scheduledFor: true,
+      externalId: true,
+    },
     orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
   });
 
   let deleted = 0;
   const medications = new Set<string>();
   for (const event of events) {
-    await restoreForIntake({
-      client: prisma,
+    // Serialised with every take of the slot and re-read under the lock, so a
+    // take the person records meanwhile is not removed with the Health record.
+    const key = slotLockKey({
       userId: user.id,
-      eventId: event.id,
+      medicationId: event.medicationId,
+      slot: event.scheduledFor,
     });
-    const { count } = await prisma.medicationIntakeEvent.updateMany({
-      where: { id: event.id, deletedAt: null },
-      data: { ...appleHealthDeletion(), syncVersion: { increment: 1 } },
+    const gone = await withSlotLock(prisma, key, async (tx) => {
+      const row = await tx.medicationIntakeEvent.findFirst({
+        where: { id: event.id, externalId: event.externalId, deletedAt: null },
+      });
+      if (!row) return false;
+      const stays = takenInHealthLog(row);
+      if (!stays) {
+        await restoreForIntake({
+          client: tx,
+          userId: user.id,
+          eventId: row.id,
+        });
+      }
+      await tx.medicationIntakeEvent.update({
+        where: { id: row.id },
+        data: {
+          ...(stays ? { externalId: null } : appleHealthDeletion()),
+          syncVersion: { increment: 1 },
+        },
+      });
+      return !stays;
     });
-    if (count === 0) continue;
-    deleted += count;
+    if (!gone) continue;
+    deleted += 1;
     medications.add(event.medicationId);
     await refreshDoseSlot({
       userId: user.id,

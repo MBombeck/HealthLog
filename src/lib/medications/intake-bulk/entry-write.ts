@@ -66,7 +66,7 @@ async function writeOntoSlot(
     takenVia: entry.source === "APPLE_HEALTH" ? "APPLE_HEALTH" : "APP",
   });
   const slotInstant = canonicalSlot.toISOString();
-  if (applied.alreadyTaken) {
+  if (applied.alreadyTaken && entry.source !== "APPLE_HEALTH") {
     // The slot already holds a take: nothing written, and the entry says
     // when and how that take was recorded so the app can warn before a
     // second dose. Advances the cursor like `duplicate`.
@@ -81,10 +81,12 @@ async function writeOntoSlot(
       slotInstant,
     });
   } else if (applied.noDowngradeNoOp) {
-    // Pending echo onto an already-actioned slot. Report it as a
-    // duplicate so the iOS cursor advances WITHOUT downgrading the
-    // recorded dose. A pending echo is never a taken write, so it
-    // must never reach the inventory consume below.
+    // Nothing was written: a pending echo onto an already-actioned slot, or
+    // an Apple Health skip of a dose taken in HealthLog. `duplicate`
+    // advances the iOS cursor WITHOUT downgrading the recorded dose. An
+    // Apple Health entry never answers `alreadyTaken`: the app's Health sync
+    // up to 1.7.3 knows only `inserted`, `updated` and `duplicate` as landed
+    // and would send the entry again forever.
     state.duplicates += 1;
     state.results.push({
       index: i,
