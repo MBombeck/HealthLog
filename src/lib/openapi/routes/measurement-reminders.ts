@@ -185,6 +185,11 @@ export const measurementReminderPaths: NonNullable<ZodOpenApiObject["paths"]> =
           },
           ...reminderNotFound,
           ...stdResponses,
+          "409": {
+            description:
+              "A screening reminder resolves from a completed check-in and cannot be closed by hand.",
+            content: { "application/json": { schema: errorEnvelope } },
+          },
         },
       },
     },
@@ -211,6 +216,11 @@ export const measurementReminderPaths: NonNullable<ZodOpenApiObject["paths"]> =
           },
           ...reminderNotFound,
           ...stdResponses,
+          "409": {
+            description:
+              "A screening reminder resolves from a completed check-in and cannot be closed by hand.",
+            content: { "application/json": { schema: errorEnvelope } },
+          },
         },
       },
     },

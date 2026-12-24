@@ -53,6 +53,7 @@ import {
   MODULE_DISABLED_DESCRIPTION,
   recordRefusal,
   stdResponses,
+  notFoundResponse,
 } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { inboundLabValuesExample } from "@/lib/openapi/examples";
@@ -74,6 +75,18 @@ const GUARDIAN_VAULT_NOTE =
 const documentAiRefusals = {
   ...aiExtractionRefusals("documentAi"),
   ...recordRefusal(aiExtractionRefusalDescription("documentAi")),
+};
+
+/**
+ * What a synchronous read answers when the provider call itself failed. A
+ * queued read reports the same code on the run instead.
+ */
+const documentReadFailed = {
+  "502": {
+    description:
+      "The AI provider could not be reached or answered with an error. `meta.errorCode` = `documents.inbound.extractFailed`; the stored document is untouched. Only without `Prefer: respond-async`: a background run fails with this code instead.",
+    content: { "application/json": { schema: errorEnvelope } },
+  },
 };
 
 // ─── Vault presentation (v1.42) ────────────────────────────────────────────
@@ -803,6 +816,16 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        "408": {
+          description:
+            "The upload stopped arriving. `meta.errorCode` = `documents.inbound.uploadTimeout`. Nothing was stored; send it again.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "400": {
+          description:
+            "The multipart body or the file in it could not be read. Nothing was stored.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -1042,6 +1065,11 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        ...notFoundResponse(
+          "A condition episode or visit the body links",
+          "documents.inbound.episodeNotFound",
+          "documents.inbound.encounterNotFound",
+        ),
       },
     },
   },
@@ -1081,6 +1109,7 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
     patch: {
@@ -1115,6 +1144,13 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        ...notFoundResponse(
+          "The document, or a condition episode, visit or vaccination the body links",
+          "documents.inbound.notFound",
+          "documents.inbound.episodeNotFound",
+          "documents.inbound.encounterNotFound",
+          "documents.inbound.vaccinationNotFound",
+        ),
       },
     },
     delete: {
@@ -1145,6 +1181,7 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
   },
@@ -1241,6 +1278,7 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
   },
@@ -1276,6 +1314,12 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        "500": {
+          description:
+            "The stored document could not be decrypted. `meta.errorCode` = `documents.inbound.decryptFailed`. The ciphertext is never served.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
   },
@@ -1304,6 +1348,15 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        "500": {
+          description:
+            "The stored thumbnail could not be decrypted. `meta.errorCode` = `documents.inbound.decryptFailed`. The ciphertext is never served.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...notFoundResponse(
+          "The document or its thumbnail",
+          "documents.inbound.notFound",
+        ),
       },
     },
   },
@@ -1359,8 +1412,15 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...aiRunAccepted,
+        ...documentReadFailed,
+        "500": {
+          description:
+            "The read could not be started. `meta.errorCode` = `aiRuns.failed`. Nothing was staged.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         ...documentAiRefusals,
         ...stdResponses,
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
   },
@@ -1409,6 +1469,7 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "The document is confirmed (`documents.inbound.alreadyConfirmed`) or has no stored text yet (`documents.inbound.notIndexed`).",
           content: { "application/json": { schema: errorEnvelope } },
         },
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
   },
@@ -1447,8 +1508,10 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...aiRunAccepted,
+        ...documentReadFailed,
         ...documentAiRefusals,
         ...stdResponses,
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
   },
@@ -1516,8 +1579,10 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...aiRunAccepted,
+        ...documentReadFailed,
         ...documentAiRefusals,
         ...stdResponses,
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
   },
@@ -1556,8 +1621,10 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...aiRunAccepted,
+        ...documentReadFailed,
         ...documentAiRefusals,
         ...stdResponses,
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
   },
@@ -1592,6 +1659,10 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         ...documentAiRefusals,
         ...stdResponses,
+        ...notFoundResponse(
+          "The document, or the conversation the body continues",
+          "documents.inbound.notFound",
+        ),
       },
     },
     get: {
@@ -1639,6 +1710,11 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        ...notFoundResponse(
+          "The document or its conversation",
+          "documents.inbound.notFound",
+          "documents.chat.conversationNotFound",
+        ),
       },
     },
   },
@@ -1698,6 +1774,12 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        ...notFoundResponse("Fact", "documents.inbound.factNotFound"),
+        "409": {
+          description:
+            "Only a pending fact can be edited; this one was already accepted or dismissed. `meta.errorCode` = `documents.inbound.factNotPending`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
       },
     },
   },
@@ -1734,6 +1816,7 @@ export const inboundDocumentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...stdResponses,
+        ...notFoundResponse("Document", "documents.inbound.notFound"),
       },
     },
   },
