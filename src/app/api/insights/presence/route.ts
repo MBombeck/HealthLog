@@ -29,6 +29,7 @@ import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/db";
 import { readSummariesSlice } from "@/lib/analytics/summaries-slice";
 import { gateSummariesByModules } from "@/lib/dashboard/widget-modules";
+import { visitsWithOpenQuestions } from "@/lib/doctor-report/visit-questions";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
@@ -36,6 +37,7 @@ import { ownRecord } from "@/lib/own-key";
 import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { hasDeviceRecoveryScore } from "@/lib/insights/recovery-empty-read";
 import { readScorePresence } from "@/lib/insights/score-history";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +52,7 @@ const APPOINTMENT_HORIZON_MS = 14 * 24 * 60 * 60 * 1000;
  * without one is not offered. One indexed `findFirst` each.
  */
 async function readRecordPresence(userId: string) {
+  const timezone = await resolveUserTimezone(userId);
   const live = { userId, deletedAt: null };
   const one = { select: { id: true } } as const;
   const [
@@ -74,12 +77,11 @@ async function readRecordPresence(userId: string) {
     prisma.illnessEpisode.findFirst({ where: live, ...one }),
     prisma.seizureEvent.findFirst({ where: { userId }, ...one }),
     prisma.encounter.findFirst({ where: live, ...one }),
-    // An open question for a visit still ahead: only those are ever printed.
-    prisma.encounterQuestion.findFirst({
+    // The rule of the report itself: only these are ever printed.
+    prisma.encounter.findFirst({
       where: {
-        userId,
-        done: false,
-        encounter: { deletedAt: null, status: "PLANNED" },
+        deletedAt: null,
+        ...visitsWithOpenQuestions(userId, timezone, new Date()),
       },
       ...one,
     }),

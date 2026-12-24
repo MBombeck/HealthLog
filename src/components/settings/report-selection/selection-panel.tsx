@@ -69,6 +69,7 @@ import {
 import { orderLeaves } from "@/lib/report-selection/catalogue";
 
 import { ReportScopePicker } from "./report-scope-picker";
+import { ReportVisitSelect, useReportVisit } from "./report-visit-select";
 import { ScopeSummary } from "./scope-summary";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import {
@@ -86,9 +87,14 @@ const PRESET_RANGES = [30, 90, 180, 365] as const;
 
 /**
  * The custom window a link into the panel asks for, when both ends are
- * calendar dates in order. Anything else opens the panel as usual.
+ * calendar dates in order, and the visit whose open questions the report
+ * should carry. Anything else opens the panel as usual.
  */
-export function readLinkedReportRange(): { from: string; to: string } | null {
+export function readLinkedReportRange(): {
+  from: string;
+  to: string;
+  visit: string | null;
+} | null {
   if (typeof window === "undefined") return null;
   const params = new URLSearchParams(window.location.search);
   const from = params.get("reportFrom");
@@ -96,7 +102,7 @@ export function readLinkedReportRange(): { from: string; to: string } | null {
   if (!from || !to || !isCalendarDateKey(from) || !isCalendarDateKey(to)) {
     return null;
   }
-  return from <= to ? { from, to } : null;
+  return from <= to ? { from, to, visit: params.get("reportVisit") } : null;
 }
 
 /** A refusal already worded for the panel; shown as it is. */
@@ -118,9 +124,13 @@ export function HealthRecordExportPanel() {
   );
   const [days, setDays] = useState<number>(SAVED_PROFILE_FALLBACK.rangeDays);
   // v1.42 — `?reportFrom=&reportTo=` (the visit preparation's "Doctor
-  // report for this period") opens the panel on that custom window. Read
+  // report for this period") opens the panel on that custom window, and
+  // `&reportVisit=` ticks that visit's questions like the offer below. Read
   // once, on the first client render; the person can change it from there.
   const [linkedRange] = useState(readLinkedReportRange);
+  const linkedLeaves: ReportLeafId[] = linkedRange?.visit
+    ? ["VISIT_QUESTIONS"]
+    : [];
   const [customRange, setCustomRange] = useState(linkedRange !== null);
   const [startDate, setStartDate] = useState(linkedRange?.from ?? "");
   const [endDate, setEndDate] = useState(linkedRange?.to ?? "");
@@ -128,11 +138,13 @@ export function HealthRecordExportPanel() {
   const [includeCharts, setIncludeCharts] = useState<boolean>(
     SAVED_PROFILE_FALLBACK.includeCharts,
   );
-  // Empty until a human ticks something. There is no default selection to get
+  // Empty until a human ticks something or comes from a visit's own report
+  // button, which asks for that visit's questions. There is no default selection to get
   // wrong, because there is no default selection.
   const [selected, setSelected] = useState<ReadonlySet<ReportLeafId>>(
-    () => new Set<ReportLeafId>(),
+    () => new Set(linkedLeaves),
   );
+  const reportVisit = useReportVisit(selected, linkedRange?.visit);
   const [seededUserId, setSeededUserId] = useState<string | null>(null);
   // A first run opens the picker: with nothing selected, the standard-report
   // button and the empty groups are the two things the person needs to see.
@@ -147,11 +159,13 @@ export function HealthRecordExportPanel() {
     setPracticeName(user.lastReportPracticeName ?? "");
     const saved = parseSavedProfile(user.reportSelection);
     if (saved) {
-      setSelected(new Set(saved.leaves as ReportLeafId[]));
+      setSelected(
+        new Set([...(saved.leaves as ReportLeafId[]), ...linkedLeaves]),
+      );
       setFormat(saved.format);
       setDays(saved.rangeDays);
       setIncludeCharts(saved.includeCharts);
-      setPickerOpen(false);
+      setPickerOpen(linkedLeaves.length > 0);
     }
   }
 
@@ -216,6 +230,7 @@ export function HealthRecordExportPanel() {
           practiceName: practiceName.trim() || undefined,
           includeCharts,
           selection: { v: 2, leaves: orderLeaves(selected) },
+          encounterId: reportVisit.encounterId,
         }),
       }),
     );
@@ -323,41 +338,24 @@ export function HealthRecordExportPanel() {
 
         {/* Never auto-applies: a press sets what stays editable below. */}
         <ReportVisitOffer
-          onUseVisitWindow={({ from, to, openQuestions }) => {
+          onUseVisitWindow={({ from, to, questionsOf }) => {
             setCustomRange(true);
             if (from) setStartDate(from);
             setEndDate(to);
-            if (!openQuestions) return;
+            if (!questionsOf) return;
+            reportVisit.choose(questionsOf);
             setSelected((prev) => new Set(prev).add("VISIT_QUESTIONS"));
             setPickerOpen(true);
           }}
         />
 
         {customRange ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="hr-range-start">
-                {t("settings.healthRecord.rangeCustomStart")}
-              </Label>
-              <DateField
-                id="hr-range-start"
-                value={startDate}
-                onChange={setStartDate}
-                max={endDate || undefined}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="hr-range-end">
-                {t("settings.healthRecord.rangeCustomEnd")}
-              </Label>
-              <DateField
-                id="hr-range-end"
-                value={endDate}
-                onChange={setEndDate}
-                min={startDate || undefined}
-              />
-            </div>
-          </div>
+          <CustomRangeFields
+            start={startDate}
+            end={endDate}
+            onStart={setStartDate}
+            onEnd={setEndDate}
+          />
         ) : null}
 
         {isPdfLike && (
@@ -411,6 +409,8 @@ export function HealthRecordExportPanel() {
           )}
         </fieldset>
 
+        <ReportVisitSelect {...reportVisit} />
+
         <ScopeSummary
           t={t}
           id={scopeSummaryId}
@@ -446,6 +446,47 @@ export function HealthRecordExportPanel() {
       </div>
       {recentProof.dialog}
     </SettingsCard>
+  );
+}
+
+/** The two days of a custom window, each bounded by the other. */
+function CustomRangeFields({
+  start,
+  end,
+  onStart,
+  onEnd,
+}: {
+  start: string;
+  end: string;
+  onStart: (day: string) => void;
+  onEnd: (day: string) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-1.5">
+        <Label htmlFor="hr-range-start">
+          {t("settings.healthRecord.rangeCustomStart")}
+        </Label>
+        <DateField
+          id="hr-range-start"
+          value={start}
+          onChange={onStart}
+          max={end || undefined}
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="hr-range-end">
+          {t("settings.healthRecord.rangeCustomEnd")}
+        </Label>
+        <DateField
+          id="hr-range-end"
+          value={end}
+          onChange={onEnd}
+          min={start || undefined}
+        />
+      </div>
+    </div>
   );
 }
 

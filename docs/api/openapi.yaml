@@ -36380,6 +36380,10 @@ components:
             - v
             - leaves
           additionalProperties: false
+        encounterId:
+          type: string
+          minLength: 1
+          maxLength: 64
         locale:
           type: string
           enum:
@@ -36407,7 +36411,11 @@ components:
       additionalProperties: false
       description: "v1.7.0 — health-record / doctor-handover export selection. `format` picks PDF, FHIR R4 document Bundle, or
         a combined zip package. `selection` is REQUIRED and carries the leaf inclusion list — membership is inclusion,
-        absence is exclusion, and there is no server-side default; the retired grouped `sections` shape is a 422. No
+        absence is exclusion, and there is no server-side default; the retired grouped `sections` shape is a 422.
+        `encounterId` names the visit the report is made for: with the `VISIT_QUESTIONS` leaf it prints that visit's
+        open questions and no other's, whatever the range, while the visit is PLANNED and until its day is over; an id
+        that is no live visit of the record is a 422 `export.encounter.unknown`. Without it the leaf prints the visits
+        on the last day of the range in the record's timezone, a range ending at midnight counting to the day before. No
         `userId` field — the user is always narrowed from the session/Bearer. The route is strict: unknown keys 422."
     CreateShareLinkRequest:
       type: object
@@ -36443,6 +36451,10 @@ components:
             - v
             - leaves
           additionalProperties: false
+        encounterId:
+          type: string
+          minLength: 1
+          maxLength: 64
         documentIds:
           maxItems: 50
           type: array
@@ -36465,12 +36477,15 @@ components:
         (absolute ISO instant) and capped at 90 days. `rangeStart`/`rangeEnd` freeze the reporting window (rangeEnd null
         = rolling). `selection` freezes which record leaves the link may serve, and omitting it means an empty scope
         rather than a default one. The `INSURANCE` leaf is refused outright (422, naming it): the share view has never
-        decrypted the insurance number, and refusing it here makes that structural. `documentIds` freezes the documents
-        the link carries; `documentOnly` mints a share that serves those documents and no record scope at all. A share
-        link serves the rendered page, the documents frozen onto it, and the same record as a PDF or FHIR Bundle
-        download under the token (`/c/{token}/report.pdf`, `/c/{token}/fhir`) — all behind the same gate and the same
-        frozen selection. A share token is not a Bearer credential and reaches no other route. Strict: unknown keys
-        422."
+        decrypted the insurance number, and refusing it here makes that structural. `encounterId` freezes the visit the
+        link is made for: with the `VISIT_QUESTIONS` leaf it serves that visit's open questions and no other's, while
+        the visit is PLANNED and until its day is over; an id that is no live visit of the caller is a 422
+        `share-link.encounter.unknown`. Without it the leaf serves the visits on the last day of the window, and a link
+        without an end ends on the day it is opened. `documentIds` freezes the documents the link carries;
+        `documentOnly` mints a share that serves those documents and no record scope at all. A share link serves the
+        rendered page, the documents frozen onto it, and the same record as a PDF or FHIR Bundle download under the
+        token (`/c/{token}/report.pdf`, `/c/{token}/fhir`) — all behind the same gate and the same frozen selection. A
+        share token is not a Bearer credential and reaches no other route. Strict: unknown keys 422."
     EncryptedExportRequest:
       type: object
       properties:
@@ -45902,10 +45917,10 @@ components:
         the reminder without deleting the row. A present id array replaces that link family, empty array included.
         Switching an existing visit to `kind: PROCEDURE` is an ordinary edit of this kind; nothing has to be entered
         again. `questions` replaces the whole list in order: an entry keeps its row by `id`, or without one by exactly
-        the same text, and a question left out is removed. Send the `questionsRevision` the list was edited from: a
-        stale one is a 409 `encounter.questions-changed` and nothing of the edit is saved; without it the list is
-        replaced unchecked. The list is writable while the visit is PLANNED before or after the edit, else 409
-        `encounter.questions-locked`, unless it is the stored list unchanged."
+        the same text, and a question left out is removed. `questionsRevision`, the list it was edited from, is required
+        with it: `questions` alone is a 422 `encounter.invalid`, a stale revision a 409 `encounter.questions-changed`,
+        and nothing of the edit is saved either way. The list is writable while the visit is PLANNED before or after the
+        edit, else 409 `encounter.questions-locked`, unless it is the stored list unchanged."
     CreateEncounterQuestionRequest:
       type: object
       properties:
@@ -52604,29 +52619,29 @@ components:
                 environment.backfill_pending, environment.backfill_rate_limited, environment.home.active,
                 environment.home.limit_reached, environment.home.not_found, environment.home.rate_limited,
                 environment.invalid, environment.no_home, environment.range_too_large, environment.travel.not_found,
-                environment.travel_suggestion.not_found; export — export.selection.empty, export.selection.unknown_leaf;
-                familyHistory — familyHistory.invalid; feedback — feedback.body.invalid; garmin — garmin.key_refused,
-                garmin.not_connected, garmin.rate_limited, garmin.unreachable; glp1 — glp1.doseChange.deleted;
-                health_score_config — health_score_config.invalid, health_score_config.too_narrow; health-card —
-                health-card.empty-result, health-card.invalid, health-card.issuer-unavailable,
-                health-card.item-not-found, health-card.name-missing, health-card.rate-limited; health-connect —
-                health-connect.batch.encoding_unsupported, health-connect.batch.gzip_invalid,
-                health-connect.batch.idempotency_key_required, health-connect.batch.invalid,
-                health-connect.batch.too_large, health-connect.device_token_required, health-connect.device_unpaired,
-                health-connect.pair.api_disabled, health-connect.pair.code_invalid, health-connect.pair.install_taken,
-                health-connect.pair.invalid; http — http.bad_gateway, http.bad_request, http.client_error,
-                http.conflict, http.forbidden, http.gateway_timeout, http.gone, http.internal, http.invalid,
-                http.method_not_allowed, http.not_found, http.payload_too_large, http.rate_limited, http.server_error,
-                http.unauthenticated, http.unavailable, http.unsupported_media_type; illness — illness.day-log.invalid,
-                illness.disabled, illness.episode.chronic-no-resolve, illness.episode.invalid,
-                illness.episode.invalid-window, illness.episode.parent-not-found, illness.insights.invalid; imaging —
-                imaging.invalid, imaging.notFound; screen_time — screen_time.list.invalid; nutrition —
-                nutrition.meals.after.invalid, nutrition.meals.batch.invalid, nutrition.meals.batch.too_large,
-                nutrition.meals.list.invalid, nutrition.meals.notFound; import — import.apple_health.busy,
-                import.csv.content_type, import.csv.empty, import.csv.too_large, import.file.too_large,
-                import.health_connect.remote.https_required, import.health_connect.remote.invalid_url,
-                import.health_connect.remote.not_configured, import.health_connect.remote.origin_config_invalid,
-                import.health_connect.remote.password_required,
+                environment.travel_suggestion.not_found; export — export.encounter.unknown, export.selection.empty,
+                export.selection.unknown_leaf; familyHistory — familyHistory.invalid; feedback — feedback.body.invalid;
+                garmin — garmin.key_refused, garmin.not_connected, garmin.rate_limited, garmin.unreachable; glp1 —
+                glp1.doseChange.deleted; health_score_config — health_score_config.invalid,
+                health_score_config.too_narrow; health-card — health-card.empty-result, health-card.invalid,
+                health-card.issuer-unavailable, health-card.item-not-found, health-card.name-missing,
+                health-card.rate-limited; health-connect — health-connect.batch.encoding_unsupported,
+                health-connect.batch.gzip_invalid, health-connect.batch.idempotency_key_required,
+                health-connect.batch.invalid, health-connect.batch.too_large, health-connect.device_token_required,
+                health-connect.device_unpaired, health-connect.pair.api_disabled, health-connect.pair.code_invalid,
+                health-connect.pair.install_taken, health-connect.pair.invalid; http — http.bad_gateway,
+                http.bad_request, http.client_error, http.conflict, http.forbidden, http.gateway_timeout, http.gone,
+                http.internal, http.invalid, http.method_not_allowed, http.not_found, http.payload_too_large,
+                http.rate_limited, http.server_error, http.unauthenticated, http.unavailable,
+                http.unsupported_media_type; illness — illness.day-log.invalid, illness.disabled,
+                illness.episode.chronic-no-resolve, illness.episode.invalid, illness.episode.invalid-window,
+                illness.episode.parent-not-found, illness.insights.invalid; imaging — imaging.invalid, imaging.notFound;
+                screen_time — screen_time.list.invalid; nutrition — nutrition.meals.after.invalid,
+                nutrition.meals.batch.invalid, nutrition.meals.batch.too_large, nutrition.meals.list.invalid,
+                nutrition.meals.notFound; import — import.apple_health.busy, import.csv.content_type, import.csv.empty,
+                import.csv.too_large, import.file.too_large, import.health_connect.remote.https_required,
+                import.health_connect.remote.invalid_url, import.health_connect.remote.not_configured,
+                import.health_connect.remote.origin_config_invalid, import.health_connect.remote.password_required,
                 import.health_connect.remote.private_origin_not_approved, import.mood_tags.too_many,
                 import.rate_limited, import.rows.too_many, import.write_failed; ingest — ingest.idempotencyKey.reused,
                 ingest.medication.notFound, ingest.rate_limited; integrations — integrations.sync-exclusions.invalid,
@@ -52693,19 +52708,19 @@ components:
                 seizures.rescue.medicationRequired, seizures.rescue.notAsNeeded, seizures.rescue.notFound,
                 seizures.type.inUse, seizures.type.limit, seizures.type.notFound; setup — setup.demo, setup.invalid,
                 setup.rateLimited; share-link — share-link.document.decryptFailed, share-link.document.notFound,
-                share-link.document.rateLimited, share-link.documents.invalid, share-link.report.notFound,
-                share-link.report.rateLimited, share-link.selection.forbidden_leaf, share-link.selection.unknown_leaf;
-                sharing — sharing.accept.expired, sharing.accept.not_found, sharing.accept.not_pending,
-                sharing.accept.revoked, sharing.access.denied, sharing.invite.duplicate, sharing.invite.invalid,
-                sharing.invite.invalid_scope, sharing.invite.manage_browser_only, sharing.invite.no_account,
-                sharing.invite.refused, sharing.invite.self, sharing.not_permitted, sharing.renounce.already_ended,
-                sharing.renounce.not_found, sharing.revoke.already_ended, sharing.revoke.not_found,
-                sharing.session.changed, sharing.switch.invalid, sharing.switch.wrong_transport; source-priority —
-                source-priority.body.invalid_json, source-priority.body.invalid_shape; sleep —
-                sleep.rating.future_night, sleep.rating.too_old; symptoms — symptoms.batch.invalid,
-                symptoms.batch.too_large, symptoms.definition.limitReached, symptoms.definition.notFound,
-                symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid; telegram —
-                telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
+                share-link.document.rateLimited, share-link.documents.invalid, share-link.encounter.unknown,
+                share-link.report.notFound, share-link.report.rateLimited, share-link.selection.forbidden_leaf,
+                share-link.selection.unknown_leaf; sharing — sharing.accept.expired, sharing.accept.not_found,
+                sharing.accept.not_pending, sharing.accept.revoked, sharing.access.denied, sharing.invite.duplicate,
+                sharing.invite.invalid, sharing.invite.invalid_scope, sharing.invite.manage_browser_only,
+                sharing.invite.no_account, sharing.invite.refused, sharing.invite.self, sharing.not_permitted,
+                sharing.renounce.already_ended, sharing.renounce.not_found, sharing.revoke.already_ended,
+                sharing.revoke.not_found, sharing.session.changed, sharing.switch.invalid,
+                sharing.switch.wrong_transport; source-priority — source-priority.body.invalid_json,
+                source-priority.body.invalid_shape; sleep — sleep.rating.future_night, sleep.rating.too_old; symptoms —
+                symptoms.batch.invalid, symptoms.batch.too_large, symptoms.definition.limitReached,
+                symptoms.definition.notFound, symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid;
+                telegram — telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
                 telegram.user.notFound, telegram.webhook.invalidToken; timeline — timeline.invalid; treatment_series —
                 treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
                 tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
@@ -56487,10 +56502,12 @@ components:
             /api/encounters/{id} and every visit write response. Write one at a time (POST
             /api/encounters/{id}/questions, PATCH and DELETE /api/encounters/{id}/questions/{questionId}), which keeps
             what another device wrote, or replace the list on PATCH /api/encounters/{id} with the questionsRevision it
-            was edited from (409 encounter.questions-changed when stale). Writable while the visit is PLANNED, kept
-            afterwards (409 encounter.questions-locked). The report leaf VISIT_QUESTIONS prints the open questions of
-            the PLANNED visit on the report's last day, in the record's timezone, at the start of the PDF, the FHIR
-            document, the package and a share link; a client has to send it, no stored selection carries it."
+            was edited from (required with questions, else 422; 409 encounter.questions-changed when stale). Writable
+            while the visit is PLANNED, kept afterwards (409 encounter.questions-locked). The report leaf
+            VISIT_QUESTIONS prints open questions at the start of the PDF, the FHIR document, the package and a share
+            link: those of the visit named by encounterId on POST /api/export/health-record and POST /api/share-links,
+            or without one those of the PLANNED visits on the last day of the period, in the record's timezone; a client
+            has to send it, no stored selection carries it."
       required:
         - version
         - buildSha

@@ -52,8 +52,8 @@ export interface VisitReportWindow {
   from: string | null;
   /** The appointment's own day. */
   to: string;
-  /** An open question is written down for it, so the report can open with it. */
-  openQuestions: boolean;
+  /** The appointment's id when a question for it is open, to print with it. */
+  questionsOf: string | null;
 }
 
 /**
@@ -72,7 +72,7 @@ export function visitReportWindow(
     from: visit.preparation?.from ?? null,
     to:
       visit.preparation?.to ?? userDayKey(new Date(visit.occurredAt), timeZone),
-    openQuestions: visit.questions?.some((q) => !q.done) ?? false,
+    questionsOf: visit.questions?.some((q) => !q.done) ? visit.id : null,
   };
 }
 

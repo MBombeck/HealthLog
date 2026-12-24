@@ -9,13 +9,15 @@
  *     both changes stay; the cap of 50 holds when two devices add at once;
  *   - a stale whole list is refused and writes nothing of the edit;
  *   - the list is writable while the visit is PLANNED and stays afterwards;
- *   - the report prints the open questions of the visit on the window's last
- *     day and of no other visit, only when the leaf was chosen;
+ *   - the report prints the open questions of the visit it is made for, or of
+ *     the visit on the window's last day when it names none, and of no other,
+ *     only when the leaf was chosen; a share link the same;
  *   - the backup carries text, done flag and order, and a file without the
  *     field still restores.
  *
  * Mutation checks (each run, each seen red) are listed in the pull request.
  */
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.ENCRYPTION_KEY ??=
@@ -38,7 +40,11 @@ import {
   POST as createEncounter,
 } from "@/app/api/encounters/route";
 import { POST as exportRecord } from "@/app/api/export/health-record/route";
+import { GET as readPresence } from "@/app/api/insights/presence/route";
+import { POST as createShareLink } from "@/app/api/share-links/route";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import { resolveShareToken } from "@/lib/clinician-share/resolve-share-token";
+import { loadShareViewData } from "@/lib/clinician-share/share-view-data";
 import { collectDoctorReportData } from "@/lib/doctor-report-data";
 import {
   buildVisitsBackupSection,
@@ -50,6 +56,7 @@ import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { backupPayloadSchema } from "@/lib/validations/backup";
 
+import { contractExample } from "./contract-example";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -228,7 +235,8 @@ describe("one question at a time", () => {
     await data(await change(visit.id, a.id, { text: PLANE, done: true }));
     await data(await drop(visit.id, b.id));
     await data(await drop(visit.id, b.id));
-    await data(await patch(visit.id, { questions: [] }));
+    const { questionsRevision } = await read(visit.id);
+    await data(await patch(visit.id, { questions: [], questionsRevision }));
     const rows = await getPrismaClient().auditLog.findMany({
       where: { action: { startsWith: "encounter." } },
       orderBy: { createdAt: "asc" },
@@ -429,7 +437,11 @@ describe("the whole list on the visit edit", () => {
   it("writes no question when another field of the edit is refused", async () => {
     const visit = await plan({}, [EVENING]);
     await refusal(
-      await patch(visit.id, { questions: [], practitionerId: "nobody" }),
+      await patch(visit.id, {
+        questions: [],
+        questionsRevision: visit.questionsRevision,
+        practitionerId: "nobody",
+      }),
       404,
       "encounter.practitioner-not-found",
     );
@@ -442,29 +454,55 @@ describe("the whole list on the visit edit", () => {
       await patch(visit.id, { reason: "Follow-up" }),
     );
     expect(texts(after)).toEqual([EVENING]);
+    const { questionsRevision } = after;
     expect(
-      texts(await data<Visit>(await patch(visit.id, { questions: [] }))),
+      texts(
+        await data<Visit>(
+          await patch(visit.id, { questions: [], questionsRevision }),
+        ),
+      ),
     ).toEqual([]);
+  });
+
+  it("refuses a list without the revision it was edited from", async () => {
+    const visit = await plan({}, [EVENING]);
+    await data(await add(visit.id, { text: BLOOD }), 201);
+    // The first device never saw the second question. Unchecked, this edit
+    // would delete it.
+    const body = {
+      reason: "Changed",
+      questions: [{ ...visit.questions[0], done: true }],
+    };
+    await refusal(await patch(visit.id, body), 422, "encounter.invalid");
+    const after = (await read(visit.id)) as Visit & { reason: string };
+    expect(after.reason).toBe("Annual check");
+    expect(after.questions.map(({ text, done }) => [text, done])).toEqual([
+      [EVENING, false],
+      [BLOOD, false],
+    ]);
   });
 
   it("refuses null, 51 entries, one id twice and a revision on its own", async () => {
     const visit = await plan({}, [EVENING]);
     const id = visit.questions[0].id;
+    const { questionsRevision } = visit;
     for (const body of [
-      { questions: null },
+      { questions: null, questionsRevision },
       {
+        questionsRevision,
         questions: Array.from({ length: 51 }, (_, i) => ({
           text: `Question ${i}`,
           done: false,
         })),
       },
       {
+        questionsRevision,
         questions: [
           { id, text: EVENING, done: false },
           { id, text: BLOOD, done: false },
         ],
       },
-      { questionsRevision: visit.questionsRevision },
+      { questionsRevision },
     ]) {
       await refusal(await patch(visit.id, body), 422, "encounter.invalid");
     }
@@ -474,6 +512,7 @@ describe("the whole list on the visit edit", () => {
     const visit = await plan();
     const after = await data<Visit>(
       await patch(visit.id, {
+        questionsRevision: visit.questionsRevision,
         questions: Array.from({ length: 50 }, (_, i) => ({
           text: `${String(i).padStart(3, "0")}${"ü".repeat(497)}`,
           done: false,
@@ -501,7 +540,12 @@ describe("writable while planned, kept afterwards", () => {
     await refusal(await add(visit.id, { text: PLANE }), 409, locked);
     await refusal(await change(visit.id, q.id, { done: false }), 409, locked);
     await refusal(await drop(visit.id, q.id), 409, locked);
-    await refusal(await patch(visit.id, { questions: [] }), 409, locked);
+    const { questionsRevision } = done;
+    await refusal(
+      await patch(visit.id, { questions: [], questionsRevision }),
+      409,
+      locked,
+    );
     // A form that always sends everything is not refused for it.
     const same = await data<Visit>(
       await patch(visit.id, {
@@ -548,11 +592,16 @@ describe("the doctor report", () => {
     new Date(startOfLocalDayKey(shiftDateKey(key, 1), TZ).getTime() - 1);
 
   /** A planned visit at 09:30 local time `days` from today. */
-  async function planOn(days: number, questions: string[], done?: string) {
+  async function planOn(
+    days: number,
+    questions: string[],
+    done?: string,
+    kind = "SPECIALIST",
+  ) {
     const key = shiftDateKey(userDayKey(new Date(), TZ), days);
     const nine = startOfLocalDayKey(key, TZ).getTime() + 9.5 * 60 * 60 * 1000;
     const visit = await plan(
-      { occurredAt: new Date(nine).toISOString() },
+      { occurredAt: new Date(nine).toISOString(), kind },
       questions,
     );
     const ticked = visit.questions.find((q) => q.text === done);
@@ -593,6 +642,156 @@ describe("the doctor report", () => {
     await data(await patch(next.visit.id, { status: "CANCELLED" }));
     expect((await report(next.key)).visitQuestions).toBeNull();
     expect(visit.questions).toHaveLength(1);
+  });
+
+  /** Today's own window, as the app sends it: the end is now. */
+  const untilNow = () => ({
+    start: new Date(Date.now() - 90 * DAY),
+    end: new Date(),
+    days: 90,
+  });
+  const printed = (collected: { visitQuestions?: unknown }) =>
+    (
+      collected.visitQuestions as Array<{ questions: string[] }> | null
+    )?.flatMap((group) => group.questions) ?? null;
+
+  it("counts an end at midnight of the next day to the visit's own day", async () => {
+    const { key } = await planOn(7, [EVENING]);
+    await planOn(8, ["For another doctor"]);
+    const until = async (end: Date) =>
+      printed(
+        await collectDoctorReportData(
+          OWNER_ID,
+          { start: new Date(Date.now() - DAY), end, days: 8 },
+          selectionFromLeaves(["VISIT_QUESTIONS"]),
+        ),
+      );
+    const midnight = startOfLocalDayKey(shiftDateKey(key, 1), TZ);
+    expect(await until(midnight)).toEqual([EVENING]);
+    expect(await until(dayEnd(key))).toEqual([EVENING]);
+    expect(await until(new Date(midnight.getTime() + 1))).toEqual([
+      "For another doctor",
+    ]);
+    expect(await until(new Date())).toBeNull();
+  });
+
+  it("prints the named visit alone, whatever the end of the period", async () => {
+    const skin = await planOn(7, ["For the dermatologist"]);
+    const gp = await planOn(7, ["For the GP"], undefined, "ROUTINE");
+    await planOn(0, ["For today's visit"]);
+    // Named by nobody, both visits of the last day print.
+    expect(printed(await report(gp.key))).toEqual(
+      expect.arrayContaining(["For the dermatologist", "For the GP"]),
+    );
+    const named = (encounterId: string, range = untilNow()) =>
+      collectDoctorReportData(
+        OWNER_ID,
+        range,
+        selectionFromLeaves(["VISIT_QUESTIONS"]),
+        { encounterId },
+      );
+    const collected = await named(gp.visit.id);
+    expect(printed(collected)).toEqual(["For the GP"]);
+    expect(collected.visitQuestions?.[0].day).toBe(gp.key);
+    expect(printed(await named(skin.visit.id))).toEqual([
+      "For the dermatologist",
+    ]);
+    // The rules of the visit itself still hold: planned, and not over.
+    await data(await patch(gp.visit.id, { status: "CANCELLED" }));
+    expect(printed(await named(gp.visit.id))).toBeNull();
+    const past = await planOn(-1, ["Too late"]);
+    expect(printed(await named(past.visit.id))).toBeNull();
+    expect(printed(await named("no-such-visit"))).toBeNull();
+  });
+
+  it("takes the visit on the export and refuses one that is not the caller's", async () => {
+    const skin = await planOn(7, ["For the dermatologist"]);
+    const gp = await planOn(7, ["For the GP"], undefined, "ROUTINE");
+    const run = (encounterId: string) =>
+      exportRecord(
+        request("POST", "/api/export/health-record", {
+          format: "fhir",
+          range: { days: 90 },
+          selection: { v: 2, leaves: ["PATIENT_IDENTITY", "VISIT_QUESTIONS"] },
+          encounterId,
+        }),
+      );
+    const res = await run(gp.visit.id);
+    expect(res.status).toBe(200);
+    const file = await res.text();
+    expect(file).toContain("For the GP");
+    expect(file).not.toContain("For the dermatologist");
+
+    const theirs = await getPrismaClient().encounter.create({
+      data: { userId: STRANGER_ID, occurredAt: new Date(), status: "PLANNED" },
+    });
+    await deleteEncounter(
+      request("DELETE", `/api/encounters/${skin.visit.id}`),
+      at({ id: skin.visit.id }),
+    );
+    for (const id of [theirs.id, skin.visit.id, "no-such-visit"]) {
+      await refusal(await run(id), 422, "export.encounter.unknown");
+    }
+  });
+
+  it("freezes the visit onto a share link", async () => {
+    const prisma = getPrismaClient();
+    await planOn(7, ["For the dermatologist"]);
+    const gp = await planOn(7, ["For the GP"], undefined, "ROUTINE");
+    const share = async (over: Record<string, unknown> = {}) =>
+      createShareLink(
+        request("POST", "/api/share-links", {
+          label: "Practice",
+          rangeStart: new Date(Date.now() - 90 * DAY).toISOString(),
+          expiresAt: new Date(Date.now() + 14 * DAY).toISOString(),
+          selection: { v: 2, leaves: ["PATIENT_IDENTITY", "VISIT_QUESTIONS"] },
+          ...over,
+        }),
+      );
+    const opened = async (res: Response) => {
+      const link = await data<{ token: string }>(res, 201);
+      return async () => {
+        const context = await resolveShareToken(link.token);
+        return printed((await loadShareViewData(context!)).report!);
+      };
+    };
+    const named = await opened(await share({ encounterId: gp.visit.id }));
+    const open = await opened(await share());
+    expect(await named()).toEqual(["For the GP"]);
+    // Without a visit and without an end, the last day is the day it is opened.
+    expect(await open()).toBeNull();
+    await planOn(0, ["For today's visit"]);
+    expect(await open()).toEqual(["For today's visit"]);
+    expect(await named()).toEqual(["For the GP"]);
+
+    // A visit gone for good leaves the link without questions; it never falls
+    // back to whichever visit is on the day.
+    await prisma.encounter.delete({ where: { id: gp.visit.id } });
+    expect(await named()).toBeNull();
+
+    await refusal(
+      await share({ encounterId: gp.visit.id }),
+      422,
+      "share-link.encounter.unknown",
+    );
+  });
+
+  it("offers the picker row only while a visit ahead has an open question", async () => {
+    const offered = async () =>
+      (
+        await data<{ records: { visitQuestions: boolean } }>(
+          await readPresence(
+            new NextRequest("http://localhost/api/insights/presence?detail=1"),
+            undefined as never,
+          ),
+        )
+      ).records.visitQuestions;
+    await planOn(-1, ["Never asked"]);
+    expect(await offered()).toBe(false);
+    const { visit } = await planOn(0, [EVENING]);
+    expect(await offered()).toBe(true);
+    await data(await drop(visit.id, visit.questions[0].id));
+    expect(await offered()).toBe(false);
   });
 
   it("rides the export: first section of the FHIR document, text only", async () => {
@@ -708,5 +907,176 @@ describe("backup and restore", () => {
     expect(skips.map((s) => s.key)).toEqual([
       `encounters.${visit.id}.questions.${entry.id}.textEncrypted`,
     ]);
+  });
+});
+
+/**
+ * One request and one answer per route, for the clients that check their own
+ * decoding against them (`CONTRACT_EXAMPLES_DIR`). The ids and texts are this
+ * test's; a link's token and passphrase are replaced.
+ */
+describe("the contract examples", () => {
+  async function shown(
+    route: string,
+    res: Response,
+    status: number,
+    sent?: unknown,
+    hide: string[] = [],
+  ): Promise<Record<string, unknown>> {
+    const body = (await res.clone().json()) as {
+      data: Record<string, unknown> | null;
+      meta?: Record<string, unknown>;
+    };
+    expect(res.status, JSON.stringify(body)).toBe(status);
+    if (sent !== undefined) contractExample(route, "request", sent);
+    const file = structuredClone(body);
+    for (const field of hide) file.data![field] = "example";
+    if (file.meta?.requestId) file.meta.requestId = "example";
+    contractExample(route, "response", file);
+    return (body.data ?? {}) as Record<string, unknown>;
+  }
+
+  it("cover every question route, its refusals, the export and the link", async () => {
+    const visit = await plan({}, [EVENING, BLOOD]);
+    const list = "encounters-id-questions";
+    const item = "encounters-id-questions-questionid";
+    const whole = "encounters-id";
+
+    const added = { text: PLANE };
+    const { question } = await shown(
+      `${list}.post`,
+      await add(visit.id, added),
+      201,
+      added,
+    );
+    const ticked = { done: true };
+    const planeId = (question as Question).id;
+    await shown(
+      `${item}.patch`,
+      await change(visit.id, planeId, ticked),
+      200,
+      ticked,
+    );
+    await shown(`${item}.delete`, await drop(visit.id, planeId), 200);
+    await shown(`${item}.delete-repeat`, await drop(visit.id, planeId), 200);
+    await shown(
+      `${item}.patch-question-not-found`,
+      await change(visit.id, planeId, ticked),
+      404,
+      ticked,
+    );
+    await shown(
+      `${list}.post-visit-not-found`,
+      await add("cm0unknown000000000000000", added),
+      404,
+      added,
+    );
+    const empty = { text: "" };
+    await shown(`${list}.post-invalid`, await add(visit.id, empty), 422, empty);
+
+    const get = () =>
+      getEncounter(
+        request("GET", `/api/encounters/${visit.id}`),
+        at({ id: visit.id }),
+      );
+    const current = await shown(`${whole}.get`, await get(), 200);
+    await shown(
+      "encounters.get",
+      await listEncounters(request("GET", "/api/encounters")),
+      200,
+    );
+
+    const [evening, blood] = current.questions as Question[];
+    const replace = {
+      questions: [
+        { ...blood, done: true },
+        { ...evening },
+        { text: PLANE, done: false },
+      ],
+      questionsRevision: current.questionsRevision,
+    };
+    const unchecked = { questions: replace.questions };
+    await shown(
+      `${whole}.patch-questions-without-revision`,
+      await patch(visit.id, unchecked),
+      422,
+      unchecked,
+    );
+    await shown(
+      `${whole}.patch-questions`,
+      await patch(visit.id, replace),
+      200,
+      replace,
+    );
+    await shown(
+      `${whole}.patch-questions-changed`,
+      await patch(visit.id, replace),
+      409,
+      replace,
+    );
+
+    const forVisit = {
+      selection: { v: 2, leaves: ["PATIENT_IDENTITY", "VISIT_QUESTIONS"] },
+      encounterId: visit.id,
+    };
+    const exported = { format: "pdf", range: { days: 90 }, ...forVisit };
+    const run = (body: unknown) =>
+      exportRecord(request("POST", "/api/export/health-record", body));
+    // The answer is the file, so only its request is an example.
+    expect((await run(exported)).status).toBe(200);
+    contractExample("export-health-record.post-visit", "request", exported);
+    const gone = { ...exported, encounterId: "cm0unknown000000000000000" };
+    await shown(
+      "export-health-record.post-visit-unknown",
+      await run(gone),
+      422,
+      gone,
+    );
+    const link = {
+      label: "Practice",
+      rangeStart: new Date(Date.now() - 90 * DAY).toISOString(),
+      expiresAt: new Date(Date.now() + 14 * DAY).toISOString(),
+      ...forVisit,
+    };
+    const make = (body: unknown) =>
+      createShareLink(request("POST", "/api/share-links", body));
+    await shown("share-links.post-visit", await make(link), 201, link, [
+      "token",
+      "passphrase",
+      "shareUrl",
+      "qrUrl",
+    ]);
+    const lost = { ...link, encounterId: gone.encounterId };
+    await shown("share-links.post-visit-unknown", await make(lost), 422, lost);
+
+    await getPrismaClient().encounterQuestion.createMany({
+      data: Array.from({ length: 47 }, (_, i) => ({
+        userId: OWNER_ID,
+        encounterId: visit.id,
+        textEncrypted: encryptToBytes(`Question ${i}`),
+        position: 3 + i,
+      })),
+    });
+    await shown(`${list}.post-limit`, await add(visit.id, added), 422, added);
+
+    await data(await patch(visit.id, { status: "DONE" }));
+    await shown(`${list}.post-locked`, await add(visit.id, added), 409, added);
+    await shown(
+      `${item}.patch-locked`,
+      await change(visit.id, blood.id, { done: false }),
+      409,
+      { done: false },
+    );
+    await shown(`${item}.delete-locked`, await drop(visit.id, blood.id), 409);
+    const locked = {
+      questions: [],
+      questionsRevision: (await read(visit.id)).questionsRevision,
+    };
+    await shown(
+      `${whole}.patch-questions-locked`,
+      await patch(visit.id, locked),
+      409,
+      locked,
+    );
   });
 });

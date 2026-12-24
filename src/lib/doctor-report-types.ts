@@ -678,6 +678,12 @@ export interface CollectDoctorReportOptions {
   /** Free-text practice/clinic name to print on the cover. Optional. */
   practiceName?: string | null;
   /**
+   * The visit the report is made for: the questions leaf prints that visit's
+   * open questions and no other's. Without one it is the visit on the window's
+   * last day. It narrows one leaf and admits nothing the selection does not.
+   */
+  encounterId?: string | null;
+  /**
    * v1.18.0 — resolved per-user module enable/disable map. When omitted the
    * aggregator resolves it itself via `resolveModuleMap(userId)`. A disabled
    * module forces its leaves out of the payload regardless of the selection: a

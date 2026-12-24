@@ -28,11 +28,22 @@ In the two weeks before the appointment the report offers itself for that visit
 visit and, if a question is still open, ticks **Questions for the visit** in the
 included data. Untick it to leave them out.
 
+The report button on the card for your next visit (**Care**, **Visits**) does the
+same, with the period ending today.
+
+While the entry is ticked, a field of the same name says which visit the
+questions belong to. With several visits ahead you pick the one the report is
+for; the questions of the others stay out, even on the same day. A share link has
+the same field, and the visit is fixed when you create the link.
+
 The report then opens with the open questions, right after your personal details,
 in the PDF, the FHIR document, the package and on a share link that includes
-them. Only the questions of the visit on the last day of the period are printed.
-A question you wrote for another doctor is not. After the day of the visit the
-questions no longer appear.
+them. They print while the visit is planned and until its day is over.
+
+A report requested over the API without naming a visit prints the questions of
+every planned visit on the last day of its period; a period that ends at midnight
+ends on the day before. A share link created that way without an end date shows,
+on each day it is opened, the questions of the visits planned for that day.
 
 A saved selection or a share link made before you ticked the entry never starts
 to show them.
@@ -40,8 +51,9 @@ to show them.
 ## Who can read them
 
 - The text is encrypted at rest, like the reason of a visit.
-- Someone with access to your health background sees them with the visit; only
-  someone who may manage it can change them.
+- Someone who may manage your health background sees and changes them in the
+  visit. With read access alone the web does not show them, but the API answers
+  them with the visit, so an app may.
 - No language model reads them: not the Coach, not the briefing, and not an
   assistant connected over MCP, which can read the reason and the outcome of a
   visit.

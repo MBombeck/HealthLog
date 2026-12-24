@@ -60,6 +60,11 @@ export const createShareLinkSchema = z
     rangeStart: isoDateTime(),
     rangeEnd: isoDateTime().nullable().optional(),
     selection: reportSelectionSchema.optional(),
+    /**
+     * The visit the link is made for, frozen like the scope: the questions
+     * leaf serves that visit's open questions and no other's.
+     */
+    encounterId: z.string().trim().min(1).max(64).optional(),
     documentIds: z
       .array(z.string().trim().min(1).max(64))
       .max(SHARE_LINK_MAX_DOCUMENTS)

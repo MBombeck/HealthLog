@@ -189,6 +189,24 @@ describe("buildShareLinkCreatePayload — scope contract", () => {
     expect(payload).not.toHaveProperty("documentOnly");
   });
 
+  it("record share: names the visit whose questions it carries", () => {
+    const record = { ...common, documentIds: [], documentOnly: false };
+    expect(
+      buildShareLinkCreatePayload({ ...record, encounterId: "v1" }).encounterId,
+    ).toBe("v1");
+    expect(buildShareLinkCreatePayload(record)).not.toHaveProperty(
+      "encounterId",
+    );
+    expect(
+      buildShareLinkCreatePayload({
+        ...common,
+        documentIds: ["a"],
+        documentOnly: true,
+        encounterId: "v1",
+      }),
+    ).not.toHaveProperty("encounterId");
+  });
+
   it("record share: attaches the picked documents when the owner chose some", () => {
     const payload = buildShareLinkCreatePayload({
       ...common,

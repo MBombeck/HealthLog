@@ -322,7 +322,11 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "environment.travel.not_found",
       "environment.travel_suggestion.not_found",
     ],
-    export: ["export.selection.empty", "export.selection.unknown_leaf"],
+    export: [
+      "export.encounter.unknown",
+      "export.selection.empty",
+      "export.selection.unknown_leaf",
+    ],
     familyHistory: ["familyHistory.invalid"],
     feedback: ["feedback.body.invalid"],
     garmin: [
@@ -609,6 +613,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "share-link.document.notFound",
       "share-link.document.rateLimited",
       "share-link.documents.invalid",
+      "share-link.encounter.unknown",
       "share-link.report.notFound",
       "share-link.report.rateLimited",
       "share-link.selection.forbidden_leaf",

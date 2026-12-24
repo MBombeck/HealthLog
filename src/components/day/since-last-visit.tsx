@@ -250,6 +250,15 @@ export function SinceLastVisit({
 
   const visible = showAll ? rows : rows.slice(0, VISIBLE_ROWS);
   const nextDay = dateKeyOfInstant(next.occurredAt, timeZone);
+  // The report covers what there is, up to today; the visit itself is named
+  // on its own, so its questions print although its day is still ahead.
+  const report = new URLSearchParams({
+    reportFrom: fromDay,
+    reportTo: nextDay < today ? nextDay : today,
+    ...(next.questions?.some((question) => !question.done)
+      ? { reportVisit: next.id }
+      : {}),
+  });
 
   return (
     <Card density="compact">
@@ -318,7 +327,7 @@ export function SinceLastVisit({
             className="min-h-11 sm:min-h-9"
           >
             <Link
-              href={`/settings/health-record?reportFrom=${fromDay}&reportTo=${nextDay < today ? nextDay : today}`}
+              href={`/settings/health-record?${report}`}
               data-slot="since-last-visit-report"
             >
               <FileText className="size-4" aria-hidden="true" />

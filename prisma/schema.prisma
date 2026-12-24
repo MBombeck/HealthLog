@@ -8514,6 +8514,11 @@ model ClinicianShareLink {
   /// mint, never widened. A blob this build cannot read resolves to the empty
   /// selection, so a drifted row serves nothing rather than defaulting open.
   sectionsJson Json      @map("sections_json")
+  /// The visit this link was made for, frozen like the rest of the scope. The
+  /// questions leaf then serves that visit's open questions and no other's.
+  /// Not a relation on purpose: a key nulled with a purged visit would send the
+  /// link back to "whichever visit is today"; a dangling id serves nothing.
+  encounterId  String?   @map("encounter_id")
   /// v1.28.16 — the authoritative "documents-only" flag, frozen write-once at
   /// create. When true the public view serves ONLY the attached documents and
   /// the aggregator is never called, INDEPENDENT of `sectionsJson`. Decoupling
