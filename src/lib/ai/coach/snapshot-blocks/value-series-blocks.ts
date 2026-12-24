@@ -4,6 +4,7 @@ import {
 } from "@/lib/measurements/display-transform";
 import type { IsoWeekday } from "@/lib/week-start";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
+import type { GroundingValues } from "../reference-grounding";
 import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 import {
   bucketWeekly,
@@ -298,7 +299,7 @@ interface ValueSeriesBlocksContext {
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
   registerBlock: RegisterBlock;
-  groundingValues: Map<ReferenceMetric, number>;
+  groundingValues: GroundingValues;
   /** The reader's units; every block is stated and labelled in them. */
   units: UnitPreferences;
 }

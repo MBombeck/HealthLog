@@ -93,13 +93,6 @@ export const PAGE_SIZE = 25;
 // lines with the shared way to the rest (`ClampedText`).
 export const MAX_COMMENT_LENGTH = MEASUREMENT_NOTES_MAX_LENGTH;
 
-export function toDateTimeLocalValue(isoString: string): string {
-  const date = new Date(isoString);
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60 * 1000);
-  return local.toISOString().slice(0, 16);
-}
-
 /**
  * The `MeasurementSource` enum through the `measurements.source*` keys, so
  * the SCREAMING_SNAKE enum never reaches a cell or the filter. The catalogue

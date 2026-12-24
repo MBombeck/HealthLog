@@ -4,7 +4,10 @@
  * reader's units, and the compact wire form.
  */
 import { compactSections } from "@/lib/ai/prompts/compact-sections";
-import { applyInsightsExcludeFilter } from "@/lib/insights/exclude-filter";
+import {
+  applyInsightsExcludeFilter,
+  withoutBlocksForSize,
+} from "@/lib/insights/exclude-filter";
 import { getCachedFeatures } from "@/lib/insights/feature-cache";
 import {
   BRIEFING_FEATURE_WINDOW_DAYS,
@@ -18,20 +21,6 @@ import { resolveUnitPreferences } from "@/lib/measurements/display-transform";
 import type { GenerationContext } from "./context";
 
 export type BriefingFeatures = Awaited<ReturnType<typeof extractFeatures>>;
-
-/**
- * The blocks dropped when even the aggregated shape crosses the ceiling
- * (very large medication history + multi-year context), before one last try.
- */
-const MAX_DOWNGRADE_TOKENS: ReadonlyArray<string> = [
-  "anthropometrics",
-  "medications",
-  "compliance",
-  "sleep",
-  "steps",
-  "hrv",
-  "resting_hr",
-];
 
 interface Downgrade {
   payloadDowngraded: boolean;
@@ -80,7 +69,7 @@ async function readWithDowngrade(
     downgrade.payloadOversizeBytes = retryErr.sizeBytes;
   }
   try {
-    return applyInsightsExcludeFilter(await read(false), MAX_DOWNGRADE_TOKENS);
+    return withoutBlocksForSize(await read(false));
   } catch (finalErr) {
     // Even the last read blew up. Annotate and refuse rather than let the
     // uncaught throw 500 out.

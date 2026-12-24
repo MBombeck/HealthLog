@@ -44,10 +44,17 @@ import {
 import { BodySiteFields } from "@/components/body-sites/body-site-fields";
 import { PractitionerCombobox } from "./practitioner-combobox";
 import { EncounterLinkPickers } from "./encounter-link-pickers";
+import {
+  instantFieldValue,
+  instantFromField,
+  nowFieldValue,
+} from "@/lib/tz/instant-field";
 
 export interface EncounterDraft {
   /** Local `yyyy-MM-ddTHH:mm`, the `DateTimeField` contract. */
   occurredAt: string;
+  /** The instant the edited visit carries; absent on a new one. */
+  storedOccurredAt?: string;
   status: "PLANNED" | "DONE" | "CANCELLED" | "NO_SHOW";
   kind: string;
   practitioner: Practitioner | null;
@@ -73,28 +80,11 @@ export interface EncounterDraft {
   links: EncounterLinksDTO | null;
 }
 
-function localValue(instant: Date): string {
-  const offset = instant.getTimezoneOffset();
-  return new Date(instant.getTime() - offset * 60_000)
-    .toISOString()
-    .slice(0, 16);
-}
-
-export function nowLocalValue(): string {
-  return localValue(new Date());
-}
-
-/** A local `yyyy-MM-ddTHH:mm` back to the wire's ISO-8601 instant, or null. */
-export function draftInstant(value: string): string | null {
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-}
-
 export function emptyDraft(
   overrides?: Partial<EncounterDraft>,
 ): EncounterDraft {
   return {
-    occurredAt: nowLocalValue(),
+    occurredAt: nowFieldValue(),
     status: "DONE",
     kind: "OTHER",
     practitioner: null,
@@ -112,7 +102,8 @@ export function emptyDraft(
 
 export function draftFromEncounter(row: Encounter): EncounterDraft {
   return {
-    occurredAt: localValue(new Date(row.occurredAt)),
+    occurredAt: instantFieldValue(row.occurredAt),
+    storedOccurredAt: row.occurredAt,
     status: row.status,
     kind: row.kind,
     practitioner: row.practitioner,
@@ -147,7 +138,7 @@ export function draftToBody(
   draft: EncounterDraft,
   options: { isEdit: boolean; reminderId?: string | null },
 ): EncounterWriteBody | null {
-  const occurredAt = draftInstant(draft.occurredAt);
+  const occurredAt = instantFromField(draft.occurredAt, draft.storedOccurredAt);
   if (!occurredAt) return null;
   return {
     occurredAt,

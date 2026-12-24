@@ -60,7 +60,7 @@ import {
 } from "@/components/medications/detail/efficacy/retarget-sheet";
 import { resolveMedicationTargets } from "@/lib/medications/med-target-map";
 import { LedgerAddDialog } from "@/components/medications/dose-history-add-dialog";
-import type { DoseWindowEntry } from "@/components/medications/scheduling/dose-window";
+import type { StoredSchedule } from "@/lib/medications/schedule-input";
 import {
   EndCourseDialog,
   usePauseToggle,
@@ -136,24 +136,7 @@ const DoseStrengthCurve = dynamic(
   { ssr: false, loading: () => <ChartSkeleton /> },
 );
 
-interface ScheduleSnapshot {
-  id: string;
-  windowStart: string;
-  windowEnd: string;
-  label: string | null;
-  dose: string | null;
-  daysOfWeek: string | null;
-  timesOfDay?: string[];
-  rrule?: string | null;
-  rollingIntervalDays?: number | null;
-  reminderGraceMinutes?: number | null;
-  scheduleType?: string | null;
-  cyclicOnWeeks?: number | null;
-  cyclicOffWeeks?: number | null;
-  // v1.15.18 — per-dose on-time windows; the GET returns the raw Json
-  // column, the Zeitplan inline editor round-trips it on save.
-  doseWindows?: DoseWindowEntry[] | null;
-}
+type ScheduleSnapshot = StoredSchedule & { id: string };
 
 export interface MedicationDetailSnapshot {
   id: string;
