@@ -162,6 +162,7 @@ async function foldExportCopiesIntoInserted(
     sportType: p.row.sportType,
     startedAt: p.row.startedAt as Date,
     durationSec: p.row.durationSec,
+    metadata: p.row.metadata,
   });
   const stored = await readAppleHealthSessionRows(
     tx,

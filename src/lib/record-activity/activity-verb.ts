@@ -493,6 +493,9 @@ function medicationManageVerb(
       });
     case "medication.delete":
       return t("recordSharing.activityVerb.medicationDelete", { name });
+    // An iPhone app up to 1.7.3 asked for a delete and meant this.
+    case "medication.delete.archived":
+      return t("recordSharing.activityVerb.medicationArchive", { name });
     case "medication.ingredients.update":
       return t("recordSharing.activityVerb.medicationIngredientsUpdate", {
         name,

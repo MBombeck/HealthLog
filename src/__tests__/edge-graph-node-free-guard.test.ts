@@ -3,9 +3,11 @@
  *
  * Two entries are compiled for Edge: the request proxy (`src/proxy.ts`) and
  * the Edge pass over `src/instrumentation.ts`. The instrumentation file is
- * Node-only in effect, because everything it does sits behind
- * `process.env.NEXT_RUNTIME === "nodejs"` (or after an early return on
- * `"edge"`), which the bundler replaces and prunes. Two helpers defined
+ * Node-only in effect, because everything it does sits inside an
+ * `if (process.env.NEXT_RUNTIME === "nodejs")` block, which the bundler
+ * replaces and prunes. An early return is not enough: a minified build drops
+ * what follows it, `next dev --webpack` keeps the imports and answers every
+ * request with 500 because `pg` wants `fs`. Two helpers defined
  * outside that guard kept their dynamic imports in the Edge graph, and with
  * them the notification layer and `node:net`, `node:crypto`, `node:fs` and
  * dozens more: one build warning each.
@@ -32,9 +34,6 @@ const IMPORT =
   /\b(?:import|export)\s+(type\s+)?(?:[\w*{}\s,$]+?\s+from\s+)?["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g;
 const NODE_GUARD =
   /if\s*\(\s*process\.env\.NEXT_RUNTIME\s*===\s*["']nodejs["']\s*\)\s*\{/g;
-const EDGE_RETURN =
-  /if\s*\(\s*process\.env\.NEXT_RUNTIME\s*(?:===\s*["']edge["']|!==\s*["']nodejs["'])\s*\)\s*return\b[^;]*;/g;
-
 /** The index just past the `}` closing the block opened before `from`. */
 function closeOf(code: string, from: number, depth: number): number {
   let d = depth;
@@ -56,14 +55,6 @@ export function edgeVisible(code: string): string {
     const m = NODE_GUARD.exec(out);
     if (!m) break;
     const end = closeOf(out, m.index + m[0].length, 1);
-    out = out.slice(0, m.index) + out.slice(end);
-  }
-  for (;;) {
-    EDGE_RETURN.lastIndex = 0;
-    const m = EDGE_RETURN.exec(out);
-    if (!m) break;
-    // Everything after the early return, to the end of its block.
-    const end = closeOf(out, m.index + m[0].length, 1) - 1;
     out = out.slice(0, m.index) + out.slice(end);
   }
   return out;
@@ -144,7 +135,7 @@ describe("the Edge graphs load no Node module", () => {
     ].join("\n");
     const kept = edgeVisible(code);
     expect(kept).not.toContain("node-only");
-    expect(kept).not.toContain("after-return");
+    expect(kept).toContain("after-return");
     expect(kept).toContain("@/lib/kept");
     expect(kept).toContain("@/lib/top");
     expect(kept).toContain("@/lib/a");

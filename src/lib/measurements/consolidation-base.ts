@@ -615,12 +615,13 @@ export async function runConsolidation<TType extends MeasurementType>(
           // behaviour for the drains that classify errors in `writeDay`.
           if (!params.onBucketError) throw err;
           daysFailed += 1;
-          firstFailureCode ??= reportFailedDay(params.pass, daysFailed, {
+          const code = reportFailedDay(params.pass, daysFailed, {
             userId: user.id,
             type,
             dateKey,
             error: err,
           });
+          firstFailureCode ??= code;
           params.onBucketError({
             userId: user.id,
             type,

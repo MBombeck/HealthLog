@@ -145,4 +145,39 @@ describe("narrowToSourceLadder", () => {
       ),
     ).toEqual([80]);
   });
+
+  it("keeps every device of the winning source for a point value, one for a daily total", () => {
+    const row = (
+      type: string,
+      value: number,
+      hour: number,
+      deviceType: string,
+    ) => ({
+      type,
+      value,
+      measuredAt: at(`2026-07-01T0${hour}:00:00Z`),
+      source: "APPLE_HEALTH" as const,
+      deviceType,
+      ...writer,
+    });
+    // The tile ranks a day by source alone, so the later reading stands.
+    expect(
+      narrowToSourceLadder(
+        [row("WEIGHT", 81.4, 6, "scale"), row("WEIGHT", 82.9, 9, "unknown")],
+        PRIORITY,
+        "UTC",
+      ).map((r) => r.value),
+    ).toEqual([81.4, 82.9]);
+    // Two devices' pieces of one day's steps would add up.
+    expect(
+      narrowToSourceLadder(
+        [
+          row("ACTIVITY_STEPS", 5000, 6, "watch"),
+          row("ACTIVITY_STEPS", 4000, 9, "phone"),
+        ],
+        PRIORITY,
+        "UTC",
+      ).map((r) => r.value),
+    ).toEqual([5000]);
+  });
 });
