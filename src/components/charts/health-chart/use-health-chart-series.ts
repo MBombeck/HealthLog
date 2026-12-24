@@ -441,5 +441,7 @@ export function useHealthChartSeries({
     chartQuery,
     /** The days the comparison reads; undefined until they have arrived. */
     priorData: rangePoints === 0 ? chartQuery.data : priorQuery.data,
+    /** Still on their way. A failed read is not: it leaves no comparison. */
+    priorPending: rangePoints !== 0 && priorQuery.isLoading,
   };
 }

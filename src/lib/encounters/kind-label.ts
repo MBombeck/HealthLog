@@ -83,6 +83,20 @@ export function encounterKindLabelKey(kind: EncounterKind): string {
 }
 
 /**
+ * A visit's kind as the report prints it, with its state after it when it is
+ * not one that took place: "Specialist (Planned)".
+ */
+export function encounterKindWithStatus(
+  t: (key: string) => string,
+  visit: { kind: string; status: string },
+): string {
+  const kind = t(encounterKindLabelKey(visit.kind as EncounterKind));
+  return visit.status === "PLANNED"
+    ? `${kind} (${t("encounters.status.planned")})`
+    : kind;
+}
+
+/**
  * The side of a body site as a key, for the same translator-holding callers:
  * the doctor-report PDF and the clinician share view name it in the reading
  * clinician's language.

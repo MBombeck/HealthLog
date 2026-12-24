@@ -262,20 +262,23 @@ describe("GET /api/encounters — the window before a booked visit", () => {
     expect(prep?.since?.id).toBe(anchor.id);
     expect(daysBetweenDateKeys(prep!.from, to) + 1).toBe(REPORT_MAX_RANGE_DAYS);
 
-    // The report the panel requests for that window, cut the way it cuts
-    // it: from the first instant of `from` to the last of `to`. The export
-    // takes it whole instead of falling back to its 90-day default.
+    // A client that sends the whole window, from the first instant of `from`
+    // to the last of `to`, gets it from its start up to now: the days before
+    // the appointment have not happened yet. Not the 90-day default.
     const startDate = startOfLocalDayKey(prep!.from, "Europe/Berlin");
     const endDate = new Date(
       startOfLocalDayKey(shiftDateKey(to, 1), "Europe/Berlin").getTime() - 1,
     );
-    const range = normaliseDateRange({
+    const asked = {
       startDate: startDate.toISOString(),
       endDate: endDate.toISOString(),
-    });
+    };
+    const now = new Date();
+    const range = normaliseDateRange(asked, now);
     expect(range.start.toISOString()).toBe(startDate.toISOString());
-    expect(range.end.toISOString()).toBe(endDate.toISOString());
-    expect(range.days).toBe(REPORT_MAX_RANGE_DAYS);
+    expect(range.end.toISOString()).toBe(now.toISOString());
+    // The window holds the longest report once its last day is over.
+    expect(normaliseDateRange(asked, endDate).days).toBe(REPORT_MAX_RANGE_DAYS);
   });
 
   it("leaves a window that fits a report as it is", async () => {

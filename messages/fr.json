@@ -541,38 +541,9 @@
     "emergency": {
       "title": "Informations d'urgence",
       "subtitle": "À utiliser en situation aiguë. Déclaré par le patient ; à confirmer si possible.",
-      "none": "Non renseigné",
       "unreadable": "La valeur enregistrée n'a pas pu être lue",
-      "bloodType": "Groupe sanguin",
-      "bloodTypeUnknown": "Inconnu",
-      "bloodTypeValues": {
-        "A_POS": "A positif",
-        "A_NEG": "A négatif",
-        "B_POS": "B positif",
-        "B_NEG": "B négatif",
-        "AB_POS": "AB positif",
-        "AB_NEG": "AB négatif",
-        "O_POS": "O positif",
-        "O_NEG": "O négatif"
-      },
-      "severeAllergies": "Allergies graves",
       "activeMedications": "Médicaments actuels",
-      "chronicConditions": "Maladies chroniques",
-      "implants": "Implants et dispositifs",
-      "advanceDirective": "Directives anticipées",
-      "advanceDirectiveValues": {
-        "EXISTS": "Existent",
-        "NONE": "Aucune",
-        "UNKNOWN": "Non précisé"
-      },
-      "organDonor": "Don d'organes",
-      "organDonorValues": {
-        "YES": "Oui",
-        "NO": "Non",
-        "UNKNOWN": "Non précisé"
-      },
-      "contacts": "Contacts d'urgence",
-      "notes": "Notes complémentaires"
+      "chronicConditions": "Maladies chroniques"
     },
     "courseRange": "Traitement du {start} au {end}",
     "courseSince": "Traitement depuis le {start}",

@@ -96,7 +96,6 @@ beforeEach(() => {
     data: {} as never,
     identity: { insuranceNumber: null },
     germanAtc: false,
-    records: {},
   });
   vi.mocked(loadFhirSeriesScope).mockResolvedValue({
     scope: {

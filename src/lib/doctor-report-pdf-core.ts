@@ -197,6 +197,7 @@ export function buildDoctorReportPdfDocument(
     doc,
     data,
     t,
+    locale,
     num,
     fmtDate,
     fmtCalendarDate,

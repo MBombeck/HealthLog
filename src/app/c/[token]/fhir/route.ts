@@ -26,10 +26,8 @@ export const GET = apiHandler(
     const resolved = await resolveShareReportDownload(request, token, "fhir");
     if (!resolved.ok) return resolved.response;
 
-    // No structured records ride a share bundle: allergies and family history
-    // reach the owner's own export through a separate read that this surface
-    // does not perform, so the bundle carries exactly the aggregated payload
-    // the page renders and nothing beside it.
+    // The bundle is built from the payload the page renders, so it carries the
+    // same records the link's frozen selection released and nothing beside it.
     const bundle = buildFhirDocumentBundle(resolved.report, {
       insuranceNumber: null,
     });

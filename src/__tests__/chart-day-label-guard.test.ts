@@ -33,6 +33,9 @@ function profileZoneLabels(source: string): string[] {
     .map((match) => match[0]);
 }
 
+/** A report source that turns a day key into its noon-UTC instant. */
+const NOON_ANCHOR = /T12:00:00|\bdateOnlyAtNoonUtc\(/;
+
 /** Draw real instants; the anchors in them belong to their day table. */
 const REAL_INSTANTS = new Set(["custom-metrics/custom-metric-chart.tsx"]);
 
@@ -77,14 +80,18 @@ describe("labels of day-anchored points", () => {
   it("hands a report's formatter the bare day key", () => {
     const reports = [
       ...readSourceFolder("src/components/clinician", { floor: 5 }),
+      ...readSourceFolder("src/lib/doctor-report", { floor: 10 }),
       ...readSourceFolder("src/lib/doctor-report-pdf", { floor: 10 }),
       ...readSourceFolder("src/lib/treatment-series", { floor: 2 }),
     ];
     const offenders = reports
       .filter(([file]) => !file.includes("__tests__"))
-      .filter(([, source]) => /T12:00:00/.test(source))
+      .filter(([, source]) => NOON_ANCHOR.test(source))
       .map(([file]) => file);
     expect(offenders).toEqual([]);
+    expect(
+      NOON_ANCHOR.test("fmtDate(dateOnlyAtNoonUtc(day).toISOString())"),
+    ).toBe(true);
   });
 
   it.each(["Pacific/Auckland", "America/Los_Angeles", "Europe/Berlin"])(

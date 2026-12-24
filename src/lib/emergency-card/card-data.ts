@@ -10,15 +10,19 @@
  * Sources, all the record's own:
  *   - blood type, implants, contacts, advance directive, organ donor and the
  *     note: the emergency profile (`readEmergencyProfile`, fail-soft per
- *     encrypted field, the same read page one of the doctor report uses);
- *   - allergies: every active allergy, severe ones
- *     first, with the reaction where it decrypts;
+ *     encrypted field);
+ *   - allergies: every active allergy, severe ones first, with the reaction;
  *   - conditions: ongoing chronic conditions plus the anamnesis text;
  *   - medications: active, not paused, not ended;
  *   - pregnancy: the cycle's pregnancy or postpartum state, when it holds;
  *   - name: the record's full name, else its display name (a managed
  *     profile's own, never the guardian's), never the username;
  *   - birth date: the profile's.
+ *
+ * A stored text that does not decrypt is named in `unreadable`, never left to
+ * read as "not recorded".
+ *
+ * Page one of the doctor report renders the same view (`loadReportEmergency`).
  *
  * The owner's own view also says where each line is edited
  * (`loadOwnerEmergencyCard`, `edit-targets.ts`).
@@ -57,6 +61,8 @@ export interface EmergencyCardAllergy {
   substance: string;
   severity: "MILD" | "MODERATE" | "SEVERE" | null;
   reaction: string | null;
+  /** Present and true when a reaction is stored that could not be read. */
+  reactionUnreadable?: true;
 }
 
 export interface EmergencyCardMedication {
@@ -76,7 +82,8 @@ export interface EmergencyCardPregnancy {
 /**
  * The card. Every item is `null` when it was not asked for or holds nothing;
  * `fields` says which were asked for, so a view can tell "not shared" from
- * "nothing recorded".
+ * "nothing recorded", and `unreadable` which hold a stored text that could
+ * not be read.
  */
 export interface EmergencyCardView {
   fields: EmergencyCardField[];
@@ -95,9 +102,20 @@ export interface EmergencyCardView {
   dateOfBirth: string | null;
   /** The owner's calendar day the card was read on. */
   asOf: string;
+  /** The asked-for items with a stored text that could not be read. */
+  unreadable?: EmergencyCardField[];
 }
 
-const SEVERITY_ORDER = { SEVERE: 0, MODERATE: 1, MILD: 2 } as const;
+/**
+ * The sources CONDITIONS is read from: both on the card. A doctor report
+ * releases the illness episodes and the written medical history apart, and
+ * one that carries only the episodes must not show the written text.
+ */
+interface ConditionSources {
+  episodes: boolean;
+  written: boolean;
+}
+const ALL_CONDITION_SOURCES = { episodes: true, written: true };
 
 async function readAllergies(userId: string): Promise<EmergencyCardAllergy[]> {
   const rows = await prisma.allergy.findMany({
@@ -106,21 +124,27 @@ async function readAllergies(userId: string): Promise<EmergencyCardAllergy[]> {
       deletedAt: null,
       status: "ACTIVE",
     },
-    orderBy: { createdAt: "asc" },
+    // Severe first (the enum's own order, mildest first, turned round), before
+    // the cap cuts: the last allergy entered may be the one that matters.
+    orderBy: [
+      { severity: { sort: "desc", nulls: "last" } },
+      { createdAt: "asc" },
+      { id: "asc" },
+    ],
     take: LIST_CAP,
     select: { substance: true, severity: true, reactionEncrypted: true },
   });
-  return rows
-    .map((r) => ({
+  return rows.map((r) => {
+    const { reaction, reactionUnreadable } = decryptAllergyReaction(
+      r.reactionEncrypted,
+    );
+    return {
       substance: r.substance,
       severity: r.severity,
-      reaction: decryptAllergyReaction(r.reactionEncrypted).reaction,
-    }))
-    .sort(
-      (a, b) =>
-        (a.severity ? SEVERITY_ORDER[a.severity] : 3) -
-        (b.severity ? SEVERITY_ORDER[b.severity] : 3),
-    );
+      reaction,
+      ...(reactionUnreadable ? { reactionUnreadable: true as const } : {}),
+    };
+  });
 }
 
 /** A condition line and the episode it comes from (null: the written note). */
@@ -129,39 +153,48 @@ interface ConditionLine {
   episodeId: string | null;
 }
 
-async function readConditions(userId: string): Promise<ConditionLine[]> {
+async function readConditions(
+  userId: string,
+  sources: ConditionSources,
+): Promise<{ lines: ConditionLine[]; unreadable: boolean }> {
   const [episodes, profile] = await Promise.all([
-    prisma.illnessEpisode.findMany({
-      where: {
-        userId,
-        deletedAt: null,
-        lifecycle: "CHRONIC_ONGOING",
-        resolvedAt: null,
-      },
-      orderBy: { onsetAt: "asc" },
-      take: LIST_CAP,
-      select: { id: true, label: true },
-    }),
-    prisma.userHealthProfile.findUnique({
-      where: { userId },
-      select: { conditionsEncrypted: true },
-    }),
+    sources.episodes
+      ? prisma.illnessEpisode.findMany({
+          where: {
+            userId,
+            deletedAt: null,
+            lifecycle: "CHRONIC_ONGOING",
+            resolvedAt: null,
+          },
+          orderBy: { onsetAt: "asc" },
+          take: LIST_CAP,
+          select: { id: true, label: true },
+        })
+      : [],
+    sources.written
+      ? prisma.userHealthProfile.findUnique({
+          where: { userId },
+          select: { conditionsEncrypted: true },
+        })
+      : null,
   ]);
   const out: ConditionLine[] = episodes.map((e) => ({
     label: e.label,
     episodeId: e.id,
   }));
+  let unreadable = false;
   if (profile?.conditionsEncrypted && profile.conditionsEncrypted.byteLength) {
     try {
       const text = decryptFromBytes(profile.conditionsEncrypted).trim();
       if (text) out.push({ label: text, episodeId: null });
     } catch {
+      unreadable = true;
       getEvent()?.addWarning(
         `emergency card: conditions decrypt failed for ${userId}`,
       );
     }
   }
-  return out;
+  return { lines: out, unreadable };
 }
 
 async function readMedications(
@@ -243,8 +276,9 @@ export async function loadEmergencyCard(
   userId: string,
   today: string,
   fields: readonly EmergencyCardField[] = EMERGENCY_CARD_FIELDS,
+  conditionSources: ConditionSources = ALL_CONDITION_SOURCES,
 ): Promise<EmergencyCardView> {
-  return (await readCard(userId, today, fields)).view;
+  return (await readCard(userId, today, fields, conditionSources)).view;
 }
 
 /**
@@ -272,6 +306,7 @@ async function readCard(
   userId: string,
   today: string,
   fields: readonly EmergencyCardField[],
+  conditionSources: ConditionSources = ALL_CONDITION_SOURCES,
 ): Promise<{ view: EmergencyCardView; sources: CardSources }> {
   const asked = normaliseFields(fields);
   const has = (f: EmergencyCardField) => asked.includes(f);
@@ -283,11 +318,11 @@ async function readCard(
     has("ORGAN_DONOR") ||
     has("NOTE");
 
-  const [profile, allergies, conditions, medications, pregnancy, user] =
+  const [profile, allergies, conditionRead, medications, pregnancy, user] =
     await Promise.all([
       needsProfile ? readEmergencyProfile(userId) : null,
       has("ALLERGIES") ? readAllergies(userId) : null,
-      has("CONDITIONS") ? readConditions(userId) : null,
+      has("CONDITIONS") ? readConditions(userId, conditionSources) : null,
       has("MEDICATIONS") ? readMedications(userId, today) : null,
       has("PREGNANCY") ? readPregnancy(userId, today) : null,
       has("DATE_OF_BIRTH") || has("NAME")
@@ -303,6 +338,14 @@ async function readCard(
         : null,
     ]);
 
+  const conditions = conditionRead?.lines ?? null;
+  const unreadable = asked.filter(
+    (f) =>
+      (f === "CONDITIONS" && conditionRead?.unreadable) ||
+      (f === "IMPLANTS" && profile?.implantsUnreadable) ||
+      (f === "CONTACTS" && profile?.contactsUnreadable) ||
+      (f === "NOTE" && profile?.noteUnreadable),
+  );
   const text = (value: string | null | undefined) => value ?? null;
   const named = (value: string | null | undefined) => value?.trim() || null;
   const view: EmergencyCardView = {
@@ -333,6 +376,7 @@ async function readCard(
         ? dateOfBirthKey(user.dateOfBirth, user.timezone)
         : null,
     asOf: today,
+    ...(unreadable.length > 0 ? { unreadable } : {}),
   };
   return {
     view,

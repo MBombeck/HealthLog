@@ -195,7 +195,8 @@ export interface FhirPeriod {
 export interface FhirMedicationStatement {
   resourceType: "MedicationStatement";
   id: string;
-  status: "active" | "completed" | "intended" | "stopped" | "unknown";
+  status:
+    "active" | "completed" | "intended" | "on-hold" | "stopped" | "unknown";
   medicationCodeableConcept: FhirCodeableConcept;
   subject: FhirReference;
   effectivePeriod?: FhirPeriod;

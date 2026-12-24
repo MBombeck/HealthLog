@@ -1,9 +1,9 @@
 import { drawPregnancyBlock } from "./pregnancy-lines";
 import { PDF_FONT_FAMILY } from "./fonts";
 import type { jsPDF } from "jspdf";
-import { dateOnlyAtNoonUtc } from "@/lib/tz/date-only";
 import autoTable from "jspdf-autotable";
 import { adherenceRatePercent } from "../doctor-report-data";
+import { medicationPeriodLines } from "../doctor-report/medication-lines";
 import { formatRecordedNumber } from "../format/recorded-number";
 import {
   pdfCursorState,
@@ -12,6 +12,7 @@ import {
 } from "./render-context";
 import { GLP1_SIDE_EFFECT_TAG_LABEL_KEYS } from "../medications/glp1-side-effect-tags";
 import { buildMedicationEffectSection } from "./activity-effect-sections";
+import { drawDoseLog, drawMedicationList } from "./medication-list-section";
 import { recoverySourceLabel } from "@/lib/scores/registry";
 
 const MOOD_LABEL_KEYS: Record<number, string> = {
@@ -95,7 +96,11 @@ export function buildMedicationMoodWellnessSection(
   } = context;
   let y = state.y;
 
-  const complianceEntries = Object.entries(data.compliance);
+  // The list first: which drugs, at what dose, and when. The adherence table
+  // below it names only those with an expected dose.
+  y = drawMedicationList(context, y);
+
+  const complianceEntries = Object.values(data.compliance);
   if (complianceEntries.length > 0) {
     // Keep the heading with the table header + first row (~6 mm heading +
     // ~9 mm header + ~9 mm row).
@@ -109,20 +114,7 @@ export function buildMedicationMoodWellnessSection(
     doc.text(t("doctorReport.complianceTitle"), margin, y);
     y += 6;
 
-    // v1.40 (#1024) — a medication taken in courses names each course inside
-    // the window under its name, one line per course.
-    const courseLines = (id: string): string[] =>
-      (data.medications.find((m) => m.id === id)?.courses ?? []).map((c) =>
-        c.endsOn
-          ? t("doctorReport.courseRange", {
-              start: fmtDate(dateOnlyAtNoonUtc(c.startsOn).toISOString()),
-              end: fmtDate(dateOnlyAtNoonUtc(c.endsOn).toISOString()),
-            })
-          : t("doctorReport.courseSince", {
-              start: fmtDate(dateOnlyAtNoonUtc(c.startsOn).toISOString()),
-            }),
-      );
-    const compRows = complianceEntries.map(([id, c]) => {
+    const compRows = complianceEntries.map((c) => {
       // v1.17 — `total` is the ledger rate denominator (taken + missed,
       // deliberate skips excluded), so `taken / total` matches the app's
       // detail-page adherence %. The column is labelled "Expected" rather
@@ -132,7 +124,7 @@ export function buildMedicationMoodWellnessSection(
       const ratePct = adherenceRatePercent(c.taken, c.total);
       const rate = ratePct !== null ? `${num(ratePct, 0)}%` : "—";
       return [
-        [c.name, ...courseLines(id)].join("\n"),
+        c.name,
         String(c.taken),
         String(c.skipped),
         String(c.missed),
@@ -235,6 +227,11 @@ export function buildMedicationMoodWellnessSection(
           margin,
           y,
         );
+        y += 5;
+      }
+      // What stands there for one that was no longer taken at the period's end.
+      for (const line of medicationPeriodLines(med, t, fmtDate)) {
+        doc.text(line, margin, y);
         y += 5;
       }
       const glp1Rate = adherenceRatePercent(
@@ -346,7 +343,11 @@ export function buildMedicationMoodWellnessSection(
         (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable
           .finalY + 8;
     }
+    // A drug without a dose history ends on a text line, not on a table.
+    y += 3;
   }
+
+  y = drawDoseLog(context, y);
 
   if (data.mood) {
     const moodRowCount = Object.keys(data.mood.distribution).length;

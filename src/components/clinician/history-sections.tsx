@@ -17,9 +17,9 @@ import {
   seriesPeriodCell,
   seriesSessionsCell,
 } from "@/lib/treatment-series/report-lines";
-import type { EncounterKind, Laterality } from "@/generated/prisma/client";
+import type { Laterality } from "@/generated/prisma/client";
 import {
-  encounterKindLabelKey,
+  encounterKindWithStatus,
   lateralityLabelKey,
 } from "@/lib/encounters/kind-label";
 import type { LabNumberFormat } from "@/lib/labs/format-value";
@@ -349,7 +349,7 @@ export function VisitsSection({
             />
             <StatRow
               label={t("doctorReport.visitsColKind")}
-              value={t(encounterKindLabelKey(visit.kind as EncounterKind))}
+              value={encounterKindWithStatus(t, visit)}
             />
             <StatRow
               label={t("doctorReport.visitsColReason")}

@@ -42,10 +42,9 @@ import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
-import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import { ReportPeriodDates, ReportPeriodSelect } from "./report-period-fields";
 import { ReportVisitOffer } from "./report-visit-offer";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -67,14 +66,19 @@ import {
   SAVED_PROFILE_FALLBACK,
 } from "@/lib/report-selection/profile-shape";
 import { orderLeaves } from "@/lib/report-selection/catalogue";
+import {
+  customPeriod,
+  periodFromSavedDays,
+  periodRequest,
+  type ReportPeriod,
+} from "@/lib/report-selection/report-period";
 
 import { ReportScopePicker } from "./report-scope-picker";
 import { ScopeSummary } from "./scope-summary";
-import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import {
   DEFAULT_TIMEZONE,
   detectBrowserTimezone,
-  shiftDateKey,
+  userDayKey,
   validTimezoneOr,
 } from "@/lib/tz/format";
 import { InlineAction } from "@/components/ui/inline-action";
@@ -82,7 +86,6 @@ import { InlineAction } from "@/components/ui/inline-action";
 type ExportFormat = "pdf" | "fhir" | "package";
 
 const EXPORT_FORMATS: readonly ExportFormat[] = ["pdf", "fhir", "package"];
-const PRESET_RANGES = [30, 90, 180, 365] as const;
 
 /**
  * The custom window a link into the panel asks for, when both ends are
@@ -116,14 +119,19 @@ export function HealthRecordExportPanel() {
   const [format, setFormat] = useState<ExportFormat>(
     SAVED_PROFILE_FALLBACK.format,
   );
-  const [days, setDays] = useState<number>(SAVED_PROFILE_FALLBACK.rangeDays);
+  // Read once, at mount, like the clock of the visit offer below.
+  const [now] = useState(() => new Date());
+  const today = userDayKey(now, reportTz);
   // v1.42 — `?reportFrom=&reportTo=` (the visit preparation's "Doctor
   // report for this period") opens the panel on that custom window. Read
   // once, on the first client render; the person can change it from there.
   const [linkedRange] = useState(readLinkedReportRange);
-  const [customRange, setCustomRange] = useState(linkedRange !== null);
-  const [startDate, setStartDate] = useState(linkedRange?.from ?? "");
-  const [endDate, setEndDate] = useState(linkedRange?.to ?? "");
+  const [period, setPeriod] = useState<ReportPeriod>(() =>
+    linkedRange
+      ? customPeriod(linkedRange.from, linkedRange.to, today)
+      : periodFromSavedDays(SAVED_PROFILE_FALLBACK.rangeDays, today),
+  );
+  const range = periodRequest(period, reportTz);
   const [practiceName, setPracticeName] = useState("");
   const [includeCharts, setIncludeCharts] = useState<boolean>(
     SAVED_PROFILE_FALLBACK.includeCharts,
@@ -149,7 +157,9 @@ export function HealthRecordExportPanel() {
     if (saved) {
       setSelected(new Set(saved.leaves as ReportLeafId[]));
       setFormat(saved.format);
-      setDays(saved.rangeDays);
+      if (!linkedRange) {
+        setPeriod(periodFromSavedDays(saved.rangeDays, today));
+      }
       setIncludeCharts(saved.includeCharts);
       setPickerOpen(false);
     }
@@ -188,20 +198,6 @@ export function HealthRecordExportPanel() {
   }
 
   async function generateOnce() {
-    const range =
-      customRange && startDate && endDate
-        ? {
-            // The picked days are the user's days: from the first instant
-            // of the first to the last instant of the last, in their zone.
-            // UTC midnight started the window the previous evening west of
-            // UTC, and the report read it as one day more.
-            startDate: startOfLocalDayKey(startDate, reportTz).toISOString(),
-            endDate: new Date(
-              startOfLocalDayKey(shiftDateKey(endDate, 1), reportTz).getTime() -
-                1,
-            ).toISOString(),
-          }
-        : { days };
     const res = await throwIfReproofRequired(
       await apiFetchRaw("/api/export/health-record", {
         method: "POST",
@@ -287,28 +283,11 @@ export function HealthRecordExportPanel() {
           </fieldset>
 
           <div className="space-y-1.5">
-            <Label htmlFor="hr-range">{t("settings.healthRecord.range")}</Label>
-            <NativeSelect
-              id="hr-range"
-              value={customRange ? "custom" : String(days)}
-              onChange={(e) => {
-                if (e.target.value === "custom") {
-                  setCustomRange(true);
-                  return;
-                }
-                setCustomRange(false);
-                setDays(Number(e.target.value));
-              }}
-            >
-              {PRESET_RANGES.map((preset) => (
-                <option key={preset} value={String(preset)}>
-                  {t(`settings.healthRecord.range${preset}`)}
-                </option>
-              ))}
-              <option value="custom">
-                {t("settings.healthRecord.rangeCustom")}
-              </option>
-            </NativeSelect>
+            <ReportPeriodSelect
+              period={period}
+              onChange={setPeriod}
+              today={today}
+            />
             {/* Entry point into the document vault for the report period
                 (navigation only). Only rendered when the module is enabled. */}
             {user?.modules?.inboundDocuments ? (
@@ -325,39 +304,12 @@ export function HealthRecordExportPanel() {
         {/* Never auto-applies: pressing it is what opens the custom window and
             sets both its dates, which stay editable. */}
         <ReportVisitOffer
-          onUseVisitWindow={({ from, to }) => {
-            setCustomRange(true);
-            if (from) setStartDate(from);
-            setEndDate(to);
-          }}
+          onUseVisitWindow={({ from, to }) =>
+            setPeriod(customPeriod(from ?? "", to, today))
+          }
         />
 
-        {customRange ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="hr-range-start">
-                {t("settings.healthRecord.rangeCustomStart")}
-              </Label>
-              <DateField
-                id="hr-range-start"
-                value={startDate}
-                onChange={setStartDate}
-                max={endDate || undefined}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="hr-range-end">
-                {t("settings.healthRecord.rangeCustomEnd")}
-              </Label>
-              <DateField
-                id="hr-range-end"
-                value={endDate}
-                onChange={setEndDate}
-                min={startDate || undefined}
-              />
-            </div>
-          </div>
-        ) : null}
+        <ReportPeriodDates period={period} onChange={setPeriod} today={today} />
 
         {/* Practice name — PDF only */}
         {isPdfLike && (
@@ -427,13 +379,14 @@ export function HealthRecordExportPanel() {
         {/* An empty scope cannot be generated: there is no document to make.
             The scope line above the button carries the reason and the way
             out of it, and describes the button so the disabled state is not
-            silent for a screen reader. */}
+            silent for a screen reader. A custom period whose date was cleared
+            cannot either; its empty field above is the reason. */}
         <SettingsCardActions>
           <Button
             type="button"
             size="sm"
             onClick={handleGenerate}
-            disabled={busy || selected.size === 0}
+            disabled={busy || selected.size === 0 || range === null}
             aria-describedby={scopeSummaryId}
             data-testid="health-record-generate"
           >

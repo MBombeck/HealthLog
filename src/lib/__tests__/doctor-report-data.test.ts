@@ -12,6 +12,7 @@ import {
   type DoctorReportComplianceMedication,
   type DoctorReportComplianceIntake,
 } from "../doctor-report-data";
+import { lastDayEnd } from "../doctor-report-range";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import { userDayKey } from "@/lib/tz/resolver";
 import {
@@ -167,7 +168,7 @@ describe("normaliseDateRange", () => {
     expect(end.getTime() - start.getTime()).toBeGreaterThan(730 * 86_400_000);
     const range = normaliseDateRange(
       { startDate: start.toISOString(), endDate: end.toISOString() },
-      NOW,
+      end,
     );
     expect(range.start.toISOString()).toBe(start.toISOString());
     expect(range.days).toBe(730);
@@ -183,6 +184,48 @@ describe("normaliseDateRange", () => {
     );
     expect(range.days).toBeGreaterThan(700);
     expect(range.days).toBeLessThanOrEqual(730);
+  });
+
+  it("ends a range that reaches ahead now, and counts its days to now", () => {
+    // The offer before a visit used to send the appointment's day.
+    const range = normaliseDateRange(
+      {
+        startDate: "2026-05-01T00:00:00.000Z",
+        endDate: "2030-01-01T00:00:00.000Z",
+      },
+      new Date("2026-05-09T12:00:00.000Z"),
+    );
+    expect(range.start.toISOString()).toBe("2026-05-01T00:00:00.000Z");
+    expect(range.end.toISOString()).toBe("2026-05-09T12:00:00.000Z");
+    expect(range.days).toBe(9);
+  });
+
+  it("keeps a range that lies wholly ahead instead of swapping in 90 days", () => {
+    const asked = {
+      startDate: "2026-06-01T00:00:00.000Z",
+      endDate: "2026-06-08T00:00:00.000Z",
+    };
+    const range = normaliseDateRange(asked, NOW);
+    expect(range.start.toISOString()).toBe(asked.startDate);
+    expect(range.end.toISOString()).toBe(asked.endDate);
+    expect(range.days).toBe(7);
+  });
+
+  it("never ends after now, unless it starts there", () => {
+    const now = new Date("2026-05-09T12:00:00.000Z");
+    const days = [-800, -400, -91, -1, 0, 1, 14, 400];
+    for (const from of days) {
+      for (const to of days) {
+        const at = (d: number) =>
+          new Date(now.getTime() + d * 86_400_000).toISOString();
+        const range = normaliseDateRange(
+          { startDate: at(from), endDate: at(to) },
+          now,
+        );
+        expect(range.end > now).toBe(from > 0 && to >= from);
+        expect(range.start.getTime()).toBeLessThanOrEqual(range.end.getTime());
+      }
+    }
   });
 
   it("falls back when startDate is unparseable", () => {
@@ -213,6 +256,26 @@ describe("normaliseDateRange", () => {
   it("ignores non-object input", () => {
     const range = normaliseDateRange("not-an-object", NOW);
     expect(range.days).toBe(90);
+  });
+});
+
+describe("lastDayEnd", () => {
+  const now = new Date("2026-05-09T08:00:00.000Z");
+  const read = (end: string, tz: string) =>
+    lastDayEnd(new Date(end), now, tz).toISOString();
+
+  it("reads today to its end in the record's zone", () => {
+    expect(read("2026-05-09T08:00:00.000Z", "Europe/Berlin")).toBe(
+      "2026-05-09T21:59:59.999Z",
+    );
+    expect(read("2026-05-09T08:00:00.000Z", "Asia/Tokyo")).toBe(
+      "2026-05-09T14:59:59.999Z",
+    );
+  });
+
+  it("leaves every other end where it was asked for", () => {
+    for (const end of ["2026-05-08T10:00:00.000Z", "2026-05-20T10:00:00.000Z"])
+      expect(read(end, "Europe/Berlin")).toBe(end);
   });
 });
 

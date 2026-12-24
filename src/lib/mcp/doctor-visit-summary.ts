@@ -85,9 +85,13 @@ export function summariseForVisit(
       c.total > 0 ? Math.min(100, Math.round((c.taken / c.total) * 100)) : null,
   }));
 
-  const medications = data.medications
-    .slice(0, 40)
-    .map((m) => ({ name: m.name, dose: m.dose }));
+  const medications = data.medications.slice(0, 40).map((m) => ({
+    name: m.name,
+    dose: m.dose,
+    // The list covers the window; one that was paused or taken once in it
+    // must not read as a drug the person is on.
+    ...(m.state ? { state: m.state } : {}),
+  }));
 
   const labs = (data.labResults ?? []).slice(0, 50).map((l) => ({
     analyte: l.analyte,

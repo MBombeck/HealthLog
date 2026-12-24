@@ -2097,12 +2097,14 @@ paths:
         application/fhir+json (HL7 FHIR R4 document Bundle), `package` → application/zip (PDF + FHIR + README).
         `selection` is REQUIRED and carries the leaf inclusion list — membership is inclusion, absence is exclusion, and
         there is no server-side default. An unknown leaf id is a 422 that names it; the retired grouped `sections` shape
-        is a 422 too, because accepting it would mean choosing a scope the caller did not express. Auth via cookie or
-        Bearer; shared `export:<userId>` rate bucket (10/h). Strict validation: unknown keys 422. A browser session
-        needs a fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof` within the last five minutes
-        (with a second factor, on an account that has one). Without it the answer is 401 `auth.reproof.required`, with
-        `meta.methods` naming the proofs the account can give. When a manager exports a record they manage, it is their
-        own session that is asked. A Bearer caller is not asked for more than its token."
+        is a 422 too, because accepting it would mean choosing a scope the caller did not express. A report describes
+        what has happened: a `range` that has begun and reaches into the future ends now, and the report prints the
+        period it covers. Auth via cookie or Bearer; shared `export:<userId>` rate bucket (10/h). Strict validation:
+        unknown keys 422. A browser session needs a fresh proof as well as a live one: a sign-in or `POST
+        /api/auth/reproof` within the last five minutes (with a second factor, on an account that has one). Without it
+        the answer is 401 `auth.reproof.required`, with `meta.methods` naming the proofs the account can give. When a
+        manager exports a record they manage, it is their own session that is asked. A Bearer caller is not asked for
+        more than its token."
       requestBody:
         required: true
         content:
@@ -2358,10 +2360,9 @@ paths:
       description: "The machine-readable twin of `/c/{token}/report.pdf`: the same gate, the same frozen selection, the same
         flat 404 for every miss class, the same 20/h per-link bucket. Returns an HL7 FHIR R4 **document** Bundle as a
         download. This is a DOWNLOAD, not a FHIR REST face — a share token authenticates nothing beyond these three
-        routes and `/c/{token}/d/{id}`, and it never becomes a Bearer credential against `/api/fhir/*`. Allergies and
-        family history are deliberately absent from the bundle: they reach the owner's own export through a read this
-        surface does not perform, so the bundle carries the aggregated payload the page renders and nothing beside it.
-        No insurance number, for the same structural reason as the PDF."
+        routes and `/c/{token}/d/{id}`, and it never becomes a Bearer credential against `/api/fhir/*`. The bundle is
+        built from the payload the page renders, so it carries the records the link's selection released, allergies and
+        family history included, and nothing beside it. No insurance number, for the same structural reason as the PDF."
       parameters:
         - in: path
           name: token
@@ -2527,8 +2528,10 @@ paths:
       tags:
         - FHIR
       summary: FHIR R4 MedicationStatement search (v1.11.0)
-      description: "Read-only `searchset` Bundle of the caller's own active-medication statements. Auth: `fhir:read` scope.
-        Offset paging via `_count` (≤200) / `_offset`."
+      description: "Read-only `searchset` Bundle of the caller's own medication statements: every medication of the last 90
+        days, one statement per course where it has courses. `status` says how it stood at the end of that period:
+        `active`, `on-hold` while paused, `completed` for an ended course or a one-time dose that was taken, `intended`
+        before a course starts. Auth: `fhir:read` scope. Offset paging via `_count` (≤200) / `_offset`."
       parameters:
         - in: query
           name: _count
@@ -35064,14 +35067,14 @@ components:
       additionalProperties: false
       description: "v1.11.0 — owner request to mint a clinician share link to their own health record. `expiresAt` is required
         (absolute ISO instant) and capped at 90 days. `rangeStart`/`rangeEnd` freeze the reporting window (rangeEnd null
-        = rolling). `selection` freezes which record leaves the link may serve, and omitting it means an empty scope
-        rather than a default one. The `INSURANCE` leaf is refused outright (422, naming it): the share view has never
-        decrypted the insurance number, and refusing it here makes that structural. `documentIds` freezes the documents
-        the link carries; `documentOnly` mints a share that serves those documents and no record scope at all. A share
-        link serves the rendered page, the documents frozen onto it, and the same record as a PDF or FHIR Bundle
-        download under the token (`/c/{token}/report.pdf`, `/c/{token}/fhir`) — all behind the same gate and the same
-        frozen selection. A share token is not a Bearer credential and reaches no other route. Strict: unknown keys
-        422."
+        = rolling; one that still lies ahead is read as now until it has passed). `selection` freezes which record
+        leaves the link may serve, and omitting it means an empty scope rather than a default one. The `INSURANCE` leaf
+        is refused outright (422, naming it): the share view has never decrypted the insurance number, and refusing it
+        here makes that structural. `documentIds` freezes the documents the link carries; `documentOnly` mints a share
+        that serves those documents and no record scope at all. A share link serves the rendered page, the documents
+        frozen onto it, and the same record as a PDF or FHIR Bundle download under the token (`/c/{token}/report.pdf`,
+        `/c/{token}/fhir`) — all behind the same gate and the same frozen selection. A share token is not a Bearer
+        credential and reaches no other route. Strict: unknown keys 422."
     EncryptedExportRequest:
       type: object
       properties:
@@ -53310,6 +53313,11 @@ components:
                     type:
                       - string
                       - "null"
+                  reactionUnreadable:
+                    description: Present when a reaction is stored that could not be read. Say so; do not show the allergy as one without a
+                      reaction.
+                    type: boolean
+                    const: true
                 required:
                   - substance
                   - severity
@@ -53422,6 +53430,25 @@ components:
           type: string
           pattern: ^\d{4}-\d{2}-\d{2}$
           description: The owner's calendar day the card was read on.
+        unreadable:
+          description: The items with a stored text that could not be read; absent when there are none. Say so; do not show them
+            as not recorded.
+          type: array
+          items:
+            type: string
+            enum:
+              - NAME
+              - BLOOD_TYPE
+              - ALLERGIES
+              - CONDITIONS
+              - MEDICATIONS
+              - PREGNANCY
+              - IMPLANTS
+              - CONTACTS
+              - ADVANCE_DIRECTIVE
+              - ORGAN_DONOR
+              - NOTE
+              - DATE_OF_BIRTH
       required:
         - fields
         - name

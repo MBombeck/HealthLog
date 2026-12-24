@@ -10,7 +10,10 @@
  * itself stays in `doctor-report-data.ts`.
  */
 
-import { REPORT_MAX_RANGE_DAYS } from "@/lib/doctor-report-range";
+import {
+  pastReportEnd,
+  REPORT_MAX_RANGE_DAYS,
+} from "@/lib/doctor-report-range";
 import type {
   MeasurementSource,
   MeasurementType,
@@ -421,6 +424,9 @@ function localDaysBefore(end: Date, days: number, tz: string): Date {
  *     730 calendar days back, plus 1 ms, so an end at 23:59:59.999 clamps to
  *     midnight however many clock changes lie between. Counting 730 × 24 h
  *     instead lands an hour off midnight across an odd number of them.
+ *     An end that lies ahead is read as `now` first (`pastReportEnd`), so a
+ *     range up to a coming appointment ends today; one that also starts
+ *     ahead is kept and holds nothing yet.
  *  2. Neither/invalid range, but a valid `days` integer (1..365) is provided
  *     → fall back to "last `days` days ending now".
  *  3. Otherwise fall back to "last 90 days ending now" (the v1.4.14 default).
@@ -440,7 +446,11 @@ export function normaliseDateRange(
       ? (value as Record<string, unknown>)
       : {};
   const startCandidate = parseIsoDate(body.startDate);
-  const endCandidate = parseIsoDate(body.endDate);
+  const askedEnd = parseIsoDate(body.endDate);
+  const endCandidate =
+    startCandidate && askedEnd
+      ? pastReportEnd({ start: startCandidate, end: askedEnd }, now)
+      : askedEnd;
 
   if (startCandidate && endCandidate) {
     const startMs = startCandidate.getTime();

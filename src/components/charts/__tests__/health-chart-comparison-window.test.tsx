@@ -38,6 +38,7 @@ const valueOf = (day: string) =>
 
 /** Settled reads by query key; a miss is fetched between two renders. */
 const settled = new Map<string, unknown>();
+const FAILED = Symbol("failed");
 let pending: Array<Promise<void>> = [];
 
 vi.mock("@tanstack/react-query", () => ({
@@ -52,11 +53,15 @@ vi.mock("@tanstack/react-query", () => ({
     const key = JSON.stringify(options.queryKey);
     if (!settled.has(key)) {
       pending.push(
-        options.queryFn().then((data) => void settled.set(key, data)),
+        options.queryFn().then(
+          (data) => void settled.set(key, data),
+          () => void settled.set(key, FAILED),
+        ),
       );
       return { data: undefined, isLoading: true };
     }
     const data = settled.get(key);
+    if (data === FAILED) return { data: undefined, isLoading: false };
     return {
       data: options.select ? options.select(data) : data,
       isLoading: false,
@@ -114,9 +119,11 @@ async function chart(
   baseline: ComparisonBaseline,
 ) {
   const types = [type];
-  let out: ReturnType<typeof useHealthChartView> | undefined;
+  let out:
+    | (ReturnType<typeof useHealthChartView> & { priorPending: boolean })
+    | undefined;
   function Probe() {
-    const { chartQuery, priorData } = useHealthChartSeries({
+    const { chartQuery, priorData, priorPending } = useHealthChartSeries({
       types,
       valueMode: "raw",
       bmiDivisor: null,
@@ -129,7 +136,7 @@ async function chart(
       effectiveCompareBaseline: baseline,
       enabled: true,
     });
-    out = useHealthChartView({
+    const view = useHealthChartView({
       data: chartQuery.data,
       priorData,
       rangePoints,
@@ -144,6 +151,7 @@ async function chart(
       isLoading: chartQuery.isLoading,
       isError: false,
     });
+    out = { ...view, priorPending };
     return null;
   }
   renderToStaticMarkup(<Probe />);
@@ -217,6 +225,21 @@ describe.each(ZONES)("the comparison overlay in %s", (timeZone) => {
       expect(point.WEIGHT).toBe(point.timestamp / DAY + 3);
       expect(new Date(point.timestamp).getUTCDay()).toBe(1);
     }
+  });
+
+  it("says so when the earlier period could not be read", async () => {
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    const end = shiftDateKey(userDayKey(NOW, zone), -300);
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input), "http://localhost");
+      return url.searchParams.get("to")! < end
+        ? new Response(null, { status: 500 })
+        : answer(input, init);
+    });
+    const compared = await chart("WEIGHT", 30, "lastYear");
+    expect(compared.chartData?.length).toBeGreaterThan(28);
+    expect(compared.hasComparisonData).toBe(false);
+    expect(compared.priorPending).toBe(false);
   });
 
   it("compares the All tab from its own series", async () => {

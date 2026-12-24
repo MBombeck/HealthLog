@@ -173,7 +173,7 @@ export function HealthChart({
 
   const bmiDivisor = useBmiDivisor(valueMode);
 
-  const { chartQuery, priorData } = useHealthChartSeries({
+  const { chartQuery, priorData, priorPending } = useHealthChartSeries({
     types,
     valueMode,
     bmiDivisor,
@@ -342,7 +342,7 @@ export function HealthChart({
           bucketCaption={bucketCaption}
           trendInfo={showTrend ? trendInfo : []}
           compareBaseline={effectiveCompareBaseline}
-          hasComparisonData={hasComparisonData || priorData === undefined}
+          hasComparisonData={hasComparisonData || priorPending}
           rangePoints={rangePoints}
           onRangeChange={(days) => {
             setRangeHydrated(true);

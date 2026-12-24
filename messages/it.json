@@ -541,38 +541,9 @@
     "emergency": {
       "title": "Informazioni di emergenza",
       "subtitle": "Da usare in situazioni acute. Autodichiarato; confermare se possibile.",
-      "none": "Non registrato",
       "unreadable": "Impossibile leggere il valore salvato",
-      "bloodType": "Gruppo sanguigno",
-      "bloodTypeUnknown": "Sconosciuto",
-      "bloodTypeValues": {
-        "A_POS": "A positivo",
-        "A_NEG": "A negativo",
-        "B_POS": "B positivo",
-        "B_NEG": "B negativo",
-        "AB_POS": "AB positivo",
-        "AB_NEG": "AB negativo",
-        "O_POS": "0 positivo",
-        "O_NEG": "0 negativo"
-      },
-      "severeAllergies": "Allergie gravi",
       "activeMedications": "Farmaci attuali",
-      "chronicConditions": "Malattie croniche",
-      "implants": "Impianti e dispositivi",
-      "advanceDirective": "Disposizioni anticipate di trattamento",
-      "advanceDirectiveValues": {
-        "EXISTS": "Presenti",
-        "NONE": "Nessuna",
-        "UNKNOWN": "Non indicato"
-      },
-      "organDonor": "Donatore di organi",
-      "organDonorValues": {
-        "YES": "Sì",
-        "NO": "No",
-        "UNKNOWN": "Non indicato"
-      },
-      "contacts": "Contatti di emergenza",
-      "notes": "Note aggiuntive"
+      "chronicConditions": "Malattie croniche"
     },
     "courseRange": "Ciclo dal {start} al {end}",
     "courseSince": "Ciclo dal {start}",

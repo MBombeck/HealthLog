@@ -541,38 +541,9 @@
     "emergency": {
       "title": "Informacje na wypadek nagły",
       "subtitle": "Do użycia w sytuacji nagłej. Dane deklarowane; potwierdź, jeśli to możliwe.",
-      "none": "Nie podano",
       "unreadable": "Nie udało się odczytać zapisanej wartości",
-      "bloodType": "Grupa krwi",
-      "bloodTypeUnknown": "Nieznana",
-      "bloodTypeValues": {
-        "A_POS": "A dodatnia",
-        "A_NEG": "A ujemna",
-        "B_POS": "B dodatnia",
-        "B_NEG": "B ujemna",
-        "AB_POS": "AB dodatnia",
-        "AB_NEG": "AB ujemna",
-        "O_POS": "0 dodatnia",
-        "O_NEG": "0 ujemna"
-      },
-      "severeAllergies": "Ciężkie alergie",
       "activeMedications": "Aktualne leki",
-      "chronicConditions": "Choroby przewlekłe",
-      "implants": "Implanty i urządzenia",
-      "advanceDirective": "Oświadczenie woli pacjenta",
-      "advanceDirectiveValues": {
-        "EXISTS": "Istnieje",
-        "NONE": "Brak",
-        "UNKNOWN": "Nie podano"
-      },
-      "organDonor": "Dawca narządów",
-      "organDonorValues": {
-        "YES": "Tak",
-        "NO": "Nie",
-        "UNKNOWN": "Nie podano"
-      },
-      "contacts": "Kontakty w nagłych wypadkach",
-      "notes": "Dodatkowe uwagi"
+      "chronicConditions": "Choroby przewlekłe"
     },
     "courseRange": "Kuracja od {start} do {end}",
     "courseSince": "Kuracja od {start}",

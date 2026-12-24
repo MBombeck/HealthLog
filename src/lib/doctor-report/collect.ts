@@ -70,11 +70,10 @@ import { readReportGki } from "./glucose-ketone-index";
 import { buildAdministrationLedger, buildGlp1Block } from "./medications";
 import { loadReportWorkouts } from "./workouts";
 import { loadReportMedicationEffects } from "./medication-effects";
-import { userDayKey, validTimezoneOr, DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { validTimezoneOr, DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   loadAllergies,
   loadAnamnesis,
-  loadEmergency,
   loadFamilyHistory,
   loadIllnessEpisodes,
   loadImmunizations,
@@ -83,9 +82,9 @@ import {
   loadSurgicalHistory,
   loadLabResults,
 } from "./clinical-records";
+import { loadReportEmergency } from "./emergency";
 import { loadSeizureReport } from "@/lib/seizures/report";
-import { dateOfBirthKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
-import { pauseErasInCourse } from "@/lib/medications/medication-active";
+import { dateOfBirthKey } from "@/lib/tz/date-only";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
 import { loadScreenerUnvalidatedTranslations } from "./screener-translations";
@@ -94,6 +93,9 @@ import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import {
   findReportIntakeEvents,
   findReportMedications,
+  reportPauseEras,
+  reportWindowOf,
+  stoppedMedications,
   toReportMedicationRows,
 } from "./collect-medications";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
@@ -145,7 +147,7 @@ export async function collectDoctorReportData(
   selection: ReportSelection,
   options: CollectDoctorReportOptions = {},
 ): Promise<DoctorReportData> {
-  const { start, end, days } = range;
+  const { start, days } = range;
 
   // Resolve the per-user module map once. A disabled module wins over a
   // selected leaf; a deselected leaf wins over an enabled module. Injectable
@@ -202,12 +204,8 @@ export async function collectDoctorReportData(
     },
   });
   const reportTz = validTimezoneOr(userProfile?.timezone, DEFAULT_TIMEZONE);
-  // `startsOn` / `endsOn` are calendar dates (stored as UTC midnight), so
-  // they compare against the window's first and last day in the report zone,
-  // not its instants: west of UTC the window starts hours after UTC midnight,
-  // and a course that ended on the first day read as over before it began.
-  const firstDay = dayKeyAsUtcMidnight(userDayKey(start, reportTz));
-  const lastDay = dayKeyAsUtcMidnight(userDayKey(end, reportTz));
+  const reportWindow = reportWindowOf(range, reportTz);
+  const { end } = reportWindow;
 
   const aggregateDenseTypes = days > DENSE_REPORT_RAW_WINDOW_DAYS;
   const includedDenseStatTypes = DENSE_STAT_TYPES.filter(
@@ -263,7 +261,7 @@ export async function collectDoctorReportData(
         },
       }),
       wantsMedications
-        ? findReportMedications(userId, { start, end, firstDay, lastDay })
+        ? findReportMedications(userId, reportWindow)
         : Promise.resolve([]),
       wantsIntakeEvents
         ? findReportIntakeEvents(userId, start, end)
@@ -370,10 +368,11 @@ export async function collectDoctorReportData(
   Object.assign(stats, denseSummary.stats);
 
   // Medication compliance through the dose-ledger authority — the same engine
-  // the detail page uses, not a raw-row tally. As-needed medications are
-  // excluded: no schedule, no expected dose, no fabricated 100 % on a
-  // clinical report. The medication itself stays on the list. A medication
-  // with intake tracking off is excluded the same way (`expectsDoses`).
+  // the detail page uses, not a raw-row tally. As-needed medications and
+  // those with intake tracking off (`expectsDoses`) are excluded: no expected
+  // dose, no fabricated 100 % on a clinical report. They stay on the list.
+  // The last argument is now: a dose is missed once the clock has passed its
+  // window, never because the report ends.
   const compliance = buildLedgerCompliance(
     medications.map((m) => ({
       id: m.id,
@@ -385,7 +384,7 @@ export async function collectDoctorReportData(
       createdAt: m.createdAt,
       schedules: m.schedules,
       scheduleRevisions: m.scheduleRevisions,
-      pauseEras: pauseErasInCourse(m.pauseEras, m, reportTz),
+      pauseEras: reportPauseEras(m, reportTz),
       courses: m.courses,
     })),
     intakeEvents.map((e) => ({
@@ -399,7 +398,7 @@ export async function collectDoctorReportData(
     reportTz,
     start,
     end,
-    end,
+    new Date(),
   );
 
   const ledger = buildAdministrationLedger(medications, intakeEvents);
@@ -498,7 +497,7 @@ export async function collectDoctorReportData(
       ? denseSummary.glucoseClinical
       : computeGlucoseClinicalMetrics(
           glucoseRows.map((r) => ({ measuredAt: r.measuredAt, mgdl: r.value })),
-          { windowDays: days, now: end },
+          { windowDays: days, now: range.end },
         );
 
   const practiceName = sanitisePracticeName(options.practiceName);
@@ -513,6 +512,7 @@ export async function collectDoctorReportData(
         compliance,
         weightSeries: byType.WEIGHT ?? [],
         moodTagRows: moodEntries,
+        stopped: stoppedMedications(medications, reportWindow),
       })
     : null;
 
@@ -618,7 +618,9 @@ export async function collectDoctorReportData(
       ? loadFamilyHistory(userId)
       : Promise.resolve(null),
     gate.admits("ANAMNESIS") ? loadAnamnesis(userId) : Promise.resolve(null),
-    gate.admits("EMERGENCY") ? loadEmergency(userId) : Promise.resolve(null),
+    gate.admits("EMERGENCY")
+      ? loadReportEmergency(userId, reportTz, gate)
+      : Promise.resolve(null),
   ]);
 
   const identityOn = gate.admits("PATIENT_IDENTITY");
@@ -630,7 +632,7 @@ export async function collectDoctorReportData(
       // `since` mirrors `start`, preserved for in-flight clients.
       since: start.toISOString(),
       start: start.toISOString(),
-      end: end.toISOString(),
+      end: range.end.toISOString(),
     },
     patient: {
       name: identityOn && userProfile ? patientName(userProfile) : null,
@@ -656,7 +658,7 @@ export async function collectDoctorReportData(
     bmi: gate.admits("BODY_MASS_INDEX") ? bmi : null,
     compliance: gate.admits("MEDICATION_COMPLIANCE") ? compliance : {},
     medications: gate.admits("MEDICATION_LIST")
-      ? toReportMedicationRows(medications, firstDay, lastDay)
+      ? toReportMedicationRows(medications, reportWindow)
       : [],
     medicationAdministrations: gate.admits("MEDICATION_ADMINISTRATIONS")
       ? ledger.administrations
