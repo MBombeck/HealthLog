@@ -10,7 +10,8 @@
  *
  * | On the row                     | Arrives                  | Result |
  * | ------------------------------ | ------------------------ | ------ |
- * | taken in HealthLog             | taken, Apple Health      | one dose: own time stays, the Health id joins (`attach`) |
+ * | taken in HealthLog             | taken, Apple Health, for this slot | one dose: own time stays, the Health id joins (`attach`) |
+ * | taken in HealthLog             | taken, Apple Health, unscheduled | a dose of its own beyond five minutes (`extra-dose.ts`), else the row above |
  * | taken in HealthLog             | skipped, anywhere        | stays taken (`alreadyTaken`) |
  * | taken in Apple Health only     | taken, not Apple Health  | stays with its time, and is HealthLog's from now on (`claim`) |
  * | taken, whoever recorded it     | taken or skipped, not Apple Health | stays (`alreadyTaken`) |
@@ -23,7 +24,10 @@
  *
  * A dose is never lost in doubt: a take whose origin is not on record counts
  * as recorded in HealthLog, and which of two records of one dose arrives first
- * does not decide whether it survives a deletion in Apple Health.
+ * does not decide whether it survives a deletion in Apple Health. The rule is
+ * asked under the slot's lock. A write repeated under its key never gets here
+ * (`replaced-outcome.ts`), and only the status route lets a skip replace a take
+ * its sender demonstrably knows (`update-intake-status.ts`).
  */
 import { holdsTake } from "./holds-take";
 
