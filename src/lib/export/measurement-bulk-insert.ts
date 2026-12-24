@@ -10,7 +10,8 @@
  * `INSERT … SELECT FROM unnest(…)` with an array per column is one small
  * statement shape whatever the number of rows, and about four times faster.
  *
- * The Apple Health export import writes its spot rows through the same
+ * The Apple Health export import { CLOCK_AHEAD_MS } from "@/lib/measurements/computed-at";
+import writes its spot rows through the same
  * statement (`insertNewMeasurementRows`), for the same reason. There the cost
  * was per call rather than per shape: every `createManyAndReturn` of a
  * 650-row flush left about 5 MB behind until roughly two dozen calls had
@@ -454,7 +455,8 @@ const overwriteSql = new Map<string, string>();
  * The overwrite statement for one set of columns. The identity the row was
  * read under is repeated in the condition, as the per-row `updateMany` did,
  * so a row that moved, was deleted or revived, or took a newer `stats:`
- * total since the read is left alone and missing from the answer.
+ * total since the read is left alone and missing from the answer. A stored
+ * time from the future is no newer total (`@/lib/measurements/computed-at`).
  */
 function overwriteStatement(fields: readonly OverwriteField[]): string {
   const key = fields.join(",");
@@ -491,7 +493,9 @@ function overwriteStatement(fields: readonly OverwriteField[]): string {
       AND (m.deleted_at IS NOT NULL) = u."k_wasDeleted"
       AND (u."k_computedAt" IS NULL
         OR m.stats_computed_at IS NULL
-        OR m.stats_computed_at <= u."k_computedAt"::timestamp(3))
+        OR m.stats_computed_at <= u."k_computedAt"::timestamp(3)
+        OR m.stats_computed_at > $${carried.length + 1}::timestamp(3)
+          + interval '${CLOCK_AHEAD_MS} milliseconds')
     RETURNING m.id
   `;
   overwriteSql.set(key, sql);

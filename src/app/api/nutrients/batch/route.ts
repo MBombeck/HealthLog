@@ -50,6 +50,7 @@ import { withIngestAdmission } from "@/lib/ingest/admission";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
+import { sentComputedAt } from "@/lib/measurements/computed-at";
 import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
 import { NUTRIENT_CATALOG } from "@/lib/nutrients/catalog";
 import { maxAcceptableNutrientDay } from "@/lib/nutrients/day-bounds";
@@ -208,7 +209,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
       amount: entry.amount,
       unit: definition.unit,
       externalSourceVersion: entry.externalSourceVersion ?? null,
-      computedAt: entry.computedAt ? new Date(entry.computedAt) : null,
+      computedAt: entry.computedAt ? sentComputedAt(entry.computedAt) : null,
       replaces: entry.replaces,
     });
   }

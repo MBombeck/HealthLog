@@ -18,9 +18,16 @@
  * `skipped upsert_failed` rather than isolating the one entry that would have
  * caused it (unavoidable once the write is batched); the request itself never
  * fails.
+ *
+ * When a total was computed decides which of two stands
+ * (`@/lib/measurements/computed-at`), so the time outlives what it belongs to:
+ * a total sent again unchanged takes the later one ({@link confirmTotals}),
+ * and a day taken back keeps it in `NutrientDayRemoval`, where a total from
+ * before it, delivered late, is answered `stale`.
  */
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { clockHorizon, computedLater } from "@/lib/measurements/computed-at";
 import {
   dayTotalRefusal,
   type DayTotalRefusal,
@@ -123,6 +130,21 @@ async function overwriteStored(
     };
     if (e.removes) {
       await tx.nutrientIntakeDay.delete({ where });
+      // Without a time of its own the removal is as late as what it removed.
+      const computedAt = e.computedAt ?? held.computedAt;
+      if (computedAt) {
+        await tx.nutrientDayRemoval.upsert({
+          where,
+          create: {
+            userId,
+            day: e.day,
+            nutrient: e.nutrient,
+            source,
+            computedAt,
+          },
+          update: { computedAt },
+        });
+      }
       stored.delete(keyOf(e));
     } else {
       // A total sent without `computedAt` leaves no time to compare with.
@@ -141,6 +163,73 @@ async function overwriteStored(
     statuses.push({ index: e.index, status: "updated" });
   }
   return statuses;
+}
+
+/** When the days among `entries` that hold no row were last taken back. */
+async function removedAt(
+  db: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+  source: NutrientSource,
+  entries: readonly ValidNutrientEntry[],
+): Promise<Map<string, Date>> {
+  // Only Health Connect takes a day back, and only a timed total is compared.
+  const timed = entries.filter((e) => e.computedAt && !e.removes);
+  if (source !== NUTRIENT_SOURCE.HEALTH_CONNECT || timed.length === 0) {
+    return new Map();
+  }
+  const rows = await db.nutrientDayRemoval.findMany({
+    where: {
+      userId,
+      source,
+      day: { in: [...new Set(timed.map((e) => e.day))] },
+      nutrient: { in: [...new Set(timed.map((e) => e.nutrient))] },
+    },
+  });
+  return new Map(rows.map((r) => [keyOf(r), r.computedAt]));
+}
+
+/** A day total, or an emptied day, sent again as it is stored. */
+export interface ConfirmedNutrientTotal {
+  day: string;
+  nutrient: NutrientCode;
+  amount: number;
+  computedAt: Date;
+}
+
+/**
+ * Give confirmed totals their later time, on the row or, for a day without
+ * one, on its removal. `updated_at` stays: nothing a reader sees has changed.
+ */
+export async function confirmTotals(
+  db: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+  source: NutrientSource,
+  totals: readonly ConfirmedNutrientTotal[],
+): Promise<void> {
+  if (totals.length === 0) return;
+  const days = totals.map((t) => t.day);
+  const nutrients = totals.map((t) => t.nutrient);
+  const amounts = totals.map((t) => t.amount);
+  const times = totals.map((t) => t.computedAt.toISOString());
+  const horizon = clockHorizon().toISOString();
+  await db.$executeRaw`
+    UPDATE "nutrient_intake_days" AS n SET "computed_at" = u."at"::timestamptz(3)
+      FROM unnest(${days}::text[], ${nutrients}::text[], ${amounts}::float8[], ${times}::text[])
+        AS u("day", "nutrient", "amount", "at")
+     WHERE n."user_id" = ${userId} AND n."source" = ${source}
+       AND n."day" = u."day" AND n."nutrient" = u."nutrient"
+       AND n."amount" = u."amount"
+       AND (n."computed_at" IS NULL
+         OR n."computed_at" < u."at"::timestamptz(3)
+         OR n."computed_at" > ${horizon}::timestamptz(3))`;
+  await db.$executeRaw`
+    UPDATE "nutrient_day_removals" AS n SET "computed_at" = u."at"::timestamptz(3)
+      FROM unnest(${days}::text[], ${nutrients}::text[], ${amounts}::float8[], ${times}::text[])
+        AS u("day", "nutrient", "amount", "at")
+     WHERE n."user_id" = ${userId} AND n."source" = ${source}
+       AND n."day" = u."day" AND n."nutrient" = u."nutrient"
+       AND u."amount" = 0
+       AND n."computed_at" < u."at"::timestamptz(3)`;
 }
 
 /**
@@ -169,11 +258,26 @@ export async function writeNutrientDayTotals(
     select: { day: true, nutrient: true },
   });
   const existingKeys = new Set(existing.map(keyOf));
+  // Read after the rows: a removal in between has left its time by then.
+  const removed = await removedAt(
+    db,
+    userId,
+    source,
+    entries.filter((e) => !existingKeys.has(keyOf(e))),
+  );
 
   const toInsert: ValidNutrientEntry[] = [];
   const toUpdate: ValidNutrientEntry[] = [];
   for (const e of entries) {
     const key = keyOf(e);
+    if (
+      !existingKeys.has(key) &&
+      !e.removes &&
+      computedLater(removed.get(key), e.computedAt)
+    ) {
+      outcome.statuses.push({ index: e.index, status: "stale" });
+      continue;
+    }
     (existingKeys.has(key) || e.removes ? toUpdate : toInsert).push(e);
     // The same day again in this batch meets the row the first one wrote.
     existingKeys.add(key);

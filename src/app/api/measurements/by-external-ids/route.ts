@@ -54,6 +54,7 @@ import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";
 import { isStatsExternalId } from "@/lib/measurements/batch-ingest/entries";
+import { clockHorizon, sentComputedAt } from "@/lib/measurements/computed-at";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 const MAX_BATCH_ENTRIES = 500;
@@ -81,6 +82,7 @@ function deletions(externalIds: string[], computedAt: Date | null) {
         OR: [
           { statsComputedAt: null },
           { statsComputedAt: { lte: computedAt } },
+          { statsComputedAt: { gt: clockHorizon() } },
         ],
       },
       stamp: { statsComputedAt: computedAt },
@@ -171,7 +173,7 @@ async function deleteByExternalIds(request: NextRequest): Promise<Response> {
   const deletion = appleHealthDeletion();
   const groups = deletions(
     externalIds,
-    parsed.data.computedAt ? new Date(parsed.data.computedAt) : null,
+    parsed.data.computedAt ? sentComputedAt(parsed.data.computedAt) : null,
   );
   for (const { ids, only, stamp } of groups) {
     affectedRows.push(

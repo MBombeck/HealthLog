@@ -1228,6 +1228,7 @@ model User {
   nutrientIntakeDays                        NutrientIntakeDay[]
   mealEntries                               MealEntry[]
   mealImportKeys                            MealImportKey[]
+  nutrientDayRemovals                       NutrientDayRemoval[]
   syncExclusions                            SyncExclusion[]
   screenTimeDays                            ScreenTimeDay[]
   // v1.25 (W-DOCS-IN) — inbound clinical documents (doctor reports /
@@ -11244,6 +11245,23 @@ model NutrientIntakeDay {
   @@id([userId, day, nutrient, source])
   @@index([userId, nutrient, day(sort: Desc)])
   @@map("nutrient_intake_days")
+}
+
+/// When a day total was taken back, for a day that has no `NutrientIntakeDay`
+/// row left to say so: Health Connect found the day without a water record. A
+/// total computed before that and delivered late is refused (`stale`). Reader:
+/// `writeNutrientDayTotals`.
+model NutrientDayRemoval {
+  userId     String   @map("user_id")
+  day        String
+  nutrient   String
+  source     String
+  computedAt DateTime @map("computed_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day, nutrient, source])
+  @@map("nutrient_day_removals")
 }
 
 /// One meal or food entry as a food tracker logged it (#1116), the detail

@@ -499,7 +499,7 @@ export const hcDailyAggregateSchema = z
     }),
     computedAt: isoDateTime().optional().meta({
       description:
-        "When the phone computed the total. A total computed earlier than the stored one is answered `skipped`, reason `stale`.",
+        "When the phone computed the total. A total computed earlier than the stored one is answered `skipped`, reason `stale`, and one sent again unchanged takes the later time. A time more than five minutes ahead of the server's clock counts as the moment it arrives.",
     }),
     // Sent only when `state` lists the `day-total-replaces` capability.
     replaces: dayTotalReplacesSchema.optional(),
@@ -755,6 +755,10 @@ export const hcStateResultSchema = z
     }),
     historyFrom: isoDateTime().nullable().meta({
       description: "How far back to read; null is the whole history.",
+    }),
+    storesRoutes: z.boolean().meta({
+      description:
+        "v1.51: whether this account keeps GPS routes (`storeWorkoutRoutes`). While it is false the batch drops a session's `route`, so an app sends one only when this is true; on a server that does not send the field, an app sends none.",
     }),
     capabilities: z.array(z.string()).meta({
       description:

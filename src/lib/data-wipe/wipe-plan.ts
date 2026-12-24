@@ -196,6 +196,7 @@ export const WIPE_MODELS = [
   "LifeEvent",
   "EcgRecording",
   "NutrientIntakeDay",
+  "NutrientDayRemoval",
 
   // ── Activity ────────────────────────────────────────────────────────────
   "WorkoutInsight",
